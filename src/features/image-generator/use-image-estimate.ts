@@ -6,11 +6,13 @@ import { useShallow } from 'zustand/react/shallow'
 
 import { imageEstimateBody } from '@/core/api/image'
 import { PRICE_DEBOUNCE_MS } from '@/core/constants'
+import { findImagePreset } from '@/core/presets/image'
 import type { PriceQuote } from '@/core/pricing/types'
 import { fetchImageEstimate } from '@/lib/api/images'
 import { type ImageEstimateKey, imageEstimateKey } from '@/lib/api/swr-keys'
 import { useDebouncedValue } from '@/lib/use-debounced-value'
 
+import { imageInputFromState } from './image-submit-input'
 import { useImageGeneratorStore } from './store'
 
 interface EstimateFields {
@@ -39,13 +41,19 @@ export function useImageEstimate(isEnabled: boolean) {
         resolution: state.resolution,
         quality: state.quality,
         background: state.background,
+        complexity: state.complexity,
         references: state.references,
         seed: state.seed,
+        maskPrimaryImageId: state.maskPrimaryImageId,
+        maskSourceRecordId: state.maskSourceRecordId,
+        maskDoc: state.maskDoc,
+        masks: state.masks,
       }
     }),
   )
 
-  const json = JSON.stringify(imageEstimateBody({ ...draft }))
+  const preset = findImagePreset(draft.presetId)
+  const json = JSON.stringify(imageEstimateBody(imageInputFromState(draft), preset))
   const debouncedJson = useDebouncedValue(json, PRICE_DEBOUNCE_MS)
   let key: ImageEstimateKey | null = null
 

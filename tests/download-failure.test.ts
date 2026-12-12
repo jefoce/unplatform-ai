@@ -5,6 +5,7 @@ import path from 'node:path'
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 
 import type {
+  forgetDownload as ForgetDownload,
   isDownloadQueued as IsDownloadQueued,
   queueDownload as QueueDownload,
 } from '@/server/jobs/download-queue'
@@ -84,15 +85,21 @@ const SUBMITTED_AT = '2026-01-01T00:00:00.000Z'
 
 let queueDownload: typeof QueueDownload
 let isDownloadQueued: typeof IsDownloadQueued
+let forgetDownload: typeof ForgetDownload
 let getGeneration: typeof GetGeneration
 let saveGeneration: typeof SaveGeneration
 
 beforeAll(async () => {
   await fs.mkdir(root, { recursive: true })
 
-  ;({ queueDownload, isDownloadQueued } = await import('@/server/jobs/download-queue'))
+  const queue = await import('@/server/jobs/download-queue')
+  const repos = await import('@/server/repos/generations')
 
-  ;({ getGeneration, saveGeneration } = await import('@/server/repos/generations'))
+  queueDownload = queue.queueDownload
+  isDownloadQueued = queue.isDownloadQueued
+  forgetDownload = queue.forgetDownload
+  getGeneration = repos.getGeneration
+  saveGeneration = repos.saveGeneration
 })
 
 afterEach(() => {
@@ -189,6 +196,58 @@ describe('download failure flag', () => {
     expect(saved.downloadFailed).toBeUndefined()
     expect(saved.error).toBeUndefined()
     expect(isDownloadFailure(saved)).toBe(false)
+  })
+})
+
+describe('download state pruning', () => {
+  it('forgets the disk-full wait when the record is deleted', async () => {
+    const id = '77777777-7777-4777-8777-777777777777'
+
+    const record = storedRecord(id, {
+      status: 'in_progress',
+      job: { id: JOB_ID, submittedAt: SUBMITTED_AT },
+    })
+
+    const diskFull = Object.assign(new Error('disk full'), { code: 'ENOSPC' })
+
+    fetchContent.mockRejectedValue(diskFull)
+
+    await saveGeneration(record)
+    await queueDownload(record, JOB)
+
+    // The disk-full save lands before the drain leaves the active set, so a
+    // re-queue here would be dropped as still queued. Wait for both events.
+    await waitFor(async () => {
+      const current = await getGeneration(id)
+      const isDiskFull = current?.error?.includes('Disk is full') === true
+
+      if (current && !current.download && isDiskFull && !isDownloadQueued(id)) {
+        return current
+      }
+
+      return null
+    })
+
+    forgetDownload(id)
+
+    fetchContent.mockResolvedValue(new Response(new Uint8Array([0, 0, 0, 0])))
+    await queueDownload(record, JOB)
+
+    const saved = required(
+      await vi.waitFor(
+        async () => {
+          const current = await getGeneration(id)
+
+          expect(current?.output?.video).toBe(`${id}.mp4`)
+
+          return current
+        },
+        { timeout: 5000 },
+      ),
+      'saved record',
+    )
+
+    expect(saved.status).toBe('completed')
   })
 })
 

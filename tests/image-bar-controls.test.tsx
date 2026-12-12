@@ -1,13 +1,27 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
+import type { UploadItem } from '@/core/schemas/upload-item'
 import { ImagePromptControls } from '@/features/image-generator/ImagePromptControls'
 import { useImageGeneratorStore } from '@/features/image-generator/store'
+import { closeMediaPicker, useMediaPickerStore } from '@/features/media-picker/picker/store'
 
 import { SEEDREAM_5_FLASH } from '../src/core/presets/image/seedream/seedream-5-0-flash'
 import { Observer } from './helpers/history'
 import { required } from './helpers/required'
+
+const mocks = vi.hoisted(() => {
+  return {
+    confirm: vi.fn(async () => {
+      return true
+    }),
+  }
+})
+
+vi.mock('@/ui/confirm', () => {
+  return { confirmAction: mocks.confirm }
+})
 
 vi.hoisted(() => {
   if (typeof window !== 'undefined') {
@@ -37,7 +51,21 @@ const PRESET = SEEDREAM_5_FLASH
 
 function handleSubmit(): void {}
 
+function upload(id: string): UploadItem {
+  return {
+    id,
+    source: 'file',
+    kind: 'image',
+    mime: 'image/png',
+    ext: 'png',
+    originalName: `${id}.png`,
+    sizeBytes: 1,
+    createdAt: new Date(0).toISOString(),
+  }
+}
+
 beforeEach(() => {
+  mocks.confirm.mockClear()
   vi.stubGlobal('ResizeObserver', Observer)
 
   Range.prototype.getBoundingClientRect = () => {
@@ -66,7 +94,10 @@ beforeEach(() => {
     resolution: '1K',
     quality: null,
     background: null,
+    maskPrimaryImageId: null,
   })
+
+  closeMediaPicker()
 })
 
 afterEach(() => {
@@ -77,7 +108,7 @@ afterEach(() => {
 describe('image bar controls', () => {
   it('gives every control the same height, background and text size', () => {
     const { container } = render(
-      <ImagePromptControls preset={PRESET} onSubmit={handleSubmit} warnings={[]} />,
+      <ImagePromptControls preset={PRESET} onSubmit={handleSubmit} warnings={[]} generate={null} />,
     )
 
     const row = required(container.querySelector('[data-image-controls]'), 'image control row')
@@ -86,15 +117,112 @@ describe('image bar controls', () => {
       return node.tagName !== 'SPAN'
     })
 
-    expect(controls.length).toBe(7)
-    expect(screen.getByRole('button', { name: 'Add references' })).toBe(controls[0])
+    expect(controls.length).toBe(8)
+    expect(screen.getByRole('button', { name: 'Mask' })).toBe(controls[0])
+    expect(screen.getByRole('button', { name: 'Add references' })).toBe(controls[1])
     expect(controls).toContain(screen.getByRole('button', { name: 'Random' }))
 
     for (const control of controls) {
       expect(control.className).toMatch(/\b(?:h|size)-8\b/)
-      expect(control.className).toContain('rounded-lg')
-      expect(control.className).toContain('bg-hover')
+      expect(control.className).toContain('rounded-control')
+      expect(control.className).toMatch(/glass-control|bg-\[color-mix/)
       expect(control.className).toContain('text-sm')
     }
+  })
+
+  it('marks the mask button active while a primary is chosen', () => {
+    useImageGeneratorStore.setState({ maskPrimaryImageId: 'primary' })
+
+    render(
+      <ImagePromptControls preset={PRESET} onSubmit={handleSubmit} warnings={[]} generate={null} />,
+    )
+
+    expect(screen.getByRole('button', { name: 'Mask' }).getAttribute('data-mask-active')).toBe(
+      'true',
+    )
+  })
+
+  it('opens the reference picker outside mask mode', () => {
+    render(
+      <ImagePromptControls preset={PRESET} onSubmit={handleSubmit} warnings={[]} generate={null} />,
+    )
+
+    fireEvent.click(screen.getByRole('button', { name: 'Add references' }))
+
+    expect(useMediaPickerStore.getState().request?.openerKey).toBe('image:references')
+  })
+})
+
+describe('mask mode buttons', () => {
+  it('opens the mask picker and asks to replace the current mask on pick', async () => {
+    useImageGeneratorStore.setState({ maskPrimaryImageId: 'primary' })
+
+    render(
+      <ImagePromptControls preset={PRESET} onSubmit={handleSubmit} warnings={[]} generate={null} />,
+    )
+
+    fireEvent.click(screen.getByRole('button', { name: 'Mask' }))
+
+    const request = required(useMediaPickerStore.getState().request, 'mask picker request')
+
+    expect(request.openerKey).toBe('image:mask:primary')
+    expect(request.mode.kind).toBe('pick')
+
+    const mode = request.mode
+
+    if (mode.kind !== 'pick') {
+      throw new Error('expected the mask picker to pick one item')
+    }
+
+    await act(async () => {
+      mode.onPick(upload('next'))
+    })
+
+    expect(mocks.confirm).toHaveBeenCalledWith({
+      title: 'Replace the current mask?',
+      message: 'Its areas, references and prompt will be cleared.',
+      confirmLabel: 'Replace',
+      cancelLabel: 'Cancel',
+      tone: 'danger',
+    })
+  })
+
+  it('keeps both buttons enabled and confirms before replacing the mask', async () => {
+    useImageGeneratorStore.setState({ maskPrimaryImageId: 'primary' })
+
+    render(
+      <ImagePromptControls preset={PRESET} onSubmit={handleSubmit} warnings={[]} generate={null} />,
+    )
+
+    const addButton = screen.getByRole('button', { name: 'Add references' })
+    const maskButton = screen.getByRole('button', { name: 'Mask' })
+
+    expect(addButton.getAttribute('aria-disabled')).toBeNull()
+    expect(maskButton.getAttribute('aria-disabled')).toBeNull()
+
+    fireEvent.click(addButton)
+
+    const request = required(useMediaPickerStore.getState().request, 'reference picker request')
+
+    expect(request.openerKey).toBe('image:references')
+    expect(request.mode.kind).toBe('toggle')
+
+    const mode = request.mode
+
+    if (mode.kind !== 'toggle') {
+      throw new Error('expected the reference picker to toggle references')
+    }
+
+    await act(async () => {
+      mode.onAdd(upload('reference'))
+    })
+
+    expect(mocks.confirm).toHaveBeenCalledWith({
+      title: 'Replace the mask with a reference?',
+      message: 'The mask and its areas will be removed.',
+      confirmLabel: 'Replace',
+      cancelLabel: 'Cancel',
+      tone: 'danger',
+    })
   })
 })

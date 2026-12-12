@@ -5,6 +5,7 @@ import { Check } from 'lucide-react'
 
 import { aspectAllowed } from '@/core/media/output-size'
 import type { AspectChoice, VideoPreset } from '@/core/presets/video/types'
+import { aspectLabel } from '@/features/shared/aspect-label'
 import { cn } from '@/lib/cn'
 import { PopoverClose } from '@/ui/Popover'
 import { RatioIcon } from '@/ui/RatioIcon'
@@ -18,7 +19,9 @@ interface AspectOptionProps {
   onSelect: (option: AspectChoice) => void
 }
 
-/** Resolutions that hold the option, empty when it fits everywhere. */
+/**
+ * Resolutions that hold the option, empty when it fits everywhere.
+ */
 function unavailableFor(option: AspectChoice, preset: VideoPreset): string[] {
   if (option === 'auto') {
     return []
@@ -29,15 +32,9 @@ function unavailableFor(option: AspectChoice, preset: VideoPreset): string[] {
   })
 }
 
-function aspectLabel(option: AspectChoice): string {
-  if (option === 'auto') {
-    return 'Auto'
-  }
-
-  return option
-}
-
-/** One aspect choice with its price availability and tooltip. */
+/**
+ * One aspect choice with its price availability and tooltip.
+ */
 export function AspectOption(props: AspectOptionProps) {
   const { option, selected, preset, resolution } = props
   const isAllowed = option === 'auto' || aspectAllowed({ preset, resolution, aspect: option })
@@ -59,11 +56,11 @@ export function AspectOption(props: AspectOptionProps) {
             disabled={!isAllowed}
             onClick={handleSelect}
             className={cn(
-              'flex min-h-9 w-full items-center gap-2 rounded-lg p-2 text-sm font-medium',
+              'flex min-h-9 w-full items-center gap-2 rounded-control p-2 text-sm font-medium',
               !isAllowed && 'cursor-not-allowed opacity-40',
               option === selected && 'text-accent',
               !(option === selected) && 'text-fg',
-              isAllowed && option !== selected && 'hover:bg-white/5',
+              isAllowed && option !== selected && 'hover:bg-hover',
             )}
           >
             <RatioIcon ratio={option} />

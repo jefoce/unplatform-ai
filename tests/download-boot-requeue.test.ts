@@ -45,7 +45,7 @@ const { completedJob } = await import('@/server/jobs/download-resume')
 const { getGeneration } = await import('@/server/repos/generations')
 
 beforeAll(async () => {
-  await fs.mkdir(path.join(root, 'downloads'), { recursive: true })
+  await fs.mkdir(path.join(root, 'videos'), { recursive: true })
 })
 
 afterAll(async () => {
@@ -61,7 +61,7 @@ function markedRecord(id: string): GenerationRecord {
 }
 
 async function store(record: GenerationRecord): Promise<void> {
-  await fs.writeFile(path.join(root, 'downloads', `${record.id}.json`), JSON.stringify(record))
+  await fs.writeFile(path.join(root, 'videos', `${record.id}.json`), JSON.stringify(record))
 }
 
 describe('download marker after a crash', () => {

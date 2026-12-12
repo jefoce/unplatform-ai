@@ -1,13 +1,13 @@
+import '@/lib/zod-jitless'
+
 /**
  * Boots the Node runtime through the server composition root.
- * The import stays dynamic so the Edge build never loads server modules.
+ * The import sits inside the Node branch so the client and Edge builds drop it.
  */
 export async function register() {
-  if (process.env.NEXT_RUNTIME !== 'nodejs') {
-    return
+  if (process.env.NEXT_RUNTIME === 'nodejs') {
+    const { bootServer } = await import('@/server/boot')
+
+    await bootServer()
   }
-
-  const { bootServer } = await import('@/server/boot')
-
-  await bootServer()
 }

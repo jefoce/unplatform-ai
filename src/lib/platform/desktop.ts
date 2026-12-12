@@ -2,7 +2,7 @@
 import { Channel, invoke, type InvokeArgs } from '@tauri-apps/api/core'
 import { resolveResource } from '@tauri-apps/api/path'
 import { getCurrentWebview } from '@tauri-apps/api/webview'
-import { ask, open } from '@tauri-apps/plugin-dialog'
+import { open } from '@tauri-apps/plugin-dialog'
 import {
   isPermissionGranted,
   requestPermission,
@@ -22,6 +22,7 @@ import { createFolder } from '@/lib/api/folders'
 import { exportBatch, exportRecord } from '@/lib/api/generations'
 import { exportImage, exportImageBatch } from '@/lib/api/images'
 
+import { installContextMenuGuard } from './context-menu'
 import { friendlyText } from './desktop-errors'
 import { linkPaths } from './link-paths'
 import type { ImageSaveRef, Platform, SaveResult, UpdateListener } from './types'
@@ -33,7 +34,14 @@ import {
   UpdateProgressSchema,
 } from './update-schemas'
 
-/** Tauri rejects with a string, wrap it so `messageOf` reads the real reason. */
+// Only the desktop bundle imports this module, so the web menu never reaches the browser.
+if (typeof document !== 'undefined') {
+  installContextMenuGuard(document)
+}
+
+/**
+ * Tauri rejects with a string, wrap it so `messageOf` reads the real reason.
+ */
 async function invokeChecked<T>(command: string, args?: InvokeArgs): Promise<T> {
   try {
     return await invoke<T>(command, args)
@@ -212,10 +220,6 @@ export const desktopPlatform: Platform = {
 
   openThirdPartyLicenses: async () => {
     await invokeChecked('open_third_party_licenses')
-  },
-
-  confirm: async (message: string) => {
-    return ask(message, { title: 'Unplatform AI', kind: 'warning' })
   },
 
   saveVideo: async (record: GenerationRecord) => {

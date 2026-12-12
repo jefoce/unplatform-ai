@@ -1,8 +1,10 @@
 'use client'
 
+import { isNil } from 'lodash-es'
 import { Plus, X } from 'lucide-react'
 
 import type { FolderItem } from '@/core/schemas/folder-item'
+import { IconButton } from '@/ui/IconButton'
 
 import { FolderTabButton } from '../folders/FolderTabButton'
 import type { PickerTabItem } from './picker-tab-list'
@@ -12,19 +14,22 @@ export interface PickerTabsProps {
   tabs: PickerTabItem[]
   folders: FolderItem[]
   activeTab: string
+  canAddFolder: boolean
   onTabChange: (tab: string) => void
   onAddFolder: () => void
   onDisconnectFolder: (folderId: string) => void
-  onClose: () => void
+  onClose?: () => void
 }
 
-/** Scrollable pill tabs for uploads and connected folders. */
+/**
+ * Scrollable pill tabs for uploads and connected folders.
+ */
 export function PickerTabs(props: PickerTabsProps) {
   const { tabs, folders, activeTab } = props
 
   return (
-    <div className="flex h-12 shrink-0 items-center gap-2 rounded-xl bg-page-2/60 px-2 backdrop-blur-xl linux:bg-page-2">
-      <div className="flex flex-1 scrollbar-none items-center gap-1 overflow-x-auto [&::-webkit-scrollbar]:hidden">
+    <div className="flex h-12 shrink-0 items-center gap-2 rounded-control glass px-2 linux:bg-page-2">
+      <div className="flex flex-1 scrollbar-none items-center gap-0.5 overflow-x-auto rounded-control glass-control p-0.5 [&::-webkit-scrollbar]:hidden">
         {tabs.map((tab) => {
           return (
             <PickerStaticTab
@@ -49,24 +54,23 @@ export function PickerTabs(props: PickerTabsProps) {
           )
         })}
 
-        <button
-          type="button"
-          onClick={props.onAddFolder}
-          className="flex h-9 shrink-0 items-center gap-1 rounded-lg px-3 text-xs text-fg-2 transition hover:bg-white/5 hover:text-fg"
-        >
-          <Plus className="size-4" />
-          Add folder
-        </button>
+        {props.canAddFolder && (
+          <button
+            type="button"
+            onClick={props.onAddFolder}
+            className="flex h-9 shrink-0 items-center gap-1 rounded-control-inner px-3 text-xs text-fg-2 transition hover:bg-hover hover:text-fg"
+          >
+            <Plus className="size-4" aria-hidden />
+            Add folder
+          </button>
+        )}
       </div>
 
-      <button
-        type="button"
-        onClick={props.onClose}
-        aria-label="Close picker"
-        className="flex size-7 shrink-0 items-center justify-center rounded-full text-fg-2 transition hover:bg-white/5 hover:text-fg"
-      >
-        <X className="size-3.5" />
-      </button>
+      {!isNil(props.onClose) && (
+        <IconButton label="Close picker" size="md" onClick={props.onClose} className="rounded-full">
+          <X className="size-3.5" aria-hidden />
+        </IconButton>
+      )}
     </div>
   )
 }

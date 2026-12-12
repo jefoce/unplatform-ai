@@ -7,12 +7,14 @@ import { type GenerationListResult } from '@/core/api/video'
 import { HIDDEN_POLL_MS, HISTORY_POLL_MS } from '@/core/constants'
 import { isPreviewPending } from '@/core/feed/preview-pending'
 import type { GenerationRecord } from '@/core/schemas/generation-record'
-import { ACTIVE_STATUSES } from '@/core/types'
+import { scaled } from '@/core/time-scale'
+import { isGenerationActiveStatus } from '@/core/types'
 import { fetchGenerationsByIds } from '@/lib/api/generations'
 import { currentFavoriteEpoch } from '@/lib/favorite-epoch'
 import { refreshHistoryFeeds } from '@/lib/history-feed-refresh'
 
-import { patchPage } from './history-pages'
+import { patchPages } from './history-pages'
+import { syncLiveProgress } from './live-progress-store'
 
 interface HistoryPagesMutator {
   (
@@ -31,7 +33,7 @@ function pollIds(records: GenerationRecord[]): string[] {
   return uniq(
     records
       .filter((record) => {
-        return ACTIVE_STATUSES.includes(record.status) || isPreviewPending(record)
+        return isGenerationActiveStatus(record.status) || isPreviewPending(record)
       })
       .map((record) => {
         return record.id
@@ -112,6 +114,8 @@ export function useHistoryPoll(params: HistoryPollParams): void {
           return
         }
 
+        syncLiveProgress(result.items)
+
         if (result.items.length < ids.length) {
           void refreshHistoryFeeds()
         } // some ids no longer exist
@@ -127,9 +131,7 @@ export function useHistoryPoll(params: HistoryPollParams): void {
         )
 
         await mutate((pages) => {
-          return pages?.map((page) => {
-            return patchPage({ page, byId, activeCount: result.activeCount, epoch })
-          })
+          return patchPages({ pages, byId, activeCount: result.activeCount, epoch })
         }, false)
       } catch {
         // Next tick retries, polling does not surface transient errors.
@@ -148,7 +150,7 @@ export function useHistoryPoll(params: HistoryPollParams): void {
 
     const timer = window.setInterval(() => {
       return void tick()
-    }, HISTORY_POLL_MS)
+    }, scaled(HISTORY_POLL_MS))
 
     document.addEventListener('visibilitychange', onVisible)
 

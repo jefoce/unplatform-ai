@@ -199,8 +199,14 @@ describe('static preset reference labels', () => {
     ).toEqual([
       ['wan-3.0', '{Kind} {n}'],
       ['wan-3.0-prime', '{Kind} {n}'],
+      ['happywan', '{Kind} {n}'],
       ['seedance-2.0', '{Kind} {n}'],
+      ['seedance-2.0-mini', '@{Kind} {n}'],
       ['seedance-2.5', '@{Kind} {n}'],
+      ['seedance-2.5-flash', '@{Kind} {n}'],
+      ['flux-3-1-video', '{Kind} {n}'],
+      ['gemini-omni-1.2-flash', '{Kind} {n}'],
+      ['minimax-h3', '{Kind} {n}'],
     ])
   })
 
@@ -210,17 +216,23 @@ describe('static preset reference labels', () => {
     })
 
     expect(labels).toEqual([
+      ['gemini-nano-banana-3', 'image {n}'],
       ['gemini-nano-banana-2.1', 'image {n}'],
       ['gemini-3.1-flash-lite-image', 'image {n}'],
       ['gemini-3.1-flash-image', 'image {n}'],
       ['gemini-3-pro-image', 'image {n}'],
       ['gemini-2.5-flash-image', 'image {n}'],
+      ['minimax-h3-image', 'image {n}'],
+      ['seedream-5-5', 'image {n}'],
       ['seedream-5-0-flash', 'image {n}'],
       ['seedream-5-0-lite', 'image {n}'],
       ['seedream-5-0-pro', 'image {n}'],
+      ['gpt-image-2.6-sunburst', 'image {n}'],
+      ['gpt-image-2.6-flare', 'image {n}'],
       ['gpt-image-2.5-sunburst', 'image {n}'],
       ['gpt-image-2.5-flare', 'image {n}'],
       ['gpt-image-2', 'image {n}'],
+      ['flux-3-1-image', 'image {n}'],
       ['flux-3-image-klein', 'image {n}'],
     ])
   })

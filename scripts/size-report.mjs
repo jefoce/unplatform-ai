@@ -6,6 +6,7 @@ import path from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
 import { bundleDir, targetFromArgs } from './bundle-paths.mjs'
+import { withExtractedArchive } from './lib/server-archive.mjs'
 
 const MIB = 1024 * 1024
 const TOP_LIMIT = 40
@@ -17,7 +18,9 @@ const BASELINE = path.join(ROOT, 'scripts', 'size-baseline.json')
 const RUNTIME_ROOT = path.join(os.homedir(), '.unplatform-ai', 'runtime')
 const args = process.argv.slice(2)
 
-/** Bytes of a file or directory tree. */
+/**
+ * Bytes of a file or directory tree, following every symlink.
+ */
 export async function pathSize(target) {
   const stat = await fs.stat(target).catch(() => null)
   if (!stat) return 0
@@ -30,11 +33,40 @@ export async function pathSize(target) {
   return total
 }
 
-/** First entry under `dir` whose name ends with `suffix`. */
+/**
+ * Bytes on disk, counting a link once and never following it.
+ * This matches `du`: a dereferenced copy is the only reason a folder grows.
+ */
+export async function diskSize(target) {
+  const stat = await fs.lstat(target).catch(() => null)
+  if (!stat) return 0
+  if (stat.isSymbolicLink() || stat.isFile()) return stat.size
+
+  let total = 0
+  for (const entry of await fs.readdir(target)) {
+    total += await diskSize(path.join(target, entry))
+  }
+  return total
+}
+
+/**
+ * First entry under `dir` whose name ends with `suffix`.
+ */
 async function findOne(dir, suffix) {
   const entries = await fs.readdir(dir).catch(() => [])
   const match = entries.find((entry) => entry.endsWith(suffix))
   return match ? path.join(dir, match) : null
+}
+
+/**
+ * Bytes per top-level entry, each counted like `du`.
+ */
+async function topFolders(dir) {
+  const entries = []
+  for (const entry of await fs.readdir(dir, { withFileTypes: true }).catch(() => [])) {
+    entries.push({ name: entry.name, bytes: await diskSize(path.join(dir, entry.name)) })
+  }
+  return entries.sort((a, b) => b.bytes - a.bytes)
 }
 
 /** Human size in MiB with one decimal. */
@@ -42,9 +74,25 @@ export function formatMiB(bytes) {
   return `${(bytes / MIB).toFixed(1)} MiB`
 }
 
-/** True when the current size is above the baseline plus the budget ratio. */
+/**
+ * True when the current size is above the baseline plus the budget ratio.
+ */
 export function overBudget(current, baseline) {
   return current > Math.floor(baseline * BUDGET_RATIO)
+}
+
+/**
+ * True when a staged runtime holds no onnxruntime-node package.
+ */
+export function missingOnnxRuntime(parts) {
+  return parts.runtimeTotal > 0 && parts.onnxRuntime === 0
+}
+
+/**
+ * True when the app total fell more than ten percent below the baseline.
+ */
+export function appDropped(current, baseline) {
+  return current < Math.floor(baseline * 0.9)
 }
 
 /** Immediate packages under node_modules, scopes and the pnpm store expanded. */
@@ -69,7 +117,10 @@ export async function topNodeModules(dir, limit = TOP_LIMIT) {
 
 /** Uncompressed size from `zstd -l`, zero when the frame stores no size. */
 function listedSize(archive) {
-  const output = execFileSync('zstd', ['-l', archive], { encoding: 'utf8' })
+  const output = execFileSync('zstd', ['-l', archive], {
+    encoding: 'utf8',
+    stdio: ['ignore', 'pipe', 'ignore'],
+  })
   const row = output.split('\n').find((line) => /^\s*\d+\s+\d+\s/.test(line))
   if (!row) return 0
   const columns = row.trim().split(/\s+/)
@@ -96,11 +147,14 @@ function streamedSize(archive) {
   })
 }
 
-/** Extracted runtime folder size, or the archive size when it has no folder yet. */
+/**
+ * Extracted runtime folder size, or the inspected archive size when it has no folder yet.
+ */
 async function runtimeSize(params) {
-  const { archive, runtimeDir, hasArchive } = params
-  const staged = await pathSize(runtimeDir)
+  const { archive, runtimeDir, hasArchive, inspectedSize } = params
+  const staged = await diskSize(runtimeDir)
   if (staged > 0) return staged
+  if (inspectedSize > 0) return inspectedSize
   if (!hasArchive) return 0
 
   let listed = 0
@@ -113,8 +167,55 @@ async function runtimeSize(params) {
   return streamedSize(archive)
 }
 
+/**
+ * Measures the packed server when only the archive was shipped.
+ * Returns a distinct error text when the archive cannot be read.
+ */
+async function inspectServerArchive(archive) {
+  try {
+    return await withExtractedArchive({
+      archive,
+      run: async (dir) => ({
+        onnxRuntime: await diskSize(path.join(dir, 'node_modules', 'onnxruntime-node')),
+        size: await diskSize(dir),
+        breakdown: await topFolders(dir),
+        top: await topNodeModules(path.join(dir, 'node_modules')),
+        error: null,
+      }),
+    })
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error)
+
+    console.error(`[size-report] couldn't inspect ${path.basename(archive)}: ${message}`)
+
+    return {
+      onnxRuntime: 0,
+      size: 0,
+      breakdown: [],
+      top: [],
+      error: `couldn't inspect ${path.basename(archive)}: ${message}`,
+    }
+  }
+}
+
 async function readBaseline() {
   return JSON.parse(await fs.readFile(BASELINE, 'utf8'))
+}
+
+/**
+ * True when scripts/size-baseline.json differs from the checked-in HEAD copy.
+ */
+function isBaselineUpdated() {
+  try {
+    execFileSync('git', ['diff', '--quiet', 'HEAD', '--', path.relative(ROOT, BASELINE)], {
+      cwd: ROOT,
+      stdio: 'ignore',
+    })
+
+    return false
+  } catch {
+    return true
+  }
 }
 
 async function writeBaseline(report) {
@@ -148,17 +249,32 @@ export async function collect(params = {}) {
   const serverPath = hasArchive ? serverArchive : serverDir
   const appTotal = await pathSize(app)
   const extracted = runtimeDir ?? path.join(RUNTIME_ROOT, version)
+  const hasRuntime = await fs.access(extracted).then(
+    () => true,
+    () => false,
+  )
+  const hasServerDir = await fs.access(serverDir).then(
+    () => true,
+    () => false,
+  )
+  const source = hasRuntime ? extracted : hasServerDir ? serverDir : null
+  const shipped = hasServerDir ? serverDir : source
+  const inspected = shipped || !hasArchive ? null : await inspectServerArchive(serverArchive)
   const runtimeTotal = await runtimeSize({
     archive: serverArchive,
     runtimeDir: extracted,
     hasArchive,
+    inspectedSize: inspected?.size ?? 0,
   })
 
   const parts = {
     serverBinary: await pathSize(path.join(macos, 'unplatform-ai-server')),
     shell: await pathSize(path.join(macos, 'unplatform-ai')),
-    ffmpeg: await pathSize(path.join(macos, 'ffmpeg')),
+    ffmpeg: await pathSize(path.join(macos, 'unplatform-ai-ffmpeg')),
     serverResources: await pathSize(serverPath),
+    onnxRuntime: shipped
+      ? await diskSize(path.join(shipped, 'node_modules', 'onnxruntime-node'))
+      : (inspected?.onnxRuntime ?? 0),
     appTotal,
     runtimeTotal,
     installTotal: appTotal + runtimeTotal,
@@ -170,7 +286,11 @@ export async function collect(params = {}) {
     version,
     app: path.relative(root, app),
     parts,
-    top: hasArchive ? [] : await topNodeModules(path.join(serverDir, 'node_modules')),
+    breakdown: source ? await topFolders(source) : (inspected?.breakdown ?? []),
+    top: shipped
+      ? await topNodeModules(path.join(shipped, 'node_modules'))
+      : (inspected?.top ?? []),
+    inspectError: inspected?.error ?? null,
   }
 }
 
@@ -186,7 +306,7 @@ export async function main() {
   const labels = [
     ['serverBinary', 'unplatform-ai-server'],
     ['shell', 'Contents/MacOS/unplatform-ai'],
-    ['ffmpeg', 'ffmpeg'],
+    ['ffmpeg', 'unplatform-ai-ffmpeg'],
     ['serverResources', 'Resources/server.tar.zst'],
     ['appTotal', 'app total'],
     ['runtimeTotal', 'runtime extracted'],
@@ -202,6 +322,23 @@ export async function main() {
   lines.push('', `top ${TOP_LIMIT} node_modules entries`)
   for (const entry of report.top) {
     lines.push(`${entry.name.padEnd(48)} ${formatMiB(entry.bytes)}`)
+  }
+
+  if (report.breakdown.length > 0) {
+    lines.push('', 'server components (counted once, like du)')
+    for (const entry of report.breakdown) {
+      lines.push(`${entry.name.padEnd(28)} ${formatMiB(entry.bytes)}`)
+    }
+
+    if (report.parts.onnxRuntime > 0) {
+      lines.push(`${'onnxruntime'.padEnd(28)} ${formatMiB(report.parts.onnxRuntime)}`)
+    }
+
+    lines.push(
+      '',
+      'The archive stores one libonnxruntime and links the rest, so the extracted',
+      'folder matches the listed size. A dereferenced copy is what pushes du past it.',
+    )
   }
 
   if (args.includes('--write-baseline')) {
@@ -222,6 +359,17 @@ export async function main() {
     } else {
       lines.push('within budget')
     }
+
+    if (report.inspectError) {
+      lines.push(report.inspectError)
+    } else if (missingOnnxRuntime(report.parts)) {
+      lines.push('the staged runtime has no onnxruntime-node package')
+    }
+
+    if (appDropped(report.parts.appTotal, baseline.appTotal) && !isBaselineUpdated()) {
+      const drop = formatMiB(baseline.appTotal - report.parts.appTotal)
+      lines.push(`the app total dropped ${drop} under the baseline without a baseline update`)
+    }
   }
 
   const text = `${lines.join('\n')}\n`
@@ -234,7 +382,13 @@ export async function main() {
 
   if (args.includes('--check')) {
     const baseline = await readBaseline()
-    if (overBudget(report.parts.installTotal, baseline.installTotal)) process.exit(1)
+    const over = overBudget(report.parts.installTotal, baseline.installTotal)
+    const missing = !report.inspectError && missingOnnxRuntime(report.parts)
+    const dropped = appDropped(report.parts.appTotal, baseline.appTotal) && !isBaselineUpdated()
+
+    if (over || missing || report.inspectError || dropped) {
+      process.exit(1)
+    }
   }
 }
 

@@ -100,10 +100,6 @@ export const browserPlatform: Platform = {
     window.open(LICENSES_URL, '_blank', 'noopener')
   },
 
-  confirm: async (message: string) => {
-    return window.confirm(message)
-  },
-
   saveVideo: async (record: GenerationRecord) => {
     clickDownload(downloadUrl(record))
 

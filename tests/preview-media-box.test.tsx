@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { act, cleanup, fireEvent, render } from '@testing-library/react'
+import { cleanup, fireEvent, render } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { PreviewBody } from '@/features/preview/PreviewBody'
@@ -19,7 +19,6 @@ beforeEach(() => {
 afterEach(() => {
   cleanup()
   vi.unstubAllGlobals()
-  delete (HTMLImageElement.prototype as { decode?: () => Promise<void> }).decode
 })
 
 /** MediaBox root, the only element carrying an aspect-ratio style. */
@@ -49,25 +48,9 @@ function imageOf(container: HTMLElement): HTMLImageElement {
   return image
 }
 
-/** Holds `decode()` pending so the test controls the fade. */
-function stubDecode(): () => void {
-  let resolveDecode: (() => void) | undefined
-
-  Object.defineProperty(HTMLImageElement.prototype, 'decode', {
-    configurable: true,
-    value: () => {
-      return new Promise<void>((resolve) => {
-        resolveDecode = resolve
-      })
-    },
-  })
-
-  return () => {
-    resolveDecode?.()
-  }
-}
-
-/** jsdom leaves natural sizes at zero, so tests define them before the load event. */
+/**
+ * jsdom leaves natural sizes at zero, so tests define them before the load event.
+ */
 function defineNaturalSize(image: HTMLImageElement, width: number, height: number): void {
   Object.defineProperty(image, 'naturalWidth', { configurable: true, value: width })
   Object.defineProperty(image, 'naturalHeight', { configurable: true, value: height })
@@ -81,7 +64,7 @@ describe('preview image box', () => {
     const image = imageOf(container)
 
     expect(box.style.aspectRatio).toBe(ratioOf(1200, 800))
-    expect(box.classList.contains('rounded-xl')).toBe(true)
+    expect(box.classList.contains('rounded-card')).toBe(true)
     expect(box.classList.contains('overflow-hidden')).toBe(true)
     expect(image.classList.contains('rounded-[inherit]')).toBe(true)
   })
@@ -114,23 +97,20 @@ describe('preview image box', () => {
     expect(boxOf(container).style.aspectRatio).toBe(ratioOf(640, 480))
   })
 
-  it('fades the full image in after it decodes, with no thumb', async () => {
-    const resolveDecode = stubDecode()
+  it('shows the cached thumb while the full image loads', () => {
     const item = upload('faded', 'image')
     const { container } = render(<PreviewBody item={item} playerId="preview:faded" />)
     const image = imageOf(container)
+    const thumb = container.querySelector('img[aria-hidden="true"]')
 
-    expect(container.querySelector('img[aria-hidden="true"]')).toBeNull()
+    expect(thumb?.getAttribute('src')).toBe('/api/thumbs/uploads/faded?w=960')
     expect(image.getAttribute('decoding')).toBe('async')
-    expect(image.classList.contains('opacity-0')).toBe(true)
-    expect(image.classList.contains('opacity-100')).toBe(false)
+    expect(image.style.opacity).toBe('')
+    expect(image.classList.contains('transition-opacity')).toBe(false)
 
-    await act(async () => {
-      resolveDecode()
-    })
+    fireEvent.load(image)
 
     expect(container.querySelector('img[aria-hidden="true"]')).toBeNull()
-    expect(image.classList.contains('opacity-100')).toBe(true)
-    expect(image.classList.contains('opacity-0')).toBe(false)
+    expect(image.style.opacity).toBe('')
   })
 })

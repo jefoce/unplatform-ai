@@ -1,9 +1,20 @@
 import 'server-only'
 
+import { isNil } from 'lodash-es'
+
 import { type ImageOutput, type ImageRecord, isImageActive } from '@/core/schemas/image-record'
 
 import { cancelScheduledImageSubmit } from '../jobs/image-submit-queue'
-import { deleteImageFiles, getImage, removeImageOutputFile, saveImage } from '../repos/images'
+import { deleteRecordCascade, imageMediaRefs } from '../jobs/record-cascade'
+import { cancelToolsForSource } from '../jobs/tool-queue'
+import { removeThumbsForRefs } from '../media/thumb-cleanup'
+import {
+  deleteImageFiles,
+  getImage,
+  listImages,
+  removeImageOutputFile,
+  saveImage,
+} from '../repos/images'
 import { withLock } from '../sync/lock'
 
 export type DeleteImageResult = 'deleted' | 'not_found' | 'active'
@@ -84,16 +95,61 @@ export async function deleteOutput(params: DeleteOutputParams): Promise<DeleteOu
     // Save first, unlink second. A crash leaves an orphan file, never a broken record.
     await saveImage({ ...record, outputs })
     await removeImageOutputFile(output)
+    await removeThumbsForRefs(imageMediaRefs({ ...record, outputs: [output] }))
 
     if (outputs.length === 0) {
       await deleteImageFiles(record.id)
+      await cancelToolsForSource({ recordId: record.id })
+
+      await deleteRecordCascade({
+        recordId: record.id,
+        refs: imageMediaRefs(record),
+        uploadIds: record.input.references,
+      })
     }
 
     return 'deleted'
   })
 }
 
-/** Deletes a record and its files. A running record is refused. */
+/**
+ * Attached mask runs that wrote into one source record.
+ */
+async function attachedImagesOf(recordId: string): Promise<ImageRecord[]> {
+  const records = await listImages()
+
+  return records.filter((record) => {
+    return record.attachedTo?.recordId === recordId
+  })
+}
+
+/**
+ * Drops the media of a deleted mask version.
+ * The record and its cost stay, so spend and billing do not change.
+ */
+export async function discardAttachedImage(generationId: string): Promise<void> {
+  await withLock(generationId, async () => {
+    const record = await getImage(generationId)
+
+    if (isNil(record) || isNil(record.attachedTo)) {
+      return
+    }
+
+    await saveImage({ ...record, outputs: [], status: 'cancelled' })
+
+    await Promise.all(
+      record.outputs.map((output) => {
+        return removeImageOutputFile(output)
+      }),
+    )
+
+    await removeThumbsForRefs(imageMediaRefs(record))
+  })
+}
+
+/**
+ * Deletes a record and its files. A running record is refused.
+ */
 export async function deleteImage(id: string): Promise<DeleteImageResult> {
   return withLock(id, async () => {
     const record = await getImage(id)
@@ -106,8 +162,28 @@ export async function deleteImage(id: string): Promise<DeleteImageResult> {
       return 'active'
     }
 
+    const attached = await attachedImagesOf(id)
+
     cancelScheduledImageSubmit(id)
     await deleteImageFiles(id)
+    await cancelToolsForSource({ recordId: id })
+
+    await deleteRecordCascade({
+      recordId: id,
+      refs: imageMediaRefs(record),
+      uploadIds: record.input.references,
+    })
+
+    for (const child of attached) {
+      cancelScheduledImageSubmit(child.id)
+      await deleteImageFiles(child.id)
+
+      await deleteRecordCascade({
+        recordId: child.id,
+        refs: imageMediaRefs(child),
+        uploadIds: child.input.references,
+      })
+    }
 
     return 'deleted'
   })

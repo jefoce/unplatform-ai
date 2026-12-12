@@ -69,10 +69,6 @@ export const mockPlatform: Platform = {
 
   openThirdPartyLicenses: vi.fn(async () => {}),
 
-  confirm: vi.fn(async () => {
-    return true
-  }),
-
   saveVideo: vi.fn(async () => {
     return true
   }),

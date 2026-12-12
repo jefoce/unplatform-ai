@@ -1,6 +1,6 @@
 import 'server-only'
 
-import { isNil } from 'lodash-es'
+import { isNil, reject } from 'lodash-es'
 
 import {
   CATALOG_CHECKING_REASON,
@@ -19,6 +19,7 @@ import type { PricingInfo } from '@/core/pricing/types'
 import type { UpaiModel } from '@/core/protocol/upai'
 import { CUSTOM_FORBIDDEN_MESSAGE, CUSTOM_TOKEN_MESSAGE } from '@/core/providers/custom-messages'
 import type { CustomEndpoint } from '@/core/schemas/custom-endpoint'
+import { isToolModel } from '@/core/tools/tool-types'
 
 import { fallbackPricing } from '../pricing/live'
 import { requestHeaders, requestJson } from '../providers/custom/http'
@@ -189,14 +190,12 @@ function buildKindCatalog(params: KindCatalogParams): KindCatalog {
   const entries: CatalogEntry[] = []
   const presets: PresetSource[] = []
 
-  for (const model of models) {
-    const mapped = mapCustomModel({
+  for (const model of reject(models, isToolModel)) {
+    const { preset, availability: mappedAvailability } = mapCustomModel({
       endpoint,
       model,
       maxUploadBytes: endpoint.lastHealth?.maxUploadBytes ?? null,
     })
-
-    const preset = mapped.preset
 
     if (isNil(preset)) {
       continue
@@ -211,7 +210,7 @@ function buildKindCatalog(params: KindCatalogParams): KindCatalog {
 
     const availability = availabilityFor({
       endpointId: endpoint.id,
-      fallback: mapped.availability,
+      fallback: mappedAvailability,
       isMissing,
       isUnreachable,
     })
@@ -293,9 +292,11 @@ function pricingFor(endpoint: CustomEndpoint, model: UpaiModel): PricingInfo {
 }
 
 function priceOf(endpoint: CustomEndpoint, model: UpaiModel): number {
-  return customRunPriceFromUsd({
-    pricing: endpoint.pricing,
-    modelUsd: model.pricing.per_run_usd,
-    seconds: 1,
-  })
+  return (
+    customRunPriceFromUsd({
+      pricing: endpoint.pricing,
+      modelUsd: model.pricing.per_run_usd,
+      seconds: 1,
+    }) ?? 0
+  )
 }

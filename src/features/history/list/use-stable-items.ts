@@ -14,6 +14,8 @@ const itemKey = (item: HistoryItem): string => {
     String(item.favorite),
     String(item.canSelect),
     item.source.updatedAt,
+    item.maskRun?.id ?? '',
+    String(item.maskRun?.isFailed ?? false),
   ].join(':')
 }
 

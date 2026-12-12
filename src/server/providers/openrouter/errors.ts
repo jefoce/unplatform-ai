@@ -1,7 +1,5 @@
 import 'server-only'
 
-import { isNil } from 'lodash-es'
-
 import { ProviderError, type ProviderErrorKind } from '../provider-error'
 import { OpenRouterError } from './error'
 
@@ -70,12 +68,20 @@ function kindFor(error: OpenRouterError): ProviderErrorKind {
   return STATUS_KINDS[status] ?? 'unknown'
 }
 
-function isFetchFailure(error: unknown): error is TypeError {
-  if (!(error instanceof TypeError)) {
-    return false
+/**
+ * True when the request never reached OpenRouter: a network TypeError,
+ * a timeout or an abort raised by the fetch signal.
+ */
+export function isFetchFailure(error: unknown): error is Error {
+  if (error instanceof TypeError) {
+    return error.message === 'fetch failed'
   }
 
-  return !isNil(error.cause) && error.message === 'fetch failed'
+  if (error instanceof DOMException) {
+    return error.name === 'TimeoutError' || error.name === 'AbortError'
+  }
+
+  return false
 }
 
 export function classifyOpenRouterError(error: unknown): ProviderError {

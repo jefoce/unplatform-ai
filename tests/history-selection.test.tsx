@@ -8,11 +8,13 @@ import { HistoryGrid } from '@/features/history/list/HistoryGrid'
 import { HistoryTile } from '@/features/history/list/HistoryTile'
 import { useSelectionStore } from '@/features/history/selection/selection-store'
 import { SelectionBar } from '@/features/history/selection/SelectionBar'
+import { useToolModeStore } from '@/features/image-generator/tool-mode-store'
 
 import { ZOOM_DEFAULT } from '../src/core/constants'
 import type { HistoryItem } from '../src/lib/feed/output-items'
 import { handleNoop, ids, items, Observer, record, setOrder, setSelection } from './helpers/history'
 import { imageItemsOf } from './helpers/image-history'
+import { upload } from './helpers/normalize-fixtures'
 import { required } from './helpers/required'
 
 const apiPost = vi.hoisted(() => {
@@ -51,6 +53,66 @@ vi.mock('sonner', () => {
 
 vi.mock('@/lib/platform', () => {
   return { platform: platformMock }
+})
+
+vi.mock('@/ui/confirm', () => {
+  return { confirmAction: platformMock.confirm }
+})
+
+vi.mock('@/features/tools/use-tool-sources', () => {
+  return {
+    useToolSources: () => {
+      return {
+        isLoading: false,
+        upscaleSources: [
+          {
+            role: 'upscale',
+            engine: 'builtin',
+            provider: 'openrouter',
+            modelId: 'upscale-builtin',
+            title: 'Upscale',
+            kind: 'image',
+            maskMax: 0,
+            tier: 'fast',
+            installed: true,
+            minFreeMemoryMb: null,
+            sizeBytes: null,
+            toolOptions: [],
+            restore: null,
+            fps: null,
+          },
+        ],
+        mattingSources: [],
+        segmentSources: [],
+        restoreSources: [],
+        blurSources: [],
+        smoothSources: [],
+        cleanUpSources: [],
+      }
+    },
+  }
+})
+
+vi.mock('@/features/tools/upscale-panel', () => {
+  interface MockPanelProps {
+    onStarted?: () => void
+    onClose: () => void
+  }
+
+  return {
+    UpscalePanel: (props: MockPanelProps) => {
+      return (
+        <div>
+          <button type="button" onClick={props.onStarted}>
+            Confirm test upscale
+          </button>
+          <button type="button" onClick={props.onClose}>
+            Cancel test upscale
+          </button>
+        </div>
+      )
+    },
+  }
 })
 
 const stack = () => {
@@ -142,14 +204,14 @@ describe.each(KINDS)('$kind selection cards', (kind) => {
     const box = screen.getByRole('checkbox')
 
     expect(box.className).toContain('border-[1.5px]')
-    expect(box.className).toContain('border-white/90')
+    expect(box.className).toContain('border-fg/90')
 
     act(() => {
       return fireEvent.click(box)
     })
 
     expect(box.getAttribute('aria-checked')).toBe('true')
-    expect(box.className).toContain('bg-white')
+    expect(box.className).toContain('bg-fg')
   })
 
   it('is always round in the grid', () => {
@@ -229,14 +291,14 @@ describe.each(KINDS)('$kind selection bar', (kind) => {
 
     setOrder(list)
     setSelection([required(list[0], 'first id')])
-    render(<SelectionBar items={kind.makeItems(list)} />)
+    render(<SelectionBar items={kind.makeItems(list)} isFeedActive />)
 
     const one = screen.getByText('1 selected')
     const countClass = one.className
 
     expect(countClass).toContain('w-24')
 
-    expect(screen.getByRole('button', { name: 'Download 1' }).className).toContain('px-3.5')
+    expect(screen.getByRole('button', { name: 'Download' }).className).toContain('px-3.5')
 
     setSelection(list.slice(0, 3))
     expect(screen.getByText('3 selected').className).toBe(countClass)
@@ -249,7 +311,7 @@ describe.each(KINDS)('$kind selection bar', (kind) => {
   it('shows the last 3 selected thumbs, newest first', () => {
     setOrder(['a', 'b', 'c', 'd'])
     setSelection(['a'])
-    render(<SelectionBar items={kind.makeItems(['a', 'b', 'c', 'd'])} />)
+    render(<SelectionBar items={kind.makeItems(['a', 'b', 'c', 'd'])} isFeedActive />)
 
     expect(stack()).toHaveLength(1)
 
@@ -287,7 +349,7 @@ describe.each(KINDS)('$kind selection batches', (kind) => {
     'does not clear on Escape while a %s is open',
     (role) => {
       setSelection(['a', 'b'])
-      render(<SelectionBar items={kind.makeItems(['a', 'b'])} />)
+      render(<SelectionBar items={kind.makeItems(['a', 'b'])} isFeedActive />)
 
       const layer = document.createElement('div')
 
@@ -301,7 +363,7 @@ describe.each(KINDS)('$kind selection batches', (kind) => {
 
   it('clears on Escape without an open layer', () => {
     setSelection(['a', 'b'])
-    render(<SelectionBar items={kind.makeItems(['a', 'b'])} />)
+    render(<SelectionBar items={kind.makeItems(['a', 'b'])} isFeedActive />)
 
     fireEvent.keyDown(document, { key: 'Escape' })
     expect(ids()).toEqual([])
@@ -311,7 +373,7 @@ describe.each(KINDS)('$kind selection batches', (kind) => {
     setOrder(ID_LIST)
     setSelection(ID_LIST)
     apiPost.mockResolvedValue({ done: [], skipped: [] })
-    render(<SelectionBar items={kind.makeItems(ID_LIST)} />)
+    render(<SelectionBar items={kind.makeItems(ID_LIST)} isFeedActive />)
 
     fireEvent.click(screen.getByRole('button', { name: `Delete selected ${kind.noun}` }))
 
@@ -344,9 +406,9 @@ describe('video mixed selection', () => {
     setOrder(['done', 'bad'])
     setSelection(['done', 'bad'])
     platformMock.saveVideos.mockResolvedValue({ saved: 1, skipped: 0, duplicates: 0 })
-    render(<SelectionBar items={items(records)} />)
+    render(<SelectionBar items={items(records)} isFeedActive />)
 
-    fireEvent.click(screen.getByRole('button', { name: 'Download 1' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Download' }))
 
     await waitFor(() => {
       expect(platformMock.saveVideos).toHaveBeenCalledTimes(1)
@@ -356,15 +418,16 @@ describe('video mixed selection', () => {
 
     expect(platformMock.saveVideo).not.toHaveBeenCalled()
     expect(toastMock).toHaveBeenCalledWith('1 not finished, skipped')
+    expect(ids()).toEqual([])
   })
 
   it('says when every file is already in the folder', async () => {
     setOrder(['one', 'two'])
     setSelection(['one', 'two'])
     platformMock.saveVideos.mockResolvedValue({ saved: 0, skipped: 0, duplicates: 2 })
-    render(<SelectionBar items={items([record('one'), record('two')])} />)
+    render(<SelectionBar items={items([record('one'), record('two')])} isFeedActive />)
 
-    fireEvent.click(screen.getByRole('button', { name: 'Download 2' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Download' }))
 
     await waitFor(() => {
       expect(toastMock.success).toHaveBeenCalledWith('All files are already in the folder.')
@@ -375,12 +438,91 @@ describe('video mixed selection', () => {
     setOrder(['one', 'two'])
     setSelection(['one', 'two'])
     platformMock.saveVideos.mockResolvedValue({ saved: 1, skipped: 0, duplicates: 1 })
-    render(<SelectionBar items={items([record('one'), record('two')])} />)
+    render(<SelectionBar items={items([record('one'), record('two')])} isFeedActive />)
 
-    fireEvent.click(screen.getByRole('button', { name: 'Download 2' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Download' }))
 
     await waitFor(() => {
       expect(toastMock.success).toHaveBeenCalledWith('Saved 1, 1 already in the folder')
     })
+  })
+})
+
+describe('image batch reference', () => {
+  beforeEach(() => {
+    window.history.replaceState({}, '', '/?tab=image')
+    useToolModeStore.getState().exit()
+  })
+
+  afterEach(() => {
+    window.history.replaceState({}, '', '/')
+    useToolModeStore.getState().exit()
+  })
+
+  it('adds two images with one toast', async () => {
+    setOrder(['one', 'two'])
+    setSelection(['one', 'two'])
+
+    apiPost
+      .mockResolvedValueOnce(upload('upload-one', 'image'))
+      .mockResolvedValueOnce(upload('upload-two', 'image'))
+
+    render(<SelectionBar items={imageItemsOf(['one', 'two'])} isFeedActive />)
+
+    fireEvent.click(screen.getByRole('button', { name: 'Reference' }))
+
+    await waitFor(() => {
+      expect(toastMock).toHaveBeenCalledTimes(1)
+    })
+
+    expect(toastMock).toHaveBeenCalledWith('Added 2 as references.')
+    expect(toastMock.success).not.toHaveBeenCalled()
+    expect(ids()).toEqual([])
+  })
+
+  it('blocks reference while a tool media input is active', () => {
+    useToolModeStore.getState().enter('upscale')
+    setOrder(['one'])
+    setSelection(['one'])
+
+    render(<SelectionBar items={imageItemsOf(['one'])} isFeedActive />)
+
+    expect(screen.getByRole('button', { name: 'Reference' })).toHaveProperty('disabled', true)
+  })
+})
+
+describe('image batch upscale', () => {
+  beforeEach(() => {
+    window.history.replaceState({}, '', '/?tab=image')
+    useToolModeStore.getState().exit()
+  })
+
+  afterEach(() => {
+    window.history.replaceState({}, '', '/')
+    useToolModeStore.getState().exit()
+  })
+
+  it('clears the selection once the run starts', async () => {
+    setOrder(['one', 'two'])
+    setSelection(['one', 'two'])
+
+    render(<SelectionBar items={imageItemsOf(['one', 'two'])} isFeedActive />)
+
+    fireEvent.click(screen.getByRole('button', { name: 'Upscale' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Confirm test upscale' }))
+
+    expect(ids()).toEqual([])
+  })
+
+  it('keeps the selection when the run menu is cancelled', async () => {
+    setOrder(['one', 'two'])
+    setSelection(['one', 'two'])
+
+    render(<SelectionBar items={imageItemsOf(['one', 'two'])} isFeedActive />)
+
+    fireEvent.click(screen.getByRole('button', { name: 'Upscale' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Cancel test upscale' }))
+
+    expect(ids()).toEqual(['one', 'two'])
   })
 })

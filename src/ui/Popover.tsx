@@ -6,9 +6,11 @@ import { Popover as PopoverPrimitive } from 'radix-ui'
 
 import { cn } from '@/lib/cn'
 
+import { MENU_SURFACE_CLASSES } from './menu-surface'
 import { usePointerCloseFocus } from './use-pointer-close-focus'
 
 export const Popover = PopoverPrimitive.Root
+export const PopoverAnchor = PopoverPrimitive.Anchor
 export const PopoverClose = PopoverPrimitive.Close
 export const PopoverTrigger = PopoverPrimitive.Trigger
 
@@ -20,6 +22,11 @@ export const PopoverContent = forwardRef<
   const { className, sideOffset = 8, align = 'center', collisionPadding = 8, ...rest } = props
 
   const { handlePointerDown, handleKeyDown, handleCloseAutoFocus } = usePointerCloseFocus()
+
+  const handleContentKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
+    handleKeyDown()
+    props.onKeyDown?.(event)
+  }
 
   const handleOpenAutoFocus = (event: Event): void => {
     const content = event.currentTarget
@@ -46,14 +53,16 @@ export const PopoverContent = forwardRef<
         sideOffset={sideOffset}
         align={align}
         collisionPadding={collisionPadding}
+        data-glass-refract
         onPointerDown={handlePointerDown}
         onPointerDownOutside={handlePointerDown}
-        onKeyDown={handleKeyDown}
         onCloseAutoFocus={handleCloseAutoFocus}
         {...rest}
+        onKeyDown={handleContentKeyDown}
         onOpenAutoFocus={handleOpenAutoFocus}
         className={cn(
-          'z-50 max-w-100 min-w-40 rounded-xl border-0 bg-glass p-2 text-fg shadow-[0_0_0_1px_var(--color-overlay)] backdrop-blur-2xl outline-none linux:bg-glass',
+          'z-50 max-w-100 min-w-40 rounded-popover border-0 p-2 text-fg shadow-float outline-none',
+          MENU_SURFACE_CLASSES,
           className,
         )}
       />

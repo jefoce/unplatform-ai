@@ -8,12 +8,15 @@ import { primaryBinding } from '@/core/presets/common/bindings'
 import { type ImageRecord, isImageActive } from '@/core/schemas/image-record'
 import { issueText } from '@/core/validation/common'
 import { validateImageInput } from '@/core/validation/image'
+import { validateMaskInput } from '@/core/validation/mask'
 import { isMockMode } from '@/server/config/mock-mode'
+import { HttpError } from '@/server/errors'
 import { errorResponse, jsonError, jsonResponse, zodError } from '@/server/http'
-import { listImages } from '@/server/repos/images'
+import { listImages, listVisibleImages } from '@/server/repos/images'
 import { assertLocalRequest, readJsonBody } from '@/server/request-guard'
 import { getSecret, secretsReady } from '@/server/secrets'
 import { loadCatalogEntry } from '@/server/services/estimate-generation'
+import { idempotencyKeyOf, withIdempotency } from '@/server/services/idempotency'
 import { createImage, priceImage } from '@/server/services/image-create'
 import { findImagePresetAny } from '@/server/services/model-catalog'
 import { withLock } from '@/server/sync/lock'
@@ -55,7 +58,7 @@ export async function GET(request: Request) {
       return zodError(query.error)
     }
 
-    const records = await listImages()
+    const records = await listVisibleImages()
     const ids = idsOf(query.data.ids)
     const activeCount = records.filter(isImageActive).length
 
@@ -64,16 +67,29 @@ export async function GET(request: Request) {
     }
 
     if (!isNil(query.data.active)) {
-      const items = sortRecords(records.filter(isImageActive)).slice(0, IMAGE_MAX_ACTIVE)
+      // Attached runs still need a poll target while they finish, even though
+      // they never become cards.
+      const all = await listImages()
+      const items = sortRecords(all.filter(isImageActive)).slice(0, IMAGE_MAX_ACTIVE)
 
       return jsonResponse({ items, nextCursor: null, activeCount })
     }
 
-    const filtered = records.filter((record) => {
-      if (ids.length > 0) {
-        return ids.includes(record.id)
-      }
+    if (ids.length > 0) {
+      // Polling looks records up by id, attached ones included, so their
+      // progress can reach the source card.
+      const all = await listImages()
 
+      const found = sortRecords(
+        all.filter((record) => {
+          return ids.includes(record.id)
+        }),
+      )
+
+      return jsonResponse({ items: found, nextCursor: null, activeCount })
+    }
+
+    const filtered = records.filter((record) => {
       if (!isNil(query.data.favorite) && !isFavorite(record)) {
         return false
       }
@@ -86,10 +102,6 @@ export async function GET(request: Request) {
     })
 
     const selected = sortRecords(filtered)
-
-    if (ids.length > 0) {
-      return jsonResponse({ items: selected, nextCursor: null, activeCount })
-    }
 
     const page = paginate({
       records: selected,
@@ -126,6 +138,12 @@ export async function POST(request: Request) {
       return jsonError({ status: 400, error: messages[0] ?? 'Invalid input', details: messages })
     }
 
+    const maskProblem = validateMaskInput({ preset, input: body.data })
+
+    if (!isNil(maskProblem)) {
+      return jsonError({ status: 400, error: maskProblem })
+    }
+
     await secretsReady()
 
     const binding = primaryBinding(preset)
@@ -139,23 +157,26 @@ export async function POST(request: Request) {
     }
 
     await loadCatalogEntry(preset.id)
-    const price = await priceImage({ preset, input: body.data })
 
-    const created = await withLock('active-images', async () => {
-      const activeCount = (await listImages()).filter(isImageActive).length
+    const created = await withIdempotency({
+      key: idempotencyKeyOf(request),
+      run: async () => {
+        const price = await priceImage({ preset, input: body.data })
 
-      if (activeCount >= IMAGE_MAX_ACTIVE) {
-        return null
-      }
+        return withLock('active-images', async () => {
+          const activeCount = (await listImages()).filter(isImageActive).length
 
-      return createImage({ preset, input: body.data, price })
+          if (activeCount >= IMAGE_MAX_ACTIVE) {
+            throw new HttpError(
+              429,
+              `${IMAGE_MAX_ACTIVE} images already generating. Wait for one to finish.`,
+            )
+          }
+
+          return createImage({ preset, input: body.data, price })
+        })
+      },
     })
-
-    if (isNil(created)) {
-      const message = `${IMAGE_MAX_ACTIVE} images already generating. Wait for one to finish.`
-
-      return jsonError({ status: 429, error: message })
-    }
 
     return jsonResponse(created, { status: 201 })
   } catch (error) {

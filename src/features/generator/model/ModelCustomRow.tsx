@@ -1,16 +1,20 @@
 'use client'
 
+import { useId } from 'react'
 import { isNil } from 'lodash-es'
-import { Check, Clock, Monitor, TriangleAlert, Volume2 } from 'lucide-react'
+import { Clock, Monitor, TriangleAlert, Volume2 } from 'lucide-react'
 
 import { CATALOG_CHECKING_REASON } from '@/core/catalog'
 import { cn } from '@/lib/cn'
 import { EndpointBadge } from '@/ui/EndpointBadge'
 import { Tooltip } from '@/ui/Tooltip'
 
+import { MODEL_ROW_CLASSES, modelRowStateClasses } from './model-row-classes'
 import type { ModelRowProps } from './model-row-props'
 import { ModelBadge } from './ModelBadge'
 import { ModelDescription } from './ModelDescription'
+import { ModelReasonLine } from './ModelReasonLine'
+import { ModelRowCheck } from './ModelRowCheck'
 import type { PickerRow } from './picker-groups'
 
 interface ModelCustomRowProps extends ModelRowProps {
@@ -59,7 +63,9 @@ function rowNote(state: RowState): string | null {
   return null
 }
 
-/** ComfyUI row: badge chip, title, state, and description or capability badges. */
+/**
+ * ComfyUI row: badge chip, title, state, and description or capability badges.
+ */
 // eslint-disable-next-line complexity -- one row owns badge, checking state, price and tooltip
 export function ModelCustomRow(props: ModelCustomRowProps) {
   const { model, selected: isSelected } = props
@@ -74,6 +80,9 @@ export function ModelCustomRow(props: ModelCustomRowProps) {
   const price = rowPrice(model, state)
   const note = rowNote(state)
   const reason = model.reason ?? ''
+  const reasonId = useId()
+  const hasReasonLine = state !== 'stale' && state !== 'checking' && reason !== ''
+  const describedBy = hasReasonLine ? reasonId : undefined
 
   const handleSelect = (): void => {
     if (isBlocked) {
@@ -86,13 +95,15 @@ export function ModelCustomRow(props: ModelCustomRowProps) {
   return (
     <button
       type="button"
+      data-demo-model={model.id}
       onClick={handleSelect}
       disabled={isBlocked}
       aria-pressed={isSelected}
+      aria-describedby={describedBy}
       className={cn(
-        'flex w-full items-center gap-2 rounded-lg p-2 text-left',
-        !isBlocked && 'hover:bg-white/6',
-        isSelected && 'bg-white/6',
+        MODEL_ROW_CLASSES,
+        'gap-2',
+        modelRowStateClasses(isSelected, isBlocked),
         isBlocked && 'opacity-50',
       )}
     >
@@ -101,7 +112,7 @@ export function ModelCustomRow(props: ModelCustomRowProps) {
         <span className="flex w-full items-baseline gap-2">
           <span className="min-w-0 flex-1 truncate text-sm font-medium whitespace-nowrap">
             {model.title}
-            {!isNil(note) && <span className="text-fg-2">{note}</span>}
+            {!isNil(note) && <span className="ml-1 text-fg-2">{note}</span>}
           </span>
           {state === 'stale' && (
             <Tooltip content={reason}>
@@ -115,22 +126,16 @@ export function ModelCustomRow(props: ModelCustomRowProps) {
           )}
         </span>
         {model.mediaKind === 'image' && <ModelDescription description={model.description} />}
-        {state !== 'stale' && state !== 'checking' && !isNil(model.reason) && (
-          <span className="mt-1 block text-xs text-fg-2">{model.reason}</span>
-        )}
+        {hasReasonLine && <ModelReasonLine id={reasonId} reason={reason} />}
         {model.mediaKind === 'video' && (
           <span className="mt-1 flex flex-wrap gap-1">
-            {!isNil(model.resolutionText) && (
-              <ModelBadge icon={Monitor} text={model.resolutionText} />
-            )}
-            {!isNil(model.durationText) && <ModelBadge icon={Clock} text={model.durationText} />}
+            <ModelBadge icon={Monitor} text={model.resolutionText} />
+            <ModelBadge icon={Clock} text={model.durationText} />
             {model.hasAudio && <ModelBadge icon={Volume2} label="Audio" />}
           </span>
         )}
       </span>
-      <span className="flex size-3.5 shrink-0 items-center justify-center">
-        <Check size={14} className={cn('text-accent', !isSelected && 'invisible')} />
-      </span>
+      <ModelRowCheck isSelected={isSelected} />
     </button>
   )
 }

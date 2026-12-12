@@ -5,8 +5,8 @@ import { isNil, isString } from 'lodash-es'
 import { isDownloadFailure } from '@/core/download-failure'
 import { isNonEmptyString } from '@/core/guards'
 import type { GenerationRecord, RecordJob } from '@/core/schemas/generation-record'
-import { canCancelInGrace } from '@/core/submit-state'
-import { ACTIVE_STATUSES } from '@/core/types'
+import { canCancelInGrace, inputIds } from '@/core/submit-state'
+import { isGenerationActiveStatus } from '@/core/types'
 
 import { exists } from '../fs/stat'
 import { downloadPaths } from '../paths'
@@ -16,8 +16,10 @@ import { getVideoProvider } from '../providers/registry'
 import type { JobSnapshot } from '../providers/types'
 import { deleteGenerationFiles, getGeneration, saveGeneration } from '../repos/generations'
 import { withLock } from '../sync/lock'
-import { isDownloadQueued, queueDownload } from './download-queue'
+import { forgetDownload, isDownloadQueued, queueDownload } from './download-queue'
+import { deleteRecordCascade, videoMediaRefs } from './record-cascade'
 import { cancelScheduledSubmit } from './submit-queue'
+import { cancelToolsForSource } from './tool-queue'
 
 export type DeleteResult = 'deleted' | 'not_found' | 'active'
 
@@ -63,7 +65,7 @@ export function deleteGeneration(id: string): Promise<DeleteResult> {
       return 'active'
     }
 
-    if (ACTIVE_STATUSES.includes(record.status) && !canCancelInGrace(record)) {
+    if (isGenerationActiveStatus(record.status) && !canCancelInGrace(record)) {
       return 'active'
     }
 
@@ -72,6 +74,15 @@ export function deleteGeneration(id: string): Promise<DeleteResult> {
     }
 
     await deleteGenerationFiles(id)
+    await cancelToolsForSource({ recordId: id })
+
+    await deleteRecordCascade({
+      recordId: id,
+      refs: videoMediaRefs(id),
+      uploadIds: inputIds(record.input),
+    })
+
+    forgetDownload(id)
 
     return 'deleted'
   })
@@ -89,11 +100,12 @@ export async function cancelGeneration(id: string): Promise<CancelGenerationResu
     if (canCancelInGrace(record)) {
       cancelScheduledSubmit(id)
       await deleteGenerationFiles(id)
+      forgetDownload(id)
 
       return 'cancelled'
     }
 
-    const isCustomActive = record.provider === 'custom' && ACTIVE_STATUSES.includes(record.status)
+    const isCustomActive = record.provider === 'custom' && isGenerationActiveStatus(record.status)
 
     if (!isCustomActive || isNil(record.job)) {
       return 'sent'

@@ -85,6 +85,10 @@ async function newestAfterPopoverClose(context) {
   console.log(`# credits badge after close: ${badgeText}`)
 }
 
+export const widths = [1440]
+
+export const globs = ['src/features/generator/credits/**']
+
 export const creditsCases = [
   {
     name: 'credits/newest-after-popover-close',

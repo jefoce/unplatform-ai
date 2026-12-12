@@ -1,24 +1,47 @@
 import 'server-only'
 
 import { type ChildProcess, execFile, type ExecFileException } from 'node:child_process'
-import { existsSync } from 'node:fs'
 import fs from 'node:fs/promises'
 import { createRequire } from 'node:module'
 import path from 'node:path'
 
 import { isEmpty, isNil } from 'lodash-es'
 
-import { FFMPEG_TIMEOUTS, PREVIEW_WIDTH } from '@/core/constants'
+import { FFMPEG_TIMEOUTS } from '@/core/constants'
 import { isNonEmptyString } from '@/core/guards'
 import type { PixelSize } from '@/core/media/geometry'
+
+import { ffmpegBinaryName, isRunnableFile } from './ffmpeg-binary'
 
 const MAX_BUFFER = 16 * 1024 * 1024
 
 const running = new Set<ChildProcess>()
 
+/**
+ * Raised when ffmpeg exits non-zero.
+ * The message carries the stderr tail.
+ */
+export class FfmpegError extends Error {
+  constructor(message: string, options?: ErrorOptions) {
+    super(message, options)
+    this.name = 'FfmpegError'
+  }
+}
+
+/** Tracks one streaming child so quit kills it. */
+export function trackFfmpeg(child: ChildProcess): void {
+  running.add(child)
+
+  child.on('exit', () => {
+    running.delete(child)
+  })
+}
+
 let resolvedPath: string | null = null
 
-/** `ffmpeg-static` is dev-only: production ships the sidecar and sets FFMPEG_PATH. */
+/**
+ * `ffmpeg-static` is dev-only: production ships the sidecar and sets FFMPEG_PATH.
+ */
 function devFfmpegPath(): string {
   if (process.env.NODE_ENV === 'production') {
     return ''
@@ -30,10 +53,9 @@ function devFfmpegPath(): string {
     const specifier = ['ffmpeg-static', 'package.json'].join('/')
     const pkgPath: string = Reflect.apply(req.resolve, req, [specifier])
 
-    const binaryName = process.platform === 'win32' ? 'ffmpeg.exe' : 'ffmpeg'
-    const binary = path.join(path.dirname(pkgPath), binaryName)
+    const binary = path.join(path.dirname(pkgPath), ffmpegBinaryName(process.platform))
 
-    if (existsSync(binary)) {
+    if (isRunnableFile(binary)) {
       return binary
     }
 
@@ -72,10 +94,12 @@ export interface MediaProbe {
 
 let hasLogged = false
 
-/** Reports the ffmpeg binary once per process. */
+/**
+ * Reports the ffmpeg binary once per process.
+ */
 export function assertFfmpeg(): FfmpegStatus {
   const path = ffmpegPath()
-  const hasBinary = !isEmpty(path) && existsSync(/*turbopackIgnore: true*/ path)
+  const hasBinary = isRunnableFile(path)
 
   if (!hasLogged) {
     hasLogged = true
@@ -88,16 +112,20 @@ export function assertFfmpeg(): FfmpegStatus {
 interface ExecFfmpegParams {
   args: string[]
   timeoutMs: number
+  signal?: AbortSignal
 }
 
 interface ExecFfmpegResult {
   error: ExecFileException | null
+  stdout: string
   stderr: string
 }
 
-/** Runs one ffmpeg child, tracks it for shutdown, and turns a timeout into a clear error. */
-function execFfmpeg(params: ExecFfmpegParams): Promise<ExecFfmpegResult> {
-  const { args, timeoutMs } = params
+/**
+ * Runs one ffmpeg child, tracks it for shutdown, and turns a timeout into a clear error.
+ */
+export function execFfmpeg(params: ExecFfmpegParams): Promise<ExecFfmpegResult> {
+  const { args, timeoutMs, signal } = params
   const bin = assertFfmpeg()
 
   if (!bin.exists) {
@@ -113,10 +141,17 @@ function execFfmpeg(params: ExecFfmpegParams): Promise<ExecFfmpegResult> {
         encoding: 'utf8',
         timeout: timeoutMs,
         killSignal: 'SIGKILL',
+        signal,
       },
       // eslint-disable-next-line @typescript-eslint/max-params -- fixed signature (execFile)
-      (error, _stdout, stderr) => {
+      (error, stdout, stderr) => {
         running.delete(child)
+
+        if (error?.name === 'AbortError') {
+          reject(new Error('ffmpeg cancelled'))
+
+          return
+        }
 
         if (error?.killed === true) {
           reject(new Error(`ffmpeg timed out after ${timeoutMs} ms`))
@@ -124,7 +159,7 @@ function execFfmpeg(params: ExecFfmpegParams): Promise<ExecFfmpegResult> {
           return
         }
 
-        resolve({ error, stderr })
+        resolve({ error, stdout, stderr })
       },
     )
 
@@ -144,6 +179,12 @@ export function stopAllFfmpeg(): void {
 interface RunFfmpegParams {
   args: string[]
   timeoutMs: number
+  signal?: AbortSignal
+}
+
+export interface SpawnFfmpegParams {
+  args: string[]
+  signal?: AbortSignal
 }
 
 /** Replaces absolute paths in provider stderr with their basename. */
@@ -158,15 +199,16 @@ function scrubPaths(text: string): string {
 }
 
 export async function runFfmpeg(params: RunFfmpegParams): Promise<void> {
-  const { args, timeoutMs } = params
+  const { args, timeoutMs, signal } = params
 
   const { error, stderr } = await execFfmpeg({
     args: ['-nostdin', '-hide_banner', '-loglevel', 'error', ...args],
     timeoutMs,
+    signal,
   })
 
   if (error) {
-    throw new Error(`ffmpeg failed: ${scrubPaths(stderr).slice(-2000)}`)
+    throw new FfmpegError(`ffmpeg failed: ${scrubPaths(stderr).slice(-2000)}`)
   }
 }
 
@@ -239,37 +281,7 @@ export async function probeMedia(filePath: string): Promise<MediaProbe> {
   return { durationSec, width: null, height: null }
 }
 
-interface ExtractBoundaryFrameParams {
-  videoPath: string
-  at: 'first' | 'last'
-  outPath: string
-}
-
-export async function extractBoundaryFrame(params: ExtractBoundaryFrameParams): Promise<void> {
-  const { videoPath, at, outPath } = params
-
-  if (at === 'first') {
-    const probe = await probeMedia(videoPath)
-
-    await extractFrame({
-      videoPath,
-      atSec: 0,
-      width: probe.width ?? PREVIEW_WIDTH,
-      outPath,
-    })
-
-    return
-  }
-
-  await runFfmpeg({
-    args: ['-sseof', '-1', '-i', videoPath, '-update', '1', '-q:v', '1', '-y', outPath],
-    timeoutMs: FFMPEG_TIMEOUTS.frame,
-  })
-
-  await verifyFrame(outPath)
-}
-
-async function verifyFrame(outPath: string): Promise<void> {
+export async function verifyFrame(outPath: string): Promise<void> {
   const stats = await fs.stat(outPath).catch(() => {
     return null
   })
@@ -306,7 +318,7 @@ export async function makeTestVideo(outPath: string, opts: MakeTestVideoOptions)
   })
 }
 
-async function captureStderr(args: string[]): Promise<string> {
+export async function captureStderr(args: string[]): Promise<string> {
   const { error, stderr } = await execFfmpeg({
     args: ['-nostdin', ...args],
     timeoutMs: FFMPEG_TIMEOUTS.probe,

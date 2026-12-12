@@ -1,7 +1,7 @@
 'use client'
 
 import { isNil } from 'lodash-es'
-import { Check, Clock, Monitor, Volume2 } from 'lucide-react'
+import { Clock, Monitor, Volume2 } from 'lucide-react'
 
 import type { CatalogEntry } from '@/core/catalog'
 import type { VideoPreset } from '@/core/presets/video/types'
@@ -10,10 +10,14 @@ import type { Dict } from '@/core/utility-types'
 import { cn } from '@/lib/cn'
 import { Price } from '@/ui/Price'
 
+import { MODEL_ROW_CLASSES, modelRowStateClasses } from './model-row-classes'
 import { isBlockedEntry, type ModelRowProps } from './model-row-props'
 import { ModelBadge } from './ModelBadge'
+import { ModelRowCheck } from './ModelRowCheck'
+import { ModelRowIcon } from './ModelRowIcon'
+import { videoBadgeText } from './picker-groups'
 import { PRESET_ICONS } from './preset-icon'
-import { videoDuration, videoQuality, videoRate } from './video-picker-model'
+import { videoRate } from './video-picker-model'
 
 interface RowPrice {
   current: number
@@ -59,13 +63,16 @@ interface ModelVideoRowProps extends ModelRowProps {
   preset: VideoPreset
 }
 
-/** Video row with capability badges and the live rate. */
+/**
+ * Video row with capability badges and the live rate.
+ */
 export function ModelVideoRow(props: ModelVideoRowProps) {
   const { model, preset, entry, selected: isSelected } = props
   const price = rowPrice(preset, entry)
   const reason = entry?.reason ?? null
   const isBlocked = isBlockedEntry(entry)
   const Icon = PRESET_ICONS[model.icon]
+  const badges = videoBadgeText(preset, preset.defaultAspectRatio)
 
   const handleSelect = (): void => {
     if (isBlocked) {
@@ -78,24 +85,21 @@ export function ModelVideoRow(props: ModelVideoRowProps) {
   return (
     <button
       type="button"
+      data-demo-model={model.id}
       onClick={handleSelect}
       disabled={isBlocked}
-      className={cn(
-        'flex w-full items-center gap-3 rounded-lg p-2 text-left',
-        !isBlocked && 'hover:bg-white/6',
-        isSelected && 'bg-white/6',
-      )}
+      className={cn(MODEL_ROW_CLASSES, modelRowStateClasses(isSelected, isBlocked))}
     >
-      <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-white/5 text-fg-2">
+      <ModelRowIcon>
         <Icon size={18} />
-      </span>
+      </ModelRowIcon>
       <span className="min-w-0 flex-1">
-        <span className="flex w-full items-baseline gap-2">
-          <span className="min-w-0 flex-1 truncate text-sm font-medium whitespace-nowrap">
+        <span className="flex w-full items-center gap-2">
+          <span className="min-w-0 truncate text-sm font-medium whitespace-nowrap">
             {model.title}
           </span>
           {!isNil(price) && (
-            <span className="ml-auto shrink-0 text-xs whitespace-nowrap text-fg-2">
+            <span className="ml-auto shrink-0 text-xs whitespace-nowrap text-fg-2 @max-[340px]:[&_.line-through]:hidden">
               from{' '}
               <Price
                 current={price.current}
@@ -111,14 +115,12 @@ export function ModelVideoRow(props: ModelVideoRowProps) {
           <span className="mt-1 block text-xs text-fg-2">{reason}</span>
         )}
         <span className="mt-1 flex flex-wrap gap-1">
-          <ModelBadge icon={Monitor} text={videoQuality(preset)} />
-          <ModelBadge icon={Clock} text={videoDuration(preset)} />
+          <ModelBadge icon={Monitor} text={badges.resolutionText} />
+          <ModelBadge icon={Clock} text={badges.durationText} />
           {preset.audio.supported && <ModelBadge icon={Volume2} label="Audio" />}
         </span>
       </span>
-      <span className="flex size-3.5 shrink-0 items-center justify-center">
-        <Check size={14} className={cn('text-accent', !isSelected && 'invisible')} />
-      </span>
+      <ModelRowCheck isSelected={isSelected} />
     </button>
   )
 }

@@ -10,14 +10,14 @@ import { MoreMenu } from '../actions/MoreMenu'
 import { useCardActions } from '../actions/use-card-actions'
 import { DetailsActionIconButton } from './DetailsActionIconButton'
 
-const MENU_CLASSES = 'ml-auto h-6 w-7.5 rounded-lg border-0 bg-transparent text-fg-2'
-
 interface ImageActionsProps {
   item: ImageGridItem
   onDeleted?: () => void
 }
 
-/** Date, reuse and the shared per-kind image actions in a details footer. */
+/**
+ * Date, reuse and the shared per-kind image actions in a details footer.
+ */
 export function ImageActions(props: ImageActionsProps) {
   const { item } = props
   const actions = imageCardActions(item)
@@ -37,7 +37,7 @@ export function ImageActions(props: ImageActionsProps) {
           <Button
             size="sm"
             variant="ghost"
-            className="h-5.5 rounded-md px-4 text-xxs font-semibold text-fg hover:bg-hover"
+            className="h-5.5 rounded-chip px-4 text-xxs font-semibold text-fg hover:bg-hover"
             onClick={handleReuse}
           >
             Reuse
@@ -47,7 +47,11 @@ export function ImageActions(props: ImageActionsProps) {
               <DetailsActionIconButton key={action.key} action={action} onSelect={handleSelect} />
             )
           })}
-          <MoreMenu item={item} onDeleted={props.onDeleted} className={MENU_CLASSES} />
+          <MoreMenu
+            item={item}
+            onDeleted={props.onDeleted}
+            className="ml-auto h-6 w-7.5 rounded-control border-0"
+          />
         </div>
       </div>
       {confirmDialog}

@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useMemo } from 'react'
+import { useEffect, useMemo, useRef } from 'react'
 import { useLexicalComposerContext } from '@lexical/react/LexicalComposerContext'
 import {
   $createNodeSelection,
@@ -25,6 +25,7 @@ import {
   type PromptMentions,
   type PromptSlotFocuser,
   serializeEditor,
+  shouldApplyPrompt,
 } from './prompt-convert'
 import { usePromptEditorCommands } from './use-prompt-editor-commands'
 
@@ -145,7 +146,9 @@ function focusSlotInEditor(params: FocusSlotParams): void {
   )
 }
 
-/** Editor side effects: draft sync, chip conversion, insertion and shortcuts. */
+/**
+ * Editor side effects: draft sync, chip conversion, insertion and shortcuts.
+ */
 export function PromptEditorBridge(props: PromptEditorBridgeProps) {
   const { prompt, isReferences, mentions, onRegisterInserter, onRegisterFocuser } = props
   const [editor] = useLexicalComposerContext()
@@ -157,11 +160,43 @@ export function PromptEditorBridge(props: PromptEditorBridgeProps) {
 
   const isActive = isReferences && !isNil(mentions)
 
+  const appliedPrompt = useRef<string | null>(null)
+  const latestPrompt = useRef(prompt)
+
   useEffect(() => {
-    if (serializeEditor(editor.getEditorState()) !== prompt) {
+    latestPrompt.current = prompt
+  })
+
+  useEffect(() => {
+    const serialized = serializeEditor(editor.getEditorState())
+
+    if (serialized === prompt) {
+      appliedPrompt.current = prompt
+
+      return
+    }
+
+    if (!shouldApplyPrompt({ serialized, prompt, applied: appliedPrompt.current })) {
+      return
+    }
+
+    const target = prompt
+
+    // Apply after the commit, so an input that lands now can supersede this prompt.
+    const frame = requestAnimationFrame(() => {
+      if (latestPrompt.current !== target) {
+        return
+      }
+
+      appliedPrompt.current = target
+
       editor.update(() => {
-        buildEditor({ prompt, isReferences, counts: layout.counts })
+        buildEditor({ prompt: target, isReferences, counts: layout.counts })
       })
+    })
+
+    return () => {
+      cancelAnimationFrame(frame)
     }
   }, [editor, prompt, isReferences, layout])
 

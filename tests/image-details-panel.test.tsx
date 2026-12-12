@@ -1,10 +1,9 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { cleanup, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it } from 'vitest'
 
 import type { RecordSource } from '@/core/schemas/record-source'
 import { DetailsPanel } from '@/features/history/details/DetailsPanel'
-import { useImageGeneratorStore } from '@/features/image-generator/store'
 
 import { type HistoryItem, videoItem } from '../src/lib/feed/output-items'
 import { record } from './helpers/history'
@@ -125,18 +124,19 @@ describe.each(CASES)('$kind shared details panel', (testCase) => {
     expect(screen.getByRole('button', { name: 'More actions' })).not.toBeNull()
   })
 
-  it('shows the output seed only for saved image outputs', () => {
+  it('shows the output seed only for saved image outputs and offers no Use seed action', () => {
     render(<DetailsPanel item={testCase.makeItem()} />)
+
+    // Users have no use for the old copy-seed action. The seed chip stays.
+    expect(screen.queryByRole('button', { name: 'Use seed' })).toBeNull()
 
     if (testCase.seed === null) {
       expect(screen.queryByText(/^Seed /)).toBeNull()
-      expect(screen.queryByRole('button', { name: 'Use seed' })).toBeNull()
 
       return
     }
 
     expect(screen.getByText(`Seed ${testCase.seed}`)).not.toBeNull()
-    expect(screen.getByRole('button', { name: 'Use seed' })).not.toBeNull()
   })
 })
 
@@ -175,6 +175,28 @@ describe('local price visibility', () => {
   })
 })
 
+describe('mask chip', () => {
+  it('shows the mask area count', () => {
+    render(
+      <DetailsPanel
+        item={imageItem({
+          maskMode: {
+            regions: [
+              { index: 1, maskId: 'mask-1', refIds: [] },
+              { index: 2, maskId: 'mask-2', refIds: [] },
+            ],
+            transport: 'native-areas',
+          },
+        })}
+      />,
+    )
+
+    // The chip carries the area count added with the mask version reuse work.
+    expect(screen.getByText('Mask 2 areas')).not.toBeNull()
+    expect(screen.queryByText('Mask')).toBeNull()
+  })
+})
+
 describe('image references', () => {
   it('renders one thumb for each reference', () => {
     const { container } = render(
@@ -182,37 +204,5 @@ describe('image references', () => {
     )
 
     expect(container.querySelectorAll('img[src^="/api/thumbs/uploads/"]')).toHaveLength(2)
-  })
-})
-
-describe('use image seed', () => {
-  it('switches to the record preset and takes its seed', () => {
-    useImageGeneratorStore.setState({ presetId: 'gemini-2.5-flash-image', seed: null })
-
-    render(
-      <DetailsPanel
-        item={imageItem({ presetId: 'seedream-5-0-flash', output: savedOutput(42) })}
-      />,
-    )
-
-    fireEvent.click(screen.getByRole('button', { name: 'Use seed' }))
-
-    const state = useImageGeneratorStore.getState()
-
-    expect(state.presetId).toBe('seedream-5-0-flash')
-    expect(state.seed).toBe(42)
-  })
-
-  it('clears the seed when the record preset has no seed control', () => {
-    useImageGeneratorStore.setState({ presetId: 'seedream-5-0-flash', seed: 7 })
-
-    render(<DetailsPanel item={imageItem({ output: savedOutput(42) })} />)
-
-    fireEvent.click(screen.getByRole('button', { name: 'Use seed' }))
-
-    const state = useImageGeneratorStore.getState()
-
-    expect(state.presetId).toBe('gpt-image-2.5-sunburst')
-    expect(state.seed).toBeNull()
   })
 })

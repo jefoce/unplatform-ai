@@ -105,23 +105,21 @@ afterEach(() => {
   vi.unstubAllGlobals()
 })
 
-describe('preview autoplay', () => {
-  it('waits for the delay before playing a video item', async () => {
+describe('preview playback', () => {
+  it('loads a video item without playing it when the preview opens', async () => {
     renderModal()
 
     act(() => {
       openPreview({ items: [upload('clip', 'video')], index: 0 })
     })
 
-    await advance(AUTOPLAY_DELAY_MS - 1)
-    expect(play).not.toHaveBeenCalled()
+    await advance(AUTOPLAY_DELAY_MS)
 
-    await advance(1)
-    expect(play).toHaveBeenCalled()
+    expect(play).not.toHaveBeenCalled()
     expect(screen.getByRole('dialog').querySelector('video')).not.toBeNull()
   })
 
-  it('waits for the delay before playing an audio item and pauses it on a switch', async () => {
+  it('plays audio after the delay and pauses it on a switch without playing the video', async () => {
     renderModal()
 
     act(() => {
@@ -137,7 +135,7 @@ describe('preview autoplay', () => {
     await advance(AUTOPLAY_DELAY_MS)
 
     expect(mocks.pauseAudio).toHaveBeenCalled()
-    expect(play).toHaveBeenCalled()
+    expect(play).not.toHaveBeenCalled()
   })
 
   it('pauses audio when the preview closes', async () => {
@@ -158,37 +156,32 @@ describe('preview autoplay', () => {
     expect(mocks.pauseAudio).toHaveBeenCalled()
   })
 
-  it('keeps the play button and shows no toast when autoplay is rejected', async () => {
-    play.mockImplementationOnce(() => {
-      return Promise.reject(new Error('blocked'))
-    })
-
-    const { container } = render(<LazyVideo id="rejected" src="/blocked.mp4" autoPlay />)
+  it('keeps the play control available for a paused video', async () => {
+    const { container } = render(<LazyVideo id="idle" src="/idle.mp4" autoLoad />)
 
     await advance(AUTOPLAY_DELAY_MS)
 
-    expect(play).toHaveBeenCalled()
+    expect(play).not.toHaveBeenCalled()
     expect(container.querySelector('button[aria-label="Play"]')).not.toBeNull()
-    expect(mocks.toastError).not.toHaveBeenCalled()
   })
 })
 
-describe('autoplay delay', () => {
+describe('auto load delay', () => {
   it('loads nothing when three quick switches end on the last item', async () => {
-    const { rerender } = render(<LazyVideo id="clip-1" src="/1.mp4" autoPlay />)
+    const { rerender } = render(<LazyVideo id="clip-1" src="/1.mp4" autoLoad />)
 
-    rerender(<LazyVideo id="clip-2" src="/2.mp4" autoPlay />)
-    rerender(<LazyVideo id="clip-3" src="/3.mp4" autoPlay />)
+    rerender(<LazyVideo id="clip-2" src="/2.mp4" autoLoad />)
+    rerender(<LazyVideo id="clip-3" src="/3.mp4" autoLoad />)
 
     await advance(AUTOPLAY_DELAY_MS)
 
-    expect(play).toHaveBeenCalledTimes(1)
+    expect(play).not.toHaveBeenCalled()
     expect(getSnapshot()).toEqual(['clip-3'])
   })
 
-  it('shows the poster overlay until the video fires playing', async () => {
+  it('shows the poster overlay until playback starts', async () => {
     const { container } = render(
-      <LazyVideo id="overlay" src="/clip.mp4" poster="/clip.jpg" autoPlay />,
+      <LazyVideo id="overlay" src="/clip.mp4" poster="/clip.jpg" autoLoad />,
     )
 
     await advance(AUTOPLAY_DELAY_MS)

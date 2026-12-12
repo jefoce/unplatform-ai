@@ -3,6 +3,8 @@
 import { Minimize2 } from 'lucide-react'
 
 import { ZOOM_DEFAULT, ZOOM_STEPS } from '@/core/constants'
+import { CONTROL_HEIGHT_CLASSES } from '@/ui/control-size'
+import { IconButton } from '@/ui/IconButton'
 import { Slider } from '@/ui/Slider'
 
 interface ZoomSliderProps {
@@ -19,15 +21,12 @@ export function ZoomSlider(props: ZoomSliderProps) {
   }
 
   return (
-    <div className="flex items-center gap-1.5">
-      <button
-        type="button"
-        aria-label="Reset zoom"
-        onClick={handleReset}
-        className="inline-flex size-6 items-center justify-center rounded-md text-fg-2 transition hover:bg-hover hover:text-fg"
-      >
+    <div
+      className={`flex items-center gap-1.5 rounded-control glass-control px-2 ${CONTROL_HEIGHT_CLASSES.md}`}
+    >
+      <IconButton label="Reset zoom" onClick={handleReset}>
         <Minimize2 size={14} aria-hidden />
-      </button>
+      </IconButton>
       <Slider
         ariaLabel="Zoom"
         min={0}
@@ -36,7 +35,8 @@ export function ZoomSlider(props: ZoomSliderProps) {
         value={zoom}
         onValueChange={props.onZoomChange}
         name="zoom"
-        className="h-3 w-32 [&>span:first-child]:h-0.75"
+        tone="glass"
+        className="w-32"
       />
     </div>
   )

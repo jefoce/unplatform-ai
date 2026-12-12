@@ -1,5 +1,6 @@
 'use client'
 
+import { useCallback, useEffect, useState, useSyncExternalStore } from 'react'
 import { isEmpty, isNil } from 'lodash-es'
 import useSWR from 'swr'
 
@@ -19,14 +20,20 @@ import { CUSTOM_CHECK_TIMEOUT_MS } from '@/core/constants'
 import { isOfflineHealthStatus } from '@/core/endpoints'
 import type { HistoryFacetKind } from '@/core/history-facets'
 import { isCustomPresetId } from '@/core/presets/custom'
+import { scaled } from '@/core/time-scale'
 import { fetcher } from '@/lib/fetcher'
+import { SWR_DEFAULTS } from '@/lib/swr-config'
 
 import { refreshCatalog } from './catalog'
+import { createEndpointPoll } from './endpoint-poll'
+import { recordEndpointProbe, recordEndpointSchedule } from './endpoint-poll-probe'
 import { ENDPOINTS_KEY, MODELS_KEY } from './swr-keys'
 
 const ENDPOINTS_TEST_PATH = `${ENDPOINTS_KEY}/test`
 const CATALOG_PATH = MODELS_KEY
 const REMOVED_REASON = 'This endpoint was removed.'
+
+const endpointPoll = createEndpointPoll()
 
 export interface EndpointsState {
   endpoints: EndpointOverviewEntry[]
@@ -46,22 +53,93 @@ interface EndpointTestHealth {
 
 const EndpointTestHealthSchema = EndpointTestResultSchema.pick({ ok: true, error: true })
 
-/** Poll only while at least one endpoint exists. Zero stops SWR. */
+/**
+ * Poll only while at least one endpoint exists. Zero stops SWR.
+ */
 export function endpointRefreshInterval(latest: EndpointOverview | undefined): number {
   if (isNil(latest) || isEmpty(latest.endpoints)) {
+    endpointPoll.reset()
+
     return 0
   }
 
-  return 15_000
+  const delay = endpointPoll.intervalMs()
+
+  recordEndpointSchedule(delay)
+
+  return delay
 }
 
-/** Endpoint list with the last health state, read for the ready gate. */
+/**
+ * Drops the backoff after a user action that needs the endpoint now.
+ */
+export function resetEndpointPoll(): void {
+  endpointPoll.reset()
+}
+
+async function loadEndpoints(): Promise<EndpointOverview> {
+  recordEndpointProbe()
+
+  const overview = await fetcher<EndpointOverview>(ENDPOINTS_KEY)
+
+  const isHealthy = !overview.endpoints.some((endpoint) => {
+    return isOfflineHealthStatus(endpoint.status)
+  })
+
+  endpointPoll.noteResult(isHealthy)
+
+  return overview
+}
+
+/**
+ * Endpoint list with the last health state, read for the ready gate.
+ */
 export function useEndpointsStatus(): EndpointsState {
-  const { data, isLoading, error } = useSWR<EndpointOverview>(ENDPOINTS_KEY, fetcher, {
-    refreshInterval: endpointRefreshInterval,
+  const [resultEpoch, setResultEpoch] = useState(0)
+
+  const resetVersion = useSyncExternalStore(
+    endpointPoll.subscribe,
+    endpointPoll.resetVersion,
+    endpointPoll.resetVersion,
+  )
+
+  const handleResult = (): void => {
+    setResultEpoch((value) => {
+      return value + 1
+    })
+  }
+
+  // A reset or a finished fetch changes the version so SWR reschedules with the latest data.
+  const refreshInterval = useCallback(
+    (latest: EndpointOverview | undefined) => {
+      void resetVersion
+      void resultEpoch
+
+      return endpointRefreshInterval(latest)
+    },
+    [resetVersion, resultEpoch],
+  )
+
+  const { data, isLoading, error } = useSWR<EndpointOverview>(ENDPOINTS_KEY, loadEndpoints, {
+    // The shared dedupe window floors the scaled e2e backoff, so scale it here.
+    dedupingInterval: scaled(SWR_DEFAULTS.dedupingInterval),
+    refreshInterval,
     refreshWhenHidden: false,
     revalidateOnFocus: true,
+    onSuccess: handleResult,
   })
+
+  useEffect(() => {
+    const handleFocus = (): void => {
+      resetEndpointPoll()
+    }
+
+    window.addEventListener('focus', handleFocus)
+
+    return () => {
+      window.removeEventListener('focus', handleFocus)
+    }
+  }, [])
 
   return { endpoints: data?.endpoints ?? [], isLoading, error }
 }
@@ -226,6 +304,8 @@ export async function freshPresetReason(presetId: string): Promise<string | null
 /** One fresh health and model check for a custom endpoint. Null means ready. */
 export async function checkCustomEndpoint(params: FreshCheckParams): Promise<string | null> {
   const { instanceId, presetId } = params
+
+  resetEndpointPoll()
 
   const overview = await fetcher<EndpointOverview>(ENDPOINTS_KEY)
 

@@ -1,9 +1,10 @@
 'use client'
 
-import { useState } from 'react'
+import { type ReactNode, useState } from 'react'
 import useSWR from 'swr'
 
 import { fetchFolders } from '@/lib/api/folders'
+import { getPlatform } from '@/lib/platform'
 import { useBoolean } from '@/lib/use-boolean'
 
 import { AddFolderDialog } from '../folders/AddFolderDialog'
@@ -18,11 +19,17 @@ import { usePickerUpload } from './use-picker-upload'
 
 interface PickerBodyProps {
   request: PickerRequest
+  variant?: 'docked' | 'embedded'
+  header?: ReactNode
 }
 
-/** Picker contents, remounted per request so state starts fresh. */
+/**
+ * Picker contents, remounted per request so state starts fresh.
+ */
 export function PickerBody(props: PickerBodyProps) {
-  const { request } = props
+  const { request, variant = 'docked' } = props
+  const isEmbedded = variant === 'embedded'
+  const onClose = isEmbedded ? undefined : closeMediaPicker
   const [activeTab, setActiveTab] = useState('uploads')
   const folderBrowse = useFolderBrowse()
 
@@ -34,6 +41,10 @@ export function PickerBody(props: PickerBodyProps) {
   }
 
   const { data: folders = [] } = useSWR(['folders'], fetchFolders)
+
+  const { data: canChooseFiles } = useSWR('platform-choose', async () => {
+    return (await getPlatform()).canChooseFiles()
+  })
 
   const foldersState = usePickerFolders({
     activeTab,
@@ -54,18 +65,24 @@ export function PickerBody(props: PickerBodyProps) {
 
   return (
     <>
-      <div className="flex h-full min-h-0 flex-col">
+      <div className="flex size-full min-h-0 flex-col">
+        {props.header}
+
         <PickerTabs
           tabs={pickerTabList(request)}
           folders={folders}
           activeTab={activeTab}
+          canAddFolder={canChooseFiles === true}
           onTabChange={handleTabChange}
           onAddFolder={addFolderDialog.on}
-          onClose={closeMediaPicker}
+          onClose={onClose}
           onDisconnectFolder={foldersState.handleDisconnect}
         />
 
-        <div className="mt-2 flex min-h-0 flex-1 flex-col overflow-hidden rounded-xl bg-surface/60">
+        <div
+          className="mt-2 flex min-h-0 flex-1 flex-col overflow-hidden rounded-control glass-control"
+          data-landmark="picker-content"
+        >
           <PickerContent
             request={request}
             activeTab={activeTab}

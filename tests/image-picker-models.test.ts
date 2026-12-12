@@ -7,14 +7,29 @@ import { IMAGE_PRESETS } from '../src/core/presets/image'
 import { imagePreset } from './helpers/image-presets'
 
 describe('image picker models', () => {
-  it('shows a from-price for every preset', () => {
+  it('shows a from-price for every visible preset', () => {
+    const visible = IMAGE_PRESETS.filter((preset) => {
+      return preset.deprecated !== true
+    })
+
     const models = imagePickerModels()
 
-    expect(models).toHaveLength(IMAGE_PRESETS.length)
+    expect(models).toHaveLength(visible.length)
 
     for (const model of models) {
-      expect(model.priceText, model.id).toMatch(/^from \$\d+\.\d{2}$/)
+      expect(model.priceText, model.id).toMatch(/^from \$\d+\.\d+$/)
     }
+  })
+
+  it('hides deprecated presets but keeps their successor', () => {
+    const ids = imagePickerModels().map((model) => {
+      return model.id
+    })
+
+    expect(ids).not.toContain('gpt-image-2.5-flare')
+    expect(ids).not.toContain('gpt-image-2.5-sunburst')
+    expect(ids).toContain('gpt-image-2.6-flare')
+    expect(ids).toContain('gpt-image-2.6-sunburst')
   })
 
   it('uses the live rate when the catalog has one', () => {
@@ -28,6 +43,6 @@ describe('image picker models', () => {
     const preset = imagePreset('seedream-5-0-flash')
     const model = imagePickerModel(preset, {})
 
-    expect(model.priceText).toBe('from $0.02')
+    expect(model.priceText).toBe('from $0.018')
   })
 })

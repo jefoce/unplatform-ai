@@ -4,9 +4,9 @@ import { HISTORY_MAX_PAGE_SIZE, HISTORY_PAGE_SIZE } from '../constants'
 import { isNonEmptyString } from '../guards'
 import type { GenerationInput, GenerationRecord, JobStatus } from '../schemas/generation-record'
 import {
-  ACTIVE_STATUSES,
   type HistoryFilters,
   type HistoryMode,
+  isGenerationActiveStatus,
   type StatusFilter,
   TERMINAL_STATUSES,
 } from '../types'
@@ -20,9 +20,10 @@ export const DEFAULT_FILTERS = {
   audio: 'any',
   mode: 'all',
   model: 'all',
+  origin: 'all',
 } as const satisfies Pick<
   HistoryFilters,
-  'status' | 'tab' | 'resolution' | 'aspect' | 'audio' | 'mode' | 'model'
+  'status' | 'tab' | 'resolution' | 'aspect' | 'audio' | 'mode' | 'model' | 'origin'
 >
 
 type FilterKey = keyof typeof DEFAULT_FILTERS
@@ -44,7 +45,7 @@ const matchesStatus = (status: JobStatus, wanted: StatusFilter): boolean => {
   }
 
   if (wanted === 'active') {
-    return ACTIVE_STATUSES.includes(status)
+    return isGenerationActiveStatus(status)
   }
 
   return status !== 'completed' && TERMINAL_STATUSES.includes(status)
@@ -71,11 +72,25 @@ const matchesQuery = (record: GenerationRecord, filters: HistoryFilters): boolea
 }
 
 const matchesModel = (record: GenerationRecord, filters: HistoryFilters): boolean => {
-  return !isNonEmptyString(filters.model) || record.input.presetId === filters.model
+  const model = filters.model
+
+  if (isNil(model) || model === 'all') {
+    return true
+  }
+
+  return record.input.presetId === model
 }
 
 const matchesFavorite = (record: GenerationRecord, filters: HistoryFilters): boolean => {
   return isNil(filters.favorite) || record.favorite === filters.favorite
+}
+
+const matchesEdited = (record: GenerationRecord, filters: HistoryFilters): boolean => {
+  if (filters.edited !== true) {
+    return true
+  }
+
+  return (record.edits?.count ?? 0) >= 2
 }
 
 const matchesStatusFilter = (record: GenerationRecord, filters: HistoryFilters): boolean => {
@@ -144,16 +159,26 @@ const matchesAudio = (record: GenerationRecord, filters: HistoryFilters): boolea
   return record.input.audio === (audio === 'on')
 }
 
+const matchesOrigin = (record: GenerationRecord, filters: HistoryFilters): boolean => {
+  if (filters.origin !== 'tools') {
+    return true
+  }
+
+  return record.origin?.kind === 'tool'
+}
+
 const FILTER_CHECKS = [
   matchesQuery,
   matchesModel,
   matchesFavorite,
+  matchesEdited,
   matchesStatusFilter,
   matchesMode,
   matchesTab,
   matchesResolution,
   matchesAspect,
   matchesAudio,
+  matchesOrigin,
 ]
 
 export function applyFilters(
@@ -235,6 +260,6 @@ export function paginate<T extends DatedRecord>(params: PaginateParams<T>): Curs
 
 export function countActive(records: GenerationRecord[]): number {
   return filter(records, (record) => {
-    return ACTIVE_STATUSES.includes(record.status)
+    return isGenerationActiveStatus(record.status)
   }).length
 }

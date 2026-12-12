@@ -2,8 +2,8 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it } from 'vitest'
 
-import { GENERATE_DISABLED_CLASSES } from '@/features/generator/generate/generate-surface'
 import { GenerateButton } from '@/features/generator/generate/GenerateButton'
+import { ACCENT_BUTTON_CLASSES, ACCENT_DISABLED_CLASSES } from '@/ui/accent-button'
 
 afterEach(cleanup)
 
@@ -39,14 +39,28 @@ describe.each(VARIANTS)('%s GenerateButton disabled state', (variant) => {
     const button = screen.getByRole('button')
 
     expect((button as HTMLButtonElement).disabled).toBe(true)
-    expect(button.className).toContain(GENERATE_DISABLED_CLASSES)
+    expect(button.className).toContain(ACCENT_DISABLED_CLASSES)
     expect(button.parentElement?.tagName).toBe('SPAN')
 
     fireEvent.focus(button)
 
     const tooltip = await screen.findByRole('tooltip')
 
+    expect(tooltip.getAttribute('data-side')).toBe('bottom')
     expect(tooltip.textContent).toBe('Prompt is required')
+  })
+
+  it('uses one opaque disabled fill without a gradient or opacity', () => {
+    expect(ACCENT_DISABLED_CLASSES).toContain('bg-accent-disabled')
+    expect(ACCENT_DISABLED_CLASSES).toContain('text-accent-disabled-fg')
+    expect(ACCENT_DISABLED_CLASSES).not.toContain('bg-linear')
+    expect(ACCENT_DISABLED_CLASSES).not.toContain('from-')
+    expect(ACCENT_DISABLED_CLASSES).not.toContain('opacity-')
+    expect(ACCENT_DISABLED_CLASSES).toContain('transition-none')
+  })
+
+  it('paints the disabled fill above the prompt field', () => {
+    expect(ACCENT_DISABLED_CLASSES).toContain('relative')
   })
 
   it('disables while the price is loading and describes the wait', async () => {
@@ -65,7 +79,7 @@ describe.each(VARIANTS)('%s GenerateButton disabled state', (variant) => {
     const hint = screen.getByText('Getting price')
 
     expect((button as HTMLButtonElement).disabled).toBe(true)
-    expect(button.className).toContain(GENERATE_DISABLED_CLASSES)
+    expect(button.className).toContain(ACCENT_DISABLED_CLASSES)
     expect(button.getAttribute('aria-describedby')).toBe(hint.id)
 
     fireEvent.focus(button)
@@ -89,7 +103,7 @@ describe.each(VARIANTS)('%s GenerateButton disabled state', (variant) => {
     const hint = screen.getByText('Price unavailable')
 
     expect((button as HTMLButtonElement).disabled).toBe(true)
-    expect(button.className).toContain(GENERATE_DISABLED_CLASSES)
+    expect(button.className).toContain(ACCENT_DISABLED_CLASSES)
     expect(button.getAttribute('aria-describedby')).toBe(hint.id)
 
     fireEvent.focus(button)
@@ -119,7 +133,7 @@ describe('variant sizes', () => {
     expect(button.className).toContain('w-full')
   })
 
-  it('keeps the 120 by 80 column size for images', () => {
+  it('keeps the chip height and minimum width for images', () => {
     render(
       <GenerateButton
         variant="compact"
@@ -133,9 +147,8 @@ describe('variant sizes', () => {
 
     const button = screen.getByRole('button')
 
-    expect(button.className).toContain('h-20')
-    expect(button.className).toContain('w-30')
-    expect(button.className).toContain('flex-col')
+    expect(button.className).toContain('h-12.5')
+    expect(button.className).toContain('min-w-8')
   })
 })
 
@@ -158,7 +171,8 @@ describe('panel GenerateButton', () => {
 
     expect((button as HTMLButtonElement).disabled).toBe(true)
     expect(button.getAttribute('aria-busy')).toBe('true')
-    expect(screen.getByRole('status').className).toContain('border-t-on-accent')
+    expect(button.className).toContain('bg-accent-disabled')
+    expect(screen.getByRole('status').className).toContain('border-t-accent-disabled-fg')
     expect(screen.queryByText('$1.50')).toBeNull()
     expect(screen.getByText('Getting price')).toBeTruthy()
   })
@@ -209,10 +223,27 @@ describe('panel GenerateButton', () => {
     expect(screen.queryByText('25% off')).toBeNull()
     expect(screen.queryByRole('status')).toBeNull()
   })
+
+  it('renders without the sparkle icon', () => {
+    const { container } = render(
+      <GenerateButton
+        variant="panel"
+        onGenerate={handleNoop}
+        isGenerating={false}
+        isPriceLoading={false}
+        disabled={false}
+        price={1.5}
+        listPrice={2}
+        discount={0.25}
+      />,
+    )
+
+    expect(container.querySelector('.lucide-sparkles')).toBeNull()
+  })
 })
 
 describe('compact GenerateButton', () => {
-  it('prefixes the estimate with ~ when approximate', () => {
+  it('prefixes the estimate with the estimate marker when approximate', () => {
     render(
       <GenerateButton
         variant="compact"
@@ -226,7 +257,8 @@ describe('compact GenerateButton', () => {
       />,
     )
 
-    expect(screen.getByText('~$0.02')).toBeTruthy()
+    expect(screen.getByText('≈ $0.02')).toBeTruthy()
+    expect(screen.getByText('Generate').className).toContain('uppercase')
   })
 
   it('spins while submitting', () => {
@@ -244,6 +276,24 @@ describe('compact GenerateButton', () => {
     const button = screen.getByRole('button')
 
     expect(button.getAttribute('aria-busy')).toBe('true')
-    expect(screen.getByRole('status')).toBeTruthy()
+    expect(button.className).toContain('bg-accent-disabled')
+    expect(button.className).not.toContain('accent-surface')
+    expect(screen.getByRole('status').className).toContain('border-t-accent-disabled-fg')
+  })
+})
+
+describe('accent surface', () => {
+  it('keeps the shared accent class list', () => {
+    expect(ACCENT_BUTTON_CLASSES).toMatchInlineSnapshot(
+      `"accent-surface text-on-accent active:scale-[0.97]"`,
+    )
+  })
+
+  it('adds no accent surface to the disabled button', () => {
+    render(disabledButton({ variant: 'panel' }))
+
+    const button = screen.getByRole('button')
+
+    expect(button.className).not.toContain('accent-surface')
   })
 })

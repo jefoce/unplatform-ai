@@ -21,6 +21,11 @@ import { PanelHeader } from './PanelHeader'
 import { PanelPrompt } from './PanelPrompt'
 import { SettingsRow } from './SettingsRow'
 import { usePanelDraft } from './use-panel-draft'
+import { useVideoToolBar } from './use-video-tool-bar'
+import { useVideoToolModeStore } from './video-tool-mode-store'
+import { VideoToolAction } from './VideoToolAction'
+import { VideoToolMode } from './VideoToolMode'
+import { VideoToolSettings } from './VideoToolSettings'
 
 const emptySubscribe = () => {
   return noop
@@ -33,6 +38,11 @@ const getMounted = () => {
 const getUnmounted = () => {
   return false
 }
+
+/**
+ * Content height, capped by the history column so nothing is cut off.
+ */
+const PANEL_CLASSES = 'flex max-h-full min-h-0 flex-col overflow-hidden rounded-panel'
 
 interface PanelErrorParams {
   validationError?: string
@@ -59,12 +69,28 @@ function panelError(params: PanelErrorParams): string | undefined {
   return undefined
 }
 
+type PanelDraft = ReturnType<typeof usePanelDraft>
+
+function isPanelReady(draft: PanelDraft): boolean {
+  return draft.validation.ok && draft.provider.isReady && !draft.isSecretsFailed
+}
+
 /** Left generate panel: tabs, prompt, settings, warnings, generate. */
 /* eslint-disable-next-line max-lines-per-function -- one panel owns its draft, price and gate */
 export function GeneratorPanel() {
   const draft = usePanelDraft()
 
-  const isReady = draft.validation.ok && draft.provider.isReady && !draft.isSecretsFailed
+  const enterVideoTool = useVideoToolModeStore((state) => {
+    return state.enter
+  })
+
+  const exitVideoTool = useVideoToolModeStore((state) => {
+    return state.exit
+  })
+
+  const videoTool = useVideoToolBar()
+  const toolKind = videoTool.toolKind
+  const isReady = isPanelReady(draft)
 
   const {
     price,
@@ -83,8 +109,7 @@ export function GeneratorPanel() {
     price,
   })
 
-  const priceUsd = price ?? 0
-  const isPriceVisible = isPriceVisibleFor(draft.entry, priceUsd)
+  const isPriceVisible = isPriceVisibleFor(draft.entry, price)
 
   const error = panelError({
     validationError: draft.validation.errors[0],
@@ -96,13 +121,15 @@ export function GeneratorPanel() {
 
   const isMounted = useSyncExternalStore(emptySubscribe, getMounted, getUnmounted)
 
-  const { tab, frames, references, upsertUploads } = useGeneratorStore(
+  const { tab, frames, references, upsertUploads, presetId, setPreset } = useGeneratorStore(
     useShallow((state) => {
       return {
         tab: state.tab,
         frames: state.frames,
         references: state.references,
         upsertUploads: state.upsertUploads,
+        presetId: state.presetId,
+        setPreset: state.setPreset,
       }
     }),
   )
@@ -132,11 +159,45 @@ export function GeneratorPanel() {
 
   const isFrames = tab === 'frames'
 
+  if (!isNil(toolKind)) {
+    const handleSelectVideoPreset = (id: string): void => {
+      exitVideoTool()
+      setPreset(id)
+    }
+
+    return (
+      <div ref={handlePanelRef} data-video-tool-mode="" className={PANEL_CLASSES}>
+        <div
+          id="generator-panel"
+          data-generator-panel
+          className="min-h-0 flex-1 overflow-y-auto px-2 pt-3"
+        >
+          <PanelHeader isKeyMissing={draft.isKeyMissing} />
+          <VideoToolMode tool={videoTool} />
+          <ModelPicker
+            variant="panel"
+            kind="video"
+            activeTool={toolKind}
+            selectedId={presetId}
+            onSelect={handleSelectVideoPreset}
+            onSelectTool={enterVideoTool}
+          />
+          <VideoToolSettings toolKind={toolKind} />
+        </div>
+        <div className="px-2 py-3" data-generate-footer="">
+          <VideoToolAction
+            toolKind={toolKind}
+            recordId={videoTool.recordId}
+            isDisabled={videoTool.isDisabled}
+            onRun={videoTool.run}
+          />
+        </div>
+      </div>
+    )
+  }
+
   return (
-    <div
-      ref={handlePanelRef}
-      className="flex max-h-full min-h-0 flex-col overflow-hidden rounded-panel"
-    >
+    <div ref={handlePanelRef} className={PANEL_CLASSES}>
       <div
         id="generator-panel"
         data-generator-panel
@@ -145,7 +206,11 @@ export function GeneratorPanel() {
         <PanelHeader isKeyMissing={draft.isKeyMissing} />
         <ModeTabs />
         <div className="mb-4">
-          {isFrames && <FrameSlots />}
+          {isFrames && (
+            <div className="h-36">
+              <FrameSlots />
+            </div>
+          )}
           {!isFrames && <ReferencesBox isUploadsLoading={isUploadsLoading} />}
         </div>
         <PanelPrompt
@@ -154,11 +219,12 @@ export function GeneratorPanel() {
           onSubmit={handleSubmit}
           warnings={draft.validation.warnings}
         />
-        <ModelPicker />
+        <ModelPicker onSelectTool={enterVideoTool} />
         <SettingsRow />
       </div>
-      <div className="px-4 py-3">
+      <div className="px-2 py-3" data-generate-footer="">
         <GenerateButton
+          demo={{ kind: 'video' }}
           onGenerate={handleSubmit}
           isGenerating={isGenerating}
           isPriceLoading={isPriceLoading}
@@ -166,6 +232,7 @@ export function GeneratorPanel() {
           error={error}
           price={price}
           isPriceVisible={isPriceVisible}
+          isApproximate
           listPrice={listPrice}
           discount={discount}
         />

@@ -6,8 +6,11 @@ import { uniqBy } from 'lodash-es'
 import { type ImageRecord, isImageActive } from '@/core/schemas/image-record'
 import { HistoryContext, useHistory } from '@/features/history/list/use-history'
 import { useJobNotifications } from '@/features/history/status/use-job-notifications'
+import { useMaskRunWatch } from '@/features/image-generator/use-mask-run-watch'
 import { useActiveImageWatch } from '@/features/workspace/use-active-image-watch'
 import { useCreditsFocusRefresh } from '@/lib/api/credits'
+
+import { useMaskVersionEditRequest } from './use-mask-version-edit-request'
 
 export interface JobWatcherProps {
   imageRecords: ImageRecord[]
@@ -21,6 +24,8 @@ export function JobWatcher(props: JobWatcherProps) {
   const watch = useActiveImageWatch(imageRecords, history.records)
 
   useCreditsFocusRefresh()
+  useMaskVersionEditRequest()
+  useMaskRunWatch()
 
   const watchedImages = useMemo(() => {
     return uniqBy([...watch.records, ...imageRecords], 'id')

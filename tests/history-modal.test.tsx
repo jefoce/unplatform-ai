@@ -14,7 +14,7 @@ vi.mock('@/lib/fetcher', () => {
     apiPost: vi.fn(),
     apiDelete: vi.fn(),
     apiPatch: vi.fn(),
-    fetcher: vi.fn(),
+    fetcher: vi.fn().mockResolvedValue([]),
     ApiError: class ApiError extends Error {
       status = 0
     },

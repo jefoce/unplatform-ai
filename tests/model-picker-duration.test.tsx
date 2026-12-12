@@ -63,7 +63,7 @@ function unavailable(status: 'missing' | 'no_provider', reason: string): Catalog
 
 function useEntries(entries: CatalogEntry[]): void {
   mockUseCatalog.mockReturnValue({
-    catalog: { entries, fetchedAt: '2026-01-01T00:00:00.000Z' },
+    catalog: { entries, fetchedAt: '2026-01-01T00:00:00.000Z', toolModelPresetIds: [] },
     isLoading: false,
     isValidating: false,
   })
@@ -103,7 +103,7 @@ describe('ModelPicker duration badge', () => {
 
     const cases = [
       ['Wan 3.0', '5-30s'],
-      ['Wan 3.0 Prime', '5-30s'],
+      ['HappyWan', '5-30s'],
       ['Seedance 2.0', '4-15s'],
       ['Seedance 2.5', '4-30s'],
     ] as const
@@ -225,10 +225,10 @@ describe('Price', () => {
       />,
     )
 
-    expect(screen.getByText('$0.05/s').className).toContain('text-on-accent/50')
+    expect(screen.getByText('$0.05/s').className).toContain('text-on-accent/55')
     expect(screen.getByText('$0.05/s').className).toContain('line-through')
     expect(screen.getByText('$0.043/s').className).toContain('text-on-accent')
-    expect(screen.getByText('15% off').className).toContain('text-on-accent/70')
+    expect(screen.getByText('15% off').className).toContain('text-on-accent/80')
   })
 
   it('hides the struck price when list and current match', () => {

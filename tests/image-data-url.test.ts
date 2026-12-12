@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto'
 import fs from 'node:fs/promises'
+import os from 'node:os'
 import path from 'node:path'
 
 import { isNil } from 'lodash-es'
@@ -14,7 +15,7 @@ import { WAN_30 } from '../src/core/presets/video/wan/wan-3.0'
 import type { UploadItem } from '../src/core/schemas/upload-item'
 import { required } from './helpers/required'
 
-const ROOT = path.join(process.cwd(), '.cache', `image-data-url-test-${process.pid}`)
+const ROOT = await fs.mkdtemp(path.join(os.tmpdir(), 'image-data-url-test-'))
 const PREVIOUS_ROOT = process.env.STORAGE_ROOT
 
 process.env.STORAGE_ROOT = ROOT
@@ -237,24 +238,21 @@ describe('encodeImages formats', () => {
 
 describe('encodeImages limits', () => {
   it('moves 30 images to the same step when the budget shrinks', async () => {
-    const sources = await Promise.all(
-      Array.from({ length: 30 }, () => {
-        return sharp({
-          create: {
-            width: 800,
-            height: 600,
-            channels: 3,
-            background: '#808080',
-            noise: { type: 'gaussian', mean: 128, sigma: 50 },
-          },
-        })
-          .jpeg()
-          .toBuffer()
-      }),
-    )
+    // One small noisy source keeps the fixture cheap. The budget step still encodes 30 copies twice.
+    const source = await sharp({
+      create: {
+        width: 400,
+        height: 300,
+        channels: 3,
+        background: '#808080',
+        noise: { type: 'gaussian', mean: 128, sigma: 50 },
+      },
+    })
+      .jpeg()
+      .toBuffer()
 
     const uploads = await Promise.all(
-      sources.map((source) => {
+      Array.from({ length: 30 }, () => {
         return fixture(source, '.jpg')
       }),
     )

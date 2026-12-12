@@ -25,6 +25,22 @@ vi.mock('@/features/generator/credits/CreditsBadge', () => {
   }
 })
 
+vi.mock('@/features/history/list/use-jobs', () => {
+  return {
+    useJobs: () => {
+      return []
+    },
+  }
+})
+
+vi.mock('@/features/models/use-model-download', () => {
+  return {
+    useModelDownload: () => {
+      return { models: [], cancel: vi.fn() }
+    },
+  }
+})
+
 const provider = vi.hoisted(() => {
   return { current: { isKeyMissing: false, isReady: true, reason: null as string | null } }
 })
@@ -207,7 +223,7 @@ describe('image and video stores', () => {
 })
 
 describe('island layout', () => {
-  it('renders two independent glass surfaces inside a split header', () => {
+  it('renders the tabs island and the bare control groups', () => {
     render(<WorkspaceIsland />)
 
     const header = required(
@@ -218,15 +234,16 @@ describe('island layout', () => {
     expect(header.className).toContain('justify-between')
     expect(header.children).toHaveLength(2)
 
-    const left = required(header.children[0], 'left surface')
-    const right = required(header.children[1], 'right surface')
+    const left = required(header.children[0], 'left wrapper')
+    const right = required(header.children[1], 'right group')
+    const surface = required(header.querySelector('[data-landmark="island-tabs"]'), 'left surface')
 
-    for (const surface of [left, right]) {
-      expect(surface.className).toContain('bg-glass-island')
-      expect(surface.className).toContain('rounded-2xl')
-      expect(surface.className).toContain('backdrop-blur-island')
-    }
+    expect(surface.className).toContain('glass')
+    expect(surface.className).toContain('rounded-card')
+    expect(right.className).not.toContain('glass')
 
+    expect(surface.getAttribute('data-glass-refract')).not.toBeNull()
+    expect(right.getAttribute('data-glass-refract')).toBeNull()
     expect(left.className).toContain('w-80')
     expect(right.className).not.toContain('w-80')
   })
@@ -243,16 +260,19 @@ describe('island layout', () => {
 
     expect(left.className).toContain('w-80')
     expect(left.className).toContain('shrink-0')
-    expect(left.className).toContain('justify-between')
-    expect(left.className).toContain('px-2')
 
-    const tabs = required(left.children[0], 'tabs')
+    const surface = required(left.querySelector('[data-landmark="island-tabs"]'), 'left surface')
+
+    expect(surface.className).toContain('justify-between')
+    expect(surface.className).toContain('px-2')
+
+    const tabs = required(surface.children[0], 'tabs')
 
     expect(tabs.getAttribute('role')).toBe('tablist')
     expect(tabs.className).toContain('ml-1')
     expect(tabs.className).toContain('w-36')
 
-    const cluster = required(left.children[1], 'right cluster')
+    const cluster = required(surface.children[1], 'right cluster')
 
     expect(cluster.className).toContain('items-center')
     expect(cluster.className).toContain('gap-1.5')
@@ -260,7 +280,7 @@ describe('island layout', () => {
     expect(required(cluster.children[1], 'credits').textContent).toBe('Credits')
   })
 
-  it('puts the size, type and filter controls last', () => {
+  it('puts the size, type, filter and jobs controls last', () => {
     render(<WorkspaceIsland />)
 
     const header = required(
@@ -269,20 +289,22 @@ describe('island layout', () => {
     )
 
     const right = required(header.children[1], 'right group')
-    const last = required(right.children[right.children.length - 1], 'filter')
+    const last = required(right.children[right.children.length - 1], 'jobs')
+    const filter = required(right.children[right.children.length - 2], 'filter')
 
     expect(right.className).toContain('items-center')
     expect(required(right.children[0], 'zoom').querySelector('[role="slider"]')).not.toBeNull()
-    expect(last.textContent).toContain('Filter')
+    expect(last.querySelector('[data-jobs-trigger]')).not.toBeNull()
+    expect(filter.textContent).toContain('Filter')
   })
 
-  it('keeps the filter trigger a constant width with a reserved badge slot', () => {
+  it('keeps the filter trigger a constant width and shows no empty badge slot', () => {
     render(<WorkspaceIsland />)
 
     const trigger = screen.getByRole('button', { name: /Filter/ })
 
     expect(trigger.className).toContain('w-24')
-    expect(trigger.querySelector('.min-w-4')).not.toBeNull()
+    expect(trigger.querySelector('.min-w-4')).toBeNull()
   })
 })
 
@@ -290,10 +312,13 @@ describe('image workspace', () => {
   it('renders the glass island and the image grid without a History title', () => {
     render(<ImageWorkspace items={IMAGE_ITEMS} {...FEED_PROPS} />)
 
-    const island = screen.getByRole('tab', { name: 'Image' }).closest('header')?.firstElementChild
+    const island = screen
+      .getByRole('tab', { name: 'Image' })
+      .closest('header')
+      ?.querySelector('[data-landmark="island-tabs"]')
 
-    expect(island?.className).toContain('bg-glass-island')
-    expect(island?.className).toContain('backdrop-blur-island')
+    expect(island?.className).toContain('glass')
+    expect(island?.getAttribute('data-glass-refract')).not.toBeNull()
     expect(screen.queryByText('History')).toBeNull()
     expect(screen.queryByRole('tab', { name: 'List' })).toBeNull()
     expect(screen.getAllByRole('button', { name: 'Open image details' })).toHaveLength(2)

@@ -32,15 +32,15 @@ export function ErrorDetailsPopover(props: ErrorDetailsPopoverProps) {
           Details
         </Button>
       </PopoverTrigger>
-      <PopoverContent align="start" className="w-80 space-y-2">
-        <pre className="max-h-60 overflow-auto rounded-lg bg-black/20 p-2 font-mono text-xs wrap-break-word whitespace-pre-wrap text-fg-2 select-text">
+      <PopoverContent align="start" className="w-80 cursor-text space-y-2 select-text">
+        <pre className="max-h-60 overflow-auto rounded-control bg-backdrop/40 p-2 font-mono text-xs wrap-break-word whitespace-pre-wrap text-fg-2">
           {error.raw}
         </pre>
         <div className="flex justify-end">
           <Button
             size="sm"
             variant="secondary"
-            className="h-7 rounded-lg px-2 text-xxs"
+            className="h-7 rounded-control px-2 text-xxs"
             onClick={handleCopy}
           >
             <Copy size={12} aria-hidden />

@@ -4,6 +4,7 @@ import { isNil } from 'lodash-es'
 
 import { isMockMode } from './config/mock-mode'
 import { flushCleanupQueue } from './fs/cleanup-queue'
+import { migrateDownloadsDir } from './fs/migrate-downloads'
 import { sweepInterruptedTemps } from './fs/temp-sweep'
 import { acquireInstanceLock } from './instance-lock'
 import { reconcileImages } from './jobs/image-reconcile'
@@ -13,7 +14,15 @@ import { onJobSent } from './jobs/job-events'
 import { startPoller } from './jobs/poller'
 import { runSubmit } from './jobs/run-submit'
 import { configureSubmitQueue } from './jobs/submit-queue'
+import { configureToolQueue, type ToolOutcome } from './jobs/tool-queue'
+import { resumeTools } from './jobs/tool-reconcile'
+import { sweepStaleToolRecords } from './jobs/tool-retention'
+import { runLocalTool } from './jobs/tool-run-local'
+import { runRemoteTool } from './jobs/tool-run-remote'
+import { installLogTimestamps } from './log-timestamps'
 import { assertFfmpeg } from './media/ffmpeg'
+import { ffmpegCapabilities } from './media/ffmpeg-capabilities'
+import { sweepModels } from './models/sweep'
 import { startParentWatch } from './parent-watch'
 import { STORAGE_ROOT } from './paths'
 import { registerCustomImageShutdown } from './providers/custom/image-jobs'
@@ -27,14 +36,47 @@ import {
 } from './providers/openrouter/pricing'
 import { registerVideoModelsSecretsListener } from './providers/openrouter/video-models'
 import { registerImageProvider } from './providers/registry'
+import { loadTool } from './repos/tools'
 import { secretsReady } from './secrets'
 import { probeEnabledEndpoints, registerEndpointHealthListener } from './services/endpoint-health'
 import { registerModelCatalogSecretsListener } from './services/model-catalog'
 import { browserSessionUrl } from './session'
 import { registerShutdownSignals } from './shutdown'
 import { registerObjectStoreSecretsListener } from './storage/registry'
+import { sweepCleanUpTemps } from './tools/clean-up/temp'
+import { registerSegmentTool } from './tools/segment/segmenter'
+import { registerUnhandledRejectionHandler } from './unhandled-rejection'
 
-/** Prints the browser session URL as its own block. Desktop mode prints nothing. */
+async function runTool(id: string, signal: AbortSignal): Promise<ToolOutcome> {
+  const record = await loadTool(id)
+
+  if (isNil(record)) {
+    return 'done'
+  }
+
+  if (record.engine === 'builtin') {
+    return runLocalTool(id, signal)
+  }
+
+  return runRemoteTool(id, signal)
+}
+
+async function moveDownloads(): Promise<void> {
+  try {
+    const result = await migrateDownloadsDir()
+
+    if (result.status !== 'none') {
+      console.log('[unplatform-ai] moved downloads to videos', result.status)
+    }
+  } catch (error) {
+    console.error('[unplatform-ai] downloads move failed', error)
+  }
+}
+
+/**
+ * Prints the browser session URL as its own block.
+ * Desktop mode prints nothing.
+ */
 export function logBrowserSession(): void {
   const sessionUrl = browserSessionUrl()
 
@@ -49,7 +91,10 @@ export function logBrowserSession(): void {
 
 /** Composition root: wires every server dependency in one place. */
 export async function bootServer(): Promise<void> {
+  installLogTimestamps()
+  registerUnhandledRejectionHandler()
   await acquireInstanceLock()
+  await moveDownloads()
   registerShutdownSignals()
 
   logBrowserSession()
@@ -79,15 +124,33 @@ export async function bootServer(): Promise<void> {
 
   configureImageSubmitQueue({ run: runImageSubmit })
   configureSubmitQueue({ run: runSubmit })
+  configureToolQueue(runTool)
+  registerSegmentTool()
   onJobSent(startPoller)
 
   await sweepInterruptedTemps()
+  await sweepStaleToolRecords()
+  await sweepCleanUpTemps()
+  await sweepModels()
   await flushCleanupQueue()
   startPoller()
   startParentWatch()
   await reconcileImages()
 
+  // Tool runs can take minutes, so schedule the resume and return.
+  void resumeTools().catch((error) => {
+    console.error('[unplatform-ai] tool resume failed', error)
+  })
+
   const ffmpeg = assertFfmpeg()
 
   console.log('[unplatform-ai] storage', STORAGE_ROOT, 'ffmpeg', ffmpeg.path, ffmpeg.exists)
+
+  void ffmpegCapabilities().then((capabilities) => {
+    if (capabilities.isReady) {
+      return
+    }
+
+    console.error('[unplatform-ai] ffmpeg missing', capabilities.missing.join(', '))
+  })
 }

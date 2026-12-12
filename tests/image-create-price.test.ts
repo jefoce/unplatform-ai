@@ -68,14 +68,13 @@ describe('image create price', () => {
   it('stores the preset fallback price when no live table is available', async () => {
     const preset = imagePreset('seedream-5-0-flash')
     const imageInput = input()
+    const price = await priceImage({ preset, input: imageInput })
 
-    const record: ImageRecord = await createImage({
-      preset,
-      input: imageInput,
-      price: await priceImage({ preset, input: imageInput }),
-    })
+    const record: ImageRecord = await createImage({ preset, input: imageInput, price })
 
     expect(record.cost.priceSource).toBe('fallback')
     expect(record.cost.estimatedUsd).toBeGreaterThan(0)
+    expect(record.cost.perImageUsd).toBeCloseTo(price.quote.perImageUsd)
+    expect(record.cost.isApproximate).toBe(price.quote.isApproximate)
   })
 })

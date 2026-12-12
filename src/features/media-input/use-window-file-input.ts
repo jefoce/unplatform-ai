@@ -43,15 +43,16 @@ function readPasteTarget(event: ClipboardEvent): PasteTarget {
 
 interface DropEventParams {
   event: DragEvent
-  isDesktop: boolean
   depth: RefObject<number>
   setDragging: (isDragging: boolean) => void
   onFiles: (files: File[]) => void
 }
 
-/** Resets drag state, then hands webview files over only outside desktop. */
+/**
+ * Resets drag state, then hands webview files over to the shared upload path.
+ */
 function handleDropEvent(params: DropEventParams): void {
-  const { event, isDesktop, depth, setDragging, onFiles } = params
+  const { event, depth, setDragging, onFiles } = params
 
   if (!hasFiles(event.dataTransfer)) {
     return
@@ -61,10 +62,7 @@ function handleDropEvent(params: DropEventParams): void {
   depth.current = 0
   setDragging(false)
 
-  if (isDesktop) {
-    return
-  }
-
+  // With the Windows native drop handler disabled, OS files arrive as HTML5 Files.
   const files = Array.from(event.dataTransfer?.files ?? [])
 
   if (files.length > 0) {
@@ -105,10 +103,11 @@ interface DesktopDropParams {
   onPaths: RefObject<(paths: string[]) => void>
 }
 
-/** Desktop Finder drops feed the same drag state as the HTML listeners. */
-function useDesktopDrop(params: DesktopDropParams): boolean {
+/**
+ * Desktop Finder drops feed the same drag state as the HTML listeners.
+ */
+function useDesktopDrop(params: DesktopDropParams): void {
   const { setDragging, onPaths } = params
-  const [isDesktop, setIsDesktop] = useState(false)
 
   useEffect(() => {
     let stop: (() => void) | null = null
@@ -120,8 +119,6 @@ function useDesktopDrop(params: DesktopDropParams): boolean {
       if (isCancelled) {
         return
       }
-
-      setIsDesktop(platform.kind === 'desktop')
 
       const unsubscribe = await platform.onFileDrop((event) => {
         if (event.type === 'leave') {
@@ -157,8 +154,6 @@ function useDesktopDrop(params: DesktopDropParams): boolean {
       stop?.()
     }
   }, [setDragging, onPaths])
-
-  return isDesktop
 }
 
 /** One window drag, drop and paste handler for the generator and the open picker. */
@@ -177,7 +172,8 @@ export function useWindowFileInput(params: UseWindowFileInputParams): UseWindowF
   const depth = useRef(0)
   const callback = useRef(onFiles)
   const pathsCallback = useRef(onPaths)
-  const isDesktop = useDesktopDrop({ setDragging: setIsDragging, onPaths: pathsCallback })
+
+  useDesktopDrop({ setDragging: setIsDragging, onPaths: pathsCallback })
 
   useEffect(() => {
     callback.current = onFiles
@@ -219,7 +215,6 @@ export function useWindowFileInput(params: UseWindowFileInputParams): UseWindowF
     const handleDrop = (event: DragEvent): void => {
       handleDropEvent({
         event,
-        isDesktop,
         depth,
         setDragging: setIsDragging,
         onFiles: callback.current,
@@ -254,7 +249,7 @@ export function useWindowFileInput(params: UseWindowFileInputParams): UseWindowF
       window.removeEventListener('drop', handleDrop)
       window.removeEventListener('paste', handlePaste)
     }
-  }, [isDesktop])
+  }, [])
 
   return { isDragging, hint: hintFor({ request, tab, workspace }) }
 }

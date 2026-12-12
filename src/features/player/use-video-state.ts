@@ -2,13 +2,13 @@
 
 import { type RefObject, useEffect, useState } from 'react'
 
+import { cancelPlayback, playVideo, requestPlayback } from './playback-gate'
 import { useVideoEvents } from './use-video-events'
 import { useVideoFullscreen } from './use-video-fullscreen'
 
 interface VideoState {
   paused: boolean
   muted: boolean
-  time: number
   duration: number
   fullscreen: boolean
 }
@@ -28,6 +28,7 @@ export type VideoApi = VideoState & VideoActions
  * Listeners attach only while the slot is active.
  */
 interface UseVideoStateParams {
+  id: string
   videoRef: RefObject<HTMLVideoElement | null>
   rootRef: RefObject<HTMLDivElement | null>
   active: boolean
@@ -35,10 +36,9 @@ interface UseVideoStateParams {
 }
 
 export function useVideoState(params: UseVideoStateParams): VideoApi {
-  const { videoRef, rootRef, active: isActive, src } = params
+  const { id, videoRef, rootRef, active: isActive, src } = params
   const [isPaused, setIsPaused] = useState(true)
   const [isMuted, setIsMuted] = useState(false)
-  const [time, setTime] = useState(0)
   const [duration, setDuration] = useState(0)
   const { isFullscreen, toggleFullscreen } = useVideoFullscreen(rootRef, videoRef)
 
@@ -65,7 +65,6 @@ export function useVideoState(params: UseVideoStateParams): VideoApi {
     videoRef,
     isActive,
     src,
-    onTime: setTime,
     onDuration: setDuration,
     onPaused: setIsPaused,
     onMuted: setIsMuted,
@@ -79,10 +78,10 @@ export function useVideoState(params: UseVideoStateParams): VideoApi {
     }
 
     if (video.paused) {
-      void video.play().catch(() => {
-        setIsPaused(true)
-      })
+      requestPlayback(id)
+      playVideo(video)
     } else {
+      cancelPlayback(id)
       video.pause()
     }
   }
@@ -103,7 +102,6 @@ export function useVideoState(params: UseVideoStateParams): VideoApi {
     }
 
     video.currentTime = seconds
-    setTime(seconds)
   }
 
   const seekBy = (delta: number) => {
@@ -114,13 +112,11 @@ export function useVideoState(params: UseVideoStateParams): VideoApi {
     }
 
     video.currentTime = Math.min(video.duration, Math.max(0, video.currentTime + delta))
-    setTime(video.currentTime)
   }
 
   return {
     paused: isPaused,
     muted: isMuted,
-    time,
     duration,
     fullscreen: isFullscreen,
     togglePlay,

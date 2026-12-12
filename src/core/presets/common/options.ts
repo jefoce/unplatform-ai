@@ -3,7 +3,13 @@ import { isNil } from 'lodash-es'
 import { IMAGE_REFERENCE_MAX_MB, IMAGE_REFERENCE_MAX_SIDE_PX } from '../../constants'
 import type { PricingConfig, SkuRule, TokenRule } from '../../pricing/types'
 import type { Dict } from '../../utility-types'
-import type { ImageAspectChoice, ImageBackground, ImageOption, ImageQuality } from '../image/types'
+import type {
+  ImageAspectChoice,
+  ImageBackground,
+  ImageComplexity,
+  ImageOption,
+  ImageQuality,
+} from '../image/types'
 
 export const IMAGE_PROMPT_MAX_CHARS = 5000
 
@@ -22,6 +28,12 @@ const BACKGROUND_LABELS = {
   opaque: 'Opaque',
   transparent: 'Transparent',
 } as const satisfies Record<ImageBackground, string>
+
+const COMPLEXITY_LABELS = {
+  low: 'Low',
+  medium: 'Medium',
+  high: 'High',
+} as const satisfies Record<ImageComplexity, string>
 
 export const imageResolutionOptions = <T extends string>(
   values: readonly T[],
@@ -44,6 +56,14 @@ export const imageBackgroundOptions = (
 ): readonly ImageOption<ImageBackground>[] => {
   return values.map((value) => {
     return { value, label: BACKGROUND_LABELS[value] }
+  })
+}
+
+export const imageComplexityOptions = (
+  values: readonly ImageComplexity[],
+): readonly ImageOption<ImageComplexity>[] => {
+  return values.map((value) => {
+    return { value, label: COMPLEXITY_LABELS[value] }
   })
 }
 

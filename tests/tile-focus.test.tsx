@@ -28,7 +28,10 @@ vi.mock('sonner', () => {
   return { toast: { success: vi.fn(), error: vi.fn() } }
 })
 
-function renderTile(historyItem: HistoryItem, onOpen: (opened: HistoryItem) => void) {
+function renderTile(
+  historyItem: HistoryItem,
+  onOpen: (opened: HistoryItem, placeholderSrc: string) => void,
+) {
   return render(
     <HistoryTile item={historyItem} zoom={ZOOM_DEFAULT} onOpen={onOpen} mediaWidth={0} />,
   )
@@ -62,7 +65,7 @@ describe('history tile focus', () => {
 
     fireEvent.keyDown(tile, { key: 'Enter' })
 
-    expect(onOpen).toHaveBeenCalledWith(active)
+    expect(onOpen).toHaveBeenCalledWith(active, expect.any(String))
   })
 
   it('keeps a pending image out of the tab order and does not open it', () => {

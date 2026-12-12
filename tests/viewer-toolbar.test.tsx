@@ -15,6 +15,12 @@ import type { GenerationRecord } from '../src/core/schemas/generation-record'
 import { itemOf, Observer, record, releaseAllSlots } from './helpers/history'
 import { upload } from './helpers/validation-fixtures'
 
+vi.mock('@/lib/api/tools', async () => {
+  const actual = await vi.importActual('@/lib/api/tools')
+
+  return { ...actual, listTools: vi.fn().mockResolvedValue([]) }
+})
+
 vi.mock('@/lib/fetcher', () => {
   return {
     apiPost: vi.fn(),

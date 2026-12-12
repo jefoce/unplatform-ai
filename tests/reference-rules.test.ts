@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest'
 
 import {
   REFERENCE_ALREADY_ATTACHED,
-  REFERENCE_LIMIT_REACHED,
   REFERENCE_ONLY_IMAGES,
   referenceBlockReason,
   referenceRoom,
@@ -46,8 +45,16 @@ describe('referenceBlockReason', () => {
     )
   })
 
-  it('reports a full kind', () => {
-    expect(referenceBlockReason({ kind: 'audio', max: 1, room: 0 })).toBe(REFERENCE_LIMIT_REACHED)
+  it('reports a full kind with the shared limit text', () => {
+    expect(referenceBlockReason({ kind: 'audio', max: 1, room: 0 })).toBe(
+      'This model takes up to 1 reference.',
+    )
+  })
+
+  it('reports a full four-slot kind', () => {
+    expect(referenceBlockReason({ kind: 'image', max: 4, room: 0 })).toBe(
+      'This model takes up to 4 references.',
+    )
   })
 
   it('reports an attached reference', () => {

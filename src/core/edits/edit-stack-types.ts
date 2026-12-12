@@ -1,0 +1,44 @@
+export const EDIT_STACK_FILE_NAME = 'stack.json'
+
+/**
+ * Row label of the hidden full model output under a Mask edit.
+ */
+export const FULL_OUTPUT_LABEL = 'Full output'
+
+export const EDIT_VERSION_STATUSES = [
+  'pending',
+  'running',
+  'completed',
+  'failed',
+  'cancelled',
+] as const
+
+export type EditVersionStatus = (typeof EDIT_VERSION_STATUSES)[number]
+
+export interface EditVersionLabelParts {
+  number: number
+  tool: string
+}
+
+/**
+ * Display label for one strip row, for example `V3 · Upscale 4x`.
+ */
+export function formatEditVersionLabel(parts: EditVersionLabelParts): string {
+  const { number, tool } = parts
+
+  return `V${number} · ${tool}`
+}
+
+export interface EditCoverRefParams {
+  recordId: string
+  versionId: string
+}
+
+/**
+ * Media ref that resolves a version through its stack, extension included.
+ */
+export function editCoverRef(params: EditCoverRefParams): string {
+  const { recordId, versionId } = params
+
+  return `edits/${recordId}/${versionId}`
+}

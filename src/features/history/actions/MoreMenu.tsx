@@ -1,10 +1,9 @@
 'use client'
 
+import { useState } from 'react'
 import { isNil } from 'lodash-es'
 import { DropdownMenu as DropdownMenuPrimitive } from 'radix-ui'
 
-import { getPreset } from '@/core/presets'
-import { cn } from '@/lib/cn'
 import {
   type HistoryItem,
   type ImageGridItem,
@@ -15,7 +14,6 @@ import { revealLabel } from '@/lib/platform/reveal-label'
 import { useBoolean } from '@/lib/use-boolean'
 
 import { isCustomActiveRecord } from '../status/status-tone'
-import { COMPACT_ROUND_BUTTON_CLASSES, ROUND_BUTTON_CLASSES } from './card-action-styles'
 import { DeleteConfirm } from './DeleteConfirm'
 import { menuEntries } from './menu-entries'
 import { MenuTrigger } from './MenuTrigger'
@@ -24,16 +22,21 @@ import { cancelInGrace, stopInComfyUI } from './record-menu-actions'
 import { regenerateItem } from './regenerate-actions'
 import { imageRegenerateDescription, videoRegenerateDescription } from './regenerate-confirm'
 import { RegenerateDialog } from './RegenerateDialog'
+import { useMenuTools } from './use-menu-tools'
 import { deleteMenuItem, useMoreMenuActions } from './use-more-menu-actions'
 
-function triggerClassOf(variant: 'overlay' | 'panel', isCompact: boolean): string {
-  if (variant === 'panel') {
-    return 'inline-flex h-8 w-8 items-center justify-center rounded-lg border border-line text-fg-2 transition hover:bg-hover'
+interface TriggerLook {
+  iconSize: number
+}
+
+function triggerLookOf(isCompact: boolean): TriggerLook {
+  let iconSize = 15
+
+  if (isCompact) {
+    iconSize = 14
   }
 
-  const overlayClass = isCompact ? COMPACT_ROUND_BUTTON_CLASSES : ROUND_BUTTON_CLASSES
-
-  return overlayClass
+  return { iconSize }
 }
 
 interface MoreMenuProps {
@@ -78,24 +81,31 @@ function deleteCopy(isVideo: boolean): DeleteCopy {
   }
 }
 
-/** Record actions: frame capture, reference copy, clipboard, reveal, delete. */
+function stopOf(video: VideoGridItem | null): (() => void) | null {
+  if (isNil(video) || !isCustomActiveRecord(video.source)) {
+    return null
+  }
+
+  return () => {
+    void stopInComfyUI(video.source)
+  }
+}
+
+/**
+ * Record actions: frame capture, reference copy, clipboard, reveal, delete.
+ */
 export function MoreMenu(props: MoreMenuProps) {
   const { item, className, variant = 'overlay' } = props
   const isCompact = props.isCompact === true
+  const [isOpen, setIsOpen] = useState(false)
   const confirmDialog = useBoolean()
   const regenerateDialog = useBoolean()
   const isVideo = isVideoItem(item)
   const video = isVideo ? item : null
   const image = isVideo ? null : item
   const isCompleted = video ? video.status === 'completed' : image?.output?.status === 'saved'
-  const hasFullVideoRefs = !isNil(video) && getPreset(video.source.preset.id).references.video === 0
-  let stop: (() => void) | null = null
-
-  if (!isNil(video) && isCustomActiveRecord(video.source)) {
-    stop = () => {
-      void stopInComfyUI(video.source)
-    }
-  }
+  const stop = stopOf(video)
+  const { availability, onTool } = useMenuTools({ item, variant, isOpen })
 
   const handleRemove = () => {
     if (video && cancelInGrace(video.source)) {
@@ -110,15 +120,18 @@ export function MoreMenu(props: MoreMenuProps) {
     image,
     onRegenerate: regenerateDialog.on,
     onRemove: handleRemove,
+    onTool,
   })
 
   const entries = menuEntries({
     isVideo: !isNil(video),
+    isImage: !isNil(image),
     isCompleted,
-    hasFullVideoRefs,
+    versionCount: item.versionCount,
     revealLabel: revealLabel(),
     actions,
     stop,
+    availability,
   })
 
   const handleDelete = async () => {
@@ -129,14 +142,15 @@ export function MoreMenu(props: MoreMenuProps) {
     await regenerateItem(item)
   }
 
-  const triggerClass = triggerClassOf(variant, isCompact)
+  const triggerLook = triggerLookOf(isCompact)
+
   const copy = deleteCopy(!isNil(video))
   const description = regenerateDescription(video, image)
 
   return (
     <>
-      <DropdownMenuPrimitive.Root>
-        <MenuTrigger className={cn(triggerClass, className)} />
+      <DropdownMenuPrimitive.Root onOpenChange={setIsOpen}>
+        <MenuTrigger className={className} iconSize={triggerLook.iconSize} isCompact={isCompact} />
         <MoreMenuContent entries={entries} />
       </DropdownMenuPrimitive.Root>
       <DeleteConfirm

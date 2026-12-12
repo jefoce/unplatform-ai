@@ -1,11 +1,12 @@
 'use client'
 
-import { useCallback } from 'react'
 import { isEmpty } from 'lodash-es'
 import { useShallow } from 'zustand/react/shallow'
 
 import type { ClearDraftUndo } from '@/features/generator/prompt/ClearDraftButton'
 
+import { clearImageDraft } from './clear-image-draft'
+import { hasMaskDraft } from './mask-doc'
 import { useImageGeneratorStore } from './store'
 
 interface ClearImageDraft {
@@ -13,34 +14,23 @@ interface ClearImageDraft {
   isDisabled: boolean
 }
 
-/** Clears the image prompt and references, keeping every setting. */
+/**
+ * Clears the image prompt, references and mask mode, keeping every setting.
+ */
 export function useClearImageDraft(): ClearImageDraft {
-  const { prompt, references } = useImageGeneratorStore(
+  const draft = useImageGeneratorStore(
     useShallow((state) => {
-      return { prompt: state.prompt, references: state.references }
+      return {
+        prompt: state.prompt,
+        references: state.references,
+        maskPrimaryImageId: state.maskPrimaryImageId,
+        maskDoc: state.maskDoc,
+        masks: state.masks,
+      }
     }),
   )
 
-  const isDisabled = prompt === '' && isEmpty(references)
+  const isDisabled = draft.prompt === '' && isEmpty(draft.references) && !hasMaskDraft(draft)
 
-  const clear = useCallback((): ClearDraftUndo => {
-    const state = useImageGeneratorStore.getState()
-    const previousPrompt = state.prompt
-    const previousReferences = [...state.references]
-    const previousUploads = state.uploadsById
-
-    useImageGeneratorStore.setState({ prompt: '', references: [] })
-
-    return () => {
-      const current = useImageGeneratorStore.getState()
-
-      useImageGeneratorStore.setState({
-        prompt: previousPrompt,
-        references: previousReferences,
-        uploadsById: { ...current.uploadsById, ...previousUploads },
-      })
-    }
-  }, [])
-
-  return { clear, isDisabled }
+  return { clear: clearImageDraft, isDisabled }
 }

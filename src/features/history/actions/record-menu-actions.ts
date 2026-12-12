@@ -4,17 +4,12 @@ import { toast } from 'sonner'
 import type { GenerationRecord } from '@/core/schemas/generation-record'
 import { canCancelInGrace } from '@/core/submit-state'
 import { cancelGeneration } from '@/features/generator/generate/cancel-generation'
-import {
-  applyRecordToGenerator,
-  captureFrameAt,
-  linkRecordReference,
-} from '@/features/generator/record-input'
-import { REFERENCE_LIMIT_REACHED } from '@/features/generator/reference-rules'
-import { useGeneratorStore } from '@/features/generator/store/store'
+import { applyRecordToGenerator, captureFrameAt } from '@/features/generator/record-input'
 import { cancelGenerationRequest, revealGeneration } from '@/lib/api/generations'
 import { canonicalPrompt } from '@/lib/feed/output-items'
 import { refreshHistoryFeeds } from '@/lib/history-feed-refresh'
 import { copyText, toastError } from '@/lib/notify'
+import { confirmAction } from '@/ui/confirm'
 
 /** Grabs the first or last frame of a finished video and arms it as the start frame. */
 export async function captureFrame(
@@ -26,26 +21,6 @@ export async function captureFrame(
     toast.success('Start frame set')
 
     return true
-  } catch (error) {
-    toastError(error)
-
-    return false
-  }
-}
-
-/** Links the finished video as a reference when the preset allows it. */
-export async function addReference(record: GenerationRecord): Promise<boolean> {
-  try {
-    const upload = await linkRecordReference(record)
-    const isAdded = useGeneratorStore.getState().references.includes(upload.id)
-
-    if (isAdded) {
-      toast.success('Added as reference')
-    } else {
-      toast.error(REFERENCE_LIMIT_REACHED)
-    }
-
-    return isAdded
   } catch (error) {
     toastError(error)
 
@@ -91,11 +66,25 @@ export async function revealRecord(record: GenerationRecord): Promise<void> {
   }
 }
 
-/** Stops a running custom job through the endpoint cancel route. */
+/**
+ * Stops a running custom job through the endpoint cancel route.
+ */
 export async function stopInComfyUI(record: GenerationRecord): Promise<void> {
+  const isConfirmed = await confirmAction({
+    title: 'Stop this job?',
+    message: 'The provider may keep running and still charge it.',
+    confirmLabel: 'Stop job',
+    cancelLabel: 'Keep running',
+    tone: 'danger',
+  })
+
+  if (!isConfirmed) {
+    return
+  }
+
   try {
     await cancelGenerationRequest(record.id)
-    toast.success('Stopping in ComfyUI')
+    toast.success('Stopped here, may still be charged')
     await refreshHistoryFeeds()
   } catch (error) {
     toastError(error)

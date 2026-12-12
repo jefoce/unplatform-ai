@@ -1,10 +1,12 @@
+import { describeBootState } from './boot-state.mjs'
+
 const APP_TITLE = 'Unplatform AI'
 
 export async function openApp(context) {
   const { driver, server, width, height } = context
 
   await driver.setViewport(width, height)
-  await driver.setSessionCookie(server.token)
+  await driver.setSessionCookie(server.token, new URL(server.baseUrl).origin)
   await driver.navigate(server.baseUrl)
   await driver.waitFor(
     `window.__e2e.exists('[data-island]') || window.__e2e.exists('[data-generator-panel]')`,
@@ -15,20 +17,37 @@ export async function openApp(context) {
 
 export async function gotoTab(driver, label) {
   await driver.clickText(label)
+  const panel = label === 'Image' ? '[data-image-prompt-bar]' : '[data-generator-panel]'
+
   await driver.waitFor(
-    label === 'Image'
-      ? `window.__e2e.exists('[data-image-prompt-bar]')`
-      : `window.__e2e.exists('[data-generator-panel]')`,
+    `window.__e2e.exists('main[data-landmark="studio-main"]:not([hidden]) ${panel}')`,
     15_000,
     `the ${label} tab`,
   )
 }
 
 export async function setView(driver, label) {
+  try {
+    await driver.waitFor(
+      `window.__e2e.all('[data-history-controls] [role="tab"]').some((node) => {
+        return node.getClientRects().length > 0 && node.innerText.trim() === ${JSON.stringify(label)}
+      })`,
+      15_000,
+      `the ${label} view control`,
+    )
+  } catch (error) {
+    const timeout = error instanceof Error ? error.message : String(error)
+
+    throw new Error(
+      `No visible ${label} view control. The history or workspace toolbar has not mounted on this tab. ${timeout}`,
+      { cause: error },
+    )
+  }
+
   const clicked = await driver.evaluate(`window.__e2e.clickText(${JSON.stringify(label)})`)
 
   if (!clicked) {
-    throw new Error(`No view button: ${label}`)
+    throw new Error(`No view button: ${label} | ${await describeBootState(driver)}`)
   }
 
   await driver.waitFor(
@@ -38,7 +57,7 @@ export async function setView(driver, label) {
   )
 }
 
-const PROMPT_SELECTOR = '[aria-label="Prompt"]'
+const PROMPT_SELECTOR = 'main[data-landmark="studio-main"]:not([hidden]) [aria-label="Prompt"]'
 const PROMPT_POLL_MS = 3000
 const PROMPT_ATTEMPTS = 3
 const PROMPT_HOLD_MS = 300
@@ -48,11 +67,14 @@ const PROMPT_HOLD_MS = 300
 const SELECT_ALL_MODIFIERS = process.platform === 'darwin' ? 4 : 2
 const KEY_A = { key: 'a', code: 'KeyA', windowsVirtualKeyCode: 65, nativeVirtualKeyCode: 65 }
 
-/** Focuses the prompt and selects its content, so the next insert replaces it. */
+/**
+ * Focuses the prompt and selects its content, so the next insert replaces it.
+ */
 async function focusPrompt(driver) {
   const isFocused = await driver.evaluate(`(() => {
-    const editor = document.querySelector(${JSON.stringify(PROMPT_SELECTOR)})
-    if (editor === null) return false
+    const nodes = [...document.querySelectorAll(${JSON.stringify(PROMPT_SELECTOR)})]
+    const editor = nodes.find((node) => node.getClientRects().length > 0) ?? nodes[0]
+    if (editor === undefined) return false
     editor.focus()
     if (document.activeElement !== editor) editor.focus()
     return document.activeElement === editor
@@ -77,12 +99,27 @@ async function focusPrompt(driver) {
 }
 
 /**
+ * Waits two frames so a prompt the editor got while focusing has settled.
+ * Typing into a half-applied editor drops the input.
+ */
+async function settlePromptEditor(driver) {
+  await driver.evaluate(`new Promise((resolve) => {
+    requestAnimationFrame(() => {
+      requestAnimationFrame(() => {
+        resolve(true)
+      })
+    })
+  })`)
+}
+
+/**
  * Types into the prompt editor, surviving the rebuild that follows reference
  * uploads. The first attempt is a plain focus and insert. Retries select all
  * first so they replace instead of appending.
  */
 export async function setPrompt(driver, text) {
   const hasText = `(window.__e2e.promptText(${JSON.stringify(PROMPT_SELECTOR)}) ?? '').includes(${JSON.stringify(text)})`
+  let lastTimeout
 
   await driver.waitFor(
     `window.__e2e.exists(${JSON.stringify(PROMPT_SELECTOR)})`,
@@ -103,12 +140,11 @@ export async function setPrompt(driver, text) {
       await driver.type(text)
     }
 
-    const hasAppeared = await driver
-      .waitFor(hasText, PROMPT_POLL_MS, 'the prompt text')
-      .then(() => true)
-      .catch(() => false)
-
-    if (!hasAppeared) {
+    try {
+      await driver.waitFor(hasText, PROMPT_POLL_MS, 'the prompt text')
+    } catch (error) {
+      // Deliberate retry: a reference upload rebuilds the editor and drops the text.
+      lastTimeout = error instanceof Error ? error.message : String(error)
       continue
     }
 
@@ -125,20 +161,115 @@ export async function setPrompt(driver, text) {
   })`)
 
   throw new Error(
-    `The prompt text never stuck. expected=${JSON.stringify(text)} promptText=${JSON.stringify(observed.promptText)} innerText=${JSON.stringify(observed.innerText)}`,
+    `The prompt text never stuck. expected=${JSON.stringify(text)} promptText=${JSON.stringify(observed.promptText)} innerText=${JSON.stringify(observed.innerText)} lastTimeout=${JSON.stringify(lastTimeout ?? 'none')}`,
   )
 }
 
-export async function clickGenerate(driver) {
+/**
+ * Replaces the whole prompt. Selects all first, because a multi-line mask
+ * prompt would otherwise append twice. The promptText helper flattens the
+ * line breaks, so the check compares the flattened text on both sides.
+ */
+export async function replacePrompt(driver, text) {
+  const flat = text.replace(/\s+/g, ' ').trim()
+  const hasText = `(window.__e2e.promptText(${JSON.stringify(PROMPT_SELECTOR)}) ?? '').includes(${JSON.stringify(flat)})`
+  let lastTimeout
+
   await driver.waitFor(
-    `window.__e2e.all('button').some((button) => /^GENERATE/i.test(button.innerText.trim()) && !button.disabled)`,
+    `window.__e2e.exists(${JSON.stringify(PROMPT_SELECTOR)})`,
+    10_000,
+    'the prompt editor',
+  )
+
+  for (let attempt = 1; attempt <= PROMPT_ATTEMPTS; attempt += 1) {
+    const isFocused = await focusPrompt(driver)
+
+    if (!isFocused) {
+      continue
+    }
+
+    await settlePromptEditor(driver)
+    await driver.type(text)
+
+    try {
+      await driver.waitFor(hasText, PROMPT_POLL_MS, 'the prompt text')
+    } catch (error) {
+      // Deliberate retry: the editor can rebuild under a slow first insert.
+      lastTimeout = error instanceof Error ? error.message : String(error)
+      continue
+    }
+
+    await new Promise((resolve) => setTimeout(resolve, PROMPT_HOLD_MS))
+
+    if (await driver.evaluate(hasText)) {
+      return
+    }
+  }
+
+  const observed = await driver.evaluate(`({
+    promptText: window.__e2e.promptText(${JSON.stringify(PROMPT_SELECTOR)}),
+    innerText: document.querySelector(${JSON.stringify(PROMPT_SELECTOR)})?.innerText ?? '',
+  })`)
+
+  throw new Error(
+    `The prompt replacement never stuck. expected=${JSON.stringify(text)} promptText=${JSON.stringify(observed.promptText)} innerText=${JSON.stringify(observed.innerText)} lastTimeout=${JSON.stringify(lastTimeout ?? 'none')}`,
+  )
+}
+
+/**
+ * Fills every area placeholder with text so the mask gate can enable Generate.
+ */
+export async function fillMaskAreaText(driver, text) {
+  await driver.waitFor(
+    `window.__e2e.exists(${JSON.stringify(PROMPT_SELECTOR)})`,
+    10_000,
+    'the prompt editor',
+  )
+
+  const current = await driver.evaluate(`(() => {
+    const nodes = [...document.querySelectorAll(${JSON.stringify(PROMPT_SELECTOR)})]
+    const element = nodes.find((node) => node.getClientRects().length > 0) ?? nodes[0]
+    return element?.innerText ?? ''
+  })()`)
+
+  if (!current.includes('<describe the change>')) {
+    return
+  }
+
+  await replacePrompt(driver, current.replaceAll('<describe the change>', text))
+}
+
+export async function clickGenerate(driver) {
+  const visible = `window.__e2e.all('button').filter((button) => button.getClientRects().length > 0 && /^GENERATE/i.test(button.innerText.trim()) && !button.disabled)`
+
+  // Click inside the wait so a re-render cannot leave an undefined button.
+  await driver.waitFor(
+    `(() => {
+      const button = ${visible}[0]
+      if (button === undefined) return false
+      button.click()
+      return true
+    })()`,
     60_000,
     'an enabled Generate button',
   )
-  await driver.evaluate(`(() => {
-    const button = window.__e2e.all('button').find((node) => /^GENERATE/i.test(node.innerText.trim()))
-    button.click()
-  })()`)
+}
+
+/**
+ * Waits for the selector and clicks it in the same page turn.
+ * A missing element throws a named timeout instead of a TypeError.
+ */
+export async function clickWhenReady(driver, selector, timeoutMs = 30_000) {
+  await driver.waitFor(
+    `(() => {
+      const element = document.querySelector(${JSON.stringify(selector)})
+      if (element === null) return false
+      element.click()
+      return true
+    })()`,
+    timeoutMs,
+    `the clickable element ${selector}`,
+  )
 }
 
 export async function waitTitle(driver, expected, timeoutMs = 60_000) {
@@ -166,6 +297,12 @@ export function titleWithCount(count) {
 }
 
 export async function tileClick(driver, label, index = 0) {
+  await driver.waitFor(
+    `window.__e2e.all('[role="button"]').filter((node) => node.getAttribute('aria-label') === ${JSON.stringify(label)}).length > ${String(index)}`,
+    30_000,
+    `the ${label} tile at index ${String(index)}`,
+  )
+
   const found = await driver.evaluate(`(() => {
     const tiles = window.__e2e.all('[role="button"]').filter((node) => node.getAttribute('aria-label') === ${JSON.stringify(label)})
     const tile = tiles[${String(index)}]
@@ -242,6 +379,54 @@ export async function dropFile(driver, name, type, bytes, isPaste = false) {
   })()`)
 }
 
+/**
+ * Drags one picker tile onto a drop target with real mouse events.
+ */
+export async function dragPickerTileToStage(driver, fromSelector, toSelector, fx = 0.5, fy = 0.5) {
+  const rects = await driver.evaluate(`(() => {
+    const from = document.querySelector(${JSON.stringify(fromSelector)})
+    const to = document.querySelector(${JSON.stringify(toSelector)})
+    if (from === null || to === null) return null
+    const a = from.getBoundingClientRect()
+    const b = to.getBoundingClientRect()
+    return {
+      from: { x: a.left + a.width / 2, y: a.top + a.height / 2 },
+      to: { x: b.left + b.width * ${String(fx)}, y: b.top + b.height * ${String(fy)} },
+    }
+  })()`)
+
+  if (rects === null) {
+    throw new Error(`No draggable tile ${fromSelector} or target ${toSelector}`)
+  }
+
+  const { from, to } = rects
+  const steps = 8
+
+  await driver.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: from.x, y: from.y })
+  await driver.send('Input.dispatchMouseEvent', {
+    type: 'mousePressed',
+    x: from.x,
+    y: from.y,
+    button: 'left',
+    clickCount: 1,
+  })
+
+  for (let index = 1; index <= steps; index += 1) {
+    const x = from.x + ((to.x - from.x) * index) / steps
+    const y = from.y + ((to.y - from.y) * index) / steps
+
+    await driver.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x, y, buttons: 1 })
+  }
+
+  await driver.send('Input.dispatchMouseEvent', {
+    type: 'mouseReleased',
+    x: to.x,
+    y: to.y,
+    button: 'left',
+    clickCount: 1,
+  })
+}
+
 /** 1x1 PNG used for upload, drop and paste flows. */
 export const PNG_1PX =
   'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=='
@@ -257,7 +442,120 @@ export async function resetLocal(driver, names) {
   )
 }
 
-/** Clicks a button whose visible text starts with the given prefix. */
+/**
+ * Waits for a control whose aria-label is exactly the given text.
+ */
+export async function waitForLabel(driver, label, timeout = 30_000) {
+  await driver.waitFor(
+    `window.__e2e.all('[aria-label]').some((node) => node.getAttribute('aria-label') === ${JSON.stringify(label)})`,
+    timeout,
+    `the ${label} control`,
+  )
+}
+
+/**
+ * Clicks a button inside the in-app confirm whose title contains `title`.
+ * Waits for the dialog first, then presses `label` inside it.
+ */
+export async function confirmDialog(driver, title, label) {
+  const hasDialog = `window.__e2e.all('[role="dialog"]').some((node) => node.innerText.includes(${JSON.stringify(title)}))`
+
+  await driver.waitFor(hasDialog, 15_000, `the ${title} confirm`)
+
+  const clicked = await driver.evaluate(`(() => {
+    const dialog = window.__e2e.all('[role="dialog"]').find((node) => node.innerText.includes(${JSON.stringify(title)}))
+    const button = dialog === undefined ? undefined : [...dialog.querySelectorAll('button')].find((node) => node.innerText.trim() === ${JSON.stringify(label)})
+    if (button === undefined) return false
+    button.click()
+    return true
+  })()`)
+
+  if (!clicked) {
+    throw new Error(`The ${title} confirm has no ${label} button`)
+  }
+}
+
+/**
+ * Double clicks one point through real CDP Input.
+ */
+export async function doubleClickAt(driver, x, y) {
+  await driver.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x, y })
+  await driver.send('Input.dispatchMouseEvent', {
+    type: 'mousePressed',
+    x,
+    y,
+    button: 'left',
+    clickCount: 1,
+  })
+  await driver.send('Input.dispatchMouseEvent', {
+    type: 'mouseReleased',
+    x,
+    y,
+    button: 'left',
+    clickCount: 1,
+  })
+  await driver.send('Input.dispatchMouseEvent', {
+    type: 'mousePressed',
+    x,
+    y,
+    button: 'left',
+    clickCount: 2,
+  })
+  await driver.send('Input.dispatchMouseEvent', {
+    type: 'mouseReleased',
+    x,
+    y,
+    button: 'left',
+    clickCount: 2,
+  })
+}
+
+/**
+ * Double clicks the center of a selector.
+ */
+export async function doubleClick(driver, selector) {
+  const rect = await driver.evaluate(`window.__e2e.rect(${JSON.stringify(selector)})`)
+
+  if (rect === null) {
+    throw new Error(`No element to double click: ${selector}`)
+  }
+
+  await doubleClickAt(driver, rect.x + rect.width / 2, rect.y + rect.height / 2)
+}
+
+/**
+ * Text the current document selection holds.
+ */
+export function readSelection(driver) {
+  return driver.evaluate(`window.getSelection()?.toString() ?? ''`)
+}
+
+/**
+ * Sets the device pixel ratio and keeps the current CSS viewport size.
+ */
+export async function setDpr(driver, value) {
+  const size = await driver.evaluate(`({ width: window.innerWidth, height: window.innerHeight })`)
+
+  await driver.send('Emulation.setDeviceMetricsOverride', {
+    width: size.width,
+    height: size.height,
+    deviceScaleFactor: value,
+    mobile: false,
+  })
+
+  await driver.waitFor(`window.devicePixelRatio === ${value}`, 5000, `device pixel ratio ${value}`)
+}
+
+/**
+ * Drops the device metrics override set by setDpr.
+ */
+export function clearDpr(driver) {
+  return driver.send('Emulation.clearDeviceMetricsOverride')
+}
+
+/**
+ * Clicks a button whose visible text starts with the given prefix.
+ */
 export async function clickButtonStart(driver, prefix) {
   const clicked = await driver.evaluate(`(() => {
     const button = window.__e2e.all('button').find((node) => node.innerText.trim().startsWith(${JSON.stringify(prefix)}))
@@ -269,4 +567,28 @@ export async function clickButtonStart(driver, prefix) {
   if (!clicked) {
     throw new Error(`No button starting with ${prefix}`)
   }
+}
+
+export const MASK_EDIT_REASON = 'The mask settings for this version are not available'
+
+/**
+ * Proves a disabled control explains why on hover and on keyboard focus.
+ */
+export async function assertReasonOnHoverAndFocus(driver, selector, reason, timeoutMs = 5_000) {
+  const isVisible = `window.__e2e.all('[role="tooltip"]').some((node) => node.textContent.includes(${JSON.stringify(reason)}))`
+
+  await driver.focus(selector)
+  await driver.waitFor(isVisible, timeoutMs, `the reason tooltip on focus: ${reason}`)
+
+  await driver.evaluate(
+    `document.activeElement instanceof HTMLElement && document.activeElement.blur()`,
+  )
+  await driver.waitFor(
+    `window.__e2e.all('[role="tooltip"]').length === 0`,
+    timeoutMs,
+    'the focus reason tooltip to close',
+  )
+
+  await driver.hover(selector)
+  await driver.waitFor(isVisible, timeoutMs, `the reason tooltip on hover: ${reason}`)
 }

@@ -16,8 +16,6 @@ import {
   UPAI_WAITING_ON,
   type UpaiCapabilities,
   UpaiCapabilitiesSchema,
-  type UpaiCount,
-  UpaiCountSchema,
   type UpaiCreatedJob,
   UpaiCreatedJobSchema,
   type UpaiDuration,
@@ -72,10 +70,18 @@ import {
   type UpaiWorkflow,
   UpaiWorkflowSchema,
 } from '../src/core/protocol/upai'
+import { type UpaiCount, UpaiCountSchema } from '../src/core/protocol/upai-count'
+import {
+  type UpaiCreateJobRequest,
+  UpaiCreateJobRequestSchema,
+  type UpaiJobOutput,
+  UpaiJobOutputSchema,
+} from '../src/core/protocol/upai-tools'
 
 type ProtocolTypes = readonly [
   UpaiCapabilities,
   UpaiCount,
+  UpaiCreateJobRequest,
   UpaiCreatedJob,
   UpaiDuration,
   UpaiError,
@@ -87,6 +93,7 @@ type ProtocolTypes = readonly [
   UpaiHealth,
   UpaiJob,
   UpaiJobKind,
+  UpaiJobOutput,
   UpaiJobProgress,
   UpaiJobStatus,
   UpaiJobUsage,
@@ -116,6 +123,7 @@ const DRAFT_2020_12 = 'https://json-schema.org/draft/2020-12/schema'
 const DEFS_PREFIX = '#/$defs/'
 
 const EXPECTED_SCHEMAS = [
+  'create-job-request.schema.json',
   'create-job.schema.json',
   'error.schema.json',
   'health.schema.json',
@@ -146,17 +154,47 @@ const EXPECTED_FIXTURES = [
   'error-unauthorized.json',
   'error-upload_not_found.json',
   'error-workflow_invalid.json',
+  'forward-job-unknown-kind.json',
+  'forward-job-unknown-waiting-on.json',
+  'forward-model-unknown-status.json',
+  'health-features-mask-tools.json',
+  'health-features-masks-v2.json',
+  'health-features-tools-v2.json',
+  'health-features.json',
   'health.json',
   'job-cancelled.json',
   'job-completed.json',
   'job-expired.json',
   'job-failed.json',
+  'job-image-outputs-mask.json',
   'job-in_progress.json',
+  'job-interpolate-output-fps.json',
   'job-pending.json',
   'models-image.json',
   'models-invalid.json',
+  'models-mask-areas.json',
+  'models-mask-tools-all.json',
+  'models-mask-tools-brush-eraser.json',
+  'models-mask-tools-segment-off.json',
+  'models-tool-options-on-generate.json',
+  'models-tool-options.json',
   'models-video.json',
+  'request-masks-areas-bad-ref-index.json',
+  'request-masks-areas-duplicate-index.json',
+  'request-masks-areas-image-index.json',
+  'request-masks-areas-prompt-too-long.json',
+  'request-masks-areas.json',
+  'request-masks-missing-image.json',
+  'request-masks-size-mismatch.json',
+  'request-masks.json',
+  'request-tool-options-bad-choice.json',
+  'request-tool-options-out-of-range.json',
+  'request-tool-options-unknown-name.json',
+  'request-tool-options.json',
   'sync-images.json',
+  'tools-models-clean-up.json',
+  'tools-models-new-roles.json',
+  'tools-models.json',
   'upload.json',
 ]
 
@@ -180,17 +218,47 @@ const FIXTURE_SCHEMAS: Record<string, ZodType> = {
   'error-unauthorized.json': UpaiErrorResponseSchema,
   'error-upload_not_found.json': UpaiErrorResponseSchema,
   'error-workflow_invalid.json': UpaiErrorResponseSchema,
+  'forward-job-unknown-kind.json': UpaiJobSchema,
+  'forward-job-unknown-waiting-on.json': UpaiJobSchema,
+  'forward-model-unknown-status.json': UpaiModelListSchema,
+  'health-features-mask-tools.json': UpaiHealthSchema,
+  'health-features-masks-v2.json': UpaiHealthSchema,
+  'health-features-tools-v2.json': UpaiHealthSchema,
+  'health-features.json': UpaiHealthSchema,
   'health.json': UpaiHealthSchema,
   'job-cancelled.json': UpaiJobSchema,
   'job-completed.json': UpaiJobSchema,
   'job-expired.json': UpaiJobSchema,
   'job-failed.json': UpaiJobSchema,
+  'job-image-outputs-mask.json': UpaiJobSchema,
   'job-in_progress.json': UpaiJobSchema,
+  'job-interpolate-output-fps.json': UpaiJobSchema,
   'job-pending.json': UpaiJobSchema,
   'models-image.json': UpaiModelListSchema,
   'models-invalid.json': UpaiModelListSchema,
+  'models-mask-areas.json': UpaiModelListSchema,
+  'models-mask-tools-all.json': UpaiModelListSchema,
+  'models-mask-tools-brush-eraser.json': UpaiModelListSchema,
+  'models-mask-tools-segment-off.json': UpaiModelListSchema,
+  'models-tool-options-on-generate.json': UpaiModelListSchema,
+  'models-tool-options.json': UpaiModelListSchema,
   'models-video.json': UpaiModelListSchema,
+  'request-masks-areas-bad-ref-index.json': UpaiCreateJobRequestSchema,
+  'request-masks-areas-duplicate-index.json': UpaiCreateJobRequestSchema,
+  'request-masks-areas-image-index.json': UpaiCreateJobRequestSchema,
+  'request-masks-areas-prompt-too-long.json': UpaiCreateJobRequestSchema,
+  'request-masks-areas.json': UpaiCreateJobRequestSchema,
+  'request-masks-missing-image.json': UpaiCreateJobRequestSchema,
+  'request-masks-size-mismatch.json': UpaiCreateJobRequestSchema,
+  'request-masks.json': UpaiCreateJobRequestSchema,
+  'request-tool-options-bad-choice.json': UpaiCreateJobRequestSchema,
+  'request-tool-options-out-of-range.json': UpaiCreateJobRequestSchema,
+  'request-tool-options-unknown-name.json': UpaiCreateJobRequestSchema,
+  'request-tool-options.json': UpaiCreateJobRequestSchema,
   'sync-images.json': UpaiSyncImagesSchema,
+  'tools-models-clean-up.json': UpaiModelListSchema,
+  'tools-models-new-roles.json': UpaiModelListSchema,
+  'tools-models.json': UpaiModelListSchema,
   'upload.json': UpaiUploadSchema,
 }
 
@@ -213,6 +281,7 @@ const ALL_SCHEMAS = [
   UpaiHealthSchema,
   UpaiJobProgressSchema,
   UpaiJobUsageSchema,
+  UpaiJobOutputSchema,
   UpaiJobSchema,
   UpaiErrorDetailsSchema,
   UpaiErrorSchema,
@@ -221,6 +290,7 @@ const ALL_SCHEMAS = [
   UpaiSyncImageSchema,
   UpaiSyncImagesSchema,
   UpaiCreatedJobSchema,
+  UpaiCreateJobRequestSchema,
 ] as const
 
 function readFixture(name: string): unknown {
@@ -278,7 +348,7 @@ describe('upai/1 schemas', () => {
     const source = fs.readFileSync(path.join(ROOT, 'SOURCE'), 'utf8')
 
     expect(source).toContain('repo: unplatform-ai-provider-node')
-    expect(source).toContain('commit: c47b0b35')
+    expect(source).toContain('commit: 0440685')
   })
 })
 
@@ -402,6 +472,12 @@ describe('upai/1 enums', () => {
         expect(UPAI_JOB_KINDS).toContain(model.kind)
       }
     }
+  })
+
+  it('passes an unknown model status through with its raw value', () => {
+    const list = UpaiModelListSchema.parse(readFixture('forward-model-unknown-status.json'))
+
+    expect(list.data[0]?.status).toBe('provisioning')
   })
 
   it('exports every schema', () => {

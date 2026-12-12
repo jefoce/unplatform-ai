@@ -87,6 +87,16 @@ describe('runSubmit uncertain failure', () => {
     expect(control.current?.error).toBe(INTERRUPT_SENDING_TEXT)
   })
 
+  it('stores the interrupt text when the charge is unknown while sending', async () => {
+    control.current = makeRecord()
+    submitVideo.mockRejectedValueOnce(providerError({ kind: 'charged_unknown', status: 0 }))
+
+    await runSubmit(control.current.id)
+
+    expect(control.current?.status).toBe('failed')
+    expect(control.current?.error).toBe(INTERRUPT_SENDING_TEXT)
+  })
+
   it('stores the provider message when the provider answers 400 while sending', async () => {
     control.current = makeRecord()
     submitVideo.mockRejectedValueOnce(providerError({ kind: 'input', status: 400 }))

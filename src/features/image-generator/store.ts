@@ -1,33 +1,56 @@
 'use client'
 
-import { arrayMove } from '@dnd-kit/sortable'
 import { isNil, keyBy, uniqBy } from 'lodash-es'
 import { toast } from 'sonner'
 import { z } from 'zod'
 
 import type { UploadsById } from '@/core/api/uploads'
+import { type MaskDoc, MaskDocSchema } from '@/core/mask/areas'
 import { PRESET_ICONS } from '@/core/presets/common/icon'
 import { isCustomPresetId } from '@/core/presets/custom'
 import { findImagePreset } from '@/core/presets/image'
-import type { ImageAspectChoice, ImageBackground, ImageQuality } from '@/core/presets/image/types'
+import type {
+  ImageAspectChoice,
+  ImageBackground,
+  ImageComplexity,
+  ImageQuality,
+} from '@/core/presets/image/types'
 import { ImageInputSchema } from '@/core/schemas/image-record'
 import type { UploadItem } from '@/core/schemas/upload-item'
-import { referenceBlockReason } from '@/features/generator/reference-rules'
 import type { RememberModelParams } from '@/features/generator/store/store-state'
+import { moveOrder } from '@/features/shared/references/move-order'
 import { createDraftStore } from '@/lib/create-draft-store'
+import { STORAGE_KEYS } from '@/lib/storage-keys'
 
-import { clampImageCount, imageDefaults, imageDraftForPreset } from './image-draft'
+import {
+  clampImageCount,
+  imageDefaults,
+  imageDraftForPreset,
+  migrateImageDraft,
+  normalizedImageDraft,
+} from './image-draft'
+import { discardMaskFiles } from './mask-doc'
 import { currentImagePreset, imageReferenceMax } from './preset'
+import { createMaskActions, type MaskActions } from './store-mask-actions'
+import { clampReferences } from './store-references'
 
-const ImageDraftSchema = ImageInputSchema.extend({
+const ImageDraftSchema = ImageInputSchema.omit({ maskRefIds: true }).extend({
+  maskPrimaryImageId: z.string().nullable().default(null),
+  maskDoc: MaskDocSchema.nullable().default(null),
   modelTitle: z.string().nullable().default(null),
   modelBadge: z.string().nullable().default(null),
   modelIcon: z.enum(PRESET_ICONS).default('sparkles'),
 })
 
-type ImageDraft = z.infer<typeof ImageDraftSchema>
+interface MaskDocField {
+  maskDoc: MaskDoc | null
+}
 
-interface ImageGeneratorState extends ImageDraft {
+type ImageDraft = Omit<z.infer<typeof ImageDraftSchema>, 'maskDoc'> & MaskDocField
+
+interface ImageGeneratorState extends ImageDraft, MaskActions {
+  masks: string[]
+  maskSavedPrompt: string | null
   uploadsById: UploadsById
   setPreset: (id: string) => void
   rememberModel: (params: RememberModelParams) => void
@@ -37,13 +60,13 @@ interface ImageGeneratorState extends ImageDraft {
   setResolution: (resolution: string | null) => void
   setQuality: (quality: ImageQuality | null) => void
   setBackground: (background: ImageBackground | null) => void
+  setComplexity: (complexity: ImageComplexity | null) => void
   setSeed: (seed: number | null) => void
   addReferences: (items: UploadItem[]) => void
   replaceReferences: (items: UploadItem[]) => void
   removeReference: (id: string) => void
   moveReference: (fromId: string, toId: string) => void
   replaceReference: (id: string, item: UploadItem) => void
-  dropMissingReferences: (ids: string[]) => void
   upsertUploads: (items: UploadItem[]) => void
 }
 
@@ -54,63 +77,27 @@ const INITIAL: ImageDraft = {
   prompt: '',
   ...imageDefaults(INITIAL_PRESET),
   references: [],
+  maskPrimaryImageId: null,
+  maskDoc: null,
   modelTitle: null,
   modelBadge: null,
   modelIcon: 'sparkles',
 }
 
-interface ClampedReferences {
-  accepted: UploadItem[]
-  skipped: number
-  reason: string | null
-}
-
-interface ClampReferencesParams {
-  items: UploadItem[]
-  references: string[]
-  max: number
-}
-
-/** Keeps the image uploads that fit the cap and explains the rest. */
-function clampReferences(params: ClampReferencesParams): ClampedReferences {
-  const { items, references, max } = params
-  const current = new Set(references)
-
-  const offered = uniqBy(items, 'id').filter((item) => {
-    return !current.has(item.id)
-  })
-
-  const images = offered.filter((item) => {
-    return item.kind === 'image'
-  })
-
-  const room = Math.max(0, max - references.length)
-  const accepted = images.slice(0, room)
-  const skipped = offered.length - accepted.length
-  const hasForeign = images.length < offered.length
-
-  let reason: string | null = null
-
-  if (skipped > 0) {
-    const kind = hasForeign ? 'video' : 'image'
-    const kindMax = hasForeign ? 0 : max
-
-    reason = referenceBlockReason({ kind, max: kindMax, room, isImageOnly: true })
-  }
-
-  return { accepted, skipped, reason }
-}
-
 /** Draft shared by the floating image prompt bar. */
 /* eslint-disable max-lines-per-function -- one draft store owns every image action */
 export const useImageGeneratorStore = createDraftStore<ImageGeneratorState, ImageDraft>({
-  name: 'unplatform-ai:image-draft',
+  name: STORAGE_KEYS.imageDraft,
   version: 1,
   schema: ImageDraftSchema,
+  migrate: migrateImageDraft,
   create: (set, get) => {
     return {
       ...INITIAL,
+      masks: [],
+      maskSavedPrompt: null,
       uploadsById: {},
+      ...createMaskActions(set, get),
       setPreset: (id) => {
         const preset = findImagePreset(id)
 
@@ -124,8 +111,26 @@ export const useImageGeneratorStore = createDraftStore<ImageGeneratorState, Imag
 
         const previous = get()
         const draft = imageDraftForPreset(previous, preset)
+        const hasMask = !isNil(draft.maskPrimaryImageId)
 
-        set(draft)
+        if (!hasMask) {
+          discardMaskFiles(previous.maskDoc)
+        }
+
+        let nextMaskDoc: MaskDoc | null = null
+        let nextMasks: string[] = []
+
+        if (hasMask) {
+          nextMaskDoc = draft.maskDoc
+          nextMasks = draft.masks ?? []
+        }
+
+        set({
+          ...draft,
+          maskPrimaryImageId: draft.maskPrimaryImageId,
+          maskDoc: nextMaskDoc,
+          masks: nextMasks,
+        })
 
         if (draft.references.length < previous.references.length) {
           toast(`Kept the first ${draft.references.length} references`)
@@ -159,6 +164,9 @@ export const useImageGeneratorStore = createDraftStore<ImageGeneratorState, Imag
       },
       setBackground: (background) => {
         set({ background })
+      },
+      setComplexity: (complexity) => {
+        set({ complexity })
       },
       setSeed: (seed) => {
         set({ seed })
@@ -224,7 +232,9 @@ export const useImageGeneratorStore = createDraftStore<ImageGeneratorState, Imag
             return state
           }
 
-          return { references: arrayMove(state.references, from, to) }
+          return {
+            references: moveOrder({ orderNow: state.references, activeId: fromId, overId: toId }),
+          }
         })
       },
       replaceReference: (id, item) => {
@@ -240,21 +250,6 @@ export const useImageGeneratorStore = createDraftStore<ImageGeneratorState, Imag
             uploadsById: { ...state.uploadsById, [item.id]: item },
           }
         })
-      },
-      dropMissingReferences: (ids) => {
-        const missing = new Set(ids)
-        const { references } = get()
-
-        const kept = references.filter((reference) => {
-          return !missing.has(reference)
-        })
-
-        if (kept.length === references.length) {
-          return
-        }
-
-        set({ references: kept })
-        toast('Reference removed')
       },
       upsertUploads: (items) => {
         set((state) => {
@@ -272,21 +267,16 @@ export const useImageGeneratorStore = createDraftStore<ImageGeneratorState, Imag
       resolution: state.resolution,
       quality: state.quality,
       background: state.background,
+      complexity: state.complexity ?? null,
       references: state.references,
+      maskPrimaryImageId: state.maskPrimaryImageId,
+      maskDoc: state.maskDoc,
       seed: state.seed,
       modelTitle: state.modelTitle,
       modelBadge: state.modelBadge,
       modelIcon: state.modelIcon,
     }
   },
-  normalize: (state) => {
-    const found = findImagePreset(state.presetId)
-
-    if (isNil(found) && isCustomPresetId(state.presetId)) {
-      return {}
-    }
-
-    return imageDraftForPreset(state, found ?? currentImagePreset(state.presetId))
-  },
+  normalize: normalizedImageDraft,
 })
 /* eslint-enable max-lines-per-function */

@@ -12,6 +12,7 @@ import type { SecretBackendKind, SecretStatus, TestResult } from '@/core/types'
 import { fetchSecrets } from '@/lib/api/settings'
 import { SECRETS_KEY } from '@/lib/api/swr-keys'
 import { readLocal, writeLocal } from '@/lib/local-store'
+import { STORAGE_KEYS } from '@/lib/storage-keys'
 
 import { openSettings, type SettingsSection } from './settings-store'
 
@@ -22,7 +23,7 @@ export interface TestMessage {
   text: string
 }
 
-const PROMPTED_KEY = 'unplatform-ai:settings-prompted'
+const PROMPTED_KEY = STORAGE_KEYS.settingsPrompted
 const PROMPTED_VALUE = z.union([z.boolean(), z.string(), z.number()])
 
 /** Status of stored keys, without values. */

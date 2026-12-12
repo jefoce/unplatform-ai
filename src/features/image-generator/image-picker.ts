@@ -2,7 +2,6 @@
 
 import { isNil } from 'lodash-es'
 
-import type { UploadsById } from '@/core/api/uploads'
 import type { UploadItem } from '@/core/schemas/upload-item'
 import { REFERENCE_ONLY_IMAGES, referenceBlockReason } from '@/features/generator/reference-rules'
 import { pickerAnchor } from '@/features/media-picker/picker/anchors'
@@ -13,9 +12,11 @@ import {
   type PickerOutputCandidate,
   useMediaPickerStore,
 } from '@/features/media-picker/picker/store'
+import { useUploadsById } from '@/features/shared/use-uploads-by-id'
 import { createImageOutputUpload } from '@/lib/api/images'
 import { toastError } from '@/lib/notify'
 
+import { addImageReferences, confirmMaskReplacedByReference } from './mask-replace'
 import { currentImagePreset, imageReferenceMax } from './preset'
 import { useImageGeneratorStore } from './store'
 
@@ -29,10 +30,8 @@ function getReferenceIds(): string[] {
   return useImageGeneratorStore.getState().references
 }
 
-function useUploadsById(): UploadsById {
-  return useImageGeneratorStore((state) => {
-    return state.uploadsById
-  })
+const usePickerUploadsById = () => {
+  return useUploadsById(useImageGeneratorStore)
 }
 
 export function imageCanAdd(item: PickerCandidate): string | null {
@@ -44,7 +43,7 @@ export function imageCanAdd(item: PickerCandidate): string | null {
   return referenceBlockReason({
     kind: item.kind,
     max: kindMax,
-    room: max - state.references.length,
+    room: Math.max(0, max - state.references.length),
     isAttached: state.references.includes(item.id),
     isImageOnly: true,
   })
@@ -59,11 +58,11 @@ function toggleReference(item: UploadItem): void {
     return
   }
 
-  state.addReferences([item])
+  addImageReferences([item])
 }
 
 function addReference(item: UploadItem): void {
-  useImageGeneratorStore.getState().addReferences([item])
+  addImageReferences([item])
 }
 
 function canAddOutput(candidate: PickerOutputCandidate): string | null {
@@ -79,7 +78,7 @@ function canAddOutput(candidate: PickerOutputCandidate): string | null {
   return referenceBlockReason({
     kind: candidate.recordKind,
     max,
-    room: max - state.references.length,
+    room: Math.max(0, max - state.references.length),
     isImageOnly: true,
   })
 }
@@ -103,6 +102,7 @@ async function addOutput(candidate: PickerOutputCandidate): Promise<void> {
     const upload = await createImageOutputUpload({
       recordId: candidate.recordId,
       outputId: candidate.outputId,
+      versionId: candidate.versionId,
     })
 
     const state = useImageGeneratorStore.getState()
@@ -112,11 +112,15 @@ async function addOutput(candidate: PickerOutputCandidate): Promise<void> {
     const blocked = referenceBlockReason({
       kind: 'image',
       max,
-      room: max - state.references.length,
+      room: Math.max(0, max - state.references.length),
       isImageOnly: true,
     })
 
     if (!isNil(blocked)) {
+      return
+    }
+
+    if (!(await confirmMaskReplacedByReference())) {
       return
     }
 
@@ -148,7 +152,9 @@ function pickOutput(candidate: PickerOutputCandidate): void {
   void addOutput(candidate)
 }
 
-/** Opens the picker to swap one image reference for another. */
+/**
+ * Opens the picker to swap one image reference for another.
+ */
 export function openImageReplacePicker(id: string): void {
   openMediaPicker({
     openerKey: `image:references:replace:${id}`,
@@ -166,7 +172,9 @@ export function openImageReplacePicker(id: string): void {
   })
 }
 
-/** Opens the media picker in image reference toggle mode. */
+/**
+ * Opens the media picker in image reference toggle mode.
+ */
 export function openReferencePicker(): void {
   openMediaPicker({
     openerKey: 'image:references',
@@ -179,7 +187,7 @@ export function openReferencePicker(): void {
       kind: 'toggle',
       useSelectedIds: useReferenceIds,
       getSelectedIds: getReferenceIds,
-      useUploadsById,
+      useUploadsById: usePickerUploadsById,
       canAdd: imageCanAdd,
       onToggle: toggleReference,
       onAdd: addReference,

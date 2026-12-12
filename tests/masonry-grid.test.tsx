@@ -15,27 +15,37 @@ import { required } from './helpers/required'
 type ResizeCallback = (entries: ResizeObserverEntry[], observer: ResizeObserver) => void
 
 class WidthObserver {
-  static callback: ResizeCallback | null = null
   static width = 800
+  static callbacks = new Set<ResizeCallback>()
+
+  readonly callback: ResizeCallback
 
   constructor(callback: ResizeCallback) {
-    WidthObserver.callback = callback
+    this.callback = callback
+    WidthObserver.callbacks.add(callback)
   }
 
   static emit(width: number): void {
-    WidthObserver.callback?.(
-      [{ contentRect: { width } } as ResizeObserverEntry],
+    for (const callback of WidthObserver.callbacks) {
+      callback(
+        [{ contentRect: { width } } as ResizeObserverEntry],
+        undefined as unknown as ResizeObserver,
+      )
+    }
+  }
+
+  observe(): void {
+    this.callback(
+      [{ contentRect: { width: WidthObserver.width } } as ResizeObserverEntry],
       undefined as unknown as ResizeObserver,
     )
   }
 
-  observe(): void {
-    WidthObserver.emit(WidthObserver.width)
-  }
-
   unobserve(): void {}
 
-  disconnect(): void {}
+  disconnect(): void {
+    WidthObserver.callbacks.delete(this.callback)
+  }
 }
 
 const rows = justifyRows({
@@ -175,7 +185,7 @@ describe('MasonryGrid', () => {
     )
 
     expect(masonryTile.className).toContain('rounded-none')
-    expect(masonryTile.className).not.toContain('rounded-2xl')
+    expect(masonryTile.className).not.toContain('rounded-card')
 
     masonry.unmount()
 
@@ -188,7 +198,7 @@ describe('MasonryGrid', () => {
       'grid tile',
     )
 
-    expect(gridTile.className).toContain('rounded-2xl')
+    expect(gridTile.className).toContain('rounded-card')
   })
 })
 
@@ -243,6 +253,20 @@ describe('HistoryGrid windowing', () => {
     render(<HistoryGrid items={items} zoom={5} onOpen={handleNoop} />)
 
     expect(tile('u39')).toBeTruthy()
+  })
+
+  it('exposes the grid width only after it is measured', () => {
+    WidthObserver.width = 0
+
+    render(<HistoryGrid items={[item('w1')]} zoom={5} onOpen={handleNoop} />)
+
+    expect(document.querySelector('[data-grid-width]')).toBeNull()
+
+    act(() => {
+      WidthObserver.emit(800)
+    })
+
+    expect(document.querySelector('[data-grid-width]')?.getAttribute('data-grid-width')).toBe('800')
   })
 })
 

@@ -81,6 +81,8 @@ vi.mock('@/features/generator/prompt/PromptField', () => {
     PromptField: () => {
       return null
     },
+    VIDEO_FRAMES_PROMPT_PLACEHOLDER: 'Describe your video..',
+    VIDEO_PROMPT_PLACEHOLDER: 'Describe your video: @Image 1, @Video 1, @Audio 1..',
   }
 })
 
@@ -365,7 +367,7 @@ describe('Generate button without a key', () => {
 
     await waitFor(
       () => {
-        expect(within(button).getByText('$0.51')).toBeTruthy()
+        expect(within(button).getByText('≈ $0.51')).toBeTruthy()
       },
       { timeout: 2000 },
     )

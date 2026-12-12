@@ -7,9 +7,11 @@ import { HISTORY_POLL_MS } from '@/core/constants'
 import { type ImageRecord, isImageActive } from '@/core/schemas/image-record'
 import { useStableItems } from '@/features/history/list/use-stable-items'
 import { useWorkspaceTab } from '@/features/shared/use-workspace-tab'
-import { type HistoryItem, imageItems } from '@/lib/feed/output-items'
+import { useToolPlaceholderItems } from '@/features/tools/tool-placeholder'
+import type { HistoryItem } from '@/lib/feed/output-items'
 import { useImagePages } from '@/lib/use-image-pages'
 
+import { imageFeedItems } from './image-feed-items'
 import { useImageViewStore } from './image-view-store'
 
 interface ImageWorkspaceItems {
@@ -64,12 +66,24 @@ export function useImageWorkspaceItems(): ImageWorkspaceItems {
   })
 
   const loadedItems = useMemo(() => {
-    return records.flatMap((record) => {
-      return imageItems(record, filters.favorite === true)
-    })
+    return imageFeedItems(records, filters.favorite === true)
   }, [filters.favorite, records])
 
-  const items = useStableItems(loadedItems)
+  const placeholders = useToolPlaceholderItems({
+    recordKind: 'image',
+    loadedRecordIds: new Set(
+      records.map((record) => {
+        return record.id
+      }),
+    ),
+    filters: {
+      favorite: filters.favorite,
+      q: filters.q,
+      model: filters.presetId,
+    },
+  })
+
+  const items = useStableItems([...placeholders, ...loadedItems])
 
   const activeCount = Math.max(serverActiveCount, records.filter(isImageActive).length)
 

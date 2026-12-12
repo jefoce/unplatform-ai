@@ -1,15 +1,20 @@
 import 'server-only'
 
+import { randomUUID } from 'node:crypto'
+import fs from 'node:fs/promises'
+import path from 'node:path'
+
 import { isNil } from 'lodash-es'
 
-import { isKeyOf } from '@/core/guards'
+import { isKeyOf, isNonEmptyString } from '@/core/guards'
 import { aspectSize, type PixelSize } from '@/core/media/geometry'
 import { primaryBinding } from '@/core/presets/common/bindings'
 import { IMAGE_PRESETS } from '@/core/presets/image'
 import type { ImageParam, ImagePreset, ImageResolution } from '@/core/presets/image/types'
-import type { ImageGenerationInput } from '@/core/schemas/image-record'
+import type { ImageCostUsage, ImageGenerationInput } from '@/core/schemas/image-record'
 import type { TestResult } from '@/core/types'
 
+import { demoFilePath, matchGeneration } from '../../demo/fixtures'
 import { globalState } from '../../global-state'
 import sharp from '../../media/sharp'
 import { ProviderError } from '../provider-error'
@@ -18,6 +23,7 @@ import type {
   ImageGenerateParams,
   ImageProvider,
   ImageResult,
+  ImageResultItem,
   ProviderImageModel,
   ProviderImageModelList,
 } from '../types'
@@ -32,6 +38,12 @@ const SHORT_SIDE: Record<ImageResolution, number> = {
 }
 
 const DEFAULT_SHORT_SIDE = 1024
+
+const MEDIA_TYPE_BY_EXT: Record<string, string> = {
+  '.jpg': 'image/jpeg',
+  '.jpeg': 'image/jpeg',
+  '.webp': 'image/webp',
+}
 
 const failures = globalState<Map<string, number>>('mockImageFailures', () => {
   return new Map()
@@ -150,8 +162,50 @@ export function assertDeclaredFields(params: ImageGenerateParams): void {
   })
 }
 
+const E2E_FIXTURE_ENV = 'E2E_MOCK_IMAGE_FIXTURE'
+
+/**
+ * Returns a real photo from the path in `E2E_MOCK_IMAGE_FIXTURE`.
+ * Off outside an E2E run, because the mock normally draws a solid color.
+ */
+async function e2eFixtureItem(): Promise<FixtureItem | null> {
+  if (process.env.E2E !== '1') {
+    return null
+  }
+
+  const file = process.env[E2E_FIXTURE_ENV]?.trim()
+
+  if (!isNonEmptyString(file)) {
+    return null
+  }
+
+  const bytes = await fs.readFile(file)
+
+  return {
+    b64: bytes.toString('base64'),
+    mediaType: MEDIA_TYPE_BY_EXT[path.extname(file).toLowerCase()] ?? 'image/png',
+  }
+}
+
+/**
+ * Realistic usage block so the mock exercises the same storage path as a paid run.
+ */
+function mockUsage(input: ImageGenerationInput, params: ImageGenerateParams): ImageCostUsage {
+  const maskCount = params.masks?.length ?? 0
+
+  return {
+    generationId: randomUUID(),
+    inputTextTokens: Math.ceil(input.prompt.length / 4),
+    inputImageTokens: (params.references.length + maskCount) * 1024,
+    outputImageTokens: 1024 * input.count,
+    reasoningTokens: null,
+    reportedCostUsd: 0,
+  }
+}
+
 async function generate(params: ImageGenerateParams): Promise<ImageResult> {
   const { input } = params
+  const start = params.start ?? 0
 
   assertDeclaredFields(params)
 
@@ -168,24 +222,69 @@ async function generate(params: ImageGenerateParams): Promise<ImageResult> {
 
   const size = sizeFor(input)
 
-  const items = await Promise.all(
-    Array.from({ length: input.count }, async (_, index) => {
-      const png = await sharp({
-        create: {
-          width: size.width,
-          height: size.height,
-          channels: 3,
-          background: colorFor(input.prompt, index),
-        },
-      })
-        .png()
-        .toBuffer()
+  const match = matchGeneration({
+    kind: 'image',
+    presetId: params.preset.id,
+    prompt: input.prompt,
+  })
 
-      return { b64: png.toString('base64'), mediaType: 'image/png' as const }
-    }),
-  )
+  const items: ImageResultItem[] = []
+  const e2eFixture = await e2eFixtureItem()
 
-  return { items, costUsd: 0 }
+  for (let index = 0; index < input.count; index += 1) {
+    if (!isNil(e2eFixture)) {
+      items.push(e2eFixture)
+      continue
+    }
+
+    const fixture = await fixtureItem(match?.output.images?.[start + index])
+
+    if (!isNil(fixture)) {
+      items.push(fixture)
+      continue
+    }
+
+    // A matched fixture defines the output. Only a prompt with no fixture gets a solid PNG.
+    if (!isNil(match)) {
+      continue
+    }
+
+    const png = await sharp({
+      create: {
+        width: size.width,
+        height: size.height,
+        channels: 3,
+        background: colorFor(input.prompt, index),
+      },
+    })
+      .png()
+      .toBuffer()
+
+    items.push({ b64: png.toString('base64'), mediaType: 'image/png' })
+  }
+
+  return { items, costUsd: 0, usage: mockUsage(input, params) }
+}
+
+interface FixtureItem {
+  b64: string
+  mediaType: string
+}
+
+async function fixtureItem(relative: string | undefined): Promise<FixtureItem | null> {
+  if (isNil(relative)) {
+    return null
+  }
+
+  const file = demoFilePath(relative)
+
+  if (isNil(file)) {
+    return null
+  }
+
+  const b64 = (await fs.readFile(file)).toString('base64')
+
+  return { b64, mediaType: MEDIA_TYPE_BY_EXT[path.extname(file).toLowerCase()] ?? 'image/png' }
 }
 
 function providerModel(preset: ImagePreset): ProviderImageModel {

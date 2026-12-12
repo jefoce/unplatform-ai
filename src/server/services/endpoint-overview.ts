@@ -11,7 +11,8 @@ import { endpointIdFromPresetId } from '@/core/presets/custom'
 import type { CustomEndpoint } from '@/core/schemas/custom-endpoint'
 import type { GenerationRecord } from '@/core/schemas/generation-record'
 import { type ImageRecord, isImageActive } from '@/core/schemas/image-record'
-import { ACTIVE_STATUSES } from '@/core/types'
+import { generationModels } from '@/core/tools/generation-models'
+import { isGenerationActiveStatus } from '@/core/types'
 
 import { isCustomEndpointMockMode } from '../config/mock-mode'
 import {
@@ -65,8 +66,8 @@ function mockOverview(): EndpointOverview {
       ...customMockEndpoint(instance),
       runningJobs: 0,
       status: healthView(instance.id),
-      videoCount: catalog.video.length,
-      imageCount: catalog.image.length,
+      videoCount: generationModels(catalog.video).length,
+      imageCount: generationModels(catalog.image).length,
       tokenHint: null,
       hasToken: false,
     }
@@ -81,8 +82,8 @@ async function toOverview(params: OverviewParams): Promise<EndpointOverviewEntry
 
   return {
     ...endpoint,
-    videoCount: models?.video.length ?? 0,
-    imageCount: models?.image.length ?? 0,
+    videoCount: generationModels(models?.video ?? []).length,
+    imageCount: generationModels(models?.image ?? []).length,
     runningJobs: runningJobs.get(endpoint.id) ?? 0,
     status: healthView(endpoint.id),
     tokenHint: hintFor(tokenMap[endpoint.id]),
@@ -113,7 +114,7 @@ function countRunningJobs(
   }
 
   for (const record of generations) {
-    if (ACTIVE_STATUSES.includes(record.status)) {
+    if (isGenerationActiveStatus(record.status)) {
       add(record.preset.id)
     }
   }

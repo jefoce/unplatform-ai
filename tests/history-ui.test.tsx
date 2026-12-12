@@ -1,13 +1,30 @@
+/* eslint-disable max-lines -- placeholder row cases share the history UI suite */
+
 // @vitest-environment jsdom
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { SWRConfig } from 'swr'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
+import { STATUS_HELP } from '@/core/status-help'
 import { DetailsPanel } from '@/features/history/details/DetailsPanel'
+import { openableViewOrder } from '@/features/history/list/can-open'
 import { HistoryGrid } from '@/features/history/list/HistoryGrid'
+import { HistoryRow } from '@/features/history/list/HistoryRow'
+import { syncLiveProgress } from '@/features/history/list/live-progress-store'
 import { useSelectionStore } from '@/features/history/selection/selection-store'
 import { SelectionBar } from '@/features/history/selection/SelectionBar'
+import type { StatusView } from '@/features/history/status/status-view'
+import { StatusOverlay } from '@/features/history/status/StatusOverlay'
+import { toolPlaceholderItems } from '@/features/tools/tool-placeholder'
+import { runEntries, runMeta } from '@/features/tools/tool-run'
 
+import type { ToolCreateBody } from '../src/core/api/tools'
 import { ZOOM_DEFAULT } from '../src/core/constants'
+import type { ToolItemView } from '../src/core/feed/grid-item'
+import type { ToolItemMeta } from '../src/core/schemas/tool-item-meta'
+import type { ToolRecord } from '../src/core/schemas/tool-record'
+import { getEditStack } from '../src/lib/api/edits'
+import { isVideoItem, videoItem } from '../src/lib/feed/output-items'
 import {
   handleNoop,
   ids,
@@ -19,7 +36,10 @@ import {
   setSelection,
   tile,
 } from './helpers/history'
+import { imageItem, REFERENCE_ID, referenceSnapshot } from './helpers/image-details-fixture'
 import { required } from './helpers/required'
+import { storedRecord } from './helpers/stored-record'
+import { STACK, THIRD_ID } from './helpers/version-list-fixtures'
 
 const apiPost = vi.hoisted(() => {
   return vi.fn()
@@ -32,6 +52,14 @@ const apiDelete = vi.hoisted(() => {
 const confirm = vi.hoisted(() => {
   return vi.fn()
 })
+
+vi.mock('@/lib/api/tools', async () => {
+  const actual = await vi.importActual('@/lib/api/tools')
+
+  return { ...actual, listTools: vi.fn().mockResolvedValue([]) }
+})
+
+vi.mock('../src/lib/api/edits')
 
 vi.mock('@/lib/fetcher', () => {
   return {
@@ -51,16 +79,66 @@ vi.mock('@/lib/platform', () => {
   }
 })
 
+vi.mock('@/ui/confirm', () => {
+  return { confirmAction: confirm }
+})
+
 vi.mock('sonner', () => {
   return { toast: { success: vi.fn(), error: vi.fn() } }
 })
 
 const RAW_ERROR = 'Provider said no.'
+const PLACEHOLDER_RUN = 'placeholder-run'
+
+function videoPlaceholderBody(): ToolCreateBody {
+  return {
+    role: 'upscale_video',
+    engine: 'builtin',
+    source: { uploadId: 'upload-one' },
+    fromVersionId: null,
+    inputs: { scale: 4, modelId: 'realesrgan' },
+    origin: { kind: 'tool', tool: 'upscale', options: {} },
+    destination: 'new-item',
+  }
+}
+
+function videoPlaceholderRecord(status: ToolRecord['status']): ToolRecord {
+  const now = new Date().toISOString()
+
+  return {
+    id: PLACEHOLDER_RUN,
+    createdAt: now,
+    updatedAt: now,
+    role: 'upscale_video',
+    engine: 'builtin',
+    source: { uploadId: 'upload-one' },
+    fromVersionId: null,
+    inputs: { scale: 4 },
+    outputs: [],
+    status,
+    cost: { currency: 'USD', estimatedUsd: 0, actualUsd: null, priceSource: 'mock' },
+  }
+}
+
+function renderPlaceholder(): HTMLElement {
+  const item = toolPlaceholderItems({
+    recordKind: 'video',
+    loadedRecordIds: new Set(),
+  }).find(isVideoItem)
+
+  if (item === undefined) {
+    throw new Error('missing placeholder')
+  }
+
+  return render(<HistoryRow item={item} onMeasuredHeight={handleNoop} />).container
+}
 
 beforeEach(() => {
   vi.stubGlobal('IntersectionObserver', Observer)
   vi.stubGlobal('ResizeObserver', Observer)
   useSelectionStore.getState().clear()
+  runEntries.clear()
+  runMeta.clear()
   apiPost.mockReset()
   apiDelete.mockReset()
   confirm.mockReset()
@@ -70,6 +148,8 @@ beforeEach(() => {
 afterEach(() => {
   cleanup()
   useSelectionStore.getState().clear()
+  runEntries.clear()
+  runMeta.clear()
   vi.unstubAllGlobals()
 })
 
@@ -231,7 +311,7 @@ describe('details panel', () => {
     render(<DetailsPanel item={item('v')} />)
 
     expect(screen.getByText('Seedance')).not.toBeNull()
-    expect(screen.getByText('$0.00')).not.toBeNull()
+    expect(screen.getByText('Not billed')).not.toBeNull()
     expect(screen.getByText('0:00')).not.toBeNull()
   })
 })
@@ -243,9 +323,9 @@ describe('mixed selection bar', () => {
     setOrder(['a', 'b'])
     setSelection(['a', 'b'])
     apiPost.mockResolvedValue({ done: ['a', 'b'], skipped: [] })
-    render(<SelectionBar items={items(records)} />)
+    render(<SelectionBar items={items(records)} isFeedActive />)
 
-    const download = screen.getByRole('button', { name: 'Download 1' })
+    const download = screen.getByRole('button', { name: 'Download' })
     const remove = screen.getByRole('button', { name: 'Delete selected videos' })
 
     expect(screen.queryByRole('button', { name: /Like selected/ })).toBeNull()
@@ -261,5 +341,201 @@ describe('mixed selection bar', () => {
         ids: ['a', 'b'],
       })
     })
+
+    expect(ids()).toEqual([])
+  })
+})
+
+describe('upload placeholder row', () => {
+  beforeEach(() => {
+    runMeta.set(PLACEHOLDER_RUN, {
+      recordId: '',
+      itemId: '',
+      kind: 'upscale',
+      label: 'Upscale',
+      body: videoPlaceholderBody(),
+    })
+  })
+
+  it('shows the placeholder media without detail actions', () => {
+    runEntries.set(PLACEHOLDER_RUN, {
+      record: videoPlaceholderRecord('queued'),
+      error: null,
+      isDone: false,
+    })
+
+    const container = renderPlaceholder()
+
+    expect(container.querySelectorAll('[data-tool-placeholder]')).toHaveLength(1)
+    expect(screen.queryByRole('button', { name: 'More actions' })).toBeNull()
+    expect(screen.queryByText('Reuse')).toBeNull()
+  })
+
+  it('shows the failed card when the run fails', () => {
+    runEntries.set(PLACEHOLDER_RUN, {
+      record: null,
+      error: new Error('The tool run failed'),
+      isDone: true,
+    })
+
+    const container = renderPlaceholder()
+
+    expect(container.querySelectorAll('[data-tool-placeholder]')).toHaveLength(1)
+    expect(screen.getByText('The tool run failed')).not.toBeNull()
+    expect(screen.getByRole('button', { name: 'Retry' })).not.toBeNull()
+  })
+
+  it('renders a running tool item through the generation details panel', () => {
+    runEntries.set(PLACEHOLDER_RUN, {
+      record: videoPlaceholderRecord('running'),
+      error: null,
+      isDone: false,
+    })
+
+    const container = renderPlaceholder()
+    const panel = container.querySelector<HTMLElement>('[data-details-panel]')
+
+    expect(panel).not.toBeNull()
+    expect(panel?.querySelector('[data-tool-details]')).not.toBeNull()
+    expect(panel?.querySelectorAll('[data-tool-setting]').length).toBeGreaterThan(0)
+    expect(screen.queryByText('Prompt')).toBeNull()
+    expect(screen.getByText('Free')).not.toBeNull()
+  })
+})
+
+describe('view order', () => {
+  it('skips a tool placeholder on previous and next', () => {
+    const order = openableViewOrder([
+      item('a'),
+      { ...item('run-one'), toolRunId: 'run-one' },
+      item('c'),
+    ])
+
+    expect(order).toEqual(['a', 'c'])
+  })
+})
+
+describe('live progress', () => {
+  it('falls back to the record percent and advances on a poll', () => {
+    const view: StatusView = {
+      label: 'Generating',
+      tone: 'accent',
+      help: STATUS_HELP.generating,
+      error: null,
+      progressPercent: 8,
+      progressPhase: 'running',
+    }
+
+    render(<StatusOverlay view={view} recordId="live-run" />)
+
+    expect(screen.getByRole('img', { name: 'Generating 8%' })).not.toBeNull()
+
+    act(() => {
+      syncLiveProgress([
+        storedRecord('live-run', {
+          status: 'in_progress',
+          progress: { percent: 64, queuePosition: null, waitingOn: null },
+        }),
+      ])
+    })
+
+    expect(screen.getByRole('img', { name: 'Generating 64%' })).not.toBeNull()
+
+    const bar = document.querySelector<HTMLElement>('[data-status-progress] > div')
+
+    expect(bar?.style.width).toBe('64%')
+  })
+})
+
+describe('finished tool card', () => {
+  it('shows the Quality model and its first badge from the inputs', () => {
+    const tool: ToolItemMeta = {
+      role: 'upscale',
+      engine: 'builtin',
+      label: 'Upscale 2x',
+      modelId: 'upscale-quality',
+      endpointId: null,
+      inputs: { scale: 2, modelId: 'upscale-quality' },
+      sourceTitle: null,
+      sourceUploadId: null,
+      fps: null,
+    }
+
+    const toolRecord = { ...record('tool-card'), tool }
+
+    render(<DetailsPanel item={videoItem(toolRecord)} />)
+
+    expect(screen.getByText('Local · Quality')).not.toBeNull()
+
+    const firstChip = document.querySelector('[data-tool-setting]')
+
+    expect(firstChip?.textContent).toBe('Quality')
+    expect(document.querySelector('[data-details-settings]')).toBeNull()
+  })
+
+  it('shows one source thumb and only tool badges for a tool output', () => {
+    const tool: ToolItemView = {
+      label: 'Upscale 2x',
+      engineLine: 'Local · Quality',
+      endpointLabel: null,
+      sourceThumbSrc: '/thumbs/source',
+      sourceLabel: 'from cat.png',
+      settings: [{ key: 'model', label: 'Quality' }],
+      createdAt: '2026-01-01T00:00:00.000Z',
+    }
+
+    const item = {
+      ...imageItem({ references: [REFERENCE_ID], inputsSnapshot: referenceSnapshot() }),
+      tool,
+    }
+
+    render(<DetailsPanel item={item} />)
+
+    expect(document.querySelectorAll('[data-tool-source-row]')).toHaveLength(1)
+    expect(document.querySelectorAll('[data-input-thumbs]')).toHaveLength(0)
+    expect(document.querySelector('[data-image-settings]')).toBeNull()
+  })
+})
+
+describe('tool record details', () => {
+  it('keeps the version strip and actions for a tool-created record', async () => {
+    vi.mocked(getEditStack).mockResolvedValue(STACK)
+
+    const tool: ToolItemMeta = {
+      role: 'upscale',
+      engine: 'builtin',
+      label: 'Upscale 4x',
+      modelId: 'realesr-x4v3',
+      endpointId: null,
+      inputs: { scale: 4, modelId: 'realesr-x4v3' },
+      sourceTitle: null,
+      sourceUploadId: null,
+      fps: null,
+    }
+
+    const toolRecord = {
+      ...record('record-1'),
+      edits: { count: 5, coverId: THIRD_ID },
+      tool,
+    }
+
+    render(
+      <SWRConfig
+        value={{
+          provider: () => {
+            return new Map()
+          },
+        }}
+      >
+        <DetailsPanel item={videoItem(toolRecord)} />
+      </SWRConfig>,
+    )
+
+    await screen.findByText('V1 · Original')
+
+    expect(document.querySelectorAll('[data-edit-version]').length).toBe(5)
+    expect(screen.getByRole('button', { name: 'Set V1 · Original as cover' })).toBeDefined()
+    expect(screen.getByRole('button', { name: 'Delete V2 · Upscale 4x' })).toBeDefined()
+    expect(screen.queryByRole('button', { name: 'Delete V1 · Original' })).toBeNull()
   })
 })

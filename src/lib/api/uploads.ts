@@ -124,12 +124,13 @@ export function linkFolderFile(params: LinkFolderFileParams): Promise<UploadItem
 
 interface LinkGenerationFileParams {
   generationId: string
+  versionId?: string
 }
 
 export function linkGenerationFile(params: LinkGenerationFileParams): Promise<UploadItem> {
-  const { generationId } = params
+  const { generationId, versionId } = params
 
-  return apiPost<UploadItem>('/api/uploads/link', { generationId })
+  return apiPost<UploadItem>('/api/uploads/link', { generationId, versionId })
 }
 
 export function linkAbsPath(absPath: string): Promise<UploadItem> {

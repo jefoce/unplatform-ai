@@ -5,6 +5,7 @@ import { assertLocalRequest, readJsonBody } from '@/server/request-guard'
 
 import { MAX_JSON_BODY_BYTES } from '../src/core/constants'
 import type { Dict } from '../src/core/utility-types'
+import { streamOver, type StreamRequestInit } from './helpers/oversized-stream'
 
 vi.mock('@/server/session', () => {
   return {
@@ -25,6 +26,17 @@ function makeRequest(
     headers: { host: '127.0.0.1:3000', ...headers },
     ...(isNil(init.body) ? {} : { body: init.body }),
   })
+}
+
+function makeStreamRequest(headers: Dict<string>, capBytes: number): Request {
+  const init: StreamRequestInit = {
+    method: 'POST',
+    headers: { host: '127.0.0.1:3000', ...headers },
+    body: streamOver(capBytes),
+    duplex: 'half',
+  }
+
+  return new Request(URL_LOCAL, init)
 }
 
 function statusOf(fn: () => void): number | null {
@@ -256,10 +268,10 @@ describe('readJsonBody size cap', () => {
     await expect(readJsonBody(body)).rejects.toMatchObject({ status: 413 })
   })
 
-  it('rejects a streamed body over the cap', async () => {
-    const big = JSON.stringify({ text: 'a'.repeat(MAX_JSON_BODY_BYTES) })
-    const body = makeRequest({ 'content-type': 'application/json' }, { method: 'POST', body: big })
+  it('rejects a streamed body over the cap with no content-length', async () => {
+    const body = makeStreamRequest({ 'content-type': 'application/json' }, MAX_JSON_BODY_BYTES)
 
+    expect(body.headers.get('content-length')).toBeNull()
     await expect(readJsonBody(body)).rejects.toMatchObject({ status: 413 })
   })
 

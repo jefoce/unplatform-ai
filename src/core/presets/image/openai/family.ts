@@ -84,7 +84,16 @@ export const GPT_IMAGE_25_OUTPUT_TOKEN_RULES = [
   { when: {}, tokens: 1056 },
 ] as const satisfies readonly [TokenRule, ...TokenRule[]]
 
-/** Shared GPT Image settings. A model file adds identity, quality and background. */
+/**
+ * Measured provider reference tokens per sent image for the 2.6 family.
+ * Two guide-mask records on 2026-12-11 billed 4096 tokens for three images.
+ * A flat value is used because the quote has no per-image sent sizes.
+ */
+export const GPT_IMAGE_26_REFERENCE_TOKENS = 1365
+
+/**
+ * Shared GPT Image settings. A model file adds identity, quality and background.
+ */
 export const OPENAI_FAMILY = {
   family: 'openai',
   icon: 'sparkles',
@@ -104,5 +113,7 @@ export const OPENAI_FAMILY = {
   refLabel: 'image {n}',
   // Live supported_parameters read 2026-10-29.
   params: ['n', 'aspect_ratio', 'quality', 'background', 'input_references'],
+  // No native mask field. A marked guide image carries the areas.
+  maskTransport: 'guide',
   errors: OPENAI_ERRORS,
 } as const satisfies Partial<ImagePreset>

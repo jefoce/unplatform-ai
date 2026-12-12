@@ -9,6 +9,7 @@ const SCHEMA_DIR = path.join(ROOT, 'schema')
 const FIXTURE_DIR = path.join(ROOT, 'fixtures')
 
 const EXPECTED_SCHEMAS = [
+  'create-job-request.schema.json',
   'create-job.schema.json',
   'error.schema.json',
   'health.schema.json',
@@ -21,7 +22,12 @@ const EXPECTED_SCHEMAS = [
 type SchemaName = (typeof EXPECTED_SCHEMAS)[number]
 
 const SCHEMA_BY_PREFIX = {
+  'create-job-request': 'create-job-request.schema.json',
   'create-job': 'create-job.schema.json',
+  'forward-job': 'job.schema.json',
+  'forward-model': 'models.schema.json',
+  request: 'create-job-request.schema.json',
+  'tools-models': 'models.schema.json',
   error: 'error.schema.json',
   health: 'health.schema.json',
   job: 'job.schema.json',
@@ -29,6 +35,15 @@ const SCHEMA_BY_PREFIX = {
   'sync-images': 'sync-images.schema.json',
   upload: 'upload.schema.json',
 } as const
+
+// The pack ships these as schema conformance negatives.
+const INVALID_FIXTURES = new Set([
+  'forward-job-unknown-kind.json',
+  'forward-job-unknown-waiting-on.json',
+  'forward-model-unknown-status.json',
+  'request-masks-areas-bad-ref-index.json',
+  'request-masks-areas-prompt-too-long.json',
+])
 
 const PREFIXES = Object.keys(SCHEMA_BY_PREFIX).sort((left, right) => {
   return right.length - left.length
@@ -87,7 +102,8 @@ describe('upai/1 Draft 2020-12 validation', () => {
   it.each(fixtures)('validates %s against its schema', (fixture) => {
     const validate = validatorFor(schemaFileFor(fixture))
     const document = readJson(path.join(FIXTURE_DIR, fixture))
+    const isValid = validate(document) === true
 
-    expect(validate(document), JSON.stringify(validate.errors)).toBe(true)
+    expect(isValid, JSON.stringify(validate.errors)).toBe(!INVALID_FIXTURES.has(fixture))
   })
 })

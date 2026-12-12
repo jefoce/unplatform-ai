@@ -28,13 +28,14 @@ import type {
   JobRef,
   JobSnapshot,
   JobUsage,
-  ProviderAccount,
   SubmitJobParams,
   SubmittedJob,
   VideoProvider,
 } from '../types'
 import { mockDimensions } from './dimensions'
+import { readVideoFixture, rememberVideoFixture } from './fixture-content'
 import { listModels } from './models'
+import { mockOpenRouterAccount } from './openrouter-mock-state'
 
 interface MockState {
   mockStart: Map<string, number>
@@ -59,7 +60,7 @@ export function createMockProvider(): VideoProvider {
     submit,
     getJob,
     fetchContent,
-    getAccount,
+    getAccount: mockOpenRouterAccount,
     getPricing,
     listModels,
     listEndpoints,
@@ -79,6 +80,8 @@ async function submit(params: SubmitJobParams): Promise<SubmittedJob> {
   const { preset, input, media } = params
   const body = buildRequestBody({ input, preset, media })
   const job = await mockSubmit(body)
+
+  rememberVideoFixture({ jobId: job.id, presetId: preset.id, prompt: input.prompt })
 
   return { jobId: job.id, status: asJobStatus(job.status) ?? 'pending' }
 }
@@ -112,19 +115,6 @@ async function fetchContent(params: ContentRequest): Promise<Response> {
   const { job, fallback } = params
 
   return mockContent(job.jobId, fallback ?? undefined)
-}
-
-async function getAccount(): Promise<ProviderAccount> {
-  return {
-    balance: 0,
-    keyLimitRemaining: 0,
-    keyLimit: 0,
-    usageDaily: 0,
-    usageMonthly: 0,
-    source: 'mock',
-    fetchedAt: new Date().toISOString(),
-    error: null,
-  }
 }
 
 async function getPricing(preset: VideoPreset): Promise<PricingInfo> {
@@ -267,6 +257,12 @@ function mockStarted(id: string, submittedAt?: string): number {
 }
 
 async function mockContent(id: string, fallback?: ContentFallback): Promise<Response> {
+  const fixture = await readVideoFixture(id)
+
+  if (!isNil(fixture)) {
+    return new Response(Uint8Array.from(fixture), { headers: { 'content-type': 'video/mp4' } })
+  }
+
   const body = mockState.mockBody.get(id)
   const resolution = field(body, 'resolution') ?? fallback?.resolution
   const aspect = field(body, 'aspect_ratio') ?? fallback?.aspectRatio

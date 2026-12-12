@@ -7,9 +7,52 @@ import { stopChild } from './e2e/lib/stop-child.mjs'
 
 const WORKFLOW = '.github/workflows/checks.yml'
 const SERVER = 'tests/e2e/lib/server.mjs'
+const CASE_DIR = 'tests/e2e/cases'
+const DEFAULT_CASE_WIDTHS = [1440]
 
-function jobBlock(name: string): string {
-  const lines = fs.readFileSync(WORKFLOW, 'utf8').split('\n')
+/**
+ * Widths the case files declare, with the run.mjs default for a file that omits them.
+ */
+function caseWidths(): number[] {
+  const widths = new Set<number>()
+
+  for (const name of fs.readdirSync(CASE_DIR)) {
+    if (!name.endsWith('.mjs')) {
+      continue
+    }
+
+    const source = fs.readFileSync(`${CASE_DIR}/${name}`, 'utf8')
+    const match = /^export const widths = \[([^\]]*)\]/m.exec(source)
+
+    const declared =
+      match === null
+        ? DEFAULT_CASE_WIDTHS
+        : (match[1] ?? '').split(',').map((part) => {
+            return Number(part.trim())
+          })
+
+    for (const width of declared) {
+      widths.add(width)
+    }
+  }
+
+  return [...widths]
+}
+
+function matrixWidths(job: string): number[] {
+  const match = /width: \[([^\]]*)\]/.exec(job)
+
+  if (match === null) {
+    throw new Error('No width matrix in the e2e job')
+  }
+
+  return (match[1] ?? '').split(',').map((part) => {
+    return Number(part.trim())
+  })
+}
+
+function jobBlock(name: string, file = WORKFLOW): string {
+  const lines = fs.readFileSync(file, 'utf8').split('\n')
 
   const start = lines.findIndex((line) => {
     return line === `  ${name}:`
@@ -51,20 +94,31 @@ function stepBlock(job: string, name: string): string {
 describe('linux e2e shards', () => {
   const job = jobBlock('e2e')
   const run = stepBlock(job, 'End-to-end flows')
-  const upload = stepBlock(job, 'Upload failure artifacts')
+  const upload = stepBlock(job, 'Upload e2e artifacts')
   const docs = fs.readFileSync('docs/DEVELOPMENT.md', 'utf8')
 
   it('names the job after the width', () => {
     expect(job).toContain('name: e2e (${{ matrix.width }})')
   })
 
-  it('runs all three widths without fail-fast', () => {
-    expect(job).toContain('width: [1280, 1728, 2560]')
+  it('runs every matrix width that has a case without fail-fast', () => {
+    expect(matrixWidths(job)).toEqual([1440, 2560])
+
+    const available = new Set(caseWidths())
+
+    for (const width of matrixWidths(job)) {
+      expect(available.has(width), `no case runs at ${String(width)}`).toBe(true)
+    }
+
     expect(job).toContain('fail-fast: false')
   })
 
-  it('times out after 25 minutes', () => {
-    expect(job).toContain('timeout-minutes: 25')
+  it('times out after 35 minutes', () => {
+    expect(job).toContain('timeout-minutes: 35')
+  })
+
+  it('runs three shards per width', () => {
+    expect(job).toContain("E2E_SHARDS: '3'")
   })
 
   it('runs one width through bash', () => {
@@ -73,17 +127,24 @@ describe('linux e2e shards', () => {
     expect(run).toContain('E2E_TMPDIR: ${{ runner.temp }}/e2e-${{ matrix.width }}')
   })
 
-  it('uploads the temp dir and log on failure', () => {
-    expect(upload).toContain('if: failure()')
+  it('uploads the temp dir and log on every run', () => {
+    expect(upload).toContain('if: always()')
     expect(upload).toContain('name: e2e-${{ matrix.width }}')
     expect(upload).toContain('${{ runner.temp }}/e2e-${{ matrix.width }}.log')
   })
 
-  it('documents the three shard names', () => {
-    expect(docs).toContain('e2e (1280)')
-    expect(docs).toContain('e2e (1728)')
+  it('documents the two shard names', () => {
+    expect(docs).toContain('e2e (1440)')
     expect(docs).toContain('e2e (2560)')
     expect(docs).toContain('e2e-<width>')
+  })
+})
+
+describe('e2e build time scale', () => {
+  it.each(['e2e', 'perf', 'e2e-windows'])('%s build inlines the time scale', (name) => {
+    const build = stepBlock(jobBlock(name), 'Build')
+
+    expect(build).toContain("NEXT_PUBLIC_E2E_TIME_SCALE: '6'")
   })
 })
 
@@ -101,6 +162,63 @@ describe('e2e-windows image case', () => {
 
   it('runs the e2e script directly', () => {
     expect(step).toContain('run: node tests/e2e/run.mjs --case=image-first')
+  })
+})
+
+describe('windows staged runtime', () => {
+  const build = jobBlock('build', '.github/workflows/release.yml')
+  const cargoTest = stepBlock(build, 'Cargo test')
+  const step = stepBlock(build, 'Staged server has one onnxruntime.dll')
+  const extract = stepBlock(build, 'Unpack the staged server with the app extractor')
+  const smoke = stepBlock(build, 'Engines start from the extracted server')
+
+  it('checks the staged archive after desktop:prepare on Windows', () => {
+    expect(step).toContain("if: runner.os == 'Windows'")
+    expect(step).toContain('node scripts/check-staged-onnxruntime.mjs')
+  })
+
+  it('fails the cargo test on warnings on every OS', () => {
+    expect(cargoTest).toContain('RUSTFLAGS')
+    expect(cargoTest).toContain('-D warnings')
+  })
+
+  it('unpacks the archive with the Rust extractor', () => {
+    expect(extract).toContain("if: runner.os == 'Windows'")
+
+    expect(extract).toContain(
+      'UPAI_STAGED_ARCHIVE: ${{ github.workspace }}/src-tauri/resources/server-archive/server.tar.zst',
+    )
+
+    expect(extract).toContain('UPAI_EXTRACT_DIR')
+    expect(extract).toContain('extracts_the_staged_archive')
+    expect(extract).toContain('RUSTFLAGS')
+    expect(extract).toContain('-D warnings')
+  })
+
+  it('runs the isolated engine smoke against the extracted server', () => {
+    expect(smoke).toContain("if: runner.os == 'Windows'")
+    expect(smoke).toContain('scripts/engines-smoke.mjs --built')
+    expect(smoke).toContain('${{ runner.temp }}/staged-runtime')
+  })
+})
+
+describe('protocol pack checkout', () => {
+  it('checks out full history so the SOURCE commit is present', () => {
+    for (const name of ['checks', 'windows']) {
+      const step = stepBlock(jobBlock(name), 'Check out the protocol pack')
+
+      expect(step).toContain('repository: jefoce/unplatform-ai-provider-node')
+      expect(step).toContain('path: pack-repo')
+      expect(step).toContain('fetch-depth: 0')
+      expect(step).toContain('ref: ${{ env.PACK_REF }}')
+    }
+  })
+
+  it('pins the pack ref once in the workflow env', () => {
+    const source = fs.readFileSync(WORKFLOW, 'utf8')
+    const definitions = source.match(/^\s*PACK_REF:/gm) ?? []
+
+    expect(definitions).toHaveLength(1)
   })
 })
 

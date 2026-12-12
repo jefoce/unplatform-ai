@@ -15,12 +15,15 @@ export interface CustomRunPriceParams {
 
 export interface CustomRunPriceFromUsdParams {
   pricing: CustomEndpointPricing | null
-  modelUsd: number
+  modelUsd: number | null
   seconds: number
 }
 
-/** Endpoint override on one model run price. Null or `model` mode keeps `modelUsd`. */
-export function customRunPriceFromUsd(params: CustomRunPriceFromUsdParams): number {
+/**
+ * Endpoint override on one model run price.
+ * Null or `model` mode keeps `modelUsd`, which may itself be null.
+ */
+export function customRunPriceFromUsd(params: CustomRunPriceFromUsdParams): number | null {
   const { pricing, modelUsd, seconds } = params
 
   if (isNil(pricing) || pricing.mode === 'model') {
@@ -38,8 +41,11 @@ export function customRunPriceFromUsd(params: CustomRunPriceFromUsdParams): numb
   return pricing.usd
 }
 
-/** Endpoint override, else the model run price, else 0. Never null. */
-export function resolveCustomRunPrice(params: CustomRunPriceParams): number {
+/**
+ * Endpoint override, else the model run price.
+ * Null when neither source has a per-run price.
+ */
+export function resolveCustomRunPrice(params: CustomRunPriceParams): number | null {
   const { endpoint, preset, duration } = params
 
   return customRunPriceFromUsd({
@@ -49,12 +55,16 @@ export function resolveCustomRunPrice(params: CustomRunPriceParams): number {
   })
 }
 
-/** ponytail: w-pricing owns the perRun table keys, the first finite value is the run price. */
-function modelRunPrice(preset: VideoPreset | ImagePreset): number {
+/**
+ * Run price from the preset fallback table, first finite value wins.
+ * ponytail: w-pricing owns the perRun table keys.
+ * Null when the preset has no per-run price.
+ */
+function modelRunPrice(preset: VideoPreset | ImagePreset): number | null {
   const pricing = primaryBinding(preset).pricing
 
   if (pricing.formula !== 'perRun') {
-    return 0
+    return null
   }
 
   const value = Object.values(pricing.fallback).find((rate) => {
@@ -62,7 +72,7 @@ function modelRunPrice(preset: VideoPreset | ImagePreset): number {
   })
 
   if (isNil(value)) {
-    return 0
+    return null
   }
 
   return value

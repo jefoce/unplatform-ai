@@ -12,6 +12,7 @@ import { ModelPicker } from '@/features/generator/model/ModelPicker'
 import { rememberPresetTitle } from '@/features/generator/model/preset-title'
 import { useGeneratorStore } from '@/features/generator/store/store'
 import { useImageGeneratorStore } from '@/features/image-generator/store'
+import { resetReuseSwaps } from '@/features/shared/reuse-swap'
 import { refreshCatalog, useCatalog } from '@/lib/api/catalog'
 
 import { getPreset } from '../src/core/presets'
@@ -25,6 +26,14 @@ vi.mock('@/lib/api/catalog', () => {
 
 const mockCatalog = vi.mocked(useCatalog)
 const mockRefresh = vi.mocked(refreshCatalog)
+
+const toastMock = vi.hoisted(() => {
+  return { info: vi.fn() }
+})
+
+vi.mock('sonner', () => {
+  return { toast: toastMock }
+})
 
 class Observer {
   observe() {}
@@ -106,8 +115,11 @@ function entry(params: {
   }
 }
 
-function catalogOf(entries: CatalogEntry[]): ModelCatalog {
-  return { entries, fetchedAt: '2026-01-01T00:00:00.000Z' }
+function catalogOf(
+  entries: CatalogEntry[],
+  toolModelPresetIds: readonly string[] = [],
+): ModelCatalog {
+  return { entries, fetchedAt: '2026-01-01T00:00:00.000Z', toolModelPresetIds }
 }
 
 const AVAILABLE = entry({ preset: customPreset('custom.cu1.wan22', 'Wan 2.2 I2V') })
@@ -143,9 +155,9 @@ const INVALID = entry({
   reason: 'This workflow cannot run in ComfyUI.',
 })
 
-function useEntries(entries: CatalogEntry[]): void {
+function useEntries(entries: CatalogEntry[], toolModelPresetIds: readonly string[] = []): void {
   mockCatalog.mockReturnValue({
-    catalog: catalogOf(entries),
+    catalog: catalogOf(entries, toolModelPresetIds),
     isLoading: false,
     isValidating: false,
   })
@@ -160,6 +172,8 @@ beforeEach(() => {
 
   mockRefresh.mockReset()
   mockRefresh.mockResolvedValue(undefined)
+  toastMock.info.mockReset()
+  resetReuseSwaps()
 
   useGeneratorStore.setState({
     presetId: 'wan-3.0',
@@ -314,6 +328,26 @@ describe('custom model picker', () => {
     )
   })
 
+  it('replaces a stored tool model with the default model and toasts', async () => {
+    const toolId = 'custom.cu1.core-upscale-video'
+
+    useEntries([AVAILABLE], [toolId])
+
+    useGeneratorStore.setState({
+      presetId: toolId,
+      modelTitle: 'SeedVR2 7B',
+      modelBadge: 'CU1',
+    })
+
+    render(<ModelPicker />)
+
+    await waitFor(() => {
+      expect(useGeneratorStore.getState().presetId).toBe('wan-3.0')
+    })
+
+    expect(toastMock.info).toHaveBeenCalledTimes(1)
+  })
+
   it('shows the saved title and badge while the catalog loads', () => {
     mockCatalog.mockReturnValue({
       catalog: undefined,
@@ -438,6 +472,29 @@ describe('custom model picker', () => {
 
     expect(mockRefresh).toHaveBeenCalledTimes(2)
     expect(mockRefresh).toHaveBeenLastCalledWith({ isForce: true })
+  })
+
+  it('marks the active video tool row as selected', () => {
+    useEntries([AVAILABLE])
+
+    render(<ModelPicker activeTool="upscale" onSelectTool={handleNoop} />)
+    fireEvent.click(screen.getByRole('button', { name: /Upscale/ }))
+    const dialog = screen.getByRole('dialog')
+    const tool = dialog.querySelector('[data-tool-picker-row="upscale"]')
+
+    expect(tool?.getAttribute('aria-pressed')).toBe('true')
+  })
+
+  it('marks the active image tool row as selected', () => {
+    useEntries([AVAILABLE])
+    useImageGeneratorStore.setState({ presetId: 'gemini-3.1-flash-image' })
+
+    render(<ModelPicker kind="image" activeTool="upscale" onSelectTool={handleNoop} />)
+    fireEvent.click(screen.getByRole('button', { name: /Upscale/ }))
+    const dialog = screen.getByRole('dialog')
+    const tool = dialog.querySelector('[data-tool-picker-row="upscale"]')
+
+    expect(tool?.getAttribute('aria-pressed')).toBe('true')
   })
 })
 

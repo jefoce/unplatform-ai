@@ -2,6 +2,7 @@
 
 import type { EndpointHealthView } from '@/core/api/endpoints'
 import { cn } from '@/lib/cn'
+import { confirmAction } from '@/ui/confirm'
 import { EndpointBadge } from '@/ui/EndpointBadge'
 
 import { type EndpointRowDraft, type EndpointRowPatch, videoSummary } from './endpoint-draft'
@@ -54,12 +55,22 @@ export function EndpointRow(props: EndpointRowProps) {
     props.onChange(row.key, { enabled: !row.enabled })
   }
 
-  const handleRemove = () => {
-    props.onChange(row.key, { isRemoved: true })
+  const handleRemove = (): void => {
+    void confirmAction({
+      title: 'Delete endpoint?',
+      message: 'Removes this endpoint when you save.',
+      confirmLabel: 'Delete',
+      cancelLabel: 'Cancel',
+      tone: 'danger',
+    }).then((isConfirmed) => {
+      if (isConfirmed) {
+        props.onChange(row.key, { isRemoved: true })
+      }
+    })
   }
 
   return (
-    <div data-endpoint-row="" className="rounded-xl border border-line">
+    <div data-endpoint-row="" className="rounded-control border border-line">
       <div className="flex items-center gap-3 px-3 py-2.5">
         <button
           type="button"

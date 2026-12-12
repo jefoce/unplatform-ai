@@ -28,8 +28,10 @@ const { customMockVideoPrompt } = await import('../src/server/services/custom-mo
 
 const { customMockFixtures } = await import('../src/server/providers/mock/custom-fixtures')
 
-const { CUSTOM_MOCK_STALE_REASON, customMockCatalog } =
-  await import('../src/server/providers/mock/custom-models')
+const { CUSTOM_MOCK_STALE_REASON } =
+  await import('../src/server/providers/mock/custom-model-shapes')
+
+const { customMockCatalog } = await import('../src/server/providers/mock/custom-models')
 
 const { createCustomMockVideoProvider } = await import('../src/server/providers/mock/custom-video')
 
@@ -39,7 +41,7 @@ const { getImageProvider, getVideoProvider, instanceKind, listInstances } =
 const { lastHealthOf } = await import('../src/server/services/endpoint-test-mock')
 
 const { __resetCustomMockDeletesForTests: resetDeletes, deletedCustomMockResults } =
-  await import('../src/server/providers/mock/custom-jobs')
+  await import('../src/server/providers/mock/custom-job-deletes')
 
 const { catalogStatus } = await import('../src/server/services/catalog-status')
 
@@ -57,7 +59,7 @@ const ENDPOINT: CustomEndpoint = {
   id: 'mock-ready',
   label: 'Mock ComfyUI',
   badge: 'CU1',
-  baseUrl: 'http://mock',
+  baseUrl: 'http://mock.invalid',
   enabled: true,
   pricing: { mode: 'free', usd: 0 },
   instanceId: 'mock-ready',
@@ -103,8 +105,28 @@ describe('custom mock fixtures', () => {
     const ready = customMockCatalog({ scenario: 'ready' })
 
     expect(fixtures.health.protocol).toBe(1)
-    expect(ready.video).toHaveLength(3)
-    expect(ready.image).toHaveLength(1)
+    expect(ready.video).toHaveLength(5)
+
+    expect(
+      ready.image.map((model) => {
+        return model.id
+      }),
+    ).toEqual([
+      'sdxl-image',
+      'mask-tools-image',
+      'reserved-refs-image',
+      'no-refs-image',
+      'qwen-2-1-mask-areas',
+      'qwen-2-1-object-mover',
+      'qwen-2-1-object-remover',
+      'qwen-2-1-head-swap',
+      'z-image',
+      'core-upscale-image-7b',
+      'core-upscale-image-3b',
+      'core-restore',
+      'core-remove-background',
+    ])
+
     expect(ready.isReachable).toBe(true)
   })
 
@@ -182,7 +204,7 @@ describe('custom mock fixtures', () => {
     const stale = catalog.video[0]
 
     expect(stale).toMatchObject({ status: 'stale', status_reason: CUSTOM_MOCK_STALE_REASON })
-    expect(catalog.video).toHaveLength(3)
+    expect(catalog.video).toHaveLength(5)
   })
 
   it('adds the invalid fixture model and keeps its reason', () => {
@@ -192,7 +214,7 @@ describe('custom mock fixtures', () => {
       return model.id === 'broken-image'
     })
 
-    expect(catalog.image).toHaveLength(2)
+    expect(catalog.image).toHaveLength(customMockFixtures().imageModels.length + 1)
 
     expect(invalid).toMatchObject({
       status: 'invalid',
@@ -205,7 +227,7 @@ describe('custom mock fixtures', () => {
     const list = await provider.listModels()
     const status = await catalogStatus({ provider, binding: BINDING, label: 'ComfyUI' })
 
-    expect(list.models).toHaveLength(3)
+    expect(list.models).toHaveLength(5)
     expect(list.isFresh).toBe(false)
     expect(status.status).toBe('unverified')
     expect(await provider.testConnection()).toMatchObject({ ok: false })

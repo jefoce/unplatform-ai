@@ -3,17 +3,18 @@
 import { useSyncExternalStore } from 'react'
 
 import { isOneOf } from '@/core/guards'
-import type { SegmentedTabOption } from '@/ui/SegmentedTab'
+import { STORAGE_KEYS } from '@/lib/storage-keys'
+import type { SegmentedOption } from '@/ui/segmented-control'
 
 export const WORKSPACE_TABS = ['video', 'image'] as const
 export type WorkspaceTab = (typeof WORKSPACE_TABS)[number]
 
-export const WORKSPACE_TAB_OPTIONS: SegmentedTabOption[] = [
-  { value: 'video', label: 'Video' },
-  { value: 'image', label: 'Image' },
+export const WORKSPACE_TAB_OPTIONS: SegmentedOption<WorkspaceTab>[] = [
+  { value: 'video', label: 'Video', dataDemo: 'video' },
+  { value: 'image', label: 'Image', dataDemo: 'image' },
 ]
 
-const TAB_EVENT = 'unplatform-ai:workspace-tab'
+const TAB_EVENT = STORAGE_KEYS.workspaceTab
 
 /** Tab from `?tab=`, video when absent or unknown. */
 const readTab = (): WorkspaceTab => {

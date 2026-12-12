@@ -3,10 +3,14 @@
 import { ImagePlus } from 'lucide-react'
 import { useShallow } from 'zustand/react/shallow'
 
+import { addReferenceToActiveBar } from '@/features/generator/add-reference-to-active-bar'
 import { focusGenerator } from '@/features/generator/focus-generator'
 import { applyMedia } from '@/features/generator/media-actions'
 import { type MediaTarget, mediaUse } from '@/features/generator/media-rules'
 import { useGeneratorStore } from '@/features/generator/store/store'
+import { referenceSourceFor } from '@/features/shared/history-version-store'
+import { STAGE_PILL_CLASSES } from '@/features/shared/stage-pill'
+import { videoItem } from '@/lib/feed/output-items'
 import { useAsyncAction } from '@/lib/use-async-action'
 import { Tooltip } from '@/ui/Tooltip'
 
@@ -16,10 +20,22 @@ interface ViewerUseButtonProps {
   target: MediaTarget
 }
 
-const BUTTON_CLASSES =
-  'inline-flex h-10 items-center gap-2 rounded-full bg-black/60 px-4 text-sm font-semibold text-fg backdrop-blur-sm linux:bg-solid-overlay transition hover:bg-black/80 disabled:opacity-50'
+/**
+ * Pins a record target to the version selected in the viewer.
+ */
+function targetWithVersion(target: MediaTarget): MediaTarget {
+  if (target.kind !== 'record') {
+    return target
+  }
 
-/** Adds the current media as a reference or start frame for the active generator mode. */
+  const source = referenceSourceFor(videoItem(target.record))
+
+  return { ...target, versionId: source.versionId }
+}
+
+/**
+ * Adds the current media as a reference or start frame for the active generator mode.
+ */
 export function ViewerUseButton(props: ViewerUseButtonProps) {
   const { target } = props
 
@@ -38,7 +54,13 @@ export function ViewerUseButton(props: ViewerUseButtonProps) {
   const media = mediaUse(target, state)
 
   const apply = useAsyncAction(async () => {
-    const isApplied = await applyMedia(target)
+    let isApplied = false
+
+    if (target.kind === 'record' && state.tab === 'references') {
+      isApplied = await addReferenceToActiveBar(videoItem(target.record))
+    } else {
+      isApplied = await applyMedia(targetWithVersion(target))
+    }
 
     if (!isApplied) {
       return
@@ -55,7 +77,7 @@ export function ViewerUseButton(props: ViewerUseButtonProps) {
           type="button"
           disabled={media.isDisabled || apply.isRunning}
           onClick={apply.run}
-          className={BUTTON_CLASSES}
+          className={STAGE_PILL_CLASSES}
         >
           <ImagePlus size={16} aria-hidden />
           {media.label}

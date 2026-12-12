@@ -1,15 +1,13 @@
+import { isNil } from 'lodash-es'
+
+import type { ToolKind } from '@/core/tools/tool-kind'
 import type { ImageGridItem, VideoGridItem } from '@/lib/feed/output-items'
 
+import { exportEditVersions } from './edit-version-actions'
 import { deleteImageItem, reuseImagePrompt, revealImageItem, saveImageItem } from './image-actions'
 import type { MenuActions } from './menu-entries'
 import { deleteRecord, rerunRecord } from './record-actions'
-import {
-  addReference,
-  captureFrame,
-  copyPrompt,
-  copySeed,
-  revealRecord,
-} from './record-menu-actions'
+import { captureFrame, copyPrompt, copySeed, revealRecord } from './record-menu-actions'
 
 interface MenuItem {
   video: VideoGridItem | null
@@ -33,11 +31,14 @@ export async function deleteMenuItem(item: MenuItem): Promise<void> {
 interface MoreMenuActionsParams extends MenuItem {
   onRegenerate: () => void
   onRemove: () => void
+  onTool: (tool: ToolKind) => void
 }
 
-/** Handlers shared by the image and video menu entries. */
+/**
+ * Handlers shared by the image and video menu entries.
+ */
 export function useMoreMenuActions(params: MoreMenuActionsParams): MenuActions {
-  const { video, image, onRegenerate, onRemove } = params
+  const { video, image, onRegenerate, onRemove, onTool } = params
 
   const handleReveal = () => {
     if (video) {
@@ -81,12 +82,6 @@ export function useMoreMenuActions(params: MoreMenuActionsParams): MenuActions {
     }
   }
 
-  const handleAddReference = () => {
-    if (video) {
-      void addReference(video.source)
-    }
-  }
-
   const handleCopyPrompt = () => {
     if (video) {
       void copyPrompt(video.source)
@@ -99,6 +94,16 @@ export function useMoreMenuActions(params: MoreMenuActionsParams): MenuActions {
     }
   }
 
+  const recordId = video?.recordId ?? image?.recordId
+
+  const handleExportVersions = () => {
+    if (isNil(recordId)) {
+      return
+    }
+
+    void exportEditVersions(recordId)
+  }
+
   return {
     onRegenerate,
     onReveal: handleReveal,
@@ -107,8 +112,9 @@ export function useMoreMenuActions(params: MoreMenuActionsParams): MenuActions {
     onRemove,
     onCaptureLast: handleCaptureLast,
     onCaptureFirst: handleCaptureFirst,
-    onAddReference: handleAddReference,
     onCopyPrompt: handleCopyPrompt,
     onCopySeed: handleCopySeed,
+    onExportVersions: handleExportVersions,
+    onTool,
   }
 }

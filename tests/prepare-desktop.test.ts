@@ -4,7 +4,9 @@ import path from 'node:path'
 
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
-import { packArchive, stageSidecar, unpackArchive } from '../scripts/prepare-desktop.mjs'
+import { isKeptSrcPath } from '../scripts/kept-src.mjs'
+import { packArchive, unpackArchive } from '../scripts/lib/server-archive.mjs'
+import { ffmpegCacheDir, RUNTIME_ROOT, stageSidecar } from '../scripts/prepare-desktop.mjs'
 
 const roots: string[] = []
 
@@ -175,5 +177,55 @@ describe('packArchive', () => {
     await unpackArchive(archive, out)
 
     expect(await readTree(out)).toEqual(await readTree(source))
+  })
+})
+
+describe('RUNTIME_ROOT', () => {
+  it('keeps the engines directory in the extracted runtime', () => {
+    expect(RUNTIME_ROOT.has('engines')).toBe(true)
+  })
+})
+
+describe('isKeptSrcPath', () => {
+  it('keeps every engine worker and its sibling modules', () => {
+    expect(isKeptSrcPath('src/server/tools/upscale/session-worker.mjs')).toBe(true)
+    expect(isKeptSrcPath('src/server/tools/matting/preprocess.mjs')).toBe(true)
+    expect(isKeptSrcPath('src/server/tools/onnx/session.mjs')).toBe(true)
+    expect(isKeptSrcPath('src/server/tools/onnx/tensors.mjs')).toBe(true)
+  })
+
+  it('drops source files and unrelated trees', () => {
+    expect(isKeptSrcPath('src/server/tools/upscale/realesr.ts')).toBe(false)
+    expect(isKeptSrcPath('src/server/boot.ts')).toBe(false)
+    expect(isKeptSrcPath('docs/DEVELOPMENT.md')).toBe(false)
+  })
+})
+
+describe('ffmpegCacheDir', () => {
+  it('changes the cache path when a profile line changes', async () => {
+    const root = await tempDir()
+    const profileFile = path.join(root, 'profile-minimal.txt')
+    const versionsFile = path.join(root, 'versions.env')
+
+    await fs.writeFile(versionsFile, 'FFMPEG_VERSION=8.0.1\n')
+    await fs.writeFile(profileFile, '--disable-everything\n--enable-gpl\n')
+
+    const params = {
+      cacheRoot: root,
+      version: '8.0.1',
+      profile: 'minimal',
+      triple: 'x86_64-unknown-linux-gnu',
+      profileFile,
+      versionsFile,
+    }
+
+    const before = await ffmpegCacheDir(params)
+
+    await fs.writeFile(profileFile, '--disable-everything\n--enable-gpl\n--enable-libx264\n')
+
+    const after = await ffmpegCacheDir(params)
+
+    expect(path.basename(path.dirname(after))).toMatch(/^8\.0\.1-minimal-[0-9a-f]{12}$/)
+    expect(after).not.toBe(before)
   })
 })

@@ -262,7 +262,7 @@ describe('video panel after a failed estimate', () => {
 
     await waitFor(
       () => {
-        expect(within(button).getByText('$0.50')).toBeTruthy()
+        expect(within(button).getByText('≈ $0.50')).toBeTruthy()
       },
       { timeout: 3000 },
     )
@@ -281,7 +281,7 @@ describe('video panel after a failed estimate', () => {
     )
 
     expect(button.disabled).toBe(true)
-    expect(within(button).queryByText('$0.50')).toBeNull()
+    expect(within(button).queryByText('≈ $0.50')).toBeNull()
 
     const editor = screen.getByRole('textbox', { name: 'Prompt' })
 
@@ -303,7 +303,7 @@ describe('image bar after a failed estimate', () => {
 
     await waitFor(
       () => {
-        expect(within(button).getByText('~$0.02')).toBeTruthy()
+        expect(within(button).getByText('≈ $0.02')).toBeTruthy()
       },
       { timeout: 3000 },
     )
@@ -322,7 +322,7 @@ describe('image bar after a failed estimate', () => {
     )
 
     expect(button.disabled).toBe(true)
-    expect(within(button).queryByText('~$0.02')).toBeNull()
+    expect(within(button).queryByText('≈ $0.02')).toBeNull()
 
     const editor = screen.getByRole('textbox', { name: 'Prompt' })
 

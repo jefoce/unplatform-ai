@@ -32,6 +32,8 @@ interface MediaStageProps {
   children: ReactNode
   nav?: StageNav
   toolbar?: ReactNode
+  stageOverlay?: ReactNode
+  className?: string
 }
 
 /**
@@ -39,11 +41,18 @@ interface MediaStageProps {
  * @public
  */
 export function MediaStage(props: MediaStageProps) {
-  const { backdrop, children, nav, toolbar } = props
+  const { backdrop, children, nav, toolbar, stageOverlay, className } = props
+  const backdropKey = backdrop.kind === 'image' ? backdrop.src : backdrop.seed
 
   return (
-    <div className="group/stage relative isolate flex min-h-0 flex-1 items-center justify-center overflow-hidden rounded-2xl">
-      <div className="pointer-events-none absolute inset-0 -z-10">
+    <div
+      data-media-stage
+      className={cn(
+        'group/stage relative isolate flex min-h-0 flex-1 items-center justify-center overflow-hidden',
+        className ?? 'rounded-card',
+      )}
+    >
+      <div data-stage-backdrop={backdropKey} className="pointer-events-none absolute inset-0 -z-10">
         {backdrop.kind === 'image' && (
           <RetryImage
             src={backdrop.src}
@@ -59,19 +68,30 @@ export function MediaStage(props: MediaStageProps) {
         )}
       </div>
 
-      <div aria-hidden className="absolute inset-0 -z-10 bg-black/45" />
+      <div aria-hidden className="absolute inset-0 -z-10 bg-backdrop/90" />
 
       <div
+        data-stage-clip
         style={{ containerType: 'size' }}
-        className="relative flex size-full min-h-0 items-center justify-center p-4"
+        className="relative flex size-full min-h-0 items-center justify-center rounded-card p-6"
       >
         {children}
       </div>
 
+      {Boolean(stageOverlay) && (
+        <div
+          data-stage-overlay
+          className="@container absolute inset-0 z-10 overflow-hidden bg-surface"
+          style={{ borderRadius: 'inherit' }}
+        >
+          {stageOverlay}
+        </div>
+      )}
+
       {Boolean(toolbar) && (
         <div
           data-slot="toolbar"
-          className="pointer-events-none absolute top-4 right-4 z-10 flex opacity-0 transition-opacity group-hover/stage:pointer-events-auto group-hover/stage:opacity-100 has-focus-visible:pointer-events-auto has-focus-visible:opacity-100 max-compact:right-16 pointer-coarse:pointer-events-auto pointer-coarse:opacity-100"
+          className="pointer-events-none absolute top-4 right-4 z-10 flex gap-2 rounded-full glass p-1 opacity-0 transition-opacity group-hover/stage:pointer-events-auto group-hover/stage:opacity-100 has-focus-visible:pointer-events-auto has-focus-visible:opacity-100 has-data-[tool-open=true]:pointer-events-auto has-data-[tool-open=true]:opacity-100 max-compact:right-16 pointer-coarse:pointer-events-auto pointer-coarse:opacity-100"
         >
           {toolbar}
         </div>

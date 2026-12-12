@@ -1,0 +1,104 @@
+import type { RecordKind } from '@/core/feed/grid-item'
+import type { ModelInstallView } from '@/core/models/model-types'
+import type { ProgressPhase } from '@/core/progress'
+import type { GenerationRecord } from '@/core/schemas/generation-record'
+import type { ImageRecord } from '@/core/schemas/image-record'
+import type { ToolKind } from '@/core/tools/tool-kind'
+import type { ToolRunView } from '@/features/tools/tool-run-types'
+
+export const JOB_CATEGORIES = ['video', 'image', 'tools', 'downloads'] as const
+
+export type JobCategory = (typeof JOB_CATEGORIES)[number]
+
+export const JOB_GROUPS = ['running', 'waiting'] as const
+
+export type JobGroup = (typeof JOB_GROUPS)[number]
+
+export interface HistoryJobTarget {
+  kind: 'history'
+  itemId: string
+  recordKind: RecordKind
+}
+
+export interface ToolJobTarget {
+  kind: 'tool'
+  itemId: string
+  recordId: string
+  recordKind: RecordKind
+  toolKind: ToolKind
+  versionId: string | null
+}
+
+type JobTarget = HistoryJobTarget | ToolJobTarget
+
+interface VideoJobCancel {
+  kind: 'video'
+  recordId: string
+  record: GenerationRecord
+  mode: 'grace' | 'custom'
+}
+
+interface ImageJobCancel {
+  kind: 'image'
+  recordId: string
+}
+
+interface ToolJobCancel {
+  kind: 'tool'
+  runId: string
+}
+
+interface ToolJobDismiss {
+  kind: 'tool-dismiss'
+  runId: string
+}
+
+interface DownloadJobCancel {
+  kind: 'download'
+  modelId: string
+}
+
+export type JobCancel =
+  VideoJobCancel | ImageJobCancel | ToolJobCancel | ToolJobDismiss | DownloadJobCancel
+
+export interface ToolJobRetry {
+  kind: 'tool'
+  runId: string
+}
+
+export interface JobEntry {
+  id: string
+  category: JobCategory
+  group: JobGroup
+  title: string
+  statusText: string
+  thumbSrc: string | null
+  progress: number | null
+  phase: ProgressPhase
+  isActive: boolean
+  queuePosition: number | null
+  createdAt: string
+  finishedAt: string | null
+  target: JobTarget | null
+  cancel: JobCancel | null
+  retry: ToolJobRetry | null
+}
+
+/**
+ * One finished or running tool run with the record data the job row needs.
+ */
+export interface ToolJobSource {
+  view: ToolRunView
+  recordKind: RecordKind
+  versionId: string | null
+  createdAt: string
+  updatedAt: string | null
+  hasRecord: boolean
+}
+
+export interface JobSources {
+  videoRecords: GenerationRecord[]
+  imageRecords: ImageRecord[]
+  toolRuns: ToolJobSource[]
+  downloads: ModelInstallView[]
+}

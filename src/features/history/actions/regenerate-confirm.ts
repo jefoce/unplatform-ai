@@ -4,7 +4,8 @@ import { findPreset } from '@/core/presets'
 import { primaryBinding } from '@/core/presets/common/bindings'
 import { findImagePreset } from '@/core/presets/image'
 import { formatUsd } from '@/core/pricing/format'
-import { imageQuoteContext, quote, type VideoQuoteContext } from '@/core/pricing/quote'
+import { imagePriceContext } from '@/core/pricing/image-context'
+import { quote, type VideoQuoteContext } from '@/core/pricing/quote'
 import { showPrice } from '@/core/pricing/visibility'
 import { recordSource } from '@/core/record-source'
 import type { GenerationRecord } from '@/core/schemas/generation-record'
@@ -20,7 +21,7 @@ function imageCountText(count: number): string {
 }
 
 /** Fresh fallback quote for an image input, so a failed run prices the new one. */
-function imageQuoteUsd(record: ImageRecord): number {
+function imageQuoteUsd(record: ImageRecord): number | null {
   const preset = findImagePreset(record.input.presetId)
 
   if (isNil(preset)) {
@@ -29,10 +30,7 @@ function imageQuoteUsd(record: ImageRecord): number {
 
   const binding = primaryBinding(preset)
 
-  const ctx = imageQuoteContext(preset, {
-    ...record.input,
-    promptChars: record.input.prompt.length,
-  })
+  const ctx = imagePriceContext({ preset, input: record.input })
 
   const result = quote({ preset, binding, ctx })
 
@@ -53,7 +51,7 @@ function hasVideoReference(record: GenerationRecord): boolean {
 }
 
 /** Fresh fallback quote for a video input, ignoring the stored actual cost. */
-function videoQuoteUsd(record: GenerationRecord): number {
+function videoQuoteUsd(record: GenerationRecord): number | null {
   const preset = findPreset(record.input.presetId)
 
   if (isNil(preset)) {
@@ -78,7 +76,7 @@ function videoQuoteUsd(record: GenerationRecord): number {
 /** ` for ~$x`, empty when a local run was estimated at zero. Custom runs use the stored estimate. */
 function priceSuffix<T extends GenerationRecord | ImageRecord>(
   record: T,
-  quoteUsd: (record: T) => number,
+  quoteUsd: (record: T) => number | null,
 ): string {
   const source = recordSource(record)
   let usd = record.cost.estimatedUsd
@@ -87,7 +85,7 @@ function priceSuffix<T extends GenerationRecord | ImageRecord>(
     usd = quoteUsd(record)
   }
 
-  if (!showPrice(source, usd)) {
+  if (isNil(usd) || !showPrice(source, usd)) {
     return ''
   }
 

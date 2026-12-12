@@ -1,5 +1,21 @@
 # Decisions
 
+## 2026-12-12 - Only a proven native mask input becomes the API transport
+
+Decision: `MaskTransport` adds `api` for a preset whose provider takes a real mask or edit input the app can send. No shipped family is switched to it. OpenAI, Gemini, Flux and Seedream presets stay on `guide` because their recorded docs (read 2026-11-02) list no native mask field, the checked-in catalog fixture shows no mask parameter, and the live catalog read `GET https://openrouter.ai/api/v1/images/models` was blocked in the sandbox with HTTP 403. A preset gets `maskTransport: 'api'` only with a provider doc link or a real-key run in the commit.
+
+Why: guessing a mask field sends a request the provider rejects. The `api` value exists so the research has somewhere to land once it is proven. The custom pack keeps its `native-areas` and `native-union` transports.
+
+Rejected: switching a family on the model card name alone, which is not evidence of a mask input.
+
+## 2026-12-07 - Clean up caps the source at the measured 5152x2880
+
+Decision: `CLEAN_UP_MAX_SIZE` is `5152x2880`, the size the user verified, and Clean up caps the source at its product, `14837760` pixels. A larger source disables Clean up with `Clean up works up to 5152×2880. Use a smaller version.`
+
+Why: the quality engine (lama-fp32) peaked at 1953 MB child RSS on a 5152x2880 image, inside its 2048 MB model budget. A 10304x5760 source is four times the pixels and would pass that budget. The mask now travels as a raw upload, so the JSON cap is no longer the failing limit.
+
+Rejected: keeping the 16384 px square decode cap as the only bound, which lets a source the engine cannot hold through the route.
+
 ## 2026-11-07 - upai/1 is vendored, not generated
 
 Decision: `docs/protocol/upai-1` holds the spec, schemas and fixtures from `unplatform-ai-provider-node` at commit `c47b0b35`, recorded in `SOURCE`. The copy includes the optional `prompt.reference_label` capability. A drift test pins both the `SOURCE` file and the fixtures.
@@ -104,13 +120,13 @@ Decision: `unplatform-ai-server` (Node) and `ffmpeg` stay Tauri sidecars on ever
 
 Why: packing the runtime shrank the app but grew the install, because the extracted copy carried the packed binaries too. Sidecars stay in the signed bundle, and the mutable Next cache still writes into a copy without them. Measured macOS arm64 on 2026-11-02:
 
-| Part | Bytes | MiB |
-|---|---:|---:|
-| App bundle | 86,530,330 | 82.5 |
-| Extracted runtime | 46,187,444 | 44.0 |
-| Install total | 132,717,774 | 126.6 |
-| DMG | 35,749,578 | 34.1 |
-| `server.tar.zst` | 11,699,059 | 11.2 |
+| Part              |       Bytes |   MiB |
+| ----------------- | ----------: | ----: |
+| App bundle        |  86,530,330 |  82.5 |
+| Extracted runtime |  46,187,444 |  44.0 |
+| Install total     | 132,717,774 | 126.6 |
+| DMG               |  35,749,578 |  34.1 |
+| `server.tar.zst`  |  11,699,059 |  11.2 |
 
 Rejected: packing Node and ffmpeg into the archive. The app fell to 41,535,312 bytes, the server archive to 30,037,317 bytes and the DMG to 36,368,174 bytes, but the extracted runtime carried a second copy of both binaries, so the installed layout was no smaller.
 
@@ -548,7 +564,7 @@ Rejected: rewriting stored errors at write time.
 
 ## 2026-10-20 - OpenRouter request shapes
 
-Docs confirmed frame_images with image_url and frame_type, input_references as a type union, optional prompt with frames, GET jobs without progress or timestamps, relative polling_url, and pricing SKU keys of the form duration_seconds_<resolution>.
+Docs confirmed frame*images with image_url and frame_type, input_references as a type union, optional prompt with frames, GET jobs without progress or timestamps, relative polling_url, and pricing SKU keys of the form duration_seconds*<resolution>.
 
 ## 2026-10-20 - Mock timeline
 
@@ -600,14 +616,14 @@ Directory browse failures throw typed BrowseError values with status 400 for inv
 
 History zoom uses the supplied sizes as proportions of the row width, measured at a 1518px reference row. List media is 16:9, details fills the remaining width, and rows keep the same height as the media. Grid keeps a fixed column count per step and scales tile width without rewrapping.
 
-| Slider | List video | List details | Grid tile |
-| --- | --- | --- | --- |
-| 1 | 604px (604x340) | 902px | 172px x 8 |
-| 2 | 710px (710x399) | 796px | 200px x 7 |
-| 3 | 830px (830x467) | 840px | 252px x 6 |
-| 4 | 980px (980x551) | 524px | 286px x 5 |
-| 5 | 1132px (1132x637) | 374px | 362px x 4 |
-| 6 | 1270x714px | 240w x 714h | 486px x 3 |
+| Slider | List video        | List details | Grid tile |
+| ------ | ----------------- | ------------ | --------- |
+| 1      | 604px (604x340)   | 902px        | 172px x 8 |
+| 2      | 710px (710x399)   | 796px        | 200px x 7 |
+| 3      | 830px (830x467)   | 840px        | 252px x 6 |
+| 4      | 980px (980x551)   | 524px        | 286px x 5 |
+| 5      | 1132px (1132x637) | 374px        | 362px x 4 |
+| 6      | 1270x714px        | 240w x 714h  | 486px x 3 |
 
 Slider 3 totals 830 + 840 = 1670px, more than the 1518px reference. Media keeps the 830px share and details takes the remainder so the row never overflows.
 
@@ -619,14 +635,261 @@ The only delete outside `STORAGE_ROOT` is the export temp file. Export cleanup r
 
 Why: the export folder belongs to the user. A loose prefix match could delete a file the user named `clip.mp4.tmp-notes`. The uuid suffix is the exact shape the export writer creates. Two exports to one base name serialize per target path, so one cleanup never removes the other's live temp.
 
+## 2026-11-19 - ONNX runtime verified per target, models downloaded on demand
+
+Decision: `onnxruntime-node` 1.31.1 is a dependency and `prepare-desktop` stages its native binaries for the target. Model files are never shipped in the installer. On first use of a tool, the app downloads that tool's models into the app data folder and reuses them. The execution provider is chosen per tool and target, following the policy below.
+
+Why: the runtime now fits every desktop target and staging the addon is small. The matting memory measurement still decides which model is allowed, not whether the runtime ships.
+
+Run matrix, measured on 2026-11-19 with `onnxruntime-node` 1.31.1. Each target created a session and ran the dev probe in `scripts/onnx-probe.mjs`, which builds its model in memory and needs no network.
+
+| Target      | Execution providers exercised |
+| ----------- | ----------------------------- |
+| macOS arm64 | CoreML, CPU                   |
+| Windows x64 | DirectML                      |
+| Linux x64   | CPU                           |
+
+CoreML compiles the model on the first session and takes 4 to 6 s. Later sessions reuse the compiled model, so the first inference of a tool waits once.
+
+### Execution provider policy
+
+| Tool                        | macOS                             | Windows  | Linux                             |
+| --------------------------- | --------------------------------- | -------- | --------------------------------- |
+| Real-ESRGAN                 | CPU, arena and memory pattern off | DirectML | CPU, arena and memory pattern off |
+| Matting                     | CPU                               | DirectML | CPU                               |
+| SAM 2.1 encoder and decoder | CPU                               | DirectML | CPU                               |
+
+Real-ESRGAN on CoreML peaks at 19.2 GB with no speed gain over CPU, so macOS uses CPU. The SAM 2.1 decoder on CoreML fails when `input_boxes` is the zero-element tensor `[1,0,4]`, so SAM stays on CPU except on Windows.
+
+### Model measurements
+
+Every number below is measured, macOS 15.7.9 arm64, 16 logical CPUs, Node 24.22.1, `onnxruntime-node` 1.31.1, synthetic 1024x1024 RGB float32 input. No number here is an estimate.
+
+| Model                                                   |       Weights |   Peak RSS |             Time |
+| ------------------------------------------------------- | ------------: | ---------: | ---------------: |
+| Real-ESRGAN general x4v3, CPU, 1024 to 4096 single pass |   4,866,417 B |    1966 MB |          1861 ms |
+| Real-ESRGAN general x4v3, CoreML                        |   4,866,417 B |    19.2 GB | no gain over CPU |
+| BiRefNet_lite fp32, best CPU session option             | 224,005,088 B |  10,474 MB |            5.6 s |
+| SAM 2.1 tiny encoder, CPU                               |      134.4 MB | 2.1-2.3 GB |       380-620 ms |
+
+Real-ESRGAN general x4v3 (`CoderViking/realesr-general-x4v3-onnx`, opset 17, input `[1,3,H,W]` dynamic, output `[1,3,4H,4W]`) peaks at 1966 MB with defaults. Arena and memory pattern off drop it to 1093 MB at about 3x the time. Tiles of 544 px at 512 stride cover the full 1024 input with a 32 px overlap cropped, peak 770-809 MB, whole run 5.1-9.3 s. CoreML raises the peak to 19.2 GB without a speed gain, which is why the policy keeps CPU on macOS.
+
+BiRefNet_lite (`onnx-community/BiRefNet_lite-ONNX`, fp32 224,005,088 B, fp16 114,538,221 B, fixed 1024x1024 input, output `[1,1,1024,1024]` float32) never went below 10.5 GB. Peak stayed between 10.5 and 14.7 GB across every CPU session option tried: fp16 weights, arena off, memory pattern off, sequential execution mode, graph optimization disabled and basic, `intraOpNumThreads` 1, 2 and 4. The best run is 10,474 MB and 5.6 s. fp16 weights do not lower the peak because the graph boundary stays fp32. Verdict: BiRefNet_lite at this size is not a candidate for the CPU path. A move of the same runtime into Rust would not fix it, because `ort` runs the same ORT CPU kernels.
+
+SAM 2.1 tiny (`onnx-community/sam2.1-hiera-tiny-ONNX`) splits into an encoder of 134.4 MB with external data and a decoder of 21.2 MB. The encoder returns `image_embeddings` at `[1,32,256,256]`, `[1,64,128,128]` and `[1,256,64,64]` in 380-620 ms, peak 2.1-2.3 GB. The decoder takes `input_points` `[1,1,1,2]`, `input_labels` `[1,1,1]` int64, `input_boxes` `[1,0,4]` and the three maps, and returns `iou_scores` `[1,1,3]`, `pred_masks` `[1,1,3,256,256]` logits and `object_score_logits` `[1,1,1]` in 9-12 ms. On CoreML the decoder rejects the zero-element `input_boxes` tensor before it runs, so SAM uses CPU everywhere except DirectML on Windows.
+
+### Staging
+
+| Item                                                                    |               Size |
+| ----------------------------------------------------------------------- | -----------------: |
+| `libonnxruntime.1.31.1.dylib`, darwin-arm64                             |            45.3 MB |
+| `onnxruntime_binding.node`                                              |             342 KB |
+| Staged darwin-arm64 tree, before and after dropping the duplicate dylib | 93.4 MB to 47.2 MB |
+| win32-x64 addon with `DirectML.dll` and `dxcompiler.dll`                |            68.6 MB |
+| linux-x64 addon                                                         |            48.1 MB |
+
+`pnpm` unpacks the versioned dylib symlink as a second full copy. `prepare-desktop` drops the versioned file when the unversioned alias exists with the same size, because the binding loads the unversioned name. Next traces the `.node` binding but not the library beside it, so `prepare-desktop` copies the runtime into every staged `onnxruntime-node-*` folder under `.next/node_modules`.
+
+Not tested: downloads, cache eviction and tool wiring, because no tool ships in this step. The probe is dev-only and the server never imports it.
+
+Rejected: fp16 BiRefNet weights and a Rust port of the same runtime as ways to lower the peak. Both are ruled out by the measurement above.
+
+Consequence: the installer carries the runtime addon only. Each tool downloads its models on first use, so a new model or weight change does not need a new installer.
+
+## 2026-11-20 - Tools download their models into the app data folder
+
+Decision: the installer carries the ONNX runtime and no weights. The first use of a tool downloads its pinned files under `$STORAGE_ROOT/models/<id>/<revision>/`, default `~/.unplatform-ai/models`, and reuses them.
+
+Why: the three packs total 336,630,196 B measured from the pinned files. Real-ESRGAN is 4,866,417 B, RMBG-1.4 is 176,153,355 B and the SAM encoder plus decoder is 155,610,424 B. A model change then ships as a manifest change instead of a new installer.
+
+Rejected: bundling the packs in every installer. Every user pays the size and a weight update needs a new build.
+
+Peaks and per-target runtime sizes are in the 2026-11-19 entry. The manifest is `src/core/models/builtin-models.ts`.
+
+## 2026-11-20 - RMBG-1.4 is the matting model despite its license
+
+Decision: `briaai/RMBG-1.4` is the built-in matting model. The app is free and open source, so the non-commercial license fits. The download row shows the license id and links to the agreement before the download starts.
+
+Why: it runs at a 943 MB peak on CPU, measured 2026-11-19, and fits the 1536 MB floor. BiRefNet_lite was rejected by the 2026-11-19 peak measurement, not by its license.
+
+Rejected: a permissive matting model that needs more memory than the app allows.
+
+## 2026-11-20 - Glass defaults to Full with the probe as the guard
+
+Decision: `DEFAULT_GLASS_LEVEL` is `full`. `full` is offered on macOS and Windows only. Linux offers `light` and `off` and clamps a stored `full` to `light`.
+
+Why: Full is the intended look and the measured frame cost stays inside the budget. Light keeps a tint with no blur. The probe drops a slow session to Light after `FALLBACK_PROBE_MS` = 2 s when the p95 is above `FALLBACK_P95_MS` = 25 ms, and keeps the stored choice for the next run. Linux skips Full in the picker instead of rendering a blur that is known to break.
+
+Rejected: Light by default. It hides the glass system and made Full a setting nobody found.
+
+## 2026-11-20 - Version stacks live in `edits/` and the record keeps a summary
+
+Decision: each edited record has `edits/<record-id>/stack.json` and one file per version plus its masks. The record stores only `edits`: `count`, `coverId` and `hasAlpha`.
+
+Why: a long chain would grow every record read in the feed, and a cover change or a rename would rewrite the record on every step. The feed only needs the cover, the count and whether alpha exists. Writes run under the record lock and versions are immutable files.
+
+Rejected: keeping the whole tree on the record, which makes the feed parse every version and risks a torn write on two updates.
+
+## 2026-11-20 - The segment decoder stays off CoreML
+
+Decision: SAM 2.1 runs both sessions on CPU on macOS and Linux, and on DirectML on Windows.
+
+Why: CoreML rejects the decoder graph because `input_boxes` can hold zero elements in a point-only prompt, so the session cannot build and every click fails. The CPU encoder still meets the 2 s click budget at a 1024 px side. The matting models stay on CPU on macOS because their CoreML builds were never measured.
+
+Rejected: a CoreML decoder with a dummy box, which changes the prompt and the mask.
+
+## 2026-11-21 - Matting reads its input size from the session
+
+Decision: the matting worker reads the input tensor shape from the ONNX session at load. A fixed height and width is letterboxed from the source. A symbolic height or width uses `MATTING_DYNAMIC_SIDE_PX` = 1024. The engine crops the padded area and resizes the mask back to the source size.
+
+Why: u2net takes a fixed `[1,3,320,320]` input and ISNet a fixed `[1,3,1024,1024]`. The old engine always padded to 1024, so u2net failed with a dimension mismatch.
+
+Also on 2026-11-21: CoreML cannot build the u2net graph (`model_builder.cc:1129 SaveModel Saving the CoreML model failed`). Every worker creates its session with the preferred provider list and falls back to CPU once, on a create failure or a first-run failure. The worker logs one line with the model id and the provider that failed, and reports the provider it actually used. Matting, upscale and the SAM encoder share that path.
+
+## 2026-11-22 - The brush paints at display size and commits once
+
+Decision: the live stroke draws dabs on a display-size canvas. At stroke end the stroke path goes to the mask worker, which rasterizes it into the full-resolution mask once before the display canvas redraws.
+
+Why: a full-size raster on every pointer move drops frames on large images and misses dabs between frames. A display-size stroke keeps the pointer at frame rate, and the worker keeps the commit off the UI thread. Dabs land every quarter of the radius and the screen stamp caps at 512 px.
+
+Rejected: repainting the full mask on every move, which stutters and leaves the mask behind the pointer.
+
+## 2026-11-22 - Models without native masks get a guide image and a composite
+
+Decision: a preset that cannot take a mask field gets two reference images. Image 1 is the clean source. Image 2 is the source at full brightness with each area outlined in red (0.5% of the short side, at least 3 px), tinted red at 15% inside and numbered. The prompt says to change only inside the red-outlined area N, fit the change fully inside the outline, keep everything outside unchanged and never draw the outline, tint or numbers. After the model returns, the server colour-matches its output to the base using pixels outside the dilated areas, keeps the connected difference blobs that touch the dilated area, unions them with the area and feathers the result by 2% of the short side (at least 8 px) before the paste.
+
+Why: most chat-style image models have no mask input. The guide plus composite gives the same change-only-here control with one extra reference slot. The guide keeps the source colours, so the model does not paint a dimmed or prefilled image. The change-aware region keeps an object the model drew across the box edge whole. Pixels outside the final composite mask equal the base exactly.
+
+Rejected: dimming the source and prefilling the areas, which the measured runs did not need. Sending the bare mask, which the model ignores, and letting the model return the whole image redrawn.
+
+## 2026-11-22 - A mask-guided result lands on the stack, not on a copied card
+
+Decision: the composite is saved once. The generation card shows the composite output, and the source card gets the same composite as a stack version plus the unblended model output as a hidden child shown under that version. The child reads "Full output", has no V number and no toggle, can be viewed, set as cover and downloaded, and deletes alone. Deleting the Mask edit removes both after a confirm. New runs store the output as the edit's child, legacy stacks that stored it as the edit's parent are mapped to the same child for display. No extra card or file is made for the source.
+
+Why: the version stack already holds every edit of a record. A copied card would split the chain and show the same image twice. The raw output stays reachable without a second control.
+
+Rejected: a copied card that points at the same file, and a hidden row behind a "Show full model output" toggle.
+
+## 2026-11-22 - Glass tints stay at 88% Light and 80% Full
+
+Decision: `--color-glass-light` is `#23262ae0` at 88% and `--color-glass` is `#23262acc` at 80%. Light has no backdrop blur. Full adds blur.
+
+Why: over video the earlier tints were too thin and the type lost contrast. Full carries the blur, Light keeps the tint and rim without one.
+
+Rejected: one tint for both levels, which made Light muddy and Full washed out.
+
+## 2026-11-22 - Borders stay solid
+
+Decision: no dashed or dotted borders anywhere. `local/no-dashed-borders` fails `className` text that contains `dashed` or `dotted`. Empty slots use a solid 1px border or the glass control fill.
+
+Why: dashed borders read as a placeholder bug next to the glass system, and a solid line keeps the control tiers consistent. A lint rule stops the next empty state from bringing them back.
+
+Rejected: a one-off cleanup that drifts back with the next empty state.
+
+## 2026-11-22 - Mask mode reuses the normal picker
+
+Decision: the mask primary image opens the same picker as the rest of the app, with `single: true`. The picker gets no mask branches. `single` caps the upload tab at one file and turns off multi-select.
+
+Why: the picker was forked into a mask copy and drifted from the 0.5.2 behavior. One option keeps both paths on the same tiles, tabs and actions, so a picker fix reaches mask mode for free.
+
+Rejected: a separate mask picker, which needed its own parity fixes every round.
+
+## 2026-11-24 - One mask with numbered areas replaces the chips
+
+Decision: the editor stores one mask document with up to `MASK_LIMIT` = 8 numbered areas, each a rect or a brush. An area links its own reference picture and the version it was linked at. Chips, their colors and the per-chip slot matching are gone. The area order is the badge number.
+
+Why: colored chips forced one mask per color and could not say which picture a region came from. The models that take masks think in named regions with their own references, and an area document keeps that provenance through a reload. `maskAreaNumber`, `maskUnionSources` and `maskRefUsages` read the same document on both the editor and the server.
+
+Rejected: colored chip slots kept for muscle memory, and a single reference list shared by every area.
+
+## 2026-11-24 - Each transport gives its best quality and every result composites back
+
+Decision: `maskTransportFor` picks `native-areas` when the preset takes masks with prompts and has a mask slot per area, `native-union` when it takes masks without per-area prompts or has fewer slots than areas, and `guide` when it takes no mask. Every transport composites the model output back through the final mask, so pixels outside it equal the source. Native runs paste onto the source with the requested feather. The guide run sends the clean source and a full-brightness guide with red outlines, red tint and numbers, then colour-matches the output, grows the region to any change blob touching the area and feathers the final mask by 2% of the short side (at least 8 px) before the paste.
+
+Why: the highest-fidelity route the model supports costs nothing extra in the job, so the app never falls back to the guide when native masks exist. Compositing back on every path is what makes the promise true: the model can redraw a whole image and only the areas change, and a native model that ignores its mask still leaves the outside untouched.
+
+Rejected: always sending the guide, which spends a reference slot and a color match on models that take native masks, and trusting a native model to keep the outside pixels on its own.
+
+## 2026-11-24 - A tool runs on the version it was opened from
+
+Decision: every tool request carries `fromVersionId`. The server resolves the explicit version first, then the stack cover, then the record output, and an explicit version that the stack does not hold or that is not `completed` fails with 404. The mask editor stores the same version on its document. `assertToolAvailable` checks the resolved version against the availability table before the run.
+
+Why: tools used to read the card cover, so the result branched from a different version than the one on screen. Carrying the version end to end makes the panel and the server agree, and a missing version fails loudly instead of quietly editing the cover.
+
+Rejected: resolving the cover on the server when the panel had a version, and falling back to the cover for an unknown explicit version.
+
+## 2026-11-24 - Every tool is listed, disabled with its reason
+
+Decision: the stage menu, the card menu and the Tools pill render one list from `TOOL_KINDS`. `toolAvailability` walks the selected version and its parents and returns `{ enabled, reason }` for all seven kinds. An unsupported tool stays in the list with a media reason, and a repeated tool says why. The server repeats the check and answers 409.
+
+Why: hiding a tool made the menu jump between versions and left no place to say why a run was impossible. One table on both sides means a stale panel cannot run a tool the record forbids.
+
+Rejected: filtering the menu per media and per ancestry, and trusting the client as the only gate.
+
+## 2026-11-24 - Clean up crops around the stroke and pastes back
+
+Decision: the run computes a square around the painted box with a side of `max(512, longest * 1.6)`, shifts it inward near an edge, and pads the whole image to a square when the side would not fit. The mask is cropped with zero padding. After inference the square is pasted back through the painted alpha only, grown and feathered by 3 px.
+
+Why: inpainting models take a square at a fixed input size, and cropping to the stroke keeps more detail than resizing the whole frame. Pasting through the painted alpha is what keeps pixels outside the stroke byte for byte.
+
+Rejected: running the model on the full frame, and pasting the whole model square back without a mask.
+
+## 2026-11-24 - Blur background mixes six blur copies by depth
+
+Decision: the depth map is normalized and the focus is its 90th percentile. Each pixel takes `smoothstep(0.05, 0.5, |depth - focus|)` times a cap of `strength / 100 * 0.02 * longSide`. Six blur copies are rendered once and each pixel mixes the two nearest copies.
+
+Why: one global blur either blurs the subject or leaves the background sharp. A depth ramp gives a focus falloff, and a few fixed copies make per-pixel radii affordable without a second convolution per pixel.
+
+Rejected: a per-pixel Gaussian, a threshold cutout, and one radius for the whole frame.
+
+## 2026-11-25 - One depth model, no V2 fallback
+
+Decision: Depth Anything V3 Small is the only depth model. Blur background is disabled with the missing-model reason until its pack is installed, so the model stays in the model list for download.
+
+Why: the V2 fallback silently changed the depth scale and hid a missing pack. One model keeps the preprocessing and the expected depth mode honest.
+
+Rejected: keeping the V2 pack as a fallback, and inventing default preprocessing values.
+
+## 2026-11-24 - Restore is three independent rows
+
+Decision: Restore exposes faces, denoise and colorize as separate rows, each with its own model, request and version. Faces uses YuNet and GFPGAN, denoise uses SIDD NAFNet, colorize uses DDColor. A row that cannot run is disabled with a reason, and a faces run that finds nothing adds no version.
+
+Why: the three repairs answer different questions and a user rarely wants all of them. Separate rows keep the model downloads small, let a missing model disable only its row, and keep the outcome per repair.
+
+Rejected: one Restore button that chains every model, and always adding an empty version when no face is found.
+
+## 2026-11-24 - Smooth motion keeps audio only when it keeps the duration
+
+Decision: `2x` and `4x` multiply the frame rate and keep the audio. `slow` keeps the source rate with two frames per source frame, so the clip gets twice as long, and it drops the audio. A row whose output rate passes 120 fps is disabled with the reason. A scene cut repeats the first frame instead of blending across it.
+
+Why: doubling frames at the same rate is the same clip in slow motion, and the original audio no longer lines up. A blend across a cut makes a ghost frame that reads as a glitch, so the cut keeps its hard edge.
+
+Rejected: stretching the audio in slow mode, and blending across every pair.
+
+## 2026-11-24 - One drag predicate for window and editor targets
+
+Decision: `carriesMedia` accepts `Files` or `application/x-upai-media` and nothing else. The window overlay hides while a mask editor is open and lets the editor's own targets handle the drag. The editor canvas and the references area share `useEditorDropTarget`, which calls `preventDefault` only for a media drag.
+
+Why: each target used to test drag types on its own, so a text drag could light one and not the other, and both the overlay and the editor painted at once. One predicate and one editor drag flag keep the targets in step.
+
+Rejected: per-target drag checks, and letting the window overlay stay visible inside an editor.
+
+## 2026-12-01 - Videos replace the downloads folder
+
+Decision: generated videos, previews and records live in `$STORAGE_ROOT/videos`. Boot moves a legacy `downloads` folder once, with a rename or a copy that is verified before the source is removed, then writes `data/downloads-moved.json`. New refs use `videos/...` and old `downloads/...` refs resolve from the videos folder first, then the legacy folder.
+
+Why: the folder holds the user's videos, not only downloads. The marker and the retry path make a crash during the move safe. The old namespace stays readable so existing records and edit stacks keep working.
+
+Rejected: rewriting every stored ref, and leaving new videos in a folder named downloads.
+
 ## Deferred on purpose
 
-| Item | Why not now | Bring it back when |
-| --- | --- | --- |
-| one owner for prompt conversion | high risk, small gain | a prompt conversion bug shows up |
-| `p-queue` / `p-limit` | shutdown is done and tested, a rewrite adds risk there | queues need new behavior (priorities, pause per type) |
-| `aws4fetch` | saves about 1.5 MB, R2 code works | the AWS SDK causes a real problem |
-| `cmdk` model picker | 4 models | more than about 10 models |
-| `react-hook-form` | one small form | a second real form appears |
-| Virtual scroll (`@tanstack/react-virtual`) | content-visibility covers expected history sizes | history passes about 1,500 items or memory grows after deep scrolling. Spec: list with `measureElement`, grid virtualized by rows from width and zoom, load next page within 5 rows of the end, `scrollToIndex` for jump-to-item, players stop when scrolled out |
-| Developer ID signing and notarization (macOS), code signing (Windows) | costs money. Until then the required macOS xattr step stays in the install docs | you publish beyond friends, or keychain prompts after updates get annoying |
+| Item                                                                  | Why not now                                                                     | Bring it back when                                                                                                                                                                                                                                               |
+| --------------------------------------------------------------------- | ------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| one owner for prompt conversion                                       | high risk, small gain                                                           | a prompt conversion bug shows up                                                                                                                                                                                                                                 |
+| `p-queue` / `p-limit`                                                 | shutdown is done and tested, a rewrite adds risk there                          | queues need new behavior (priorities, pause per type)                                                                                                                                                                                                            |
+| `aws4fetch`                                                           | saves about 1.5 MB, R2 code works                                               | the AWS SDK causes a real problem                                                                                                                                                                                                                                |
+| `cmdk` model picker                                                   | 4 models                                                                        | more than about 10 models                                                                                                                                                                                                                                        |
+| `react-hook-form`                                                     | one small form                                                                  | a second real form appears                                                                                                                                                                                                                                       |
+| Virtual scroll (`@tanstack/react-virtual`)                            | content-visibility covers expected history sizes                                | history passes about 1,500 items or memory grows after deep scrolling. Spec: list with `measureElement`, grid virtualized by rows from width and zoom, load next page within 5 rows of the end, `scrollToIndex` for jump-to-item, players stop when scrolled out |
+| Developer ID signing and notarization (macOS), code signing (Windows) | costs money. Until then the required macOS xattr step stays in the install docs | you publish beyond friends, or keychain prompts after updates get annoying                                                                                                                                                                                       |

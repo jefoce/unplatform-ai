@@ -12,7 +12,8 @@ Single user, local app on macOS, Windows and Linux. It is not a server for a net
 | R2 credentials | Same as above |
 | Custom endpoint tokens | Same keychain or `secrets.json` entry as keys, one compact JSON map `CUSTOM_ENDPOINT_TOKENS` |
 | Prompts and media | `~/.unplatform-ai` and requests to OpenRouter or R2 |
-| Generated videos | `~/.unplatform-ai/downloads` |
+| Generated videos | `~/.unplatform-ai/videos` |
+| Mask PNGs | `~/.unplatform-ai/masks` for the prompt draft and `edits/<record-id>/` for version masks, app-owned files |
 
 ## 3. Threats and controls
 
@@ -24,7 +25,7 @@ Single user, local app on macOS, Windows and Linux. It is not a server for a net
 | Another OS user reads app data | Data folder created with mode 0700 on macOS and Linux. Windows relies on the user profile ACL because 0700 has no meaning there. The 0600 `secrets.json` fallback is Linux only. |
 | Keys leak into the page or logs | Secrets stay server-side, status exposes only the last four characters, logs name keys but never values or presigned URLs |
 | Path traversal in media or folder routes | `safe-path` resolution under the allowed root, UUID ids. Export routes write only to a path or folder from the native save dialog, desktop only, after an absolute path check, a real directory check, and symlink and non-file rejection. Copies are exclusive, and a single-file export overwrites only a path the server save dialog returned in the last 10 minutes, once. A single image export uses the same dialog, and its target must keep the stored file extension and be one of png, jpg, jpeg or webp. |
-| The webview gains native powers | Dialog, notification and opener permissions. The opener allows `https://openrouter.ai/*`, `https://dash.cloudflare.com/*` and `https://github.com/jefoce/unplatform-ai*`, plus the bundled `$RESOURCE/THIRD_PARTY_NOTICES.md` and `$RESOURCE/LICENSE` files. Nine app commands are allowed through the app manifest: `update_info`, `update_check`, `update_install`, `update_set_auto`, `update_open_release`, `log_client_error`, `choose_export_path`, `choose_export_folder` and `open_third_party_licenses`. The last one resolves the bundled archive itself, writes the decompressed text into the app cache and opens that path, so the webview never supplies a path. A runtime capability grants the sidecar origin only, for the exact bound port. The page has no `updater:*` or `process:*` permission. |
+| The webview gains native powers | Dialog, notification and opener permissions. The opener allows `https://openrouter.ai/*`, `https://dash.cloudflare.com/*`, `https://github.com/jefoce/unplatform-ai` and `https://github.com/jefoce/unplatform-ai/*`, `https://spdx.org/*` and `https://unplatform.app/*`, plus the bundled `$RESOURCE/THIRD_PARTY_NOTICES.md` and `$RESOURCE/LICENSE` files. Nine app commands are allowed through the app manifest: `update_info`, `update_check`, `update_install`, `update_set_auto`, `update_open_release`, `log_client_error`, `choose_export_path`, `choose_export_folder` and `open_third_party_licenses`. The last one resolves the bundled archive itself, writes the decompressed text into the app cache and opens that path, so the webview never supplies a path. A runtime capability grants the sidecar origin only, for the exact bound port. The page has no `updater:*` or `process:*` permission. |
 | A provider-supplied URL reaches an internal service | `safeFetchProviderUrl` accepts https only, an exact host or subdomain of `provider.contentHosts` (`openrouter.ai`), then resolves the host and rejects loopback, private, link-local, CGNAT, multicast and unspecified addresses. At most 3 redirects, each checked again. |
 | A tampered Node runtime at build | Pinned source checked against NODE_SHA256 in scripts/node/versions.env, the official binary fallback is checked against SHASUMS256.txt |
 | A tampered ffmpeg source at build | Pinned SHA-256 per archive, a nonfree guard on the profile, `scripts/ffmpeg/verify.sh`, and the three source archives attached to every release. Sources are also published in a public GHCR package. |
@@ -36,6 +37,8 @@ Single user, local app on macOS, Windows and Linux. It is not a server for a net
 | Remote media links leak | Presigned links are short lived and scoped to one object, 2 h by default |
 
 The webview never receives key material. In desktop mode the Node server asks the Rust shell for secrets over stdin/stdout, so keychain calls happen in the signed app process.
+
+The mask PNGs under `STORAGE_ROOT/masks` and `edits/<record-id>/` are local app-owned files, readable only through the local API. A guide image is rendered from the user's own source image and masks. Neither leaves the device except as part of a generation the user asked for, where the guide goes to the chosen provider as one reference and a native mask goes with the source.
 
 The app CSP is built once in `src/lib/csp.ts` (`buildAppCsp`). `src/proxy.ts` attaches it with a fresh nonce per document, and `tauri.conf.json` repeats the same policy for the splash page.
 
@@ -58,7 +61,21 @@ The private signing key lives only in the GitHub secrets `TAURI_SIGNING_PRIVATE_
 
 A lost or leaked key cannot be replaced for an installed app, because the embedded public key is fixed at build time. Every user must then reinstall by hand from the Releases page. Keep a backup of the key.
 
-## 6. Known limits
+## 6. Model downloads
+
+Built-in tools fetch their weight archives from GitHub releases on first use. The request runs in the server, never in the webview.
+
+- HTTPS only. A download or redirect URL may use `https:` only on `github.com`, `release-assets.githubusercontent.com` or `objects.githubusercontent.com`. Any other host fails with kind `host`.
+- Pinned content. Each model pins `archiveSha256` and `archiveBytes` next to its release URL in `src/core/models/builtin-models.ts`. The bytes cannot move without failing the hash and byte checks.
+- Verified bytes. The body streams through sha256 and a byte count. A size mismatch fails with kind `network`. A hash mismatch deletes the part file and fails with kind `checksum`.
+- Resume. Bytes go to `<name>.part` and a new attempt asks for `Range: bytes=<size>-`. A response that is not 206 restarts the file from zero.
+- Free space. Before the first byte the server requires twice the total model bytes free on the models disk. A full disk fails early with kind `no-space`.
+- No credentials. The app sends no token. A URL, a response header or a weight never reaches a log. A failure names the model id and the file path only.
+- Compromise. The weights are native ONNX graphs that onnxruntime loads into the app process. A malicious file that passes the pinned hash needs the maintainer GitHub account to replace the release asset first. Treat a model change like a code change: read the diff, record the new hash and byte count, and keep the license link.
+
+The download state is `absent`, `downloading`, `verifying`, `installed` or `failed`. Cancel aborts the request and removes the part file. Deleting a model removes its folder.
+
+## 7. Known limits
 
 - The app is ad hoc signed. macOS can show Keychain prompts again after a rebuild or update, and Gatekeeper needs the first-open bypass. A Developer ID signature is planned. See [DEVELOPMENT.md](DEVELOPMENT.md).
 - The session cookie is host-only (no `Domain`), `HttpOnly` and `SameSite=Strict`. `Secure` is omitted because the origin is plain http on `127.0.0.1`, so the cookie cannot leave the host. The token travels in the URL fragment, which browsers never send, then a page POSTs it to `/api/session` and replaces the URL with `/`.
@@ -70,6 +87,6 @@ A lost or leaked key cannot be replaced for an installed app, because the embedd
 - Custom endpoint tokens share the same keychain or file protection as provider keys.
 - 0.5.1 read a `secrets` keychain item longer than 2048 bytes as missing, so the next save replaced the other names with the one being written. Those values are gone and must be entered again. 0.5.2 reads an item of any size.
 
-## 7. Reporting
+## 8. Reporting
 
 Security problems: use GitHub private vulnerability reporting (Security tab, "Report a vulnerability"). Normal bugs: open an issue. Do not include keys, account ids, presigned URLs or private media in the report.

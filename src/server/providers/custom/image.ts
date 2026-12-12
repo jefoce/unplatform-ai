@@ -10,6 +10,7 @@ import {
   IMAGE_OUTPUT_MAX_BYTES,
 } from '@/core/constants'
 import { isNonEmptyString } from '@/core/guards'
+import type { PixelSize } from '@/core/media/geometry'
 import {
   UpaiCreatedJobSchema,
   type UpaiJob,
@@ -19,9 +20,12 @@ import {
   UpaiModelListSchema,
 } from '@/core/protocol/upai'
 import type { CustomEndpoint } from '@/core/schemas/custom-endpoint'
-import type { TestResult } from '@/core/types'
+import { generationModels } from '@/core/tools/generation-models'
+import { TERMINAL_STATUSES, type TestResult } from '@/core/types'
 
 import { BodyTooLargeError, readCappedBody } from '../../media/read-capped-body'
+import { maskWireFromPngs } from '../../tools/mask/upload'
+import { resolveUploadSource, type UploadSourceImage } from '../../tools/source'
 import type {
   EndpointSignal,
   ImageGenerateParams,
@@ -35,6 +39,7 @@ import type {
 import { buildImageBody } from './body'
 import { getEndpointSync } from './endpoint-source'
 import {
+  chargedUnknownError,
   endpointRemovedError,
   errorDetail,
   jobFailureError,
@@ -50,10 +55,10 @@ import {
   requestJson,
 } from './http'
 import { trackCustomImageJob, untrackCustomImageJob } from './image-jobs'
+import { cancelRemoteJobQuietly, pollRemoteJob } from './job-client'
 import { resolveCustomRunPrice } from './pricing'
 
 const IMAGE_POLL_INTERVAL_MS = 1000
-const FINAL_STATUSES: readonly UpaiJobStatus[] = ['completed', 'failed', 'cancelled', 'expired']
 
 interface ImageJobParams {
   endpoint: CustomEndpoint
@@ -67,11 +72,19 @@ interface ImageItemsParams {
 }
 
 function isFinalStatus(status: UpaiJobStatus): boolean {
-  return FINAL_STATUSES.includes(status)
+  return TERMINAL_STATUSES.some((value) => {
+    return value === status
+  })
+}
+
+export const IMAGE_JOBS_PATH = '/api/v1/images/jobs'
+
+export function imageJobPath(jobId: string, suffix = ''): string {
+  return `${IMAGE_JOBS_PATH}/${encodeURIComponent(jobId)}${suffix}`
 }
 
 function jobPath(params: ImageJobParams, suffix = ''): string {
-  return `/api/v1/images/jobs/${encodeURIComponent(params.jobId)}${suffix}`
+  return imageJobPath(params.jobId, suffix)
 }
 
 function imageModelOf(model: UpaiModel): ProviderImageModel {
@@ -104,47 +117,36 @@ async function readImageJob(params: ImageJobParams): Promise<UpaiJob> {
   return parsed.data
 }
 
-async function cancelImageJob(params: ImageJobParams): Promise<void> {
-  const res = await customRequest({
-    endpoint: params.endpoint,
-    path: jobPath(params, '/cancel'),
-    init: { method: 'POST', headers: requestHeaders(false) },
-    timeoutMs: FETCH_TIMEOUTS.poll,
-  })
-
-  if (!res.ok) {
-    throw await providerErrorFromResponse(res)
-  }
-}
-
-function sleep(ms: number): Promise<void> {
-  return new Promise((resolve) => {
-    setTimeout(resolve, ms)
-  })
+function cancelImageJobQuietly(params: ImageJobParams): Promise<void> {
+  return cancelRemoteJobQuietly({ endpoint: params.endpoint, path: jobPath(params, '/cancel') })
 }
 
 async function waitForJob(params: ImageJobParams): Promise<UpaiJob> {
-  const deadline = Date.now() + CUSTOM_IMAGE_MAX_WAIT_MS
-
-  while (true) {
-    if (isNil(getEndpointSync(params.endpoint.id))) {
-      throw endpointRemovedError()
-    }
-
-    const job = await readImageJob(params)
-
-    if (isFinalStatus(job.status)) {
-      return job
-    }
-
-    if (Date.now() >= deadline) {
-      await cancelImageJob(params).catch(() => {})
+  return pollRemoteJob({
+    read: () => {
+      return readImageJob(params)
+    },
+    isDone: (job) => {
+      return isFinalStatus(job.status)
+    },
+    deadline: Date.now() + CUSTOM_IMAGE_MAX_WAIT_MS,
+    intervalMs: IMAGE_POLL_INTERVAL_MS,
+    beforeRead: () => {
+      if (isNil(getEndpointSync(params.endpoint.id))) {
+        throw endpointRemovedError()
+      }
+    },
+    onOk: () => {},
+    onError: () => {},
+    onFatal: () => {
+      return cancelImageJobQuietly(params)
+    },
+    onTimeout: async () => {
+      await cancelImageJobQuietly(params)
 
       throw timeoutError()
-    }
-
-    await sleep(IMAGE_POLL_INTERVAL_MS)
-  }
+    },
+  })
 }
 
 function mediaTypeOf(res: Response): string {
@@ -212,13 +214,34 @@ async function generate(
   endpoint: CustomEndpoint,
   params: ImageGenerateParams,
 ): Promise<ImageResult> {
+  const maskPrimaryId = params.input.maskPrimaryImageId ?? null
+  const maskPngs = params.masks ?? []
+  let maskSource: UploadSourceImage | null = null
+
+  if (maskPngs.length > 0 && !isNil(maskPrimaryId)) {
+    maskSource = await resolveUploadSource(maskPrimaryId)
+  }
+
+  let maskSize: PixelSize | null = null
+
+  if (!isNil(maskSource)) {
+    maskSize = { width: maskSource.width, height: maskSource.height }
+  }
+
+  const masks = await maskWireFromPngs({
+    endpoint,
+    masks: maskPngs,
+    size: maskSize,
+    signal: new AbortController().signal,
+  })
+
   const payload = await requestJson({
     endpoint,
-    path: '/api/v1/images/jobs',
+    path: IMAGE_JOBS_PATH,
     init: {
       method: 'POST',
       headers: requestHeaders(true),
-      body: JSON.stringify(buildImageBody(params)),
+      body: JSON.stringify(buildImageBody(params, masks)),
     },
     timeoutMs: FETCH_TIMEOUTS.submit,
   })
@@ -226,13 +249,13 @@ async function generate(
   const parsed = UpaiCreatedJobSchema.safeParse(payload)
 
   if (!parsed.success) {
-    throw protocolError('Invalid image submit response')
+    throw chargedUnknownError('Invalid image submit response')
   }
 
   const jobId = parsed.data.id
 
   const cancel = () => {
-    return cancelImageJob({ endpoint, jobId }).catch(() => {})
+    return cancelImageJobQuietly({ endpoint, jobId })
   }
 
   trackCustomImageJob(jobId, cancel)
@@ -251,7 +274,7 @@ async function generate(
     }
 
     const items = await imageItems({ endpoint, job, count })
-    let costUsd = job.usage.cost
+    let costUsd: number | null = job.usage.cost
 
     if (costUsd === 0) {
       costUsd = resolveCustomRunPrice({ endpoint, preset: params.preset, duration: 1 })
@@ -277,7 +300,7 @@ async function listModels(endpoint: CustomEndpoint): Promise<ProviderImageModelL
     throw protocolError('Invalid image model list response')
   }
 
-  return { models: parsed.data.data.map(imageModelOf), isFresh: true }
+  return { models: generationModels(parsed.data.data).map(imageModelOf), isFresh: true }
 }
 
 function listEndpoints(): Promise<EndpointSignal> {
@@ -299,7 +322,7 @@ export function createCustomImageProvider(endpoint: CustomEndpoint): ImageProvid
       return generate(endpoint, params)
     },
     cancel: (job: JobRef) => {
-      return cancelImageJob({ endpoint, jobId: job.jobId })
+      return cancelImageJobQuietly({ endpoint, jobId: job.jobId })
     },
     deleteResult: (job: JobRef) => {
       return deleteCustomJob({ endpoint, path: jobPath({ endpoint, jobId: job.jobId }) })

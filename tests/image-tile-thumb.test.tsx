@@ -32,12 +32,12 @@ describe('image tile thumb', () => {
     fireEvent.error(required(container.querySelector('img'), 'thumb'))
 
     act(() => {
-      vi.advanceTimersByTime(500)
+      vi.advanceTimersByTime(1000)
     })
 
     const retried = required(container.querySelector('img'), 'retried thumb')
 
-    expect(retried.getAttribute('src')).toContain('r=1')
+    expect(retried.getAttribute('src')).toContain('retry=1')
   })
 
   it('requests a wider thumb when the zoom step grows', () => {

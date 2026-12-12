@@ -4,6 +4,7 @@ import { toast } from 'sonner'
 import type { ImageOutputRef } from '@/core/api/image'
 import { isNonEmptyString } from '@/core/guards'
 import { modelBase, promptSlug } from '@/core/media/file-names'
+import { plural } from '@/core/text'
 import {
   type HistoryItem,
   type ImageGridItem,
@@ -16,6 +17,7 @@ import { refreshImages } from '@/lib/image-feed-refresh'
 import { toastError } from '@/lib/notify'
 import { platform } from '@/lib/platform'
 import type { ImageSaveRef, SaveResult } from '@/lib/platform/types'
+import { confirmAction } from '@/ui/confirm'
 
 import { batchAction, batchImageAction } from './batch-actions'
 
@@ -82,13 +84,9 @@ async function refreshSelection(split: SelectionSplit): Promise<void> {
   await Promise.all(tasks)
 }
 
-const plural = (count: number, noun: 'image' | 'video'): string => {
-  const word = count === 1 ? noun : `${noun}s`
-
-  return `${count} ${word}`
-}
-
-/** Reports what was saved, what the target folder already held and what the route skipped. */
+/**
+ * Reports what was saved, what the target folder already held and what the route skipped.
+ */
 function reportSaveResult(result: SaveResult, noun: 'image' | 'video'): void {
   if (result.saved === 0 && result.duplicates > 0 && result.skipped === 0) {
     toast.success('All files are already in the folder.')
@@ -203,13 +201,16 @@ export async function downloadSelected(items: HistoryItem[]): Promise<void> {
 export function confirmDelete(items: HistoryItem[]): Promise<boolean> {
   const { videos, images } = splitSelection(items)
   const count = items.length
-  const suffix = count === 1 ? '' : 's'
   const isImageSelection = images.length > 0 && videos.length === 0
   const noun = isImageSelection ? 'image' : 'video'
 
-  return platform.confirm(
-    `Delete ${count} ${noun}${suffix}? The files are removed from your computer.`,
-  )
+  return confirmAction({
+    title: `Delete ${plural(count, noun)}?`,
+    message: 'The files are removed from your computer.',
+    confirmLabel: 'Delete',
+    cancelLabel: 'Cancel',
+    tone: 'danger',
+  })
 }
 
 export async function deleteSelected(items: HistoryItem[]): Promise<void> {

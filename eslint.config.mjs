@@ -12,6 +12,7 @@ import tseslint from 'typescript-eslint'
 import callbackProps from './eslint-rules/callback-props.mjs'
 import inlineHookCallbacks from './eslint-rules/inline-hook-callbacks.mjs'
 import noCustomPresetLiteral from './eslint-rules/no-custom-preset-literal.mjs'
+import noDashedBorders from './eslint-rules/no-dashed-borders.mjs'
 import paddingAroundFunctions from './eslint-rules/padding-around-functions.mjs'
 import {
   INLINE_FUNCTION_SELECTORS,
@@ -31,6 +32,7 @@ const localPlugin = {
     'callback-props': callbackProps,
     'inline-hook-callbacks': inlineHookCallbacks,
     'no-custom-preset-literal': noCustomPresetLiteral,
+    'no-dashed-borders': noDashedBorders,
     'padding-around-functions': paddingAroundFunctions,
   },
 }
@@ -66,6 +68,7 @@ const restrictedImports = (patterns = []) => {
 // Fresh records and callers that already hold withLock may write their own record.
 const SAVE_WRITE_FILES = [
   'src/server/repos/**/*.ts',
+  'src/server/edits/detach.ts',
   'src/server/services/create-generation.ts',
   'src/server/services/image-create.ts',
   'src/server/services/image-actions.ts',
@@ -76,6 +79,9 @@ const SAVE_WRITE_FILES = [
   'src/server/jobs/reconcile.ts',
   'src/server/jobs/run-submit.ts',
   'src/server/jobs/submit-record.ts',
+  'src/server/jobs/tool-item-build.ts',
+  'src/server/jobs/tool-item-image.ts',
+  'src/server/jobs/tool-item-video.ts',
 ]
 
 export default defineConfig([
@@ -327,6 +333,14 @@ export default defineConfig([
     },
   },
   {
+    // Borders stay solid. Empty slots use the glass control fill.
+    files: ['src/**/*.{ts,tsx}'],
+    plugins: { local: localPlugin },
+    rules: {
+      'local/no-dashed-borders': 'error',
+    },
+  },
+  {
     files: ['src/server/**/*.ts'],
     rules: {
       'no-restricted-syntax': restrict(
@@ -523,6 +537,7 @@ export default defineConfig([
     'build/**',
     'next-env.d.ts',
     'docs/**',
+    'pack-repo/**',
     'src-tauri/**',
     'node_modules/**',
   ]),

@@ -1,0 +1,105 @@
+'use client'
+
+import { useEffect, useRef } from 'react'
+import { isNil } from 'lodash-es'
+
+import { confirmAction } from '@/ui/confirm'
+
+import { isSameDoc, type MaskDocSnapshot, snapshotDoc } from './mask-doc'
+import type { MaskAreasState } from './use-mask-areas'
+
+interface UseMaskCancelGuardParams {
+  isOpen: boolean
+  isApplying: boolean
+  areas: MaskAreasState
+  activeMask: Uint8Array | null
+  onCancelApply: () => void
+  onClose: () => void
+  onRestoreRefs: () => void
+}
+
+export interface MaskCancelGuardState {
+  onCancel: () => void
+}
+
+/**
+ * Asks before dropping painted mask changes on cancel or Escape.
+ */
+export function useMaskCancelGuard(params: UseMaskCancelGuardParams): MaskCancelGuardState {
+  const { isOpen, isApplying, areas, activeMask, onCancelApply, onClose, onRestoreRefs } = params
+  const snapshotRef = useRef<MaskDocSnapshot | null>(null)
+  const latestRef = useRef<MaskDocSnapshot | null>(null)
+
+  useEffect(() => {
+    latestRef.current = {
+      areas: areas.areas,
+      masks: areas.masks,
+      activeMask,
+      activeId: areas.activeId,
+    }
+  })
+
+  useEffect(() => {
+    if (!isOpen) {
+      snapshotRef.current = null
+
+      return
+    }
+
+    if (!isNil(snapshotRef.current) || !areas.isReady) {
+      return
+    }
+
+    const source = latestRef.current
+
+    if (!isNil(source)) {
+      snapshotRef.current = snapshotDoc(source)
+    }
+  }, [isOpen, areas.isReady])
+
+  const handleCancel = () => {
+    // Escape during an apply cancels the save, not a set of edits that is
+    // already being committed.
+    if (isApplying) {
+      onCancelApply()
+      onRestoreRefs()
+      onClose()
+
+      return
+    }
+
+    const snapshot = snapshotRef.current
+
+    const current = snapshotDoc({
+      areas: areas.areas,
+      masks: areas.masks,
+      activeMask,
+      activeId: areas.activeId,
+    })
+
+    if (isNil(snapshot) || isSameDoc(snapshot, current)) {
+      onRestoreRefs()
+      onClose()
+
+      return
+    }
+
+    void confirmAction({
+      title: 'Discard changes?',
+      message: 'Your mask edits since opening will be lost.',
+      confirmLabel: 'Discard',
+      cancelLabel: 'Keep editing',
+      tone: 'danger',
+    }).then((isDiscarded) => {
+      if (!isDiscarded) {
+        return
+      }
+
+      areas.restore(snapshot)
+      onRestoreRefs()
+      onClose()
+    })
+  }
+
+  return { onCancel: handleCancel }
+}

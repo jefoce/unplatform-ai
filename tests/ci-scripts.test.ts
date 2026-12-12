@@ -454,6 +454,34 @@ describe('ffmpeg-sources-tag.sh', () => {
   })
 })
 
+describe('ffmpeg-cache-key.sh', () => {
+  it.skipIf(process.platform === 'win32')(
+    'changes the cache key when a profile line changes',
+    () => {
+      const root = tempDir()
+      const profileDir = path.join(root, 'scripts', 'ffmpeg')
+
+      fs.mkdirSync(profileDir, { recursive: true })
+      fs.writeFileSync(path.join(profileDir, 'versions.env'), 'FFMPEG_VERSION=8.0.1\n')
+      fs.writeFileSync(path.join(profileDir, 'profile-minimal.txt'), '--enable-gpl\n')
+
+      const before = runScript({ script: 'ffmpeg-cache-key.sh', args: ['minimal'], cwd: root })
+
+      fs.writeFileSync(
+        path.join(profileDir, 'profile-minimal.txt'),
+        '--enable-gpl\n--enable-libx264\n',
+      )
+
+      const after = runScript({ script: 'ffmpeg-cache-key.sh', args: ['minimal'], cwd: root })
+
+      expect(before.status, before.stderr).toBe(0)
+      expect(after.status, after.stderr).toBe(0)
+      expect(before.stdout.trim()).toMatch(/^8\.0\.1-minimal-[0-9a-f]{12}$/)
+      expect(after.stdout.trim()).not.toBe(before.stdout.trim())
+    },
+  )
+})
+
 describe('ffmpeg-plan.sh', () => {
   it.skipIf(process.platform === 'win32').each(PLAN_CASES)('$name', (item) => {
     const output = path.join(tempDir(), 'output')

@@ -1,5 +1,12 @@
 import { isFunction, isNil } from 'lodash-es'
 
+import { findPreset } from '../presets'
+import { fallbackErrorRules } from '../presets/custom/errors'
+import { findImagePreset } from '../presets/image'
+import type { ImagePreset } from '../presets/image/types'
+import type { VideoPreset } from '../presets/video/types'
+import { providerDescriptor } from '../providers/registry'
+import type { ProviderKindId } from '../providers/types'
 import { APP_RULES } from './app'
 import type { FriendlyError, HttpRule, HttpRuleTable, Rule } from './types'
 
@@ -70,4 +77,30 @@ export function friendlyError(params: FriendlyErrorParams): FriendlyError {
   }
 
   return { title: 'Generation failed', hint: raw, kind: 'unknown', retry: false, raw }
+}
+
+interface RecordFriendlyErrorParams {
+  kind: 'video' | 'image'
+  presetId: string
+  provider: ProviderKindId
+  raw: string
+  httpCode?: number
+}
+
+/**
+ * Friendly error for a stored record, resolving rules by media kind.
+ */
+export function recordFriendlyError(params: RecordFriendlyErrorParams): FriendlyError {
+  const { kind, presetId, provider, raw, httpCode } = params
+  let preset: ImagePreset | VideoPreset | null
+
+  if (kind === 'image') {
+    preset = findImagePreset(presetId)
+  } else {
+    preset = findPreset(presetId)
+  }
+
+  const rules = preset?.errors ?? fallbackErrorRules(provider)
+
+  return friendlyError({ raw, rules, httpCode, httpRules: providerDescriptor(provider).httpRules })
 }

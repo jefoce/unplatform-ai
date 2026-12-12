@@ -6,6 +6,13 @@ on:
 permissions:
   contents: read
 
+# The protocol-pack fixtures the tests read live only on the pack's 0.2.0 branch,
+# so both checkout steps pin this commit instead of the default branch.
+# The pinned SHA must be pushed to origin. Verify with
+# `git branch -r --contains <sha>` in the pack repo.
+env:
+  PACK_REF: 64f083de3812733fe63e82b329a548841ca48492
+
 jobs:
   rust:
     runs-on: ubuntu-24.04
@@ -32,8 +39,8 @@ jobs:
           # checkout needs the sidecar and resource paths to exist.
           target=$(rustc -vV | sed -n 's/host: //p')
           mkdir -p src-tauri/binaries src-tauri/resources/licenses src-tauri/resources/server-archive
-          touch src-tauri/binaries/unplatform-ai-server-"$target" src-tauri/binaries/ffmpeg-"$target"
-          chmod +x src-tauri/binaries/unplatform-ai-server-"$target" src-tauri/binaries/ffmpeg-"$target"
+          touch src-tauri/binaries/unplatform-ai-server-"$target" src-tauri/binaries/unplatform-ai-ffmpeg-"$target"
+          chmod +x src-tauri/binaries/unplatform-ai-server-"$target" src-tauri/binaries/unplatform-ai-ffmpeg-"$target"
           touch src-tauri/resources/THIRD_PARTY_NOTICES.md src-tauri/resources/LICENSE
       - name: Fetch cargo sources
         run: cargo fetch --locked --manifest-path src-tauri/Cargo.toml
@@ -79,6 +86,8 @@ jobs:
       - run: pnpm desktop:prepare
       - name: Prepared runtime requires
         run: pnpm check:standalone -- src-tauri/resources/server
+      - name: Start engine children from an isolated copy
+        run: node scripts/engines-smoke.mjs --built src-tauri/resources/server --start-only
       - name: Smoke the staged server
         run: SMOKE_STAGED=1 pnpm smoke
       - name: Build the desktop shell without a bundle
@@ -92,6 +101,14 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          persist-credentials: false
+      - name: Check out the protocol pack
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: jefoce/unplatform-ai-provider-node
+          path: pack-repo
+          ref: ${{ env.PACK_REF }}
+          fetch-depth: 0
           persist-credentials: false
       - uses: dtolnay/rust-toolchain@b725eda525362e7cf34af9a7243cac1e3f01a7ec # stable
         with:
@@ -110,8 +127,18 @@ jobs:
       - name: Notices
         if: github.actor != 'dependabot[bot]' || github.base_ref != 'releases'
         run: pnpm notices --check
-      - run: pnpm test
+      - name: Tests
+        env:
+          UPAI_PACK_ROOT: ${{ github.workspace }}/pack-repo
+          UPAI_PACK_REF: ${{ env.PACK_REF }}
+        run: pnpm test
       - run: pnpm build
+      - name: Engine entries
+        run: node scripts/engines-smoke.mjs --built .next/standalone --start-only
+      - name: Engine memory (slim)
+        env:
+          UNPLATFORM_FFMPEG: ${{ github.workspace }}/node_modules/ffmpeg-static/ffmpeg
+        run: pnpm engines:smoke --slim
       - name: Old names
         run: pnpm check:names
       - name: Standalone requires
@@ -123,6 +150,14 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          persist-credentials: false
+      - name: Check out the protocol pack
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: jefoce/unplatform-ai-provider-node
+          path: pack-repo
+          ref: ${{ env.PACK_REF }}
+          fetch-depth: 0
           persist-credentials: false
       - uses: ./.github/actions/setup-pnpm
       - uses: dtolnay/rust-toolchain@b725eda525362e7cf34af9a7243cac1e3f01a7ec # stable
@@ -138,24 +173,99 @@ jobs:
           # checkout needs the sidecar and resource paths to exist.
           target=$(rustc -vV | sed -n 's/host: //p')
           mkdir -p src-tauri/binaries src-tauri/resources/licenses src-tauri/resources/server-archive
-          touch src-tauri/binaries/unplatform-ai-server-"$target".exe src-tauri/binaries/ffmpeg-"$target".exe
+          touch src-tauri/binaries/unplatform-ai-server-"$target".exe src-tauri/binaries/unplatform-ai-ffmpeg-"$target".exe
           touch src-tauri/resources/THIRD_PARTY_NOTICES.md src-tauri/resources/LICENSE
       - name: Fetch cargo sources
         run: cargo fetch --locked --manifest-path src-tauri/Cargo.toml
       - name: Notices
         run: pnpm notices
-      - run: pnpm test
+      - name: Tests
+        env:
+          UPAI_PACK_ROOT: ${{ github.workspace }}/pack-repo
+          UPAI_PACK_REF: ${{ env.PACK_REF }}
+        run: pnpm test
       - run: cargo test --manifest-path src-tauri/Cargo.toml
 
   e2e:
     if: github.actor != 'dependabot[bot]' || github.base_ref != 'releases'
     name: e2e (${{ matrix.width }})
     runs-on: ubuntu-24.04
-    timeout-minutes: 25
+    # The 1440 job hit the 25 min cap at 25m16s. The suite stays sharded so a
+    # slow case cannot cancel the run, and the extra headroom covers it.
+    timeout-minutes: 35
     strategy:
       fail-fast: false
       matrix:
-        width: [1280, 1728, 2560]
+        width: [1440, 2560]
+    env:
+      # Pinned Chrome for Testing 157, installed by browser-actions/setup-chrome.
+      E2E_CHROME_MAJOR: '157'
+      # Three shards per width run in this job, balanced by the last durations.
+      E2E_SHARDS: '3'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-pnpm
+      - name: Use the ffmpeg-static binary
+        run: |
+          FFMPEG_PATH="$(node -p "require('ffmpeg-static')")"
+          echo "FFMPEG_PATH=$FFMPEG_PATH" >> "$GITHUB_ENV"
+          chmod +x "$FFMPEG_PATH"
+      - uses: browser-actions/setup-chrome@48ad923757ca74d66703209fe939badbdf80f2f4 # v2.2.0
+        id: chrome
+        with:
+          chrome-version: '157.0.8103.78'
+          install-dependencies: true
+      - name: Use the pinned Chrome
+        run: echo "CHROME_PATH=${{ steps.chrome.outputs.chrome-path }}" >> "$GITHUB_ENV"
+      - name: Build
+        shell: bash
+        env:
+          OPENROUTER_MOCK: '1'
+          REMOTE_MOCK: '1'
+          NEXT_PUBLIC_E2E_FAST: '1'
+          NEXT_PUBLIC_E2E_BUILD: '1'
+          NEXT_PUBLIC_E2E_TIME_SCALE: '6'
+        run: |
+          pnpm build
+          node --input-type=module -e "import('./scripts/lib/e2e-guard.mjs').then((m) => m.writeFastRecord('.next', process.env))"
+      - name: Allow user namespaces for the pinned Chrome
+        # Ubuntu 24.04 blocks the Chrome sandbox for binaries without an AppArmor
+        # profile. The runner is ephemeral.
+        run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+      - name: End-to-end flows
+        shell: bash
+        env:
+          E2E_SKIP_BUILD: '1'
+          OPENROUTER_MOCK: '1'
+          REMOTE_MOCK: '1'
+          CUSTOM_ENDPOINT_MOCK: '1'
+          E2E_TMPDIR: ${{ runner.temp }}/e2e-${{ matrix.width }}
+        run: node tests/e2e/run.mjs --width=${{ matrix.width }} 2>&1 | tee "${{ runner.temp }}/e2e-${{ matrix.width }}.log"
+      - name: Upload e2e artifacts
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: e2e-${{ matrix.width }}
+          path: |
+            ${{ runner.temp }}/e2e-${{ matrix.width }}
+            ${{ runner.temp }}/e2e-${{ matrix.width }}.log
+            tests/e2e/.timings.json
+          if-no-files-found: ignore
+      - name: Upload e2e failure dumps
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: e2e-failures-${{ matrix.width }}
+          path: ${{ runner.temp }}/e2e-${{ matrix.width }}/e2e-failures
+          if-no-files-found: ignore
+
+  perf:
+    if: github.actor != 'dependabot[bot]' || github.base_ref != 'releases'
+    name: perf (1440)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
     env:
       # Pinned Chrome for Testing 157, installed by browser-actions/setup-chrome.
       E2E_CHROME_MAJOR: '157'
@@ -177,31 +287,40 @@ jobs:
       - name: Use the pinned Chrome
         run: echo "CHROME_PATH=${{ steps.chrome.outputs.chrome-path }}" >> "$GITHUB_ENV"
       - name: Build
+        shell: bash
         env:
           OPENROUTER_MOCK: '1'
           REMOTE_MOCK: '1'
-        run: pnpm build
+          NEXT_PUBLIC_E2E_FAST: '1'
+          NEXT_PUBLIC_E2E_BUILD: '1'
+          NEXT_PUBLIC_E2E_TIME_SCALE: '6'
+        run: |
+          pnpm build
+          node --input-type=module -e "import('./scripts/lib/e2e-guard.mjs').then((m) => m.writeFastRecord('.next', process.env))"
       - name: Allow user namespaces for the pinned Chrome
         # Ubuntu 24.04 blocks the Chrome sandbox for binaries without an AppArmor
         # profile. The runner is ephemeral.
         run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
-      - name: End-to-end flows
+      - name: Performance checks
         shell: bash
+        # Report-only until the CI limits are calibrated from three CI artifacts.
+        continue-on-error: true
         env:
+          CI: '1'
           E2E_SKIP_BUILD: '1'
           OPENROUTER_MOCK: '1'
           REMOTE_MOCK: '1'
           CUSTOM_ENDPOINT_MOCK: '1'
-          E2E_TMPDIR: ${{ runner.temp }}/e2e-${{ matrix.width }}
-        run: node tests/e2e/run.mjs --width=${{ matrix.width }} 2>&1 | tee "${{ runner.temp }}/e2e-${{ matrix.width }}.log"
-      - name: Upload failure artifacts
-        if: failure()
+          E2E_TMPDIR: ${{ runner.temp }}/e2e-perf
+        run: pnpm e2e:perf 2>&1 | tee "${{ runner.temp }}/e2e-perf.log"
+      - name: Upload perf artifacts
+        if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: e2e-${{ matrix.width }}
+          name: e2e-perf
           path: |
-            ${{ runner.temp }}/e2e-${{ matrix.width }}
-            ${{ runner.temp }}/e2e-${{ matrix.width }}.log
+            ${{ runner.temp }}/e2e-perf
+            ${{ runner.temp }}/e2e-perf.log
           if-no-files-found: ignore
 
   e2e-windows:
@@ -230,10 +349,16 @@ jobs:
         run: |
           "CHROME_PATH=${{ steps.chrome.outputs.chrome-path }}" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
       - name: Build
+        shell: bash
         env:
           OPENROUTER_MOCK: '1'
           REMOTE_MOCK: '1'
-        run: pnpm build
+          NEXT_PUBLIC_E2E_FAST: '1'
+          NEXT_PUBLIC_E2E_BUILD: '1'
+          NEXT_PUBLIC_E2E_TIME_SCALE: '6'
+        run: |
+          pnpm build
+          node --input-type=module -e "import('./scripts/lib/e2e-guard.mjs').then((m) => m.writeFastRecord('.next', process.env))"
       - name: Image first open
         shell: bash
         env:

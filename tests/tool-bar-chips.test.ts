@@ -1,0 +1,130 @@
+// @vitest-environment jsdom
+
+import { createElement } from 'react'
+import { render, screen } from '@testing-library/react'
+import { describe, expect, it, vi } from 'vitest'
+
+import { UPSCALE_SCALES, upscaleTargetsFor } from '@/core/edits/tool-availability'
+import type { ToolAvailabilityEntry } from '@/core/tools/tool-types'
+import { blurLabel, sourcesForTool } from '@/features/generator/generate/ToolBarOptionChips'
+import { ToolBarOptions } from '@/features/generator/generate/ToolBarOptions'
+import type { ToolSources } from '@/features/tools/use-tool-sources'
+
+const CLEAN_UP_ENTRY: ToolAvailabilityEntry = {
+  role: 'clean_up',
+  engine: 'builtin',
+  provider: null,
+  endpointId: null,
+  modelId: 'migan-512',
+  title: 'Fast',
+  kind: 'image',
+  maskMax: 1,
+  tier: 'fast',
+  installed: true,
+  minFreeMemoryMb: null,
+  sizeBytes: null,
+  toolOptions: [],
+  restore: null,
+  fps: null,
+}
+
+function sourcesWithCleanUp(entry: ToolAvailabilityEntry): ToolSources {
+  return {
+    isLoading: false,
+    upscaleSources: [],
+    mattingSources: [],
+    segmentSources: [],
+    restoreSources: [],
+    blurSources: [],
+    smoothSources: [],
+    cleanUpSources: [entry],
+  }
+}
+
+const { listSources } = vi.hoisted((): { listSources: ToolSources } => {
+  return {
+    listSources: {
+      isLoading: false,
+      upscaleSources: [],
+      mattingSources: [],
+      segmentSources: [],
+      restoreSources: [],
+      blurSources: [],
+      smoothSources: [],
+      cleanUpSources: [],
+    },
+  }
+})
+
+vi.mock('@/features/tools/use-tool-sources', () => {
+  return {
+    useToolSources: () => {
+      return listSources
+    },
+  }
+})
+
+vi.mock('@/features/tools/use-tool-model-download', () => {
+  return {
+    useToolModelDownload: () => {
+      return {
+        isDialogOpen: false,
+        isDownloading: false,
+        models: [],
+        check: () => {},
+        openFor: () => {},
+        close: () => {},
+        confirm: () => {},
+        cancel: () => {},
+        retry: () => {},
+      }
+    },
+  }
+})
+
+function renderCleanUpChips(inputs: null) {
+  return render(
+    createElement(ToolBarOptions, {
+      toolKind: 'clean_up',
+      inputs,
+      source: CLEAN_UP_ENTRY,
+      sourceSize: null,
+      input: null,
+      hasAlpha: false,
+      onInputsChange: () => {},
+      onSourceChange: () => {},
+    }),
+  )
+}
+
+describe('tool bar option chips', () => {
+  it('labels the blur chip with the focus plane', () => {
+    expect(blurLabel(40, undefined)).toBe('Blur 40 \u00b7 Focus Auto')
+    expect(blurLabel(40, 30)).toBe('Blur 40 \u00b7 Focus 30')
+  })
+
+  it('maps clean up to its engine list', () => {
+    expect(sourcesForTool(sourcesWithCleanUp(CLEAN_UP_ENTRY), 'clean_up')).toEqual([CLEAN_UP_ENTRY])
+  })
+
+  it('renders the model chip when clean up inputs are absent', () => {
+    listSources.cleanUpSources = [CLEAN_UP_ENTRY]
+    renderCleanUpChips(null)
+
+    expect(screen.getByRole('button', { name: 'Tool model' })).toBeTruthy()
+    expect(screen.getByText('Fast')).toBeTruthy()
+  })
+
+  it('blocks 4x when the upscale result passes the pixel cap', () => {
+    expect(
+      upscaleTargetsFor({
+        size: { width: 16384, height: 4096 },
+        scales: UPSCALE_SCALES,
+        media: 'image',
+      }),
+    ).toEqual([
+      { scale: 2, enabled: true, reason: null },
+      { scale: 4, enabled: false, reason: 'Result would be too large' },
+    ])
+  })
+})

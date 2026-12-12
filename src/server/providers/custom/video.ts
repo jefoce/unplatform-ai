@@ -16,6 +16,7 @@ import {
 } from '@/core/protocol/upai'
 import type { CustomEndpoint } from '@/core/schemas/custom-endpoint'
 import { asJobStatus } from '@/core/submit-state'
+import { generationModels } from '@/core/tools/generation-models'
 import type { TestResult } from '@/core/types'
 
 import type {
@@ -32,7 +33,7 @@ import type {
   VideoProvider,
 } from '../types'
 import { buildVideoBody } from './body'
-import { jobFailureError, protocolError } from './errors'
+import { chargedUnknownError, jobFailureError, protocolError } from './errors'
 import { testCustomEndpoint } from './health'
 import {
   customRequest,
@@ -130,8 +131,14 @@ interface JobPathParams {
   job: JobRef
 }
 
+export const VIDEO_JOBS_PATH = '/api/v1/videos'
+
+export function videoJobPath(jobId: string, suffix = ''): string {
+  return `${VIDEO_JOBS_PATH}/${encodeURIComponent(jobId)}${suffix}`
+}
+
 function videoPath(params: JobPathParams): string {
-  return `/api/v1/videos/${encodeURIComponent(params.job.jobId)}`
+  return videoJobPath(params.job.jobId)
 }
 
 interface SubmitParams {
@@ -144,7 +151,7 @@ async function submitJob(params: SubmitParams): Promise<SubmittedJob> {
 
   const payload = await requestJson({
     endpoint,
-    path: '/api/v1/videos',
+    path: VIDEO_JOBS_PATH,
     init: {
       method: 'POST',
       headers: requestHeaders(true),
@@ -156,7 +163,7 @@ async function submitJob(params: SubmitParams): Promise<SubmittedJob> {
   const parsed = UpaiCreatedJobSchema.safeParse(payload)
 
   if (!parsed.success) {
-    throw protocolError('Invalid submit response')
+    throw chargedUnknownError('Invalid submit response')
   }
 
   return { jobId: parsed.data.id, status: asJobStatus(parsed.data.status) ?? 'pending' }
@@ -239,6 +246,7 @@ function getAccount(): Promise<ProviderAccount> {
     usageMonthly: null,
     source: 'none',
     fetchedAt: new Date().toISOString(),
+    isReachable: true,
     error: null,
   })
 }
@@ -261,7 +269,7 @@ async function listModels(endpoint: CustomEndpoint): Promise<ProviderModelList> 
     throw protocolError('Invalid model list response')
   }
 
-  return { models: parsed.data.data.map(toProviderModel), isFresh: true }
+  return { models: generationModels(parsed.data.data).map(toProviderModel), isFresh: true }
 }
 
 function testConnection(endpoint: CustomEndpoint): Promise<TestResult> {

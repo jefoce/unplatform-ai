@@ -1,0 +1,186 @@
+'use client'
+
+import { useRef, useState } from 'react'
+import { isNil } from 'lodash-es'
+
+import type { ToolRecord } from '@/core/schemas/tool-record'
+import { combineMasks } from '@/core/tools/mask/masks'
+import type { ToolAvailabilityEntry } from '@/core/tools/tool-types'
+import { useHistoryVersionStore } from '@/features/shared/history-version-store'
+import { startToolRun, trackToolRun } from '@/features/tools/tool-run'
+import { findToolVersion } from '@/features/tools/tool-run-version'
+import { uploadMaskPng } from '@/lib/api/masks'
+import { cancelTool } from '@/lib/api/tools'
+import { toastError } from '@/lib/notify'
+
+import { closeMaskEditor } from '../mask/mask-editor-store'
+import { encodeMask } from '../mask/mask-encode'
+import type { MaskEditorTarget } from '../mask/use-mask-target'
+import { openMissingModels } from '../open-missing-models'
+import type { ToolModelDownload } from '../use-tool-model-download'
+import { cleanUpSourceOf } from './clean-up-source'
+
+const CLEAN_UP_PROMPT = 'Clean up the masked area'
+
+interface UseCleanUpRunParams {
+  target: MaskEditorTarget | null
+  masks: Uint8Array[]
+  hasContent: boolean
+  selected: ToolAvailabilityEntry | null
+  download: ToolModelDownload
+}
+
+export interface CleanUpRunState {
+  isRunning: boolean
+  canRun: boolean
+  onRun: () => void
+  onCancel: () => void
+}
+
+interface RunBuiltinParams {
+  target: MaskEditorTarget
+  selected: ToolAvailabilityEntry
+  masks: Uint8Array[]
+  onJobId: (jobId: string) => void
+}
+
+async function runBuiltin(params: RunBuiltinParams): Promise<ToolRecord | null> {
+  const { target, selected, masks, onJobId } = params
+
+  if (isNil(target.recordId)) {
+    return null
+  }
+
+  const source = cleanUpSourceOf(target)
+
+  if (isNil(source)) {
+    return null
+  }
+
+  const mask = combineMasks(masks, target.width * target.height)
+  const encoded = await encodeMask({ mask, width: target.width, height: target.height })
+  const maskId = await uploadMaskPng(encoded)
+  const engine = selected.tier === 'quality' ? 'quality' : 'fast'
+
+  const started = await startToolRun({
+    role: 'clean_up',
+    engine: 'builtin',
+    source,
+    fromVersionId: target.versionId,
+    inputs: { engine, maskId },
+    destination: target.destination,
+  })
+
+  onJobId(started.id)
+
+  const record = await trackToolRun(started.id).onComplete()
+  const versionId = await findToolVersion(record)
+
+  if (isNil(target.destination) && !isNil(versionId)) {
+    useHistoryVersionStore.getState().openVersion({ recordId: target.recordId, versionId })
+  }
+
+  return record
+}
+
+interface RunCustomParams {
+  target: MaskEditorTarget
+  selected: ToolAvailabilityEntry
+  masks: Uint8Array[]
+  onJobId: (jobId: string) => void
+}
+
+async function runCustom(params: RunCustomParams): Promise<ToolRecord | null> {
+  const { target, selected, masks, onJobId } = params
+  const source = cleanUpSourceOf(target)
+
+  if (isNil(source) || isNil(target.recordId)) {
+    return null
+  }
+
+  const mask = combineMasks(masks, target.width * target.height)
+  const encoded = await encodeMask({ mask, width: target.width, height: target.height })
+  const maskId = await uploadMaskPng(encoded)
+
+  const record = await startToolRun({
+    role: 'inpaint',
+    engine: 'custom',
+    source,
+    fromVersionId: target.versionId,
+    inputs: { prompt: CLEAN_UP_PROMPT },
+    masks: [maskId],
+    destination: target.destination,
+    binding: {
+      provider: 'custom',
+      endpointId: selected.endpointId,
+      modelId: selected.modelId,
+      pricing: { mode: 'model', usd: 0 },
+    },
+  })
+
+  onJobId(record.id)
+
+  return trackToolRun(record.id).onComplete()
+}
+
+/**
+ * Runs the selected clean up engine on the painted mask set.
+ */
+export function useCleanUpRun(params: UseCleanUpRunParams): CleanUpRunState {
+  const { target, masks, hasContent, selected, download } = params
+  const [isRunning, setIsRunning] = useState(false)
+  const [jobId, setJobId] = useState<string | null>(null)
+  const didCancel = useRef(false)
+
+  const handleRun = (): void => {
+    if (isNil(target) || isNil(target.recordId) || isNil(selected) || !hasContent || isRunning) {
+      return
+    }
+
+    didCancel.current = false
+    setIsRunning(true)
+
+    const action = async (): Promise<void> => {
+      let record: ToolRecord | null = null
+
+      if (selected.engine === 'builtin') {
+        record = await runBuiltin({ target, selected, masks, onJobId: setJobId })
+      } else {
+        record = await runCustom({ target, selected, masks, onJobId: setJobId })
+      }
+
+      if (isNil(record)) {
+        return
+      }
+
+      if (openMissingModels(download, record.error)) {
+        return
+      }
+
+      closeMaskEditor()
+    }
+
+    void action()
+      .catch((error: unknown) => {
+        if (!didCancel.current) {
+          toastError(error)
+        }
+      })
+      .finally(() => {
+        setIsRunning(false)
+        setJobId(null)
+      })
+  }
+
+  const handleCancel = (): void => {
+    didCancel.current = true
+
+    if (!isNil(jobId)) {
+      void cancelTool(jobId)
+    }
+
+    closeMaskEditor()
+  }
+
+  return { isRunning, canRun: hasContent && !isRunning, onRun: handleRun, onCancel: handleCancel }
+}

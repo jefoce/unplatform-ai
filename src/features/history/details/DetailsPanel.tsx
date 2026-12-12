@@ -1,18 +1,11 @@
 'use client'
 
 import { isNil } from 'lodash-es'
-import { Layers2, Lock, Monitor, Sparkles } from 'lucide-react'
 
-import { showPrice } from '@/core/pricing/visibility'
+import type { ToolItemView } from '@/core/feed/grid-item'
 import { canonicalizePrompt } from '@/core/prompt-tokens'
-import { recordSource } from '@/core/record-source'
 import type { GenerationRecord } from '@/core/schemas/generation-record'
-import type { ImageRecord } from '@/core/schemas/image-record'
-import { ACTIVE_STATUSES } from '@/core/types'
-import { currentImagePreset } from '@/features/image-generator/preset'
-import { useImageGeneratorStore } from '@/features/image-generator/store'
-import { setWorkspaceTab } from '@/features/shared/use-workspace-tab'
-import { cn } from '@/lib/cn'
+import { isGenerationActiveStatus } from '@/core/types'
 import {
   type HistoryItem,
   type ImageGridItem,
@@ -21,188 +14,157 @@ import {
   recordSlots,
 } from '@/lib/feed/output-items'
 import { useNow } from '@/lib/use-now'
-import { EndpointBadge } from '@/ui/EndpointBadge'
-import { RatioIcon } from '@/ui/RatioIcon'
-import { Tooltip } from '@/ui/Tooltip'
 
-import {
-  type CostInfo,
-  costInfo,
-  imageCostInfo,
-  imageOutputSeed,
-  imageSettingChips,
-} from './details-info'
 import { DetailsActions } from './DetailsActions'
+import { DetailsPanelHeader } from './DetailsPanelHeader'
 import { DetailsPrompt } from './DetailsPrompt'
 import { DetailsSettings } from './DetailsSettings'
 import { DetailsSource } from './DetailsSource'
 import { ImageActions } from './ImageActions'
+import { ImageSettings } from './ImageSettings'
 import { InputThumbs } from './InputThumbs'
 import { imageReferenceThumbItems, thumbItems } from './thumb-item'
-
-const SETTING_CLASSES =
-  'inline-flex h-6 items-center gap-1 whitespace-nowrap rounded-lg bg-surface py-1.25 pl-1.5 pr-2.5 text-xxs font-semibold text-fg'
+import { ToolDetails } from './ToolDetails'
+import {
+  maskDisplayItemOf,
+  shownImageItem,
+  useMaskVersionGeneration,
+} from './use-mask-version-generation'
+import { VersionList } from './VersionList'
 
 interface DetailsPanelProps {
   item: HistoryItem
   onDeleted?: () => void
 
-  /** Keeps the model chip and price clear of the viewer close button. */
+  /**
+   * Keeps the model chip and price clear of the viewer close button.
+   */
   topRightInset?: boolean
+
+  /**
+   * Drops the full-height viewer layout for a list row.
+   */
+  isCompact?: boolean
 }
 
-interface PanelHeader {
-  badge: string | null
-  title: string
-  costText: string
-  costNote: string
-}
+const PANEL_CLASSES =
+  'relative flex w-full flex-col gap-3 overflow-hidden rounded-control border border-line bg-page-2 p-3'
 
-function isLocalFree(record: GenerationRecord | ImageRecord, usd: number): boolean {
-  return !showPrice(recordSource(record), usd)
-}
-
-function costTextFor(record: GenerationRecord | ImageRecord, text: string): string {
-  const usd = record.cost.actualUsd ?? record.cost.estimatedUsd
-
-  if (isLocalFree(record, usd)) {
-    return ''
+function panelClasses(isCompact: boolean): string {
+  if (isCompact) {
+    return `${PANEL_CLASSES} pb-3`
   }
 
-  return text
-}
-
-/** Cost text and note for either kind, with the matching record shape. */
-function headerCost(item: HistoryItem): CostInfo {
-  if (isVideoItem(item)) {
-    return costInfo(item.source)
-  }
-
-  return imageCostInfo(item)
-}
-
-/** Model, price and its note for either kind. Local zero prices are hidden. */
-function panelHeader(item: HistoryItem): PanelHeader {
-  const source = recordSource(item.source)
-  const cost = headerCost(item)
-
-  return {
-    badge: source.badge,
-    title: source.presetTitle,
-    costText: costTextFor(item.source, cost.text),
-    costNote: cost.note,
-  }
+  return `${PANEL_CLASSES} h-full min-h-0 pb-4`
 }
 
 interface VideoBodyParams {
   record: GenerationRecord
   isActive: boolean
   now: number
+  tool: ToolItemView | undefined
+  isPlaceholder: boolean
   onDeleted?: () => void
+  isCompact?: boolean
 }
 
-/** Prompt, inputs, settings and actions for one video record. */
+/**
+ * Prompt, inputs, settings and actions for one video record.
+ */
 function videoBody(params: VideoBodyParams) {
-  const { record, isActive, now } = params
+  const { record, isActive, now, isCompact, tool, isPlaceholder } = params
   const { counts, slots } = recordSlots(record)
   const plain = canonicalizePrompt(record.input.prompt, counts)
 
   return (
     <>
-      <DetailsPrompt plain={plain} counts={counts} slots={slots} snapshot={record.inputsSnapshot} />
-      <InputThumbs items={thumbItems(record)} />
-      <DetailsSettings record={record} />
-      <DetailsActions record={record} isActive={isActive} now={now} onDeleted={params.onDeleted} />
+      <div className="flex shrink-0 flex-col gap-3">
+        {isNil(tool) && (
+          <DetailsPrompt
+            plain={plain}
+            counts={counts}
+            slots={slots}
+            snapshot={record.inputsSnapshot}
+          />
+        )}
+        {!isNil(tool) && <ToolDetails tool={tool} />}
+        {isNil(tool) && <InputThumbs items={thumbItems(record)} />}
+        {isNil(tool) && <DetailsSettings record={record} />}
+      </div>
+      <VersionList
+        recordId={record.id}
+        recordKind="video"
+        hasEdits={!isNil(record.edits)}
+        isCompact={isCompact}
+      />
+      {!isPlaceholder && (
+        <div data-details-footer="" className="mt-auto shrink-0">
+          <DetailsActions
+            record={record}
+            isActive={isActive}
+            now={now}
+            onDeleted={params.onDeleted}
+          />
+        </div>
+      )}
     </>
   )
 }
 
-/** Setting chips the record preset supports, plus its output seed. */
-function imageSettings(item: ImageGridItem) {
-  const chips = imageSettingChips(item.source.input)
-  const seed = imageOutputSeed(item)
-
-  const handleUseSeed = () => {
-    if (isNil(seed)) {
-      return
-    }
-
-    const store = useImageGeneratorStore.getState()
-
-    store.setPreset(item.source.input.presetId)
-
-    const nextPreset = currentImagePreset(useImageGeneratorStore.getState().presetId)
-    const nextSeed = nextPreset.seed ? seed : null
-
-    store.setSeed(nextSeed)
-    setWorkspaceTab('image')
-  }
-
-  return (
-    <div className="flex flex-wrap gap-2">
-      {chips.map((chip) => {
-        return (
-          <span key={chip.kind} className={SETTING_CLASSES}>
-            {chip.kind === 'resolution' && <Monitor size={14} className="text-fg-2" aria-hidden />}
-            {chip.kind === 'quality' && <Sparkles size={14} className="text-fg-2" aria-hidden />}
-            {chip.kind === 'background' && <Layers2 size={14} className="text-fg-2" aria-hidden />}
-            {chip.kind === 'aspect' && (
-              <RatioIcon ratio={item.source.input.aspectRatio} className="text-fg-2" />
-            )}
-            {chip.label}
-          </span>
-        )
-      })}
-      {!isNil(seed) && (
-        <span className={SETTING_CLASSES}>
-          <Lock size={14} className="text-fg-2" aria-hidden />
-          Seed {seed}
-        </span>
-      )}
-      {!isNil(seed) && (
-        <button
-          type="button"
-          onClick={handleUseSeed}
-          className="inline-flex h-6 items-center rounded-lg bg-surface px-2.5 text-xxs font-semibold text-fg transition hover:bg-hover focus-visible:bg-hover"
-        >
-          Use seed
-        </button>
-      )}
-    </div>
-  )
-}
-
-/** Prompt, supported settings and actions for one image output. */
+/**
+ * Prompt, supported settings and actions for one image output.
+ */
 function imageBody(params: ImageBodyParams) {
-  const { item } = params
-  const { counts, slots } = imageRecordSlots(item.source)
-  const plain = canonicalizePrompt(item.source.input.prompt, counts)
+  const { item, isCompact, displayItem = null } = params
+  const shown = shownImageItem(item, displayItem)
+  const { tool } = shown
+  const { counts, slots } = imageRecordSlots(shown.source)
+  const plain = canonicalizePrompt(shown.source.input.prompt, counts)
 
   return (
     <>
-      <DetailsPrompt
-        plain={plain}
-        counts={counts}
-        slots={slots}
-        snapshot={item.source.inputsSnapshot ?? {}}
+      <div className="flex shrink-0 flex-col gap-3">
+        {isNil(tool) && (
+          <DetailsPrompt
+            plain={plain}
+            counts={counts}
+            slots={slots}
+            snapshot={shown.source.inputsSnapshot ?? {}}
+          />
+        )}
+        {!isNil(tool) && <ToolDetails tool={tool} />}
+        {isNil(tool) && <InputThumbs items={imageReferenceThumbItems(shown.source)} />}
+        {isNil(tool) && <ImageSettings item={shown} />}
+      </div>
+      <VersionList
+        recordId={item.recordId}
+        recordKind="image"
+        hasEdits={!isNil(item.source.edits)}
+        isCompact={isCompact}
       />
-      <InputThumbs items={imageReferenceThumbItems(item.source)} />
-      {imageSettings(item)}
-      <ImageActions item={item} onDeleted={params.onDeleted} />
+      {isNil(item.toolRunId) && (
+        <div data-details-footer="" className="mt-auto shrink-0">
+          <ImageActions item={item} onDeleted={params.onDeleted} />
+        </div>
+      )}
     </>
   )
 }
 
 interface ImageBodyParams {
   item: ImageGridItem
+  displayItem?: ImageGridItem | null
   onDeleted?: () => void
+  isCompact?: boolean
 }
 
 interface BodyParams {
   item: HistoryItem
   isActive: boolean
   now: number
+  displayItem?: ImageGridItem | null
   onDeleted?: () => void
+  isCompact?: boolean
 }
 
 function body(params: BodyParams) {
@@ -211,39 +173,55 @@ function body(params: BodyParams) {
       record: params.item.source,
       isActive: params.isActive,
       now: params.now,
+      tool: params.item.tool,
+      isPlaceholder: !isNil(params.item.toolRunId),
       onDeleted: params.onDeleted,
+      isCompact: params.isCompact,
     })
   }
 
-  return imageBody({ item: params.item, onDeleted: params.onDeleted })
+  return imageBody({
+    item: params.item,
+    displayItem: params.displayItem,
+    onDeleted: params.onDeleted,
+    isCompact: params.isCompact,
+  })
 }
 
-/** Details for one grid item, video or image. */
+/**
+ * Details for one grid item, video or image.
+ */
 export function DetailsPanel(props: DetailsPanelProps) {
-  const { item, topRightInset: hasTopRightInset = false } = props
-  const isActive = isVideoItem(item) && ACTIVE_STATUSES.includes(item.source.status)
+  const { item, isCompact = false, topRightInset: hasTopRightInset = false } = props
+  const isActive = isVideoItem(item) && isGenerationActiveStatus(item.source.status)
   const now = useNow(isActive)
-  const header = panelHeader(item)
+  const { tool } = item
+
+  const maskView = useMaskVersionGeneration(
+    item.recordId,
+    !isVideoItem(item) && item.versionCount > 0,
+  )
+
+  const displayItem = maskDisplayItemOf(maskView)
 
   return (
-    <div className="relative flex h-full min-h-0 flex-col gap-3 overflow-hidden rounded-2xl border border-line bg-page-2 p-3 pb-4">
-      <div className={cn('flex items-center justify-between gap-2', hasTopRightInset && 'pr-10')}>
-        <span className="inline-flex min-w-0 items-center gap-1.5 truncate text-xs font-semibold text-fg">
-          {!isNil(header.badge) && <EndpointBadge badge={header.badge} />}
-          {header.title}
-        </span>
-        {header.costText !== '' && (
-          <Tooltip content={header.costNote}>
-            <span className="inline-flex h-6 min-w-0 items-center truncate rounded-lg border border-divider bg-transparent pr-2 pl-1.5 text-xxs font-semibold text-fg">
-              {header.costText}
-            </span>
-          </Tooltip>
-        )}
-      </div>
+    <div data-details-panel="" className={panelClasses(isCompact)}>
+      <DetailsPanelHeader
+        item={item}
+        displayItem={displayItem}
+        hasTopRightInset={hasTopRightInset}
+      />
 
-      <DetailsSource record={item.source} />
+      {isNil(tool) && <DetailsSource record={item.source} />}
 
-      {body({ item, isActive, now, onDeleted: props.onDeleted })}
+      {body({
+        item,
+        isActive,
+        now,
+        displayItem,
+        onDeleted: props.onDeleted,
+        isCompact,
+      })}
     </div>
   )
 }

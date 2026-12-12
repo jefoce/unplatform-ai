@@ -1,0 +1,254 @@
+import { isNil, sortBy } from 'lodash-es'
+
+import { formatEditVersionLabel, FULL_OUTPUT_LABEL } from '@/core/edits/edit-stack-types'
+import { displayParentId, fullOutputsByVisibleId } from '@/core/edits/full-output'
+import type { EditsSummary, EditStack, EditVersion } from '@/core/schemas/edit-stack'
+
+interface EditVersionRow {
+  version: EditVersion
+  number: number
+  fromNumber: number | null
+  label: string
+  isChild: false
+}
+
+/**
+ * A hidden full output shown under its Mask edit row, with no V number.
+ */
+interface EditFullOutputRow {
+  version: EditVersion
+  number: null
+  fromNumber: null
+  label: string
+  isChild: true
+}
+
+export type EditTreeRow = EditVersionRow | EditFullOutputRow
+
+function byCreatedAt(versions: readonly EditVersion[]): EditVersion[] {
+  return sortBy(versions, ['createdAt', 'id'])
+}
+
+/**
+ * Root is the only version with no parent, earliest one wins.
+ */
+export function rootVersion(versions: readonly EditVersion[]): EditVersion | null {
+  const roots = byCreatedAt(
+    versions.filter((version) => {
+      return isNil(version.parentId)
+    }),
+  )
+
+  return roots[0] ?? null
+}
+
+/**
+ * Every ancestor from the root to the version itself. Stops on a cycle.
+ */
+export function parentChain(versions: readonly EditVersion[], versionId: string): EditVersion[] {
+  const byId = new Map(
+    versions.map((version) => {
+      return [version.id, version]
+    }),
+  )
+
+  const chain: EditVersion[] = []
+  let current = byId.get(versionId)
+
+  while (!isNil(current) && chain.length <= versions.length) {
+    chain.unshift(current)
+
+    if (isNil(current.parentId)) {
+      current = undefined
+    } else {
+      current = byId.get(current.parentId)
+    }
+  }
+
+  return chain
+}
+
+/**
+ * Version with this id, or null when it is not in the list.
+ */
+export function versionById(
+  versions: readonly EditVersion[],
+  versionId: string,
+): EditVersion | null {
+  const found = versions.find((version) => {
+    return version.id === versionId
+  })
+
+  return found ?? null
+}
+
+/**
+ * Direct parent of one version, or null at the original.
+ */
+export function parentVersion(
+  versions: readonly EditVersion[],
+  version: EditVersion,
+): EditVersion | null {
+  if (isNil(version.parentId)) {
+    return null
+  }
+
+  return versionById(versions, version.parentId)
+}
+
+/**
+ * Depth of a version, root is 1. Unknown ids return 0.
+ */
+export function versionDepth(versions: readonly EditVersion[], versionId: string): number {
+  return parentChain(versions, versionId).length
+}
+
+/**
+ * Strip order: the original first, then every visible version by creation time.
+ * A hidden full output sits under its Mask edit without a number.
+ * A row shows `from V<n>` only when its parent is not the version before it.
+ */
+export function flattenVersionTree(versions: readonly EditVersion[]): EditTreeRow[] {
+  const sorted = byCreatedAt(versions)
+  const root = rootVersion(versions)
+  let ordered = sorted
+
+  if (!isNil(root)) {
+    ordered = [
+      root,
+      ...sorted.filter((version) => {
+        return version.id !== root.id
+      }),
+    ]
+  }
+
+  const byId = new Map(
+    versions.map((version) => {
+      return [version.id, version]
+    }),
+  )
+
+  const visible = ordered.filter((version) => {
+    return version.hidden !== true
+  })
+
+  const outputs = fullOutputsByVisibleId(versions)
+
+  const numberById = new Map(
+    visible.map((version, index) => {
+      return [version.id, index + 1]
+    }),
+  )
+
+  const rows: EditTreeRow[] = []
+  let previousVisibleId: string | null = null
+
+  for (const [index, version] of visible.entries()) {
+    const number = index + 1
+    const parentId = displayParentId(version, byId)
+    let parentNumber: number | null = null
+
+    if (!isNil(parentId)) {
+      parentNumber = numberById.get(parentId) ?? null
+    }
+
+    let fromNumber = parentNumber
+
+    if (parentId === previousVisibleId) {
+      fromNumber = null
+    }
+
+    rows.push({
+      version,
+      number,
+      fromNumber,
+      label: formatEditVersionLabel({ number, tool: version.label }),
+      isChild: false,
+    })
+
+    const output = outputs.get(version.id)
+
+    if (!isNil(output)) {
+      rows.push({
+        version: output,
+        number: null,
+        fromNumber: null,
+        label: FULL_OUTPUT_LABEL,
+        isChild: true,
+      })
+    }
+
+    previousVisibleId = version.id
+  }
+
+  return rows
+}
+
+/**
+ * Strip number of one version, or null when it is not in the list.
+ */
+export function versionNumberFor(
+  versions: readonly EditVersion[],
+  versionId: string,
+): number | null {
+  const row = flattenVersionTree(versions).find((candidate) => {
+    return candidate.version.id === versionId
+  })
+
+  return row?.number ?? null
+}
+
+/**
+ * True when a version may become the cover. Failed and running runs may not.
+ */
+function isCoverable(version: EditVersion): boolean {
+  return version.status === 'completed'
+}
+
+/**
+ * Appends a version, and a successful run takes the cover at once.
+ */
+export function addEditVersion(stack: EditStack, version: EditVersion): EditStack {
+  const versions = [...stack.versions, version]
+  let coverId = stack.coverId
+
+  if (isCoverable(version) && version.hidden !== true) {
+    coverId = version.id
+  }
+
+  return { ...stack, versions, coverId }
+}
+
+/**
+ * Sets any coverable version as cover. A failed row returns null.
+ */
+export function setEditCover(stack: EditStack, versionId: string): EditStack | null {
+  const version = stack.versions.find((entry) => {
+    return entry.id === versionId
+  })
+
+  if (isNil(version) || !isCoverable(version)) {
+    return null
+  }
+
+  return { ...stack, coverId: version.id }
+}
+
+/**
+ * Shape written into the record file next to the stack on disk.
+ */
+export function editStackSummary(stack: EditStack): EditsSummary {
+  const cover = stack.versions.find((version) => {
+    return version.id === stack.coverId
+  })
+
+  const count = stack.versions.filter((version) => {
+    return version.hidden !== true
+  }).length
+
+  return {
+    count,
+    coverId: stack.coverId,
+    hasAlpha: cover?.hasAlpha ?? false,
+  }
+}

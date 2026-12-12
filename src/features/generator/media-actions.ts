@@ -1,15 +1,18 @@
 import { isNil } from 'lodash-es'
 import { toast } from 'sonner'
 
+import type { MaskDoc } from '@/core/mask/areas'
 import { getPreset } from '@/core/presets'
 import type { GenerationRecord } from '@/core/schemas/generation-record'
 import type { UploadItem } from '@/core/schemas/upload-item'
+import type { Dict } from '@/core/utility-types'
 import {
   REFERENCE_LIMIT_REACHED,
   referenceBlockReason,
   referenceRoom,
 } from '@/features/generator/reference-rules'
 import { imageCanAdd } from '@/features/image-generator/image-picker'
+import { confirmMaskReplacedByReference } from '@/features/image-generator/mask-replace'
 import { useImageGeneratorStore } from '@/features/image-generator/store'
 import type { PickerOutputCandidate } from '@/features/media-picker/picker/store'
 import { currentWorkspaceTab } from '@/features/shared/use-workspace-tab'
@@ -38,11 +41,11 @@ async function linkedUpload(upload: UploadItem): Promise<UploadItem | null> {
   }
 }
 
-async function applyRecord(record: GenerationRecord): Promise<boolean> {
+async function applyRecord(record: GenerationRecord, versionId?: string): Promise<boolean> {
   const isFrames = useGeneratorStore.getState().tab === 'frames'
 
   try {
-    const isApplied = await applyRecordToGenerator(record)
+    const isApplied = await applyRecordToGenerator(record, versionId)
 
     if (!isApplied) {
       toast.error(REFERENCE_LIMIT_REACHED)
@@ -73,7 +76,7 @@ function applyUploadFrame(upload: UploadItem): boolean {
   return true
 }
 
-function applyUploadReference(upload: UploadItem): boolean {
+function applyUploadReference(upload: UploadItem, isQuiet = false): boolean {
   const store = useGeneratorStore.getState()
   const preset = getPreset(store.presetId)
 
@@ -97,7 +100,10 @@ function applyUploadReference(upload: UploadItem): boolean {
   }
 
   store.addReferences([upload])
-  toast.success('Added as reference')
+
+  if (!isQuiet) {
+    toast.success('Added as reference')
+  }
 
   return true
 }
@@ -108,7 +114,7 @@ function applyUploadReference(upload: UploadItem): boolean {
  */
 export async function applyMedia(target: MediaTarget): Promise<boolean> {
   if (target.kind === 'record') {
-    return applyRecord(target.record)
+    return applyRecord(target.record, target.versionId)
   }
 
   const attached = attachedFolderUpload(target.upload, useGeneratorStore.getState())
@@ -128,6 +134,7 @@ export async function applyMedia(target: MediaTarget): Promise<boolean> {
 interface ImageOutputParams {
   recordId: string
   outputId: string
+  versionId?: string
 }
 
 interface ImageOutputFrameParams extends ImageOutputParams {
@@ -167,8 +174,64 @@ export async function applyImageOutputFrame(params: ImageOutputFrameParams): Pro
   return true
 }
 
-/** Adds a copied output to the image draft, reporting the rule that blocked it. */
-function applyImageDraftReference(upload: UploadItem): boolean {
+interface MaskSnapshot {
+  doc: MaskDoc
+  primaryImageId: string
+  sourceRecordId: string | null
+  prompt: string
+  uploads: UploadItem[]
+  referenceUploads: UploadItem[]
+}
+
+function referenceUploadsOf(references: string[], uploadsById: Dict<UploadItem>): UploadItem[] {
+  return references.flatMap((id) => {
+    const upload = uploadsById[id]
+
+    if (isNil(upload)) {
+      return []
+    }
+
+    return [upload]
+  })
+}
+
+function maskSnapshotOf(): MaskSnapshot | null {
+  const store = useImageGeneratorStore.getState()
+  const { maskDoc, maskPrimaryImageId } = store
+
+  if (isNil(maskDoc) || isNil(maskPrimaryImageId)) {
+    return null
+  }
+
+  return {
+    doc: maskDoc,
+    primaryImageId: maskPrimaryImageId,
+    sourceRecordId: store.maskSourceRecordId ?? null,
+    prompt: store.prompt,
+    uploads: Object.values(store.uploadsById),
+    referenceUploads: referenceUploadsOf(store.references, store.uploadsById),
+  }
+}
+
+function restoreMaskSnapshot(snapshot: MaskSnapshot): void {
+  const store = useImageGeneratorStore.getState()
+
+  store.restoreMask({
+    doc: snapshot.doc,
+    primaryImageId: snapshot.primaryImageId,
+    sourceRecordId: snapshot.sourceRecordId,
+    prompt: snapshot.prompt,
+    uploads: snapshot.uploads,
+  })
+
+  store.replaceReferences(snapshot.referenceUploads)
+}
+
+/**
+ * Adds a copied output to the image draft, reporting the rule that blocked it.
+ */
+async function applyImageDraftReference(upload: UploadItem, isQuiet = false): Promise<boolean> {
+  const store = useImageGeneratorStore.getState()
   const blocked = imageCanAdd(upload)
 
   if (!isNil(blocked)) {
@@ -177,14 +240,40 @@ function applyImageDraftReference(upload: UploadItem): boolean {
     return false
   }
 
-  useImageGeneratorStore.getState().addReferences([upload])
-  toast.success('Added as reference')
+  const snapshot = maskSnapshotOf()
+
+  if (!(await confirmMaskReplacedByReference())) {
+    return false
+  }
+
+  store.addReferences([upload])
+
+  if (isNil(snapshot)) {
+    if (!isQuiet) {
+      toast.success('Added as reference')
+    }
+
+    return true
+  }
+
+  // A replaced mask keeps its undo toast even in a quiet batch.
+  toast.success('Added as reference', {
+    action: {
+      label: 'Undo',
+      onClick: () => {
+        restoreMaskSnapshot(snapshot)
+      },
+    },
+  })
 
   return true
 }
 
 /** Copies an image output into uploads and adds it to the active workspace draft. */
-export async function applyImageOutputReference(params: ImageOutputParams): Promise<boolean> {
+export async function applyImageOutputReference(
+  params: ImageOutputParams,
+  isQuiet = false,
+): Promise<boolean> {
   const upload = await imageOutputUpload(params)
 
   if (isNil(upload)) {
@@ -192,10 +281,10 @@ export async function applyImageOutputReference(params: ImageOutputParams): Prom
   }
 
   if (currentWorkspaceTab() === 'image') {
-    return applyImageDraftReference(upload)
+    return applyImageDraftReference(upload, isQuiet)
   }
 
-  return applyUploadReference(upload)
+  return applyUploadReference(upload, isQuiet)
 }
 
 type PickerOutputTarget = 'reference' | 'start' | 'end'
@@ -214,7 +303,11 @@ export async function applyPickerOutput(params: ApplyPickerOutputParams): Promis
       return false
     }
 
-    const output = { recordId: candidate.recordId, outputId: candidate.outputId }
+    const output = {
+      recordId: candidate.recordId,
+      outputId: candidate.outputId,
+      versionId: candidate.versionId,
+    }
 
     if (target === 'reference') {
       return applyImageOutputReference(output)
@@ -230,5 +323,5 @@ export async function applyPickerOutput(params: ApplyPickerOutputParams): Promis
     return false
   }
 
-  return applyMedia({ kind: 'record', record })
+  return applyMedia({ kind: 'record', record, versionId: candidate.versionId })
 }

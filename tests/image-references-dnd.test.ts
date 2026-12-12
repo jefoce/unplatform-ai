@@ -1,5 +1,4 @@
 // @vitest-environment jsdom
-import type { DragEndEvent } from '@dnd-kit/core'
 import { act, cleanup, renderHook } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 
@@ -13,28 +12,6 @@ const second = upload('image-2', 'image')
 const third = upload('image-3', 'image')
 
 const IDS = [first.id, second.id, third.id]
-
-function dragEvent(activeId: string, overId: string): DragEndEvent {
-  const active = {
-    id: activeId,
-    rect: { current: { initial: null, translated: null } },
-    data: { current: undefined },
-  }
-
-  const over = {
-    id: overId,
-    rect: { current: null },
-    data: { current: undefined },
-  }
-
-  return {
-    active,
-    over,
-    activatorEvent: new Event('pointerup'),
-    collisions: null,
-    delta: { x: 0, y: 0 },
-  } as unknown as DragEndEvent
-}
 
 beforeEach(() => {
   useImageGeneratorStore.setState({
@@ -56,7 +33,11 @@ describe('image reference drag order', () => {
     })
 
     act(() => {
-      result.current.handleDragOver(dragEvent(first.id, third.id))
+      result.current.start(first.id)
+    })
+
+    act(() => {
+      result.current.hover(first.id, third.id)
     })
 
     expect(result.current.order).toEqual([second.id, third.id, first.id])
@@ -69,7 +50,15 @@ describe('image reference drag order', () => {
     })
 
     act(() => {
-      result.current.handleDragEnd(dragEvent(first.id, third.id))
+      result.current.start(first.id)
+    })
+
+    act(() => {
+      result.current.hover(first.id, third.id)
+    })
+
+    act(() => {
+      result.current.drop()
     })
 
     expect(useImageGeneratorStore.getState().references).toEqual([second.id, third.id, first.id])

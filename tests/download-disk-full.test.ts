@@ -62,7 +62,8 @@ beforeAll(async () => {
 })
 
 afterAll(async () => {
-  await fs.rm(root, { recursive: true, force: true })
+  // The download write can still land while the test ends, so retry the removal on ENOTEMPTY.
+  await fs.rm(root, { recursive: true, force: true, maxRetries: 5, retryDelay: 50 })
 })
 
 describe('download on a full disk', () => {

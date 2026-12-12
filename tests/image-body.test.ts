@@ -20,6 +20,7 @@ function input(preset: ImagePreset): ImageGenerationInput {
     resolution: '1K',
     quality: 'high',
     background: 'opaque',
+    complexity: preset.complexities ? 'low' : null,
     references: [],
     seed: 42,
   }

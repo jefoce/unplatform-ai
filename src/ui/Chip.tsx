@@ -4,7 +4,9 @@ import { forwardRef } from 'react'
 
 import { cn } from '@/lib/cn'
 
-export type ChipSize = 'sm' | 'bar'
+import { CONTROL_HEIGHT_CLASSES, type ControlSize } from './control-size'
+
+export type ChipSize = ControlSize | 'bar'
 
 type ChipVariant = 'default' | 'warning'
 
@@ -13,27 +15,51 @@ interface ChipProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
   size?: ChipSize
 }
 
-/** Type scale shared by every setting chip in both bars. */
+/**
+ * Type scale shared by every setting chip in both bars.
+ */
 export const CHIP_TEXT_CLASSES = 'text-sm font-semibold'
 
-/** Height, radius, background and text shared by every bar control. */
-export const BAR_CONTROL_CLASSES = 'h-8 rounded-lg bg-hover text-sm font-semibold'
+/**
+ * Static badge that mirrors the bar chip: symmetric padding and a line box
+ * equal to the content box, so the text sits centered in the pill.
+ */
+export const SETTING_CHIP_CLASSES =
+  'inline-flex h-6 items-center gap-1 whitespace-nowrap rounded-control px-2.5 text-xxs/6 font-semibold'
 
-/** Icon-only button that matches the bar controls. */
+/**
+ * Setting badge with the details surface fill.
+ */
+export const SETTING_BADGE_CLASSES = `${SETTING_CHIP_CLASSES} bg-surface text-fg`
+
+const BAR_SURFACE_CLASSES = 'rounded-control glass-control text-sm font-semibold'
+
+/**
+ * Height, radius, background and text shared by every bar control.
+ */
+export const BAR_CONTROL_CLASSES = `h-8 ${BAR_SURFACE_CLASSES}`
+
+/**
+ * Icon-only button that matches the bar controls.
+ */
 export const BAR_ICON_CLASSES =
-  'flex size-8 shrink-0 items-center justify-center rounded-lg bg-hover text-sm text-fg-2 transition hover:text-fg'
+  'flex size-8 shrink-0 items-center justify-center rounded-control glass-control text-sm text-fg-2 transition hover:bg-hover-strong hover:text-fg'
 
 const VARIANTS = {
-  default: 'bg-page-2 text-fg hover:bg-white/5',
-  warning: 'bg-warn text-white hover:brightness-110',
+  default: 'text-fg',
+  warning: 'bg-warn text-fg',
 } satisfies Record<ChipVariant, string>
 
 const SIZES = {
-  sm: 'h-6 gap-1.5 rounded-lg px-1.5 text-xs/4 font-medium',
-  bar: `${BAR_CONTROL_CLASSES} gap-1.5 shrink-0 px-2.5 whitespace-nowrap hover:bg-white/10`,
+  sm: `${CONTROL_HEIGHT_CLASSES.sm} gap-1.5 rounded-chip bg-surface-2 px-1.5 text-xs/7 font-medium hover:bg-hover`,
+  md: `${CONTROL_HEIGHT_CLASSES.md} ${BAR_SURFACE_CLASSES} gap-1.5 shrink-0 px-2.5 text-sm/9 whitespace-nowrap hover:bg-hover-strong`,
+  lg: `${CONTROL_HEIGHT_CLASSES.lg} ${BAR_SURFACE_CLASSES} gap-1.5 shrink-0 px-2.5 text-sm/11 whitespace-nowrap hover:bg-hover-strong`,
+  bar: `${BAR_CONTROL_CLASSES} gap-1.5 shrink-0 px-2.5 text-sm/8 whitespace-nowrap hover:bg-hover-strong`,
 } satisfies Record<ChipSize, string>
 
-/** Prompt chip, also usable as a popover trigger. */
+/**
+ * Prompt chip, also usable as a popover trigger.
+ */
 export const Chip = forwardRef<HTMLButtonElement, ChipProps>(function Chip(props, ref) {
   const { variant = 'default', size = 'sm', className, children, type = 'button', ...rest } = props
 
@@ -42,7 +68,7 @@ export const Chip = forwardRef<HTMLButtonElement, ChipProps>(function Chip(props
       ref={ref}
       type={type}
       {...rest}
-      className={cn('inline-flex items-center', VARIANTS[variant], SIZES[size], className)}
+      className={cn('inline-flex items-center', SIZES[size], VARIANTS[variant], className)}
     >
       {children}
     </button>

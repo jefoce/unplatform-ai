@@ -9,6 +9,8 @@ export const FLUX_3_KLEIN: ImagePreset = {
   description: 'Black Forest Labs image model from 768 to 4K with up to 10 references.',
   resolutions: imageResolutionOptions(['768', '1K', '1.5K', '2K', '4K']),
   defaultResolution: '1K',
+  deprecated: true,
+  replacedBy: 'flux-3-1-image',
   bindings: [
     {
       provider: 'openrouter',

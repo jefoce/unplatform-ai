@@ -1,11 +1,12 @@
 // @vitest-environment jsdom
+import { renderHook } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import {
   REFERENCE_ALREADY_ATTACHED,
-  REFERENCE_LIMIT_REACHED,
   REFERENCE_ONLY_IMAGES,
 } from '@/features/generator/reference-rules'
+import { useReferenceCap } from '@/features/history/selection/use-reference-cap'
 import { imageCanAdd, openReferencePicker } from '@/features/image-generator/image-picker'
 import { useImageGeneratorStore } from '@/features/image-generator/store'
 import { closeMediaPicker, useMediaPickerStore } from '@/features/media-picker/picker/store'
@@ -45,7 +46,7 @@ describe('image reference cap', () => {
     const foreign = upload('video-cap-extra', 'video')
 
     expect(imageCanAdd(required(existing[0], 'existing image'))).toBe(REFERENCE_ALREADY_ATTACHED)
-    expect(imageCanAdd(extra)).toBe(REFERENCE_LIMIT_REACHED)
+    expect(imageCanAdd(extra)).toBe('This model takes up to 14 references.')
     expect(imageCanAdd(foreign)).toBe(REFERENCE_ONLY_IMAGES)
   })
 
@@ -66,6 +67,24 @@ describe('image reference cap', () => {
 
     expect(useImageGeneratorStore.getState().references).not.toContain(extra.id)
 
-    expect(toast).toHaveBeenCalledWith('Skipped 1 file (Reference limit reached)')
+    expect(toast).toHaveBeenCalledWith('Skipped 1 file (This model takes up to 14 references.)')
+  })
+
+  it('uses the free area-ref slots while a mask is open', () => {
+    window.history.replaceState({}, '', '/?tab=image')
+
+    useImageGeneratorStore.setState({
+      presetId: 'gemini-3.1-flash-image',
+      references: [],
+      maskPrimaryImageId: 'mask-primary',
+      maskDoc: null,
+    })
+
+    const { result } = renderHook(() => {
+      return useReferenceCap('image')
+    })
+
+    expect(result.current.max).toBe(12)
+    expect(result.current.free).toBe(12)
   })
 })

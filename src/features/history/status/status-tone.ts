@@ -5,9 +5,11 @@ import { isNonEmptyString } from '@/core/guards'
 import type { FriendlyError } from '@/core/provider-errors/types'
 import type { GenerationRecord, JobStatus } from '@/core/schemas/generation-record'
 import { STATUS_HELP, type StatusHelpKey, statusHelpKey } from '@/core/status-help'
-import { ACTIVE_STATUSES } from '@/core/types'
+import { isGenerationActiveStatus } from '@/core/types'
 
-export type Tone = 'accent' | 'gray' | 'red'
+export const TONE_NAMES = ['accent', 'gray', 'red'] as const
+
+export type Tone = (typeof TONE_NAMES)[number]
 
 const TONES: Record<JobStatus, Tone> = {
   submitting: 'gray',
@@ -20,19 +22,14 @@ const TONES: Record<JobStatus, Tone> = {
 }
 
 export const TONE_TEXT: Record<Tone, string> = {
-  accent: 'text-accent',
-  gray: 'text-fg-2',
-  red: 'text-danger',
+  accent: 'text-[var(--status-active)]',
+  gray: 'text-[var(--status-waiting)]',
+  // The danger red reads 4.15:1 on the solid pill, the soft red reads 6.62:1.
+  red: 'text-[var(--color-warn)]',
 }
 
-export const GLOW_CLASSES = {
-  accent: 'glow glow-accent',
-  gray: 'glow glow-gray',
-  red: 'glow glow-red',
-} satisfies Record<Tone, string>
-
 export const PILL_CLASSES =
-  'inline-flex h-8 max-w-full items-center gap-0 whitespace-nowrap rounded-full bg-line px-2 text-xs font-semibold shadow-[inset_0_0_0_1px_var(--color-line)] backdrop-blur-sm linux:bg-solid-pill @min-[240px]:h-9 @min-[240px]:gap-2 @min-[240px]:px-3 @min-[240px]:text-sm'
+  'inline-flex h-8 max-w-full items-center gap-0 whitespace-nowrap rounded-full bg-solid-pill px-2 text-xs font-semibold shadow-pill @min-[240px]:h-9 @min-[240px]:gap-2 @min-[240px]:px-3 @min-[240px]:text-sm'
 
 /** Visually hidden but measurable, and read by screen readers. */
 export const PILL_LABEL_CLASSES = 'sr-only @max-[239px]:sr-only'
@@ -130,7 +127,7 @@ export function isDownloadRetryable(record: GenerationRecord): boolean {
 export function isCustomActiveRecord(record: GenerationRecord): boolean {
   return (
     record.provider === 'custom' &&
-    ACTIVE_STATUSES.includes(record.status) &&
+    isGenerationActiveStatus(record.status) &&
     isNil(record.download) &&
     !isGraceRecord(record)
   )

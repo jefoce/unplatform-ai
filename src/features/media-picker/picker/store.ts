@@ -14,15 +14,20 @@ export type PickerCandidate = Pick<UploadItem, 'id' | 'kind'>
 
 export type PickerGenerationMode = 'none' | 'image' | 'video' | 'both'
 
-/** One saved generation output a picker tab can offer. */
+/**
+ * One saved generation output a picker tab can offer.
+ */
 export interface PickerOutputCandidate {
   recordId: string
   outputId: string | null
   recordKind: RecordKind
   favorite: boolean
+  versionId?: string
 }
 
-/** Callbacks a caller supplies to make generation tabs selectable. */
+/**
+ * Callbacks a caller supplies to make generation tabs selectable.
+ */
 export interface PickerOutputMode {
   canAdd?: (item: PickerOutputCandidate) => string | null
   onToggle?: (item: PickerOutputCandidate) => void
@@ -38,6 +43,11 @@ export interface PickerToggleMode {
   canAdd: (item: PickerCandidate) => string | null
   onToggle: (item: UploadItem) => void
   onAdd: (item: UploadItem) => void
+
+  /**
+   * Masks keep the tiles clean, so their selection has no order badges.
+   */
+  showSelectionNumbers?: boolean
 }
 
 export interface PickerPickMode {
@@ -50,13 +60,22 @@ export type PickerMode = PickerToggleMode | PickerPickMode
 export interface PickerRequest {
   id: number
 
-  /** Control that opened the picker. A different opener replaces the request. */
+  /**
+   * Control that opened the picker. A different opener replaces the request.
+   */
   openerKey: string
   kinds: MediaKind[]
   extensions?: KindExtensions
   mode: PickerMode
 
-  /** Which generation tabs to show. Derived from kinds when omitted. */
+  /**
+   * True when only one file may be uploaded and picked.
+   */
+  single?: boolean
+
+  /**
+   * Which generation tabs to show. Derived from kinds when omitted.
+   */
   generations?: PickerGenerationMode
   output?: PickerOutputMode
 
@@ -70,7 +89,9 @@ export interface PickerRequest {
   width?: 'anchor' | 'default'
 }
 
-/** Generation tabs to show, defaulting from the requested media kinds. */
+/**
+ * Generation tabs to show, defaulting from the requested media kinds.
+ */
 export function pickerGenerations(
   request: Pick<PickerRequest, 'generations' | 'kinds'>,
 ): PickerGenerationMode {
@@ -78,16 +99,24 @@ export function pickerGenerations(
     return request.generations
   }
 
-  const isVideoWanted = request.kinds.includes('video') || request.kinds.includes('audio')
+  const isImageWanted = request.kinds.includes('image')
+  const isVideoWanted = request.kinds.includes('video')
+  const isAudioWanted = request.kinds.includes('audio')
 
-  if (isVideoWanted) {
+  if (isVideoWanted && !isImageWanted && !isAudioWanted) {
+    return 'video'
+  }
+
+  if (isVideoWanted || isAudioWanted) {
     return 'both'
   }
 
   return 'image'
 }
 
-/** Picker extensions from preset reference formats, ignoring kinds without a list. */
+/**
+ * Picker extensions from preset reference formats, ignoring kinds without a list.
+ */
 export function extensionsFromLimits(
   limits: PresetReferenceLimits | undefined,
 ): KindExtensions | undefined {
@@ -115,12 +144,16 @@ interface PickerInput extends Omit<PickerRequest, 'id' | 'anchor'> {
 interface MediaPickerState {
   request: PickerRequest | null
   outputUploads: Record<string, string>
+  versionIds: Record<string, string>
   open: (request: PickerInput) => void
   close: () => void
   setOutputUpload: (key: string, uploadId: string | null) => void
+  setRecordVersion: (recordId: string, versionId: string | null) => void
 }
 
-/** Stable key for one generation output across picker tabs. */
+/**
+ * Stable key for one generation output across picker tabs.
+ */
 export function outputKey(item: PickerOutputCandidate): string {
   return `${item.recordKind}:${item.recordId}:${item.outputId ?? ''}`
 }
@@ -131,10 +164,11 @@ export const useMediaPickerStore = create<MediaPickerState>((set, get) => {
   return {
     request: null,
     outputUploads: {},
+    versionIds: {},
     open: (request) => {
       const current = get().request
 
-      // Same opener keeps its request; a different one replaces it.
+      // Same opener keeps its request. A different one replaces it.
       if (!isNil(current) && current.openerKey === request.openerKey) {
         return
       }
@@ -142,10 +176,11 @@ export const useMediaPickerStore = create<MediaPickerState>((set, get) => {
       set({
         request: { ...request, anchor: request.anchor ?? null, id: (nextId += 1) },
         outputUploads: {},
+        versionIds: {},
       })
     },
     close: () => {
-      set({ request: null, outputUploads: {} })
+      set({ request: null, outputUploads: {}, versionIds: {} })
     },
     setOutputUpload: (key, uploadId) => {
       set((state) => {
@@ -156,15 +191,28 @@ export const useMediaPickerStore = create<MediaPickerState>((set, get) => {
         return { outputUploads: { ...state.outputUploads, [key]: uploadId } }
       })
     },
+    setRecordVersion: (recordId, versionId) => {
+      set((state) => {
+        if (isNil(versionId)) {
+          return { versionIds: omit(state.versionIds, recordId) }
+        }
+
+        return { versionIds: { ...state.versionIds, [recordId]: versionId } }
+      })
+    },
   }
 })
 
-/** Opens the shared picker, keeping the request when the same opener is already open. */
+/**
+ * Opens the shared picker, keeping the request when the same opener is already open.
+ */
 export function openMediaPicker(request: PickerInput): void {
   useMediaPickerStore.getState().open(request)
 }
 
-/** Closes the picker without picking. */
+/**
+ * Closes the picker without picking.
+ */
 export function closeMediaPicker(): void {
   useMediaPickerStore.getState().close()
 }

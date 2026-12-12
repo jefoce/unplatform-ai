@@ -16,6 +16,7 @@ import { removeImageOutputFile } from '../repos/images'
 import { writeImageOutput } from '../services/image-files'
 import { deleteFinishedResult } from './delete-finished-result'
 import { type CallOutcome, errorText, seedForImage } from './image-calls'
+import { maskComposite } from './image-mask-composite'
 import {
   costFor,
   failedOutput,
@@ -50,12 +51,17 @@ async function saveItem(params: SaveItemParams): Promise<ImageOutput> {
     })
   }
 
+  const raw = Buffer.from(item.b64, 'base64')
+  const masked = await maskComposite({ record, index, bytes: raw })
+  const bytes = masked?.bytes ?? raw
+  const mediaType = masked?.mediaType ?? item.mediaType
+
   const saved = await writeImageOutput({
     recordId: record.id,
     outputId,
     index,
-    bytes: Buffer.from(item.b64, 'base64'),
-    mediaType: item.mediaType,
+    bytes,
+    mediaType,
   })
 
   return { ...saved, seed: seedForImage(record.seedUsed, index) }
@@ -67,6 +73,7 @@ async function outcomesFor(record: ImageRecord, outcome: CallOutcome): Promise<I
   }
 
   const outputs: ImageOutput[] = []
+  const returned = outcome.items.length
 
   for (let offset = 0; offset < outcome.count; offset += 1) {
     const item = outcome.items[offset]
@@ -74,7 +81,9 @@ async function outcomesFor(record: ImageRecord, outcome: CallOutcome): Promise<I
     const outputId = plannedOutputId(record, index)
 
     if (isNil(item)) {
-      outputs.push(failedOutput({ id: outputId, index, error: 'Provider returned fewer images' }))
+      const error = `The provider returned ${returned} of ${outcome.count} images`
+
+      outputs.push(failedOutput({ id: outputId, index, error }))
       continue
     }
 

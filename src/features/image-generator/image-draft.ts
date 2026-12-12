@@ -1,16 +1,25 @@
-import { isNil } from 'lodash-es'
+import { isEmpty, isNil } from 'lodash-es'
+import { toast } from 'sonner'
 
 import { IMAGE_COUNT_MAX } from '@/core/constants'
+import { isRecord } from '@/core/guards'
+import { type MaskDoc, migrateMaskDraft } from '@/core/mask/areas'
+import { canTakeMask } from '@/core/mask/images'
+import { isCustomPresetId } from '@/core/presets/custom'
+import { findImagePreset } from '@/core/presets/image'
 import type {
   ImageAspectChoice,
   ImageBackground,
+  ImageComplexity,
   ImageOption,
   ImagePreset,
   ImageQuality,
 } from '@/core/presets/image/types'
-import type { ImageGenerationInput } from '@/core/schemas/image-record'
+import { resolveImageReuse } from '@/core/presets/reuse-input'
+import type { ImageGenerationInput, ImageMaskMode } from '@/core/schemas/image-record'
 
-import { imageReferenceMax } from './preset'
+import { hasMaskDraft } from './mask-doc'
+import { currentImagePreset, imageReferenceMax } from './preset'
 
 export interface ImageDefaults {
   count: number
@@ -18,7 +27,12 @@ export interface ImageDefaults {
   resolution: string | null
   quality: ImageQuality | null
   background: ImageBackground | null
+  complexity: ImageComplexity | null
   seed: number | null
+}
+
+export interface ImageDraftValues extends ImageGenerationInput {
+  maskDoc: MaskDoc | null
 }
 
 interface KeepOptionParams<T extends string> {
@@ -27,7 +41,9 @@ interface KeepOptionParams<T extends string> {
   fallback: T | null
 }
 
-/** Keeps a listed value, resets the rest, and hides the control when absent. */
+/**
+ * Keeps a listed value, resets the rest, and hides the control when absent.
+ */
 function keepOption<T extends string>(params: KeepOptionParams<T>): T | null {
   const { options, value, fallback } = params
 
@@ -46,7 +62,9 @@ function keepOption<T extends string>(params: KeepOptionParams<T>): T | null {
   return value
 }
 
-/** Control defaults from the preset, with count independent of the native n. */
+/**
+ * Control defaults from the preset, with count independent of the native n.
+ */
 export function imageDefaults(preset: ImagePreset): ImageDefaults {
   return {
     count: 1,
@@ -54,19 +72,103 @@ export function imageDefaults(preset: ImagePreset): ImageDefaults {
     resolution: preset.defaultResolution,
     quality: preset.defaultQuality,
     background: preset.defaultBackground,
+    complexity: null,
     seed: null,
   }
 }
 
-/** Keeps the draft values the next preset supports and keeps references in its cap. */
+/**
+ * Keeps the draft values the next preset supports and keeps references in its cap.
+ */
+function maskModeOf(
+  isCapable: boolean,
+  maskMode: ImageMaskMode | undefined,
+): ImageMaskMode | undefined {
+  if (!isCapable) {
+    return undefined
+  }
+
+  return maskMode
+}
+
+/**
+ * Reapplies the preset rules to a restored draft and follows a deprecated id.
+ */
+export function normalizedImageDraft(state: ImageDraftValues): Partial<ImageDraftValues> {
+  const found = findImagePreset(state.presetId)
+
+  if (isNil(found) && isCustomPresetId(state.presetId)) {
+    return {}
+  }
+
+  const resolved = resolveImageReuse(state.presetId, {
+    aspectRatio: state.aspectRatio,
+    resolution: state.resolution,
+    quality: state.quality,
+    background: state.background,
+    complexity: state.complexity ?? null,
+  })
+
+  const next = imageDraftForPreset(state, currentImagePreset(resolved.presetId))
+
+  if (!isNil(next.maskPrimaryImageId) && state.references.length > 0) {
+    toast('References were removed from the mask draft.')
+  }
+
+  return next
+}
+
+interface MaskFields {
+  maskPrimaryImageId: string | null
+  maskDoc: MaskDoc | null
+  maskMode: ImageMaskMode | undefined
+  maskSourceRecordId: string | undefined
+}
+
+interface MaskFieldsParams {
+  draft: ImageDraftValues
+  preset: ImagePreset
+}
+
+/**
+ * Keeps an active mask on every model, so a switch never drops the doc.
+ */
+function maskFieldsOf(params: MaskFieldsParams): MaskFields {
+  const { draft, preset } = params
+  const isCapable = canTakeMask(preset)
+
+  const fields: MaskFields = {
+    maskPrimaryImageId: null,
+    maskDoc: null,
+    maskMode: maskModeOf(isCapable, draft.maskMode),
+    maskSourceRecordId: undefined,
+  }
+
+  if (!isCapable && !hasMaskDraft(draft)) {
+    return fields
+  }
+
+  fields.maskPrimaryImageId = draft.maskPrimaryImageId ?? null
+  fields.maskDoc = draft.maskDoc ?? null
+  fields.maskSourceRecordId = draft.maskSourceRecordId ?? undefined
+
+  return fields
+}
+
 export function imageDraftForPreset(
-  draft: ImageGenerationInput,
+  draft: ImageDraftValues,
   preset: ImagePreset,
-): ImageGenerationInput {
+): ImageDraftValues {
   const hasAspectRatio = preset.aspectRatios.includes(draft.aspectRatio)
   const aspectRatio = hasAspectRatio ? draft.aspectRatio : preset.defaultAspectRatio
-
   const seed = preset.seed ? draft.seed : null
+  const maskFields = maskFieldsOf({ draft, preset })
+
+  let references: string[] = []
+
+  if (isNil(maskFields.maskPrimaryImageId)) {
+    references = draft.references.slice(0, imageReferenceMax(preset))
+  }
 
   return {
     presetId: preset.id,
@@ -88,12 +190,45 @@ export function imageDraftForPreset(
       value: draft.background,
       fallback: preset.defaultBackground,
     }),
-    references: draft.references.slice(0, imageReferenceMax(preset)),
+    complexity: keepOption({
+      options: preset.complexities ?? null,
+      value: draft.complexity ?? null,
+      fallback: null,
+    }),
+    references,
+    maskPrimaryImageId: maskFields.maskPrimaryImageId,
+    maskRefIds: draft.maskRefIds,
+    maskDoc: maskFields.maskDoc,
+    masks: [...(draft.masks ?? [])],
+    maskMode: maskFields.maskMode,
+    maskSourceRecordId: maskFields.maskSourceRecordId,
     seed,
   }
 }
 
-/** Keeps the stepper inside the contract bounds. */
+/**
+ * Moves a version 1 draft to an area document.
+ * The stored files become one brush area each, in order, with no refs.
+ */
+export function migrateImageDraft(value: unknown): unknown {
+  if (!isRecord(value) || 'maskDoc' in value) {
+    return value
+  }
+
+  const { maskFiles, ...rest } = value
+
+  let maskDoc: MaskDoc | null = null
+
+  if (!isEmpty(maskFiles)) {
+    maskDoc = migrateMaskDraft(value)
+  }
+
+  return { ...rest, maskDoc }
+}
+
+/**
+ * Keeps the stepper inside the contract bounds.
+ */
 export function clampImageCount(count: number): number {
   if (!Number.isFinite(count)) {
     return 1

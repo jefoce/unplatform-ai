@@ -1,9 +1,12 @@
 'use client'
 
-import { compact, uniq } from 'lodash-es'
+import { compact, isNil, uniq } from 'lodash-es'
 import { toast } from 'sonner'
 
 import { extWithDot } from '@/core/media/media-kinds'
+import { isCustomPresetId } from '@/core/presets/custom'
+import { reuseInputFor } from '@/core/presets/reuse-input'
+import { reuseModelNotice } from '@/core/presets/reuse-notice'
 import { snapshotTitle } from '@/core/record-source'
 import type { GenerationRecord } from '@/core/schemas/generation-record'
 import type { UploadItem } from '@/core/schemas/upload-item'
@@ -14,6 +17,7 @@ import {
   favoriteFromHistoryPages,
   patchHistoryFavorite,
 } from '@/features/history/list/history-pages'
+import { showReuseSwap } from '@/features/shared/reuse-swap'
 import {
   deleteGeneration,
   fetchUploadsByIds,
@@ -30,6 +34,8 @@ import {
 import { createKeyedQueue } from '@/lib/keyed-queue'
 import { toastError } from '@/lib/notify'
 import { platform } from '@/lib/platform'
+
+import { openToolForModel } from './reuse-tool-model'
 
 const inFlightFavorites = new Map<string, boolean>()
 const favoriteQueue = createKeyedQueue()
@@ -147,13 +153,28 @@ function ghostUploads(params: GhostUploadsParams): UploadItem[] {
     })
 }
 
-/** Copies a record input into the generator, reusing the seed actually sent. */
+/**
+ * Copies a record input into the generator, reusing the seed actually sent.
+ */
 export async function rerunRecord(record: GenerationRecord, presetId?: string): Promise<boolean> {
   const ids = uniq(
     compact([record.input.frames.start, record.input.frames.end, ...record.input.references]),
   )
 
+  const requestedId = presetId ?? record.input.presetId
+
+  const reused = reuseInputFor({ ...record.input, presetId: requestedId })
+
+  const notice = reuseModelNotice(reused.result, requestedId)
+
   try {
+    if (
+      isCustomPresetId(requestedId) &&
+      (await openToolForModel({ presetId: requestedId, kind: 'video' }))
+    ) {
+      return true
+    }
+
     let uploads: UploadItem[] = []
 
     if (ids.length > 0) {
@@ -164,14 +185,32 @@ export async function rerunRecord(record: GenerationRecord, presetId?: string): 
 
     rememberPresetTitle(record.input.presetId, snapshotTitle(record))
 
-    useGeneratorStore
-      .getState()
-      .loadInput(
-        { ...record.input, presetId: presetId ?? record.input.presetId, seed: record.seedUsed },
-        [...uploads, ...ghosts],
-      )
+    useGeneratorStore.getState().loadInput(
+      {
+        ...reused.input,
+        seed: record.seedUsed,
+      },
+      [...uploads, ...ghosts],
+    )
 
-    toast.success('Settings loaded')
+    if (isNil(notice)) {
+      toast.success('Settings loaded')
+    } else {
+      showReuseSwap({
+        draftKey: 'video',
+        message: notice,
+        onUndo: () => {
+          useGeneratorStore.getState().loadInput(
+            {
+              ...record.input,
+              presetId: requestedId,
+              seed: record.seedUsed,
+            },
+            [...uploads, ...ghosts],
+          )
+        },
+      })
+    }
 
     if (ghosts.length > 0) {
       toast(`${ghosts.length} inputs no longer exist`)

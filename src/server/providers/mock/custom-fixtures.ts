@@ -26,6 +26,8 @@ import jobPendingFixture from '../../../../docs/protocol/upai-1/fixtures/job-pen
 import imageModelsFixture from '../../../../docs/protocol/upai-1/fixtures/models-image.json'
 import invalidModelsFixture from '../../../../docs/protocol/upai-1/fixtures/models-invalid.json'
 import videoModelsFixture from '../../../../docs/protocol/upai-1/fixtures/models-video.json'
+import coreToolsModelsFixture from './models-core-tools-pack.json'
+import packMaskModelsFixture from './models-qwen-mask-pack.json'
 
 interface CustomMockJobs {
   pending: UpaiJob
@@ -65,10 +67,16 @@ export function customMockFixtures(): CustomMockFixtures {
 }
 
 function loadFixtures(): CustomMockFixtures {
+  const coreTools = readModels(coreToolsModelsFixture)
+
   return {
     health: readFixture(UpaiHealthSchema, healthFixture),
-    videoModels: readModels(videoModelsFixture),
-    imageModels: readModels(imageModelsFixture),
+    videoModels: [...readModels(videoModelsFixture), ...coreTools.filter(isVideoModel)],
+    imageModels: [
+      ...readImageModels(imageModelsFixture),
+      ...readModels(packMaskModelsFixture),
+      ...coreTools.filter(isImageModel),
+    ],
     invalidModels: readModels(invalidModelsFixture),
     jobs: {
       pending: readJob(jobPendingFixture),
@@ -86,12 +94,41 @@ function loadFixtures(): CustomMockFixtures {
   }
 }
 
+function isVideoModel(model: UpaiModel): boolean {
+  return model.kind === 'video'
+}
+
+function isImageModel(model: UpaiModel): boolean {
+  return model.kind === 'image'
+}
+
 function readFixture<T>(schema: ZodType<T>, data: unknown): T {
   return schema.parse(data)
 }
 
 function readModels(data: unknown): readonly UpaiModel[] {
   return readFixture(UpaiModelListSchema, data).data
+}
+
+/** The demo image model carries masks so the generator mask mode has a model. */
+function readImageModels(data: unknown): readonly UpaiModel[] {
+  return readModels(data).map((model) => {
+    if (model.id !== 'sdxl-image') {
+      return model
+    }
+
+    return {
+      ...model,
+      capabilities: {
+        ...model.capabilities,
+        references: {
+          ...model.capabilities.references,
+          image: { ...model.capabilities.references.image, max: 15 },
+        },
+        masks: { max: 4, required: false, prompts: false, areas: false, max_prompt_chars: 0 },
+      },
+    }
+  })
 }
 
 function readJob(data: unknown): UpaiJob {

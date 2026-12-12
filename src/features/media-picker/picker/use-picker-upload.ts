@@ -65,7 +65,9 @@ export function usePickerUpload(params: UsePickerUploadParams): PickerUpload {
 
   const handleUploaded = useCallback(
     (items: UploadItem[]) => {
-      if (request !== useMediaPickerStore.getState().request) {
+      const stored = useMediaPickerStore.getState().request
+
+      if (!isNil(stored) && request !== stored) {
         return
       }
 

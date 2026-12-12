@@ -4,13 +4,15 @@ import { isNil } from 'lodash-es'
 
 import { FETCH_TIMEOUTS, MAX_JSON_BODY_BYTES } from '@/core/constants'
 import { isNonEmptyString } from '@/core/guards'
-import { UpaiErrorResponseSchema } from '@/core/protocol/upai'
+import { type UpaiError, UpaiErrorResponseSchema } from '@/core/protocol/upai'
+import { CUSTOM_FORBIDDEN_MESSAGE, CUSTOM_QUOTA_MESSAGE } from '@/core/providers/custom-messages'
 import type { CustomEndpoint } from '@/core/schemas/custom-endpoint'
 import type { Dict } from '@/core/utility-types'
 
 import { BodyTooLargeError, readCappedBody } from '../../media/read-capped-body'
 import { secretsReady } from '../../secrets'
 import type { ProviderError, ProviderErrorKind } from '../provider-error'
+import { assertMockOnly } from '../real-provider-guard'
 import { getEndpointToken } from './endpoint-source'
 import { customError, networkError, normalizeUpaiError, protocolError } from './errors'
 
@@ -56,6 +58,95 @@ function kindForStatus(status: number): ProviderErrorKind {
 
 function codeForStatus(status: number): string {
   return STATUS_CODES[status] ?? 'internal'
+}
+
+export interface ResponseErrorParams {
+  status: number
+  error: UpaiError | null
+  isMissingToken: boolean
+  fallback?: string
+}
+
+function endpointUnauthorizedError(isMissingToken: boolean): ProviderError {
+  if (isMissingToken) {
+    return customError({
+      kind: 'auth',
+      status: 401,
+      code: 'unauthorized',
+      message: 'upai:unauthorized: The endpoint needs a token. Add it in Settings.',
+    })
+  }
+
+  return customError({
+    kind: 'auth',
+    status: 401,
+    code: 'unauthorized',
+    message:
+      'upai:unauthorized: The endpoint token is not valid. Open Settings and paste the token.',
+  })
+}
+
+function tooLargeResponse(error: UpaiError | null): ProviderError {
+  if (error?.details.reason === 'quota') {
+    return customError({
+      kind: 'input',
+      status: 413,
+      code: 'too_large',
+      message: `upai:too_large: ${CUSTOM_QUOTA_MESSAGE}`,
+    })
+  }
+
+  return customError({
+    kind: 'input',
+    status: 413,
+    code: 'too_large',
+    message:
+      'upai:too_large: The file is too large for ComfyUI. Use a smaller file or raise the limit in ComfyUI.',
+  })
+}
+
+/**
+ * The one mapper for a failed custom endpoint response.
+ */
+export function endpointResponseError(params: ResponseErrorParams): ProviderError {
+  const { status, error, isMissingToken, fallback } = params
+
+  if (status === 401) {
+    return endpointUnauthorizedError(isMissingToken)
+  }
+
+  if (status === 403) {
+    return customError({
+      kind: 'auth',
+      status: 403,
+      code: 'forbidden',
+      message: `upai:forbidden: ${CUSTOM_FORBIDDEN_MESSAGE}`,
+    })
+  }
+
+  if (status === 413) {
+    return tooLargeResponse(error)
+  }
+
+  if (!isNil(error)) {
+    const normalized = normalizeUpaiError(error)
+
+    return customError({
+      kind: kindForStatus(status),
+      status,
+      code: normalized.code,
+      message: normalized.message,
+    })
+  }
+
+  const code = codeForStatus(status)
+
+  return customError({
+    kind: kindForStatus(status),
+    status,
+    code,
+    message: `upai:${code}: ${fallback ?? `Request failed (HTTP ${status})`}`,
+  })
 }
 
 /** Scheme, host and port only. A pasted `/upai` is dropped by rebuilding the URL. */
@@ -106,6 +197,8 @@ export async function customRequest(params: CustomRequestParams): Promise<Respon
   if (url.origin !== endpointOrigin(endpoint)) {
     throw protocolError('Request outside the endpoint origin')
   }
+
+  assertMockOnly({ url: url.toString(), provider: 'custom endpoint' })
 
   const timeoutSignal = AbortSignal.timeout(timeoutMs)
   let signal = timeoutSignal
@@ -172,33 +265,27 @@ export async function readCustomJson(
   }
 }
 
-/** Every protocol error keeps the raw `upai:<code>: <message>` line for the record. */
-export async function providerErrorFromResponse(res: Response): Promise<ProviderError> {
+/**
+ * Every protocol error keeps the raw `upai:<code>: <message>` line for the record.
+ */
+export async function providerErrorFromResponse(
+  res: Response,
+  isMissingToken = false,
+): Promise<ProviderError> {
   const payload: unknown = await readCustomJson(res)
-
   const parsed = UpaiErrorResponseSchema.safeParse(payload)
-
-  if (parsed.success) {
-    const normalized = normalizeUpaiError(parsed.data.error)
-
-    return customError({
-      kind: kindForStatus(res.status),
-      status: res.status,
-      code: normalized.code,
-      message: normalized.message,
-    })
-  }
-
-  const code = codeForStatus(res.status)
-  let base = `HTTP ${res.status}`
+  let fallback = `HTTP ${res.status}`
+  let error: UpaiError | null = null
 
   if (isNonEmptyString(res.statusText)) {
-    base = res.statusText
+    fallback = res.statusText
   }
 
-  const message = `upai:${code}: ${base}`
+  if (parsed.success) {
+    error = parsed.data.error
+  }
 
-  return customError({ kind: kindForStatus(res.status), status: res.status, code, message })
+  return endpointResponseError({ status: res.status, error, isMissingToken, fallback })
 }
 
 interface DeleteCustomJobParams {

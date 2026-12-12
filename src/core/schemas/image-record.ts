@@ -1,9 +1,16 @@
+import { isNil } from 'lodash-es'
 import { z } from 'zod'
 
-import { IMAGE_COUNT_MAX, SEED_MAX } from '../constants'
-import { IMAGE_BACKGROUNDS, IMAGE_QUALITIES } from '../presets/image/types'
+import { IMAGE_COUNT_MAX, MASK_LIMIT, SEED_MAX } from '../constants'
+import { isOneOf } from '../guards'
+import { MaskDocValueSchema } from '../mask/areas'
+import { MaskRegionSchema } from '../mask/regions'
+import { MASK_TRANSPORTS } from '../mask/transport'
+import { IMAGE_BACKGROUNDS, IMAGE_COMPLEXITIES, IMAGE_QUALITIES } from '../presets/image/types'
 import { PRICE_UNITS } from '../pricing/types'
 import { PROVIDER_KIND_IDS } from '../providers/types'
+import { ToolOriginSchema } from '../tools/tool-origin'
+import { EditsSummarySchema } from './edit-stack'
 import {
   InputSnapshotSchema,
   PRICE_SOURCES,
@@ -13,6 +20,7 @@ import {
 } from './generation-record'
 import { PresetSnapshotSchema } from './preset-snapshot'
 import { RecordSourceSchema } from './record-source'
+import { ToolItemMetaSchema } from './tool-item-meta'
 
 export const IMAGE_RECORD_STATUSES = [
   'submitting',
@@ -49,6 +57,7 @@ const ImageSavedOutputSchema = ImageOutputBaseSchema.extend({
   bytes: z.number(),
   favorite: z.boolean(),
   seed: z.number().nullable().default(null),
+  hasAlpha: z.boolean().optional(),
 })
 
 export type ImageSavedOutput = z.infer<typeof ImageSavedOutputSchema>
@@ -67,6 +76,14 @@ const ImageOutputSchema = z.discriminatedUnion('status', [
 
 export type ImageOutput = z.infer<typeof ImageOutputSchema>
 
+const ImageMaskModeSchema = z.object({
+  regions: z.array(MaskRegionSchema).max(MASK_LIMIT),
+  transport: z.enum(MASK_TRANSPORTS),
+  feather: z.number().int().min(0).optional(),
+})
+
+export type ImageMaskMode = z.infer<typeof ImageMaskModeSchema>
+
 export const ImageInputSchema = z.object({
   presetId: z.string().min(1),
   prompt: z.string(),
@@ -75,27 +92,71 @@ export const ImageInputSchema = z.object({
   resolution: z.string().nullable(),
   quality: z.enum(IMAGE_QUALITIES).nullable(),
   background: z.enum(IMAGE_BACKGROUNDS).nullable(),
+  complexity: z.enum(IMAGE_COMPLEXITIES).nullable().optional(),
   references: z.array(z.string()),
+  maskPrimaryImageId: z.string().nullable().optional(),
+  maskRefIds: z.array(z.string()).optional(),
+  masks: z.array(z.string()).optional(),
+  maskMode: ImageMaskModeSchema.optional(),
+  maskSourceRecordId: z.string().nullable().optional(),
+  maskDoc: MaskDocValueSchema.nullable().optional(),
   seed: z.number().int().min(0).max(SEED_MAX).nullable(),
 })
 
 export type ImageGenerationInput = z.infer<typeof ImageInputSchema>
 
+/**
+ * Token usage a provider reports for one paid image call.
+ * Every field is optional so an older record still parses.
+ */
+const ImageCostUsageSchema = z.object({
+  generationId: z.string().nullish(),
+  inputTextTokens: z.number().int().nonnegative().nullish(),
+  inputImageTokens: z.number().int().nonnegative().nullish(),
+  outputImageTokens: z.number().int().nonnegative().nullish(),
+  reasoningTokens: z.number().int().nonnegative().nullish(),
+  reportedCostUsd: z.number().nullish(),
+})
+
+export type ImageCostUsage = z.infer<typeof ImageCostUsageSchema>
+
 const ImageCostSchema = z.object({
   currency: z.literal('USD'),
   unit: z.enum(PRICE_UNITS),
-  estimatedUsd: z.number(),
+  estimatedUsd: z.number().nullable(),
   actualUsd: z.number().nullable(),
   priceSource: z.enum(PRICE_SOURCES),
   billed: z.boolean().nullable(),
+  perImageUsd: z.number().optional(),
+  isApproximate: z.boolean().optional(),
 
-  /** True when an uncertain call may have reached the provider. */
+  /**
+   * True when an uncertain call may have reached the provider.
+   */
   mayHaveBeenCharged: z.boolean().optional(),
+
+  /**
+   * Provider token usage, written when the actual cost finalizes.
+   */
+  usage: ImageCostUsageSchema.optional(),
 })
 
 export type ImageCost = z.infer<typeof ImageCostSchema>
 
-/** One image generation stored in `images/<uuid>.json`. */
+/**
+ * Source record and version a mask run wrote its result into.
+ * The record stays for billing but never becomes a History card.
+ */
+const AttachedToSchema = z.object({
+  recordId: z.string().min(1),
+  versionId: z.string().min(1),
+})
+
+export type AttachedTo = z.infer<typeof AttachedToSchema>
+
+/**
+ * One image generation stored in `images/<uuid>.json`.
+ */
 export const ImageRecordSchema = z.object({
   id: z.uuid(),
   createdAt: z.string(),
@@ -112,8 +173,27 @@ export const ImageRecordSchema = z.object({
   outputs: z.array(ImageOutputSchema),
   seedUsed: z.number().nullable(),
 
-  /** True when the requested seed is kept on regenerate. */
+  /**
+   * True when the requested seed is kept on regenerate.
+   */
   seedLocked: z.boolean().optional(),
+
+  /**
+   * Version stack summary, kept in sync under the record lock.
+   */
+  edits: EditsSummarySchema.optional(),
+
+  /**
+   * Source record id when this card was saved from one of its versions.
+   */
+  derivedFrom: z.string().optional(),
+
+  /**
+   * Set when a mask run wrote its result into another record's versions.
+   */
+  attachedTo: AttachedToSchema.optional(),
+  origin: ToolOriginSchema.optional(),
+  tool: ToolItemMetaSchema.optional(),
   cost: ImageCostSchema,
   error: z.string().optional(),
   errorStatus: z.number().optional(),
@@ -121,7 +201,29 @@ export const ImageRecordSchema = z.object({
 
 export type ImageRecord = z.infer<typeof ImageRecordSchema>
 
-/** True while a record still runs and cannot be deleted. */
+/**
+ * Statuses an image record still runs in.
+ */
+export const IMAGE_ACTIVE_STATUSES = ['submitting', 'saving'] as const
+
+/**
+ * True when an image record status still runs and cannot be deleted.
+ */
+export function isImageActiveStatus(status: ImageRecordStatus): boolean {
+  return isOneOf(IMAGE_ACTIVE_STATUSES, status)
+}
+
+/**
+ * True while a record still runs and cannot be deleted.
+ */
 export function isImageActive(record: ImageRecord): boolean {
-  return record.status === 'submitting' || record.status === 'saving'
+  return isImageActiveStatus(record.status)
+}
+
+/**
+ * True when the record only feeds another record's versions.
+ * It never becomes a History card.
+ */
+export function isAttachedImage(record: ImageRecord): boolean {
+  return !isNil(record.attachedTo)
 }

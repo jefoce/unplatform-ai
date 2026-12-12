@@ -16,6 +16,7 @@ import { useHistoryFacets } from '@/lib/api/history-facets'
 
 import { useHistoryViewStore } from '../list/view-store'
 import { FilterChoice, type FilterOption } from './FilterChoice'
+import { OriginFilterChoice } from './OriginFilterChoice'
 
 const STATUS_OPTIONS = [
   { value: 'all', label: 'All' },
@@ -168,6 +169,7 @@ export function FilterChoices() {
         options={STATUS_OPTIONS}
         onChange={handleStatusChange}
       />
+      <OriginFilterChoice facets={facets} />
       <FilterChoice
         label="Mode"
         value={filters.mode ?? 'all'}

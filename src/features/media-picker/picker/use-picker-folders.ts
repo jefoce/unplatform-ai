@@ -6,7 +6,7 @@ import { useSWRConfig } from 'swr'
 import type { FolderItem } from '@/core/schemas/folder-item'
 import { deleteFolder } from '@/lib/api/folders'
 import { toastError } from '@/lib/notify'
-import { platform } from '@/lib/platform'
+import { confirmAction } from '@/ui/confirm'
 
 interface UsePickerFoldersParams {
   activeTab: string
@@ -39,7 +39,15 @@ export function usePickerFolders(params: UsePickerFoldersParams): PickerFolders 
 
   const handleDisconnectSync = useCallback(
     async (folderId: string) => {
-      if (!(await platform.confirm('Disconnect this folder? Existing uploads stay.'))) {
+      const isConfirmed = await confirmAction({
+        title: 'Disconnect folder?',
+        message: 'Existing uploads stay.',
+        confirmLabel: 'Disconnect',
+        cancelLabel: 'Cancel',
+        tone: 'danger',
+      })
+
+      if (!isConfirmed) {
         return
       }
 

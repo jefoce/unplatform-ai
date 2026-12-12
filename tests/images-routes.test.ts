@@ -58,7 +58,7 @@ vi.mock('@/server/services/model-catalog', async () => {
               },
             ]
 
-      return { entries, fetchedAt: '2026-01-01T00:00:00.000Z' }
+      return { entries, fetchedAt: '2026-01-01T00:00:00.000Z', toolModelPresetIds: [] }
     },
   }
 })
@@ -520,7 +520,7 @@ async function addCustomImagePreset(isPromptOptional: boolean): Promise<string> 
       {
         provider: 'custom',
         modelId: 'sdxl',
-        pricing: { formula: 'perRun', skuRules: [], fallback: { run: 0 } },
+        pricing: { formula: 'perRun', skuRules: [], fallback: { per_run: 0 } },
       },
     ],
   }

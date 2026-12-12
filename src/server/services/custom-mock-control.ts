@@ -2,8 +2,13 @@ import 'server-only'
 
 import { CATALOG_UNREACHABLE_REASON } from '@/core/catalog'
 
-import { setMockReachable } from '../providers/mock/custom-mock-state'
-import { forgetEndpointHealth, recordHealthFailure, recordHealthOk } from './endpoint-health'
+import { clearMockReachability, setMockReachable } from '../providers/mock/custom-mock-state'
+import {
+  forgetEndpointHealth,
+  probeEnabledEndpoints,
+  recordHealthFailure,
+  recordHealthOk,
+} from './endpoint-health'
 import { clearModelCatalog } from './model-catalog'
 
 interface SetMockEndpointReachableParams {
@@ -12,7 +17,9 @@ interface SetMockEndpointReachableParams {
   isChecking: boolean
 }
 
-/** Applies a demo reachability switch and keeps health and the catalog in sync. */
+/**
+ * Applies a demo reachability switch and keeps health and the catalog in sync.
+ */
 export function setMockEndpointReachable(params: SetMockEndpointReachableParams): void {
   const { id, isReachable, isChecking } = params
 
@@ -31,4 +38,14 @@ export function setMockEndpointReachable(params: SetMockEndpointReachableParams)
   }
 
   clearModelCatalog()
+}
+
+/**
+ * Restores every demo endpoint to its default reachability.
+ * Dev and e2e only.
+ */
+export async function resetMockReachability(): Promise<void> {
+  clearMockReachability()
+  clearModelCatalog()
+  await probeEnabledEndpoints()
 }

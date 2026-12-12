@@ -4,12 +4,20 @@ import path from 'node:path'
 
 import { isNil } from 'lodash-es'
 
-import { type ImageOutput, type ImageRecord, ImageRecordSchema } from '@/core/schemas/image-record'
+import {
+  type ImageOutput,
+  type ImageRecord,
+  ImageRecordSchema,
+  isAttachedImage,
+  isImageActive,
+} from '@/core/schemas/image-record'
 
 import { removeOwnedOrQueue } from '../fs/cleanup-queue'
 import { writeJsonAtomic } from '../fs/json-file'
 import { isUuid } from '../fs/media-ref'
+import { removeMaskPng } from '../masks/files'
 import { imageRecordPath, IMAGES_DIR } from '../paths'
+import { deleteEditStack } from './edit-stacks'
 import { type JsonDirChange, jsonDirStore } from './json-dir-store'
 
 const store = jsonDirStore<ImageRecord>({
@@ -26,6 +34,21 @@ export function onImageChange(listener: (change: JsonDirChange) => void): () => 
 
 export async function listImages(): Promise<ImageRecord[]> {
   return store.list()
+}
+
+/**
+ * History cards. An attached mask run shows while it runs or after it fails.
+ */
+export async function listVisibleImages(): Promise<ImageRecord[]> {
+  const records = await listImages()
+
+  return records.filter((record) => {
+    if (!isAttachedImage(record)) {
+      return true
+    }
+
+    return isImageActive(record) || record.status === 'failed'
+  })
 }
 
 export async function getImage(id: string): Promise<ImageRecord | null> {
@@ -87,9 +110,17 @@ export async function deleteImageFiles(id: string): Promise<void> {
     return !isNil(file)
   })
 
+  const maskIds = (record?.input.maskMode?.regions ?? [])
+    .map((region) => {
+      return region.maskId
+    })
+    .filter(isUuid)
+
   try {
     await removeOwnedOrQueue(imageRecordPath(id))
     await Promise.all(files.map(removeOwnedOrQueue))
+    await deleteEditStack(id)
+    await Promise.all(maskIds.map(removeMaskPng))
   } finally {
     await store.forget(id)
   }

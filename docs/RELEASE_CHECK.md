@@ -11,6 +11,9 @@ Run this on an installed rc build, not a dev build. Use mock providers only (`OP
 5. On Windows, run a Defender scan on the installer and on the installed app.
 6. Generate one cheap image and confirm the balance updates within about 20 s.
 7. Add a custom endpoint, press Test, mock-generate one image, then delete the endpoint and confirm the warning.
+8. Run `pnpm engines:smoke` from the repo, not the installed rc, over the full model set and confirm every row passes. Then keep only the `u2net` and `sam2-tiny` packs installed and run it again, and start every tool that needs a missing pack: each one must fail with `model_missing`. Restore the full model set.
+9. Run `node scripts/engines-smoke.mjs --built ~/.unplatform-ai/runtime/<version>` on the installed build and confirm every engine entry reaches ready. The CI build runs the same check on `.next/standalone` before the DMG.
+10. Publish the release. The workflow creates it as a draft, and the updater reads `releases/latest`, which ignores drafts. Open the draft in the GitHub UI and publish it by hand.
 
 ## Desktop checks not run by automation
 

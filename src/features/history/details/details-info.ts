@@ -3,15 +3,17 @@ import { find, isNil } from 'lodash-es'
 import { isNonEmptyString } from '@/core/guards'
 import { imageResolutionDisplay } from '@/core/presets/common/display'
 import { findImagePreset } from '@/core/presets/image'
-import type { ImageAspectChoice, ImageOption, ImagePreset } from '@/core/presets/image/types'
-import { formatEstimate, formatUsd } from '@/core/pricing/format'
-import type { GenerationRecord } from '@/core/schemas/generation-record'
+import type { ImageOption, ImagePreset } from '@/core/presets/image/types'
+import { formatEstimate, formatPriceEstimate, formatRate, formatUsd } from '@/core/pricing/format'
+import { priceSourceForTool } from '@/core/pricing/source'
+import type { GenerationRecord, PriceSource } from '@/core/schemas/generation-record'
 import {
   type ImageGenerationInput,
   type ImageRecord,
   isImageActive,
 } from '@/core/schemas/image-record'
-import { ACTIVE_STATUSES } from '@/core/types'
+import { isGenerationActiveStatus } from '@/core/types'
+import { aspectLabel } from '@/features/shared/aspect-label'
 import { type ImageGridItem, imageShareCount } from '@/lib/feed/output-items'
 import { formatClock } from '@/lib/format'
 
@@ -20,10 +22,85 @@ export interface CostInfo {
   note: string
 }
 
-/** Cost text and its estimate or rate note for one record. */
+/**
+ * Old builtin tool records stored unknown.
+ * Resolve them to local from the kept tool meta.
+ */
+function recordPriceSource(record: GenerationRecord | ImageRecord): PriceSource {
+  const stored = record.cost.priceSource
+
+  if (!isNil(record.tool)) {
+    return priceSourceForTool(record.tool.engine, stored)
+  }
+
+  return stored
+}
+
+interface ActualCostParams {
+  actualUsd: number | null
+  priceSource: PriceSource
+  text: string
+}
+
+/**
+ * Text for a reported actual cost.
+ * Not billed at zero, unknown without a price, null when unreported.
+ */
+function actualCostText(params: ActualCostParams): CostInfo | null {
+  const { actualUsd, priceSource, text } = params
+
+  if (priceSource === 'local') {
+    return { text: 'Free', note: '' }
+  }
+
+  if (actualUsd === 0) {
+    return { text: 'Not billed', note: '' }
+  }
+
+  if (isNil(actualUsd)) {
+    if (priceSource === 'unknown') {
+      return { text: 'Unknown', note: 'Price not reported' }
+    }
+
+    return null
+  }
+
+  return { text, note: '' }
+}
+
+/**
+ * Actual amount text, empty when the provider reported no amount.
+ */
+function actualAmountText(actualUsd: number | null): string {
+  if (isNil(actualUsd)) {
+    return ''
+  }
+
+  return formatUsd(actualUsd)
+}
+
+/**
+ * The actual amount when it is a finite number, null otherwise.
+ */
+function finiteActual(actualUsd: number | null): number | null {
+  if (isNil(actualUsd) || !Number.isFinite(actualUsd)) {
+    return null
+  }
+
+  return actualUsd
+}
+
+/**
+ * Cost text and its estimate or rate note for one record.
+ */
 export function costInfo(record: GenerationRecord): CostInfo {
-  if (ACTIVE_STATUSES.includes(record.status)) {
-    return { text: formatEstimate(record.cost.estimatedUsd), note: '' }
+  const priceSource = recordPriceSource(record)
+
+  if (isGenerationActiveStatus(record.status)) {
+    return {
+      text: formatPriceEstimate({ usd: record.cost.estimatedUsd, priceSource }),
+      note: '',
+    }
   }
 
   // Cancelled before submit is the only true zero at the job level.
@@ -31,17 +108,33 @@ export function costInfo(record: GenerationRecord): CostInfo {
     return { text: 'Not billed', note: '' }
   }
 
-  if (isNil(record.cost.actualUsd)) {
-    return { text: formatEstimate(record.cost.estimatedUsd), note: 'Cost not reported' }
+  const { actualUsd, estimatedUsd, pricePerSec } = record.cost
+
+  const actual = actualCostText({
+    actualUsd,
+    priceSource,
+    text: actualAmountText(actualUsd),
+  })
+
+  if (isNil(actual)) {
+    return {
+      text: formatPriceEstimate({ usd: estimatedUsd, priceSource }),
+      note: 'Cost not reported',
+    }
   }
 
-  if (record.status !== 'completed') {
-    return { text: formatUsd(record.cost.actualUsd), note: '' }
+  if (isNil(actualUsd) || record.status !== 'completed' || actualUsd === 0) {
+    return actual
   }
 
-  const note = `${formatEstimate(record.cost.estimatedUsd)} / ${formatUsd(record.cost.pricePerSec)}/s`
+  if (isNil(estimatedUsd) || isNil(pricePerSec)) {
+    return actual
+  }
 
-  return { text: formatUsd(record.cost.actualUsd), note }
+  return {
+    text: actual.text,
+    note: `${formatEstimate(estimatedUsd)} / ${formatRate(pricePerSec)}`,
+  }
 }
 
 /** Appends the charge warning when an uncertain call may have billed. */
@@ -57,35 +150,47 @@ function chargeNote(record: ImageRecord, note: string): string {
   return `${note}. May have been charged`
 }
 
-/** Actual cost text when reported, null when the provider did not report one. */
+/**
+ * Actual cost text when reported, null when the provider did not report one.
+ */
 function reportedImageCost(item: ImageGridItem, suffix: string): CostInfo | null {
-  const actual = item.source.cost.actualUsd
+  const actual = finiteActual(item.source.cost.actualUsd)
+  let costText = ''
 
-  if (isNil(actual) || !Number.isFinite(actual)) {
+  if (!isNil(item.costUsd)) {
+    costText = `${formatUsd(item.costUsd)}${suffix}`
+  }
+
+  const result = actualCostText({
+    actualUsd: actual,
+    priceSource: recordPriceSource(item.source),
+    text: costText,
+  })
+
+  if (isNil(result)) {
     return null
   }
 
-  if (actual === 0) {
-    return { text: 'Not billed', note: '' }
-  }
-
-  return { text: `${formatUsd(item.costUsd)}${suffix}`, note: chargeNote(item.source, '') }
+  return { text: result.text, note: chargeNote(item.source, result.note) }
 }
 
-/** Cost text for one image share, following the video rule. */
+/**
+ * Cost text for one image share, following the video rule.
+ */
 export function imageCostInfo(item: ImageGridItem): CostInfo {
   const record = item.source
+  const priceSource = recordPriceSource(record)
   const count = imageShareCount(record)
   const suffix = count > 1 ? ' each' : ''
-  const estimate = `${formatEstimate(item.costUsd)}${suffix}`
+  const price = formatPriceEstimate({ usd: item.costUsd, priceSource })
+  const estimate = `${price}${suffix}`
+  const reported = reportedImageCost(item, suffix)
 
   if (isImageActive(record)) {
     return { text: estimate, note: chargeNote(record, '') }
   }
 
   if (record.status !== 'completed' && record.status !== 'partial') {
-    const reported = reportedImageCost(item, suffix)
-
     if (!isNil(reported)) {
       return reported
     }
@@ -97,11 +202,11 @@ export function imageCostInfo(item: ImageGridItem): CostInfo {
     return { text: 'Not billed', note: '' }
   }
 
-  if (isNil(record.cost.actualUsd)) {
-    return { text: estimate, note: chargeNote(record, 'Cost not reported') }
+  if (!isNil(reported)) {
+    return reported
   }
 
-  return { text: `${formatUsd(item.costUsd)}${suffix}`, note: chargeNote(record, '') }
+  return { text: estimate, note: chargeNote(record, 'Cost not reported') }
 }
 
 /** Wall time createdAt to the final timestamp or the live clock, as m:ss. */
@@ -124,14 +229,6 @@ function optionLabel<T extends string>(
   })
 
   return match?.label ?? null
-}
-
-function aspectLabel(value: ImageAspectChoice): string {
-  if (value === 'auto') {
-    return 'Auto'
-  }
-
-  return value
 }
 
 function aspectSetting(preset: ImagePreset, input: ImageGenerationInput): string | null {

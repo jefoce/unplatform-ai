@@ -11,6 +11,12 @@ import { AUTOPLAY_DELAY_MS, ZOOM_DEFAULT } from '../src/core/constants'
 import type { GenerationRecord } from '../src/core/schemas/generation-record'
 import { itemOf, Observer, record, releaseAllSlots } from './helpers/history'
 
+vi.mock('@/lib/api/tools', async () => {
+  const actual = await vi.importActual('@/lib/api/tools')
+
+  return { ...actual, listTools: vi.fn().mockResolvedValue([]) }
+})
+
 vi.mock('@/lib/fetcher', () => {
   return {
     apiPost: vi.fn(),
@@ -58,6 +64,16 @@ async function advance(ms: number): Promise<void> {
   })
 }
 
+function clickPlay(): void {
+  const [button] = screen.getAllByRole('button', { name: 'Play' })
+
+  if (button === undefined) {
+    throw new Error('The player has no play button')
+  }
+
+  fireEvent.click(button)
+}
+
 beforeEach(() => {
   vi.useFakeTimers()
   useHistoryViewerStore.getState().close()
@@ -79,21 +95,39 @@ afterEach(() => {
   vi.unstubAllGlobals()
 })
 
-describe('HistoryModal autoplay', () => {
-  it('plays the record after the delay and the next player after a switch', async () => {
+describe('HistoryModal playback', () => {
+  it('mounts the record paused after the delay and never plays on open', async () => {
+    useHistoryViewerStore.getState().open('a')
+
+    render(modal(record('a')))
+
+    await advance(AUTOPLAY_DELAY_MS)
+
+    expect(isActive('modal-a')).toBe(true)
+    expect(screen.getByRole('dialog').querySelector('video')).not.toBeNull()
+    expect(play).not.toHaveBeenCalled()
+  })
+
+  it('plays after the user presses play', async () => {
+    useHistoryViewerStore.getState().open('a')
+
+    render(modal(record('a')))
+
+    await advance(AUTOPLAY_DELAY_MS)
+    clickPlay()
+
+    expect(play).toHaveBeenCalled()
+  })
+
+  it('keeps the next record paused after a switch', async () => {
     useHistoryViewerStore.getState().open('a')
 
     const { rerender } = render(modal(record('a')))
 
-    await advance(AUTOPLAY_DELAY_MS - 1)
-    expect(play).not.toHaveBeenCalled()
-
-    await advance(1)
-    expect(play).toHaveBeenCalled()
-    expect(screen.getByRole('dialog').querySelector('video')).not.toBeNull()
-    expect(isActive('modal-a')).toBe(true)
-
+    await advance(AUTOPLAY_DELAY_MS)
+    clickPlay()
     play.mockClear()
+
     fireEvent.keyDown(document.body, { key: 'ArrowRight' })
 
     rerender(modal(record('b')))
@@ -102,7 +136,7 @@ describe('HistoryModal autoplay', () => {
 
     expect(isActive('modal-b')).toBe(true)
     expect(isActive('modal-a')).toBe(false)
-    expect(play).toHaveBeenCalled()
+    expect(play).not.toHaveBeenCalled()
   })
 })
 

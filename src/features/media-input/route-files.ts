@@ -3,18 +3,17 @@ import { toast } from 'sonner'
 import { mutate } from 'swr'
 
 import { isNonEmptyString } from '@/core/guards'
-import { acceptFiles, type KindExtensions } from '@/core/media/media-kinds'
-import { MEDIA_KINDS, type MediaKind } from '@/core/media/media-types'
+import { acceptFiles } from '@/core/media/media-kinds'
 import { getPreset } from '@/core/presets'
-import { referenceSlots } from '@/core/prompt-tokens'
 import type { UploadItem } from '@/core/schemas/upload-item'
+import { useVideoToolModeStore } from '@/features/generator/panel/video-tool-mode-store'
 import { addBlockReason, referenceRoom } from '@/features/generator/reference-rules'
 import { useGeneratorStore } from '@/features/generator/store/store'
-import { currentImagePreset } from '@/features/image-generator/preset'
-import { useImageGeneratorStore } from '@/features/image-generator/store'
+import { addImageReferences } from '@/features/image-generator/mask-replace'
+import { toolInputFromUpload } from '@/features/image-generator/tool-input-picker'
+import { useToolModeStore } from '@/features/image-generator/tool-mode-store'
 import {
   closeMediaPicker,
-  extensionsFromLimits,
   type PickerRequest,
   type PickerToggleMode,
   useMediaPickerStore,
@@ -23,7 +22,20 @@ import { currentWorkspaceTab } from '@/features/shared/use-workspace-tab'
 import { uploadFiles } from '@/lib/api/uploads'
 import { toastError } from '@/lib/notify'
 
+import { ingestTarget } from './ingest-target'
 import { linkDroppedPaths } from './link-dropped'
+
+// Each tool store keeps its own ordinal, so a drop in one tab never cancels
+// a pending drop in the other.
+const toolInputRequests = new WeakMap<object, number>()
+
+function nextToolInputRequest(store: object): number {
+  const request = (toolInputRequests.get(store) ?? 0) + 1
+
+  toolInputRequests.set(store, request)
+
+  return request
+}
 
 /** Adds the references that fit, reporting every new upload that did not. */
 function addToReferences(items: UploadItem[]): void {
@@ -60,13 +72,57 @@ function addToReferences(items: UploadItem[]): void {
   }
 }
 
-/** Adds image references through the shared cap and skip toast. */
+/**
+ * Adds image references through the replace confirm and shared cap.
+ */
 function addToImageReferences(items: UploadItem[]): void {
-  useImageGeneratorStore.getState().addReferences(items)
+  addImageReferences(items)
 }
 
 /** Attaches uploads to the active tab. */
+/**
+ * A paste or drop in tool mode replaces the tool input, like Replace.
+ * Returns false when tool mode is off so the tab routes as usual.
+ */
+function routeToActiveTool(items: UploadItem[]): boolean {
+  const store = currentWorkspaceTab() === 'image' ? useToolModeStore : useVideoToolModeStore
+  const { toolKind, setInput } = store.getState()
+
+  if (isNil(toolKind)) {
+    return false
+  }
+
+  const [first] = items
+
+  if (!isNil(first)) {
+    const request = nextToolInputRequest(store)
+    const startInput = store.getState().input
+
+    void toolInputFromUpload(first, first.kind)
+      .then((input) => {
+        const now = store.getState()
+
+        if (
+          request !== toolInputRequests.get(store) ||
+          now.toolKind !== toolKind ||
+          now.input !== startInput
+        ) {
+          return
+        }
+
+        setInput(input)
+      })
+      .catch(toastError)
+  }
+
+  return true
+}
+
 function route(items: UploadItem[]): void {
+  if (routeToActiveTool(items)) {
+    return
+  }
+
   if (currentWorkspaceTab() === 'image') {
     addToImageReferences(items)
 
@@ -102,30 +158,6 @@ function route(items: UploadItem[]): void {
   }
 
   state.setFrame(slot, image)
-}
-
-/** Kinds the active tab can still take. */
-function allowedKinds(): MediaKind[] {
-  const state = useGeneratorStore.getState()
-
-  if (state.tab !== 'references') {
-    return ['image']
-  }
-
-  const preset = getPreset(state.presetId)
-
-  const { counts } = referenceSlots(state.references, (id) => {
-    return state.uploadsById[id]?.kind
-  })
-
-  return MEDIA_KINDS.filter((kind) => {
-    return counts[kind] < preset.references[kind]
-  })
-}
-
-/** Preset formats for the active model. */
-function allowedExtensions(): KindExtensions | undefined {
-  return extensionsFromLimits(getPreset(useGeneratorStore.getState().presetId).referenceLimits)
 }
 
 interface SkipReport {
@@ -194,11 +226,28 @@ function pickFirst(request: PickerRequest, items: UploadItem[]): void {
   closeMediaPicker()
 }
 
-/** Routes uploads into the open picker request instead of the generator tab. */
+/**
+ * A modal owns paste and drop, so nothing leaks to the generator behind it.
+ */
+function isDialogOpen(): boolean {
+  if (typeof window === 'undefined') {
+    return false
+  }
+
+  return !isNil(document.querySelector('[role="dialog"], [role="alertdialog"]'))
+}
+
+/**
+ * Routes uploads into the open picker request instead of the generator tab.
+ */
 export function routeUploads(items: UploadItem[]): void {
   const request = useMediaPickerStore.getState().request
 
   if (isNil(request)) {
+    if (isDialogOpen()) {
+      return
+    }
+
     route(items)
 
     return
@@ -219,35 +268,14 @@ export function routeUploads(items: UploadItem[]): void {
   }
 }
 
-interface IngestTarget {
-  isPicker: boolean
-  kinds: readonly MediaKind[]
-  extensions: KindExtensions | undefined
-}
-
-/** Format filters of the open picker, else of the active tab. */
-function ingestTarget(): IngestTarget {
-  const request = useMediaPickerStore.getState().request
-
-  if (isNil(request)) {
-    if (currentWorkspaceTab() === 'image') {
-      const preset = currentImagePreset(useImageGeneratorStore.getState().presetId)
-
-      return {
-        isPicker: false,
-        kinds: ['image'],
-        extensions: extensionsFromLimits(preset.referenceLimits),
-      }
-    }
-
-    return { isPicker: false, kinds: allowedKinds(), extensions: allowedExtensions() }
+/**
+ * Filters by the open picker or active tab, uploads the accepted files and routes the result.
+ */
+export async function routeFiles(files: File[]): Promise<void> {
+  if (isNil(useMediaPickerStore.getState().request) && isDialogOpen()) {
+    return
   }
 
-  return { isPicker: true, kinds: request.kinds, extensions: request.extensions }
-}
-
-/** Filters by the open picker or active tab, uploads the accepted files and routes the result. */
-export async function routeFiles(files: File[]): Promise<void> {
   const { isPicker, kinds, extensions } = ingestTarget()
 
   const { accepted, skipped } = acceptFiles({ files, kinds, extensions })
@@ -275,6 +303,10 @@ export async function routeFiles(files: File[]): Promise<void> {
 
 /** Links dropped desktop paths into the open picker or the active tab. */
 export async function ingestDroppedPaths(paths: string[]): Promise<void> {
+  if (isNil(useMediaPickerStore.getState().request) && isDialogOpen()) {
+    return
+  }
+
   const { kinds, extensions } = ingestTarget()
 
   try {

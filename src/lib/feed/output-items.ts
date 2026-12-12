@@ -2,20 +2,30 @@
 import { isNil } from 'lodash-es'
 
 import { IMAGE_COUNT_MAX, POSTER_WIDTHS, PREVIEW_WIDTH, THUMB_WIDTH } from '@/core/constants'
-import type { GridItem, GridItemStatus } from '@/core/feed/grid-item'
+import { editCoverRef } from '@/core/edits/edit-stack-types'
+import type { GridItem, GridItemStatus, ToolItemView } from '@/core/feed/grid-item'
 import { videoRecordAspect } from '@/core/media/aspect'
-import { aspectSize, parseAspect } from '@/core/media/geometry'
+import { aspectSize, parseAspect, type PixelSize } from '@/core/media/geometry'
 import type { MediaKindCounts } from '@/core/media/media-types'
 import { canonicalizePrompt, referenceSlots, type RefSlot } from '@/core/prompt-tokens'
-import type { GenerationRecord } from '@/core/schemas/generation-record'
-import type {
-  ImageOutput,
-  ImageOutputStatus,
-  ImageRecord,
-  ImageRecordStatus,
+import { isRawId } from '@/core/record-source'
+import type { GenerationRecord, RecordOutput } from '@/core/schemas/generation-record'
+import {
+  type ImageOutput,
+  type ImageOutputStatus,
+  type ImageRecord,
+  type ImageRecordStatus,
+  type ImageSavedOutput,
+  isAttachedImage,
+  isImageActive,
+  isImageActiveStatus,
 } from '@/core/schemas/image-record'
+import type { ToolItemMeta } from '@/core/schemas/tool-item-meta'
+import type { ToolRecordSource } from '@/core/schemas/tool-record'
+import { TOOL_CATALOG } from '@/core/tools/tool-catalog'
+import { toolEngineLine, toolSettingChips } from '@/core/tools/tool-settings'
 import { TERMINAL_STATUSES } from '@/core/types'
-import { downloadMediaUrl, mediaUrl, thumbUrl } from '@/lib/api/media-urls'
+import { mediaUrl, thumbUrl, uploadThumbUrl } from '@/lib/api/media-urls'
 
 export interface VideoGridItem extends GridItem {
   recordKind: 'video'
@@ -26,7 +36,7 @@ export interface ImageGridItem extends GridItem {
   recordKind: 'image'
   source: ImageRecord
   output: ImageOutput | null
-  costUsd: number
+  costUsd: number | null
 }
 
 /** One view item plus the record it came from, so actions keep their data. */
@@ -43,7 +53,7 @@ function isSelectable(record: GenerationRecord): boolean {
 }
 
 const isTerminalImageRecord = (status: ImageRecordStatus): boolean => {
-  return status !== 'submitting' && status !== 'saving'
+  return !isImageActiveStatus(status)
 }
 
 /** Saved and failed outputs are selectable, pending ones stay locked. */
@@ -59,18 +69,103 @@ export function isImageItem(item: HistoryItem): item is ImageGridItem {
   return item.recordKind === 'image'
 }
 
-/** Thumbnail URL for a ref, matching the API route. */
-function thumbSrc(ref: string, width = THUMB_WIDTH): string {
-  return thumbUrl({ ref, w: width })
+interface ThumbSrcParams {
+  ref: string
+  version: string
+  width?: number
+}
+
+/**
+ * Thumbnail URL for a ref, matching the API route.
+ * The version keeps the immutable browser cache keyed to the source record.
+ */
+function thumbSrc(params: ThumbSrcParams): string {
+  const { ref, version, width = THUMB_WIDTH } = params
+
+  return thumbUrl({ ref, w: width, v: version })
 }
 
 const imageMediaSrc = (ref: string): string => {
   return mediaUrl(ref)
 }
 
-/** Download URL for a stored video file. */
+/**
+ * Cover ref of the version stack, null when the card has no edits.
+ */
+function recordCover(record: GenerationRecord | ImageRecord): string | null {
+  if (isNil(record.edits)) {
+    return null
+  }
+
+  return editCoverRef({ recordId: record.id, versionId: record.edits.coverId })
+}
+
+function recordVersionCount(record: GenerationRecord | ImageRecord): number {
+  return record.edits?.count ?? 0
+}
+
+/**
+ * Card title. A mask run is named after its tool, not the source model.
+ */
+function modelTitleOf(record: ImageRecord): string {
+  if (isAttachedImage(record)) {
+    return TOOL_CATALOG.mask.label
+  }
+
+  return record.preset.title
+}
+
+/**
+ * Source version thumb of a mask run, empty for a plain image record.
+ */
+function attachedThumbOf(record: ImageRecord): string {
+  const attached = record.attachedTo
+
+  if (isNil(attached)) {
+    return ''
+  }
+
+  const ref = editCoverRef({ recordId: attached.recordId, versionId: attached.versionId })
+
+  return thumbSrc({ ref, version: record.updatedAt })
+}
+
+/**
+ * Version id the card shows, null when the record has no edits.
+ */
+export function recordCoverVersion(item: HistoryItem): string | null {
+  return item.source.edits?.coverId ?? null
+}
+
+/**
+ * Tool source for one card, so callers never rebuild the shape by hand.
+ */
+export function recordSource(item: HistoryItem): ToolRecordSource {
+  if (isVideoItem(item)) {
+    return { recordKind: 'video', recordId: item.recordId }
+  }
+
+  return { recordKind: 'image', recordId: item.recordId, outputId: item.id }
+}
+
+/**
+ * Media ref for a stored video file, or its cover when an edit exists.
+ */
+function videoRef(record: GenerationRecord): string {
+  const cover = recordCover(record)
+
+  if (!isNil(cover)) {
+    return cover
+  }
+
+  return `videos/${record.output?.video ?? `${record.id}.mp4`}`
+}
+
+/**
+ * Download URL for a stored video file, or its cover when an edit exists.
+ */
 function videoSrc(record: GenerationRecord): string {
-  return downloadMediaUrl(record.output?.video ?? `${record.id}.mp4`)
+  return mediaUrl(videoRef(record))
 }
 
 /** Rounds up to the next poster bucket. */
@@ -84,22 +179,45 @@ function posterWidth(widthPx: number): number {
 
 /** Poster thumb rounded up to a fixed bucket, defaults to the preview width. */
 export function posterSrc(record: GenerationRecord, widthPx = PREVIEW_WIDTH): string | undefined {
+  const cover = recordCover(record)
+
+  if (!isNil(cover)) {
+    return thumbSrc({ ref: cover, version: record.updatedAt, width: posterWidth(widthPx) })
+  }
+
   const preview = record.output?.preview
 
-  if (isNil(preview) || preview === '') {
+  if (!isNil(preview) && preview !== '') {
+    return thumbSrc({
+      ref: `videos/${preview}`,
+      version: record.updatedAt,
+      width: posterWidth(widthPx),
+    })
+  }
+
+  const video = record.output?.video
+
+  if (isNil(video) || video === '') {
     return undefined
   }
 
-  return thumbSrc(`downloads/${preview}`, posterWidth(widthPx))
+  return thumbSrc({
+    ref: `videos/${video}`,
+    version: record.updatedAt,
+    width: posterWidth(widthPx),
+  })
 }
 
-/** Device-pixel thumb width rounded up to the next 80 px bucket. */
+/**
+ * Device-pixel thumb width rounded up to the next poster width.
+ * Six caches then cover the whole feed.
+ */
 function thumbWidthFor(mediaWidth: number, devicePixelRatio: number): number | undefined {
   if (mediaWidth <= 0) {
     return undefined
   }
 
-  return Math.ceil((mediaWidth * Math.max(devicePixelRatio, 1)) / 80) * 80
+  return posterWidth(mediaWidth * Math.max(devicePixelRatio, 1))
 }
 
 interface PosterForWidthParams {
@@ -147,7 +265,7 @@ export function canonicalPrompt(record: GenerationRecord): string {
 }
 
 const terminalStatus = (status: ImageRecordStatus): GridItemStatus => {
-  if (status === 'submitting' || status === 'saving') {
+  if (isImageActiveStatus(status)) {
     return status
   }
 
@@ -175,10 +293,120 @@ export function imageShareCount(record: ImageRecord): number {
   return Math.max(1, record.input.count)
 }
 
-const costOf = (record: ImageRecord): number => {
+const costOf = (record: ImageRecord): number | null => {
   const total = record.cost.actualUsd ?? record.cost.estimatedUsd
 
+  if (isNil(total)) {
+    return null
+  }
+
   return total / imageShareCount(record)
+}
+
+function hasCoverAlpha(record: ImageRecord | GenerationRecord): boolean {
+  return record.edits?.hasAlpha ?? false
+}
+
+interface ItemAlphaParams {
+  record: ImageRecord | GenerationRecord
+  cover: string | null
+  output: ImageSavedOutput | RecordOutput | null
+}
+
+function itemHasAlpha(params: ItemAlphaParams): boolean {
+  const { record, cover, output } = params
+
+  if (!isNil(cover)) {
+    return hasCoverAlpha(record)
+  }
+
+  return output?.hasAlpha ?? false
+}
+
+interface SizeOutput {
+  width?: number | null
+  height?: number | null
+}
+
+function pixelSizeOf(output: SizeOutput | null): PixelSize | null {
+  if (isNil(output) || isNil(output.width) || isNil(output.height)) {
+    return null
+  }
+
+  return { width: output.width, height: output.height }
+}
+
+function imageOutputSize(output: ImageOutput): PixelSize | null {
+  if (output.status !== 'saved') {
+    return null
+  }
+
+  return { width: output.width, height: output.height }
+}
+
+function sourceThumbOf(tool: ToolItemMeta): string {
+  if (isNil(tool.sourceUploadId)) {
+    return ''
+  }
+
+  return uploadThumbUrl(tool.sourceUploadId)
+}
+
+/**
+ * Source name for a tool card, with the source version unless it is the original.
+ */
+export function sourceLabelOf(
+  tool: Pick<ToolItemMeta, 'sourceTitle' | 'sourceVersionNumber'>,
+): string {
+  if (isNil(tool.sourceTitle) || isRawId(tool.sourceTitle)) {
+    return 'from the source'
+  }
+
+  if (isNil(tool.sourceVersionNumber) || tool.sourceVersionNumber <= 1) {
+    return `from ${tool.sourceTitle}`
+  }
+
+  return `from ${tool.sourceTitle} · V${tool.sourceVersionNumber}`
+}
+
+function toolViewOf(
+  record: GenerationRecord | ImageRecord,
+  resultSize: PixelSize | null,
+): ToolItemView | undefined {
+  const tool = record.tool
+
+  if (isNil(tool)) {
+    return undefined
+  }
+
+  const line = toolEngineLine({
+    role: tool.role,
+    engine: tool.engine,
+    inputs: tool.inputs,
+    modelId: tool.modelId ?? null,
+    endpointId: tool.endpointId ?? null,
+  })
+
+  const sourceThumbSrc = sourceThumbOf(tool)
+  const sourceLabel = sourceLabelOf(tool)
+
+  return {
+    label: tool.label,
+    engineLine: line.model,
+    endpointLabel: line.endpoint,
+    sourceThumbSrc,
+    sourceLabel,
+    settings: toolSettingChips({
+      role: tool.role,
+      engine: tool.engine,
+      inputs: tool.inputs,
+      modelId: tool.modelId ?? null,
+      engineLabel: line.engine,
+      fps: tool.fps ?? null,
+      resultSize,
+    }),
+    createdAt: record.createdAt,
+  }
 }
 
 function outputImageItem(record: ImageRecord, output: ImageOutput): ImageGridItem {
@@ -187,12 +415,13 @@ function outputImageItem(record: ImageRecord, output: ImageOutput): ImageGridIte
     recordId: record.id,
     recordKind: 'image' as const,
     createdAt: record.createdAt,
-    modelTitle: record.preset.title,
+    modelTitle: modelTitleOf(record),
     prompt: record.input.prompt,
     costUsd: costOf(record),
     canSelect: isSelectableOutput(output.status),
     source: record,
     output,
+    tool: toolViewOf(record, imageOutputSize(output)),
   }
 
   if (output.status === 'pending') {
@@ -204,8 +433,12 @@ function outputImageItem(record: ImageRecord, output: ImageOutput): ImageGridIte
       favorite: false,
       width: size.width,
       height: size.height,
-      thumbSrc: '',
+      thumbSrc: attachedThumbOf(record),
       mediaSrc: '',
+      previewRef: '',
+      cover: null,
+      versionCount: recordVersionCount(record),
+      hasAlpha: hasCoverAlpha(record),
     }
   }
 
@@ -216,12 +449,17 @@ function outputImageItem(record: ImageRecord, output: ImageOutput): ImageGridIte
       favorite: false,
       width: null,
       height: null,
-      thumbSrc: '',
+      thumbSrc: attachedThumbOf(record),
       mediaSrc: '',
+      previewRef: '',
+      cover: null,
+      versionCount: recordVersionCount(record),
+      hasAlpha: hasCoverAlpha(record),
     }
   }
 
-  const ref = `images/${output.file}`
+  const cover = recordCover(record)
+  const ref = cover ?? `images/${output.file}`
 
   return {
     ...base,
@@ -229,8 +467,12 @@ function outputImageItem(record: ImageRecord, output: ImageOutput): ImageGridIte
     favorite: output.favorite,
     width: output.width,
     height: output.height,
-    thumbSrc: thumbSrc(ref),
+    thumbSrc: thumbSrc({ ref, version: record.updatedAt }),
     mediaSrc: imageMediaSrc(ref),
+    previewRef: ref,
+    cover,
+    versionCount: recordVersionCount(record),
+    hasAlpha: itemHasAlpha({ record, cover, output }),
   }
 }
 
@@ -246,9 +488,13 @@ function placeholderItem(record: ImageRecord, index: number): ImageGridItem {
     favorite: false,
     width: size.width,
     height: size.height,
-    thumbSrc: '',
+    thumbSrc: attachedThumbOf(record),
     mediaSrc: '',
-    modelTitle: record.preset.title,
+    previewRef: '',
+    cover: null,
+    versionCount: recordVersionCount(record),
+    hasAlpha: hasCoverAlpha(record),
+    modelTitle: modelTitleOf(record),
     prompt: record.input.prompt,
     costUsd: costOf(record),
     canSelect: isTerminalImageRecord(record.status),
@@ -270,11 +516,16 @@ export function videoItem(record: GenerationRecord): VideoGridItem {
     height: record.output?.height ?? null,
     thumbSrc: posterSrc(record) ?? '',
     mediaSrc: videoSrc(record),
+    previewRef: videoRef(record),
+    cover: recordCover(record),
+    versionCount: recordVersionCount(record),
+    hasAlpha: itemHasAlpha({ record, cover: recordCover(record), output: record.output ?? null }),
     modelTitle: record.preset.title,
     prompt: canonicalPrompt(record),
     costUsd: record.cost.actualUsd ?? record.cost.estimatedUsd,
     canSelect: isSelectable(record),
     source: record,
+    tool: toolViewOf(record, pixelSizeOf(record.output ?? null)),
   }
 }
 
@@ -289,11 +540,19 @@ export function imageThumbForWidth(params: ImageThumbForWidthParams): string {
   const { item, mediaWidth, devicePixelRatio } = params
   const width = thumbWidthFor(mediaWidth, devicePixelRatio)
 
-  if (isNil(width) || item.output?.status !== 'saved') {
+  if (isNil(width)) {
     return item.thumbSrc
   }
 
-  return thumbSrc(`images/${item.output.file}`, width)
+  if (!isNil(item.cover)) {
+    return thumbSrc({ ref: item.cover, version: item.source.updatedAt, width })
+  }
+
+  if (item.output?.status !== 'saved') {
+    return item.thumbSrc
+  }
+
+  return thumbSrc({ ref: `images/${item.output.file}`, version: item.source.updatedAt, width })
 }
 
 interface ImageItemsCache {
@@ -343,7 +602,7 @@ function buildImageItems(record: ImageRecord, isFavoriteOnly: boolean): ImageGri
   }
 
   const count = Math.max(1, Math.min(record.input.count, IMAGE_COUNT_MAX))
-  const isPending = record.status === 'submitting' || record.status === 'saving'
+  const isPending = isImageActive(record)
 
   if (!isPending) {
     return [placeholderItem(record, 0)]

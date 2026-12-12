@@ -7,6 +7,8 @@ export const GPT_IMAGE_2: ImagePreset = {
   id: 'gpt-image-2',
   title: 'GPT Image 2',
   description: 'OpenAI image model with four quality levels and up to 10 images per call.',
+  deprecated: true,
+  replacedBy: 'gpt-image-2.6-sunburst',
   qualities: OPENAI_QUALITIES_2,
   // The provider default applies, so background is not exposed or sent.
   backgrounds: null,

@@ -12,6 +12,7 @@ import type {
 import type { ImageRecord } from '@/core/schemas/image-record'
 import type { UploadItem } from '@/core/schemas/upload-item'
 import { openPreview } from '@/features/preview/preview-store'
+import { openUploadVersion } from '@/features/shared/open-record-at-version'
 import { fetchUploads } from '@/lib/api/uploads'
 import { formatBytes } from '@/lib/format'
 import { toastError } from '@/lib/notify'
@@ -164,6 +165,10 @@ export async function openThumb(params: OpenThumbParams): Promise<void> {
     if (isNil(current) || current.missing === true) {
       toast.error('File no longer exists')
 
+      return
+    }
+
+    if (openUploadVersion(current)) {
       return
     }
 

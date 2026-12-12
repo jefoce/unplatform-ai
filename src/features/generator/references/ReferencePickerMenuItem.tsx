@@ -60,8 +60,8 @@ export const ReferencePickerMenuItem = forwardRef<HTMLLIElement, BeautifulMentio
         onMouseEnter={props.onMouseEnter}
         onMouseMove={handleMouseMove}
         className={cn(
-          'flex min-h-9 cursor-pointer items-center gap-2 rounded-lg p-2 text-sm font-medium text-fg hover:bg-white/5',
-          Boolean(selected) && 'bg-white/10 text-accent',
+          'flex min-h-9 cursor-pointer items-center gap-2 rounded-control p-2 text-sm font-medium text-fg hover:bg-hover',
+          Boolean(selected) && 'bg-hover-strong text-accent',
           className,
         )}
       >
@@ -71,7 +71,7 @@ export const ReferencePickerMenuItem = forwardRef<HTMLLIElement, BeautifulMentio
             alt=""
             kind={iconKind}
             placeholder={<span />}
-            className="size-6 rounded-sm object-cover"
+            className="size-6 rounded-chip object-cover"
           />
         )}
         {!hasThumb && <ReferenceIcon kind={iconKind} size={14} />}

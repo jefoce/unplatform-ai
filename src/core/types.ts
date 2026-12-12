@@ -8,6 +8,13 @@ export type FrameSlots = z.infer<typeof FrameSlotsSchema>
 
 export const ACTIVE_STATUSES: JobStatus[] = ['submitting', 'pending', 'in_progress']
 
+/**
+ * True when a generation record status still runs.
+ */
+export function isGenerationActiveStatus(status: JobStatus): boolean {
+  return ACTIVE_STATUSES.includes(status)
+}
+
 export const TERMINAL_STATUSES: readonly JobStatus[] = [
   'completed',
   'failed',
@@ -30,16 +37,22 @@ export const AUDIO_FILTERS = ['any', 'on', 'off'] as const
 
 export type AudioFilter = (typeof AUDIO_FILTERS)[number]
 
+export const ORIGIN_FILTERS = ['all', 'tools'] as const
+
+export type OriginFilter = (typeof ORIGIN_FILTERS)[number]
+
 export interface HistoryFilters {
   q?: string
   model?: string
   favorite?: boolean
+  edited?: boolean
   status?: StatusFilter
   tab?: GeneratorTab | 'all'
   mode?: HistoryMode
   resolution?: ResolutionFilter
   aspect?: AspectFilter
   audio?: AudioFilter
+  origin?: OriginFilter
 }
 
 export const ACCOUNT_SOURCES = ['management', 'key', 'mock', 'none'] as const
@@ -56,14 +69,18 @@ export interface CreditsInfo {
   localSpentUnknown: number
   source: AccountSource
   fetchedAt: string
+  isReachable: boolean
   error?: string
 }
 
-/** OS dialog support for the current server. */
+/**
+ * OS dialog support for the current server.
+ */
 export interface SystemCapabilities {
   chooseFiles: boolean
   chooseFolder: boolean
   platform: string
+  mockTools: boolean
 }
 
 export const SECRET_SOURCES = ['env', 'keychain', 'file'] as const

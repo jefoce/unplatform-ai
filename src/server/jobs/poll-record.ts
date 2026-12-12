@@ -2,24 +2,21 @@ import 'server-only'
 
 import { isNil } from 'lodash-es'
 
+import { CUSTOM_VIDEO_MAX_WAIT_MS } from '@/core/constants'
 import { isNonEmptyString } from '@/core/guards'
-import type {
-  GenerationRecord,
-  JobStatus,
-  RecordJob,
-  RecordProgress,
-} from '@/core/schemas/generation-record'
-import { ACTIVE_STATUSES, TERMINAL_STATUSES } from '@/core/types'
+import type { GenerationRecord, JobStatus, RecordJob } from '@/core/schemas/generation-record'
+import { isGenerationActiveStatus, TERMINAL_STATUSES } from '@/core/types'
 
 import { getEndpointSync } from '../providers/custom/endpoint-source'
 import { instanceIdOf } from '../providers/custom/record-instance'
 import { ProviderError, type ProviderErrorKind } from '../providers/provider-error'
 import { getVideoProvider } from '../providers/registry'
-import type { JobProgress, JobSnapshot } from '../providers/types'
+import type { JobSnapshot } from '../providers/types'
 import { updateGeneration } from '../repos/generations'
 import { recordHealthFromError, recordHealthOk } from '../services/endpoint-health'
 import { errorTextOf } from './custom-endpoint-errors'
 import { queueDownload } from './download-queue'
+import { mergeJob } from './poll-merge'
 import { expireRecord, isAgedOut } from './record-expiry'
 import { writeTransientOffline } from './transient-offline'
 
@@ -27,7 +24,11 @@ const RETRY_KINDS: readonly ProviderErrorKind[] = ['timeout', 'rate_limit', 'ser
 
 const ENDPOINT_REMOVED_TEXT = 'upai:endpoint_removed: Endpoint removed'
 
-/** Fetches the latest job, then merges it under the record lock. */
+const VIDEO_TIMEOUT_TEXT = 'upai:timeout: Video job did not finish in time'
+
+/**
+ * Fetches the latest job, then merges it under the record lock.
+ */
 export async function processRecord(record: GenerationRecord): Promise<void> {
   const current = record.job
 
@@ -35,16 +36,16 @@ export async function processRecord(record: GenerationRecord): Promise<void> {
     return
   }
 
-  // A provider that keeps failing never returns a job, so the age check runs on the stored record.
-  if (isAgedOut(record, record.status)) {
-    await expireRecord(record.id)
-
-    return
-  }
-
   let job = await pollJob({ record, current })
 
   if (!job) {
+    return
+  }
+
+  if (isVideoDeadlineReached(record) && !TERMINAL_STATUSES.includes(job.status)) {
+    await cancelVideoJob(record, current)
+    await failVideoTimedOut(record.id)
+
     return
   }
 
@@ -118,102 +119,67 @@ async function pollJob(params: PollJobParams): Promise<JobSnapshot | null> {
     }
 
     if (await handleJobError(record, error)) {
+      await expireAged(record)
+
       return null
     }
+
+    await expireAged(record)
 
     throw error
   }
 }
 
+async function expireAged(record: GenerationRecord): Promise<void> {
+  if (!isAgedOut(record, record.status)) {
+    return
+  }
+
+  await expireRecord(record.id)
+}
+
+function isVideoDeadlineReached(record: GenerationRecord): boolean {
+  if (record.provider !== 'custom') {
+    return false
+  }
+
+  const createdAt = Date.parse(record.createdAt)
+
+  return Number.isFinite(createdAt) && Date.now() - createdAt >= CUSTOM_VIDEO_MAX_WAIT_MS
+}
+
+async function cancelVideoJob(record: GenerationRecord, job: RecordJob): Promise<void> {
+  const cancel = getVideoProvider(instanceIdOf(record)).cancel
+
+  if (isNil(cancel)) {
+    return
+  }
+
+  try {
+    await cancel({ jobId: job.id, submittedAt: job.submittedAt })
+  } catch {
+    // Best effort. The deadline fails the record either way.
+  }
+}
+
+async function failVideoTimedOut(id: string): Promise<void> {
+  await updateGeneration(id, (latest) => {
+    if (!isGenerationActiveStatus(latest.status)) {
+      return null
+    }
+
+    return { ...latest, status: 'failed', error: VIDEO_TIMEOUT_TEXT, errorStatus: undefined }
+  })
+}
+
 async function failEndpointRemoved(id: string): Promise<void> {
   await updateGeneration(id, (latest) => {
-    if (!ACTIVE_STATUSES.includes(latest.status)) {
+    if (!isGenerationActiveStatus(latest.status)) {
       return null
     }
 
     return { ...latest, status: 'failed', error: ENDPOINT_REMOVED_TEXT, errorStatus: undefined }
   })
-}
-
-interface MergeJobParams {
-  record: GenerationRecord
-  job: JobSnapshot
-  status: JobStatus
-  now: string
-}
-
-/** Applies one poll result to the freshest record. Null when it is no longer active. */
-function mergeJob(params: MergeJobParams): GenerationRecord | null {
-  const { record, job, status, now } = params
-  const current = record.job
-
-  if (!ACTIVE_STATUSES.includes(record.status) || isNil(current)) {
-    return null
-  }
-
-  const jobFields = {
-    ...current,
-    generationId: job.generationId ?? current.generationId,
-    expiresAt: job.expiresAt ?? current.expiresAt,
-  }
-
-  if (status === 'in_progress' && !isNonEmptyString(current.startedAt)) {
-    jobFields.startedAt = now
-  }
-
-  const error = status === 'failed' ? record.error : undefined
-  const errorStatus = status === 'failed' ? record.errorStatus : undefined
-
-  return applyUsageCost({
-    record: {
-      ...record,
-      status,
-      job: jobFields,
-      progress: recordProgress(job.progress) ?? record.progress,
-      error,
-      errorStatus,
-    },
-    job,
-  })
-}
-
-/** Provider progress without the workflow node, which the record no longer keeps. */
-function recordProgress(progress: JobProgress | undefined): RecordProgress | undefined {
-  if (isNil(progress)) {
-    return undefined
-  }
-
-  return {
-    percent: progress.percent,
-    queuePosition: progress.queuePosition,
-    waitingOn: progress.waitingOn,
-  }
-}
-
-interface ApplyUsageCostParams {
-  record: GenerationRecord
-  job: JobSnapshot
-}
-
-function applyUsageCost(params: ApplyUsageCostParams): GenerationRecord {
-  const { record, job } = params
-  const usage = job.usage
-
-  if (isNil(usage) || isNil(usage.costUsd)) {
-    return record
-  }
-
-  const actual = usage.usesEstimatedCost ? record.cost.estimatedUsd : usage.costUsd
-
-  return {
-    ...record,
-    cost: {
-      ...record.cost,
-      actualUsd: actual,
-      isByok: usage.isByok ?? null,
-      billed: actual > 0,
-    },
-  }
 }
 
 interface FinishFinalParams {
@@ -243,10 +209,15 @@ async function finishFinal(params: FinishFinalParams): Promise<void> {
 
       if (isUnreportedCustomCost({ record: next, job })) {
         const actual = next.cost.estimatedUsd
+        let isBilled: boolean | null = null
+
+        if (!isNil(actual)) {
+          isBilled = actual > 0
+        }
 
         costed = {
           ...next,
-          cost: { ...next.cost, actualUsd: actual, billed: actual > 0 },
+          cost: { ...next.cost, actualUsd: actual, billed: isBilled },
         }
       }
 
@@ -284,8 +255,16 @@ function finalizeCost(record: GenerationRecord, job: JobSnapshot): GenerationRec
 
   // A local run is never billed by the pack, so the resolved price is the actual cost.
   const actual = record.provider === 'custom' ? record.cost.estimatedUsd : 0
+  let isBilled: boolean | null = null
 
-  return { ...record, cost: { ...record.cost, actualUsd: actual, billed: actual > 0 } }
+  if (!isNil(actual)) {
+    isBilled = actual > 0
+  }
+
+  return {
+    ...record,
+    cost: { ...record.cost, actualUsd: actual, billed: isBilled },
+  }
 }
 
 /** Returns true when the error was handled and this tick should stop. */
@@ -296,7 +275,7 @@ async function handleJobError(record: GenerationRecord, error: unknown): Promise
 
   if (error.kind === 'not_found') {
     await updateGeneration(record.id, (latest) => {
-      if (!ACTIVE_STATUSES.includes(latest.status)) {
+      if (!isGenerationActiveStatus(latest.status)) {
         return null
       }
 

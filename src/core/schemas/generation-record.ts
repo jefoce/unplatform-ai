@@ -4,8 +4,11 @@ import { FLATTEN_COLORS, IMAGE_FORMATS } from '../media/media-types'
 import { RESOLVED_TRANSPORTS } from '../presets/common/transport'
 import { UPAI_WAITING_ON } from '../protocol/upai'
 import { PROVIDER_KIND_IDS } from '../providers/types'
+import { ToolOriginSchema } from '../tools/tool-origin'
+import { EditsSummarySchema } from './edit-stack'
 import { PresetSnapshotSchema } from './preset-snapshot'
 import { RecordSourceSchema } from './record-source'
+import { ToolItemMetaSchema } from './tool-item-meta'
 import { MediaKindSchema, UploadSourceSchema } from './upload-item'
 
 export const GENERATOR_TABS = ['frames', 'references'] as const
@@ -28,7 +31,7 @@ const JobStatusSchema = z.enum(JOB_STATUSES)
 
 export type JobStatus = z.infer<typeof JobStatusSchema>
 
-export const PRICE_SOURCES = ['live', 'fallback', 'mock', 'unknown'] as const
+export const PRICE_SOURCES = ['live', 'fallback', 'mock', 'local', 'unknown'] as const
 
 const PriceSourceSchema = z.enum(PRICE_SOURCES)
 
@@ -105,6 +108,7 @@ const RecordOutputSchema = z.object({
   height: z.number().optional(),
   durationSec: z.number().optional(),
   bytes: z.number().optional(),
+  hasAlpha: z.boolean().optional(),
 })
 
 export type RecordOutput = z.infer<typeof RecordOutputSchema>
@@ -132,9 +136,9 @@ export type InputSnapshot = z.infer<typeof InputSnapshotSchema>
 
 const GenerationCostSchema = z.object({
   currency: z.literal('USD'),
-  pricePerSec: z.number(),
+  pricePerSec: z.number().nullable(),
   priceSource: PriceSourceSchema,
-  estimatedUsd: z.number(),
+  estimatedUsd: z.number().nullable(),
   actualUsd: z.number().nullable(),
 
   /** Reference video seconds billed with this run. Missing on old records. */
@@ -145,7 +149,9 @@ const GenerationCostSchema = z.object({
 
 export type GenerationCost = z.infer<typeof GenerationCostSchema>
 
-/** One generation stored in `downloads/<uuid>.json`. */
+/**
+ * One generation stored in `videos/<uuid>.json`.
+ */
 export const GenerationRecordSchema = z.object({
   id: z.string(),
   createdAt: z.string(),
@@ -167,8 +173,17 @@ export const GenerationRecordSchema = z.object({
   cost: GenerationCostSchema,
   output: RecordOutputSchema.optional(),
 
-  /** False once the poster step ran, even when it produced no preview. */
+  /**
+   * False once the poster step ran, even when it produced no preview.
+   */
   previewPending: z.boolean().optional(),
+
+  /**
+   * Version stack summary, kept in sync under the record lock.
+   */
+  edits: EditsSummarySchema.optional(),
+  origin: ToolOriginSchema.optional(),
+  tool: ToolItemMetaSchema.optional(),
   error: z.string().optional(),
   errorStatus: z.number().optional(),
 })
