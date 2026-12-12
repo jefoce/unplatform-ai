@@ -8,8 +8,9 @@ function version(params: {
   id: string
   label: string
   status?: EditVersion['status']
+  hidden?: boolean
 }): EditVersion {
-  const { id, label, status } = params
+  const { id, label, status, hidden: isHidden } = params
 
   return {
     id,
@@ -22,6 +23,7 @@ function version(params: {
     label,
     createdAt: '2026-01-01T00:00:00.000Z',
     status: status ?? 'completed',
+    hidden: isHidden,
   }
 }
 
@@ -48,6 +50,16 @@ const STACK: EditStack = {
   ],
 }
 
+const HIDDEN_STACK: EditStack = {
+  recordId: 'record-1',
+  coverId: 'v3',
+  versions: [
+    version({ id: 'v1', label: 'Original' }),
+    version({ id: 'v2', label: 'Full model output', hidden: true }),
+    version({ id: 'v3', label: 'Mask edit' }),
+  ],
+}
+
 describe('resolveTarget', () => {
   it('keeps a version id that exists in the stack', () => {
     const target = resolveTarget({ request: request({ versionId: 'v2' }), stack: STACK })
@@ -69,6 +81,22 @@ describe('resolveTarget', () => {
 
     expect(target?.versionId).toBeNull()
     expect(target?.label).toBe('saved output')
+  })
+
+  it('numbers a selected version from the visible versions only', () => {
+    const target = resolveTarget({ request: request({ versionId: 'v3' }), stack: HIDDEN_STACK })
+
+    expect(target?.label).toBe('V2 · Mask edit')
+  })
+
+  it('numbers the cover from the visible versions only', () => {
+    const target = resolveTarget({
+      request: request({ versionId: 'tool-run-1' }),
+      stack: HIDDEN_STACK,
+    })
+
+    expect(target?.versionId).toBe('v3')
+    expect(target?.label).toBe('V2 · Mask edit')
   })
 
   it('reads an upload source', () => {

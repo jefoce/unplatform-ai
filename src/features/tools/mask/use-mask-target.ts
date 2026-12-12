@@ -3,6 +3,7 @@ import { isNil } from 'lodash-es'
 import useSWR from 'swr'
 
 import { editCoverRef, formatEditVersionLabel } from '@/core/edits/edit-stack-types'
+import { versionById, versionNumberFor } from '@/core/edits/version-tree'
 import type { MaskArea } from '@/core/mask/areas'
 import { type EditStack, EditStackSchema, type EditVersion } from '@/core/schemas/edit-stack'
 import type { ToolDestination } from '@/core/tools/tool-origin'
@@ -46,7 +47,7 @@ interface VersionTargetParams {
   recordId: string
   request: MaskEditorRequest
   version: EditVersion
-  versionNumber: number | undefined
+  versionNumber: number | null
 }
 
 interface ResolveTargetParams {
@@ -122,8 +123,8 @@ function versionTargetOf(params: VersionTargetParams): MaskEditorTarget {
 
   let label = version.label
 
-  if (!isNil(versionNumber) && versionNumber >= 0) {
-    label = formatEditVersionLabel({ number: versionNumber + 1, tool: version.label })
+  if (!isNil(versionNumber)) {
+    label = formatEditVersionLabel({ number: versionNumber, tool: version.label })
   }
 
   return {
@@ -173,9 +174,11 @@ export function resolveTarget(params: ResolveTargetParams): MaskEditorTarget | n
     return savedOutputTargetOf(recordId, request)
   }
 
-  const versionNumber = stack?.versions.findIndex((entry) => {
-    return entry.id === request.versionId
-  })
+  let versionNumber: number | null = null
+
+  if (!isNil(stack)) {
+    versionNumber = versionNumberFor(stack.versions, version.id)
+  }
 
   return versionTargetOf({ recordId, request, version, versionNumber })
 }
@@ -193,15 +196,13 @@ function coverTargetOf(params: CoverTargetParams): MaskEditorTarget | null {
     return null
   }
 
-  const versionNumber = stack.versions.findIndex((entry) => {
-    return entry.id === stack.coverId
-  })
-
-  const version = stack.versions[versionNumber]
+  const version = versionById(stack.versions, stack.coverId)
 
   if (isNil(version) || version.status !== 'completed') {
     return null
   }
+
+  const versionNumber = versionNumberFor(stack.versions, stack.coverId)
 
   return versionTargetOf({ recordId, request, version, versionNumber })
 }
