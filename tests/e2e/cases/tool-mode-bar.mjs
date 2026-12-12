@@ -814,7 +814,7 @@ async function sourceKeepsCase(context) {
       'the restore tool mode',
     )
 
-    await pickGenerationSource(driver, output.title)
+    await pickGenerationSource(driver, record.preset.title)
     await assertVersionChip(driver, '[data-image-prompt-bar]', 2)
 
     for (const tool of ['upscale', 'blur_background', 'remove_background', 'restore']) {
