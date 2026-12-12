@@ -5,6 +5,7 @@ import type { ToolRole } from '@/core/tools/tool-types'
 
 import { runBlurBackgroundTool } from '../tools/blur-background/runner'
 import { runCleanUpTool } from '../tools/clean-up/run'
+import { runDepthMapTool } from '../tools/depth/runner'
 import { runMaskApplyTool } from '../tools/mask/apply'
 import { runRemoveBackgroundTool } from '../tools/matting/run'
 import { runRestoreTool } from '../tools/restore/run'
@@ -41,4 +42,6 @@ export const LOCAL_TOOL_RUNNERS = {
   restore: runRestoreTool,
   blur_background: runBlurBackgroundTool,
   smooth_motion: runSmoothMotionTool,
+  depth_map: runDepthMapTool,
+  depth_map_video: runDepthMapTool,
 } satisfies Record<ToolRole, LocalToolRunner>
