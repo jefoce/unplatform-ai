@@ -17,6 +17,12 @@ export interface FinalMaskParams {
   source: RgbaPixels
   model: RgbaPixels
   area: Uint8Array
+
+  /**
+   * Whether the model covers the whole frame. A layer placed into the area
+   * box cannot show a change that crosses the area edge.
+   */
+  isFullFrame: boolean
 }
 
 interface CandidateParams {
@@ -192,19 +198,29 @@ function finalFeatherPx(width: number, height: number): number {
 
 /**
  * Area plus the change blobs touching it, feathered for the final paste.
+ * The feather is clipped to the hard region so the write never spreads past it.
  */
 export function buildFinalMask(params: FinalMaskParams): Uint8Array {
-  const { source, model, area } = params
+  const { source, model, area, isFullFrame } = params
   const { width, height } = source
-  const candidate = changeCandidate({ source, model })
-  const radius = areaDilationPx({ area, width, height })
-  const near = dilateMask({ mask: area, width, height, radius })
-  const change = connectedChange({ candidate, near, width, height })
-  const region = new Uint8Array(area.length)
+  const region = new Uint8Array(area)
 
-  for (const [index, value] of area.entries()) {
-    region[index] = Math.max(value, change[index] ?? 0)
+  if (isFullFrame) {
+    const candidate = changeCandidate({ source, model })
+    const radius = areaDilationPx({ area, width, height })
+    const near = dilateMask({ mask: area, width, height, radius })
+    const change = connectedChange({ candidate, near, width, height })
+
+    for (const [index, value] of region.entries()) {
+      region[index] = Math.max(value, change[index] ?? 0)
+    }
   }
 
-  return featherMask({ mask: region, width, height, px: finalFeatherPx(width, height) })
+  const feathered = featherMask({ mask: region, width, height, px: finalFeatherPx(width, height) })
+
+  for (const [index, value] of feathered.entries()) {
+    feathered[index] = Math.min(value, region[index] ?? 0)
+  }
+
+  return feathered
 }

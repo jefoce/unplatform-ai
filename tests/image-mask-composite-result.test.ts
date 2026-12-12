@@ -150,6 +150,24 @@ async function writeFile(name: string, bytes: Buffer): Promise<string> {
   return file
 }
 
+async function readMask(name: string): Promise<{ png: Buffer }> {
+  return { png: await fs.readFile(path.join(import.meta.dirname, 'fixtures', 'mask-guide', name)) }
+}
+
+async function maskUnion(masks: readonly { png: Buffer }[], size: Rgba): Promise<Uint8Array> {
+  const out = new Uint8Array(size.width * size.height)
+
+  for (const mask of masks) {
+    const data = await sharp(mask.png).greyscale().raw().toBuffer()
+
+    for (const [index, value] of data.entries()) {
+      out[index] = Math.max(out[index] ?? 0, value)
+    }
+  }
+
+  return out
+}
+
 describe('guide mask composite', () => {
   it('colour-matches the guide result to the base and keeps outside pixels', async () => {
     const base = await solid({ width: 64, height: 64, rgb: [100, 150, 200] })
@@ -257,5 +275,40 @@ describe('native mask composite', () => {
 
     expect(pixel(image, 0, 0).slice(0, 3)).toEqual(pixel(reference, 0, 0).slice(0, 3))
     expect(pixel(image, 0, 0).slice(0, 3)).not.toEqual(pixel(rawP3, 0, 0).slice(0, 3))
+  })
+})
+
+describe('recorded guide result', () => {
+  it('keeps the recorded base outside the area for a square result', async () => {
+    const sourceFile = path.join(import.meta.dirname, 'fixtures', 'mask-guide', 'source.png')
+
+    const masks = [await readMask('mask-1.png'), await readMask('mask-2.png')]
+    const result = await solid({ width: 72, height: 72, rgb: [235, 167, 64] })
+
+    const out = await compositeMaskResult({
+      sourceFile,
+      result,
+      masks,
+      featherPx: 0,
+      isGuide: true,
+    })
+
+    const [image, base] = await Promise.all([rgba(out), rgba(sourceFile)])
+    const changed: string[] = []
+
+    for (const [index, value] of (await maskUnion(masks, image)).entries()) {
+      if (value !== 0) {
+        continue
+      }
+
+      const x = index % image.width
+      const y = Math.floor(index / image.width)
+
+      if (pixel(image, x, y).slice(0, 3).join() !== pixel(base, x, y).slice(0, 3).join()) {
+        changed.push(`${x},${y}`)
+      }
+    }
+
+    expect(changed).toEqual([])
   })
 })

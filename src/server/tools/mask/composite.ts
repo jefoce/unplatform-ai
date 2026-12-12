@@ -137,11 +137,17 @@ interface ModelLayerParams {
   size: ImageSize
 }
 
+interface ModelLayer {
+  pixels: RgbaPixels
+  isFullFrame: boolean
+}
+
 /**
  * Scales a same aspect model output over the frame, and every other aspect
  * into the area box so it is never stretched over the whole frame.
+ * Only a full-frame layer can show a change that crosses the area edge.
  */
-async function readModelLayer(params: ModelLayerParams): Promise<RgbaPixels> {
+async function readModelLayer(params: ModelLayerParams): Promise<ModelLayer> {
   const { result, box, size } = params
   const { width, height } = size
 
@@ -160,7 +166,7 @@ async function readModelLayer(params: ModelLayerParams): Promise<RgbaPixels> {
         .toBuffer()
     })
 
-    return readRgba(resized)
+    return { pixels: await readRgba(resized), isFullFrame: true }
   }
 
   const placed = await sharpQueue.run(() => {
@@ -183,7 +189,7 @@ async function readModelLayer(params: ModelLayerParams): Promise<RgbaPixels> {
       .toBuffer()
   })
 
-  return readRgba(placed)
+  return { pixels: await readRgba(placed), isFullFrame: false }
 }
 
 interface HardAlphaParams {
@@ -223,12 +229,13 @@ export async function compositeMaskResult(params: CompositeMaskResultParams): Pr
     box = pixelBox({ rect: bounds, width, height })
   }
 
-  const model = await readModelLayer({ result, box, size: { width, height } })
+  const layer = await readModelLayer({ result, box, size: { width, height } })
+  const model = layer.pixels
 
   if (isGuide === true) {
     matchModelColour({ source, model, area })
 
-    const alpha = buildFinalMask({ source, model, area })
+    const alpha = buildFinalMask({ source, model, area, isFullFrame: layer.isFullFrame })
 
     return encode(paste({ source, model, alpha }), { width, height })
   }
