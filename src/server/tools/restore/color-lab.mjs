@@ -233,7 +233,8 @@ export async function resizeAb(params) {
 
 /**
  * Joins the source L with a predicted ab plane resized to the source size.
- * L stays byte identical, only the chroma comes from the model.
+ * The source Lab L byte is preserved. Recomputed luma may drift, mean dL 1.20
+ * and mean L 1.65 percent in the engines smoke, when strong chroma clips.
  * @param {{ width: number, height: number, l: Uint8Array | Uint8ClampedArray, ab: { width: number, height: number, data: Uint8Array | Uint8ClampedArray } }} params
  * @returns {Promise<LabImage>}
  */
