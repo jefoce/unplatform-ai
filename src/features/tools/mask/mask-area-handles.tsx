@@ -4,19 +4,17 @@ import type { PointerEvent } from 'react'
 
 import { cn } from '@/lib/cn'
 
-type HandleKey = 'nw' | 'n' | 'ne' | 'e' | 'se' | 's' | 'sw' | 'w'
+import { handleAnchorOf, MASK_AREA_HANDLES, type MaskAreaHandle } from './mask-area-geometry'
 
-const HANDLES: HandleKey[] = ['nw', 'n', 'ne', 'e', 'se', 's', 'sw', 'w']
-
-const HANDLE_CLASSES: Record<HandleKey, string> = {
-  nw: 'top-0 left-0 -translate-1/2 cursor-nwse-resize',
-  n: 'top-0 left-1/2 -translate-1/2 cursor-ns-resize',
-  ne: 'top-0 right-0 translate-1/2 cursor-nesw-resize',
-  e: 'top-1/2 right-0 translate-1/2 cursor-ew-resize',
-  se: 'right-0 bottom-0 translate-1/2 cursor-nwse-resize',
-  s: 'bottom-0 left-1/2 translate-1/2 cursor-ns-resize',
-  sw: 'bottom-0 left-0 translate-1/2 cursor-nesw-resize',
-  w: 'top-1/2 left-0 -translate-1/2 cursor-ew-resize',
+const HANDLE_CURSORS: Record<MaskAreaHandle, string> = {
+  nw: 'cursor-nwse-resize',
+  n: 'cursor-ns-resize',
+  ne: 'cursor-nesw-resize',
+  e: 'cursor-ew-resize',
+  se: 'cursor-nwse-resize',
+  s: 'cursor-ns-resize',
+  sw: 'cursor-nesw-resize',
+  w: 'cursor-ew-resize',
 }
 
 interface MaskAreaHandlesProps {
@@ -27,16 +25,19 @@ interface MaskAreaHandlesProps {
  * Eight free-aspect resize handles around a rect area.
  */
 export function MaskAreaHandles(props: MaskAreaHandlesProps) {
-  return HANDLES.map((handle) => {
+  return MASK_AREA_HANDLES.map((handle) => {
+    const anchor = handleAnchorOf(handle)
+
     return (
       <span
         key={handle}
         data-handle={handle}
         onPointerDown={props.onPointerDown}
         className={cn(
-          'pointer-events-auto absolute z-20 size-2 rounded-full border border-accent bg-page',
-          HANDLE_CLASSES[handle],
+          'pointer-events-auto absolute z-20 size-2 -translate-x-1/2 -translate-y-1/2 rounded-none border border-accent bg-fg',
+          HANDLE_CURSORS[handle],
         )}
+        style={{ left: `${String(anchor.x * 100)}%`, top: `${String(anchor.y * 100)}%` }}
       />
     )
   })

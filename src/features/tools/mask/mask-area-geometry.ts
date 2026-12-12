@@ -2,6 +2,28 @@ import { isNil } from 'lodash-es'
 
 import type { MaskAreaRect } from '@/core/mask/areas'
 
+export const MASK_AREA_HANDLES = ['nw', 'n', 'ne', 'e', 'se', 's', 'sw', 'w'] as const
+
+export type MaskAreaHandle = (typeof MASK_AREA_HANDLES)[number]
+
+const HANDLE_ANCHORS = {
+  nw: { x: 0, y: 0 },
+  n: { x: 0.5, y: 0 },
+  ne: { x: 1, y: 0 },
+  e: { x: 1, y: 0.5 },
+  se: { x: 1, y: 1 },
+  s: { x: 0.5, y: 1 },
+  sw: { x: 0, y: 1 },
+  w: { x: 0, y: 0.5 },
+} satisfies Record<MaskAreaHandle, MaskPoint>
+
+/**
+ * Fraction from the top-left corner where a resize handle sits.
+ */
+export function handleAnchorOf(handle: MaskAreaHandle): MaskPoint {
+  return HANDLE_ANCHORS[handle]
+}
+
 export function clampRect(rect: MaskAreaRect): MaskAreaRect {
   const w = Math.min(1, Math.max(0.01, rect.w))
   const h = Math.min(1, Math.max(0.01, rect.h))
