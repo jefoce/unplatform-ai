@@ -29,6 +29,7 @@ export interface MaskAreasState {
   onUnassignRef: (refId: string) => void
   onRemoveRef: (refId: string) => void
   onSetShape: (id: string, shape: MaskAreaShape) => void
+  onSetPrompt: (id: string, prompt: string) => void
   onSetVersion: (id: string, versionId: string | null) => void
   onReplaceRef: (params: MaskRefReplaceParams) => void
   restore: (snapshot: MaskDocSnapshot) => void

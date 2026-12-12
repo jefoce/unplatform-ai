@@ -56,6 +56,7 @@ export interface MaskEditorState {
   refs: MaskEditorRef[]
   areas: MaskAreaItem[]
   activeAreaId: string | null
+  promptMaxChars: number | null
   isAreasReady: boolean
   refUsage: Record<string, number>
   magic: MaskMagicOutlineState | null
@@ -92,6 +93,7 @@ export interface MaskEditorState {
   onRemoveRef: (refId: string) => void
   onReplaceRef: (params: MaskRefReplaceParams) => void
   onSetShape: (id: string, shape: MaskAreaShape) => void
+  onSetPrompt: (id: string, prompt: string) => void
   onSetVersion: (id: string, versionId: string | null) => void
   onSegmentPoint: (point: ToolPoint) => void
   onSegmentBox: (box: ToolBox) => void
@@ -161,6 +163,7 @@ interface EditorStateParams {
   hardness: number
   isLoading: boolean
   versions: EditVersion[]
+  promptMaxChars: number | null
   isPanMode: boolean
   apply: MaskApplyState
   cancelGuard: MaskCancelGuardState
@@ -199,6 +202,7 @@ export function editorStateOf(params: EditorStateParams): MaskEditorState {
     versions,
     areas: areas.areas,
     activeAreaId: areas.activeId,
+    promptMaxChars: params.promptMaxChars,
     isAreasReady: areas.isReady,
     refUsage: areas.refUsage,
     magic,
@@ -230,6 +234,7 @@ export function editorStateOf(params: EditorStateParams): MaskEditorState {
     onRemoveRef: areas.onRemoveRef,
     onReplaceRef: areas.onReplaceRef,
     onSetShape: areas.onSetShape,
+    onSetPrompt: areas.onSetPrompt,
     onSetVersion: areas.onSetVersion,
     onSegmentPoint: segment.onPoint,
     onSegmentBox: segment.onBox,

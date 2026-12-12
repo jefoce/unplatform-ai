@@ -43,6 +43,7 @@ const AREA_A: MaskAreaItem = {
   rect: { x: 0.1, y: 0.1, w: 0.2, h: 0.2 },
   refId: 'u1',
   refVersionId: null,
+  prompt: '',
   mask: null,
 }
 

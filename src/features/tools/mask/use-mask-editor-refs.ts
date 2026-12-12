@@ -5,11 +5,7 @@ import { isNil } from 'lodash-es'
 import { toast } from 'sonner'
 
 import type { UploadItem } from '@/core/schemas/upload-item'
-import type {
-  MaskEditorRef,
-  MaskModelSwitch,
-  MaskRefsBridge,
-} from '@/features/shared/mask-editor-request'
+import type { MaskEditorRef, MaskModelSwitch } from '@/features/shared/mask-editor-request'
 import { type MaskRefItem, useMaskRefsStore } from '@/features/shared/mask-refs-store'
 import { mediaUrl } from '@/lib/api/media-urls'
 
@@ -55,7 +51,6 @@ function noSwitchLabel(): string {
 
 interface AddMaskRefItemParams {
   item: UploadItem
-  bridge: MaskRefsBridge
   max: number
   modelSwitch: MaskModelSwitch | null
 }
@@ -64,7 +59,7 @@ interface AddMaskRefItemParams {
  * Adds one reference to the open mask editor, refusing past the model limit.
  */
 function addRefItem(params: AddMaskRefItemParams): MaskRefItem | null {
-  const { item, bridge, max, modelSwitch } = params
+  const { item, max, modelSwitch } = params
   const state = useMaskRefsStore.getState()
 
   const existing = state.items.find((entry) => {
@@ -91,7 +86,6 @@ function addRefItem(params: AddMaskRefItemParams): MaskRefItem | null {
   }
 
   state.add(next)
-  bridge.add(item)
 
   return next
 }
@@ -104,18 +98,10 @@ function modelSwitchOf(reason: string | null, label: string): MaskModelSwitch | 
   return { reason, label }
 }
 
-interface ReplaceMaskRefItemParams {
-  id: string
-  item: UploadItem
-  bridge: MaskRefsBridge
-}
-
 /**
  * Swaps one reference in place, keeping its area assignment.
  */
-function replaceRefItem(params: ReplaceMaskRefItemParams): MaskRefItem | null {
-  const { id, item, bridge } = params
-
+function replaceRefItem(id: string, item: UploadItem): MaskRefItem | null {
   const current = useMaskRefsStore.getState().items.find((entry) => {
     return entry.id === id
   })
@@ -143,9 +129,6 @@ function replaceRefItem(params: ReplaceMaskRefItemParams): MaskRefItem | null {
     }
   })
 
-  bridge.remove(id)
-  bridge.add(item)
-
   return next
 }
 
@@ -156,37 +139,11 @@ function seedItems(refs: MaskEditorRef[]): MaskRefItem[] {
 }
 
 /**
- * Restores the references a cancelled editor started with, bridge included.
+ * Restores the references a cancelled editor started with.
  */
 export function restoreMaskEditorRefs(request: MaskEditorRequest | null): void {
   if (isNil(request?.refs)) {
     return
-  }
-
-  const originalIds = new Set(
-    request.refs.map((ref) => {
-      return ref.id
-    }),
-  )
-
-  const current = useMaskRefsStore.getState().items
-
-  const currentIds = new Set(
-    current.map((item) => {
-      return item.id
-    }),
-  )
-
-  for (const item of current) {
-    if (!originalIds.has(item.id)) {
-      request.maskRefsBridge?.remove(item.id)
-    }
-  }
-
-  for (const ref of request.refs) {
-    if (!currentIds.has(ref.id)) {
-      request.maskRefsBridge?.add(ref.upload)
-    }
   }
 
   useMaskRefsStore.getState().setItems(seedItems(request.refs))
@@ -239,20 +196,11 @@ export function useMaskEditorRefs(params: UseMaskEditorRefsParams): MaskEditorRe
       return null
     }
 
-    return addRefItem({ item: addParams.item, bridge, max, modelSwitch })
+    return addRefItem({ item: addParams.item, max, modelSwitch })
   }
 
   const handleRemove = (id: string): void => {
     useMaskRefsStore.getState().remove(id)
-    bridge?.remove(id)
-  }
-
-  const handleReplace = (id: string, item: UploadItem): MaskRefItem | null => {
-    if (isNil(bridge)) {
-      return null
-    }
-
-    return replaceRefItem({ id, item, bridge })
   }
 
   const switchModel = (): void => {
@@ -266,7 +214,7 @@ export function useMaskEditorRefs(params: UseMaskEditorRefsParams): MaskEditorRe
     hasBridge,
     add: handleAdd,
     remove: handleRemove,
-    replace: handleReplace,
+    replace: replaceRefItem,
     switchModel,
   }
 }

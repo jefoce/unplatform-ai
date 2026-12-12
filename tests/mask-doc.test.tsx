@@ -17,10 +17,21 @@ function docWith(pixels: Array<[number, number]>): MaskDocSnapshot {
   }
 
   return snapshotDoc({
-    areas: [{ id: 'area-one', shape: 'brush', rect: null, refId: null, refVersionId: null, mask }],
+    areas: [
+      {
+        id: 'area-one',
+        shape: 'brush',
+        rect: null,
+        refId: null,
+        refVersionId: null,
+        prompt: '',
+        mask,
+      },
+    ],
     masks: [mask],
     activeMask: mask,
     activeId: 'area-one',
+    refs: [],
   })
 }
 
@@ -61,6 +72,38 @@ describe('mask doc guard', () => {
     const changed = docWith([[3, 200]])
 
     expect(isSameDoc(first, second)).toBe(true)
+    expect(isSameDoc(first, changed)).toBe(false)
+  })
+
+  it('counts a prompt change as a draft edit', () => {
+    const first = docWith([[3, 120]])
+
+    const changed: MaskDocSnapshot = {
+      ...first,
+      areas: first.areas.map((area) => {
+        return { ...area, prompt: 'make it blue' }
+      }),
+    }
+
+    expect(isSameDoc(first, changed)).toBe(false)
+  })
+
+  it('counts a reference change as a draft edit', () => {
+    const first = docWith([[3, 120]])
+
+    expect(isSameDoc(first, { ...first, refs: ['upload-one'] })).toBe(false)
+  })
+
+  it('counts a rect change as a draft edit', () => {
+    const first = docWith([[3, 120]])
+
+    const changed: MaskDocSnapshot = {
+      ...first,
+      areas: first.areas.map((area) => {
+        return { ...area, rect: { x: 0.1, y: 0.1, w: 0.2, h: 0.2 } }
+      }),
+    }
+
     expect(isSameDoc(first, changed)).toBe(false)
   })
 })

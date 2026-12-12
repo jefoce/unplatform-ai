@@ -5,7 +5,7 @@ import { useEffect, useRef } from 'react'
 import type { MaskAreaRect, MaskAreaShape } from '@/core/mask/areas'
 
 import type { MaskPoint } from './mask-area-geometry'
-import type { MaskAreaItem } from './mask-area-model'
+import { type MaskAreaItem, updateArea } from './mask-area-model'
 import { deleteAreaOf, moveAreaOf, setShapeOf, updateRectOf } from './mask-area-ops'
 import type { MaskHistoryState } from './use-mask-history'
 
@@ -25,6 +25,7 @@ export interface MaskAreaMutations {
   onMoveArea: (id: string, shift: MaskPoint) => void
   onDeleteArea: (id: string) => void
   onSetShape: (id: string, shape: MaskAreaShape) => void
+  onSetPrompt: (id: string, prompt: string) => void
 }
 
 /**
@@ -84,5 +85,11 @@ export function useMaskAreaMutations(params: UseMaskAreaMutationsParams): MaskAr
     })
   }
 
-  return { onUpdateRect, onMoveArea, onDeleteArea, onSetShape }
+  const onSetPrompt = (id: string, prompt: string) => {
+    setAreas((current) => {
+      return updateArea({ areas: current, id, patch: { prompt } })
+    })
+  }
+
+  return { onUpdateRect, onMoveArea, onDeleteArea, onSetShape, onSetPrompt }
 }

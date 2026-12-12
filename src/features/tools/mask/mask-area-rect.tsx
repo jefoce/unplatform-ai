@@ -1,16 +1,16 @@
 'use client'
 
-import { type MouseEvent, useRef, useState } from 'react'
-import { isNil } from 'lodash-es'
+import { useRef, useState } from 'react'
 
 import type { MaskAreaRect } from '@/core/mask/areas'
 import { cn } from '@/lib/cn'
-import { Popover, PopoverContent, PopoverTrigger } from '@/ui/Popover'
+import { Popover, PopoverAnchor, PopoverContent } from '@/ui/Popover'
 
-import { MaskAreaBadge } from './mask-area-badge'
+import { MaskAreaControls } from './mask-area-controls'
 import { MaskAreaHandles } from './mask-area-handles'
 import type { MaskAreaActions, MaskAreaItem, MaskAreaSize } from './mask-area-model'
 import { MaskAreaPopover } from './mask-area-popover'
+import { RectRefThumb } from './mask-area-rect-thumb'
 import { useAreaRectDrag } from './use-area-rect-drag'
 
 interface RectViewProps {
@@ -20,6 +20,7 @@ interface RectViewProps {
   refLabel: string | null
   isSelected: boolean
   size: MaskAreaSize
+  promptMaxChars: number | null
   actions: MaskAreaActions
   onSelect: (id: string) => void
   onUpdateRect: (id: string, rect: MaskAreaRect) => void
@@ -28,12 +29,9 @@ interface RectViewProps {
 
 const EMPTY_RECT: MaskAreaRect = { x: 0, y: 0, w: 0.01, h: 0.01 }
 
-function handleClick(event: MouseEvent<HTMLButtonElement>): void {
-  event.preventDefault()
-}
-
 /**
- * Rect area with its reference thumb, number badge, drag body and eight handles.
+ * Rect area with its reference thumb, move handle, text control, drag body and
+ * eight handles.
  */
 export function MaskAreaRectView(props: RectViewProps) {
   const { area, src, refLabel } = props
@@ -84,32 +82,22 @@ export function MaskAreaRectView(props: RectViewProps) {
         height: `${String(rect.h * 100)}%`,
       }}
     >
-      <div className="pointer-events-none absolute inset-0 overflow-hidden rounded-chip border-[1.5px] border-accent bg-page-2/20">
-        {!isNil(src) && (
-          // Sized by the server, matching the canvas thumb.
-          // eslint-disable-next-line @next/next/no-img-element
-          <img
-            src={src}
-            alt={refLabel ?? ''}
-            draggable={false}
-            className="size-full object-contain"
-          />
-        )}
-      </div>
+      <RectRefThumb src={src} refLabel={refLabel} />
 
       <Popover open={isOpen} onOpenChange={handleOpenChange}>
-        <PopoverTrigger asChild>
-          <button
-            type="button"
-            aria-label={`Area ${String(props.number)} options`}
-            onClick={handleClick}
-            onDoubleClick={handleOpen}
-            onPointerDown={drag.onPointerDown}
-            className="pointer-events-auto absolute top-1 left-1 z-20 flex cursor-grab touch-none items-center rounded-full"
-          >
-            <MaskAreaBadge number={props.number} isSelected={props.isSelected} />
-          </button>
-        </PopoverTrigger>
+        <PopoverAnchor asChild>
+          <div className="absolute top-0 left-0 z-20 -translate-1/2">
+            <MaskAreaControls
+              area={area}
+              number={props.number}
+              isSelected={props.isSelected}
+              promptMaxChars={props.promptMaxChars}
+              onSetPrompt={props.actions.onSetPrompt}
+              onOpenOptions={handleOpen}
+              onPointerDown={drag.onPointerDown}
+            />
+          </div>
+        </PopoverAnchor>
         <PopoverContent align="start" className="w-60">
           <MaskAreaPopover
             area={area}

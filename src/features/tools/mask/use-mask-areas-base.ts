@@ -4,7 +4,6 @@ import { type Dispatch, type SetStateAction, useEffect, useMemo, useRef, useStat
 import { isNil } from 'lodash-es'
 
 import { blankMask } from '@/core/tools/mask/masks'
-import { useMaskRegionsStore } from '@/features/shared/mask-regions-store'
 import { toastError } from '@/lib/notify'
 
 import { areasFromMasks, hasAreaContent, type MaskAreaItem, maskOfArea } from './mask-area-model'
@@ -136,20 +135,6 @@ export function useMaskAreasBase(params: UseMaskAreasBaseParams): MaskAreasBase 
   const hasContent = useMemo(() => {
     return hasAreaContent({ areas: views, activeId, activeMask: history.mask })
   }, [views, activeId, history.mask])
-
-  useEffect(() => {
-    useMaskRegionsStore.getState().setRegions(
-      views.map((area, index) => {
-        const refIds: string[] = []
-
-        if (!isNil(area.refId)) {
-          refIds.push(area.refId)
-        }
-
-        return { index: index + 1, maskId: `mask-${index + 1}`, refIds }
-      }),
-    )
-  }, [views])
 
   const save = async (signal?: AbortSignal) => {
     await saveMaskAreas({ target, masks, width, height }, signal)

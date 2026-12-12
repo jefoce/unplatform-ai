@@ -1,6 +1,7 @@
 import { flatMap, isEmpty, isNil } from 'lodash-es'
 
 import {
+  MASK_DRAFT_SCHEMA_VERSION,
   type MaskArea,
   type MaskAreaRect,
   type MaskAreaShape,
@@ -8,6 +9,7 @@ import {
   maskRefUsages,
 } from '@/core/mask/areas'
 import type { MaskRegion } from '@/core/mask/regions'
+import type { MaskEditorRef } from '@/features/shared/mask-editor-request'
 import { deleteMaskFiles } from '@/lib/api/masks'
 import { toastError } from '@/lib/notify'
 
@@ -60,10 +62,11 @@ interface AreaForFileParams {
   region: MaskRegion | undefined
   rect: MaskAreaRect | null | undefined
   shape: MaskAreaShape | undefined
+  prompt: string | undefined
 }
 
 function areaForFile(params: AreaForFileParams): MaskArea {
-  const { doc, file, region, rect, shape } = params
+  const { doc, file, region, rect, shape, prompt } = params
 
   const existing = doc.areas.find((entry) => {
     return entry.maskFile === file
@@ -79,7 +82,19 @@ function areaForFile(params: AreaForFileParams): MaskArea {
     refId: areaRefId(existing, regionRefId),
     refVersionId: existing?.refVersionId ?? null,
     createdAt: existing?.createdAt ?? new Date().toISOString(),
+    prompt: areaPrompt(existing, prompt),
   }
+}
+
+function areaPrompt(
+  existing: MaskArea | undefined,
+  prompt: string | undefined,
+): string | undefined {
+  if (!isNil(prompt)) {
+    return prompt
+  }
+
+  return existing?.prompt
 }
 
 function areaRect(existing: MaskArea | undefined): MaskAreaRect | null {
@@ -108,13 +123,45 @@ interface DocWithFilesParams {
   regions: readonly MaskRegion[]
   rects?: readonly (MaskAreaRect | null)[]
   shapes?: readonly MaskAreaShape[]
+  prompts?: readonly string[]
+  refs?: readonly MaskEditorRef[]
+}
+
+/**
+ * Empty area that carries a reference which no painted area uses.
+ */
+/**
+ * Empty document that starts a mask session.
+ */
+export function emptyMaskDoc(
+  primaryImageId: string,
+  primaryVersionId: string | null = null,
+): MaskDoc {
+  return {
+    schemaVersion: MASK_DRAFT_SCHEMA_VERSION,
+    primaryImageId,
+    primaryVersionId,
+    areas: [],
+  }
+}
+
+export function refPlaceholder(refId: string): MaskArea {
+  return {
+    id: `ref-${refId}`,
+    shape: 'brush',
+    rect: null,
+    maskFile: null,
+    refId,
+    refVersionId: null,
+    createdAt: new Date().toISOString(),
+  }
 }
 
 /**
  * Rebuilds the areas for freshly stored files, keeping the editor region links.
  */
 export function docWithFiles(params: DocWithFilesParams): MaskDoc {
-  const { doc, files, regions, rects, shapes } = params
+  const { doc, files, regions, rects, shapes, prompts, refs } = params
 
   const areas = files.map((file, offset) => {
     return areaForFile({
@@ -123,10 +170,27 @@ export function docWithFiles(params: DocWithFilesParams): MaskDoc {
       region: regions[offset],
       rect: rects?.[offset],
       shape: shapes?.[offset],
+      prompt: prompts?.[offset],
     })
   })
 
-  return { ...doc, areas }
+  const used = new Set<string>()
+
+  for (const area of areas) {
+    if (!isNil(area.refId)) {
+      used.add(area.refId)
+    }
+  }
+
+  const placeholders: MaskArea[] = []
+
+  for (const ref of refs ?? []) {
+    if (!used.has(ref.id)) {
+      placeholders.push(refPlaceholder(ref.id))
+    }
+  }
+
+  return { ...doc, areas: [...areas, ...placeholders] }
 }
 
 /**

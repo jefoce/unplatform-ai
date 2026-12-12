@@ -12,6 +12,7 @@ import type { ImageGenerationInput } from '@/core/schemas/image-record'
 import { issueText } from '@/core/validation/common'
 import { validateImageInput } from '@/core/validation/image'
 import { validateMaskInput } from '@/core/validation/mask'
+import type { MaskEditorRef } from '@/features/shared/mask-editor-request'
 import { requestNotifications } from '@/features/shared/request-notifications'
 import { refreshCredits } from '@/lib/api/credits'
 import { freshPresetReason } from '@/lib/api/endpoints-status'
@@ -271,15 +272,26 @@ interface PersistMaskSetParams {
   masks: string[]
   rects: readonly (MaskAreaRect | null)[]
   shapes: readonly MaskAreaShape[]
+  prompts: readonly string[]
   regions: readonly MaskRegion[]
+  refs: readonly MaskEditorRef[]
 }
 
 async function persistMaskSet(params: PersistMaskSetParams): Promise<void> {
-  const { masks, rects, shapes, regions } = params
+  const { masks, rects, shapes, prompts, regions, refs } = params
   const previous = useImageGeneratorStore.getState().maskDoc
   const files = await saveMaskFiles(masks)
 
-  useImageGeneratorStore.getState().setMasks({ masks: [...masks], files, rects, shapes, regions })
+  useImageGeneratorStore.getState().setMasks({
+    masks: [...masks],
+    files,
+    rects,
+    shapes,
+    prompts,
+    regions,
+    refs,
+  })
+
   discardMaskFiles(previous)
 }
 

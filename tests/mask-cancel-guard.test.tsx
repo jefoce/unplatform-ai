@@ -28,6 +28,7 @@ function areasState(activeId: string): MaskAreasState {
     onCreateRect: vi.fn(),
     onUpdateRect: vi.fn(),
     onMoveArea: vi.fn(),
+    onSetPrompt: vi.fn(),
     onDeleteArea: vi.fn(),
     onAssignRef: vi.fn(),
     onUnassignRef: vi.fn(),

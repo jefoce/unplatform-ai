@@ -18,6 +18,7 @@ export interface MaskAreaItem {
   rect: MaskAreaRect | null
   refId: string | null
   refVersionId: string | null
+  prompt: string
   mask: Uint8Array | null
 }
 
@@ -35,6 +36,7 @@ export interface MaskAreaActions {
   versions: MaskAreaVersion[]
   onSetShape: (id: string, shape: MaskAreaShape) => void
   onSetVersion: (id: string, versionId: string) => void
+  onSetPrompt: (id: string, prompt: string) => void
   onDelete: (id: string) => void
 }
 
@@ -44,6 +46,7 @@ export interface NewAreaParams {
   mask: Uint8Array | null
   refId: string | null
   refVersionId: string | null
+  prompt: string
 }
 
 export interface MaskRefReplaceParams {
@@ -86,9 +89,9 @@ function newAreaId(): string {
 }
 
 export function areaOf(params: NewAreaParams): MaskAreaItem {
-  const { shape, rect, mask, refId, refVersionId } = params
+  const { shape, rect, mask, refId, refVersionId, prompt } = params
 
-  return { id: newAreaId(), shape, rect, mask, refId, refVersionId }
+  return { id: newAreaId(), shape, rect, mask, refId, refVersionId, prompt }
 }
 
 export function withMask(params: WithMaskParams): MaskAreaItem[] {
@@ -169,13 +172,20 @@ function areaMetaOf(params: AreaMetaParams): Omit<NewAreaParams, 'mask'> {
       rect: null,
       refId: region?.refIds[0] ?? null,
       refVersionId: null,
+      prompt: '',
     }
   }
 
   const refId = source.refId ?? region?.refIds[0] ?? null
 
   if (isNil(refId)) {
-    return { shape: source.shape, rect: source.rect, refId, refVersionId: source.refVersionId }
+    return {
+      shape: source.shape,
+      rect: source.rect,
+      refId,
+      refVersionId: source.refVersionId,
+      prompt: source.prompt ?? '',
+    }
   }
 
   // A restored area ref is always an editable box, never a badge.
@@ -184,6 +194,7 @@ function areaMetaOf(params: AreaMetaParams): Omit<NewAreaParams, 'mask'> {
     rect: refRectOf({ rect: source.rect, mask, width, height }),
     refId,
     refVersionId: source.refVersionId,
+    prompt: source.prompt ?? '',
   }
 }
 
@@ -199,6 +210,7 @@ export function areasFromMasks(params: AreasFromMasksParams): MaskAreaItem[] {
         mask: blankMask(width, height),
         refId: null,
         refVersionId: null,
+        prompt: '',
       }),
     ]
   }

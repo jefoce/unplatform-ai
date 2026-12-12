@@ -7,10 +7,9 @@ import { MediaStage, type StageBackdrop } from '@/ui/MediaStage'
 
 import { EditStage } from './edit-stage'
 import { findAreaAt } from './mask-area-hit'
-import { MaskAreaLayer } from './mask-area-layer'
 import { MaskCanvas } from './mask-canvas'
+import { MaskEditorOverlays } from './mask-editor-overlays'
 import type { MaskEditorState } from './mask-editor-state'
-import { MaskMagicOutline } from './mask-magic-outline'
 import { CLEAN_UP_TINT, TINT } from './mask-raster'
 import type { MaskDropRefParams } from './use-stage-drop'
 
@@ -80,29 +79,7 @@ export function MaskEditStage(props: MaskEditStageProps) {
             onSegmentBox={editor.onSegmentBox}
             onBoxPreview={editor.onBoxPreview}
           />
-          {editor.mode === 'mask' && (
-            <MaskAreaLayer
-              areas={editor.areas}
-              width={editor.width}
-              height={editor.height}
-              activeId={editor.activeAreaId}
-              onSelect={editor.onSelectArea}
-              onUpdateRect={editor.onUpdateRect}
-              onMoveArea={editor.onMoveArea}
-              onDelete={props.onDelete}
-              onSetShape={editor.onSetShape}
-              onSetVersion={editor.onSetVersion}
-            />
-          )}
-          {editor.mode === 'mask' && !isNil(editor.magic) && (
-            <MaskMagicOutline
-              key={editor.magic.key}
-              mask={editor.magic.mask}
-              width={editor.width}
-              height={editor.height}
-              onDone={editor.onMagicDone}
-            />
-          )}
+          <MaskEditorOverlays editor={editor} onDelete={props.onDelete} />
         </EditStage>
       </MediaStage>
     </div>

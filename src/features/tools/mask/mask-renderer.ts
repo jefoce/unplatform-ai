@@ -13,6 +13,11 @@ interface PaintRegionParams {
   rect: MaskRect
 }
 
+interface PaintMaskRegionParams {
+  mask: Uint8Array
+  rect: MaskRect
+}
+
 interface RendererParams {
   size: PixelSize
   tint?: readonly [number, number, number, number]
@@ -22,6 +27,7 @@ export interface Renderer {
   setMask: (params: SetMaskParams) => void
   setTint: (tint: readonly [number, number, number, number]) => void
   paintRegion: (params: PaintRegionParams) => void
+  paintMaskRegion: (params: PaintMaskRegionParams) => void
   resize: (size: PixelSize) => void
   setViewScale: (scale: number) => void
   dispose: () => void
@@ -68,6 +74,27 @@ function createLocalRenderer(canvas: HTMLCanvasElement, params: RendererParams):
     context.putImageData(new ImageData(pixels, rect.width, rect.height), 0, 0)
   }
 
+  function paintMask(maskData: Uint8Array, rect: MaskRect): void {
+    if (isNil(context)) {
+      return
+    }
+
+    const clipped = clipMaskRect(rect, { width: canvas.width, height: canvas.height })
+
+    if (isNil(clipped)) {
+      return
+    }
+
+    const pixels = buildTintPixels({
+      mask: maskData,
+      maskWidth: maskSize.width,
+      rect: clipped,
+      tint,
+    })
+
+    context.putImageData(new ImageData(pixels, clipped.width, clipped.height), clipped.x, clipped.y)
+  }
+
   return {
     setMask: (params) => {
       mask = params.mask
@@ -81,23 +108,14 @@ function createLocalRenderer(canvas: HTMLCanvasElement, params: RendererParams):
       drawAll()
     },
     paintRegion: ({ rect }) => {
-      if (isNil(context) || isNil(mask)) {
+      if (isNil(mask)) {
         return
       }
 
-      const clipped = clipMaskRect(rect, { width: canvas.width, height: canvas.height })
-
-      if (isNil(clipped)) {
-        return
-      }
-
-      const pixels = buildTintPixels({ mask, maskWidth: maskSize.width, rect: clipped, tint })
-
-      context.putImageData(
-        new ImageData(pixels, clipped.width, clipped.height),
-        clipped.x,
-        clipped.y,
-      )
+      paintMask(mask, rect)
+    },
+    paintMaskRegion: ({ mask: nextMask, rect }) => {
+      paintMask(nextMask, rect)
     },
     resize: (next) => {
       if (canvas.width === next.width && canvas.height === next.height) {

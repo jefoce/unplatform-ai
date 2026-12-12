@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react'
 import { isNil } from 'lodash-es'
 
+import { findImagePreset } from '@/core/presets/image'
 import type { ToolBox } from '@/core/tools/tool-inputs'
 
 import type { MaskMagicOutlineState } from './mask-area-model'
@@ -202,6 +203,8 @@ export function useMaskEditor(request: MaskEditorRequest | null): MaskEditorStat
     onCreateBrush: areas.onCreateBrush,
   })
 
+  const promptMaxChars = findImagePreset(request?.presetId)?.promptMaxChars ?? null
+
   return editorStateOf({
     view: maskViewOf(target),
     target,
@@ -222,6 +225,7 @@ export function useMaskEditor(request: MaskEditorRequest | null): MaskEditorStat
     hardness,
     isLoading,
     versions,
+    promptMaxChars,
     isPanMode: activeTool === 'hand' || isSpaceDown,
     apply,
     cancelGuard,

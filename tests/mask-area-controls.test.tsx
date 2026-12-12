@@ -1,0 +1,89 @@
+// @vitest-environment jsdom
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+
+import { MaskAreaControls } from '@/features/tools/mask/mask-area-controls'
+import type { MaskAreaItem } from '@/features/tools/mask/mask-area-model'
+
+afterEach(() => {
+  cleanup()
+})
+
+function area(prompt: string): MaskAreaItem {
+  return {
+    id: 'area-one',
+    shape: 'rect',
+    rect: { x: 0.1, y: 0.1, w: 0.2, h: 0.2 },
+    refId: null,
+    refVersionId: null,
+    prompt,
+    mask: null,
+  }
+}
+
+describe('mask area controls', () => {
+  it('keeps the number as the move handle and exposes both controls', () => {
+    render(
+      <MaskAreaControls
+        area={area('')}
+        number={1}
+        isSelected={false}
+        promptMaxChars={200}
+        onSetPrompt={vi.fn()}
+        onOpenOptions={vi.fn()}
+      />,
+    )
+
+    expect(screen.getByLabelText('Move area 1')).toBeTruthy()
+    expect(screen.getByLabelText('Edit text for area 1')).toBeTruthy()
+  })
+
+  it('prefills the field and writes every keystroke to the draft', async () => {
+    const onSetPrompt = vi.fn()
+
+    render(
+      <MaskAreaControls
+        area={area('make it blue')}
+        number={1}
+        isSelected={false}
+        promptMaxChars={200}
+        onSetPrompt={onSetPrompt}
+        onOpenOptions={vi.fn()}
+      />,
+    )
+
+    fireEvent.click(screen.getByLabelText('Edit text for area 1'))
+
+    const field = await screen.findByLabelText<HTMLTextAreaElement>('Text for area 1')
+
+    expect(field.value).toBe('make it blue')
+    expect(screen.getByText('12/200')).toBeTruthy()
+
+    fireEvent.change(field, { target: { value: 'make it red' } })
+
+    expect(onSetPrompt).toHaveBeenCalledWith('area-one', 'make it red')
+  })
+
+  it('closes the text field on Cmd and Ctrl Enter', async () => {
+    render(
+      <MaskAreaControls
+        area={area('make it blue')}
+        number={1}
+        isSelected={false}
+        promptMaxChars={null}
+        onSetPrompt={vi.fn()}
+        onOpenOptions={vi.fn()}
+      />,
+    )
+
+    fireEvent.click(screen.getByLabelText('Edit text for area 1'))
+
+    const field = await screen.findByLabelText('Text for area 1')
+
+    fireEvent.keyDown(field, { key: 'Enter', metaKey: true })
+
+    await waitFor(() => {
+      expect(screen.queryByLabelText('Text for area 1')).toBeNull()
+    })
+  })
+})

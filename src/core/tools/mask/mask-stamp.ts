@@ -44,7 +44,7 @@ interface AlphaAtParams {
   hardness: number
 }
 
-export function maskStampAlpha(params: AlphaAtParams): number {
+function maskStampAlpha(params: AlphaAtParams): number {
   const { distance, radius, hardness } = params
 
   if (distance >= radius) {

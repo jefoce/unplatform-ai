@@ -26,16 +26,31 @@ export function useMaskApplyRequest(): void {
     return state.shapes
   })
 
+  const prompts = useMaskApplyRequestStore((state) => {
+    return state.prompts
+  })
+
   const regions = useMaskApplyRequestStore((state) => {
     return state.regions
   })
 
+  const refs = useMaskApplyRequestStore((state) => {
+    return state.refs
+  })
+
   useEffect(() => {
-    if (isNil(masks) || isNil(rects) || isNil(shapes) || isNil(regions)) {
+    if (
+      isNil(masks) ||
+      isNil(rects) ||
+      isNil(shapes) ||
+      isNil(prompts) ||
+      isNil(regions) ||
+      isNil(refs)
+    ) {
       return
     }
 
     clearMaskApplyRequest()
-    void storeMaskGeneration({ masks, rects, shapes, regions })
-  }, [masks, rects, shapes, regions])
+    void storeMaskGeneration({ masks, rects, shapes, prompts, regions, refs })
+  }, [masks, rects, shapes, prompts, regions, refs])
 }

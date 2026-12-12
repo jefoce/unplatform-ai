@@ -1,4 +1,4 @@
-import { isNil } from 'lodash-es'
+import { isEqual, isNil } from 'lodash-es'
 
 import type { MaskAreaItem } from './mask-area-model'
 
@@ -7,6 +7,7 @@ export interface MaskDocSnapshot {
   masks: Uint8Array[]
   activeMask: Uint8Array | null
   activeId: string | null
+  refs: string[]
 }
 
 function copyMask(mask: Uint8Array): Uint8Array {
@@ -29,16 +30,18 @@ export interface SnapshotDocParams {
   masks: Uint8Array[]
   activeMask: Uint8Array | null
   activeId: string | null
+  refs: string[]
 }
 
 export function snapshotDoc(params: SnapshotDocParams): MaskDocSnapshot {
-  const { areas, masks, activeMask, activeId } = params
+  const { areas, masks, activeMask, activeId, refs } = params
 
   return {
     areas: areas.map(copyArea),
     masks: masks.map(copyMask),
     activeMask: copyActive(activeMask),
     activeId,
+    refs: [...refs],
   }
 }
 
@@ -68,11 +71,30 @@ function sameBytes(left: Uint8Array | null, right: Uint8Array | null): boolean {
   return true
 }
 
+function sameArea(left: MaskAreaItem, right: MaskAreaItem): boolean {
+  if (
+    left.id !== right.id ||
+    left.shape !== right.shape ||
+    left.refId !== right.refId ||
+    left.refVersionId !== right.refVersionId ||
+    left.prompt !== right.prompt ||
+    !isEqual(left.rect, right.rect)
+  ) {
+    return false
+  }
+
+  return sameBytes(left.mask, right.mask)
+}
+
 /**
- * True when both documents hold the same areas and pixels.
+ * True when both documents hold the same areas, text, refs and pixels.
  */
 export function isSameDoc(left: MaskDocSnapshot, right: MaskDocSnapshot): boolean {
   if (left.activeId !== right.activeId || left.areas.length !== right.areas.length) {
+    return false
+  }
+
+  if (!isEqual(left.refs, right.refs)) {
     return false
   }
 
@@ -87,11 +109,11 @@ export function isSameDoc(left: MaskDocSnapshot, right: MaskDocSnapshot): boolea
   const didAreasMatch = left.areas.every((area, index) => {
     const other = right.areas[index]
 
-    if (isNil(other) || area.id !== other.id) {
+    if (isNil(other)) {
       return false
     }
 
-    return sameBytes(area.mask, other.mask)
+    return sameArea(area, other)
   })
 
   if (!didAreasMatch) {

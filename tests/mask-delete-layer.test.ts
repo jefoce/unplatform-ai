@@ -21,6 +21,7 @@ function layer(id: string, refId: string | null): MaskAreaItem {
     rect: { x: 0, y: 0, w: 0.2, h: 0.2 },
     refId,
     refVersionId: null,
+    prompt: '',
     mask: null,
   }
 }

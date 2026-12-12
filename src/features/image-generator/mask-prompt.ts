@@ -3,6 +3,7 @@
 import { flatMap, isNil } from 'lodash-es'
 
 import type { UploadsById } from '@/core/api/uploads'
+import { isNonEmptyString } from '@/core/guards'
 import { maskAreaNumber, type MaskDoc, maskRefUsages } from '@/core/mask/areas'
 import { maskTransportForPreset } from '@/core/mask/images'
 import {
@@ -68,6 +69,28 @@ function promptRefs(doc: MaskDoc, uploads: UploadsById): MaskPromptRef[] {
   })
 }
 
+function promptBodies(doc: MaskDoc): Map<number, string> {
+  const bodies = new Map<number, string>()
+
+  for (const area of doc.areas) {
+    if (!isNil(area.rect) && isNonEmptyString(area.prompt)) {
+      bodies.set(maskAreaNumber(doc, area.id), area.prompt)
+    }
+  }
+
+  return bodies
+}
+
+function bodiesOf(doc: MaskDoc, text: string): Map<number, string> {
+  const bodies = areaBodiesOf(text)
+
+  for (const [number, prompt] of promptBodies(doc)) {
+    bodies.set(number, prompt)
+  }
+
+  return bodies
+}
+
 function buildPrompt(params: MaskPromptTextParams): MaskPromptResult {
   const { preset, doc, uploads, userText, areaBodies } = params
   const areas = promptAreas(doc)
@@ -79,7 +102,7 @@ function buildPrompt(params: MaskPromptTextParams): MaskPromptResult {
     labelTemplate: preset.refLabel,
     userText,
     isPlaceholderShown: true,
-    areaBodies,
+    areaBodies: areaBodies ?? promptBodies(doc),
   })
 }
 
@@ -98,7 +121,7 @@ function withoutAreaLines(prompt: string): string {
  * First prompt of a mask session, built from the area document.
  */
 export function startMaskPrompt(params: MaskPromptTextParams): string {
-  const result = buildPrompt(params)
+  const result = buildPrompt({ ...params, areaBodies: bodiesOf(params.doc, params.userText) })
 
   currentAreaLines = result.areaLines
 
@@ -111,8 +134,11 @@ export function startMaskPrompt(params: MaskPromptTextParams): string {
 export function refreshMaskPrompt(params: RefreshMaskPromptParams): string {
   const { currentPrompt, ...source } = params
 
-  const areaBodies = areaBodiesOf(currentPrompt)
-  const result = buildPrompt({ ...source, userText: withoutAreaLines(currentPrompt), areaBodies })
+  const result = buildPrompt({
+    ...source,
+    userText: withoutAreaLines(currentPrompt),
+    areaBodies: bodiesOf(source.doc, currentPrompt),
+  })
 
   currentAreaLines = result.areaLines
 
