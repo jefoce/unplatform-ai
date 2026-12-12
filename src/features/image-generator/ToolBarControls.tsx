@@ -9,11 +9,13 @@ import { ModelPicker } from '@/features/generator/model/ModelPicker'
 
 import { imagePickerModels } from './image-picker-models'
 import { useImageGeneratorStore } from './store'
-import { useToolModeStore } from './tool-mode-store'
+import { type ToolModeInput, useToolModeStore } from './tool-mode-store'
 
 interface ToolBarControlsProps {
   toolKind: ToolKind
   sourceSize: PixelSize | null
+  input: ToolModeInput | null
+  hasAlpha: boolean
 }
 
 /**
@@ -81,6 +83,8 @@ export function ToolBarControls(props: ToolBarControlsProps) {
           inputs={inputs}
           source={source}
           sourceSize={props.sourceSize}
+          input={props.input}
+          hasAlpha={props.hasAlpha}
           onInputsChange={setInputs}
           onSourceChange={setSource}
         />

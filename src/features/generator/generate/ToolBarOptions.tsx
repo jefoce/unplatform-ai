@@ -9,6 +9,7 @@ import { RESTORE_KINDS } from '@/core/tools/restore'
 import type { ToolInputs } from '@/core/tools/tool-inputs'
 import type { ToolKind } from '@/core/tools/tool-kind'
 import type { ToolAvailabilityEntry } from '@/core/tools/tool-types'
+import type { ToolModeInput } from '@/features/image-generator/tool-mode-store'
 import { ToolDownloadSection } from '@/features/tools/tool-download-section'
 import { pickToolSource } from '@/features/tools/tool-sources'
 import { useToolModelDownload } from '@/features/tools/use-tool-model-download'
@@ -28,6 +29,8 @@ interface ToolBarOptionsProps {
   inputs: ToolInputs | null
   source: ToolAvailabilityEntry | null
   sourceSize: PixelSize | null
+  input: ToolModeInput | null
+  hasAlpha: boolean
   onInputsChange: (inputs: ToolInputs) => void
   onSourceChange: (source: ToolAvailabilityEntry | null) => void
 }
@@ -122,7 +125,14 @@ export function ToolBarOptions(props: ToolBarOptionsProps) {
   return (
     <>
       {modelChip}
-      {parameterChipFor({ toolKind, inputs, selectors, sourceSize: props.sourceSize })}
+      {parameterChipFor({
+        toolKind,
+        inputs,
+        selectors,
+        sourceSize: props.sourceSize,
+        input: props.input,
+        hasAlpha: props.hasAlpha,
+      })}
       <ToolDownloadSection title="Download tool model?" download={download} />
     </>
   )

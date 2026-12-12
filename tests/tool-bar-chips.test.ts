@@ -89,6 +89,8 @@ function renderCleanUpChips(inputs: null) {
       inputs,
       source: CLEAN_UP_ENTRY,
       sourceSize: null,
+      input: null,
+      hasAlpha: false,
       onInputsChange: () => {},
       onSourceChange: () => {},
     }),

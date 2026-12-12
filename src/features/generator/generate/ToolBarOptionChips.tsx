@@ -1,7 +1,7 @@
 'use client'
 
 import { isNil } from 'lodash-es'
-import { Activity, Focus, ImageUp, Scissors, WandSparkles } from 'lucide-react'
+import { Activity, ImageUp, Scissors, WandSparkles } from 'lucide-react'
 import type { ReactNode } from 'react'
 
 import { UPSCALE_SCALES, upscaleTargetsFor } from '@/core/edits/tool-availability'
@@ -16,13 +16,11 @@ import {
 } from '@/core/tools/tool-inputs'
 import type { ToolKind } from '@/core/tools/tool-kind'
 import type { ToolAvailabilityEntry } from '@/core/tools/tool-types'
-import { BlurFocusRow } from '@/features/tools/blur-focus-row'
+import type { ToolModeInput } from '@/features/image-generator/tool-mode-store'
 import type { ToolSources } from '@/features/tools/use-tool-sources'
-import { Chip } from '@/ui/Chip'
 import { OptionPopover } from '@/ui/OptionPopover'
-import { Popover, PopoverContent, PopoverTrigger } from '@/ui/Popover'
-import { Slider } from '@/ui/Slider'
 
+import { BlurBarPreview } from './BlurBarPreview'
 import { UPSCALE_LABELS, UPSCALE_VALUES, upscaleTargetOf } from './upscale-target-states'
 
 export function isModelShown(toolKind: ToolKind, count: number): boolean {
@@ -171,44 +169,34 @@ export function blurLabel(strength: number, focus: number | undefined): string {
   return `${prefix} ${String(focus)}`
 }
 
-function blurChip(inputs: ToolInputs, selectors: ChipSelectors): ReactNode {
+interface BlurChipParams {
+  inputs: ToolInputs
+  selectors: ChipSelectors
+  input: ToolModeInput | null
+  hasAlpha: boolean
+  sourceSize: PixelSize | null
+}
+
+function blurChip(params: BlurChipParams): ReactNode {
+  const { inputs, selectors, input, hasAlpha, sourceSize } = params
   const parsed = BlurBackgroundToolInputSchema.safeParse(inputs)
   const strength = parsed.success ? parsed.data.strength : 40
   const focus = parsed.success ? parsed.data.focus : undefined
-  const isAuto = isNil(focus)
   const label = blurLabel(strength, focus)
 
   return (
-    <Popover>
-      <PopoverTrigger asChild>
-        <Chip size="bar" aria-label={label}>
-          <span className="flex size-4 shrink-0 items-center justify-center">
-            <Focus size={14} aria-hidden />
-          </span>
-          {label}
-        </Chip>
-      </PopoverTrigger>
-      <PopoverContent align="start" className="z-50 w-64 space-y-3">
-        <div className="space-y-1">
-          <span className="text-xs font-medium text-fg">Strength</span>
-          <Slider
-            value={strength}
-            min={0}
-            max={100}
-            step={1}
-            ariaLabel="Blur strength"
-            onValueChange={selectors.onStrength}
-          />
-        </div>
-        <BlurFocusRow
-          focus={focus ?? 50}
-          isAuto={isAuto}
-          range={{ min: 0, max: 100, step: 1 }}
-          onFocusChange={selectors.onFocus}
-          onAuto={selectors.onAutoFocus}
-        />
-      </PopoverContent>
-    </Popover>
+    <BlurBarPreview
+      label={label}
+      recordId={input?.recordId ?? null}
+      versionId={input?.versionId ?? null}
+      hasAlpha={hasAlpha}
+      sourceSize={sourceSize}
+      strength={strength}
+      focus={focus ?? null}
+      onStrength={selectors.onStrength}
+      onFocus={selectors.onFocus}
+      onAutoFocus={selectors.onAutoFocus}
+    />
   )
 }
 
@@ -251,10 +239,12 @@ interface ParameterChipParams {
   inputs: ToolInputs
   selectors: ChipSelectors
   sourceSize: PixelSize | null
+  input: ToolModeInput | null
+  hasAlpha: boolean
 }
 
 export function parameterChipFor(params: ParameterChipParams): ReactNode {
-  const { toolKind, inputs, selectors, sourceSize } = params
+  const { toolKind, inputs, selectors, sourceSize, input, hasAlpha } = params
 
   if (toolKind === 'upscale') {
     return upscaleChip({ inputs, selectors, sourceSize })
@@ -265,7 +255,7 @@ export function parameterChipFor(params: ParameterChipParams): ReactNode {
   }
 
   if (toolKind === 'blur_background') {
-    return blurChip(inputs, selectors)
+    return blurChip({ inputs, selectors, input, hasAlpha, sourceSize })
   }
 
   if (toolKind === 'smooth_motion') {
