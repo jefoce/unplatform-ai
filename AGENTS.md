@@ -175,6 +175,60 @@ Search here before writing a helper. One of these covers the case. Extract a new
 - `settings::update` (`src-tauri/src/settings.rs`): the only writer for `desktop.json`, under one lock.
 - `Dict`, `HasId` (`src/core/utility-types.ts`), `UploadsById` (`src/core/api/uploads.ts`).
 
+## Product rules
+
+Rules the user keeps retesting. Each line names the owner that enforces it.
+
+### Opening and closing
+
+- Reuse, Edit mask and Reference close the viewers (`closeViewers`).
+- Escape only closes or cancels, it never starts or saves a run (`useMaskCancelGuard`, dialog close).
+- Clicking a History card opens that card (`HistoryTile`), never a cached viewer.
+
+### Reuse and Reference
+
+- Reuse loads the record's own input, mask included when the input had one (`applyReuseImageInput`).
+- Reference adds to the active bar within the model's free slots (`addReferenceToActiveBar`).
+- In tool mode, paste and drop replace the tool source (`setToolInput`).
+
+### Versions
+
+- `stageVersionIdOf` is the one source of the version a run stages.
+- Numbering counts visible versions only (`flattenVersionTree`).
+- The Original has no delete action (`editDeleteRules`, `canDelete` is false when `parentId` is null).
+- The row order is label, Cover, edit, delete, cover button (`EditStripRow`).
+- The Full output is a real numbered version right after its Mask edit, drawn as an indented child row (`flattenVersionTree` with `isChild`).
+
+### Runs
+
+- Only `queued`, `waiting`, `running` and `saving` are active (`isRunActive`).
+- A run shows progress where its result will land, never on the tool panel (`tool-progress`, active-run overlay).
+- An edit of an existing record adds no new History card (`tool-new-item`).
+
+### Prices
+
+- One formatter per concept (`formatPrice`, `formatPriceEstimate`, `fromPrice`).
+- Unknown is never `$0` (`formatEstimate`, `formatPriceEstimate`).
+- Discounts read the same everywhere (`formatPrice`).
+- Every model states "from" (`fromPriceText`).
+
+### Mask
+
+- Capability and transport live in `src/core`, and the server recomputes them (`canTakeMask`, `maskTransportForPreset`, `maskTransportFor`).
+- Never a silent downgrade (`maskTransportFor` fallback, the model switch warning).
+- The composite rules are colour match, change-aware region, feather and multi-band blend (`src/server/media` composite).
+
+### Models
+
+- Tool-role models appear only in tools (`isToolModel`, `generation-models`).
+- A deprecated preset swaps to its successor with a toast (`followSuccessorId`, `resolveReuseModel`).
+
+### e2e
+
+- One polled read per check (`driver.waitFor`).
+- Every UI fix gets a screenshot the orchestrator opens (`captureDpr2`).
+- Visual geometry is measured on pixels (`getBoundingClientRect`).
+
 ## React
 
 - Function components and hooks only.
