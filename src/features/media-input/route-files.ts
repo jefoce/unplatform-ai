@@ -29,6 +29,8 @@ import { toastError } from '@/lib/notify'
 
 import { linkDroppedPaths } from './link-dropped'
 
+let toolInputRequest = 0
+
 /** Adds the references that fit, reporting every new upload that did not. */
 function addToReferences(items: UploadItem[]): void {
   const state = useGeneratorStore.getState()
@@ -87,7 +89,20 @@ function routeToActiveTool(items: UploadItem[]): boolean {
   const [first] = items
 
   if (!isNil(first)) {
-    void toolInputFromUpload(first, first.kind).then(setInput).catch(toastError)
+    const request = ++toolInputRequest
+    const startInput = store.getState().input
+
+    void toolInputFromUpload(first, first.kind)
+      .then((input) => {
+        const now = store.getState()
+
+        if (request !== toolInputRequest || now.toolKind !== toolKind || now.input !== startInput) {
+          return
+        }
+
+        setInput(input)
+      })
+      .catch(toastError)
   }
 
   return true

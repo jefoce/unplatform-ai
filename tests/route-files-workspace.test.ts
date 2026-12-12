@@ -5,7 +5,7 @@ import { useVideoToolModeStore } from '@/features/generator/panel/video-tool-mod
 import { useGeneratorStore } from '@/features/generator/store/store'
 import { useImageGeneratorStore } from '@/features/image-generator/store'
 import { useToolModeStore } from '@/features/image-generator/tool-mode-store'
-import { routeFiles } from '@/features/media-input/route-files'
+import { routeFiles, routeUploads } from '@/features/media-input/route-files'
 import { closeMediaPicker } from '@/features/media-picker/picker/store'
 import { uploadFiles } from '@/lib/api/uploads'
 
@@ -15,12 +15,20 @@ const toast = vi.hoisted(() => {
   return { skipped: vi.fn(), error: vi.fn() }
 })
 
+const { getEditStack } = vi.hoisted(() => {
+  return { getEditStack: vi.fn() }
+})
+
 vi.mock('sonner', () => {
   return { toast: Object.assign(toast.skipped, { error: toast.error }) }
 })
 
 vi.mock('@/lib/api/uploads', () => {
   return { uploadFiles: vi.fn() }
+})
+
+vi.mock('@/lib/api/edits', () => {
+  return { getEditStack }
 })
 
 const png = new File(['png'], 'a.png', { type: 'image/png' })
@@ -134,5 +142,27 @@ describe('routeFiles by workspace', () => {
     await routeFiles([webm])
 
     expect(uploadFiles).toHaveBeenCalledWith([webm])
+  })
+
+  it('drops a late tool input once the tool left', async () => {
+    const edits = Promise.withResolvers<{ coverId: string }>()
+    const first = upload('image-1', 'image', {
+      sourceRecordId: '11111111-1111-4111-8111-111111111111',
+    })
+
+    getEditStack.mockReturnValueOnce(edits.promise)
+    useToolModeStore.getState().enter('upscale')
+
+    window.history.replaceState(null, '', '/?tab=image')
+    routeUploads([first])
+    useToolModeStore.getState().exit()
+
+    edits.resolve({ coverId: '22222222-2222-4222-8222-222222222222' })
+    await edits.promise
+    await new Promise((resolve) => {
+      setTimeout(resolve, 0)
+    })
+
+    expect(useToolModeStore.getState().input).toBeNull()
   })
 })
