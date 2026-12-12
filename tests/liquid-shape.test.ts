@@ -7,9 +7,11 @@ const BASE = {
   panelHeight: 56,
   buttonLeft: 700,
   buttonRight: 848,
+  buttonTop: 44,
   buttonBottom: 94,
   panelRadius: 8,
   buttonRadius: 12,
+  gap: 1,
   inset: 1,
 }
 
@@ -37,14 +39,28 @@ describe('liquid rim geometry', () => {
     expect(paths.radii.panelTopLeft - BASE.inset).toBe(BASE.panelRadius)
   })
 
-  it('keeps the fillet inside the gap between the field and the button', () => {
+  it('leaves the same gap between the button and the cut-out on the left and the top', () => {
     const paths = shapePaths(BASE)
-    const neck = BASE.buttonBottom - BASE.panelHeight
-    const room = BASE.buttonBottom - paths.radii.buttonBottomRight - BASE.panelHeight
 
-    expect(paths.fillet).toBeGreaterThan(0)
-    expect(paths.fillet).toBeLessThanOrEqual(neck / 2)
-    expect(paths.fillet).toBeLessThanOrEqual(room)
+    expect(BASE.buttonLeft - paths.cutout.left).toBe(BASE.gap)
+    expect(BASE.buttonTop - paths.cutout.top).toBe(BASE.gap)
+  })
+
+  it('makes the cut-out corner concentric with the button corner', () => {
+    const paths = shapePaths(BASE)
+
+    expect(paths.cutout.radius).toBe(BASE.buttonRadius + BASE.gap)
+    expect(paths.cutout.radius).toBe(paths.radii.buttonBottomRight)
+  })
+
+  it('draws the cut-out arc through the button corner', () => {
+    const paths = shapePaths(BASE)
+    const left = BASE.buttonLeft + BASE.inset - BASE.gap
+    const top = BASE.buttonTop + BASE.inset - BASE.gap
+    const radius = BASE.buttonRadius + BASE.gap
+
+    expect(paths.fill).toContain(`${String(left + radius)} ${String(top)}`)
+    expect(paths.fill).toContain(`${String(left)} ${String(top + radius)}`)
   })
 
   it('draws one closed path with the button bottom-left curve', () => {
