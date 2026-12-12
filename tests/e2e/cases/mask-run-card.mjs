@@ -224,11 +224,42 @@ async function seedImageWithVersion(server, prompt) {
 
   await fs.mkdir(dir, { recursive: true })
   await fs.writeFile(path.join(dir, 'stack.json'), JSON.stringify(stack))
+  await server.api(`/api/edits/${record.id}/cover`, {
+    method: 'PATCH',
+    body: JSON.stringify({ coverId: versionId }),
+  })
 
   return { ...record, versionId }
 }
 
+async function addSeedVersion(server, seeded) {
+  const file = path.join(server.storageRoot, 'edits', seeded.id, 'stack.json')
+  const stack = JSON.parse(await fs.readFile(file, 'utf8'))
+  const original = stack.versions[0]
+
+  stack.versions.push({
+    id: randomUUID(),
+    parentId: seeded.versionId,
+    toolId: 'upscale',
+    file: original.file,
+    width: original.width,
+    height: original.height,
+    hasAlpha: false,
+    label: 'Upscale',
+    createdAt: new Date().toISOString(),
+    status: 'completed',
+  })
+
+  await fs.writeFile(file, JSON.stringify(stack))
+}
+
 async function openSourceTile(driver, recordId) {
+  await driver.waitFor(
+    `window.__e2e.exists(${JSON.stringify(tileSelector(recordId))})`,
+    WAIT_MS,
+    `the source card ${recordId}`,
+  )
+
   const opened = await driver.evaluate(`(() => {
     const tile = document.querySelector(${JSON.stringify(tileSelector(recordId))})
     if (tile === null || tile === undefined) return false
@@ -617,6 +648,9 @@ async function openRecordCase(context) {
   const first = await seedImageWithVersion(server, 'e2e previous viewer A')
   const second = await seedImageWithVersion(server, 'e2e previous viewer B [slow]')
 
+  await addSeedVersion(server, first)
+  await addSeedVersion(server, second)
+
   try {
     await openApp(context)
     await gotoTab(driver, 'Image')
@@ -634,6 +668,8 @@ async function openRecordCase(context) {
     await openMaskOnGeneration(context, 'e2e previous viewer B [slow]')
     await paintStroke(driver)
     await applyMask(driver)
+    await fillMaskAreaText(driver, 'keep it natural')
+    await clickGenerate(driver)
 
     await waitForSourceStatus(driver, second.id, 'Generating')
 
@@ -645,6 +681,15 @@ async function openRecordCase(context) {
       `window.__e2e.exists(${JSON.stringify(`[data-edit-run="${run.id}"]`)})`,
       WAIT_MS,
       'the running row on the clicked record',
+    )
+
+    await driver.waitFor(
+      `(() => {
+        const prompt = document.querySelector('[role="dialog"] [data-details-prompt]')
+        return (prompt?.textContent ?? '').includes('e2e previous viewer B [slow]')
+      })()`,
+      WAIT_MS,
+      'the clicked record prompt in the viewer',
     )
 
     const showsFirst = await driver.evaluate(
