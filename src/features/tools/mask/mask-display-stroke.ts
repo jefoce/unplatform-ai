@@ -1,7 +1,11 @@
 import { isNil } from 'lodash-es'
 
 import { clipMaskRect, type MaskRect, unionMaskRects } from '@/core/tools/mask/mask-region'
-import { createMaskStrokeSession, type MaskPoint } from '@/core/tools/mask/mask-stroke'
+import {
+  createMaskStrokeSession,
+  type MaskPoint,
+  type MaskStrokeSession,
+} from '@/core/tools/mask/mask-stroke'
 
 import type { Renderer } from './mask-renderer'
 
@@ -22,6 +26,136 @@ export interface LiveStrokeSession {
   finish: () => MaskPoint[]
   clear: () => void
   previewMask: () => Uint8Array
+}
+
+interface PreviewStrokeParams {
+  session: MaskStrokeSession
+  preview: Uint8Array
+  renderer: Renderer
+  width: number
+  height: number
+}
+
+interface PreviewStroke {
+  paint: (rect: MaskRect | null) => void
+  queue: (point: MaskPoint) => void
+  flush: () => void
+  clear: () => void
+  lastRect: () => MaskRect | null
+}
+
+type TimerId = ReturnType<typeof setTimeout>
+
+interface PaintRectParams {
+  rect: MaskRect | null
+  preview: Uint8Array
+  renderer: Renderer
+  width: number
+  height: number
+  dirty: MaskRect | null
+}
+
+interface PaintRectResult {
+  dirty: MaskRect | null
+  clipped: MaskRect | null
+}
+
+function paintRect(params: PaintRectParams): PaintRectResult {
+  const { rect, preview, renderer, width, height, dirty } = params
+
+  if (isNil(rect)) {
+    return { dirty, clipped: null }
+  }
+
+  const clipped = clipMaskRect(rect, { width, height })
+
+  if (isNil(clipped)) {
+    return { dirty, clipped: null }
+  }
+
+  renderer.paintMaskRegion({ mask: preview, rect: clipped })
+
+  let nextDirty = dirty
+
+  if (isNil(dirty)) {
+    nextDirty = clipped
+  } else {
+    nextDirty = unionMaskRects(dirty, clipped)
+  }
+
+  return {
+    dirty: nextDirty,
+    clipped,
+  }
+}
+
+/**
+ * Coalesces pointer samples into one preview frame. The first dab paints at
+ * once, every later sample joins the next scheduled flush.
+ */
+function createPreviewStroke(params: PreviewStrokeParams): PreviewStroke {
+  const { session, preview, renderer, width, height } = params
+  const pending: MaskPoint[] = []
+  let timer: TimerId | null = null
+  let dirty: MaskRect | null = null
+  let last: MaskRect | null = null
+
+  const paint = (rect: MaskRect | null): void => {
+    const result = paintRect({ rect, preview, renderer, width, height, dirty })
+
+    dirty = result.dirty
+    last = result.clipped
+  }
+
+  const flush = (): void => {
+    if (!isNil(timer)) {
+      clearTimeout(timer)
+      timer = null
+    }
+
+    const batch = pending.splice(0, pending.length)
+
+    for (const point of batch) {
+      paint(session.extend(point))
+    }
+  }
+
+  const queue = (point: MaskPoint): void => {
+    pending.push(point)
+
+    if (!isNil(timer)) {
+      return
+    }
+
+    timer = setTimeout(() => {
+      timer = null
+      flush()
+    }, 0)
+  }
+
+  return {
+    paint,
+    queue,
+    flush,
+    lastRect: () => {
+      return last
+    },
+    clear: () => {
+      if (!isNil(timer)) {
+        clearTimeout(timer)
+        timer = null
+      }
+
+      pending.length = 0
+
+      if (!isNil(dirty)) {
+        renderer.paintRegion({ rect: dirty })
+      }
+
+      dirty = null
+      last = null
+    },
+  }
 }
 
 /**
@@ -46,87 +180,30 @@ export function createLiveStroke(params: CreateLiveStrokeParams): LiveStrokeSess
     isErase,
   })
 
+  const painter = createPreviewStroke({ session, preview, renderer, width, height })
   const points: MaskPoint[] = []
-  const pending: MaskPoint[] = []
-  let timer: ReturnType<typeof setTimeout> | null = null
-  let dirty: MaskRect | null = null
-
-  const paint = (rect: MaskRect | null): void => {
-    if (isNil(rect)) {
-      return
-    }
-
-    const clipped = clipMaskRect(rect, { width, height })
-
-    if (isNil(clipped)) {
-      return
-    }
-
-    if (isNil(dirty)) {
-      dirty = clipped
-    } else {
-      dirty = unionMaskRects(dirty, clipped)
-    }
-
-    renderer.paintMaskRegion({ mask: preview, rect: clipped })
-  }
-
-  const flush = (): void => {
-    if (!isNil(timer)) {
-      clearTimeout(timer)
-      timer = null
-    }
-
-    const batch = pending.splice(0, pending.length)
-
-    for (const point of batch) {
-      paint(session.extend(point))
-    }
-  }
-
-  const schedule = (): void => {
-    if (!isNil(timer)) {
-      return
-    }
-
-    timer = setTimeout(() => {
-      timer = null
-      flush()
-    }, 0)
-  }
 
   return {
     dab(point) {
       points.push(point)
-      paint(session.dab(point))
+      painter.paint(session.dab(point))
     },
     extend(point) {
       points.push(point)
-      pending.push(point)
-      schedule()
+      painter.queue(point)
     },
     finish() {
-      flush()
+      painter.flush()
 
       if (points.length > 0) {
-        paint(session.finish())
+        session.finish()
+        painter.paint(painter.lastRect())
       }
 
       return points.slice()
     },
     clear() {
-      if (!isNil(timer)) {
-        clearTimeout(timer)
-        timer = null
-      }
-
-      pending.length = 0
-
-      if (!isNil(dirty)) {
-        renderer.paintRegion({ rect: dirty })
-      }
-
-      dirty = null
+      painter.clear()
     },
     previewMask() {
       return preview
