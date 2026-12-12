@@ -170,6 +170,50 @@ export class FakeCdp {
   }
 }
 
+export interface FakeCdpFrame {
+  id: number
+  method: string
+  params: Record<string, unknown>
+}
+
+type FrameHandler = (frame: FakeCdpFrame, reply: (result: unknown) => void) => void
+
+/**
+ * WebSocket stand-in for the CdpSocket send tests.
+ * The handler decides when a frame gets its reply, so a frame can stay pending.
+ */
+export class FakeCdpSocket {
+  readonly sent: FakeCdpFrame[] = []
+  private messageListener: ((event: { data: string }) => void) | null = null
+  private readonly handler: FrameHandler
+
+  constructor(handler: FrameHandler = () => {}) {
+    this.handler = handler
+  }
+
+  addEventListener(type: string, listener: (event: { data: string }) => void): void {
+    if (type === 'message') {
+      this.messageListener = listener
+    }
+  }
+
+  send(data: string): void {
+    const frame = JSON.parse(data) as FakeCdpFrame
+
+    this.sent.push(frame)
+
+    this.handler(frame, (result) => {
+      this.reply(frame.id, result)
+    })
+  }
+
+  close(): void {}
+
+  reply(id: number, result: unknown): void {
+    this.messageListener?.({ data: JSON.stringify({ id, result }) })
+  }
+}
+
 interface HealthServer {
   url: string
   close: () => Promise<void>

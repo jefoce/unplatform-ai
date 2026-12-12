@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
+import { CdpSocket } from './lib/cdp.mjs'
 import {
   BASE_CDP_TIMEOUT_MS,
   captureScreenshotParams,
@@ -8,6 +9,7 @@ import {
   cpuThrottleRate,
   scaledDuration,
 } from './lib/cdp-limits.mjs'
+import { FakeCdpSocket } from './lib/fake-cdp'
 
 describe('cpuThrottleRate', () => {
   it('reads a 4x rate and falls back to 1 on an empty or invalid value', () => {
@@ -19,15 +21,15 @@ describe('cpuThrottleRate', () => {
 
 describe('cdpTimeoutMs', () => {
   it('keeps the base timeout when the run is not throttled', () => {
-    expect(cdpTimeoutMs({ baseMs: BASE_CDP_TIMEOUT_MS, rate: 1 })).toBe(30_000)
+    expect(cdpTimeoutMs({ baseMs: BASE_CDP_TIMEOUT_MS, rate: 1 })).toBe(60_000)
   })
 
   it('scales the base timeout by the CPU throttle rate', () => {
-    expect(cdpTimeoutMs({ baseMs: BASE_CDP_TIMEOUT_MS, rate: 4 })).toBe(120_000)
+    expect(cdpTimeoutMs({ baseMs: BASE_CDP_TIMEOUT_MS, rate: 4 })).toBe(240_000)
   })
 
   it('never shortens the timeout below the base', () => {
-    expect(cdpTimeoutMs({ baseMs: BASE_CDP_TIMEOUT_MS, rate: 0.5 })).toBe(30_000)
+    expect(cdpTimeoutMs({ baseMs: BASE_CDP_TIMEOUT_MS, rate: 0.5 })).toBe(60_000)
   })
 
   it('scales an explicit timeout the same way', () => {
@@ -64,5 +66,66 @@ describe('clipRect', () => {
       height: 1,
       scale: 1,
     })
+  })
+})
+
+function delay(ms: number): Promise<string> {
+  return new Promise((resolve) => {
+    setTimeout(() => {
+      resolve('timeout')
+    }, ms)
+  })
+}
+
+describe('CdpSocket.send', () => {
+  it('sends a later command while a long-lived evaluate is pending', async () => {
+    let pendingEvaluate: number | null = null
+
+    const socket = new FakeCdpSocket((frame, reply) => {
+      if (frame.method === 'Runtime.evaluate') {
+        pendingEvaluate = frame.id
+
+        return
+      }
+
+      if (frame.method === 'Emulation.setDeviceMetricsOverride') {
+        reply({})
+
+        if (pendingEvaluate !== null) {
+          socket.reply(pendingEvaluate, { result: { value: true } })
+        }
+      }
+    })
+
+    const cdp = new CdpSocket(socket)
+    const evaluated = cdp.send('Runtime.evaluate', { expression: 'resize' })
+
+    const resized = await Promise.race([
+      Promise.all([evaluated, cdp.send('Emulation.setDeviceMetricsOverride', { width: 1440 })]),
+      delay(300),
+    ])
+
+    expect(resized).toEqual([{ result: { value: true } }, {}])
+  })
+
+  it('keeps a timed-out send observed when no caller awaits it', async () => {
+    const socket = new FakeCdpSocket()
+    const cdp = new CdpSocket(socket)
+    const unhandled: unknown[] = []
+
+    const onUnhandled = (reason: unknown) => {
+      unhandled.push(reason)
+    }
+
+    process.on('unhandledRejection', onUnhandled)
+
+    try {
+      void cdp.send('Runtime.evaluate', {}, 10)
+      await delay(100)
+    } finally {
+      process.off('unhandledRejection', onUnhandled)
+    }
+
+    expect(unhandled).toEqual([])
   })
 })
