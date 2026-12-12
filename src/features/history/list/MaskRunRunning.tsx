@@ -6,8 +6,11 @@ import { formatEstimate } from '@/core/pricing/format'
 import { STATUS_HELP } from '@/core/status-help'
 import { cn } from '@/lib/cn'
 import type { ImageGridItem } from '@/lib/feed/output-items'
+import { toastError } from '@/lib/notify'
 
-import { StatusPill } from '../status/StatusPill'
+import { cancelImageGrace } from '../actions/image-actions'
+import { ActiveRunPill } from '../status/ActiveRunPill'
+import type { StatusView } from '../status/status-view'
 import { ImageTileMedia } from './ImageTileMedia'
 
 interface MaskRunRunningProps {
@@ -16,16 +19,36 @@ interface MaskRunRunningProps {
   radius: string
 }
 
+const RUNNING_VIEW: StatusView = {
+  label: STATUS_HELP.generating.label,
+  tone: 'accent',
+  help: STATUS_HELP.generating,
+  error: null,
+}
+
 /**
  * Running mask edit drawn over the source cover, never as its own card.
  */
 export function MaskRunRunning(props: MaskRunRunningProps) {
   const { item, poster, radius } = props
-  const estimatedUsd = item.maskRun?.estimatedUsd ?? null
+  const badge = item.maskRun
+  const estimatedUsd = badge?.estimatedUsd ?? null
   let price: string | null = null
 
   if (!isNil(estimatedUsd)) {
-    price = formatEstimate(estimatedUsd)
+    price = `≈ ${formatEstimate(estimatedUsd)}`
+  }
+
+  const handleCancel = () => {
+    if (isNil(badge)) {
+      return
+    }
+
+    void cancelImageGrace(badge.id).catch(toastError)
+  }
+
+  if (isNil(badge)) {
+    return null
   }
 
   return (
@@ -35,19 +58,14 @@ export function MaskRunRunning(props: MaskRunRunningProps) {
         aria-hidden
         className={cn('pointer-events-none absolute inset-0 z-10 border-2 border-accent', radius)}
       />
-      <div className="absolute inset-x-2 top-2 z-20 flex flex-col items-start gap-1">
-        <StatusPill
-          label={STATUS_HELP.generating.label}
-          help={STATUS_HELP.generating}
-          tone="accent"
+      <div className="absolute inset-x-2 bottom-2 z-20 flex justify-start">
+        <ActiveRunPill
+          view={RUNNING_VIEW}
           isLabelVisible
-          progress={null}
+          priceText={price}
+          onCancel={handleCancel}
+          cancelLabel="Cancel mask edit"
         />
-        {!isNil(price) && (
-          <span className="rounded-chip bg-surface px-1.5 py-0.5 text-xxs font-medium text-fg-2">
-            {price}
-          </span>
-        )}
       </div>
     </div>
   )

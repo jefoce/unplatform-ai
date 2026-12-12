@@ -6,6 +6,8 @@ import { findImagePreset } from '@/core/presets/image'
 import type { ImageOption, ImagePreset } from '@/core/presets/image/types'
 import { formatEstimate, formatPriceEstimate, formatRate, formatUsd } from '@/core/pricing/format'
 import { priceSourceForTool } from '@/core/pricing/source'
+import { showPrice } from '@/core/pricing/visibility'
+import { recordSource } from '@/core/record-source'
 import type { GenerationRecord, PriceSource } from '@/core/schemas/generation-record'
 import {
   type ImageGenerationInput,
@@ -20,6 +22,19 @@ import { formatClock } from '@/lib/format'
 export interface CostInfo {
   text: string
   note: string
+}
+
+/**
+ * Cost text with local zero prices hidden, shared by the header and version rows.
+ */
+export function visibleCostText(record: GenerationRecord | ImageRecord, text: string): string {
+  const usd = record.cost.actualUsd ?? record.cost.estimatedUsd
+
+  if (!showPrice(recordSource(record), usd)) {
+    return ''
+  }
+
+  return text
 }
 
 /**

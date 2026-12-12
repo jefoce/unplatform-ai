@@ -10,10 +10,10 @@ import { useHistoryViewerStore } from './history-viewer-store'
  * Opens the history viewer at one edit version.
  */
 export function applyOpenRecordAtVersion(params: OpenRecordAtVersionParams): void {
-  const { recordId, versionId, kind } = params
+  const { recordId, versionId, kind, selectedId } = params
 
   useHistoryVersionStore.getState().openVersion({ recordId, versionId })
-  useHistoryViewerStore.getState().openRecord({ id: recordId, kind })
+  useHistoryViewerStore.getState().openRecord({ id: selectedId ?? recordId, kind })
 }
 
 /**

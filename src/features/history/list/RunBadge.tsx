@@ -6,8 +6,8 @@ import { isRunActive } from '@/core/tools/tool-types'
 import type { ToolRunView } from '@/features/tools/tool-run-types'
 import { cn } from '@/lib/cn'
 
+import { ActiveRunPill } from '../status/ActiveRunPill'
 import { toolRunStatusView } from '../status/status-view'
-import { StatusPill } from '../status/StatusPill'
 
 interface RunBadgeProps {
   run: ToolRunView | undefined
@@ -30,14 +30,7 @@ export function RunBadge(props: RunBadgeProps) {
 
   return (
     <div data-run-badge={run.id} className={cn('absolute z-20', className)}>
-      <StatusPill
-        label={view.label}
-        help={view.help}
-        tone={view.tone}
-        isLabelVisible
-        progress={view.progressPercent}
-        progressPhase={view.progressPhase}
-      />
+      <ActiveRunPill view={view} isLabelVisible />
     </div>
   )
 }

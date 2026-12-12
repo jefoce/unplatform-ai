@@ -563,6 +563,101 @@ async function uploadMaskRunCase(context) {
   }
 }
 
+async function openRecordCase(context) {
+  const { driver, server } = context
+  const first = await seedImageWithVersion(server, 'e2e previous viewer A')
+  const second = await seedImageWithVersion(server, 'e2e previous viewer B [slow]')
+
+  try {
+    await openApp(context)
+    await gotoTab(driver, 'Image')
+    await openSourceTile(driver, first.id)
+
+    await driver.waitFor(
+      `window.__e2e.exists(${JSON.stringify(`[data-edit-version="${first.versionId}"]`)})`,
+      WAIT_MS,
+      'the first record version row',
+    )
+
+    await driver.pressKey('Escape')
+    await driver.waitFor(`!window.__e2e.exists('[data-edit-strip]')`, WAIT_MS, 'the closed viewer')
+
+    await openMaskOnGeneration(context, 'e2e previous viewer B [slow]')
+    await paintStroke(driver)
+    await applyMask(driver)
+
+    await waitForSourceStatus(driver, second.id, 'Generating')
+
+    const run = await waitForMaskRun(server, second.id, new Set())
+
+    await openSourceTile(driver, second.id)
+
+    await driver.waitFor(
+      `window.__e2e.exists(${JSON.stringify(`[data-edit-run="${run.id}"]`)})`,
+      WAIT_MS,
+      'the running row on the clicked record',
+    )
+
+    const showsFirst = await driver.evaluate(
+      `window.__e2e.exists(${JSON.stringify(`[data-edit-version="${first.versionId}"]`)})`,
+    )
+
+    if (showsFirst) {
+      throw new Error('Clicking the running card opened the previous viewer')
+    }
+
+    await driver.waitFor(
+      `window.__e2e.exists(${JSON.stringify(`[data-edit-version="${second.versionId}"]`)})`,
+      WAIT_MS,
+      'the clicked record version row',
+    )
+
+    await clickRunControl(driver, run.id, 'Cancel')
+    await driver.pressKey('Escape')
+  } finally {
+    await deleteRecord(server, first.id).catch(() => null)
+    await deleteRecord(server, second.id).catch(() => null)
+  }
+}
+
+async function reloadStaleCase(context) {
+  const { driver, server } = context
+  const record = await seedImageWithVersion(server, 'e2e mask reload')
+
+  try {
+    await openMaskOnGeneration(context, '[slow] mask reload')
+    await paintStroke(driver)
+    await applyMask(driver)
+    await fillMaskAreaText(driver, 'make it natural')
+    await clickGenerate(driver)
+
+    await waitForMaskRun(server, record.id, new Set())
+    await waitForSourceStatus(driver, record.id, 'Generating')
+
+    await driver.reload()
+    await driver.waitFor(
+      `window.__e2e.exists('[data-island]') || window.__e2e.exists('[data-generator-panel]')`,
+      WAIT_MS,
+      'the app after reload',
+    )
+    await gotoTab(driver, 'Image')
+    await waitForSourceStatus(driver, record.id, 'Generating')
+
+    // The session watch is gone after the reload, so the feed poll alone has to
+    // drop the finished attached run from the card.
+    await driver.waitFor(
+      `(() => {
+        const tile = document.querySelector(${JSON.stringify(tileSelector(record.id))})
+        return tile?.querySelector('[data-status-label]') === null
+      })()`,
+      WAIT_MS,
+      'the source card to clear after the run finishes',
+    )
+  } finally {
+    await deleteRecord(server, record.id).catch(() => null)
+  }
+}
+
 export const widths = [1440, 2560]
 
 export const globs = [
@@ -585,6 +680,16 @@ export const maskRunCardCases = [
   {
     name: 'mask/run-card-upload',
     run: uploadMaskRunCase,
+    serverEnv: { OPENROUTER_MOCK: '1' },
+  },
+  {
+    name: 'mask/run-card-open-record',
+    run: openRecordCase,
+    serverEnv: { OPENROUTER_MOCK: '1' },
+  },
+  {
+    name: 'mask/run-card-reload',
+    run: reloadStaleCase,
     serverEnv: { OPENROUTER_MOCK: '1' },
   },
 ]

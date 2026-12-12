@@ -11,6 +11,7 @@ import { Button } from '@/ui/Button'
 import { MaskVersionEditButton } from '@/ui/MaskVersionEditButton'
 
 import { EditStripOpenButton } from './EditStripOpenButton'
+import { VersionPrice } from './VersionPrice'
 
 interface EditStripRowProps {
   row: EditTreeRow
@@ -66,6 +67,7 @@ export function EditStripRow(props: EditStripRowProps) {
         onOpen={props.onOpen}
         onPreview={props.onPreview}
       />
+      <VersionPrice version={version} />
       {!isCompact && isCover && <span className="text-xxs text-fg-2">Cover</span>}
       {editSlot}
       {isOriginal && <span aria-hidden className="size-7" />}

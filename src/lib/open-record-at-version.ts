@@ -4,6 +4,12 @@ export interface OpenRecordAtVersionParams {
   recordId: string
   versionId: string
   kind: RecordKind
+
+  /**
+   * Feed item the viewer selects, so navigation uses the clicked card's id.
+   * Defaults to the record id.
+   */
+  selectedId?: string
 }
 
 type OpenRecordAtVersionHandler = (params: OpenRecordAtVersionParams) => void

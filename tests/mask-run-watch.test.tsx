@@ -2,6 +2,7 @@
 import { cleanup, renderHook } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
+import { HISTORY_POLL_MS } from '@/core/constants'
 import type { AttachedTo } from '@/core/schemas/image-record'
 import { useMaskRunStore } from '@/features/image-generator/mask-runs'
 import { useMaskRunWatch } from '@/features/image-generator/use-mask-run-watch'
@@ -97,5 +98,27 @@ describe('mask run watch', () => {
 
     expect(useMaskRunStore.getState().runs[0]?.error).toBe('Provider rejected the mask')
     expect(mocks.refreshImages).toHaveBeenCalled()
+  })
+
+  it('stops polling once the finished run leaves the store', async () => {
+    vi.useFakeTimers()
+    useMaskRunStore.getState().add(runOf(FINISHED_ID))
+
+    mocks.getImage.mockResolvedValue(imageRecord({ id: FINISHED_ID, status: 'completed' }))
+
+    renderHook(() => {
+      useMaskRunWatch()
+    })
+
+    await vi.advanceTimersByTimeAsync(0)
+
+    expect(useMaskRunStore.getState().runs).toEqual([])
+
+    const calls = mocks.getImage.mock.calls.length
+
+    await vi.advanceTimersByTimeAsync(HISTORY_POLL_MS * 2)
+
+    expect(mocks.getImage.mock.calls.length).toBe(calls)
+    vi.useRealTimers()
   })
 })
