@@ -98,22 +98,22 @@ export function generationsFor(mediaKind: MediaKind): 'image' | 'video' | 'both'
 interface UploadInputParams {
   item: UploadItem
   mediaKind: MediaKind
-  onPick: (input: ToolModeInput) => void
 }
 
 /**
  * A linked upload is a version of its source record, not a new file.
  * Plain uploads stay a new item.
  */
-function uploadInput(params: UploadInputParams): void {
-  const { item, mediaKind, onPick } = params
+async function uploadInputOf(params: UploadInputParams): Promise<ToolModeInput> {
+  const { item, mediaKind } = params
   const { sourceRecordId, refVersionId } = item
 
   if (!isNil(sourceRecordId) && (item.kind === 'image' || item.kind === 'video')) {
+    const versionId = refVersionId ?? (await coverVersionIdOf(sourceRecordId))
     const imageOutputId = refVersionId ?? null
     const outputId = item.kind === 'image' ? imageOutputId : null
 
-    pickRecord({
+    return recordInput({
       candidate: {
         recordId: sourceRecordId,
         outputId,
@@ -122,19 +122,27 @@ function uploadInput(params: UploadInputParams): void {
         versionId: refVersionId ?? undefined,
       },
       mediaKind,
-      onPick,
+      versionId,
     })
-
-    return
   }
 
-  onPick({
+  return {
     source: { uploadId: item.id },
     title: titleForMedia(item.kind),
     mediaKind: item.kind,
     recordId: sourceRecordId ?? null,
     versionId: refVersionId ?? null,
-  })
+  }
+}
+
+/**
+ * Input a window paste or drop sets on the active tool, like Replace.
+ */
+export function toolInputFromUpload(
+  item: UploadItem,
+  mediaKind: MediaKind,
+): Promise<ToolModeInput> {
+  return uploadInputOf({ item, mediaKind })
 }
 
 /**
@@ -156,7 +164,7 @@ export function openToolInputPicker(params: ToolInputPickerParams): void {
     mode: {
       kind: 'pick',
       onPick: (item) => {
-        uploadInput({ item, mediaKind, onPick })
+        void uploadInputOf({ item, mediaKind }).then(onPick)
       },
     },
     output: {
