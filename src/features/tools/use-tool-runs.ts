@@ -5,19 +5,20 @@ import { isEmpty, isNil } from 'lodash-es'
 
 import type { ToolCreateBody } from '@/core/api/tools'
 import type { ToolRecord } from '@/core/schemas/tool-record'
+import type { DepthMapToolInputs } from '@/core/tools/depth-map'
 import type { RESTORE_KINDS } from '@/core/tools/restore'
 import type { SMOOTH_MOTION_MODES } from '@/core/tools/smooth-motion'
 import { toolKindForRole } from '@/core/tools/tool-catalog'
 import type { ToolInputs } from '@/core/tools/tool-inputs'
 import type { ToolAvailabilityEntry, ToolRole } from '@/core/tools/tool-types'
 import { useHistoryVersionStore } from '@/features/shared/history-version-store'
-import { type HistoryItem, recordSource } from '@/lib/feed/output-items'
+import { type HistoryItem, isVideoItem, recordSource } from '@/lib/feed/output-items'
 import { notifyToolQueued, toastError } from '@/lib/notify'
 
 import { startToolRun, trackToolRun } from './tool-run'
 import { findToolVersion } from './tool-run-version'
 
-type ToolRunKind = 'restore' | 'blur' | 'smooth'
+type ToolRunKind = 'restore' | 'blur' | 'smooth' | 'depth'
 
 type RestoreKind = (typeof RESTORE_KINDS)[number]
 
@@ -153,6 +154,13 @@ export function useToolRuns(params: ToolRunsParams) {
     return run('smooth', bodyFor({ role: 'smooth_motion', inputs: { mode }, source, toolOptions }))
   }
 
+  const runDepth = (inputs: DepthMapToolInputs) => {
+    const isVideo = isVideoItem(item)
+    const role: ToolRole = isVideo ? 'depth_map_video' : 'depth_map'
+
+    return run('depth', bodyFor({ role, inputs, source: null, toolOptions: {} }))
+  }
+
   return {
     isRestoreRunning: runningKind === 'restore',
     isBlurRunning: runningKind === 'blur',
@@ -160,5 +168,6 @@ export function useToolRuns(params: ToolRunsParams) {
     runRestore,
     runBlur,
     runSmooth,
+    runDepth,
   }
 }

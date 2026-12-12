@@ -200,6 +200,7 @@ export function toolAvailability(params: ToolAvailabilityParams): ToolAvailabili
     restore: stateFor('restore', context),
     blur_background: stateFor('blur_background', context),
     smooth_motion: stateFor('smooth_motion', context),
+    depth_map: stateFor('depth_map', context),
     mask: stateFor('mask', context),
   }
 }

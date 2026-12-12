@@ -364,6 +364,7 @@ Levels are `full`, `light` and `off`. The stored default is `full`. Linux offers
 | `CUSTOM_REF_TOTAL_SEC`            | 30                                                   | Combined reference seconds custom presets advertise                            |
 | `CUSTOM_VIDEO_DOWNLOAD_MAX_BYTES` | 536870912                                            | Largest video download accepted from a custom endpoint                         |
 | `CUSTOM_VIDEO_MAX_WAIT_MS`        | 3600000                                              | Longest wait for one custom video job or video tool run                        |
+| `DEPTH_MAP_HIGH_INPUT_SCALE`      | 2                                                    | Depth High runs the model at this multiple of its standard side                |
 | `DETAILS_MIN_WIDTH`               | 240                                                  | Minimum details panel width                                                    |
 | `DOCKED_PANEL_EDGE_GAP`           | 16                                                   | Gap between a docked panel and the viewport edges                              |
 | `DOCKED_PANEL_WIDTH`              | 560                                                  | Default docked panel width, the video picker size                              |

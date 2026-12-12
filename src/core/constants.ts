@@ -184,6 +184,11 @@ export const MATTING_ALPHA_THRESHOLD = 0.5
 export const BLUR_PREVIEW_MAX_SIDE_PX = 1024
 
 /**
+ * High Detail runs the depth model at this multiple of its standard input side.
+ */
+export const DEPTH_MAP_HIGH_INPUT_SCALE = 2
+
+/**
  * Side of the face restorer and colorizer crops in pixels.
  */
 export const RESTORE_MODEL_SIDE_PX = 512

@@ -21,6 +21,7 @@ const TOOL_INPUT_DEFAULTS: Record<ToolKind, ToolInputs | null> = {
   restore: { kind: 'faces' },
   blur_background: { strength: 50 },
   smooth_motion: { mode: '2x' },
+  depth_map: { invert: false, detail: 'standard' },
   mask: null,
 }
 

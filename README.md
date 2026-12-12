@@ -16,6 +16,7 @@ Built-in models download once and then run on your machine, with no cost per run
 - **Clean up**: paint over something and erase it.
 - **Restore**: sharpen faces, remove noise, or colorize a black-and-white photo.
 - **Blur background**: keep the subject sharp and soften the rest.
+- **Depth map**: render the subject distance as a grayscale image or video.
 - **Smooth motion**: add frames to a video at 2x or 4x, or play it at half speed.
 - **Mask edit**: paint numbered areas and give each one its own prompt or reference, or export the mask as a PNG.
 

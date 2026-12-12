@@ -12,7 +12,7 @@ import {
 /**
  * Model roles that ship a built-in tool pack.
  */
-const TOOL_MODEL_ROLES = ['upscale', 'matting', 'segment'] as const
+const TOOL_MODEL_ROLES = ['upscale', 'matting', 'segment', 'depth'] as const
 
 export type ToolModelRole = (typeof TOOL_MODEL_ROLES)[number]
 
@@ -44,7 +44,7 @@ export const TOOL_ROLE_BY_MODEL_ROLE: Record<ModelRole, ToolRole | null> = {
   clean_up: null,
   restore: null,
   face_detect: null,
-  depth: null,
+  depth: 'depth_map',
   interpolate: 'smooth_motion',
 }
 
@@ -52,6 +52,7 @@ export const DEFAULT_MODEL_ID_BY_ROLE: Record<ToolModelRole, string> = {
   upscale: 'realesr-x4v3',
   matting: 'u2net',
   segment: 'sam2-tiny',
+  depth: 'depth-anything-3-small',
 }
 
 const MODEL_ROLE_BY_TOOL_ROLE: Partial<Record<ToolRole, ToolModelRole>> = {
@@ -60,6 +61,8 @@ const MODEL_ROLE_BY_TOOL_ROLE: Partial<Record<ToolRole, ToolModelRole>> = {
   remove_background: 'matting',
   remove_background_video: 'matting',
   segment: 'segment',
+  depth_map: 'depth',
+  depth_map_video: 'depth',
 }
 
 /**

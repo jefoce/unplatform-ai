@@ -1,4 +1,13 @@
-import { Aperture, Eraser, Gauge, Paintbrush, Scissors, Sparkles, Wand2 } from 'lucide-react'
+import {
+  Aperture,
+  Eraser,
+  Gauge,
+  Layers,
+  Paintbrush,
+  Scissors,
+  Sparkles,
+  Wand2,
+} from 'lucide-react'
 import type { ReactNode } from 'react'
 
 import { type ToolAvailability, type ToolAvailabilityState } from '@/core/edits/tool-availability'
@@ -18,6 +27,7 @@ const TOOL_ICON_COMPONENTS = {
   restore: Wand2,
   blur_background: Aperture,
   smooth_motion: Gauge,
+  depth_map: Layers,
   mask: Paintbrush,
 } satisfies Record<ToolKind, typeof Sparkles>
 
@@ -59,5 +69,6 @@ export const ALL_ENABLED_TOOLS: ToolAvailability = {
   restore: ENABLED_TOOL,
   blur_background: ENABLED_TOOL,
   smooth_motion: ENABLED_TOOL,
+  depth_map: ENABLED_TOOL,
   mask: ENABLED_TOOL,
 }
