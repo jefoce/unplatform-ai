@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useMemo, useRef } from 'react'
+import { type RefObject, useEffect, useMemo, useRef } from 'react'
 import { useLexicalComposerContext } from '@lexical/react/LexicalComposerContext'
 import {
   $createNodeSelection,
@@ -146,6 +146,87 @@ function focusSlotInEditor(params: FocusSlotParams): void {
   )
 }
 
+interface PromptSyncParams {
+  editor: LexicalEditor
+  prompt: string
+  isReferences: boolean
+  layout: MentionLayout
+  appliedPromptRef: RefObject<string | null>
+  latestPromptRef: RefObject<string>
+  isPromptPendingRef: RefObject<boolean>
+}
+
+/**
+ * Applies the external prompt on the next frame and converts literal slots.
+ * A pending prompt update converts the new content itself, so the old editor
+ * text never echoes back as a newer draft.
+ */
+function usePromptSync(params: PromptSyncParams): void {
+  const {
+    editor,
+    prompt,
+    isReferences,
+    layout,
+    appliedPromptRef,
+    latestPromptRef,
+    isPromptPendingRef,
+  } = params
+
+  useEffect(() => {
+    latestPromptRef.current = prompt
+  })
+
+  useEffect(() => {
+    const serialized = serializeEditor(editor.getEditorState())
+
+    if (serialized === prompt) {
+      appliedPromptRef.current = prompt
+
+      return
+    }
+
+    if (!shouldApplyPrompt({ serialized, prompt, applied: appliedPromptRef.current })) {
+      return
+    }
+
+    const target = prompt
+
+    isPromptPendingRef.current = true
+
+    // Apply after the commit, so an input that lands now can supersede this prompt.
+    const frame = requestAnimationFrame(() => {
+      isPromptPendingRef.current = false
+
+      if (latestPromptRef.current !== target) {
+        return
+      }
+
+      appliedPromptRef.current = target
+
+      editor.update(() => {
+        buildEditor({ prompt: target, isReferences, counts: layout.counts })
+        $convertLiteralMentions(layout.counts, isReferences)
+      })
+    })
+
+    return () => {
+      isPromptPendingRef.current = false
+
+      cancelAnimationFrame(frame)
+    }
+  }, [appliedPromptRef, editor, isPromptPendingRef, isReferences, latestPromptRef, layout, prompt])
+
+  useEffect(() => {
+    if (isPromptPendingRef.current) {
+      return
+    }
+
+    editor.update(() => {
+      $convertLiteralMentions(layout.counts, isReferences)
+    })
+  }, [editor, isPromptPendingRef, isReferences, layout.counts, layout.refsKey])
+}
+
 /**
  * Editor side effects: draft sync, chip conversion, insertion and shortcuts.
  */
@@ -160,65 +241,19 @@ export function PromptEditorBridge(props: PromptEditorBridgeProps) {
 
   const isActive = isReferences && !isNil(mentions)
 
-  const appliedPrompt = useRef<string | null>(null)
-  const latestPrompt = useRef(prompt)
-  const isPromptPending = useRef(false)
+  const appliedPromptRef = useRef<string | null>(null)
+  const latestPromptRef = useRef(prompt)
+  const isPromptPendingRef = useRef(false)
 
-  useEffect(() => {
-    latestPrompt.current = prompt
+  usePromptSync({
+    editor,
+    prompt,
+    isReferences,
+    layout,
+    appliedPromptRef,
+    latestPromptRef,
+    isPromptPendingRef,
   })
-
-  useEffect(() => {
-    const serialized = serializeEditor(editor.getEditorState())
-
-    if (serialized === prompt) {
-      appliedPrompt.current = prompt
-
-      return
-    }
-
-    if (!shouldApplyPrompt({ serialized, prompt, applied: appliedPrompt.current })) {
-      return
-    }
-
-    const target = prompt
-
-    isPromptPending.current = true
-
-    // Apply after the commit, so an input that lands now can supersede this prompt.
-    const frame = requestAnimationFrame(() => {
-      isPromptPending.current = false
-
-      if (latestPrompt.current !== target) {
-        return
-      }
-
-      appliedPrompt.current = target
-
-      editor.update(() => {
-        buildEditor({ prompt: target, isReferences, counts: layout.counts })
-        $convertLiteralMentions(layout.counts, isReferences)
-      })
-    })
-
-    return () => {
-      isPromptPending.current = false
-
-      cancelAnimationFrame(frame)
-    }
-  }, [editor, prompt, isReferences, layout])
-
-  useEffect(() => {
-    // The pending prompt update converts the new content itself, so the old
-    // editor text never echoes back as a newer draft.
-    if (isPromptPending.current) {
-      return
-    }
-
-    editor.update(() => {
-      $convertLiteralMentions(layout.counts, isReferences)
-    })
-  }, [editor, layout.refsKey, isReferences, layout.counts])
 
   useEffect(() => {
     if (!isActive || isNil(onRegisterInserter)) {
