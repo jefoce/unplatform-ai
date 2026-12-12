@@ -2,7 +2,7 @@
 import { rgbBytes } from '../onnx/image-bytes.mjs'
 import { decodeRgba, encodeRaw, resizeRaw } from '../onnx/image-decode.mjs'
 import { axisWeights, blendTiles, planTiles } from '../onnx/tiling.mjs'
-import { joinLab, labToRgba } from './color-lab.mjs'
+import { colorizeFromAb } from './color-lab.mjs'
 import {
   detectionInput,
   detectFaces,
@@ -257,17 +257,12 @@ async function colorizeImage(params) {
     height: reply.result.height,
     data: new Uint8Array(reply.result.data),
   }
-  const ab = await resizeRaw(
-    predicted.data,
-    predicted.width,
-    predicted.height,
-    2,
-    image.width,
-    image.height,
-  )
-  const joined = labToRgba(
-    joinLab({ width: image.width, height: image.height, l, ab: new Uint8Array(ab.data) }),
-  )
+  const joined = await colorizeFromAb({
+    width: image.width,
+    height: image.height,
+    l,
+    ab: predicted,
+  })
 
   return { image: joined, isGray, epUsed: reply.result.epUsed }
 }

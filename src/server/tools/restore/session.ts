@@ -8,7 +8,6 @@ import { requestImageJob } from '../onnx/image-job'
 import { createInferClient, type InferClient } from '../onnx/infer-client'
 import type { InferOutput } from '../onnx/infer-protocol'
 import { modelPool, withModel } from '../onnx/model-pool'
-import type { AbPlane, ColorizeExecutor } from './colorize'
 import type { DenoiseExecutor } from './denoise'
 import type { RestoreImageExecutor, RestoreJobMessage, RestoreJobReply } from './engine'
 import { faceDetectLayout, letterboxImage } from './face-detect-layout.mjs'
@@ -70,38 +69,6 @@ export function createFaceGenerator(params: RestoreExecutorParams): FaceGenerato
         )
 
         return toRgba(output)
-      })
-    },
-  }
-}
-
-/** @public */
-export function createColorizer(params: RestoreExecutorParams): ColorizeExecutor {
-  const modelId = register(params)
-
-  return {
-    async run(gray, signal) {
-      return withModel(modelId, async (client: InferClient) => {
-        const output = await client.run(
-          {
-            kind: 'ddcolor',
-            width: gray.width,
-            height: gray.height,
-            data: rgbBytes(gray),
-            size: gray.width,
-          },
-          signal,
-        )
-
-        const data = new Uint8Array(output.data)
-
-        const plane: AbPlane = {
-          width: output.width,
-          height: output.height,
-          data,
-        }
-
-        return plane
       })
     },
   }

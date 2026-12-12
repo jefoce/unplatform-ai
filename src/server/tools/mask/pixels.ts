@@ -14,12 +14,15 @@ export interface RgbaPixels {
 }
 
 /**
- * RGBA pixels of an image or PNG buffer, rotated upright first.
+ * RGBA pixels of an image or PNG buffer in sRGB, rotated upright first.
+ * An embedded profile such as Display P3 is converted once, so the
+ * untagged PNG output keeps the same colours outside the mask.
  */
 export async function readRgba(input: string | Buffer): Promise<RgbaPixels> {
   const { data, info } = await sharpQueue.run(() => {
     return sharp(input, SHARP_INPUT_OPTIONS)
       .rotate()
+      .toColourspace('srgb')
       .ensureAlpha()
       .raw()
       .toBuffer({ resolveWithObject: true })

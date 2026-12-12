@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import { isGrayThumbnail, RESTORE_COLOR_LEVELS } from '../src/core/tools/restore-gate'
-import { type ColorizeExecutor, colorizeImage } from '../src/server/tools/restore/colorize'
+import { colorizeFromAb, joinLab } from '../src/server/tools/restore/color-lab.mjs'
 import { denoiseImage } from '../src/server/tools/restore/denoise'
 import { restoreFaces } from '../src/server/tools/restore/faces'
 import {
@@ -10,7 +10,7 @@ import {
   sampleChannel,
   solveSimilarity,
 } from '../src/server/tools/restore/geometry'
-import { joinLab } from '../src/server/tools/restore/lab'
+import { lChannel } from '../src/server/tools/restore/restore-buffers.mjs'
 
 const WIDTH = 80
 
@@ -29,16 +29,6 @@ function grayImage(): { width: number; height: number; data: Uint8ClampedArray }
   }
 
   return { width: WIDTH, height: HEIGHT, data }
-}
-
-const copyColorizer: ColorizeExecutor = {
-  async run(gray) {
-    return {
-      width: gray.width,
-      height: gray.height,
-      data: new Uint8Array(gray.width * gray.height * 2),
-    }
-  },
 }
 
 const SEAM_WIDTH = 2576
@@ -277,7 +267,17 @@ describe('restore colorize L channel', () => {
 
   it('keeps the source size through the model', async () => {
     const image = grayImage()
-    const out = await colorizeImage({ image, executor: copyColorizer })
+
+    const out = await colorizeFromAb({
+      width: image.width,
+      height: image.height,
+      l: lChannel(image),
+      ab: {
+        width: WIDTH,
+        height: HEIGHT,
+        data: new Uint8Array(WIDTH * HEIGHT * 2).fill(128),
+      },
+    })
 
     expect(out.width).toBe(WIDTH)
     expect(out.height).toBe(HEIGHT)

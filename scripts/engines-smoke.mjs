@@ -43,6 +43,7 @@ const FIXTURES = path.join(ROOT, 'tests/fixtures/engines')
 const PHOTO = FACE_FIXTURE
 const FACE_PHOTO = FACE_FIXTURE_16X9
 const GRAY = path.join(FIXTURES, 'gray.jpg')
+const GRAY_SCENE = path.join(FIXTURES, 'gray-face.jpg')
 const CLIP = path.join(FIXTURES, 'clip.mp4')
 const SEGMENT_IMAGE = path.join(ROOT, 'tests/fixtures/sam2/segment-1360x768.png')
 const SEGMENT_MASK = path.join(ROOT, 'tests/fixtures/sam2/segment-1360x768-mask.png')
@@ -200,7 +201,8 @@ const cleanUp = await load('src/server/tools/clean-up/engine.ts')
 const cleanUpSession = await load('src/server/tools/clean-up/session.ts')
 const restoreSession = await load('src/server/tools/restore/session.ts')
 const restoreModels = await load('src/server/tools/restore/models.ts')
-const restoreColorizeModule = await load('src/server/tools/restore/colorize.ts')
+const restoreLabModule = await load('src/server/tools/restore/color-lab.mjs')
+const restoreBuffersModule = await load('src/server/tools/restore/restore-buffers.mjs')
 const restoreImageModule = await load('src/server/tools/restore/image.ts')
 const restoreEngineModule = await load('src/server/tools/restore/engine.ts')
 const coreConstants = await load('src/core/constants.ts')
@@ -412,26 +414,6 @@ function luminanceNoise(image) {
   const mean = total / count
 
   return Math.sqrt(Math.max(0, totalSquared / count - mean * mean))
-}
-
-function saturation(image) {
-  let total = 0
-  let count = 0
-
-  for (let index = 0; index < image.data.length; index += 4) {
-    const red = image.data[index] ?? 0
-    const green = image.data[index + 1] ?? 0
-    const blue = image.data[index + 2] ?? 0
-    const max = Math.max(red, green, blue)
-    const min = Math.min(red, green, blue)
-
-    if (max > 0) {
-      total += (max - min) / max
-      count += 1
-    }
-  }
-
-  return count === 0 ? 0 : total / count
 }
 
 async function rgbaOf(file) {
@@ -787,30 +769,99 @@ async function runDenoiseModel(model) {
   })
 }
 
+// A colorized natural photo keeps a real but modest chroma. Mean |a| or |b|
+// outside this Lab range means the ab decode collapsed or ran away.
+const COLORIZE_CHROMA_MIN = 1
+const COLORIZE_CHROMA_MAX = 45
+const COLORIZE_CLAMP_MAX = 0.01
+const COLORIZE_L_MEAN_TOLERANCE = 0.02
+// Lab L round trips through 8-bit RGB, so a few levels are lost even with PNG.
+const COLORIZE_L_LEVEL_TOLERANCE = 4
+
+function colorizeMetrics(params) {
+  const { beforeL, afterL, after, width, height } = params
+  const count = width * height
+  let sumA = 0
+  let sumB = 0
+  let clamped = 0
+  let sumDeltaL = 0
+  let sumBeforeL = 0
+  let sumAfterL = 0
+
+  for (let index = 0; index < count; index += 1) {
+    const a = after.data[index * 3 + 1] ?? 128
+    const b = after.data[index * 3 + 2] ?? 128
+    const deltaL = Math.abs((afterL[index] ?? 0) - (beforeL[index] ?? 0))
+
+    sumA += Math.abs(a - 128)
+    sumB += Math.abs(b - 128)
+    sumDeltaL += deltaL
+    sumBeforeL += beforeL[index] ?? 0
+    sumAfterL += afterL[index] ?? 0
+
+    if (a === 0 || a === 255 || b === 0 || b === 255) {
+      clamped += 1
+    }
+  }
+
+  const meanA = sumA / count
+  const meanB = sumB / count
+  const clampShare = clamped / count
+  const meanDeltaL = sumDeltaL / count
+  const meanBeforeL = sumBeforeL / count
+  const meanAfterL = sumAfterL / count
+  const lDrift = meanBeforeL === 0 ? 1 : Math.abs(meanAfterL - meanBeforeL) / meanBeforeL
+  const isPlausible =
+    meanA >= COLORIZE_CHROMA_MIN &&
+    meanA <= COLORIZE_CHROMA_MAX &&
+    meanB >= COLORIZE_CHROMA_MIN &&
+    meanB <= COLORIZE_CHROMA_MAX &&
+    clampShare <= COLORIZE_CLAMP_MAX &&
+    meanDeltaL <= COLORIZE_L_LEVEL_TOLERANCE &&
+    lDrift <= COLORIZE_L_MEAN_TOLERANCE
+
+  return {
+    isPlausible,
+    detail: `chroma a ${meanA.toFixed(2)} b ${meanB.toFixed(2)} clamp ${(clampShare * 100).toFixed(2)}% dL ${meanDeltaL.toFixed(2)} lmean ${(lDrift * 100).toFixed(2)}%`,
+  }
+}
+
 async function runColorizeModel(model) {
   const modelPath = await store.findModelFilePath({ model, suffix: '.onnx' })
   const executor = restoreSession.createRestoreImageExecutor({ modelPath })
-  const before = saturation(await rgbaOf(GRAY))
+  const source = await rgbaOf(GRAY_SCENE)
+  const beforeL = restoreBuffersModule.lChannel(source)
 
   return measure(async () => {
+    // PNG output keeps the L round trip free of JPEG loss.
     const result = await restoreEngineModule.restoreImageJob({
-      sourceFile: GRAY,
+      sourceFile: GRAY_SCENE,
       kind: 'colorize',
       executor,
-      hasAlpha: false,
+      hasAlpha: true,
       models: { colorizerPath: modelPath },
     })
     const file = await writeOutput(`${model.id}.${result.ext}`, result.data)
-    const after = saturation(await rgbaOf(file))
+    const output = await rgbaOf(file)
+    const after = restoreLabModule.rgbaToLab(output)
+    const afterL = restoreBuffersModule.lChannel(output)
+    const metrics = colorizeMetrics({
+      beforeL,
+      afterL,
+      after,
+      width: source.width,
+      height: source.height,
+    })
+    const isSize = output.width === source.width && output.height === source.height
 
     return {
       file,
       output: `${result.width}x${result.height}`,
       bytes: fileBytes(result.data),
       check:
-        after > before
-          ? { pass: true, detail: `saturation ${before.toFixed(3)} to ${after.toFixed(3)}` }
-          : { pass: false, detail: `saturation ${before.toFixed(3)} to ${after.toFixed(3)}` },
+        isSize && metrics.isPlausible
+          ? { pass: true, detail: metrics.detail }
+          : { pass: false, detail: `${metrics.detail} size ${isSize ? 'ok' : 'bad'}` },
     }
   })
 }
@@ -1432,12 +1483,16 @@ async function restoreCancelCase() {
   }
 
   const modelPath = await store.findModelFilePath({ model, suffix: '.onnx' })
-  const image = await rgbaOf(GRAY)
-  const small = smallImage(512)
+  const executor = restoreSession.createRestoreImageExecutor({ modelPath })
+  const models = { colorizerPath: modelPath }
   const load = async () => {
-    const executor = restoreSession.createColorizer({ modelPath })
-
-    await executor.run(small)
+    await restoreEngineModule.restoreImageJob({
+      sourceFile: GRAY,
+      kind: 'colorize',
+      executor,
+      hasAlpha: false,
+      models,
+    })
 
     return executor
   }
@@ -1446,10 +1501,17 @@ async function restoreCancelCase() {
     name: 'restore',
     delayMs: 150,
     prepare: async () => {
-      const executor = await load()
+      await load()
 
       return (signal) => {
-        return restoreColorizeModule.colorizeImage({ image, executor, signal })
+        return restoreEngineModule.restoreImageJob({
+          sourceFile: GRAY,
+          kind: 'colorize',
+          executor,
+          hasAlpha: false,
+          models,
+          signal,
+        })
       }
     },
     warm: load,

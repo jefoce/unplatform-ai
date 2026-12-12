@@ -1,10 +1,10 @@
 import 'server-only'
 
 import { isDemoMode } from '../../config/mock-mode'
-import type { ColorizeExecutor } from './colorize'
 import type { DenoiseExecutor } from './denoise'
 import { type DetectedFace, type FaceDetector, type FaceGenerator } from './faces'
 import { FFHQ_TEMPLATE, type Point } from './geometry'
+import type { ColorizeExecutor } from './image'
 
 export function isRestoreMockMode(): boolean {
   return isDemoMode() || process.env.RESTORE_MOCK === '1'
@@ -48,12 +48,13 @@ export const mockDenoiseExecutor: DenoiseExecutor = {
   },
 }
 
+// Neutral ab bytes, so a mock colorize keeps the gray image unchanged.
 export const mockColorizeExecutor: ColorizeExecutor = {
   async run(gray) {
     return {
       width: gray.width,
       height: gray.height,
-      data: new Uint8Array(gray.width * gray.height * 2),
+      data: new Uint8Array(gray.width * gray.height * 2).fill(128),
     }
   },
 }

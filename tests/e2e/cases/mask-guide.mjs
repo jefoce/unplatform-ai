@@ -1,5 +1,6 @@
-import fs from 'node:fs/promises'
 import path from 'node:path'
+
+import sharp from 'sharp'
 
 import {
   clickGenerate,
@@ -19,6 +20,82 @@ const SERVER_WAIT_MS = 60_000
 const MASK_EDITOR = '[data-mask-editor]'
 const CANVAS = '[data-mask-canvas]'
 const AREA_TWO_LINE = /Area 2 \([^)]+, x \d+–\d+%, y \d+–\d+%\): .*image/i
+const OUTSIDE_TOLERANCE = 0
+const INSIDE_TOLERANCE = 12
+
+async function rawFrame(file) {
+  return sharp(file).ensureAlpha().raw().toBuffer({ resolveWithObject: true })
+}
+
+function channelMax(first, second) {
+  return Math.max(
+    Math.abs(first[0] - second[0]),
+    Math.abs(first[1] - second[1]),
+    Math.abs(first[2] - second[2]),
+  )
+}
+
+/**
+ * Outside the union mask every sampled pixel must equal the base.
+ * Inside a full coverage pixel the color must come from the model output.
+ */
+async function assertComposite(params) {
+  const { basePath, editedPath, generatedPath, maskPaths } = params
+  const base = await rawFrame(basePath)
+  const edited = await rawFrame(editedPath)
+  const generated = await rawFrame(generatedPath)
+  const { width, height } = base.info
+  const union = new Uint8Array(width * height)
+
+  for (const maskPath of maskPaths) {
+    const mask = await sharp(maskPath)
+      .greyscale()
+      .resize({ width, height, fit: 'fill' })
+      .raw()
+      .toBuffer()
+
+    for (let index = 0; index < union.length; index += 1) {
+      union[index] = Math.max(union[index] ?? 0, mask[index] ?? 0)
+    }
+  }
+
+  const center = (Math.floor(height / 2) * width + Math.floor(width / 2)) * 4
+  const generatedColor = [
+    generated.data[center],
+    generated.data[center + 1],
+    generated.data[center + 2],
+  ]
+  const stride = Math.max(1, Math.floor(Math.min(width, height) / 24))
+  let outside = 0
+  let inside = 0
+
+  for (let y = 0; y < height; y += stride) {
+    for (let x = 0; x < width; x += stride) {
+      const offset = (y * width + x) * 4
+      const pixel = [edited.data[offset], edited.data[offset + 1], edited.data[offset + 2]]
+
+      if (union[y * width + x] === 0) {
+        const basePixel = [base.data[offset], base.data[offset + 1], base.data[offset + 2]]
+
+        if (channelMax(pixel, basePixel) > OUTSIDE_TOLERANCE) {
+          throw new Error(`The composite changed outside pixel ${String(x)},${String(y)}`)
+        }
+
+        outside += 1
+      }
+
+      if (union[y * width + x] === 255 && channelMax(pixel, generatedColor) <= INSIDE_TOLERANCE) {
+        inside += 1
+      }
+    }
+  }
+
+  if (outside === 0 || inside === 0) {
+    throw new Error(
+      `The composite sampled ${String(outside)} outside and ${String(inside)} inside pixels`,
+    )
+  }
+}
 
 function sleep(ms) {
   return new Promise((resolve) => {
@@ -176,7 +253,9 @@ async function waitForGuideRecord(server) {
 
 async function maskGuideCase(context) {
   const { driver, server, width } = context
-  const source = await seedImage(server, `e2e mask guide ${String(width)}`)
+  const source = await seedImage(server, `e2e mask guide ${String(width)}`, {
+    aspectRatio: '16:9',
+  })
 
   await openApp(context)
   await resetLocal(driver, [STORAGE_KEYS.imageDraft])
@@ -346,15 +425,18 @@ async function maskGuideCase(context) {
     throw new Error('The guide generation has no output')
   }
 
+  const basePath = path.join(server.storageRoot, 'images', path.basename(output.file))
   const generatedPath = path.join(server.storageRoot, 'images', path.basename(generatedOutput.file))
   const editedPath = path.join(server.storageRoot, version.file)
-  const generatedBytes = await fs.readFile(generatedPath)
-  const editedBytes = await fs.readFile(editedPath)
+  const maskPaths = (version.masks ?? []).map((mask) => {
+    return path.join(server.storageRoot, mask)
+  })
 
-  // A guide run returns the whole image. The version is the model result, not a composite.
-  if (!editedBytes.equals(generatedBytes)) {
-    throw new Error('The guide run composited the model result over the source')
+  if (maskPaths.length === 0) {
+    throw new Error('The guide version stored no masks')
   }
+
+  await assertComposite({ basePath, editedPath, generatedPath, maskPaths })
 }
 
 export const widths = [1440, 2560]

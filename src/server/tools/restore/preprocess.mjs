@@ -5,6 +5,7 @@
  * DDColor a 512 gray RGB frame and returns ab, YuNet returns cls/loc/kps
  * decoded the way opencv_zoo does.
  */
+import { abByte } from './color-lab.mjs'
 
 /**
  * @typedef {object} RestoreRequest
@@ -165,10 +166,7 @@ async function runCrop(core, request, tool) {
 
     for (let index = 0; index < plane; index += 1) {
       for (let channel = 0; channel < 2; channel += 1) {
-        const raw = data[channel * plane + index] ?? 0
-        const value = raw <= 1 && raw >= -1 ? (raw + 1) * 127.5 : raw
-
-        out[index * 2 + channel] = Math.max(0, Math.min(255, Math.round(value)))
+        out[index * 2 + channel] = abByte(data[channel * plane + index] ?? 0)
       }
     }
 
