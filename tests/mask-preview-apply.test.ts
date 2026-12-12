@@ -195,6 +195,7 @@ describe('mask preview matches the applied stroke', () => {
         const preview = live.previewMask()
 
         expect(iou(coverage(preview), coverage(applied))).toBeGreaterThanOrEqual(0.99)
+        expect(preview).toEqual(applied)
         expect(coversChanges(fake.painted, before, applied)).toBe(true)
 
         const previewCentroid = centroid(coverage(preview))
