@@ -152,8 +152,8 @@ async function pasteDropCase(context) {
     await clickVisible(driver, '[data-image-prompt-bar] [data-tool-bar-input]')
     await waitPicker(driver)
     await pickerTab(driver, 'Generations')
-    await waitForLabel(driver, `Use ${output.title} generation`, WAIT_MS)
-    await driver.clickLabel(`Use ${output.title} generation`)
+    await waitForLabel(driver, `Use ${record.preset.title} generation`, WAIT_MS)
+    await driver.clickLabel(`Use ${record.preset.title} generation`)
 
     const sourceThumb = await readInputThumb(driver)
 
