@@ -1,7 +1,10 @@
 'use client'
 
+import { createElement, type ReactNode } from 'react'
 import { isNil } from 'lodash-es'
 import { toast } from 'sonner'
+
+import { ModelIcon } from './ModelIcon'
 
 const SWAP_DURATION_MS = 8_000
 
@@ -11,6 +14,7 @@ interface ReuseSwapParams {
   draftKey: string
   message: string
   onUndo?: () => void
+  presetId?: string
 }
 
 interface ToastAction {
@@ -21,6 +25,7 @@ interface ToastAction {
 interface ToastOptions {
   duration: number
   action?: ToastAction
+  icon?: ReactNode
 }
 
 /**
@@ -28,7 +33,7 @@ interface ToastOptions {
  * Adds an Undo when the caller can restore the old model.
  */
 export function showReuseSwap(params: ReuseSwapParams): void {
-  const { draftKey, message, onUndo } = params
+  const { draftKey, message, onUndo, presetId } = params
 
   if (notifiedDrafts.has(draftKey)) {
     return
@@ -42,6 +47,15 @@ export function showReuseSwap(params: ReuseSwapParams): void {
 
   if (!isNil(onUndo)) {
     options.action = { label: 'Undo', onClick: onUndo }
+  }
+
+  if (!isNil(presetId)) {
+    options.icon = createElement(ModelIcon, {
+      modelId: presetId,
+      title: '',
+      size: 16,
+      fallback: null,
+    })
   }
 
   toast.info(message, options)

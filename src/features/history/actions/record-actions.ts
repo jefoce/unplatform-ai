@@ -199,6 +199,7 @@ export async function rerunRecord(record: GenerationRecord, presetId?: string): 
       showReuseSwap({
         draftKey: 'video',
         message: notice,
+        presetId: reused.result.presetId,
         onUndo: () => {
           useGeneratorStore.getState().loadInput(
             {

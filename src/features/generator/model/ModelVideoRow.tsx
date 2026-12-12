@@ -4,6 +4,7 @@ import { isNil } from 'lodash-es'
 import { Clock, Monitor, Volume2 } from 'lucide-react'
 
 import type { VideoPreset } from '@/core/presets/video/types'
+import { ModelIcon } from '@/features/shared/ModelIcon'
 import { cn } from '@/lib/cn'
 
 import { MODEL_ROW_CLASSES, modelRowStateClasses } from './model-row-classes'
@@ -46,7 +47,13 @@ export function ModelVideoRow(props: ModelVideoRowProps) {
       className={cn(MODEL_ROW_CLASSES, modelRowStateClasses(isSelected, isBlocked))}
     >
       <ModelRowIcon>
-        <Icon size={18} />
+        <ModelIcon
+          family={preset.family}
+          modelId={model.id}
+          title={model.title}
+          size={18}
+          fallback={<Icon size={18} />}
+        />
       </ModelRowIcon>
       <span className="min-w-0 flex-1">
         <span className="flex w-full items-center gap-2">

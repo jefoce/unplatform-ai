@@ -5,6 +5,7 @@ import { Brush } from 'lucide-react'
 
 import { maskTransportForPreset } from '@/core/mask/images'
 import { findImagePreset } from '@/core/presets/image'
+import { ModelIcon } from '@/features/shared/ModelIcon'
 import { cn } from '@/lib/cn'
 
 import { MODEL_ROW_CLASSES, modelRowStateClasses } from './model-row-classes'
@@ -50,6 +51,7 @@ function hasNativeMask(id: string): boolean {
 export function ModelGenericRow(props: ModelRowProps) {
   const { model, entry = null, selected: isSelected } = props
   const Icon = PRESET_ICONS[model.icon]
+  const imagePreset = findImagePreset(model.id)
   const isBlocked = isBlockedEntry(entry)
   const note = noteOf(props, isBlocked)
 
@@ -71,7 +73,13 @@ export function ModelGenericRow(props: ModelRowProps) {
       className={cn(MODEL_ROW_CLASSES, modelRowStateClasses(isSelected, isBlocked))}
     >
       <ModelRowIcon>
-        <Icon size={18} />
+        <ModelIcon
+          family={imagePreset?.family ?? null}
+          modelId={model.id}
+          title={model.title}
+          size={18}
+          fallback={<Icon size={18} />}
+        />
       </ModelRowIcon>
       <span className="min-w-0 flex-1">
         <span className="flex w-full items-baseline gap-2">

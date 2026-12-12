@@ -4,6 +4,7 @@ import { isNil } from 'lodash-es'
 import { Sparkles } from 'lucide-react'
 import type { ReactNode } from 'react'
 
+import { ModelIcon } from '@/features/shared/ModelIcon'
 import { cn } from '@/lib/cn'
 
 import { MODEL_ROW_CLASSES, modelRowStateClasses } from './model-row-classes'
@@ -43,7 +44,9 @@ export function ModelToolRow(props: ModelToolRowProps) {
       aria-pressed={isSelected}
       className={cn(MODEL_ROW_CLASSES, modelRowStateClasses(isSelected, false))}
     >
-      <ModelRowIcon>{Icon}</ModelRowIcon>
+      <ModelRowIcon>
+        <ModelIcon isTool modelId={model.id} title={model.title} size={18} fallback={Icon} />
+      </ModelRowIcon>
       <span className="min-w-0 flex-1">
         <span className="flex w-full items-center gap-2">
           <span className="min-w-0 truncate text-sm font-medium whitespace-nowrap">

@@ -15,7 +15,6 @@ import { maskRefIdsOf } from '@/features/image-generator/mask-doc'
 import { confirmMaskReplacedByReference } from '@/features/image-generator/mask-replace'
 import { useImageGeneratorStore } from '@/features/image-generator/store'
 import { cancelGrace } from '@/features/shared/cancel-grace'
-import { showReuseSwap } from '@/features/shared/reuse-swap'
 import { setWorkspaceTab } from '@/features/shared/use-workspace-tab'
 import { closeViewers } from '@/features/viewers/close-viewers'
 import { fetchUploadsByIds } from '@/lib/api/generations'
@@ -35,6 +34,7 @@ import { toastError } from '@/lib/notify'
 import { platform } from '@/lib/platform'
 
 import { imageSaveRefs } from '../selection/selection-actions'
+import { type ReuseSwapNotice, showApplyNotice } from './apply-notice'
 import { openToolForModel } from './reuse-tool-model'
 
 const inFlightFavorites = new Map<string, boolean>()
@@ -200,50 +200,6 @@ function restoreEditMask(params: RestoreEditMaskParams): void {
   restoreMaskState({ input, uploads, doc: { ...maskDoc, primaryVersionId: parentVersionId } })
 }
 
-export interface ReuseSwapNotice {
-  message: string
-  undoPresetId: string
-}
-
-interface ApplyNoticeParams {
-  input: ImageGenerationInput
-  notice: string | null
-  swap?: ReuseSwapNotice
-}
-
-/**
- * Swap notice first, then the plain prompt toast.
- */
-function showApplyNotice(params: ApplyNoticeParams): void {
-  const { input, notice, swap } = params
-
-  if (!isNil(swap)) {
-    showReuseSwap({
-      draftKey: 'mask-model',
-      message: swap.message,
-      onUndo: () => {
-        useImageGeneratorStore.getState().setPreset(swap.undoPresetId)
-      },
-    })
-
-    return
-  }
-
-  if (isNil(notice)) {
-    toast.success('Prompt loaded')
-
-    return
-  }
-
-  showReuseSwap({
-    draftKey: 'image',
-    message: notice,
-    onUndo: () => {
-      useImageGeneratorStore.getState().setPreset(input.presetId)
-    },
-  })
-}
-
 interface ApplyReuseParams {
   input: ImageGenerationInput
   title: string
@@ -310,7 +266,7 @@ export async function applyReuseImageInput(params: ApplyReuseParams): Promise<vo
   setWorkspaceTab('image')
   closeViewers()
 
-  showApplyNotice({ input, notice, swap: params.swap })
+  showApplyNotice({ input, notice, presetId: resolved.presetId, swap: params.swap })
 }
 
 /**

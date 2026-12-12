@@ -6,6 +6,7 @@ import { showPrice } from '@/core/pricing/visibility'
 import { recordSource } from '@/core/record-source'
 import type { GenerationRecord } from '@/core/schemas/generation-record'
 import type { ImageRecord } from '@/core/schemas/image-record'
+import { ModelIcon } from '@/features/shared/ModelIcon'
 import { cn } from '@/lib/cn'
 import {
   type HistoryItem,
@@ -98,8 +99,9 @@ interface DetailsPanelHeaderProps {
  */
 export function DetailsPanelHeader(props: DetailsPanelHeaderProps) {
   const { item, displayItem, hasTopRightInset } = props
-  const header = panelHeader(displayItem ?? item)
-  const generationId = generationIdOf(displayItem ?? item)
+  const current = displayItem ?? item
+  const header = panelHeader(current)
+  const generationId = generationIdOf(current)
 
   return (
     <>
@@ -110,6 +112,13 @@ export function DetailsPanelHeader(props: DetailsPanelHeaderProps) {
         )}
       >
         <span className="inline-flex min-w-0 items-center gap-1.5 truncate text-xs font-semibold text-fg">
+          <ModelIcon
+            modelId={header.title}
+            title={header.title}
+            isTool={!isNil(current.tool)}
+            size={14}
+            fallback={null}
+          />
           {!isNil(header.badge) && <EndpointBadge badge={header.badge} />}
           {header.title}
         </span>

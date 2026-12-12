@@ -39,11 +39,12 @@ interface ReuseToastParams {
   notice: string | null
   fallback: string
   draftKey: string
+  presetId: string
   onUndo: () => void
 }
 
 function toastReuse(params: ReuseToastParams): void {
-  const { notice, fallback, draftKey, onUndo } = params
+  const { notice, fallback, draftKey, presetId, onUndo } = params
 
   if (isNil(notice)) {
     toast.success(fallback)
@@ -51,7 +52,7 @@ function toastReuse(params: ReuseToastParams): void {
     return
   }
 
-  showReuseSwap({ draftKey, message: notice, onUndo })
+  showReuseSwap({ draftKey, message: notice, presetId, onUndo })
 }
 
 const inFlightRegenerates = new Set<string>()
@@ -89,6 +90,7 @@ export async function regenerateItem(item: HistoryItem): Promise<void> {
         notice: reuseModelNotice(reused.result, item.source.input.presetId),
         fallback: 'Generation starts in 10s',
         draftKey: 'video',
+        presetId: reused.result.presetId,
         onUndo: () => {
           useGeneratorStore.getState().setPreset(item.source.input.presetId)
         },
@@ -124,6 +126,7 @@ export async function regenerateItem(item: HistoryItem): Promise<void> {
       notice: reuseModelNotice(reused.result, item.source.input.presetId),
       fallback: generatingMessage(item.source.input.count),
       draftKey: 'image',
+      presetId: reused.result.presetId,
       onUndo: () => {
         useImageGeneratorStore.getState().setPreset(item.source.input.presetId)
       },
