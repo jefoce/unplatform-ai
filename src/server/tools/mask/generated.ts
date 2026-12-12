@@ -62,6 +62,8 @@ export interface AppendMaskResultParams {
   composite: Buffer
   full: Buffer
   masks: readonly Buffer[]
+  width?: number
+  height?: number
 }
 
 export interface AppendedMaskResult {
@@ -81,6 +83,8 @@ export async function appendMaskResultVersion(
   const stack = await readEditStack(recordId)
   const uploaded = await getUpload(uploadId)
   const sourceVersionId = params.sourceVersionId ?? uploaded?.refVersionId ?? null
+  const width = params.width ?? upload.width
+  const height = params.height ?? upload.height
 
   let root: EditVersion | null = null
 
@@ -89,8 +93,8 @@ export async function appendMaskResultVersion(
       recordId,
       file: upload.file,
       ref: upload.ref,
-      width: upload.width,
-      height: upload.height,
+      width,
+      height,
       hasAlpha: upload.hasAlpha,
       parentVersionId: null,
     })
@@ -140,8 +144,8 @@ export async function appendMaskResultVersion(
       parentId: sourceVersionId,
       toolId: 'mask',
       file: visible.file,
-      width: upload.width,
-      height: upload.height,
+      width,
+      height,
       hasAlpha: true,
       masks: visible.maskRefs,
       generationId,

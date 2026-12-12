@@ -1,5 +1,10 @@
 import 'server-only'
 
+import { isNil } from 'lodash-es'
+
+import type { MaskAreaRect } from '@/core/mask/areas'
+import { maskBounds } from '@/core/tools/mask/masks'
+
 import sharp, { SHARP_INPUT_OPTIONS, sharpQueue } from '../../media/sharp'
 import { readMaskAlpha, readRgba, type RgbaPixels } from './pixels'
 
@@ -52,7 +57,9 @@ function paste(params: PasteParams): Buffer {
     }
 
     const offset = pixel * 4
-    const ratio = value / 255
+    const modelAlpha = model.data[offset + 3] ?? 255
+    // A contained model layer is transparent outside the area box, so skip it.
+    const ratio = (value / 255) * (modelAlpha / 255)
 
     for (let channel = 0; channel < 4; channel += 1) {
       const index = offset + channel
@@ -75,6 +82,104 @@ function encode(out: Buffer, size: ImageSize): Promise<Buffer> {
 }
 
 /**
+ * Whether two sizes keep the same aspect within one percent.
+ */
+function hasSameAspect(first: ImageSize, second: ImageSize): boolean {
+  if (first.height === 0 || second.height === 0) {
+    return true
+  }
+
+  const firstAspect = first.width / first.height
+  const secondAspect = second.width / second.height
+
+  return Math.abs(firstAspect - secondAspect) <= Math.max(firstAspect, secondAspect) * 0.01
+}
+
+interface PixelBox {
+  left: number
+  top: number
+  width: number
+  height: number
+}
+
+interface PixelBoxParams {
+  rect: MaskAreaRect
+  width: number
+  height: number
+}
+
+/**
+ * Turns the normalized mask bounds into pixel edges inside the frame.
+ */
+function pixelBox(params: PixelBoxParams): PixelBox {
+  const { rect, width, height } = params
+  const left = Math.round(rect.x * width)
+  const top = Math.round(rect.y * height)
+
+  return {
+    left,
+    top,
+    width: Math.max(1, Math.min(Math.round(rect.w * width), width - left)),
+    height: Math.max(1, Math.min(Math.round(rect.h * height), height - top)),
+  }
+}
+
+interface ModelLayerParams {
+  result: Buffer
+  box: PixelBox | null
+  size: ImageSize
+}
+
+/**
+ * Scales a same aspect model output over the frame, and every other aspect
+ * into the area box so it is never stretched over the whole frame.
+ */
+async function readModelLayer(params: ModelLayerParams): Promise<RgbaPixels> {
+  const { result, box, size } = params
+  const { width, height } = size
+
+  const metadata = await sharpQueue.run(() => {
+    return sharp(result, SHARP_INPUT_OPTIONS).metadata()
+  })
+
+  const modelSize = { width: metadata.width ?? width, height: metadata.height ?? height }
+
+  if (isNil(box) || hasSameAspect(modelSize, size)) {
+    const resized = await sharpQueue.run(() => {
+      return sharp(result, SHARP_INPUT_OPTIONS)
+        .resize({ width, height, fit: 'fill' })
+        .ensureAlpha()
+        .png()
+        .toBuffer()
+    })
+
+    return readRgba(resized)
+  }
+
+  const placed = await sharpQueue.run(() => {
+    return sharp(result, SHARP_INPUT_OPTIONS)
+      .resize({
+        width: box.width,
+        height: box.height,
+        fit: 'contain',
+        background: { r: 0, g: 0, b: 0, alpha: 0 },
+      })
+      .extend({
+        top: box.top,
+        left: box.left,
+        bottom: height - box.top - box.height,
+        right: width - box.left - box.width,
+        background: { r: 0, g: 0, b: 0, alpha: 0 },
+      })
+      .ensureAlpha()
+      .png()
+      .toBuffer()
+  })
+
+  return readRgba(placed)
+}
+
+/**
  * Pastes the model result only where a mask is set, so every outside pixel
  * stays exactly as it was in the source.
  */
@@ -83,21 +188,21 @@ export async function compositeMaskResult(params: CompositeMaskResultParams): Pr
   const source = await readRgba(sourceFile)
   const { width, height } = source
 
-  const model = await readRgba(
-    await sharpQueue.run(() => {
-      return sharp(result, SHARP_INPUT_OPTIONS)
-        .resize({ width, height, fit: 'fill' })
-        .ensureAlpha()
-        .png()
-        .toBuffer()
-    }),
-  )
-
   const alphas = await Promise.all(
     masks.map((mask) => {
       return readMaskAlpha({ png: mask.png, width, height, featherPx })
     }),
   )
 
-  return encode(paste({ source, model, alpha: unionAlpha(alphas) }), { width, height })
+  const alpha = unionAlpha(alphas)
+  const bounds = maskBounds({ mask: alpha, width, height })
+  let box: PixelBox | null = null
+
+  if (!isNil(bounds)) {
+    box = pixelBox({ rect: bounds, width, height })
+  }
+
+  const model = await readModelLayer({ result, box, size: { width, height } })
+
+  return encode(paste({ source, model, alpha }), { width, height })
 }

@@ -3,7 +3,6 @@ import 'server-only'
 import { isNil } from 'lodash-es'
 
 import { isNonEmptyString } from '@/core/guards'
-import { maskTransportForPreset } from '@/core/mask/images'
 import type { ImageRecord } from '@/core/schemas/image-record'
 import { validateMaskInput } from '@/core/validation/mask'
 
@@ -11,7 +10,7 @@ import { pngDataUrlToBuffer } from '../masks/files'
 import { findImagePresetAny } from '../services/model-catalog'
 import { compositeMaskResult } from '../tools/mask/composite'
 import { appendMaskResultVersion } from '../tools/mask/generated'
-import { resolveUploadSource } from '../tools/source'
+import { resolveRefVersion, resolveUploadSource } from '../tools/source'
 
 interface MaskCompositeParams {
   record: ImageRecord
@@ -55,15 +54,45 @@ export async function compositeFor(params: CompositeForParams): Promise<Buffer> 
     throw new Error(`Mask model ${record.input.presetId} is not available`)
   }
 
-  const areaCount = record.input.maskMode?.regions.length ?? 0
-  const transport = maskTransportForPreset(preset, areaCount)
-
-  if (transport === 'guide') {
-    // The guide model returns the whole image. Show it as is, no composite.
+  if (masks.length === 0) {
     return bytes
   }
 
+  // Guide and native both paste only inside the mask, so the frame never moves.
   return compositeMaskResult({ sourceFile, result: bytes, masks, featherPx })
+}
+
+interface MaskSource {
+  file: string
+  width: number
+  height: number
+}
+
+interface MaskSourceParams {
+  record: ImageRecord
+  primaryId: string
+}
+
+/**
+ * The version the mask was opened on, not the upload picked at open time.
+ */
+async function maskSourceFor(params: MaskSourceParams): Promise<MaskSource> {
+  const { record, primaryId } = params
+  const versionId = sourceVersionIdOf(record)
+  const recordId = record.input.maskSourceRecordId
+
+  if (isNonEmptyString(recordId) && isNonEmptyString(versionId)) {
+    const version = await resolveRefVersion({
+      ref: { id: recordId, versionId },
+      kind: 'image',
+    })
+
+    return { file: version.file, width: version.width, height: version.height }
+  }
+
+  const upload = await resolveUploadSource(primaryId)
+
+  return { file: upload.file, width: upload.width, height: upload.height }
 }
 
 /**
@@ -93,7 +122,7 @@ export async function maskComposite(
     throw new Error(problem)
   }
 
-  const source = await resolveUploadSource(primaryId)
+  const source = await maskSourceFor({ record, primaryId })
 
   const masks = maskUrls.map((dataUrl) => {
     return { png: pngDataUrlToBuffer(dataUrl) }
@@ -118,6 +147,8 @@ export async function maskComposite(
       masks: masks.map((mask) => {
         return mask.png
       }),
+      width: source.width,
+      height: source.height,
     })
   }
 
