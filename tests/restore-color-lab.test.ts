@@ -2,10 +2,14 @@ import sharp from 'sharp'
 import { describe, expect, it } from 'vitest'
 
 import {
+  chromaPercentile,
   colorizeFromAb,
+  colorizeRgba,
+  haloRatio,
   joinLab,
   lChannel,
   resizeAb,
+  rgbaToLab,
   stripeRatio,
 } from '../src/server/tools/restore/color-lab.mjs'
 
@@ -194,5 +198,92 @@ describe('two plane ab resize', () => {
     // b is a left to right gradient, so it must not flatten to one value.
     expect(out[0 * 2 + 1]).toBeLessThan(out[3 * 2 + 1] ?? 0)
     expect(out[outPlane * 2 - 1]).toBeGreaterThan(-28)
+  })
+})
+
+function flatImage(width: number, height: number, value: number): Rgba {
+  const data = new Uint8ClampedArray(width * height * 4)
+
+  for (let index = 0; index < width * height; index += 1) {
+    data[index * 4] = value
+    data[index * 4 + 1] = value
+    data[index * 4 + 2] = value
+    data[index * 4 + 3] = 255
+  }
+
+  return { width, height, data }
+}
+
+function edgeImage(width: number, height: number): Rgba {
+  const data = new Uint8ClampedArray(width * height * 4)
+
+  for (let y = 0; y < height; y += 1) {
+    for (let x = 0; x < width; x += 1) {
+      const value = x < width / 2 ? 40 : 220
+      const index = (y * width + x) * 4
+
+      data[index] = value
+      data[index + 1] = value
+      data[index + 2] = value
+      data[index + 3] = 255
+    }
+  }
+
+  return { width, height, data }
+}
+
+function abEdge(width: number, height: number, a: number, b: number): Float32Array {
+  const data = new Float32Array(width * height * 2)
+
+  for (let y = 0; y < height; y += 1) {
+    for (let x = 0; x < width; x += 1) {
+      const index = y * width + x
+      const isColor = x < width / 2
+
+      data[index * 2] = isColor ? a : 0
+      data[index * 2 + 1] = isColor ? b : 0
+    }
+  }
+
+  return data
+}
+
+function abPlateau(width: number, height: number, high: number, low: number): Float32Array {
+  const data = new Float32Array(width * height * 2)
+
+  for (let index = 0; index < width * height; index += 1) {
+    const value = index % width < width / 2 ? low : high
+
+    data[index * 2] = value
+    data[index * 2 + 1] = value
+  }
+
+  return data
+}
+
+// The reference fixtures sit at halo 1.32 and chroma p99 63 to 82 before the
+// fix. These targets are the ideal the same edge and tail must reach after it.
+const HALO_MAX = 1.05
+const CHROMA_P99_MAX = 80
+
+describe('colorize quality', () => {
+  it('does not bleed chroma across a strong L edge', async () => {
+    const image = edgeImage(256, 256)
+
+    const out = await colorizeRgba({ image, modelSide: 64 }, async () => {
+      return { width: 64, height: 64, data: abEdge(64, 64, 40, 60) }
+    })
+
+    expect(haloRatio(rgbaToLab(out))).toBeLessThanOrEqual(HALO_MAX)
+  })
+
+  it('soft-limits the oversaturated chroma tail', async () => {
+    const image = flatImage(256, 256, 128)
+
+    const out = await colorizeRgba({ image, modelSide: 64 }, async () => {
+      return { width: 64, height: 64, data: abPlateau(64, 64, 75, 15) }
+    })
+
+    expect(chromaPercentile(rgbaToLab(out), 0.99)).toBeLessThanOrEqual(CHROMA_P99_MAX)
   })
 })

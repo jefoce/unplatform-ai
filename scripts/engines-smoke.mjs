@@ -12,7 +12,13 @@ import { createJiti } from 'jiti'
 import { isNil, isString } from 'lodash-es'
 import sharp from 'sharp'
 
-import { lChannel, rgbaToLab, stripeRatio } from '../src/server/tools/restore/color-lab.mjs'
+import {
+  chromaPercentile,
+  haloRatio,
+  lChannel,
+  rgbaToLab,
+  stripeRatio,
+} from '../src/server/tools/restore/color-lab.mjs'
 import { isMainRssWithinLimit, MAIN_RSS_LIMIT_MB } from './engines-smoke-memory.mjs'
 import { slimModels } from './engines-smoke-select.mjs'
 import {
@@ -818,6 +824,8 @@ function colorizeMetrics(params) {
   const lDrift = meanBeforeL === 0 ? 1 : Math.abs(meanAfterL - meanBeforeL) / meanBeforeL
   const stripeA = stripeRatio(aPlane, width, height)
   const stripeB = stripeRatio(bPlane, width, height)
+  const halo = haloRatio(after)
+  const chromaP99 = chromaPercentile(after, 0.99)
   const isStripe = stripeA <= COLORIZE_STRIPE_MAX && stripeB <= COLORIZE_STRIPE_MAX
   const isPlausible =
     meanA >= COLORIZE_CHROMA_MIN &&
@@ -831,7 +839,7 @@ function colorizeMetrics(params) {
 
   return {
     isPlausible,
-    detail: `chroma a ${meanA.toFixed(2)} b ${meanB.toFixed(2)} clamp ${(clampShare * 100).toFixed(2)}% dL ${meanDeltaL.toFixed(2)} lmean ${(lDrift * 100).toFixed(2)}% stripe a ${stripeA.toFixed(2)} b ${stripeB.toFixed(2)}`,
+    detail: `chroma a ${meanA.toFixed(2)} b ${meanB.toFixed(2)} clamp ${(clampShare * 100).toFixed(2)}% dL ${meanDeltaL.toFixed(2)} lmean ${(lDrift * 100).toFixed(2)}% stripe a ${stripeA.toFixed(2)} b ${stripeB.toFixed(2)} halo ${halo.toFixed(3)} p99 ${chromaP99.toFixed(1)}`,
   }
 }
 
