@@ -8,17 +8,13 @@ import { formatUsd } from './format'
 import { imageQuoteContext, pricePerSecWithFallback, quoteWithFallback } from './quote'
 import type { SkuTable } from './types'
 
-export const FROM_PRICE_UNITS = ['second', 'image'] as const
-
-export type FromPriceUnit = (typeof FROM_PRICE_UNITS)[number]
-
 /**
  * Cheapest price a model can bill at, with its unit.
  */
 export interface FromPrice {
   usd: number
   isApproximate: boolean
-  unit: FromPriceUnit
+  isPerSecond: boolean
 }
 
 interface VideoFromPriceParams {
@@ -100,7 +96,7 @@ function videoFromPrice(params: VideoFromPriceParams): FromPrice | null {
   return {
     usd: best,
     isApproximate: binding.pricing.formula === 'videoTokens',
-    unit: 'second',
+    isPerSecond: true,
   }
 }
 
@@ -142,7 +138,7 @@ function imageFromPrice(params: ImageFromPriceParams): FromPrice | null {
     return null
   }
 
-  return { usd: cheapest.usd, isApproximate: cheapest.isApproximate, unit: 'image' }
+  return { usd: cheapest.usd, isApproximate: cheapest.isApproximate, isPerSecond: false }
 }
 
 /**
@@ -171,7 +167,7 @@ export function fromPriceText(price: FromPrice | null): string {
     amount = `\u2248 ${amount}`
   }
 
-  if (price.unit === 'second') {
+  if (price.isPerSecond) {
     return `from ${amount}/s`
   }
 

@@ -17,7 +17,7 @@ export interface Brand {
   label: string
 }
 
-export const BRANDS: Record<BrandKey, Brand> = {
+const BRANDS: Record<BrandKey, Brand> = {
   openai: { key: 'openai', label: 'OpenAI' },
   google: { key: 'google', label: 'Google Gemini' },
   flux: { key: 'flux', label: 'Black Forest Labs FLUX' },
@@ -86,8 +86,3 @@ export function brandOf(params: BrandOfParams): Brand | null {
 
   return null
 }
-
-/**
- * Brands allowed to use the neutral icon even when a file exists.
- */
-export const NEUTRAL_BRANDS: readonly BrandKey[] = []
