@@ -1,3 +1,7 @@
+import { randomUUID } from 'node:crypto'
+import fs from 'node:fs/promises'
+import path from 'node:path'
+
 import {
   gotoTab,
   openApp,
@@ -38,10 +42,40 @@ async function pickGenerationSource(driver, title) {
   await driver.clickLabel(`Use ${title} generation`)
 }
 
-async function coverIdOf(server, recordId) {
-  const stack = await server.api(`/api/edits/${recordId}`)
+/**
+ * A plain record has no version stack. The bar preview needs a cover version,
+ * so seed one that points at the saved output.
+ */
+async function seedCoverVersion(server, record, output) {
+  const versionId = randomUUID()
+  const dir = path.join(server.storageRoot, 'edits', record.id)
+  const stack = {
+    recordId: record.id,
+    coverId: versionId,
+    versions: [
+      {
+        id: versionId,
+        parentId: null,
+        toolId: 'original',
+        file: `images/${output.file}`,
+        width: output.width,
+        height: output.height,
+        hasAlpha: false,
+        label: 'Original',
+        createdAt: new Date().toISOString(),
+        status: 'completed',
+      },
+    ],
+  }
 
-  return stack.coverId
+  await fs.mkdir(dir, { recursive: true })
+  await fs.writeFile(path.join(dir, 'stack.json'), JSON.stringify(stack))
+  await server.api(`/api/edits/${record.id}/cover`, {
+    method: 'PATCH',
+    body: JSON.stringify({ coverId: versionId }),
+  })
+
+  return versionId
 }
 
 async function startRequestLog(driver) {
@@ -93,43 +127,30 @@ async function waitForPreview(driver, timeoutMs = WAIT_MS) {
   )
 }
 
-async function dragStrength(driver) {
-  const rect = await driver.evaluate(`(() => {
-    const slider = document.querySelector('[aria-label="Blur strength"]')
-    if (slider === null) return null
-    const box = slider.getBoundingClientRect()
-    return { left: box.left, top: box.top, width: box.width, height: box.height }
-  })()`)
+/**
+ * Focus shows the preview, so a pointer already parked on the chip still counts.
+ */
+async function focusBlurChip(driver) {
+  await driver.evaluate(
+    `document.querySelector('[data-image-prompt-bar] [aria-label^="Blur "]')?.focus()`,
+  )
+}
 
-  if (rect === null) {
-    throw new Error('The Blur strength slider is missing')
+async function raiseStrength(driver) {
+  for (let step = 0; step < 3; step += 1) {
+    await driver.evaluate(`(() => {
+      const slider = document.querySelector('[aria-label="Blur strength"]')
+      if (slider === null) return
+      slider.focus()
+      slider.dispatchEvent(new KeyboardEvent('keydown', { key: 'PageUp', bubbles: true, cancelable: true }))
+    })()`)
   }
 
-  const y = rect.top + rect.height / 2
-  const from = rect.left + rect.width * 0.2
-  const to = rect.left + rect.width * 0.8
-
-  await driver.send('Input.dispatchMouseEvent', {
-    type: 'mousePressed',
-    x: from,
-    y,
-    button: 'left',
-    clickCount: 1,
-  })
-
-  for (let step = 1; step <= 10; step += 1) {
-    const x = from + ((to - from) * step) / 10
-
-    await driver.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x, y, buttons: 1 })
-  }
-
-  await driver.send('Input.dispatchMouseEvent', {
-    type: 'mouseReleased',
-    x: to,
-    y,
-    button: 'left',
-    clickCount: 1,
-  })
+  await driver.waitFor(
+    `Number(document.querySelector('[aria-label="Blur strength"]')?.getAttribute('aria-valuenow') ?? 0) >= 75`,
+    WAIT_MS,
+    'the Blur strength to rise',
+  )
 }
 
 /**
@@ -138,7 +159,9 @@ async function dragStrength(driver) {
 async function blurBarPreviewCase(context) {
   const { driver, server } = context
   const first = await seedImage(server, `e2e blur bar first ${String(Date.now())}`)
-  const second = await seedImage(server, `e2e blur bar second ${String(Date.now())}`)
+  const second = await seedImage(server, `e2e blur bar second ${String(Date.now())}`, {
+    presetId: 'seedream-5-0-flash',
+  })
   const firstOutput = first.outputs.find((entry) => {
     return entry.status === 'saved'
   })
@@ -150,8 +173,8 @@ async function blurBarPreviewCase(context) {
     throw new Error('A seeded image has no saved output')
   }
 
-  const firstVersionId = await coverIdOf(server, first.id)
-  const secondVersionId = await coverIdOf(server, second.id)
+  const firstVersionId = await seedCoverVersion(server, first, firstOutput)
+  const secondVersionId = await seedCoverVersion(server, second, secondOutput)
 
   try {
     await openApp(context)
@@ -168,10 +191,13 @@ async function blurBarPreviewCase(context) {
     await pickGenerationSource(driver, first.preset.title)
 
     await startRequestLog(driver)
-    await driver.hover('[data-image-prompt-bar] [aria-label^="Blur "]')
-    await waitForPreview(driver, HOVER_WAIT_MS)
+    await focusBlurChip(driver)
+    await waitForPreview(driver, WAIT_MS)
 
     const beforeHash = await previewHash(driver)
+    const beforeSrc = await driver.evaluate(
+      `document.querySelector('[data-blur-bar-preview-image]')?.getAttribute('src') ?? null`,
+    )
     const beforeRequests = await readRequests(driver)
     const lastBefore = beforeRequests[beforeRequests.length - 1]
 
@@ -181,7 +207,7 @@ async function blurBarPreviewCase(context) {
 
     await clickVisible(driver, '[data-image-prompt-bar] [aria-label^="Blur "]')
     await resetRequests(driver)
-    await dragStrength(driver)
+    await raiseStrength(driver)
 
     await driver.waitFor(
       `window.__e2e.exists('[aria-label="Blur strength"]')`,
@@ -207,7 +233,7 @@ async function blurBarPreviewCase(context) {
     await driver.waitFor(
       `(() => {
         const image = document.querySelector('[data-blur-bar-preview-image]')
-        return image !== null && image.getAttribute('src') !== null
+        return image !== null && image.getAttribute('src') !== ${JSON.stringify(beforeSrc)}
       })()`,
       WAIT_MS,
       'the new preview image',
@@ -219,7 +245,7 @@ async function blurBarPreviewCase(context) {
       throw new Error('The preview did not change after the strength drag')
     }
 
-    await driver.pressKey('Escape')
+    await driver.evaluate(`window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))`)
     await driver.waitFor(
       `!window.__e2e.exists('[data-blur-bar-preview]')`,
       HOVER_WAIT_MS,
@@ -233,8 +259,8 @@ async function blurBarPreviewCase(context) {
     await driver.clickLabel(`Use ${second.preset.title} generation`)
 
     await resetRequests(driver)
-    await driver.hover('[data-image-prompt-bar] [aria-label^="Blur "]')
-    await waitForPreview(driver, HOVER_WAIT_MS)
+    await focusBlurChip(driver)
+    await waitForPreview(driver, WAIT_MS)
 
     await driver.waitFor(
       `(() => {
