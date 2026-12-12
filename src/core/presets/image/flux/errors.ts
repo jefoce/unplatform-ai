@@ -2,7 +2,6 @@ import type { Rule } from '../../../provider-errors/types'
 import { IMAGE_COMMON_ERRORS } from '../../common/image-errors'
 
 export const FLUX_ERRORS: readonly Rule[] = [
-  ...IMAGE_COMMON_ERRORS,
   {
     match: /safety_tolerance|moderation|flagged/i,
     title: 'FLUX moderation blocked this request.',
@@ -15,4 +14,5 @@ export const FLUX_ERRORS: readonly Rule[] = [
     hint: 'Pick another resolution or ratio.',
     kind: 'input',
   },
+  ...IMAGE_COMMON_ERRORS,
 ]

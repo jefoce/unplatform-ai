@@ -1,4 +1,5 @@
 import type { Rule } from '../../../provider-errors/types'
+import { VIDEO_COMMON_ERRORS } from '../../common/video-errors'
 
 export const MINIMAX_VIDEO_ERRORS: readonly Rule[] = [
   {
@@ -28,4 +29,5 @@ export const MINIMAX_VIDEO_ERRORS: readonly Rule[] = [
     kind: 'provider',
     retry: true,
   },
+  ...VIDEO_COMMON_ERRORS,
 ]
