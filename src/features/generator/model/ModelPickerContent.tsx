@@ -1,6 +1,7 @@
 'use client'
 
-import { type ChangeEvent, useState } from 'react'
+import { type ChangeEvent, useLayoutEffect, useRef, useState } from 'react'
+import { isNil } from 'lodash-es'
 
 import type { CatalogEntry } from '@/core/catalog'
 import { cn } from '@/lib/cn'
@@ -23,18 +24,42 @@ interface ModelPickerContentProps {
   onSelect: (id: string) => void
 }
 
-/** Searchable popover body with the model groups and a refresh control. */
+/**
+ * Searchable popover body with the model groups and a refresh control.
+ */
 export function ModelPickerContent(props: ModelPickerContentProps) {
   const { isBar, isWide } = props
   const [query, setQuery] = useState('')
+  const contentRef = useRef<HTMLDivElement>(null)
   const visible = visibleGroups(searchGroups(props.groups, query))
 
   const handleQueryChange = (event: ChangeEvent<HTMLInputElement>): void => {
     setQuery(event.target.value)
   }
 
+  // The scroll list is an inline-size query container, so it cannot report its
+  // content width to the popover. Measure the titles and set the width instead.
+  useLayoutEffect(() => {
+    const content = contentRef.current
+
+    if (isNil(content)) {
+      return
+    }
+
+    let width = 0
+
+    for (const title of content.querySelectorAll('[data-model-title]')) {
+      width = Math.max(width, content.clientWidth - title.clientWidth + title.scrollWidth)
+    }
+
+    if (width > 0) {
+      content.style.width = `${String(width)}px`
+    }
+  })
+
   return (
     <PopoverContent
+      ref={contentRef}
       side={popoverSide({ isBar, isWide })}
       align="start"
       sideOffset={12}

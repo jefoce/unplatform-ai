@@ -139,13 +139,13 @@ export function popoverSide(params: PopoverSideParams): 'top' | 'right' | 'botto
 }
 
 /**
- * Let the row set the width so the longest title and its price share one line.
- * The cap only truncates titles past it, where the title tooltip takes over.
+ * Width bounds for the popover body. The measured content width fills the
+ * range, and the cap truncates titles past it where the title tooltip takes over.
  */
 export function contentWidth(isBar: boolean): string {
   if (isBar) {
-    return 'w-max min-w-96 max-w-md'
+    return 'min-w-96 max-w-md'
   }
 
-  return 'w-max min-w-80 max-w-sm'
+  return 'min-w-80 max-w-sm'
 }
