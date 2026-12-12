@@ -888,6 +888,13 @@ async function actionGeometryCase(context) {
 
     const toolNumbers = assertConcentricGeometry(toolView, 'tool action')
 
+    await driver.setViewport(context.width, context.height, 2)
+    await driver.waitFor('window.devicePixelRatio === 2', WAIT_MS, 'the DPR 2 viewport')
+    console.log(
+      `# screenshot ${await driver.captureScreenshot(`tool-mode-action-geometry-${String(context.width)}`)}`,
+    )
+    await driver.setViewport(context.width, context.height)
+
     for (const [tool, label] of [
       ['upscale', 'Upscale'],
       ['remove_background', 'Remove background'],

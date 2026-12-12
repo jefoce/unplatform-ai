@@ -16,6 +16,20 @@ const sleep = (ms) => {
   return new Promise((resolve) => setTimeout(resolve, ms))
 }
 
+/**
+ * Saves a DPR 2 viewport screenshot and restores the shard viewport.
+ */
+async function captureDpr2(params) {
+  const { driver, width, height, name } = params
+
+  await driver.setViewport(width, height, 2)
+  await driver.waitFor('window.devicePixelRatio === 2', WAIT_MS, 'the DPR 2 viewport')
+  const file = await driver.captureScreenshot(name)
+
+  console.log(`# screenshot ${file}`)
+  await driver.setViewport(width, height)
+}
+
 async function visibleCardCount(server) {
   const page = await readImagePage(server)
 
@@ -234,6 +248,23 @@ async function maskRunCardCase(context) {
       throw new Error('The running mask run is not listed as one History card')
     }
 
+    await driver.waitFor(
+      `(() => {
+        const tile = document.querySelector(${JSON.stringify(tileSelector(firstRun.id))})
+        const label = tile?.querySelector('[data-status-label]')
+        return label !== undefined && label !== null && label.textContent.trim() === 'Processing'
+      })()`,
+      CARD_WAIT_MS,
+      'the pending mask card to show Processing',
+    )
+
+    await captureDpr2({
+      driver,
+      width: context.width,
+      height: context.height,
+      name: 'mask-run-card-pending-1440',
+    })
+
     const cancelled = await driver.evaluate(`(() => {
       const tile = document.querySelector(${JSON.stringify(tileSelector(firstRun.id))})
       const button = tile?.querySelector('[data-grace-cancel]')
@@ -305,6 +336,13 @@ async function maskRunCardCase(context) {
       WAIT_MS,
       'the source card after the mask',
     )
+
+    await captureDpr2({
+      driver,
+      width: context.width,
+      height: context.height,
+      name: 'mask-run-card-done-1440',
+    })
 
     // A second run with [fail] must leave a failed card and no version row.
     await replacePrompt(driver, 'Area 1 (subject): [fail] mask run card')
