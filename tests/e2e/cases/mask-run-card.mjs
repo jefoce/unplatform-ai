@@ -395,6 +395,14 @@ async function maskRunCardCase(context) {
       throw new Error('The finished mask run left a History card')
     }
 
+    const badge = await driver.evaluate(
+      `document.querySelector(${JSON.stringify(tileSelector(record.id))})?.querySelector('[data-edit-badge]')?.innerText.trim() ?? ''`,
+    )
+
+    if (badge !== String(stack.versions.length)) {
+      throw new Error(`The versions badge is ${badge}, wanted ${String(stack.versions.length)}`)
+    }
+
     await captureDpr2({
       driver,
       width: context.width,
@@ -472,6 +480,47 @@ async function maskRunCardCase(context) {
       })()`,
       WAIT_MS,
       'the source card after dismissing the failure',
+    )
+
+    // The Full output is a real numbered version right after its Mask edit.
+    await openSourceTile(driver, record.id)
+
+    const labels = await driver.evaluate(`(() => {
+      const mask = document.querySelector(${JSON.stringify(`[data-edit-version="${version.id}"]`)})?.innerText ?? ''
+      const fullRow = document.querySelector(${JSON.stringify(`[data-edit-version="${fullOutput.id}"]`)})
+      const full = fullRow?.innerText ?? ''
+      return { mask, full, isChild: fullRow?.getAttribute('data-edit-child') }
+    })()`)
+
+    const maskNumber = Number((labels.mask.match(/V(\d+)/) ?? [])[1])
+    const fullNumber = Number((labels.full.match(/V(\d+)/) ?? [])[1])
+
+    if (fullNumber !== maskNumber + 1) {
+      throw new Error(`Full output is V${String(fullNumber)}, wanted V${String(maskNumber + 1)}`)
+    }
+
+    if (labels.isChild !== 'true') {
+      throw new Error('The Full output is not an indented child row')
+    }
+
+    await driver.click(
+      `[data-edit-version="${fullOutput.id}"] button[aria-label^="Set "][aria-label$=" as cover"]`,
+    )
+    await driver.waitFor(
+      `document.querySelector('[data-edit-version="${fullOutput.id}"][data-edit-cover="true"]') !== null`,
+      WAIT_MS,
+      'the Full output as cover',
+    )
+
+    if ((await readStack(server, record.id)).coverId !== fullOutput.id) {
+      throw new Error('The Full output cover did not reach the stack')
+    }
+
+    await driver.pressKey('Escape')
+    await driver.waitFor(
+      `!window.__e2e.exists('[data-edit-strip]')`,
+      WAIT_MS,
+      'the closed viewer after the cover change',
     )
   } finally {
     await deleteRecord(server, record.id)

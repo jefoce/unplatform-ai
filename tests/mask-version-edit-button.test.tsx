@@ -83,7 +83,7 @@ function version(overrides: Partial<EditVersion>): EditVersion {
 
 function rowOf(entry: EditVersion, isChild = false): EditTreeRow {
   if (isChild) {
-    return { version: entry, number: null, fromNumber: null, label: entry.label, isChild: true }
+    return { version: entry, number: 3, fromNumber: null, label: entry.label, isChild: true }
   }
 
   return { version: entry, number: 2, fromNumber: 1, label: entry.label, isChild: false }

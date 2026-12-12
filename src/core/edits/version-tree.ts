@@ -1,29 +1,21 @@
 import { isNil, sortBy } from 'lodash-es'
 
 import { formatEditVersionLabel, FULL_OUTPUT_LABEL } from '@/core/edits/edit-stack-types'
-import { displayParentId, fullOutputsByVisibleId } from '@/core/edits/full-output'
+import { fullOutputsByVisibleId, treeParentId } from '@/core/edits/full-output'
 import type { EditsSummary, EditStack, EditVersion } from '@/core/schemas/edit-stack'
 
-interface EditVersionRow {
+export interface EditTreeRow {
   version: EditVersion
   number: number
   fromNumber: number | null
   label: string
-  isChild: false
+  isChild: boolean
 }
 
-/**
- * A hidden full output shown under its Mask edit row, with no V number.
- */
-interface EditFullOutputRow {
+interface TreeEntry {
   version: EditVersion
-  number: null
-  fromNumber: null
-  label: string
-  isChild: true
+  isChild: boolean
 }
-
-export type EditTreeRow = EditVersionRow | EditFullOutputRow
 
 function byCreatedAt(versions: readonly EditVersion[]): EditVersion[] {
   return sortBy(versions, ['createdAt', 'id'])
@@ -104,9 +96,10 @@ export function versionDepth(versions: readonly EditVersion[], versionId: string
 }
 
 /**
- * Strip order: the original first, then every visible version by creation time.
- * A hidden full output sits under its Mask edit without a number.
- * A row shows `from V<n>` only when its parent is not the version before it.
+ * Strip order: the original first, every visible version by creation time,
+ * and each Mask edit's full output right after it with its own number.
+ * A row shows `from V<n>` only when its parent is not the row before it,
+ * except a run from a Full output, which always names its parent.
  */
 export function flattenVersionTree(versions: readonly EditVersion[]): EditTreeRow[] {
   const sorted = byCreatedAt(versions)
@@ -128,60 +121,60 @@ export function flattenVersionTree(versions: readonly EditVersion[]): EditTreeRo
     }),
   )
 
+  const outputs = fullOutputsByVisibleId(versions)
+
   const visible = ordered.filter((version) => {
     return version.hidden !== true
   })
 
-  const outputs = fullOutputsByVisibleId(versions)
+  const entries: TreeEntry[] = []
+
+  for (const version of visible) {
+    entries.push({ version, isChild: false })
+
+    const output = outputs.get(version.id)
+
+    if (!isNil(output)) {
+      entries.push({ version: output, isChild: true })
+    }
+  }
 
   const numberById = new Map(
-    visible.map((version, index) => {
-      return [version.id, index + 1]
+    entries.map((entry, index) => {
+      return [entry.version.id, index + 1]
     }),
   )
 
-  const rows: EditTreeRow[] = []
-  let previousVisibleId: string | null = null
-
-  for (const [index, version] of visible.entries()) {
-    const number = index + 1
-    const parentId = displayParentId(version, byId)
+  return entries.map((entry, index) => {
+    const { version, isChild } = entry
+    const parentId = treeParentId({ version, byId, outputs })
+    const previous = entries[index - 1]
+    let isAfterParent = false
     let parentNumber: number | null = null
+    let fromNumber: number | null = null
+
+    if (!isNil(previous)) {
+      isAfterParent = previous.version.id === parentId && previous.isChild === false
+    }
 
     if (!isNil(parentId)) {
       parentNumber = numberById.get(parentId) ?? null
     }
 
-    let fromNumber = parentNumber
-
-    if (parentId === previousVisibleId) {
-      fromNumber = null
+    if (isChild === false && isAfterParent === false) {
+      fromNumber = parentNumber
     }
 
-    rows.push({
+    const tool = version.hidden === true ? FULL_OUTPUT_LABEL : version.label
+
+    return {
       version,
-      number,
+      number: index + 1,
       fromNumber,
-      label: formatEditVersionLabel({ number, tool: version.label }),
-      isChild: false,
-    })
-
-    const output = outputs.get(version.id)
-
-    if (!isNil(output)) {
-      rows.push({
-        version: output,
-        number: null,
-        fromNumber: null,
-        label: FULL_OUTPUT_LABEL,
-        isChild: true,
-      })
+      label: formatEditVersionLabel({ number: index + 1, tool }),
+      isChild,
     }
-
-    previousVisibleId = version.id
-  }
-
-  return rows
+  })
 }
 
 /**
@@ -242,9 +235,7 @@ export function editStackSummary(stack: EditStack): EditsSummary {
     return version.id === stack.coverId
   })
 
-  const count = stack.versions.filter((version) => {
-    return version.hidden !== true
-  }).length
+  const count = flattenVersionTree(stack.versions).length
 
   return {
     count,

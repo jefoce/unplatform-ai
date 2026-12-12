@@ -217,6 +217,32 @@ async function coverColumn(context) {
       MASK_EDIT_REASON,
     )
 
+    const maskRow = order.find((row) => {
+      return row.label.includes('Mask edit')
+    })
+    const fullRow = order.find((row) => {
+      return row.label.includes('Full output')
+    })
+    const numberIn = (label) => {
+      return Number((label.match(/V(\d+)/) ?? [])[1])
+    }
+
+    if (maskRow === undefined || fullRow === undefined) {
+      throw new Error('The Mask edit or Full output row is missing')
+    }
+
+    if (numberIn(fullRow.label) !== numberIn(maskRow.label) + 1) {
+      throw new Error(`Full output ${fullRow.label} is not after ${maskRow.label}`)
+    }
+
+    const fullEdit = await driver.evaluate(
+      `document.querySelector('[role="dialog"] [data-edit-version="${seeded.fourthId}"] [data-mask-version-edit]') !== null`,
+    )
+
+    if (fullEdit) {
+      throw new Error('The Full output row has an edit mask button')
+    }
+
     const lefts = new Set(
       order.map((row) => {
         return row.coverLeft

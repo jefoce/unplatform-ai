@@ -208,11 +208,7 @@ export function VersionList(props: VersionListProps) {
 
   const rows = flattenVersionTree(stack.versions)
 
-  const topLevelCount = rows.filter((row) => {
-    return !row.isChild
-  }).length
-
-  if (topLevelCount < 2 && runs.length === 0) {
+  if (rows.length < 2 && runs.length === 0) {
     return null
   }
 
@@ -226,7 +222,7 @@ export function VersionList(props: VersionListProps) {
       <EditStripList
         rows={rows}
         runs={runs}
-        fromNumber={topLevelCount + 1}
+        fromNumber={rows.length + 1}
         coverId={stack.coverId}
         currentIds={currentIds}
         isCompact={isCompact}
