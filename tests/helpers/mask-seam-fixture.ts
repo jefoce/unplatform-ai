@@ -14,6 +14,7 @@ const HEIGHT = 120
 const SCAN_Y = 45
 const MASK = { x: 50, y: 40, width: 60, height: 50 }
 const OBJECT = { x: 70, y: 55, width: 20, height: 20 }
+
 export const CROP_DIR = path.join(os.tmpdir(), 'r41-mask-crops')
 
 export type FixtureKind = 'blurred' | 'textured' | 'lift' | 'outlier'
