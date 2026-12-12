@@ -78,4 +78,16 @@ describe('image reference drop', () => {
     expect(mocks.uploadFiles).toHaveBeenCalledTimes(1)
     expect(mocks.uploadFilesWithProgress).not.toHaveBeenCalled()
   })
+
+  it('ignores a pasted file while a dialog owns the screen', async () => {
+    const dialog = document.createElement('div')
+
+    dialog.setAttribute('role', 'dialog')
+    document.body.append(dialog)
+
+    await routeFiles([png])
+
+    expect(mocks.uploadFiles).not.toHaveBeenCalled()
+    dialog.remove()
+  })
 })

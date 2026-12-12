@@ -197,11 +197,28 @@ function pickFirst(request: PickerRequest, items: UploadItem[]): void {
   closeMediaPicker()
 }
 
-/** Routes uploads into the open picker request instead of the generator tab. */
+/**
+ * A modal owns paste and drop, so nothing leaks to the generator behind it.
+ */
+function isDialogOpen(): boolean {
+  if (typeof window === 'undefined') {
+    return false
+  }
+
+  return !isNil(document.querySelector('[role="dialog"], [role="alertdialog"]'))
+}
+
+/**
+ * Routes uploads into the open picker request instead of the generator tab.
+ */
 export function routeUploads(items: UploadItem[]): void {
   const request = useMediaPickerStore.getState().request
 
   if (isNil(request)) {
+    if (isDialogOpen()) {
+      return
+    }
+
     route(items)
 
     return
@@ -251,6 +268,10 @@ function ingestTarget(): IngestTarget {
 
 /** Filters by the open picker or active tab, uploads the accepted files and routes the result. */
 export async function routeFiles(files: File[]): Promise<void> {
+  if (isNil(useMediaPickerStore.getState().request) && isDialogOpen()) {
+    return
+  }
+
   const { isPicker, kinds, extensions } = ingestTarget()
 
   const { accepted, skipped } = acceptFiles({ files, kinds, extensions })
@@ -278,6 +299,10 @@ export async function routeFiles(files: File[]): Promise<void> {
 
 /** Links dropped desktop paths into the open picker or the active tab. */
 export async function ingestDroppedPaths(paths: string[]): Promise<void> {
+  if (isNil(useMediaPickerStore.getState().request) && isDialogOpen()) {
+    return
+  }
+
   const { kinds, extensions } = ingestTarget()
 
   try {
