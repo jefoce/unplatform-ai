@@ -1,5 +1,6 @@
 import sharp from 'sharp'
 
+import { clipRect } from './cdp-limits.mjs'
 import { gotoTab } from './dom.mjs'
 
 const WAIT_MS = 30_000
@@ -21,13 +22,7 @@ export async function rectOf(driver, selector) {
 }
 
 export async function clipPixels(driver, rect, inset = 0) {
-  const clip = {
-    x: Math.round(rect.x + inset),
-    y: Math.round(rect.y + inset),
-    width: Math.max(1, Math.round(rect.width - inset * 2)),
-    height: Math.max(1, Math.round(rect.height - inset * 2)),
-    scale: 1,
-  }
+  const clip = clipRect(rect, inset)
   const shot = await driver.send('Page.captureScreenshot', { format: 'png', clip })
   const { data, info } = await sharp(Buffer.from(shot.data, 'base64'))
     .raw()
