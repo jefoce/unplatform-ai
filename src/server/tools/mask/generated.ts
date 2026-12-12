@@ -60,7 +60,6 @@ export interface AppendMaskResultParams {
   generationId: string
   sourceVersionId: string | null
   composite: Buffer
-  full: Buffer
   masks: readonly Buffer[]
   width?: number
   height?: number
@@ -68,17 +67,16 @@ export interface AppendMaskResultParams {
 
 export interface AppendedMaskResult {
   versionId: string
-  hiddenVersionId: string
   file: string
 }
 
 /**
- * Appends the composited result and the hidden full output to the source stack.
+ * Appends the composited result to the source stack.
  */
 export async function appendMaskResultVersion(
   params: AppendMaskResultParams,
 ): Promise<AppendedMaskResult> {
-  const { recordId, uploadId, generationId, composite, full, masks } = params
+  const { recordId, uploadId, generationId, composite, masks } = params
   const upload = await resolveUploadSource(uploadId)
   const stack = await readEditStack(recordId)
   const uploaded = await getUpload(uploadId)
@@ -100,13 +98,6 @@ export async function appendMaskResultVersion(
     })
   }
 
-  const hidden = await writeVersionFiles({
-    recordId,
-    versionId: randomUUID(),
-    bytes: full,
-    masks: [],
-  })
-
   const visible = await writeVersionFiles({
     recordId,
     versionId: randomUUID(),
@@ -114,30 +105,9 @@ export async function appendMaskResultVersion(
     masks,
   })
 
-  // Hidden first, so the visible composite stays the stack cover.
   await appendEditVersion({
     recordId,
     root,
-    parentId: sourceVersionId,
-    version: {
-      id: hidden.id,
-      parentId: sourceVersionId,
-      toolId: 'mask',
-      file: hidden.file,
-      width: upload.width,
-      height: upload.height,
-      hasAlpha: upload.hasAlpha,
-      generationId,
-      label: 'Full model output',
-      createdAt: new Date().toISOString(),
-      status: 'completed',
-      hidden: true,
-    },
-  })
-
-  await appendEditVersion({
-    recordId,
-    root: null,
     parentId: sourceVersionId,
     version: {
       id: visible.id,
@@ -157,7 +127,6 @@ export async function appendMaskResultVersion(
 
   return {
     versionId: visible.id,
-    hiddenVersionId: hidden.id,
     file: visible.file,
   }
 }

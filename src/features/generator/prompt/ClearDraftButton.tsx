@@ -11,6 +11,8 @@ import { Tooltip } from '@/ui/Tooltip'
 
 export type ClearDraftUndo = () => void
 
+export const CLEAR_UNDO_MS = 5000
+
 type ClearDraftVariant = 'ghost' | 'bar'
 
 interface ClearDraftButtonProps {
@@ -32,7 +34,7 @@ export function ClearDraftButton(props: ClearDraftButtonProps) {
     const undo = props.onClear()
 
     toast('Cleared', {
-      duration: 5000,
+      duration: CLEAR_UNDO_MS,
       action: { label: 'Undo', onClick: undo },
     })
   }

@@ -15,9 +15,7 @@ import {
 import { activeToolRunsFor, cancelToolRun, useToolRunTick } from '@/features/tools/tool-run-status'
 import type { ToolRunView } from '@/features/tools/tool-run-types'
 import { useStoppedToolRuns } from '@/features/tools/use-stopped-tool-runs'
-import { useBoolean } from '@/lib/use-boolean'
 import { useHoverPreview } from '@/lib/use-hover-preview'
-import { Button } from '@/ui/Button'
 
 import { DeleteConfirm } from '../actions/DeleteConfirm'
 import { EditStripList } from './EditStripList'
@@ -126,7 +124,6 @@ export function VersionList(props: VersionListProps) {
   })
 
   const actions = useEditStripActions({ recordId, recordKind, stack, mutate })
-  const showFull = useBoolean(false)
 
   useToolRunTick()
   useStoppedToolRuns()
@@ -142,22 +139,10 @@ export function VersionList(props: VersionListProps) {
     return <EditStripPending recordId={recordId} runs={runs} onCancel={cancelToolRun} />
   }
 
-  if (stack.versions.length < 2 && runs.length === 0) {
+  const rows = flattenVersionTree(stack.versions)
+
+  if (rows.length < 2 && runs.length === 0) {
     return null
-  }
-
-  const allRows = flattenVersionTree(stack.versions)
-
-  const hasHidden = allRows.some((row) => {
-    return row.version.hidden === true
-  })
-
-  let rows = allRows
-
-  if (!showFull.value) {
-    rows = allRows.filter((row) => {
-      return row.version.hidden !== true
-    })
   }
 
   const currentIds = currentIdsOf({ stack, runs, viewed })
@@ -166,22 +151,11 @@ export function VersionList(props: VersionListProps) {
     <div className={stripClass(isCompact)} data-edit-strip="">
       <div className="flex shrink-0 items-center justify-between px-2 pb-1">
         <p className="text-xxs font-medium tracking-wider text-fg-3 uppercase">Versions</p>
-        {hasHidden && (
-          <Button
-            size="sm"
-            variant="ghost"
-            aria-pressed={showFull.value}
-            onClick={showFull.toggle}
-            className="text-xxs"
-          >
-            Show full model output
-          </Button>
-        )}
       </div>
       <EditStripList
         rows={rows}
         runs={runs}
-        fromNumber={stack.versions.length}
+        fromNumber={rows.length + 1}
         coverId={stack.coverId}
         currentIds={currentIds}
         isCompact={isCompact}

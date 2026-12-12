@@ -5,11 +5,13 @@ import { forEach, isNil } from 'lodash-es'
 
 import { IMAGE_ISLAND_TOP_PX } from '@/core/constants'
 import type { RecordKind } from '@/core/feed/grid-item'
+import { isAttachedImage } from '@/core/schemas/image-record'
 import { useHistoryViewerStore } from '@/features/shared/history-viewer-store'
 import { IMAGE_FEED_TOP_PADDING, SHELL_FRAME } from '@/features/shared/layout'
+import { applyOpenRecordAtVersion } from '@/features/shared/open-record-at-version'
 import { useWorkspaceTab } from '@/features/shared/use-workspace-tab'
 import { cn } from '@/lib/cn'
-import type { HistoryItem } from '@/lib/feed/output-items'
+import { type HistoryItem, isVideoItem } from '@/lib/feed/output-items'
 import { useScrollSentinel } from '@/lib/use-scroll-sentinel'
 
 import { SelectionBar } from '../selection/SelectionBar'
@@ -116,6 +118,22 @@ function feedItems(items: HistoryItem[], isSavedOnly: boolean): HistoryItem[] {
  */
 function openFeedItem(item: HistoryItem, placeholderSrc: string): void {
   if (!canOpenItem(item)) {
+    return
+  }
+
+  if (!isVideoItem(item) && isAttachedImage(item.source)) {
+    const attached = item.source.attachedTo
+
+    if (isNil(attached)) {
+      return
+    }
+
+    applyOpenRecordAtVersion({
+      recordId: attached.recordId,
+      versionId: attached.versionId,
+      kind: 'image',
+    })
+
     return
   }
 

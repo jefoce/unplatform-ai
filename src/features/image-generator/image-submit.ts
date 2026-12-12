@@ -25,6 +25,7 @@ import { imageDraftForPreset } from './image-draft'
 import { imageInputFromState } from './image-submit-input'
 import { discardMaskFiles } from './mask-doc'
 import { masksForSubmit } from './mask-draft'
+import { watchMaskRun } from './mask-runs'
 import { maskModelSwitch } from './preset'
 import { useImageGeneratorStore } from './store'
 
@@ -256,8 +257,9 @@ export async function submitImageDraft(): Promise<void> {
 
     requestNotifications()
 
-    await createImage(submit, newIdempotencyKey())
+    const created = await createImage(submit, newIdempotencyKey())
 
+    watchMaskRun(created)
     toast.success(imageRunMessage(input.count))
     await Promise.all([refreshImages(), refreshCredits(true)])
   } catch (error) {

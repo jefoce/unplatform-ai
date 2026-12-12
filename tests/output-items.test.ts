@@ -101,4 +101,32 @@ describe('image items', () => {
     expect(items[0]?.output).toBeNull()
     expect(items[0]?.canSelect).toBe(false)
   })
+
+  it('titles a pending mask run Mask edit and shows the source thumb', () => {
+    const items = imageItems(
+      imageRecord({
+        status: 'submitting',
+        attachedTo: { recordId: '3f2504e0-4f89-41d3-9a0c-0305e82c3309', versionId: 'v1' },
+        outputs: [],
+      }),
+    )
+
+    expect(items[0]?.modelTitle).toBe('Mask edit')
+    expect(items[0]?.thumbSrc).toContain('/api/thumbs')
+    expect(items[0]?.thumbSrc).toContain('3f2504e0-4f89-41d3-9a0c-0305e82c3309')
+  })
+
+  it('titles a failed mask run Mask edit and shows the source thumb', () => {
+    const items = imageItems(
+      imageRecord({
+        status: 'failed',
+        attachedTo: { recordId: '3f2504e0-4f89-41d3-9a0c-0305e82c3309', versionId: 'v1' },
+        outputs: [],
+      }),
+    )
+
+    expect(items[0]?.status).toBe('failed')
+    expect(items[0]?.modelTitle).toBe('Mask edit')
+    expect(items[0]?.thumbSrc).toContain('3f2504e0-4f89-41d3-9a0c-0305e82c3309')
+  })
 })

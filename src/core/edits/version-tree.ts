@@ -106,7 +106,8 @@ function childVersions(versions: readonly EditVersion[], parentId: string): Edit
 }
 
 /**
- * Strip order: the original first, then every version by creation time.
+ * Strip order: the original first, then every visible version by creation time.
+ * Hidden versions stay out, so they never consume a number.
  * A row shows `from V<n>` only when its parent is not the version before it.
  */
 export function flattenVersionTree(versions: readonly EditVersion[]): EditTreeRow[] {
@@ -123,15 +124,19 @@ export function flattenVersionTree(versions: readonly EditVersion[]): EditTreeRo
     ]
   }
 
+  const visible = ordered.filter((version) => {
+    return version.hidden !== true
+  })
+
   const numberById = new Map(
-    ordered.map((version, index) => {
+    visible.map((version, index) => {
       return [version.id, index + 1]
     }),
   )
 
-  return ordered.map((version, index) => {
+  return visible.map((version, index) => {
     const number = index + 1
-    const previous = ordered[index - 1]
+    const previous = visible[index - 1]
     let parentNumber: number | null = null
 
     if (!isNil(version.parentId)) {
@@ -270,8 +275,12 @@ export function editStackSummary(stack: EditStack): EditsSummary {
     return version.id === stack.coverId
   })
 
+  const count = stack.versions.filter((version) => {
+    return version.hidden !== true
+  }).length
+
   return {
-    count: stack.versions.length,
+    count,
     coverId: stack.coverId,
     hasAlpha: cover?.hasAlpha ?? false,
   }
