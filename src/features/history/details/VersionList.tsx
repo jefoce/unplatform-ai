@@ -5,6 +5,8 @@ import { isNil } from 'lodash-es'
 import { flattenVersionTree } from '@/core/edits/version-tree'
 import type { RecordKind } from '@/core/feed/grid-item'
 import type { EditStack, EditVersion } from '@/core/schemas/edit-stack'
+import { TOOL_CATALOG } from '@/core/tools/tool-catalog'
+import { type MaskRun, useActiveMaskRuns } from '@/features/image-generator/mask-runs'
 import {
   type CurrentIds,
   useHistoryVersionStore,
@@ -15,9 +17,11 @@ import {
 import { activeToolRunsFor, cancelToolRun, useToolRunTick } from '@/features/tools/tool-run-status'
 import type { ToolRunView } from '@/features/tools/tool-run-types'
 import { useStoppedToolRuns } from '@/features/tools/use-stopped-tool-runs'
+import { toastError } from '@/lib/notify'
 import { useHoverPreview } from '@/lib/use-hover-preview'
 
 import { DeleteConfirm } from '../actions/DeleteConfirm'
+import { cancelImageGrace } from '../actions/image-actions'
 import { EditStripList } from './EditStripList'
 import { EditStripPending } from './EditStripPending'
 import { useEditStack } from './use-edit-stack'
@@ -54,6 +58,41 @@ function currentIdsOf(params: CurrentIdsParams): CurrentIds {
   const version = viewedVersionOf(stack, viewed)
 
   return { currentVersionId: version?.id ?? stack.coverId, currentRunId: null }
+}
+
+/**
+ * Pending version row for a running mask run, keyed by its mask record id.
+ */
+function maskRunView(run: MaskRun): ToolRunView {
+  return {
+    id: run.id,
+    recordId: run.attachedTo.recordId,
+    itemId: run.id,
+    kind: 'mask',
+    label: TOOL_CATALOG.mask.label,
+    status: 'running',
+    progress: null,
+    etaSeconds: null,
+    waitingFor: null,
+    error: null,
+    outcome: null,
+    role: 'mask_apply',
+    engine: 'builtin',
+    source: {
+      recordKind: 'image',
+      recordId: run.attachedTo.recordId,
+      outputId: run.attachedTo.versionId,
+    },
+    inputs: { maskIds: [run.id], invert: false, grow: 0, feather: 0 },
+    binding: null,
+    estimatedUsd: null,
+    isDone: false,
+    isFailed: false,
+    isCancelled: false,
+    isWaiting: false,
+    isInterrupted: false,
+    canCancel: true,
+  }
 }
 
 function stripClass(isCompact: boolean): string {
@@ -129,14 +168,29 @@ export function VersionList(props: VersionListProps) {
   useStoppedToolRuns()
   const handlePreview = useVersionPreview(recordId, recordKind)
 
-  const runs = activeToolRunsFor(recordId)
+  const maskRuns = useActiveMaskRuns(recordId)
+  const runs = [...activeToolRunsFor(recordId), ...maskRuns.map((run) => maskRunView(run))]
+
+  const handleCancelRun = (id: string) => {
+    const maskRun = maskRuns.find((run) => {
+      return run.id === id
+    })
+
+    if (!isNil(maskRun)) {
+      void cancelImageGrace(id).catch(toastError)
+
+      return
+    }
+
+    cancelToolRun(id)
+  }
 
   if (isNil(stack)) {
     if (runs.length === 0) {
       return null
     }
 
-    return <EditStripPending recordId={recordId} runs={runs} onCancel={cancelToolRun} />
+    return <EditStripPending recordId={recordId} runs={runs} onCancel={handleCancelRun} />
   }
 
   const rows = flattenVersionTree(stack.versions)
@@ -163,7 +217,7 @@ export function VersionList(props: VersionListProps) {
         onPreview={handlePreview}
         onSetCover={actions.handleSetCover}
         onDelete={actions.handleDelete}
-        onCancelRun={cancelToolRun}
+        onCancelRun={handleCancelRun}
       />
       <DeleteConfirm
         open={!isNil(actions.pendingDelete)}

@@ -1,7 +1,7 @@
 import { isNil } from 'lodash-es'
 
-import { isAttachedImage } from '@/core/schemas/image-record'
-import { type HistoryItem, isVideoItem } from '@/lib/feed/output-items'
+import { isAttachedImage, isImageActive } from '@/core/schemas/image-record'
+import { type HistoryItem, type ImageGridItem, isVideoItem } from '@/lib/feed/output-items'
 
 /**
  * Videos open at any status, images once the output is saved.
@@ -21,6 +21,24 @@ export function canOpenItem(item: HistoryItem): boolean {
   }
 
   return item.output?.status === 'saved'
+}
+
+/**
+ * Version the source opens at for an attached mask card.
+ * A running run selects its own record id, which the version list shows as a pending row.
+ */
+export function attachedVersionIdOf(item: ImageGridItem): string | null {
+  const attached = item.source.attachedTo
+
+  if (isNil(attached)) {
+    return null
+  }
+
+  if (isImageActive(item.source)) {
+    return item.recordId
+  }
+
+  return attached.versionId
 }
 
 /**

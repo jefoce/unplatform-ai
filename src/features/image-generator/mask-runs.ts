@@ -2,10 +2,11 @@
 
 import { isNil } from 'lodash-es'
 import { create } from 'zustand'
+import { useShallow } from 'zustand/react/shallow'
 
 import type { AttachedTo, ImageRecord } from '@/core/schemas/image-record'
 
-interface MaskRun {
+export interface MaskRun {
   id: string
   attachedTo: AttachedTo
 }
@@ -45,6 +46,19 @@ export const useMaskRunStore = create<MaskRunsStore>((set) => {
     },
   }
 })
+
+/**
+ * Running mask runs that write into one source record.
+ */
+export function useActiveMaskRuns(recordId: string): MaskRun[] {
+  return useMaskRunStore(
+    useShallow((state) => {
+      return state.runs.filter((run) => {
+        return run.attachedTo.recordId === recordId
+      })
+    }),
+  )
+}
 
 /**
  * Registers the created record when it writes into a source record.

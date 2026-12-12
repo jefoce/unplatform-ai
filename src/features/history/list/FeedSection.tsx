@@ -15,7 +15,7 @@ import { type HistoryItem, isVideoItem } from '@/lib/feed/output-items'
 import { useScrollSentinel } from '@/lib/use-scroll-sentinel'
 
 import { SelectionBar } from '../selection/SelectionBar'
-import { canOpenItem, openableViewOrder } from './can-open'
+import { attachedVersionIdOf, canOpenItem, openableViewOrder } from './can-open'
 import { FeedScrollContext, useFeedScrolled } from './feed-scroll'
 import { FeedContent } from './FeedContent'
 import { HistoryModal } from './HistoryModal'
@@ -128,9 +128,15 @@ function openFeedItem(item: HistoryItem, placeholderSrc: string): void {
       return
     }
 
+    const versionId = attachedVersionIdOf(item)
+
+    if (isNil(versionId)) {
+      return
+    }
+
     applyOpenRecordAtVersion({
       recordId: attached.recordId,
-      versionId: attached.versionId,
+      versionId,
       kind: 'image',
     })
 
