@@ -8,6 +8,15 @@ export type RecordKind = (typeof RECORD_KINDS)[number]
 export type GridItemStatus = JobStatus | ImageRecordStatus
 
 /**
+ * Mask run that writes into the card it sits on, never a card of its own.
+ */
+export interface MaskRunBadge {
+  id: string
+  isFailed: boolean
+  estimatedUsd: number | null
+}
+
+/**
  * Tool settings a card renders in place of the generation prompt.
  */
 export interface ToolItemView {
@@ -57,6 +66,11 @@ export interface GridItem {
    * Id of the tool run this placeholder stands in for, absent on real records.
    */
   toolRunId?: string
+
+  /**
+   * Running or failed mask edit that writes into this card's record.
+   */
+  maskRun?: MaskRunBadge
 
   /**
    * Tool view model, set on a tool run and on its finished record.

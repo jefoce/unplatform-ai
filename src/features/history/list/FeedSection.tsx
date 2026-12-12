@@ -121,6 +121,16 @@ function openFeedItem(item: HistoryItem, placeholderSrc: string): void {
     return
   }
 
+  if (!isVideoItem(item) && !isNil(item.maskRun)) {
+    applyOpenRecordAtVersion({
+      recordId: item.recordId,
+      versionId: item.maskRun.id,
+      kind: 'image',
+    })
+
+    return
+  }
+
   if (!isVideoItem(item) && isAttachedImage(item.source)) {
     const attached = item.source.attachedTo
 

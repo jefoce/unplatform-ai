@@ -26,6 +26,8 @@ interface EditStripRunRowProps {
   isCurrent: boolean
   onOpen: (runId: string) => void
   onCancel: (id: string) => void
+  onRerun?: (id: string) => void
+  onDismiss?: (id: string) => void
 }
 
 interface DetailParams {
@@ -129,14 +131,38 @@ function closeLabelOf(run: ToolRunView): string {
   return `Cancel ${run.label}`
 }
 
-function closeRun(run: ToolRunView, onCancel: (id: string) => void): void {
+interface CloseRunParams {
+  run: ToolRunView
+  onCancel: (id: string) => void
+  onDismiss?: (id: string) => void
+}
+
+function closeRun(params: CloseRunParams): void {
+  const { run, onCancel, onDismiss } = params
+
   if (isDismissableRun(run)) {
+    if (!isNil(onDismiss)) {
+      onDismiss(run.id)
+
+      return
+    }
+
     dismissToolRun(run.id)
 
     return
   }
 
   onCancel(run.id)
+}
+
+function rerunRun(run: ToolRunView, onRerun?: (id: string) => void): void {
+  if (!isNil(onRerun)) {
+    onRerun(run.id)
+
+    return
+  }
+
+  void rerunToolRun(run.id).catch(toastError)
 }
 
 /**
@@ -167,11 +193,11 @@ export function EditStripRunRow(props: EditStripRunRowProps) {
   }
 
   const handleRerun = () => {
-    void rerunToolRun(run.id).catch(toastError)
+    rerunRun(run, props.onRerun)
   }
 
   const handleClose = () => {
-    closeRun(run, props.onCancel)
+    closeRun({ run, onCancel: props.onCancel, onDismiss: props.onDismiss })
   }
 
   const isRerunnable = isRerunnableRun(run)

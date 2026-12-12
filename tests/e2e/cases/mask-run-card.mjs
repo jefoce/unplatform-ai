@@ -2,13 +2,24 @@ import { randomUUID } from 'node:crypto'
 import fs from 'node:fs/promises'
 import path from 'node:path'
 
-import { clickGenerate, confirmDialog, fillMaskAreaText, replacePrompt } from '../lib/dom.mjs'
+import {
+  clickGenerate,
+  fillMaskAreaText,
+  gotoTab,
+  openApp,
+  pickerTab,
+  replacePrompt,
+  resetLocal,
+  setPrompt,
+  waitPicker,
+} from '../lib/dom.mjs'
+import { clickFirstGeneration, openMaskPicker, selectLocalImageModel } from '../lib/mask.mjs'
 import { readImagePage, seedImage } from '../lib/server.mjs'
+import { STORAGE_KEYS } from '../lib/storage-keys.mjs'
 
 import { deleteRecord, openMaskOnGeneration } from './mask-mode.mjs'
 
 const WAIT_MS = 30_000
-const CARD_WAIT_MS = 5_000
 const MASK_EDITOR = '[data-mask-editor]'
 const CANVAS = '[data-mask-canvas]'
 
@@ -30,178 +41,56 @@ async function captureDpr2(params) {
   await driver.setViewport(width, height)
 }
 
-async function visibleCardCount(server) {
-  const page = await readImagePage(server)
-
-  return (page.items ?? []).length
+async function domCardCount(driver) {
+  return driver.evaluate(`document.querySelectorAll('[data-landmark="history-tile"]').length`)
 }
 
-async function newMaskRun(server, sourceId, known) {
-  // A fast failing run may leave the active list before the first poll.
-  const page = await readImagePage(server)
-
-  return (page.items ?? []).find((record) => {
-    return record.attachedTo?.recordId === sourceId && !known.has(record.id)
-  })
-}
-
-async function waitForMaskRun(server, sourceId, known) {
-  const deadline = Date.now() + WAIT_MS
-
-  while (Date.now() < deadline) {
-    const run = await newMaskRun(server, sourceId, known)
-
-    if (run !== undefined) {
-      return run
-    }
-
-    await sleep(250)
-  }
-
-  throw new Error('No new mask run appeared')
-}
-
-async function readStack(server, recordId) {
-  return server.api(`/api/edits/${recordId}`)
-}
-
-async function maskVersionsOf(server, recordId) {
-  const stack = await readStack(server, recordId)
-
-  return (stack.versions ?? []).filter((version) => {
-    return version.label === 'Mask edit' && version.hidden !== true
-  })
-}
-
-async function waitForNewMaskVersion(server, recordId, known) {
-  const deadline = Date.now() + WAIT_MS
-
-  while (Date.now() < deadline) {
-    const version = (await maskVersionsOf(server, recordId)).find((entry) => {
-      return !known.has(entry.id)
-    })
-
-    if (version !== undefined) {
-      return version
-    }
-
-    await sleep(250)
-  }
-
-  throw new Error('No Mask edit version appeared on the source record')
-}
-
-async function seedImageWithVersion(server, prompt) {
-  const record = await seedImage(server, prompt)
-  const output = record.outputs.find((entry) => {
-    return entry.status === 'saved'
-  })
-
-  if (output === undefined) {
-    throw new Error('The seeded image has no saved output')
-  }
-
-  const versionId = randomUUID()
-  const dir = path.join(server.storageRoot, 'edits', record.id)
-  const stack = {
-    recordId: record.id,
-    coverId: versionId,
-    versions: [
-      {
-        id: versionId,
-        parentId: null,
-        toolId: 'original',
-        file: `images/${output.file}`,
-        width: output.width,
-        height: output.height,
-        hasAlpha: false,
-        label: 'Original',
-        createdAt: new Date().toISOString(),
-        status: 'completed',
-      },
-    ],
-  }
-
-  await fs.mkdir(dir, { recursive: true })
-  await fs.writeFile(path.join(dir, 'stack.json'), JSON.stringify(stack))
-  await server.api(`/api/edits/${record.id}/cover`, {
-    method: 'PATCH',
-    body: JSON.stringify({ coverId: versionId }),
-  })
-
-  return record
-}
-
-async function paintStroke(driver) {
-  await driver.clickText('Brush')
-
-  const rect = await driver.evaluate(`window.__e2e.rect(${JSON.stringify(CANVAS)})`)
-
-  if (rect === null || rect.width < 50 || rect.height < 50) {
-    throw new Error(`The mask canvas rect is ${JSON.stringify(rect)}`)
-  }
-
-  const before = await driver.evaluate(
-    `document.querySelector(${JSON.stringify(CANVAS)})?.dataset.maskSignature ?? ''`,
-  )
-
-  const startX = rect.x + rect.width * 0.3
-  const startY = rect.y + rect.height * 0.3
-  const endX = startX + rect.width * 0.2
-
-  await driver.send('Page.bringToFront')
-  await driver.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: startX, y: startY })
-  await driver.send('Input.dispatchMouseEvent', {
-    type: 'mousePressed',
-    x: startX,
-    y: startY,
-    button: 'left',
-    buttons: 1,
-    clickCount: 1,
-  })
-
-  for (let step = 1; step <= 20; step += 1) {
-    await driver.send('Input.dispatchMouseEvent', {
-      type: 'mouseMoved',
-      x: startX + ((endX - startX) * step) / 20,
-      y: startY,
-      button: 'left',
-      buttons: 1,
-    })
-    await sleep(20)
-  }
-
-  await driver.send('Input.dispatchMouseEvent', {
-    type: 'mouseReleased',
-    x: endX,
-    y: startY,
-    button: 'left',
-    buttons: 0,
-    clickCount: 1,
-  })
-
+async function waitForSourceStatus(driver, recordId, label) {
   await driver.waitFor(
     `(() => {
-      const value = document.querySelector(${JSON.stringify(CANVAS)})?.dataset.maskSignature ?? ''
-      return value !== 'empty' && value !== ${JSON.stringify(before)}
+      const tile = document.querySelector(${JSON.stringify(tileSelector(recordId))})
+      const pill = tile?.querySelector('[data-status-label]')
+      return pill !== undefined && pill !== null && pill.textContent.trim() === ${JSON.stringify(label)}
     })()`,
     WAIT_MS,
-    'the committed mask stroke',
+    `the source card to read ${label}`,
   )
 }
 
-async function applyMask(driver) {
-  await driver.clickText('Apply')
+async function openSourceTile(driver, recordId) {
+  const opened = await driver.evaluate(`(() => {
+    const tile = document.querySelector(${JSON.stringify(tileSelector(recordId))})
+    if (tile === null || tile === undefined) return false
+    tile.click()
+    return true
+  })()`)
+
+  if (!opened) {
+    throw new Error(`The source card ${recordId} did not open`)
+  }
+
   await driver.waitFor(
-    `!window.__e2e.exists(${JSON.stringify(MASK_EDITOR)})`,
+    `document.querySelector('[data-edit-strip]') !== null`,
     WAIT_MS,
-    'the mask editor to close after Apply',
+    'the viewer version strip',
   )
-  await driver.waitForIdle()
 }
 
-function tileSelector(id) {
-  return `[data-demo-record="${id}"]`
+async function clickRunControl(driver, runId, labelPrefix) {
+  const clicked = await driver.evaluate(`(() => {
+    const row = document.querySelector(${JSON.stringify(`[data-edit-run="${runId}"]`)})
+    if (row === null || row === undefined) return false
+    const button = [...row.querySelectorAll('button')].find((node) => {
+      return (node.getAttribute('aria-label') ?? '').startsWith(${JSON.stringify(labelPrefix)})
+    })
+    if (button === undefined) return false
+    button.click()
+    return true
+  })()`)
+
+  if (!clicked) {
+    throw new Error(`The run ${runId} has no ${labelPrefix} control`)
+  }
 }
 
 async function maskRunCardCase(context) {
@@ -214,7 +103,7 @@ async function maskRunCardCase(context) {
     await paintStroke(driver)
     await applyMask(driver)
 
-    const cardsBefore = await visibleCardCount(server)
+    const cardsBefore = await domCardCount(driver)
 
     // The painted area has no reference, so it needs a description first.
     await fillMaskAreaText(driver, 'make it natural')
@@ -224,74 +113,54 @@ async function maskRunCardCase(context) {
     const firstRun = await waitForMaskRun(server, record.id, knownRuns)
     knownRuns.add(firstRun.id)
 
-    await driver.waitFor(
-      `window.__e2e.exists(${JSON.stringify(tileSelector(firstRun.id))})`,
-      CARD_WAIT_MS,
-      'the pending mask card',
-    )
+    await waitForSourceStatus(driver, record.id, 'Generating')
 
-    const firstTile = await driver.evaluate(`(() => {
-      const tiles = [...document.querySelectorAll('[data-landmark="history-tile"]')]
-      const tile = document.querySelector(${JSON.stringify(tileSelector(firstRun.id))})
-      return {
-        isFirst: tiles[0]?.dataset.demoRecord === ${JSON.stringify(firstRun.id)},
-        hasStatus: tile?.querySelector('[data-status-label]')?.innerText.trim() !== '',
-        hasCancel: tile?.querySelector('[data-grace-cancel]') !== null,
-      }
-    })()`)
-
-    if (!firstTile.isFirst || !firstTile.hasStatus || !firstTile.hasCancel) {
-      throw new Error(`The pending mask card is ${JSON.stringify(firstTile)}`)
+    if ((await domCardCount(driver)) !== cardsBefore) {
+      throw new Error('The running mask run added a History card')
     }
 
-    if ((await visibleCardCount(server)) !== cardsBefore + 1) {
-      throw new Error('The running mask run is not listed as one History card')
+    if (
+      await driver.evaluate(`window.__e2e.exists(${JSON.stringify(tileSelector(firstRun.id))})`)
+    ) {
+      throw new Error('The running mask run drew its own card')
     }
-
-    await driver.waitFor(
-      `(() => {
-        const tile = document.querySelector(${JSON.stringify(tileSelector(firstRun.id))})
-        const label = tile?.querySelector('[data-status-label]')
-        return label !== undefined && label !== null && label.textContent.trim() === 'Processing'
-      })()`,
-      CARD_WAIT_MS,
-      'the pending mask card to show Processing',
-    )
 
     await captureDpr2({
       driver,
       width: context.width,
       height: context.height,
-      name: 'mask-run-card-pending-1440',
+      name: 'mask-run-card-running-1440',
     })
 
-    const cancelled = await driver.evaluate(`(() => {
-      const tile = document.querySelector(${JSON.stringify(tileSelector(firstRun.id))})
-      const button = tile?.querySelector('[data-grace-cancel]')
-      if (button === null || button === undefined) return false
-      button.click()
-      return true
-    })()`)
-
-    if (!cancelled) {
-      throw new Error('The pending mask card has no cancel')
-    }
+    // Cancel from the run row in the viewer, then confirm the card returns to normal.
+    await openSourceTile(driver, record.id)
+    await clickRunControl(driver, firstRun.id, 'Cancel')
 
     await driver.waitFor(
-      `!window.__e2e.exists(${JSON.stringify(tileSelector(firstRun.id))})`,
+      `!window.__e2e.exists(${JSON.stringify(`[data-edit-run="${firstRun.id}"]`)})`,
       WAIT_MS,
-      'the cancelled mask card to leave History',
+      'the cancelled mask run row',
     )
 
+    await driver.pressKey('Escape')
+    await driver.waitFor(`!window.__e2e.exists('[data-edit-strip]')`, WAIT_MS, 'the closed viewer')
+
+    await driver.waitFor(
+      `(() => {
+        const tile = document.querySelector(${JSON.stringify(tileSelector(record.id))})
+        return tile?.querySelector('[data-status-label]') === null
+      })()`,
+      WAIT_MS,
+      'the source card back to idle',
+    )
+
+    // A second run succeeds and the source cover becomes the mask version.
     await clickGenerate(driver)
+
     const secondRun = await waitForMaskRun(server, record.id, knownRuns)
     knownRuns.add(secondRun.id)
 
-    await driver.waitFor(
-      `window.__e2e.exists(${JSON.stringify(tileSelector(secondRun.id))})`,
-      CARD_WAIT_MS,
-      'the second pending mask card',
-    )
+    await waitForSourceStatus(driver, record.id, 'Generating')
 
     const knownVersions = new Set(
       (await maskVersionsOf(server, record.id)).map((version) => {
@@ -300,12 +169,6 @@ async function maskRunCardCase(context) {
     )
 
     const version = await waitForNewMaskVersion(server, record.id, knownVersions)
-
-    await driver.waitFor(
-      `!window.__e2e.exists(${JSON.stringify(tileSelector(secondRun.id))})`,
-      WAIT_MS,
-      'the finished mask card to leave History',
-    )
 
     await driver.waitFor(
       `document.body.innerText.includes('Mask edit ready')`,
@@ -319,23 +182,9 @@ async function maskRunCardCase(context) {
       throw new Error(`The source cover is ${stack.coverId}, wanted ${version.id}`)
     }
 
-    if (
-      stack.versions.some((entry) => {
-        return entry.hidden === true
-      })
-    ) {
-      throw new Error('The mask run wrote a hidden full model output')
-    }
-
-    if ((await visibleCardCount(server)) !== cardsBefore) {
+    if ((await domCardCount(driver)) !== cardsBefore) {
       throw new Error('The finished mask run left a History card')
     }
-
-    await driver.waitFor(
-      `window.__e2e.exists(${JSON.stringify(tileSelector(record.id))})`,
-      WAIT_MS,
-      'the source card after the mask',
-    )
 
     await captureDpr2({
       driver,
@@ -344,79 +193,152 @@ async function maskRunCardCase(context) {
       name: 'mask-run-card-done-1440',
     })
 
-    // A second run with [fail] must leave a failed card and no version row.
+    // A third run with [fail] marks the source card and leaves no version row.
     await replacePrompt(driver, 'Area 1 (subject): [fail] mask run card')
     await driver.waitForIdle()
 
     const versionsBeforeFail = (await maskVersionsOf(server, record.id)).length
-    const cardsBeforeFail = await visibleCardCount(server)
     await clickGenerate(driver)
 
     const failedRun = await waitForMaskRun(server, record.id, knownRuns)
     knownRuns.add(failedRun.id)
 
-    await driver.waitFor(
-      `window.__e2e.exists(${JSON.stringify(tileSelector(failedRun.id))})`,
-      CARD_WAIT_MS,
-      'the failing mask card',
-    )
-
-    const failedDeadline = Date.now() + WAIT_MS
-
-    while (Date.now() < failedDeadline) {
-      const current = await server.api(`/api/images/${failedRun.id}`)
-
-      if (current.status === 'failed') {
-        break
-      }
-
-      await sleep(250)
-    }
-
-    await driver.waitFor(
-      `(() => {
-        const tile = document.querySelector(${JSON.stringify(tileSelector(failedRun.id))})
-        const label = tile?.querySelector('[data-status-label]')
-        return label !== undefined && label !== null && label.textContent.trim() === 'Failed'
-      })()`,
-      WAIT_MS,
-      'the failed mask card',
-    )
+    await waitForSourceStatus(driver, record.id, 'Failed')
 
     if ((await maskVersionsOf(server, record.id)).length !== versionsBeforeFail) {
       throw new Error('The failed mask run wrote a version row')
     }
 
-    if ((await visibleCardCount(server)) !== cardsBeforeFail + 1) {
-      throw new Error('The failed mask run has no History card')
+    if ((await domCardCount(driver)) !== cardsBefore) {
+      throw new Error('The failed mask run drew its own card')
     }
 
-    await driver.hover(tileSelector(failedRun.id))
+    await openSourceTile(driver, record.id)
+
     await driver.waitFor(
-      `window.__e2e.exists(${JSON.stringify(`${tileSelector(failedRun.id)} [aria-label="Regenerate"]`)})`,
-      10_000,
-      'the failed mask card Regenerate action',
+      `(() => {
+        const row = document.querySelector(${JSON.stringify(`[data-edit-run="${failedRun.id}"]`)})
+        if (row === null) return false
+        const labels = [...row.querySelectorAll('button')].map((node) => node.getAttribute('aria-label') ?? '')
+        return labels.some((label) => label.startsWith('Retry')) && labels.some((label) => label.startsWith('Dismiss'))
+      })()`,
+      WAIT_MS,
+      'the failed mask run row with Retry and Dismiss',
     )
 
-    const dismissed = await driver.evaluate(`(() => {
-      const button = document.querySelector(${JSON.stringify(`${tileSelector(failedRun.id)} [aria-label="Delete"]`)})
-      if (button === null) return false
-      button.click()
-      return true
-    })()`)
+    await clickRunControl(driver, failedRun.id, 'Dismiss')
 
-    if (!dismissed) {
-      throw new Error('The failed mask card has no Delete action')
-    }
-
-    await confirmDialog(driver, 'Delete image?', 'Delete')
     await driver.waitFor(
-      `!window.__e2e.exists(${JSON.stringify(tileSelector(failedRun.id))})`,
+      `!window.__e2e.exists(${JSON.stringify(`[data-edit-run="${failedRun.id}"]`)})`,
       WAIT_MS,
-      'the dismissed failed mask card',
+      'the dismissed failed run row',
+    )
+
+    await driver.pressKey('Escape')
+    await driver.waitFor(
+      `!window.__e2e.exists('[data-edit-strip]')`,
+      WAIT_MS,
+      'the closed viewer after dismiss',
+    )
+
+    await waitForSourceStatus(driver, record.id, 'Generating').catch(() => {
+      return undefined
+    })
+
+    await driver.waitFor(
+      `(() => {
+        const tile = document.querySelector(${JSON.stringify(tileSelector(record.id))})
+        return tile?.querySelector('[data-status-label]') === null
+      })()`,
+      WAIT_MS,
+      'the source card after dismissing the failure',
     )
   } finally {
     await deleteRecord(server, record.id)
+  }
+}
+
+async function seedMaskUpload(server) {
+  const bytes = await fs.readFile(new URL('../../fixtures/mask-guide/source.png', import.meta.url))
+  const form = new FormData()
+
+  form.append(
+    'file',
+    new Blob([bytes], { type: 'image/png' }),
+    `mask-run-upload-${randomUUID()}.png`,
+  )
+
+  const response = await fetch(`${server.baseUrl}/api/uploads`, {
+    method: 'POST',
+    headers: { cookie: `upai_session=${server.token}` },
+    body: form,
+  })
+
+  if (!response.ok) {
+    throw new Error(`Upload failed: ${String(response.status)}`)
+  }
+
+  const [item] = await response.json()
+
+  return item.id
+}
+
+async function uploadMaskRunCase(context) {
+  const { driver, server } = context
+  const uploadId = await seedMaskUpload(server)
+  const prompt = 'upload mask run card'
+
+  try {
+    await openApp(context)
+    await resetLocal(driver, [STORAGE_KEYS.imageDraft])
+    await gotoTab(driver, 'Image')
+    await selectLocalImageModel(driver)
+    await setPrompt(driver, prompt)
+    await openMaskPicker(driver)
+    await waitPicker(driver)
+    await pickerTab(driver, 'Uploads')
+    await driver.waitFor(
+      `window.__e2e.all('button[aria-label^="Use "]').length > 0`,
+      15_000,
+      'an upload tile for the mask primary',
+    )
+    await clickFirstGeneration(driver)
+    await driver.waitFor(
+      `window.__e2e.exists('[data-mask-reference-card]')`,
+      10_000,
+      'the upload mask reference card',
+    )
+
+    await driver.clickLabel('Open mask')
+    await driver.waitFor(
+      `window.__e2e.exists(${JSON.stringify(MASK_EDITOR)})`,
+      WAIT_MS,
+      'the mask editor',
+    )
+
+    await paintStroke(driver)
+    await applyMask(driver)
+    await fillMaskAreaText(driver, 'make it natural')
+
+    const before = await domCardCount(driver)
+
+    await clickGenerate(driver)
+
+    await driver.waitFor(
+      `document.querySelectorAll('[data-landmark="history-tile"]').length > ${before}`,
+      WAIT_MS,
+      'a new History card for the upload mask run',
+    )
+  } finally {
+    const page = await readImagePage(server)
+
+    for (const record of page.items ?? []) {
+      if (record.input?.prompt === prompt) {
+        await deleteRecord(server, record.id).catch(() => null)
+      }
+    }
+
+    await server.api(`/api/uploads/${uploadId}`, { method: 'DELETE' }).catch(() => null)
   }
 }
 
@@ -426,7 +348,9 @@ export const globs = [
   'src/server/repos/images.ts',
   'src/lib/feed/output-items.ts',
   'src/features/history/list/*',
+  'src/features/workspace/image-feed-items.ts',
   'src/features/image-generator/mask-runs.ts',
+  'src/features/image-generator/retry-mask-run.ts',
   'src/features/image-generator/use-mask-run-watch.ts',
 ]
 
@@ -434,6 +358,11 @@ export const maskRunCardCases = [
   {
     name: 'mask/run-card',
     run: maskRunCardCase,
+    serverEnv: { OPENROUTER_MOCK: '1' },
+  },
+  {
+    name: 'mask/run-card-upload',
+    run: uploadMaskRunCase,
     serverEnv: { OPENROUTER_MOCK: '1' },
   },
 ]

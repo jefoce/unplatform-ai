@@ -5,6 +5,7 @@ import { isNil } from 'lodash-es'
 
 import type { EditTreeRow } from '@/core/edits/version-tree'
 import type { EditVersion } from '@/core/schemas/edit-stack'
+import { handleDismissMaskRun, handleRetryMaskRun } from '@/features/image-generator/retry-mask-run'
 import type { CurrentIds } from '@/features/shared/history-version-store'
 import type { ToolRunView } from '@/features/tools/tool-run-types'
 import { cn } from '@/lib/cn'
@@ -12,6 +13,13 @@ import { cn } from '@/lib/cn'
 import { EditStripRow } from './EditStripRow'
 import { EditStripRunRow } from './EditStripRunRow'
 import { VERSION_STRIP_MIN_HEIGHT } from './version-strip'
+
+const MASK_RUN_HANDLERS = {
+  onRerun: handleRetryMaskRun,
+  onDismiss: handleDismissMaskRun,
+}
+
+const NO_RUN_HANDLERS = {}
 
 function viewportClass(isCompact: boolean): string {
   if (isCompact) {
@@ -111,6 +119,9 @@ export function EditStripList(props: EditStripListProps) {
         })}
 
         {runs.map((run) => {
+          const isMaskRun = run.kind === 'mask'
+          const maskHandlers = isMaskRun ? MASK_RUN_HANDLERS : NO_RUN_HANDLERS
+
           return (
             <EditStripRunRow
               key={run.id}
@@ -119,6 +130,7 @@ export function EditStripList(props: EditStripListProps) {
               isCurrent={run.id === props.currentIds.currentRunId}
               onOpen={props.onOpen}
               onCancel={props.onCancelRun}
+              {...maskHandlers}
             />
           )
         })}
