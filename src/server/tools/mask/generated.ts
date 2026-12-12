@@ -6,6 +6,7 @@ import path from 'node:path'
 
 import { isNil } from 'lodash-es'
 
+import { FULL_OUTPUT_LABEL } from '@/core/edits/edit-stack-types'
 import type { EditVersion } from '@/core/schemas/edit-stack'
 import { TOOL_CATALOG } from '@/core/tools/tool-catalog'
 
@@ -60,6 +61,7 @@ export interface AppendMaskResultParams {
   generationId: string
   sourceVersionId: string | null
   composite: Buffer
+  fullOutput: Buffer
   masks: readonly Buffer[]
   width?: number
   height?: number
@@ -76,7 +78,7 @@ export interface AppendedMaskResult {
 export async function appendMaskResultVersion(
   params: AppendMaskResultParams,
 ): Promise<AppendedMaskResult> {
-  const { recordId, uploadId, generationId, composite, masks } = params
+  const { recordId, uploadId, generationId, composite, fullOutput, masks } = params
   const upload = await resolveUploadSource(uploadId)
   const stack = await readEditStack(recordId)
   const uploaded = await getUpload(uploadId)
@@ -105,6 +107,13 @@ export async function appendMaskResultVersion(
     masks,
   })
 
+  const hidden = await writeVersionFiles({
+    recordId,
+    versionId: randomUUID(),
+    bytes: fullOutput,
+    masks: [],
+  })
+
   await appendEditVersion({
     recordId,
     root,
@@ -122,6 +131,26 @@ export async function appendMaskResultVersion(
       label: TOOL_CATALOG.mask.label,
       createdAt: new Date().toISOString(),
       status: 'completed',
+    },
+  })
+
+  await appendEditVersion({
+    recordId,
+    root,
+    parentId: visible.id,
+    version: {
+      id: hidden.id,
+      parentId: visible.id,
+      toolId: 'mask',
+      file: hidden.file,
+      width,
+      height,
+      hasAlpha: false,
+      generationId,
+      label: FULL_OUTPUT_LABEL,
+      createdAt: new Date().toISOString(),
+      status: 'completed',
+      hidden: true,
     },
   })
 

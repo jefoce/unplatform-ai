@@ -57,6 +57,105 @@ async function waitForSourceStatus(driver, recordId, label) {
   )
 }
 
+async function newMaskRun(server, sourceId, known) {
+  const page = await readImagePage(server)
+
+  return (page.items ?? []).find((record) => {
+    return record.attachedTo?.recordId === sourceId && !known.has(record.id)
+  })
+}
+
+async function waitForMaskRun(server, sourceId, known) {
+  const deadline = Date.now() + WAIT_MS
+
+  while (Date.now() < deadline) {
+    const run = await newMaskRun(server, sourceId, known)
+
+    if (run !== undefined) {
+      return run
+    }
+
+    await sleep(250)
+  }
+
+  throw new Error('No new mask run appeared')
+}
+
+async function readStack(server, recordId) {
+  return server.api(`/api/edits/${recordId}`)
+}
+
+async function maskVersionsOf(server, recordId) {
+  const stack = await readStack(server, recordId)
+
+  return (stack.versions ?? []).filter((version) => {
+    return version.label === 'Mask edit' && version.hidden !== true
+  })
+}
+
+async function fullOutputOf(server, recordId) {
+  const stack = await readStack(server, recordId)
+
+  return (stack.versions ?? []).find((version) => {
+    return version.hidden === true
+  })
+}
+
+async function waitForNewMaskVersion(server, recordId, known) {
+  const deadline = Date.now() + WAIT_MS
+
+  while (Date.now() < deadline) {
+    const version = (await maskVersionsOf(server, recordId)).find((entry) => {
+      return !known.has(entry.id)
+    })
+
+    if (version !== undefined) {
+      return version
+    }
+
+    await sleep(250)
+  }
+
+  throw new Error('No Mask edit version appeared on the source record')
+}
+
+async function seedImageWithVersion(server, prompt) {
+  const record = await seedImage(server, prompt)
+  const output = record.outputs.find((entry) => {
+    return entry.status === 'saved'
+  })
+
+  if (output === undefined) {
+    throw new Error('The seeded image has no saved output')
+  }
+
+  const versionId = randomUUID()
+  const dir = path.join(server.storageRoot, 'edits', record.id)
+  const stack = {
+    recordId: record.id,
+    coverId: versionId,
+    versions: [
+      {
+        id: versionId,
+        parentId: null,
+        toolId: 'original',
+        file: `images/${output.file}`,
+        width: output.width,
+        height: output.height,
+        hasAlpha: false,
+        label: 'Original',
+        createdAt: new Date().toISOString(),
+        status: 'completed',
+      },
+    ],
+  }
+
+  await fs.mkdir(dir, { recursive: true })
+  await fs.writeFile(path.join(dir, 'stack.json'), JSON.stringify(stack))
+
+  return { ...record, versionId }
+}
+
 async function openSourceTile(driver, recordId) {
   const opened = await driver.evaluate(`(() => {
     const tile = document.querySelector(${JSON.stringify(tileSelector(recordId))})
@@ -182,6 +281,12 @@ async function maskRunCardCase(context) {
       throw new Error(`The source cover is ${stack.coverId}, wanted ${version.id}`)
     }
 
+    const fullOutput = await fullOutputOf(server, record.id)
+
+    if (fullOutput === undefined || fullOutput.parentId !== version.id) {
+      throw new Error('The Mask edit has no Full output child')
+    }
+
     if ((await domCardCount(driver)) !== cardsBefore) {
       throw new Error('The finished mask run left a History card')
     }
@@ -192,6 +297,21 @@ async function maskRunCardCase(context) {
       height: context.height,
       name: 'mask-run-card-done-1440',
     })
+
+    await openSourceTile(driver, record.id)
+    await driver.waitFor(
+      `document.querySelector('[data-edit-version="${fullOutput.id}"][data-edit-child="true"]') !== null`,
+      WAIT_MS,
+      'the Full output child row',
+    )
+
+    await driver.waitFor(
+      `!document.body.innerText.includes('Show full model output')`,
+      WAIT_MS,
+      'no full output toggle',
+    )
+
+    await driver.pressKey('Escape')
 
     // A third run with [fail] marks the source card and leaves no version row.
     await replacePrompt(driver, 'Area 1 (subject): [fail] mask run card')

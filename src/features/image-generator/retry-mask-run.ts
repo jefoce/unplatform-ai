@@ -10,7 +10,7 @@ import { useMaskRunStore, watchMaskRun } from './mask-runs'
 /**
  * Resubmits a failed mask run from the record it left in the feed.
  */
-export async function retryMaskRun(recordId: string): Promise<void> {
+async function retryMaskRun(recordId: string): Promise<void> {
   const failed = await getImage(recordId)
 
   useMaskRunStore.getState().remove(recordId)
@@ -24,7 +24,7 @@ export async function retryMaskRun(recordId: string): Promise<void> {
 /**
  * Drops one failed run and its attached record.
  */
-export async function dismissMaskRun(recordId: string): Promise<void> {
+async function dismissMaskRun(recordId: string): Promise<void> {
   useMaskRunStore.getState().remove(recordId)
   await deleteImageRecord(recordId)
   await refreshImages()

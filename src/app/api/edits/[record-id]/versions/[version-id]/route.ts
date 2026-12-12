@@ -1,9 +1,10 @@
-import { isNil } from 'lodash-es'
+import { isNil, uniq } from 'lodash-es'
 import { z } from 'zod'
 
-import { editDeleteRules, removeEditVersion } from '@/core/edits/version-tree'
+import { versionsRemovedBy } from '@/core/edits/full-output'
+import { editDeleteRules, removeEditVersion } from '@/core/edits/version-delete'
 import { isNonEmptyString } from '@/core/guards'
-import type { EditVersion } from '@/core/schemas/edit-stack'
+import type { EditStack, EditVersion } from '@/core/schemas/edit-stack'
 import { removeEditVersionFiles } from '@/server/edits/edit-files'
 import { syncRecordEditSummary } from '@/server/edits/record-summary'
 import { HttpError } from '@/server/errors'
@@ -33,12 +34,57 @@ interface EditVersionRouteContext {
   params: Promise<EditVersionRouteParams>
 }
 
-async function discardGenerationOf(version: EditVersion): Promise<void> {
-  if (!isNonEmptyString(version.generationId)) {
-    return
+interface DeletableParams {
+  recordId: string
+  versionId: string
+  confirm: string | undefined
+}
+
+function assertDeletable(params: DeletableParams, stack: EditStack): void {
+  const { versionId, confirm } = params
+
+  const version = stack.versions.find((entry) => {
+    return entry.id === versionId
+  })
+
+  if (isNil(version)) {
+    throw new HttpError(404, 'Version not found')
   }
 
-  await discardAttachedImage(version.generationId)
+  const rules = editDeleteRules(stack, versionId)
+
+  if (!rules.canDelete) {
+    throw new HttpError(400, 'The original version cannot be deleted')
+  }
+
+  if (rules.requiresConfirm && isNil(confirm)) {
+    throw new HttpError(409, 'Version has children. Confirm to delete it.')
+  }
+}
+
+interface ClearRemovedParams {
+  recordId: string
+  removed: EditVersion[]
+}
+
+async function clearRemovedVersions(params: ClearRemovedParams): Promise<void> {
+  const { recordId, removed } = params
+
+  for (const version of removed) {
+    await removeEditVersionFiles(recordId, version)
+  }
+
+  const generationIds = uniq(
+    removed
+      .map((entry) => {
+        return entry.generationId
+      })
+      .filter(isNonEmptyString),
+  )
+
+  for (const generationId of generationIds) {
+    await discardAttachedImage(generationId)
+  }
 }
 
 export async function DELETE(request: Request, context: EditVersionRouteContext) {
@@ -63,23 +109,9 @@ export async function DELETE(request: Request, context: EditVersionRouteContext)
       throw new HttpError(404, 'Edit stack not found')
     }
 
-    const version = stack.versions.find((entry) => {
-      return entry.id === versionId
-    })
+    assertDeletable({ recordId, versionId, confirm: query.data.confirm }, stack)
 
-    if (isNil(version)) {
-      throw new HttpError(404, 'Version not found')
-    }
-
-    const rules = editDeleteRules(stack, versionId)
-
-    if (!rules.canDelete) {
-      throw new HttpError(400, 'The original version cannot be deleted')
-    }
-
-    if (rules.requiresConfirm && isNil(query.data.confirm)) {
-      throw new HttpError(409, 'Version has children. Confirm to delete it.')
-    }
+    const removed = versionsRemovedBy(stack.versions, versionId)
 
     const next = await updateEditStack(recordId, (current) => {
       return removeEditVersion(current, versionId)
@@ -90,8 +122,7 @@ export async function DELETE(request: Request, context: EditVersionRouteContext)
     }
 
     await cancelToolsForSource({ recordId, versionId })
-    await removeEditVersionFiles(recordId, version)
-    await discardGenerationOf(version)
+    await clearRemovedVersions({ recordId, removed })
     await syncRecordEditSummary(recordId)
 
     return new Response(null, { status: 204 })

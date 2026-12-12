@@ -18,10 +18,10 @@ const WAIT_MS = 30_000
 function version(params) {
   const { id, parentId, label, file, width, height } = params
 
-  return {
+  const entry = {
     id,
     parentId,
-    toolId: 'upscale',
+    toolId: params.toolId ?? 'upscale',
     file,
     width,
     height,
@@ -30,6 +30,16 @@ function version(params) {
     createdAt: '2026-01-01T00:00:00.000Z',
     status: 'completed',
   }
+
+  if (params.hidden === true) {
+    entry.hidden = true
+  }
+
+  if (params.generationId !== undefined) {
+    entry.generationId = params.generationId
+  }
+
+  return entry
 }
 
 async function solidPng(file, size, color) {
@@ -53,14 +63,17 @@ async function seedStack(server) {
   const rootId = randomUUID()
   const secondId = randomUUID()
   const thirdId = randomUUID()
+  const fourthId = randomUUID()
   const dir = path.join(server.storageRoot, 'edits', record.id)
   const secondFile = `${secondId}.png`
   const thirdFile = `${thirdId}.png`
+  const fourthFile = `${fourthId}.png`
   const secondSize = { width: output.width * 2, height: output.height * 2 }
 
   await fs.mkdir(dir, { recursive: true })
   await solidPng(path.join(dir, secondFile), secondSize, { r: 255, g: 0, b: 0 })
   await solidPng(path.join(dir, thirdFile), output, { r: 0, g: 0, b: 255 })
+  await solidPng(path.join(dir, fourthFile), output, { r: 0, g: 255, b: 0 })
 
   const stack = {
     recordId: record.id,
@@ -89,6 +102,19 @@ async function seedStack(server) {
         file: `edits/${record.id}/${thirdFile}`,
         width: output.width,
         height: output.height,
+        toolId: 'mask',
+        generationId: 'gen-mask',
+      }),
+      version({
+        id: fourthId,
+        parentId: thirdId,
+        label: 'Full output',
+        file: `edits/${record.id}/${fourthFile}`,
+        width: output.width,
+        height: output.height,
+        toolId: 'mask',
+        generationId: 'gen-mask',
+        hidden: true,
       }),
     ],
   }
@@ -100,7 +126,7 @@ async function seedStack(server) {
     body: JSON.stringify({ coverId: secondId }),
   })
 
-  return { record, output, rootId, thirdId }
+  return { record, output, rootId, thirdId, fourthId }
 }
 
 async function captureDpr2(driver, width, height) {

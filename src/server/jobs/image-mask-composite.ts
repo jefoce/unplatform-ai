@@ -149,6 +149,7 @@ export async function maskComposite(
       generationId: record.id,
       sourceVersionId: sourceVersionIdOf(record),
       composite,
+      fullOutput: bytes,
       masks: masks.map((mask) => {
         return mask.png
       }),

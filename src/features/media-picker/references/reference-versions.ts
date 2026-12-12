@@ -38,9 +38,13 @@ export function refVersionThumb(params: RefVersionThumbParams): string {
  * Pinned version first, then the rest newest first.
  */
 export function refVersionRows(stack: EditStack, usedId: string | null): RefVersionRow[] {
-  const rows: RefVersionRow[] = flattenVersionTree(stack.versions).map((row) => {
-    return { version: row.version, number: row.number, label: row.label }
-  })
+  const rows: RefVersionRow[] = flattenVersionTree(stack.versions)
+    .filter((row) => {
+      return !row.isChild
+    })
+    .map((row) => {
+      return { version: row.version, number: row.number, label: row.label }
+    })
 
   const wanted = usedId ?? stack.coverId
 

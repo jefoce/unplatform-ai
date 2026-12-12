@@ -1,13 +1,12 @@
 import { describe, expect, it } from 'vitest'
 
 import type { EditVersionStatus } from '../src/core/edits/edit-stack-types'
+import { editDeleteRules, removeEditVersion } from '../src/core/edits/version-delete'
 import {
   addEditVersion,
-  editDeleteRules,
   editStackSummary,
   flattenVersionTree,
   parentChain,
-  removeEditVersion,
   setEditCover,
   versionDepth,
 } from '../src/core/edits/version-tree'
@@ -19,12 +18,14 @@ interface VersionParams {
   createdAt: string
   label?: string
   status?: EditVersionStatus
+  generationId?: string
+  hidden?: boolean
 }
 
 function version(params: VersionParams): EditVersion {
   const { id, parentId, createdAt, label = 'Upscale 4x', status = 'completed' } = params
 
-  return {
+  const entry: EditVersion = {
     id,
     parentId,
     toolId: 'upscale',
@@ -36,6 +37,16 @@ function version(params: VersionParams): EditVersion {
     createdAt,
     status,
   }
+
+  if (params.hidden === true) {
+    entry.hidden = true
+  }
+
+  if (params.generationId !== undefined) {
+    entry.generationId = params.generationId
+  }
+
+  return entry
 }
 
 function stackWith(versions: EditVersion[]): EditStack {

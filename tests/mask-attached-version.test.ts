@@ -1,25 +1,21 @@
 import { createHash, randomUUID } from 'node:crypto'
-import fs from 'node:fs/promises'
-import path from 'node:path'
 
 import { isNil } from 'lodash-es'
-import sharp from 'sharp'
 import { describe, expect, it } from 'vitest'
 
 import {
   type ImageRecord,
   ImageRecordSchema,
-  type ImageSavedOutput,
   isAttachedImage,
 } from '@/core/schemas/image-record'
 import { readEditStack } from '@/server/repos/edit-stacks'
-import { getImage, listImages, listVisibleImages, saveImage } from '@/server/repos/images'
+import { listImages, listVisibleImages, saveImage } from '@/server/repos/images'
 import { saveFileUpload } from '@/server/repos/uploads'
-import { deleteImage, discardAttachedImage } from '@/server/services/image-actions'
 import { attachedToOf } from '@/server/services/image-create'
 import { appendMaskResultVersion } from '@/server/tools/mask/generated'
 
 import { createThreeVersionStack } from './helpers/edit-version-fixtures'
+import { pngBytes } from './helpers/mask-attached'
 
 interface RecordParams {
   id?: string
@@ -60,44 +56,6 @@ function imageRecord(params: RecordParams = {}): ImageRecord {
       priceSource: 'mock',
       billed: true,
     },
-  }
-}
-
-function savedOutput(recordId: string): ImageSavedOutput {
-  return {
-    id: randomUUID(),
-    index: 0,
-    status: 'saved',
-    file: `${recordId}-0.png`,
-    mediaType: 'image/png',
-    width: 8,
-    height: 8,
-    bytes: 8,
-    favorite: false,
-    seed: null,
-  }
-}
-
-async function pngBytes(): Promise<Buffer> {
-  return sharp({
-    create: {
-      width: 8,
-      height: 8,
-      channels: 4,
-      background: { r: 220, g: 40, b: 60, alpha: 1 },
-    },
-  })
-    .png()
-    .toBuffer()
-}
-
-async function exists(file: string): Promise<boolean> {
-  try {
-    await fs.stat(file)
-
-    return true
-  } catch {
-    return false
   }
 }
 
@@ -214,6 +172,7 @@ describe('mask versions written into the source record', () => {
       generationId,
       sourceVersionId: upscaled.id,
       composite: bytes,
+      fullOutput: bytes,
       masks: [bytes],
     })
 
@@ -223,6 +182,7 @@ describe('mask versions written into the source record', () => {
       generationId,
       sourceVersionId: upscaled.id,
       composite: bytes,
+      fullOutput: bytes,
       masks: [bytes],
     })
 
@@ -240,64 +200,29 @@ describe('mask versions written into the source record', () => {
 
     expect(
       visible.every((version) => {
-        return version.generationId === generationId
-      }),
-    ).toBe(true)
-
-    expect(
-      visible.every((version) => {
-        return version.parentId === upscaled.id
+        return version.generationId === generationId && version.parentId === upscaled.id
       }),
     ).toBe(true)
 
     expect(stack.coverId).toBe(second.versionId)
 
-    // A mask run writes one visible version and no hidden full output.
-    expect(
-      stack.versions.some((version) => {
-        return version.hidden === true
+    // Each mask run keeps its full model output as a hidden child of the edit.
+    const hidden = stack.versions.filter((version) => {
+      return version.hidden === true
+    })
+
+    expect(hidden).toHaveLength(2)
+
+    const visibleIds = new Set(
+      visible.map((version) => {
+        return version.id
       }),
-    ).toBe(false)
-  })
-})
+    )
 
-describe('deleting attached mask data', () => {
-  it('drops the generation media and keeps the cost', async () => {
-    const generationId = randomUUID()
-    const output = savedOutput(generationId)
-    const file = path.join(process.env.STORAGE_ROOT ?? '', 'images', output.file)
-
-    const record = imageRecord({
-      id: generationId,
-      attachedTo: { recordId: randomUUID(), versionId: 'version-1' },
-      outputs: [output],
-    })
-
-    await fs.mkdir(path.dirname(file), { recursive: true })
-    await fs.writeFile(file, 'png')
-    await saveImage(record)
-
-    await discardAttachedImage(generationId)
-
-    const saved = await getImage(generationId)
-
-    expect(saved?.cost.actualUsd).toBe(0.5)
-    expect(saved?.outputs).toEqual([])
-    expect(await exists(file)).toBe(false)
-  })
-
-  it('deletes attached records with their source record', async () => {
-    const source = imageRecord()
-
-    const attached = imageRecord({
-      attachedTo: { recordId: source.id, versionId: 'version-1' },
-    })
-
-    await saveImage(source)
-    await saveImage(attached)
-
-    expect(await deleteImage(source.id)).toBe('deleted')
-    expect(await getImage(source.id)).toBeNull()
-    expect(await getImage(attached.id)).toBeNull()
+    expect(
+      hidden.every((version) => {
+        return version.generationId === generationId && visibleIds.has(version.parentId ?? '')
+      }),
+    ).toBe(true)
   })
 })

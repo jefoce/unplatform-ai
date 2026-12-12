@@ -82,7 +82,7 @@ function version(overrides: Partial<EditVersion>): EditVersion {
 }
 
 function rowOf(entry: EditVersion): EditTreeRow {
-  return { version: entry, number: 2, fromNumber: 1, label: entry.label }
+  return { version: entry, number: 2, fromNumber: 1, label: entry.label, isChild: false }
 }
 
 function renderRow(entry: EditVersion): void {

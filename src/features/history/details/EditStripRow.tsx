@@ -50,6 +50,7 @@ export function EditStripRow(props: EditStripRowProps) {
   return (
     <li
       data-edit-version={version.id}
+      data-edit-child={Boolean(row.isChild)}
       data-edit-cover={Boolean(isCover)}
       data-edit-current={Boolean(isCurrent)}
       data-edit-status={version.status}

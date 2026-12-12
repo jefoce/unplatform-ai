@@ -10,8 +10,8 @@ import { compositeMaskResult } from '@/server/tools/mask/composite'
 import { readMaskRaw, readRgba } from '@/server/tools/mask/pixels'
 import { buildFinalMask } from '@/server/tools/mask/post-process'
 
-export const WIDTH = 128
-export const HEIGHT = 128
+const WIDTH = 128
+const HEIGHT = 128
 
 interface Rect {
   x: number
@@ -142,11 +142,9 @@ export function pixelAt(data: Buffer, x: number, y: number): [number, number, nu
   return [data[offset] ?? 0, data[offset + 1] ?? 0, data[offset + 2] ?? 0]
 }
 
-export async function compositeSynthetic(root: string): Promise<Buffer> {
-  const [model, mask] = await Promise.all([
-    fs.readFile(path.join(root, 'model.png')),
-    fs.readFile(path.join(root, 'mask.png')),
-  ])
+async function compositeSynthetic(root: string): Promise<Buffer> {
+  const model = await fs.readFile(path.join(root, 'model.png'))
+  const mask = await fs.readFile(path.join(root, 'mask.png'))
 
   return compositeMaskResult({
     sourceFile: path.join(root, 'base.png'),

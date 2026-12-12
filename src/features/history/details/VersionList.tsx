@@ -208,7 +208,11 @@ export function VersionList(props: VersionListProps) {
 
   const rows = flattenVersionTree(stack.versions)
 
-  if (rows.length < 2 && runs.length === 0) {
+  const topLevelCount = rows.filter((row) => {
+    return !row.isChild
+  }).length
+
+  if (topLevelCount < 2 && runs.length === 0) {
     return null
   }
 
@@ -237,7 +241,7 @@ export function VersionList(props: VersionListProps) {
         onOpenChange={actions.handleDeleteOpenChange}
         label="Delete version"
         title="Delete version?"
-        description="This version has branches. Deleting it moves them to its parent."
+        description={actions.deleteDescription}
         successMessage={null}
         onConfirm={actions.handleConfirmDelete}
       />

@@ -1,20 +1,29 @@
 import { isNil, sortBy } from 'lodash-es'
 
-import { formatEditVersionLabel } from '@/core/edits/edit-stack-types'
+import { formatEditVersionLabel, FULL_OUTPUT_LABEL } from '@/core/edits/edit-stack-types'
+import { displayParentId, fullOutputsByVisibleId } from '@/core/edits/full-output'
 import type { EditsSummary, EditStack, EditVersion } from '@/core/schemas/edit-stack'
 
-export interface EditTreeRow {
+interface EditVersionRow {
   version: EditVersion
   number: number
   fromNumber: number | null
   label: string
+  isChild: false
 }
 
-export interface EditDeleteRules {
-  canDelete: boolean
-  requiresConfirm: boolean
-  childCount: number
+/**
+ * A hidden full output shown under its Mask edit row, with no V number.
+ */
+interface EditFullOutputRow {
+  version: EditVersion
+  number: null
+  fromNumber: null
+  label: string
+  isChild: true
 }
+
+export type EditTreeRow = EditVersionRow | EditFullOutputRow
 
 function byCreatedAt(versions: readonly EditVersion[]): EditVersion[] {
   return sortBy(versions, ['createdAt', 'id'])
@@ -95,19 +104,8 @@ export function versionDepth(versions: readonly EditVersion[], versionId: string
 }
 
 /**
- * Children of one version, oldest first.
- */
-function childVersions(versions: readonly EditVersion[], parentId: string): EditVersion[] {
-  return byCreatedAt(
-    versions.filter((version) => {
-      return version.parentId === parentId
-    }),
-  )
-}
-
-/**
  * Strip order: the original first, then every visible version by creation time.
- * Hidden versions stay out, so they never consume a number.
+ * A hidden full output sits under its Mask edit without a number.
  * A row shows `from V<n>` only when its parent is not the version before it.
  */
 export function flattenVersionTree(versions: readonly EditVersion[]): EditTreeRow[] {
@@ -124,9 +122,17 @@ export function flattenVersionTree(versions: readonly EditVersion[]): EditTreeRo
     ]
   }
 
+  const byId = new Map(
+    versions.map((version) => {
+      return [version.id, version]
+    }),
+  )
+
   const visible = ordered.filter((version) => {
     return version.hidden !== true
   })
+
+  const outputs = fullOutputsByVisibleId(versions)
 
   const numberById = new Map(
     visible.map((version, index) => {
@@ -134,24 +140,48 @@ export function flattenVersionTree(versions: readonly EditVersion[]): EditTreeRo
     }),
   )
 
-  return visible.map((version, index) => {
+  const rows: EditTreeRow[] = []
+  let previousVisibleId: string | null = null
+
+  for (const [index, version] of visible.entries()) {
     const number = index + 1
-    const previous = visible[index - 1]
+    const parentId = displayParentId(version, byId)
     let parentNumber: number | null = null
 
-    if (!isNil(version.parentId)) {
-      parentNumber = numberById.get(version.parentId) ?? null
+    if (!isNil(parentId)) {
+      parentNumber = numberById.get(parentId) ?? null
     }
 
-    const fromNumber = version.parentId === previous?.id ? null : parentNumber
+    let fromNumber = parentNumber
 
-    return {
+    if (parentId === previousVisibleId) {
+      fromNumber = null
+    }
+
+    rows.push({
       version,
       number,
       fromNumber,
       label: formatEditVersionLabel({ number, tool: version.label }),
+      isChild: false,
+    })
+
+    const output = outputs.get(version.id)
+
+    if (!isNil(output)) {
+      rows.push({
+        version: output,
+        number: null,
+        fromNumber: null,
+        label: FULL_OUTPUT_LABEL,
+        isChild: true,
+      })
     }
-  })
+
+    previousVisibleId = version.id
+  }
+
+  return rows
 }
 
 /**
@@ -182,7 +212,7 @@ export function addEditVersion(stack: EditStack, version: EditVersion): EditStac
   const versions = [...stack.versions, version]
   let coverId = stack.coverId
 
-  if (isCoverable(version)) {
+  if (isCoverable(version) && version.hidden !== true) {
     coverId = version.id
   }
 
@@ -202,83 +232,6 @@ export function setEditCover(stack: EditStack, versionId: string): EditStack | n
   }
 
   return { ...stack, coverId: version.id }
-}
-
-/**
- * Delete rules for one row. The original stays, and children need a confirm.
- */
-export function editDeleteRules(stack: EditStack, versionId: string): EditDeleteRules {
-  const version = stack.versions.find((entry) => {
-    return entry.id === versionId
-  })
-
-  if (isNil(version)) {
-    return { canDelete: false, requiresConfirm: false, childCount: 0 }
-  }
-
-  const childCount = childVersions(stack.versions, version.id).length
-
-  return {
-    canDelete: !isNil(version.parentId),
-    requiresConfirm: childCount > 0,
-    childCount,
-  }
-}
-
-/**
- * Removes one branch row, reparenting its children to its parent.
- * The original cannot be removed, so null means the caller must not delete.
- */
-export function removeEditVersion(stack: EditStack, versionId: string): EditStack | null {
-  const rules = editDeleteRules(stack, versionId)
-
-  if (!rules.canDelete) {
-    return null
-  }
-
-  const removed = stack.versions.find((entry) => {
-    return entry.id === versionId
-  })
-
-  if (isNil(removed)) {
-    return null
-  }
-
-  const versions = stack.versions
-    .filter((entry) => {
-      return entry.id !== versionId
-    })
-    .map((entry) => {
-      if (entry.parentId !== versionId) {
-        return entry
-      }
-
-      return { ...entry, parentId: removed.parentId }
-    })
-
-  let coverId = stack.coverId
-
-  if (stack.coverId === versionId) {
-    coverId = fallbackCoverId(versions)
-  }
-
-  return { ...stack, versions, coverId }
-}
-
-function fallbackCoverId(versions: readonly EditVersion[]): string {
-  const root = rootVersion(versions)
-
-  if (!isNil(root) && isCoverable(root)) {
-    return root.id
-  }
-
-  const newest = byCreatedAt(
-    versions.filter((version) => {
-      return isCoverable(version)
-    }),
-  ).at(-1)
-
-  return newest?.id ?? versions[0]?.id ?? ''
 }
 
 /**
