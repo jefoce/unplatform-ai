@@ -205,7 +205,9 @@ async function blurBarPreviewCase(context) {
       throw new Error(`The preview used ${String(lastBefore?.versionId)} not ${firstVersionId}`)
     }
 
-    await clickVisible(driver, '[data-image-prompt-bar] [aria-label^="Blur "]')
+    // A real pointer click keeps the pointer on the chip, so the 300 ms hide
+    // cannot close the preview while a throttled request is still running.
+    await driver.mouseClick('[data-image-prompt-bar] [aria-label^="Blur "]')
     await resetRequests(driver)
     await raiseStrength(driver)
 
