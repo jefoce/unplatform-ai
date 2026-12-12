@@ -34,6 +34,11 @@ export interface DepthMap {
   height: number
 }
 
+export interface DepthRange {
+  min: number
+  max: number
+}
+
 export interface RgbaImage {
   data: Buffer
   width: number
@@ -72,7 +77,6 @@ interface ResampleDepthParams {
  * Scales depth to 0..1. A flat map becomes all zeros.
  */
 export function normalizeDepth(data: Float32Array): Float32Array {
-  const out = new Float32Array(data.length)
   let min = Infinity
   let max = -Infinity
 
@@ -85,7 +89,18 @@ export function normalizeDepth(data: Float32Array): Float32Array {
     max = Math.max(max, value)
   }
 
-  if (min === Infinity || max === min) {
+  return normalizeDepthRange(data, { min, max })
+}
+
+/**
+ * Scales depth to 0..1 using a range computed across a whole clip.
+ * A flat map becomes all zeros.
+ */
+export function normalizeDepthRange(data: Float32Array, range: DepthRange): Float32Array {
+  const { min, max } = range
+  const out = new Float32Array(data.length)
+
+  if (!Number.isFinite(min) || !Number.isFinite(max) || max <= min) {
     return out
   }
 
@@ -98,7 +113,7 @@ export function normalizeDepth(data: Float32Array): Float32Array {
       continue
     }
 
-    out[index] = (value - min) * scale
+    out[index] = clamp((value - min) * scale, 0, 1)
   }
 
   return out

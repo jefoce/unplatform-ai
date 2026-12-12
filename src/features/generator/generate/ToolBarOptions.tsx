@@ -16,6 +16,7 @@ import { useToolModelDownload } from '@/features/tools/use-tool-model-download'
 import { useToolSources } from '@/features/tools/use-tool-sources'
 
 import { withToolInputs } from './tool-bar-body'
+import { depthChipHandlers } from './tool-bar-depth-chip'
 import {
   type ChipSelectors,
   isModelShown,
@@ -120,6 +121,7 @@ export function ToolBarOptions(props: ToolBarOptionsProps) {
     onStrength: handleStrength,
     onFocus: handleFocus,
     onAutoFocus: handleAutoFocus,
+    ...depthChipHandlers(handlePatch),
   }
 
   return (

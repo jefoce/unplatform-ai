@@ -39,6 +39,12 @@ const SmoothPanel = dynamic(() => {
   })
 })
 
+const DepthPanel = dynamic(() => {
+  return import('../depth-panel').then((module) => {
+    return module.DepthPanel
+  })
+})
+
 /**
  * Tool panel per kind. Mask and Clean up open editors, so their entry is null.
  */
@@ -49,5 +55,6 @@ export const TOOL_PANELS: Record<ToolKind, ToolPanelEntry | null> = {
   restore: { Panel: RestorePanel },
   blur_background: { Panel: BlurPanel },
   smooth_motion: { Panel: SmoothPanel },
+  depth_map: { Panel: DepthPanel },
   mask: null,
 }
