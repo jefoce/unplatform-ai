@@ -2,9 +2,12 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import type * as MaskAreas from '@/core/mask/areas'
 import type { MaskDoc } from '@/core/mask/areas'
+import type { MaskRegion } from '@/core/mask/regions'
 import type { UploadItem } from '@/core/schemas/upload-item'
+import { clearImageDraft } from '@/features/image-generator/clear-image-draft'
 import { imageInputFromState } from '@/features/image-generator/image-submit-input'
 import { useImageGeneratorStore } from '@/features/image-generator/store'
+import { useMaskRegionsStore } from '@/features/shared/mask-regions-store'
 
 import { GEMINI_25_FLASH_IMAGE } from '../src/core/presets/image/gemini/gemini-2.5-flash-image'
 import { SEEDREAM_5_FLASH } from '../src/core/presets/image/seedream/seedream-5-0-flash'
@@ -161,6 +164,50 @@ describe('image mask state', () => {
 
     expect(state.maskPrimaryImageId).toBeNull()
     expect(state.maskDoc).toBeNull()
+  })
+})
+
+describe('clear image draft', () => {
+  it('clears the mask mode state and restores all of it on undo', () => {
+    const regions: MaskRegion[] = [
+      { index: 1, maskId: 'mask-1', refIds: ['extra'] },
+      { index: 2, maskId: 'mask-2', refIds: [] },
+    ]
+
+    useMaskRegionsStore.setState({ regions })
+
+    useImageGeneratorStore.setState({
+      prompt: 'Area 1 (x): a fox',
+      references: ['ref'],
+      maskPrimaryImageId: 'primary',
+      maskDoc: maskDoc('primary', ['extra', 'extra-2']),
+      uploadsById: { primary: upload('primary') },
+      masks: ['mask-1', 'mask-2'],
+      maskSavedPrompt: 'a fox',
+    })
+
+    const undo = clearImageDraft()
+    const cleared = useImageGeneratorStore.getState()
+
+    expect(cleared.prompt).toBe('')
+    expect(cleared.references).toEqual([])
+    expect(cleared.maskPrimaryImageId).toBeNull()
+    expect(cleared.maskSourceRecordId).toBeNull()
+    expect(cleared.maskDoc).toBeNull()
+    expect(cleared.masks).toEqual([])
+    expect(cleared.maskSavedPrompt).toBeNull()
+    expect(useMaskRegionsStore.getState().regions).toHaveLength(1)
+
+    undo()
+    const restored = useImageGeneratorStore.getState()
+
+    expect(restored.prompt).toBe('Area 1 (x): a fox')
+    expect(restored.references).toEqual(['ref'])
+    expect(restored.maskPrimaryImageId).toBe('primary')
+    expect(restored.maskDoc?.areas).toHaveLength(2)
+    expect(restored.masks).toEqual(['mask-1', 'mask-2'])
+    expect(restored.maskSavedPrompt).toBe('a fox')
+    expect(useMaskRegionsStore.getState().regions).toEqual(regions)
   })
 })
 
