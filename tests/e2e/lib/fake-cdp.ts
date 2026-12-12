@@ -26,6 +26,7 @@ type Listener = (event?: unknown, sessionId?: string) => void
  */
 export class FakeCdp {
   readonly listeners = new Map<string, Listener[]>()
+  readonly throttleRate = 1
   isPageEnabled = false
   isNetworkEnabled = false
   isPageEnabledAtNavigate = false

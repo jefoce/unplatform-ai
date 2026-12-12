@@ -4,6 +4,13 @@ import os from 'node:os'
 import path from 'node:path'
 
 import { describeBootState } from './boot-state.mjs'
+import {
+  BASE_CDP_TIMEOUT_MS,
+  captureScreenshotParams,
+  cdpTimeoutMs,
+  cpuThrottleRate,
+  scaledDuration,
+} from './cdp-limits.mjs'
 import { BASE_CHROME_FLAGS } from './chrome-flags.mjs'
 import { chromeStartError } from './chrome-start-error.mjs'
 import { checkChromeMajor } from './chrome-version.mjs'
@@ -16,6 +23,7 @@ import { stalePageTargetIds } from './stale-targets.mjs'
 const POLL_MS = 100
 const IDLE_QUIET_MS = 500
 const NAVIGATION_RETRY_LIMIT = 2
+const NAVIGATION_TIMEOUT_MS = 30_000
 const ERR_ABORTED = 'net::ERR_ABORTED'
 const SLOW_WAIT_FRACTION = 0.5
 
@@ -142,6 +150,8 @@ class CdpSocket {
     this.nextId = 0
     this.pending = new Map()
     this.listeners = new Map()
+    this.throttleRate = cpuThrottleRate()
+    this.queue = Promise.resolve()
 
     socket.addEventListener('message', (event) => {
       this.handle(JSON.parse(event.data))
@@ -178,35 +188,49 @@ class CdpSocket {
     }
   }
 
-  send(method, params = {}, timeoutMs = 30_000, sessionId = this.sessionId) {
+  send(method, params = {}, timeoutMs, sessionId = this.sessionId) {
     const id = (this.nextId += 1)
-
-    return new Promise((resolve, reject) => {
-      const timer = setTimeout(() => {
-        this.pending.delete(id)
-        reject(new Error(`CDP timeout: ${method}`))
-      }, timeoutMs)
-
-      this.pending.set(id, {
-        timer,
-        settle: (message) => {
-          if (message.error !== undefined) {
-            reject(new Error(`${method}: ${message.error.message}`))
-            return
-          }
-
-          resolve(message.result)
-        },
-      })
-
-      const message = { id, method, params }
-
-      if (sessionId !== null) {
-        message.sessionId = sessionId
-      }
-
-      this.socket.send(JSON.stringify(message))
+    const effectiveTimeoutMs = cdpTimeoutMs({
+      baseMs: BASE_CDP_TIMEOUT_MS,
+      rate: this.throttleRate,
+      timeoutMs,
     })
+
+    const run = () => {
+      return new Promise((resolve, reject) => {
+        const timer = setTimeout(() => {
+          this.pending.delete(id)
+          reject(new Error(`CDP timeout: ${method}`))
+        }, effectiveTimeoutMs)
+
+        this.pending.set(id, {
+          timer,
+          settle: (message) => {
+            if (message.error !== undefined) {
+              reject(new Error(`${method}: ${message.error.message}`))
+              return
+            }
+
+            resolve(message.result)
+          },
+        })
+
+        const message = { id, method, params }
+
+        if (sessionId !== null) {
+          message.sessionId = sessionId
+        }
+
+        this.socket.send(JSON.stringify(message))
+      })
+    }
+
+    // A throttled renderer starves when a diagnostic watcher and a case share
+    // the session, so commands go out one at a time.
+    const result = this.queue.then(run, run)
+    this.queue = result.catch(() => undefined)
+
+    return result
   }
 
   close() {
@@ -452,7 +476,7 @@ export class PageDriver {
     })
   }
 
-  send(method, params, timeoutMs = 30_000) {
+  send(method, params, timeoutMs) {
     return this.cdp.send(method, params, timeoutMs, this.sessionId)
   }
 
@@ -483,7 +507,7 @@ export class PageDriver {
    * readyState check can pass on the old document.
    */
   async waitForFreshDocument(message) {
-    const deadline = Date.now() + 30_000
+    const deadline = Date.now() + scaledDuration(NAVIGATION_TIMEOUT_MS, this.cdp.throttleRate)
 
     while (Date.now() < deadline) {
       let isReady = false
@@ -664,7 +688,7 @@ export class PageDriver {
    * Interactive is enough because the load event can be missed on Windows.
    */
   async waitForDocumentOrigin(origin, isAbandoned = () => false) {
-    const deadline = Date.now() + 30_000
+    const deadline = Date.now() + scaledDuration(NAVIGATION_TIMEOUT_MS, this.cdp.throttleRate)
 
     while (Date.now() < deadline && !isAbandoned()) {
       try {
@@ -870,7 +894,7 @@ export class PageDriver {
     throw new Error(`CDP timeout: /api/health ${origin}`)
   }
 
-  async evaluate(source, timeoutMs = 30_000) {
+  async evaluate(source, timeoutMs) {
     const result = await this.send(
       'Runtime.evaluate',
       {
@@ -1072,9 +1096,11 @@ export class PageDriver {
     await this.waitForFreshDocument('reload')
   }
 
-  /** Saves a viewport screenshot under the e2e temp directory. */
-  async captureScreenshot(name) {
-    const shot = await this.send('Page.captureScreenshot', { format: 'png' })
+  /**
+   * Saves a viewport screenshot under the e2e temp directory, clipped to rect when given.
+   */
+  async captureScreenshot(name, rect) {
+    const shot = await this.send('Page.captureScreenshot', captureScreenshotParams(rect))
     const file = path.join(TEMP_BASE, `${name}.png`)
 
     await fs.writeFile(file, Buffer.from(shot.data, 'base64'))
