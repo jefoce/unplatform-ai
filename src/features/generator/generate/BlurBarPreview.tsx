@@ -105,7 +105,7 @@ export function BlurBarPreview(props: BlurBarPreviewProps) {
         aria-hidden
         tabIndex={-1}
         onOpenAutoFocus={preventFocus}
-        className="pointer-events-none w-auto min-w-0 max-w-none overflow-hidden rounded-card p-1"
+        className="pointer-events-none w-auto max-w-none min-w-0 overflow-hidden rounded-card p-1"
       >
         <BlurPreviewContent preview={preview} hasAlpha={hasAlpha} box={previewBoxOf(sourceSize)} />
       </PopoverContent>

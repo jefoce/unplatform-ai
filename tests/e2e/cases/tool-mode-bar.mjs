@@ -922,9 +922,7 @@ async function actionGeometryCase(context) {
       'tool and Generate button radius',
     )
 
-    console.log(
-      `# geometry ${JSON.stringify({ tool: toolNumbers, generate: normalNumbers })}`,
-    )
+    console.log(`# geometry ${JSON.stringify({ tool: toolNumbers, generate: normalNumbers })}`)
   } finally {
     await server.api(`/api/images/${record.id}`, { method: 'DELETE' }).catch(() => null)
   }

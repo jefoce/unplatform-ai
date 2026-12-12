@@ -1,4 +1,12 @@
-import { gotoTab, openApp, pickerTab, setDpr, setView, waitForLabel, waitPicker } from '../lib/dom.mjs'
+import {
+  gotoTab,
+  openApp,
+  pickerTab,
+  setDpr,
+  setView,
+  waitForLabel,
+  waitPicker,
+} from '../lib/dom.mjs'
 import { seedImage } from '../lib/server.mjs'
 
 const WAIT_MS = 60_000
