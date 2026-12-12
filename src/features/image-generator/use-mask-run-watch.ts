@@ -8,6 +8,7 @@ import { HISTORY_POLL_MS } from '@/core/constants'
 import { type AttachedTo, type ImageRecord, isImageActive } from '@/core/schemas/image-record'
 import { setWorkspaceTab } from '@/features/shared/use-workspace-tab'
 import { refreshCredits } from '@/lib/api/credits'
+import { getEditStack } from '@/lib/api/edits'
 import { getImage } from '@/lib/api/images'
 import { ApiError } from '@/lib/fetcher'
 import { refreshImages } from '@/lib/image-feed-refresh'
@@ -15,12 +16,27 @@ import { openRecordAtVersion } from '@/lib/open-record-at-version'
 
 import { type MaskRun, type MaskRunFailParams, useMaskRunStore } from './mask-runs'
 
-function openMaskSource(attached: AttachedTo): void {
+/**
+ * Version the finished run wrote into the source stack.
+ * Falls back to the source version when the stack has no matching entry.
+ */
+async function maskVersionIdOf(run: MaskRun): Promise<string> {
+  const stack = await getEditStack(run.attachedTo.recordId).catch(() => {
+    return null
+  })
+  const version = stack?.versions.find((entry) => {
+    return entry.generationId === run.id && entry.hidden !== true
+  })
+
+  return version?.id ?? run.attachedTo.versionId
+}
+
+function openMaskVersion(attached: AttachedTo, versionId: string): void {
   setWorkspaceTab('image')
 
   openRecordAtVersion({
     recordId: attached.recordId,
-    versionId: attached.versionId,
+    versionId,
     kind: 'image',
   })
 }
@@ -51,12 +67,12 @@ async function loadRun(id: string): Promise<LoadedRun> {
   }
 }
 
-function announceReady(run: MaskRun): void {
+function announceReady(attached: AttachedTo, versionId: string): void {
   toast.success('Mask edit ready', {
     action: {
       label: 'Open',
       onClick: () => {
-        openMaskSource(run.attachedTo)
+        openMaskVersion(attached, versionId)
       },
     },
   })
@@ -97,8 +113,10 @@ async function checkMaskRun(params: CheckMaskRunParams): Promise<void> {
     return
   }
 
+  const versionId = await maskVersionIdOf(run)
+
   remove(run.id)
-  announceReady(run)
+  announceReady(run.attachedTo, versionId)
   void refreshCredits(true)
   await refreshImages()
 }

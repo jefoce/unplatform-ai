@@ -247,6 +247,25 @@ async function openSourceTile(driver, recordId) {
   )
 }
 
+async function clickReadyToastOpen(driver) {
+  const clicked = await driver.evaluate(`(() => {
+    const toast = [...document.querySelectorAll('[data-sonner-toast]')].find((node) => {
+      return (node.textContent ?? '').includes('Mask edit ready')
+    })
+    if (toast === null || toast === undefined) return false
+    const button = [...toast.querySelectorAll('button')].find((node) => {
+      return (node.textContent ?? '').trim() === 'Open'
+    })
+    if (button === undefined) return false
+    button.click()
+    return true
+  })()`)
+
+  if (!clicked) {
+    throw new Error('The mask ready toast had no Open button')
+  }
+}
+
 async function clickRunControl(driver, runId, labelPrefix) {
   const clicked = await driver.evaluate(`(() => {
     const row = document.querySelector(${JSON.stringify(`[data-edit-run="${runId}"]`)})
@@ -345,6 +364,19 @@ async function maskRunCardCase(context) {
       `document.body.innerText.includes('Mask edit ready')`,
       WAIT_MS,
       'the mask ready toast',
+    )
+
+    await clickReadyToastOpen(driver)
+    await driver.waitFor(
+      `document.querySelector('[data-version-stage="${version.id}"]') !== null`,
+      WAIT_MS,
+      'the viewer on the new mask version',
+    )
+    await driver.pressKey('Escape')
+    await driver.waitFor(
+      `!window.__e2e.exists('[data-version-stage]')`,
+      WAIT_MS,
+      'the closed viewer',
     )
 
     const stack = await readStack(server, record.id)
