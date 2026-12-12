@@ -114,7 +114,7 @@ async function clearMaskCase(context) {
       throw new Error(`The seeded mask draft is ${JSON.stringify(before)}`)
     }
 
-    await driver.click('[data-clear-draft]')
+    await driver.click('[data-image-prompt-bar] [data-clear-draft]')
     await confirmDialog(driver, 'Clear prompt and inputs?', 'Clear')
     await driver.waitFor(
       `(() => {
