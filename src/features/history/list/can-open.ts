@@ -1,9 +1,11 @@
 import { isNil } from 'lodash-es'
 
+import { isAttachedImage } from '@/core/schemas/image-record'
 import { type HistoryItem, isVideoItem } from '@/lib/feed/output-items'
 
 /**
- * Videos open at any status, images only once the output is saved.
+ * Videos open at any status, images once the output is saved.
+ * A mask run card opens its source record instead.
  */
 export function canOpenItem(item: HistoryItem): boolean {
   if (!isNil(item.toolRunId)) {
@@ -11,6 +13,10 @@ export function canOpenItem(item: HistoryItem): boolean {
   }
 
   if (isVideoItem(item)) {
+    return true
+  }
+
+  if (isAttachedImage(item.source)) {
     return true
   }
 

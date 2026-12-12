@@ -25,16 +25,17 @@ interface RecordParams {
   id?: string
   attachedTo?: ImageRecord['attachedTo']
   outputs?: ImageRecord['outputs']
+  status?: ImageRecord['status']
 }
 
 function imageRecord(params: RecordParams = {}): ImageRecord {
-  const { id = randomUUID(), attachedTo, outputs = [] } = params
+  const { id = randomUUID(), attachedTo, outputs = [], status = 'completed' } = params
 
   return {
     id,
     createdAt: '2026-01-01T00:00:00.000Z',
     updatedAt: '2026-01-01T00:00:00.000Z',
-    status: 'completed',
+    status,
     provider: 'openrouter',
     preset: { id: 'mock', title: 'Mock', slug: 'mock' },
     attachedTo,
@@ -164,6 +165,30 @@ describe('the attached mask record', () => {
         return record.id
       }),
     ).toContain(plain.id)
+  })
+
+  it('lists an active or failed mask run so its card shows', async () => {
+    const sourceId = randomUUID()
+
+    const running = imageRecord({
+      status: 'submitting',
+      attachedTo: { recordId: sourceId, versionId: 'version-1' },
+    })
+
+    const failed = imageRecord({
+      status: 'failed',
+      attachedTo: { recordId: sourceId, versionId: 'version-1' },
+    })
+
+    await saveImage(running)
+    await saveImage(failed)
+
+    const visibleIds = (await listVisibleImages()).map((record) => {
+      return record.id
+    })
+
+    expect(visibleIds).toContain(running.id)
+    expect(visibleIds).toContain(failed.id)
   })
 })
 

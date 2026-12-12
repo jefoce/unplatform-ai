@@ -8,6 +8,7 @@ import { findImagePreset } from '@/core/presets/image'
 import { reuseInputFor } from '@/core/presets/reuse-input'
 import { reuseModelNotice } from '@/core/presets/reuse-notice'
 import { useGeneratorStore } from '@/features/generator/store/store'
+import { watchMaskRun } from '@/features/image-generator/mask-runs'
 import { useImageGeneratorStore } from '@/features/image-generator/store'
 import { showReuseSwap } from '@/features/shared/reuse-swap'
 import { closeViewers } from '@/features/viewers/close-viewers'
@@ -114,7 +115,9 @@ export async function regenerateItem(item: HistoryItem): Promise<void> {
       input = { ...input, seed: null }
     }
 
-    await createImage(input, newIdempotencyKey())
+    const created = await createImage(input, newIdempotencyKey())
+
+    watchMaskRun(created)
     await Promise.all([refreshImages(), refreshCredits(true)])
 
     toastReuse({

@@ -15,11 +15,13 @@ import {
   type ImageRecord,
   type ImageRecordStatus,
   type ImageSavedOutput,
+  isAttachedImage,
   isImageActive,
   isImageActiveStatus,
 } from '@/core/schemas/image-record'
 import type { ToolItemMeta } from '@/core/schemas/tool-item-meta'
 import type { ToolRecordSource } from '@/core/schemas/tool-record'
+import { TOOL_CATALOG } from '@/core/tools/tool-catalog'
 import { toolEngineLine, toolSettingChips } from '@/core/tools/tool-settings'
 import { TERMINAL_STATUSES } from '@/core/types'
 import { mediaUrl, thumbUrl, uploadThumbUrl } from '@/lib/api/media-urls'
@@ -99,6 +101,32 @@ function recordCover(record: GenerationRecord | ImageRecord): string | null {
 
 function recordVersionCount(record: GenerationRecord | ImageRecord): number {
   return record.edits?.count ?? 0
+}
+
+/**
+ * Card title. A mask run is named after its tool, not the source model.
+ */
+function modelTitleOf(record: ImageRecord): string {
+  if (isAttachedImage(record)) {
+    return TOOL_CATALOG.mask.label
+  }
+
+  return record.preset.title
+}
+
+/**
+ * Source version thumb of a mask run, empty for a plain image record.
+ */
+function attachedThumbOf(record: ImageRecord): string {
+  const attached = record.attachedTo
+
+  if (isNil(attached)) {
+    return ''
+  }
+
+  const ref = editCoverRef({ recordId: attached.recordId, versionId: attached.versionId })
+
+  return thumbSrc({ ref, version: record.updatedAt })
 }
 
 /**
@@ -377,7 +405,7 @@ function outputImageItem(record: ImageRecord, output: ImageOutput): ImageGridIte
     recordId: record.id,
     recordKind: 'image' as const,
     createdAt: record.createdAt,
-    modelTitle: record.preset.title,
+    modelTitle: modelTitleOf(record),
     prompt: record.input.prompt,
     costUsd: costOf(record),
     canSelect: isSelectableOutput(output.status),
@@ -395,7 +423,7 @@ function outputImageItem(record: ImageRecord, output: ImageOutput): ImageGridIte
       favorite: false,
       width: size.width,
       height: size.height,
-      thumbSrc: '',
+      thumbSrc: attachedThumbOf(record),
       mediaSrc: '',
       previewRef: '',
       cover: null,
@@ -411,7 +439,7 @@ function outputImageItem(record: ImageRecord, output: ImageOutput): ImageGridIte
       favorite: false,
       width: null,
       height: null,
-      thumbSrc: '',
+      thumbSrc: attachedThumbOf(record),
       mediaSrc: '',
       previewRef: '',
       cover: null,
@@ -450,13 +478,13 @@ function placeholderItem(record: ImageRecord, index: number): ImageGridItem {
     favorite: false,
     width: size.width,
     height: size.height,
-    thumbSrc: '',
+    thumbSrc: attachedThumbOf(record),
     mediaSrc: '',
     previewRef: '',
     cover: null,
     versionCount: recordVersionCount(record),
     hasAlpha: hasCoverAlpha(record),
-    modelTitle: record.preset.title,
+    modelTitle: modelTitleOf(record),
     prompt: record.input.prompt,
     costUsd: costOf(record),
     canSelect: isTerminalImageRecord(record.status),

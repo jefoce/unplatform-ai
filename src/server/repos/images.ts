@@ -9,6 +9,7 @@ import {
   type ImageRecord,
   ImageRecordSchema,
   isAttachedImage,
+  isImageActive,
 } from '@/core/schemas/image-record'
 
 import { removeOwnedOrQueue } from '../fs/cleanup-queue'
@@ -36,13 +37,17 @@ export async function listImages(): Promise<ImageRecord[]> {
 }
 
 /**
- * History cards only. Attached mask runs stay in their source record.
+ * History cards. An attached mask run shows while it runs or after it fails.
  */
 export async function listVisibleImages(): Promise<ImageRecord[]> {
   const records = await listImages()
 
   return records.filter((record) => {
-    return !isAttachedImage(record)
+    if (!isAttachedImage(record)) {
+      return true
+    }
+
+    return isImageActive(record) || record.status === 'failed'
   })
 }
 
