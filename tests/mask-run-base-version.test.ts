@@ -5,12 +5,12 @@ import sharp from 'sharp'
 import { describe, expect, it } from 'vitest'
 
 import { SEEDREAM_5_FLASH } from '@/core/presets/image/seedream/seedream-5-0-flash'
-import type { ImageRecord } from '@/core/schemas/image-record'
 import { maskComposite } from '@/server/jobs/image-mask-composite'
 import { readEditStack } from '@/server/repos/edit-stacks'
 import { saveFileUpload } from '@/server/repos/uploads'
 
 import { createThreeVersionStack } from './helpers/edit-version-fixtures'
+import { imageRecord } from './helpers/image-record'
 
 interface MaskRect {
   x: number
@@ -83,7 +83,7 @@ describe('the mask run base version', () => {
     const result = await solidPng(upscaled.width, upscaled.height, [20, 200, 40])
     const generationId = randomUUID()
 
-    const record = {
+    const record = imageRecord({
       id: generationId,
       attachedTo: { recordId: card.recordId, versionId: upscaled.id },
       input: {
@@ -94,7 +94,7 @@ describe('the mask run base version', () => {
         masks: [`data:image/png;base64,${mask.toString('base64')}`],
         references: [],
       },
-    } as unknown as ImageRecord
+    })
 
     const composite = await maskComposite({ record, index: 0, bytes: result })
 

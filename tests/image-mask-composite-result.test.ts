@@ -6,9 +6,10 @@ import sharp from 'sharp'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
 import { SEEDREAM_5_FLASH } from '@/core/presets/image/seedream/seedream-5-0-flash'
-import type { ImageRecord } from '@/core/schemas/image-record'
 import { compositeFor } from '@/server/jobs/image-mask-composite'
 import { compositeMaskResult } from '@/server/tools/mask/composite'
+
+import { imageRecord } from './helpers/image-record'
 
 interface Rect {
   x: number
@@ -39,13 +40,13 @@ afterAll(async () => {
   await fs.rm(root, { recursive: true, force: true })
 })
 
-function maskRecord(): ImageRecord {
-  return {
+function maskRecord() {
+  return imageRecord({
     input: {
       presetId: SEEDREAM_5_FLASH.id,
       maskMode: { transport: 'guide', regions: [], feather: 0 },
     },
-  } as unknown as ImageRecord
+  })
 }
 
 function solid(params: SolidParams): Promise<Buffer> {
