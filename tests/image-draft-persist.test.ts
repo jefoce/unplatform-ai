@@ -59,14 +59,27 @@ describe('image draft persistence', () => {
       DRAFT_KEY,
       JSON.stringify({
         state: {
-          presetId: 'gemini-2.5-flash-image',
+          presetId: 'flux-3-1-image',
           prompt: 'a fox',
           count: 1,
           aspectRatio: '1:1',
           resolution: '1K',
           quality: null,
           background: null,
-          references: ['one', 'two', 'three', 'four'],
+          references: [
+            'one',
+            'two',
+            'three',
+            'four',
+            'five',
+            'six',
+            'seven',
+            'eight',
+            'nine',
+            'ten',
+            'eleven',
+            'twelve',
+          ],
           seed: 42,
         },
         version: 1,
@@ -79,7 +92,19 @@ describe('image draft persistence', () => {
 
     const state = useImageGeneratorStore.getState()
 
-    expect(state.references).toEqual(['one', 'two', 'three'])
+    expect(state.references).toEqual([
+      'one',
+      'two',
+      'three',
+      'four',
+      'five',
+      'six',
+      'seven',
+      'eight',
+      'nine',
+      'ten',
+    ])
+
     expect(state.seed).toBeNull()
   })
 

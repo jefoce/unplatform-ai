@@ -6,6 +6,8 @@ Built-in image tools, a version stack for every edit, and a glass setting.
 
 ### Added
 
+- Video models Flux 3.1 Video, HappyWan, Seedance 2.5 Flash, Seedance 2.0 Mini, Gemini Omni 1.2 Flash and MiniMax H3.
+- Image models Flux 3.1 Image, Nano Banana 3, Seedream 5.5 and MiniMax H3 Image.
 - GPT Image 2.6 Flare and Sunburst.
 - Upscale an image 2x or 4x with Real-ESRGAN. Open it from the stage, the card menu or a multi-image selection. Large images run in 512 px tiles with a 32 px overlap.
 - Remove the background with u2net and ISNet as the Fast and Balanced matting models or BiRefNet Lite as Quality, and save a PNG with alpha. Choose a soft or hard edge and preview the result on a checkerboard. Saving a transparent image as JPEG is refused.
@@ -56,6 +58,7 @@ Built-in image tools, a version stack for every edit, and a glass setting.
 
 ### Changed
 
+- Deprecated models move to their successors: Flux 3 Klein to Flux 3.1 Image, Nano Banana 2, 2 Lite and Pro to Nano Banana 2.1, Nano Banana to Nano Banana 2.1, GPT Image 2 to GPT Image 2.6 Sunburst, and Wan 3.0 Prime to Wan 3.0. The picker hides them, History keeps their names and prices, and Reuse or Regenerate swaps to the successor with a toast and Undo.
 - Reuse moves a deprecated model to its newer version, names the new model, the price change and the changed options, and Undo restores the old model for this draft.
 - Closing the window quits the app on Windows and Linux. macOS hides the window and Reopen restores it.
 - History filters by origin, so Tools entries sit apart from generations.

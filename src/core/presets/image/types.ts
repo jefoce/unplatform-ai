@@ -52,7 +52,7 @@ export type ImageBackground = (typeof IMAGE_BACKGROUNDS)[number]
 export const IMAGE_COMPLEXITIES = ['low', 'medium', 'high'] as const
 export type ImageComplexity = (typeof IMAGE_COMPLEXITIES)[number]
 
-export const IMAGE_FAMILIES = ['gemini', 'openai', 'seedream', 'flux', 'custom'] as const
+export const IMAGE_FAMILIES = ['gemini', 'openai', 'seedream', 'flux', 'minimax', 'custom'] as const
 export type ImageFamily = (typeof IMAGE_FAMILIES)[number]
 
 export const IMAGE_PARAMS = [

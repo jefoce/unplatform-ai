@@ -25,11 +25,14 @@ interface MaskCapability {
  * OpenRouter's image API has no mask field, so a reference model guides.
  */
 const EXPECTED: Record<string, MaskCapability> = {
+  'gemini-nano-banana-3': { capable: true, transport: 'guide' },
   'gemini-nano-banana-2.1': { capable: true, transport: 'guide' },
   'gemini-3.1-flash-lite-image': { capable: true, transport: 'guide' },
   'gemini-3.1-flash-image': { capable: true, transport: 'guide' },
   'gemini-3-pro-image': { capable: true, transport: 'guide' },
   'gemini-2.5-flash-image': { capable: true, transport: 'guide' },
+  'minimax-h3-image': { capable: true, transport: 'guide' },
+  'seedream-5-5': { capable: true, transport: 'guide' },
   'seedream-5-0-flash': { capable: true, transport: 'guide' },
   'seedream-5-0-lite': { capable: true, transport: 'guide' },
   'seedream-5-0-pro': { capable: true, transport: 'guide' },
@@ -38,6 +41,7 @@ const EXPECTED: Record<string, MaskCapability> = {
   'gpt-image-2.5-sunburst': { capable: true, transport: 'guide' },
   'gpt-image-2.5-flare': { capable: true, transport: 'guide' },
   'gpt-image-2': { capable: true, transport: 'guide' },
+  'flux-3-1-image': { capable: true, transport: 'guide' },
   'flux-3-image-klein': { capable: true, transport: 'guide' },
 }
 

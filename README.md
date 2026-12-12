@@ -22,11 +22,17 @@ Built-in models download once and then run on your machine, with no cost per run
 ## Models
 
 - Wan 3.0 / Prime
-- Seedance 2.0 / 2.5
-- Nano Banana / Pro / 2 / 2.1 / 2 Lite
-- Seedream 5 Flash / Lite / Pro
-- GPT Image 2 / 2.5 / 2.6
+- HappyWan
+- Seedance 2.0 / 2.0 Mini / 2.5 / 2.5 Flash
+- FLUX 3.1 Video
+- FLUX 3.1 Image
 - FLUX 3 Klein
+- Gemini Omni 1.2 Flash
+- MiniMax H3
+- MiniMax H3 Image
+- Nano Banana / Pro / 2 / 2.1 / 2 Lite / 3
+- Seedream 5 Flash / Lite / Pro / 5.5
+- GPT Image 2 / 2.5 / 2.6
 
 Local models from ComfyUI appear in the picker when you add an endpoint in Settings. Their names and settings come from the workflows you save in ComfyUI.
 

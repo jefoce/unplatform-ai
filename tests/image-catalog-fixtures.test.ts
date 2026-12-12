@@ -99,6 +99,10 @@ function absentBinding(): ReturnType<typeof primaryBinding> {
 const UNCAPTURED_UNVERIFIED_MODEL_IDS = new Set([
   'openai/gpt-image-2.6-flare',
   'openai/gpt-image-2.6-sunburst',
+  'black-forest-labs/flux-3-1-image',
+  'google/gemini-nano-banana-3',
+  'bytedance-seed/seedream-5-5',
+  'minimax/minimax-h3-image',
 ])
 
 describe('captured image catalog', () => {

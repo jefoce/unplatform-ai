@@ -195,7 +195,7 @@ describe('regenerateItem', () => {
     await regenerateItem(item)
 
     expect(mocks.createImage).not.toHaveBeenCalled()
-    expect(useImageGeneratorStore.getState().presetId).toBe('gemini-3.1-flash-image')
+    expect(useImageGeneratorStore.getState().presetId).toBe('gemini-nano-banana-2.1')
     expect(presetTitleOf('custom.cu1.gone')).toBe('Gone Workflow')
   })
 })

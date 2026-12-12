@@ -38,17 +38,20 @@ const tokenRule = (preset: ImagePreset): PricingConfig | null => {
 }
 
 describe('image presets', () => {
-  it('ships the 14 models in family order', () => {
+  it('ships the 18 models in family order', () => {
     expect(
       IMAGE_PRESETS.map((preset) => {
         return preset.id
       }),
     ).toEqual([
+      'gemini-nano-banana-3',
       'gemini-nano-banana-2.1',
       'gemini-3.1-flash-lite-image',
       'gemini-3.1-flash-image',
       'gemini-3-pro-image',
       'gemini-2.5-flash-image',
+      'minimax-h3-image',
+      'seedream-5-5',
       'seedream-5-0-flash',
       'seedream-5-0-lite',
       'seedream-5-0-pro',
@@ -57,6 +60,7 @@ describe('image presets', () => {
       'gpt-image-2.5-sunburst',
       'gpt-image-2.5-flare',
       'gpt-image-2',
+      'flux-3-1-image',
       'flux-3-image-klein',
     ])
   })
