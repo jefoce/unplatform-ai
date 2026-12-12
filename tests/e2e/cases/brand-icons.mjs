@@ -63,7 +63,8 @@ export const widths = [1440]
 export const globs = [
   'public/brand-icons/**',
   'src/core/brands.ts',
-  'src/features/generator/model/ModelIcon.tsx',
+  'src/features/shared/ModelIcon.tsx',
+  'src/features/shared/reuse-swap.ts',
 ]
 
 export const cases = [
