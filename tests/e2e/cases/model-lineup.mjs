@@ -151,7 +151,7 @@ async function newVideoFamilies(context) {
       const record = await seedVideo(server, `e2e ${presetId} ${String(Date.now())}`, {
         presetId,
         resolution: '720p',
-        duration: 4,
+        duration: 5,
       })
 
       if (record.status !== 'completed') {
