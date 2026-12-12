@@ -1,5 +1,13 @@
 # Decisions
 
+## 2026-12-12 - Only a proven native mask input becomes the API transport
+
+Decision: `MaskTransport` adds `api` for a preset whose provider takes a real mask or edit input the app can send. No shipped family is switched to it. OpenAI, Gemini, Flux and Seedream presets stay on `guide` because their recorded docs (read 2026-11-02) list no native mask field, and the live catalog read `GET https://openrouter.ai/api/v1/images/models` was blocked in the sandbox with HTTP 403. A preset gets `maskTransport: 'api'` only with a provider doc link or a real-key run in the commit.
+
+Why: guessing a mask field sends a request the provider rejects. The `api` value exists so the research has somewhere to land once it is proven. The custom pack keeps its `native-areas` and `native-union` transports.
+
+Rejected: switching a family on the model card name alone, which is not evidence of a mask input.
+
 ## 2026-12-07 - Clean up caps the source at the measured 5152x2880
 
 Decision: `CLEAN_UP_MAX_SIZE` is `5152x2880`, the size the user verified, and Clean up caps the source at its product, `14837760` pixels. A larger source disables Clean up with `Clean up works up to 5152×2880. Use a smaller version.`

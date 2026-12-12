@@ -1,6 +1,6 @@
 import { isNil } from 'lodash-es'
 
-export const MASK_TRANSPORTS = ['native-areas', 'native-union', 'guide'] as const
+export const MASK_TRANSPORTS = ['native-areas', 'native-union', 'api', 'guide'] as const
 
 export type MaskTransport = (typeof MASK_TRANSPORTS)[number]
 
