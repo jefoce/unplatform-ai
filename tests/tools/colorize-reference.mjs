@@ -10,7 +10,14 @@ import * as ort from 'onnxruntime-node'
 import sharp from 'sharp'
 
 import { rgbBuffer } from '../../src/server/tools/onnx/image-bytes.mjs'
-import { colorizeRgba, rgbaToLab, stripeRatio } from '../../src/server/tools/restore/color-lab.mjs'
+import {
+  chromaPercentile,
+  colorizeFromAb,
+  colorizeRgba,
+  haloRatio,
+  rgbaToLab,
+  stripeRatio,
+} from '../../src/server/tools/restore/color-lab.mjs'
 import { handle } from '../../src/server/tools/restore/preprocess.mjs'
 
 const MODEL_SIDE = 512
@@ -18,7 +25,7 @@ const WHITE = { x: 95.047, y: 100, z: 108.883 }
 const TARGET_MEAN = 2
 const TARGET_MAX = 12
 const TARGET_OVER_SHARE = 0.001
-const PROOF_DIR = path.join(os.tmpdir(), 'colorize-proof')
+const PROOF_DIR = process.env.COLORIZE_PROOF_DIR ?? path.join(os.tmpdir(), 'colorize-proof')
 const FIXTURES = [
   {
     name: 'gray-face',
@@ -236,7 +243,31 @@ async function referenceColorize(image, session) {
     rgba[index * 4 + 3] = 255
   }
 
-  return { width: image.width, height: image.height, data: rgba }
+  const l = new Uint8ClampedArray(count)
+  const ab = new Float32Array(plane * 2)
+
+  for (let index = 0; index < count; index += 1) {
+    l[index] = clampByte(((lightness[index] ?? 0) / 100) * 255)
+  }
+
+  for (let index = 0; index < plane; index += 1) {
+    ab[index * 2] = a[index] ?? 0
+    ab[index * 2 + 1] = b[index] ?? 0
+  }
+
+  // The reference ab is independent, but the render is the same so the diff
+  // measures the model path instead of the intentional post on both sides.
+  const shared = await colorizeFromAb({
+    width: image.width,
+    height: image.height,
+    l,
+    ab: { width: MODEL_SIDE, height: MODEL_SIDE, data: ab },
+  })
+
+  return {
+    raw: { width: image.width, height: image.height, data: rgba },
+    shared,
+  }
 }
 
 function fakeCore(session) {
@@ -365,22 +396,36 @@ async function main() {
     const image = await rgbOfFile(fixture.file)
     const reference = await referenceColorize(image, session)
     const app = await appColorize(fixture.file, session, model)
-    const diff = diffOf(app, reference)
+    const diff = diffOf(app, reference.shared)
+    const rawDiff = diffOf(app, reference.raw)
     const appStripe = stripeOf(app)
-    const refStripe = stripeOf(reference)
+    const refStripe = stripeOf(reference.raw)
+    const appLab = rgbaToLab(app)
+    const refLab = rgbaToLab(reference.raw)
+    const appHalo = haloRatio(appLab)
+    const refHalo = haloRatio(refLab)
+    const appP99 = chromaPercentile(appLab, 0.99)
+    const refP99 = chromaPercentile(refLab, 0.99)
     const appProof = await writeProof(`${fixture.name}-app`, app, fixture.crop)
-    const refProof = await writeProof(`${fixture.name}-reference`, reference, fixture.crop)
+    const refProof = await writeProof(`${fixture.name}-reference`, reference.raw, fixture.crop)
     const isDiff = diff.mean <= TARGET_MEAN && diff.overShare <= TARGET_OVER_SHARE
     const isStripe = appStripe.a <= 1.5 && appStripe.b <= 1.5
+    const isQuality = appHalo <= refHalo * 0.99 && appP99 <= refP99 * 0.99
 
-    isPass = isPass && isDiff && isStripe
+    isPass = isPass && isDiff && isStripe && isQuality
 
     console.log(`${fixture.name} ${image.width}x${image.height}`)
     console.log(
       `  app vs reference mean ${diff.mean.toFixed(2)} over${TARGET_MAX} ${(diff.overShare * 100).toFixed(3)}%`,
     )
     console.log(
+      `  app vs raw bilinear mean ${rawDiff.mean.toFixed(2)} over${TARGET_MAX} ${(rawDiff.overShare * 100).toFixed(3)}%`,
+    )
+    console.log(
       `  stripe app a ${appStripe.a.toFixed(2)} b ${appStripe.b.toFixed(2)} reference a ${refStripe.a.toFixed(2)} b ${refStripe.b.toFixed(2)}`,
+    )
+    console.log(
+      `  halo app ${appHalo.toFixed(3)} reference ${refHalo.toFixed(3)} p99 app ${appP99.toFixed(1)} reference ${refP99.toFixed(1)} quality ${isQuality ? 'pass' : 'fail'}`,
     )
     console.log(`  proof ${appProof.file} ${appProof.cropFile}`)
     console.log(`  reference proof ${refProof.file} ${refProof.cropFile}`)
