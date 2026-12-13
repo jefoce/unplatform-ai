@@ -8,12 +8,10 @@ import { formatRate } from '@/core/pricing/format'
 import { formatFromRate, type FromPrice, fromPrice } from '@/core/pricing/from-price'
 import { Price } from '@/ui/Price'
 
-const PRICE_CLASSES =
-  'ml-auto shrink-0 text-xs whitespace-nowrap text-fg-2 @max-[340px]:[&_.line-through]:hidden'
+const PRICE_CLASSES = 'ml-auto shrink-0 text-xs whitespace-nowrap text-fg-2'
 
 interface RowPrice {
   current: FromPrice
-  list: FromPrice | null
   discount: number
 }
 
@@ -34,18 +32,11 @@ function rowPrice(preset: VideoPreset, entry: CatalogEntry | null): RowPrice | n
     return null
   }
 
-  const discount = pricing?.discount ?? 0
-  let list: FromPrice | null = null
-
-  if (discount > 0) {
-    list = fromPrice({ kind: 'video', preset, skus: pricing?.listSkus })
-  }
-
-  return { current, list, discount }
+  return { current, discount: pricing?.discount ?? 0 }
 }
 
 /**
- * Video row price slot: from price, discount chip, or the unknown label.
+ * Video row price slot: from price or the unknown label.
  */
 export function ModelVideoPrice(props: ModelVideoPriceProps) {
   const { preset, entry } = props
@@ -67,14 +58,7 @@ export function ModelVideoPrice(props: ModelVideoPriceProps) {
 
   return (
     <span className={PRICE_CLASSES}>
-      from{' '}
-      <Price
-        current={price.current.usd}
-        list={price.list?.usd ?? null}
-        discount={price.discount}
-        format={format}
-        showDiscountLabel
-      />
+      from <Price current={price.current.usd} discount={price.discount} format={format} />
     </span>
   )
 }

@@ -157,17 +157,22 @@ export function fromPriceText(price: FromPrice | null): string {
     return 'Price unknown'
   }
 
-  let amount = formatUsd(price.usd)
+  return `from ${fromPriceAmount(price)}`
+}
+
+/**
+ * Bare amount for one from price, without the "from" prefix.
+ */
+export function fromPriceAmount(price: FromPrice): string {
+  if (price.isPerSecond) {
+    return formatFromRate({ value: price.usd, isApproximate: price.isApproximate })
+  }
 
   if (price.isApproximate) {
-    amount = `\u2248 ${amount}`
+    return `\u2248 ${formatUsd(price.usd)}`
   }
 
-  if (price.isPerSecond) {
-    return `from ${amount}/s`
-  }
-
-  return `from ${amount}`
+  return formatUsd(price.usd)
 }
 
 /**

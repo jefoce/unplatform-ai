@@ -1,14 +1,17 @@
 // @vitest-environment jsdom
 
-import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { imagePickerModel } from '@/features/generator/model/image-picker-model'
 import { ModelPicker } from '@/features/generator/model/ModelPicker'
+import { ModelPickerTrigger } from '@/features/generator/model/ModelPickerTrigger'
 import { ModelRow } from '@/features/generator/model/ModelRow'
 import { ModelVideoRow } from '@/features/generator/model/ModelVideoRow'
 import { fallbackTitle } from '@/features/generator/model/picker-view'
+import type { PickerRow } from '@/features/generator/model/picker-groups'
 import { videoPickerModel } from '@/features/generator/model/video-picker-model'
+import { Popover } from '@/ui/Popover'
 
 import type { CatalogEntry } from '../src/core/catalog'
 import type { PickerModel } from '../src/core/feed/picker-model'
@@ -247,8 +250,8 @@ describe('ModelVideoRow', () => {
     expect(screen.getByText('$0.05/s')).toBeTruthy()
   })
 
-  // The row now shows the discount chip next to the green price.
-  it('shows the green price and the discount chip in the row', () => {
+  // One price per row: the final price carries the accent, no struck list price and no chip.
+  it('shows only the accent price, without the list price or the chip', () => {
     render(
       <ModelVideoRow
         model={LONG_ROW}
@@ -262,7 +265,42 @@ describe('ModelVideoRow', () => {
     const row = screen.getByRole('button', { name: new RegExp(LONG_TITLE) })
 
     expect(screen.getByText('$0.05/s').className).toContain('text-accent')
-    expect(row.textContent).toMatch(/15% off/)
+    expect(row.textContent).not.toContain('$0.06/s')
+    expect(row.textContent).not.toMatch(/15% off/)
+  })
+})
+
+describe('ModelPicker panel card', () => {
+  const WAN_ROW: PickerRow = {
+    id: WAN.id,
+    title: WAN.title,
+    icon: WAN.icon,
+    description: '',
+    priceText: '',
+    resolutionText: null,
+    durationText: null,
+    hasAudio: true,
+    mediaKind: 'video',
+  }
+
+  // The card keeps the full detail: the struck list rate and the percent off.
+  it('shows the struck list rate next to the discount chip', () => {
+    render(
+      <Popover>
+        <ModelPickerTrigger
+          model={WAN_ROW}
+          title={WAN.title}
+          discount={0.15}
+          listRateText="$0.06/s"
+          kind="video"
+        />
+      </Popover>,
+    )
+
+    const card = screen.getByRole('button', { name: /Model/ })
+
+    expect(within(card).getByText('$0.06/s').className).toContain('line-through')
+    expect(within(card).getByText('15% off').className).toContain('text-accent')
   })
 })
 
