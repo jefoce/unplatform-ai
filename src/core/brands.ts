@@ -1,14 +1,8 @@
 import { isNil } from 'lodash-es'
 
-export const BRAND_KEYS = [
-  'openai',
-  'google',
-  'bfl',
-  'bytedance',
-  'qwen',
-  'minimax',
-  'comfyui',
-] as const
+import { isCustomPresetId } from './presets/custom'
+
+export const BRAND_KEYS = ['openai', 'google', 'bfl', 'bytedance', 'qwen', 'minimax'] as const
 
 export type BrandKey = (typeof BRAND_KEYS)[number]
 
@@ -24,7 +18,6 @@ const BRANDS: Record<BrandKey, Brand> = {
   bytedance: { key: 'bytedance', label: 'ByteDance' },
   qwen: { key: 'qwen', label: 'Alibaba Qwen' },
   minimax: { key: 'minimax', label: 'MiniMax' },
-  comfyui: { key: 'comfyui', label: 'ComfyUI' },
 }
 
 const FAMILY_BRANDS: Record<string, BrandKey> = {
@@ -59,13 +52,14 @@ export interface BrandOfParams {
 }
 
 /**
- * Brand for one preset or tool, null for a custom endpoint that keeps its badge.
+ * Brand for one OpenRouter preset.
+ * Tools keep their own icon and local endpoints keep their badge, so both get null.
  */
 export function brandOf(params: BrandOfParams): Brand | null {
   const { family, id, title, isTool = false } = params
 
-  if (isTool) {
-    return BRANDS.comfyui
+  if (isTool || (!isNil(id) && isCustomPresetId(id))) {
+    return null
   }
 
   if (!isNil(family)) {
@@ -78,10 +72,12 @@ export function brandOf(params: BrandOfParams): Brand | null {
 
   const text = `${id ?? ''} ${title ?? ''}`
 
-  for (const entry of TITLE_BRANDS) {
-    if (entry.match.test(text)) {
-      return BRANDS[entry.key]
-    }
+  const entry = TITLE_BRANDS.find((candidate) => {
+    return candidate.match.test(text)
+  })
+
+  if (!isNil(entry)) {
+    return BRANDS[entry.key]
   }
 
   return null

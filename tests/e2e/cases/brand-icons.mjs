@@ -40,6 +40,19 @@ async function shot(driver, width, name) {
   return file
 }
 
+async function scrollToGroup(driver, title) {
+  await driver.waitFor(
+    `window.__e2e.all('p').some((node) => node.textContent.trim() === ${JSON.stringify(title)})`,
+    WAIT_MS,
+    `the ${title} group in the image model menu`,
+  )
+
+  await driver.evaluate(`(() => {
+    const heading = window.__e2e.all('p').find((node) => node.textContent.trim() === ${JSON.stringify(title)})
+    heading.scrollIntoView({ block: 'start' })
+  })()`)
+}
+
 /**
  * DPR 2 shots of the image and video model menus. Neutral icons show when no brand file ships.
  */
@@ -50,6 +63,12 @@ async function brandIconMenus(context) {
   await gotoTab(driver, 'Image')
   await openMenu(driver, IMAGE_CHIP)
   console.log(`# screenshot ${await shot(driver, width, 'brand-icons-image')}`)
+
+  await scrollToGroup(driver, 'Tools')
+  console.log(`# screenshot ${await shot(driver, width, 'r43-tools-list')}`)
+
+  await scrollToGroup(driver, 'ComfyUI')
+  console.log(`# screenshot ${await shot(driver, width, 'r43-comfyui-group')}`)
   await closeMenu(driver)
 
   await gotoTab(driver, 'Video')
@@ -58,13 +77,16 @@ async function brandIconMenus(context) {
   await closeMenu(driver)
 }
 
-export const widths = [1440]
+export const widths = [1440, 2560]
 
 export const globs = [
   'public/brand-icons/**',
+  'src/core/brand-icons.ts',
   'src/core/brands.ts',
+  'src/features/generator/model/**',
   'src/features/shared/ModelIcon.tsx',
   'src/features/shared/reuse-swap.ts',
+  'src/features/tools/**',
 ]
 
 export const cases = [

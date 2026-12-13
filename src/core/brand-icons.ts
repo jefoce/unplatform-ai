@@ -7,7 +7,6 @@ import type { BrandKey } from './brands'
 export const BRAND_ICON_KEYS: readonly BrandKey[] = [
   'bfl',
   'bytedance',
-  'comfyui',
   'google',
   'minimax',
   'openai',

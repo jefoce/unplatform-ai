@@ -3,7 +3,10 @@
 import { isNil } from 'lodash-es'
 
 import { recordSource } from '@/core/record-source'
+import { toolKindForRole } from '@/core/tools/tool-catalog'
+import type { ToolKind } from '@/core/tools/tool-kind'
 import { ModelIcon } from '@/features/shared/ModelIcon'
+import { toolIcon } from '@/features/tools/tool-menu-items'
 import { cn } from '@/lib/cn'
 import {
   type HistoryItem,
@@ -57,6 +60,19 @@ function panelHeader(item: HistoryItem): PanelHeader {
 }
 
 /**
+ * Tool kind behind an item's tool run, null for a model item.
+ */
+function toolKindOf(item: HistoryItem): ToolKind | null {
+  const tool = item.source.tool
+
+  if (isNil(tool)) {
+    return null
+  }
+
+  return toolKindForRole(tool.role)
+}
+
+/**
  * Provider generation id, images only. Video keeps it on the job instead.
  */
 function generationIdOf(item: HistoryItem): string | null {
@@ -85,6 +101,8 @@ export function DetailsPanelHeader(props: DetailsPanelHeaderProps) {
   const current = displayItem ?? item
   const header = panelHeader(current)
   const generationId = generationIdOf(current)
+  const isTool = !isNil(current.tool)
+  const toolKind = toolKindOf(current)
 
   return (
     <>
@@ -95,13 +113,10 @@ export function DetailsPanelHeader(props: DetailsPanelHeaderProps) {
         )}
       >
         <span className="inline-flex min-w-0 items-center gap-1.5 truncate text-xs font-semibold text-fg">
-          <ModelIcon
-            modelId={header.title}
-            title={header.title}
-            isTool={!isNil(current.tool)}
-            size={14}
-            fallback={null}
-          />
+          {!isNil(toolKind) && toolIcon(toolKind, 14)}
+          {!isTool && isNil(header.badge) && (
+            <ModelIcon modelId={header.title} title={header.title} size={14} fallback={null} />
+          )}
           {!isNil(header.badge) && <EndpointBadge badge={header.badge} />}
           {header.title}
         </span>

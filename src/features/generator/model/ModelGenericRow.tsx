@@ -5,9 +5,9 @@ import { Brush } from 'lucide-react'
 
 import { maskTransportForPreset } from '@/core/mask/images'
 import { findImagePreset } from '@/core/presets/image'
-import { ModelIcon } from '@/features/shared/ModelIcon'
 import { cn } from '@/lib/cn'
 
+import { iconFor } from './icon-for'
 import { MODEL_ROW_CLASSES, modelRowStateClasses } from './model-row-classes'
 import { isBlockedEntry, type ModelRowProps } from './model-row-props'
 import { ModelBadge } from './ModelBadge'
@@ -15,7 +15,6 @@ import { ModelDescription } from './ModelDescription'
 import { ModelImagePrice } from './ModelImagePrice'
 import { ModelRowCheck } from './ModelRowCheck'
 import { ModelRowIcon } from './ModelRowIcon'
-import { PRESET_ICONS } from './preset-icon'
 
 /**
  * Blocked rows show the catalog reason, healthy rows show the description.
@@ -50,8 +49,6 @@ function hasNativeMask(id: string): boolean {
  */
 export function ModelGenericRow(props: ModelRowProps) {
   const { model, entry = null, selected: isSelected } = props
-  const Icon = PRESET_ICONS[model.icon]
-  const imagePreset = findImagePreset(model.id)
   const isBlocked = isBlockedEntry(entry)
   const note = noteOf(props, isBlocked)
 
@@ -72,15 +69,7 @@ export function ModelGenericRow(props: ModelRowProps) {
       aria-pressed={isSelected}
       className={cn(MODEL_ROW_CLASSES, modelRowStateClasses(isSelected, isBlocked))}
     >
-      <ModelRowIcon>
-        <ModelIcon
-          family={imagePreset?.family ?? null}
-          modelId={model.id}
-          title={model.title}
-          size={18}
-          fallback={<Icon size={18} />}
-        />
-      </ModelRowIcon>
+      <ModelRowIcon>{iconFor(model)}</ModelRowIcon>
       <span className="min-w-0 flex-1">
         <span className="flex w-full items-baseline gap-2">
           <span
