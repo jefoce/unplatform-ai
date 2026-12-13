@@ -8,6 +8,7 @@ import sharp from 'sharp'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
 import { cropMap, scaleRect } from '@/server/tools/blur-background/content.mjs'
+import { upsampleDepth } from '@/server/tools/blur-background/upsample.mjs'
 import { handle } from '../src/server/tools/blur-background/preprocess.mjs'
 
 const ROOT = path.join(os.tmpdir(), `blur-depth-content-${process.pid}-${randomUUID()}`)
@@ -191,5 +192,16 @@ describe('depth content alignment', () => {
     expect(Math.abs(box.top - rect.top)).toBeLessThanOrEqual(2)
     expect(Math.abs(box.left + box.width - (rect.left + rect.width))).toBeLessThanOrEqual(2)
     expect(Math.abs(box.top + box.height - (rect.top + rect.height))).toBeLessThanOrEqual(2)
+  })
+})
+
+describe('edge aware upsample', () => {
+  it('keeps a one pixel transition where the guide edge sits', () => {
+    const depth = { data: Float32Array.from([0, 0, 1, 1]), width: 4, height: 1 }
+    const guide = Uint8Array.from([0, 0, 0, 0, 255, 255, 255, 255])
+    const out = upsampleDepth({ depth, guide, outWidth: 8, outHeight: 1 })
+
+    expect(out[3] ?? 1).toBeLessThan(0.2)
+    expect(out[4] ?? 0).toBeGreaterThan(0.8)
   })
 })

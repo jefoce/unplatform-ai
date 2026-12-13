@@ -8,6 +8,7 @@ import { decodeRgba, toArrayBuffer } from '../onnx/image-decode.mjs'
 import { toTensor } from '../onnx/tensors.mjs'
 import { cropMap, scaleRect } from './content.mjs'
 import { normalizeDepth, orientDepth } from './render.mjs'
+import { upsampleDepth } from './upsample.mjs'
 
 const IMAGENET_MEAN = [0.485, 0.456, 0.406]
 const IMAGENET_STD = [0.229, 0.224, 0.225]
@@ -302,12 +303,59 @@ async function runDepthMap(core, request) {
 }
 
 /**
+ * Source luminance, one byte per pixel, used as the upsample guide.
+ * @param {Uint8Array | Uint8ClampedArray} bytes
+ * @param {number} width
+ * @param {number} height
+ * @param {number} channels
+ * @returns {Uint8Array}
+ */
+function luminance(bytes, width, height, channels) {
+  const out = new Uint8Array(width * height)
+
+  for (let index = 0; index < out.length; index += 1) {
+    const offset = index * channels
+    const value =
+      (0.299 * (bytes[offset] ?? 0) +
+        0.587 * (bytes[offset + 1] ?? 0) +
+        0.114 * (bytes[offset + 2] ?? 0)) /
+      255
+
+    out[index] = unitByte(value)
+  }
+
+  return out
+}
+
+/**
+ * Upsamples the content map to the source size, guided by the source luminance.
+ * @param {{ data: Float32Array, width: number, height: number }} content
+ * @param {Uint8Array} guide
+ * @param {number} outWidth
+ * @param {number} outHeight
+ * @returns {{ data: Float32Array, width: number, height: number }}
+ */
+function guidedContent(content, guide, outWidth, outHeight) {
+  if (content.width === outWidth && content.height === outHeight) {
+    return content
+  }
+
+  return {
+    data: upsampleDepth({ depth: content, guide, outWidth, outHeight }),
+    width: outWidth,
+    height: outHeight,
+  }
+}
+
+/**
  * @param {import('../onnx/worker-core.mjs').WorkerCore} core
  * @param {DepthRequest} request
  * @returns {Promise<import('../onnx/worker-core.mjs').WorkerReply>}
  */
 async function inferDepth(core, request) {
-  const { output, epUsed } = await runDepthMap(core, request)
+  const { output: content, epUsed } = await runDepthMap(core, request)
+  const guide = luminance(new Uint8Array(request.data), request.width, request.height, 3)
+  const output = guidedContent(content, guide, request.width, request.height)
 
   if (typeof request.scratchPath === 'string') {
     const { min, max } = finiteRange(output.data)
@@ -405,12 +453,14 @@ async function inferDepthImage(core, request) {
     request.sourcePath,
     request.maxImagePixels ?? Number.MAX_SAFE_INTEGER,
   )
-  const { output, epUsed } = await runDepthMap(core, {
+  const { output: content, epUsed } = await runDepthMap(core, {
     ...request,
     data: /** @type {ArrayBuffer} */ (rgbBytes(image).buffer),
     width: image.width,
     height: image.height,
   })
+  const guide = luminance(image.data, image.width, image.height, 4)
+  const output = guidedContent(content, guide, image.width, image.height)
   const oriented = orientDepth(normalizeDepth(output.data), request.depthMode ?? 'inverse')
   const bytes = new Uint8Array(oriented.length)
 
@@ -422,7 +472,6 @@ async function inferDepthImage(core, request) {
   const png = await sharp(Buffer.from(bytes), {
     raw: { width: output.width, height: output.height, channels: 1 },
   })
-    .resize(image.width, image.height, { fit: 'fill', kernel: 'lanczos3' })
     .toColourspace('b-w')
     .png()
     .toBuffer()

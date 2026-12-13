@@ -144,6 +144,7 @@ async function encodeDepthClip(params: EncodeDepthParams): Promise<void> {
   const depthView = new Float32Array(scratchBuffer)
   const handle = await fs.open(depthPath, 'r')
 
+  const isSourceSized = scratch.width === meta.width && scratch.height === meta.height
   const encoder = openRawEncoder({
     outPath,
     sourcePath,
@@ -152,7 +153,7 @@ async function encodeDepthClip(params: EncodeDepthParams): Promise<void> {
     fps: meta.fps,
     audioCodec: meta.audioCodec,
     shouldKeepAudio: false,
-    scaleTo: { width: meta.width, height: meta.height },
+    scaleTo: isSourceSized ? undefined : { width: meta.width, height: meta.height },
     signal,
   })
 
