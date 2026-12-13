@@ -7,21 +7,24 @@ function tileOf(id) {
   return `#history-item-${id}`
 }
 
-async function openBlur(driver) {
+async function openTool(driver, label) {
   await driver.clickLabel('Tools')
   await driver.waitFor(`window.__e2e.exists('[data-tools-menu]')`, WAIT_MS, 'the Tools menu')
 
   const clicked = await driver.evaluate(`(() => {
-    const item = [...document.querySelectorAll('[data-tools-menu] [role="menuitem"]')].find((node) => node.innerText.trim() === 'Blur background')
+    const item = [...document.querySelectorAll('[data-tools-menu] [role="menuitem"]')].find((node) => node.innerText.trim() === ${JSON.stringify(label)})
     if (item === undefined || item.disabled) return false
     item.click()
     return true
   })()`)
 
   if (!clicked) {
-    throw new Error('The Blur background menu item is not usable')
+    throw new Error(`The ${label} menu item is not usable`)
   }
+}
 
+async function openBlur(driver) {
+  await openTool(driver, 'Blur background')
   await driver.waitFor(`window.__e2e.exists('[data-blur-panel]')`, WAIT_MS, 'the Blur panel')
 }
 
@@ -126,6 +129,59 @@ async function waitForSlider(driver, label, before) {
   )
 }
 
+/**
+ * Drags the Focus thumb with real pointer events, so the press is observed
+ * before the release starts the hold.
+ */
+async function pressFocusSlider(driver) {
+  const rects = await driver.evaluate(`(() => {
+    const thumb = [...document.querySelectorAll('[data-blur-panel] [role="slider"]')].find((node) => {
+      return node.getAttribute('aria-label') === 'Focus'
+    })
+    const track = thumb === undefined ? null : thumb.parentElement
+    if (thumb === undefined || thumb === null || track === null) return null
+    const t = thumb.getBoundingClientRect()
+    const r = track.getBoundingClientRect()
+    return {
+      from: { x: t.left + t.width / 2, y: t.top + t.height / 2 },
+      to: { x: r.left + r.width * 0.7, y: t.top + t.height / 2 },
+    }
+  })()`)
+
+  if (rects === null) {
+    throw new Error('No Focus slider to drag')
+  }
+
+  const { from, to } = rects
+
+  await driver.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: from.x, y: from.y })
+  await driver.send('Input.dispatchMouseEvent', {
+    type: 'mousePressed',
+    x: from.x,
+    y: from.y,
+    button: 'left',
+    clickCount: 1,
+  })
+  await driver.send('Input.dispatchMouseEvent', {
+    type: 'mouseMoved',
+    x: to.x,
+    y: to.y,
+    buttons: 1,
+  })
+
+  return to
+}
+
+async function releaseSlider(driver, point) {
+  await driver.send('Input.dispatchMouseEvent', {
+    type: 'mouseReleased',
+    x: point.x,
+    y: point.y,
+    button: 'left',
+    clickCount: 1,
+  })
+}
+
 async function blurFocusCase(context) {
   const { driver, server } = context
   const record = await seedImage(server, `e2e blur focus ${String(Date.now())}`)
@@ -150,6 +206,17 @@ async function blurFocusCase(context) {
     await driver.click(`${tileOf(output.id)} [role="button"]`)
     await driver.waitFor(`window.__e2e.exists('[aria-label="Tools"]')`, WAIT_MS, 'the Tools pill')
     await openBlur(driver)
+    await driver.waitFor(`window.__e2e.exists('[data-blur-preview]')`, WAIT_MS, 'the Blur preview')
+
+    const hasFullChecker = await driver.evaluate(`(() => {
+      const layer = document.querySelector('[data-blur-preview-layer]')
+      if (layer === null) return true
+      return layer.querySelector('[data-alpha-checker]') !== null
+    })()`)
+
+    if (hasFullChecker) {
+      throw new Error('The alpha checker is a full-size layer over the photo')
+    }
 
     const blurBefore = await sliderValue(driver, 'Blur')
     const focusBefore = await sliderValue(driver, 'Focus')
@@ -195,6 +262,46 @@ async function blurFocusCase(context) {
     if (focusReset !== '50') {
       throw new Error(`The Focus slider did not reset to Auto: ${String(focusReset)}`)
     }
+
+    const focusPoint = await pressFocusSlider(driver)
+
+    await driver.waitFor(
+      `window.__e2e.exists('[data-blur-dots]')`,
+      2_000,
+      'the focus dots while dragging',
+    )
+
+    const dotsShot = await driver.captureScreenshot('blur-dots-active')
+    console.log(`# screenshot ${dotsShot}`)
+
+    await releaseSlider(driver, focusPoint)
+    await driver.waitFor(
+      `!window.__e2e.exists('[data-blur-dots]')`,
+      600,
+      'the focus dots to clear after the hold',
+    )
+    await driver.waitFor(
+      `document.querySelector('[data-blur-photo]')?.getAttribute('data-blur-photo-dimmed') === 'false'`,
+      2_000,
+      'the photo to come back',
+    )
+
+    const photoShot = await driver.captureScreenshot('blur-dots-cleared')
+    console.log(`# screenshot ${photoShot}`)
+
+    await openTool(driver, 'Upscale')
+    await driver.waitFor(
+      `!window.__e2e.exists('[data-blur-panel]')`,
+      WAIT_MS,
+      'the Blur panel to close',
+    )
+
+    await openBlur(driver)
+    await driver.waitFor(
+      `window.__e2e.exists('[data-blur-preview]')`,
+      WAIT_MS,
+      'the Blur preview after another tool',
+    )
   } finally {
     await server.api(`/api/images/${record.id}`, { method: 'DELETE' }).catch(() => null)
   }

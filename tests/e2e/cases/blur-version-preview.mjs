@@ -231,7 +231,6 @@ async function blurVersionPreview(context) {
     }
 
     const switchingMs = Date.now() - startedAt
-    const settleStartedAt = Date.now()
 
     if (switchingMs >= SWITCH_BUDGET_MS) {
       throw new Error(`Switching took ${String(switchingMs)}ms, over the 1s budget`)
@@ -240,6 +239,16 @@ async function blurVersionPreview(context) {
     if (!(await driver.evaluate(`window.__e2e.exists('[data-blur-panel]')`))) {
       throw new Error('The Blur panel closed while switching versions')
     }
+
+    // The throttled renderer can still be committing the last key when the loop
+    // returns. The preview clock starts once the final version is really on stage.
+    await driver.waitFor(
+      `document.querySelector('[role="dialog"] [data-version-stage]')?.getAttribute('data-version-stage') === ${JSON.stringify(finalId)}`,
+      WAIT_MS,
+      'the final version on stage',
+    )
+
+    const settleStartedAt = Date.now()
 
     const expected = await server.api('/api/tools/blur-preview', {
       method: 'POST',
