@@ -28,6 +28,32 @@ const VIEWPORT_MARGIN_PX = 32
 const PRICE_RESERVE_TEXT = 'from ≈ $0.000/s'
 
 /**
+ * Natural width of the widest row, with the price column reserved for the
+ * longest text. Tool rows carry no price and reserve nothing.
+ */
+function measuredWidth(content: HTMLElement): number {
+  const reserveNode = content.querySelector<HTMLElement>('[data-price-reserve]')
+  const reserve = reserveNode?.offsetWidth ?? 0
+  let width = 0
+
+  for (const title of content.querySelectorAll<HTMLElement>('[data-model-title]')) {
+    const price = title.closest('button')?.querySelector<HTMLElement>('[data-price-slot]')
+    const priceWidth = price?.offsetWidth ?? 0
+    let priceReserve = 0
+
+    if (!isNil(price)) {
+      priceReserve = reserve
+    }
+
+    const deficit = content.clientWidth - title.clientWidth + title.scrollWidth
+
+    width = Math.max(width, deficit + priceReserve - priceWidth)
+  }
+
+  return width
+}
+
+/**
  * Searchable popover body with the model groups and a refresh control.
  */
 export function ModelPickerContent(props: ModelPickerContentProps) {
@@ -51,18 +77,7 @@ export function ModelPickerContent(props: ModelPickerContentProps) {
       return
     }
 
-    const reserveNode = content.querySelector<HTMLElement>('[data-price-reserve]')
-    const reserve = reserveNode?.offsetWidth ?? 0
-    let width = 0
-
-    for (const title of content.querySelectorAll<HTMLElement>('[data-model-title]')) {
-      const price = title.closest('button')?.querySelector<HTMLElement>('[data-price-slot]')
-      const priceWidth = price?.offsetWidth ?? 0
-      const priceReserve = isNil(price) ? 0 : reserve
-      const deficit = content.clientWidth - title.clientWidth + title.scrollWidth
-
-      width = Math.max(width, deficit + priceReserve - priceWidth)
-    }
+    const width = measuredWidth(content)
 
     if (width <= 0) {
       return

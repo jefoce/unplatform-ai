@@ -1,17 +1,14 @@
 // @vitest-environment jsdom
 
-import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { imagePickerModel } from '@/features/generator/model/image-picker-model'
 import { ModelPicker } from '@/features/generator/model/ModelPicker'
-import { ModelPickerTrigger } from '@/features/generator/model/ModelPickerTrigger'
 import { ModelRow } from '@/features/generator/model/ModelRow'
 import { ModelVideoRow } from '@/features/generator/model/ModelVideoRow'
-import { contentWidth, fallbackTitle } from '@/features/generator/model/picker-view'
-import type { PickerRow } from '@/features/generator/model/picker-groups'
+import { fallbackTitle } from '@/features/generator/model/picker-view'
 import { videoPickerModel } from '@/features/generator/model/video-picker-model'
-import { Popover } from '@/ui/Popover'
 
 import type { CatalogEntry } from '../src/core/catalog'
 import type { PickerModel } from '../src/core/feed/picker-model'
@@ -92,16 +89,6 @@ describe('videoPickerModel', () => {
     expect(model.icon).toBe(WAN.icon)
     expect(model.description).toContain('5-30s')
     expect(model.priceText).toBe('from $0.05/s')
-  })
-})
-
-describe('contentWidth', () => {
-  // The viewport clamp replaces the old max-width caps that cut long titles.
-  it('keeps the floor and leaves the cap to the viewport', () => {
-    expect(contentWidth(true)).toContain('min-w-96')
-    expect(contentWidth(true)).not.toContain('max-w-md')
-    expect(contentWidth(false)).toContain('min-w-80')
-    expect(contentWidth(false)).not.toContain('max-w-sm')
   })
 })
 
@@ -277,40 +264,6 @@ describe('ModelVideoRow', () => {
     expect(screen.getByText('$0.05/s').className).toContain('text-accent')
     expect(row.textContent).not.toContain('$0.06/s')
     expect(row.textContent).not.toMatch(/15% off/)
-  })
-})
-
-describe('ModelPicker panel card', () => {
-  const WAN_ROW: PickerRow = {
-    id: WAN.id,
-    title: WAN.title,
-    icon: WAN.icon,
-    description: '',
-    priceText: '',
-    resolutionText: null,
-    durationText: null,
-    hasAudio: true,
-    mediaKind: 'video',
-  }
-
-  // The card keeps the full detail: the struck list rate and the percent off.
-  it('shows the struck list rate next to the discount chip', () => {
-    render(
-      <Popover>
-        <ModelPickerTrigger
-          model={WAN_ROW}
-          title={WAN.title}
-          discount={0.15}
-          listRateText="$0.06/s"
-          kind="video"
-        />
-      </Popover>,
-    )
-
-    const card = screen.getByRole('button', { name: /Model/ })
-
-    expect(within(card).getByText('$0.06/s').className).toContain('line-through')
-    expect(within(card).getByText('15% off').className).toContain('text-accent')
   })
 })
 

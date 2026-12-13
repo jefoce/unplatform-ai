@@ -13,8 +13,8 @@ import { endpointIdFromPresetId } from '@/core/presets/custom'
 import type { VideoPreset } from '@/core/presets/video/types'
 import {
   quoteWithFallback,
-  type VideoQuoteContext,
   videoFormulaIsApproximate,
+  type VideoQuoteContext,
 } from '@/core/pricing/quote'
 import type { SkuTable } from '@/core/pricing/types'
 import { canonicalizePrompt, referenceSlots } from '@/core/prompt-tokens'

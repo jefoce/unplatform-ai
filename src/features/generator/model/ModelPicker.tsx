@@ -80,17 +80,33 @@ function cardListRateText(params: CardListRateParams): string | null {
 
   if (kind === 'video') {
     const preset = findPreset(id)
-    const price = isNil(preset)
-      ? null
-      : fromPrice({ kind: 'video', preset, skus: pricing.listSkus })
 
-    return isNil(price) ? null : fromPriceAmount(price)
+    if (isNil(preset)) {
+      return null
+    }
+
+    const price = fromPrice({ kind: 'video', preset, skus: pricing.listSkus })
+
+    if (isNil(price)) {
+      return null
+    }
+
+    return fromPriceAmount(price)
   }
 
   const preset = findImagePreset(id)
-  const price = isNil(preset) ? null : fromPrice({ kind: 'image', preset, skus: pricing.listSkus })
 
-  return isNil(price) ? null : fromPriceAmount(price)
+  if (isNil(preset)) {
+    return null
+  }
+
+  const price = fromPrice({ kind: 'image', preset, skus: pricing.listSkus })
+
+  if (isNil(price)) {
+    return null
+  }
+
+  return fromPriceAmount(price)
 }
 
 interface RememberedModelParams {
@@ -260,7 +276,11 @@ export function ModelPicker(props: ModelPickerProps) {
     discount = 0
   }
 
-  const listRateText = isNil(activeRow) ? cardListRateText({ id: current.id, kind, entry }) : null
+  let listRateText: string | null = null
+
+  if (isNil(activeRow)) {
+    listRateText = cardListRateText({ id: current.id, kind, entry })
+  }
 
   const picker = (
     <Popover open={modelMenu.value} onOpenChange={handleOpenChange}>
