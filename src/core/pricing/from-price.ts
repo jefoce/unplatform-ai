@@ -1,4 +1,4 @@
-import { isNil, minBy } from 'lodash-es'
+import { isNil, min } from 'lodash-es'
 
 import type { BindingBase } from '../presets/common/binding'
 import { primaryBinding } from '../presets/common/bindings'
@@ -40,11 +40,6 @@ interface ImageOptionPricesParams {
   preset: ImagePreset
   binding: BindingBase
   skus?: SkuTable
-}
-
-interface OptionPrices {
-  usd: number
-  isApproximate: boolean
 }
 
 interface OptionValue<T> {
@@ -100,11 +95,11 @@ function videoFromPrice(params: VideoFromPriceParams): FromPrice | null {
   }
 }
 
-function imageOptionPrices(params: ImageOptionPricesParams): OptionPrices[] {
+function imageOptionPrices(params: ImageOptionPricesParams): number[] {
   const { preset, binding, skus } = params
   const resolutions = optionValues(preset.resolutions, preset.defaultResolution)
   const qualities = optionValues(preset.qualities, preset.defaultQuality)
-  const prices: OptionPrices[] = []
+  const prices: number[] = []
 
   for (const resolution of resolutions) {
     for (const quality of qualities) {
@@ -121,7 +116,7 @@ function imageOptionPrices(params: ImageOptionPricesParams): OptionPrices[] {
       const result = quoteWithFallback({ preset, binding, ctx, skus })
 
       if (!isNil(result)) {
-        prices.push({ usd: result.total, isApproximate: result.isApproximate })
+        prices.push(result.total)
       }
     }
   }
@@ -132,13 +127,14 @@ function imageOptionPrices(params: ImageOptionPricesParams): OptionPrices[] {
 function imageFromPrice(params: ImageFromPriceParams): FromPrice | null {
   const { preset, skus } = params
   const binding = primaryBinding(preset)
-  const cheapest = minBy(imageOptionPrices({ preset, binding, skus }), 'usd')
+  const cheapest = min(imageOptionPrices({ preset, binding, skus }))
 
   if (isNil(cheapest)) {
     return null
   }
 
-  return { usd: cheapest.usd, isApproximate: cheapest.isApproximate, isPerSecond: false }
+  // Image rows always show an exact "from" amount, token-derived or not.
+  return { usd: cheapest, isApproximate: false, isPerSecond: false }
 }
 
 /**
