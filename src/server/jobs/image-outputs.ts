@@ -52,16 +52,17 @@ async function saveItem(params: SaveItemParams): Promise<ImageOutput> {
   }
 
   const raw = Buffer.from(item.b64, 'base64')
-  const masked = await maskComposite({ record, index, bytes: raw })
-  const bytes = masked?.bytes ?? raw
-  const mediaType = masked?.mediaType ?? item.mediaType
+
+  // The composite lands in the edit stack. The generation record keeps the
+  // provider's own file for debugging, never as a version.
+  await maskComposite({ record, index, bytes: raw })
 
   const saved = await writeImageOutput({
     recordId: record.id,
     outputId,
     index,
-    bytes,
-    mediaType,
+    bytes: raw,
+    mediaType: item.mediaType,
   })
 
   return { ...saved, seed: seedForImage(record.seedUsed, index) }

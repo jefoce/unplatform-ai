@@ -129,6 +129,7 @@ async function recordAlignmentFailure(params: AlignmentFailureParams): Promise<v
     generationId: record.id,
     sourceVersionId: sourceVersionIdOf(record),
     fullOutput: bytes,
+    frame: record.input.maskFrame,
     width: source.width,
     height: source.height,
     error: MASK_FRAMING_MESSAGE,
@@ -226,6 +227,7 @@ export async function maskComposite(
       masks: masks.map((mask) => {
         return mask.png
       }),
+      frame: record.input.maskFrame,
       width: source.width,
       height: source.height,
     })

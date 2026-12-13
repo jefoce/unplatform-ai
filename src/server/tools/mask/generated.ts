@@ -7,6 +7,7 @@ import path from 'node:path'
 import { isNil } from 'lodash-es'
 
 import { FULL_OUTPUT_LABEL } from '@/core/edits/edit-stack-types'
+import type { MaskFrame } from '@/core/mask/frame'
 import type { EditVersion } from '@/core/schemas/edit-stack'
 import { TOOL_CATALOG } from '@/core/tools/tool-catalog'
 
@@ -22,6 +23,7 @@ import { readEditStack } from '../../repos/edit-stacks'
 import { getUpload } from '../../repos/uploads'
 import { resolveUploadSource, rootVersion, type UploadSourceImage } from '../source'
 import { modelOutputSize } from './mask-output-size'
+import { cropModelOutputToSource } from './source-crop'
 
 interface WriteVersionFileParams {
   recordId: string
@@ -64,8 +66,40 @@ export interface AppendMaskResultParams {
   composite: Buffer
   fullOutput: Buffer
   masks: readonly Buffer[]
+  frame?: MaskFrame
   width?: number
   height?: number
+}
+
+interface StoredRawParams {
+  fullOutput: Buffer
+  frame?: MaskFrame
+  width: number
+  height: number
+}
+
+interface StoredRaw {
+  bytes: Buffer
+  width: number
+  height: number
+}
+
+/**
+ * The stored raw version is the provider file with the padding cut off. The
+ * provider's own file stays in the generation record, not as a version.
+ */
+async function storedRaw(params: StoredRawParams): Promise<StoredRaw> {
+  const { fullOutput, frame, width, height } = params
+
+  if (!isNil(frame) && frame.mode === 'full-frame') {
+    const bytes = await cropModelOutputToSource({ bytes: fullOutput, frame })
+
+    return { bytes, width: frame.sourceWidth, height: frame.sourceHeight }
+  }
+
+  const size = await modelOutputSize(fullOutput, { width, height })
+
+  return { bytes: fullOutput, width: size.width, height: size.height }
 }
 
 export interface AppendedMaskResult {
@@ -87,7 +121,7 @@ export async function appendMaskResultVersion(
   const width = params.width ?? upload.width
   const height = params.height ?? upload.height
 
-  const fullOutputSize = await modelOutputSize(fullOutput, { width, height })
+  const raw = await storedRaw({ fullOutput, frame: params.frame, width, height })
 
   let root: EditVersion | null = null
 
@@ -113,7 +147,7 @@ export async function appendMaskResultVersion(
   const hidden = await writeVersionFiles({
     recordId,
     versionId: randomUUID(),
-    bytes: fullOutput,
+    bytes: raw.bytes,
     masks: [],
   })
 
@@ -146,8 +180,8 @@ export async function appendMaskResultVersion(
       parentId: visible.id,
       toolId: 'mask',
       file: hidden.file,
-      width: fullOutputSize.width,
-      height: fullOutputSize.height,
+      width: raw.width,
+      height: raw.height,
       hasAlpha: false,
       generationId,
       label: FULL_OUTPUT_LABEL,
@@ -169,6 +203,7 @@ export interface AppendMaskFailureParams {
   generationId: string
   sourceVersionId: string | null
   fullOutput: Buffer
+  frame?: MaskFrame
   width?: number
   height?: number
   error: string
@@ -221,7 +256,7 @@ export async function appendMaskFailureVersion(params: AppendMaskFailureParams):
   })
 
   const target = failureTargetOf({ parent, upload, width, height })
-  const fullOutputSize = await modelOutputSize(fullOutput, { width, height })
+  const raw = await storedRaw({ fullOutput, frame: params.frame, width, height })
   const visibleId = randomUUID()
   let root: EditVersion | null = null
 
@@ -260,7 +295,7 @@ export async function appendMaskFailureVersion(params: AppendMaskFailureParams):
   const hidden = await writeVersionFiles({
     recordId,
     versionId: randomUUID(),
-    bytes: fullOutput,
+    bytes: raw.bytes,
     masks: [],
   })
 
@@ -273,8 +308,8 @@ export async function appendMaskFailureVersion(params: AppendMaskFailureParams):
       parentId: visibleId,
       toolId: 'mask',
       file: hidden.file,
-      width: fullOutputSize.width,
-      height: fullOutputSize.height,
+      width: raw.width,
+      height: raw.height,
       hasAlpha: false,
       generationId,
       label: FULL_OUTPUT_LABEL,
