@@ -1,4 +1,6 @@
-import { BLUR_PREVIEW_BAR_GAP_PX, BLUR_PREVIEW_MAX_SIDE_PX } from '@/core/constants'
+import { BLUR_PREVIEW_MAX_SIDE_PX } from '@/core/constants'
+
+const BLUR_PREVIEW_BAR_GAP_PX = 12
 
 export interface PreviewRect {
   left: number
