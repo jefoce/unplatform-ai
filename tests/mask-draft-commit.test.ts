@@ -63,7 +63,7 @@ beforeEach(() => {
 })
 
 describe('mask draft commit', () => {
-  it('writes prompt and refs in one store update on apply', () => {
+  it('commits the applied prompt and keeps refs in the mask doc', () => {
     const uploadItem = upload('u1')
     let updates = 0
 
@@ -88,7 +88,8 @@ describe('mask draft commit', () => {
     expect(updates).toBe(1)
     expect(next.maskDoc?.areas[0]?.prompt).toBe('make it blue')
     expect(next.maskDoc?.areas[0]?.refId).toBe('u1')
-    expect(next.references).toEqual(['u1'])
+    // The draft refs stay in the mask doc so the applied header text is plain and the submit body keeps its mask.
+    expect(next.references).toEqual([])
     expect(next.prompt).toContain('make it blue')
     expect(next.prompt).toContain('keep the sky')
   })
