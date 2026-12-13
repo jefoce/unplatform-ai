@@ -210,6 +210,7 @@ describe('areaText', () => {
     expect(areaText({ prompt: '', refId: 'ref-1' })).toEqual({
       value: MASK_AREA_BLEND_TEXT,
       placeholder: '',
+      isCustom: false,
     })
   })
 
@@ -217,7 +218,13 @@ describe('areaText', () => {
     expect(areaText({ prompt: '', refId: null })).toEqual({
       value: '',
       placeholder: MASK_AREA_PLACEHOLDER,
+      isCustom: false,
     })
+  })
+
+  it('shows the reference default as the value but not custom text', () => {
+    expect(areaText({ prompt: MASK_AREA_BLEND_TEXT, refId: 'ref-1' }).isCustom).toBe(false)
+    expect(areaText({ prompt: MASK_AREA_BLEND_TEXT, refId: null }).isCustom).toBe(true)
   })
 
   it('swaps the default for a non-custom area when its reference changes', () => {

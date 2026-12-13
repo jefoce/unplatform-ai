@@ -23,6 +23,7 @@ const AREA = '[data-mask-area-rect]'
 const MOVE = `${AREA} [data-mask-area-number]`
 const TEXT_BUTTON = `${AREA} [data-mask-area-text]`
 const TEXT_FIELD = '[aria-label="Text for area 1"]'
+const REFERENCE_BLEND_TEXT = 'blend in the reference naturally, match light and perspective'
 const MAIN_CANVAS = '[data-mask-canvas] canvas'
 const IMAGE_BOX = '[data-mask-image-box]'
 const ADD_LAYER = '[data-mask-add-layer]'
@@ -559,15 +560,15 @@ async function editorAreasCase(context) {
     }
 
     await openTextPopover(driver)
-    const emptyText = await driver.evaluate(
+    const defaultText = await driver.evaluate(
       `(() => {
         const field = document.querySelector(${JSON.stringify(TEXT_FIELD)})
         return { value: field?.value ?? '', placeholder: field?.placeholder ?? '' }
       })()`,
     )
 
-    if (emptyText.value !== '' || emptyText.placeholder !== '<describe the change>') {
-      throw new Error(`The empty area text field is ${JSON.stringify(emptyText)}`)
+    if (defaultText.value !== REFERENCE_BLEND_TEXT || defaultText.placeholder !== '') {
+      throw new Error(`The reference area text field is ${JSON.stringify(defaultText)}`)
     }
 
     await driver.pressKey('Escape', 'Escape')

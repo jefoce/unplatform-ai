@@ -21,6 +21,7 @@ interface UseAreaTextParams {
 
 export interface AreaTextState {
   isOpen: boolean
+  isCustom: boolean
   onOpenChange: (isNextOpen: boolean) => void
   value: string
   draft: string
@@ -77,6 +78,7 @@ export function useAreaText(params: UseAreaTextParams): AreaTextState {
 
   return {
     isOpen,
+    isCustom: text.isCustom,
     onOpenChange,
     value: text.value,
     draft,

@@ -3,7 +3,6 @@
 import { isNil } from 'lodash-es'
 import { Pencil } from 'lucide-react'
 
-import { isNonEmptyString } from '@/core/guards'
 import { cn } from '@/lib/cn'
 import { Textarea } from '@/ui/form/Textarea'
 import { Popover, PopoverContent, PopoverTrigger } from '@/ui/Popover'
@@ -36,10 +35,20 @@ function firstLineOf(text: string): string {
 export function MaskAreaControls(props: MaskAreaControlsProps) {
   const { area, promptMaxChars } = props
 
-  const { isOpen, onOpenChange, value, draft, placeholder, textRef, onChange, onKeyDown } =
-    useAreaText({ area, onSetPrompt: props.onSetPrompt })
+  const {
+    isOpen,
+    isCustom,
+    onOpenChange,
+    value,
+    draft,
+    placeholder,
+    textRef,
+    onChange,
+    onKeyDown,
+  } = useAreaText({ area, onSetPrompt: props.onSetPrompt })
 
-  const hasText = isNonEmptyString(value)
+  // The reference default fills the field but is not custom text.
+  const hasText = isCustom
   const textClass = hasText ? 'text-accent' : 'text-fg'
   const textState = hasText ? 'filled' : 'add'
   let textTooltip = `Edit text for area ${String(props.number)}`

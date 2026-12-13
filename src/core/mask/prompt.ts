@@ -157,6 +157,7 @@ export interface AreaTextParams {
 export interface AreaText {
   value: string
   placeholder: string
+  isCustom: boolean
 }
 
 /**
@@ -166,16 +167,17 @@ export interface AreaText {
 export function areaText(params: AreaTextParams): AreaText {
   const { prompt, refId } = params
   const trimmed = prompt.trim()
+  const isCustom = isNonEmptyString(normalizeAreaPrompt(params))
 
   if (isNonEmptyString(trimmed)) {
-    return { value: prompt, placeholder: '' }
+    return { value: prompt, placeholder: '', isCustom }
   }
 
   if (!isNil(refId)) {
-    return { value: MASK_AREA_BLEND_TEXT, placeholder: '' }
+    return { value: MASK_AREA_BLEND_TEXT, placeholder: '', isCustom }
   }
 
-  return { value: '', placeholder: MASK_AREA_PLACEHOLDER }
+  return { value: '', placeholder: MASK_AREA_PLACEHOLDER, isCustom }
 }
 
 /**
