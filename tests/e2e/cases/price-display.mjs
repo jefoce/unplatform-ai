@@ -5,6 +5,56 @@ const WAIT_MS = 30_000
 const TOOL_WAIT_MS = 60_000
 const POLL_MS = 250
 
+function sleep(ms) {
+  return new Promise((resolve) => {
+    setTimeout(resolve, ms)
+  })
+}
+
+/**
+ * Generate keeps one final price. A struck list is allowed before it, never
+ * more than one estimate mark.
+ */
+async function assertGeneratePrice(params) {
+  const { driver, label, expected } = params
+
+  await driver.waitFor(
+    `window.__e2e.exists('[data-landmark="generate-action"] [data-price-final]')`,
+    WAIT_MS,
+    `${label} Generate price`,
+  )
+
+  const read = await driver.evaluate(`(() => {
+    const action = document.querySelector('[data-landmark="generate-action"]')
+    if (action === null) return null
+    return {
+      text: action.innerText.trim(),
+      list: [...action.querySelectorAll('[data-price-list]')].map((node) => node.textContent.trim()),
+      final: [...action.querySelectorAll('[data-price-final]')].map((node) => node.textContent.trim()),
+    }
+  })()`)
+
+  if (read === null) {
+    throw new Error(`${label}: the Generate action is missing`)
+  }
+
+  if (read.final.length !== 1) {
+    throw new Error(`${label}: Generate needs one final price ${JSON.stringify(read)}`)
+  }
+
+  if (read.list.length > 1) {
+    throw new Error(`${label}: Generate kept several struck prices ${JSON.stringify(read)}`)
+  }
+
+  if ((read.text.match(/≈/gu) ?? []).length > 1) {
+    throw new Error(`${label}: Generate kept more than one estimate mark ${JSON.stringify(read)}`)
+  }
+
+  if (expected !== undefined && !read.final[0].includes(expected)) {
+    throw new Error(`${label}: Generate read ${read.final[0]} not ${expected}`)
+  }
+}
+
 async function selectFlux31(driver) {
   await driver.click('[data-image-prompt-bar] [data-model-chip]')
   await driver.waitFor(
@@ -139,6 +189,8 @@ async function sunburstSubCentCase(context) {
   if (text.includes('$0.00834')) {
     throw new Error(`The Sunburst estimate kept five decimals: ${text}`)
   }
+
+  await assertGeneratePrice({ driver, label: 'Sunburst bar', expected: '$0.008' })
 }
 
 async function flux31SubCentCase(context) {
@@ -160,17 +212,26 @@ async function flux31SubCentCase(context) {
   if (text.includes('$0.00 ')) {
     throw new Error(`The 768 price rounded away: ${text}`)
   }
+
+  await assertGeneratePrice({ driver, label: 'FLUX 3.1 bar', expected: '$0.008' })
 }
 
-export const widths = [1440]
+async function videoPanelGenerateCase(context) {
+  const { driver } = context
 
-export const globs = ['src/core/pricing/**', 'src/features/image-generator/**']
-
-function sleep(ms) {
-  return new Promise((resolve) => {
-    setTimeout(resolve, ms)
-  })
+  await openApp(context)
+  await gotoTab(driver, 'Video')
+  await assertGeneratePrice({ driver, label: 'video panel' })
 }
+
+export const widths = [1440, 2560]
+
+export const globs = [
+  'src/core/pricing/**',
+  'src/features/image-generator/**',
+  'src/features/generator/generate/**',
+  'src/features/generator/panel/**',
+]
 
 async function waitTool(server, id) {
   const deadline = Date.now() + TOOL_WAIT_MS
@@ -286,5 +347,10 @@ export const priceDisplayCases = [
     run: localUpscaleCardCase,
     needsSeed: false,
     serverEnv: { OPENROUTER_MOCK: '1' },
+  },
+  {
+    name: 'pricing/video-panel-generate',
+    run: videoPanelGenerateCase,
+    needsSeed: false,
   },
 ]

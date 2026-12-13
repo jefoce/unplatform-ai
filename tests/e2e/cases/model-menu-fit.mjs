@@ -70,7 +70,7 @@ async function assertTitlesFit(driver, label) {
 }
 
 /**
- * Every row shows one final price. The struck list and the chip stay on the card.
+ * Every row shows one short final price, never a from word or a struck list.
  */
 async function assertRowPrices(driver, label) {
   const rows = await driver.evaluate(`(() => {
@@ -94,15 +94,66 @@ async function assertRowPrices(driver, label) {
     })
   })()`)
 
+  const isShortPrice = (text) => {
+    if (text === 'Price unknown') {
+      return true
+    }
+
+    return !text.includes('from') && text.endsWith('+') && (text.match(/≈/gu) ?? []).length <= 1
+  }
+
   const broken = rows.filter((row) => {
-    return row.prices.length !== 1 || row.struck.length > 0 || row.chips.length > 0
+    return (
+      row.prices.length !== 1 ||
+      row.struck.length > 0 ||
+      row.chips.length > 0 ||
+      !row.prices.every(isShortPrice)
+    )
   })
 
   if (broken.length > 0) {
-    throw new Error(`${label}: rows without one final price ${JSON.stringify(broken)}`)
+    throw new Error(`${label}: rows without one short final price ${JSON.stringify(broken)}`)
   }
 
   console.log(`# model rows ${label} ${JSON.stringify(rows.map((row) => row.prices))}`)
+}
+
+/**
+ * The struck list and the final price show only on Generate, never in rows or
+ * on the Model card.
+ */
+async function assertGeneratePrices(driver, label) {
+  const read = await driver.evaluate(`(() => {
+    const action = document.querySelector('[data-landmark="generate-action"]')
+    if (action === null) return null
+    return {
+      text: action.innerText.trim(),
+      list: [...action.querySelectorAll('[data-price-list]')].map((node) => node.textContent.trim()),
+      final: [...action.querySelectorAll('[data-price-final]')].map((node) => node.textContent.trim()),
+    }
+  })()`)
+
+  if (read === null) {
+    throw new Error(`${label}: the Generate action is missing`)
+  }
+
+  if (read.final.length !== 1) {
+    throw new Error(`${label}: Generate needs one final price ${JSON.stringify(read)}`)
+  }
+
+  if (read.list.length > 1) {
+    throw new Error(`${label}: Generate kept several struck prices ${JSON.stringify(read)}`)
+  }
+
+  if (read.list.length === 1 && read.list[0] === read.final[0]) {
+    throw new Error(`${label}: Generate struck the final price ${JSON.stringify(read)}`)
+  }
+
+  if ((read.text.match(/≈/gu) ?? []).length > 1) {
+    throw new Error(`${label}: Generate kept more than one estimate mark ${JSON.stringify(read)}`)
+  }
+
+  console.log(`# generate prices ${label} ${JSON.stringify(read)}`)
 }
 
 async function readModelCard(driver, kind) {
@@ -145,8 +196,8 @@ async function assertStableWidth(params) {
     throw new Error(`${label}: the model card is missing`)
   }
 
-  if (card.hasList !== card.hasChip) {
-    throw new Error(`${label}: the model card list and chip disagree ${JSON.stringify(card)}`)
+  if (card.hasList) {
+    throw new Error(`${label}: the model card kept a struck list ${JSON.stringify(card)}`)
   }
 
   console.log(`# model card ${label} ${JSON.stringify(card)}`)
@@ -172,55 +223,62 @@ async function assertStableWidth(params) {
       )
     }
   }
+
+  await driver.pressKey('Escape')
+  await driver.waitFor(
+    `!window.__e2e.exists('[data-model-menu]')`,
+    WAIT_MS,
+    'the model menu to close',
+  )
+  await assertGeneratePrices(driver, label)
 }
 
-async function imageMenuFits(context) {
-  const { driver, width, height } = context
-
-  await openApp(context)
-  await gotoTab(driver, 'Image')
-  await openMenu(driver, IMAGE_CHIP)
-  await assertTitlesFit(driver, 'image model menu')
-  await assertStableWidth({
-    driver,
-    label: 'image model menu',
-    kind: 'image',
-    query: 'seedream',
-    width,
-    height,
-    shotName: `models-image-menu-fits-${String(width)}`,
-  })
-}
-
-async function videoMenuFits(context) {
-  const { driver, width, height } = context
-
-  await openApp(context)
-  await gotoTab(driver, 'Video')
-  await openMenu(driver, VIDEO_CHIP)
-  await assertTitlesFit(driver, 'video model menu')
-  await assertStableWidth({
-    driver,
-    label: 'video model menu',
-    kind: 'video',
-    query: 'seedance',
-    width,
-    height,
-    shotName: `models-video-menu-fits-${String(width)}`,
-  })
-}
-
-export const cases = [
+// The image tab uses the bar variant, the video tab the panel variant.
+const MENUS = [
   {
     name: 'models/image-menu-fits',
-    run: imageMenuFits,
-    needsSeed: false,
-    fresh: true,
+    tab: 'Image',
+    chip: IMAGE_CHIP,
+    kind: 'image',
+    variant: 'bar',
+    query: 'seedream',
   },
   {
     name: 'models/video-menu-fits',
-    run: videoMenuFits,
-    needsSeed: false,
-    fresh: true,
+    tab: 'Video',
+    chip: VIDEO_CHIP,
+    kind: 'video',
+    variant: 'panel',
+    query: 'seedance',
   },
 ]
+
+async function menuFits(context, menu) {
+  const { driver, width, height } = context
+  const label = `${String(menu.variant)} model menu`
+
+  await openApp(context)
+  await gotoTab(driver, menu.tab)
+  await openMenu(driver, menu.chip)
+  await assertTitlesFit(driver, label)
+  await assertStableWidth({
+    driver,
+    label,
+    kind: menu.kind,
+    query: menu.query,
+    width,
+    height,
+    shotName: `models-${String(menu.variant)}-menu-fits-${String(width)}`,
+  })
+}
+
+export const cases = MENUS.map((menu) => {
+  return {
+    name: menu.name,
+    run: (context) => {
+      return menuFits(context, menu)
+    },
+    needsSeed: false,
+    fresh: true,
+  }
+})
