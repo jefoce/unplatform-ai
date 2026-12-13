@@ -84,6 +84,8 @@ export function ModelCustomRow(props: ModelCustomRowProps) {
   const hasReasonLine = state === 'invalid' && reason !== ''
   const describedBy = hasReasonLine ? reasonId : undefined
   const title = state === 'unreachable' ? reason : model.title
+  const hasDisabledReason = state === 'unreachable' && reason !== ''
+  const disabledTitle = hasDisabledReason ? reason : undefined
 
   const handleSelect = (): void => {
     if (isBlocked) {
@@ -101,6 +103,7 @@ export function ModelCustomRow(props: ModelCustomRowProps) {
       disabled={isBlocked}
       aria-pressed={isSelected}
       aria-describedby={describedBy}
+      title={disabledTitle}
       className={cn(
         MODEL_ROW_CLASSES,
         'gap-2',
