@@ -3,6 +3,7 @@ import path from 'node:path'
 
 import { describe, expect, it } from 'vitest'
 
+import { BRAND_ICON_KEYS } from '../src/core/brand-icons'
 import { BRAND_KEYS, type BrandKey, brandOf } from '../src/core/brands'
 import { VIDEO_PRESETS } from '../src/core/presets'
 import { primaryBinding } from '../src/core/presets/common/bindings'
@@ -69,6 +70,16 @@ describe('brand map', () => {
 
       expect(BRAND_KEYS.includes(preset.brand), `${preset.id} brand ${preset.brand}`).toBe(true)
     }
+  })
+})
+
+describe('brand icon manifest', () => {
+  it('lists exactly the SVG files in public/brand-icons', () => {
+    const present = FILES.map((name) => {
+      return name.replace(/\.svg$/, '')
+    }).sort()
+
+    expect([...BRAND_ICON_KEYS].sort()).toEqual(present)
   })
 })
 

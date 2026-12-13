@@ -1,9 +1,10 @@
 'use client'
 
-import { type CSSProperties, type ReactNode, useState } from 'react'
+import { type CSSProperties, type ReactNode } from 'react'
 import { isNil } from 'lodash-es'
 
-import { type BrandKey, brandOf } from '@/core/brands'
+import { hasBrandIcon } from '@/core/brand-icons'
+import { brandOf } from '@/core/brands'
 import { cn } from '@/lib/cn'
 
 interface ModelIconProps {
@@ -30,22 +31,17 @@ function maskStyle(src: string): CSSProperties {
 }
 
 /**
- * Brand icon when `public/brand-icons/<brand>.svg` loads, else the caller's icon.
+ * Brand icon when the brand ships in the manifest, else the caller's icon.
  */
 export function ModelIcon(props: ModelIconProps) {
   const { modelId, title, size, fallback, family = null, isTool = false, className } = props
   const brand = brandOf({ family, id: modelId, title, isTool })
-  const [failedKey, setFailedKey] = useState<BrandKey | null>(null)
 
-  if (isNil(brand) || failedKey === brand.key) {
+  if (isNil(brand) || !hasBrandIcon(brand.key)) {
     return <>{fallback}</>
   }
 
   const src = `/brand-icons/${brand.key}.svg`
-
-  const handleIconError = (): void => {
-    setFailedKey(brand.key)
-  }
 
   return (
     <span
@@ -54,8 +50,6 @@ export function ModelIcon(props: ModelIconProps) {
       style={{ width: size, height: size }}
     >
       <span aria-hidden className="size-full bg-current" style={maskStyle(src)} />
-      {/* eslint-disable-next-line @next/next/no-img-element -- Hidden probe for the brand file; the visible icon is a CSS mask. */}
-      <img src={src} alt="" aria-hidden className="hidden" onError={handleIconError} />
     </span>
   )
 }
