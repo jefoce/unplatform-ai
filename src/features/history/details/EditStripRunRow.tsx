@@ -191,7 +191,7 @@ function useRunClose(run: ToolRunView): RunClose {
 
   const canCancel = canCancelRun({
     kind: cancelKindOf(run),
-    provider: run.provider ?? 'custom',
+    provider: run.provider ?? 'openrouter',
     graceMs,
   })
 

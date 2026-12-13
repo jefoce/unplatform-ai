@@ -5,7 +5,7 @@ import { isNil } from 'lodash-es'
 import type { CatalogEntry } from '@/core/catalog'
 import { findImagePreset } from '@/core/presets/image'
 import { formatStartPrice, formatStartPriceLabel } from '@/core/pricing/format'
-import { fromPrice } from '@/core/pricing/from-price'
+import { fromPrice, fromPriceText } from '@/core/pricing/from-price'
 import { cn } from '@/lib/cn'
 import { Tooltip } from '@/ui/Tooltip'
 
@@ -40,7 +40,7 @@ export function ModelImagePrice(props: ModelImagePriceProps) {
   const { id, entry, fallbackText } = props
 
   if (isMissingEntry(entry)) {
-    return fallbackNode('Price unknown')
+    return fallbackNode(fromPriceText(null))
   }
 
   const preset = findImagePreset(id)

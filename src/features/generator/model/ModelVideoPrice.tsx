@@ -5,7 +5,7 @@ import { isNil } from 'lodash-es'
 import type { CatalogEntry } from '@/core/catalog'
 import type { VideoPreset } from '@/core/presets/video/types'
 import { formatStartPrice, formatStartPriceLabel } from '@/core/pricing/format'
-import { fromPrice } from '@/core/pricing/from-price'
+import { fromPrice, fromPriceText } from '@/core/pricing/from-price'
 import { cn } from '@/lib/cn'
 import { Tooltip } from '@/ui/Tooltip'
 
@@ -36,7 +36,7 @@ export function ModelVideoPrice(props: ModelVideoPriceProps) {
   if (isNil(price)) {
     return (
       <span className={cn(PRICE_CLASSES, 'text-fg-2')} data-price-slot>
-        Price unknown
+        {fromPriceText(null)}
       </span>
     )
   }

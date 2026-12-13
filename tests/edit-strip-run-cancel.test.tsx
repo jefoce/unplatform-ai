@@ -6,7 +6,10 @@ import type { ProviderKindId } from '@/core/providers/types'
 import { EditStripRunRow } from '@/features/history/details/EditStripRunRow'
 import type { ToolRunView } from '@/features/tools/tool-run-types'
 
-function maskView(graceNotBefore: string, provider: ProviderKindId = 'openrouter'): ToolRunView {
+function maskView(
+  graceNotBefore: string,
+  provider: ProviderKindId | null = 'openrouter',
+): ToolRunView {
   return {
     id: 'mask-run-one',
     recordId: 'record-1',
@@ -80,5 +83,19 @@ describe('mask run version row cancel', () => {
     )
 
     expect(screen.getByRole('button', { name: 'Cancel Mask edit' })).toBeDefined()
+  })
+
+  it('treats an unknown provider as paid after grace', () => {
+    render(
+      <EditStripRunRow
+        run={maskView(new Date(Date.now() - 1000).toISOString(), null)}
+        fromNumber={2}
+        isCurrent={false}
+        onOpen={vi.fn()}
+        onCancel={vi.fn()}
+      />,
+    )
+
+    expect(screen.queryByRole('button', { name: 'Cancel Mask edit' })).toBeNull()
   })
 })
