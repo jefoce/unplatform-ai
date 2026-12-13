@@ -51,7 +51,12 @@ describe('image feed items', () => {
 
     expect(items).toHaveLength(1)
     expect(items[0]?.recordId).toBe(SOURCE_ID)
-    expect(items[0]?.maskRun).toEqual({ id: RUN_ID, isFailed: false, estimatedUsd: 0 })
+    expect(items[0]?.maskRun).toEqual({
+      id: RUN_ID,
+      isFailed: false,
+      estimatedUsd: 0,
+      graceNotBefore: null,
+    })
   })
 
   it('marks the source card failed when the attached run failed', () => {
