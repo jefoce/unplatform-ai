@@ -26,9 +26,36 @@ interface StageSize {
 interface PointerTrack {
   position: CursorPosition | null
   size: StageSize | null
+  isOverControls: boolean
 }
 
 const ZERO_POSITION: CursorPosition = { left: 0, top: 0 }
+const AREA_CONTROLS = '[data-mask-area-controls]'
+
+interface CursorScaleParams {
+  displayScale: number | null
+  isVisible: boolean
+  isOverControls: boolean
+}
+
+function isOverAreaControls(target: EventTarget | null): boolean {
+  return target instanceof Element && !isNil(target.closest(AREA_CONTROLS))
+}
+
+/**
+ * Display scale while the ring is shown, null while it is hidden.
+ */
+function cursorDisplayScale(params: CursorScaleParams): number | null {
+  if (isNil(params.displayScale)) {
+    return null
+  }
+
+  if (!params.isVisible || params.isOverControls) {
+    return null
+  }
+
+  return params.displayScale
+}
 
 /**
  * Tracks the pointer in stage pixels and the stage size while it is mounted.
@@ -36,6 +63,7 @@ const ZERO_POSITION: CursorPosition = { left: 0, top: 0 }
 function usePointerTrack(stageRef: RefObject<HTMLDivElement | null> | undefined): PointerTrack {
   const [position, setPosition] = useState<CursorPosition | null>(null)
   const [size, setSize] = useState<StageSize | null>(null)
+  const [isOverControls, setIsOverControls] = useState(false)
 
   useEffect(() => {
     const stage = stageRef?.current
@@ -63,10 +91,12 @@ function usePointerTrack(stageRef: RefObject<HTMLDivElement | null> | undefined)
       const rect = stage.getBoundingClientRect()
 
       setPosition({ left: event.clientX - rect.left, top: event.clientY - rect.top })
+      setIsOverControls(isOverAreaControls(event.target))
     }
 
     const handleLeave = () => {
       setPosition(null)
+      setIsOverControls(false)
     }
 
     stage.addEventListener('pointermove', handleMove)
@@ -79,7 +109,7 @@ function usePointerTrack(stageRef: RefObject<HTMLDivElement | null> | undefined)
     }
   }, [stageRef])
 
-  return { position, size }
+  return { position, size, isOverControls }
 }
 
 /**
@@ -88,15 +118,17 @@ function usePointerTrack(stageRef: RefObject<HTMLDivElement | null> | undefined)
  */
 export function MaskBrushCursor(props: MaskBrushCursorProps) {
   const { radius, displayScale, scale, stageRef, isVisible } = props
-  const { position, size } = usePointerTrack(stageRef)
+  const { position, size, isOverControls } = usePointerTrack(stageRef)
 
-  if (isNil(displayScale) || !isVisible) {
+  const shownScale = cursorDisplayScale({ displayScale, isVisible, isOverControls })
+
+  if (isNil(shownScale)) {
     return null
   }
 
   const ring = brushRingOf({
     radius,
-    displayScale,
+    displayScale: shownScale,
     zoomScale: scale,
     stageWidth: size?.width ?? 0,
     stageHeight: size?.height ?? 0,

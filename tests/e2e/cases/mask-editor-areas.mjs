@@ -531,6 +531,7 @@ async function editorAreasCase(context) {
         textHit: hit === text || text.contains(hit),
         isGlass: surface !== null,
         moveCursor: getComputedStyle(move).cursor,
+        textCursor: getComputedStyle(text).cursor,
         surface: rectOf(surface),
         area: rectOf(area),
         handle: rectOf(handle),
@@ -545,7 +546,7 @@ async function editorAreasCase(context) {
       throw new Error(`The area control names are ${JSON.stringify(group)}`)
     }
 
-    if (!group.isGlass || group.moveCursor !== 'move') {
+    if (!group.isGlass || group.moveCursor !== 'move' || group.textCursor !== 'pointer') {
       throw new Error(`The area control style is ${JSON.stringify(group)}`)
     }
 
@@ -570,6 +571,35 @@ async function editorAreasCase(context) {
     }
 
     await driver.pressKey('Escape', 'Escape')
+
+    await driver.clickText('Brush')
+    await driver.hover(MOVE)
+    await driver.waitFor(
+      `(() => {
+        const ring = document.querySelector('[data-mask-brush-cursor]')
+        return ring === null || Number.parseFloat(getComputedStyle(ring).opacity) < 0.5
+      })()`,
+      WAIT_MS,
+      'the brush ring hidden over the area controls',
+    )
+
+    const beforeControlClick = await canvasData(driver)
+
+    await driver.mouseClick(MOVE)
+    await sleep(120)
+
+    const afterControlClick = await canvasData(driver)
+
+    if (beforeControlClick !== afterControlClick) {
+      throw new Error('A click on the area control painted the mask')
+    }
+
+    await captureDpr2({
+      driver,
+      width: context.width,
+      height: context.height,
+      name: 'p42-area-controls-brush-after',
+    })
 
     if (group.surface.right > group.handle.x + 0.5 || group.surface.bottom > group.handle.y + 0.5) {
       throw new Error(
