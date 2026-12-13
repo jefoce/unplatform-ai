@@ -55,7 +55,7 @@ export function BlurBarPreview(props: BlurBarPreviewProps) {
     strength,
     focus,
     maxSide: geometry?.maxSide,
-    isOpen,
+    isOpen: isOpen && !isNil(geometry),
     isKeepPrevious: true,
     isPublish: false,
   })
