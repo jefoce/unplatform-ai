@@ -214,6 +214,28 @@ async function hoverCase(context) {
       }
     }
 
+    const coverState = await driver.evaluate(`(() => {
+      const stateOf = (selector) => {
+        const button = document.querySelector(selector + ' button[aria-label$=" as cover"]')
+        return {
+          pressed: button?.getAttribute('aria-pressed') === 'true',
+          accent: button?.className.includes('text-accent') === true,
+        }
+      }
+      return {
+        cover: stateOf('[role="dialog"] [data-edit-version][data-edit-cover="true"]'),
+        other: stateOf('[role="dialog"] [data-edit-version][data-edit-cover="false"]'),
+      }
+    })()`)
+
+    if (coverState.cover.pressed !== true || coverState.cover.accent !== true) {
+      throw new Error(`The cover button is not in the accent state: ${JSON.stringify(coverState)}`)
+    }
+
+    if (coverState.other.pressed !== false || coverState.other.accent !== false) {
+      throw new Error(`A non-cover button shows the cover state: ${JSON.stringify(coverState)}`)
+    }
+
     // Select the cover so a cleared hover has a visible row to fall back to.
     await driver.evaluate(
       `document.querySelector(${JSON.stringify(`${DETAILS_ROWS} [data-version-open]`)})?.click()`,

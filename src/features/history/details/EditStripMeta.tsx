@@ -62,27 +62,29 @@ export function EditStripMeta(props: EditStripMetaProps) {
   const durationText = durationTextOf(version)
   const providerText = providerTextOf(version.epUsed)
   const isSizeShown = sizeText !== ''
-  const isBeforePrice = isSizeShown && priceText !== ''
+  const isDurationShown = durationText !== ''
   const isBeforeDuration = isSizeShown || priceText !== ''
-  const isBeforeProvider = isBeforeDuration || durationText !== ''
-  const durationSeparator = separatorBefore(isBeforeDuration)
-  const providerSeparator = separatorBefore(isBeforeProvider)
+  const isBeforeProvider = isBeforeDuration || isDurationShown
+  const durationChunk = isDurationShown ? `${separatorBefore(isBeforeDuration)}${durationText}` : ''
+
+  const providerChunk =
+    providerText === '' ? '' : `${separatorBefore(isBeforeProvider)}${providerText}`
 
   return (
-    <span data-version-size className="block truncate text-xxs text-fg-3 tabular-nums">
-      {sizeText}
-      {isBeforePrice && ' · '}
-      <VersionPrice text={priceText} />
-      {durationText !== '' && (
-        <span data-version-duration>
-          {durationSeparator}
-          {durationText}
+    <span
+      data-version-size
+      className="flex min-w-0 items-baseline overflow-hidden text-xxs text-fg-3 tabular-nums"
+    >
+      <span className="min-w-0 truncate">{sizeText}</span>
+      <VersionPrice text={priceText} hasPrefix={isSizeShown} />
+      {isDurationShown && (
+        <span data-version-duration className="shrink-0">
+          {durationChunk}
         </span>
       )}
       {providerText !== '' && (
-        <span data-version-provider>
-          {providerSeparator}
-          {providerText}
+        <span data-version-provider className="shrink-0">
+          {providerChunk}
         </span>
       )}
     </span>

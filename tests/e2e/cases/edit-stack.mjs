@@ -399,6 +399,44 @@ async function editStack(context) {
       throw new Error(`Version row taller than 40px: ${JSON.stringify(rowHeights)}`)
     }
 
+    const coverState = await driver.evaluate(`(() => {
+      const stateOf = (id) => {
+        const button = document.querySelector(
+          '[role="dialog"] [data-edit-version="' + id + '"] button[aria-label$=" as cover"]',
+        )
+        return {
+          pressed: button?.getAttribute('aria-pressed') === 'true',
+          accent: button?.className.includes('text-accent') === true,
+        }
+      }
+      const label = document.querySelector(
+        '[role="dialog"] [data-edit-version="${seeded.thirdId}"] [data-version-label]',
+      )
+      return {
+        cover: stateOf('${seeded.secondId}'),
+        root: stateOf('${seeded.rootId}'),
+        coverLabel: document.querySelector('[role="dialog"] [data-version-cover-label]') !== null,
+        maskLabel: label === null ? '' : label.textContent.trim(),
+        maskTruncated: label !== null && label.scrollWidth > label.clientWidth + 1,
+      }
+    })()`)
+
+    if (coverState.cover.pressed !== true || coverState.cover.accent !== true) {
+      throw new Error(`The cover button is not in the accent state: ${JSON.stringify(coverState)}`)
+    }
+
+    if (coverState.root.pressed !== false || coverState.root.accent !== false) {
+      throw new Error(`A non-cover button shows the cover state: ${JSON.stringify(coverState)}`)
+    }
+
+    if (coverState.coverLabel) {
+      throw new Error('The removed Cover label is still rendered')
+    }
+
+    if (coverState.maskLabel !== 'V3 · Mask edit' || coverState.maskTruncated) {
+      throw new Error(`The mask label truncates: ${JSON.stringify(coverState)}`)
+    }
+
     const deleteButtons = await driver.evaluate(`(() => {
       const count = (id) => {
         return window.__e2e.all(
@@ -520,6 +558,29 @@ async function editStack(context) {
       WAIT_MS,
       'V1 marked as cover',
     )
+
+    const coverMoved = await driver.evaluate(`(() => {
+      const stateOf = (id) => {
+        const button = document.querySelector(
+          '[role="dialog"] [data-edit-version="' + id + '"] button[aria-label$=" as cover"]',
+        )
+        return {
+          pressed: button?.getAttribute('aria-pressed') === 'true',
+          accent: button?.className.includes('text-accent') === true,
+        }
+      }
+      return { root: stateOf('${seeded.rootId}'), second: stateOf('${seeded.secondId}') }
+    })()`)
+
+    if (coverMoved.root.pressed !== true || coverMoved.root.accent !== true) {
+      throw new Error(
+        `The new cover button is not in the accent state: ${JSON.stringify(coverMoved)}`,
+      )
+    }
+
+    if (coverMoved.second.pressed !== false || coverMoved.second.accent !== false) {
+      throw new Error(`The old cover button kept the accent state: ${JSON.stringify(coverMoved)}`)
+    }
 
     await driver.clickLabel('Close')
     await driver.waitFor(`!window.__e2e.exists('[role="dialog"]')`, WAIT_MS, 'the dialog to close')

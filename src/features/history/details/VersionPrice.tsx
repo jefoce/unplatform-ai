@@ -30,21 +30,29 @@ export function useVersionPriceText(version: EditVersion): string {
 
 interface VersionPriceProps {
   text: string
+  hasPrefix: boolean
 }
 
 /**
  * Cost of one visible Mask edit row on its size line, hidden for the Full output child.
  */
 export function VersionPrice(props: VersionPriceProps) {
-  const { text } = props
+  const { text, hasPrefix } = props
 
   if (text === '') {
     return null
   }
 
   return (
-    <span data-version-price className="text-fg-2">
-      {text}
-    </span>
+    <>
+      {hasPrefix && (
+        <span aria-hidden className="shrink-0 whitespace-nowrap">
+          {' · '}
+        </span>
+      )}
+      <span data-version-price className="shrink-0 whitespace-nowrap text-fg-2">
+        {text}
+      </span>
+    </>
   )
 }

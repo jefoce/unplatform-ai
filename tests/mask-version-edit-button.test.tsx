@@ -89,11 +89,11 @@ function rowOf(entry: EditVersion, isChild = false): EditTreeRow {
   return { version: entry, number: 2, fromNumber: 1, label: entry.label, isChild: false }
 }
 
-function renderRow(entry: EditVersion, isChild = false): void {
+function renderRow(entry: EditVersion, isChild = false, isCover = false): void {
   render(
     <EditStripRow
       row={rowOf(entry, isChild)}
-      isCover={false}
+      isCover={isCover}
       isCurrent={false}
       isCompact={false}
       onOpen={() => {}}
@@ -164,6 +164,47 @@ describe('mask version edit button', () => {
 
     expect(button.getAttribute('disabled')).not.toBeNull()
     expect(button.parentElement?.getAttribute('aria-disabled')).toBe('true')
+  })
+})
+
+describe('version row cover state', () => {
+  it('marks the active cover button pressed and green without a Cover label', () => {
+    renderRow(version({ id: 'cover-row' }), false, true)
+
+    const cover = screen.getByRole('button', { name: 'Set Mask edit as cover' })
+
+    expect(cover.getAttribute('aria-pressed')).toBe('true')
+    expect(cover.className).toContain('text-accent')
+    expect(document.querySelector('[data-version-cover-label]')).toBeNull()
+  })
+
+  it('leaves a non-cover button unpressed and unaccented', () => {
+    renderRow(version({ id: 'no-cover-row' }))
+
+    const cover = screen.getByRole('button', { name: 'Set Mask edit as cover' })
+
+    expect(cover.getAttribute('aria-pressed')).toBe('false')
+    expect(cover.className).not.toContain('text-accent')
+  })
+
+  it('says Cover on the active row tooltip', async () => {
+    renderRow(version({ id: 'cover-tooltip' }), false, true)
+
+    const cover = screen.getByRole('button', { name: 'Set Mask edit as cover' })
+
+    fireEvent.focus(cover)
+
+    expect((await screen.findByRole('tooltip')).textContent).toBe('Cover')
+  })
+
+  it('says Set as cover on a row that is not the cover', async () => {
+    renderRow(version({ id: 'set-cover-tooltip' }))
+
+    const cover = screen.getByRole('button', { name: 'Set Mask edit as cover' })
+
+    fireEvent.focus(cover)
+
+    expect((await screen.findByRole('tooltip')).textContent).toBe('Set as cover')
   })
 })
 
