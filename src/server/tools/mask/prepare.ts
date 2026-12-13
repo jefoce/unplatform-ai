@@ -15,11 +15,11 @@ import type { ImagePreset } from '@/core/presets/image/types'
 import { renderRefLabel } from '@/core/prompt-tokens'
 import type { ImageGenerationInput } from '@/core/schemas/image-record'
 
-import sharp, { sharpQueue } from '../../media/sharp'
 import type { PreparedMask } from '../../providers/types'
 import { resolveUploadSource } from '../source'
 import { type MaskAreaSource, maskAreaSources, unionMaskPng } from './area-sources'
 import { renderMaskGuide } from './guide'
+import { padPngToFrame } from './pad'
 
 export interface EncodedReference {
   id: string
@@ -87,36 +87,6 @@ interface ApplyGuideParams {
   frame: MaskFrame
 }
 
-interface PadToFrameParams {
-  png: Buffer
-  frame: MaskFrame
-}
-
-/**
- * Pads a guide image to the padded request frame, the same frame the composite
- * undoes. No content is cropped before it is sent.
- */
-async function padToFrame(params: PadToFrameParams): Promise<Buffer> {
-  const { png, frame } = params
-
-  if (frame.padX === 0 && frame.padY === 0) {
-    return png
-  }
-
-  return sharpQueue.run(() => {
-    return sharp(png)
-      .extend({
-        top: frame.padY,
-        left: frame.padX,
-        bottom: frame.frameHeight - frame.sourceHeight - frame.padY,
-        right: frame.frameWidth - frame.sourceWidth - frame.padX,
-        background: { r: 0, g: 0, b: 0, alpha: 1 },
-      })
-      .png()
-      .toBuffer()
-  })
-}
-
 /**
  * Image 1 is the clean source, image 2 the guide, then the refs.
  */
@@ -146,11 +116,11 @@ async function applyGuideImages(params: ApplyGuideParams): Promise<void> {
     return
   }
 
-  primary.dataUrl = dataUrlOf(await padToFrame({ png: rendered.source, frame }))
+  primary.dataUrl = dataUrlOf(await padPngToFrame({ png: rendered.source, frame }))
 
   references.splice(index + 1, 0, {
     id: 'mask-guide',
-    dataUrl: dataUrlOf(await padToFrame({ png: rendered.guide, frame })),
+    dataUrl: dataUrlOf(await padPngToFrame({ png: rendered.guide, frame })),
   })
 }
 
