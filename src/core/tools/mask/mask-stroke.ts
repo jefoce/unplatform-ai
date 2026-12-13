@@ -30,11 +30,6 @@ export interface MaskStrokeSession {
   finish(): MaskDelta | null
 }
 
-interface StrokeDabParams {
-  points: readonly MaskPoint[]
-  spacing: number
-}
-
 interface InterpolateParams {
   from: MaskPoint
   to: MaskPoint
@@ -117,38 +112,6 @@ function createStrokeSpacer(spacing: number): StrokeSpacer {
   }
 
   return { reset, push }
-}
-
-/**
- * Dab positions for a whole stroke, including the final point.
- * Shared by the display stroke and the worker raster so both agree.
- */
-export function strokeDabs(params: StrokeDabParams): MaskPoint[] {
-  const { points, spacing } = params
-  const first = points[0]
-
-  if (isNil(first)) {
-    return []
-  }
-
-  const spacer = createStrokeSpacer(spacing)
-  const dabs = [...spacer.reset(first)]
-
-  for (let index = 1; index < points.length; index += 1) {
-    const point = points[index]
-
-    if (!isNil(point)) {
-      dabs.push(...spacer.push(point))
-    }
-  }
-
-  const last = points.at(-1)
-
-  if (!isNil(last)) {
-    dabs.push(last)
-  }
-
-  return dabs
 }
 
 /**
