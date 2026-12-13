@@ -232,15 +232,17 @@ async function generate(params: ImageGenerateParams): Promise<ImageResult> {
   const e2eFixture = await e2eFixtureItem()
 
   for (let index = 0; index < input.count; index += 1) {
-    if (!isNil(e2eFixture)) {
-      items.push(e2eFixture)
-      continue
-    }
-
+    // A demo fixture pins one prompt. The e2e fixture covers every other prompt,
+    // so a 7:3 source and a 16:9 mask result can share one mock run.
     const fixture = await fixtureItem(match?.output.images?.[start + index])
 
     if (!isNil(fixture)) {
       items.push(fixture)
+      continue
+    }
+
+    if (!isNil(e2eFixture)) {
+      items.push(e2eFixture)
       continue
     }
 
