@@ -3,7 +3,7 @@ import 'server-only'
 import { createTtlCache } from '../../sync/ttl-cache'
 import { encodeResult } from '../clean-up/compose'
 import { depthPreviewPixels, focusPlaneOf } from './depth-plane'
-import { focusValue, type DepthMap } from './engine'
+import { type DepthMap, focusValue } from './engine'
 
 interface CachedPreviewDepth {
   depth: string

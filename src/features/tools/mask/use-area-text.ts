@@ -1,6 +1,12 @@
 'use client'
 
-import { type ChangeEvent, type KeyboardEvent, type RefCallback, useCallback, useState } from 'react'
+import {
+  type ChangeEvent,
+  type KeyboardEvent,
+  type RefCallback,
+  useCallback,
+  useState,
+} from 'react'
 import { isNil } from 'lodash-es'
 
 import { areaText } from '@/core/mask/prompt'
@@ -14,7 +20,7 @@ interface UseAreaTextParams {
 
 export interface AreaTextState {
   isOpen: boolean
-  isCustom: boolean
+  hasText: boolean
   onOpenChange: (isNextOpen: boolean) => void
   value: string
   draft: string
@@ -69,7 +75,7 @@ export function useAreaText(params: UseAreaTextParams): AreaTextState {
 
   return {
     isOpen,
-    isCustom: text.isCustom,
+    hasText: text.isCustom,
     onOpenChange,
     value: text.value,
     draft,
