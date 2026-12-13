@@ -45,8 +45,12 @@ async function recordToasts(driver) {
   })()`)
 }
 
+function createdAtOf(minute) {
+  return new Date(Date.UTC(2026, 0, 1, 0, minute)).toISOString()
+}
+
 function version(params) {
-  const { id, parentId, label, file, width, height, hasAlpha = false } = params
+  const { id, parentId, label, file, width, height, hasAlpha = false, createdAt } = params
 
   return {
     id,
@@ -57,7 +61,7 @@ function version(params) {
     height,
     hasAlpha,
     label,
-    createdAt: '2026-01-01T00:00:00.000Z',
+    createdAt,
     status: 'completed',
   }
 }
@@ -103,6 +107,7 @@ async function seedStack(server) {
         file: `images/${output.file}`,
         width: output.width,
         height: output.height,
+        createdAt: createdAtOf(0),
       }),
       version({
         id: secondId,
@@ -111,6 +116,7 @@ async function seedStack(server) {
         file: `edits/${record.id}/${secondFile}`,
         width: secondSize.width,
         height: secondSize.height,
+        createdAt: createdAtOf(1),
       }),
       version({
         id: thirdId,
@@ -120,6 +126,7 @@ async function seedStack(server) {
         width: output.width,
         height: output.height,
         hasAlpha: true,
+        createdAt: createdAtOf(2),
       }),
     ],
   }
