@@ -8,8 +8,9 @@ import { validateMaskInput } from '@/core/validation/mask'
 
 import { pngDataUrlToBuffer } from '../masks/files'
 import { findImagePresetAny } from '../services/model-catalog'
+import { MASK_FRAMING_MESSAGE, MaskAlignmentError } from '../tools/mask/align-guard'
 import { compositeMaskResult } from '../tools/mask/composite'
-import { appendMaskResultVersion } from '../tools/mask/generated'
+import { appendMaskFailureVersion, appendMaskResultVersion } from '../tools/mask/generated'
 import { resolveRefVersion, resolveUploadSource } from '../tools/source'
 
 interface MaskCompositeParams {
@@ -65,6 +66,9 @@ export async function compositeFor(params: CompositeForParams): Promise<Buffer> 
     masks,
     featherPx,
     isGuide: record.input.maskMode?.transport === 'guide',
+    frame: record.input.maskFrame,
+    aspect: record.input.aspectRatio,
+    guard: record.input.maskMode?.transport === 'guide',
   })
 }
 
@@ -101,6 +105,76 @@ async function maskSourceFor(params: MaskSourceParams): Promise<MaskSource> {
   return { file: upload.file, width: upload.width, height: upload.height }
 }
 
+interface AlignmentFailureParams {
+  record: ImageRecord
+  primaryId: string
+  source: MaskSource
+  bytes: Buffer
+}
+
+/**
+ * Records the failed mask edit on the source card, keeping the full output.
+ */
+async function recordAlignmentFailure(params: AlignmentFailureParams): Promise<void> {
+  const { record, primaryId, source, bytes } = params
+
+  if (!isNonEmptyString(record.input.maskSourceRecordId)) {
+    return
+  }
+
+  await appendMaskFailureVersion({
+    recordId: record.input.maskSourceRecordId,
+    uploadId: primaryId,
+    generationId: record.id,
+    sourceVersionId: sourceVersionIdOf(record),
+    fullOutput: bytes,
+    width: source.width,
+    height: source.height,
+    error: MASK_FRAMING_MESSAGE,
+  })
+}
+
+interface MaskPng {
+  png: Buffer
+}
+
+interface CompositeOrNullParams {
+  record: ImageRecord
+  bytes: Buffer
+  source: MaskSource
+  masks: readonly MaskPng[]
+}
+
+/**
+ * Runs the composite, or records the failed edit when the guard rejects it.
+ */
+async function compositeOrNull(params: CompositeOrNullParams): Promise<Buffer | null> {
+  const { record, bytes, source, masks } = params
+
+  try {
+    return await compositeFor({
+      record,
+      bytes,
+      sourceFile: source.file,
+      masks,
+      featherPx: record.input.maskMode?.feather ?? 0,
+    })
+  } catch (error) {
+    if (!(error instanceof MaskAlignmentError)) {
+      throw error
+    }
+
+    await recordAlignmentFailure({
+      record,
+      primaryId: record.input.maskPrimaryImageId ?? '',
+      source,
+      bytes,
+    })
+  }
+
+  return null
+}
+
 /**
  * Composites a masked result and records the edit on the source card.
  */
@@ -134,13 +208,11 @@ export async function maskComposite(
     return { png: pngDataUrlToBuffer(dataUrl) }
   })
 
-  const composite = await compositeFor({
-    record,
-    bytes,
-    sourceFile: source.file,
-    masks,
-    featherPx: maskMode.feather ?? 0,
-  })
+  const composite = await compositeOrNull({ record, bytes, source, masks })
+
+  if (isNil(composite)) {
+    return null
+  }
 
   if (isNonEmptyString(record.input.maskSourceRecordId)) {
     await appendMaskResultVersion({

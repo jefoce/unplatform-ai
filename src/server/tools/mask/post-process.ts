@@ -2,15 +2,12 @@ import 'server-only'
 
 import { clamp } from 'lodash-es'
 
-import { MASK_FEATHER_MAX_PX } from '@/core/constants'
 import { featherMask } from '@/core/tools/mask/mask-ops'
 
 import { changeRegion } from './change-region'
+import { finalFeatherPx } from './final-feather'
 import type { RgbaPixels } from './pixels'
-
-const FINAL_FEATHER_RATIO = 0.02
-const FINAL_FEATHER_MIN_RATIO = 0.01
-const FINAL_FEATHER_MIN_PX = 8
+import { extendsBeyondArea } from './region-extent'
 
 export interface FinalMaskParams {
   source: RgbaPixels
@@ -19,43 +16,46 @@ export interface FinalMaskParams {
 
   /**
    * Whether the model covers the whole frame. A layer placed into the area
-   * box cannot show a change that crosses the area edge.
+   * box only reaches the pixels it covers.
    */
   isFullFrame: boolean
 }
 
 /**
- * Feather width for the final composite edge: two percent of the short side,
- * never below eight pixels or one percent.
- */
-export function finalFeatherPx(width: number, height: number): number {
-  const shortSide = Math.min(width, height)
-  const ratio = Math.round(shortSide * FINAL_FEATHER_RATIO)
-  const floor = Math.max(FINAL_FEATHER_MIN_PX, Math.ceil(shortSide * FINAL_FEATHER_MIN_RATIO))
-
-  return clamp(Math.max(floor, ratio), 0, MASK_FEATHER_MAX_PX)
-}
-
-/**
- * Area plus the change blobs touching it, feathered for the final paste.
- * The feather fades to zero at the hard edge so the model ramps inward there
- * instead of ending on a half-alpha step, and nothing writes past the region.
+ * Area plus the content grown into it, feathered for the final paste.
+ *
+ * When the content stays inside the painted area the feather fades to zero at
+ * the edge, so a flat change ramps inward and leaves no step. When the model
+ * drew past the area the whole grown region is opaque and the feather ramps
+ * outward, where the model is close to the source, so the crossed content is
+ * never cut.
  */
 export function buildFinalMask(params: FinalMaskParams): Uint8Array {
   const { source, model, area, isFullFrame } = params
   const { width, height } = source
+  const featherPx = finalFeatherPx(width, height)
   const region = changeRegion({ source, model, area, isFullFrame })
+  const hasOuter = extendsBeyondArea({ region, area, width, height, px: 1 })
 
-  const feathered = featherMask({
-    mask: region,
-    width,
-    height,
-    px: finalFeatherPx(width, height),
-  })
+  if (hasOuter) {
+    const feathered = featherMask({ mask: region, width, height, px: featherPx })
+
+    for (const index of feathered.keys()) {
+      if ((region[index] ?? 0) === 0) {
+        feathered[index] = clamp((feathered[index] ?? 0) * 2, 0, 255)
+      } else {
+        feathered[index] = 255
+      }
+    }
+
+    return feathered
+  }
+
+  const feathered = featherMask({ mask: region, width, height, px: featherPx })
 
   // A blurred flat edge sits at half value on the boundary. Two times that
   // minus full moves the crossing to zero, so the ramp lives inside only.
-  for (let index = 0; index < feathered.length; index += 1) {
+  for (const index of feathered.keys()) {
     feathered[index] = clamp((feathered[index] ?? 0) * 2 - 255, 0, 255)
   }
 

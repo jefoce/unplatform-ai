@@ -34,6 +34,8 @@ import { customRecordSource } from '../providers/custom/record-source'
 import { saveImage } from '../repos/images'
 import { getUpload } from '../repos/uploads'
 import { awaitEndpointUsable, endpointBlockReason } from './endpoint-health'
+import { linkedVersionOf } from './linked-version'
+import { maskFrameOf, recordInputFor } from './mask-frame'
 import { uploadsSnapshot } from './upload-snapshot'
 
 interface ImagePriceParams {
@@ -207,13 +209,22 @@ export async function attachedToOf(input: ImageGenerationInput): Promise<Attache
   }
 
   const upload = await getUpload(input.maskPrimaryImageId)
-  const uploadVersionId = upload?.refVersionId
 
-  if (!isNonEmptyString(uploadVersionId)) {
+  if (isNonEmptyString(upload?.refVersionId)) {
+    return { recordId, versionId: upload.refVersionId }
+  }
+
+  if (isNil(upload)) {
     return undefined
   }
 
-  return { recordId, versionId: uploadVersionId }
+  const linkedVersionId = await linkedVersionOf({ recordId, upload })
+
+  if (!isNonEmptyString(linkedVersionId)) {
+    return undefined
+  }
+
+  return { recordId, versionId: linkedVersionId }
 }
 
 /**
@@ -223,6 +234,7 @@ export async function createImage(params: CreateImageParams): Promise<ImageRecor
   const { preset, input, price } = params
 
   const uploads = await referenceUploads(input)
+  const maskFrame = await maskFrameOf({ input })
   const endpoint = await customEndpointOrNull(preset.id)
 
   if (!isNil(endpoint) && !(await awaitEndpointUsable(endpoint.id))) {
@@ -264,6 +276,8 @@ export async function createImage(params: CreateImageParams): Promise<ImageRecor
     }
   }
 
+  const recordInput = recordInputFor({ input, keptSeed, maskFrame })
+
   const record: ImageRecord = {
     id: randomUUID(),
     createdAt: now,
@@ -272,7 +286,7 @@ export async function createImage(params: CreateImageParams): Promise<ImageRecor
     provider: binding.provider,
     preset: { id: preset.id, title: preset.title, slug: binding.modelId },
     attachedTo,
-    input: { ...input, references: [...input.references], seed: keptSeed },
+    input: recordInput,
     inputsSnapshot: uploadsSnapshot(uploads),
     submit: {
       stage: 'grace',

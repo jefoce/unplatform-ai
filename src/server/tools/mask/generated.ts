@@ -7,7 +7,6 @@ import path from 'node:path'
 import { isNil } from 'lodash-es'
 
 import { FULL_OUTPUT_LABEL } from '@/core/edits/edit-stack-types'
-import type { PixelSize } from '@/core/media/geometry'
 import type { EditVersion } from '@/core/schemas/edit-stack'
 import { TOOL_CATALOG } from '@/core/tools/tool-catalog'
 
@@ -19,10 +18,10 @@ import {
   editVersionRef,
 } from '../../edits/edit-files'
 import { writeFileAtomic } from '../../fs/atomic-file'
-import sharp, { sharpQueue } from '../../media/sharp'
 import { readEditStack } from '../../repos/edit-stacks'
 import { getUpload } from '../../repos/uploads'
-import { resolveUploadSource, rootVersion } from '../source'
+import { resolveUploadSource, rootVersion, type UploadSourceImage } from '../source'
+import { modelOutputSize } from './mask-output-size'
 
 interface WriteVersionFileParams {
   recordId: string
@@ -72,18 +71,6 @@ export interface AppendMaskResultParams {
 export interface AppendedMaskResult {
   versionId: string
   file: string
-}
-
-/**
- * Reads the pixel size of the raw model result.
- * Falls back to the source size when the bytes carry no size.
- */
-async function modelOutputSize(bytes: Buffer, fallback: PixelSize): Promise<PixelSize> {
-  const meta = await sharpQueue.run(() => {
-    return sharp(bytes).metadata()
-  })
-
-  return { width: meta.width ?? fallback.width, height: meta.height ?? fallback.height }
 }
 
 /**
@@ -174,4 +161,126 @@ export async function appendMaskResultVersion(
     versionId: visible.id,
     file: visible.file,
   }
+}
+
+export interface AppendMaskFailureParams {
+  recordId: string
+  uploadId: string
+  generationId: string
+  sourceVersionId: string | null
+  fullOutput: Buffer
+  width?: number
+  height?: number
+  error: string
+}
+
+interface FailureTargetParams {
+  parent: EditVersion | undefined
+  upload: UploadSourceImage
+  width: number
+  height: number
+}
+
+interface FailureTarget {
+  file: string
+  width: number
+  height: number
+  hasAlpha: boolean
+}
+
+function failureTargetOf(params: FailureTargetParams): FailureTarget {
+  const { parent, upload, width, height } = params
+
+  if (isNil(parent)) {
+    return { file: upload.ref, width, height, hasAlpha: upload.hasAlpha }
+  }
+
+  return {
+    file: parent.file,
+    width: parent.width,
+    height: parent.height,
+    hasAlpha: parent.hasAlpha,
+  }
+}
+
+/**
+ * Records a mask edit the composite refused, and keeps the full output.
+ * The failed version reuses the version the user edited, so the row renders.
+ */
+export async function appendMaskFailureVersion(params: AppendMaskFailureParams): Promise<void> {
+  const { recordId, uploadId, generationId, fullOutput, error } = params
+  const upload = await resolveUploadSource(uploadId)
+  const stack = await readEditStack(recordId)
+  const uploaded = await getUpload(uploadId)
+  const sourceVersionId = params.sourceVersionId ?? uploaded?.refVersionId ?? null
+  const width = params.width ?? upload.width
+  const height = params.height ?? upload.height
+
+  const parent = stack?.versions.find((version) => {
+    return version.id === sourceVersionId
+  })
+
+  const target = failureTargetOf({ parent, upload, width, height })
+  const fullOutputSize = await modelOutputSize(fullOutput, { width, height })
+  const visibleId = randomUUID()
+  let root: EditVersion | null = null
+
+  if (isNil(stack)) {
+    root = rootVersion({
+      recordId,
+      file: upload.file,
+      ref: upload.ref,
+      width,
+      height,
+      hasAlpha: upload.hasAlpha,
+      parentVersionId: null,
+    })
+  }
+
+  await appendEditVersion({
+    recordId,
+    root,
+    parentId: sourceVersionId,
+    version: {
+      id: visibleId,
+      parentId: sourceVersionId,
+      toolId: 'mask',
+      file: target.file,
+      width: target.width,
+      height: target.height,
+      hasAlpha: target.hasAlpha,
+      generationId,
+      label: TOOL_CATALOG.mask.label,
+      createdAt: new Date().toISOString(),
+      status: 'failed',
+      error,
+    },
+  })
+
+  const hidden = await writeVersionFiles({
+    recordId,
+    versionId: randomUUID(),
+    bytes: fullOutput,
+    masks: [],
+  })
+
+  await appendEditVersion({
+    recordId,
+    root,
+    parentId: visibleId,
+    version: {
+      id: hidden.id,
+      parentId: visibleId,
+      toolId: 'mask',
+      file: hidden.file,
+      width: fullOutputSize.width,
+      height: fullOutputSize.height,
+      hasAlpha: false,
+      generationId,
+      label: FULL_OUTPUT_LABEL,
+      createdAt: new Date().toISOString(),
+      status: 'completed',
+      hidden: true,
+    },
+  })
 }

@@ -3,12 +3,15 @@ import 'server-only'
 import { isNil } from 'lodash-es'
 
 import type { MaskAreaRect } from '@/core/mask/areas'
+import { fullFrameFor, type MaskFrame } from '@/core/mask/frame'
 import { maskBounds } from '@/core/tools/mask/masks'
 
 import sharp, { SHARP_INPUT_OPTIONS, sharpQueue } from '../../media/sharp'
+import { ensureAligned } from './align-guard'
 import { fitModelColour } from './colour-fit'
+import { finalFeatherPx } from './final-feather'
 import { readMaskAlpha, readMaskRaw, readRgba, type RgbaPixels } from './pixels'
-import { buildFinalMask, finalFeatherPx } from './post-process'
+import { buildFinalMask } from './post-process'
 import { blendPyramid } from './pyramid-blend'
 
 interface ImageSize {
@@ -30,6 +33,21 @@ export interface CompositeMaskResultParams {
    * A guide run needs the colour match and the change-aware region.
    */
   isGuide?: boolean
+
+  /**
+   * What the request carried. Absent means legacy size-based handling.
+   */
+  frame?: MaskFrame
+
+  /**
+   * Requested aspect, used to derive the frame for a legacy guide run.
+   */
+  aspect?: string
+
+  /**
+   * Reject the composite when the mapped model does not align.
+   */
+  guard?: boolean
 }
 
 /**
@@ -103,6 +121,7 @@ interface ModelLayerParams {
   result: Buffer
   box: PixelBox | null
   size: ImageSize
+  frame: MaskFrame | null
 }
 
 interface ModelLayer {
@@ -110,12 +129,75 @@ interface ModelLayer {
   isFullFrame: boolean
 }
 
+interface FramedLayerParams {
+  result: Buffer
+  frame: MaskFrame
+}
+
+const TRANSPARENT = { r: 0, g: 0, b: 0, alpha: 0 }
+
 /**
- * Scales a same aspect model output over the frame, and every other aspect
- * into the area box so it is never stretched over the whole frame.
- * Only a full-frame layer can show a change that crosses the area edge.
+ * Applies the recorded source-to-request transform in reverse. A full frame is
+ * scaled to the padded frame then cropped back to the source, an area crop is
+ * scaled into its box. A full frame is never contained into a box.
  */
-async function readModelLayer(params: ModelLayerParams): Promise<ModelLayer> {
+async function readFramedLayer(params: FramedLayerParams): Promise<ModelLayer> {
+  const { result, frame } = params
+  const box = frame.box
+
+  if (frame.mode === 'area-crop' && !isNil(box)) {
+    const sized = await sharpQueue.run(() => {
+      return sharp(result, SHARP_INPUT_OPTIONS)
+        .resize({ width: box.width, height: box.height, fit: 'fill' })
+        .png()
+        .toBuffer()
+    })
+
+    const placed = await sharpQueue.run(() => {
+      return sharp(sized, SHARP_INPUT_OPTIONS)
+        .extend({
+          top: box.y,
+          left: box.x,
+          bottom: frame.sourceHeight - box.y - box.height,
+          right: frame.sourceWidth - box.x - box.width,
+          background: TRANSPARENT,
+        })
+        .ensureAlpha()
+        .png()
+        .toBuffer()
+    })
+
+    return { pixels: await readRgba(placed), isFullFrame: false }
+  }
+
+  const scaled = await sharpQueue.run(() => {
+    return sharp(result, SHARP_INPUT_OPTIONS)
+      .resize({ width: frame.frameWidth, height: frame.frameHeight, fit: 'fill' })
+      .png()
+      .toBuffer()
+  })
+
+  const cropped = await sharpQueue.run(() => {
+    return sharp(scaled, SHARP_INPUT_OPTIONS)
+      .extract({
+        left: frame.padX,
+        top: frame.padY,
+        width: frame.sourceWidth,
+        height: frame.sourceHeight,
+      })
+      .ensureAlpha()
+      .png()
+      .toBuffer()
+  })
+
+  return { pixels: await readRgba(cropped), isFullFrame: true }
+}
+
+/**
+ * Legacy fallback with no frame data: same aspect fills the source, any other
+ * aspect goes into the area box, as before the frame was recorded.
+ */
+async function readLegacyLayer(params: ModelLayerParams): Promise<ModelLayer> {
   const { result, box, size } = params
   const { width, height } = size
 
@@ -143,14 +225,14 @@ async function readModelLayer(params: ModelLayerParams): Promise<ModelLayer> {
         width: box.width,
         height: box.height,
         fit: 'contain',
-        background: { r: 0, g: 0, b: 0, alpha: 0 },
+        background: TRANSPARENT,
       })
       .extend({
         top: box.top,
         left: box.left,
         bottom: height - box.top - box.height,
         right: width - box.left - box.width,
-        background: { r: 0, g: 0, b: 0, alpha: 0 },
+        background: TRANSPARENT,
       })
       .ensureAlpha()
       .png()
@@ -158,6 +240,16 @@ async function readModelLayer(params: ModelLayerParams): Promise<ModelLayer> {
   })
 
   return { pixels: await readRgba(placed), isFullFrame: false }
+}
+
+async function readModelLayer(params: ModelLayerParams): Promise<ModelLayer> {
+  const { frame } = params
+
+  if (!isNil(frame)) {
+    return readFramedLayer({ result: params.result, frame })
+  }
+
+  return readLegacyLayer(params)
 }
 
 interface HardAlphaParams {
@@ -181,6 +273,27 @@ async function hardAlpha(params: HardAlphaParams): Promise<Uint8Array> {
   return unionAlpha(raws)
 }
 
+interface DeriveFrameParams {
+  isGuide?: boolean
+  aspect?: string
+  width: number
+  height: number
+}
+
+/**
+ * A legacy guide record has no stored frame, so derive it from the requested
+ * aspect and the source size. Other transports keep the size-based fallback.
+ */
+function deriveFrame(params: DeriveFrameParams): MaskFrame | null {
+  const { isGuide, aspect, width, height } = params
+
+  if (isGuide !== true) {
+    return null
+  }
+
+  return fullFrameFor({ source: { width, height }, aspect: aspect ?? '' })
+}
+
 /**
  * Pastes the model result only where the final mask is set, so every pixel
  * outside it stays exactly as it was in the source.
@@ -197,11 +310,16 @@ export async function compositeMaskResult(params: CompositeMaskResultParams): Pr
     box = pixelBox({ rect: bounds, width, height })
   }
 
-  const layer = await readModelLayer({ result, box, size: { width, height } })
+  const frame = params.frame ?? deriveFrame({ isGuide, aspect: params.aspect, width, height })
+  const layer = await readModelLayer({ result, box, size: { width, height }, frame })
   const model = layer.pixels
 
   if (isGuide === true) {
     fitModelColour({ source, model, area, isFullFrame: layer.isFullFrame })
+
+    if (params.guard === true) {
+      ensureAligned({ source, model, area, width, height })
+    }
 
     const alpha = buildFinalMask({ source, model, area, isFullFrame: layer.isFullFrame })
 

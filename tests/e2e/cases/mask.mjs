@@ -12,6 +12,7 @@ import {
   setView,
   tileClick,
 } from '../lib/dom.mjs'
+import { buildMaskAspectRoot, MASK_ASPECT_SOURCE_PROMPT } from '../lib/mask-aspect-fixture.mjs'
 import { withScreenLock } from '../lib/screen-lock.mjs'
 import { seedImage } from '../lib/server.mjs'
 
@@ -447,6 +448,202 @@ async function stableVersionCount(server, recordId) {
   throw new Error(`The version count never settled: ${String(previous)}`)
 }
 
+const ASPECT_WIDTHS = [1440, 2560]
+const ASPECT_ROOTS = new Map()
+
+for (const width of ASPECT_WIDTHS) {
+  ASPECT_ROOTS.set(width, await buildMaskAspectRoot(width))
+}
+
+function aspectRootFor(width) {
+  const root = ASPECT_ROOTS.get(width)
+
+  if (root === undefined) {
+    throw new Error(`No mask aspect root for ${String(width)}`)
+  }
+
+  return root
+}
+
+function aspectServerEnv(width) {
+  const root = aspectRootFor(width)
+
+  return { E2E_MOCK_IMAGE_FIXTURE: root.modelFile, DEMO_FIXTURES: root.fixturesFile }
+}
+
+async function openMaskForRecord(context, record) {
+  const { driver } = context
+  const output = record.outputs.find((entry) => {
+    return entry.status === 'saved'
+  })
+
+  if (output === undefined) {
+    throw new Error('The source has no saved output')
+  }
+
+  const tile = tileOf(output.id)
+
+  await openApp(context)
+  await gotoTab(driver, 'Image')
+  await setView(driver, 'Grid')
+  await driver.waitFor(`window.__e2e.exists(${JSON.stringify(tile)})`, WAIT_MS, 'the source tile')
+  await driver.mouseClick(tile)
+  await driver.waitFor(`window.__e2e.exists('[role="dialog"]')`, WAIT_MS, 'the image viewer')
+  await driver.clickLabel('Close')
+  await driver.waitFor(
+    `!window.__e2e.exists('[role="dialog"]')`,
+    WAIT_MS,
+    'the image viewer to close',
+  )
+  await driver.mouseClick(`${tile} [aria-label="More actions"]`)
+  await openMaskMenu(driver)
+}
+
+async function waitForMaskedRunOf(server, recordId) {
+  const deadline = Date.now() + WAIT_MS
+
+  while (Date.now() < deadline) {
+    const page = await server.api('/api/images?limit=20')
+    const record = (page.items ?? []).find((entry) => {
+      return (
+        entry.status === 'completed' &&
+        entry.input?.maskSourceRecordId === recordId &&
+        (entry.input?.maskMode?.regions ?? []).length > 0
+      )
+    })
+
+    if (record !== undefined) {
+      return record
+    }
+
+    await sleep(500)
+  }
+
+  throw new Error('No masked run for the aspect source')
+}
+
+async function mediaBytes(server, ref) {
+  const url = ref.split('/').map(encodeURIComponent).join('/')
+  const response = await fetch(`${server.baseUrl}/api/media/${url}`, {
+    headers: { cookie: `upai_session=${server.token}` },
+  })
+
+  if (!response.ok) {
+    throw new Error(`Media ${ref} failed with ${String(response.status)}`)
+  }
+
+  return Buffer.from(await response.arrayBuffer())
+}
+
+function countYellow(image) {
+  let count = 0
+
+  for (let index = 0; index < image.data.length; index += 4) {
+    const red = image.data[index] ?? 0
+    const green = image.data[index + 1] ?? 0
+    const blue = image.data[index + 2] ?? 0
+
+    if (red > 150 && green > 140 && blue < 120) {
+      count += 1
+    }
+  }
+
+  return count
+}
+
+/**
+ * A 7:3 source and a 16:9 padded model. The mask edit maps the model back onto
+ * the source frame, so the yellow marker keeps its source size. The old contain
+ * into the area box would shrink the whole scene and leave a few marker pixels.
+ */
+async function maskAspectCase(context) {
+  const { driver, server, width } = context
+  const record = await seedImage(server, MASK_ASPECT_SOURCE_PROMPT, { aspectRatio: '21:9' })
+  const output = record.outputs.find((entry) => {
+    return entry.status === 'saved'
+  })
+
+  if (output === undefined) {
+    throw new Error('The source has no saved output')
+  }
+
+  if (output.width !== 1568 || output.height !== 672) {
+    throw new Error(`The source is ${String(output.width)}x${String(output.height)}`)
+  }
+
+  try {
+    await openMaskForRecord(context, record)
+    await driver.waitFor(
+      `(document.querySelector(${JSON.stringify(CANVAS)})?.dataset.maskSignature ?? '') !== 'empty'`,
+      WAIT_MS,
+      'the mask buffer',
+    )
+
+    for (let step = 0; step < 10; step += 1) {
+      await driver.pressKey(']', 'BracketRight')
+    }
+
+    await paintStroke(driver)
+    await driver.clickText('Apply')
+    await driver.waitFor(
+      `!window.__e2e.exists(${JSON.stringify(MASK_EDITOR)})`,
+      WAIT_MS,
+      'the mask editor to close after apply',
+    )
+
+    await fillMaskAreaText(driver, 'make it natural')
+    await clickGenerate(driver)
+
+    const run = await waitForMaskedRunOf(server, record.id)
+
+    if ((run.input?.maskMode?.regions ?? []).length === 0) {
+      throw new Error('The masked run lost its regions')
+    }
+
+    await stableVersionCount(server, record.id)
+
+    const stack = await server.api(`/api/edits/${record.id}`)
+    const edit = stack.versions.find((version) => {
+      return version.toolId === 'mask' && version.hidden !== true
+    })
+
+    if (edit === undefined) {
+      throw new Error('The record gained no Mask edit version')
+    }
+
+    if (edit.width !== 1568 || edit.height !== 672) {
+      throw new Error(`The Mask edit is ${String(edit.width)}x${String(edit.height)}`)
+    }
+
+    const full = stack.versions.find((version) => {
+      return version.label === 'Full output'
+    })
+
+    if (full === undefined) {
+      throw new Error('The record gained no Full output version')
+    }
+
+    if (full.width !== 1360 || full.height !== 768) {
+      throw new Error(`The Full output is ${String(full.width)}x${String(full.height)}`)
+    }
+
+    const editImage = await sharp(await mediaBytes(server, edit.file))
+      .raw()
+      .toBuffer({ resolveWithObject: true })
+    const marker = countYellow(editImage)
+
+    if (marker < 2000) {
+      throw new Error(`The Mask edit kept ${String(marker)} marker pixels, a miniature`)
+    }
+
+    console.log(
+      `mask-aspect ${String(width)}: source 1568x672, full ${String(full.width)}x${String(full.height)}, marker ${String(marker)}px`,
+    )
+  } finally {
+    await server.api(`/api/images/${record.id}`, { method: 'DELETE' }).catch(() => null)
+  }
+}
+
 async function maskViewerEntry(context) {
   const { driver, server } = context
   const record = await seedImage(server, `e2e mask viewer ${String(Date.now())}`)
@@ -832,7 +1029,11 @@ async function maskCase(context) {
 
 export const widths = [1440, 2560]
 
-export const globs = ['src/features/tools/**']
+export const globs = [
+  'src/features/tools/**',
+  'src/server/tools/mask/**',
+  'src/server/providers/mock/**',
+]
 
 export const maskCases = [
   {
@@ -842,5 +1043,11 @@ export const maskCases = [
   {
     name: 'tools/mask-viewer-entry',
     run: maskViewerEntry,
+  },
+  {
+    name: 'tools/mask-aspect',
+    run: maskAspectCase,
+    serverEnv: aspectServerEnv,
+    storageRoot: (width) => aspectRootFor(width).storageRoot,
   },
 ]
