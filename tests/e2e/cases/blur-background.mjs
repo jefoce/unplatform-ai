@@ -195,6 +195,18 @@ async function releaseSlider(driver, point) {
   })
 }
 
+/**
+ * Moves the pointer off the Focus row, so a hover that started the dots ends
+ * and the release hold runs.
+ */
+async function leaveFocusSlider(driver) {
+  await driver.send('Input.dispatchMouseEvent', {
+    type: 'mouseMoved',
+    x: 40,
+    y: 40,
+  })
+}
+
 async function blurFocusCase(context) {
   const { driver, server } = context
   const record = await seedImage(server, `e2e blur focus ${String(Date.now())}`)
@@ -281,20 +293,23 @@ async function blurFocusCase(context) {
 
     const focusPoint = await pressFocusSlider(driver)
 
+    // The viewer stage, not the bar, must paint the dots for the panel drag.
     await driver.waitFor(
-      `window.__e2e.exists('[data-blur-dots]')`,
+      `window.__e2e.exists('[role="dialog"] [data-blur-dots]')`,
       2_000,
-      'the focus dots while dragging',
+      'the focus dots in the dialog while dragging',
     )
 
     const dotsShot = await driver.captureScreenshot('blur-dots-active')
     console.log(`# screenshot ${dotsShot}`)
 
     await releaseSlider(driver, focusPoint)
+    await leaveFocusSlider(driver)
+    // 400 ms hold plus the 200 ms fade must leave no dots in the dialog.
     await driver.waitFor(
-      `!window.__e2e.exists('[data-blur-dots]')`,
+      `!window.__e2e.exists('[role="dialog"] [data-blur-dots]')`,
       2_000,
-      'the focus dots to clear after the hold',
+      'the focus dots to clear after the hold and fade',
     )
     await driver.waitFor(
       `document.querySelector('[data-blur-photo]')?.getAttribute('data-blur-photo-dimmed') === 'false'`,
