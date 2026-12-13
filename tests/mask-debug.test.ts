@@ -77,7 +77,7 @@ describe('mask debug numbers', () => {
     expect(transitionWidth(debug.alpha, 50)).toBe(debug.featherPx)
   })
 
-  it('reports the safe margin, the growth band and the small feather', () => {
+  it('reports the safe margin, the growth band and the confined feather', () => {
     const debug = buildFinalMaskDebug({
       source: pixelsWith(false),
       model: pixelsWith(false),
@@ -87,7 +87,7 @@ describe('mask debug numbers', () => {
 
     expect(debug.marginPx).toBe(8)
     expect(debug.grownPx).toBe(10)
-    expect(debug.featherPx).toBe(3)
+    expect(debug.featherPx).toBe(8)
     expect(debug.fallbacks).toBe(0)
     expect(debug.alpha.length).toBe(SIZE * SIZE)
     expect(debug.region.length).toBe(SIZE * SIZE)
