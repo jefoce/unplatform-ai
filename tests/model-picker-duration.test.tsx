@@ -117,14 +117,16 @@ describe('ModelPicker duration badge', () => {
 })
 
 describe('ModelPicker rows', () => {
-  it('shows the struck list rate, the discounted rate and no description', () => {
+  it('shows only the final rate, with no struck list, chip or description', () => {
     useEntries([entry(PRICING)])
     render(<ModelPicker />)
     fireEvent.click(screen.getByRole('button', { name: /Model/ }))
     const dialog = screen.getByRole('dialog')
     const row = within(dialog).getByText('Wan 3.0').closest('button') as HTMLElement
 
-    expect(within(row).getByText('$0.05/s').className).toContain('line-through')
+    // One price per row: the final rate only, no struck list and no % off chip.
+    expect(within(row).queryByText('$0.05/s')).toBeNull()
+    expect(within(row).queryByText(/% off/)).toBeNull()
     expect(within(row).getByText('$0.043/s').className).toContain('text-accent')
     expect(within(dialog).queryByText('Blocks realistic faces in references')).toBeNull()
   })
@@ -178,15 +180,15 @@ describe('ModelPicker unavailable rows', () => {
   })
 })
 
-describe('ModelPicker header', () => {
-  it('shows only the percent off next to the Model label', () => {
+describe('Model card', () => {
+  it('keeps the struck list rate and the percent off', () => {
     useEntries([entry(PRICING)])
     render(<ModelPicker />)
     const trigger = screen.getByRole('button', { name: /Model/ })
 
+    // The Model card keeps the full detail that R41 removed.
+    expect(within(trigger).getByText('$0.05/s').className).toContain('line-through')
     expect(within(trigger).getByText('15% off').className).toContain('text-accent')
-    expect(within(trigger).queryByText('$0.05/s')).toBeNull()
-    expect(within(trigger).queryByText('$0.043/s')).toBeNull()
   })
 })
 
