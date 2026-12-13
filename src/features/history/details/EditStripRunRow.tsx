@@ -18,8 +18,8 @@ import { toastError } from '@/lib/notify'
 import { Button } from '@/ui/Button'
 import { ProgressMark } from '@/ui/ProgressMark'
 
-import { EditStripRunPrice } from './EditStripRunPrice'
 import { EditStripRunSettings } from './EditStripRunSettings'
+import { EditStripRunText } from './EditStripRunText'
 
 interface EditStripRunRowProps {
   run: ToolRunView
@@ -230,13 +230,10 @@ export function EditStripRunRow(props: EditStripRunRowProps) {
         </div>
 
         <div className="min-w-0 flex-1">
-          <p className="truncate text-xs text-fg">{run.label}</p>
-          <p className="truncate text-xxs text-fg-3">{detail}</p>
+          <EditStripRunText run={run} fromNumber={fromNumber} detail={detail} />
           <EditStripRunSettings run={run} />
         </div>
       </button>
-
-      <EditStripRunPrice run={run} />
 
       {isRerunnable && (
         <Button

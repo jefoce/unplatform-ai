@@ -1,4 +1,5 @@
 import type { ToolCreateBody } from '@/core/api/tools'
+import type { PixelSize } from '@/core/media/geometry'
 import type { ToolBinding, ToolRecord, ToolSource } from '@/core/schemas/tool-record'
 import type { ToolInputs } from '@/core/tools/tool-inputs'
 import type { ToolKind } from '@/core/tools/tool-kind'
@@ -42,6 +43,7 @@ export interface ToolRunView {
   inputs: ToolInputs
   binding: ToolBinding | null
   estimatedUsd: number | null
+  size: PixelSize | null
   isDone: boolean
   isFailed: boolean
   isCancelled: boolean

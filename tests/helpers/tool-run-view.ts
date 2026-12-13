@@ -30,6 +30,7 @@ export function toolRunView(params: ToolRunViewParams = {}): ToolRunView {
     inputs: { scale: 2 },
     binding: null,
     estimatedUsd: null,
+    size: null,
     isDone: false,
     isFailed: false,
     isCancelled: false,

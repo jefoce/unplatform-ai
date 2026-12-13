@@ -4,15 +4,13 @@ import { isNil } from 'lodash-es'
 
 import { formatEstimate } from '@/core/pricing/format'
 import type { ToolRunView } from '@/features/tools/tool-run-types'
-import { cn } from '@/lib/cn'
-import { SETTING_CHIP_CLASSES } from '@/ui/Chip'
 
 interface EditStripRunPriceProps {
   run: ToolRunView
 }
 
 /**
- * Estimated price chip on a running Mask edit row.
+ * Estimated price on a running Mask edit row, after the size.
  */
 export function EditStripRunPrice(props: EditStripRunPriceProps) {
   const { run } = props
@@ -22,10 +20,7 @@ export function EditStripRunPrice(props: EditStripRunPriceProps) {
   }
 
   return (
-    <span
-      data-price-pill=""
-      className={cn(SETTING_CHIP_CLASSES, 'shrink-0 border border-divider bg-transparent text-fg')}
-    >
+    <span data-run-price className="text-fg-2 tabular-nums">
       {formatEstimate(run.estimatedUsd)}
     </span>
   )
