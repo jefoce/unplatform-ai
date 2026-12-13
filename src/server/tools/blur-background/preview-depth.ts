@@ -1,11 +1,9 @@
 import 'server-only'
 
-import { clamp, isNil } from 'lodash-es'
-
 import { createTtlCache } from '../../sync/ttl-cache'
 import { encodeResult } from '../clean-up/compose'
 import { depthPreviewPixels, focusPlaneOf } from './depth-plane'
-import type { DepthMap } from './engine'
+import { focusValue, type DepthMap } from './engine'
 
 interface CachedPreviewDepth {
   depth: string
@@ -58,11 +56,5 @@ export async function previewDepthOf(params: PreviewDepthParams): Promise<Previe
     },
   )
 
-  let focusDepth = cached.autoFocus
-
-  if (!isNil(focus)) {
-    focusDepth = 1 - clamp(focus, 0, 100) / 100
-  }
-
-  return { depth: cached.depth, focusDepth }
+  return { depth: cached.depth, focusDepth: focusValue(focus ?? undefined, cached.autoFocus) }
 }
