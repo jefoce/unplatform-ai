@@ -26,7 +26,7 @@ export function EditStripRunPrice(props: EditStripRunPriceProps) {
       data-price-pill=""
       className={cn(SETTING_CHIP_CLASSES, 'shrink-0 border border-divider bg-transparent text-fg')}
     >
-      {`≈ ${formatEstimate(run.estimatedUsd)}`}
+      {formatEstimate(run.estimatedUsd)}
     </span>
   )
 }

@@ -36,7 +36,7 @@ export function MaskRunRunning(props: MaskRunRunningProps) {
   let price: string | null = null
 
   if (!isNil(estimatedUsd)) {
-    price = `≈ ${formatEstimate(estimatedUsd)}`
+    price = formatEstimate(estimatedUsd)
   }
 
   const handleCancel = () => {

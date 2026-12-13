@@ -1,12 +1,20 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen } from '@testing-library/react'
+import { readFileSync } from 'node:fs'
+
+import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it } from 'vitest'
 
+import { MaskRunFailed } from '@/features/history/list/MaskRunFailed'
 import { MaskRunRunning } from '@/features/history/list/MaskRunRunning'
 
 import { imageItem } from './helpers/image-details-fixture'
 
 const RUN_ID = '55555555-5555-4555-8555-555555555555'
+
+const PRICE_FILES = [
+  'src/features/history/list/MaskRunRunning.tsx',
+  'src/features/history/details/EditStripRunPrice.tsx',
+]
 
 afterEach(cleanup)
 
@@ -31,7 +39,7 @@ describe('mask run source overlay', () => {
     const cancel = screen.getByRole('button', { name: 'Cancel mask edit' })
 
     expect(status?.textContent).toContain('Generating')
-    expect(price?.textContent).toContain('$0.02')
+    expect(price?.textContent).toBe('≈ $0.02')
     expect(price?.className).toContain('text-xxs')
     expect(price?.className).toContain('text-fg-2')
     expect(row?.contains(price)).toBe(false)
@@ -41,5 +49,23 @@ describe('mask run source overlay', () => {
     expect(cancel.className).toContain('ml-auto')
     expect(cancel.className).toContain('h-8')
     expect(status?.parentElement?.className).toContain('h-8')
+  })
+
+  it('shows one estimate marker in the failed retry text', async () => {
+    render(<MaskRunFailed badge={{ id: RUN_ID, isFailed: true, estimatedUsd: 0.02 }} radius="" />)
+
+    fireEvent.click(screen.getByRole('button', { name: 'Retry' }))
+
+    const description = await screen.findByText('Retry this mask edit for about $0.02?')
+
+    expect(description.textContent).not.toContain('about ≈')
+  })
+
+  it('never prefixes a formatEstimate call with its own marker', () => {
+    for (const file of PRICE_FILES) {
+      const source = readFileSync(file, 'utf8')
+
+      expect(source).not.toContain('≈ ${formatEstimate')
+    }
   })
 })
