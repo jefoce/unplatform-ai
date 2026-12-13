@@ -5,7 +5,6 @@ import { isNil } from 'lodash-es'
 
 import {
   accentOf,
-  clearFrame,
   drawSweepFrame,
   paintFrame,
   planeOf,
@@ -13,21 +12,19 @@ import {
 } from './blur-depth-field'
 
 const SWEEP_MS = 300
-const DOT_HOLD_MS = 800
-
-type HoldTimeoutId = ReturnType<typeof setTimeout>
 
 interface BlurDepthScanProps {
   depthUrl: string | null
   focus: number | null
   focusDepth: number | null
+  isVisible: boolean
 }
 
 /**
  * Depth dot field over the Blur preview, plus one sweep when the focus moves.
  */
 export function BlurDepthScan(props: BlurDepthScanProps) {
-  const { depthUrl, focus, focusDepth } = props
+  const { depthUrl, focus, focusDepth, isVisible } = props
   const canvasRef = useRef<HTMLCanvasElement | null>(null)
   const imageRef = useRef<HTMLImageElement | null>(null)
   const previousPlaneRef = useRef<number | null>(null)
@@ -37,12 +34,11 @@ export function BlurDepthScan(props: BlurDepthScanProps) {
   useEffect(() => {
     const canvas = canvasRef.current
 
-    if (isNil(canvas) || isNil(depthUrl) || isNil(plane)) {
+    if (!isVisible || isNil(canvas) || isNil(depthUrl) || isNil(plane)) {
       return
     }
 
     let isCancelled = false
-    let holdTimer: HoldTimeoutId | null = null
 
     const draw = (image: HTMLImageElement): void => {
       const shouldSweep =
@@ -53,14 +49,6 @@ export function BlurDepthScan(props: BlurDepthScanProps) {
       const state = paintFrame({ canvas, image, plane, accent: accentOf(canvas), shouldSweep })
 
       previousPlaneRef.current = plane
-
-      if (!isNil(holdTimer)) {
-        clearTimeout(holdTimer)
-      }
-
-      holdTimer = setTimeout(() => {
-        clearFrame(canvas)
-      }, DOT_HOLD_MS)
 
       if (isNil(state)) {
         return
@@ -108,17 +96,13 @@ export function BlurDepthScan(props: BlurDepthScanProps) {
         pending.onload = null
       }
 
-      if (!isNil(holdTimer)) {
-        clearTimeout(holdTimer)
-      }
-
       if (!isNil(frameRef.current)) {
         cancelAnimationFrame(frameRef.current)
       }
     }
-  }, [depthUrl, plane])
+  }, [depthUrl, isVisible, plane])
 
-  if (isNil(plane)) {
+  if (!isVisible || isNil(plane)) {
     return null
   }
 
@@ -126,6 +110,7 @@ export function BlurDepthScan(props: BlurDepthScanProps) {
     <canvas
       ref={canvasRef}
       data-blur-depth-scan
+      data-blur-dots
       aria-hidden
       className="pointer-events-none absolute inset-0 size-full"
     />

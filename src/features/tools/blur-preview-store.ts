@@ -1,6 +1,9 @@
 'use client'
 
+import { isNil } from 'lodash-es'
 import { create } from 'zustand'
+
+export const BLUR_DOTS_HOLD_MS = 400
 
 interface BlurPreviewShowParams {
   recordId: string
@@ -19,10 +22,26 @@ interface BlurPreviewState {
   depth: string | null
   focusDepth: number | null
   isBandVisible: boolean
+  dotsFocus: number | null
+  isDotsVisible: boolean
   show: (params: BlurPreviewShowParams) => void
   setBandVisible: (isVisible: boolean) => void
+  showDots: (focus: number | null) => void
+  hideDotsSoon: () => void
+  hideDots: () => void
   resetTarget: () => void
   clear: () => void
+}
+
+type DotsTimeoutId = ReturnType<typeof setTimeout>
+
+let dotsTimer: DotsTimeoutId | null = null
+
+function clearDotsTimer(): void {
+  if (!isNil(dotsTimer)) {
+    clearTimeout(dotsTimer)
+    dotsTimer = null
+  }
 }
 
 /**
@@ -37,11 +56,30 @@ export const useBlurPreviewStore = create<BlurPreviewState>((set) => {
     depth: null,
     focusDepth: null,
     isBandVisible: false,
+    dotsFocus: null,
+    isDotsVisible: false,
     show: ({ recordId, versionId, image, band, depth, focusDepth }) => {
       set({ recordId, versionId, image, band, depth, focusDepth })
     },
     setBandVisible: (isBandVisible) => {
       set({ isBandVisible })
+    },
+    showDots: (dotsFocus) => {
+      clearDotsTimer()
+      set({ dotsFocus, isDotsVisible: true })
+    },
+    hideDotsSoon: () => {
+      clearDotsTimer()
+
+      dotsTimer = setTimeout(() => {
+        dotsTimer = null
+        // The photo crossfade runs on the layer, the dots themselves drop here.
+        set({ isDotsVisible: false })
+      }, BLUR_DOTS_HOLD_MS)
+    },
+    hideDots: () => {
+      clearDotsTimer()
+      set({ isDotsVisible: false })
     },
     resetTarget: () => {
       // Keeps the band visibility so a focus drag shows its new contour.
@@ -55,6 +93,8 @@ export const useBlurPreviewStore = create<BlurPreviewState>((set) => {
       })
     },
     clear: () => {
+      clearDotsTimer()
+
       set({
         recordId: null,
         versionId: null,
@@ -63,6 +103,8 @@ export const useBlurPreviewStore = create<BlurPreviewState>((set) => {
         depth: null,
         focusDepth: null,
         isBandVisible: false,
+        dotsFocus: null,
+        isDotsVisible: false,
       })
     },
   }

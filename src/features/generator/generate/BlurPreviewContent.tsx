@@ -3,13 +3,15 @@
 import { isNil } from 'lodash-es'
 
 import type { BlurPreviewState } from '@/features/tools/use-blur-preview'
-import { AlphaChecker } from '@/ui/AlphaChecker'
 import { Spinner } from '@/ui/Spinner'
+
+import { BlurPreviewLayer } from './BlurPreviewLayer'
 
 const BOX_CLASSES = 'relative grid size-full place-items-center overflow-hidden rounded-card'
 
 interface BlurPreviewContentProps {
   preview: BlurPreviewState
+  focus: number | null
   hasAlpha: boolean
 }
 
@@ -17,7 +19,7 @@ interface BlurPreviewContentProps {
  * Preview image fitted and centred, or the reason it is unavailable.
  */
 export function BlurPreviewContent(props: BlurPreviewContentProps) {
-  const { preview, hasAlpha } = props
+  const { preview, focus, hasAlpha } = props
 
   if (!isNil(preview.error) && isNil(preview.image)) {
     return (
@@ -37,25 +39,16 @@ export function BlurPreviewContent(props: BlurPreviewContentProps) {
     )
   }
 
-  const image = (
-    // eslint-disable-next-line @next/next/no-img-element -- The preview is a data URL sized by the server.
-    <img
-      src={preview.image}
-      alt=""
-      data-blur-bar-preview-image
-      className="max-h-full max-w-full object-contain"
-    />
-  )
-
-  let surface = image
-
-  if (hasAlpha) {
-    surface = <AlphaChecker className="max-h-full max-w-full">{image}</AlphaChecker>
-  }
-
   return (
     <div data-blur-bar-preview className={BOX_CLASSES}>
-      {surface}
+      <BlurPreviewLayer
+        image={preview.image}
+        depth={preview.depth}
+        focusDepth={preview.focusDepth}
+        focus={focus}
+        hasAlpha={hasAlpha}
+        isContain
+      />
       {preview.isRunning && (
         <span
           data-blur-bar-preview-spinner

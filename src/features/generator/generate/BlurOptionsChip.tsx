@@ -4,6 +4,7 @@ import { isNil } from 'lodash-es'
 import { Focus } from 'lucide-react'
 
 import { BlurFocusRow } from '@/features/tools/blur-focus-row'
+import { useBlurPreviewStore } from '@/features/tools/blur-preview-store'
 import { Chip } from '@/ui/Chip'
 import { Popover, PopoverContent, PopoverTrigger } from '@/ui/Popover'
 import { Slider } from '@/ui/Slider'
@@ -24,6 +25,12 @@ interface BlurOptionsChipProps {
  */
 export function BlurOptionsChip(props: BlurOptionsChipProps) {
   const { label, strength, focus, isOpen } = props
+
+  const handleStrengthChange = (value: number) => {
+    // Blur shows the photo only, so a strength drag drops the focus dots.
+    useBlurPreviewStore.getState().hideDots()
+    props.onStrength(value)
+  }
 
   return (
     <Popover open={isOpen} onOpenChange={props.onOpenChange}>
@@ -47,7 +54,7 @@ export function BlurOptionsChip(props: BlurOptionsChipProps) {
             max={100}
             step={1}
             ariaLabel="Blur"
-            onValueChange={props.onStrength}
+            onValueChange={handleStrengthChange}
           />
         </div>
         <BlurFocusRow

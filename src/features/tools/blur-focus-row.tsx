@@ -15,6 +15,10 @@ function hideFocusBand(): void {
   useBlurPreviewStore.getState().setBandVisible(false)
 }
 
+function releaseFocusDots(): void {
+  useBlurPreviewStore.getState().hideDotsSoon()
+}
+
 interface BlurFocusRowProps {
   focus: number
   isAuto: boolean
@@ -34,13 +38,26 @@ export function BlurFocusRow(props: BlurFocusRowProps) {
     label = 'Auto'
   }
 
+  const dotsFocus = isAuto ? null : focus
+
   const handleFocusChange = (value: number) => {
     useBlurPreviewStore.getState().setBandVisible(true)
+    useBlurPreviewStore.getState().showDots(value)
     props.onFocusChange(value)
+  }
+
+  const handleFocusCommit = () => {
+    hideFocusBand()
+    releaseFocusDots()
+  }
+
+  const handleFocusEnter = () => {
+    useBlurPreviewStore.getState().showDots(dotsFocus)
   }
 
   const handleAuto = () => {
     hideFocusBand()
+    releaseFocusDots()
     props.onAuto()
   }
 
@@ -58,15 +75,17 @@ export function BlurFocusRow(props: BlurFocusRowProps) {
         </div>
       </div>
 
-      <Slider
-        value={focus}
-        min={range.min}
-        max={range.max}
-        step={range.step}
-        ariaLabel="Focus"
-        onValueChange={handleFocusChange}
-        onValueCommit={hideFocusBand}
-      />
+      <div onPointerEnter={handleFocusEnter} onPointerLeave={releaseFocusDots}>
+        <Slider
+          value={focus}
+          min={range.min}
+          max={range.max}
+          step={range.step}
+          ariaLabel="Focus"
+          onValueChange={handleFocusChange}
+          onValueCommit={handleFocusCommit}
+        />
+      </div>
     </div>
   )
 }
