@@ -900,46 +900,62 @@ async function rimStrokeDiff(toolFile, normalFile, tool, normal) {
   const normalCrop = await readRimStrip(normalFile, normal, window)
 
   const contrastOf = (image) => {
-    const columns = []
+    const { width, height, channels } = image.info
+    const columnMeans = []
 
-    for (let x = 0; x < image.info.width; x += 1) {
+    for (let x = 0; x < width; x += 1) {
       let sum = 0
 
-      for (let y = 0; y < image.info.height; y += 1) {
-        sum += rimLuminance(image.data, (y * image.info.width + x) * image.info.channels)
+      for (let y = 0; y < height; y += 1) {
+        sum += rimLuminance(image.data, (y * width + x) * channels)
       }
 
-      columns.push(sum / image.info.height)
+      columnMeans.push(sum / height)
     }
 
     // The stroke is the brightest run. Rank the columns so a vertical shadow
-    // gradient in the backdrop cancels between the stroke and the backdrop mean.
-    const ranked = columns
+    // gradient cancels between the stroke and the backdrop.
+    const ranked = columnMeans
       .map((value, index) => ({ value, index }))
       .sort((first, second) => second.value - first.value)
-    const strokeCount = Math.max(1, Math.round(columns.length / 3))
+    const strokeCount = Math.max(1, Math.round(width / 3))
     const isStroke = new Set(ranked.slice(0, strokeCount).map((entry) => entry.index))
-    let stroke = 0
-    let backdrop = 0
-    let strokeTotal = 0
-    let backdropTotal = 0
+    const rowContrasts = []
 
-    for (const [index, value] of columns.entries()) {
-      if (isStroke.has(index)) {
-        stroke += value
-        strokeTotal += 1
+    for (let y = 0; y < height; y += 1) {
+      let stroke = 0
+      let backdrop = 0
+      let strokeTotal = 0
+      let backdropTotal = 0
+
+      for (let x = 0; x < width; x += 1) {
+        const value = rimLuminance(image.data, (y * width + x) * channels)
+
+        if (isStroke.has(x)) {
+          stroke += value
+          strokeTotal += 1
+          continue
+        }
+
+        backdrop += value
+        backdropTotal += 1
+      }
+
+      if (strokeTotal === 0 || backdropTotal === 0) {
         continue
       }
 
-      backdrop += value
-      backdropTotal += 1
+      rowContrasts.push(stroke / strokeTotal - backdrop / backdropTotal)
     }
 
-    if (strokeTotal === 0 || backdropTotal === 0) {
+    if (rowContrasts.length === 0) {
       return 0
     }
 
-    return stroke / strokeTotal - backdrop / backdropTotal
+    // The median ignores a row where an icon or the corner reaches the crop.
+    rowContrasts.sort((first, second) => first - second)
+
+    return rowContrasts[Math.floor(rowContrasts.length / 2)]
   }
 
   return Math.abs(contrastOf(toolCrop) - contrastOf(normalCrop))
