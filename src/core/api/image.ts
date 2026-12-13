@@ -56,13 +56,15 @@ export const ImageBatchSchema = z.object({
 
 export type ImageBatchBody = z.infer<typeof ImageBatchSchema>
 
-export const ImageSubmitSchema = ImageInputSchema.extend({
-  prompt: z.string(),
-  references: z.array(z.uuid()).max(IMAGE_REFERENCE_MAX),
-  maskPrimaryImageId: z.uuid().nullable().optional(),
-  maskRefIds: z.array(z.uuid()).max(IMAGE_REFERENCE_MAX).optional(),
-  masks: z.array(MaskPngDataUrlSchema).max(MASK_LIMIT).optional(),
-}).strict()
+export const ImageSubmitSchema = ImageInputSchema.omit({ maskFrame: true })
+  .extend({
+    prompt: z.string(),
+    references: z.array(z.uuid()).max(IMAGE_REFERENCE_MAX),
+    maskPrimaryImageId: z.uuid().nullable().optional(),
+    maskRefIds: z.array(z.uuid()).max(IMAGE_REFERENCE_MAX).optional(),
+    masks: z.array(MaskPngDataUrlSchema).max(MASK_LIMIT).optional(),
+  })
+  .strict()
 
 export type ImageSubmitBody = z.infer<typeof ImageSubmitSchema>
 
