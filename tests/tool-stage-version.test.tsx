@@ -11,6 +11,7 @@ import {
   useHistoryVersionStore,
 } from '@/features/shared/history-version-store'
 import { useHistoryViewerStore } from '@/features/shared/history-viewer-store'
+import { clearUseMaskRequest, useUseMaskRequestStore } from '@/features/shared/use-mask-request'
 import { useMaskEditorStore } from '@/features/tools/mask/mask-editor-store'
 import { openToolPanel } from '@/features/tools/open-tool-panel'
 import { useToolPanelRequestStore } from '@/features/tools/tool-panel-request'
@@ -101,6 +102,7 @@ beforeEach(() => {
   useHistoryViewerStore.getState().close()
   useMaskEditorStore.getState().close()
   useToolPanelRequestStore.getState().clear()
+  clearUseMaskRequest()
 })
 
 describe('stage version', () => {
@@ -201,7 +203,7 @@ describe.each([0, 1])('output %i of four', (index) => {
     expect(useMaskEditorStore.getState().request?.versionId).toBe(VIEWED_VERSION)
   })
 
-  it('opens Mask on the viewed version', () => {
+  it('queues Mask on the viewed version', () => {
     const item = multiOutputItem(index)
 
     view(item)
@@ -214,7 +216,8 @@ describe.each([0, 1])('output %i of four', (index) => {
       result.current.onSelectTool('mask')
     })
 
-    expect(useMaskEditorStore.getState().request?.versionId).toBe(VIEWED_VERSION)
+    // Mask mode switches the bar first, so the pick rides the shell request.
+    expect(useUseMaskRequestStore.getState().request?.versionId).toBe(VIEWED_VERSION)
   })
 })
 
