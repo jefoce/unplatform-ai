@@ -2,6 +2,7 @@ import fs from 'node:fs/promises'
 import os from 'node:os'
 import path from 'node:path'
 
+import { isNil } from 'lodash-es'
 import sharp from 'sharp'
 
 import {
@@ -403,17 +404,41 @@ async function waitSignature(driver, expected, message) {
   await driver.waitFor(`${signatureOf()} === ${JSON.stringify(expected)}`, WAIT_MS, message)
 }
 
+/**
+ * A completed mask run is attached, so the visible list hides it. Follow it
+ * through the active list to learn its id, then read it by id.
+ */
 async function waitForMaskedRun(server) {
+  return waitForMaskedRunMatching(server, () => {
+    return true
+  })
+}
+
+async function waitForMaskedRunMatching(server, matches) {
   const deadline = Date.now() + WAIT_MS
+  let runId = null
 
   while (Date.now() < deadline) {
-    const page = await server.api('/api/images?limit=20')
-    const record = (page.items ?? []).find((entry) => {
-      return entry.status === 'completed' && (entry.input?.maskMode?.regions ?? []).length > 0
-    })
+    if (isNil(runId)) {
+      const active = await server.api('/api/images?active=1')
+      const running = (active.items ?? []).find((entry) => {
+        return (entry.input?.maskMode?.regions ?? []).length > 0 && matches(entry)
+      })
 
-    if (record !== undefined) {
-      return record
+      if (running !== undefined) {
+        runId = running.id
+      }
+    }
+
+    if (!isNil(runId)) {
+      const page = await server.api(`/api/images?ids=${encodeURIComponent(runId)}`)
+      const record = (page.items ?? []).find((entry) => {
+        return entry.status === 'completed'
+      })
+
+      if (record !== undefined) {
+        return record
+      }
     }
 
     await sleep(500)
@@ -500,26 +525,9 @@ async function openMaskForRecord(context, record) {
 }
 
 async function waitForMaskedRunOf(server, recordId) {
-  const deadline = Date.now() + WAIT_MS
-
-  while (Date.now() < deadline) {
-    const page = await server.api('/api/images?limit=20')
-    const record = (page.items ?? []).find((entry) => {
-      return (
-        entry.status === 'completed' &&
-        entry.input?.maskSourceRecordId === recordId &&
-        (entry.input?.maskMode?.regions ?? []).length > 0
-      )
-    })
-
-    if (record !== undefined) {
-      return record
-    }
-
-    await sleep(500)
-  }
-
-  throw new Error('No masked run for the aspect source')
+  return waitForMaskedRunMatching(server, (entry) => {
+    return entry.input?.maskSourceRecordId === recordId
+  })
 }
 
 async function mediaBytes(server, ref) {
@@ -986,12 +994,7 @@ async function maskCase(context) {
     // The masked run can append a version after the record appears. Let the stack settle.
     const versionsBefore = await stableVersionCount(server, record.id)
 
-    // Wait for the masked run tile so the grid stops shifting under the click.
-    await driver.waitFor(
-      `window.__e2e.exists('#history-item-${runRecord.outputs[0].id}')`,
-      WAIT_MS,
-      'the masked run tile',
-    )
+    // The run is attached to the source, so it adds no tile and the grid does not shift.
     // The run toast sits over the top-right tile menu until it clears.
     await driver.waitFor(
       `window.__e2e.all('[data-sonner-toast]').length === 0`,
