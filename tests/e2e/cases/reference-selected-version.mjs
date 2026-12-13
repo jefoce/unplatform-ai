@@ -735,6 +735,27 @@ async function imagePickerHistoryV3(context, stack) {
     'the version popover',
   )
 
+  const boxCheck = await driver.evaluate(`(async () => {
+    const rows = [...document.querySelectorAll('[data-version-popover] button')]
+    const preview = document.querySelector('[data-version-preview]')
+    if (preview === null) return { ok: false, reason: 'no preview' }
+    const base = preview.getBoundingClientRect().toJSON()
+    const rects = []
+    for (const row of rows) {
+      row.dispatchEvent(new MouseEvent('mouseover', { bubbles: true }))
+      await new Promise((resolve) => setTimeout(resolve, 60))
+      rects.push(preview.getBoundingClientRect().toJSON())
+    }
+    const same = rects.every((rect) => {
+      return Math.abs(rect.width - base.width) < 0.5 && Math.abs(rect.height - base.height) < 0.5
+    })
+    return { ok: same, base: [base.width, base.height], rects: rects.map((rect) => [rect.width, rect.height]) }
+  })()`)
+
+  if (!boxCheck.ok) {
+    throw new Error(`The picker preview box moved: ${JSON.stringify(boxCheck)}`)
+  }
+
   const picked = await driver.evaluate(`(() => {
     const rows = [...document.querySelectorAll('[data-version-popover] button')]
     const row = rows.find((node) => node.innerText.includes('V3'))

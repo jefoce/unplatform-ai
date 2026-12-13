@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest'
 
 import type { EditStack, EditVersion } from '@/core/schemas/edit-stack'
 import {
+  refVersionPreviewBox,
   refVersionPreviewSize,
   refVersionRows,
   refVersionSize,
@@ -125,6 +126,47 @@ describe('refVersionPreviewSize', () => {
     }
 
     expect(refVersionPreviewSize(small)).toEqual({ width: 200, height: 100 })
+  })
+})
+
+describe('refVersionPreviewBox', () => {
+  it('sizes one box from the largest aspect and keeps it for every version', () => {
+    const wide = {
+      ...version('v1', null, 'Original', '2026-01-01T00:00:00.000Z'),
+      width: 3000,
+      height: 1200,
+    }
+    const tall = {
+      ...version('v2', 'v1', 'Upscale 2x', '2026-01-02T00:00:00.000Z'),
+      width: 600,
+      height: 1800,
+    }
+
+    const box = refVersionPreviewBox([
+      { version: tall, number: 2, label: 'V2 · Upscale 2x' },
+      { version: wide, number: 1, label: 'V1 · Original' },
+    ])
+
+    expect(box).toEqual({ width: 480, height: 192 })
+    expect(
+      refVersionPreviewBox([
+        { version: wide, number: 1, label: 'V1 · Original' },
+        { version: tall, number: 2, label: 'V2 · Upscale 2x' },
+      ]),
+    ).toEqual(box)
+  })
+
+  it('falls back to a square box without usable sizes', () => {
+    const blank = {
+      ...version('v1', null, 'Original', '2026-01-01T00:00:00.000Z'),
+      width: 0,
+      height: 0,
+    }
+
+    expect(refVersionPreviewBox([{ version: blank, number: 1, label: 'V1 · Original' }])).toEqual({
+      width: 480,
+      height: 480,
+    })
   })
 })
 

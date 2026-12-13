@@ -75,6 +75,34 @@ export function refVersionRows(stack: EditStack, usedId: string | null): RefVers
 }
 
 /**
+ * One fixed preview box for the whole list, as wide as the widest version.
+ * Hovering any version draws inside it, so the list never resizes.
+ */
+export function refVersionPreviewBox(rows: readonly RefVersionRow[]): RefVersionPreviewSize {
+  let widest: EditVersion | null = null
+  let best = 0
+
+  for (const row of rows) {
+    const { width, height } = row.version
+
+    if (width <= 0 || height <= 0) {
+      continue
+    }
+
+    if (width / height > best) {
+      best = width / height
+      widest = row.version
+    }
+  }
+
+  if (isNil(widest)) {
+    return { width: REF_VERSION_PREVIEW_MAX, height: REF_VERSION_PREVIEW_MAX }
+  }
+
+  return refVersionPreviewSize(widest)
+}
+
+/**
  * Pixel size of the large preview for one version.
  * The version column uses the same height so it never grows past the image.
  */

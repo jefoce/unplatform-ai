@@ -6,21 +6,21 @@ import { RetryImage } from '@/ui/RetryImage'
 
 import {
   REF_VERSION_PREVIEW_MAX,
-  refVersionPreviewSize,
+  type RefVersionPreviewSize,
   refVersionThumb,
 } from './reference-versions'
 
 interface ReferenceVersionPreviewProps {
   recordId: string
   version: EditVersion
+  box: RefVersionPreviewSize
 }
 
 /**
- * Large preview of one reference version, capped to the viewport.
+ * Large preview of one reference version inside the list's fixed box.
  */
 export function ReferenceVersionPreview(props: ReferenceVersionPreviewProps) {
-  const { recordId, version } = props
-  const size = refVersionPreviewSize(version)
+  const { recordId, version, box } = props
 
   let image = (
     <RetryImage
@@ -44,8 +44,8 @@ export function ReferenceVersionPreview(props: ReferenceVersionPreviewProps) {
       data-version-preview
       className="relative block shrink-0 overflow-hidden rounded-chip bg-vignette-mid"
       style={{
-        width: size.width,
-        height: size.height,
+        width: box.width,
+        height: box.height,
         maxWidth: `min(${String(REF_VERSION_PREVIEW_MAX)}px, 45vw)`,
         maxHeight: `min(${String(REF_VERSION_PREVIEW_MAX)}px, 75vh)`,
       }}
