@@ -856,60 +856,93 @@ function rimLuminance(data, index) {
 }
 
 /**
- * Difference in left rim stroke contrast over its local backdrop, sampled on a
- * straight segment above the field's bottom corner. The tool bar is taller, so
- * its panel shadow darkens the strip, and the tool input card radius (18)
- * differs from the normal field's concentric radius (8) at the corner. The
- * stroke itself must draw the same contrast in both bars.
+ * The left rim strip window in device pixels, above the field's bottom corner.
+ * The tool input card radius (18) differs from the normal field radius (8), so
+ * the reach follows the larger corner.
  */
-async function rimStrokeDiff(toolFile, normalFile, tool, normal) {
-  const dpr = tool.dpr
-  const width = Math.max(1, Math.round((normal.liquid.inset + 2) * dpr))
-  const height = Math.round(Math.min(24, tool.field.height, normal.field.height) * dpr)
-  const corner = Math.max(tool.field.radius, normal.field.radius) + normal.liquid.inset + 2
-  const sharedBottom = Math.min(tool.field.bottom, normal.field.bottom) - corner
+function sharedStripWindow(tool, normal) {
+  const width = Math.max(1, Math.round((normal.liquid.inset + 2) * normal.dpr))
+  const height = Math.round(Math.min(24, tool.field.height, normal.field.height) * normal.dpr)
+  const reach = Math.max(tool.field.radius, normal.field.radius) + normal.liquid.inset + 2
+  const bottom = Math.min(tool.field.bottom, normal.field.bottom)
+  const top = Math.round((bottom - reach) * normal.dpr) - height
 
   if (height <= 0) {
     throw new Error('The rim strip height is empty')
   }
 
-  const readContrast = async (file, view) => {
-    const meta = await sharp(file).metadata()
-    const left = Math.max(0, Math.round((view.field.left - view.liquid.inset - 2) * dpr))
-    const top = Math.round(sharedBottom * dpr) - height
-    const cropWidth = Math.min(width, meta.width - left)
-    const cropHeight = Math.min(height, meta.height - top)
+  return { width, height, top }
+}
 
-    if (top < 0 || cropWidth <= 0 || cropHeight <= 0) {
-      throw new Error('The rim strip crop is outside the screenshot')
-    }
+async function readRimStrip(file, view, window) {
+  const meta = await sharp(file).metadata()
+  const left = Math.max(0, Math.round((view.field.left - view.liquid.inset - 2) * view.dpr))
+  const cropWidth = Math.min(window.width, meta.width - left)
+  const cropHeight = Math.min(window.height, meta.height - window.top)
 
-    const { data, info } = await sharp(file)
-      .extract({ left, top, width: cropWidth, height: cropHeight })
-      .raw()
-      .toBuffer({ resolveWithObject: true })
+  if (window.top < 0 || cropWidth <= 0 || cropHeight <= 0) {
+    throw new Error('The rim strip crop is outside the screenshot')
+  }
 
-    let brightest = -1
-    let darkest = Number.POSITIVE_INFINITY
+  return sharp(file)
+    .extract({ left, top: window.top, width: cropWidth, height: cropHeight })
+    .raw()
+    .toBuffer({ resolveWithObject: true })
+}
 
-    for (let x = 0; x < info.width; x += 1) {
+/**
+ * Difference in left rim stroke contrast over its local backdrop, sampled on
+ * the same shared segment above the corner.
+ */
+async function rimStrokeDiff(toolFile, normalFile, tool, normal) {
+  const window = sharedStripWindow(tool, normal)
+  const toolCrop = await readRimStrip(toolFile, tool, window)
+  const normalCrop = await readRimStrip(normalFile, normal, window)
+
+  const contrastOf = (image) => {
+    const columns = []
+
+    for (let x = 0; x < image.info.width; x += 1) {
       let sum = 0
 
-      for (let y = 0; y < info.height; y += 1) {
-        sum += rimLuminance(data, (y * info.width + x) * info.channels)
+      for (let y = 0; y < image.info.height; y += 1) {
+        sum += rimLuminance(image.data, (y * image.info.width + x) * image.info.channels)
       }
 
-      const mean = sum / info.height
-      brightest = Math.max(brightest, mean)
-      darkest = Math.min(darkest, mean)
+      columns.push(sum / image.info.height)
     }
 
-    return brightest - darkest
-  }
-  const toolContrast = await readContrast(toolFile, tool)
-  const normalContrast = await readContrast(normalFile, normal)
+    // The stroke is the brightest run. Rank the columns so a vertical shadow
+    // gradient in the backdrop cancels between the stroke and the backdrop mean.
+    const ranked = columns
+      .map((value, index) => ({ value, index }))
+      .sort((first, second) => second.value - first.value)
+    const strokeCount = Math.max(1, Math.round(columns.length / 3))
+    const isStroke = new Set(ranked.slice(0, strokeCount).map((entry) => entry.index))
+    let stroke = 0
+    let backdrop = 0
+    let strokeTotal = 0
+    let backdropTotal = 0
 
-  return Math.abs(toolContrast - normalContrast)
+    for (const [index, value] of columns.entries()) {
+      if (isStroke.has(index)) {
+        stroke += value
+        strokeTotal += 1
+        continue
+      }
+
+      backdrop += value
+      backdropTotal += 1
+    }
+
+    if (strokeTotal === 0 || backdropTotal === 0) {
+      return 0
+    }
+
+    return stroke / strokeTotal - backdrop / backdropTotal
+  }
+
+  return Math.abs(contrastOf(toolCrop) - contrastOf(normalCrop))
 }
 
 async function pickGenerationSource(driver, title) {
@@ -1091,11 +1124,14 @@ async function actionGeometryCase(context) {
       throw new Error('The Restore tool screenshot is missing')
     }
 
-    const diff = await rimStrokeDiff(toolFile, normalFile, restoreView, normalView)
+    // The rim is a 10% white stroke over a translucent bar, so its pixels track
+    // the backdrop. The stable invariant is the stroke contrast over its own
+    // backdrop, not absolute strip pixels.
+    const strokeDiff = await rimStrokeDiff(toolFile, normalFile, restoreView, normalView)
 
-    if (diff > RIM_CROP_DIFF_LIMIT) {
+    if (strokeDiff > RIM_CROP_DIFF_LIMIT) {
       throw new Error(
-        `the tool rim stroke is ${diff.toFixed(2)} levels off the normal bar, limit ${String(RIM_CROP_DIFF_LIMIT)}`,
+        `the tool rim stroke is ${strokeDiff.toFixed(2)} levels off the normal bar, limit ${String(RIM_CROP_DIFF_LIMIT)}`,
       )
     }
 
@@ -1117,7 +1153,7 @@ async function actionGeometryCase(context) {
           right: normalView.button.right,
           bottom: normalView.button.bottom,
         },
-        stripDiff: diff,
+        strokeDiff,
       })}`,
     )
 
