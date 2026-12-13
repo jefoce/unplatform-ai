@@ -29,11 +29,20 @@ function fallbackNode(text: string) {
   )
 }
 
+function isMissingEntry(entry: CatalogEntry | null): boolean {
+  return entry?.status === 'missing'
+}
+
 /**
  * Image row price slot: the short starting price or the adapter text.
  */
 export function ModelImagePrice(props: ModelImagePriceProps) {
   const { id, entry, fallbackText } = props
+
+  if (isMissingEntry(entry)) {
+    return fallbackNode('Price unknown')
+  }
+
   const preset = findImagePreset(id)
 
   if (isNil(preset)) {
