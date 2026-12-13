@@ -1,6 +1,7 @@
 import { clickFirstGeneration, selectLocalImageModel } from '../lib/mask.mjs'
 import {
   clickGenerate,
+  confirmDialog,
   gotoTab,
   openApp,
   pickerTab,
@@ -22,7 +23,7 @@ const MAIN_CANVAS = '[data-mask-canvas] canvas'
 
 const DRAFT_STATE = `(() => {
   const raw = window.localStorage.getItem(${JSON.stringify(STORAGE_KEYS.imageDraft)})
-  return raw === null ? null : JSON.parse(raw)
+  return raw === null ? null : (JSON.parse(raw).state ?? null)
 })()`
 
 function sleep(ms) {
@@ -126,14 +127,17 @@ async function dragOnCanvas(driver, from, to, steps = 16) {
 }
 
 async function createRectArea(driver) {
-  const stage = await canvasRect(driver)
-
-  await driver.clickText('Rectangle')
-  await dragOnCanvas(
-    driver,
-    { x: stage.x + stage.width * 0.25, y: stage.y + stage.height * 0.25 },
-    { x: stage.x + stage.width * 0.6, y: stage.y + stage.height * 0.6 },
+  // The Rectangle tool paints into the active area. A rect area comes from a
+  // reference tile, so drop the empty base layer and add the tile as area 1.
+  await driver.click('[aria-label="Delete layer 1"]')
+  await confirmDialog(driver, 'Delete layer?', 'Delete')
+  await pickerTab(driver, 'Generations')
+  await driver.waitFor(
+    `window.__e2e.exists('[data-mask-picker] [data-picker-tile] button[aria-pressed]')`,
+    15_000,
+    'a mask picker tile',
   )
+  await driver.click('[data-mask-picker] [data-picker-tile] button[aria-pressed]')
   await driver.waitFor(`window.__e2e.exists(${JSON.stringify(AREA)})`, WAIT_MS, 'the rect area')
 }
 
@@ -374,6 +378,9 @@ async function p419Case(context) {
     await eraseStroke(driver)
 
     const beforeApply = await canvasData(driver)
+    const beforeSignature = await driver.evaluate(
+      `document.querySelector('[data-mask-canvas]')?.dataset.maskSignature`,
+    )
 
     if (beforeApply === '') {
       throw new Error('The mask canvas has no pixels')
@@ -382,6 +389,16 @@ async function p419Case(context) {
     await driver.captureScreenshot('mask-p41-9-before-apply')
 
     await applyEditor(driver)
+    await driver.waitFor(
+      `(() => {
+        const raw = window.localStorage.getItem(${JSON.stringify(STORAGE_KEYS.imageDraft)})
+        if (raw === null) return false
+        const state = JSON.parse(raw).state
+        return typeof state?.prompt === 'string' && state.prompt.includes('make it blue')
+      })()`,
+      WAIT_MS,
+      'the applied mask in the draft',
+    )
 
     const applied = await promptDraft(driver)
 
@@ -394,6 +411,14 @@ async function p419Case(context) {
     }
 
     await reopenEditor(driver)
+    await driver.waitFor(
+      `document.querySelector('[data-mask-canvas]')?.dataset.maskSignature === ${JSON.stringify(beforeSignature)}`,
+      WAIT_MS,
+      'the applied mask canvas',
+    )
+    await driver.evaluate(
+      `new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve(true))))`,
+    )
 
     const afterApply = await canvasData(driver)
 

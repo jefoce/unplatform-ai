@@ -2,10 +2,8 @@ import { isNil } from 'lodash-es'
 import type { PointerEvent } from 'react'
 
 import type { MaskPoint } from '@/core/tools/mask/mask-stroke'
-import { toastError } from '@/lib/notify'
 
 import { createLiveStroke, type LiveStrokeSession } from './mask-display-stroke'
-import { rasterizeMaskStroke } from './mask-op-worker'
 import type { PointerContext } from './mask-pointer-context'
 import { segmentBoxPreview, segmentPrompt } from './mask-segment-preview'
 import { beginShape, endShape, moveShape } from './mask-shape-pointer'
@@ -214,30 +212,15 @@ export function moveRawPointer(context: PointerContext, event: globalThis.Pointe
 
 function commitStroke(context: PointerContext, live: LiveStrokeSession): void {
   const points = live.finish()
-  const mask = context.mask
 
-  if (isNil(mask) || points.length === 0) {
+  if (points.length === 0) {
     live.clear()
 
     return
   }
 
-  void rasterizeMaskStroke({
-    mask,
-    width: context.width,
-    height: context.height,
-    points,
-    radius: context.radius,
-    hardness: context.hardness,
-    isErase: context.isErase,
-  })
-    .then((next) => {
-      context.onStrokeMask(next)
-    })
-    .catch((error: unknown) => {
-      live.clear()
-      toastError(error)
-    })
+  // The preview mask is the stroke result, so Apply sees the same bytes.
+  context.onStrokeMask(live.previewMask())
 }
 
 export function endPointer(context: PointerContext, event: PointerEvent<HTMLCanvasElement>): void {
