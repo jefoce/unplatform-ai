@@ -247,7 +247,7 @@ describe('ModelVideoRow', () => {
     expect(screen.getByText('$0.05/s')).toBeTruthy()
   })
 
-  // A3: the row now shows the discount chip next to the green price.
+  // The row now shows the discount chip next to the green price.
   it('shows the green price and the discount chip in the row', () => {
     render(
       <ModelVideoRow
