@@ -163,7 +163,7 @@ export function HistoryModal(props: HistoryModalProps) {
             />
           </div>
           <div
-            className="group/card min-h-0 w-80 shrink-0 overflow-hidden"
+            className="group/card min-h-0 w-88 shrink-0 overflow-hidden"
             style={{ minWidth: DETAILS_MIN_WIDTH }}
           >
             <DetailsPanel item={item} topRightInset />

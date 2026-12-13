@@ -74,6 +74,7 @@ export function EditStripRow(props: EditStripRowProps) {
       <EditStripOpenButton
         row={row}
         isCurrent={isCurrent}
+        isCompact={isCompact}
         onOpen={props.onOpen}
         onPreview={props.onPreview}
       />

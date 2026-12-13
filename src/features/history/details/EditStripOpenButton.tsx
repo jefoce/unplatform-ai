@@ -13,6 +13,7 @@ import { EditStripThumb } from './EditStripThumb'
 interface EditStripOpenButtonProps {
   row: EditTreeRow
   isCurrent: boolean
+  isCompact: boolean
   onOpen: (versionId: string) => void
   onPreview: (version: EditVersion | null) => void
 }
@@ -21,7 +22,7 @@ interface EditStripOpenButtonProps {
  * Version row content that previews the version on hover and opens it on pick.
  */
 export function EditStripOpenButton(props: EditStripOpenButtonProps) {
-  const { row, isCurrent } = props
+  const { row, isCurrent, isCompact } = props
   const { version } = row
   const isCompleted = version.status === 'completed'
   const isFailed = version.status === 'failed'
@@ -81,7 +82,10 @@ export function EditStripOpenButton(props: EditStripOpenButtonProps) {
             {row.label}
           </span>
           {!isNil(row.fromNumber) && (
-            <span data-version-from className="shrink-0 text-xxs text-fg-3 @max-[139px]:hidden">
+            <span
+              data-version-from
+              className={cn('shrink-0 text-xxs text-fg-3', isCompact && '@max-[139px]:hidden')}
+            >
               from V{row.fromNumber}
             </span>
           )}
