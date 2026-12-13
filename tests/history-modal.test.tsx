@@ -100,7 +100,7 @@ describe('HistoryModal', () => {
     const dialog = screen.getByRole('dialog')
 
     expect(dialog.className).toContain('max-w-450')
-    expect(dialog.querySelector('.w-80')).not.toBeNull()
+    expect(dialog.querySelector('.w-88')).not.toBeNull()
 
     const backdrop = dialog.querySelector('img[aria-hidden="true"]')
 
