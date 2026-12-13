@@ -799,6 +799,20 @@ async function withBootState(driver, message) {
   return suffix === '' ? prefix : `${prefix} | ${suffix}`
 }
 
+const SERVER_FAILURE =
+  /fetch failed|ECONNREFUSED|socket hang up|Timed out waiting|Server did not (?:become|restart)/
+
+/**
+ * Appends the app server tail when the case died talking to it.
+ */
+function withServerDiagnostics(context, message) {
+  if (!SERVER_FAILURE.test(message)) {
+    return message
+  }
+
+  return `${message}\n${context.server.diagnostics()}`
+}
+
 async function readNavigation(driver) {
   try {
     return (await driver.describeNavigation?.()) ?? null
@@ -881,7 +895,7 @@ async function runCase(params) {
     } catch (caught) {
       ms = Date.now() - attemptStarted
       const message = caught instanceof Error ? caught.message : String(caught)
-      error = await withBootState(context.driver, message)
+      error = withServerDiagnostics(context, await withBootState(context.driver, message))
       await saveFailureDump({
         driver: context.driver,
         name: entry.name,
@@ -911,7 +925,7 @@ async function runCase(params) {
         await reset()
       } catch (resetCaught) {
         const message = resetCaught instanceof Error ? resetCaught.message : String(resetCaught)
-        error = await withBootState(context.driver, message)
+        error = withServerDiagnostics(context, await withBootState(context.driver, message))
         await saveFailureDump({
           driver: context.driver,
           name: entry.name,
