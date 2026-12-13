@@ -11,6 +11,7 @@ import { useActiveImageWatch } from '@/features/workspace/use-active-image-watch
 import { useCreditsFocusRefresh } from '@/lib/api/credits'
 
 import { useMaskVersionEditRequest } from './use-mask-version-edit-request'
+import { useUseMaskRequest } from './use-use-mask-request'
 
 export interface JobWatcherProps {
   imageRecords: ImageRecord[]
@@ -25,6 +26,7 @@ export function JobWatcher(props: JobWatcherProps) {
 
   useCreditsFocusRefresh()
   useMaskVersionEditRequest()
+  useUseMaskRequest()
   useMaskRunWatch()
 
   const watchedImages = useMemo(() => {

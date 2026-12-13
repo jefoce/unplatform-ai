@@ -1,6 +1,5 @@
 'use client'
 
-import { useState } from 'react'
 import { isNil } from 'lodash-es'
 import { Pencil } from 'lucide-react'
 
@@ -10,6 +9,7 @@ import { Textarea } from '@/ui/form/Textarea'
 import { Popover, PopoverContent, PopoverTrigger } from '@/ui/Popover'
 
 import type { MaskAreaItem } from './mask-area-model'
+import { useAreaText } from './use-area-text'
 
 interface MaskAreaControlsProps {
   area: MaskAreaItem
@@ -35,31 +35,24 @@ function firstLineOf(text: string): string {
  */
 export function MaskAreaControls(props: MaskAreaControlsProps) {
   const { area, promptMaxChars } = props
-  const [isTextOpen, setIsTextOpen] = useState(false)
-  const hasText = isNonEmptyString(area.prompt)
+
+  const { isOpen, onOpenChange, value, draft, placeholder, textRef, onChange, onKeyDown } =
+    useAreaText({ area, onSetPrompt: props.onSetPrompt })
+
+  const hasText = isNonEmptyString(value)
   const textClass = hasText ? 'text-accent' : 'text-fg'
   const textState = hasText ? 'filled' : 'add'
   let textTooltip = `Edit text for area ${String(props.number)}`
 
   if (hasText) {
-    textTooltip = firstLineOf(area.prompt)
+    textTooltip = firstLineOf(value)
   }
 
   const maxLength = promptMaxChars ?? undefined
 
-  const handleChange = (event: React.ChangeEvent<HTMLTextAreaElement>) => {
-    props.onSetPrompt(area.id, event.target.value)
-  }
-
-  const handleKeyDown = (event: React.KeyboardEvent<HTMLTextAreaElement>) => {
-    if (event.key === 'Enter' && (event.metaKey || event.ctrlKey)) {
-      event.preventDefault()
-      setIsTextOpen(false)
-    }
-  }
-
   return (
     <div
+      data-mask-area-controls
       className={cn(
         'pointer-events-auto flex items-center overflow-hidden rounded-control glass-control',
         props.isSelected === true && 'ring-2 ring-fg/80',
@@ -81,7 +74,7 @@ export function MaskAreaControls(props: MaskAreaControlsProps) {
         {props.number}
       </button>
 
-      <Popover open={isTextOpen} onOpenChange={setIsTextOpen}>
+      <Popover open={isOpen} onOpenChange={onOpenChange}>
         <PopoverTrigger asChild>
           <button
             type="button"
@@ -89,7 +82,7 @@ export function MaskAreaControls(props: MaskAreaControlsProps) {
             aria-label={`Edit text for area ${String(props.number)}`}
             title={textTooltip}
             className={cn(
-              'flex size-5 items-center justify-center border-l border-line hover:bg-fg/10',
+              'flex size-5 cursor-pointer items-center justify-center border-l border-line hover:bg-fg/10',
               textClass,
             )}
           >
@@ -99,16 +92,17 @@ export function MaskAreaControls(props: MaskAreaControlsProps) {
         <PopoverContent align="start" className="w-64">
           <div className="space-y-2">
             <Textarea
+              ref={textRef}
               aria-label={`Text for area ${String(props.number)}`}
-              placeholder={`What should change in area ${String(props.number)}?`}
-              value={area.prompt}
-              onChange={handleChange}
-              onKeyDown={handleKeyDown}
+              placeholder={placeholder}
+              value={draft}
+              onChange={onChange}
+              onKeyDown={onKeyDown}
               maxLength={maxLength}
             />
             {!isNil(promptMaxChars) && (
               <div className="text-right text-xxs text-fg-2">
-                {area.prompt.length}/{promptMaxChars}
+                {draft.length}/{promptMaxChars}
               </div>
             )}
           </div>

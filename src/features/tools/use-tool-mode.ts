@@ -5,10 +5,10 @@ import { isNil } from 'lodash-es'
 
 import type { ToolKind } from '@/core/tools/tool-kind'
 import { stageVersionIdOf } from '@/features/shared/history-version-store'
+import { requestUseMask } from '@/features/shared/use-mask-request'
 import { type HistoryItem, isImageItem } from '@/lib/feed/output-items'
 
 import { openCleanUpEditor } from './mask/mask-editor-store'
-import { openMaskEditorForImage } from './mask/open-mask-editor-for-image'
 import { useToolPanelRequestStore } from './tool-panel-request'
 import { TOOLS_MENU, type ToolsMode } from './tools-pill-panel'
 
@@ -60,7 +60,7 @@ export function useToolMode(params: UseToolModeParams): ToolModeState {
     handleClose()
 
     if (isImageItem(item)) {
-      openMaskEditorForImage(item, stageVersionIdOf({ item }))
+      requestUseMask({ item, versionId: stageVersionIdOf({ item }) })
     }
   }
 

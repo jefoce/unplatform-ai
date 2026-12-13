@@ -5,6 +5,7 @@ import { isNil } from 'lodash-es'
 import { useSWRConfig } from 'swr'
 
 import type { MaskAreaRect, MaskAreaShape } from '@/core/mask/areas'
+import { normalizeAreaPrompt } from '@/core/mask/prompt'
 import type { MaskRegion } from '@/core/mask/regions'
 import { maskBounds, maskHasContent } from '@/core/tools/mask/masks'
 import { requestMaskApply } from '@/features/shared/mask-apply-request'
@@ -77,7 +78,10 @@ function applyPartsOf(params: ApplyPartsParams): ApplyParts {
       return entry.area?.shape ?? 'brush'
     }),
     prompts: kept.map((entry) => {
-      return entry.area?.prompt ?? ''
+      return normalizeAreaPrompt({
+        prompt: entry.area?.prompt ?? '',
+        refId: entry.area?.refId ?? null,
+      })
     }),
     regions: kept.map((entry, index) => {
       const refIds: string[] = []

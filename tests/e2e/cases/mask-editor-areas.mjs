@@ -429,6 +429,29 @@ async function openTextPopover(driver) {
   )
 }
 
+const SELECT_ALL_MODIFIERS = process.platform === 'darwin' ? 4 : 2
+
+async function clearTextField(driver, selector) {
+  await driver.focus(selector)
+  await driver.send('Input.dispatchKeyEvent', {
+    type: 'keyDown',
+    key: 'a',
+    code: 'KeyA',
+    modifiers: SELECT_ALL_MODIFIERS,
+    windowsVirtualKeyCode: 65,
+    nativeVirtualKeyCode: 65,
+  })
+  await driver.send('Input.dispatchKeyEvent', {
+    type: 'keyUp',
+    key: 'a',
+    code: 'KeyA',
+    modifiers: SELECT_ALL_MODIFIERS,
+    windowsVirtualKeyCode: 65,
+    nativeVirtualKeyCode: 65,
+  })
+  await driver.pressKey('Backspace', 'Backspace')
+}
+
 async function typePrompt(driver, text) {
   await openTextPopover(driver)
   await driver.typeInto(TEXT_FIELD, text)
@@ -508,6 +531,7 @@ async function editorAreasCase(context) {
         textHit: hit === text || text.contains(hit),
         isGlass: surface !== null,
         moveCursor: getComputedStyle(move).cursor,
+        textCursor: getComputedStyle(text).cursor,
         surface: rectOf(surface),
         area: rectOf(area),
         handle: rectOf(handle),
@@ -522,7 +546,7 @@ async function editorAreasCase(context) {
       throw new Error(`The area control names are ${JSON.stringify(group)}`)
     }
 
-    if (!group.isGlass || group.moveCursor !== 'move') {
+    if (!group.isGlass || group.moveCursor !== 'move' || group.textCursor !== 'pointer') {
       throw new Error(`The area control style is ${JSON.stringify(group)}`)
     }
 
@@ -533,6 +557,49 @@ async function editorAreasCase(context) {
     if (!group.textHit) {
       throw new Error('The text button is covered at its center')
     }
+
+    await openTextPopover(driver)
+    const emptyText = await driver.evaluate(
+      `(() => {
+        const field = document.querySelector(${JSON.stringify(TEXT_FIELD)})
+        return { value: field?.value ?? '', placeholder: field?.placeholder ?? '' }
+      })()`,
+    )
+
+    if (emptyText.value !== '' || emptyText.placeholder !== '<describe the change>') {
+      throw new Error(`The empty area text field is ${JSON.stringify(emptyText)}`)
+    }
+
+    await driver.pressKey('Escape', 'Escape')
+
+    await driver.clickText('Brush')
+    await driver.hover(MOVE)
+    await driver.waitFor(
+      `(() => {
+        const ring = document.querySelector('[data-mask-brush-cursor]')
+        return ring === null || Number.parseFloat(getComputedStyle(ring).opacity) < 0.5
+      })()`,
+      WAIT_MS,
+      'the brush ring hidden over the area controls',
+    )
+
+    const beforeControlClick = await canvasData(driver)
+
+    await driver.mouseClick(MOVE)
+    await sleep(120)
+
+    const afterControlClick = await canvasData(driver)
+
+    if (beforeControlClick !== afterControlClick) {
+      throw new Error('A click on the area control painted the mask')
+    }
+
+    await captureDpr2({
+      driver,
+      width: context.width,
+      height: context.height,
+      name: 'p42-area-controls-brush-after',
+    })
 
     if (group.surface.right > group.handle.x + 0.5 || group.surface.bottom > group.handle.y + 0.5) {
       throw new Error(
@@ -745,31 +812,54 @@ async function editorAreasCase(context) {
 
     await openTextPopover(driver)
     const prefilled = await driver.evaluate(
-      `document.querySelector(${JSON.stringify(TEXT_FIELD)})?.value ?? ''`,
+      `(() => {
+        const field = document.querySelector(${JSON.stringify(TEXT_FIELD)})
+        return { value: field?.value ?? '', caret: field?.selectionStart ?? -1 }
+      })()`,
     )
 
-    if (prefilled !== 'make it blue') {
+    if (prefilled.value !== 'make it blue' || prefilled.caret !== prefilled.value.length) {
       throw new Error(`The popover shows ${JSON.stringify(prefilled)}`)
     }
 
+    await clearTextField(driver, TEXT_FIELD)
     await driver.pressKey('Escape', 'Escape')
     await driver.clickText('Apply')
     await driver.waitFor(
       `!window.__e2e.exists(${JSON.stringify(MASK_EDITOR)})`,
       WAIT_MS,
-      'the mask editor to close after the second apply',
+      'the mask editor to close after clearing the area text',
+    )
+
+    const reset = await promptDraft(driver)
+
+    if (String(reset?.prompt).includes('make it blue')) {
+      throw new Error(`The cleared area text stayed in the prompt ${JSON.stringify(reset?.prompt)}`)
+    }
+
+    if (reset?.maskDoc?.areas?.[0]?.prompt !== '') {
+      throw new Error(`The cleared area text is ${JSON.stringify(reset?.maskDoc?.areas)}`)
+    }
+
+    const beforeIds = new Set(
+      (await server.api('/api/images')).items.map((item) => {
+        return item.id
+      }),
     )
 
     await clickGenerate(driver)
     await sleep(1500)
 
-    const records = await server.api('/api/images')
-    const sent = records.items.find((item) => {
-      return String(item.input?.prompt ?? '').includes('make it blue')
+    const sent = (await server.api('/api/images')).items.find((item) => {
+      return !beforeIds.has(item.id)
     })
 
     if (sent === undefined) {
-      throw new Error('No mock generation sent the area text')
+      throw new Error('No mock generation sent the default area text')
+    }
+
+    if (String(sent.input?.prompt ?? '').includes('make it blue')) {
+      throw new Error(`The default area prompt is ${JSON.stringify(sent.input?.prompt)}`)
     }
 
     console.log(`mask-editor: area controls at ${current}, preview ${sent.id}`)

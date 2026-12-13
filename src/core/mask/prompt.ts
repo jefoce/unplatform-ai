@@ -59,8 +59,10 @@ const LEGACY_HEADER =
 
 export const MASK_AREA_PLACEHOLDER = '<describe the change>'
 
+export const MASK_AREA_BLEND_TEXT = 'blend in the reference naturally, match light and perspective'
+
 const NO_REF_TEXT = MASK_AREA_PLACEHOLDER
-const NO_REF_BLEND_TEXT = 'blend in the reference naturally, match light and perspective'
+const NO_REF_BLEND_TEXT = MASK_AREA_BLEND_TEXT
 const AREA_LINE_PATTERN = /^Area \d+ \(.+\): .*$/
 const LEGACY_AREA_LINE_PATTERN = /^Area \d+: .*$/
 const GUIDE_REF_BASE = 3
@@ -145,6 +147,52 @@ function areaBody(params: AreaBodyParams): string {
   const label = renderRefLabel({ template, kind: 'image', n: slot })
 
   return `blend in ${label} naturally, match light and perspective.`
+}
+
+export interface AreaTextParams {
+  prompt: string
+  refId: string | null
+}
+
+export interface AreaText {
+  value: string
+  placeholder: string
+}
+
+/**
+ * Value and placeholder the area text field opens with.
+ * A non-custom area shows the reference default, or the empty placeholder.
+ */
+export function areaText(params: AreaTextParams): AreaText {
+  const { prompt, refId } = params
+  const trimmed = prompt.trim()
+
+  if (isNonEmptyString(trimmed)) {
+    return { value: prompt, placeholder: '' }
+  }
+
+  if (!isNil(refId)) {
+    return { value: MASK_AREA_BLEND_TEXT, placeholder: '' }
+  }
+
+  return { value: '', placeholder: MASK_AREA_PLACEHOLDER }
+}
+
+/**
+ * Stored body of one area. Empty, placeholder and untouched default mean default.
+ */
+export function normalizeAreaPrompt(params: AreaTextParams): string {
+  const trimmed = params.prompt.trim()
+
+  if (!isNonEmptyString(trimmed) || trimmed === MASK_AREA_PLACEHOLDER) {
+    return ''
+  }
+
+  if (!isNil(params.refId) && trimmed === MASK_AREA_BLEND_TEXT) {
+    return ''
+  }
+
+  return trimmed
 }
 
 export function areaPromptLine(params: AreaPromptLineParams): string {

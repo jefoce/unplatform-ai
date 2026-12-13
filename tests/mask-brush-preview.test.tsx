@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, render } from '@testing-library/react'
+import { act, cleanup, render } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { MaskBrushCursor } from '@/features/tools/mask/mask-brush-cursor'
@@ -49,6 +49,41 @@ describe('mask stage display scale', () => {
 
     expect(document.querySelector('[data-mask-brush-cursor]')).toBeNull()
     expect(errors).not.toHaveBeenCalled()
+  })
+})
+
+describe('mask brush cursor over area controls', () => {
+  it('hides the ring while the pointer is over the area controls', () => {
+    const stage = document.createElement('div')
+    const controls = document.createElement('div')
+
+    controls.setAttribute('data-mask-area-controls', '')
+    stage.append(controls)
+    document.body.append(stage)
+
+    const stageRef = { current: stage }
+
+    render(
+      <MaskBrushCursor radius={10} displayScale={0.5} scale={1} stageRef={stageRef} isVisible />,
+    )
+
+    act(() => {
+      stage.dispatchEvent(
+        new MouseEvent('pointermove', { bubbles: true, clientX: 10, clientY: 10 }),
+      )
+    })
+
+    expect(document.querySelector('[data-mask-brush-cursor]')).not.toBeNull()
+
+    act(() => {
+      controls.dispatchEvent(
+        new MouseEvent('pointermove', { bubbles: true, clientX: 10, clientY: 10 }),
+      )
+    })
+
+    expect(document.querySelector('[data-mask-brush-cursor]')).toBeNull()
+
+    stage.remove()
   })
 })
 

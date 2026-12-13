@@ -4,10 +4,14 @@ import {
   areaPosition,
   areaPromptLine,
   type AreaPromptLineParams,
+  areaText,
   buildMaskPrompt,
+  MASK_AREA_BLEND_TEXT,
+  MASK_AREA_PLACEHOLDER,
   type MaskPromptArea,
   type MaskPromptParams,
   type MaskPromptRef,
+  normalizeAreaPrompt,
 } from '@/core/mask/prompt'
 
 const area: MaskPromptArea = {
@@ -198,5 +202,50 @@ describe('buildMaskPrompt generated lines', () => {
         FOOTER,
       ].join('\n'),
     )
+  })
+})
+
+describe('areaText', () => {
+  it('shows the reference default for an area with a reference', () => {
+    expect(areaText({ prompt: '', refId: 'ref-1' })).toEqual({
+      value: MASK_AREA_BLEND_TEXT,
+      placeholder: '',
+    })
+  })
+
+  it('shows the placeholder and an empty value without a reference', () => {
+    expect(areaText({ prompt: '', refId: null })).toEqual({
+      value: '',
+      placeholder: MASK_AREA_PLACEHOLDER,
+    })
+  })
+
+  it('swaps the default for a non-custom area when its reference changes', () => {
+    expect(areaText({ prompt: '', refId: 'ref-1' }).value).toBe(MASK_AREA_BLEND_TEXT)
+    expect(areaText({ prompt: '', refId: null }).value).toBe('')
+  })
+
+  it('keeps custom text across a reference change', () => {
+    expect(areaText({ prompt: 'make it blue', refId: 'ref-1' }).value).toBe('make it blue')
+    expect(areaText({ prompt: 'make it blue', refId: null }).value).toBe('make it blue')
+  })
+})
+
+describe('normalizeAreaPrompt', () => {
+  it('turns empty and whitespace into default', () => {
+    expect(normalizeAreaPrompt({ prompt: '', refId: 'ref-1' })).toBe('')
+    expect(normalizeAreaPrompt({ prompt: '  \n ', refId: 'ref-1' })).toBe('')
+  })
+
+  it('turns the reference default into default', () => {
+    expect(normalizeAreaPrompt({ prompt: `  ${MASK_AREA_BLEND_TEXT}  `, refId: 'ref-1' })).toBe('')
+  })
+
+  it('turns the placeholder into default', () => {
+    expect(normalizeAreaPrompt({ prompt: MASK_AREA_PLACEHOLDER, refId: null })).toBe('')
+  })
+
+  it('keeps custom text trimmed', () => {
+    expect(normalizeAreaPrompt({ prompt: '  make it blue  ', refId: null })).toBe('make it blue')
   })
 })
