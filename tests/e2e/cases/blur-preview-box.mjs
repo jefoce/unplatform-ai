@@ -267,6 +267,12 @@ async function readRaw(file) {
  * Samples the nine cell centers from a DPR 2 screenshot and compares them to the preview.
  */
 async function assertNinePoints(driver, probe, label) {
+  // The floating tool panel covers the top right cell, so remove it for the pixels.
+  await driver.evaluate(`(() => {
+    const panel = document.querySelector('[data-blur-panel]')
+    if (panel !== null) panel.remove()
+  })()`)
+
   const file = await driver.captureScreenshot('blur-preview-box')
   const { data, info } = await readRaw(file)
   const windowWidth = await driver.evaluate('window.innerWidth')

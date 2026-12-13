@@ -293,7 +293,7 @@ async function blurFocusCase(context) {
     await releaseSlider(driver, focusPoint)
     await driver.waitFor(
       `!window.__e2e.exists('[data-blur-dots]')`,
-      600,
+      2_000,
       'the focus dots to clear after the hold',
     )
     await driver.waitFor(

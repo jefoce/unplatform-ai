@@ -78,6 +78,10 @@ async function surfaceSample(driver, scope) {
     let checker = node.matches('[data-alpha-checker]') ? node : node.querySelector('[data-alpha-checker]')
     if (checker === null) checker = node.closest('[data-alpha-checker]')
     const image = node.matches('img') ? node : node.querySelector('img:not([aria-hidden="true"])')
+    // The Blur preview paints the checker on the photo so it never grows past it.
+    if (checker === null && image !== null && image.hasAttribute('data-blur-photo')) {
+      if (getComputedStyle(image).backgroundImage !== 'none') checker = image
+    }
     const target = checker ?? image ?? node
     const box = target.getBoundingClientRect()
     return {
