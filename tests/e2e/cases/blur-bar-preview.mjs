@@ -1,5 +1,3 @@
-import { randomUUID } from 'node:crypto'
-import fs from 'node:fs/promises'
 import path from 'node:path'
 
 import {
@@ -11,7 +9,7 @@ import {
   waitForLabel,
   waitPicker,
 } from '../lib/dom.mjs'
-import { seedImage } from '../lib/server.mjs'
+import { seedCoverVersion, seedImage } from '../lib/server.mjs'
 
 const WAIT_MS = 60_000
 const HOVER_WAIT_MS = 1_000
@@ -58,42 +56,6 @@ async function pickBarTool(driver, toolKind) {
     WAIT_MS,
     'the tool picker to close',
   )
-}
-
-/**
- * A plain record has no version stack. The bar preview needs a cover version,
- * so seed one that points at the saved output.
- */
-async function seedCoverVersion(server, record, output) {
-  const versionId = randomUUID()
-  const dir = path.join(server.storageRoot, 'edits', record.id)
-  const stack = {
-    recordId: record.id,
-    coverId: versionId,
-    versions: [
-      {
-        id: versionId,
-        parentId: null,
-        toolId: 'original',
-        file: `images/${output.file}`,
-        width: output.width,
-        height: output.height,
-        hasAlpha: false,
-        label: 'Original',
-        createdAt: new Date().toISOString(),
-        status: 'completed',
-      },
-    ],
-  }
-
-  await fs.mkdir(dir, { recursive: true })
-  await fs.writeFile(path.join(dir, 'stack.json'), JSON.stringify(stack))
-  await server.api(`/api/edits/${record.id}/cover`, {
-    method: 'PATCH',
-    body: JSON.stringify({ coverId: versionId }),
-  })
-
-  return versionId
 }
 
 async function startRequestLog(driver) {

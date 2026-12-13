@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto'
 import { spawn, spawnSync } from 'node:child_process'
 import fs from 'node:fs/promises'
 import os from 'node:os'
@@ -538,7 +539,45 @@ export async function seedImage(server, prompt, extra) {
   )
 }
 
-/** Failed image record, using the mock provider's `[fail]` prompt. */
+/**
+ * Seeds an edit stack whose cover is the saved output.
+ * A plain record has no stack, so a tool that previews one stage has no version.
+ */
+export async function seedCoverVersion(server, record, output) {
+  const versionId = randomUUID()
+  const dir = path.join(server.storageRoot, 'edits', record.id)
+  const stack = {
+    recordId: record.id,
+    coverId: versionId,
+    versions: [
+      {
+        id: versionId,
+        parentId: null,
+        toolId: 'original',
+        file: `images/${output.file}`,
+        width: output.width,
+        height: output.height,
+        hasAlpha: false,
+        label: 'Original',
+        createdAt: new Date().toISOString(),
+        status: 'completed',
+      },
+    ],
+  }
+
+  await fs.mkdir(dir, { recursive: true })
+  await fs.writeFile(path.join(dir, 'stack.json'), JSON.stringify(stack))
+  await server.api(`/api/edits/${record.id}/cover`, {
+    method: 'PATCH',
+    body: JSON.stringify({ coverId: versionId }),
+  })
+
+  return versionId
+}
+
+/**
+ * Failed image record, using the mock provider's `[fail]` prompt.
+ */
 export async function seedFailedImage(server, prompt) {
   const created = await server.api('/api/images', {
     method: 'POST',

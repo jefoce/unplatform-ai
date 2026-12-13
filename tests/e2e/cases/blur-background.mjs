@@ -1,5 +1,5 @@
 import { gotoTab, openApp, setView } from '../lib/dom.mjs'
-import { seedImage } from '../lib/server.mjs'
+import { seedCoverVersion, seedImage } from '../lib/server.mjs'
 
 const WAIT_MS = 30_000
 
@@ -8,6 +8,16 @@ function tileOf(id) {
 }
 
 async function openTool(driver, label) {
+  // The pill toggles its popover, so an open panel must close before the menu opens again.
+  if (await driver.evaluate(`window.__e2e.exists('[data-tool-open="true"]')`)) {
+    await driver.pressKey('Escape')
+    await driver.waitFor(
+      `window.__e2e.exists('[data-tool-open="false"]')`,
+      WAIT_MS,
+      'the open tool panel to close',
+    )
+  }
+
   await driver.clickLabel('Tools')
   await driver.waitFor(`window.__e2e.exists('[data-tools-menu]')`, WAIT_MS, 'the Tools menu')
 
@@ -160,12 +170,14 @@ async function pressFocusSlider(driver) {
     x: from.x,
     y: from.y,
     button: 'left',
+    buttons: 1,
     clickCount: 1,
   })
   await driver.send('Input.dispatchMouseEvent', {
     type: 'mouseMoved',
     x: to.x,
     y: to.y,
+    button: 'left',
     buttons: 1,
   })
 
@@ -178,6 +190,7 @@ async function releaseSlider(driver, point) {
     x: point.x,
     y: point.y,
     button: 'left',
+    buttons: 0,
     clickCount: 1,
   })
 }
@@ -192,6 +205,9 @@ async function blurFocusCase(context) {
   if (output === undefined) {
     throw new Error('The seeded image has no saved output')
   }
+
+  // The preview runs on one stage version, so a plain record needs a stack.
+  await seedCoverVersion(server, record, output)
 
   try {
     await openApp(context)
@@ -289,6 +305,7 @@ async function blurFocusCase(context) {
     const photoShot = await driver.captureScreenshot('blur-dots-cleared')
     console.log(`# screenshot ${photoShot}`)
 
+    // Clicking the open pill would only close the panel, so openTool closes it first.
     await openTool(driver, 'Upscale')
     await driver.waitFor(
       `!window.__e2e.exists('[data-blur-panel]')`,
