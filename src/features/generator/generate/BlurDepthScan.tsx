@@ -5,6 +5,7 @@ import { isNil } from 'lodash-es'
 
 import {
   accentOf,
+  clearFrame,
   drawSweepFrame,
   paintFrame,
   planeOf,
@@ -12,6 +13,9 @@ import {
 } from './blur-depth-field'
 
 const SWEEP_MS = 300
+const DOT_HOLD_MS = 800
+
+type HoldTimeoutId = ReturnType<typeof setTimeout>
 
 interface BlurDepthScanProps {
   depthUrl: string | null
@@ -38,6 +42,7 @@ export function BlurDepthScan(props: BlurDepthScanProps) {
     }
 
     let isCancelled = false
+    let holdTimer: HoldTimeoutId | null = null
 
     const draw = (image: HTMLImageElement): void => {
       const shouldSweep =
@@ -48,6 +53,14 @@ export function BlurDepthScan(props: BlurDepthScanProps) {
       const state = paintFrame({ canvas, image, plane, accent: accentOf(canvas), shouldSweep })
 
       previousPlaneRef.current = plane
+
+      if (!isNil(holdTimer)) {
+        clearTimeout(holdTimer)
+      }
+
+      holdTimer = setTimeout(() => {
+        clearFrame(canvas)
+      }, DOT_HOLD_MS)
 
       if (isNil(state)) {
         return
@@ -71,25 +84,33 @@ export function BlurDepthScan(props: BlurDepthScanProps) {
     }
 
     const loaded = imageRef.current
+    let pending: HTMLImageElement | null = null
 
     if (!isNil(loaded) && loaded.src === depthUrl && loaded.complete) {
       draw(loaded)
+    } else {
+      const image = new Image()
 
-      return
+      pending = image
+
+      image.onload = () => {
+        imageRef.current = image
+        draw(image)
+      }
+
+      image.src = depthUrl
     }
-
-    const image = new Image()
-
-    image.onload = () => {
-      imageRef.current = image
-      draw(image)
-    }
-
-    image.src = depthUrl
 
     return () => {
       isCancelled = true
-      image.onload = null
+
+      if (!isNil(pending)) {
+        pending.onload = null
+      }
+
+      if (!isNil(holdTimer)) {
+        clearTimeout(holdTimer)
+      }
 
       if (!isNil(frameRef.current)) {
         cancelAnimationFrame(frameRef.current)

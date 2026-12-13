@@ -34,7 +34,7 @@ interface DepthDotLook {
   opacity: number
 }
 
-export interface Rect {
+interface Rect {
   left: number
   top: number
   width: number
@@ -134,7 +134,7 @@ export function prefersReducedMotion(): boolean {
   return window.matchMedia('(prefers-reduced-motion: reduce)').matches
 }
 
-export function containedRect(params: ContainedRectParams): Rect {
+function containedRect(params: ContainedRectParams): Rect {
   const { image, width, height } = params
   const scale = Math.min(width / image.naturalWidth, height / image.naturalHeight)
   const drawWidth = image.naturalWidth * scale
@@ -246,6 +246,16 @@ function renderField(params: FrameParams): HTMLCanvasElement | null {
   ctx.globalAlpha = 1
 
   return field
+}
+
+export function clearFrame(canvas: HTMLCanvasElement): void {
+  const ctx = canvas.getContext('2d')
+
+  if (isNil(ctx)) {
+    return
+  }
+
+  ctx.clearRect(0, 0, canvas.width, canvas.height)
 }
 
 export function paintFrame(params: FrameParams): SweepState | null {
