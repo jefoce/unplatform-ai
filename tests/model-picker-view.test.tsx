@@ -8,7 +8,7 @@ import { ModelPicker } from '@/features/generator/model/ModelPicker'
 import { ModelPickerTrigger } from '@/features/generator/model/ModelPickerTrigger'
 import { ModelRow } from '@/features/generator/model/ModelRow'
 import { ModelVideoRow } from '@/features/generator/model/ModelVideoRow'
-import { fallbackTitle } from '@/features/generator/model/picker-view'
+import { contentWidth, fallbackTitle } from '@/features/generator/model/picker-view'
 import type { PickerRow } from '@/features/generator/model/picker-groups'
 import { videoPickerModel } from '@/features/generator/model/video-picker-model'
 import { Popover } from '@/ui/Popover'
@@ -92,6 +92,16 @@ describe('videoPickerModel', () => {
     expect(model.icon).toBe(WAN.icon)
     expect(model.description).toContain('5-30s')
     expect(model.priceText).toBe('from $0.05/s')
+  })
+})
+
+describe('contentWidth', () => {
+  // The viewport clamp replaces the old max-width caps that cut long titles.
+  it('keeps the floor and leaves the cap to the viewport', () => {
+    expect(contentWidth(true)).toContain('min-w-96')
+    expect(contentWidth(true)).not.toContain('max-w-md')
+    expect(contentWidth(false)).toContain('min-w-80')
+    expect(contentWidth(false)).not.toContain('max-w-sm')
   })
 })
 

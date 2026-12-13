@@ -47,7 +47,11 @@ export function ModelVideoPrice(props: ModelVideoPriceProps) {
   }
 
   if (isNil(price)) {
-    return <span className={PRICE_CLASSES}>Price unknown</span>
+    return (
+      <span className={PRICE_CLASSES} data-price-slot>
+        Price unknown
+      </span>
+    )
   }
 
   let format = formatRate
@@ -57,7 +61,7 @@ export function ModelVideoPrice(props: ModelVideoPriceProps) {
   }
 
   return (
-    <span className={PRICE_CLASSES}>
+    <span className={PRICE_CLASSES} data-price-slot>
       from <Price current={price.current.usd} discount={price.discount} format={format} />
     </span>
   )

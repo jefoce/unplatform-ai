@@ -139,13 +139,13 @@ export function popoverSide(params: PopoverSideParams): 'top' | 'right' | 'botto
 }
 
 /**
- * Width bounds for the popover body. The measured content width fills the
- * range, and the cap truncates titles past it where the title tooltip takes over.
+ * Minimum width for the popover body. The measured content width fills the
+ * floor and the viewport clamp is applied in the layout effect.
  */
 export function contentWidth(isBar: boolean): string {
   if (isBar) {
-    return 'min-w-96 max-w-md'
+    return 'min-w-96'
   }
 
-  return 'min-w-80 max-w-sm'
+  return 'min-w-80'
 }

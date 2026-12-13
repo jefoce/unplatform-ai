@@ -21,7 +21,11 @@ function fallbackNode(text: string) {
     return null
   }
 
-  return <span className={PRICE_CLASSES}>{text}</span>
+  return (
+    <span className={PRICE_CLASSES} data-price-slot>
+      {text}
+    </span>
+  )
 }
 
 /**
@@ -49,7 +53,7 @@ export function ModelImagePrice(props: ModelImagePriceProps) {
   }
 
   return (
-    <span className={PRICE_CLASSES}>
+    <span className={PRICE_CLASSES} data-price-slot>
       from <Price current={price.usd} discount={pricing.discount} format={format} />
     </span>
   )
