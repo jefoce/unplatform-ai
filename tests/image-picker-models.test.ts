@@ -17,7 +17,7 @@ describe('image picker models', () => {
     expect(models).toHaveLength(visible.length)
 
     for (const model of models) {
-      expect(model.priceText, model.id).toMatch(/^from \$\d+\.\d+$/)
+      expect(model.priceText, model.id).toMatch(/^from \$\d+\.\d+\+$/)
     }
   })
 
@@ -36,13 +36,13 @@ describe('image picker models', () => {
     const preset = imagePreset('seedream-5-0-flash')
     const model = imagePickerModel(preset, { output_image_base_image: 0.03 })
 
-    expect(model.priceText).toBe('from $0.03')
+    expect(model.priceText).toBe('from $0.03+')
   })
 
   it('uses the preset fallback when the live table has no rate', () => {
     const preset = imagePreset('seedream-5-0-flash')
     const model = imagePickerModel(preset, {})
 
-    expect(model.priceText).toBe('from $0.018')
+    expect(model.priceText).toBe('from $0.018+')
   })
 })

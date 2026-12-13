@@ -37,23 +37,17 @@ describe('contentWidth', () => {
 })
 
 describe('ModelPicker panel card', () => {
-  // The card keeps the full detail: the struck list rate and the percent off.
-  it('shows the struck list rate next to the discount chip', () => {
+  // The struck list rate lives on Generate only. The card keeps the percent off.
+  it('keeps the discount chip without a struck list rate', () => {
     render(
       <Popover>
-        <ModelPickerTrigger
-          model={WAN_ROW}
-          title={WAN.title}
-          discount={0.15}
-          listRateText="$0.06/s"
-          kind="video"
-        />
+        <ModelPickerTrigger model={WAN_ROW} title={WAN.title} discount={0.15} kind="video" />
       </Popover>,
     )
 
     const card = screen.getByRole('button', { name: /Model/ })
 
-    expect(within(card).getByText('$0.06/s').className).toContain('line-through')
     expect(within(card).getByText('15% off').className).toContain('text-accent')
+    expect(card.querySelector('.line-through')).toBeNull()
   })
 })

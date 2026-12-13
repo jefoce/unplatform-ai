@@ -60,7 +60,7 @@ export function ModelVideoRow(props: ModelVideoRowProps) {
           <span
             data-model-title
             title={model.title}
-            className="min-w-0 truncate text-sm font-medium whitespace-nowrap"
+            className="min-w-0 flex-1 truncate text-sm font-medium whitespace-nowrap"
           >
             {model.title}
           </span>

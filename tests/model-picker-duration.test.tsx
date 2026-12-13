@@ -125,9 +125,9 @@ describe('ModelPicker rows', () => {
     const row = within(dialog).getByText('Wan 3.0').closest('button') as HTMLElement
 
     // One price per row: the final rate only, no struck list and no % off chip.
-    expect(within(row).queryByText('$0.05/s')).toBeNull()
+    expect(within(row).queryByText('$0.05/s+')).toBeNull()
     expect(within(row).queryByText(/% off/)).toBeNull()
-    expect(within(row).getByText('$0.043/s').className).toContain('text-accent')
+    expect(within(row).getByText('$0.043/s+').className).toContain('text-accent')
     expect(within(dialog).queryByText('Blocks realistic faces in references')).toBeNull()
   })
 })
@@ -143,8 +143,8 @@ describe('ModelPicker unavailable rows', () => {
 
     expect(row.disabled).toBe(true)
     expect(within(row).getByText('Not available on OpenRouter right now.')).toBeTruthy()
-    expect(within(row).queryByText('$0.05/s')).toBeNull()
-    expect(within(row).queryByText('$0.043/s')).toBeNull()
+    expect(within(row).queryByText('$0.05/s+')).toBeNull()
+    expect(within(row).queryByText('$0.043/s+')).toBeNull()
   })
 
   it('keeps the selection and the picker open when a disabled row is clicked', () => {
@@ -181,13 +181,13 @@ describe('ModelPicker unavailable rows', () => {
 })
 
 describe('Model card', () => {
-  it('keeps the struck list rate and the percent off', () => {
+  it('keeps the percent off and drops the struck list rate', () => {
     useEntries([entry(PRICING)])
     render(<ModelPicker />)
     const trigger = screen.getByRole('button', { name: /Model/ })
 
-    // The Model card keeps the full detail that R41 removed.
-    expect(within(trigger).getByText('$0.05/s').className).toContain('line-through')
+    // The struck list rate lives on Generate only.
+    expect(trigger.querySelector('.line-through')).toBeNull()
     expect(within(trigger).getByText('15% off').className).toContain('text-accent')
   })
 })

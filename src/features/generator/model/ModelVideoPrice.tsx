@@ -4,65 +4,57 @@ import { isNil } from 'lodash-es'
 
 import type { CatalogEntry } from '@/core/catalog'
 import type { VideoPreset } from '@/core/presets/video/types'
-import { formatRate } from '@/core/pricing/format'
-import { formatFromRate, type FromPrice, fromPrice } from '@/core/pricing/from-price'
-import { Price } from '@/ui/Price'
+import { formatStartPrice, formatStartPriceLabel } from '@/core/pricing/format'
+import { fromPrice } from '@/core/pricing/from-price'
+import { cn } from '@/lib/cn'
+import { Tooltip } from '@/ui/Tooltip'
 
-const PRICE_CLASSES = 'ml-auto shrink-0 text-xs whitespace-nowrap text-fg-2'
-
-interface RowPrice {
-  current: FromPrice
-  discount: number
-}
+const PRICE_CLASSES = 'ml-auto shrink-0 text-xs whitespace-nowrap tabular-nums'
 
 interface ModelVideoPriceProps {
   preset: VideoPreset
   entry: CatalogEntry | null
 }
 
-function formatApproxRate(value: number): string {
-  return formatFromRate({ value, isApproximate: true })
-}
+function videoRowPrice(params: ModelVideoPriceProps) {
+  const { preset, entry } = params
 
-function rowPrice(preset: VideoPreset, entry: CatalogEntry | null): RowPrice | null {
-  const pricing = entry?.pricing
-  const current = fromPrice({ kind: 'video', preset, skus: pricing?.skus })
-
-  if (isNil(current)) {
+  if (entry?.status === 'missing') {
     return null
   }
 
-  return { current, discount: pricing?.discount ?? 0 }
+  return fromPrice({ kind: 'video', preset, skus: entry?.pricing?.skus })
 }
 
 /**
- * Video row price slot: from price or the unknown label.
+ * Video row price slot: the short starting rate or the unknown label.
  */
 export function ModelVideoPrice(props: ModelVideoPriceProps) {
-  const { preset, entry } = props
-  let price: RowPrice | null = null
-
-  if (entry?.status !== 'missing') {
-    price = rowPrice(preset, entry)
-  }
+  const { entry } = props
+  const price = videoRowPrice(props)
 
   if (isNil(price)) {
     return (
-      <span className={PRICE_CLASSES} data-price-slot>
+      <span className={cn(PRICE_CLASSES, 'text-fg-2')} data-price-slot>
         Price unknown
       </span>
     )
   }
 
-  let format = formatRate
-
-  if (price.current.isApproximate) {
-    format = formatApproxRate
-  }
+  const unit = price.isPerSecond ? 'second' : 'image'
+  const params = { usd: price.usd, isApproximate: price.isApproximate, unit } as const
+  const isDiscounted = (entry?.pricing?.discount ?? 0) > 0
+  const tone = isDiscounted ? 'text-accent' : 'text-fg-2'
 
   return (
-    <span className={PRICE_CLASSES} data-price-slot>
-      from <Price current={price.current.usd} discount={price.discount} format={format} />
-    </span>
+    <Tooltip content="Starting price">
+      <span
+        className={cn(PRICE_CLASSES, tone)}
+        data-price-slot
+        aria-label={formatStartPriceLabel(params)}
+      >
+        {formatStartPrice(params)}
+      </span>
+    </Tooltip>
   )
 }

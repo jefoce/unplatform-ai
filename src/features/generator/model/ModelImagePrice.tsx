@@ -4,11 +4,12 @@ import { isNil } from 'lodash-es'
 
 import type { CatalogEntry } from '@/core/catalog'
 import { findImagePreset } from '@/core/presets/image'
-import { formatEstimate, formatUsd } from '@/core/pricing/format'
+import { formatStartPrice, formatStartPriceLabel } from '@/core/pricing/format'
 import { fromPrice } from '@/core/pricing/from-price'
-import { Price } from '@/ui/Price'
+import { cn } from '@/lib/cn'
+import { Tooltip } from '@/ui/Tooltip'
 
-const PRICE_CLASSES = 'ml-auto shrink-0 text-xs whitespace-nowrap text-fg-2'
+const PRICE_CLASSES = 'ml-auto shrink-0 text-xs whitespace-nowrap tabular-nums'
 
 interface ModelImagePriceProps {
   id: string
@@ -22,39 +23,42 @@ function fallbackNode(text: string) {
   }
 
   return (
-    <span className={PRICE_CLASSES} data-price-slot>
+    <span className={cn(PRICE_CLASSES, 'text-fg-2')} data-price-slot>
       {text}
     </span>
   )
 }
 
 /**
- * Image row price slot: the cheapest option or the adapter text.
+ * Image row price slot: the short starting price or the adapter text.
  */
 export function ModelImagePrice(props: ModelImagePriceProps) {
   const { id, entry, fallbackText } = props
   const preset = findImagePreset(id)
-  const pricing = entry?.pricing ?? null
 
-  if (isNil(preset) || isNil(pricing)) {
+  if (isNil(preset)) {
     return fallbackNode(fallbackText)
   }
 
-  const price = fromPrice({ kind: 'image', preset, skus: pricing.skus })
+  const price = fromPrice({ kind: 'image', preset, skus: entry?.pricing?.skus })
 
   if (isNil(price)) {
     return fallbackNode(fallbackText)
   }
 
-  let format = formatUsd
-
-  if (price.isApproximate) {
-    format = formatEstimate
-  }
+  const params = { usd: price.usd, isApproximate: price.isApproximate, unit: 'image' } as const
+  const isDiscounted = (entry?.pricing?.discount ?? 0) > 0
+  const tone = isDiscounted ? 'text-accent' : 'text-fg-2'
 
   return (
-    <span className={PRICE_CLASSES} data-price-slot>
-      from <Price current={price.usd} discount={pricing.discount} format={format} />
-    </span>
+    <Tooltip content="Starting price">
+      <span
+        className={cn(PRICE_CLASSES, tone)}
+        data-price-slot
+        aria-label={formatStartPriceLabel(params)}
+      >
+        {formatStartPrice(params)}
+      </span>
+    </Tooltip>
   )
 }

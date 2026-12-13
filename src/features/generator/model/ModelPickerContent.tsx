@@ -4,6 +4,7 @@ import { type ChangeEvent, useCallback, useRef, useState } from 'react'
 import { isNil } from 'lodash-es'
 
 import type { CatalogEntry } from '@/core/catalog'
+import { formatStartPrice } from '@/core/pricing/format'
 import { cn } from '@/lib/cn'
 import { Input } from '@/ui/form/Input'
 import { PopoverContent } from '@/ui/Popover'
@@ -25,26 +26,33 @@ interface ModelPickerContentProps {
 }
 
 const VIEWPORT_MARGIN_PX = 32
-const PRICE_RESERVE_TEXT = 'from ≈ $0.000/s'
+
+// Widest short row price, so a lazy price never shrinks the title column.
+const PRICE_RESERVE_TEXT = formatStartPrice({
+  usd: 0.0001,
+  isApproximate: true,
+  unit: 'second',
+})
 
 /**
- * Natural width of the widest row, with the price column reserved for the
- * longest text. Tool rows carry no price and reserve nothing.
+ * Natural width of the widest row, reserving the longest price text in the
+ * full list. Tool rows carry no price and reserve nothing.
  */
 function measuredWidth(content: HTMLElement): number {
   const reserveNode = content.querySelector<HTMLElement>('[data-price-reserve]')
-  const reserve = reserveNode?.offsetWidth ?? 0
+  let reserve = reserveNode?.offsetWidth ?? 0
+
+  for (const slot of content.querySelectorAll<HTMLElement>('[data-price-slot]')) {
+    reserve = Math.max(reserve, slot.offsetWidth)
+  }
+
   let width = 0
 
   for (const title of content.querySelectorAll<HTMLElement>('[data-model-title]')) {
     const price = title.closest('button')?.querySelector<HTMLElement>('[data-price-slot]')
     const priceWidth = price?.offsetWidth ?? 0
-    let priceReserve = 0
-
-    if (!isNil(price)) {
-      priceReserve = reserve
-    }
-
+    const hasPrice = !isNil(price)
+    const priceReserve = hasPrice ? reserve : 0
     const deficit = content.clientWidth - title.clientWidth + title.scrollWidth
 
     width = Math.max(width, deficit + priceReserve - priceWidth)

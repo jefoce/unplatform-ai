@@ -230,8 +230,8 @@ describe('ModelRow without a key', () => {
 
     const row = screen.getByRole('button')
 
-    expect(within(row).getByText('$0.043/s').className).toContain('text-accent')
-    expect(within(row).queryByText('$0.05/s')).toBeNull()
+    expect(within(row).getByText('$0.043/s+').className).toContain('text-accent')
+    expect(within(row).queryByText('$0.05/s+')).toBeNull()
     expect(within(row).queryByText('15% off')).toBeNull()
     expect(within(row).getByText('Add your OpenRouter key in Settings.')).toBeTruthy()
 
@@ -253,8 +253,8 @@ describe('ModelRow without a key', () => {
 
     const row = screen.getByRole('button')
 
-    expect(within(row).queryByText('$0.043/s')).toBeNull()
-    expect(within(row).queryByText('$0.05/s')).toBeNull()
+    expect(within(row).queryByText('$0.043/s+')).toBeNull()
+    expect(within(row).queryByText('$0.05/s+')).toBeNull()
     expect(within(row).queryByText('15% off')).toBeNull()
     expect(within(row).getByText('Add your OpenRouter key in Settings.')).toBeTruthy()
   })
@@ -269,8 +269,8 @@ describe('Generate button without a key', () => {
     const button = screen.getByRole('button', { name: /Generate/ })
 
     expect((button as HTMLButtonElement).disabled).toBe(true)
-    expect(within(button).queryByText('$0.043/s')).toBeNull()
-    expect(within(button).queryByText('$0.05/s')).toBeNull()
+    expect(within(button).queryByText('$0.043/s+')).toBeNull()
+    expect(within(button).queryByText('$0.05/s+')).toBeNull()
     expect(within(button).queryByText('15% off')).toBeNull()
     expect(within(button).queryByRole('status')).toBeNull()
 
