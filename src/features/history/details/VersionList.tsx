@@ -4,6 +4,7 @@ import { isNil } from 'lodash-es'
 
 import { flattenVersionTree } from '@/core/edits/version-tree'
 import type { RecordKind } from '@/core/feed/grid-item'
+import type { PixelSize } from '@/core/media/geometry'
 import type { EditStack, EditVersion } from '@/core/schemas/edit-stack'
 import { TOOL_CATALOG } from '@/core/tools/tool-catalog'
 import { type MaskRun, useActiveMaskRuns } from '@/features/image-generator/mask-runs'
@@ -61,9 +62,28 @@ function currentIdsOf(params: CurrentIdsParams): CurrentIds {
 }
 
 /**
+ * Source size a mask run keeps, or null before the stack or size is known.
+ */
+function sizeOfVersion(stack: EditStack | null, versionId: string): PixelSize | null {
+  if (isNil(stack)) {
+    return null
+  }
+
+  const version = stack.versions.find((entry) => {
+    return entry.id === versionId
+  })
+
+  if (isNil(version) || version.width <= 0 || version.height <= 0) {
+    return null
+  }
+
+  return { width: version.width, height: version.height }
+}
+
+/**
  * Pending version row for a running mask run, keyed by its mask record id.
  */
-function maskRunView(run: MaskRun): ToolRunView {
+function maskRunView(run: MaskRun, size: PixelSize | null): ToolRunView {
   const status = run.isFailed ? 'failed' : 'running'
   let error: Error | null = null
 
@@ -93,6 +113,7 @@ function maskRunView(run: MaskRun): ToolRunView {
     inputs: { maskIds: [run.id], invert: false, grow: 0, feather: 0 },
     binding: null,
     estimatedUsd: run.estimatedUsd,
+    size,
     isDone: false,
     isFailed: run.isFailed,
     isCancelled: false,
@@ -180,7 +201,7 @@ export function VersionList(props: VersionListProps) {
   const runs = [
     ...activeToolRunsFor(recordId),
     ...maskRuns.map((run) => {
-      return maskRunView(run)
+      return maskRunView(run, sizeOfVersion(stack, run.attachedTo.versionId))
     }),
   ]
 

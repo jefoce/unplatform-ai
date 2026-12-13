@@ -168,13 +168,27 @@ describe('mask version edit button', () => {
 })
 
 describe('mask version row price', () => {
-  it('shows the generation cost on the mask row', async () => {
+  it('shows the generation cost on the second line after the size', async () => {
     mocks.getImage.mockResolvedValue(generation(maskDoc()))
     renderRow(version({ generationId: 'gen-price' }))
 
-    const chip = await screen.findByText('$0.04')
+    const price = await screen.findByText(/\$0\.04/)
+    const meta = document.querySelector('[data-version-size]')
 
-    expect(chip.getAttribute('data-price-pill')).not.toBeNull()
+    expect(price.getAttribute('data-version-price')).not.toBeNull()
+    expect(price.className).toContain('text-fg-2')
+    expect(price.className).not.toContain('border')
+    expect(meta?.textContent).toContain('512×512 · $0.04')
+    expect(document.querySelector('[data-price-pill]')).toBeNull()
+  })
+
+  it('keeps the full label in the title for the end-only truncation', () => {
+    mocks.getImage.mockResolvedValue(generation(maskDoc()))
+    renderRow(version({ generationId: 'gen-label' }))
+
+    const label = document.querySelector('[data-version-label]')
+
+    expect(label?.getAttribute('title')).toBe('Mask edit from V1')
   })
 
   it('shows no price on the Full output child', () => {
@@ -182,5 +196,6 @@ describe('mask version row price', () => {
     renderRow(version({ id: 'full-output', generationId: 'gen-price', hidden: true }), true)
 
     expect(document.querySelector('[data-price-pill]')).toBeNull()
+    expect(document.querySelector('[data-version-price]')).toBeNull()
   })
 })

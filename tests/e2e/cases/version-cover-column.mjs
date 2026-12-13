@@ -15,6 +15,10 @@ import { seedImage } from '../lib/server.mjs'
 
 const WAIT_MS = 30_000
 
+function createdAtOf(minute) {
+  return new Date(Date.UTC(2026, 0, 1, 0, minute)).toISOString()
+}
+
 function version(params) {
   const { id, parentId, label, file, width, height } = params
 
@@ -27,7 +31,7 @@ function version(params) {
     height,
     hasAlpha: false,
     label,
-    createdAt: '2026-01-01T00:00:00.000Z',
+    createdAt: params.createdAt ?? '2026-01-01T00:00:00.000Z',
     status: 'completed',
   }
 
@@ -64,6 +68,10 @@ async function seedStack(server) {
   const secondId = randomUUID()
   const thirdId = randomUUID()
   const fourthId = randomUUID()
+  // Sixteen siblings put the mask row at V19, the longest label the panel must fit.
+  const fillerIds = Array.from({ length: 16 }, () => {
+    return randomUUID()
+  })
   const dir = path.join(server.storageRoot, 'edits', record.id)
   const secondFile = `${secondId}.png`
   const thirdFile = `${thirdId}.png`
@@ -95,15 +103,27 @@ async function seedStack(server) {
         width: secondSize.width,
         height: secondSize.height,
       }),
+      ...fillerIds.map((id, index) => {
+        return version({
+          id,
+          parentId: rootId,
+          label: 'Upscale 4x',
+          file: `edits/${record.id}/${thirdFile}`,
+          width: output.width,
+          height: output.height,
+          createdAt: createdAtOf(index + 1),
+        })
+      }),
       version({
         id: thirdId,
-        parentId: secondId,
+        parentId: rootId,
         label: 'Mask edit',
         file: `edits/${record.id}/${thirdFile}`,
         width: output.width,
         height: output.height,
         toolId: 'mask',
         generationId: 'gen-mask',
+        createdAt: createdAtOf(17),
       }),
       version({
         id: fourthId,
@@ -157,12 +177,28 @@ async function coverColumn(context) {
 
     const order = await driver.evaluate(`(() => {
       const rootId = ${JSON.stringify(seeded.rootId)}
+      const boxOf = (node) => {
+        if (node === null) return null
+        const rect = node.getBoundingClientRect()
+        return { left: Math.round(rect.left), right: Math.round(rect.right) }
+      }
       return window.__e2e.all('[role="dialog"] [data-edit-version]').map((row) => {
         const cover = row.querySelector('button[aria-label^="Set "][aria-label$=" as cover"]')
         const remove = row.querySelector('button[aria-label^="Delete "]')
         const edit = row.querySelector('[data-edit-slot]')
+        const labelNode = row.querySelector('[data-version-label]')
+        const coverLabel = row.querySelector('[data-version-cover-label]')
         return {
+          id: row.getAttribute('data-edit-version'),
           label: row.innerText.trim(),
+          labelText: labelNode === null ? '' : labelNode.textContent.trim(),
+          labelTruncated:
+            labelNode !== null && labelNode.scrollWidth > labelNode.clientWidth + 1,
+          labelBox: boxOf(labelNode),
+          coverLabelBox: boxOf(coverLabel),
+          editBox: boxOf(edit),
+          deleteBox: boxOf(remove),
+          coverBox: boxOf(cover),
           isOriginal: row.getAttribute('data-edit-version') === rootId,
           hasDelete: remove !== null,
           hasEditSlot: edit !== null,
@@ -211,6 +247,10 @@ async function coverColumn(context) {
       }
     }
 
+    await driver.evaluate(
+      `document.querySelector('[role="dialog"] [data-edit-version="${seeded.thirdId}"]')?.scrollIntoView({ block: 'nearest' })`,
+    )
+
     await assertReasonOnHoverAndFocus(
       driver,
       `[role="dialog"] [data-edit-version="${seeded.thirdId}"] [data-mask-edit-trigger]`,
@@ -233,6 +273,50 @@ async function coverColumn(context) {
 
     if (numberIn(fullRow.label) !== numberIn(maskRow.label) + 1) {
       throw new Error(`Full output ${fullRow.label} is not after ${maskRow.label}`)
+    }
+
+    if (numberIn(maskRow.label) !== 19 || !maskRow.label.includes('from V1')) {
+      throw new Error(`The mask row is ${maskRow.label}, expected V19 from V1`)
+    }
+
+    if (maskRow.labelText !== 'V19 · Mask edit' || maskRow.labelTruncated) {
+      throw new Error(`The mask label truncates: ${JSON.stringify(maskRow)}`)
+    }
+
+    const coverRow = order.find((row) => {
+      return row.id === seeded.secondId
+    })
+
+    if (coverRow === undefined) {
+      throw new Error('The Cover row is missing')
+    }
+
+    const boxes = [
+      coverRow.labelBox,
+      coverRow.coverLabelBox,
+      coverRow.editBox,
+      coverRow.deleteBox,
+      coverRow.coverBox,
+    ]
+
+    if (boxes.includes(null)) {
+      throw new Error(`The Cover row has a missing box: ${JSON.stringify(coverRow)}`)
+    }
+
+    if (!(coverRow.labelBox.right <= coverRow.coverLabelBox.left)) {
+      throw new Error(`The Cover row label overlaps Cover: ${JSON.stringify(coverRow)}`)
+    }
+
+    if (!(coverRow.coverLabelBox.right <= coverRow.editBox.left)) {
+      throw new Error(`Cover overlaps the edit slot: ${JSON.stringify(coverRow)}`)
+    }
+
+    if (!(coverRow.editBox.right <= coverRow.deleteBox.left)) {
+      throw new Error(`The edit slot overlaps delete: ${JSON.stringify(coverRow)}`)
+    }
+
+    if (!(coverRow.deleteBox.right <= coverRow.coverBox.left)) {
+      throw new Error(`Delete overlaps the cover button: ${JSON.stringify(coverRow)}`)
     }
 
     const fullEdit = await driver.evaluate(

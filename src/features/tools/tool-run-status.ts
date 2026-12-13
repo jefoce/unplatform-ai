@@ -101,6 +101,7 @@ function viewOf(params: ViewParams): ToolRunView {
     inputs: meta.body.inputs,
     binding: meta.body.binding ?? null,
     estimatedUsd: record?.cost.estimatedUsd ?? null,
+    size: null,
     isDone: entry.isDone,
     isFailed: !isNil(error),
     isCancelled: status === 'cancelled',

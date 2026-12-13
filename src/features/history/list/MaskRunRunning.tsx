@@ -36,7 +36,7 @@ export function MaskRunRunning(props: MaskRunRunningProps) {
   let price: string | null = null
 
   if (!isNil(estimatedUsd)) {
-    price = `≈ ${formatEstimate(estimatedUsd)}`
+    price = formatEstimate(estimatedUsd)
   }
 
   const handleCancel = () => {
@@ -58,7 +58,7 @@ export function MaskRunRunning(props: MaskRunRunningProps) {
         aria-hidden
         className={cn('pointer-events-none absolute inset-0 z-10 border-2 border-accent', radius)}
       />
-      <div className="absolute inset-x-2 bottom-2 z-20 flex justify-start">
+      <div className="absolute inset-x-4 bottom-4 z-20">
         <ActiveRunPill
           view={RUNNING_VIEW}
           isLabelVisible

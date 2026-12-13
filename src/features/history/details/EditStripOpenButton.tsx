@@ -9,6 +9,7 @@ import { cn } from '@/lib/cn'
 
 import { EditStripMeta } from './EditStripMeta'
 import { EditStripThumb } from './EditStripThumb'
+import { VersionPrice } from './VersionPrice'
 
 interface EditStripOpenButtonProps {
   row: EditTreeRow
@@ -27,6 +28,8 @@ export function EditStripOpenButton(props: EditStripOpenButtonProps) {
   const isFailed = version.status === 'failed'
   const dotClass = isFailed ? 'bg-danger' : 'bg-fg-3'
   const openTitle = isCurrent ? 'Already shown' : undefined
+  const isFromShown = !isNil(row.fromNumber)
+  const labelText = isFromShown ? `${row.label} from V${String(row.fromNumber)}` : row.label
 
   const handleOpen = () => {
     if (!isCompleted) {
@@ -75,12 +78,14 @@ export function EditStripOpenButton(props: EditStripOpenButtonProps) {
       <span aria-hidden className={cn('size-2 shrink-0 rounded-full', dotClass)} />
       <span className="flex min-w-0 flex-1 flex-col">
         <span className="flex min-w-0 items-baseline gap-1">
-          <span className="truncate text-xs text-fg">{row.label}</span>
+          <span data-version-label title={labelText} className="truncate text-xs text-fg">
+            {row.label}
+          </span>
           {!isNil(row.fromNumber) && (
             <span className="shrink-0 text-xxs text-fg-3">from V{row.fromNumber}</span>
           )}
         </span>
-        <EditStripMeta version={version} />
+        <EditStripMeta version={version} price={<VersionPrice version={version} />} />
       </span>
     </button>
   )

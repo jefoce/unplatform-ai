@@ -4,7 +4,7 @@ import { useState } from 'react'
 import { isNil } from 'lodash-es'
 
 import type { MaskRunBadge } from '@/core/feed/grid-item'
-import { formatEstimate } from '@/core/pricing/format'
+import { formatUsd } from '@/core/pricing/format'
 import { STATUS_HELP } from '@/core/status-help'
 import { handleRetryMaskRun } from '@/features/image-generator/retry-mask-run'
 
@@ -57,7 +57,7 @@ export function MaskRunFailed(props: MaskRunFailedProps) {
   let description = 'Retry this mask edit?'
 
   if (!isNil(badge.estimatedUsd)) {
-    description = `Retry this mask edit for about ${formatEstimate(badge.estimatedUsd)}?`
+    description = `Retry this mask edit for about ${formatUsd(badge.estimatedUsd)}?`
   }
 
   return (
