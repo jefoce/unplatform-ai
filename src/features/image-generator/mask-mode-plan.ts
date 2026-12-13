@@ -13,16 +13,16 @@ export interface MaskModePlanParams {
   target: ImagePreset | null
 }
 
-export interface MaskModeOpen {
+interface MaskModeOpen {
   kind: 'open'
 }
 
-export interface MaskModeBlocked {
+interface MaskModeBlocked {
   kind: 'blocked'
   message: string
 }
 
-export interface MaskModeConfirm {
+interface MaskModeConfirm {
   kind: 'confirm'
   title: string
   message: string

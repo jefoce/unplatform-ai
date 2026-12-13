@@ -19,5 +19,5 @@
   ],
   "tags": ["-internal"],
   "ignoreBinaries": ["hdiutil", "rustc"],
-  "ignoreDependencies": ["detect-libc", "ffmpeg-static"]
+  "ignoreDependencies": ["detect-libc"]
 }
