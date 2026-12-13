@@ -34,6 +34,7 @@ import { customRecordSource } from '../providers/custom/record-source'
 import { saveImage } from '../repos/images'
 import { getUpload } from '../repos/uploads'
 import { awaitEndpointUsable, endpointBlockReason } from './endpoint-health'
+import { linkedVersionOf } from './linked-version'
 import { uploadsSnapshot } from './upload-snapshot'
 
 interface ImagePriceParams {
@@ -207,13 +208,22 @@ export async function attachedToOf(input: ImageGenerationInput): Promise<Attache
   }
 
   const upload = await getUpload(input.maskPrimaryImageId)
-  const uploadVersionId = upload?.refVersionId
 
-  if (!isNonEmptyString(uploadVersionId)) {
+  if (isNonEmptyString(upload?.refVersionId)) {
+    return { recordId, versionId: upload.refVersionId }
+  }
+
+  if (isNil(upload)) {
     return undefined
   }
 
-  return { recordId, versionId: uploadVersionId }
+  const linkedVersionId = await linkedVersionOf({ recordId, upload })
+
+  if (!isNonEmptyString(linkedVersionId)) {
+    return undefined
+  }
+
+  return { recordId, versionId: linkedVersionId }
 }
 
 /**

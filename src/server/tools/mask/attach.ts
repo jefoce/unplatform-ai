@@ -55,7 +55,7 @@ interface FindTargetParams {
   versionId: string | null
 }
 
-function findTarget(params: FindTargetParams): EditVersion | undefined {
+export function findTarget(params: FindTargetParams): EditVersion | undefined {
   const { stack, source, versionId } = params
 
   const exact = stack.versions.find((version) => {
