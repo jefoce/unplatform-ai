@@ -860,6 +860,113 @@ async function reloadStaleCase(context) {
   }
 }
 
+async function waitForLeavingGrace(server, runId) {
+  const deadline = Date.now() + WAIT_MS
+
+  while (Date.now() < deadline) {
+    const run = await server.api(`/api/images/${runId}`)
+
+    if (run.submit?.stage !== 'grace') {
+      return run
+    }
+
+    await sleep(200)
+  }
+
+  throw new Error(`The mask run ${runId} never left grace`)
+}
+
+async function graceCancelStatus(server, runId) {
+  const response = await fetch(`${server.baseUrl}/api/images/${runId}/cancel`, {
+    method: 'POST',
+    headers: { cookie: `upai_session=${server.token}` },
+  })
+
+  return response.status
+}
+
+/**
+ * A paid mask run keeps Cancel only in grace. Once sent, neither the source
+ * card, the versions row nor the server offer a cancel.
+ */
+async function cancelWindowCase(context) {
+  const { driver, server } = context
+  const record = await seedImageWithVersion(server, 'e2e cancel window source')
+  const knownRuns = new Set()
+
+  try {
+    await openMaskOnGeneration(context, '[slow] cancel window')
+    await paintStroke(driver)
+    await applyMask(driver)
+    await fillMaskAreaText(driver, 'make it natural')
+    await clickGenerate(driver)
+
+    const firstRun = await waitForMaskRun(server, record.id, knownRuns)
+    knownRuns.add(firstRun.id)
+    await waitForSourceStatus(driver, record.id, 'Generating')
+
+    const cancelled = await driver.evaluate(`(() => {
+      const tile = document.querySelector(${JSON.stringify(tileSelector(record.id))})
+      const button = tile?.querySelector('[data-grace-cancel]')
+      if (button === null || button === undefined) return false
+      button.click()
+      return true
+    })()`)
+
+    if (!cancelled) {
+      throw new Error('The source card had no grace cancel')
+    }
+
+    await driver.waitFor(
+      `(() => {
+        const tile = document.querySelector(${JSON.stringify(tileSelector(record.id))})
+        return tile?.querySelector('[data-mask-run="running"]') === null
+      })()`,
+      WAIT_MS,
+      'the cancelled mask run to leave the source card',
+    )
+
+    if ((await graceCancelStatus(server, firstRun.id)) !== 404) {
+      throw new Error('The cancelled mask run still answers cancel')
+    }
+
+    // A second run leaves grace. No cancel may remain anywhere.
+    await clickGenerate(driver)
+    const secondRun = await waitForMaskRun(server, record.id, knownRuns)
+    knownRuns.add(secondRun.id)
+    await waitForLeavingGrace(server, secondRun.id)
+
+    await driver.waitFor(
+      `(() => {
+        const tile = document.querySelector(${JSON.stringify(tileSelector(record.id))})
+        return tile?.querySelector('[data-grace-cancel]') === null
+      })()`,
+      WAIT_MS,
+      'no grace cancel on the source card after send',
+    )
+
+    await openSourceTile(driver, record.id)
+
+    const noRunCancel = await driver.evaluate(`(() => {
+      const row = document.querySelector(${JSON.stringify(`[data-edit-run="${secondRun.id}"]`)})
+      if (row === null || row === undefined) return true
+      return [...row.querySelectorAll('button')].every((node) => {
+        return !(node.getAttribute('aria-label') ?? '').startsWith('Cancel')
+      })
+    })()`)
+
+    if (!noRunCancel) {
+      throw new Error('The versions row still offers Cancel after send')
+    }
+
+    if ((await graceCancelStatus(server, secondRun.id)) !== 409) {
+      throw new Error('The server accepted a cancel after send')
+    }
+  } finally {
+    await deleteRecord(server, record.id).catch(() => null)
+  }
+}
+
 export const widths = [1440, 2560]
 
 export const globs = [
@@ -899,5 +1006,15 @@ export const maskRunCardCases = [
     name: 'mask/run-card-reload',
     run: reloadStaleCase,
     serverEnv: { OPENROUTER_MOCK: '1' },
+  },
+  {
+    name: 'mask/run-card-cancel-window',
+    run: cancelWindowCase,
+    // The grace window must outlast the first cancel click and the row checks.
+    serverEnv: {
+      OPENROUTER_MOCK: '1',
+      E2E_SUBMIT_GRACE_MS: '8000',
+      E2E_MOCK_IMAGE_FIXTURE: TEXTURED_FIXTURE,
+    },
   },
 ]
