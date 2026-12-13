@@ -1,29 +1,22 @@
 'use client'
 
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import { isNil } from 'lodash-es'
 
-import type { PixelSize } from '@/core/media/geometry'
 import { TOOL_CATALOG } from '@/core/tools/tool-catalog'
 import { useBlurPreview } from '@/features/tools/use-blur-preview'
-import { Popover, PopoverAnchor, PopoverContent } from '@/ui/Popover'
 
-import { previewBoxOf } from './blur-preview-box'
 import { BlurOptionsChip } from './BlurOptionsChip'
-import { BlurPreviewContent } from './BlurPreviewContent'
+import { BlurPreviewOverlay } from './BlurPreviewOverlay'
+import { useBlurPreviewRect } from './use-blur-preview-rect'
 import { useBlurPreviewVisibility } from './use-blur-preview-visibility'
 import { useToolRunState } from './use-tool-run-state'
-
-function preventFocus(event: Event): void {
-  event.preventDefault()
-}
 
 interface BlurBarPreviewProps {
   label: string
   recordId: string | null
   versionId: string | null
   hasAlpha: boolean
-  sourceSize: PixelSize | null
   strength: number
   focus: number | null
   onStrength: (value: number) => void
@@ -32,20 +25,36 @@ interface BlurBarPreviewProps {
 }
 
 /**
- * Blur chip with a live, decorative preview over the selected source.
- * The preview is rendered above the chips, away from the action button.
+ * Blur chip with a big live preview over the feed while its options are open.
  */
 export function BlurBarPreview(props: BlurBarPreviewProps) {
-  const { label, recordId, versionId, hasAlpha, sourceSize, strength, focus } = props
+  const { label, recordId, versionId, hasAlpha, strength, focus } = props
   const visibility = useBlurPreviewVisibility()
+  const [isOptionsOpen, setIsOptionsOpen] = useState(false)
   const canPreview = !isNil(recordId) && !isNil(versionId)
   const isOpen = canPreview && visibility.isVisible
+  const { hideNow, show } = visibility
+
+  const handleOptionsOpenChange = (isOpenNow: boolean): void => {
+    setIsOptionsOpen(isOpenNow)
+
+    if (isOpenNow) {
+      show()
+
+      return
+    }
+
+    hideNow()
+  }
+
+  const geometry = useBlurPreviewRect(isOpen)
 
   const preview = useBlurPreview({
     recordId: recordId ?? '',
     versionId,
     strength,
     focus,
+    maxSide: geometry?.maxSide,
     isOpen,
     isKeepPrevious: true,
     isPublish: false,
@@ -57,23 +66,26 @@ export function BlurBarPreview(props: BlurBarPreviewProps) {
     label: TOOL_CATALOG.blur_background.verb,
   })
 
-  const { hideNow } = visibility
-
   useEffect(() => {
-    if (run.isRunning) {
-      hideNow()
+    if (!run.isRunning) {
+      return
     }
+
+    hideNow()
   }, [run.isRunning, hideNow])
 
   useEffect(() => {
-    if (!visibility.isVisible) {
+    if (!isOptionsOpen) {
       return
     }
 
     const handleKeyDown = (event: KeyboardEvent): void => {
-      if (event.key === 'Escape') {
-        hideNow()
+      if (event.key !== 'Escape') {
+        return
       }
+
+      setIsOptionsOpen(false)
+      hideNow()
     }
 
     window.addEventListener('keydown', handleKeyDown)
@@ -81,34 +93,25 @@ export function BlurBarPreview(props: BlurBarPreviewProps) {
     return () => {
       window.removeEventListener('keydown', handleKeyDown)
     }
-  }, [visibility.isVisible, hideNow])
+  }, [isOptionsOpen, hideNow])
 
   return (
-    <Popover open={isOpen}>
-      <PopoverAnchor asChild>
-        <span className="inline-flex">
-          <BlurOptionsChip
-            label={label}
-            strength={strength}
-            focus={focus}
-            visibility={visibility}
-            onStrength={props.onStrength}
-            onFocus={props.onFocus}
-            onAutoFocus={props.onAutoFocus}
-          />
-        </span>
-      </PopoverAnchor>
-      <PopoverContent
-        side="top"
-        align="start"
-        sideOffset={8}
-        aria-hidden
-        tabIndex={-1}
-        onOpenAutoFocus={preventFocus}
-        className="pointer-events-none w-auto max-w-none min-w-0 overflow-hidden rounded-card p-1"
-      >
-        <BlurPreviewContent preview={preview} hasAlpha={hasAlpha} box={previewBoxOf(sourceSize)} />
-      </PopoverContent>
-    </Popover>
+    <>
+      <span className="inline-flex">
+        <BlurOptionsChip
+          label={label}
+          strength={strength}
+          focus={focus}
+          isOpen={isOptionsOpen}
+          onOpenChange={handleOptionsOpenChange}
+          onStrength={props.onStrength}
+          onFocus={props.onFocus}
+          onAutoFocus={props.onAutoFocus}
+        />
+      </span>
+      {isOpen && !isNil(geometry) && (
+        <BlurPreviewOverlay rect={geometry.rect} preview={preview} hasAlpha={hasAlpha} />
+      )}
+    </>
   )
 }

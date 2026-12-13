@@ -33,20 +33,22 @@ interface BlurPreviewCacheKeyParams {
   versionId: string
   strength: number
   focus: number | null
+  maxSide?: number
 }
 
 /**
- * One resolved preview per source version, strength and focus.
+ * One resolved preview per source version, strength, focus and render side.
  */
 export function blurPreviewCacheKey(params: BlurPreviewCacheKeyParams): string {
   const { recordId, versionId, strength, focus } = params
+  const maxSide = params.maxSide ?? BLUR_PREVIEW_MAX_SIDE_PX
   let focusKey = 'auto'
 
   if (!isNil(focus)) {
     focusKey = String(focus)
   }
 
-  return `${recordId}:${versionId}:${String(strength)}:${focusKey}`
+  return `${recordId}:${versionId}:${String(strength)}:${focusKey}:${String(maxSide)}`
 }
 
 export function clearBlurPreviewCache(): void {
@@ -72,16 +74,17 @@ interface PreviewRequestParams {
   versionId: string
   strength: number
   focus: number | null
+  maxSide: number
 }
 
 function previewRequestOf(params: PreviewRequestParams): BlurPreviewRequest {
-  const { recordId, versionId, strength, focus } = params
+  const { recordId, versionId, strength, focus, maxSide } = params
 
   const request: BlurPreviewRequest = {
     recordId,
     versionId,
     strength,
-    maxSide: BLUR_PREVIEW_MAX_SIDE_PX,
+    maxSide,
   }
 
   if (!isNil(focus)) {
@@ -97,6 +100,7 @@ interface UseBlurPreviewParams {
   strength: number
   focus: number | null
   isOpen: boolean
+  maxSide?: number
   isKeepPrevious?: boolean
   isPublish?: boolean
 }
@@ -158,6 +162,7 @@ interface SchedulePreviewParams {
   versionId: string
   strength: number
   focus: number | null
+  maxSide: number
   isKeepPrevious: boolean
   isPublish: boolean
   generation: GenerationRef
@@ -165,7 +170,8 @@ interface SchedulePreviewParams {
 }
 
 function schedulePreview(params: SchedulePreviewParams): () => void {
-  const { recordId, versionId, strength, focus, isKeepPrevious, isPublish, generation } = params
+  const { recordId, versionId, strength, focus, maxSide, isKeepPrevious, isPublish } = params
+  const { generation } = params
   const { setState } = params
   const current = generation.current
   const controller = new AbortController()
@@ -198,12 +204,12 @@ function schedulePreview(params: SchedulePreviewParams): () => void {
     })
 
     void loadPreview({
-      request: previewRequestOf({ recordId, versionId, strength, focus }),
+      request: previewRequestOf({ recordId, versionId, strength, focus, maxSide }),
       signal: controller.signal,
       isCurrent: () => {
         return generation.current === current
       },
-      cacheKey: blurPreviewCacheKey({ recordId, versionId, strength, focus }),
+      cacheKey: blurPreviewCacheKey({ recordId, versionId, strength, focus, maxSide }),
       isPublish,
       onDone: handleDone,
       onFailed: handleFailed,
@@ -223,13 +229,14 @@ function schedulePreview(params: SchedulePreviewParams): () => void {
  */
 export function useBlurPreview(params: UseBlurPreviewParams): BlurPreviewState {
   const { recordId, versionId, strength, focus, isOpen, isKeepPrevious, isPublish } = params
+  const maxSide = params.maxSide ?? BLUR_PREVIEW_MAX_SIDE_PX
   const [state, setState] = useState<BlurPreviewState>(EMPTY_PREVIEW)
   const generation = useRef(0)
   const canPreview = isOpen && !isNil(versionId)
   let cacheKey: string | null = null
 
   if (canPreview && !isNil(versionId)) {
-    cacheKey = blurPreviewCacheKey({ recordId, versionId, strength, focus })
+    cacheKey = blurPreviewCacheKey({ recordId, versionId, strength, focus, maxSide })
   }
 
   let cached: CachedPreview | undefined
@@ -268,7 +275,7 @@ export function useBlurPreview(params: UseBlurPreviewParams): BlurPreviewState {
       return
     }
 
-    const effectCacheKey = blurPreviewCacheKey({ recordId, versionId, strength, focus })
+    const effectCacheKey = blurPreviewCacheKey({ recordId, versionId, strength, focus, maxSide })
 
     if (previewCache.has(effectCacheKey)) {
       // A cached preview is published by the effect above. Clearing here would
@@ -286,12 +293,13 @@ export function useBlurPreview(params: UseBlurPreviewParams): BlurPreviewState {
       versionId,
       strength,
       focus,
+      maxSide,
       isKeepPrevious: isKeepPrevious === true,
       isPublish: isPublish !== false,
       generation,
       setState,
     })
-  }, [canPreview, recordId, versionId, strength, focus, isKeepPrevious, isPublish])
+  }, [canPreview, recordId, versionId, strength, focus, maxSide, isKeepPrevious, isPublish])
 
   if (!canPreview) {
     return EMPTY_PREVIEW
