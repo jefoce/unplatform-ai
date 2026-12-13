@@ -15,6 +15,14 @@ import { seedImage } from '../lib/server.mjs'
 
 const WAIT_MS = 60_000
 const HOVER_WAIT_MS = 1_000
+const TEXTURED_FIXTURE = path.join(
+  import.meta.dirname,
+  '..',
+  '..',
+  'fixtures',
+  'engines',
+  'gray.jpg',
+)
 
 async function clickVisible(driver, selector) {
   await driver.waitFor(
@@ -323,5 +331,6 @@ export const blurBarPreviewCases = [
   {
     name: 'tools/blur-bar-preview',
     run: blurBarPreviewCase,
+    serverEnv: { OPENROUTER_MOCK: '1', E2E_MOCK_IMAGE_FIXTURE: TEXTURED_FIXTURE },
   },
 ]
