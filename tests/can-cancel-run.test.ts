@@ -22,8 +22,12 @@ describe('canCancelRun for local runs', () => {
     expect(canCancelRun({ kind: 'tool', provider: 'openrouter', graceMs: 0 })).toBe(true)
   })
 
-  it('keeps cancel for a custom endpoint after grace', () => {
+  it('keeps cancel for a custom video job after grace', () => {
     expect(canCancelRun({ kind: 'video', provider: 'custom', graceMs: 0 })).toBe(true)
-    expect(canCancelRun({ kind: 'image', provider: 'custom', graceMs: 0 })).toBe(true)
+  })
+
+  it('drops an image or mask edit after grace even on a custom endpoint', () => {
+    expect(canCancelRun({ kind: 'image', provider: 'custom', graceMs: 0 })).toBe(false)
+    expect(canCancelRun({ kind: 'mask', provider: 'custom', graceMs: 0 })).toBe(false)
   })
 })

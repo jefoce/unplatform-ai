@@ -76,17 +76,13 @@ interface CanCancelRunParams {
 
 /**
  * True when a run may still be cancelled.
- * Local tools and custom endpoints cost nothing, so they keep cancel after grace.
- * A paid API run is cancellable only while grace remains.
+ * Local tools always cancel. A custom video job aborts on its own, so it keeps
+ * cancel after grace. Image and mask edits cancel only while grace remains.
  */
 export function canCancelRun(params: CanCancelRunParams): boolean {
   const { kind, provider, graceMs } = params
 
-  if (kind === 'tool') {
-    return true
-  }
-
-  if (provider === 'custom') {
+  if (kind === 'tool' || (kind === 'video' && provider === 'custom')) {
     return true
   }
 

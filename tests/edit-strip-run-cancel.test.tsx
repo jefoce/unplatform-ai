@@ -71,7 +71,7 @@ describe('mask run version row cancel', () => {
     expect(screen.queryByRole('button', { name: 'Cancel Mask edit' })).toBeNull()
   })
 
-  it('keeps the cancel action for a custom endpoint after grace', () => {
+  it('drops the cancel action for a custom mask after grace', () => {
     render(
       <EditStripRunRow
         run={maskView(new Date(Date.now() - 1000).toISOString(), 'custom')}
@@ -82,7 +82,7 @@ describe('mask run version row cancel', () => {
       />,
     )
 
-    expect(screen.getByRole('button', { name: 'Cancel Mask edit' })).toBeDefined()
+    expect(screen.queryByRole('button', { name: 'Cancel Mask edit' })).toBeNull()
   })
 
   it('treats an unknown provider as paid after grace', () => {
