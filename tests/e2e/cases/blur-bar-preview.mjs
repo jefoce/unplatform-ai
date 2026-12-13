@@ -128,18 +128,16 @@ async function waitForPreview(driver, timeoutMs = WAIT_MS) {
 }
 
 /**
- * Focus shows the preview, so a pointer already parked on the chip still counts.
+ * The preview shows while the options popover is open, so a click opens it.
  */
-async function focusBlurChip(driver) {
-  await driver.evaluate(
-    `document.querySelector('[data-image-prompt-bar] [aria-label^="Blur "]')?.focus()`,
-  )
+async function openBlurOptions(driver) {
+  await driver.mouseClick('[data-image-prompt-bar] [aria-label^="Blur "]')
 }
 
 async function raiseStrength(driver) {
   for (let step = 0; step < 3; step += 1) {
     await driver.evaluate(`(() => {
-      const slider = document.querySelector('[aria-label="Blur strength"]')
+      const slider = document.querySelector('[aria-label="Blur"]')
       if (slider === null) return
       slider.focus()
       slider.dispatchEvent(new KeyboardEvent('keydown', { key: 'PageUp', bubbles: true, cancelable: true }))
@@ -147,14 +145,50 @@ async function raiseStrength(driver) {
   }
 
   await driver.waitFor(
-    `Number(document.querySelector('[aria-label="Blur strength"]')?.getAttribute('aria-valuenow') ?? 0) >= 75`,
+    `Number(document.querySelector('[aria-label="Blur"]')?.getAttribute('aria-valuenow') ?? 0) >= 75`,
     WAIT_MS,
-    'the Blur strength to rise',
+    'the Blur value to rise',
   )
 }
 
 /**
- * Live Blur preview over the prompt bar: hover, coalesced drag, Escape, version switch.
+ * The preview box matches the bar edges, the 12 px gap and a contained image.
+ */
+async function expectPreviewBox(driver) {
+  const box = await driver.evaluate(`(() => {
+    const overlay = document.querySelector('[data-blur-preview-overlay]')
+    const bar = document.querySelector('[data-image-prompt-bar] [data-landmark="prompt-bar-shell"]')
+    const image = document.querySelector('[data-blur-bar-preview-image]')
+    if (overlay === null || bar === null || image === null) return null
+    const o = overlay.getBoundingClientRect()
+    const b = bar.getBoundingClientRect()
+    return {
+      left: o.left - b.left,
+      right: b.right - o.right,
+      gap: b.top - o.bottom,
+      fit: getComputedStyle(image).objectFit,
+    }
+  })()`)
+
+  if (box === null) {
+    throw new Error('The preview box or the bar is missing')
+  }
+
+  if (Math.abs(box.left) > 1 || Math.abs(box.right) > 1) {
+    throw new Error(`The preview box is off the bar by ${box.left} / ${box.right} px`)
+  }
+
+  if (Math.abs(box.gap - 12) > 1) {
+    throw new Error(`The preview box gap is ${box.gap} px, not 12`)
+  }
+
+  if (box.fit !== 'contain') {
+    throw new Error(`The preview image fit is ${box.fit}, not contain`)
+  }
+}
+
+/**
+ * Live Blur preview over the prompt bar: open popover, coalesced drag, Escape, version switch.
  */
 async function blurBarPreviewCase(context) {
   const { driver, server } = context
@@ -191,8 +225,9 @@ async function blurBarPreviewCase(context) {
     await pickGenerationSource(driver, first.preset.title)
 
     await startRequestLog(driver)
-    await focusBlurChip(driver)
+    await openBlurOptions(driver)
     await waitForPreview(driver, WAIT_MS)
+    await expectPreviewBox(driver)
 
     const beforeHash = await previewHash(driver)
     const beforeSrc = await driver.evaluate(
@@ -205,14 +240,12 @@ async function blurBarPreviewCase(context) {
       throw new Error(`The preview used ${String(lastBefore?.versionId)} not ${firstVersionId}`)
     }
 
-    // A real pointer click keeps the pointer on the chip, so the 300 ms hide
-    // cannot close the preview while a throttled request is still running.
-    await driver.mouseClick('[data-image-prompt-bar] [aria-label^="Blur "]')
+    // The popover stays open through the drag, so the preview cannot time out.
     await resetRequests(driver)
     await raiseStrength(driver)
 
     await driver.waitFor(
-      `window.__e2e.exists('[aria-label="Blur strength"]')`,
+      `window.__e2e.exists('[aria-label="Blur"]')`,
       WAIT_MS,
       'the options popover',
     )
@@ -261,7 +294,7 @@ async function blurBarPreviewCase(context) {
     await driver.clickLabel(`Use ${second.preset.title} generation`)
 
     await resetRequests(driver)
-    await focusBlurChip(driver)
+    await openBlurOptions(driver)
     await waitForPreview(driver, WAIT_MS)
 
     await driver.waitFor(

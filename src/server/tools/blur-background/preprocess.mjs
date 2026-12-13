@@ -6,7 +6,9 @@ import sharp from 'sharp'
 import { rgbBytes, unitByte } from '../onnx/image-bytes.mjs'
 import { decodeRgba, toArrayBuffer } from '../onnx/image-decode.mjs'
 import { toTensor } from '../onnx/tensors.mjs'
+import { cropMap, scaleRect } from './content.mjs'
 import { normalizeDepth, orientDepth } from './render.mjs'
+import { upsampleDepth } from './upsample.mjs'
 
 const IMAGENET_MEAN = [0.485, 0.456, 0.406]
 const IMAGENET_STD = [0.229, 0.224, 0.225]
@@ -54,12 +56,12 @@ const DEPTH_OUTPUT_NAME = 'predicted_depth'
  * @property {number} size
  * @property {number} multipleOf
  * @property {number} resample
- * @property {readonly number[]} mean
- * @property {readonly number[]} std
+ * @property {boolean} isDynamic
  */
 
 /**
- * Resizes inside the square the model expects, both sides a multiple of 14.
+ * Resizes to the aspect-kept content size, both sides a multiple of 14.
+ * Rounds to the nearest multiple so the content aspect stays close to the source.
  * @param {number} width
  * @param {number} height
  * @param {number} size
@@ -68,51 +70,83 @@ const DEPTH_OUTPUT_NAME = 'predicted_depth'
  */
 function targetSize(width, height, size, multipleOf) {
   const scale = size / Math.max(width, height)
-  const scaledWidth = Math.floor((width * scale) / multipleOf) * multipleOf
-  const scaledHeight = Math.floor((height * scale) / multipleOf) * multipleOf
+  const longest = Math.max(multipleOf, Math.floor(size / multipleOf) * multipleOf)
+  /**
+   * @param {number} value
+   * @returns {number}
+   */
+  const roundCells = (value) => {
+    const cells = Math.round((value * scale) / multipleOf)
+
+    return Math.max(1, cells) * multipleOf
+  }
 
   return {
-    width: Math.max(multipleOf, scaledWidth),
-    height: Math.max(multipleOf, scaledHeight),
+    width: Math.min(longest, roundCells(width)),
+    height: Math.min(longest, roundCells(height)),
   }
 }
 
 /**
+ * Resizes the source to the model input, padding only when the model needs a fixed square.
+ * Returns the input size and the content rectangle inside it.
  * @param {PreprocessParams} params
- * @returns {Promise<Uint8ClampedArray>}
+ * @returns {Promise<{ pixels: Uint8ClampedArray, width: number, height: number, content: import('./content.mjs').ContentRect }>}
  */
 async function prepare(params) {
-  const { data, width, height, size, multipleOf, resample } = params
+  const { data, width, height, size, multipleOf, resample, isDynamic } = params
   const target = targetSize(width, height, size, multipleOf)
   const kernel = RESAMPLE_KERNELS[resample] ?? 'lanczos3'
-
-  const { data: pixels } = await sharp(data, {
+  let pipeline = sharp(data, {
     raw: { width, height, channels: 3 },
-  })
-    .resize(target.width, target.height, { kernel })
-    .extend({
-      top: Math.floor((size - target.height) / 2),
-      bottom: Math.ceil((size - target.height) / 2),
-      left: Math.floor((size - target.width) / 2),
-      right: Math.ceil((size - target.width) / 2),
+  }).resize(target.width, target.height, { kernel })
+
+  if (!isDynamic) {
+    const padLeft = Math.floor((size - target.width) / 2)
+    const padTop = Math.floor((size - target.height) / 2)
+
+    pipeline = pipeline.extend({
+      top: padTop,
+      bottom: size - target.height - padTop,
+      left: padLeft,
+      right: size - target.width - padLeft,
       extendWith: 'copy',
     })
-    .raw()
-    .toBuffer({ resolveWithObject: true })
+  }
 
-  return new Uint8ClampedArray(pixels)
+  const { data: pixels } = await pipeline.raw().toBuffer({ resolveWithObject: true })
+
+  if (isDynamic) {
+    return {
+      pixels: new Uint8ClampedArray(pixels),
+      width: target.width,
+      height: target.height,
+      content: { left: 0, top: 0, width: target.width, height: target.height },
+    }
+  }
+
+  const padLeft = Math.floor((size - target.width) / 2)
+  const padTop = Math.floor((size - target.height) / 2)
+
+  return {
+    pixels: new Uint8ClampedArray(pixels),
+    width: size,
+    height: size,
+    content: { left: padLeft, top: padTop, width: target.width, height: target.height },
+  }
 }
 
 /**
  * @param {Uint8ClampedArray} pixels
- * @param {number} size
+ * @param {number} width
+ * @param {number} height
  * @param {readonly number[]} mean
  * @param {readonly number[]} std
  * @returns {Float32Array}
  */
-function planes(pixels, size, mean, std) {
-  const out = new Float32Array(3 * size * size)
-  const plane = size * size
+function planes(pixels, width, height, mean, std) {
+  const plane = width * height
+  const out = new Float32Array(3 * plane)
 
   for (let index = 0; index < plane; index += 1) {
     for (let channel = 0; channel < 3; channel += 1) {
@@ -160,25 +194,48 @@ function inputRank(session) {
 }
 
 /**
+ * True when the model declares a spatial axis it will accept any size for.
+ * @param {import('onnxruntime-node').InferenceSession} session
+ * @returns {boolean}
+ */
+function isDynamicSpatial(session) {
+  const metadata = session.inputMetadata?.[0]
+  const shape = metadata?.isTensor === true ? metadata.shape : []
+  const height = shape[shape.length - 2]
+  const width = shape[shape.length - 1]
+
+  return !isFixedDim(height) || !isFixedDim(width)
+}
+
+/**
+ * @param {number | string | undefined} value
+ * @returns {boolean}
+ */
+function isFixedDim(value) {
+  return typeof value === 'number' && value > 0
+}
+
+/**
  * Rank 4 is NCHW. Rank 5 adds the num_images axis the DA3 export declares.
  * @param {number} rank
- * @param {number} size
+ * @param {number} height
+ * @param {number} width
  * @returns {readonly number[]}
  */
-function inputDims(rank, size) {
+function inputDims(rank, height, width) {
   if (rank === 4) {
-    return [1, 3, size, size]
+    return [1, 3, height, width]
   }
 
   if (rank === 5) {
-    return [1, 1, 3, size, size]
+    return [1, 1, 3, height, width]
   }
 
   throw new Error(`Depth model input rank ${rank} is not supported`)
 }
 
 /**
- * Runs the depth model on one frame and returns its raw map.
+ * Runs the depth model on one frame and returns its content map, no padding.
  * @param {import('../onnx/worker-core.mjs').WorkerCore} core
  * @param {DepthRequest} request
  * @returns {Promise<{ output: { data: Float32Array, width: number, height: number }, epUsed?: string }>}
@@ -188,16 +245,6 @@ async function runDepthMap(core, request) {
   const multipleOf = request.multipleOf ?? 14
   const mean = request.mean ?? IMAGENET_MEAN
   const std = request.std ?? IMAGENET_STD
-  const pixels = await prepare({
-    data: new Uint8Array(request.data),
-    width: request.width,
-    height: request.height,
-    size,
-    multipleOf,
-    resample: request.resample ?? 3,
-    mean,
-    std,
-  })
 
   const { value, epUsed } = await core.run({
     modelPath: request.modelPath,
@@ -215,8 +262,20 @@ async function runDepthMap(core, request) {
         throw new Error('Depth model has no input')
       }
 
-      const dims = inputDims(inputRank(model.session), size)
-      const tensor = toTensor(planes(pixels, size, mean, std), dims)
+      const prepared = await prepare({
+        data: new Uint8Array(request.data),
+        width: request.width,
+        height: request.height,
+        size,
+        multipleOf,
+        resample: request.resample ?? 3,
+        isDynamic: isDynamicSpatial(model.session),
+      })
+      const dims = inputDims(inputRank(model.session), prepared.height, prepared.width)
+      const tensor = toTensor(
+        planes(prepared.pixels, prepared.width, prepared.height, mean, std),
+        dims,
+      )
       const outputs = await model.session.run({ [inputName]: tensor })
       const first = outputs[DEPTH_OUTPUT_NAME]
 
@@ -224,7 +283,16 @@ async function runDepthMap(core, request) {
         throw new Error(`Depth model returned no ${DEPTH_OUTPUT_NAME} output`)
       }
 
-      return readOutput(first)
+      const output = readOutput(first)
+      const content = scaleRect(
+        prepared.content,
+        prepared.width,
+        prepared.height,
+        output.width,
+        output.height,
+      )
+
+      return cropMap(output, content)
     },
   })
 
@@ -235,12 +303,59 @@ async function runDepthMap(core, request) {
 }
 
 /**
+ * Source luminance, one byte per pixel, used as the upsample guide.
+ * @param {Uint8Array | Uint8ClampedArray} bytes
+ * @param {number} width
+ * @param {number} height
+ * @param {number} channels
+ * @returns {Uint8Array}
+ */
+function luminance(bytes, width, height, channels) {
+  const out = new Uint8Array(width * height)
+
+  for (let index = 0; index < out.length; index += 1) {
+    const offset = index * channels
+    const value =
+      (0.299 * (bytes[offset] ?? 0) +
+        0.587 * (bytes[offset + 1] ?? 0) +
+        0.114 * (bytes[offset + 2] ?? 0)) /
+      255
+
+    out[index] = unitByte(value)
+  }
+
+  return out
+}
+
+/**
+ * Upsamples the content map to the source size, guided by the source luminance.
+ * @param {{ data: Float32Array, width: number, height: number }} content
+ * @param {Uint8Array} guide
+ * @param {number} outWidth
+ * @param {number} outHeight
+ * @returns {{ data: Float32Array, width: number, height: number }}
+ */
+function guidedContent(content, guide, outWidth, outHeight) {
+  if (content.width === outWidth && content.height === outHeight) {
+    return content
+  }
+
+  return {
+    data: upsampleDepth({ depth: content, guide, outWidth, outHeight }),
+    width: outWidth,
+    height: outHeight,
+  }
+}
+
+/**
  * @param {import('../onnx/worker-core.mjs').WorkerCore} core
  * @param {DepthRequest} request
  * @returns {Promise<import('../onnx/worker-core.mjs').WorkerReply>}
  */
 async function inferDepth(core, request) {
-  const { output, epUsed } = await runDepthMap(core, request)
+  const { output: content, epUsed } = await runDepthMap(core, request)
+  const guide = luminance(new Uint8Array(request.data), request.width, request.height, 3)
+  const output = guidedContent(content, guide, request.width, request.height)
 
   if (typeof request.scratchPath === 'string') {
     const { min, max } = finiteRange(output.data)
@@ -338,12 +453,14 @@ async function inferDepthImage(core, request) {
     request.sourcePath,
     request.maxImagePixels ?? Number.MAX_SAFE_INTEGER,
   )
-  const { output, epUsed } = await runDepthMap(core, {
+  const { output: content, epUsed } = await runDepthMap(core, {
     ...request,
     data: /** @type {ArrayBuffer} */ (rgbBytes(image).buffer),
     width: image.width,
     height: image.height,
   })
+  const guide = luminance(image.data, image.width, image.height, 4)
+  const output = guidedContent(content, guide, image.width, image.height)
   const oriented = orientDepth(normalizeDepth(output.data), request.depthMode ?? 'inverse')
   const bytes = new Uint8Array(oriented.length)
 
@@ -355,7 +472,6 @@ async function inferDepthImage(core, request) {
   const png = await sharp(Buffer.from(bytes), {
     raw: { width: output.width, height: output.height, channels: 1 },
   })
-    .resize(image.width, image.height, { fit: 'fill', kernel: 'lanczos3' })
     .toColourspace('b-w')
     .png()
     .toBuffer()

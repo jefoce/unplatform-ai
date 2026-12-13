@@ -5,6 +5,7 @@ import path from 'node:path'
 
 import { isNil } from 'lodash-es'
 
+import type { PixelSize } from '@/core/media/geometry'
 import { etaSecondsOf } from '@/core/progress'
 import type { DepthMapToolInputs } from '@/core/tools/depth-map'
 import { TOOL_CATALOG } from '@/core/tools/tool-catalog'
@@ -144,6 +145,13 @@ async function encodeDepthClip(params: EncodeDepthParams): Promise<void> {
   const depthView = new Float32Array(scratchBuffer)
   const handle = await fs.open(depthPath, 'r')
 
+  const isSourceSized = scratch.width === meta.width && scratch.height === meta.height
+  let scaleTo: PixelSize | undefined
+
+  if (!isSourceSized) {
+    scaleTo = { width: meta.width, height: meta.height }
+  }
+
   const encoder = openRawEncoder({
     outPath,
     sourcePath,
@@ -152,7 +160,7 @@ async function encodeDepthClip(params: EncodeDepthParams): Promise<void> {
     fps: meta.fps,
     audioCodec: meta.audioCodec,
     shouldKeepAudio: false,
-    scaleTo: { width: meta.width, height: meta.height },
+    scaleTo,
     signal,
   })
 

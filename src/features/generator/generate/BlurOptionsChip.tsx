@@ -8,55 +8,45 @@ import { Chip } from '@/ui/Chip'
 import { Popover, PopoverContent, PopoverTrigger } from '@/ui/Popover'
 import { Slider } from '@/ui/Slider'
 
-import type { BlurPreviewVisibility } from './use-blur-preview-visibility'
-
 interface BlurOptionsChipProps {
   label: string
   strength: number
   focus: number | null
-  visibility: BlurPreviewVisibility
+  isOpen: boolean
+  onOpenChange: (isOpen: boolean) => void
   onStrength: (value: number) => void
   onFocus: (value: number) => void
   onAutoFocus: () => void
 }
 
 /**
- * Blur option chip and its strength and focus popover.
+ * Blur option chip and its Blur and Focus popover.
  */
 export function BlurOptionsChip(props: BlurOptionsChipProps) {
-  const { label, strength, focus, visibility } = props
+  const { label, strength, focus, isOpen } = props
 
   return (
-    <Popover>
+    <Popover open={isOpen} onOpenChange={props.onOpenChange}>
       <PopoverTrigger asChild>
-        <Chip
-          size="bar"
-          aria-label={label}
-          onPointerEnter={visibility.show}
-          onPointerLeave={visibility.hideSoon}
-          onFocus={visibility.show}
-          onBlur={visibility.hideSoon}
-        >
+        <Chip size="bar" aria-label={label}>
           <Focus size={14} aria-hidden />
           {label}
         </Chip>
       </PopoverTrigger>
-      <PopoverContent
-        align="start"
-        className="z-50 w-64 space-y-3"
-        onPointerEnter={visibility.show}
-        onPointerLeave={visibility.hideSoon}
-        onFocus={visibility.show}
-        onBlur={visibility.hideSoon}
-      >
-        <div className="space-y-1">
-          <span className="text-xs font-medium text-fg">Strength</span>
+      <PopoverContent align="start" className="z-50 w-64 space-y-3">
+        <div className="space-y-2">
+          <div className="flex items-center justify-between text-xs">
+            <span className="font-medium text-fg">Blur</span>
+            <span className="text-fg-2 tabular-nums" data-blur-strength-value>
+              {strength}
+            </span>
+          </div>
           <Slider
             value={strength}
             min={0}
             max={100}
             step={1}
-            ariaLabel="Blur strength"
+            ariaLabel="Blur"
             onValueChange={props.onStrength}
           />
         </div>

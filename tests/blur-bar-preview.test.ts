@@ -3,11 +3,8 @@ import { act, cleanup, renderHook } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { useBlurPreviewVisibility } from '@/features/generator/generate/use-blur-preview-visibility'
-import {
-  blurPreviewCacheKey,
-  clearBlurPreviewCache,
-  useBlurPreview,
-} from '@/features/tools/use-blur-preview'
+import { blurPreviewCacheKey, clearBlurPreviewCache } from '@/features/tools/blur-preview-cache'
+import { useBlurPreview } from '@/features/tools/use-blur-preview'
 
 const { previewBlur } = vi.hoisted(() => {
   return { previewBlur: vi.fn() }

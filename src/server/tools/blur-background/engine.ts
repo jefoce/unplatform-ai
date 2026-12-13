@@ -206,7 +206,7 @@ export function blurRadii(params: BlurRadiusParams): Float32Array {
 /**
  * Bilinear depth at the image size.
  */
-function resampleDepth(params: ResampleDepthParams): Float32Array {
+export function resampleDepth(params: ResampleDepthParams): Float32Array {
   const { depth, width, height } = params
   const out = new Float32Array(width * height)
 
@@ -249,7 +249,7 @@ function sampleBilinear(params: SampleParams): number {
   return top * (1 - fy) + bottom * fy
 }
 
-function focusValue(focus: number | undefined, fallback: number): number {
+export function focusValue(focus: number | undefined, fallback: number): number {
   if (isNil(focus)) {
     return fallback
   }

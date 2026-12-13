@@ -37,4 +37,6 @@ export type BlurPreviewRequest = z.infer<typeof BlurPreviewRequestSchema>
 export interface BlurPreviewResponse {
   image: string
   band?: string
+  depth?: string
+  focusDepth?: number
 }

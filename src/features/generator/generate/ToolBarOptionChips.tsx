@@ -181,11 +181,10 @@ interface BlurChipParams {
   selectors: ChipSelectors
   input: ToolModeInput | null
   hasAlpha: boolean
-  sourceSize: PixelSize | null
 }
 
 function blurChip(params: BlurChipParams): ReactNode {
-  const { inputs, selectors, input, hasAlpha, sourceSize } = params
+  const { inputs, selectors, input, hasAlpha } = params
   const parsed = BlurBackgroundToolInputSchema.safeParse(inputs)
   const strength = parsed.success ? parsed.data.strength : 40
   const focus = parsed.success ? parsed.data.focus : undefined
@@ -197,7 +196,6 @@ function blurChip(params: BlurChipParams): ReactNode {
       recordId={input?.recordId ?? null}
       versionId={input?.versionId ?? null}
       hasAlpha={hasAlpha}
-      sourceSize={sourceSize}
       strength={strength}
       focus={focus ?? null}
       onStrength={selectors.onStrength}
@@ -262,7 +260,7 @@ export function parameterChipFor(params: ParameterChipParams): ReactNode {
   }
 
   if (toolKind === 'blur_background') {
-    return blurChip({ inputs, selectors, input, hasAlpha, sourceSize })
+    return blurChip({ inputs, selectors, input, hasAlpha })
   }
 
   if (toolKind === 'smooth_motion') {

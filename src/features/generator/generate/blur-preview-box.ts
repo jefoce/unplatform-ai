@@ -1,36 +1,42 @@
-import { isNil } from 'lodash-es'
+import { BLUR_PREVIEW_MAX_SIDE_PX } from '@/core/constants'
 
-import type { PixelSize } from '@/core/media/geometry'
+const BLUR_PREVIEW_BAR_GAP_PX = 12
 
-const BLUR_PREVIEW_LONG_SIDE_PX = 240
-
-export interface PreviewBox {
+export interface PreviewRect {
+  left: number
+  top: number
   width: number
   height: number
 }
 
+interface PreviewRectParams {
+  barLeft: number
+  barTop: number
+  barWidth: number
+  freeTop: number
+}
+
 /**
- * Preview box with the source aspect and the long side at 240 px.
+ * Preview box spanning the bar width, 12 px above the bar and down from the feed top.
  */
-export function previewBoxOf(sourceSize: PixelSize | null): PreviewBox {
-  if (isNil(sourceSize) || sourceSize.width <= 0 || sourceSize.height <= 0) {
-    return {
-      width: BLUR_PREVIEW_LONG_SIDE_PX,
-      height: BLUR_PREVIEW_LONG_SIDE_PX,
-    }
-  }
-
-  const ratio = sourceSize.width / sourceSize.height
-
-  if (ratio >= 1) {
-    return {
-      width: BLUR_PREVIEW_LONG_SIDE_PX,
-      height: Math.round(BLUR_PREVIEW_LONG_SIDE_PX / ratio),
-    }
-  }
+export function previewRectOf(params: PreviewRectParams): PreviewRect {
+  const { barLeft, barTop, barWidth, freeTop } = params
+  const top = Math.round(freeTop)
+  const bottom = Math.round(barTop) - BLUR_PREVIEW_BAR_GAP_PX
 
   return {
-    width: Math.round(BLUR_PREVIEW_LONG_SIDE_PX * ratio),
-    height: BLUR_PREVIEW_LONG_SIDE_PX,
+    left: Math.round(barLeft),
+    top,
+    width: Math.round(barWidth),
+    height: Math.max(1, bottom - top),
   }
+}
+
+/**
+ * Render side in device pixels for the preview request, capped at 1024.
+ */
+export function previewMaxSideOf(rect: PreviewRect, devicePixelRatio: number): number {
+  const longSide = Math.max(rect.width, rect.height) * devicePixelRatio
+
+  return Math.min(BLUR_PREVIEW_MAX_SIDE_PX, Math.max(1, Math.round(longSide)))
 }

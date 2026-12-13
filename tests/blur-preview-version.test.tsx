@@ -2,8 +2,9 @@
 import { act, cleanup, renderHook } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
+import { clearBlurPreviewCache } from '@/features/tools/blur-preview-cache'
 import { useBlurPreviewStore } from '@/features/tools/blur-preview-store'
-import { clearBlurPreviewCache, useBlurPreview } from '@/features/tools/use-blur-preview'
+import { useBlurPreview } from '@/features/tools/use-blur-preview'
 
 interface PreviewResponse {
   image: string
