@@ -19,14 +19,19 @@ async function assertGeneratePrice(params) {
   const { driver, label, expected } = params
 
   await driver.waitFor(
-    `window.__e2e.exists('[data-landmark="generate-action"] [data-price-final]')`,
+    `[...document.querySelectorAll('[data-landmark="generate-action"]')].some((node) => {
+      return node.getClientRects().length > 0 && node.closest('[inert]') === null &&
+        node.querySelector('[data-price-final]') !== null
+    })`,
     WAIT_MS,
     `${label} Generate price`,
   )
 
   const read = await driver.evaluate(`(() => {
-    const action = document.querySelector('[data-landmark="generate-action"]')
-    if (action === null) return null
+    const action = [...document.querySelectorAll('[data-landmark="generate-action"]')].find((node) => {
+      return node.getClientRects().length > 0 && node.closest('[inert]') === null
+    })
+    if (action === undefined) return null
     return {
       text: action.innerText.trim(),
       list: [...action.querySelectorAll('[data-price-list]')].map((node) => node.textContent.trim()),
