@@ -237,6 +237,24 @@ export function pixelAt(data: Buffer, x: number, y: number): [number, number, nu
 }
 
 /**
+ * Raw adjacent change across the hard mask edge, one level per pixel.
+ * The blurred gradient hides a one-pixel step, so this is the seam itself.
+ */
+export function boundaryStep(data: Buffer): number {
+  const x = MASK.x + MASK.width - 1
+  let max = 0
+
+  for (const channel of [0, 1, 2]) {
+    const here = data[(SCAN_Y * WIDTH + x) * 4 + channel] ?? 0
+    const next = data[(SCAN_Y * WIDTH + x + 1) * 4 + channel] ?? 0
+
+    max = Math.max(max, Math.abs(next - here))
+  }
+
+  return max
+}
+
+/**
  * Largest adjacent change along the scanline around the mask edge, low
  * frequencies only, so a visible step stands out from the base texture.
  */

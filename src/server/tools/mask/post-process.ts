@@ -38,7 +38,8 @@ export function finalFeatherPx(width: number, height: number): number {
 
 /**
  * Area plus the change blobs touching it, feathered for the final paste.
- * The feather is clipped to the hard region so the write never spreads past it.
+ * The feather fades to zero at the hard edge so the model ramps inward there
+ * instead of ending on a half-alpha step, and nothing writes past the region.
  */
 export function buildFinalMask(params: FinalMaskParams): Uint8Array {
   const { source, model, area, isFullFrame } = params
@@ -52,8 +53,10 @@ export function buildFinalMask(params: FinalMaskParams): Uint8Array {
     px: finalFeatherPx(width, height),
   })
 
-  for (const [index, value] of feathered.entries()) {
-    feathered[index] = Math.min(value, region[index] ?? 0)
+  // A blurred flat edge sits at half value on the boundary. Two times that
+  // minus full moves the crossing to zero, so the ramp lives inside only.
+  for (let index = 0; index < feathered.length; index += 1) {
+    feathered[index] = clamp((feathered[index] ?? 0) * 2 - 255, 0, 255)
   }
 
   return feathered

@@ -3,15 +3,18 @@ import path from 'node:path'
 
 import { describe, expect, it } from 'vitest'
 
+import { isOneOf } from '@/core/guards'
 import { fitModelColour } from '@/server/tools/mask/colour-fit'
 
 import {
   baseRaw,
   boundaryGradient,
+  boundaryStep,
   compositeRaw,
   CROP_DIR,
   finalAlpha,
   FIXTURE_KINDS,
+  type FixtureKind,
   maskRaw,
   modelRaw,
   pixelAt,
@@ -21,6 +24,7 @@ import {
 } from './helpers/mask-seam-fixture'
 
 const SEAM_KINDS = ['blurred', 'textured', 'lift'] as const
+const SMOOTH_KINDS = ['blurred', 'lift'] as const
 const FIT_KINDS = ['blurred', 'textured', 'lift'] as const
 
 function countOutsideDiff(composite: Buffer, source: Buffer, alpha: Uint8Array): number {
@@ -54,20 +58,49 @@ async function saveMetrics(name: string, value: unknown): Promise<void> {
   await fs.writeFile(path.join(CROP_DIR, name), JSON.stringify(value, null, 1))
 }
 
+interface BoundaryMetrics {
+  seam: number
+  base: number
+  ratio: number
+  step: number
+  baseStep: number
+  crops: string[]
+}
+
+/**
+ * Seam metric on the blurred scanline plus the raw one-pixel step at the edge.
+ */
+async function measureBoundary(root: string, kind: FixtureKind): Promise<BoundaryMetrics> {
+  const composite = await compositeRaw(root)
+  const source = await baseRaw(root)
+  const seam = await boundaryGradient(composite)
+  const base = await boundaryGradient(source.data)
+
+  return {
+    seam,
+    base,
+    ratio: seam / Math.max(base, 0.001),
+    step: boundaryStep(composite),
+    baseStep: boundaryStep(source.data),
+    crops: await writeCrops(root, kind),
+  }
+}
+
 describe('mask composite seams', () => {
   for (const kind of SEAM_KINDS) {
     it(`keeps the ${kind} boundary within the base gradient`, async () => {
       const root = await writeFixture(kind)
 
       try {
-        const seam = await boundaryGradient(await compositeRaw(root))
-        const base = await boundaryGradient((await baseRaw(root)).data)
-        const crops = await writeCrops(root, kind)
-        const ratio = seam / Math.max(base, 0.001)
+        const metrics = await measureBoundary(root, kind)
 
-        await saveMetrics(`metrics-${kind}.json`, { kind, seam, base, ratio, crops })
+        await saveMetrics(`metrics-${kind}.json`, { kind, ...metrics })
 
-        expect(seam).toBeLessThanOrEqual(base * 1.2 + 1)
+        expect(metrics.seam).toBeLessThanOrEqual(metrics.base * 1.2 + 1)
+
+        if (isOneOf(SMOOTH_KINDS, kind)) {
+          expect(metrics.step).toBeLessThanOrEqual(metrics.baseStep + 1)
+        }
       } finally {
         await fs.rm(root, { recursive: true, force: true })
       }
