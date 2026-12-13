@@ -67,7 +67,7 @@ describe('refVersionRows', () => {
     expect(rows[0]?.number).toBe(3)
   })
 
-  it('keeps the numbered Full output pickable', () => {
+  it('keeps the numbered Raw model output pickable', () => {
     const stack = makeStack()
 
     const maskEdit = stack.versions[2]
@@ -77,7 +77,7 @@ describe('refVersionRows', () => {
     }
 
     stack.versions.push({
-      ...version('v4', 'v3', 'Full output', '2026-01-04T00:00:00.000Z'),
+      ...version('v4', 'v3', 'Raw model output', '2026-01-04T00:00:00.000Z'),
       generationId: 'generation-1',
       hidden: true,
     })
@@ -87,7 +87,7 @@ describe('refVersionRows', () => {
     })
 
     expect(row?.number).toBe(4)
-    expect(row?.label).toBe('V4 · Full output')
+    expect(row?.label).toBe('V4 · Raw model output')
     expect(row?.version.hidden).toBe(true)
   })
 })

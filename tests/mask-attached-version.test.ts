@@ -248,7 +248,7 @@ describe('mask versions written into the source record', () => {
 
     expect(stack.coverId).toBe(second.versionId)
 
-    // Each mask run keeps its full model output as a hidden child of the edit.
+    // Each mask run keeps its raw model output as a hidden child of the edit.
     const hidden = stack.versions.filter((version) => {
       return version.hidden === true
     })

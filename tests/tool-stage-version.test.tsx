@@ -116,7 +116,7 @@ describe('stage version', () => {
     expect(stageVersionIdOf({ item })).toBe(VIEWED_VERSION)
   })
 
-  it('keeps the numbered Full output as the run source', () => {
+  it('keeps the numbered Raw model output as the run source', () => {
     const item = multiOutputItem(0)
     const full = { ...editVersion('version-full'), generationId: 'generation-1', hidden: true }
 

@@ -559,6 +559,26 @@ function countYellow(image) {
   return count
 }
 
+function meanLuminance(image, fromRow, toRow) {
+  let total = 0
+  let count = 0
+
+  for (let y = fromRow; y < toRow; y += 1) {
+    for (let x = 0; x < image.info.width; x += 1) {
+      const offset = (y * image.info.width + x) * 4
+
+      total +=
+        ((image.data[offset] ?? 0) +
+          (image.data[offset + 1] ?? 0) +
+          (image.data[offset + 2] ?? 0)) /
+        3
+      count += 1
+    }
+  }
+
+  return count === 0 ? 0 : total / count
+}
+
 /**
  * A 7:3 source and a 16:9 padded model. The mask edit maps the model back onto
  * the source frame, so the yellow marker keeps its source size. The old contain
@@ -624,15 +644,24 @@ async function maskAspectCase(context) {
     }
 
     const full = stack.versions.find((version) => {
-      return version.label === 'Full output'
+      return version.label === 'Raw model output'
     })
 
     if (full === undefined) {
-      throw new Error('The record gained no Full output version')
+      throw new Error('The record gained no Raw model output version')
     }
 
-    if (full.width !== 1360 || full.height !== 768) {
-      throw new Error(`The Full output is ${String(full.width)}x${String(full.height)}`)
+    if (full.width !== 1568 || full.height !== 672) {
+      throw new Error(`The Raw model output is ${String(full.width)}x${String(full.height)}`)
+    }
+
+    const rawImage = await sharp(await mediaBytes(server, full.file))
+      .raw()
+      .toBuffer({ resolveWithObject: true })
+    const topBand = meanLuminance(rawImage, 0, Math.floor(rawImage.info.height * 0.08))
+
+    if (topBand < 8) {
+      throw new Error(`The Raw model output kept a black bar (mean ${String(topBand)})`)
     }
 
     const editImage = await sharp(await mediaBytes(server, edit.file))

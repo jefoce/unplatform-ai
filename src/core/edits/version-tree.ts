@@ -99,7 +99,7 @@ export function versionDepth(versions: readonly EditVersion[], versionId: string
  * Strip order: the original first, every visible version by creation time,
  * and each Mask edit's full output right after it with its own number.
  * A row shows `from V<n>` only when its parent is not the row before it,
- * except a run from a Full output, which always names its parent.
+ * except a run from a raw model output, which always names its parent.
  */
 export function flattenVersionTree(versions: readonly EditVersion[]): EditTreeRow[] {
   const sorted = byCreatedAt(versions)

@@ -14,7 +14,7 @@ interface VersionPriceProps {
 }
 
 /**
- * Cost of one visible Mask edit row on its size line, hidden for the Full output child.
+ * Cost of one visible Mask edit row on its size line, hidden for the raw model output child.
  */
 export function VersionPrice(props: VersionPriceProps) {
   const { version } = props

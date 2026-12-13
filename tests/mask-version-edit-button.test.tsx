@@ -191,7 +191,7 @@ describe('mask version row price', () => {
     expect(label?.getAttribute('title')).toBe('Mask edit from V1')
   })
 
-  it('shows no price on the Full output child', () => {
+  it('shows no price on the Raw model output child', () => {
     mocks.getImage.mockResolvedValue(generation(maskDoc()))
     renderRow(version({ id: 'full-output', generationId: 'gen-price', hidden: true }), true)
 

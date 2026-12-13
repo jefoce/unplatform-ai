@@ -527,7 +527,7 @@ async function maskRunCardCase(context) {
     const fullOutput = await fullOutputOf(server, record.id)
 
     if (fullOutput === undefined || fullOutput.parentId !== version.id) {
-      throw new Error('The Mask edit has no Full output child')
+      throw new Error('The Mask edit has no Raw model output child')
     }
 
     if ((await domCardCount(driver)) !== cardsBefore) {
@@ -553,11 +553,11 @@ async function maskRunCardCase(context) {
     await driver.waitFor(
       `document.querySelector('[data-edit-version="${fullOutput.id}"][data-edit-child="true"]') !== null`,
       WAIT_MS,
-      'the Full output child row',
+      'the Raw model output child row',
     )
 
     await driver.waitFor(
-      `!document.body.innerText.includes('Show full model output')`,
+      `!document.body.innerText.includes('Show raw model output')`,
       WAIT_MS,
       'no full output toggle',
     )
@@ -621,7 +621,7 @@ async function maskRunCardCase(context) {
       'the source card after dismissing the failure',
     )
 
-    // The Full output is a real numbered version right after its Mask edit.
+    // The Raw model output is a real numbered version right after its Mask edit.
     await openSourceTile(driver, record.id)
 
     const labels = await driver.evaluate(`(() => {
@@ -635,11 +635,11 @@ async function maskRunCardCase(context) {
     const fullNumber = Number((labels.full.match(/V(\d+)/) ?? [])[1])
 
     if (fullNumber !== maskNumber + 1) {
-      throw new Error(`Full output is V${String(fullNumber)}, wanted V${String(maskNumber + 1)}`)
+      throw new Error(`Raw model output is V${String(fullNumber)}, wanted V${String(maskNumber + 1)}`)
     }
 
     if (labels.isChild !== 'true') {
-      throw new Error('The Full output is not an indented child row')
+      throw new Error('The Raw model output is not an indented child row')
     }
 
     await driver.click(
@@ -648,11 +648,11 @@ async function maskRunCardCase(context) {
     await driver.waitFor(
       `document.querySelector('[data-edit-version="${fullOutput.id}"][data-edit-cover="true"]') !== null`,
       WAIT_MS,
-      'the Full output as cover',
+      'the Raw model output as cover',
     )
 
     if ((await readStack(server, record.id)).coverId !== fullOutput.id) {
-      throw new Error('The Full output cover did not reach the stack')
+      throw new Error('The Raw model output cover did not reach the stack')
     }
 
     await driver.pressKey('Escape')

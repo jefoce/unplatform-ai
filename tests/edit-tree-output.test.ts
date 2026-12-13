@@ -68,7 +68,7 @@ const newOutput = version({
   createdAt: '2026-01-02',
   generationId: 'gen-1',
   hidden: true,
-  label: 'Full output',
+  label: 'Raw model output',
 })
 
 const legacyOutput = version({
@@ -77,7 +77,7 @@ const legacyOutput = version({
   createdAt: '2026-01-02',
   generationId: 'gen-1',
   hidden: true,
-  label: 'Full output',
+  label: 'Raw model output',
 })
 
 const legacyMask = { ...masked, parentId: 'out' }
@@ -94,7 +94,7 @@ describe('mask full output rows', () => {
 
     expect(rowIds([root, masked, newOutput])).toEqual([1, 2, 3])
     expect(rows[2]?.isChild).toBe(true)
-    expect(rows[2]?.label).toBe('V3 · Full output')
+    expect(rows[2]?.label).toBe('V3 · Raw model output')
     expect(rows[1]?.label).toBe('V2 · Edit mask')
     expect(editStackSummary(stackWith([root, masked, newOutput])).count).toBe(3)
   })
@@ -110,7 +110,7 @@ describe('mask full output rows', () => {
 
     expect(rowIds([root, legacyOutput, legacyMask])).toEqual([1, 2, 3])
     expect(rows[1]?.fromNumber).toBeNull()
-    expect(rows[2]?.label).toBe('V3 · Full output')
+    expect(rows[2]?.label).toBe('V3 · Raw model output')
   })
 
   it('maps a legacy sibling full output to the same numbered child row', () => {
@@ -131,7 +131,7 @@ describe('mask full output rows', () => {
     expect(versionNumberFor([root, masked, newOutput], 'v2')).toBe(2)
   })
 
-  it('names the Full output as the parent of a run from it', () => {
+  it('names the Raw model output as the parent of a run from it', () => {
     const run = version({ id: 'v3', parentId: 'out', createdAt: '2026-01-03' })
     const rows = flattenVersionTree([root, masked, newOutput, run])
 
@@ -153,7 +153,7 @@ describe('mask full output rows', () => {
       createdAt: '2026-01-04',
       generationId: 'gen-1',
       hidden: true,
-      label: 'Full output',
+      label: 'Raw model output',
     })
 
     const maskedLater = version({

@@ -36,11 +36,11 @@ function deleteDescriptionOf(stack: EditStack | null, version: EditVersion | nul
   }
 
   if (version.hidden === true) {
-    return 'This removes only the full model output.'
+    return 'This removes only the raw model output.'
   }
 
   if (isMaskEditVersion(version) && editDeleteRules(stack, version.id).childCount > 0) {
-    return 'This Mask edit and its full model output are removed together.'
+    return 'This Mask edit and its raw model output are removed together.'
   }
 
   return 'This version has branches. Deleting it moves them to its parent.'
