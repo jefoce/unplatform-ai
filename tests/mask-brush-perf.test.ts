@@ -8,7 +8,6 @@ import type { Renderer } from '@/features/tools/mask/mask-renderer'
 
 const IMAGE = 4096
 const FULL_RADIUS = 400
-const ZOOM = 0.25
 const SAMPLES = 400
 const BASELINE_SAMPLES = 120
 
@@ -64,7 +63,6 @@ function liveDurations(): number[] {
     radius: FULL_RADIUS,
     hardness: 0,
     isErase: false,
-    zoomScale: ZOOM,
   })
 
   if (session === null) {

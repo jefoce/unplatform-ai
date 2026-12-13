@@ -15,7 +15,6 @@ export interface PointerContext {
   height: number
   radius: number
   hardness: number
-  zoomScale: number
   tint: readonly [number, number, number, number]
   isErase: boolean
   isSegment: boolean

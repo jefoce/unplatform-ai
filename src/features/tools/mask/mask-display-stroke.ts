@@ -17,7 +17,6 @@ interface CreateLiveStrokeParams {
   radius: number
   hardness: number
   isErase: boolean
-  zoomScale?: number
 }
 
 export interface LiveStrokeSession {

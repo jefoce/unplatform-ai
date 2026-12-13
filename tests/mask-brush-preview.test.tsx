@@ -83,7 +83,6 @@ describe('mask live eraser', () => {
       radius: 10,
       hardness: 1,
       isErase: true,
-      zoomScale: 1,
     })
 
     expect(session).not.toBeNull()

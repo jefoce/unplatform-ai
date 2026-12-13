@@ -88,7 +88,6 @@ export function MaskCanvas(props: MaskCanvasProps) {
     height: props.height,
     radius: props.radius,
     hardness: props.hardness,
-    zoomScale: viewScale,
     tint: props.tint ?? TINT,
     tool: props.tool,
     isSegmentAllowed: props.isSegmentAllowed,

@@ -64,7 +64,6 @@ function openLiveStroke(context: PointerContext): LiveStrokeSession | null {
     radius: context.radius,
     hardness: context.hardness,
     isErase: context.isErase,
-    zoomScale: context.zoomScale,
   })
 }
 

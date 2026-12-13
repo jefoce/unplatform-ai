@@ -145,7 +145,7 @@ function coversChanges(
   return true
 }
 
-function previewAt(zoomScale: number, isErase: boolean) {
+function previewAt(isErase: boolean) {
   const fake = fakeRenderer()
   const mask = baseMask()
 
@@ -157,7 +157,6 @@ function previewAt(zoomScale: number, isErase: boolean) {
     radius: 7,
     hardness: 0.6,
     isErase,
-    zoomScale,
   })
 
   if (live === null) {
@@ -187,28 +186,27 @@ function previewAt(zoomScale: number, isErase: boolean) {
   return { live, applied, fake, before: mask }
 }
 
+// The stroke points are image pixels. The stage transform across zoom is covered by the mask e2e.
 describe('mask preview matches the applied stroke', () => {
   for (const isErase of [false, true]) {
-    for (const zoomScale of [0.25, 1, 4]) {
-      it(`keeps ${isErase ? 'erase' : 'brush'} across zoom ${String(zoomScale)}`, () => {
-        const { live, applied, fake, before } = previewAt(zoomScale, isErase)
-        const preview = live.previewMask()
+    it(`keeps ${isErase ? 'erase' : 'brush'} pixels identical to the applied stroke`, () => {
+      const { live, applied, fake, before } = previewAt(isErase)
+      const preview = live.previewMask()
 
-        expect(iou(coverage(preview), coverage(applied))).toBeGreaterThanOrEqual(0.99)
-        expect(preview).toEqual(applied)
-        expect(coversChanges(fake.painted, before, applied)).toBe(true)
+      expect(iou(coverage(preview), coverage(applied))).toBeGreaterThanOrEqual(0.99)
+      expect(preview).toEqual(applied)
+      expect(coversChanges(fake.painted, before, applied)).toBe(true)
 
-        const previewCentroid = centroid(coverage(preview))
-        const appliedCentroid = centroid(coverage(applied))
+      const previewCentroid = centroid(coverage(preview))
+      const appliedCentroid = centroid(coverage(applied))
 
-        const offset = Math.hypot(
-          previewCentroid.x - appliedCentroid.x,
-          previewCentroid.y - appliedCentroid.y,
-        )
+      const offset = Math.hypot(
+        previewCentroid.x - appliedCentroid.x,
+        previewCentroid.y - appliedCentroid.y,
+      )
 
-        expect(offset).toBeLessThanOrEqual(1)
-      })
-    }
+      expect(offset).toBeLessThanOrEqual(1)
+    })
   }
 
   it('restores the committed mask when the stroke is dropped', () => {
@@ -222,7 +220,6 @@ describe('mask preview matches the applied stroke', () => {
       radius: 7,
       hardness: 0.6,
       isErase: true,
-      zoomScale: 1,
     })
 
     if (live === null) {
@@ -248,7 +245,6 @@ describe('mask preview matches the applied stroke', () => {
       radius: 7,
       hardness: 0.6,
       isErase: true,
-      zoomScale: 1,
     })
 
     if (live === null) {
