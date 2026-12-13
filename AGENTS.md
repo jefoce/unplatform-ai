@@ -211,12 +211,18 @@ Rules the user keeps retesting. Each line names the owner that enforces it.
 - Unknown is never `$0` (`formatEstimate`, `formatPriceEstimate`).
 - Discounts read the same everywhere (`formatPrice`).
 - Every model states "from" (`fromPriceText`).
+- A picker row shows one price, the final only. The Model card keeps the struck list rate and the % off chip (`ModelImagePrice`, `ModelVideoPrice`, `ModelPicker`).
+- `≈` only for a real estimate, token pricing or a fallback rate. An exact per-second rate times a known duration is exact (`videoFormulaIsApproximate`, `isApproximate`).
 
 ### Mask
 
 - Capability and transport live in `src/core`, and the server recomputes them (`canTakeMask`, `maskTransportForPreset`, `maskTransportFor`).
 - Never a silent downgrade (`maskTransportFor` fallback, the model switch warning).
 - The composite rules are colour match, change-aware region, feather and multi-band blend (`src/server/tools/mask/composite.ts` composite).
+
+### Depth
+
+- Depth maps are content-only. Crop the letterbox to the content rectangle before any resize, one content-map helper for image, video, Blur and the Blur preview (`blur-background` `content.mjs` `cropMap`, `upsampleDepth`).
 
 ### Models
 
@@ -228,6 +234,7 @@ Rules the user keeps retesting. Each line names the owner that enforces it.
 - One polled read per check (`driver.waitFor`).
 - Every UI fix gets a screenshot the orchestrator opens (`captureDpr2`).
 - Visual geometry is measured on pixels (`getBoundingClientRect`).
+- A rim geometry change needs a baseline crop compare (`tools/tool-mode-action-geometry`, the liquid-shape baseline `8e86a8bba`).
 
 ## React
 
