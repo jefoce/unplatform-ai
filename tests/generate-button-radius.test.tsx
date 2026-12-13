@@ -30,14 +30,14 @@ function classOf(variant: 'panel' | 'compact'): string {
 }
 
 describe('generate button radius', () => {
-  it('gives a compact bar button only the action radius', () => {
+  it('gives the compact bar button the baseline Generate control radius', () => {
     const className = classOf('compact')
 
-    expect(className).toContain('rounded-action')
-    expect(className).not.toContain('rounded-control')
+    expect(className).toContain('rounded-control')
+    expect(className).not.toContain('rounded-action')
   })
 
-  it('gives a panel button only the control radius', () => {
+  it('gives the panel button the same control radius', () => {
     const className = classOf('panel')
 
     expect(className).toContain('rounded-control')

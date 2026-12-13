@@ -14,7 +14,6 @@ import { registerPickerAnchor } from '@/features/media-picker/picker/anchors'
 import { ToolRunFailure } from '@/features/shared/ToolRunFailure'
 import type { ImageGridItem } from '@/lib/feed/output-items'
 
-import { LiquidBackdrop } from './LiquidBackdrop'
 import { LiquidGenerate } from './LiquidGenerate'
 import { ToolBarControls } from './ToolBarControls'
 import { ToolBarInput } from './ToolBarInput'
@@ -115,15 +114,14 @@ export function ToolImagePromptBar(props: ToolImagePromptBarProps) {
     >
       <div ref={barRef} className="w-full max-w-220" data-landmark="prompt-bar-shell">
         <div
-          className="rounded-panel glass p-1 shadow-prompt [--glass-edge:0_0_transparent] [--glass-rim:0_0_transparent] [--inset:0.25rem] [--r-outer:var(--radius-panel)]"
+          className="rounded-panel glass p-1 shadow-prompt [--inset:0.25rem] [--r-outer:var(--radius-panel)]"
           data-landmark="prompt-bar-surface"
           data-glass-refract
         >
           <div
-            className="relative isolate flex flex-col gap-3 concentric p-3"
+            className="relative isolate flex flex-col gap-3 concentric glass-control p-3"
             data-landmark="prompt-bar-body"
           >
-            <LiquidBackdrop />
             <LiquidGenerate />
 
             <ToolBarInput
