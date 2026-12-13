@@ -199,6 +199,21 @@ function scheduleIdle(params: IdleParams): void {
   entry.idleTimer = timer
 }
 
+/**
+ * Drops a child that terminated before its exit event landed, so the next
+ * acquire spawns a fresh one instead of posting into a corpse.
+ */
+function dropTerminated(loaded: Map<string, LoadedModel>): void {
+  for (const [modelId, entry] of loaded) {
+    if (entry.worker.isTerminated?.() !== true) {
+      continue
+    }
+
+    clearIdle(entry)
+    loaded.delete(modelId)
+  }
+}
+
 export function createModelPool(options: ModelPoolOptions = DEFAULT_OPTIONS): ModelPool {
   const specs = new Map<string, ModelPoolSpec<unknown>>()
   const loaded = new Map<string, LoadedModel>()
@@ -229,6 +244,8 @@ export function createModelPool(options: ModelPoolOptions = DEFAULT_OPTIONS): Mo
   }
 
   async function acquire<TClient>(modelId: string): Promise<ModelPoolEntry<TClient>> {
+    dropTerminated(loaded)
+
     const existing = loaded.get(modelId)
 
     if (!isNil(existing)) {

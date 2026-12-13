@@ -39,6 +39,7 @@ export interface EngineWorker {
   unref(): void
   terminate(): Promise<void>
   isReady(): boolean
+  isTerminated?(): boolean
 }
 
 interface EngineProcessParams {
@@ -55,6 +56,7 @@ class EngineProcess implements EngineWorker {
   private readonly recordId: string | undefined
   private startupStderr = ''
   private ready = false
+  private terminated = false
   private loggedStartFailure = false
 
   constructor(params: EngineProcessParams) {
@@ -135,7 +137,17 @@ class EngineProcess implements EngineWorker {
     return this.ready
   }
 
+  /**
+   * True as soon as terminate starts, before the exit event lands, so the pool
+   * never hands out a child that can no longer answer.
+   */
+  isTerminated(): boolean {
+    return this.terminated
+  }
+
   async terminate(): Promise<void> {
+    this.terminated = true
+
     if (!isNil(this.child.exitCode) || !isNil(this.child.signalCode)) {
       return
     }
