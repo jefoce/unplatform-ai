@@ -251,6 +251,10 @@ async function addSeedVersion(server, seeded) {
   })
 
   await fs.writeFile(file, JSON.stringify(stack))
+  await server.api(`/api/edits/${seeded.id}/cover`, {
+    method: 'PATCH',
+    body: JSON.stringify({ coverId: seeded.versionId }),
+  })
 }
 
 async function openSourceTile(driver, recordId) {
@@ -317,6 +321,9 @@ async function clickRunControl(driver, runId, labelPrefix) {
 async function maskRunCardCase(context) {
   const { driver, server } = context
   const record = await seedImageWithVersion(server, 'e2e mask run card')
+
+  await addSeedVersion(server, record)
+
   const knownRuns = new Set()
 
   try {
@@ -344,6 +351,41 @@ async function maskRunCardCase(context) {
       await driver.evaluate(`window.__e2e.exists(${JSON.stringify(tileSelector(firstRun.id))})`)
     ) {
       throw new Error('The running mask run drew its own card')
+    }
+
+    const runningBadge = await driver.evaluate(`(() => {
+      const tile = document.querySelector(${JSON.stringify(tileSelector(record.id))})
+      if (tile === null) return null
+      const badge = tile.querySelector('[data-edit-badge]')
+      const pill = tile.querySelector('[data-run-badge]') ?? tile.querySelector('[data-status-label]')
+      if (badge === null || pill === null) return null
+      const tileRect = tile.getBoundingClientRect()
+      const badgeRect = badge.getBoundingClientRect()
+      const pillRect = pill.getBoundingClientRect()
+      return {
+        text: badge.innerText.trim(),
+        label: badge.getAttribute('aria-label'),
+        isTopLeft:
+          badgeRect.x - tileRect.x < tileRect.width / 2 &&
+          badgeRect.y - tileRect.y < tileRect.height / 2,
+        isClear:
+          badgeRect.right <= pillRect.left ||
+          pillRect.right <= badgeRect.left ||
+          badgeRect.bottom <= pillRect.top ||
+          pillRect.bottom <= badgeRect.top,
+      }
+    })()`)
+
+    if (runningBadge === null) {
+      throw new Error('The running source card has no versions badge')
+    }
+
+    if (runningBadge.text !== '2' || runningBadge.label !== '2 versions') {
+      throw new Error(`The running versions badge is ${JSON.stringify(runningBadge)}`)
+    }
+
+    if (!runningBadge.isTopLeft || !runningBadge.isClear) {
+      throw new Error(`The running versions badge is placed wrong: ${JSON.stringify(runningBadge)}`)
     }
 
     await captureDpr2({

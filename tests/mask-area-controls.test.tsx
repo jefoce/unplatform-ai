@@ -3,7 +3,8 @@ import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/re
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { MaskAreaControls } from '@/features/tools/mask/mask-area-controls'
-import type { MaskAreaItem } from '@/features/tools/mask/mask-area-model'
+import type { MaskAreaActions, MaskAreaItem } from '@/features/tools/mask/mask-area-model'
+import { MaskAreaRectView } from '@/features/tools/mask/mask-area-rect'
 
 afterEach(() => {
   cleanup()
@@ -18,6 +19,16 @@ function area(prompt: string): MaskAreaItem {
     refVersionId: null,
     prompt,
     mask: null,
+  }
+}
+
+function actions(): MaskAreaActions {
+  return {
+    versions: [],
+    onSetShape: vi.fn(),
+    onSetVersion: vi.fn(),
+    onSetPrompt: vi.fn(),
+    onDelete: vi.fn(),
   }
 }
 
@@ -36,6 +47,13 @@ describe('mask area controls', () => {
 
     expect(screen.getByLabelText('Move area 1')).toBeTruthy()
     expect(screen.getByLabelText('Edit text for area 1')).toBeTruthy()
+
+    const textButton = screen.getByLabelText('Edit text for area 1')
+
+    expect(textButton.getAttribute('data-mask-area-text')).toBe('add')
+    expect(textButton.className).toContain('size-5')
+    expect(screen.getByLabelText('Move area 1').className).toContain('size-5')
+    expect(textButton.closest('.glass-control')).toBeTruthy()
   })
 
   it('prefills the field and writes every keystroke to the draft', async () => {
@@ -50,6 +68,10 @@ describe('mask area controls', () => {
         onSetPrompt={onSetPrompt}
         onOpenOptions={vi.fn()}
       />,
+    )
+
+    expect(screen.getByLabelText('Edit text for area 1').getAttribute('data-mask-area-text')).toBe(
+      'filled',
     )
 
     fireEvent.click(screen.getByLabelText('Edit text for area 1'))
@@ -85,5 +107,33 @@ describe('mask area controls', () => {
     await waitFor(() => {
       expect(screen.queryByLabelText('Text for area 1')).toBeNull()
     })
+  })
+})
+
+describe('mask area rect controls', () => {
+  it('anchors the number group just outside the top-left corner', () => {
+    render(
+      <MaskAreaRectView
+        area={area('')}
+        number={1}
+        src={null}
+        refLabel={null}
+        isSelected={false}
+        size={{ width: 1024, height: 1024 }}
+        promptMaxChars={null}
+        actions={actions()}
+        onSelect={vi.fn()}
+        onUpdateRect={vi.fn()}
+        onOutline={vi.fn()}
+      />,
+    )
+
+    const surface = screen.getByLabelText('Move area 1').closest('.glass-control')
+    const anchor = surface?.parentElement
+
+    expect(surface).toBeTruthy()
+    expect(anchor?.className).toContain('right-full')
+    expect(anchor?.className).toContain('bottom-full')
+    expect(anchor?.className).not.toContain('-translate-1/2')
   })
 })

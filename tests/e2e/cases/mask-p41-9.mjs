@@ -1,3 +1,7 @@
+import path from 'node:path'
+
+import sharp from 'sharp'
+
 import { clickFirstGeneration, selectLocalImageModel } from '../lib/mask.mjs'
 import {
   clickGenerate,
@@ -17,9 +21,20 @@ const MASK_EDITOR = '[data-mask-editor]'
 const STAGE = '[data-mask-stage]'
 const AREA = '[data-mask-area-rect]'
 const MOVE = `${AREA} [data-mask-area-number]`
-const TEXT_BUTTON = `${AREA} [aria-label="Edit text for area 1"]`
+const TEXT_BUTTON = `${AREA} [data-mask-area-text]`
 const TEXT_FIELD = '[aria-label="Text for area 1"]'
 const MAIN_CANVAS = '[data-mask-canvas] canvas'
+const IMAGE_BOX = '[data-mask-image-box]'
+const ADD_LAYER = '[data-mask-add-layer]'
+const LAYER_ROW = '[data-mask-layer-row]'
+const TEXTURED_FIXTURE = path.join(
+  import.meta.dirname,
+  '..',
+  '..',
+  'fixtures',
+  'engines',
+  'gray.jpg',
+)
 
 const DRAFT_STATE = `(() => {
   const raw = window.localStorage.getItem(${JSON.stringify(STORAGE_KEYS.imageDraft)})
@@ -67,16 +82,6 @@ async function openEditor(context) {
   )
 
   return record
-}
-
-async function canvasRect(driver) {
-  const rect = await driver.evaluate(`window.__e2e.rect(${JSON.stringify(STAGE)})`)
-
-  if (rect === null || rect.width < 200 || rect.height < 200) {
-    throw new Error(`The mask stage rect is ${JSON.stringify(rect)}`)
-  }
-
-  return rect
 }
 
 async function dragOnCanvas(driver, from, to, steps = 16) {
@@ -141,26 +146,183 @@ async function createRectArea(driver) {
   await driver.waitFor(`window.__e2e.exists(${JSON.stringify(AREA)})`, WAIT_MS, 'the rect area')
 }
 
-async function paintBrush(driver) {
-  const stage = await canvasRect(driver)
+async function imageBoxRect(driver) {
+  const rect = await driver.evaluate(`window.__e2e.rect(${JSON.stringify(IMAGE_BOX)})`)
+
+  if (rect === null || rect.width < 200 || rect.height < 200) {
+    throw new Error(`The mask image box is ${JSON.stringify(rect)}`)
+  }
+
+  return rect
+}
+
+async function paintBand(driver) {
+  const box = await imageBoxRect(driver)
+  const y = box.y + box.height * 0.78
 
   await driver.clickText('Brush')
   await dragOnCanvas(
     driver,
-    { x: stage.x + stage.width * 0.4, y: stage.y + stage.height * 0.7 },
-    { x: stage.x + stage.width * 0.55, y: stage.y + stage.height * 0.7 },
+    { x: box.x + box.width * 0.16, y },
+    { x: box.x + box.width * 0.62, y },
+    24,
   )
 }
 
-async function eraseStroke(driver) {
-  const stage = await canvasRect(driver)
+async function eraseBand(driver, xFraction) {
+  const box = await imageBoxRect(driver)
+  const x = box.x + box.width * xFraction
+  const top = box.y + box.height * 0.7
+  const bottom = box.y + box.height * 0.86
 
   await driver.clickText('Erase')
-  await dragOnCanvas(
-    driver,
-    { x: stage.x + stage.width * 0.42, y: stage.y + stage.height * 0.7 },
-    { x: stage.x + stage.width * 0.48, y: stage.y + stage.height * 0.7 },
+  await dragOnCanvas(driver, { x, y: top }, { x, y: bottom }, 12)
+}
+
+async function selectLayer(driver, index) {
+  await driver.waitFor(
+    `document.querySelectorAll(${JSON.stringify(LAYER_ROW)})[${String(index)}] !== undefined`,
+    WAIT_MS,
+    `the mask layer ${String(index)} row`,
   )
+
+  const areaId = await driver.evaluate(
+    `document.querySelectorAll(${JSON.stringify(LAYER_ROW)})[${String(index)}]?.dataset.areaId`,
+  )
+
+  if (typeof areaId !== 'string' || areaId === '') {
+    throw new Error(`The mask layer ${String(index)} is missing`)
+  }
+
+  await driver.click(`${LAYER_ROW}[data-area-id="${areaId}"]`)
+  await driver.waitFor(
+    `document.querySelectorAll(${JSON.stringify(LAYER_ROW)})[${String(index)}]?.dataset.selected === 'true'`,
+    WAIT_MS,
+    `the mask layer ${String(index)} selection`,
+  )
+}
+
+async function captureDpr2(params) {
+  const { driver, width, height, name } = params
+
+  await driver.setViewport(width, height, 2)
+  await driver.waitFor('window.devicePixelRatio === 2', WAIT_MS, 'the DPR 2 viewport')
+  const file = await driver.captureScreenshot(name)
+
+  console.log(`# screenshot ${file}`)
+  await driver.setViewport(width, height)
+  await driver.waitFor('window.devicePixelRatio === 1', WAIT_MS, 'the DPR 1 viewport')
+}
+
+async function maskPixels(driver) {
+  const dataUrl = await canvasData(driver)
+  const base64 = dataUrl.slice(dataUrl.indexOf(',') + 1)
+  const decoded = await sharp(Buffer.from(base64, 'base64'))
+    .raw()
+    .toBuffer({ resolveWithObject: true })
+
+  return decoded
+}
+
+function enabledMaskOf(decoded) {
+  const { data, info } = decoded
+
+  if (info.channels !== 4) {
+    throw new Error(`The mask PNG has ${String(info.channels)} channels, wanted RGBA`)
+  }
+
+  const enabled = new Uint8Array(info.width * info.height)
+  let count = 0
+  let sumX = 0
+  let sumY = 0
+
+  for (let index = 0; index < enabled.length; index += 1) {
+    if (data[index * 4 + 3] === 0) {
+      continue
+    }
+
+    enabled[index] = 1
+    count += 1
+    const x = index % info.width
+    sumX += x
+    sumY += (index - x) / info.width
+  }
+
+  return {
+    enabled,
+    count,
+    width: info.width,
+    height: info.height,
+    cx: count === 0 ? 0 : sumX / count,
+    cy: count === 0 ? 0 : sumY / count,
+  }
+}
+
+function removedPixels(pre, post) {
+  const enabled = new Uint8Array(pre.enabled.length)
+  let count = 0
+  let sumX = 0
+  let sumY = 0
+
+  for (let index = 0; index < enabled.length; index += 1) {
+    if (pre.enabled[index] === 0 || post.enabled[index] !== 0) {
+      continue
+    }
+
+    enabled[index] = 1
+    count += 1
+    const x = index % pre.width
+    sumX += x
+    sumY += (index - x) / pre.width
+  }
+
+  return {
+    enabled,
+    count,
+    width: pre.width,
+    height: pre.height,
+    cx: count === 0 ? 0 : sumX / count,
+    cy: count === 0 ? 0 : sumY / count,
+  }
+}
+
+function overlapOf(left, right) {
+  let intersection = 0
+  let union = 0
+
+  for (let index = 0; index < left.enabled.length; index += 1) {
+    const hasLeft = left.enabled[index] === 1
+    const hasRight = right.enabled[index] === 1
+
+    if (hasLeft && hasRight) {
+      intersection += 1
+    }
+
+    if (hasLeft || hasRight) {
+      union += 1
+    }
+  }
+
+  return union === 0 ? 1 : intersection / union
+}
+
+function assertMaskMatch(left, right, label) {
+  if (left.width !== right.width || left.height !== right.height) {
+    throw new Error(
+      `${label}: mask sizes ${String(left.width)}x${String(left.height)} and ${String(right.width)}x${String(right.height)} differ`,
+    )
+  }
+
+  const iou = overlapOf(left, right)
+  const drift = Math.max(Math.abs(left.cx - right.cx), Math.abs(left.cy - right.cy))
+
+  if (iou < 0.98 || drift > 1) {
+    throw new Error(
+      `${label}: IoU ${iou.toFixed(4)} and centroid drift ${drift.toFixed(2)} image px`,
+    )
+  }
+
+  return { iou, drift }
 }
 
 async function canvasData(driver) {
@@ -273,6 +435,20 @@ async function typePrompt(driver, text) {
   await driver.pressKey('Escape', 'Escape')
 }
 
+async function typeAreaText(driver, number, text) {
+  const button = `[aria-label="Edit text for area ${String(number)}"]`
+  const field = `[aria-label="Text for area ${String(number)}"]`
+
+  await driver.mouseClick(button)
+  await driver.waitFor(
+    `window.__e2e.exists(${JSON.stringify(field)})`,
+    WAIT_MS,
+    `the area ${String(number)} text field`,
+  )
+  await driver.typeInto(field, text)
+  await driver.pressKey('Escape', 'Escape')
+}
+
 async function applyEditor(driver) {
   await driver.clickText('Apply')
   await driver.waitFor(
@@ -311,11 +487,30 @@ async function p419Case(context) {
       const text = document.querySelector(${JSON.stringify(TEXT_BUTTON)})
       if (move === null || text === null) return null
       const surface = move.closest('.glass-control')
+      const area = document.querySelector(${JSON.stringify(AREA)})
+      const handle = area?.querySelector('[data-handle="nw"]')
+      if (surface === null || area === null || handle === null || handle === undefined) return null
+      const rectOf = (node) => {
+        const rect = node.getBoundingClientRect()
+        return { x: rect.x, y: rect.y, width: rect.width, height: rect.height, right: rect.right, bottom: rect.bottom }
+      }
+      const textRect = text.getBoundingClientRect()
+      const hit = document.elementFromPoint(
+        textRect.x + textRect.width / 2,
+        textRect.y + textRect.height / 2,
+      )
       return {
         moveLabel: move.getAttribute('aria-label'),
         textLabel: text.getAttribute('aria-label'),
+        textState: text.dataset.maskAreaText,
+        textWidth: textRect.width,
+        textHeight: textRect.height,
+        textHit: hit === text || text.contains(hit),
         isGlass: surface !== null,
         moveCursor: getComputedStyle(move).cursor,
+        surface: rectOf(surface),
+        area: rectOf(area),
+        handle: rectOf(handle),
       }
     })()`)
 
@@ -330,6 +525,24 @@ async function p419Case(context) {
     if (!group.isGlass || group.moveCursor !== 'move') {
       throw new Error(`The area control style is ${JSON.stringify(group)}`)
     }
+
+    if (group.textState !== 'add' || group.textWidth < 18 || group.textHeight < 18) {
+      throw new Error(`The text button add state is ${JSON.stringify(group)}`)
+    }
+
+    if (!group.textHit) {
+      throw new Error('The text button is covered at its center')
+    }
+
+    if (group.surface.right > group.handle.x + 0.5 || group.surface.bottom > group.handle.y + 0.5) {
+      throw new Error(
+        `The control group ${JSON.stringify(group.surface)} covers the top-left handle ${JSON.stringify(group.handle)}`,
+      )
+    }
+
+    console.log(
+      `mask-p41-9: control ${JSON.stringify(group.surface)} clears nw handle ${JSON.stringify(group.handle)}`,
+    )
 
     const beforeMove = await areaRect(driver)
     const moveBox = await driver.evaluate(`window.__e2e.rect(${JSON.stringify(MOVE)})`)
@@ -374,19 +587,63 @@ async function p419Case(context) {
       throw new Error('The committed area text changed before Apply')
     }
 
-    await paintBrush(driver)
-    await eraseStroke(driver)
+    const filledState = await driver.evaluate(
+      `document.querySelector(${JSON.stringify(TEXT_BUTTON)})?.dataset.maskAreaText`,
+    )
 
-    const beforeApply = await canvasData(driver)
+    if (filledState !== 'filled') {
+      throw new Error(`The text button filled state is ${JSON.stringify(filledState)}`)
+    }
+
+    await captureDpr2({
+      driver,
+      width: context.width,
+      height: context.height,
+      name: 'mask-p41-9-controls',
+    })
+
+    await driver.click(ADD_LAYER)
+    await driver.waitFor(
+      `document.querySelectorAll(${JSON.stringify(LAYER_ROW)}).length === 2`,
+      WAIT_MS,
+      'the brush layer',
+    )
+    await selectLayer(driver, 1)
+
+    await paintBand(driver)
+    await typeAreaText(driver, 2, 'make it natural')
+
+    const preErase = enabledMaskOf(await maskPixels(driver))
+
+    if (preErase.count === 0) {
+      throw new Error('The brush band painted no mask pixels')
+    }
+
+    await captureDpr2({
+      driver,
+      width: context.width,
+      height: context.height,
+      name: 'mask-p41-9-before-erase',
+    })
+
+    await eraseBand(driver, 0.2)
+
+    const before = enabledMaskOf(await maskPixels(driver))
     const beforeSignature = await driver.evaluate(
       `document.querySelector('[data-mask-canvas]')?.dataset.maskSignature`,
     )
+    const erasedPreview = removedPixels(preErase, before)
 
-    if (beforeApply === '') {
-      throw new Error('The mask canvas has no pixels')
+    if (erasedPreview.count < 200) {
+      throw new Error(`The eraser removed ${String(erasedPreview.count)} mask pixels`)
     }
 
-    await driver.captureScreenshot('mask-p41-9-before-apply')
+    await captureDpr2({
+      driver,
+      width: context.width,
+      height: context.height,
+      name: 'mask-p41-9-after-erase',
+    })
 
     await applyEditor(driver)
     await driver.waitFor(
@@ -411,6 +668,7 @@ async function p419Case(context) {
     }
 
     await reopenEditor(driver)
+    await selectLayer(driver, 1)
     await driver.waitFor(
       `document.querySelector('[data-mask-canvas]')?.dataset.maskSignature === ${JSON.stringify(beforeSignature)}`,
       WAIT_MS,
@@ -420,20 +678,30 @@ async function p419Case(context) {
       `new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve(true))))`,
     )
 
-    const afterApply = await canvasData(driver)
+    const after = enabledMaskOf(await maskPixels(driver))
+    const erasedApplied = removedPixels(preErase, after)
+    const erasedMatch = assertMaskMatch(erasedPreview, erasedApplied, 'erased region')
+    const wholeMatch = assertMaskMatch(before, after, 'mask')
 
-    if (afterApply !== beforeApply) {
-      throw new Error('The preview and the applied mask differ')
-    }
+    console.log(
+      `mask-p41-9: erased IoU ${erasedMatch.iou.toFixed(4)}, drift ${erasedMatch.drift.toFixed(2)} image px, mask IoU ${wholeMatch.iou.toFixed(4)}`,
+    )
 
-    await driver.captureScreenshot('mask-p41-9-after-apply')
-    await driver.captureScreenshot('mask-p41-9-controls')
+    await captureDpr2({
+      driver,
+      width: context.width,
+      height: context.height,
+      name: 'mask-p41-9-after-apply',
+    })
 
-    const appliedCanvas = afterApply
+    const appliedCanvas = await canvasData(driver)
+    const appliedSignature = await driver.evaluate(
+      `document.querySelector('[data-mask-canvas]')?.dataset.maskSignature`,
+    )
     const appliedRect = await areaRect(driver)
 
     await typePrompt(driver, 'discard me')
-    await eraseStroke(driver)
+    await eraseBand(driver, 0.5)
 
     await driver.clickText('Cancel')
     await driver.waitFor(
@@ -457,6 +725,12 @@ async function p419Case(context) {
     }
 
     await reopenEditor(driver)
+    await selectLayer(driver, 1)
+    await driver.waitFor(
+      `document.querySelector('[data-mask-canvas]')?.dataset.maskSignature === ${JSON.stringify(appliedSignature)}`,
+      WAIT_MS,
+      'the restored mask canvas',
+    )
 
     const restoredCanvas = await canvasData(driver)
     const restoredRect = await areaRect(driver)
@@ -514,6 +788,6 @@ export const cases = [
   {
     name: 'mask/p41-9-editor',
     run: p419Case,
-    serverEnv: { OPENROUTER_MOCK: '1' },
+    serverEnv: { OPENROUTER_MOCK: '1', E2E_MOCK_IMAGE_FIXTURE: TEXTURED_FIXTURE },
   },
 ]
