@@ -7,6 +7,8 @@ interface BlurPreviewShowParams {
   versionId: string
   image: string
   band: string | null
+  depth: string | null
+  focusDepth: number | null
 }
 
 interface BlurPreviewState {
@@ -14,6 +16,8 @@ interface BlurPreviewState {
   versionId: string | null
   image: string | null
   band: string | null
+  depth: string | null
+  focusDepth: number | null
   isBandVisible: boolean
   show: (params: BlurPreviewShowParams) => void
   setBandVisible: (isVisible: boolean) => void
@@ -30,19 +34,36 @@ export const useBlurPreviewStore = create<BlurPreviewState>((set) => {
     versionId: null,
     image: null,
     band: null,
+    depth: null,
+    focusDepth: null,
     isBandVisible: false,
-    show: ({ recordId, versionId, image, band }) => {
-      set({ recordId, versionId, image, band })
+    show: ({ recordId, versionId, image, band, depth, focusDepth }) => {
+      set({ recordId, versionId, image, band, depth, focusDepth })
     },
     setBandVisible: (isBandVisible) => {
       set({ isBandVisible })
     },
     resetTarget: () => {
       // Keeps the band visibility so a focus drag shows its new contour.
-      set({ recordId: null, versionId: null, image: null, band: null })
+      set({
+        recordId: null,
+        versionId: null,
+        image: null,
+        band: null,
+        depth: null,
+        focusDepth: null,
+      })
     },
     clear: () => {
-      set({ recordId: null, versionId: null, image: null, band: null, isBandVisible: false })
+      set({
+        recordId: null,
+        versionId: null,
+        image: null,
+        band: null,
+        depth: null,
+        focusDepth: null,
+        isBandVisible: false,
+      })
     },
   }
 })

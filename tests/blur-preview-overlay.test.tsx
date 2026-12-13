@@ -8,6 +8,8 @@ import type { BlurPreviewState } from '@/features/tools/use-blur-preview'
 
 const PREVIEW: BlurPreviewState = {
   image: 'data:image/png;base64,preview',
+  depth: null,
+  focusDepth: null,
   isRunning: false,
   error: null,
 }
@@ -39,7 +41,7 @@ describe('blur preview overlay', () => {
     const rect = { left: 10, top: 20, width: 400, height: 300 }
 
     const { container } = render(
-      <BlurPreviewOverlay rect={rect} preview={PREVIEW} hasAlpha={false} />,
+      <BlurPreviewOverlay rect={rect} preview={PREVIEW} hasAlpha={false} focus={null} />,
     )
 
     const overlay = container.ownerDocument.querySelector<HTMLElement>(

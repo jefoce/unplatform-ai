@@ -98,7 +98,8 @@ describe('blur preview cache', () => {
     const first = await runBlurPreview({ request })
     const second = await runBlurPreview({ request })
 
-    expect(encodeResult).toHaveBeenCalledTimes(1)
+    // The first paint encodes the blurred image and its depth map. The repeat reuses both.
+    expect(encodeResult).toHaveBeenCalledTimes(2)
     expect(second.image).toBe(first.image)
   })
 

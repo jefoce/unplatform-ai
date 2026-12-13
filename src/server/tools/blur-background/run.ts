@@ -22,6 +22,7 @@ import {
   type RgbaImage,
 } from './engine'
 import { runBlurToolJob } from './job'
+import { previewDepthOf } from './preview-depth'
 import { readSource, resized, type RgbaSource } from './read'
 import type { DepthExecutor } from './session'
 import { createSubjectReader, loadSubjectMask } from './subject'
@@ -53,6 +54,8 @@ interface BlurPreviewSource {
 export interface BlurPreviewResult {
   image: string
   band?: string
+  depth?: string
+  focusDepth?: number
 }
 
 // The decoded image rides with the depth map, so a strength change skips the decode.
@@ -248,8 +251,21 @@ async function renderBlurPreview(params: RunPreviewParams): Promise<BlurPreviewR
     band = `data:image/png;base64,${encodedBand.data.toString('base64')}`
   }
 
+  const previewDepth = await previewDepthOf({
+    recordId: request.recordId,
+    versionId: request.versionId,
+    maxSide: request.maxSide,
+    focus: request.focus,
+    depth: cached.depth,
+    subject: cached.subject,
+    width: preview.width,
+    height: preview.height,
+  })
+
   return {
     image: `data:image/png;base64,${encoded.data.toString('base64')}`,
     band,
+    depth: previewDepth.depth,
+    focusDepth: previewDepth.focusDepth,
   }
 }

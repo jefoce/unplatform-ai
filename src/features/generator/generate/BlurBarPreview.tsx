@@ -110,7 +110,12 @@ export function BlurBarPreview(props: BlurBarPreviewProps) {
         />
       </span>
       {isOpen && !isNil(geometry) && (
-        <BlurPreviewOverlay rect={geometry.rect} preview={preview} hasAlpha={hasAlpha} />
+        <BlurPreviewOverlay
+          rect={geometry.rect}
+          preview={preview}
+          hasAlpha={hasAlpha}
+          focus={focus}
+        />
       )}
     </>
   )

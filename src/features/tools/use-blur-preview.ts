@@ -5,9 +5,16 @@ import { isNil } from 'lodash-es'
 
 import { BLUR_PREVIEW_MAX_SIDE_PX } from '@/core/constants'
 import { messageOf } from '@/core/errors'
-import type { BlurPreviewRequest } from '@/core/tools/blur-background'
+import type { BlurPreviewRequest, BlurPreviewResponse } from '@/core/tools/blur-background'
 import { previewBlur } from '@/lib/api/tools'
 
+import {
+  blurPreviewCacheKey,
+  type CachedPreview,
+  previewRequestOf,
+  readPreview,
+  rememberPreview,
+} from './blur-preview-cache'
 import { useBlurPreviewStore } from './blur-preview-store'
 
 /**
@@ -17,81 +24,12 @@ import { useBlurPreviewStore } from './blur-preview-store'
  */
 const BLUR_PREVIEW_DEBOUNCE_MS = 300
 
-const PREVIEW_CACHE_LIMIT = 8
-
-const EMPTY_PREVIEW: BlurPreviewState = { image: null, isRunning: false, error: null }
-
-interface CachedPreview {
-  image: string
-  band: string | null
-}
-
-const previewCache = new Map<string, CachedPreview>()
-
-interface BlurPreviewCacheKeyParams {
-  recordId: string
-  versionId: string
-  strength: number
-  focus: number | null
-  maxSide?: number
-}
-
-/**
- * One resolved preview per source version, strength, focus and render side.
- */
-export function blurPreviewCacheKey(params: BlurPreviewCacheKeyParams): string {
-  const { recordId, versionId, strength, focus } = params
-  const maxSide = params.maxSide ?? BLUR_PREVIEW_MAX_SIDE_PX
-  let focusKey = 'auto'
-
-  if (!isNil(focus)) {
-    focusKey = String(focus)
-  }
-
-  return `${recordId}:${versionId}:${String(strength)}:${focusKey}:${String(maxSide)}`
-}
-
-export function clearBlurPreviewCache(): void {
-  previewCache.clear()
-}
-
-function rememberPreview(key: string, preview: CachedPreview): void {
-  previewCache.set(key, preview)
-
-  if (previewCache.size <= PREVIEW_CACHE_LIMIT) {
-    return
-  }
-
-  const oldest = previewCache.keys().next().value
-
-  if (!isNil(oldest)) {
-    previewCache.delete(oldest)
-  }
-}
-
-interface PreviewRequestParams {
-  recordId: string
-  versionId: string
-  strength: number
-  focus: number | null
-  maxSide: number
-}
-
-function previewRequestOf(params: PreviewRequestParams): BlurPreviewRequest {
-  const { recordId, versionId, strength, focus, maxSide } = params
-
-  const request: BlurPreviewRequest = {
-    recordId,
-    versionId,
-    strength,
-    maxSide,
-  }
-
-  if (!isNil(focus)) {
-    request.focus = focus
-  }
-
-  return request
+const EMPTY_PREVIEW: BlurPreviewState = {
+  image: null,
+  depth: null,
+  focusDepth: null,
+  isRunning: false,
+  error: null,
 }
 
 interface UseBlurPreviewParams {
@@ -107,8 +45,16 @@ interface UseBlurPreviewParams {
 
 export interface BlurPreviewState {
   image: string | null
+  depth: string | null
+  focusDepth: number | null
   isRunning: boolean
   error: string | null
+}
+
+interface PreviewSnapshot {
+  image: string
+  depth: string | null
+  focusDepth: number | null
 }
 
 interface LoadPreviewParams {
@@ -117,8 +63,42 @@ interface LoadPreviewParams {
   isCurrent: () => boolean
   cacheKey: string
   isPublish: boolean
-  onDone: (image: string) => void
+  onDone: (snapshot: PreviewSnapshot) => void
   onFailed: (error: string) => void
+}
+
+interface CommitPreviewParams {
+  request: BlurPreviewRequest
+  result: BlurPreviewResponse
+  cacheKey: string
+  isPublish: boolean
+  onDone: (snapshot: PreviewSnapshot) => void
+}
+
+function commitPreview(params: CommitPreviewParams): void {
+  const { request, result, cacheKey, isPublish, onDone } = params
+
+  const snapshot: PreviewSnapshot = {
+    image: result.image,
+    depth: result.depth ?? null,
+    focusDepth: result.focusDepth ?? null,
+  }
+
+  const band = result.band ?? null
+
+  rememberPreview(cacheKey, { ...snapshot, band })
+  onDone(snapshot)
+
+  if (!isPublish) {
+    return
+  }
+
+  useBlurPreviewStore.getState().show({
+    recordId: request.recordId,
+    versionId: request.versionId,
+    band,
+    ...snapshot,
+  })
 }
 
 async function loadPreview(params: LoadPreviewParams): Promise<void> {
@@ -131,19 +111,7 @@ async function loadPreview(params: LoadPreviewParams): Promise<void> {
       return
     }
 
-    rememberPreview(cacheKey, { image: result.image, band: result.band ?? null })
-    onDone(result.image)
-
-    if (!isPublish) {
-      return
-    }
-
-    useBlurPreviewStore.getState().show({
-      recordId: request.recordId,
-      versionId: request.versionId,
-      image: result.image,
-      band: result.band ?? null,
-    })
+    commitPreview({ request, result, cacheKey, isPublish, onDone })
   } catch (error) {
     if (signal.aborted || !isCurrent()) {
       return
@@ -176,21 +144,25 @@ function schedulePreview(params: SchedulePreviewParams): () => void {
   const current = generation.current
   const controller = new AbortController()
 
-  const handleDone = (image: string): void => {
+  const handleDone = (snapshot: PreviewSnapshot): void => {
     setState(() => {
-      return { image, isRunning: false, error: null }
+      return { ...snapshot, isRunning: false, error: null }
     })
   }
 
   const handleFailed = (error: string): void => {
     setState((previous) => {
       let image = null
+      let depth = null
+      let focusDepth = null
 
       if (isKeepPrevious) {
         image = previous.image
+        depth = previous.depth
+        focusDepth = previous.focusDepth
       }
 
-      return { image, isRunning: false, error }
+      return { image, depth, focusDepth, isRunning: false, error }
     })
   }
 
@@ -200,7 +172,7 @@ function schedulePreview(params: SchedulePreviewParams): () => void {
         return { ...previous, isRunning: true, error: null }
       }
 
-      return { image: null, isRunning: true, error: null }
+      return { image: null, depth: null, focusDepth: null, isRunning: true, error: null }
     })
 
     void loadPreview({
@@ -242,7 +214,7 @@ export function useBlurPreview(params: UseBlurPreviewParams): BlurPreviewState {
   let cached: CachedPreview | undefined
 
   if (!isNil(cacheKey)) {
-    cached = previewCache.get(cacheKey)
+    cached = readPreview(cacheKey)
   }
 
   useEffect(() => {
@@ -260,6 +232,8 @@ export function useBlurPreview(params: UseBlurPreviewParams): BlurPreviewState {
         versionId,
         image: cached.image,
         band: cached.band,
+        depth: cached.depth,
+        focusDepth: cached.focusDepth,
       })
     }
   }, [cached, recordId, versionId, isKeepPrevious, isPublish])
@@ -277,7 +251,7 @@ export function useBlurPreview(params: UseBlurPreviewParams): BlurPreviewState {
 
     const effectCacheKey = blurPreviewCacheKey({ recordId, versionId, strength, focus, maxSide })
 
-    if (previewCache.has(effectCacheKey)) {
+    if (!isNil(readPreview(effectCacheKey))) {
       // A cached preview is published by the effect above. Clearing here would
       // drop it, including the focus band.
       return
@@ -306,7 +280,13 @@ export function useBlurPreview(params: UseBlurPreviewParams): BlurPreviewState {
   }
 
   if (!isNil(cached)) {
-    return { image: cached.image, isRunning: false, error: null }
+    return {
+      image: cached.image,
+      depth: cached.depth,
+      focusDepth: cached.focusDepth,
+      isRunning: false,
+      error: null,
+    }
   }
 
   return state
