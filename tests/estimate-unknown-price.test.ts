@@ -22,6 +22,7 @@ const mocks = vi.hoisted(() => {
     priceSource: 'unknown',
     discount: 0,
     referenceSeconds: 0,
+    isApproximate: false,
   }
 
   return { isUnknown: false, unknown }

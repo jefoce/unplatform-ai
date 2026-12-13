@@ -5,7 +5,12 @@ import { primaryBinding } from '../presets/common/bindings'
 import type { ImagePreset } from '../presets/image/types'
 import type { VideoPreset } from '../presets/video/types'
 import { formatUsd } from './format'
-import { imageQuoteContext, pricePerSecWithFallback, quoteWithFallback } from './quote'
+import {
+  imageQuoteContext,
+  pricePerSecWithFallback,
+  quoteWithFallback,
+  videoFormulaIsApproximate,
+} from './quote'
 import type { SkuTable } from './types'
 
 /**
@@ -90,7 +95,7 @@ function videoFromPrice(params: VideoFromPriceParams): FromPrice | null {
 
   return {
     usd: best,
-    isApproximate: binding.pricing.formula === 'videoTokens',
+    isApproximate: videoFormulaIsApproximate(binding.pricing),
     isPerSecond: true,
   }
 }

@@ -52,4 +52,5 @@ export interface GenerationEstimate {
   priceSource: PriceSource
   discount: number
   referenceSeconds: number
+  isApproximate: boolean
 }

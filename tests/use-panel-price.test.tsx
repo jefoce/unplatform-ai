@@ -26,6 +26,7 @@ const estimate: GenerationEstimate = {
   priceSource: 'mock',
   discount: 0.25,
   referenceSeconds: 0,
+  isApproximate: false,
 }
 
 const createCache = () => {

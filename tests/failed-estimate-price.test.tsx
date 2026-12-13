@@ -138,6 +138,7 @@ const VIDEO_ESTIMATE = {
   priceSource: 'mock',
   discount: 0,
   referenceSeconds: 0,
+  isApproximate: false,
 }
 
 const IMAGE_ESTIMATE = { perImageUsd: 0.02, usd: 0.02, unit: 'image', isApproximate: true }
@@ -262,7 +263,7 @@ describe('video panel after a failed estimate', () => {
 
     await waitFor(
       () => {
-        expect(within(button).getByText('≈ $0.50')).toBeTruthy()
+        expect(within(button).getByText('$0.50')).toBeTruthy()
       },
       { timeout: 3000 },
     )
@@ -281,7 +282,7 @@ describe('video panel after a failed estimate', () => {
     )
 
     expect(button.disabled).toBe(true)
-    expect(within(button).queryByText('≈ $0.50')).toBeNull()
+    expect(within(button).queryByText('$0.50')).toBeNull()
 
     const editor = screen.getByRole('textbox', { name: 'Prompt' })
 
