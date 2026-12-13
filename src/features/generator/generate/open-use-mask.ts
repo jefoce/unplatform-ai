@@ -14,7 +14,7 @@ export interface OpenUseMaskParams {
  */
 export async function openUseMask(params: OpenUseMaskParams): Promise<void> {
   const { item, versionId } = params
-  const isReady = await prepareMaskMode()
+  const isReady = await prepareMaskMode(item.source.input.presetId)
 
   if (!isReady) {
     return

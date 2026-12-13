@@ -3,22 +3,36 @@
 import { isNil } from 'lodash-es'
 import { toast } from 'sonner'
 
+import type { ImagePreset } from '@/core/presets/image/types'
 import { confirmAction } from '@/ui/confirm'
 
 import { maskModePlan } from './mask-mode-plan'
 import { switchMaskModelTo } from './mask-model-switch'
-import { currentImagePreset, defaultMaskPreset } from './preset'
+import { currentImagePreset, defaultMaskPreset, maskPresetForRecord } from './preset'
 import { useImageGeneratorStore } from './store'
 import { useToolModeStore } from './tool-mode-store'
 
 /**
- * Leaves a tool and moves to a mask-capable model before Use mask opens.
- * Returns false when the warning is cancelled or no mask model is ready.
+ * Plan preset: the record model when a record is being opened, so a
+ * mask-capable record never warns about the bar's default model.
  */
-export async function prepareMaskMode(): Promise<boolean> {
+function maskModePreset(recordPresetId: string | undefined, barPresetId: string): ImagePreset {
+  if (isNil(recordPresetId)) {
+    return currentImagePreset(barPresetId)
+  }
+
+  return maskPresetForRecord(recordPresetId, barPresetId) ?? currentImagePreset(barPresetId)
+}
+
+/**
+ * Leaves a tool before Use mask opens and warns when the model cannot mask.
+ * With a record preset id the plan uses the record model, so a mask-capable
+ * record opens directly. Returns false when the warning is cancelled.
+ */
+export async function prepareMaskMode(recordPresetId?: string): Promise<boolean> {
   const state = useImageGeneratorStore.getState()
   const toolKind = useToolModeStore.getState().toolKind
-  const preset = currentImagePreset(state.presetId)
+  const preset = maskModePreset(recordPresetId, state.presetId)
   const target = defaultMaskPreset()
   const plan = maskModePlan({ toolKind, preset, target })
 
