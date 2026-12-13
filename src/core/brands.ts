@@ -3,9 +3,9 @@ import { isNil } from 'lodash-es'
 export const BRAND_KEYS = [
   'openai',
   'google',
-  'flux',
+  'bfl',
   'bytedance',
-  'alibaba',
+  'qwen',
   'minimax',
   'comfyui',
 ] as const
@@ -20,9 +20,9 @@ export interface Brand {
 const BRANDS: Record<BrandKey, Brand> = {
   openai: { key: 'openai', label: 'OpenAI' },
   google: { key: 'google', label: 'Google Gemini' },
-  flux: { key: 'flux', label: 'Black Forest Labs FLUX' },
+  bfl: { key: 'bfl', label: 'Black Forest Labs FLUX' },
   bytedance: { key: 'bytedance', label: 'ByteDance' },
-  alibaba: { key: 'alibaba', label: 'Alibaba Qwen' },
+  qwen: { key: 'qwen', label: 'Alibaba Qwen' },
   minimax: { key: 'minimax', label: 'MiniMax' },
   comfyui: { key: 'comfyui', label: 'ComfyUI' },
 }
@@ -30,10 +30,10 @@ const BRANDS: Record<BrandKey, Brand> = {
 const FAMILY_BRANDS: Record<string, BrandKey> = {
   openai: 'openai',
   gemini: 'google',
-  flux: 'flux',
+  flux: 'bfl',
   seedance: 'bytedance',
   seedream: 'bytedance',
-  wan: 'alibaba',
+  wan: 'qwen',
   minimax: 'minimax',
 }
 
@@ -45,9 +45,9 @@ interface TitleBrand {
 const TITLE_BRANDS: readonly TitleBrand[] = [
   { match: /gpt.?image/i, key: 'openai' },
   { match: /nano banana|gemini/i, key: 'google' },
-  { match: /flux/i, key: 'flux' },
+  { match: /flux/i, key: 'bfl' },
   { match: /seedream|seedance/i, key: 'bytedance' },
-  { match: /qwen|happy.?wan|\bwan\b/i, key: 'alibaba' },
+  { match: /qwen|happy.?wan|\bwan\b/i, key: 'qwen' },
   { match: /minimax/i, key: 'minimax' },
 ]
 

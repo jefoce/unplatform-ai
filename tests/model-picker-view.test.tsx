@@ -247,8 +247,8 @@ describe('ModelVideoRow', () => {
     expect(screen.getByText('$0.05/s')).toBeTruthy()
   })
 
-  // The row now shows the discount chip next to the green price.
-  it('shows the green price and the discount chip in the row', () => {
+  // One price per row: the final price carries the accent, no struck list price and no chip.
+  it('shows only the accent price, without the list price or the chip', () => {
     render(
       <ModelVideoRow
         model={LONG_ROW}
@@ -262,7 +262,8 @@ describe('ModelVideoRow', () => {
     const row = screen.getByRole('button', { name: new RegExp(LONG_TITLE) })
 
     expect(screen.getByText('$0.05/s').className).toContain('text-accent')
-    expect(row.textContent).toMatch(/15% off/)
+    expect(row.textContent).not.toContain('$0.06/s')
+    expect(row.textContent).not.toMatch(/15% off/)
   })
 })
 

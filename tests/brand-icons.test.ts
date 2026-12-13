@@ -83,6 +83,13 @@ describe('brand icon manifest', () => {
   })
 })
 
+describe('brand icon coverage', () => {
+  // Every brand key ships a real company mark, so no row falls back to a neutral icon.
+  it('ships an icon for every brand key', () => {
+    expect([...BRAND_ICON_KEYS].sort()).toEqual([...BRAND_KEYS].sort())
+  })
+})
+
 describe('brand icon files', () => {
   it('has a file for every mapped brand or an explicit neutral fallback', (context) => {
     if (FILES.length === 0) {
@@ -145,13 +152,7 @@ describe('brand icon files', () => {
       return
     }
 
-    const used = new Set<string>(
-      PRESETS.map((preset) => {
-        return preset.brand
-      }).filter((brand): brand is BrandKey => {
-        return brand !== null
-      }),
-    )
+    const used = new Set<string>(BRAND_KEYS)
 
     for (const name of FILES) {
       const key = name.replace(/\.svg$/, '')

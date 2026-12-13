@@ -205,6 +205,13 @@ export function imageQuoteContext(preset: ImagePreset, input: ImagePriceInput): 
   }
 }
 
+/**
+ * Token pricing bills from estimated tokens, so its rate and total are estimates.
+ */
+export function videoFormulaIsApproximate(pricing: PricingConfig): boolean {
+  return pricing.formula === 'videoTokens'
+}
+
 interface PricePerSecParams {
   preset: VideoPreset
   ctx: PriceContext

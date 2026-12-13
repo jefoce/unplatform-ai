@@ -215,7 +215,8 @@ beforeEach(() => {
 afterEach(cleanup)
 
 describe('ModelRow without a key', () => {
-  it('shows the catalog rate, the struck list rate and the reason', () => {
+  // One price per row: the catalog rate only, no struck list price and no chip.
+  it('shows the catalog rate and the reason', () => {
     const handleSelect = vi.fn()
 
     render(
@@ -230,8 +231,8 @@ describe('ModelRow without a key', () => {
     const row = screen.getByRole('button')
 
     expect(within(row).getByText('$0.043/s').className).toContain('text-accent')
-    expect(within(row).getByText('$0.05/s').className).toContain('line-through')
-    expect(within(row).getByText('15% off').className).toContain('text-accent')
+    expect(within(row).queryByText('$0.05/s')).toBeNull()
+    expect(within(row).queryByText('15% off')).toBeNull()
     expect(within(row).getByText('Add your OpenRouter key in Settings.')).toBeTruthy()
 
     fireEvent.click(row)
@@ -308,6 +309,7 @@ describe('Generate button without a key', () => {
       priceSource: 'mock',
       discount: 0.15,
       referenceSeconds: 0,
+      isApproximate: false,
     }
 
     mockUseModelEntry.mockReturnValue(catalogEntry('missing'))
@@ -326,7 +328,7 @@ describe('Generate button without a key', () => {
 
     await waitFor(
       () => {
-        expect(within(button).getByText('≈ $0.51')).toBeTruthy()
+        expect(within(button).getByText('$0.51')).toBeTruthy()
       },
       { timeout: 2000 },
     )
@@ -342,6 +344,7 @@ describe('Generate button without a key', () => {
       priceSource: 'mock',
       discount: 0.15,
       referenceSeconds: 0,
+      isApproximate: false,
     }
 
     mocks.draft.validation = { ok: true, errors: [], warnings: [] }
@@ -367,7 +370,7 @@ describe('Generate button without a key', () => {
 
     await waitFor(
       () => {
-        expect(within(button).getByText('≈ $0.51')).toBeTruthy()
+        expect(within(button).getByText('$0.51')).toBeTruthy()
       },
       { timeout: 2000 },
     )

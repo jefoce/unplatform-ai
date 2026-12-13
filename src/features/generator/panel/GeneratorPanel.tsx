@@ -92,7 +92,11 @@ export function GeneratorPanel() {
   const toolKind = videoTool.toolKind
   const isReady = isPanelReady(draft)
 
-  const { price, isLoading: isPriceLoading } = usePanelPrice(
+  const {
+    price,
+    isLoading: isPriceLoading,
+    isApproximate: isPriceApproximate,
+  } = usePanelPrice(
     draft.settingsValidation.ok && !draft.isSecretsFailed && !draft.provider.isEndpointChecking,
   )
 
@@ -227,7 +231,7 @@ export function GeneratorPanel() {
           error={error}
           price={price}
           isPriceVisible={isPriceVisible}
-          isApproximate
+          isApproximate={isPriceApproximate}
         />
       </div>
     </div>

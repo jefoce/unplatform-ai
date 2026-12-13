@@ -5,7 +5,12 @@ import { primaryBinding } from '../presets/common/bindings'
 import type { ImagePreset } from '../presets/image/types'
 import type { VideoPreset } from '../presets/video/types'
 import { formatUsd } from './format'
-import { imageQuoteContext, pricePerSecWithFallback, quoteWithFallback } from './quote'
+import {
+  imageQuoteContext,
+  pricePerSecWithFallback,
+  quoteWithFallback,
+  videoFormulaIsApproximate,
+} from './quote'
 import type { SkuTable } from './types'
 
 /**
@@ -90,7 +95,7 @@ function videoFromPrice(params: VideoFromPriceParams): FromPrice | null {
 
   return {
     usd: best,
-    isApproximate: binding.pricing.formula === 'videoTokens',
+    isApproximate: videoFormulaIsApproximate(binding.pricing),
     isPerSecond: true,
   }
 }
@@ -157,17 +162,22 @@ export function fromPriceText(price: FromPrice | null): string {
     return 'Price unknown'
   }
 
-  let amount = formatUsd(price.usd)
+  return `from ${fromPriceAmount(price)}`
+}
+
+/**
+ * Bare amount for one from price, without the "from" prefix.
+ */
+export function fromPriceAmount(price: FromPrice): string {
+  if (price.isPerSecond) {
+    return formatFromRate({ value: price.usd, isApproximate: price.isApproximate })
+  }
 
   if (price.isApproximate) {
-    amount = `\u2248 ${amount}`
+    return `\u2248 ${formatUsd(price.usd)}`
   }
 
-  if (price.isPerSecond) {
-    return `from ${amount}/s`
-  }
-
-  return `from ${amount}`
+  return formatUsd(price.usd)
 }
 
 /**
