@@ -220,10 +220,18 @@ export async function replacePrompt(driver, text) {
  * Fills every area placeholder with text so the mask gate can enable Generate.
  */
 export async function fillMaskAreaText(driver, text) {
+  const placeholder = '<describe the change>'
+
   await driver.waitFor(
     `window.__e2e.exists(${JSON.stringify(PROMPT_SELECTOR)})`,
     10_000,
     'the prompt editor',
+  )
+  // The area text lands after the mask editor closes, later under a slow CPU.
+  await driver.waitFor(
+    `(document.querySelector(${JSON.stringify(PROMPT_SELECTOR)})?.innerText ?? '').includes(${JSON.stringify(placeholder)})`,
+    30_000,
+    'the mask area text',
   )
 
   const current = await driver.evaluate(`(() => {
@@ -232,11 +240,7 @@ export async function fillMaskAreaText(driver, text) {
     return element?.innerText ?? ''
   })()`)
 
-  if (!current.includes('<describe the change>')) {
-    return
-  }
-
-  await replacePrompt(driver, current.replaceAll('<describe the change>', text))
+  await replacePrompt(driver, current.replaceAll(placeholder, text))
 }
 
 export async function clickGenerate(driver) {
