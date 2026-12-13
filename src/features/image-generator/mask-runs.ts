@@ -4,12 +4,14 @@ import { isNil } from 'lodash-es'
 import { create } from 'zustand'
 import { useShallow } from 'zustand/react/shallow'
 
+import type { ProviderKindId } from '@/core/providers/types'
 import type { AttachedTo, ImageGenerationInput, ImageRecord } from '@/core/schemas/image-record'
 
 export interface MaskRun {
   id: string
   attachedTo: AttachedTo
   input: ImageGenerationInput
+  provider: ProviderKindId
   estimatedUsd: number | null
   isFailed: boolean
   error: string | null
@@ -105,6 +107,7 @@ export function watchMaskRun(record: ImageRecord): void {
     id: record.id,
     attachedTo: record.attachedTo,
     input: record.input,
+    provider: record.provider,
     estimatedUsd: record.cost.estimatedUsd,
     isFailed: false,
     error: null,

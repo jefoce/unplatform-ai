@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { HISTORY_POLL_MS } from '@/core/constants'
 import type { AttachedTo } from '@/core/schemas/image-record'
-import { useMaskRunStore } from '@/features/image-generator/mask-runs'
+import { type MaskRun, useMaskRunStore } from '@/features/image-generator/mask-runs'
 import { useMaskRunWatch } from '@/features/image-generator/use-mask-run-watch'
 import { ApiError } from '@/lib/fetcher'
 
@@ -38,11 +38,12 @@ const ATTACHED: AttachedTo = { recordId: 'source-record', versionId: 'base-versi
 const DELETED_ID = '11111111-1111-4111-8111-111111111111'
 const FINISHED_ID = '22222222-2222-4222-8222-222222222222'
 
-function runOf(id: string) {
+function runOf(id: string): MaskRun {
   return {
     id,
     attachedTo: ATTACHED,
     input: imageRecord().input,
+    provider: 'openrouter',
     estimatedUsd: 0.02,
     isFailed: false,
     error: null,

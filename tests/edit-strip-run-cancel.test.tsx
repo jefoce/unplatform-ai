@@ -2,10 +2,11 @@
 import { cleanup, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
+import type { ProviderKindId } from '@/core/providers/types'
 import { EditStripRunRow } from '@/features/history/details/EditStripRunRow'
 import type { ToolRunView } from '@/features/tools/tool-run-types'
 
-function maskView(graceNotBefore: string): ToolRunView {
+function maskView(graceNotBefore: string, provider: ProviderKindId = 'openrouter'): ToolRunView {
   return {
     id: 'mask-run-one',
     recordId: 'record-1',
@@ -23,6 +24,7 @@ function maskView(graceNotBefore: string): ToolRunView {
     source: { recordKind: 'image', recordId: 'record-1', outputId: 'output-1' },
     inputs: { maskIds: ['mask-run-one'], invert: false, grow: 0, feather: 0 },
     binding: null,
+    provider,
     size: null,
     estimatedUsd: null,
     isDone: false,
@@ -64,5 +66,19 @@ describe('mask run version row cancel', () => {
     )
 
     expect(screen.queryByRole('button', { name: 'Cancel Mask edit' })).toBeNull()
+  })
+
+  it('keeps the cancel action for a custom endpoint after grace', () => {
+    render(
+      <EditStripRunRow
+        run={maskView(new Date(Date.now() - 1000).toISOString(), 'custom')}
+        fromNumber={2}
+        isCurrent={false}
+        onOpen={vi.fn()}
+        onCancel={vi.fn()}
+      />,
+    )
+
+    expect(screen.getByRole('button', { name: 'Cancel Mask edit' })).toBeDefined()
   })
 })

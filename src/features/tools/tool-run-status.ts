@@ -100,6 +100,7 @@ function viewOf(params: ViewParams): ToolRunView {
     source: meta.body.source,
     inputs: meta.body.inputs,
     binding: meta.body.binding ?? null,
+    provider: meta.body.binding?.provider ?? null,
     estimatedUsd: record?.cost.estimatedUsd ?? null,
     size: null,
     isDone: entry.isDone,

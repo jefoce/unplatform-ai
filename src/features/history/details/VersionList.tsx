@@ -6,7 +6,6 @@ import { flattenVersionTree } from '@/core/edits/version-tree'
 import type { RecordKind } from '@/core/feed/grid-item'
 import type { PixelSize } from '@/core/media/geometry'
 import type { EditStack, EditVersion } from '@/core/schemas/edit-stack'
-import { canCancelRun, graceDelayMs } from '@/core/submit-state'
 import { TOOL_CATALOG } from '@/core/tools/tool-catalog'
 import { type MaskRun, useActiveMaskRuns } from '@/features/image-generator/mask-runs'
 import {
@@ -92,8 +91,6 @@ function maskRunView(run: MaskRun, size: PixelSize | null): ToolRunView {
     error = new Error(run.error ?? 'Mask edit failed')
   }
 
-  const graceMs = graceDelayMs(run.graceNotBefore ?? undefined)
-
   return {
     id: run.id,
     recordId: run.attachedTo.recordId,
@@ -115,6 +112,7 @@ function maskRunView(run: MaskRun, size: PixelSize | null): ToolRunView {
     },
     inputs: { maskIds: [run.id], invert: false, grow: 0, feather: 0 },
     binding: null,
+    provider: run.provider,
     estimatedUsd: run.estimatedUsd,
     size,
     isDone: false,
@@ -122,7 +120,7 @@ function maskRunView(run: MaskRun, size: PixelSize | null): ToolRunView {
     isCancelled: false,
     isWaiting: false,
     isInterrupted: false,
-    canCancel: canCancelRun({ kind: 'mask', provider: 'openrouter', graceMs }),
+    canCancel: status === 'running',
     graceNotBefore: run.graceNotBefore ?? undefined,
   }
 }

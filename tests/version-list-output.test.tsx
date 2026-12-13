@@ -76,6 +76,7 @@ describe('mask full output child row', () => {
       id: 'mask-run-1',
       attachedTo: { recordId: 'record-1', versionId: ROOT_ID },
       input: imageRecord().input,
+      provider: 'openrouter',
       estimatedUsd: null,
       isFailed: false,
       error: null,

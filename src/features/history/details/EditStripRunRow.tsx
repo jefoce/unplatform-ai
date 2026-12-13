@@ -188,7 +188,12 @@ function cancelKindOf(run: ToolRunView): RunCancelKind {
 function useRunClose(run: ToolRunView): RunClose {
   const now = useNow(!isNil(run.graceNotBefore))
   const graceMs = graceDelayMs(run.graceNotBefore, now)
-  const canCancel = canCancelRun({ kind: cancelKindOf(run), provider: 'openrouter', graceMs })
+
+  const canCancel = canCancelRun({
+    kind: cancelKindOf(run),
+    provider: run.provider ?? 'custom',
+    graceMs,
+  })
 
   return {
     isRerunnable: isRerunnableRun(run),
