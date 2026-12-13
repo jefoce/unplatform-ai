@@ -53,16 +53,17 @@ async function maskDragOutlineCase(context) {
     const anchor = await driver.evaluate(`(() => {
       const image = document.querySelector('[data-mask-image-box]')
       const box = document.querySelector('[data-mask-area-rect]')
-      const badge = box?.querySelector('[aria-label^="Area "]')
-      if (image === null || box === null || badge === null || badge === undefined) return null
+      const handleNode = box?.querySelector('[data-mask-area-number]')
+      if (image === null || box === null || handleNode === null || handleNode === undefined) return null
       const frame = image.getBoundingClientRect()
       const area = box.getBoundingClientRect()
-      const handle = badge.getBoundingClientRect()
+      const handle = handleNode.getBoundingClientRect()
       return {
-        badgeX: handle.left + handle.width / 2,
-        badgeY: handle.top + handle.height / 2,
+        handleX: handle.left + handle.width / 2,
+        handleY: handle.top + handle.height / 2,
         frameWidth: frame.width,
         frameHeight: frame.height,
+        area: { left: area.left, top: area.top },
         box: {
           x: (area.left - frame.left) / frame.width,
           y: (area.top - frame.top) / frame.height,
@@ -73,20 +74,20 @@ async function maskDragOutlineCase(context) {
     })()`)
 
     if (anchor === null) {
-      throw new Error('No layer badge to drag')
+      throw new Error('No area move handle to drag')
     }
 
     const vsync = await measureVsync(driver)
     await startFrameSampler(driver)
     await driver.send('Input.dispatchMouseEvent', {
       type: 'mouseMoved',
-      x: anchor.badgeX,
-      y: anchor.badgeY,
+      x: anchor.handleX,
+      y: anchor.handleY,
     })
     await driver.send('Input.dispatchMouseEvent', {
       type: 'mousePressed',
-      x: anchor.badgeX,
-      y: anchor.badgeY,
+      x: anchor.handleX,
+      y: anchor.handleY,
       button: 'left',
       buttons: 1,
       clickCount: 1,
@@ -94,8 +95,8 @@ async function maskDragOutlineCase(context) {
     await sleep(60)
     await driver.send('Input.dispatchMouseEvent', {
       type: 'mouseMoved',
-      x: anchor.badgeX + 20,
-      y: anchor.badgeY + 10,
+      x: anchor.handleX + 20,
+      y: anchor.handleY + 10,
       button: 'left',
       buttons: 1,
     })
@@ -140,8 +141,8 @@ async function maskDragOutlineCase(context) {
     for (let step = 1; step <= 50; step += 1) {
       await driver.send('Input.dispatchMouseEvent', {
         type: 'mouseMoved',
-        x: anchor.badgeX + 20 + step * 2,
-        y: anchor.badgeY + 10,
+        x: anchor.handleX + 20 + step * 2,
+        y: anchor.handleY + 10,
         button: 'left',
         buttons: 1,
       })
@@ -150,8 +151,8 @@ async function maskDragOutlineCase(context) {
 
     await driver.send('Input.dispatchMouseEvent', {
       type: 'mouseReleased',
-      x: anchor.badgeX + 120,
-      y: anchor.badgeY + 10,
+      x: anchor.handleX + 120,
+      y: anchor.handleY + 10,
       button: 'left',
       buttons: 0,
       clickCount: 1,
@@ -161,6 +162,24 @@ async function maskDragOutlineCase(context) {
       5_000,
       'the drag outline to clear on release',
     )
+
+    const moved = await driver.evaluate(`(() => {
+      const box = document.querySelector('[data-mask-area-rect]')
+      if (box === null) return null
+      const rect = box.getBoundingClientRect()
+      return { left: rect.left, top: rect.top }
+    })()`)
+
+    if (moved === null) {
+      throw new Error('The area disappeared after the drag')
+    }
+
+    const moveX = moved.left - anchor.area.left
+    const moveY = moved.top - anchor.area.top
+
+    if (Math.abs(moveX - 120) > 2 || Math.abs(moveY - 10) > 2) {
+      throw new Error(`The area moved by ${moveX.toFixed(1)},${moveY.toFixed(1)} px`)
+    }
 
     const sample = await stopFrameSampler(driver)
 
