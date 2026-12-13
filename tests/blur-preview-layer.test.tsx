@@ -1,10 +1,10 @@
 // @vitest-environment jsdom
 import { act, cleanup, render } from '@testing-library/react'
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { BlurPreviewContent } from '@/features/generator/generate/BlurPreviewContent'
 import { BlurPreviewLayer } from '@/features/generator/generate/BlurPreviewLayer'
-import { useBlurPreviewStore } from '@/features/tools/blur-preview-store'
+import { BLUR_DOTS_FADE_MS, useBlurPreviewStore } from '@/features/tools/blur-preview-store'
 import type { BlurPreviewState } from '@/features/tools/use-blur-preview'
 
 const IMAGE = 'data:image/png;base64,photo'
@@ -96,5 +96,80 @@ describe('blur preview layer', () => {
     expect(photo?.className).toContain('transition-[filter]')
     expect(photo?.className).toContain('motion-reduce:transition-none')
     expect(photo?.getAttribute('style')).toContain('transition-duration: 200ms')
+  })
+})
+
+function stubReducedMotion(isReduced: boolean): void {
+  vi.stubGlobal('matchMedia', (query: string) => {
+    return {
+      matches: isReduced,
+      media: query,
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+    }
+  })
+}
+
+describe('blur dots fade', () => {
+  beforeEach(() => {
+    vi.useFakeTimers()
+    stubReducedMotion(false)
+    useBlurPreviewStore.getState().clear()
+  })
+
+  afterEach(() => {
+    cleanup()
+    vi.unstubAllGlobals()
+    vi.useRealTimers()
+    useBlurPreviewStore.getState().clear()
+  })
+
+  it('keeps the dots mounted through the fade and unmounts after it', () => {
+    const { container } = render(
+      <BlurPreviewContent preview={PREVIEW} focus={20} hasAlpha={false} />,
+    )
+
+    act(() => {
+      useBlurPreviewStore.getState().showDots(20)
+    })
+
+    act(() => {
+      useBlurPreviewStore.getState().hideDots()
+    })
+
+    const fading = container.querySelector('[data-blur-dots]')
+
+    expect(fading).not.toBeNull()
+    expect(fading?.getAttribute('style')).toContain('opacity: 0')
+
+    act(() => {
+      vi.advanceTimersByTime(BLUR_DOTS_FADE_MS - 1)
+    })
+
+    expect(container.querySelector('[data-blur-dots]')).not.toBeNull()
+
+    act(() => {
+      vi.advanceTimersByTime(1)
+    })
+
+    expect(container.querySelector('[data-blur-dots]')).toBeNull()
+  })
+
+  it('drops the dots at once under reduced motion', () => {
+    stubReducedMotion(true)
+
+    const { container } = render(
+      <BlurPreviewContent preview={PREVIEW} focus={20} hasAlpha={false} />,
+    )
+
+    act(() => {
+      useBlurPreviewStore.getState().showDots(20)
+    })
+
+    act(() => {
+      useBlurPreviewStore.getState().hideDots()
+    })
+
+    expect(container.querySelector('[data-blur-dots]')).toBeNull()
   })
 })

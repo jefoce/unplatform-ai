@@ -1,7 +1,9 @@
 'use client'
 
-import { useEffect, useRef } from 'react'
+import { type CSSProperties, useEffect, useRef, useState } from 'react'
 import { isNil } from 'lodash-es'
+
+import { BLUR_DOTS_FADE_MS } from '@/features/tools/blur-preview-store'
 
 import {
   accentOf,
@@ -21,6 +23,36 @@ interface BlurDepthScanProps {
 }
 
 /**
+ * Keeps the dot canvas mounted through the fade and reports whether it fades.
+ * Reduced motion drops it on the next commit, without a transition.
+ */
+function useDotsFade(isVisible: boolean): boolean {
+  const [isFading, setIsFading] = useState(false)
+  const [isPrevVisible, setIsPrevVisible] = useState(isVisible)
+
+  if (isPrevVisible !== isVisible) {
+    setIsPrevVisible(isVisible)
+    setIsFading(!isVisible && !prefersReducedMotion())
+  }
+
+  useEffect(() => {
+    if (!isFading) {
+      return
+    }
+
+    const timer = setTimeout(() => {
+      setIsFading(false)
+    }, BLUR_DOTS_FADE_MS)
+
+    return () => {
+      clearTimeout(timer)
+    }
+  }, [isFading])
+
+  return isFading
+}
+
+/**
  * Depth dot field over the Blur preview, plus one sweep when the focus moves.
  */
 export function BlurDepthScan(props: BlurDepthScanProps) {
@@ -30,6 +62,8 @@ export function BlurDepthScan(props: BlurDepthScanProps) {
   const previousPlaneRef = useRef<number | null>(null)
   const frameRef = useRef<number | null>(null)
   const plane = planeOf(focus, focusDepth)
+  const isFading = useDotsFade(isVisible)
+  const isMounted = isVisible || isFading
 
   useEffect(() => {
     const canvas = canvasRef.current
@@ -102,8 +136,15 @@ export function BlurDepthScan(props: BlurDepthScanProps) {
     }
   }, [depthUrl, isVisible, plane])
 
-  if (!isVisible || isNil(plane)) {
+  if (!isMounted || isNil(plane)) {
     return null
+  }
+
+  const opacity = isFading ? 0 : 1
+
+  const style: CSSProperties = {
+    opacity,
+    transition: `opacity ${String(BLUR_DOTS_FADE_MS)}ms`,
   }
 
   return (
@@ -113,6 +154,7 @@ export function BlurDepthScan(props: BlurDepthScanProps) {
       data-blur-dots
       aria-hidden
       className="pointer-events-none absolute inset-0 size-full"
+      style={style}
     />
   )
 }

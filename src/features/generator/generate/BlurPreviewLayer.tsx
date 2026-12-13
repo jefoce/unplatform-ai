@@ -2,14 +2,13 @@
 
 import type { CSSProperties } from 'react'
 
-import { useBlurPreviewStore } from '@/features/tools/blur-preview-store'
+import { BLUR_DOTS_FADE_MS, useBlurPreviewStore } from '@/features/tools/blur-preview-store'
 import { cn } from '@/lib/cn'
 import { CHECKER_STYLE } from '@/ui/AlphaChecker'
 
 import { BlurDepthScan } from './BlurDepthScan'
 
 const DOTS_DIM_BRIGHTNESS = 0.35
-const BLUR_DOTS_FADE_MS = 200
 
 interface BlurPreviewLayerProps {
   image: string

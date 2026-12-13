@@ -4,6 +4,7 @@ import { isNil } from 'lodash-es'
 import { create } from 'zustand'
 
 export const BLUR_DOTS_HOLD_MS = 400
+export const BLUR_DOTS_FADE_MS = 200
 
 interface BlurPreviewShowParams {
   recordId: string
@@ -73,7 +74,7 @@ export const useBlurPreviewStore = create<BlurPreviewState>((set) => {
 
       dotsTimer = setTimeout(() => {
         dotsTimer = null
-        // The photo crossfade runs on the layer, the dots themselves drop here.
+        // The photo and dots crossfade on the layer, then the dots unmount.
         set({ isDotsVisible: false })
       }, BLUR_DOTS_HOLD_MS)
     },
