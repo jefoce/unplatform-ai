@@ -13,6 +13,8 @@ const ALLOWED = new Set([
   'features/tools/mask/mask-magic-outline.tsx',
   // The Blur depth scan is a canvas sweep, so it reads the media query in JS.
   'features/generator/generate/blur-depth-field.ts',
+  // The Blur photo dim crossfade must not animate for a reduced-motion reader.
+  'features/generator/generate/BlurPreviewLayer.tsx',
 ])
 
 /** Source files under `src`, recursively. */
