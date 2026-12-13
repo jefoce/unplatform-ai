@@ -7,8 +7,9 @@ import { maskBounds } from '@/core/tools/mask/masks'
 
 import sharp, { SHARP_INPUT_OPTIONS, sharpQueue } from '../../media/sharp'
 import { fitModelColour } from './colour-fit'
+import { finalFeatherPx } from './final-feather'
 import { readMaskAlpha, readMaskRaw, readRgba, type RgbaPixels } from './pixels'
-import { buildFinalMask, finalFeatherPx } from './post-process'
+import { buildFinalMask } from './post-process'
 import { blendPyramid } from './pyramid-blend'
 
 interface ImageSize {
