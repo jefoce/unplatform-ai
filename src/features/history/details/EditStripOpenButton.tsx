@@ -84,7 +84,7 @@ export function EditStripOpenButton(props: EditStripOpenButtonProps) {
           {!isNil(row.fromNumber) && (
             <span
               data-version-from
-              className={cn('shrink-0 text-xxs text-fg-3', isCompact && '@max-[139px]:hidden')}
+              className={cn('shrink-0 text-xxs text-fg-3', isCompact && '@max-version-from:hidden')}
             >
               from V{row.fromNumber}
             </span>

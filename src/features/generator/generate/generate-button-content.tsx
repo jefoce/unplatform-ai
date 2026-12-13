@@ -171,7 +171,7 @@ function compactContent(params: CompactContentParams) {
       {isPriceShown && (
         <span className="flex items-center gap-1.5 text-xs font-medium whitespace-nowrap tabular-nums">
           {!isNil(list) && (
-            <span data-price-list className="text-fg/60 line-through @max-[400px]:hidden">
+            <span data-price-list className="text-fg/60 line-through @max-price-list:hidden">
               {list}
             </span>
           )}
