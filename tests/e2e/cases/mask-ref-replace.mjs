@@ -18,6 +18,8 @@ import { STORAGE_KEYS } from '../lib/storage-keys.mjs'
 
 const WAIT_MS = 30_000
 const CONFIRM_TITLE = 'Replace the mask with a reference?'
+const REUSE_TITLE = 'Replace your mask edit?'
+const REUSE_KEEP = 'Keep editing'
 const MASK_CARD = '[data-mask-reference-card]'
 const REFERENCE_REMOVE = '[data-image-references] [aria-label^="Remove "]'
 
@@ -241,12 +243,13 @@ async function reuseCase(context) {
     await startMask(driver)
     await openRecordViewer(driver, record)
 
+    // Reuse asks with the F copy, not the reference confirm.
     await driver.clickText('Reuse')
-    await confirmDialog(driver, CONFIRM_TITLE, 'Cancel')
+    await confirmDialog(driver, REUSE_TITLE, REUSE_KEEP)
     await expectKeptMask(driver)
 
     await driver.clickText('Reuse')
-    await confirmDialog(driver, CONFIRM_TITLE, 'Replace')
+    await confirmDialog(driver, REUSE_TITLE, 'Replace')
     await waitMaskGone(driver)
   } finally {
     await deleteRecord(server, record)
