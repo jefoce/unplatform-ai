@@ -43,6 +43,7 @@ export function buildFinalMaskDebug(params: FinalMaskParams): FinalMaskDebug {
   const { width, height } = source
   const featherPx = finalFeatherPx(width, height)
   const analysis = changeAnalysis({ source, model, area, isFullFrame })
+
   const numbers = {
     marginPx: analysis.marginPx,
     grownPx: analysis.grownPx,
@@ -50,7 +51,7 @@ export function buildFinalMaskDebug(params: FinalMaskParams): FinalMaskDebug {
     featherPx,
   }
 
-  if (!analysis.outerChanged) {
+  if (!analysis.hasOuterChange) {
     const smoothPx = Math.max(featherPx, analysis.marginPx)
     const feathered = featherMask({ mask: area, width, height, px: smoothPx })
 

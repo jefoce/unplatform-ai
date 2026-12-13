@@ -33,13 +33,18 @@ function baseAt(x: number, y: number): [number, number, number] {
   return [72 + Math.round(x * 0.1), 80 + Math.round(y * 0.08), 96]
 }
 
-function makePixels(model: boolean): RgbaPixels {
+function makePixels(hasModel: boolean): RgbaPixels {
   const data = Buffer.alloc(WIDTH * HEIGHT * 4)
 
   for (let y = 0; y < HEIGHT; y += 1) {
     for (let x = 0; x < WIDTH; x += 1) {
       const [r, g, b] = baseAt(x, y)
-      const lift = model && isFrame(x, y) ? FRAME_DELTA : 0
+      let lift = 0
+
+      if (hasModel && isFrame(x, y)) {
+        lift = FRAME_DELTA
+      }
+
       const offset = (y * WIDTH + x) * 4
 
       data[offset] = clampChannel(r + lift)

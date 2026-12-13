@@ -104,6 +104,7 @@ async function saveMaskDebug(params: SaveMaskDebugParams): Promise<void> {
       .png()
       .toFile(regionFile)
   })
+
   await sharpQueue.run(() => {
     return sharp(Buffer.from(debug.alpha), { raw: { width, height, channels: 1 } })
       .resize(size)
@@ -265,6 +266,7 @@ export async function maskComposite(
   })
 
   let debug: FinalMaskDebug | null = null
+
   const composite = await compositeOrNull({
     record,
     bytes,

@@ -2,16 +2,15 @@ import 'server-only'
 
 import { isNil } from 'lodash-es'
 
-import { MASK_CHANGE_BAND_RATIO } from '@/core/constants'
 import { growMask, shrinkMask } from '@/core/tools/mask/mask-ops'
-import { combineMasks, maskBounds } from '@/core/tools/mask/masks'
+import { combineMasks } from '@/core/tools/mask/masks'
 
 import { NOISE_HIGH_RATIO } from './change-score'
 import { dilateMask } from './dilate'
 import { clipToCoverage, coveragePlane } from './mask-coverage'
 import type { RgbaPixels } from './pixels'
 import { extendsBeyondArea } from './region-extent'
-import { safeMarginRegion } from './safe-margin'
+import { changeBandPx, safeMarginRegion } from './safe-margin'
 
 const NOISE_SHEET_RATIO = 0.6
 const NOISE_RETRY_FACTOR = 1.5
@@ -120,22 +119,6 @@ function neighbors8(params: NeighborParams): number[] {
   }
 
   return neighbors
-}
-
-/**
- * Dilation the growth may reach, a quarter of the area's longest side.
- */
-export function areaBandPx(params: AreaRadiusParams): number {
-  const { area, width, height } = params
-  const bounds = maskBounds({ mask: area, width, height })
-
-  if (isNil(bounds)) {
-    return 0
-  }
-
-  const longest = Math.max(bounds.w * width, bounds.h * height)
-
-  return Math.max(3, Math.round(MASK_CHANGE_BAND_RATIO * longest))
 }
 
 function canGrow(params: CanGrowParams): boolean {
@@ -281,7 +264,7 @@ export function growRegionDebug(params: GrowRegionParams): GrownRegion {
     mask: area,
     width,
     height,
-    radius: areaBandPx({ area, width, height }),
+    radius: changeBandPx({ area, width, height }),
   })
 
   let low = params.low
@@ -299,10 +282,12 @@ export function growRegionDebug(params: GrowRegionParams): GrownRegion {
   const margin = safeMarginRegion({ area, width, height, covered })
   let base = combineMasks([margin, grown], area.length)
   const isNoise = isNoiseSheet({ grown, area, band, covered })
+  let fallbacks = retry
 
   if (isNoise) {
     console.warn('[unplatform-ai] mask merge found a noise sheet, using the safe margin')
     base = margin
+    fallbacks += 1
   }
 
   const hasOuter = extendsBeyondArea({
@@ -314,14 +299,14 @@ export function growRegionDebug(params: GrowRegionParams): GrownRegion {
   })
 
   if (!hasOuter) {
-    return { region: margin, fallbacks: retry + (isNoise ? 1 : 0) }
+    return { region: margin, fallbacks }
   }
 
   const region = cleanRegion({ area: base, width, height })
 
   clipToCoverage({ region, covered })
 
-  return { region, fallbacks: retry + (isNoise ? 1 : 0) }
+  return { region, fallbacks }
 }
 
 export function growRegion(params: GrowRegionParams): Uint8Array {

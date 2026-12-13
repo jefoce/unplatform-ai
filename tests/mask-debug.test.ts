@@ -5,16 +5,28 @@ import { buildFinalMaskDebug } from '@/server/tools/mask/post-process'
 
 const SIZE = 100
 const AREA = { x: 30, y: 30, width: 40, height: 40 }
+const BASE_VALUE = 100
+const FRAME_VALUE = 140
 
-function pixelsWith(lift: boolean): RgbaPixels {
+function isFramePixel(x: number, y: number): boolean {
+  if (x < 28 || x >= 72 || y < 28 || y >= 72) {
+    return false
+  }
+
+  return x < 30 || x >= 70 || y < 30 || y >= 70
+}
+
+function pixelsWith(isLift: boolean): RgbaPixels {
   const data = Buffer.alloc(SIZE * SIZE * 4)
 
   for (let y = 0; y < SIZE; y += 1) {
     for (let x = 0; x < SIZE; x += 1) {
       const offset = (y * SIZE + x) * 4
-      const frame =
-        lift && x >= 28 && x < 72 && y >= 28 && y < 72 && (x < 30 || x >= 70 || y < 30 || y >= 70)
-      const value = frame ? 140 : 100
+      let value = BASE_VALUE
+
+      if (isLift && isFramePixel(x, y)) {
+        value = FRAME_VALUE
+      }
 
       data[offset] = value
       data[offset + 1] = value

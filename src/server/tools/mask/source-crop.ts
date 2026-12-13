@@ -1,8 +1,11 @@
 import 'server-only'
 
+import { isNil } from 'lodash-es'
+
 import type { MaskFrame } from '@/core/mask/frame'
 
 import sharp, { SHARP_INPUT_OPTIONS, sharpQueue } from '../../media/sharp'
+import { modelOutputSize } from './mask-output-size'
 
 interface CropModelOutputParams {
   bytes: Buffer
@@ -42,4 +45,35 @@ export async function cropModelOutputToSource(params: CropModelOutputParams): Pr
       .png()
       .toBuffer()
   })
+}
+
+interface StoredRawParams {
+  fullOutput: Buffer
+  frame?: MaskFrame
+  width: number
+  height: number
+}
+
+export interface StoredRawOutput {
+  bytes: Buffer
+  width: number
+  height: number
+}
+
+/**
+ * The stored raw version is the provider file with the padding cut off. The
+ * provider's own file stays in the generation record, not as a version.
+ */
+export async function storedRawOutput(params: StoredRawParams): Promise<StoredRawOutput> {
+  const { fullOutput, frame, width, height } = params
+
+  if (!isNil(frame) && frame.mode === 'full-frame') {
+    const bytes = await cropModelOutputToSource({ bytes: fullOutput, frame })
+
+    return { bytes, width: frame.sourceWidth, height: frame.sourceHeight }
+  }
+
+  const size = await modelOutputSize(fullOutput, { width, height })
+
+  return { bytes: fullOutput, width: size.width, height: size.height }
 }

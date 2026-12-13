@@ -136,6 +136,7 @@ describe('refVersionPreviewBox', () => {
       width: 3000,
       height: 1200,
     }
+
     const tall = {
       ...version('v2', 'v1', 'Upscale 2x', '2026-01-02T00:00:00.000Z'),
       width: 600,
@@ -148,6 +149,7 @@ describe('refVersionPreviewBox', () => {
     ])
 
     expect(box).toEqual({ width: 480, height: 192 })
+
     expect(
       refVersionPreviewBox([
         { version: wide, number: 1, label: 'V1 · Original' },

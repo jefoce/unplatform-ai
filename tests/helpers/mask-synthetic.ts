@@ -136,6 +136,32 @@ export async function createSynthetic(): Promise<string> {
   return root
 }
 
+interface MaskPng {
+  png: Buffer
+}
+
+interface MaskUnionSize {
+  width: number
+  height: number
+}
+
+export async function maskUnion(
+  masks: readonly MaskPng[],
+  size: MaskUnionSize,
+): Promise<Uint8Array> {
+  const out = new Uint8Array(size.width * size.height)
+
+  for (const mask of masks) {
+    const data = await sharp(mask.png).greyscale().raw().toBuffer()
+
+    for (const [index, value] of data.entries()) {
+      out[index] = Math.max(out[index] ?? 0, value)
+    }
+  }
+
+  return out
+}
+
 export function pixelAt(data: Buffer, x: number, y: number): [number, number, number] {
   const offset = (y * WIDTH + x) * 4
 

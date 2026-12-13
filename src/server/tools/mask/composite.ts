@@ -327,6 +327,7 @@ export async function compositeMaskResult(params: CompositeMaskResultParams): Pr
     }
 
     const debug = buildFinalMaskDebug({ source, model, area, isFullFrame: layer.isFullFrame })
+
     params.onMaskDebug?.(debug)
 
     return encode(blendPyramid({ source, model, alpha: debug.alpha }), { width, height })

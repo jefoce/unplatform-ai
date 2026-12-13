@@ -48,6 +48,7 @@ describe('cropModelOutputToSource', () => {
   it('stores the raw output at the source aspect, padding removed', async () => {
     const source = await twoTonePng(1400, 600)
     const frame = fullFrameFor({ source: { width: 1400, height: 600 }, aspect: '16:9' })
+
     const model = await sharp({
       create: { width: 1360, height: 768, channels: 3, background: '#3355aa' },
     })
@@ -81,6 +82,7 @@ describe('cropModelOutputToSource', () => {
 
   it('leaves an area crop untouched', async () => {
     const bytes = await twoTonePng(300, 200)
+
     const frame = {
       mode: 'area-crop' as const,
       sourceWidth: 1400,

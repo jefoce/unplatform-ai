@@ -141,27 +141,6 @@ export const MASK_SEGMENT_DRAG_PX = 4
 export const MASK_FEATHER_MAX_PX = 32
 
 /**
- * Safe margin around the painted area, as a share of its longest side, where
- * the model's pixels are used in full.
- */
-export const MASK_SAFE_MARGIN_RATIO = 0.06
-
-/**
- * Smallest safe margin around the painted area in pixels.
- */
-export const MASK_SAFE_MARGIN_MIN_PX = 8
-
-/**
- * Largest final composite feather in pixels.
- */
-export const MASK_FINAL_FEATHER_MAX_PX = 12
-
-/**
- * Share of the area's longest side the change growth may reach.
- */
-export const MASK_CHANGE_BAND_RATIO = 0.25
-
-/**
  * Soft edge used when a mask result is composited back.
  */
 export const MASK_COMPOSITE_FEATHER_PX = 3

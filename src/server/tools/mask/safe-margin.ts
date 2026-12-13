@@ -2,11 +2,14 @@ import 'server-only'
 
 import { isNil } from 'lodash-es'
 
-import { MASK_SAFE_MARGIN_MIN_PX, MASK_SAFE_MARGIN_RATIO } from '@/core/constants'
 import { maskBounds } from '@/core/tools/mask/masks'
 
 import { dilateMask } from './dilate'
 import { clipToCoverage } from './mask-coverage'
+
+const SAFE_MARGIN_RATIO = 0.06
+const SAFE_MARGIN_MIN_PX = 8
+const CHANGE_BAND_RATIO = 0.25
 
 export interface SafeMarginParams {
   area: Uint8Array
@@ -19,10 +22,9 @@ export interface SafeMarginRegionParams extends SafeMarginParams {
 }
 
 /**
- * Safe margin width: six percent of the area's longest side, at least eight
- * pixels. The model's pixels inside it are used in full.
+ * Longest side of the painted area in pixels, the base for both radii.
  */
-export function safeMarginPx(params: SafeMarginParams): number {
+function areaLongestPx(params: SafeMarginParams): number {
   const { area, width, height } = params
   const bounds = maskBounds({ mask: area, width, height })
 
@@ -30,9 +32,22 @@ export function safeMarginPx(params: SafeMarginParams): number {
     return 0
   }
 
-  const longest = Math.max(bounds.w * width, bounds.h * height)
+  return Math.max(bounds.w * width, bounds.h * height)
+}
 
-  return Math.max(MASK_SAFE_MARGIN_MIN_PX, Math.round(MASK_SAFE_MARGIN_RATIO * longest))
+/**
+ * Safe margin width: six percent of the area's longest side, at least eight
+ * pixels. The model's pixels inside it are used in full.
+ */
+export function safeMarginPx(params: SafeMarginParams): number {
+  return Math.max(SAFE_MARGIN_MIN_PX, Math.round(SAFE_MARGIN_RATIO * areaLongestPx(params)))
+}
+
+/**
+ * Radius the change growth may reach: a quarter of the area's longest side.
+ */
+export function changeBandPx(params: SafeMarginParams): number {
+  return Math.max(3, Math.round(CHANGE_BAND_RATIO * areaLongestPx(params)))
 }
 
 /**

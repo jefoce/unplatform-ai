@@ -1,13 +1,9 @@
 import 'server-only'
 
-import { isNil } from 'lodash-es'
-
-import { MASK_CHANGE_BAND_RATIO } from '@/core/constants'
-import { maskBounds } from '@/core/tools/mask/masks'
-
 import { deltaE76, rgbToLab } from './color-lab'
 import { dilateMask } from './dilate'
 import type { RgbaPixels } from './pixels'
+import { changeBandPx } from './safe-margin'
 
 /**
  * Weight of the Sobel gradient difference next to the Lab distance. A thin
@@ -150,12 +146,11 @@ export function scorePlane(params: ScoreParams): Float32Array {
  */
 export function ringThresholds(params: ThresholdParams): Thresholds {
   const { score, area, width, height } = params
-  const bounds = maskBounds({ mask: area, width, height })
-  const longest = isNil(bounds) ? 0 : Math.max(bounds.w * width, bounds.h * height)
-  const innerRadius = Math.max(1, Math.round(MASK_CHANGE_BAND_RATIO * longest))
+  const innerRadius = Math.max(1, changeBandPx({ area, width, height }))
   const outerRadius = Math.max(innerRadius + 2, innerRadius * 2)
   const inner = dilateMask({ mask: area, width, height, radius: innerRadius })
   const outer = dilateMask({ mask: area, width, height, radius: outerRadius })
+
   const samples: number[] = []
 
   for (const [index, value] of outer.entries()) {

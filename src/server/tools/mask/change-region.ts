@@ -2,11 +2,11 @@ import 'server-only'
 
 import { maskHasContent } from '@/core/tools/mask/masks'
 
-import { areaBandPx, growRegionDebug } from './change-grow'
+import { growRegionDebug } from './change-grow'
 import { ringThresholds, scorePlane } from './change-score'
 import { dilateMask } from './dilate'
 import type { RgbaPixels } from './pixels'
-import { safeMarginPx } from './safe-margin'
+import { changeBandPx, safeMarginPx } from './safe-margin'
 
 export interface ChangeRegionParams {
   source: RgbaPixels
@@ -20,7 +20,7 @@ export interface ChangeAnalysis {
   marginPx: number
   grownPx: number
   fallbacks: number
-  outerChanged: boolean
+  hasOuterChange: boolean
 }
 
 interface MarginChangeParams {
@@ -80,22 +80,22 @@ export function changeAnalysis(params: ChangeRegionParams): ChangeAnalysis {
       marginPx: 0,
       grownPx: 0,
       fallbacks: 0,
-      outerChanged: false,
+      hasOuterChange: false,
     }
   }
 
   const score = scorePlane({ source, model })
   const { low, high } = ringThresholds({ score, area, width, height })
   const marginPx = safeMarginPx({ area, width, height })
-  const outerChanged = marginHasChange({ source, model, area, width, height, marginPx })
+  const hasOuterChange = marginHasChange({ source, model, area, width, height, marginPx })
   const grown = growRegionDebug({ score, area, model, isFullFrame, low, high, width, height })
 
   return {
     region: grown.region,
     marginPx,
-    grownPx: areaBandPx({ area, width, height }),
+    grownPx: changeBandPx({ area, width, height }),
     fallbacks: grown.fallbacks,
-    outerChanged,
+    hasOuterChange,
   }
 }
 
