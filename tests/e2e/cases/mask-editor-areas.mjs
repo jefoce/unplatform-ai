@@ -429,6 +429,29 @@ async function openTextPopover(driver) {
   )
 }
 
+const SELECT_ALL_MODIFIERS = process.platform === 'darwin' ? 4 : 2
+
+async function clearTextField(driver, selector) {
+  await driver.focus(selector)
+  await driver.send('Input.dispatchKeyEvent', {
+    type: 'keyDown',
+    key: 'a',
+    code: 'KeyA',
+    modifiers: SELECT_ALL_MODIFIERS,
+    windowsVirtualKeyCode: 65,
+    nativeVirtualKeyCode: 65,
+  })
+  await driver.send('Input.dispatchKeyEvent', {
+    type: 'keyUp',
+    key: 'a',
+    code: 'KeyA',
+    modifiers: SELECT_ALL_MODIFIERS,
+    windowsVirtualKeyCode: 65,
+    nativeVirtualKeyCode: 65,
+  })
+  await driver.pressKey('Backspace', 'Backspace')
+}
+
 async function typePrompt(driver, text) {
   await openTextPopover(driver)
   await driver.typeInto(TEXT_FIELD, text)
@@ -533,6 +556,20 @@ async function editorAreasCase(context) {
     if (!group.textHit) {
       throw new Error('The text button is covered at its center')
     }
+
+    await openTextPopover(driver)
+    const emptyText = await driver.evaluate(
+      `(() => {
+        const field = document.querySelector(${JSON.stringify(TEXT_FIELD)})
+        return { value: field?.value ?? '', placeholder: field?.placeholder ?? '' }
+      })()`,
+    )
+
+    if (emptyText.value !== '' || emptyText.placeholder !== '<describe the change>') {
+      throw new Error(`The empty area text field is ${JSON.stringify(emptyText)}`)
+    }
+
+    await driver.pressKey('Escape', 'Escape')
 
     if (group.surface.right > group.handle.x + 0.5 || group.surface.bottom > group.handle.y + 0.5) {
       throw new Error(
@@ -745,31 +782,54 @@ async function editorAreasCase(context) {
 
     await openTextPopover(driver)
     const prefilled = await driver.evaluate(
-      `document.querySelector(${JSON.stringify(TEXT_FIELD)})?.value ?? ''`,
+      `(() => {
+        const field = document.querySelector(${JSON.stringify(TEXT_FIELD)})
+        return { value: field?.value ?? '', caret: field?.selectionStart ?? -1 }
+      })()`,
     )
 
-    if (prefilled !== 'make it blue') {
+    if (prefilled.value !== 'make it blue' || prefilled.caret !== prefilled.value.length) {
       throw new Error(`The popover shows ${JSON.stringify(prefilled)}`)
     }
 
+    await clearTextField(driver, TEXT_FIELD)
     await driver.pressKey('Escape', 'Escape')
     await driver.clickText('Apply')
     await driver.waitFor(
       `!window.__e2e.exists(${JSON.stringify(MASK_EDITOR)})`,
       WAIT_MS,
-      'the mask editor to close after the second apply',
+      'the mask editor to close after clearing the area text',
+    )
+
+    const reset = await promptDraft(driver)
+
+    if (String(reset?.prompt).includes('make it blue')) {
+      throw new Error(`The cleared area text stayed in the prompt ${JSON.stringify(reset?.prompt)}`)
+    }
+
+    if (reset?.maskDoc?.areas?.[0]?.prompt !== '') {
+      throw new Error(`The cleared area text is ${JSON.stringify(reset?.maskDoc?.areas)}`)
+    }
+
+    const beforeIds = new Set(
+      (await server.api('/api/images')).items.map((item) => {
+        return item.id
+      }),
     )
 
     await clickGenerate(driver)
     await sleep(1500)
 
-    const records = await server.api('/api/images')
-    const sent = records.items.find((item) => {
-      return String(item.input?.prompt ?? '').includes('make it blue')
+    const sent = (await server.api('/api/images')).items.find((item) => {
+      return !beforeIds.has(item.id)
     })
 
     if (sent === undefined) {
-      throw new Error('No mock generation sent the area text')
+      throw new Error('No mock generation sent the default area text')
+    }
+
+    if (String(sent.input?.prompt ?? '').includes('make it blue')) {
+      throw new Error(`The default area prompt is ${JSON.stringify(sent.input?.prompt)}`)
     }
 
     console.log(`mask-editor: area controls at ${current}, preview ${sent.id}`)
