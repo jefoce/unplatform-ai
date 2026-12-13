@@ -18,6 +18,7 @@ import { seedImage } from '../lib/server.mjs'
 const WAIT_MS = 30_000
 const MASK_EDITOR = '[data-mask-editor]'
 const CANVAS = '[data-mask-canvas]'
+const CANVAS_PIXELS = '[data-mask-canvas] canvas[aria-label="Mask canvas"]'
 const SIZE = '[aria-label="Brush size"]'
 const IMAGE_TOLERANCE = 12
 const TINT_TOLERANCE = 40
@@ -639,33 +640,52 @@ async function maskCase(context) {
 
     const painted = await driver.evaluate(signatureOf())
     const expectedTint = tinted(expectedImage)
+
+    // The tint half of the sample is a composite of the mask canvas over the stage
+    // image. The stage thumb reloads and the canvas repaints after an edit, so a
+    // frame read too early shows the mask tint over a stale base. Wait for the
+    // image to be opaque and the canvas to carry the tint at the sample points,
+    // the real painted condition, before reading the pixels.
+    await driver.waitFor(
+      `(() => {
+        const image = document.querySelector('[data-mask-image] img')
+        if (image === null || image.complete !== true || getComputedStyle(image).opacity !== '1') {
+          return false
+        }
+        const canvas = document.querySelector(${JSON.stringify(CANVAS_PIXELS)})
+        if (canvas === null) return false
+        const context = canvas.getContext('2d')
+        if (context === null) return false
+        return ${JSON.stringify(SAMPLE_X)}.some((x) => {
+          const px = Math.floor(x * canvas.width)
+          const py = Math.floor(0.3 * canvas.height)
+          return context.getImageData(px, py, 1, 1).data[3] > 0
+        })
+      })()`,
+      WAIT_MS,
+      'the mask tint to paint at the sample points',
+    )
+
+    const sample = await captureViewport(driver)
     let isPainted = false
 
-    for (let attempt = 0; attempt < 50 && !isPainted; attempt += 1) {
-      const shot = await captureViewport(driver)
+    for (const [index, x] of SAMPLE_X.entries()) {
+      const value = stagePixel(sample, rect, x, 0.3)
+      const beforeValue = strokeBefores[index]
 
-      for (const [index, x] of SAMPLE_X.entries()) {
-        const value = stagePixel(shot, rect, x, 0.3)
-        const beforeValue = strokeBefores[index]
-
-        if (beforeValue === undefined) {
-          continue
-        }
-
-        if (
-          channelDistance(value, expectedTint) <= TINT_TOLERANCE &&
-          channelDistance(value, beforeValue) >= TINT_CHANGE
-        ) {
-          stroke = value
-          strokeBefore = beforeValue
-          isPainted = true
-
-          break
-        }
+      if (beforeValue === undefined) {
+        continue
       }
 
-      if (!isPainted) {
-        await sleep(100)
+      if (
+        channelDistance(value, expectedTint) <= TINT_TOLERANCE &&
+        channelDistance(value, beforeValue) >= TINT_CHANGE
+      ) {
+        stroke = value
+        strokeBefore = beforeValue
+        isPainted = true
+
+        break
       }
     }
 
