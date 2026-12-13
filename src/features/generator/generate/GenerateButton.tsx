@@ -46,7 +46,7 @@ const WRAPPER_CLASSES: Record<GenerateButtonVariant, string> = {
 
 const TOOL_WRAPPER_CLASSES: Record<GenerateButtonVariant, string> = {
   panel: 'flex w-full items-center gap-2',
-  compact: 'flex shrink-0 items-center gap-3',
+  compact: 'flex shrink-0 items-center gap-3 self-center',
 }
 
 const BUTTON_CLASSES: Record<GenerateButtonVariant, string> = {
