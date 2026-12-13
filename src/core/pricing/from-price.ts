@@ -4,7 +4,7 @@ import type { BindingBase } from '../presets/common/binding'
 import { primaryBinding } from '../presets/common/bindings'
 import type { ImagePreset } from '../presets/image/types'
 import type { VideoPreset } from '../presets/video/types'
-import { formatUsd } from './format'
+import { formatStartPrice } from './format'
 import {
   imageQuoteContext,
   pricePerSecWithFallback,
@@ -155,7 +155,7 @@ export function fromPrice(params: FromPriceParams): FromPrice | null {
 }
 
 /**
- * "from $0.12/s", "from ≈ $0.07/s", "from $0.02" or "Price unknown".
+ * "from $0.12/s+", "from ≈ $0.07/s+", "from $0.02+" or "Price unknown".
  */
 export function fromPriceText(price: FromPrice | null): string {
   if (isNil(price)) {
@@ -168,27 +168,23 @@ export function fromPriceText(price: FromPrice | null): string {
 /**
  * Bare amount for one from price, without the "from" prefix.
  */
-export function fromPriceAmount(price: FromPrice): string {
+function fromPriceAmount(price: FromPrice): string {
   if (price.isPerSecond) {
     return formatFromRate({ value: price.usd, isApproximate: price.isApproximate })
   }
 
-  if (price.isApproximate) {
-    return `\u2248 ${formatUsd(price.usd)}`
-  }
-
-  return formatUsd(price.usd)
+  return formatStartPrice({
+    usd: price.usd,
+    isApproximate: price.isApproximate,
+    unit: 'image',
+  })
 }
 
 /**
- * Per-second formatter that marks a token-derived rate as approximate.
+ * Per-second starting price, with one estimate mark for a token-derived rate.
  */
-export function formatFromRate(params: FormatFromRateParams): string {
+function formatFromRate(params: FormatFromRateParams): string {
   const { value, isApproximate } = params
 
-  if (isApproximate) {
-    return `\u2248 ${formatUsd(value)}/s`
-  }
-
-  return `${formatUsd(value)}/s`
+  return formatStartPrice({ usd: value, isApproximate, unit: 'second' })
 }

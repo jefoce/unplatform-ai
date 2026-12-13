@@ -5,10 +5,8 @@ import { isEmpty, isNil } from 'lodash-es'
 
 import type { CatalogEntry } from '@/core/catalog'
 import type { PickerModel } from '@/core/feed/picker-model'
-import { findPreset, VIDEO_PRESETS } from '@/core/presets'
+import { VIDEO_PRESETS } from '@/core/presets'
 import type { PresetIcon } from '@/core/presets/common/icon'
-import { findImagePreset } from '@/core/presets/image'
-import { fromPrice, fromPriceAmount } from '@/core/pricing/from-price'
 import type { ToolKind } from '@/core/tools/tool-kind'
 import { useCatalog } from '@/lib/api/catalog'
 import { useBoolean } from '@/lib/use-boolean'
@@ -59,54 +57,6 @@ function triggerTitle(row: PickerRow, isCatalogLoading: boolean): string {
   }
 
   return 'Model unavailable'
-}
-
-interface CardListRateParams {
-  id: string
-  kind: PickerKind
-  entry: CatalogEntry | null
-}
-
-/**
- * Struck list rate for the panel Model card, from the same from-price helpers.
- */
-function cardListRateText(params: CardListRateParams): string | null {
-  const { id, kind, entry } = params
-  const pricing = entry?.pricing
-
-  if (isNil(pricing) || pricing.discount <= 0) {
-    return null
-  }
-
-  if (kind === 'video') {
-    const preset = findPreset(id)
-
-    if (isNil(preset)) {
-      return null
-    }
-
-    const price = fromPrice({ kind: 'video', preset, skus: pricing.listSkus })
-
-    if (isNil(price)) {
-      return null
-    }
-
-    return fromPriceAmount(price)
-  }
-
-  const preset = findImagePreset(id)
-
-  if (isNil(preset)) {
-    return null
-  }
-
-  const price = fromPrice({ kind: 'image', preset, skus: pricing.listSkus })
-
-  if (isNil(price)) {
-    return null
-  }
-
-  return fromPriceAmount(price)
 }
 
 interface RememberedModelParams {
@@ -276,19 +226,12 @@ export function ModelPicker(props: ModelPickerProps) {
     discount = 0
   }
 
-  let listRateText: string | null = null
-
-  if (isNil(activeRow)) {
-    listRateText = cardListRateText({ id: current.id, kind, entry })
-  }
-
   const picker = (
     <Popover open={modelMenu.value} onOpenChange={handleOpenChange}>
       <ModelPickerTrigger
         model={current}
         title={triggerTitle(current, isCatalogLoading)}
         discount={discount}
-        listRateText={listRateText}
         kind={kind}
         variant={props.variant}
       />

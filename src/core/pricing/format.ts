@@ -70,6 +70,45 @@ export function formatRate(value: number): string {
   return `${formatUsd(value)}/s`
 }
 
+type StartPriceUnit = 'second' | 'image'
+
+interface StartPriceParams {
+  usd: number
+  isApproximate: boolean
+  unit: StartPriceUnit
+}
+
+function startAmount(params: StartPriceParams): string {
+  const { usd, isApproximate } = params
+
+  if (isApproximate) {
+    return formatEstimate(usd)
+  }
+
+  return formatUsd(usd)
+}
+
+/**
+ * Short starting price for a model row. No "from", a trailing plus:
+ * "$0.03/s+", "≈ $0.067/s+", "$0.034+".
+ */
+export function formatStartPrice(params: StartPriceParams): string {
+  const { unit } = params
+  const perSecond = unit === 'second' ? '/s' : ''
+
+  return `${startAmount(params)}${perSecond}+`
+}
+
+/**
+ * Readable starting price for a screen reader: "from $0.03 per second".
+ */
+export function formatStartPriceLabel(params: StartPriceParams): string {
+  const { unit } = params
+  const per = unit === 'second' ? 'per second' : 'per image'
+
+  return `from ${startAmount(params)} ${per}`
+}
+
 interface PriceTextParams {
   usd: number | null
   priceSource: PriceSource

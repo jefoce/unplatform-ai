@@ -16,7 +16,6 @@ interface ModelPickerTriggerProps {
   model: PickerRow
   title: string
   discount: number
-  listRateText?: string | null
   kind: PickerKind
   variant?: ModelPickerVariant
 }
@@ -59,7 +58,7 @@ function triggerIcon(params: TriggerIconParams): ReactNode {
 
 /** Button that opens the model picker, with the custom endpoint badge. */
 export function ModelPickerTrigger(props: ModelPickerTriggerProps) {
-  const { model, title, discount, listRateText, kind, variant = 'panel' } = props
+  const { model, title, discount, kind, variant = 'panel' } = props
   const label = discountLabel(discount)
   const hasWarning = isWarning(model)
 
@@ -98,7 +97,6 @@ export function ModelPickerTrigger(props: ModelPickerTriggerProps) {
         <span className="flex flex-col">
           <span className="flex items-center gap-2 text-xs text-fg-2">
             {kindLabel}
-            {!isNil(listRateText) && <span className="text-fg-3 line-through">{listRateText}</span>}
             {!isNil(label) && <span className="text-xxs text-accent">{label}</span>}
           </span>
           <span className="flex items-center gap-1.5 text-sm font-medium">

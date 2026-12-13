@@ -58,21 +58,43 @@ interface PanelContentParams {
   isBusy: boolean
   isBlocked: boolean
   price: number | null
+  listPrice: number | null
   isPriceVisible: boolean
   isApproximate: boolean
   label: string | undefined
+}
+
+function listText(price: number | null, listPrice: number | null): string | null {
+  if (isNil(listPrice) || listPrice === price) {
+    return null
+  }
+
+  return formatUsd(listPrice)
 }
 
 /**
  * Full-width action for the generator panel.
  */
 function panelContent(params: PanelContentParams) {
-  const { isBusy: isWorking, isBlocked, price, isPriceVisible, isApproximate, label } = params
+  const {
+    isBusy: isWorking,
+    isBlocked,
+    price,
+    listPrice,
+    isPriceVisible,
+    isApproximate,
+    label,
+  } = params
 
   const tone = isBlocked ? 'disabled' : 'onAccent'
   const isTool = !isNil(label)
   const isPriceShown = !isTool && isPriceVisible && !isNil(price) && !isWorking
   const format = isApproximate ? formatEstimate : formatUsd
+  let list: string | null = null
+
+  if (isPriceShown) {
+    list = listText(price, listPrice)
+  }
 
   return (
     <>
@@ -84,7 +106,18 @@ function panelContent(params: PanelContentParams) {
           spinnerTone={tone}
         />
       )}
-      {isPriceShown && <Price current={price} format={format} tone="onAccent" />}
+      {isPriceShown && (
+        <>
+          {!isNil(list) && (
+            <span data-price-list className="text-xs text-fg/60 tabular-nums line-through">
+              {list}
+            </span>
+          )}
+          <span data-price-final>
+            <Price current={price} format={format} tone="onAccent" />
+          </span>
+        </>
+      )}
     </>
   )
 }
@@ -93,6 +126,7 @@ interface CompactContentParams {
   isBusy: boolean
   isBlocked: boolean
   price: number | null
+  listPrice: number | null
   isPriceVisible: boolean
   isApproximate: boolean
   label: string | undefined
@@ -102,12 +136,25 @@ interface CompactContentParams {
  * Column action for the floating image prompt bar.
  */
 function compactContent(params: CompactContentParams) {
-  const { isBusy: isWorking, isBlocked, price, isPriceVisible, isApproximate, label } = params
+  const {
+    isBusy: isWorking,
+    isBlocked,
+    price,
+    listPrice,
+    isPriceVisible,
+    isApproximate,
+    label,
+  } = params
 
   const tone = isBlocked ? 'disabled' : 'onAccent'
   const priceLabel = priceText({ usd: price, isApproximate })
   const isTool = !isNil(label)
   const isPriceShown = !isTool && isPriceVisible && !isNil(priceLabel) && !isWorking
+  let list: string | null = null
+
+  if (isPriceShown) {
+    list = listText(price, listPrice)
+  }
 
   return (
     <>
@@ -122,7 +169,14 @@ function compactContent(params: CompactContentParams) {
         )}
       </span>
       {isPriceShown && (
-        <span className="text-xs font-medium whitespace-nowrap tabular-nums">{priceLabel}</span>
+        <span className="flex items-center gap-1.5 text-xs font-medium whitespace-nowrap tabular-nums">
+          {!isNil(list) && (
+            <span data-price-list className="text-fg/60 line-through @max-[400px]:hidden">
+              {list}
+            </span>
+          )}
+          <span data-price-final>{priceLabel}</span>
+        </span>
       )}
     </>
   )
@@ -133,19 +187,22 @@ interface ButtonContentParams {
   isBusy: boolean
   isBlocked: boolean
   price: number | null
+  listPrice: number | null
   isPriceVisible: boolean
   isApproximate: boolean
   label: string | undefined
 }
 
 export function buttonContent(params: ButtonContentParams) {
-  const { isCompact, isBusy, isBlocked, price, isPriceVisible, isApproximate, label } = params
+  const { isCompact, isBusy, isBlocked, price, listPrice, isPriceVisible, isApproximate, label } =
+    params
 
   if (isCompact) {
     return compactContent({
       isBusy,
       isBlocked,
       price,
+      listPrice,
       isPriceVisible,
       isApproximate,
       label,
@@ -156,6 +213,7 @@ export function buttonContent(params: ButtonContentParams) {
     isBusy,
     isBlocked,
     price,
+    listPrice,
     isPriceVisible,
     isApproximate,
     label,

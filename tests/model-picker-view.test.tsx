@@ -88,7 +88,7 @@ describe('videoPickerModel', () => {
     expect(model.title).toBe(WAN.title)
     expect(model.icon).toBe(WAN.icon)
     expect(model.description).toContain('5-30s')
-    expect(model.priceText).toBe('from $0.05/s')
+    expect(model.priceText).toBe('from $0.05/s+')
   })
 })
 
@@ -244,7 +244,7 @@ describe('ModelVideoRow', () => {
     expect(title.className).toContain('truncate')
     expect(title.className).toContain('whitespace-nowrap')
     expect(title.className).not.toContain('wrap-break-word')
-    expect(screen.getByText('$0.05/s')).toBeTruthy()
+    expect(screen.getByText('$0.05/s+')).toBeTruthy()
   })
 
   // One price per row: the final price carries the accent, no struck list price and no chip.
@@ -261,8 +261,8 @@ describe('ModelVideoRow', () => {
 
     const row = screen.getByRole('button', { name: new RegExp(LONG_TITLE) })
 
-    expect(screen.getByText('$0.05/s').className).toContain('text-accent')
-    expect(row.textContent).not.toContain('$0.06/s')
+    expect(screen.getByText('$0.05/s+').className).toContain('text-accent')
+    expect(row.textContent).not.toContain('$0.06/s+')
     expect(row.textContent).not.toMatch(/15% off/)
   })
 })
