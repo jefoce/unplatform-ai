@@ -8,7 +8,9 @@ import sharp from 'sharp'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
 import { cropMap, scaleRect } from '@/server/tools/blur-background/content.mjs'
+import { focusBandPixels } from '@/server/tools/blur-background/engine'
 import { upsampleDepth } from '@/server/tools/blur-background/upsample.mjs'
+
 import { handle } from '../src/server/tools/blur-background/preprocess.mjs'
 
 const ROOT = path.join(os.tmpdir(), `blur-depth-content-${process.pid}-${randomUUID()}`)
@@ -94,8 +96,8 @@ function fakeCore(isDynamic: boolean) {
       }
 
       const dims = input.dims
-      const height = dims[dims.length - 2] ?? 0
-      const width = dims[dims.length - 1] ?? 0
+      const height = dims.at(-2) ?? 0
+      const width = dims.at(-1) ?? 0
       const plane = height * width
       const data = input.data as Float32Array
       const depth = new Float32Array(plane)
@@ -155,10 +157,13 @@ afterAll(async () => {
 describe('content crop helper', () => {
   it('copies the content rectangle out of an odd-sized map', () => {
     const map = {
-      data: Float32Array.from({ length: 35 }, (_, index) => index),
+      data: Float32Array.from({ length: 35 }, (_, index) => {
+        return index
+      }),
       width: 7,
       height: 5,
     }
+
     const cropped = cropMap(map, { left: 1, top: 2, width: 4, height: 2 })
 
     expect(cropped.width).toBe(4)
@@ -192,6 +197,40 @@ describe('depth content alignment', () => {
     expect(Math.abs(box.top - rect.top)).toBeLessThanOrEqual(2)
     expect(Math.abs(box.left + box.width - (rect.left + rect.width))).toBeLessThanOrEqual(2)
     expect(Math.abs(box.top + box.height - (rect.top + rect.height))).toBeLessThanOrEqual(2)
+  })
+})
+
+describe('blur focus band', () => {
+  it('lands on the object in a wide depth map', () => {
+    const width = 1600
+    const height = 600
+    const data = new Float32Array(width * height).fill(0.1)
+    const rect = { left: 600, top: 150, width: 400, height: 300 }
+
+    for (let y = rect.top; y < rect.top + rect.height; y += 1) {
+      for (let x = rect.left; x < rect.left + rect.width; x += 1) {
+        data[y * width + x] = 1
+      }
+    }
+
+    const band = focusBandPixels({ depth: { data, width, height }, width, height, focus: 1 })
+    let sumX = 0
+    let sumY = 0
+    let count = 0
+
+    for (let y = 0; y < height; y += 1) {
+      for (let x = 0; x < width; x += 1) {
+        if ((band[(y * width + x) * 4 + 3] ?? 0) > 0) {
+          sumX += x
+          sumY += y
+          count += 1
+        }
+      }
+    }
+
+    expect(count).toBeGreaterThan(0)
+    expect(Math.abs(sumX / count - 800)).toBeLessThanOrEqual(2)
+    expect(Math.abs(sumY / count - 300)).toBeLessThanOrEqual(2)
   })
 })
 
