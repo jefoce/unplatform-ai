@@ -249,16 +249,6 @@ function renderField(params: FrameParams): HTMLCanvasElement | null {
   return field
 }
 
-export function clearFrame(canvas: HTMLCanvasElement): void {
-  const ctx = canvas.getContext('2d')
-
-  if (isNil(ctx)) {
-    return
-  }
-
-  ctx.clearRect(0, 0, canvas.width, canvas.height)
-}
-
 export function paintFrame(params: FrameParams): SweepState | null {
   const { canvas, image, plane, accent, shouldSweep } = params
   const dpr = devicePixelRatioOf()

@@ -50,6 +50,16 @@ async function pickGenerationSource(driver, title) {
   await driver.clickLabel(`Use ${title} generation`)
 }
 
+async function pickBarTool(driver, toolKind) {
+  await openToolPicker(driver)
+  await clickVisible(driver, `[data-tool-picker-row="${toolKind}"]`)
+  await driver.waitFor(
+    `!window.__e2e.exists('[data-tool-picker-row]')`,
+    WAIT_MS,
+    'the tool picker to close',
+  )
+}
+
 /**
  * A plain record has no version stack. The bar preview needs a cover version,
  * so seed one that points at the saved output.
@@ -317,6 +327,19 @@ async function blurBarPreviewCase(context) {
     await setDpr(driver, 2)
     const shot = await driver.captureScreenshot('blur-bar-preview')
     console.log(`# screenshot ${shot}`)
+
+    // Another tool and back must bring the bar preview again, not only after a restart.
+    await pickBarTool(driver, 'upscale')
+    await driver.waitFor(
+      `!window.__e2e.exists('[data-blur-bar-preview]')`,
+      WAIT_MS,
+      'the Blur bar preview to close',
+    )
+
+    await pickBarTool(driver, 'blur_background')
+    await openBlurOptions(driver)
+    await waitForPreview(driver, WAIT_MS)
+
     console.log(
       `# blur bar preview: one request for the drag, hash ${String(beforeHash)} -> ${String(afterHash)}`,
     )

@@ -5,6 +5,7 @@ import type { KeyboardEvent } from 'react'
 import { Slider } from '@/ui/Slider'
 
 import { BlurFocusRow } from './blur-focus-row'
+import { useBlurPreviewStore } from './blur-preview-store'
 import { TOOL_PANEL_ROOMY_CLASSES, toolPanelClass, toolRunLabel } from './panel-layout'
 import { PanelToolOptions } from './panel-tool-options'
 import type { ToolPanelProps } from './panels/types'
@@ -44,6 +45,12 @@ export function BlurPanel(props: ToolPanelProps) {
     handleToolPanelKey({ event, onClose: props.onClose, onPrimary: handleRun })
   }
 
+  const handleStrengthChange = (value: number) => {
+    // Blur shows the photo only, so a strength drag drops the focus dots.
+    useBlurPreviewStore.getState().hideDots()
+    setStrength(value)
+  }
+
   const optionsKey = `${selectedKey ?? ''}|${strength}|${focus}|${isAutoFocus}|${JSON.stringify(optionValues)}`
 
   return (
@@ -71,7 +78,7 @@ export function BlurPanel(props: ToolPanelProps) {
           max={range.max}
           step={range.step}
           ariaLabel="Blur"
-          onValueChange={setStrength}
+          onValueChange={handleStrengthChange}
         />
 
         <BlurFocusRow

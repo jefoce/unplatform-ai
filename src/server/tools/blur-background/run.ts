@@ -9,6 +9,7 @@ import { TOOL_CATALOG } from '@/core/tools/tool-catalog'
 import type { ToolOutput } from '@/core/tools/tool-output'
 
 import { runLocalToolPreview } from '../../jobs/tool-local-task'
+import { raceAbort } from '../../sync/race-abort'
 import { createTtlCache, type TtlLoadResult } from '../../sync/ttl-cache'
 import { encodeResult } from '../clean-up/compose'
 import { resolveToolSource, type SourceImage } from '../source'
@@ -161,27 +162,34 @@ export async function runBlurBackground(params: RunBlurParams): Promise<ToolOutp
 export function runBlurPreview(params: RunPreviewParams): Promise<BlurPreviewResult> {
   const { request, signal } = params
 
-  return runLocalToolPreview({
-    label: `${TOOL_CATALOG.blur_background.label} preview`,
+  return raceAbort(
+    runLocalToolPreview({
+      label: `${TOOL_CATALOG.blur_background.label} preview`,
+      signal,
+      task: () => {
+        return previewBlur({ request })
+      },
+    }),
     signal,
-    task: () => {
-      return previewBlur({ request, signal })
-    },
-  })
+  )
 }
 
+/**
+ * A shared preview never follows one caller's abort. A cancelled request stops
+ * waiting, the render finishes for whoever opens the same preview next.
+ */
 function previewBlur(params: RunPreviewParams): Promise<BlurPreviewResult> {
   const { request } = params
 
   return previewResultCache.get(previewResultId(request), async () => {
-    const value = await renderBlurPreview(params)
+    const value = await renderBlurPreview({ request })
 
     return { value, isOk: true } satisfies TtlLoadResult<BlurPreviewResult>
   })
 }
 
 async function renderBlurPreview(params: RunPreviewParams): Promise<BlurPreviewResult> {
-  const { request, signal } = params
+  const { request } = params
 
   const cached = await previewCache.get(`${request.recordId}:${request.versionId}`, async () => {
     const source = await resolveToolSource({
@@ -199,13 +207,12 @@ async function renderBlurPreview(params: RunPreviewParams): Promise<BlurPreviewR
       image,
       executor: depthSetup.executor,
       depthMode: depthSetup.depthMode,
-      signal,
     })
 
     let subject: DepthMap | null = null
 
     if (!isNil(subjectReader)) {
-      subject = await loadSubjectMask({ source: source.file, reader: subjectReader, signal })
+      subject = await loadSubjectMask({ source: source.file, reader: subjectReader })
     }
 
     return {
