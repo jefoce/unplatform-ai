@@ -9,7 +9,6 @@ const DOT_RADIUS_BAND = 1.5
 const DOT_RADIUS_OUT = 0.75
 const DOT_MIN_OPACITY = 0.15
 const OPACITY_STEPS = 20
-const ACCENT_FALLBACK = '#a8ff3e'
 const TAU = Math.PI * 2
 
 interface HexDotsParams {
@@ -121,13 +120,15 @@ export function planeOf(focus: number | null, focusDepth: number | null): number
 }
 
 export function accentOf(canvas: HTMLCanvasElement): string {
-  const value = getComputedStyle(canvas).getPropertyValue('--color-accent').trim()
+  const styles = getComputedStyle(canvas)
+  const value = styles.getPropertyValue('--color-accent').trim()
 
-  if (value === '') {
-    return ACCENT_FALLBACK
+  if (value !== '') {
+    return value
   }
 
-  return value
+  // The token is set in the app, so fall back to the canvas text colour.
+  return styles.color
 }
 
 export function prefersReducedMotion(): boolean {
@@ -236,7 +237,7 @@ function renderField(params: FrameParams): HTMLCanvasElement | null {
 
   ctx.fillStyle = accent
   ctx.fill(accentPath)
-  ctx.fillStyle = '#ffffff'
+  ctx.fillStyle = getComputedStyle(canvas).color
 
   for (const [key, path] of buckets) {
     ctx.globalAlpha = key / OPACITY_STEPS
