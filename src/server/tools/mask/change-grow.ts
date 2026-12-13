@@ -321,7 +321,3 @@ export function growRegionDebug(params: GrowRegionParams): GrownRegion {
 
   return { region, fallbacks }
 }
-
-export function growRegion(params: GrowRegionParams): Uint8Array {
-  return growRegionDebug(params).region
-}
