@@ -4,7 +4,9 @@ import { maskHasContent } from '@/core/tools/mask/masks'
 
 import { growRegion } from './change-grow'
 import { ringThresholds, scorePlane } from './change-score'
+import { dilateMask } from './dilate'
 import type { RgbaPixels } from './pixels'
+import { safeMarginPx } from './safe-margin'
 
 export interface ChangeRegionParams {
   source: RgbaPixels
@@ -13,25 +15,80 @@ export interface ChangeRegionParams {
   isFullFrame: boolean
 }
 
+export interface ChangeAnalysis {
+  region: Uint8Array
+  marginPx: number
+  outerChanged: boolean
+}
+
+interface MarginChangeParams {
+  source: RgbaPixels
+  model: RgbaPixels
+  area: Uint8Array
+  width: number
+  height: number
+  marginPx: number
+}
+
 /**
- * Hard region the composite writes: the painted areas grown into the content
- * the model actually drew, in both full-frame and placed-box mode.
- *
- * The score blends Lab distance with the difference of the Sobel gradient
- * magnitude on L, the thresholds come from the image's own noise in the
- * unchanged ring, and the growth is a hysteresis inside the area's band and
- * the model's coverage.
+ * Whether the model really redrew the margin ring just outside the area. A
+ * colour difference counts, while the soft edge of a confined change does not.
  */
-export function changeRegion(params: ChangeRegionParams): Uint8Array {
+function marginHasChange(params: MarginChangeParams): boolean {
+  const { source, model, area, width, height, marginPx } = params
+
+  if (marginPx <= 0) {
+    return false
+  }
+
+  const outer = dilateMask({ mask: area, width, height, radius: marginPx })
+
+  for (const [index, value] of outer.entries()) {
+    if (value === 0 || (area[index] ?? 0) !== 0) {
+      continue
+    }
+
+    const offset = index * 4
+
+    for (let channel = 0; channel < 3; channel += 1) {
+      const difference = Math.abs(
+        (model.data[offset + channel] ?? 0) - (source.data[offset + channel] ?? 0),
+      )
+
+      if (difference > 1) {
+        return true
+      }
+    }
+  }
+
+  return false
+}
+
+/**
+ * Hard region the composite writes plus the facts the feather needs: the safe
+ * margin width and whether the model drew past the area.
+ */
+export function changeAnalysis(params: ChangeRegionParams): ChangeAnalysis {
   const { source, model, area, isFullFrame } = params
   const { width, height } = source
 
   if (!maskHasContent(area)) {
-    return new Uint8Array(area.length)
+    return { region: new Uint8Array(area.length), marginPx: 0, outerChanged: false }
   }
 
   const score = scorePlane({ source, model })
   const { low, high } = ringThresholds({ score, area, width, height })
+  const marginPx = safeMarginPx({ area, width, height })
+  const outerChanged = marginHasChange({ source, model, area, width, height, marginPx })
+  const region = growRegion({ score, area, model, isFullFrame, low, high, width, height })
 
-  return growRegion({ score, area, model, isFullFrame, low, high, width, height })
+  return { region, marginPx, outerChanged }
+}
+
+/**
+ * Hard region the composite writes: the painted areas grown into the content
+ * the model actually drew, in both full-frame and placed-box mode.
+ */
+export function changeRegion(params: ChangeRegionParams): Uint8Array {
+  return changeAnalysis(params).region
 }

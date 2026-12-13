@@ -7,7 +7,9 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
 import { SEEDREAM_5_FLASH } from '@/core/presets/image/seedream/seedream-5-0-flash'
 import { compositeFor } from '@/server/jobs/image-mask-composite'
+import { fitModelColour } from '@/server/tools/mask/colour-fit'
 import { compositeMaskResult } from '@/server/tools/mask/composite'
+import { buildFinalMask } from '@/server/tools/mask/post-process'
 
 import { imageRecord } from './helpers/image-record'
 
@@ -294,9 +296,18 @@ describe('recorded guide result', () => {
     })
 
     const [image, base] = await Promise.all([rgba(out), rgba(sourceFile)])
+    const area = await maskUnion(masks, image)
+    const model = await rgba(
+      await sharp(result)
+        .resize({ width: base.width, height: base.height, fit: 'fill' })
+        .png()
+        .toBuffer(),
+    )
+    fitModelColour({ source: base, model, area, isFullFrame: true })
+    const final = buildFinalMask({ source: base, model, area, isFullFrame: true })
     const changed: string[] = []
 
-    for (const [index, value] of (await maskUnion(masks, image)).entries()) {
+    for (const [index, value] of final.entries()) {
       if (value !== 0) {
         continue
       }

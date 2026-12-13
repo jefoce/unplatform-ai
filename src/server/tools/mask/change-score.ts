@@ -1,8 +1,12 @@
 import 'server-only'
 
+import { isNil } from 'lodash-es'
+
+import { MASK_CHANGE_BAND_RATIO } from '@/core/constants'
+import { maskBounds } from '@/core/tools/mask/masks'
+
 import { deltaE76, rgbToLab } from './color-lab'
 import { dilateMask } from './dilate'
-import { finalFeatherPx } from './final-feather'
 import type { RgbaPixels } from './pixels'
 
 /**
@@ -141,14 +145,15 @@ export function scorePlane(params: ScoreParams): Float32Array {
 }
 
 /**
- * Low and high thresholds from the score in the unchanged ring, one to three
- * feather widths outside the area, so each image sets its own noise floor.
+ * Low and high thresholds from the score in the unchanged ring past the growth
+ * band, so each image sets its own noise floor without the area's own content.
  */
 export function ringThresholds(params: ThresholdParams): Thresholds {
   const { score, area, width, height } = params
-  const featherPx = finalFeatherPx(width, height)
-  const innerRadius = Math.max(1, Math.round(featherPx))
-  const outerRadius = Math.max(innerRadius + 1, Math.round(featherPx * 3))
+  const bounds = maskBounds({ mask: area, width, height })
+  const longest = isNil(bounds) ? 0 : Math.max(bounds.w * width, bounds.h * height)
+  const innerRadius = Math.max(1, Math.round(MASK_CHANGE_BAND_RATIO * longest))
+  const outerRadius = Math.max(innerRadius + 2, innerRadius * 2)
   const inner = dilateMask({ mask: area, width, height, radius: innerRadius })
   const outer = dilateMask({ mask: area, width, height, radius: outerRadius })
   const samples: number[] = []
