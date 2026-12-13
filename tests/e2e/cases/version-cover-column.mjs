@@ -68,6 +68,7 @@ async function seedStack(server) {
   const secondId = randomUUID()
   const thirdId = randomUUID()
   const fourthId = randomUUID()
+  const generationId = randomUUID()
   // Sixteen siblings put the mask row at V19, the longest label the panel must fit.
   const fillerIds = Array.from({ length: 16 }, () => {
     return randomUUID()
@@ -78,7 +79,26 @@ async function seedStack(server) {
   const fourthFile = `${fourthId}.png`
   const secondSize = { width: output.width * 2, height: output.height * 2 }
 
+  // A mask version's price comes from the generation its id points at, so the
+  // fixture keeps a priced copy. Attached marks it hidden from the History grid.
+  const generation = {
+    ...record,
+    id: generationId,
+    attachedTo: { recordId: record.id, versionId: thirdId },
+    cost: {
+      ...record.cost,
+      estimatedUsd: 0.04,
+      actualUsd: 0.04,
+      priceSource: 'mock',
+      billed: true,
+    },
+  }
+
   await fs.mkdir(dir, { recursive: true })
+  await fs.writeFile(
+    path.join(server.storageRoot, 'images', `${generationId}.json`),
+    JSON.stringify(generation),
+  )
   await solidPng(path.join(dir, secondFile), secondSize, { r: 255, g: 0, b: 0 })
   await solidPng(path.join(dir, thirdFile), output, { r: 0, g: 0, b: 255 })
   await solidPng(path.join(dir, fourthFile), output, { r: 0, g: 255, b: 0 })
@@ -122,7 +142,7 @@ async function seedStack(server) {
         width: output.width,
         height: output.height,
         toolId: 'mask',
-        generationId: 'gen-mask',
+        generationId,
         createdAt: createdAtOf(17),
       }),
       version({
@@ -133,7 +153,7 @@ async function seedStack(server) {
         width: output.width,
         height: output.height,
         toolId: 'mask',
-        generationId: 'gen-mask',
+        generationId,
         hidden: true,
       }),
     ],
@@ -194,6 +214,10 @@ async function coverColumn(context) {
           labelText: labelNode === null ? '' : labelNode.textContent.trim(),
           labelTruncated:
             labelNode !== null && labelNode.scrollWidth > labelNode.clientWidth + 1,
+          labelWidth:
+            labelNode === null
+              ? null
+              : { client: labelNode.clientWidth, scroll: labelNode.scrollWidth },
           labelBox: boxOf(labelNode),
           coverLabelBox: boxOf(coverLabel),
           editBox: boxOf(edit),
@@ -247,8 +271,14 @@ async function coverColumn(context) {
       }
     }
 
+    // Center the row so focus does not scroll again. Radix closes a tooltip
+    // when the scroll container holding its trigger scrolls, so the scroll
+    // must settle before the focus opens it.
     await driver.evaluate(
-      `document.querySelector('[role="dialog"] [data-edit-version="${seeded.thirdId}"]')?.scrollIntoView({ block: 'nearest' })`,
+      `document.querySelector('[role="dialog"] [data-edit-version="${seeded.thirdId}"]')?.scrollIntoView({ block: 'center' })`,
+    )
+    await driver.evaluate(
+      `new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve(true))))`,
     )
 
     await assertReasonOnHoverAndFocus(
@@ -282,6 +312,29 @@ async function coverColumn(context) {
     if (maskRow.labelText !== 'V19 · Mask edit' || maskRow.labelTruncated) {
       throw new Error(`The mask label truncates: ${JSON.stringify(maskRow)}`)
     }
+
+    console.log(
+      `# version label ${JSON.stringify({ label: maskRow.labelText, width: maskRow.labelWidth })}`,
+    )
+
+    const sizeSelector = `[role="dialog"] [data-edit-version="${seeded.thirdId}"] [data-version-size]`
+
+    await driver.waitFor(
+      `(document.querySelector(${JSON.stringify(sizeSelector)})?.textContent ?? '').includes('$')`,
+      WAIT_MS,
+      'the mask version price on its size line',
+    )
+
+    const sizeLine = await driver.evaluate(
+      `document.querySelector(${JSON.stringify(sizeSelector)})?.textContent.trim() ?? ''`,
+    )
+    const expectedSizeLine = `${String(seeded.output.width)}×${String(seeded.output.height)} · $0.04`
+
+    if (sizeLine !== expectedSizeLine) {
+      throw new Error(`The mask size line is ${JSON.stringify(sizeLine)}`)
+    }
+
+    console.log(`# version size line ${JSON.stringify(sizeLine)}`)
 
     const coverRow = order.find((row) => {
       return row.id === seeded.secondId

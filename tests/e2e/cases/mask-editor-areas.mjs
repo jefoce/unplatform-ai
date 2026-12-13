@@ -599,6 +599,14 @@ async function editorAreasCase(context) {
       'the brush ring hidden over the area controls',
     )
 
+    const ringState = await driver.evaluate(`(() => {
+      const ring = document.querySelector('[data-mask-brush-cursor]')
+      if (ring === null) return null
+      return { opacity: Number.parseFloat(getComputedStyle(ring).opacity) }
+    })()`)
+
+    console.log(`# brush ring over area controls ${JSON.stringify(ringState)}`)
+
     const beforeControlClick = await canvasData(driver)
 
     await driver.mouseClick(MOVE)

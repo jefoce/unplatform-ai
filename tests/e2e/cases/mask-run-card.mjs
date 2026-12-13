@@ -415,6 +415,7 @@ async function maskRunCardCase(context) {
         insetRight: Math.round(overlayRect.right - rowRect.right),
         cancelGap: Math.round(rowRect.right - cancelRect.right),
         isSameHeight: Math.round(pillRect.height) === Math.round(cancelRect.height),
+        isSameRow: Math.abs(pillRect.top - cancelRect.top) <= 1,
         isPriceAbove: priceRect.bottom <= pillRect.top,
         isPriceAligned: Math.round(priceRect.left - pillRect.left) === 0,
         priceText: price.innerText.trim(),
@@ -433,17 +434,25 @@ async function maskRunCardCase(context) {
       throw new Error(`The cancel pill is not pushed right: ${JSON.stringify(runningRow)}`)
     }
 
-    if (!runningRow.isSameHeight) {
-      throw new Error(`The cancel pill height differs: ${JSON.stringify(runningRow)}`)
+    if (!runningRow.isSameHeight || !runningRow.isSameRow) {
+      throw new Error(`The cancel pill leaves the pill row: ${JSON.stringify(runningRow)}`)
     }
 
     if (!runningRow.isPriceAbove || !runningRow.isPriceAligned) {
       throw new Error(`The price is not above the pill: ${JSON.stringify(runningRow)}`)
     }
 
-    if (!runningRow.priceText.startsWith('≈ $') || runningRow.priceText.includes('≈ ≈')) {
+    const approxCount = (runningRow.priceText.match(/≈/g) ?? []).length
+
+    if (
+      !runningRow.priceText.startsWith('≈ $') ||
+      runningRow.priceText.includes('≈ ≈') ||
+      approxCount !== 1
+    ) {
       throw new Error(`The running price reads ${JSON.stringify(runningRow.priceText)}`)
     }
+
+    console.log(`# mask run card ${JSON.stringify(runningRow)}`)
 
     await captureDpr2({
       driver,
