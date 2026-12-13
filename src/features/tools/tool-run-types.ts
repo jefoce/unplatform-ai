@@ -50,6 +50,7 @@ export interface ToolRunView {
   isWaiting: boolean
   isInterrupted: boolean
   canCancel: boolean
+  graceNotBefore?: string
 }
 
 /**

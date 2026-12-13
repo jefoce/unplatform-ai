@@ -65,6 +65,8 @@ export function MaskRunRunning(props: MaskRunRunningProps) {
           priceText={price}
           onCancel={handleCancel}
           cancelLabel="Cancel mask edit"
+          isGraceCancel
+          graceNotBefore={badge.graceNotBefore}
         />
       </div>
     </div>

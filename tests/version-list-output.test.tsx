@@ -79,6 +79,7 @@ describe('mask full output child row', () => {
       estimatedUsd: null,
       isFailed: false,
       error: null,
+      graceNotBefore: null,
     })
 
     renderStrip()

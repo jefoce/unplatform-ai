@@ -200,7 +200,10 @@ export async function startServer(options = {}) {
 
   const { command, args } = startCommand()
   const logs = []
+  const exitState = { code: null, signal: null }
   let stdoutBuffer = ''
+  let stdoutText = ''
+  let stderrText = ''
 
   const startChild = () => {
     const next = spawn(command, args, {
@@ -210,9 +213,19 @@ export async function startServer(options = {}) {
       stdio: ['pipe', 'pipe', 'pipe'],
     })
 
+    next.on('exit', (code, signal) => {
+      exitState.code = code
+      exitState.signal = signal
+    })
+
+    next.on('error', (error) => {
+      stderrText += `spawn error: ${error.message}\n`
+    })
+
     next.stdout.on('data', (chunk) => {
       const text = String(chunk)
       stdoutBuffer += text
+      stdoutText += text
       logs.push(text)
 
       const lines = stdoutBuffer.split(/\r?\n/)
@@ -229,7 +242,9 @@ export async function startServer(options = {}) {
     })
 
     next.stderr.on('data', (chunk) => {
-      logs.push(String(chunk))
+      const text = String(chunk)
+      stderrText += text
+      logs.push(text)
     })
 
     return next
@@ -318,6 +333,8 @@ export async function startServer(options = {}) {
     }
 
     stdoutBuffer = ''
+    exitState.code = null
+    exitState.signal = null
     child = startChild()
 
     if (!(await waitForReady())) {
@@ -325,11 +342,26 @@ export async function startServer(options = {}) {
     }
   }
 
+  const diagnostics = () => {
+    const tail = (text) => {
+      return text.split(/\r?\n/).slice(-80).join('\n')
+    }
+
+    return [
+      `app server exit code: ${String(exitState.code)} signal: ${String(exitState.signal)}`,
+      '--- app server stdout (last 80 lines) ---',
+      tail(stdoutText),
+      '--- app server stderr (last 80 lines) ---',
+      tail(stderrText),
+    ].join('\n')
+  }
+
   const server = {
     baseUrl,
     port,
     storageRoot,
     logs,
+    diagnostics,
     api,
     stop,
     restart,
