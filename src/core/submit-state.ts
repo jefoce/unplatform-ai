@@ -5,6 +5,7 @@ import { GRACE_STALE_MS } from './constants'
 import { isNonEmptyString, isOneOf } from './guards'
 import { primaryBinding } from './presets/common/bindings'
 import type { VideoPreset } from './presets/video/types'
+import type { ProviderKindId } from './providers/types'
 import {
   type GenerationInput,
   type GenerationRecord,
@@ -51,7 +52,9 @@ export function isStaleGrace(record: StaleGraceRecord, now = Date.now()): boolea
   return Number.isFinite(at) && now - at > GRACE_STALE_MS
 }
 
-/** Cancel is allowed only before anything was uploaded or sent. */
+/**
+ * Cancel is allowed only before anything was uploaded or sent.
+ */
 export function canCancelInGrace(
   record: Pick<GenerationRecord, 'status' | 'submit' | 'job'>,
 ): boolean {
@@ -62,7 +65,37 @@ export function canCancelInGrace(
   )
 }
 
-/** Every upload id referenced by a normalized input, in order, deduplicated. */
+export const RUN_CANCEL_KINDS = ['video', 'image', 'mask', 'tool'] as const
+export type RunCancelKind = (typeof RUN_CANCEL_KINDS)[number]
+
+interface CanCancelRunParams {
+  kind: RunCancelKind
+  provider: ProviderKindId
+  graceMs: number
+}
+
+/**
+ * True when a run may still be cancelled.
+ * Local tools and custom endpoints cost nothing, so they keep cancel after grace.
+ * A paid API run is cancellable only while grace remains.
+ */
+export function canCancelRun(params: CanCancelRunParams): boolean {
+  const { kind, provider, graceMs } = params
+
+  if (kind === 'tool') {
+    return true
+  }
+
+  if (provider === 'custom') {
+    return true
+  }
+
+  return graceMs > 0
+}
+
+/**
+ * Every upload id referenced by a normalized input, in order, deduplicated.
+ */
 export function inputIds(input: GenerationInput): string[] {
   const ids = [input.frames.start, input.frames.end, ...input.references]
 

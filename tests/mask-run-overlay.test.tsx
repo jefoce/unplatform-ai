@@ -19,10 +19,15 @@ const PRICE_FILES = [
 afterEach(cleanup)
 
 describe('mask run source overlay', () => {
-  it('sits at the bottom with the price above the pill and a cancel control', () => {
+  it('sits at the bottom with the price above the pill and a grace cancel control', () => {
     const item = {
       ...imageItem(),
-      maskRun: { id: RUN_ID, isFailed: false, estimatedUsd: 0.02 },
+      maskRun: {
+        id: RUN_ID,
+        isFailed: false,
+        estimatedUsd: 0.02,
+        graceNotBefore: new Date(Date.now() + 5000).toISOString(),
+      },
     }
 
     render(<MaskRunRunning item={item} poster="thumb.png" radius="rounded-lg" />)
@@ -36,7 +41,7 @@ describe('mask run source overlay', () => {
     const status = overlay.querySelector('[data-status-label]')
     const price = overlay.querySelector('[data-run-price]')
     const row = overlay.querySelector('[data-run-row]')
-    const cancel = screen.getByRole('button', { name: 'Cancel mask edit' })
+    const cancel = screen.getByRole('button', { name: /Cancel sending/ })
 
     expect(status?.textContent).toContain('Generating')
     expect(price?.textContent).toBe('≈ $0.02')
@@ -49,6 +54,22 @@ describe('mask run source overlay', () => {
     expect(cancel.className).toContain('ml-auto')
     expect(cancel.className).toContain('h-8')
     expect(status?.parentElement?.className).toContain('h-8')
+  })
+
+  it('drops the cancel control once the grace window closed', () => {
+    const item = {
+      ...imageItem(),
+      maskRun: {
+        id: RUN_ID,
+        isFailed: false,
+        estimatedUsd: 0.02,
+        graceNotBefore: new Date(Date.now() - 1000).toISOString(),
+      },
+    }
+
+    render(<MaskRunRunning item={item} poster="thumb.png" radius="rounded-lg" />)
+
+    expect(screen.queryByRole('button', { name: /Cancel/ })).toBeNull()
   })
 
   it('shows one estimate marker in the failed retry text', async () => {

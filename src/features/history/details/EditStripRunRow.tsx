@@ -5,6 +5,7 @@ import { CircleAlert, Info, RotateCcw, X } from 'lucide-react'
 import type { ReactNode } from 'react'
 
 import { progressPhaseOfRun, type ProgressView, progressView } from '@/core/progress'
+import { canCancelRun, graceDelayMs, type RunCancelKind } from '@/core/submit-state'
 import { RESTORE_NO_FACES_ROW } from '@/core/tools/restore-gate'
 import type { ToolActivity } from '@/core/tools/tool-activity'
 import { TOOL_STOPPED_MESSAGE } from '@/core/tools/tool-types'
@@ -15,6 +16,7 @@ import type { ToolRunView } from '@/features/tools/tool-run-types'
 import { cn } from '@/lib/cn'
 import { formatEtaShort } from '@/lib/format'
 import { toastError } from '@/lib/notify'
+import { useNow } from '@/lib/use-now'
 import { Button } from '@/ui/Button'
 import { ProgressMark } from '@/ui/ProgressMark'
 
@@ -166,6 +168,35 @@ function rerunRun(run: ToolRunView, onRerun?: (id: string) => void): void {
   void rerunToolRun(run.id).catch(toastError)
 }
 
+interface RunClose {
+  isRerunnable: boolean
+  cancelLabel: string
+  canClose: boolean
+}
+
+function cancelKindOf(run: ToolRunView): RunCancelKind {
+  if (run.kind === 'mask') {
+    return 'mask'
+  }
+
+  return 'tool'
+}
+
+/**
+ * Mask runs close only inside grace, local tools and finished runs always close.
+ */
+function useRunClose(run: ToolRunView): RunClose {
+  const now = useNow(!isNil(run.graceNotBefore))
+  const graceMs = graceDelayMs(run.graceNotBefore, now)
+  const canCancel = canCancelRun({ kind: cancelKindOf(run), provider: 'openrouter', graceMs })
+
+  return {
+    isRerunnable: isRerunnableRun(run),
+    cancelLabel: closeLabelOf(run),
+    canClose: isDismissableRun(run) || canCancel,
+  }
+}
+
 /**
  * Placeholder row for a run that has not written its version yet.
  */
@@ -201,8 +232,7 @@ export function EditStripRunRow(props: EditStripRunRowProps) {
     closeRun({ run, onCancel: props.onCancel, onDismiss: props.onDismiss })
   }
 
-  const isRerunnable = isRerunnableRun(run)
-  const cancelLabel = closeLabelOf(run)
+  const { isRerunnable, cancelLabel, canClose } = useRunClose(run)
   const rerunLabel = rerunLabelOf(run)
 
   return (
@@ -247,15 +277,17 @@ export function EditStripRunRow(props: EditStripRunRowProps) {
         </Button>
       )}
 
-      <Button
-        size="sm"
-        variant="ghost"
-        className="size-7 px-0 text-fg-2"
-        aria-label={cancelLabel}
-        onClick={handleClose}
-      >
-        <X size={14} aria-hidden />
-      </Button>
+      {canClose && (
+        <Button
+          size="sm"
+          variant="ghost"
+          className="size-7 px-0 text-fg-2"
+          aria-label={cancelLabel}
+          onClick={handleClose}
+        >
+          <X size={14} aria-hidden />
+        </Button>
+      )}
     </li>
   )
 }

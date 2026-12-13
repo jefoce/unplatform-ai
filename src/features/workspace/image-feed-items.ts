@@ -12,10 +12,18 @@ function isAttachedRunCard(record: ImageRecord): boolean {
 }
 
 function badgeOf(record: ImageRecord): MaskRunBadge {
+  const isGrace = record.status === 'submitting' && record.submit?.stage === 'grace'
+  let graceNotBefore: string | null = null
+
+  if (isGrace) {
+    graceNotBefore = record.submit?.notBefore ?? null
+  }
+
   return {
     id: record.id,
     isFailed: record.status === 'failed',
     estimatedUsd: record.cost.estimatedUsd,
+    graceNotBefore,
   }
 }
 

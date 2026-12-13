@@ -402,7 +402,7 @@ async function maskRunCardCase(context) {
       if (overlay === null || overlay === undefined) return null
       const row = overlay.querySelector('[data-run-row]')
       const pill = overlay.querySelector('[data-status-pill]')
-      const cancel = overlay.querySelector('[data-mask-run-cancel]')
+      const cancel = overlay.querySelector('[data-grace-cancel]')
       const price = overlay.querySelector('[data-run-price]')
       if (row === null || pill === null || cancel === null || price === null) return null
       const overlayRect = overlay.getBoundingClientRect()

@@ -46,6 +46,7 @@ function runOf(id: string) {
     estimatedUsd: 0.02,
     isFailed: false,
     error: null,
+    graceNotBefore: null,
   }
 }
 

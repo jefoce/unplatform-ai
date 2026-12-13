@@ -13,6 +13,7 @@ export interface MaskRun {
   estimatedUsd: number | null
   isFailed: boolean
   error: string | null
+  graceNotBefore: string | null
 }
 
 export interface MaskRunFailParams {
@@ -93,6 +94,13 @@ export function watchMaskRun(record: ImageRecord): void {
     return
   }
 
+  const isGrace = record.status === 'submitting' && record.submit?.stage === 'grace'
+  let graceNotBefore: string | null = null
+
+  if (isGrace) {
+    graceNotBefore = record.submit?.notBefore ?? null
+  }
+
   useMaskRunStore.getState().add({
     id: record.id,
     attachedTo: record.attachedTo,
@@ -100,5 +108,6 @@ export function watchMaskRun(record: ImageRecord): void {
     estimatedUsd: record.cost.estimatedUsd,
     isFailed: false,
     error: null,
+    graceNotBefore,
   })
 }

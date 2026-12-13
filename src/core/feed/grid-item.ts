@@ -14,6 +14,7 @@ export interface MaskRunBadge {
   id: string
   isFailed: boolean
   estimatedUsd: number | null
+  graceNotBefore?: string | null
 }
 
 /**
