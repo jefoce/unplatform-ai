@@ -282,10 +282,16 @@ describe('image prompt warnings', () => {
     expect(chip.className).toContain('pointer-events-auto')
     expect(wrapper.className).toContain('relative')
     expect(wrapper.contains(screen.getByRole('textbox', { name: 'Prompt' }))).toBe(true)
-    expect(controls.children).toHaveLength(2)
-    expect(controls.children[0]).toBe(wrapper)
+    // Item A restores the liquid rim as the first child of the prompt controls.
+    expect(controls.children).toHaveLength(3)
 
-    expect(controls.children[1]).toBe(
+    expect(required(controls.children[0], 'liquid rim').matches('[data-liquid-generate]')).toBe(
+      true,
+    )
+
+    expect(required(controls.children[1], 'prompt wrapper')).toBe(wrapper)
+
+    expect(required(controls.children[2], 'prompt row')).toBe(
       required(controls.querySelector('[data-landmark="prompt-row"]'), 'prompt row'),
     )
   })
