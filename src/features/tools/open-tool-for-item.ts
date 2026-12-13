@@ -1,8 +1,8 @@
 import type { ToolKind } from '@/core/tools/tool-kind'
+import { requestUseMask } from '@/features/shared/use-mask-request'
 import { type HistoryItem, isImageItem, isVideoItem } from '@/lib/feed/output-items'
 
 import { openCleanUpEditor } from './mask/mask-editor-store'
-import { openMaskEditorForImage } from './mask/open-mask-editor-for-image'
 import { openToolPanel } from './open-tool-panel'
 
 interface OpenToolForItemParams {
@@ -19,7 +19,7 @@ export function openToolForItem(params: OpenToolForItemParams): void {
   const { item, versionId, tool } = params
 
   if (tool === 'mask' && isImageItem(item)) {
-    openMaskEditorForImage(item, versionId ?? undefined)
+    requestUseMask({ item, versionId })
 
     return
   }

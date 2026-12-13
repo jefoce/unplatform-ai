@@ -3,15 +3,14 @@ import { isNil } from 'lodash-es'
 import type { UploadsById } from '@/core/api/uploads'
 import { imageMaskRefMax } from '@/core/mask/images'
 import { findImagePreset } from '@/core/presets/image'
-import { modelSwitchNotice } from '@/core/presets/reuse-notice'
 import type { UploadItem } from '@/core/schemas/upload-item'
 import {
   type MaskRefsBridge,
   registerMaskRefsBridgeProvider,
 } from '@/features/shared/mask-editor-request'
-import { showReuseSwap } from '@/features/shared/reuse-swap'
 
 import { maskRefIdsOf } from './mask-doc'
+import { switchMaskModelTo } from './mask-model-switch'
 import {
   currentImagePreset,
   defaultMaskPreset,
@@ -69,17 +68,7 @@ function switchMaskModel(): void {
     return
   }
 
-  const previousId = useImageGeneratorStore.getState().presetId
-
-  useImageGeneratorStore.getState().setPreset(target.id)
-
-  showReuseSwap({
-    draftKey: 'mask-model',
-    message: modelSwitchNotice(target.title),
-    onUndo: () => {
-      useImageGeneratorStore.getState().setPreset(previousId)
-    },
-  })
+  switchMaskModelTo(target)
 }
 
 function resolveForRecord(recordPresetId: string): string | null {
@@ -91,19 +80,7 @@ function resolveForRecord(recordPresetId: string): string | null {
     return null
   }
 
-  if (target.id === previousId) {
-    return previousId
-  }
-
-  state.setPreset(target.id)
-
-  showReuseSwap({
-    draftKey: 'mask-model',
-    message: modelSwitchNotice(target.title),
-    onUndo: () => {
-      useImageGeneratorStore.getState().setPreset(previousId)
-    },
-  })
+  switchMaskModelTo(target)
 
   return target.id
 }

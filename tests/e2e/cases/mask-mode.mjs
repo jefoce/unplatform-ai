@@ -1460,6 +1460,84 @@ async function maskRefRestoreCase(context) {
   }
 }
 
+async function clickMenuItem(driver, label) {
+  const clicked = await driver.evaluate(`(() => {
+    const items = window.__e2e.all('[role="menuitem"]').filter((node) => {
+      return node.innerText.trim() === ${JSON.stringify(label)}
+    })
+    const item = items.find((node) => {
+      const rect = node.getBoundingClientRect()
+      const top = document.elementFromPoint(rect.x + rect.width / 2, rect.y + rect.height / 2)
+      return top !== null && top.closest('[role="menuitem"]') === node
+    })
+    if (item === undefined) return false
+    item.click()
+    return true
+  })()`)
+
+  if (!clicked) {
+    throw new Error(`No ${label} menu item`)
+  }
+}
+
+async function maskUseFromToolCase(context) {
+  const { driver, server } = context
+  const record = await seedImage(server, `e2e use mask from tool ${String(Date.now())}`)
+
+  try {
+    await openApp(context)
+    await resetLocal(driver, [STORAGE_KEYS.imageDraft])
+    await gotoTab(driver, 'Image')
+    await selectLocalImageModel(driver)
+    await setPrompt(driver, 'paint the subject')
+
+    await driver.mouseClick('[data-image-prompt-bar] [data-model-chip]')
+    await driver.waitFor(
+      `window.__e2e.exists('[data-tool-picker-row]')`,
+      WAIT_MS,
+      'the tool picker',
+    )
+    await driver.mouseClick('[data-tool-picker-row="upscale"]')
+    await driver.waitFor(
+      `window.__e2e.exists('[data-image-prompt-bar][data-tool-mode="upscale"]')`,
+      WAIT_MS,
+      'the image tool bar',
+    )
+
+    await tileClick(driver, 'Open image details')
+    await driver.waitFor(`window.__e2e.exists('[role="dialog"]')`, WAIT_MS, 'the image viewer')
+    await driver.clickLabel('Tools')
+    await driver.waitFor(`window.__e2e.exists('[data-tools-menu]')`, WAIT_MS, 'the Tools menu')
+    await clickMenuItem(driver, 'Mask')
+    await confirmDialog(driver, 'Switch to mask mode?', 'Switch')
+    await driver.waitFor(
+      `window.__e2e.exists(${JSON.stringify(MASK_EDITOR)})`,
+      WAIT_MS,
+      'the mask editor after Use mask',
+    )
+    await driver.waitFor(
+      `!window.__e2e.exists('[data-image-prompt-bar][data-tool-mode]') && window.__e2e.exists('[data-image-references][data-mask-mode="true"]')`,
+      WAIT_MS,
+      'the bar in mask mode',
+    )
+
+    const hasAreas = await driver.evaluate(
+      `window.__e2e.exists('[data-mask-editor] [data-mask-bar]') && window.__e2e.exists('[data-mask-area-layer]')`,
+    )
+
+    if (!hasAreas) {
+      throw new Error('The mask editor has no area controls')
+    }
+
+    await driver.captureScreenshot('p42-use-mask-from-tool')
+    await closeMaskEditor(driver)
+
+    console.log(`use mask from tool mode ${String(context.width)}: the bar shows mask mode`)
+  } finally {
+    await deleteRecord(server, record.id)
+  }
+}
+
 export const widths = [1440, 2560]
 
 export const globs = ['src/features/tools/**', 'src/features/generator/references/**']
@@ -1496,5 +1574,9 @@ export const maskModeCases = [
   {
     name: 'mask-mode/tool-access',
     run: maskToolAccessCase,
+  },
+  {
+    name: 'mask-mode/use-mask-from-tool',
+    run: maskUseFromToolCase,
   },
 ]

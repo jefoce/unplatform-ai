@@ -6,6 +6,7 @@ import { toast } from 'sonner'
 import { findImagePreset } from '@/core/presets/image'
 import { modelSwitchNotice } from '@/core/presets/reuse-notice'
 import { snapshotTitle } from '@/core/record-source'
+import { prepareMaskMode } from '@/features/image-generator/prepare-mask-mode'
 import {
   currentImagePreset,
   maskPresetForRecord,
@@ -30,6 +31,12 @@ export async function editMaskVersion(params: EditMaskVersionParams): Promise<vo
   const { generationId, parentVersionId } = params
 
   try {
+    const isReady = await prepareMaskMode()
+
+    if (!isReady) {
+      return
+    }
+
     const record = await getImage(generationId)
     const previousId = useImageGeneratorStore.getState().presetId
     const target = maskPresetForRecord(record.input.presetId, previousId)
