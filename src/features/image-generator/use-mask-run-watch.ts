@@ -3,6 +3,7 @@
 import { useEffect } from 'react'
 import { isNil } from 'lodash-es'
 import { toast } from 'sonner'
+import { mutate } from 'swr'
 
 import { HISTORY_POLL_MS } from '@/core/constants'
 import { type AttachedTo, type ImageRecord, isImageActive } from '@/core/schemas/image-record'
@@ -10,6 +11,7 @@ import { setWorkspaceTab } from '@/features/shared/use-workspace-tab'
 import { refreshCredits } from '@/lib/api/credits'
 import { getEditStack } from '@/lib/api/edits'
 import { getImage } from '@/lib/api/images'
+import { editStackKey } from '@/lib/api/swr-keys'
 import { ApiError } from '@/lib/fetcher'
 import { refreshImages } from '@/lib/image-feed-refresh'
 import { openRecordAtVersion } from '@/lib/open-record-at-version'
@@ -28,6 +30,11 @@ async function maskVersionIdOf(run: MaskRun): Promise<string> {
   const version = stack?.versions.find((entry) => {
     return entry.generationId === run.id && entry.hidden !== true
   })
+
+  if (!isNil(stack)) {
+    // Seed the details cache, so the toast opens on the version it names.
+    await mutate(editStackKey(run.attachedTo.recordId), stack, { revalidate: false })
+  }
 
   return version?.id ?? run.attachedTo.versionId
 }
