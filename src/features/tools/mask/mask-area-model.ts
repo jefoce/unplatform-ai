@@ -18,7 +18,7 @@ export interface MaskAreaItem {
   rect: MaskAreaRect | null
   refId: string | null
   refVersionId: string | null
-  prompt: string
+  prompt?: string
   mask: Uint8Array | null
 }
 
@@ -46,7 +46,7 @@ export interface NewAreaParams {
   mask: Uint8Array | null
   refId: string | null
   refVersionId: string | null
-  prompt: string
+  prompt?: string
 }
 
 export interface MaskRefReplaceParams {
@@ -172,7 +172,6 @@ function areaMetaOf(params: AreaMetaParams): Omit<NewAreaParams, 'mask'> {
       rect: null,
       refId: region?.refIds[0] ?? null,
       refVersionId: null,
-      prompt: '',
     }
   }
 
@@ -184,7 +183,7 @@ function areaMetaOf(params: AreaMetaParams): Omit<NewAreaParams, 'mask'> {
       rect: source.rect,
       refId,
       refVersionId: source.refVersionId,
-      prompt: source.prompt ?? '',
+      prompt: source.prompt,
     }
   }
 
@@ -194,7 +193,7 @@ function areaMetaOf(params: AreaMetaParams): Omit<NewAreaParams, 'mask'> {
     rect: refRectOf({ rect: source.rect, mask, width, height }),
     refId,
     refVersionId: source.refVersionId,
-    prompt: source.prompt ?? '',
+    prompt: source.prompt,
   }
 }
 
@@ -210,7 +209,6 @@ export function areasFromMasks(params: AreasFromMasksParams): MaskAreaItem[] {
         mask: blankMask(width, height),
         refId: null,
         refVersionId: null,
-        prompt: '',
       }),
     ]
   }

@@ -37,7 +37,7 @@ export function useAreaText(params: UseAreaTextParams): AreaTextState {
   const { area, onSetPrompt } = params
   const [isOpen, setIsOpen] = useState(false)
   const [draft, setDraft] = useState('')
-  const text = areaText({ prompt: area.prompt, refId: area.refId })
+  const text = areaText({ prompt: area.prompt ?? '', refId: area.refId })
 
   // The content mounts after isOpen flips, so the attach is the first time the
   // field exists. Focus there and leave the caret after the prefilled text.
@@ -55,7 +55,7 @@ export function useAreaText(params: UseAreaTextParams): AreaTextState {
 
   const onOpenChange = (isNextOpen: boolean) => {
     if (isNextOpen) {
-      setDraft(areaText({ prompt: area.prompt, refId: area.refId }).value)
+      setDraft(areaText({ prompt: area.prompt ?? '', refId: area.refId }).value)
     }
 
     setIsOpen(isNextOpen)

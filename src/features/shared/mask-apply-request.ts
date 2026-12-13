@@ -11,7 +11,7 @@ interface OpenMaskApplyParams {
   masks: string[]
   rects: (MaskAreaRect | null)[]
   shapes: MaskAreaShape[]
-  prompts: string[]
+  prompts: (string | undefined)[]
   regions: MaskRegion[]
   refs: MaskEditorRef[]
 }
@@ -20,7 +20,7 @@ interface MaskApplyRequestStore {
   masks: string[] | null
   rects: (MaskAreaRect | null)[] | null
   shapes: MaskAreaShape[] | null
-  prompts: string[] | null
+  prompts: (string | undefined)[] | null
   regions: MaskRegion[] | null
   refs: MaskEditorRef[] | null
   open: (params: OpenMaskApplyParams) => void

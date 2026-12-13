@@ -39,7 +39,7 @@ interface ApplyParts {
   keptMasks: Uint8Array[]
   rects: (MaskAreaRect | null)[]
   shapes: MaskAreaShape[]
-  prompts: string[]
+  prompts: (string | undefined)[]
   regions: MaskRegion[]
 }
 
@@ -78,8 +78,15 @@ function applyPartsOf(params: ApplyPartsParams): ApplyParts {
       return entry.area?.shape ?? 'brush'
     }),
     prompts: kept.map((entry) => {
+      const prompt = entry.area?.prompt
+
+      // An untouched area keeps whatever body the prompt line already holds.
+      if (isNil(prompt)) {
+        return
+      }
+
       return normalizeAreaPrompt({
-        prompt: entry.area?.prompt ?? '',
+        prompt,
         refId: entry.area?.refId ?? null,
       })
     }),

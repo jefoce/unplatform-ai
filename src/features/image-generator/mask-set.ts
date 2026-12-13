@@ -15,7 +15,7 @@ export interface ApplyMaskSetParams {
   files: string[]
   rects?: readonly (MaskAreaRect | null)[]
   shapes?: readonly MaskAreaShape[]
-  prompts?: readonly string[]
+  prompts?: readonly (string | undefined)[]
   regions?: readonly MaskRegion[]
   refs?: readonly MaskEditorRef[]
 }

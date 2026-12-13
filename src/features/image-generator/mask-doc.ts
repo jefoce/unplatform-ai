@@ -123,7 +123,7 @@ interface DocWithFilesParams {
   regions: readonly MaskRegion[]
   rects?: readonly (MaskAreaRect | null)[]
   shapes?: readonly MaskAreaShape[]
-  prompts?: readonly string[]
+  prompts?: readonly (string | undefined)[]
   refs?: readonly MaskEditorRef[]
 }
 

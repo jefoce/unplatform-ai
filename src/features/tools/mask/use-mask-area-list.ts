@@ -67,10 +67,7 @@ export function useMaskAreaList(params: UseMaskAreaListParams): MaskAreaListActi
   const onCreateBrush = () => {
     const mask = blankMask(width, height)
 
-    appendArea(
-      areaOf({ shape: 'brush', rect: null, mask, refId: null, refVersionId: null, prompt: '' }),
-      mask,
-    )
+    appendArea(areaOf({ shape: 'brush', rect: null, mask, refId: null, refVersionId: null }), mask)
   }
 
   const onCreateRect = (rect: MaskAreaRect, refId: string | null) => {
@@ -83,7 +80,6 @@ export function useMaskAreaList(params: UseMaskAreaListParams): MaskAreaListActi
       mask,
       refId,
       refVersionId: refId,
-      prompt: '',
     })
 
     appendArea(area, mask)
