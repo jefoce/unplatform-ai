@@ -49,12 +49,11 @@ function rowPrice(preset: VideoPreset, entry: CatalogEntry | null): RowPrice | n
  */
 export function ModelVideoPrice(props: ModelVideoPriceProps) {
   const { preset, entry } = props
+  let price: RowPrice | null = null
 
-  if (entry?.status === 'missing') {
-    return null
+  if (entry?.status !== 'missing') {
+    price = rowPrice(preset, entry)
   }
-
-  const price = rowPrice(preset, entry)
 
   if (isNil(price)) {
     return <span className={PRICE_CLASSES}>Price unknown</span>
