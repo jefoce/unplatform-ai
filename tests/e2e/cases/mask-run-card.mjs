@@ -22,6 +22,14 @@ import { deleteRecord, openMaskOnGeneration } from './mask-mode.mjs'
 const WAIT_MS = 30_000
 const MASK_EDITOR = '[data-mask-editor]'
 const CANVAS = '[data-mask-canvas]'
+const TEXTURED_FIXTURE = path.join(
+  import.meta.dirname,
+  '..',
+  '..',
+  'fixtures',
+  'engines',
+  'gray.jpg',
+)
 
 const sleep = (ms) => {
   return new Promise((resolve) => setTimeout(resolve, ms))
@@ -861,7 +869,12 @@ export const maskRunCardCases = [
     name: 'mask/run-card',
     run: maskRunCardCase,
     // The queued submit must outlast the DPR2 capture so Cancel is still there.
-    serverEnv: { OPENROUTER_MOCK: '1', E2E_SUBMIT_GRACE_MS: '5000' },
+    // The framing guard needs texture in the unchanged ring, which a solid mock PNG lacks.
+    serverEnv: {
+      OPENROUTER_MOCK: '1',
+      E2E_SUBMIT_GRACE_MS: '5000',
+      E2E_MOCK_IMAGE_FIXTURE: TEXTURED_FIXTURE,
+    },
   },
   {
     name: 'mask/run-card-upload',
