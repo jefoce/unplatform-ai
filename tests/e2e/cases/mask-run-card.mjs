@@ -388,6 +388,55 @@ async function maskRunCardCase(context) {
       throw new Error(`The running versions badge is placed wrong: ${JSON.stringify(runningBadge)}`)
     }
 
+    const runningRow = await driver.evaluate(`(() => {
+      const tile = document.querySelector(${JSON.stringify(tileSelector(record.id))})
+      const overlay = tile?.querySelector('[data-mask-run="running"]')
+      if (overlay === null || overlay === undefined) return null
+      const row = overlay.querySelector('[data-run-row]')
+      const pill = overlay.querySelector('[data-status-pill]')
+      const cancel = overlay.querySelector('[data-mask-run-cancel]')
+      const price = overlay.querySelector('[data-run-price]')
+      if (row === null || pill === null || cancel === null || price === null) return null
+      const overlayRect = overlay.getBoundingClientRect()
+      const rowRect = row.getBoundingClientRect()
+      const pillRect = pill.getBoundingClientRect()
+      const cancelRect = cancel.getBoundingClientRect()
+      const priceRect = price.getBoundingClientRect()
+      return {
+        insetLeft: Math.round(pillRect.left - overlayRect.left),
+        insetRight: Math.round(overlayRect.right - rowRect.right),
+        cancelGap: Math.round(rowRect.right - cancelRect.right),
+        isSameHeight: Math.round(pillRect.height) === Math.round(cancelRect.height),
+        isPriceAbove: priceRect.bottom <= pillRect.top,
+        isPriceAligned: Math.round(priceRect.left - pillRect.left) === 0,
+        priceText: price.innerText.trim(),
+      }
+    })()`)
+
+    if (runningRow === null) {
+      throw new Error('The running mask card has no bottom row')
+    }
+
+    if (runningRow.insetLeft !== 16 || runningRow.insetRight !== 16) {
+      throw new Error(`The running row inset is ${JSON.stringify(runningRow)}`)
+    }
+
+    if (runningRow.cancelGap !== 0) {
+      throw new Error(`The cancel pill is not pushed right: ${JSON.stringify(runningRow)}`)
+    }
+
+    if (!runningRow.isSameHeight) {
+      throw new Error(`The cancel pill height differs: ${JSON.stringify(runningRow)}`)
+    }
+
+    if (!runningRow.isPriceAbove || !runningRow.isPriceAligned) {
+      throw new Error(`The price is not above the pill: ${JSON.stringify(runningRow)}`)
+    }
+
+    if (!runningRow.priceText.startsWith('≈ $') || runningRow.priceText.includes('≈ ≈')) {
+      throw new Error(`The running price reads ${JSON.stringify(runningRow.priceText)}`)
+    }
+
     await captureDpr2({
       driver,
       width: context.width,
@@ -800,6 +849,7 @@ export const globs = [
   'src/server/repos/images.ts',
   'src/lib/feed/output-items.ts',
   'src/features/history/list/*',
+  'src/features/history/status/*',
   'src/features/workspace/image-feed-items.ts',
   'src/features/image-generator/mask-runs.ts',
   'src/features/image-generator/retry-mask-run.ts',
