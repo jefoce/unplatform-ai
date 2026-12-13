@@ -9,7 +9,6 @@ import { cn } from '@/lib/cn'
 
 import { EditStripMeta } from './EditStripMeta'
 import { EditStripThumb } from './EditStripThumb'
-import { VersionPrice } from './VersionPrice'
 
 interface EditStripOpenButtonProps {
   row: EditTreeRow
@@ -76,16 +75,18 @@ export function EditStripOpenButton(props: EditStripOpenButtonProps) {
       )}
       {isCompleted && <EditStripThumb version={version} />}
       <span aria-hidden className={cn('size-2 shrink-0 rounded-full', dotClass)} />
-      <span className="flex min-w-0 flex-1 flex-col">
+      <span className="@container flex min-w-0 flex-1 flex-col">
         <span className="flex min-w-0 items-baseline gap-1">
           <span data-version-label title={labelText} className="truncate text-xs text-fg">
             {row.label}
           </span>
           {!isNil(row.fromNumber) && (
-            <span className="shrink-0 text-xxs text-fg-3">from V{row.fromNumber}</span>
+            <span data-version-from className="shrink-0 text-xxs text-fg-3 @max-[139px]:hidden">
+              from V{row.fromNumber}
+            </span>
           )}
         </span>
-        <EditStripMeta version={version} price={<VersionPrice version={version} />} />
+        <EditStripMeta version={version} />
       </span>
     </button>
   )

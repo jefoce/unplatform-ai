@@ -64,7 +64,6 @@ describe('edit version strip', () => {
     expect(screen.getByText('V3 · Remove background')).toBeDefined()
     expect(screen.getByText('from V2')).toBeDefined()
     expect(screen.queryByText('from V3')).toBeNull()
-    expect(screen.getByText('Cover')).toBeDefined()
   })
 
   it('opens a version on click without changing the cover', async () => {
@@ -87,7 +86,10 @@ describe('edit version strip', () => {
     ).toBe('true')
 
     expect(
-      screen.getByText('Cover').closest('[data-edit-version]')?.getAttribute('data-edit-cover'),
+      screen
+        .getByRole('button', { name: 'View V3 · Remove background' })
+        .closest('[data-edit-version]')
+        ?.getAttribute('data-edit-cover'),
     ).toBe('true')
   })
 

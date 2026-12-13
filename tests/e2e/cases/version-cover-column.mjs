@@ -9,9 +9,11 @@ import {
   gotoTab,
   MASK_EDIT_REASON,
   openApp,
+  resetLocal,
   setView,
 } from '../lib/dom.mjs'
-import { seedImage } from '../lib/server.mjs'
+import { seedImage, seedVideo } from '../lib/server.mjs'
+import { STORAGE_KEYS } from '../lib/storage-keys.mjs'
 
 const WAIT_MS = 30_000
 
@@ -177,6 +179,30 @@ async function captureDpr2(driver, width, height) {
   )
 }
 
+async function tooltipTextAfterFocus(driver, selector) {
+  await driver.focus(selector)
+  await driver.waitFor(
+    `window.__e2e.all('[role="tooltip"]').length === 1`,
+    5_000,
+    `the tooltip on ${selector}`,
+  )
+
+  const text = await driver.evaluate(
+    `window.__e2e.all('[role="tooltip"]')[0]?.textContent.trim() ?? ''`,
+  )
+
+  await driver.evaluate(
+    `document.activeElement instanceof HTMLElement && document.activeElement.blur()`,
+  )
+  await driver.waitFor(
+    `window.__e2e.all('[role="tooltip"]').length === 0`,
+    5_000,
+    'the tooltip to close',
+  )
+
+  return text
+}
+
 async function coverColumn(context) {
   const { driver, server, width, height } = context
   const seeded = await seedStack(server)
@@ -207,7 +233,6 @@ async function coverColumn(context) {
         const remove = row.querySelector('button[aria-label^="Delete "]')
         const edit = row.querySelector('[data-edit-slot]')
         const labelNode = row.querySelector('[data-version-label]')
-        const coverLabel = row.querySelector('[data-version-cover-label]')
         return {
           id: row.getAttribute('data-edit-version'),
           label: row.innerText.trim(),
@@ -219,10 +244,13 @@ async function coverColumn(context) {
               ? null
               : { client: labelNode.clientWidth, scroll: labelNode.scrollWidth },
           labelBox: boxOf(labelNode),
-          coverLabelBox: boxOf(coverLabel),
           editBox: boxOf(edit),
           deleteBox: boxOf(remove),
           coverBox: boxOf(cover),
+          isCover: row.getAttribute('data-edit-cover') === 'true',
+          coverPressed: cover?.getAttribute('aria-pressed') === 'true',
+          coverAccent: cover?.className.includes('text-accent') === true,
+          coverAria: cover?.getAttribute('aria-label') ?? '',
           isOriginal: row.getAttribute('data-edit-version') === rootId,
           hasDelete: remove !== null,
           hasEditSlot: edit !== null,
@@ -248,6 +276,18 @@ async function coverColumn(context) {
         throw new Error(`The cover is not the last action in ${row.label}`)
       }
 
+      if (row.coverPressed !== row.isCover) {
+        throw new Error(`The cover button pressed state is wrong in ${row.label}`)
+      }
+
+      if (row.coverAccent !== row.isCover) {
+        throw new Error(`The cover accent is wrong in ${row.label}`)
+      }
+
+      if (!row.coverAria.endsWith(' as cover')) {
+        throw new Error(`The cover button lost its accessible name in ${row.label}`)
+      }
+
       if (row.isOriginal && row.hasDelete) {
         throw new Error(`The Original row has a delete button: ${row.label}`)
       }
@@ -269,6 +309,14 @@ async function coverColumn(context) {
       if (row.label.includes('Mask edit') && row.editDisabled !== true) {
         throw new Error(`A legacy mask row needs a disabled edit button: ${row.label}`)
       }
+    }
+
+    const hasCoverLabel = await driver.evaluate(
+      `document.querySelector('[role="dialog"] [data-version-cover-label]') !== null`,
+    )
+
+    if (hasCoverLabel) {
+      throw new Error('The removed Cover label is still in the version row')
     }
 
     // Center the row so focus does not scroll again. Radix closes a tooltip
@@ -336,6 +384,59 @@ async function coverColumn(context) {
 
     console.log(`# version size line ${JSON.stringify(sizeLine)}`)
 
+    const priceFit = await driver.evaluate(`(() => {
+      const meta = document.querySelector(${JSON.stringify(sizeSelector)})
+      const price = meta?.querySelector('[data-version-price]')
+      if (meta === null || meta === undefined || price === null || price === undefined) return null
+      const metaBox = meta.getBoundingClientRect()
+      const priceBox = price.getBoundingClientRect()
+      return {
+        text: price.textContent.trim(),
+        overflow: meta.scrollWidth - meta.clientWidth,
+        priceRight: Math.round(priceBox.right),
+        metaRight: Math.round(metaBox.right),
+      }
+    })()`)
+
+    if (priceFit === null || priceFit.text !== '$0.04') {
+      throw new Error(`The mask price is missing: ${JSON.stringify(priceFit)}`)
+    }
+
+    if (priceFit.overflow > 1 || priceFit.priceRight > priceFit.metaRight + 1) {
+      throw new Error(`The mask price is cut: ${JSON.stringify(priceFit)}`)
+    }
+
+    const centreRow = async (versionId) => {
+      await driver.evaluate(
+        `document.querySelector('[role="dialog"] [data-edit-version="${versionId}"]')?.scrollIntoView({ block: 'center' })`,
+      )
+      await driver.evaluate(
+        `new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve(true))))`,
+      )
+    }
+
+    await centreRow(seeded.secondId)
+
+    const coverTooltip = await tooltipTextAfterFocus(
+      driver,
+      `[role="dialog"] [data-edit-version="${seeded.secondId}"] button[aria-label$=" as cover"]`,
+    )
+
+    if (coverTooltip !== 'Cover') {
+      throw new Error(`The active cover tooltip is ${JSON.stringify(coverTooltip)}`)
+    }
+
+    await centreRow(seeded.rootId)
+
+    const setCoverTooltip = await tooltipTextAfterFocus(
+      driver,
+      `[role="dialog"] [data-edit-version="${seeded.rootId}"] button[aria-label$=" as cover"]`,
+    )
+
+    if (setCoverTooltip !== 'Set as cover') {
+      throw new Error(`The set cover tooltip is ${JSON.stringify(setCoverTooltip)}`)
+    }
+
     const coverRow = order.find((row) => {
       return row.id === seeded.secondId
     })
@@ -344,24 +445,14 @@ async function coverColumn(context) {
       throw new Error('The Cover row is missing')
     }
 
-    const boxes = [
-      coverRow.labelBox,
-      coverRow.coverLabelBox,
-      coverRow.editBox,
-      coverRow.deleteBox,
-      coverRow.coverBox,
-    ]
+    const boxes = [coverRow.labelBox, coverRow.editBox, coverRow.deleteBox, coverRow.coverBox]
 
     if (boxes.includes(null)) {
       throw new Error(`The Cover row has a missing box: ${JSON.stringify(coverRow)}`)
     }
 
-    if (!(coverRow.labelBox.right <= coverRow.coverLabelBox.left)) {
-      throw new Error(`The Cover row label overlaps Cover: ${JSON.stringify(coverRow)}`)
-    }
-
-    if (!(coverRow.coverLabelBox.right <= coverRow.editBox.left)) {
-      throw new Error(`Cover overlaps the edit slot: ${JSON.stringify(coverRow)}`)
+    if (!(coverRow.labelBox.right <= coverRow.editBox.left)) {
+      throw new Error(`The Cover row label overlaps the edit slot: ${JSON.stringify(coverRow)}`)
     }
 
     if (!(coverRow.editBox.right <= coverRow.deleteBox.left)) {
@@ -402,6 +493,142 @@ async function coverColumn(context) {
   }
 }
 
+async function seedNarrowVideoStack(server) {
+  const record = await seedVideo(server, `e2e narrow versions ${String(Date.now())}`, {
+    presetId: 'seedance-2.5',
+    aspectRatio: '16:9',
+    resolution: '480p',
+  })
+  const rootId = randomUUID()
+  const secondId = randomUUID()
+  const thirdId = randomUUID()
+  const file = `videos/${record.id}.mp4`
+  const dir = path.join(server.storageRoot, 'edits', record.id)
+  const stack = {
+    recordId: record.id,
+    coverId: rootId,
+    versions: [
+      version({ id: rootId, parentId: null, label: 'Original', file, width: 1280, height: 720 }),
+      version({
+        id: secondId,
+        parentId: rootId,
+        label: 'Upscale 4x',
+        file,
+        width: 1280,
+        height: 720,
+      }),
+      // A sibling after V2 names its parent, so the row shows the secondary text.
+      version({
+        id: thirdId,
+        parentId: rootId,
+        label: 'Mask edit',
+        file,
+        width: 1280,
+        height: 720,
+        toolId: 'mask',
+        createdAt: createdAtOf(1),
+      }),
+    ],
+  }
+
+  await fs.mkdir(dir, { recursive: true })
+  await fs.writeFile(path.join(dir, 'stack.json'), JSON.stringify(stack))
+  await server.api(`/api/edits/${record.id}/cover`, {
+    method: 'PATCH',
+    body: JSON.stringify({ coverId: rootId }),
+  })
+
+  return { record, rootId, secondId, thirdId }
+}
+
+async function narrowCard(context) {
+  const { driver, server } = context
+  const seeded = await seedNarrowVideoStack(server)
+  const record = `[data-demo-record="${seeded.record.id}"]`
+
+  try {
+    await openApp(context)
+    // The narrowest row lives at the smallest window and the largest zoom.
+    await driver.setViewport(1440, 900, 1)
+    await resetLocal(driver, [STORAGE_KEYS.historyView])
+    await gotoTab(driver, 'Video')
+    await setView(driver, 'List')
+    await driver.waitFor(
+      `window.__e2e.exists('${record} [data-details-panel]')`,
+      WAIT_MS,
+      'the list row details panel',
+    )
+    await driver.focus('main[data-landmark="studio-main"]:not([hidden]) [aria-label="Zoom"]')
+    await driver.pressKey('End')
+    await driver.waitFor(
+      `(() => {
+        const panel = document.querySelector('${record} [data-details-panel]')
+        return panel !== null && Math.round(panel.getBoundingClientRect().width) <= 241
+      })()`,
+      WAIT_MS,
+      'the narrowest list details panel',
+    )
+
+    const narrow = await driver.evaluate(`(() => {
+      const panel = document.querySelector('${record} [data-details-panel]')
+      const rows = window.__e2e.all('${record} [data-edit-version]')
+      return {
+        panelWidth: panel === null ? null : Math.round(panel.getBoundingClientRect().width),
+        rows: rows.map((node) => {
+          const label = node.querySelector('[data-version-label]')
+          const from = node.querySelector('[data-version-from]')
+          return {
+            id: node.getAttribute('data-edit-version'),
+            labelText: label === null ? '' : label.textContent.trim(),
+            labelTruncated: label !== null && label.scrollWidth > label.clientWidth + 1,
+            hasFrom: from !== null,
+            fromVisible: from !== null && from.getClientRects().length > 0,
+          }
+        }),
+      }
+    })()`)
+
+    if (narrow.panelWidth === null || narrow.panelWidth > 241) {
+      throw new Error(`The list details panel is ${JSON.stringify(narrow.panelWidth)} wide`)
+    }
+
+    const original = narrow.rows.find((entry) => {
+      return entry.id === seeded.rootId
+    })
+    const maskRow = narrow.rows.find((entry) => {
+      return entry.id === seeded.thirdId
+    })
+
+    if (original === undefined || original.labelText !== 'V1 · Original') {
+      throw new Error(`The Original label is ${JSON.stringify(original)}`)
+    }
+
+    if (original.labelTruncated) {
+      throw new Error(`The Original label truncates at ${String(narrow.panelWidth)}px`)
+    }
+
+    if (maskRow === undefined || !maskRow.hasFrom) {
+      throw new Error(`The mask row shows no from text: ${JSON.stringify(maskRow)}`)
+    }
+
+    if (maskRow.fromVisible) {
+      throw new Error(`The from text survives at ${String(narrow.panelWidth)}px`)
+    }
+
+    console.log(`# narrow card ${String(narrow.panelWidth)}px: ${JSON.stringify(narrow.rows)}`)
+
+    await driver.setViewport(1440, 900, 2)
+    await driver.waitFor('window.devicePixelRatio === 2', 10_000, 'the DPR 2 override')
+    console.log(
+      `# screenshot ${await driver.captureScreenshot('version-cover-column-narrow-1440')}`,
+    )
+  } finally {
+    await server.api(`/api/videos/${seeded.record.id}`, { method: 'DELETE' }).catch(() => {
+      return null
+    })
+  }
+}
+
 export const widths = [1440, 2560]
 
 export const globs = ['src/features/history/details/**', 'src/features/media-picker/references/**']
@@ -410,5 +637,9 @@ export const versionCoverColumnCases = [
   {
     name: 'history/version-cover-column',
     run: coverColumn,
+  },
+  {
+    name: 'history/version-cover-column-narrow',
+    run: narrowCard,
   },
 ]

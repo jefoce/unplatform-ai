@@ -9,6 +9,7 @@ import { cn } from '@/lib/cn'
 import { isMaskEditVersion } from '@/lib/mask-version-edit'
 import { Button } from '@/ui/Button'
 import { MaskVersionEditButton } from '@/ui/MaskVersionEditButton'
+import { Tooltip } from '@/ui/Tooltip'
 
 import { EditStripOpenButton } from './EditStripOpenButton'
 
@@ -23,6 +24,14 @@ interface EditStripRowProps {
   onDelete: (version: EditVersion) => void
 }
 
+function hasEditSlot(isMaskEdit: boolean, isCompact: boolean): boolean {
+  return !isMaskEdit && !isCompact
+}
+
+function hasOriginalSpacer(isOriginal: boolean, isCompact: boolean): boolean {
+  return isOriginal && !isCompact
+}
+
 /**
  * One version row: status dot, label and its actions.
  * The compact Video list row keeps both actions.
@@ -31,20 +40,22 @@ export function EditStripRow(props: EditStripRowProps) {
   const { row, isCover, isCurrent, isCompact } = props
   const { version } = row
   const isCompleted = version.status === 'completed'
+  const isMaskEdit = isMaskEditVersion(version)
   const isOriginal = isNil(version.parentId)
+  const isEditSlotVisible = hasEditSlot(isMaskEdit, isCompact)
+  const isSpacerVisible = hasOriginalSpacer(isOriginal, isCompact)
+  const coverTooltip = isCover ? 'Cover' : 'Set as cover'
 
   const handleSetCover = () => {
+    if (isCover) {
+      return
+    }
+
     props.onSetCover(version)
   }
 
   const handleDelete = () => {
     props.onDelete(version)
-  }
-
-  let editSlot = <span data-edit-slot="" data-edit-empty="" aria-hidden className="size-7" />
-
-  if (isMaskEditVersion(version)) {
-    editSlot = <MaskVersionEditButton version={version} />
   }
 
   return (
@@ -66,13 +77,11 @@ export function EditStripRow(props: EditStripRowProps) {
         onOpen={props.onOpen}
         onPreview={props.onPreview}
       />
-      {!isCompact && isCover && (
-        <span data-version-cover-label className="shrink-0 text-xxs text-fg-2">
-          Cover
-        </span>
+      {isMaskEdit && <MaskVersionEditButton version={version} />}
+      {isEditSlotVisible && (
+        <span data-edit-slot="" data-edit-empty="" aria-hidden className="size-7" />
       )}
-      {editSlot}
-      {isOriginal && <span aria-hidden className="size-7" />}
+      {isSpacerVisible && <span aria-hidden className="size-7" />}
       {!isOriginal && (
         <Button
           size="sm"
@@ -84,16 +93,19 @@ export function EditStripRow(props: EditStripRowProps) {
           <Trash2 size={14} aria-hidden />
         </Button>
       )}
-      <Button
-        size="sm"
-        variant="ghost"
-        className="size-7 px-0"
-        aria-label={`Set ${row.label} as cover`}
-        disabled={!isCompleted || isCover}
-        onClick={handleSetCover}
-      >
-        <ImageIcon size={14} aria-hidden />
-      </Button>
+      <Tooltip content={coverTooltip}>
+        <Button
+          size="sm"
+          variant="ghost"
+          className={cn('size-7 px-0', isCover && 'text-accent')}
+          aria-label={`Set ${row.label} as cover`}
+          aria-pressed={isCover}
+          disabled={!isCompleted}
+          onClick={handleSetCover}
+        >
+          <ImageIcon size={14} aria-hidden />
+        </Button>
+      </Tooltip>
     </li>
   )
 }
