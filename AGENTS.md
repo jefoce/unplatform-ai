@@ -194,7 +194,7 @@ Rules the user keeps retesting. Each line names the owner that enforces it.
 ### Versions
 
 - `stageVersionIdOf` is the one source of the version a run stages.
-- Numbering counts visible versions only (`flattenVersionTree`).
+- Numbering numbers every row, Full output included, right after its Mask edit (`flattenVersionTree`).
 - The Original has no delete action (`editDeleteRules`, `canDelete` is false when `parentId` is null).
 - The row order is label, Cover, edit, delete, cover button (`EditStripRow`).
 - The Full output is a real numbered version right after its Mask edit, drawn as an indented child row (`flattenVersionTree` with `isChild`).
@@ -216,7 +216,7 @@ Rules the user keeps retesting. Each line names the owner that enforces it.
 
 - Capability and transport live in `src/core`, and the server recomputes them (`canTakeMask`, `maskTransportForPreset`, `maskTransportFor`).
 - Never a silent downgrade (`maskTransportFor` fallback, the model switch warning).
-- The composite rules are colour match, change-aware region, feather and multi-band blend (`src/server/media` composite).
+- The composite rules are colour match, change-aware region, feather and multi-band blend (`src/server/tools/mask/composite.ts` composite).
 
 ### Models
 
