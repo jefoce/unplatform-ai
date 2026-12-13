@@ -15,7 +15,7 @@ const SCAN_Y = 45
 const MASK = { x: 50, y: 40, width: 60, height: 50 }
 const OBJECT = { x: 70, y: 55, width: 20, height: 20 }
 
-export const CROP_DIR = path.join(os.tmpdir(), 'r41-mask-crops')
+export const CROP_DIR = path.join(os.tmpdir(), 'mask-seam-proof-crops')
 
 export type FixtureKind = 'blurred' | 'textured' | 'lift' | 'outlier'
 export const FIXTURE_KINDS = ['blurred', 'textured', 'lift', 'outlier'] as const
@@ -163,7 +163,7 @@ async function maskLayer(): Promise<Buffer> {
  * Returns the temp folder that holds them.
  */
 export async function writeFixture(kind: FixtureKind): Promise<string> {
-  const root = await fs.mkdtemp(path.join(os.tmpdir(), `r41-seam-${kind}-`))
+  const root = await fs.mkdtemp(path.join(os.tmpdir(), `mask-seam-proof-${kind}-`))
 
   await fs.writeFile(path.join(root, 'base.png'), await baseLayer(kind))
   await fs.writeFile(path.join(root, 'model.png'), await modelLayer(kind))

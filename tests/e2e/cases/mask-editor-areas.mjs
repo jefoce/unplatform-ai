@@ -467,7 +467,7 @@ async function reopenEditor(driver) {
   )
 }
 
-async function p419Case(context) {
+async function editorAreasCase(context) {
   const { driver, server } = context
   let record = null
 
@@ -541,7 +541,7 @@ async function p419Case(context) {
     }
 
     console.log(
-      `mask-p41-9: control ${JSON.stringify(group.surface)} clears nw handle ${JSON.stringify(group.handle)}`,
+      `mask-editor: control ${JSON.stringify(group.surface)} clears nw handle ${JSON.stringify(group.handle)}`,
     )
 
     const beforeMove = await areaRect(driver)
@@ -599,7 +599,7 @@ async function p419Case(context) {
       driver,
       width: context.width,
       height: context.height,
-      name: 'mask-p41-9-controls',
+      name: 'mask-editor-controls',
     })
 
     await driver.click(ADD_LAYER)
@@ -623,7 +623,7 @@ async function p419Case(context) {
       driver,
       width: context.width,
       height: context.height,
-      name: 'mask-p41-9-before-erase',
+      name: 'mask-editor-before-erase',
     })
 
     await eraseBand(driver, 0.2)
@@ -642,7 +642,7 @@ async function p419Case(context) {
       driver,
       width: context.width,
       height: context.height,
-      name: 'mask-p41-9-after-erase',
+      name: 'mask-editor-after-erase',
     })
 
     await applyEditor(driver)
@@ -684,14 +684,14 @@ async function p419Case(context) {
     const wholeMatch = assertMaskMatch(before, after, 'mask')
 
     console.log(
-      `mask-p41-9: erased IoU ${erasedMatch.iou.toFixed(4)}, drift ${erasedMatch.drift.toFixed(2)} image px, mask IoU ${wholeMatch.iou.toFixed(4)}`,
+      `mask-editor: erased IoU ${erasedMatch.iou.toFixed(4)}, drift ${erasedMatch.drift.toFixed(2)} image px, mask IoU ${wholeMatch.iou.toFixed(4)}`,
     )
 
     await captureDpr2({
       driver,
       width: context.width,
       height: context.height,
-      name: 'mask-p41-9-after-apply',
+      name: 'mask-editor-after-apply',
     })
 
     const appliedCanvas = await canvasData(driver)
@@ -772,7 +772,7 @@ async function p419Case(context) {
       throw new Error('No mock generation sent the area text')
     }
 
-    console.log(`mask-p41-9: area controls at ${current}, preview ${sent.id}`)
+    console.log(`mask-editor: area controls at ${current}, preview ${sent.id}`)
   } finally {
     if (record !== null) {
       await deleteRecord(server, record.id)
@@ -786,8 +786,8 @@ export const globs = ['src/features/tools/mask/**', 'src/features/image-generato
 
 export const cases = [
   {
-    name: 'mask/p41-9-editor',
-    run: p419Case,
+    name: 'mask/editor-areas',
+    run: editorAreasCase,
     serverEnv: { OPENROUTER_MOCK: '1', E2E_MOCK_IMAGE_FIXTURE: TEXTURED_FIXTURE },
   },
 ]
