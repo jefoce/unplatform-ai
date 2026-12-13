@@ -25,42 +25,34 @@ interface AreaRadiusParams {
   height: number
 }
 
-interface NeighborParams {
-  index: number
-  width: number
-  height: number
+/**
+ * Fixed-capacity stack of pixel indexes, one entry per pixel at most.
+ */
+interface PixelStack {
+  data: Int32Array
+  size: number
 }
 
-interface CanGrowParams {
-  index: number
+/**
+ * Mutable walk state reused for every popped pixel, so no per-pixel object.
+ */
+interface WalkParams {
   score: Float32Array
-  grown: Uint8Array
   covered: Uint8Array
+  grown: Uint8Array
   band: Uint8Array
+  pending: PixelStack
+  width: number
+  height: number
   threshold: number
+  neighbor: number
 }
 
 interface SeedParams {
   area: Uint8Array
   covered: Uint8Array
   grown: Uint8Array
-  pending: number[]
-}
-
-interface SeedHighParams extends SeedParams {
-  score: Float32Array
-  high: number
-  band: Uint8Array
-  width: number
-  height: number
-}
-
-interface ExpandParams extends SeedParams {
-  score: Float32Array
-  low: number
-  band: Uint8Array
-  width: number
-  height: number
+  pending: PixelStack
 }
 
 interface GrowParams {
@@ -93,35 +85,6 @@ export interface GrowRegionParams {
 }
 
 /**
- * Eight-connected neighbors of one pixel index.
- */
-function neighbors8(params: NeighborParams): number[] {
-  const { index, width, height } = params
-  const x = index % width
-  const y = (index - x) / width
-  const neighbors: number[] = []
-
-  for (let dy = -1; dy <= 1; dy += 1) {
-    for (let dx = -1; dx <= 1; dx += 1) {
-      if (dx === 0 && dy === 0) {
-        continue
-      }
-
-      const sampleX = x + dx
-      const sampleY = y + dy
-
-      if (sampleX < 0 || sampleY < 0 || sampleX >= width || sampleY >= height) {
-        continue
-      }
-
-      neighbors.push(sampleY * width + sampleX)
-    }
-  }
-
-  return neighbors
-}
-
-/**
  * Dilation the growth may reach, a quarter of the area's longest side.
  */
 function areaBandPx(params: AreaRadiusParams): number {
@@ -137,18 +100,13 @@ function areaBandPx(params: AreaRadiusParams): number {
   return Math.max(3, Math.round(CHANGE_BAND_RATIO * longest))
 }
 
-function canGrow(params: CanGrowParams): boolean {
-  const { index, score, grown, covered, band, threshold } = params
-
-  if (grown[index] === 1) {
-    return false
+function pushIndex(stack: PixelStack, index: number): void {
+  if (stack.size >= stack.data.length) {
+    return
   }
 
-  if ((covered[index] ?? 0) === 0 || (band[index] ?? 0) === 0) {
-    return false
-  }
-
-  return (score[index] ?? 0) > threshold
+  stack.data[stack.size] = index
+  stack.size += 1
 }
 
 function seedArea(params: SeedParams): void {
@@ -160,22 +118,76 @@ function seedArea(params: SeedParams): void {
     }
 
     grown[index] = 1
-    pending.push(index)
+    pushIndex(pending, index)
   }
 }
 
-function seedHigh(params: SeedHighParams): void {
-  const { score, high, covered, grown, pending, band, width, height } = params
+/**
+ * True when one neighbor may join the growth.
+ */
+function canEnter(walk: WalkParams): boolean {
+  const { score, covered, grown, band, threshold, neighbor } = walk
 
-  for (const start of [...pending]) {
-    for (const neighbor of neighbors8({ index: start, width, height })) {
-      if (!canGrow({ index: neighbor, score, grown, covered, band, threshold: high })) {
-        continue
-      }
+  if (grown[neighbor] === 1) {
+    return false
+  }
 
-      grown[neighbor] = 1
-      pending.push(neighbor)
+  if ((covered[neighbor] ?? 0) === 0 || (band[neighbor] ?? 0) === 0) {
+    return false
+  }
+
+  return (score[neighbor] ?? 0) > threshold
+}
+
+/**
+ * Eight-connected neighbor offsets in x and y.
+ */
+const NEIGHBOR_OFFSETS = [
+  [-1, -1],
+  [0, -1],
+  [1, -1],
+  [-1, 0],
+  [1, 0],
+  [-1, 1],
+  [0, 1],
+  [1, 1],
+] as const
+
+/**
+ * One pixel's eight neighbors join when they beat the threshold inside the band
+ * and the model's coverage.
+ */
+function growAround(params: WalkParams, index: number): void {
+  const { pending, width, height } = params
+  const x = index % width
+  const y = (index - x) / width
+
+  for (const [dx, dy] of NEIGHBOR_OFFSETS) {
+    const sampleX = x + dx
+    const sampleY = y + dy
+
+    if (sampleX < 0 || sampleY < 0 || sampleX >= width || sampleY >= height) {
+      continue
     }
+
+    params.neighbor = sampleY * width + sampleX
+
+    if (!canEnter(params)) {
+      continue
+    }
+
+    params.grown[params.neighbor] = 1
+    pushIndex(pending, params.neighbor)
+  }
+}
+
+function seedHigh(walk: WalkParams): void {
+  const { pending } = walk
+  const seedCount = pending.size
+
+  // Only the area seeds seed the high rim, so the size is captured up front.
+  for (let seed = 0; seed < seedCount; seed += 1) {
+    growAround(walk, pending.data[seed] ?? 0)
   }
 }
 
@@ -183,24 +195,13 @@ function seedHigh(params: SeedHighParams): void {
  * Hysteresis expansion. Eight-connected pixels join while they beat the low
  * threshold, inside the band and inside the model's coverage.
  */
-function expand(params: ExpandParams): void {
-  const { score, low, covered, grown, pending, band, width, height } = params
+function expand(walk: WalkParams): void {
+  const { pending } = walk
+  let head = 0
 
-  while (pending.length > 0) {
-    const index = pending.pop()
-
-    if (isNil(index)) {
-      break
-    }
-
-    for (const neighbor of neighbors8({ index, width, height })) {
-      if (!canGrow({ index: neighbor, score, grown, covered, band, threshold: low })) {
-        continue
-      }
-
-      grown[neighbor] = 1
-      pending.push(neighbor)
-    }
+  while (head < pending.size) {
+    growAround(walk, pending.data[head] ?? 0)
+    head += 1
   }
 }
 
@@ -210,11 +211,25 @@ function expand(params: ExpandParams): void {
 function attemptGrow(params: GrowParams): Uint8Array {
   const { score, area, covered, low, high, band, width, height } = params
   const grown = new Uint8Array(area.length)
-  const pending: number[] = []
+  const pending: PixelStack = { data: new Int32Array(area.length), size: 0 }
+
+  const walk: WalkParams = {
+    score,
+    covered,
+    grown,
+    band,
+    pending,
+    width,
+    height,
+    threshold: high,
+    neighbor: 0,
+  }
 
   seedArea({ area, covered, grown, pending })
-  seedHigh({ score, high, area, covered, grown, pending, band, width, height })
-  expand({ score, low, area, covered, grown, pending, band, width, height })
+  seedHigh(walk)
+
+  walk.threshold = low
+  expand(walk)
 
   return grown
 }
