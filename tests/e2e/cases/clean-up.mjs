@@ -348,16 +348,16 @@ async function runSegment(driver) {
       throw new Error('Segment could not read the saved image')
     }
 
-    const enabled = await driver.evaluate(
-      `document.querySelector(${JSON.stringify(SUBMIT)})?.disabled === false`,
-    )
+    // The submit enables only after the debounced clean up preview resolves, so
+    // wait on the mask canvas pixels, the real painted condition, instead.
+    const pixels = await paintedPixels(driver)
 
-    if (enabled === true) {
+    if ((pixels?.count ?? 0) > 0) {
       return
     }
 
     await new Promise((resolve) => {
-      setTimeout(resolve, 300)
+      setTimeout(resolve, 100)
     })
   }
 
