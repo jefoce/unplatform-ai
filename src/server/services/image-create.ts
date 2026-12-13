@@ -7,6 +7,7 @@ import { isNil } from 'lodash-es'
 import { CATALOG_UNREACHABLE_REASON } from '@/core/catalog'
 import { SEED_MAX, SUBMIT_GRACE_MS } from '@/core/constants'
 import { isNonEmptyString } from '@/core/guards'
+import { maskTransportOf } from '@/core/mask/input-images'
 import { planImageCalls } from '@/core/plan-image-calls'
 import { primaryBinding } from '@/core/presets/common/bindings'
 import { endpointIdFromPresetId, isCustomPresetId } from '@/core/presets/custom'
@@ -234,7 +235,8 @@ export async function createImage(params: CreateImageParams): Promise<ImageRecor
   const { preset, input, price } = params
 
   const uploads = await referenceUploads(input)
-  const maskFrame = await maskFrameOf({ input })
+  const maskTransport = maskTransportOf({ preset, input })
+  const maskFrame = await maskFrameOf({ input, transport: maskTransport })
   const endpoint = await customEndpointOrNull(preset.id)
 
   if (!isNil(endpoint) && !(await awaitEndpointUsable(endpoint.id))) {

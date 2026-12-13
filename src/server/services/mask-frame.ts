@@ -3,21 +3,24 @@ import 'server-only'
 import { isNil } from 'lodash-es'
 
 import { isNonEmptyString } from '@/core/guards'
-import { fullFrameFor, type MaskFrame } from '@/core/mask/frame'
+import { fullFrameFor, identityFrameFor, type MaskFrame } from '@/core/mask/frame'
+import type { MaskTransport } from '@/core/mask/transport'
 import type { ImageGenerationInput } from '@/core/schemas/image-record'
 
 import { getUpload } from '../repos/uploads'
 
 interface MaskFrameOfParams {
   input: ImageGenerationInput
+  transport: MaskTransport
 }
 
 /**
  * The source-to-request transform recorded on the run, so the composite maps
- * the model output back without guessing from its size.
+ * the model output back without guessing from its size. Only the guide
+ * transport pads the source, every other transport sends it unpadded.
  */
 export async function maskFrameOf(params: MaskFrameOfParams): Promise<MaskFrame | undefined> {
-  const { input } = params
+  const { input, transport } = params
   const primaryId = input.maskPrimaryImageId
 
   if (!isNonEmptyString(primaryId)) {
@@ -35,6 +38,10 @@ export async function maskFrameOf(params: MaskFrameOfParams): Promise<MaskFrame 
 
   if (isNil(width) || isNil(height) || width <= 0 || height <= 0) {
     return undefined
+  }
+
+  if (transport !== 'guide') {
+    return identityFrameFor({ width, height })
   }
 
   return fullFrameFor({ source: { width, height }, aspect: input.aspectRatio })

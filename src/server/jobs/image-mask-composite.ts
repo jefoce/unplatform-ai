@@ -59,7 +59,8 @@ export async function compositeFor(params: CompositeForParams): Promise<Buffer> 
     return bytes
   }
 
-  // Guide and native both paste only inside the mask, so the frame never moves.
+  // Every transport pastes only inside the mask, so the frame must map back
+  // exactly. The guard checks the shared ring on full-frame composites.
   return compositeMaskResult({
     sourceFile,
     result: bytes,
@@ -68,7 +69,7 @@ export async function compositeFor(params: CompositeForParams): Promise<Buffer> 
     isGuide: record.input.maskMode?.transport === 'guide',
     frame: record.input.maskFrame,
     aspect: record.input.aspectRatio,
-    guard: record.input.maskMode?.transport === 'guide',
+    guard: true,
   })
 }
 

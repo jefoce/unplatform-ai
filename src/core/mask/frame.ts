@@ -68,14 +68,11 @@ function centeredPad(outer: number, inner: number): number {
 }
 
 /**
- * The frame a full-image request carries. A different requested aspect pads
- * the source on one axis, so no content is cropped before it is sent.
+ * The unpadded full frame of a run that sends the source as it is. The
+ * composite maps the model output back one to one.
  */
-export function fullFrameFor(params: FullFrameParams): MaskFrame {
-  const { source, aspect } = params
-  const sides = parseAspect(aspect)
-
-  const base: MaskFrame = {
+export function identityFrameFor(source: PixelSize): MaskFrame {
+  return {
     mode: 'full-frame',
     sourceWidth: source.width,
     sourceHeight: source.height,
@@ -85,6 +82,16 @@ export function fullFrameFor(params: FullFrameParams): MaskFrame {
     padY: 0,
     box: null,
   }
+}
+
+/**
+ * The frame a full-image request carries. A different requested aspect pads
+ * the source on one axis, so no content is cropped before it is sent.
+ */
+export function fullFrameFor(params: FullFrameParams): MaskFrame {
+  const { source, aspect } = params
+  const sides = parseAspect(aspect)
+  const base = identityFrameFor(source)
 
   if (isNil(sides) || isSameAspect(source, sides)) {
     return base

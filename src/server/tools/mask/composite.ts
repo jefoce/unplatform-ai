@@ -326,6 +326,12 @@ export async function compositeMaskResult(params: CompositeMaskResultParams): Pr
     return encode(blendPyramid({ source, model, alpha }), { width, height })
   }
 
+  // A native or api full frame maps the whole model output back, so the same
+  // mapping guard applies when the run asks for it.
+  if (params.guard === true && layer.isFullFrame) {
+    ensureAligned({ source, model, area, width, height })
+  }
+
   const edgeFeatherPx = Math.max(featherPx, finalFeatherPx(width, height))
 
   const alphas = await Promise.all(
