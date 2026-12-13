@@ -1,6 +1,6 @@
 'use client'
 
-import { type ChangeEvent, useLayoutEffect, useRef, useState } from 'react'
+import { type ChangeEvent, useCallback, useLayoutEffect, useRef, useState } from 'react'
 import { isNil } from 'lodash-es'
 
 import type { CatalogEntry } from '@/core/catalog'
@@ -67,16 +67,9 @@ export function ModelPickerContent(props: ModelPickerContentProps) {
     setQuery(event.target.value)
   }
 
-  // Measure once before first paint from the full list. The price column is
-  // reserved for the longest text, so lazy prices never resize the menu and
-  // typing never shrinks it.
-  useLayoutEffect(() => {
-    const content = contentRef.current
-
-    if (isNil(content) || widthRef.current > 0) {
-      return
-    }
-
+  // The price column is reserved for the longest text, so lazy prices never
+  // resize the menu. The width only grows, so typing and reopening keep it.
+  const applyWidth = useCallback((content: HTMLElement): void => {
     const width = measuredWidth(content)
 
     if (width <= 0) {
@@ -85,15 +78,42 @@ export function ModelPickerContent(props: ModelPickerContentProps) {
 
     const cap = window.innerWidth - VIEWPORT_MARGIN_PX
     const capped = Math.min(Math.ceil(width), cap)
+    const next = Math.max(widthRef.current, capped)
 
-    content.style.width = `${String(capped)}px`
+    content.style.width = `${String(next)}px`
     content.style.maxWidth = `${String(cap)}px`
-    widthRef.current = capped
+    widthRef.current = next
   }, [])
+
+  // The popover mounts its content on open, so measure at attach and reapply
+  // the stored width on every reopen.
+  const handleContentRef = useCallback(
+    (node: HTMLDivElement | null): void => {
+      contentRef.current = node
+
+      if (isNil(node)) {
+        return
+      }
+
+      applyWidth(node)
+    },
+    [applyWidth],
+  )
+
+  // Lazy prices and catalog titles arrive after the first attach.
+  useLayoutEffect(() => {
+    const content = contentRef.current
+
+    if (isNil(content)) {
+      return
+    }
+
+    applyWidth(content)
+  }, [applyWidth, props.groups, props.entries])
 
   return (
     <PopoverContent
-      ref={contentRef}
+      ref={handleContentRef}
       data-model-menu
       side={popoverSide({ isBar, isWide })}
       align="start"
