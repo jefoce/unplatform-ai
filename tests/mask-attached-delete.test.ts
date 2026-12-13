@@ -113,7 +113,7 @@ describe('deleting attached mask data', () => {
         stackVersion({
           id: hiddenId,
           parentId: visibleId,
-          label: 'Full output',
+          label: 'Raw model output',
           generationId,
           isHidden: true,
         }),

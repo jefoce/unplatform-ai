@@ -4,6 +4,7 @@ import { changeRegion } from '@/server/tools/mask/change-region'
 import { fitModelColour } from '@/server/tools/mask/colour-fit'
 import type { RgbaPixels } from '@/server/tools/mask/pixels'
 import { buildFinalMask } from '@/server/tools/mask/post-process'
+import { safeMarginPx } from '@/server/tools/mask/safe-margin'
 
 const OPAQUE_ALPHA = 230
 
@@ -211,9 +212,11 @@ describe('mask change region growth', () => {
     expect(opaque / total).toBeGreaterThanOrEqual(0.95)
   })
 
-  it('keeps growth near the area on a globally noisy model', () => {
+  it('keeps growth inside the safe margin on a globally noisy model', () => {
     const { source, model, area } = noiseSprite()
 
+    const margin = safeMarginPx({ area, width: source.width, height: source.height })
+    const limit = margin + 2
     const region = changeRegion({ source, model, area, isFullFrame: true })
     let outside = 0
 
@@ -226,10 +229,10 @@ describe('mask change region growth', () => {
       const y = (index - x) / source.width
 
       if (
-        x < NOISE_AREA.x - 2 ||
-        x >= NOISE_AREA.x + NOISE_AREA.width + 2 ||
-        y < NOISE_AREA.y - 2 ||
-        y >= NOISE_AREA.y + NOISE_AREA.height + 2
+        x < NOISE_AREA.x - limit ||
+        x >= NOISE_AREA.x + NOISE_AREA.width + limit ||
+        y < NOISE_AREA.y - limit ||
+        y >= NOISE_AREA.y + NOISE_AREA.height + limit
       ) {
         outside += 1
       }

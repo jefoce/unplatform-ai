@@ -93,7 +93,7 @@ export const STACK_WITH_OUTPUT: EditStack = {
     version({
       id: FULL_OUTPUT_ID,
       parentId: FOURTH_ID,
-      label: 'Full output',
+      label: 'Raw model output',
       toolId: 'mask',
       generationId: 'gen-mask-1',
       hidden: true,

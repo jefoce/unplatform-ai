@@ -7,9 +7,12 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
 import { SEEDREAM_5_FLASH } from '@/core/presets/image/seedream/seedream-5-0-flash'
 import { compositeFor } from '@/server/jobs/image-mask-composite'
+import { fitModelColour } from '@/server/tools/mask/colour-fit'
 import { compositeMaskResult } from '@/server/tools/mask/composite'
+import { buildFinalMask } from '@/server/tools/mask/post-process'
 
 import { imageRecord } from './helpers/image-record'
+import { maskUnion } from './helpers/mask-synthetic'
 
 interface Rect {
   x: number
@@ -154,20 +157,6 @@ async function readMask(name: string): Promise<{ png: Buffer }> {
   return { png: await fs.readFile(path.join(import.meta.dirname, 'fixtures', 'mask-guide', name)) }
 }
 
-async function maskUnion(masks: readonly { png: Buffer }[], size: Rgba): Promise<Uint8Array> {
-  const out = new Uint8Array(size.width * size.height)
-
-  for (const mask of masks) {
-    const data = await sharp(mask.png).greyscale().raw().toBuffer()
-
-    for (const [index, value] of data.entries()) {
-      out[index] = Math.max(out[index] ?? 0, value)
-    }
-  }
-
-  return out
-}
-
 describe('guide mask composite', () => {
   it('colour-matches the guide result to the base and keeps outside pixels', async () => {
     const base = await solid({ width: 64, height: 64, rgb: [100, 150, 200] })
@@ -294,9 +283,20 @@ describe('recorded guide result', () => {
     })
 
     const [image, base] = await Promise.all([rgba(out), rgba(sourceFile)])
-    const changed: string[] = []
+    const area = await maskUnion(masks, image)
 
-    for (const [index, value] of (await maskUnion(masks, image)).entries()) {
+    const model = await rgba(
+      await sharp(result)
+        .resize({ width: base.width, height: base.height, fit: 'fill' })
+        .png()
+        .toBuffer(),
+    )
+
+    fitModelColour({ source: base, model, area, isFullFrame: true })
+
+    const final = buildFinalMask({ source: base, model, area, isFullFrame: true })
+
+    for (const [index, value] of final.entries()) {
       if (value !== 0) {
         continue
       }
@@ -304,11 +304,7 @@ describe('recorded guide result', () => {
       const x = index % image.width
       const y = Math.floor(index / image.width)
 
-      if (pixel(image, x, y).slice(0, 3).join() !== pixel(base, x, y).slice(0, 3).join()) {
-        changed.push(`${x},${y}`)
-      }
+      expect(pixel(image, x, y)).toEqual(pixel(base, x, y))
     }
-
-    expect(changed).toEqual([])
   })
 })

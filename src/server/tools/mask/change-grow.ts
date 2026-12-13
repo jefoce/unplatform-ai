@@ -1,17 +1,15 @@
 import 'server-only'
 
-import { isNil } from 'lodash-es'
-
 import { growMask, shrinkMask } from '@/core/tools/mask/mask-ops'
-import { maskBounds } from '@/core/tools/mask/masks'
+import { combineMasks } from '@/core/tools/mask/masks'
 
 import { NOISE_HIGH_RATIO } from './change-score'
 import { dilateMask } from './dilate'
 import { clipToCoverage, coveragePlane } from './mask-coverage'
 import type { RgbaPixels } from './pixels'
 import { extendsBeyondArea } from './region-extent'
+import { changeBandPx, safeMarginRegion } from './safe-margin'
 
-const CHANGE_BAND_RATIO = 0.25
 const NOISE_SHEET_RATIO = 0.6
 const NOISE_RETRY_FACTOR = 1.5
 const NOISE_RETRY_LIMIT = 3
@@ -82,22 +80,6 @@ export interface GrowRegionParams {
   high: number
   width: number
   height: number
-}
-
-/**
- * Dilation the growth may reach, a quarter of the area's longest side.
- */
-function areaBandPx(params: AreaRadiusParams): number {
-  const { area, width, height } = params
-  const bounds = maskBounds({ mask: area, width, height })
-
-  if (isNil(bounds)) {
-    return 0
-  }
-
-  const longest = Math.max(bounds.w * width, bounds.h * height)
-
-  return Math.max(3, Math.round(CHANGE_BAND_RATIO * longest))
 }
 
 function pushIndex(stack: PixelStack, index: number): void {
@@ -278,11 +260,16 @@ function cleanRegion(params: AreaRadiusParams): Uint8Array {
  * Grows the painted areas into the content the model actually drew, in both
  * full-frame and placed-box mode, then closes holes and dilates for edges.
  *
- * A noise sheet raises the low threshold and retries, then falls back to the
- * area alone. A change confined to the area returns the area so the final
- * feather stays inside it. Content past the area returns the cleaned region.
+ * The safe margin always joins the region, so the model's pixels just outside
+ * the area are kept even when the change there is too weak to grow. A noise
+ * sheet raises the low threshold and retries, then falls back to the margin.
  */
-export function growRegion(params: GrowRegionParams): Uint8Array {
+export interface GrownRegion {
+  region: Uint8Array
+  fallbacks: number
+}
+
+export function growRegionDebug(params: GrowRegionParams): GrownRegion {
   const { score, area, model, isFullFrame, width, height } = params
   const covered = coveragePlane({ model, isFullFrame })
 
@@ -290,7 +277,7 @@ export function growRegion(params: GrowRegionParams): Uint8Array {
     mask: area,
     width,
     height,
-    radius: areaBandPx({ area, width, height }),
+    radius: changeBandPx({ area, width, height }),
   })
 
   let low = params.low
@@ -305,14 +292,19 @@ export function growRegion(params: GrowRegionParams): Uint8Array {
     grown = attemptGrow({ score, area, covered, low, high, band, width, height })
   }
 
-  if (isNoiseSheet({ grown, area, band, covered })) {
-    console.warn('[unplatform-ai] mask merge found a noise sheet, using the area alone')
+  const margin = safeMarginRegion({ area, width, height, covered })
+  let base = combineMasks([margin, grown], area.length)
+  const isNoise = isNoiseSheet({ grown, area, band, covered })
+  let fallbacks = retry
 
-    return new Uint8Array(area)
+  if (isNoise) {
+    console.warn('[unplatform-ai] mask merge found a noise sheet, using the safe margin')
+    base = margin
+    fallbacks += 1
   }
 
   const hasOuter = extendsBeyondArea({
-    region: grown,
+    region: base,
     area,
     width,
     height,
@@ -320,12 +312,16 @@ export function growRegion(params: GrowRegionParams): Uint8Array {
   })
 
   if (!hasOuter) {
-    return new Uint8Array(area)
+    return { region: margin, fallbacks }
   }
 
-  const region = cleanRegion({ area: grown, width, height })
+  const region = cleanRegion({ area: base, width, height })
 
   clipToCoverage({ region, covered })
 
-  return region
+  return { region, fallbacks }
+}
+
+export function growRegion(params: GrowRegionParams): Uint8Array {
+  return growRegionDebug(params).region
 }

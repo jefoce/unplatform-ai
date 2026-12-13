@@ -146,6 +146,20 @@ const ImageCostSchema = z.object({
 export type ImageCost = z.infer<typeof ImageCostSchema>
 
 /**
+ * Numbers and debug files of one mask composite, kept for diagnosis.
+ */
+const MaskDebugSchema = z.object({
+  marginPx: z.number().int().nonnegative(),
+  grownPx: z.number().int().nonnegative(),
+  fallbacks: z.number().int().nonnegative(),
+  featherPx: z.number().int().nonnegative(),
+  regionFile: z.string().optional(),
+  alphaFile: z.string().optional(),
+})
+
+export type MaskDebug = z.infer<typeof MaskDebugSchema>
+
+/**
  * Source record and version a mask run wrote its result into.
  * The record stays for billing but never becomes a History card.
  */
@@ -184,6 +198,11 @@ export const ImageRecordSchema = z.object({
    * Version stack summary, kept in sync under the record lock.
    */
   edits: EditsSummarySchema.optional(),
+
+  /**
+   * Margin, growth and feather of the last mask composite, with its debug PNGs.
+   */
+  maskDebug: MaskDebugSchema.optional(),
 
   /**
    * Source record id when this card was saved from one of its versions.

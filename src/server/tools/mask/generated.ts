@@ -7,6 +7,7 @@ import path from 'node:path'
 import { isNil } from 'lodash-es'
 
 import { FULL_OUTPUT_LABEL } from '@/core/edits/edit-stack-types'
+import type { MaskFrame } from '@/core/mask/frame'
 import type { EditVersion } from '@/core/schemas/edit-stack'
 import { TOOL_CATALOG } from '@/core/tools/tool-catalog'
 
@@ -21,7 +22,7 @@ import { writeFileAtomic } from '../../fs/atomic-file'
 import { readEditStack } from '../../repos/edit-stacks'
 import { getUpload } from '../../repos/uploads'
 import { resolveUploadSource, rootVersion, type UploadSourceImage } from '../source'
-import { modelOutputSize } from './mask-output-size'
+import { storedRawOutput } from './source-crop'
 
 interface WriteVersionFileParams {
   recordId: string
@@ -64,6 +65,7 @@ export interface AppendMaskResultParams {
   composite: Buffer
   fullOutput: Buffer
   masks: readonly Buffer[]
+  frame?: MaskFrame
   width?: number
   height?: number
 }
@@ -87,7 +89,7 @@ export async function appendMaskResultVersion(
   const width = params.width ?? upload.width
   const height = params.height ?? upload.height
 
-  const fullOutputSize = await modelOutputSize(fullOutput, { width, height })
+  const raw = await storedRawOutput({ fullOutput, frame: params.frame, width, height })
 
   let root: EditVersion | null = null
 
@@ -113,7 +115,7 @@ export async function appendMaskResultVersion(
   const hidden = await writeVersionFiles({
     recordId,
     versionId: randomUUID(),
-    bytes: fullOutput,
+    bytes: raw.bytes,
     masks: [],
   })
 
@@ -146,8 +148,8 @@ export async function appendMaskResultVersion(
       parentId: visible.id,
       toolId: 'mask',
       file: hidden.file,
-      width: fullOutputSize.width,
-      height: fullOutputSize.height,
+      width: raw.width,
+      height: raw.height,
       hasAlpha: false,
       generationId,
       label: FULL_OUTPUT_LABEL,
@@ -169,6 +171,7 @@ export interface AppendMaskFailureParams {
   generationId: string
   sourceVersionId: string | null
   fullOutput: Buffer
+  frame?: MaskFrame
   width?: number
   height?: number
   error: string
@@ -221,7 +224,7 @@ export async function appendMaskFailureVersion(params: AppendMaskFailureParams):
   })
 
   const target = failureTargetOf({ parent, upload, width, height })
-  const fullOutputSize = await modelOutputSize(fullOutput, { width, height })
+  const raw = await storedRawOutput({ fullOutput, frame: params.frame, width, height })
   const visibleId = randomUUID()
   let root: EditVersion | null = null
 
@@ -260,7 +263,7 @@ export async function appendMaskFailureVersion(params: AppendMaskFailureParams):
   const hidden = await writeVersionFiles({
     recordId,
     versionId: randomUUID(),
-    bytes: fullOutput,
+    bytes: raw.bytes,
     masks: [],
   })
 
@@ -273,8 +276,8 @@ export async function appendMaskFailureVersion(params: AppendMaskFailureParams):
       parentId: visibleId,
       toolId: 'mask',
       file: hidden.file,
-      width: fullOutputSize.width,
-      height: fullOutputSize.height,
+      width: raw.width,
+      height: raw.height,
       hasAlpha: false,
       generationId,
       label: FULL_OUTPUT_LABEL,

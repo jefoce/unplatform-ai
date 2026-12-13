@@ -36,29 +36,29 @@ describe('mask full output child row', () => {
     vi.mocked(getEditStack).mockResolvedValue(STACK_WITH_OUTPUT)
     renderStrip()
 
-    expect(await screen.findByText('V5 · Full output')).toBeDefined()
+    expect(await screen.findByText('V5 · Raw model output')).toBeDefined()
 
     const child = document.querySelector(`[data-edit-version="${FULL_OUTPUT_ID}"]`)
 
     expect(child?.getAttribute('data-edit-child')).toBe('true')
     expect(child?.textContent).toContain('V5')
     expect(child?.querySelector('[data-mask-version-edit]')).toBeNull()
-    expect(screen.queryByText('Show full model output')).toBeNull()
+    expect(screen.queryByText('Show raw model output')).toBeNull()
     expect(screen.getByText('V4 · Mask edit')).toBeDefined()
   })
 
-  it('opens the Full output and sets it as cover', async () => {
+  it('opens the Raw model output and sets it as cover', async () => {
     vi.mocked(getEditStack).mockResolvedValue(STACK_WITH_OUTPUT)
     renderStrip()
 
-    fireEvent.click(await screen.findByRole('button', { name: 'View V5 · Full output' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'View V5 · Raw model output' }))
 
     expect(useHistoryVersionStore.getState().viewed).toEqual({
       recordId: 'record-1',
       versionId: FULL_OUTPUT_ID,
     })
 
-    fireEvent.click(screen.getByRole('button', { name: 'Set V5 · Full output as cover' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Set V5 · Raw model output as cover' }))
 
     await waitFor(() => {
       expect(setCover).toHaveBeenCalledWith({
@@ -88,13 +88,13 @@ describe('mask full output child row', () => {
     expect(screen.queryByText('from V6')).toBeNull()
   })
 
-  it('asks to delete only the Full output child', async () => {
+  it('asks to delete only the Raw model output child', async () => {
     vi.mocked(getEditStack).mockResolvedValue(STACK_WITH_OUTPUT)
     renderStrip()
 
-    fireEvent.click(await screen.findByRole('button', { name: 'Delete V5 · Full output' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Delete V5 · Raw model output' }))
 
-    expect(await screen.findByText('This removes only the full model output.')).toBeDefined()
+    expect(await screen.findByText('This removes only the raw model output.')).toBeDefined()
     expect(deleteVersion).not.toHaveBeenCalled()
 
     fireEvent.click(screen.getByRole('button', { name: 'Delete' }))

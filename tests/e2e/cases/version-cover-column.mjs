@@ -150,7 +150,7 @@ async function seedStack(server) {
       version({
         id: fourthId,
         parentId: thirdId,
-        label: 'Full output',
+        label: 'Raw model output',
         file: `edits/${record.id}/${fourthFile}`,
         width: output.width,
         height: output.height,
@@ -339,18 +339,18 @@ async function coverColumn(context) {
       return row.label.includes('Mask edit')
     })
     const fullRow = order.find((row) => {
-      return row.label.includes('Full output')
+      return row.label.includes('Raw model output')
     })
     const numberIn = (label) => {
       return Number((label.match(/V(\d+)/) ?? [])[1])
     }
 
     if (maskRow === undefined || fullRow === undefined) {
-      throw new Error('The Mask edit or Full output row is missing')
+      throw new Error('The Mask edit or Raw model output row is missing')
     }
 
     if (numberIn(fullRow.label) !== numberIn(maskRow.label) + 1) {
-      throw new Error(`Full output ${fullRow.label} is not after ${maskRow.label}`)
+      throw new Error(`Raw model output ${fullRow.label} is not after ${maskRow.label}`)
     }
 
     if (numberIn(maskRow.label) !== 19 || !maskRow.label.includes('from V1')) {
@@ -468,7 +468,7 @@ async function coverColumn(context) {
     )
 
     if (fullEdit) {
-      throw new Error('The Full output row has an edit mask button')
+      throw new Error('The Raw model output row has an edit mask button')
     }
 
     const lefts = new Set(

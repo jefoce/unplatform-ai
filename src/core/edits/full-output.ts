@@ -57,7 +57,7 @@ export function fullOutputsByVisibleId(versions: readonly EditVersion[]): Map<st
 /**
  * Parent the row descends from. Legacy stacks store the hidden output as the
  * Mask edit's parent, so the visible edit descends from the hidden's parent.
- * A later run whose parent is a real Full output keeps that output.
+ * A later run whose parent is a real raw model output keeps that output.
  */
 export function treeParentId(params: TreeParentParams): string | null {
   const { version, byId, outputs } = params

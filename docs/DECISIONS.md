@@ -764,11 +764,11 @@ Rejected: dimming the source and prefilling the areas, which the measured runs d
 
 ## 2026-11-22 - A mask-guided result lands on the stack, not on a copied card
 
-Decision: the composite is saved once. The generation card shows the composite output, and the source card gets the same composite as a stack version plus the unblended model output as a hidden child shown under that version. The child reads "Full output", has no V number and no toggle, can be viewed, set as cover and downloaded, and deletes alone. Deleting the Mask edit removes both after a confirm. New runs store the output as the edit's child, legacy stacks that stored it as the edit's parent are mapped to the same child for display. No extra card or file is made for the source.
+Decision: the composite is saved once. The source card gets the composite as a stack version plus the raw model output as a hidden child shown under that version. The generation record keeps the provider's own padded file for debugging, not as a version. The child reads "Raw model output", has no V number and no toggle, can be viewed, set as cover and downloaded, and deletes alone. Deleting the Mask edit removes both after a confirm. New runs crop the padding off the stored raw output so it keeps the source aspect, legacy stacks that stored it as the edit's parent are mapped to the same child for display. No extra card or file is made for the source.
 
 Why: the version stack already holds every edit of a record. A copied card would split the chain and show the same image twice. The raw output stays reachable without a second control.
 
-Rejected: a copied card that points at the same file, and a hidden row behind a "Show full model output" toggle.
+Rejected: a copied card that points at the same file, and a hidden row behind a "Show raw model output" toggle.
 
 ## 2026-11-22 - Glass tints stay at 88% Light and 80% Full
 

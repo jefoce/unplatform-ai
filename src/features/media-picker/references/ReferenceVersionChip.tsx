@@ -8,7 +8,7 @@ import { useHoverPreview } from '@/lib/use-hover-preview'
 import { Chip } from '@/ui/Chip'
 import { Popover, PopoverContent, PopoverTrigger } from '@/ui/Popover'
 
-import { refVersionPreviewSize, type RefVersionRow, refVersionRows } from './reference-versions'
+import { refVersionPreviewBox, type RefVersionRow, refVersionRows } from './reference-versions'
 import { ReferenceVersionColumn } from './ReferenceVersionColumn'
 import { ReferenceVersionPreview } from './ReferenceVersionPreview'
 import { useRecordVersions } from './use-record-versions'
@@ -46,12 +46,7 @@ export function ReferenceVersionChip(props: ReferenceVersionChipProps) {
     return row.version.id === hoveredId
   })
 
-  let columnHeight = 0
-
-  if (!isNil(used)) {
-    // The column keeps the used preview height. Hover only changes the image.
-    columnHeight = refVersionPreviewSize(used.version).height
-  }
+  const box = refVersionPreviewBox(rows)
 
   if (versionCount < 2 || rows.length < 2 || isNil(used)) {
     return null
@@ -99,13 +94,17 @@ export function ReferenceVersionChip(props: ReferenceVersionChipProps) {
         className="w-auto max-w-none p-1.5"
       >
         <div className="flex items-stretch gap-2">
-          <ReferenceVersionPreview recordId={recordId} version={(hovered ?? used).version} />
+          <ReferenceVersionPreview
+            recordId={recordId}
+            version={(hovered ?? used).version}
+            box={box}
+          />
 
           <ReferenceVersionColumn
             recordId={recordId}
             rows={rows}
             usedId={used.version.id}
-            height={columnHeight}
+            height={box.height}
             onHover={handleHover}
             onHoverEnd={handleHoverEnd}
             onSelect={handleSelect}

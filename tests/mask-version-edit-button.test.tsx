@@ -255,7 +255,7 @@ describe('mask version row price', () => {
     expect(meta?.textContent).toBe('$0.04 · 5 s · CPU')
   })
 
-  it('shows no price on the Full output child', () => {
+  it('shows no price on the Raw model output child', () => {
     mocks.getImage.mockResolvedValue(generation(maskDoc()))
     renderRow(version({ id: 'full-output', generationId: 'gen-price', hidden: true }), true)
 
