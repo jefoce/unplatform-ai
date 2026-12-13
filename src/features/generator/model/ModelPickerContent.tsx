@@ -1,6 +1,6 @@
 'use client'
 
-import { type ChangeEvent, useCallback, useLayoutEffect, useRef, useState } from 'react'
+import { type ChangeEvent, useCallback, useRef, useState } from 'react'
 import { isNil } from 'lodash-es'
 
 import type { CatalogEntry } from '@/core/catalog'
@@ -59,7 +59,6 @@ function measuredWidth(content: HTMLElement): number {
 export function ModelPickerContent(props: ModelPickerContentProps) {
   const { isBar, isWide } = props
   const [query, setQuery] = useState('')
-  const contentRef = useRef<HTMLDivElement>(null)
   const widthRef = useRef(0)
   const visible = visibleGroups(searchGroups(props.groups, query))
 
@@ -85,12 +84,11 @@ export function ModelPickerContent(props: ModelPickerContentProps) {
     widthRef.current = next
   }, [])
 
-  // The popover mounts its content on open, so measure at attach and reapply
-  // the stored width on every reopen.
+  // The popover mounts its content on open, so measure at attach. The price
+  // reserve keeps lazy prices from resizing it, and the stored width is never
+  // crossed downward, so a reopen does not jump.
   const handleContentRef = useCallback(
     (node: HTMLDivElement | null): void => {
-      contentRef.current = node
-
       if (isNil(node)) {
         return
       }
@@ -99,17 +97,6 @@ export function ModelPickerContent(props: ModelPickerContentProps) {
     },
     [applyWidth],
   )
-
-  // Lazy prices and catalog titles arrive after the first attach.
-  useLayoutEffect(() => {
-    const content = contentRef.current
-
-    if (isNil(content)) {
-      return
-    }
-
-    applyWidth(content)
-  }, [applyWidth, props.groups, props.entries])
 
   return (
     <PopoverContent
