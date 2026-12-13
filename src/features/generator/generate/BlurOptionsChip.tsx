@@ -34,14 +34,19 @@ export function BlurOptionsChip(props: BlurOptionsChipProps) {
         </Chip>
       </PopoverTrigger>
       <PopoverContent align="start" className="z-50 w-64 space-y-3">
-        <div className="space-y-1">
-          <span className="text-xs font-medium text-fg">Strength</span>
+        <div className="space-y-2">
+          <div className="flex items-center justify-between text-xs">
+            <span className="font-medium text-fg">Blur</span>
+            <span className="text-fg-2 tabular-nums" data-blur-strength-value>
+              {strength}
+            </span>
+          </div>
           <Slider
             value={strength}
             min={0}
             max={100}
             step={1}
-            ariaLabel="Blur strength"
+            ariaLabel="Blur"
             onValueChange={props.onStrength}
           />
         </div>

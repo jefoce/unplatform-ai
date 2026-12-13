@@ -137,7 +137,7 @@ async function openBlurOptions(driver) {
 async function raiseStrength(driver) {
   for (let step = 0; step < 3; step += 1) {
     await driver.evaluate(`(() => {
-      const slider = document.querySelector('[aria-label="Blur strength"]')
+      const slider = document.querySelector('[aria-label="Blur"]')
       if (slider === null) return
       slider.focus()
       slider.dispatchEvent(new KeyboardEvent('keydown', { key: 'PageUp', bubbles: true, cancelable: true }))
@@ -145,9 +145,9 @@ async function raiseStrength(driver) {
   }
 
   await driver.waitFor(
-    `Number(document.querySelector('[aria-label="Blur strength"]')?.getAttribute('aria-valuenow') ?? 0) >= 75`,
+    `Number(document.querySelector('[aria-label="Blur"]')?.getAttribute('aria-valuenow') ?? 0) >= 75`,
     WAIT_MS,
-    'the Blur strength to rise',
+    'the Blur value to rise',
   )
 }
 
@@ -245,7 +245,7 @@ async function blurBarPreviewCase(context) {
     await raiseStrength(driver)
 
     await driver.waitFor(
-      `window.__e2e.exists('[aria-label="Blur strength"]')`,
+      `window.__e2e.exists('[aria-label="Blur"]')`,
       WAIT_MS,
       'the options popover',
     )
