@@ -36,14 +36,123 @@ function channelMax(first, second) {
 }
 
 /**
- * Outside the union mask every sampled pixel must equal the base.
- * Inside a full coverage pixel the color must come from the model output.
+ * Maps the provider file from the generation record into the source frame the
+ * same way the server does, so its pixels line up with the source and the mask.
+ */
+async function frameModel(params) {
+  const { modelPath, frame, width, height } = params
+  const model = sharp(modelPath)
+
+  if (frame === null || frame === undefined) {
+    return model
+      .resize({ width, height, fit: 'fill' })
+      .ensureAlpha()
+      .raw()
+      .toBuffer({ resolveWithObject: true })
+  }
+
+  if (frame.mode === 'area-crop' && frame.box !== null) {
+    const sized = await model
+      .resize({ width: frame.box.width, height: frame.box.height, fit: 'fill' })
+      .png()
+      .toBuffer()
+
+    return sharp(sized)
+      .extend({
+        top: frame.box.y,
+        left: frame.box.x,
+        bottom: frame.sourceHeight - frame.box.y - frame.box.height,
+        right: frame.sourceWidth - frame.box.x - frame.box.width,
+        background: { r: 0, g: 0, b: 0, alpha: 0 },
+      })
+      .ensureAlpha()
+      .raw()
+      .toBuffer({ resolveWithObject: true })
+  }
+
+  const scaled = await model
+    .resize({ width: frame.frameWidth, height: frame.frameHeight, fit: 'fill' })
+    .png()
+    .toBuffer()
+
+  return sharp(scaled)
+    .extract({ left: frame.padX, top: frame.padY, width, height })
+    .ensureAlpha()
+    .raw()
+    .toBuffer({ resolveWithObject: true })
+}
+
+/**
+ * The server fits the model to the unchanged ring before the paste. A plain
+ * least-squares fit over that ring reproduces it, so the composite can be
+ * checked against the fitted model instead of the raw provider colour.
+ */
+function ringFit(params) {
+  const { source, model, union } = params
+  const gains = []
+  const biases = []
+
+  for (let channel = 0; channel < 3; channel += 1) {
+    let count = 0
+    let sourceSum = 0
+    let modelSum = 0
+    let modelSquares = 0
+    let productSum = 0
+
+    for (let index = 0; index < union.length; index += 1) {
+      if ((union[index] ?? 0) !== 0 || (model.data[index * 4 + 3] ?? 0) === 0) {
+        continue
+      }
+
+      const modelValue = model.data[index * 4 + channel] ?? 0
+      const sourceValue = source.data[index * 4 + channel] ?? 0
+
+      count += 1
+      sourceSum += sourceValue
+      modelSum += modelValue
+      modelSquares += modelValue * modelValue
+      productSum += modelValue * sourceValue
+    }
+
+    const variance = count * modelSquares - modelSum * modelSum
+    let gain = 1
+    let bias = count === 0 ? 0 : (sourceSum - modelSum) / count
+
+    if (variance >= 1e-3) {
+      gain = (count * productSum - modelSum * sourceSum) / variance
+      gain = Math.min(4, Math.max(0.25, gain))
+      bias = (sourceSum - gain * modelSum) / count
+    }
+
+    gains.push(gain)
+    biases.push(bias)
+  }
+
+  return { gains, biases }
+}
+
+function applyFit(params) {
+  const { model, gains, biases } = params
+  const data = Buffer.from(model.data)
+
+  for (let index = 0; index < data.length; index += 4) {
+    for (let channel = 0; channel < 3; channel += 1) {
+      const value = (gains[channel] ?? 1) * (data[index + channel] ?? 0) + (biases[channel] ?? 0)
+      data[index + channel] = Math.round(Math.min(255, Math.max(0, value)))
+    }
+  }
+
+  return data
+}
+
+/**
+ * Outside the union mask every sampled pixel must equal the base. Inside a
+ * full coverage pixel the colour must follow the colour-fitted model.
  */
 async function assertComposite(params) {
-  const { basePath, editedPath, generatedPath, maskPaths } = params
+  const { basePath, editedPath, generatedPath, maskPaths, frame } = params
   const base = await rawFrame(basePath)
   const edited = await rawFrame(editedPath)
-  const generated = await rawFrame(generatedPath)
   const { width, height } = base.info
   const union = new Uint8Array(width * height)
 
@@ -59,12 +168,9 @@ async function assertComposite(params) {
     }
   }
 
-  const center = (Math.floor(height / 2) * width + Math.floor(width / 2)) * 4
-  const generatedColor = [
-    generated.data[center],
-    generated.data[center + 1],
-    generated.data[center + 2],
-  ]
+  const model = await frameModel({ modelPath: generatedPath, frame, width, height })
+  const { gains, biases } = ringFit({ source: base, model, union })
+  const fitted = applyFit({ model, gains, biases })
   const stride = Math.max(1, Math.floor(Math.min(width, height) / 24))
   let outside = 0
   let inside = 0
@@ -84,8 +190,12 @@ async function assertComposite(params) {
         outside += 1
       }
 
-      if (union[y * width + x] === 255 && channelMax(pixel, generatedColor) <= INSIDE_TOLERANCE) {
-        inside += 1
+      if (union[y * width + x] === 255) {
+        const fittedPixel = [fitted[offset], fitted[offset + 1], fitted[offset + 2]]
+
+        if (channelMax(pixel, fittedPixel) <= INSIDE_TOLERANCE) {
+          inside += 1
+        }
       }
     }
   }
@@ -436,7 +546,13 @@ async function maskGuideCase(context) {
     throw new Error('The guide version stored no masks')
   }
 
-  await assertComposite({ basePath, editedPath, generatedPath, maskPaths })
+  await assertComposite({
+    basePath,
+    editedPath,
+    generatedPath,
+    maskPaths,
+    frame: generated.input?.maskFrame ?? null,
+  })
 }
 
 export const widths = [1440, 2560]
