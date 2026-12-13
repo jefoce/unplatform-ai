@@ -701,83 +701,11 @@ export const globs = [
   'src/server/jobs/tool-**',
 ]
 
-const GEOMETRY_TOLERANCE_PX = 0.5
+const RIM_PATH_TOLERANCE_PX = 1
+const RIM_RADIUS_TOLERANCE_PX = 0.5
+const RIM_CROP_DIFF_LIMIT = 2
 
-function assertClose(left, right, label) {
-  if (Math.abs(left - right) > GEOMETRY_TOLERANCE_PX) {
-    throw new Error(`${label}: ${String(left)} is not ${String(right)}`)
-  }
-}
-
-async function readBarGeometry(driver) {
-  return driver.evaluate(`(() => {
-    const bar = document.querySelector('[data-image-prompt-bar]')
-    const surface = bar?.querySelector('[data-landmark="prompt-bar-surface"]') ?? null
-    const body = bar?.querySelector('[data-landmark="prompt-bar-body"]') ?? null
-    const button = bar?.querySelector('[data-landmark="generate-action"] button') ?? null
-    const shape = bar?.querySelector('[data-liquid-shape]') ?? null
-    if (bar === null || surface === null || body === null || button === null || shape === null) {
-      return null
-    }
-    const surfaceBox = surface.getBoundingClientRect()
-    const bodyBox = body.getBoundingClientRect()
-    const buttonBox = button.getBoundingClientRect()
-    const buttonStyle = getComputedStyle(button)
-    return {
-      surface: {
-        right: surfaceBox.right,
-        bottom: surfaceBox.bottom,
-        radius: Number.parseFloat(getComputedStyle(surface).borderTopLeftRadius),
-      },
-      body: {
-        right: bodyBox.right,
-        bottom: bodyBox.bottom,
-        radius: Number.parseFloat(getComputedStyle(body).borderTopLeftRadius),
-      },
-      button: {
-        right: buttonBox.right,
-        bottom: buttonBox.bottom,
-        radius: Number.parseFloat(buttonStyle.borderTopLeftRadius),
-        text: button.innerText.trim(),
-      },
-      shape: {
-        inset: Number.parseFloat(shape.dataset.liquidInset ?? 'NaN'),
-        gap: Number.parseFloat(shape.dataset.liquidGap ?? 'NaN'),
-        outerRadius: Number.parseFloat(shape.dataset.liquidOuterRadius ?? 'NaN'),
-        panelRadius: Number.parseFloat(shape.dataset.liquidPanelRadius ?? 'NaN'),
-        buttonRadius: Number.parseFloat(shape.dataset.liquidButtonRadius ?? 'NaN'),
-      },
-    }
-  })()`)
-}
-
-function assertConcentricGeometry(view, label) {
-  const barInset = view.body.right - view.button.right
-  const barBottomInset = view.body.bottom - view.button.bottom
-  const surfaceInset = view.surface.right - view.button.right
-
-  assertClose(barInset, barBottomInset, `${label} bar right and bottom insets`)
-  assertClose(view.button.radius, view.body.radius - barInset, `${label} outer bar corner radius`)
-  assertClose(
-    view.button.radius,
-    view.surface.radius - surfaceInset,
-    `${label} concentric button radius`,
-  )
-  assertClose(view.shape.inset, barInset, `${label} measured bar inset`)
-  assertClose(view.shape.panelRadius, view.body.radius, `${label} panel radius`)
-  assertClose(view.shape.buttonRadius, view.button.radius, `${label} button radius`)
-  assertClose(view.shape.outerRadius, view.button.radius + barInset, `${label} outer radius`)
-
-  return { rightInset: barInset, bottomInset: barBottomInset, buttonRadius: view.button.radius }
-}
-
-const CUTOUT_GAP_TOLERANCE_PX = 0.5
-const CUTOUT_RADIUS_TOLERANCE_PX = 1
-const CUTOUT_GAP_PX = 4
-const CUTOUT_SCAN_EXTRA_PX = 3
-const CUTOUT_RIM_PEAK_PROMINENCE = 8
-
-function assertCutoutClose(actual, expected, tolerance, label) {
+function assertClose(actual, expected, tolerance, label) {
   if (!Number.isFinite(actual) || Math.abs(actual - expected) > tolerance) {
     throw new Error(
       `${label}: ${String(actual)} is not ${String(expected)} plus or minus ${String(tolerance)}`,
@@ -785,262 +713,195 @@ function assertCutoutClose(actual, expected, tolerance, label) {
   }
 }
 
-async function readCutoutGeometry(driver) {
+async function waitForLiquid(driver) {
+  await driver.waitFor(
+    `window.__e2e.exists('[data-liquid-shape] .liquid-rim[d]')`,
+    WAIT_MS,
+    'the liquid rim path',
+  )
+}
+
+/**
+ * Field, button, and liquid rim boxes in CSS px plus the rim dataset.
+ */
+async function readRimGeometry(driver) {
   return driver.evaluate(`(() => {
     const bar = document.querySelector('[data-image-prompt-bar]')
-    const surface = bar?.querySelector('[data-landmark="prompt-bar-surface"]') ?? null
-    const body = bar?.querySelector('[data-landmark="prompt-bar-body"]') ?? null
+    const field = bar?.querySelector('[data-image-prompt-input], [data-tool-bar-input]') ?? null
     const button = bar?.querySelector('[data-landmark="generate-action"] button') ?? null
-    if (bar === null || surface === null || body === null || button === null) {
+    const shape = bar?.querySelector('[data-liquid-shape]') ?? null
+    if (bar === null || field === null || button === null || shape === null) {
       return null
     }
-    const gap = ${CUTOUT_GAP_PX}
-    const box = button.getBoundingClientRect()
-    const style = getComputedStyle(button)
-    const bodyBox = body.getBoundingClientRect()
-    const surfaceBox = surface.getBoundingClientRect()
+    const fieldBox = field.getBoundingClientRect()
+    const buttonBox = button.getBoundingClientRect()
+    const shapeBox = shape.getBoundingClientRect()
+    const buttonStyle = getComputedStyle(button)
     return {
       dpr: window.devicePixelRatio,
-      gap,
-      cutoutRadius: Number.parseFloat(style.borderTopLeftRadius) + gap,
-      text: button.innerText.trim(),
+      label: button.innerText.trim(),
+      field: {
+        left: fieldBox.left,
+        top: fieldBox.top,
+        right: fieldBox.right,
+        bottom: fieldBox.bottom,
+        height: fieldBox.height,
+        radius: Number.parseFloat(getComputedStyle(field).borderTopLeftRadius),
+      },
       button: {
-        left: box.left,
-        top: box.top,
-        right: box.right,
-        bottom: box.bottom,
-        radius: Number.parseFloat(style.borderTopLeftRadius),
+        left: buttonBox.left,
+        top: buttonBox.top,
+        right: buttonBox.right,
+        bottom: buttonBox.bottom,
+        width: buttonBox.width,
+        height: buttonBox.height,
+        radius: Number.parseFloat(buttonStyle.borderTopLeftRadius),
+        paddingLeft: Number.parseFloat(buttonStyle.paddingLeft),
+        paddingRight: Number.parseFloat(buttonStyle.paddingRight),
       },
-      body: {
-        right: bodyBox.right,
-        bottom: bodyBox.bottom,
-        radius: Number.parseFloat(getComputedStyle(body).borderTopLeftRadius),
+      shape: {
+        left: shapeBox.left,
+        top: shapeBox.top,
+        right: shapeBox.right,
+        bottom: shapeBox.bottom,
+        width: shapeBox.width,
+        height: shapeBox.height,
       },
-      surface: {
-        right: surfaceBox.right,
-        bottom: surfaceBox.bottom,
-        radius: Number.parseFloat(getComputedStyle(surface).borderTopLeftRadius),
+      liquid: {
+        inset: Number.parseFloat(shape.dataset.liquidInset ?? 'NaN'),
+        panelRadius: Number.parseFloat(shape.dataset.liquidPanelRadius ?? 'NaN'),
+        buttonRadius: Number.parseFloat(shape.dataset.liquidButtonRadius ?? 'NaN'),
+        rimCount: shape.querySelectorAll('.liquid-rim').length,
       },
     }
   })()`)
 }
 
-function luminanceAt(data, width, channels, x, y) {
-  const offset = (y * width + x) * channels
+/**
+ * Rule 1: the bar keeps the 8e86a8bba rim, one stroke one inset outside the
+ * field and the button.
+ */
+function assertBaselineRim(view, label) {
+  const { field, button, shape, liquid } = view
 
-  return (data[offset] + data[offset + 1] + data[offset + 2]) / 3
+  if (!Number.isFinite(liquid.inset) || liquid.inset <= 0) {
+    throw new Error(`${label} has no rim inset`)
+  }
+
+  assertClose(shape.left, field.left - liquid.inset, RIM_PATH_TOLERANCE_PX, `${label} rim left`)
+  assertClose(shape.top, field.top - liquid.inset, RIM_PATH_TOLERANCE_PX, `${label} rim top`)
+  assertClose(
+    shape.right,
+    Math.max(field.right, button.right) + liquid.inset,
+    RIM_PATH_TOLERANCE_PX,
+    `${label} rim right`,
+  )
+  assertClose(
+    shape.bottom,
+    button.bottom + liquid.inset,
+    RIM_PATH_TOLERANCE_PX,
+    `${label} rim bottom`,
+  )
+  assertClose(button.right, field.right, RIM_PATH_TOLERANCE_PX, `${label} button right edge`)
+  assertClose(
+    liquid.panelRadius,
+    field.radius + liquid.inset,
+    RIM_RADIUS_TOLERANCE_PX,
+    `${label} rim field radius`,
+  )
+  assertClose(
+    liquid.buttonRadius,
+    button.radius + liquid.inset,
+    RIM_RADIUS_TOLERANCE_PX,
+    `${label} rim button radius`,
+  )
+
+  if (liquid.rimCount !== 1) {
+    throw new Error(`${label} draws ${String(liquid.rimCount)} rims`)
+  }
 }
 
 /**
- * Distance in CSS px of the brightest rim between two device px points.
+ * Rule 2: the tool action button keeps the normal Generate box, height, top
+ * offset, padding, and radius. Only the label and the width may differ.
  */
-function brightestDistance(params) {
-  const { data, width, height, channels, fromX, fromY, toX, toY, start, end } = params
-  const steps = Math.max(Math.abs(toX - fromX), Math.abs(toY - fromY))
-  let best = null
-  let bestDistance = null
+function assertSameActionBox(tool, normal) {
+  const label = `the ${tool.label} action and Generate`
 
-  for (let index = 0; index <= steps; index += 1) {
-    const ratio = steps === 0 ? 0 : index / steps
-    const x = Math.round(fromX + (toX - fromX) * ratio)
-    const y = Math.round(fromY + (toY - fromY) * ratio)
+  assertClose(tool.button.bottom, normal.button.bottom, RIM_PATH_TOLERANCE_PX, `${label} bottom`)
+  assertClose(tool.button.right, normal.button.right, RIM_PATH_TOLERANCE_PX, `${label} right`)
+  assertClose(tool.button.height, normal.button.height, RIM_PATH_TOLERANCE_PX, `${label} height`)
+  assertClose(tool.button.radius, normal.button.radius, RIM_RADIUS_TOLERANCE_PX, `${label} radius`)
+  assertClose(
+    tool.button.paddingLeft,
+    normal.button.paddingLeft,
+    RIM_PATH_TOLERANCE_PX,
+    `${label} left padding`,
+  )
+  assertClose(
+    tool.button.paddingRight,
+    normal.button.paddingRight,
+    RIM_PATH_TOLERANCE_PX,
+    `${label} right padding`,
+  )
+  assertClose(tool.field.left, normal.field.left, RIM_PATH_TOLERANCE_PX, `${label} field left`)
+  assertClose(tool.field.right, normal.field.right, RIM_PATH_TOLERANCE_PX, `${label} field right`)
+  assertClose(tool.shape.left, normal.shape.left, RIM_PATH_TOLERANCE_PX, `${label} rim left edge`)
+  assertClose(tool.shape.right, normal.shape.right, RIM_PATH_TOLERANCE_PX, `${label} rim right`)
+  assertClose(tool.shape.bottom, normal.shape.bottom, RIM_PATH_TOLERANCE_PX, `${label} rim bottom`)
+}
 
-    if (x < 0 || y < 0 || x >= width || y >= height) {
-      continue
-    }
-
-    const value = luminanceAt(data, width, channels, x, y)
-    const distance = start + (end - start) * ratio
-
-    if (best === null || value > best || (value === best && distance > bestDistance)) {
-      best = value
-      bestDistance = distance
-    }
-  }
-
-  return bestDistance
+function rimLuminance(data, index) {
+  return (data[index] + data[index + 1] + data[index + 2]) / 3
 }
 
 /**
- * Counts bright local maxima along a straight device-pixel scan.
+ * Mean absolute luminance difference of the left rim strip, the part every
+ * prompt bar shares above the action button.
  */
-function countRimPeaks(params) {
-  const { data, width, height, channels, fromX, fromY, toX, toY } = params
-  const steps = Math.max(Math.abs(toX - fromX), Math.abs(toY - fromY))
-  const values = []
+async function rimStripDiff(toolFile, normalFile, tool, normal) {
+  const dpr = tool.dpr
+  const width = Math.max(1, Math.round((normal.liquid.inset + 2) * dpr))
+  const height = Math.round(Math.min(24, tool.field.height, normal.field.height) * dpr)
 
-  for (let index = 0; index <= steps; index += 1) {
-    const ratio = steps === 0 ? 0 : index / steps
-    const x = Math.round(fromX + (toX - fromX) * ratio)
-    const y = Math.round(fromY + (toY - fromY) * ratio)
+  if (height <= 0) {
+    throw new Error('The rim strip height is empty')
+  }
 
-    if (x < 0 || y < 0 || x >= width || y >= height) {
-      values.push(null)
-      continue
+  const read = async (file, view) => {
+    const meta = await sharp(file).metadata()
+    const left = Math.max(0, Math.round((view.field.left - view.liquid.inset - 2) * dpr))
+    const top = Math.round(view.field.bottom * dpr) - height
+    const cropWidth = Math.min(width, meta.width - left)
+    const cropHeight = Math.min(height, meta.height - top)
+
+    if (top < 0 || cropWidth <= 0 || cropHeight <= 0) {
+      throw new Error('The rim strip crop is outside the screenshot')
     }
 
-    values.push(luminanceAt(data, width, channels, x, y))
+    return sharp(file)
+      .extract({ left, top, width: cropWidth, height: cropHeight })
+      .raw()
+      .toBuffer({ resolveWithObject: true })
+  }
+  const leftImage = await read(toolFile, tool)
+  const rightImage = await read(normalFile, normal)
+  const channels = leftImage.info.channels
+
+  if (channels !== rightImage.info.channels) {
+    throw new Error('The two rim strips use different channel counts')
   }
 
-  let peaks = 0
-  let lastPeak = -10
+  const length = Math.min(leftImage.data.length, rightImage.data.length)
+  let total = 0
+  let count = 0
 
-  for (let index = 2; index < values.length - 2; index += 1) {
-    const value = values[index]
-    const before = values[index - 2]
-    const after = values[index + 2]
-
-    if (value === null || before === null || after === null) {
-      continue
-    }
-
-    if (
-      value - before >= CUTOUT_RIM_PEAK_PROMINENCE &&
-      value - after >= CUTOUT_RIM_PEAK_PROMINENCE &&
-      index - lastPeak > 2
-    ) {
-      peaks += 1
-      lastPeak = index
-    }
+  for (let index = 0; index + channels <= length; index += channels) {
+    total += Math.abs(rimLuminance(leftImage.data, index) - rimLuminance(rightImage.data, index))
+    count += 1
   }
 
-  return peaks
-}
-
-async function measureCutout(file, view) {
-  const { data, info } = await sharp(file).raw().toBuffer({ resolveWithObject: true })
-  const dpr = view.dpr
-  const button = view.button
-  const scan = view.gap + CUTOUT_SCAN_EXTRA_PX
-  const centerX = Math.round(((button.left + button.right) / 2) * dpr)
-  const centerY = Math.round(((button.top + button.bottom) / 2) * dpr)
-  const left = brightestDistance({
-    data,
-    width: info.width,
-    height: info.height,
-    channels: info.channels,
-    fromX: Math.round((button.left - 1) * dpr),
-    fromY: centerY,
-    toX: Math.max(0, Math.round((button.left - scan) * dpr)),
-    toY: centerY,
-    start: 1,
-    end: scan,
-  })
-  const top = brightestDistance({
-    data,
-    width: info.width,
-    height: info.height,
-    channels: info.channels,
-    fromX: centerX,
-    fromY: Math.round((button.top - 1) * dpr),
-    toX: centerX,
-    toY: Math.max(0, Math.round((button.top - scan) * dpr)),
-    start: 1,
-    end: scan,
-  })
-
-  if (left === null || top === null) {
-    throw new Error(`The ${view.text} cut-out edge is missing`)
-  }
-
-  const cornerX = (button.left + button.radius) * dpr
-  const cornerY = (button.top + button.radius) * dpr
-  const distances = []
-
-  for (let step = 0; step <= 4; step += 1) {
-    const angle = Math.PI + (Math.PI / 2) * (step / 4)
-    const dirX = Math.cos(angle)
-    const dirY = Math.sin(angle)
-    const from = button.radius + 1
-    const to = button.radius + scan
-    const distance = brightestDistance({
-      data,
-      width: info.width,
-      height: info.height,
-      channels: info.channels,
-      fromX: Math.round(cornerX + dirX * from * dpr),
-      fromY: Math.round(cornerY + dirY * from * dpr),
-      toX: Math.round(cornerX + dirX * to * dpr),
-      toY: Math.round(cornerY + dirY * to * dpr),
-      start: from,
-      end: to,
-    })
-
-    if (distance !== null) {
-      distances.push(distance)
-    }
-  }
-
-  if (distances.length < 3) {
-    throw new Error(`The ${view.text} cut-out arc is missing`)
-  }
-
-  const rightPeaks = countRimPeaks({
-    data,
-    width: info.width,
-    height: info.height,
-    channels: info.channels,
-    fromX: Math.round((view.body.right - 2) * dpr),
-    fromY: centerY,
-    toX: Math.round((view.surface.right + 2) * dpr),
-    toY: centerY,
-  })
-  const bottomPeaks = countRimPeaks({
-    data,
-    width: info.width,
-    height: info.height,
-    channels: info.channels,
-    fromX: centerX,
-    fromY: Math.round((view.body.bottom - 2) * dpr),
-    toX: centerX,
-    toY: Math.round((view.surface.bottom + 2) * dpr),
-  })
-
-  return {
-    leftGap: left,
-    topGap: top,
-    radius: distances.reduce((sum, value) => sum + value, 0) / distances.length,
-    rightPeaks,
-    bottomPeaks,
-  }
-}
-
-async function assertActionCutout(context, label) {
-  const { driver } = context
-
-  await driver.setViewport(context.width, context.height, 2)
-  await driver.waitFor('window.devicePixelRatio === 2', WAIT_MS, 'the DPR 2 viewport')
-
-  const view = await readCutoutGeometry(driver)
-
-  if (view === null) {
-    throw new Error(`The ${label} cut-out geometry is missing`)
-  }
-
-  const file = await driver.captureScreenshot(`tool-mode-cutout-${label}-${String(context.width)}`)
-  const measured = await measureCutout(file, view)
-
-  console.log(`# cutout ${label} ${String(context.width)} ${JSON.stringify(measured)}`)
-  assertCutoutClose(
-    measured.leftGap,
-    measured.topGap,
-    CUTOUT_GAP_TOLERANCE_PX,
-    `${label} left and top gap`,
-  )
-  assertCutoutClose(measured.leftGap, view.gap, CUTOUT_GAP_TOLERANCE_PX, `${label} left gap`)
-  assertCutoutClose(measured.topGap, view.gap, CUTOUT_GAP_TOLERANCE_PX, `${label} top gap`)
-  assertCutoutClose(
-    measured.radius,
-    view.cutoutRadius,
-    CUTOUT_RADIUS_TOLERANCE_PX,
-    `${label} cut-out radius`,
-  )
-  assertCutoutClose(measured.rightPeaks, 1, 0, `${label} right rim count`)
-  assertCutoutClose(measured.bottomPeaks, 1, 0, `${label} bottom rim count`)
-
-  await driver.setViewport(context.width, context.height)
-
-  return measured
+  return count === 0 ? Number.POSITIVE_INFINITY : total / count
 }
 
 async function pickGenerationSource(driver, title) {
@@ -1122,7 +983,8 @@ async function sourceKeepsCase(context) {
 }
 
 /**
- * The action button sits concentric with the bar in tool mode, like Generate.
+ * The tool action button keeps the normal Generate box and both bars keep the
+ * restored 8e86a8bba rim.
  */
 async function actionGeometryCase(context) {
   const { driver, server } = context
@@ -1154,28 +1016,41 @@ async function actionGeometryCase(context) {
     await waitForLabel(driver, upload.originalName, WAIT_MS)
     await driver.clickLabel(upload.originalName)
 
-    const toolView = await readBarGeometry(driver)
+    await driver.setViewport(context.width, context.height, 2)
+    await driver.waitFor('window.devicePixelRatio === 2', WAIT_MS, 'the DPR 2 viewport')
+    await waitForLiquid(driver)
 
-    if (toolView === null) {
-      throw new Error('The tool bar geometry is missing')
-    }
-
-    await assertActionCutout(context, 'restore')
-
-    const toolNumbers = assertConcentricGeometry(toolView, 'tool action')
+    const toolViews = []
+    let restoreView = null
+    let toolFile = null
 
     for (const [tool, label] of [
+      ['restore', 'Restore'],
       ['upscale', 'Upscale'],
       ['remove_background', 'Remove background'],
       ['blur_background', 'Blur background'],
       ['clean_up', 'Clean up'],
     ]) {
-      await openToolPicker(driver, '[data-image-prompt-bar]')
-      await pickTool(driver, tool)
-      await assertPrimaryText(driver, label)
+      if (tool !== 'restore') {
+        await openToolPicker(driver, '[data-image-prompt-bar]')
+        await pickTool(driver, tool)
+        await assertPrimaryText(driver, label)
+      }
 
-      if (tool === 'upscale' || tool === 'remove_background') {
-        await assertActionCutout(context, tool)
+      await waitForLiquid(driver)
+
+      const view = await readRimGeometry(driver)
+
+      if (view === null) {
+        throw new Error(`The ${label} tool bar geometry is missing`)
+      }
+
+      assertBaselineRim(view, `the ${label} tool bar`)
+      toolViews.push(view)
+
+      if (tool === 'restore') {
+        restoreView = view
+        toolFile = await driver.captureScreenshot(`tool-mode-bar-tool-${String(context.width)}`)
       }
     }
 
@@ -1186,25 +1061,59 @@ async function actionGeometryCase(context) {
       WAIT_MS,
       'the normal prompt bar',
     )
+    await waitForLiquid(driver)
 
-    const normalView = await readBarGeometry(driver)
+    const normalView = await readRimGeometry(driver)
 
     if (normalView === null) {
       throw new Error('The normal bar geometry is missing')
     }
 
-    const normalNumbers = assertConcentricGeometry(normalView, 'generate action')
+    assertBaselineRim(normalView, 'the normal bar')
 
-    await assertActionCutout(context, 'generate')
-
-    assertClose(toolNumbers.rightInset, normalNumbers.rightInset, 'tool and Generate right inset')
-    assertClose(
-      toolNumbers.buttonRadius,
-      normalNumbers.buttonRadius,
-      'tool and Generate button radius',
+    const normalFile = await driver.captureScreenshot(
+      `tool-mode-bar-normal-${String(context.width)}`,
     )
 
-    console.log(`# geometry ${JSON.stringify({ tool: toolNumbers, generate: normalNumbers })}`)
+    for (const view of toolViews) {
+      assertSameActionBox(view, normalView)
+    }
+
+    if (restoreView === null || toolFile === null) {
+      throw new Error('The Restore tool screenshot is missing')
+    }
+
+    const diff = await rimStripDiff(toolFile, normalFile, restoreView, normalView)
+
+    if (diff > RIM_CROP_DIFF_LIMIT) {
+      throw new Error(
+        `the tool rim strip is ${diff.toFixed(2)} levels off the normal bar, limit ${String(RIM_CROP_DIFF_LIMIT)}`,
+      )
+    }
+
+    console.log(
+      `# rim geometry ${JSON.stringify({
+        tool: {
+          label: restoreView.label,
+          width: restoreView.button.width,
+          height: restoreView.button.height,
+          radius: restoreView.button.radius,
+          right: restoreView.button.right,
+          bottom: restoreView.button.bottom,
+        },
+        normal: {
+          label: normalView.label,
+          width: normalView.button.width,
+          height: normalView.button.height,
+          radius: normalView.button.radius,
+          right: normalView.button.right,
+          bottom: normalView.button.bottom,
+        },
+        stripDiff: diff,
+      })}`,
+    )
+
+    await driver.setViewport(context.width, context.height)
   } finally {
     await server.api(`/api/images/${record.id}`, { method: 'DELETE' }).catch(() => null)
   }
