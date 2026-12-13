@@ -11,7 +11,7 @@ import { ensureAligned } from './align-guard'
 import { fitModelColour } from './colour-fit'
 import { finalFeatherPx } from './final-feather'
 import { readMaskAlpha, readMaskRaw, readRgba, type RgbaPixels } from './pixels'
-import { buildFinalMask } from './post-process'
+import { buildFinalMaskDebug, type FinalMaskDebug } from './post-process'
 import { blendPyramid } from './pyramid-blend'
 
 interface ImageSize {
@@ -48,6 +48,11 @@ export interface CompositeMaskResultParams {
    * Reject the composite when the mapped model does not align.
    */
   guard?: boolean
+
+  /**
+   * Receives the final region, alpha and the numbers of a guide run.
+   */
+  onMaskDebug?: (debug: FinalMaskDebug) => void
 }
 
 /**
@@ -321,9 +326,10 @@ export async function compositeMaskResult(params: CompositeMaskResultParams): Pr
       ensureAligned({ source, model, area, width, height })
     }
 
-    const alpha = buildFinalMask({ source, model, area, isFullFrame: layer.isFullFrame })
+    const debug = buildFinalMaskDebug({ source, model, area, isFullFrame: layer.isFullFrame })
+    params.onMaskDebug?.(debug)
 
-    return encode(blendPyramid({ source, model, alpha }), { width, height })
+    return encode(blendPyramid({ source, model, alpha: debug.alpha }), { width, height })
   }
 
   // A native or api full frame maps the whole model output back, so the same

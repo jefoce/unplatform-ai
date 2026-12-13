@@ -125,7 +125,7 @@ function neighbors8(params: NeighborParams): number[] {
 /**
  * Dilation the growth may reach, a quarter of the area's longest side.
  */
-function areaBandPx(params: AreaRadiusParams): number {
+export function areaBandPx(params: AreaRadiusParams): number {
   const { area, width, height } = params
   const bounds = maskBounds({ mask: area, width, height })
 
@@ -268,7 +268,12 @@ function cleanRegion(params: AreaRadiusParams): Uint8Array {
  * the area are kept even when the change there is too weak to grow. A noise
  * sheet raises the low threshold and retries, then falls back to the margin.
  */
-export function growRegion(params: GrowRegionParams): Uint8Array {
+export interface GrownRegion {
+  region: Uint8Array
+  fallbacks: number
+}
+
+export function growRegionDebug(params: GrowRegionParams): GrownRegion {
   const { score, area, model, isFullFrame, width, height } = params
   const covered = coveragePlane({ model, isFullFrame })
 
@@ -293,7 +298,9 @@ export function growRegion(params: GrowRegionParams): Uint8Array {
 
   const margin = safeMarginRegion({ area, width, height, covered })
   let base = combineMasks([margin, grown], area.length)
-  if (isNoiseSheet({ grown, area, band, covered })) {
+  const isNoise = isNoiseSheet({ grown, area, band, covered })
+
+  if (isNoise) {
     console.warn('[unplatform-ai] mask merge found a noise sheet, using the safe margin')
     base = margin
   }
@@ -307,12 +314,16 @@ export function growRegion(params: GrowRegionParams): Uint8Array {
   })
 
   if (!hasOuter) {
-    return margin
+    return { region: margin, fallbacks: retry + (isNoise ? 1 : 0) }
   }
 
   const region = cleanRegion({ area: base, width, height })
 
   clipToCoverage({ region, covered })
 
-  return region
+  return { region, fallbacks: retry + (isNoise ? 1 : 0) }
+}
+
+export function growRegion(params: GrowRegionParams): Uint8Array {
+  return growRegionDebug(params).region
 }
