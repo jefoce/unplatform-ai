@@ -34,6 +34,7 @@ const ONCE = process.argv.includes('--once')
 const VERBOSE = process.argv.includes('--verbose')
 const CANCEL = process.argv.includes('--cancel')
 const VIDEO_UPSCALE = process.argv.includes('--video-upscale')
+const VIDEO_DEPTH = process.argv.includes('--video-depth')
 const SLIM = process.argv.includes('--slim')
 const WARM_CACHE = process.argv.includes('--warm-cache')
 const SELF = fileURLToPath(import.meta.url)
@@ -212,7 +213,6 @@ const restoreImageModule = await load('src/server/tools/restore/image.ts')
 const restoreEngineModule = await load('src/server/tools/restore/engine.ts')
 const coreConstants = await load('src/core/constants.ts')
 const depthModule = await load('src/server/tools/blur-background/depth.ts')
-const blurEngine = await load('src/server/tools/blur-background/engine.ts')
 const blurSession = await load('src/server/tools/blur-background/session.ts')
 const blurSubject = await load('src/server/tools/blur-background/subject.ts')
 const depthToolImage = await load('src/server/tools/depth/image.ts')
@@ -886,29 +886,6 @@ async function runColorizeModel(model) {
   })
 }
 
-async function depthMapFor(modelPath) {
-  const depth = await depthModule.resolveDepth()
-  const executor = blurSession.createDepthExecutor({
-    modelPath,
-    size: depth.preprocessor.size,
-    multipleOf: depth.preprocessor.multipleOf,
-    resample: depth.preprocessor.resample,
-    mean: depth.preprocessor.mean,
-    std: depth.preprocessor.std,
-  })
-  const image = await rgbaOf(PHOTO)
-  const map = await executor.run(image)
-  const oriented = blurEngine.orientDepth(
-    blurEngine.normalizeDepth(map.data),
-    depth.model.depthMode ?? 'inverse',
-  )
-
-  return {
-    image,
-    depth: { data: oriented, width: map.width, height: map.height },
-  }
-}
-
 function meanRegion(data, width, x0, x1, y0, y1) {
   let total = 0
   let count = 0
@@ -927,37 +904,43 @@ async function runDepthModel(model) {
   const modelPath = await store.findModelFilePath({ model, suffix: '.onnx' })
 
   return measure(async () => {
-    const { depth } = await depthMapFor(modelPath)
-    const near = meanRegion(
-      depth.data,
-      depth.width,
-      Math.floor(depth.width * 0.4),
-      Math.floor(depth.width * 0.6),
-      Math.floor(depth.height * 0.8),
-      depth.height,
-    )
-    const far = meanRegion(
-      depth.data,
-      depth.width,
-      0,
-      depth.width,
-      0,
-      Math.floor(depth.height * 0.2),
-    )
-    const bytes = Uint8Array.from(depth.data, (value) => {
-      return Math.round(value * 255)
+    const depth = await depthModule.resolveDepth()
+    const executor = blurSession.createDepthExecutor({
+      modelPath,
+      size: depth.preprocessor.size,
+      multipleOf: depth.preprocessor.multipleOf,
+      resample: depth.preprocessor.resample,
+      mean: depth.preprocessor.mean,
+      std: depth.preprocessor.std,
     })
-    const png = await pngOfRaw(bytes, depth.width, depth.height, 1)
+    // Run the same engine image job the Depth map tool uses, so the raw f32 map stays in the child.
+    const reply = await executor.runImage({
+      sourcePath: PHOTO,
+      maxImagePixels: 268_435_456,
+      depthMode: depth.model.depthMode ?? 'inverse',
+      isNearDark: false,
+    })
+    const png = Buffer.from(reply.data)
+    const { data, info } = await sharp(png).raw().toBuffer({ resolveWithObject: true })
+    const near = meanRegion(
+      data,
+      info.width,
+      Math.floor(info.width * 0.4),
+      Math.floor(info.width * 0.6),
+      Math.floor(info.height * 0.8),
+      info.height,
+    )
+    const far = meanRegion(data, info.width, 0, info.width, 0, Math.floor(info.height * 0.2))
     const file = await outputImage(`${model.id}.png`, png)
 
     return {
       file,
-      output: `${depth.width}x${depth.height}`,
+      output: `${info.width}x${info.height}`,
       bytes: png.length,
       check:
         near > far
-          ? { pass: true, detail: `near ${near.toFixed(3)} far ${far.toFixed(3)}` }
-          : { pass: false, detail: `near ${near.toFixed(3)} far ${far.toFixed(3)}` },
+          ? { pass: true, detail: `near ${near.toFixed(1)} far ${far.toFixed(1)}` }
+          : { pass: false, detail: `near ${near.toFixed(1)} far ${far.toFixed(1)}` },
     }
   })
 }
@@ -973,7 +956,7 @@ async function makeDepthStaticClip() {
     '-i',
     PHOTO,
     '-t',
-    '1',
+    '0.5',
     '-r',
     '12',
     '-vf',
@@ -1036,8 +1019,13 @@ async function depthFlicker(file, info) {
   return { mean: count === 0 ? 0 : total / count, gray }
 }
 
-async function runDepthToolProbe() {
-  const source = await rgbaOf(PHOTO)
+/**
+ * @param {boolean} includeVideo
+ */
+async function runDepthToolProbe(includeVideo) {
+  // Only the dimensions are needed here. The depth runner decodes the source in the engine child.
+  const sourceMeta = await sharp(PHOTO).metadata()
+  const source = { width: sourceMeta.width ?? 0, height: sourceMeta.height ?? 0 }
   const started = await peakRss(async () => {
     const image = await depthToolImage.runDepthImage({
       source: {
@@ -1057,6 +1045,27 @@ async function runDepthToolProbe() {
     }
 
     const imageMeta = await sharp(Buffer.from(image.data)).metadata()
+    const isImage =
+      imageMeta.width === source.width &&
+      imageMeta.height === source.height &&
+      imageMeta.channels === 1
+
+    // The video probe runs the whole decode, inference and encode path. It is opt-in
+    // like --video-upscale, so the fixed main-RSS drain measures the engine, not the codec.
+    if (!includeVideo) {
+      return {
+        file: '',
+        output: `${imageMeta.width}x${imageMeta.height}`,
+        bytes: fileBytes(image.data),
+        check: isImage
+          ? { pass: true, detail: `image ${imageMeta.channels}ch` }
+          : {
+              pass: false,
+              detail: `image ${imageMeta.channels}ch ${imageMeta.width}x${imageMeta.height}`,
+            },
+      }
+    }
+
     const clip = await makeDepthStaticClip()
     const clipInfo = await videoFrames.probeVideo(clip)
     const video = await depthToolVideo.runDepthVideo({
@@ -1074,10 +1083,6 @@ async function runDepthToolProbe() {
 
     const info = await videoFrames.probeVideo(video.file)
     const flicker = await depthFlicker(video.file, info)
-    const isImage =
-      imageMeta.width === source.width &&
-      imageMeta.height === source.height &&
-      imageMeta.channels === 1
     const isVideo =
       info.width === clipInfo.width &&
       info.height === clipInfo.height &&
@@ -1109,6 +1114,30 @@ async function runDepthToolProbe() {
     peakChildrenMb: started.peakChildren,
     first: started.value,
   }
+}
+
+/**
+ * Standalone Depth map video probe. Run alone with --video-depth.
+ * The full encode path churns native memory, so the fixed main-RSS drain stays on the default smoke.
+ */
+async function runDepthVideoProbe() {
+  const result = await runDepthToolProbe(true)
+
+  console.table([
+    {
+      model: 'depth-map',
+      tool: 'depth_map',
+      'first ms': result.firstMs,
+      'warm ms': result.warmMs,
+      'main MB': result.peakMb,
+      'child MB': result.peakChildrenMb,
+      output: result.first.output,
+      bytes: result.first.bytes,
+      check: checkRow(result.first.check),
+    },
+  ])
+
+  return result.first.check.pass ? 0 : 1
 }
 
 function pixelOf(image, x, y) {
@@ -2136,6 +2165,10 @@ async function main() {
     return runVideoUpscaleProbe()
   }
 
+  if (VIDEO_DEPTH) {
+    return runDepthVideoProbe()
+  }
+
   if (CANCEL) {
     return runCancelProbe()
   }
@@ -2231,6 +2264,9 @@ async function main() {
         check: `FAIL ${error instanceof Error ? error.message : String(error)}`,
       })
     }
+
+    // Drop each row's external buffers before the next one, so the drain sees the app's memory, not a row backlog.
+    await settle()
   }
 
   const depthToolModel = models.find((model) => {
@@ -2244,7 +2280,7 @@ async function main() {
 
   if (!isNil(depthToolModel) && isDepthToolOnly && (await store.isModelInstalled(depthToolModel))) {
     try {
-      const result = await runDepthToolProbe()
+      const result = await runDepthToolProbe(false)
 
       rows.push({
         model: 'depth-map',
@@ -2277,6 +2313,8 @@ async function main() {
         check: `FAIL ${error instanceof Error ? error.message : String(error)}`,
       })
     }
+
+    await settle()
   }
 
   const isPortraitOnly = !SLIM && (isNil(only) || only === 'blur_background')

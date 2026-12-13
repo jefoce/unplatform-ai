@@ -1,7 +1,12 @@
 // @ts-check
+import { open } from 'node:fs/promises'
+
 import sharp from 'sharp'
 
+import { rgbBytes, unitByte } from '../onnx/image-bytes.mjs'
+import { decodeRgba, toArrayBuffer } from '../onnx/image-decode.mjs'
 import { toTensor } from '../onnx/tensors.mjs'
+import { normalizeDepth, orientDepth } from './render.mjs'
 
 const IMAGENET_MEAN = [0.485, 0.456, 0.406]
 const IMAGENET_STD = [0.229, 0.224, 0.225]
@@ -32,6 +37,13 @@ const DEPTH_OUTPUT_NAME = 'predicted_depth'
  * @property {number} [resample]
  * @property {readonly number[]} [mean]
  * @property {readonly number[]} [std]
+ * @property {string} [scratchPath]
+ * @property {number} [scratchIndex]
+ * @property {string} [type]
+ * @property {string} [sourcePath]
+ * @property {number} [maxImagePixels]
+ * @property {string} [depthMode]
+ * @property {boolean} [isNearDark]
  */
 
 /**
@@ -166,11 +178,12 @@ function inputDims(rank, size) {
 }
 
 /**
+ * Runs the depth model on one frame and returns its raw map.
  * @param {import('../onnx/worker-core.mjs').WorkerCore} core
  * @param {DepthRequest} request
- * @returns {Promise<import('../onnx/worker-core.mjs').WorkerReply>}
+ * @returns {Promise<{ output: { data: Float32Array, width: number, height: number }, epUsed?: string }>}
  */
-async function inferDepth(core, request) {
+async function runDepthMap(core, request) {
   const size = request.size ?? 518
   const multipleOf = request.multipleOf ?? 14
   const mean = request.mean ?? IMAGENET_MEAN
@@ -215,7 +228,44 @@ async function inferDepth(core, request) {
     },
   })
 
-  const output = /** @type {{ data: Float32Array, width: number, height: number }} */ (value)
+  return {
+    output: /** @type {{ data: Float32Array, width: number, height: number }} */ (value),
+    epUsed,
+  }
+}
+
+/**
+ * @param {import('../onnx/worker-core.mjs').WorkerCore} core
+ * @param {DepthRequest} request
+ * @returns {Promise<import('../onnx/worker-core.mjs').WorkerReply>}
+ */
+async function inferDepth(core, request) {
+  const { output, epUsed } = await runDepthMap(core, request)
+
+  if (typeof request.scratchPath === 'string') {
+    const { min, max } = finiteRange(output.data)
+
+    await writeScratch({
+      path: request.scratchPath,
+      index: request.scratchIndex ?? 0,
+      data: output.data,
+    })
+
+    return {
+      result: {
+        type: 'result',
+        id: request.id,
+        width: output.width,
+        height: output.height,
+        channels: 1,
+        dtype: 'f32',
+        min,
+        max,
+        epUsed,
+      },
+    }
+  }
+
   const data = /** @type {ArrayBuffer} */ (output.data.buffer)
 
   return {
@@ -234,6 +284,99 @@ async function inferDepth(core, request) {
 }
 
 /**
+ * Finite min and max of one depth map, skipping NaN and infinities.
+ * @param {Float32Array} data
+ * @returns {{ min: number, max: number }}
+ */
+function finiteRange(data) {
+  let min = Infinity
+  let max = -Infinity
+
+  for (const value of data) {
+    if (!Number.isFinite(value)) {
+      continue
+    }
+
+    min = Math.min(min, value)
+    max = Math.max(max, value)
+  }
+
+  return { min, max }
+}
+
+/**
+ * Writes one depth map into the caller's scratch file at its frame offset.
+ * The map stays in the engine process, so only its range crosses IPC.
+ * @param {{ path: string, index: number, data: Float32Array }} params
+ * @returns {Promise<void>}
+ */
+async function writeScratch(params) {
+  const { path, index, data } = params
+  const bytes = Buffer.from(data.buffer, data.byteOffset, data.byteLength)
+  const handle = await open(path, 'r+')
+
+  try {
+    await handle.write(bytes, 0, bytes.length, index * data.byteLength)
+  } finally {
+    await handle.close()
+  }
+}
+
+/**
+ * Runs one depth map for a source image inside the engine process.
+ * The source is decoded and the grayscale PNG encoded here, so only the PNG crosses IPC.
+ * @param {import('../onnx/worker-core.mjs').WorkerCore} core
+ * @param {DepthRequest} request
+ * @returns {Promise<import('../onnx/worker-core.mjs').WorkerReply>}
+ */
+async function inferDepthImage(core, request) {
+  if (typeof request.sourcePath !== 'string') {
+    throw new Error('The depth image has no source path')
+  }
+
+  const image = await decodeRgba(
+    request.sourcePath,
+    request.maxImagePixels ?? Number.MAX_SAFE_INTEGER,
+  )
+  const { output, epUsed } = await runDepthMap(core, {
+    ...request,
+    data: /** @type {ArrayBuffer} */ (rgbBytes(image).buffer),
+    width: image.width,
+    height: image.height,
+  })
+  const oriented = orientDepth(normalizeDepth(output.data), request.depthMode ?? 'inverse')
+  const bytes = new Uint8Array(oriented.length)
+
+  for (const [index, value] of oriented.entries()) {
+    const near = request.isNearDark ? 1 - value : value
+    bytes[index] = unitByte(Math.max(0, Math.min(1, near)))
+  }
+
+  const png = await sharp(Buffer.from(bytes), {
+    raw: { width: output.width, height: output.height, channels: 1 },
+  })
+    .resize(image.width, image.height, { fit: 'fill', kernel: 'lanczos3' })
+    .toColourspace('b-w')
+    .png()
+    .toBuffer()
+  const data = toArrayBuffer(new Uint8Array(png))
+
+  return {
+    result: {
+      type: 'image',
+      id: request.id,
+      width: image.width,
+      height: image.height,
+      ext: 'png',
+      hasAlpha: false,
+      data,
+      epUsed,
+    },
+    transfer: [data],
+  }
+}
+
+/**
  * @param {import('../onnx/worker-core.mjs').WorkerCore} core
  * @param {unknown} message
  * @returns {Promise<import('../onnx/worker-core.mjs').WorkerReply>}
@@ -242,6 +385,10 @@ export async function handle(core, message) {
   const request = /** @type {DepthRequest} */ (message)
 
   try {
+    if (request.type === 'depth-image') {
+      return await inferDepthImage(core, request)
+    }
+
     return await inferDepth(core, request)
   } finally {
     core.armIdle(request.idleMs)

@@ -19,9 +19,9 @@ import { assertFrameLimit, expectedFrameCount, probeVideo, type VideoInfo } from
 import { isVideoToolMockMode, mockDepthClip } from '../video/mock'
 import { openRawEncoder, readRawFrames } from '../video/raw-frames'
 import { emitMockClipProgress } from '../video/raw-upscale'
-import { depthBytesOf, extendDepthRange } from './map'
+import { depthBytesOf } from './map'
 import { copyOutput } from './output'
-import { grayFrame, rgbaFrame } from './rgb'
+import { grayFrame } from './rgb'
 
 const FRAME_PROGRESS_MAX = 80
 
@@ -37,6 +37,7 @@ export interface RunDepthVideoParams {
 interface DepthScratchParams {
   id: string
   sourcePath: string
+  meta: VideoInfo
   inputs: DepthMapToolInputs
   totalFrames: number
   depthPath: string
@@ -63,59 +64,57 @@ interface EncodeDepthParams {
 }
 
 async function writeDepthScratch(params: DepthScratchParams): Promise<DepthScratch> {
-  const { id, sourcePath, inputs, totalFrames, depthPath, signal } = params
-  const meta = await probeVideo(sourcePath)
+  const { id, sourcePath, meta, inputs, totalFrames, depthPath, signal } = params
   const setup = await createDepthSetup({ detail: inputs.detail })
-  const handle = await fs.open(depthPath, 'w')
   const startedAt = Date.now()
   let range: DepthRange = { min: Infinity, max: -Infinity }
   let width = 0
   let height = 0
   let frames = 0
 
-  try {
-    for await (const frame of readRawFrames({
-      sourcePath,
-      width: meta.width,
-      height: meta.height,
+  // The engine appends each map to this file, so the f32 buffers stay out of the parent and its IPC replies.
+  await fs.writeFile(depthPath, new Uint8Array(0))
+
+  for await (const frame of readRawFrames({
+    sourcePath,
+    width: meta.width,
+    height: meta.height,
+    signal,
+  })) {
+    signal.throwIfAborted()
+
+    const map = await setup.executor.runScratch(
+      {
+        data: frame,
+        width: meta.width,
+        height: meta.height,
+        path: depthPath,
+        index: frames,
+      },
       signal,
-    })) {
-      signal.throwIfAborted()
+    )
 
-      const map = await setup.executor.run(
-        {
-          data: rgbaFrame({ frame, width: meta.width, height: meta.height }),
-          width: meta.width,
-          height: meta.height,
-        },
-        signal,
-      )
-
-      if (frames === 0) {
-        width = map.width
-        height = map.height
-      } else if (map.width !== width || map.height !== height) {
-        throw new Error('The depth model changed size between frames')
-      }
-
-      frames += 1
-      range = extendDepthRange(range, map.data)
-      await handle.write(Buffer.from(map.data.buffer, map.data.byteOffset, map.data.byteLength))
-
-      const progress = Math.round((frames / Math.max(1, totalFrames)) * FRAME_PROGRESS_MAX)
-
-      await setProgress({
-        id,
-        progress: Math.min(FRAME_PROGRESS_MAX, progress),
-        etaSeconds: etaSecondsOf({
-          done: frames,
-          total: totalFrames,
-          elapsedMs: Date.now() - startedAt,
-        }),
-      })
+    if (frames === 0) {
+      width = map.width
+      height = map.height
+    } else if (map.width !== width || map.height !== height) {
+      throw new Error('The depth model changed size between frames')
     }
-  } finally {
-    await handle.close()
+
+    frames += 1
+    range = { min: Math.min(range.min, map.min), max: Math.max(range.max, map.max) }
+
+    const progress = Math.round((frames / Math.max(1, totalFrames)) * FRAME_PROGRESS_MAX)
+
+    await setProgress({
+      id,
+      progress: Math.min(FRAME_PROGRESS_MAX, progress),
+      etaSeconds: etaSecondsOf({
+        done: frames,
+        total: totalFrames,
+        elapsedMs: Date.now() - startedAt,
+      }),
+    })
   }
 
   if (frames === 0) {
@@ -251,6 +250,7 @@ export async function runDepthVideo(params: RunDepthVideoParams): Promise<ToolOu
       const scratch = await writeDepthScratch({
         id,
         sourcePath,
+        meta,
         inputs,
         totalFrames,
         depthPath,

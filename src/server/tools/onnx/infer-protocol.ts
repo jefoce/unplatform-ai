@@ -24,6 +24,24 @@ export const RawReplySchema = z
 
 export type InferReply = z.infer<typeof RawReplySchema>
 
+export const DepthScratchResultSchema = z.object({
+  width: z.number().int().positive(),
+  height: z.number().int().positive(),
+  min: z.number(),
+  max: z.number(),
+})
+
+export type DepthScratchResult = z.infer<typeof DepthScratchResultSchema>
+
+export const DepthImageResultSchema = z.object({
+  width: z.number().int().positive(),
+  height: z.number().int().positive(),
+  data: z.instanceof(ArrayBuffer),
+  epUsed: z.string().optional(),
+})
+
+export type DepthImageResult = z.infer<typeof DepthImageResultSchema>
+
 export const ImageResultSchema = z.object({
   width: z.number().int().positive(),
   height: z.number().int().positive(),

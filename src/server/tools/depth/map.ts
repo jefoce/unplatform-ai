@@ -16,7 +16,7 @@ interface DepthBytesParams {
 /**
  * Adds one frame to a finite depth range.
  */
-export function extendDepthRange(range: DepthRange, data: Float32Array): DepthRange {
+function extendDepthRange(range: DepthRange, data: Float32Array): DepthRange {
   let { min, max } = range
 
   for (const value of data) {
