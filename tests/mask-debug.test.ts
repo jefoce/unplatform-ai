@@ -50,7 +50,33 @@ function areaMask(): Uint8Array {
   return mask
 }
 
+function transitionWidth(alpha: Uint8Array, y: number): number {
+  let count = 0
+
+  for (let x = AREA.x - 10; x < AREA.x + 10; x += 1) {
+    const value = alpha[y * SIZE + x] ?? 0
+
+    if (value > 0 && value < 255) {
+      count += 1
+    }
+  }
+
+  return count
+}
+
 describe('mask debug numbers', () => {
+  it('applies the reported feather width inside the confined branch', () => {
+    const debug = buildFinalMaskDebug({
+      source: pixelsWith(false),
+      model: pixelsWith(false),
+      area: areaMask(),
+      isFullFrame: true,
+    })
+
+    expect(debug.featherPx).toBeLessThanOrEqual(12)
+    expect(transitionWidth(debug.alpha, 50)).toBe(debug.featherPx)
+  })
+
   it('reports the safe margin, the growth band and the small feather', () => {
     const debug = buildFinalMaskDebug({
       source: pixelsWith(false),

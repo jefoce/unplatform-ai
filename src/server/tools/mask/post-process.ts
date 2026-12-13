@@ -36,7 +36,7 @@ export interface FinalMaskDebug {
  * When the model drew past the area the whole region is opaque and the feather
  * ramps outward, where the model is close to the source, so the crossed content
  * is never cut. When the change stays inside the area the feather ramps inward
- * over the safe margin, so a flat change keeps no step at the edge.
+ * over the capped feather width, so a flat change keeps no step at the edge.
  */
 export function buildFinalMaskDebug(params: FinalMaskParams): FinalMaskDebug {
   const { source, model, area, isFullFrame } = params
@@ -52,8 +52,7 @@ export function buildFinalMaskDebug(params: FinalMaskParams): FinalMaskDebug {
   }
 
   if (!analysis.hasOuterChange) {
-    const smoothPx = Math.max(featherPx, analysis.marginPx)
-    const feathered = featherMask({ mask: area, width, height, px: smoothPx })
+    const feathered = featherMask({ mask: area, width, height, px: featherPx })
 
     // A blurred flat edge sits at half value on the boundary. Two times that
     // minus full moves the crossing to zero, so the ramp lives inside only.
