@@ -108,7 +108,12 @@ async function readRow(driver, badge, title) {
   return driver.evaluate(`(() => {
     const row = ${rowExpression(badge, title)}
     if (row === undefined) return null
-    return { isDisabled: row.disabled, text: row.innerText }
+    const titleNode = row.querySelector('span.truncate')
+    return {
+      isDisabled: row.disabled,
+      text: row.innerText,
+      title: titleNode?.getAttribute('title') ?? '',
+    }
   })()`)
 }
 
@@ -170,16 +175,24 @@ async function customHealthDown(context) {
   await driver.waitFor(
     `(() => {
       const row = ${rowExpression('CU4', CU4_TITLE)}
-      return row !== undefined && row.innerText.includes('unreachable') && row.innerText.includes(${JSON.stringify(UNREACHABLE_REASON)})
+      return row !== undefined && row.innerText.includes('unreachable') && !row.innerText.includes(${JSON.stringify(UNREACHABLE_REASON)})
     })()`,
     ROW_WAIT_MS,
-    'the CU4 unreachable row',
+    'the CU4 unreachable row without a reason line',
   )
 
   const downRow = await readRow(driver, 'CU4', CU4_TITLE)
 
   if (downRow === null || !downRow.isDisabled) {
     throw new Error('The CU4 row is not disabled while the endpoint is down')
+  }
+
+  if (downRow.text.includes(UNREACHABLE_REASON)) {
+    throw new Error('The CU4 unreachable row still shows the reason line')
+  }
+
+  if (downRow.title !== UNREACHABLE_REASON) {
+    throw new Error(`The CU4 title tooltip is ${downRow.title}, not the full reason`)
   }
 
   if (!(await readGenerateDisabled(driver))) {

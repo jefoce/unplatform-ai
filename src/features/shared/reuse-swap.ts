@@ -4,6 +4,8 @@ import { createElement, type ReactNode } from 'react'
 import { isNil } from 'lodash-es'
 import { toast } from 'sonner'
 
+import { isCustomPresetId } from '@/core/presets/custom'
+
 import { ModelIcon } from './ModelIcon'
 
 const SWAP_DURATION_MS = 8_000
@@ -49,7 +51,7 @@ export function showReuseSwap(params: ReuseSwapParams): void {
     options.action = { label: 'Undo', onClick: onUndo }
   }
 
-  if (!isNil(presetId)) {
+  if (!isNil(presetId) && !isCustomPresetId(presetId)) {
     options.icon = createElement(ModelIcon, {
       modelId: presetId,
       title: '',

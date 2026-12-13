@@ -81,8 +81,9 @@ export function ModelCustomRow(props: ModelCustomRowProps) {
   const note = rowNote(state)
   const reason = model.reason ?? ''
   const reasonId = useId()
-  const hasReasonLine = state !== 'stale' && state !== 'checking' && reason !== ''
+  const hasReasonLine = state === 'invalid' && reason !== ''
   const describedBy = hasReasonLine ? reasonId : undefined
+  const title = state === 'unreachable' ? reason : model.title
 
   const handleSelect = (): void => {
     if (isBlocked) {
@@ -107,10 +108,13 @@ export function ModelCustomRow(props: ModelCustomRowProps) {
         isBlocked && 'opacity-50',
       )}
     >
-      {!isNil(model.badge) && <EndpointBadge badge={model.badge} />}
       <span className="min-w-0 flex-1">
-        <span className="flex w-full items-baseline gap-2">
-          <span className="min-w-0 flex-1 truncate text-sm font-medium whitespace-nowrap">
+        <span className="flex w-full items-center gap-2">
+          {!isNil(model.badge) && <EndpointBadge badge={model.badge} />}
+          <span
+            title={title}
+            className="min-w-0 flex-1 truncate text-sm font-medium whitespace-nowrap"
+          >
             {model.title}
             {!isNil(note) && <span className="ml-1 text-fg-2">{note}</span>}
           </span>

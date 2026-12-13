@@ -1,12 +1,8 @@
 'use client'
 
-import { isNil } from 'lodash-es'
-import { Sparkles } from 'lucide-react'
-import type { ReactNode } from 'react'
-
-import { ModelIcon } from '@/features/shared/ModelIcon'
 import { cn } from '@/lib/cn'
 
+import { iconFor } from './icon-for'
 import { MODEL_ROW_CLASSES, modelRowStateClasses } from './model-row-classes'
 import type { ModelRowProps } from './model-row-props'
 import { ModelDescription } from './ModelDescription'
@@ -29,12 +25,6 @@ export function ModelToolRow(props: ModelToolRowProps) {
     props.onSelect(model.id)
   }
 
-  let Icon: ReactNode = <Sparkles size={18} aria-hidden />
-
-  if (!isNil(model.toolIcon)) {
-    Icon = model.toolIcon
-  }
-
   return (
     <button
       type="button"
@@ -44,9 +34,7 @@ export function ModelToolRow(props: ModelToolRowProps) {
       aria-pressed={isSelected}
       className={cn(MODEL_ROW_CLASSES, modelRowStateClasses(isSelected, false))}
     >
-      <ModelRowIcon>
-        <ModelIcon isTool modelId={model.id} title={model.title} size={18} fallback={Icon} />
-      </ModelRowIcon>
+      <ModelRowIcon>{iconFor(model)}</ModelRowIcon>
       <span className="min-w-0 flex-1">
         <span className="flex w-full items-center gap-2">
           <span className="min-w-0 truncate text-sm font-medium whitespace-nowrap">

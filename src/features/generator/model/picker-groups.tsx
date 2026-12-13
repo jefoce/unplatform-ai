@@ -1,5 +1,4 @@
 import { isNil } from 'lodash-es'
-import type { ReactNode } from 'react'
 
 import type { CatalogEntry, ModelStatus } from '@/core/catalog'
 import type { PickerModel } from '@/core/feed/picker-model'
@@ -15,7 +14,6 @@ import { showPrice } from '@/core/pricing/visibility'
 import type { ProviderKindId } from '@/core/providers/types'
 import { TOOL_CATALOG, type ToolCatalogEntry, toolKindsForMedia } from '@/core/tools/tool-catalog'
 import { TOOL_KINDS, type ToolKind } from '@/core/tools/tool-kind'
-import { toolIcon } from '@/features/tools/tool-menu-items'
 
 export type PickerKind = 'video' | 'image'
 
@@ -32,7 +30,6 @@ export interface PickerRow extends PickerModel {
   hasAudio: boolean
   mediaKind: PickerKind
   toolKind?: ToolKind
-  toolIcon?: ReactNode
 }
 
 type PickerGroupKind = ProviderKindId | 'tools'
@@ -83,7 +80,6 @@ export function toolRow(tool: ToolKind, kind: PickerKind): PickerRow {
     hasAudio: false,
     mediaKind: kind,
     toolKind: tool,
-    toolIcon: toolIcon(tool, 18),
   }
 }
 

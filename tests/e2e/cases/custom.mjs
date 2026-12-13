@@ -445,12 +445,11 @@ async function customPickerRows(context) {
     const title = row.querySelector('span.truncate')
     const dialog = document.querySelector('[role="dialog"]')
     if (!(badge instanceof HTMLElement) || !(title instanceof HTMLElement)) return null
-    const rowBox = row.getBoundingClientRect()
     const badgeBox = badge.getBoundingClientRect()
     const titleBox = title.getBoundingClientRect()
     return {
-      badgeCenter: badgeBox.top + badgeBox.height / 2,
-      rowCenter: rowBox.top + rowBox.height / 2,
+      badgeTop: badgeBox.top,
+      titleTop: titleBox.top,
       badgeLeft: badgeBox.left,
       titleLeft: titleBox.left,
       hasZeroDuration: dialog instanceof HTMLElement && dialog.innerText.includes('0-0'),
@@ -461,11 +460,11 @@ async function customPickerRows(context) {
     throw new Error('No badge and title in the CU2 row')
   }
 
-  const centerGap = Math.abs(alignment.badgeCenter - alignment.rowCenter)
+  const topGap = Math.abs(alignment.badgeTop - alignment.titleTop)
 
-  if (centerGap > 1) {
+  if (topGap > 2) {
     throw new Error(
-      `Badge center ${String(alignment.badgeCenter)} is ${String(centerGap)} px from the row center ${String(alignment.rowCenter)}`,
+      `Badge top ${String(alignment.badgeTop)} is ${String(topGap)} px from the title top ${String(alignment.titleTop)}`,
     )
   }
 
@@ -480,7 +479,7 @@ async function customPickerRows(context) {
   }
 
   console.log(
-    `[${suffix}] badge y ${String(alignment.badgeCenter)} row y ${String(alignment.rowCenter)} 0-0 ${String(alignment.hasZeroDuration)}`,
+    `[${suffix}] badge top ${String(alignment.badgeTop)} title top ${String(alignment.titleTop)} gap ${String(topGap)} 0-0 ${String(alignment.hasZeroDuration)}`,
   )
 
   await shoot(driver, `custom-picker-badge-${suffix}`)

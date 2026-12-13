@@ -264,10 +264,14 @@ describe('custom model picker', () => {
     const dialog = openPicker()
 
     const unreachable = within(dialog).getByRole('button', { name: /SDXL Turbo/ })
+    const title = unreachable.querySelector('span.truncate')
+    const badge = unreachable.querySelector('[data-endpoint-badge]')
 
     expect((unreachable as HTMLButtonElement).disabled).toBe(true)
     expect(unreachable.textContent).toContain('(unreachable)')
-    expect(within(unreachable).getByText(UNREACHABLE.reason ?? '')).toBeTruthy()
+    expect(within(unreachable).queryByText(UNREACHABLE.reason ?? '')).toBeNull()
+    expect(title?.getAttribute('title')).toBe(UNREACHABLE.reason)
+    expect(badge?.parentElement).toBe(title?.parentElement)
     expect(within(dialog).queryByText('Gone Workflow')).toBeNull()
   })
 
@@ -301,7 +305,8 @@ describe('custom model picker', () => {
 
     expect((row as HTMLButtonElement).disabled).toBe(true)
     expect(row.textContent).toContain('(unreachable)')
-    expect(within(row).getByText(unreachable.reason ?? '')).toBeTruthy()
+    expect(within(row).queryByText(unreachable.reason ?? '')).toBeNull()
+    expect(row.querySelector('span.truncate')?.getAttribute('title')).toBe(unreachable.reason)
   })
 
   it('uses the endpoint perRun override and hides a local zero price', () => {

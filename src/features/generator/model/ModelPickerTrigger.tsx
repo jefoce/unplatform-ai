@@ -1,14 +1,12 @@
 import { isNil } from 'lodash-es'
 import { ChevronRight, TriangleAlert } from 'lucide-react'
-import type { ReactNode } from 'react'
 
-import { ModelIcon } from '@/features/shared/ModelIcon'
 import { Chip } from '@/ui/Chip'
 import { PopoverTrigger } from '@/ui/Popover'
 import { discountLabel } from '@/ui/Price'
 
+import { iconFor } from './icon-for'
 import type { PickerKind, PickerRow } from './picker-groups'
-import { PRESET_ICONS } from './preset-icon'
 
 export type ModelPickerVariant = 'panel' | 'bar'
 
@@ -24,47 +22,16 @@ function isWarning(model: PickerRow): boolean {
   return model.isCustom === true && !isNil(model.status) && model.status !== 'available'
 }
 
-interface TriggerIconParams {
-  model: PickerRow
-  title: string
-  isCustom: boolean
-  size: number
-}
-
-function triggerIcon(params: TriggerIconParams): ReactNode {
-  const { model, title, isCustom, size } = params
-
-  if (!isNil(model.toolIcon)) {
-    return (
-      <ModelIcon isTool modelId={model.id} title={title} size={size} fallback={model.toolIcon} />
-    )
-  }
-
-  if (isCustom) {
-    return null
-  }
-
-  const Icon = PRESET_ICONS[model.icon]
-
-  return (
-    <ModelIcon
-      modelId={model.id}
-      title={title}
-      size={size}
-      fallback={<Icon size={size} className="shrink-0 text-fg-2" aria-hidden />}
-    />
-  )
-}
-
-/** Button that opens the model picker, with the custom endpoint badge. */
+/**
+ * Button that opens the model picker, with the custom endpoint badge.
+ */
 export function ModelPickerTrigger(props: ModelPickerTriggerProps) {
   const { model, title, discount, kind, variant = 'panel' } = props
   const label = discountLabel(discount)
   const hasWarning = isWarning(model)
 
   if (variant === 'bar') {
-    const isCustom = model.isCustom === true
-    const icon = triggerIcon({ model, title, isCustom, size: 16 })
+    const icon = iconFor(model, 16)
 
     return (
       <PopoverTrigger asChild>
@@ -83,7 +50,7 @@ export function ModelPickerTrigger(props: ModelPickerTriggerProps) {
     )
   }
 
-  const isTool = !isNil(model.toolIcon)
+  const isTool = !isNil(model.toolKind)
   const kindLabel = isTool ? 'Tool' : 'Model'
 
   return (
@@ -100,7 +67,7 @@ export function ModelPickerTrigger(props: ModelPickerTriggerProps) {
             {!isNil(label) && <span className="text-xxs text-accent">{label}</span>}
           </span>
           <span className="flex items-center gap-1.5 text-sm font-medium">
-            {triggerIcon({ model, title, isCustom: model.isCustom === true, size: 14 })}
+            {iconFor(model, 14)}
             {title}
             {hasWarning && <TriangleAlert size={12} className="shrink-0 text-amber" aria-hidden />}
           </span>

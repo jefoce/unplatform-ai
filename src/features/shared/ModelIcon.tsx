@@ -13,7 +13,6 @@ interface ModelIconProps {
   size: number
   fallback: ReactNode
   family?: string | null
-  isTool?: boolean
   className?: string
 }
 
@@ -34,8 +33,8 @@ function maskStyle(src: string): CSSProperties {
  * Brand icon when the brand ships in the manifest, else the caller's icon.
  */
 export function ModelIcon(props: ModelIconProps) {
-  const { modelId, title, size, fallback, family = null, isTool = false, className } = props
-  const brand = brandOf({ family, id: modelId, title, isTool })
+  const { modelId, title, size, fallback, family = null, className } = props
+  const brand = brandOf({ family, id: modelId, title })
 
   if (isNil(brand) || !hasBrandIcon(brand.key)) {
     return <>{fallback}</>
