@@ -421,6 +421,24 @@ async function promptDraft(driver) {
   return driver.evaluate(DRAFT_STATE)
 }
 
+async function newGeneration(server, knownIds) {
+  const deadline = Date.now() + WAIT_MS
+
+  while (Date.now() < deadline) {
+    const sent = (await server.api('/api/images')).items.find((item) => {
+      return !knownIds.has(item.id)
+    })
+
+    if (sent !== undefined) {
+      return sent
+    }
+
+    await sleep(100)
+  }
+
+  return undefined
+}
+
 async function openTextPopover(driver) {
   await driver.mouseClick(TEXT_BUTTON)
   await driver.waitFor(
@@ -864,11 +882,8 @@ async function editorAreasCase(context) {
     )
 
     await clickGenerate(driver)
-    await sleep(1500)
 
-    const sent = (await server.api('/api/images')).items.find((item) => {
-      return !beforeIds.has(item.id)
-    })
+    const sent = await newGeneration(server, beforeIds)
 
     if (sent === undefined) {
       throw new Error('No mock generation sent the default area text')
