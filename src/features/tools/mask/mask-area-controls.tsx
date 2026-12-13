@@ -37,17 +37,15 @@ export function MaskAreaControls(props: MaskAreaControlsProps) {
   const { area, promptMaxChars } = props
   const [isTextOpen, setIsTextOpen] = useState(false)
   const hasText = isNonEmptyString(area.prompt)
-  const textClass = hasText ? 'text-accent' : 'text-fg-2'
+  const textClass = hasText ? 'text-accent' : 'text-fg'
+  const textState = hasText ? 'filled' : 'add'
   let textTooltip = `Edit text for area ${String(props.number)}`
-  let maxLength: number | undefined
 
   if (hasText) {
     textTooltip = firstLineOf(area.prompt)
   }
 
-  if (!isNil(promptMaxChars)) {
-    maxLength = promptMaxChars
-  }
+  const maxLength = promptMaxChars ?? undefined
 
   const handleChange = (event: React.ChangeEvent<HTMLTextAreaElement>) => {
     props.onSetPrompt(area.id, event.target.value)
@@ -87,14 +85,15 @@ export function MaskAreaControls(props: MaskAreaControlsProps) {
         <PopoverTrigger asChild>
           <button
             type="button"
+            data-mask-area-text={textState}
             aria-label={`Edit text for area ${String(props.number)}`}
             title={textTooltip}
             className={cn(
-              'flex size-5 items-center justify-center border-l border-line',
+              'flex size-5 items-center justify-center border-l border-line hover:bg-fg/10',
               textClass,
             )}
           >
-            <Pencil size={11} aria-hidden />
+            <Pencil size={12} aria-hidden />
           </button>
         </PopoverTrigger>
         <PopoverContent align="start" className="w-64">

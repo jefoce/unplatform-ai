@@ -86,7 +86,7 @@ export function MaskAreaRectView(props: RectViewProps) {
 
       <Popover open={isOpen} onOpenChange={handleOpenChange}>
         <PopoverAnchor asChild>
-          <div className="absolute top-0 left-0 z-20 -translate-1/2">
+          <div className="absolute right-full bottom-full z-20 mr-2 mb-2">
             <MaskAreaControls
               area={area}
               number={props.number}
