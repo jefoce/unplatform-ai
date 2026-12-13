@@ -856,22 +856,27 @@ function rimLuminance(data, index) {
 }
 
 /**
- * Mean absolute luminance difference of the left rim strip, the part every
- * prompt bar shares above the action button.
+ * Difference in left rim stroke contrast over its local backdrop, sampled on a
+ * straight segment above the field's bottom corner. The tool bar is taller, so
+ * its panel shadow darkens the strip, and the tool input card radius (18)
+ * differs from the normal field's concentric radius (8) at the corner. The
+ * stroke itself must draw the same contrast in both bars.
  */
-async function rimStripDiff(toolFile, normalFile, tool, normal) {
+async function rimStrokeDiff(toolFile, normalFile, tool, normal) {
   const dpr = tool.dpr
   const width = Math.max(1, Math.round((normal.liquid.inset + 2) * dpr))
   const height = Math.round(Math.min(24, tool.field.height, normal.field.height) * dpr)
+  const corner = Math.max(tool.field.radius, normal.field.radius) + normal.liquid.inset + 2
+  const sharedBottom = Math.min(tool.field.bottom, normal.field.bottom) - corner
 
   if (height <= 0) {
     throw new Error('The rim strip height is empty')
   }
 
-  const read = async (file, view) => {
+  const readContrast = async (file, view) => {
     const meta = await sharp(file).metadata()
     const left = Math.max(0, Math.round((view.field.left - view.liquid.inset - 2) * dpr))
-    const top = Math.round(view.field.bottom * dpr) - height
+    const top = Math.round(sharedBottom * dpr) - height
     const cropWidth = Math.min(width, meta.width - left)
     const cropHeight = Math.min(height, meta.height - top)
 
@@ -879,29 +884,32 @@ async function rimStripDiff(toolFile, normalFile, tool, normal) {
       throw new Error('The rim strip crop is outside the screenshot')
     }
 
-    return sharp(file)
+    const { data, info } = await sharp(file)
       .extract({ left, top, width: cropWidth, height: cropHeight })
       .raw()
       .toBuffer({ resolveWithObject: true })
+
+    let brightest = -1
+    let darkest = Number.POSITIVE_INFINITY
+
+    for (let x = 0; x < info.width; x += 1) {
+      let sum = 0
+
+      for (let y = 0; y < info.height; y += 1) {
+        sum += rimLuminance(data, (y * info.width + x) * info.channels)
+      }
+
+      const mean = sum / info.height
+      brightest = Math.max(brightest, mean)
+      darkest = Math.min(darkest, mean)
+    }
+
+    return brightest - darkest
   }
-  const leftImage = await read(toolFile, tool)
-  const rightImage = await read(normalFile, normal)
-  const channels = leftImage.info.channels
+  const toolContrast = await readContrast(toolFile, tool)
+  const normalContrast = await readContrast(normalFile, normal)
 
-  if (channels !== rightImage.info.channels) {
-    throw new Error('The two rim strips use different channel counts')
-  }
-
-  const length = Math.min(leftImage.data.length, rightImage.data.length)
-  let total = 0
-  let count = 0
-
-  for (let index = 0; index + channels <= length; index += channels) {
-    total += Math.abs(rimLuminance(leftImage.data, index) - rimLuminance(rightImage.data, index))
-    count += 1
-  }
-
-  return count === 0 ? Number.POSITIVE_INFINITY : total / count
+  return Math.abs(toolContrast - normalContrast)
 }
 
 async function pickGenerationSource(driver, title) {
@@ -1083,11 +1091,11 @@ async function actionGeometryCase(context) {
       throw new Error('The Restore tool screenshot is missing')
     }
 
-    const diff = await rimStripDiff(toolFile, normalFile, restoreView, normalView)
+    const diff = await rimStrokeDiff(toolFile, normalFile, restoreView, normalView)
 
     if (diff > RIM_CROP_DIFF_LIMIT) {
       throw new Error(
-        `the tool rim strip is ${diff.toFixed(2)} levels off the normal bar, limit ${String(RIM_CROP_DIFF_LIMIT)}`,
+        `the tool rim stroke is ${diff.toFixed(2)} levels off the normal bar, limit ${String(RIM_CROP_DIFF_LIMIT)}`,
       )
     }
 
