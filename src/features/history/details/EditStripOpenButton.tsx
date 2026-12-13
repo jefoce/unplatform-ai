@@ -9,7 +9,6 @@ import { cn } from '@/lib/cn'
 
 import { EditStripMeta } from './EditStripMeta'
 import { EditStripThumb } from './EditStripThumb'
-import { VersionPrice } from './VersionPrice'
 
 interface EditStripOpenButtonProps {
   row: EditTreeRow
@@ -85,7 +84,7 @@ export function EditStripOpenButton(props: EditStripOpenButtonProps) {
             <span className="shrink-0 text-xxs text-fg-3">from V{row.fromNumber}</span>
           )}
         </span>
-        <EditStripMeta version={version} price={<VersionPrice version={version} />} />
+        <EditStripMeta version={version} />
       </span>
     </button>
   )

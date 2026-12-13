@@ -191,6 +191,29 @@ describe('mask version row price', () => {
     expect(label?.getAttribute('title')).toBe('Mask edit from V1')
   })
 
+  it('starts with the price and no stray separator when the size is missing', async () => {
+    mocks.getImage.mockResolvedValue(generation(maskDoc()))
+
+    renderRow(
+      version({
+        id: 'no-size',
+        generationId: 'gen-no-size',
+        width: 0,
+        height: 0,
+        durationSec: 5,
+        epUsed: 'cpu',
+      }),
+    )
+
+    await waitFor(() => {
+      expect(document.querySelector('[data-version-price]')).not.toBeNull()
+    })
+
+    const meta = document.querySelector('[data-version-size]')
+
+    expect(meta?.textContent).toBe('$0.04 · 5 s · CPU')
+  })
+
   it('shows no price on the Full output child', () => {
     mocks.getImage.mockResolvedValue(generation(maskDoc()))
     renderRow(version({ id: 'full-output', generationId: 'gen-price', hidden: true }), true)
