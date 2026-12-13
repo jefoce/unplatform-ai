@@ -430,32 +430,29 @@ async function openTextPopover(driver) {
   )
 }
 
-const SELECT_ALL_MODIFIERS = process.platform === 'darwin' ? 4 : 2
+async function setAreaText(driver, text) {
+  const changed = await driver.evaluate(`(() => {
+    const field = document.querySelector(${JSON.stringify(TEXT_FIELD)})
+    const setter = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value')?.set
 
-async function clearTextField(driver, selector) {
-  await driver.focus(selector)
-  await driver.send('Input.dispatchKeyEvent', {
-    type: 'keyDown',
-    key: 'a',
-    code: 'KeyA',
-    modifiers: SELECT_ALL_MODIFIERS,
-    windowsVirtualKeyCode: 65,
-    nativeVirtualKeyCode: 65,
-  })
-  await driver.send('Input.dispatchKeyEvent', {
-    type: 'keyUp',
-    key: 'a',
-    code: 'KeyA',
-    modifiers: SELECT_ALL_MODIFIERS,
-    windowsVirtualKeyCode: 65,
-    nativeVirtualKeyCode: 65,
-  })
-  await driver.pressKey('Backspace', 'Backspace')
+    if (field === null || setter === undefined) {
+      return false
+    }
+
+    setter.call(field, ${JSON.stringify(text)})
+    field.dispatchEvent(new Event('input', { bubbles: true }))
+    return true
+  })()`)
+
+  if (!changed) {
+    throw new Error('Could not set the area text field')
+  }
 }
 
 async function typePrompt(driver, text) {
   await openTextPopover(driver)
-  await driver.typeInto(TEXT_FIELD, text)
+  // The reference default fills the field, so a custom entry replaces it.
+  await setAreaText(driver, text)
   await driver.pressKey('Escape', 'Escape')
 }
 
@@ -812,6 +809,14 @@ async function editorAreasCase(context) {
     }
 
     await openTextPopover(driver)
+    await driver.waitFor(
+      `(() => {
+        const field = document.querySelector(${JSON.stringify(TEXT_FIELD)})
+        return field !== null && field.selectionStart === field.value.length
+      })()`,
+      WAIT_MS,
+      'the area text caret at the end',
+    )
     const prefilled = await driver.evaluate(
       `(() => {
         const field = document.querySelector(${JSON.stringify(TEXT_FIELD)})
@@ -823,13 +828,23 @@ async function editorAreasCase(context) {
       throw new Error(`The popover shows ${JSON.stringify(prefilled)}`)
     }
 
-    await clearTextField(driver, TEXT_FIELD)
+    await setAreaText(driver, '')
+    await driver.waitFor(
+      `document.querySelector(${JSON.stringify(TEXT_BUTTON)})?.dataset.maskAreaText === 'add'`,
+      WAIT_MS,
+      'the area text button back to add',
+    )
     await driver.pressKey('Escape', 'Escape')
     await driver.clickText('Apply')
     await driver.waitFor(
       `!window.__e2e.exists(${JSON.stringify(MASK_EDITOR)})`,
       WAIT_MS,
       'the mask editor to close after clearing the area text',
+    )
+    await driver.waitFor(
+      `!String((${DRAFT_STATE})?.prompt ?? '').includes('make it blue')`,
+      WAIT_MS,
+      'the cleared area text gone from the prompt',
     )
 
     const reset = await promptDraft(driver)

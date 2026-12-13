@@ -65,4 +65,31 @@ describe('mask prompt refresh', () => {
     expect(first).toContain('keep the face')
     expect(second).toContain('keep the face')
   })
+
+  it('drops an area body cleared in the popover', () => {
+    const cleared = docWithRef()
+    const [area] = cleared.areas
+
+    if (area === undefined) {
+      throw new Error('Missing area')
+    }
+
+    area.prompt = ''
+
+    const base = refreshMaskPrompt({
+      preset: SEEDREAM_5_FLASH,
+      doc: docWithRef(),
+      uploads,
+      currentPrompt: 'reuse the masked layers',
+    })
+
+    const refreshed = refreshMaskPrompt({
+      preset: SEEDREAM_5_FLASH,
+      doc: cleared,
+      uploads,
+      currentPrompt: editAreaBody(base, 'make it blue'),
+    })
+
+    expect(refreshed).not.toContain('make it blue')
+  })
 })

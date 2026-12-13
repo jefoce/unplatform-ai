@@ -84,8 +84,21 @@ function promptBodies(doc: MaskDoc): Map<number, string> {
 function bodiesOf(doc: MaskDoc, text: string): Map<number, string> {
   const bodies = areaBodiesOf(text)
 
-  for (const [number, prompt] of promptBodies(doc)) {
-    bodies.set(number, prompt)
+  for (const area of doc.areas) {
+    if (isNil(area.rect) || isNil(area.prompt)) {
+      continue
+    }
+
+    const number = maskAreaNumber(doc, area.id)
+
+    if (isNonEmptyString(area.prompt)) {
+      bodies.set(number, area.prompt)
+      continue
+    }
+
+    // An area text cleared in the popover drops the old body. An area that was
+    // never typed keeps the body the user edited in the prompt line.
+    bodies.delete(number)
   }
 
   return bodies

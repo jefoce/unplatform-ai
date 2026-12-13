@@ -1,13 +1,6 @@
 'use client'
 
-import {
-  type ChangeEvent,
-  type KeyboardEvent,
-  type RefObject,
-  useEffect,
-  useRef,
-  useState,
-} from 'react'
+import { type ChangeEvent, type KeyboardEvent, type RefCallback, useCallback, useState } from 'react'
 import { isNil } from 'lodash-es'
 
 import { areaText } from '@/core/mask/prompt'
@@ -26,7 +19,7 @@ export interface AreaTextState {
   value: string
   draft: string
   placeholder: string
-  textRef: RefObject<HTMLTextAreaElement | null>
+  textRef: RefCallback<HTMLTextAreaElement>
   onChange: (event: ChangeEvent<HTMLTextAreaElement>) => void
   onKeyDown: (event: KeyboardEvent<HTMLTextAreaElement>) => void
 }
@@ -38,23 +31,21 @@ export function useAreaText(params: UseAreaTextParams): AreaTextState {
   const { area, onSetPrompt } = params
   const [isOpen, setIsOpen] = useState(false)
   const [draft, setDraft] = useState('')
-  const textRef = useRef<HTMLTextAreaElement>(null)
   const text = areaText({ prompt: area.prompt, refId: area.refId })
 
-  useEffect(() => {
-    if (!isOpen) {
-      return
-    }
+  // The content mounts after isOpen flips, so the attach is the first time the
+  // field exists. Focus there and leave the caret after the prefilled text.
+  const textRef = useCallback<RefCallback<HTMLTextAreaElement>>(
+    (node) => {
+      if (isNil(node) || !isOpen) {
+        return
+      }
 
-    const node = textRef.current
-
-    if (isNil(node)) {
-      return
-    }
-
-    node.focus()
-    node.setSelectionRange(node.value.length, node.value.length)
-  }, [isOpen])
+      node.focus()
+      node.setSelectionRange(node.value.length, node.value.length)
+    },
+    [isOpen],
+  )
 
   const onOpenChange = (isNextOpen: boolean) => {
     if (isNextOpen) {
