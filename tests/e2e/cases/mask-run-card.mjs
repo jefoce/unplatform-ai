@@ -635,7 +635,9 @@ async function maskRunCardCase(context) {
     const fullNumber = Number((labels.full.match(/V(\d+)/) ?? [])[1])
 
     if (fullNumber !== maskNumber + 1) {
-      throw new Error(`Raw model output is V${String(fullNumber)}, wanted V${String(maskNumber + 1)}`)
+      throw new Error(
+        `Raw model output is V${String(fullNumber)}, wanted V${String(maskNumber + 1)}`,
+      )
     }
 
     if (labels.isChild !== 'true') {
