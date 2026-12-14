@@ -12,6 +12,7 @@ import { stopChild } from './stop-child.mjs'
 import { e2eTimeScale } from './time-scale.mjs'
 
 const ROOT = path.resolve(import.meta.dirname, '../../..')
+const STANDALONE_DIR = path.join(ROOT, '.next', 'standalone')
 const OUTBOUND_GUARD = path.resolve(import.meta.dirname, 'outbound-guard.cjs')
 const TOKEN = 'e2e-session'
 const HEALTH_TIMEOUT_MS = 60_000
@@ -46,6 +47,8 @@ function ffmpegPath() {
 export async function buildApp() {
   if (process.env.E2E_SKIP_BUILD?.trim() === '1') {
     await assertBuiltFast()
+    await prepareStandalone()
+
     return
   }
 
@@ -69,6 +72,20 @@ export async function buildApp() {
   })
 
   await writeFastRecord(path.join(ROOT, '.next'), env)
+  await prepareStandalone()
+}
+
+/**
+ * Next traces no static chunks or public files into the standalone tree.
+ * A desktop install stages them beside server.js, so the e2e server copies
+ * them the same way and runs the exact server users run.
+ */
+async function prepareStandalone() {
+  await fs.access(path.join(STANDALONE_DIR, 'server.js'))
+  await fs.cp(path.join(ROOT, '.next', 'static'), path.join(STANDALONE_DIR, '.next', 'static'), {
+    recursive: true,
+  })
+  await fs.cp(path.join(ROOT, 'public'), path.join(STANDALONE_DIR, 'public'), { recursive: true })
 }
 
 /**
@@ -99,11 +116,13 @@ function printedSessionUrl(logs) {
   return found[1]
 }
 
-/** Runs Next directly without a shell, so Windows never hits the DEP0190 prompt. */
+/**
+ * Runs the built standalone server without a shell, so Windows never hits the DEP0190 prompt.
+ */
 function startCommand() {
   return {
     command: process.execPath,
-    args: [path.join(ROOT, 'node_modules/next/dist/bin/next'), 'start', '-H', '127.0.0.1'],
+    args: [path.join(STANDALONE_DIR, 'server.js')],
   }
 }
 
@@ -174,6 +193,7 @@ export async function startServer(options = {}) {
     NODE_ENV: 'production',
     FFMPEG_PATH: ffmpeg,
     NODE_OPTIONS: nodeOptions,
+    PARENT_PID: String(process.pid),
   })
 
   if (browserMode) {
@@ -210,7 +230,7 @@ export async function startServer(options = {}) {
 
   const startChild = () => {
     const next = spawn(command, args, {
-      cwd: ROOT,
+      cwd: STANDALONE_DIR,
       env,
       detached: process.platform !== 'win32',
       stdio: ['pipe', 'pipe', 'pipe'],
