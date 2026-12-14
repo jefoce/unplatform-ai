@@ -16,7 +16,7 @@ import {
   selectStaleCustomImageModel,
   waitForMaskedRun,
 } from '../lib/mask.mjs'
-import { readImagePage, seedImage } from '../lib/server.mjs'
+import { readImagePage, seedCoverVersion, seedImage } from '../lib/server.mjs'
 import { STORAGE_KEYS } from '../lib/storage-keys.mjs'
 
 import { closeMaskEditor } from './mask-mode.mjs'
@@ -101,6 +101,16 @@ async function captureDpr2(driver, width, height) {
 async function maskPackModelCase(context) {
   const { driver, server, width, height } = context
   const record = await seedImage(server, `e2e pack mask ${String(Date.now())}`, {})
+  const output = record.outputs.find((entry) => {
+    return entry.status === 'saved'
+  })
+
+  if (output === undefined) {
+    throw new Error('The seeded pack mask image has no saved output')
+  }
+
+  // A mask edit attaches to a versioned source, as it does after a tool run.
+  await seedCoverVersion(server, record, output)
 
   try {
     for (const name of PACK_MASK_MODELS) {

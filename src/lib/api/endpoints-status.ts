@@ -12,8 +12,7 @@ import {
 import {
   CATALOG_CHECK_FAILED_REASON,
   CATALOG_MISSING_REASON,
-  type CatalogEntry,
-  catalogEntryReason,
+  catalogEntryBlocker,
   type ModelCatalog,
 } from '@/core/catalog'
 import { CUSTOM_CHECK_TIMEOUT_MS } from '@/core/constants'
@@ -219,15 +218,9 @@ async function testEndpointHealth(
   return { ok: result.data.ok, error: result.data.error ?? null }
 }
 
-function entryReason(entry: CatalogEntry | undefined): string | null {
-  if (isNil(entry)) {
-    return CATALOG_MISSING_REASON
-  }
-
-  return catalogEntryReason(entry)
-}
-
-/** Fresh model presence check, used right before a custom generation is submitted. */
+/**
+ * Fresh model presence check, used right before a custom generation is submitted.
+ */
 async function checkModel(presetId: string): Promise<string | null> {
   const catalog = await fetcher<ModelCatalog>(CATALOG_PATH)
 
@@ -235,7 +228,11 @@ async function checkModel(presetId: string): Promise<string | null> {
     return item.presetId === presetId
   })
 
-  return entryReason(entry)
+  if (isNil(entry)) {
+    return CATALOG_MISSING_REASON
+  }
+
+  return catalogEntryBlocker(entry)
 }
 
 function timeoutReason(signal: AbortSignal): Promise<string> {
@@ -273,7 +270,7 @@ async function checkPreset(presetId: string): Promise<string | null> {
     return null
   }
 
-  const reason = entryReason(entry)
+  const reason = catalogEntryBlocker(entry)
 
   if (!isNil(reason)) {
     return reason
