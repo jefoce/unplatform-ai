@@ -83,7 +83,7 @@ function focusCacheKey(focus: number | null | undefined): string {
 }
 
 function previewResultId(request: BlurPreviewRequest): string {
-  return `${request.recordId}:${request.versionId}:${String(request.strength)}:${focusCacheKey(request.focus)}:${String(request.maxSide)}`
+  return `${request.recordId}:${request.versionId ?? 'cover'}:${String(request.strength)}:${focusCacheKey(request.focus)}:${String(request.maxSide)}`
 }
 
 async function loadDepth(params: ReadDepthParams): Promise<DepthMap> {
@@ -194,7 +194,7 @@ async function renderBlurPreview(params: RunPreviewParams): Promise<BlurPreviewR
 
   countBlurPreviewRender()
 
-  const cached = await previewCache.get(`${request.recordId}:${request.versionId}`, async () => {
+  const cached = await previewCache.get(`${request.recordId}:${request.versionId ?? 'cover'}`, async () => {
     const source = await resolveToolSource({
       record: { source: { recordKind: 'image', recordId: request.recordId } },
       fromVersionId: request.versionId,

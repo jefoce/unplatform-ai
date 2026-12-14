@@ -1,5 +1,5 @@
 import { gotoTab, openApp, setView } from '../lib/dom.mjs'
-import { seedCoverVersion, seedImage } from '../lib/server.mjs'
+import { seedImage } from '../lib/server.mjs'
 
 const WAIT_MS = 30_000
 
@@ -62,6 +62,11 @@ async function blurCase(context) {
     await driver.click(`${tileOf(output.id)} [role="button"]`)
     await driver.waitFor(`window.__e2e.exists('[aria-label="Tools"]')`, WAIT_MS, 'the Tools pill')
     await openBlur(driver)
+    await driver.waitFor(
+      `window.__e2e.exists('[role="dialog"] [data-blur-preview]')`,
+      WAIT_MS,
+      'the Blur preview on a plain record',
+    )
 
     const panel = await driver.evaluate(`(() => {
       const root = document.querySelector('[data-blur-panel]')
@@ -217,9 +222,6 @@ async function blurFocusCase(context) {
   if (output === undefined) {
     throw new Error('The seeded image has no saved output')
   }
-
-  // The preview runs on one stage version, so a plain record needs a stack.
-  await seedCoverVersion(server, record, output)
 
   try {
     await openApp(context)

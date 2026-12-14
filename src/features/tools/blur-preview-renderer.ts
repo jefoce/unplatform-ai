@@ -35,7 +35,7 @@ const MIN_PREVIEW_STEP = 1
 
 interface PreviewTarget {
   recordId: string
-  versionId: string
+  versionId: string | null
   strength: number
   focus: number | null
   maxSide: number
