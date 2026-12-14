@@ -40,14 +40,21 @@ async function assertGeneratePrice(params) {
     const label = action.querySelector('[data-action-label]')
     const final = action.querySelector('[data-price-final]')
     const list = action.querySelector('[data-price-list]')
+    const colorOf = (node) => {
+      return node === null ? null : getComputedStyle(node).color
+    }
     return {
       text: action.innerText.trim(),
+      isDisabled: action.querySelector('button')?.disabled === true,
       list: [...action.querySelectorAll('[data-price-list]')].map((node) => node.textContent.trim()),
       final: [...action.querySelectorAll('[data-price-final]')].map((node) => node.textContent.trim()),
       block: block === null ? null : rect(block),
       label: label === null ? null : rect(label),
       finalRect: final === null ? null : rect(final),
       listRect: list === null ? null : rect(list),
+      labelColor: colorOf(label),
+      finalColor: colorOf(final),
+      listColor: colorOf(list),
       finalSize: final === null ? null : Number.parseFloat(getComputedStyle(final).fontSize),
       listSize: list === null ? null : Number.parseFloat(getComputedStyle(list).fontSize),
     }
@@ -59,6 +66,16 @@ async function assertGeneratePrice(params) {
 
   if (read.block === null || read.label === null) {
     throw new Error(`${label}: the Generate price block is missing ${JSON.stringify(read)}`)
+  }
+
+  if (read.isDisabled) {
+    if (read.labelColor === null || read.finalColor !== read.labelColor) {
+      throw new Error(`${label}: the disabled final price colour differs ${JSON.stringify(read)}`)
+    }
+
+    if (read.listColor !== null && read.listColor !== read.labelColor) {
+      throw new Error(`${label}: the disabled list price colour differs ${JSON.stringify(read)}`)
+    }
   }
 
   const blockCenter = (read.block.top + read.block.bottom) / 2

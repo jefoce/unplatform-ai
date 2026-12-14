@@ -372,6 +372,58 @@ async function editStack(context) {
     // Park the pointer away from the strip so the check proves rest state visibility.
     await driver.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: 1, y: 1 })
 
+    const typeScale = await driver.evaluate(`(() => {
+      const dialog = document.querySelector('[role="dialog"]')
+      const read = (selector) => {
+        const node = dialog.querySelector(selector)
+        if (node === null) return null
+        const style = getComputedStyle(node)
+        return {
+          fontSize: Number.parseFloat(style.fontSize),
+          lineHeight: Number.parseFloat(style.lineHeight),
+          color: style.color,
+        }
+      }
+      return {
+        title: read('[data-version-label]'),
+        origin: read('[data-version-from]'),
+        size: read('[data-version-size]'),
+      }
+    })()`)
+
+    for (const part of ['title', 'origin', 'size']) {
+      if (typeScale[part] === null) {
+        throw new Error(`The version ${part} is missing ${JSON.stringify(typeScale)}`)
+      }
+    }
+
+    const expectedType = {
+      title: { fontSize: 12, lineHeight: 18 },
+      origin: { fontSize: 10, lineHeight: 14 },
+      size: { fontSize: 10, lineHeight: 14 },
+    }
+
+    for (const [part, expected] of Object.entries(expectedType)) {
+      const actual = typeScale[part]
+      if (actual.fontSize !== expected.fontSize || actual.lineHeight !== expected.lineHeight) {
+        throw new Error(
+          `The version ${part} type is ${JSON.stringify(actual)} not ${JSON.stringify(expected)}`,
+        )
+      }
+    }
+
+    if (typeScale.origin.color !== typeScale.size.color) {
+      throw new Error(`The version origin and size differ in colour ${JSON.stringify(typeScale)}`)
+    }
+
+    if (typeScale.title.color === typeScale.origin.color) {
+      throw new Error(`The version title and origin share one colour ${JSON.stringify(typeScale)}`)
+    }
+
+    console.log(
+      `type-scale: title ${JSON.stringify(typeScale.title)} origin ${JSON.stringify(typeScale.origin)} size ${JSON.stringify(typeScale.size)}`,
+    )
+
     const thumbs = await driver.evaluate(`(() => {
       return window.__e2e.all('[role="dialog"] [data-version-thumb]').map((node) => {
         const style = getComputedStyle(node)

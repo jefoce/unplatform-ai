@@ -3,7 +3,6 @@ import { isNil } from 'lodash-es'
 import { formatEstimate, formatUsd } from '@/core/pricing/format'
 import { progressView } from '@/core/progress'
 import { cn } from '@/lib/cn'
-import { Price } from '@/ui/Price'
 import { ProgressMark } from '@/ui/ProgressMark'
 
 interface PriceTextParams {
@@ -70,23 +69,29 @@ interface PriceBlockParams {
   price: number
   list: string | null
   format: (value: number) => string
+  isBlocked: boolean
 }
 
 /**
  * Final price above the smaller muted list price.
+ * The disabled button keeps one foreground colour on its label and prices.
  */
 function priceBlock(params: PriceBlockParams) {
-  const { price, list, format } = params
+  const { price, list, format, isBlocked } = params
+  const colorClass = isBlocked ? 'text-accent-disabled-fg' : 'text-on-accent'
 
   return (
-    <span data-price-block className="flex shrink-0 flex-col items-center leading-tight">
+    <span
+      data-price-block
+      className={cn('flex shrink-0 flex-col items-center leading-tight', colorClass)}
+    >
       <span data-price-final className="whitespace-nowrap">
-        <Price current={price} format={format} tone="onAccent" />
+        {format(price)}
       </span>
       {!isNil(list) && (
         <span
           data-price-list
-          className="text-xxs whitespace-nowrap text-on-accent/55 tabular-nums line-through"
+          className="text-xxs whitespace-nowrap tabular-nums line-through opacity-55"
         >
           {list}
         </span>
@@ -122,7 +127,7 @@ function panelContent(params: PanelContentParams) {
           spinnerTone={tone}
         />
       )}
-      {isPriceShown && !isNil(price) && priceBlock({ price, list, format })}
+      {isPriceShown && !isNil(price) && priceBlock({ price, list, format, isBlocked })}
     </>
   )
 }
@@ -179,7 +184,7 @@ function compactContent(params: CompactContentParams) {
           />
         )}
       </span>
-      {isPriceShown && !isNil(price) && priceBlock({ price, list, format })}
+      {isPriceShown && !isNil(price) && priceBlock({ price, list, format, isBlocked })}
     </>
   )
 }
