@@ -201,6 +201,7 @@ async function customHealthDown(context) {
     throw new Error('Generate stays enabled while the selected endpoint is down')
   }
 
+  await waitForRefreshReady(driver)
   await driver.click('[aria-label="Refresh models"]')
   await driver.waitFor(
     `[...document.querySelectorAll('[data-sonner-toast]')].some((node) => {
@@ -211,6 +212,7 @@ async function customHealthDown(context) {
   )
 
   await setReachable(server, UNREACHABLE_ID, true)
+  await waitForRefreshReady(driver)
   await driver.click('[aria-label="Refresh models"]')
   await driver.waitFor(
     `(() => {
@@ -266,14 +268,29 @@ async function customHealthUp(context) {
   )
 }
 
-async function rowHasWarning(driver, badge, title) {
-  return driver.evaluate(`(() => {
-    const row = ${rowExpression(badge, title)}
-    if (row === undefined) return false
-    return [...row.querySelectorAll('[aria-label]')].some((node) => {
-      return node.getAttribute('aria-label') === ${JSON.stringify(STALE_REASON)}
-    })
-  })()`)
+async function waitForRowWarning(driver, badge, title) {
+  await driver.waitFor(
+    `(() => {
+      const row = ${rowExpression(badge, title)}
+      if (row === undefined) return false
+      return [...row.querySelectorAll('[aria-label]')].some((node) => {
+        return node.getAttribute('aria-label') === ${JSON.stringify(STALE_REASON)}
+      })
+    })()`,
+    WAIT_MS,
+    `the ${badge} stale workflow warning`,
+  )
+}
+
+async function waitForRefreshReady(driver) {
+  await driver.waitFor(
+    `(() => {
+      const button = document.querySelector('[aria-label="Refresh models"]')
+      return button !== null && !button.disabled
+    })()`,
+    WAIT_MS,
+    'the refresh control to be ready',
+  )
 }
 
 async function customHealthStaleRefresh(context) {
@@ -283,12 +300,10 @@ async function customHealthStaleRefresh(context) {
   await gotoTab(driver, 'Video')
   await openModelPicker(driver)
   await waitRow(driver, 'CU2', CU2_TITLE)
-
-  if (!(await rowHasWarning(driver, 'CU2', CU2_TITLE))) {
-    throw new Error('The CU2 row shows no stale workflow warning')
-  }
+  await waitForRowWarning(driver, 'CU2', CU2_TITLE)
 
   await setReachable(server, 'mock-stale', true)
+  await waitForRefreshReady(driver)
   await driver.click('[aria-label="Refresh models"]')
   await driver.waitFor(
     `(() => {

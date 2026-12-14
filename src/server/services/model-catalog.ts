@@ -13,14 +13,10 @@ import type { VideoPreset } from '@/core/presets/video/types'
 
 import { registerSecretsListener } from '../secrets'
 import { createTtlCache } from '../sync/ttl-cache'
-import {
-  clearEndpointModelCache,
-  isEndpointUnreachable,
-  listEnabledCustomEndpoints,
-  toolModelPresetIds,
-} from './endpoint-model-cache'
+import { clearEndpointModelCache, toolModelPresetIds } from './endpoint-model-cache'
 import {
   clearCustomCatalog,
+  type CustomCatalogData,
   ensureCustomCatalog,
   findCustomPreset,
   refreshCustomCatalog,
@@ -39,6 +35,12 @@ interface GetModelCatalogParams {
   isForce?: boolean
 }
 
+interface RefreshFailureParams {
+  custom: CustomCatalogData
+  isRefreshCustom?: boolean
+  isForce?: boolean
+}
+
 /** Static entries from the TTL cache next to the cached custom entries. */
 export async function getModelCatalog(params: GetModelCatalogParams = {}): Promise<ModelCatalog> {
   const { isRefreshCustom = false, isForce = false } = params
@@ -49,7 +51,7 @@ export async function getModelCatalog(params: GetModelCatalogParams = {}): Promi
   ])
 
   const toolPresetIds = await toolModelPresetIds()
-  const refreshError = await refreshFailure({ isRefreshCustom, isForce })
+  const refreshError = refreshFailure({ custom, isRefreshCustom, isForce })
 
   const catalog: ModelCatalog = {
     entries: [...entries, ...custom.entries],
@@ -68,17 +70,15 @@ export async function getModelCatalog(params: GetModelCatalogParams = {}): Promi
  * Reason a manual refresh could not reach an endpoint.
  * Only a forced refresh reports, so a background open never raises an error.
  */
-async function refreshFailure(params: GetModelCatalogParams): Promise<string | null> {
-  const { isRefreshCustom = false, isForce = false } = params
+function refreshFailure(params: RefreshFailureParams): string | null {
+  const { custom, isRefreshCustom = false, isForce = false } = params
 
   if (!isRefreshCustom || !isForce) {
     return null
   }
 
-  const endpoints = await listEnabledCustomEndpoints()
-
-  const hasUnreachable = endpoints.some((endpoint) => {
-    return isEndpointUnreachable(endpoint.id)
+  const hasUnreachable = custom.entries.some((entry) => {
+    return entry.reason === CATALOG_UNREACHABLE_REASON
   })
 
   if (!hasUnreachable) {
