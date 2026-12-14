@@ -7,15 +7,16 @@ import { resolveTarget } from '@/features/tools/mask/use-mask-target'
 function version(params: {
   id: string
   label: string
+  toolId?: string
   status?: EditVersion['status']
   hidden?: boolean
 }): EditVersion {
-  const { id, label, status, hidden: isHidden } = params
+  const { id, label, toolId = 'upscale', status, hidden: isHidden } = params
 
   return {
     id,
     parentId: null,
-    toolId: 'upscale',
+    toolId,
     file: `${id}.png`,
     width: 240,
     height: 160,
@@ -46,7 +47,7 @@ const STACK: EditStack = {
   versions: [
     version({ id: 'v1', label: 'Original' }),
     version({ id: 'v2', label: 'Upscale 4x' }),
-    version({ id: 'v3', label: 'Mask edit' }),
+    version({ id: 'v3', label: 'Mask edit', toolId: 'tool-run-1' }),
   ],
 }
 
@@ -56,7 +57,7 @@ const HIDDEN_STACK: EditStack = {
   versions: [
     version({ id: 'v1', label: 'Original' }),
     version({ id: 'v2', label: 'Full model output', hidden: true }),
-    version({ id: 'v3', label: 'Mask edit' }),
+    version({ id: 'v3', label: 'Mask edit', toolId: 'tool-run-1' }),
   ],
 }
 
@@ -74,6 +75,12 @@ describe('resolveTarget', () => {
     })
 
     expect(target?.versionId).toBe('v3')
+  })
+
+  it('does not open a shared tool id that misses the cover', () => {
+    const target = resolveTarget({ request: request({ versionId: 'upscale' }), stack: STACK })
+
+    expect(target?.label).toBe('saved output')
   })
 
   it('reads the saved output when the stack has not loaded', () => {

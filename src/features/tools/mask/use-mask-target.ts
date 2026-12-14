@@ -15,6 +15,7 @@ import { editStackKey } from '@/lib/api/swr-keys'
 
 import type { MaskEditorRequest } from './mask-editor-store'
 import type { MaskEditorMode } from './mask-editor-types'
+import { versionForTarget } from './mask-target-version'
 import type { MaskHistorySize } from './use-mask-history'
 
 export interface MaskEditorTarget {
@@ -180,9 +181,7 @@ export function resolveTarget(params: ResolveTargetParams): MaskEditorTarget | n
     return uploadTargetOf(request)
   }
 
-  const version = stack?.versions.find((entry) => {
-    return entry.id === request.versionId || entry.toolId === request.versionId
-  })
+  const version = versionForTarget(stack, request.versionId)
 
   if (!isNil(version)) {
     let versionNumber: number | null = null

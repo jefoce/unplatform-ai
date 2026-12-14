@@ -82,4 +82,11 @@ describe('resolveTarget version masks', () => {
 
     expect(target?.maskRefs).toEqual([])
   })
+
+  it('opens the cover version when the id is a tool id shared by several versions', () => {
+    const target = resolveTarget({ request: request('mask'), stack: STACK })
+
+    expect(target?.versionId).toBe('version-mask')
+    expect(target?.maskRefs).toHaveLength(1)
+  })
 })
