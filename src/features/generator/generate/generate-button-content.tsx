@@ -1,28 +1,9 @@
 import { isNil } from 'lodash-es'
 
-import { formatEstimate, formatUsd } from '@/core/pricing/format'
+import { formatUsd } from '@/core/pricing/format'
 import { progressView } from '@/core/progress'
 import { cn } from '@/lib/cn'
 import { ProgressMark } from '@/ui/ProgressMark'
-
-interface PriceTextParams {
-  usd: number | null
-  isApproximate: boolean
-}
-
-function priceText(params: PriceTextParams): string | null {
-  const { usd, isApproximate } = params
-
-  if (isNil(usd)) {
-    return null
-  }
-
-  if (isApproximate) {
-    return formatEstimate(usd)
-  }
-
-  return formatUsd(usd)
-}
 
 interface PriceHintParams {
   isPriceLoading: boolean
@@ -54,7 +35,6 @@ interface PanelContentParams {
   price: number | null
   listPrice: number | null
   isPriceVisible: boolean
-  isApproximate: boolean
 }
 
 function listText(price: number | null, listPrice: number | null): string | null {
@@ -68,34 +48,31 @@ function listText(price: number | null, listPrice: number | null): string | null
 interface PriceBlockParams {
   price: number
   list: string | null
-  format: (value: number) => string
-  isBlocked: boolean
+  isCompact: boolean
 }
 
 /**
- * Final price above the smaller muted list price.
- * The disabled button keeps one foreground colour on its label and prices.
+ * One line with the muted struck list price, then the final price.
+ * Every part takes the label colour and size. A compact bar drops the struck
+ * price when the bar is narrower than the price-list container token.
  */
 function priceBlock(params: PriceBlockParams) {
-  const { price, list, format, isBlocked } = params
-  const colorClass = isBlocked ? 'text-accent-disabled-fg' : 'text-on-accent'
+  const { price, list, isCompact } = params
 
   return (
     <span
       data-price-block
-      className={cn('flex shrink-0 flex-col items-center leading-tight', colorClass)}
+      className="flex shrink-0 items-baseline gap-1.5 whitespace-nowrap tabular-nums"
     >
-      <span data-price-final className="whitespace-nowrap">
-        {format(price)}
-      </span>
       {!isNil(list) && (
         <span
           data-price-list
-          className="text-xxs whitespace-nowrap tabular-nums line-through opacity-55"
+          className={cn('line-through opacity-55', isCompact && '@max-price-list:hidden')}
         >
           {list}
         </span>
       )}
+      <span data-price-final>{formatUsd(price)}</span>
     </span>
   )
 }
@@ -104,11 +81,10 @@ function priceBlock(params: PriceBlockParams) {
  * Full-width action for the generator panel.
  */
 function panelContent(params: PanelContentParams) {
-  const { isBusy: isWorking, isBlocked, price, listPrice, isPriceVisible, isApproximate } = params
+  const { isBusy: isWorking, isBlocked, price, listPrice, isPriceVisible } = params
 
   const tone = isBlocked ? 'disabled' : 'onAccent'
   const isPriceShown = isPriceVisible && !isNil(price) && !isWorking
-  const format = isApproximate ? formatEstimate : formatUsd
   let list: string | null = null
 
   if (isPriceShown) {
@@ -117,7 +93,7 @@ function panelContent(params: PanelContentParams) {
 
   return (
     <>
-      <span data-action-label className="whitespace-nowrap">
+      <span data-action-label className="whitespace-nowrap uppercase">
         {ACTION_TEXT}
       </span>
       {isWorking && (
@@ -127,7 +103,7 @@ function panelContent(params: PanelContentParams) {
           spinnerTone={tone}
         />
       )}
-      {isPriceShown && !isNil(price) && priceBlock({ price, list, format, isBlocked })}
+      {isPriceShown && !isNil(price) && priceBlock({ price, list, isCompact: false })}
     </>
   )
 }
@@ -138,28 +114,16 @@ interface CompactContentParams {
   price: number | null
   listPrice: number | null
   isPriceVisible: boolean
-  isApproximate: boolean
-  isTool: boolean
 }
 
 /**
  * Column action for the floating image prompt bar.
  */
 function compactContent(params: CompactContentParams) {
-  const {
-    isBusy: isWorking,
-    isBlocked,
-    price,
-    listPrice,
-    isPriceVisible,
-    isApproximate,
-    isTool,
-  } = params
+  const { isBusy: isWorking, isBlocked, price, listPrice, isPriceVisible } = params
 
   const tone = isBlocked ? 'disabled' : 'onAccent'
-  const priceLabel = priceText({ usd: price, isApproximate })
-  const isPriceShown = isPriceVisible && !isNil(priceLabel) && !isWorking
-  const format = isApproximate ? formatEstimate : formatUsd
+  const isPriceShown = isPriceVisible && !isNil(price) && !isWorking
   let list: string | null = null
 
   if (isPriceShown) {
@@ -170,10 +134,7 @@ function compactContent(params: CompactContentParams) {
     <>
       <span
         data-action-label
-        className={cn(
-          'flex items-center gap-1.5 text-xs font-bold whitespace-nowrap',
-          !isTool && 'uppercase',
-        )}
+        className="flex items-center gap-1.5 text-xs font-bold whitespace-nowrap uppercase"
       >
         {ACTION_TEXT}
         {isWorking && (
@@ -184,7 +145,7 @@ function compactContent(params: CompactContentParams) {
           />
         )}
       </span>
-      {isPriceShown && !isNil(price) && priceBlock({ price, list, format, isBlocked })}
+      {isPriceShown && !isNil(price) && priceBlock({ price, list, isCompact: true })}
     </>
   )
 }
@@ -196,13 +157,10 @@ interface ButtonContentParams {
   price: number | null
   listPrice: number | null
   isPriceVisible: boolean
-  isApproximate: boolean
-  isTool: boolean
 }
 
 export function buttonContent(params: ButtonContentParams) {
-  const { isCompact, isBusy, isBlocked, price, listPrice, isPriceVisible, isApproximate, isTool } =
-    params
+  const { isCompact, isBusy, isBlocked, price, listPrice, isPriceVisible } = params
 
   if (isCompact) {
     return compactContent({
@@ -211,8 +169,6 @@ export function buttonContent(params: ButtonContentParams) {
       price,
       listPrice,
       isPriceVisible,
-      isApproximate,
-      isTool,
     })
   }
 
@@ -222,6 +178,5 @@ export function buttonContent(params: ButtonContentParams) {
     price,
     listPrice,
     isPriceVisible,
-    isApproximate,
   })
 }

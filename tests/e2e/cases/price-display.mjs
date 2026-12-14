@@ -12,8 +12,8 @@ function sleep(ms) {
 }
 
 /**
- * Generate keeps one final price. A struck list is allowed before it, never
- * more than one estimate mark.
+ * Generate writes one uppercase line. The struck list price keeps the label
+ * size, the final price takes the label colour, and no estimate mark is shown.
  */
 async function assertGeneratePrice(params) {
   const { driver, label, expected, expectList = false } = params
@@ -34,14 +34,14 @@ async function assertGeneratePrice(params) {
     if (action === undefined) return null
     const rect = (node) => {
       const box = node.getBoundingClientRect()
-      return { top: box.top, bottom: box.bottom, height: box.height }
+      return { top: box.top, bottom: box.bottom, left: box.left, height: box.height }
     }
     const block = action.querySelector('[data-price-block]')
     const label = action.querySelector('[data-action-label]')
     const final = action.querySelector('[data-price-final]')
     const list = action.querySelector('[data-price-list]')
-    const colorOf = (node) => {
-      return node === null ? null : getComputedStyle(node).color
+    const styleOf = (node) => {
+      return node === null ? null : getComputedStyle(node)
     }
     return {
       text: action.innerText.trim(),
@@ -52,11 +52,13 @@ async function assertGeneratePrice(params) {
       label: label === null ? null : rect(label),
       finalRect: final === null ? null : rect(final),
       listRect: list === null ? null : rect(list),
-      labelColor: colorOf(label),
-      finalColor: colorOf(final),
-      listColor: colorOf(list),
-      finalSize: final === null ? null : Number.parseFloat(getComputedStyle(final).fontSize),
-      listSize: list === null ? null : Number.parseFloat(getComputedStyle(list).fontSize),
+      labelColor: styleOf(label)?.color ?? null,
+      finalColor: styleOf(final)?.color ?? null,
+      listColor: styleOf(list)?.color ?? null,
+      labelSize: styleOf(label)?.fontSize ?? null,
+      finalSize: styleOf(final)?.fontSize ?? null,
+      listSize: styleOf(list)?.fontSize ?? null,
+      labelTransform: styleOf(label)?.textTransform ?? null,
     }
   })()`)
 
@@ -66,6 +68,18 @@ async function assertGeneratePrice(params) {
 
   if (read.block === null || read.label === null) {
     throw new Error(`${label}: the Generate price block is missing ${JSON.stringify(read)}`)
+  }
+
+  if (read.labelTransform !== 'uppercase') {
+    throw new Error(`${label}: the Generate label is not uppercase ${JSON.stringify(read)}`)
+  }
+
+  if (read.labelSize === null || read.finalSize !== read.labelSize) {
+    throw new Error(`${label}: the final price size differs ${JSON.stringify(read)}`)
+  }
+
+  if (read.listSize !== null && read.listSize !== read.labelSize) {
+    throw new Error(`${label}: the struck price size differs ${JSON.stringify(read)}`)
   }
 
   if (read.isDisabled) {
@@ -82,16 +96,23 @@ async function assertGeneratePrice(params) {
   const labelCenter = (read.label.top + read.label.bottom) / 2
 
   if (Math.abs(blockCenter - labelCenter) > 1) {
-    throw new Error(`${label}: the price block is off centre ${JSON.stringify(read)}`)
+    throw new Error(`${label}: the price line is off centre ${JSON.stringify(read)}`)
+  }
+
+  if (read.block.height > read.label.height + 1) {
+    throw new Error(`${label}: the price line wrapped ${JSON.stringify(read)}`)
   }
 
   if (read.listRect !== null && read.finalRect !== null) {
-    if (read.listRect.top < read.finalRect.bottom - 1) {
-      throw new Error(`${label}: the struck price is not below the final ${JSON.stringify(read)}`)
+    const listCenter = (read.listRect.top + read.listRect.bottom) / 2
+    const finalCenter = (read.finalRect.top + read.finalRect.bottom) / 2
+
+    if (Math.abs(listCenter - finalCenter) > 1) {
+      throw new Error(`${label}: the struck price is not on the final line ${JSON.stringify(read)}`)
     }
 
-    if (read.listSize === null || read.finalSize === null || read.listSize >= read.finalSize) {
-      throw new Error(`${label}: the struck price is not smaller ${JSON.stringify(read)}`)
+    if (read.listRect.left >= read.finalRect.left) {
+      throw new Error(`${label}: the struck price is not before the final ${JSON.stringify(read)}`)
     }
   }
 
@@ -113,8 +134,8 @@ async function assertGeneratePrice(params) {
     )
   }
 
-  if ((read.text.match(/≈/gu) ?? []).length > 1) {
-    throw new Error(`${label}: Generate kept more than one estimate mark ${JSON.stringify(read)}`)
+  if (read.text.includes('≈')) {
+    throw new Error(`${label}: Generate kept an estimate mark ${JSON.stringify(read)}`)
   }
 
   if (expected !== undefined && !read.final[0].includes(expected)) {

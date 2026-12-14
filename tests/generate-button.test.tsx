@@ -25,7 +25,6 @@ function disabledButton(params: DisabledParams) {
       disabled
       error="Prompt is required"
       price={null}
-      isApproximate={params.variant === 'compact'}
     />
   )
 }
@@ -234,7 +233,7 @@ describe('panel GenerateButton', () => {
 })
 
 describe('compact GenerateButton', () => {
-  it('prefixes the estimate with the estimate marker when approximate', () => {
+  it('shows the estimate number without the estimate marker', () => {
     render(
       <GenerateButton
         variant="compact"
@@ -244,12 +243,13 @@ describe('compact GenerateButton', () => {
         disabled
         error="Prompt is required"
         price={0.02}
-        isApproximate
       />,
     )
 
-    expect(screen.getByText('≈ $0.02')).toBeTruthy()
+    expect(screen.getByText('$0.02')).toBeTruthy()
+    expect(screen.queryByText('≈ $0.02')).toBeNull()
     expect(screen.getByText('Generate').className).toContain('uppercase')
+    expect(screen.getByRole('button').className).toContain('text-xs')
   })
 
   it('spins while submitting', () => {

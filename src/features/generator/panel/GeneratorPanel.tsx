@@ -96,7 +96,6 @@ export function GeneratorPanel() {
     price,
     listPrice,
     isLoading: isPriceLoading,
-    isApproximate: isPriceApproximate,
   } = usePanelPrice(
     draft.settingsValidation.ok && !draft.isSecretsFailed && !draft.provider.isEndpointChecking,
   )
@@ -234,7 +233,6 @@ export function GeneratorPanel() {
           price={price}
           listPrice={listPrice}
           isPriceVisible={isPriceVisible}
-          isApproximate={isPriceApproximate}
         />
       </div>
     </div>
