@@ -239,7 +239,7 @@ describe('ImagePromptBar validation', () => {
 
     expect((button as HTMLButtonElement).disabled).toBe(true)
     expect(screen.queryByLabelText('1 prompt warnings')).toBeNull()
-    expect(within(button).getByText('≈ $0.02')).toBeTruthy()
+    expect(within(button).getByText('$0.02')).toBeTruthy()
     expect(mocks.estimateEnabled).toBe(true)
 
     fireEvent.focus(button)
@@ -314,7 +314,7 @@ describe('ImagePromptBar price', () => {
     const button = screen.getByRole('button', { name: /Generate/ })
     const final = required(button.querySelector('[data-price-final]'), 'final price')
 
-    expect(final.textContent).toBe('≈ $0.02')
+    expect(final.textContent).toBe('$0.02')
     expect(button.querySelector('[data-price-list]')).toBeNull()
 
     expect(
@@ -322,7 +322,7 @@ describe('ImagePromptBar price', () => {
     ).toContain('whitespace-nowrap')
   })
 
-  it('shows the struck list below the final price', () => {
+  it('shows the struck list with the final price at one size', () => {
     mocks.estimate = { usd: 0.02, listPrice: 0.05, isApproximate: true, isLoading: false }
 
     act(() => {
@@ -336,10 +336,11 @@ describe('ImagePromptBar price', () => {
     const final = required(button.querySelector('[data-price-final]'), 'final price')
     const list = required(button.querySelector('[data-price-list]'), 'struck list price')
 
-    expect(final.textContent).toBe('≈ $0.02')
+    expect(final.textContent).toBe('$0.02')
     expect(list.textContent).toBe('$0.05')
     expect(list.textContent).not.toContain('≈')
-    expect(list.className).toContain('text-xxs')
+    expect(list.className).toContain('line-through')
+    expect(list.className).not.toContain('text-xxs')
   })
 
   it('skips the estimate when a setting is invalid', () => {

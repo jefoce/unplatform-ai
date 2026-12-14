@@ -229,9 +229,9 @@ describe('e2e server start command', () => {
     expect(source).not.toContain("shell: process.platform === 'win32'")
   })
 
-  it('runs Next directly on every platform', () => {
+  it('runs the standalone server directly on every platform', () => {
     expect(source).toContain('process.execPath')
-    expect(source).toContain('node_modules/next/dist/bin/next')
+    expect(source).toContain("path.join(STANDALONE_DIR, 'server.js')")
     expect(source).not.toContain('npm_execpath')
     expect(source).not.toContain('ComSpec')
   })
