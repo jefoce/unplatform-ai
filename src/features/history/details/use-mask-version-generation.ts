@@ -51,6 +51,21 @@ export function maskDisplayItemOf(view: MaskVersionGeneration | null): ImageGrid
 }
 
 /**
+ * Run behind a Mask edit version or its raw output. Other versions keep the
+ * record details, so a generation without a mask doc is not shown.
+ */
+export function maskRunGenerationOf(
+  version: EditVersion | null,
+  generation: ImageRecord | null,
+): MaskVersionGeneration | null {
+  if (isNil(version) || isNil(generation) || isNil(generation.input.maskDoc)) {
+    return null
+  }
+
+  return { version, generation }
+}
+
+/**
  * Generation behind the selected mask version, when there is one.
  */
 export function useMaskVersionGeneration(
@@ -74,9 +89,5 @@ export function useMaskVersionGeneration(
     return getImage(generationId)
   })
 
-  if (isNil(version) || isNil(data)) {
-    return null
-  }
-
-  return { version, generation: data }
+  return maskRunGenerationOf(version, data ?? null)
 }
