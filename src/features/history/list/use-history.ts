@@ -56,6 +56,9 @@ export function useHistory(): HistoryResult {
         keepPreviousData: true,
         revalidateOnFocus: true,
         refreshWhenHidden: true,
+        // A record bumped just before the user returns must appear at the top.
+        focusThrottleInterval: 0,
+        dedupingInterval: 0,
       },
     )
 
