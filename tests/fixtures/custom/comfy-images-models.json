@@ -1,1 +1,1424 @@
-{"data": [{"id": "core-tools-upai.core-upscale-image-7b", "name": "SeedVR2 7B Image Upscale", "description": "Upscales image 1 with SeedVR2 7B. No prompt.", "kind": "image", "role": "generate", "status": "stale", "status_reason": "source workflow is newer than this export", "updated_at": "2026-12-08T22:01:41Z", "pricing": {"per_run_usd": 0.0}, "capabilities": {"prompt": {"required": false, "max_chars": 0}, "negative_prompt": false, "references": {"image": {"max": 1, "required": 1}, "video": {"max": 0, "required": 0}, "audio": {"max": 0, "required": 0}}, "resolutions": ["2K", "4K"], "default_resolution": "2K", "aspect_ratios": ["1:1", "16:9", "9:16"], "default_aspect_ratio": "1:1", "sizes": {"2K": {"16:9": "2560x1440", "1:1": "2048x2048", "9:16": "1440x2560"}, "4K": {"16:9": "3840x2160", "1:1": "2160x2160", "9:16": "2160x3840"}}, "seed": true, "reference_limits": {"image": {"max_bytes": 20971520, "formats": ["png", "jpg", "jpeg", "webp"]}}, "count": {"max": 1}}, "workflow": {"id": "core-tools-upai", "name": "core-tools-upai"}}, {"id": "core-tools-upai.core-restore", "name": "SeedVR2 Detail Restore", "description": "Restores detail in image 1 with SeedVR2 3B. No prompt.", "kind": "image", "role": "generate", "status": "stale", "status_reason": "source workflow is newer than this export", "updated_at": "2026-12-08T22:01:41Z", "pricing": {"per_run_usd": 0.0}, "capabilities": {"prompt": {"required": false, "max_chars": 0}, "negative_prompt": false, "references": {"image": {"max": 1, "required": 1}, "video": {"max": 0, "required": 0}, "audio": {"max": 0, "required": 0}}, "resolutions": ["2K", "4K"], "default_resolution": "2K", "aspect_ratios": ["1:1", "16:9", "9:16"], "default_aspect_ratio": "1:1", "sizes": {"2K": {"16:9": "2560x1440", "1:1": "2048x2048", "9:16": "1440x2560"}, "4K": {"16:9": "3840x2160", "1:1": "2160x2160", "9:16": "2160x3840"}}, "seed": true, "reference_limits": {"image": {"max_bytes": 20971520, "formats": ["png", "jpg", "jpeg", "webp"]}}, "count": {"max": 1}}, "workflow": {"id": "core-tools-upai", "name": "core-tools-upai"}}, {"id": "core-tools-upai.core-remove-background", "name": "BiRefNet HR Background Removal", "description": "Removes the background from image 1 with BiRefNet HR. No prompt.", "kind": "image", "role": "generate", "status": "stale", "status_reason": "source workflow is newer than this export", "updated_at": "2026-12-08T22:01:41Z", "pricing": {"per_run_usd": 0.0}, "capabilities": {"prompt": {"required": false, "max_chars": 0}, "negative_prompt": false, "references": {"image": {"max": 1, "required": 1}, "video": {"max": 0, "required": 0}, "audio": {"max": 0, "required": 0}}, "resolutions": ["2K", "4K"], "default_resolution": "2K", "aspect_ratios": ["1:1", "16:9", "9:16"], "default_aspect_ratio": "1:1", "sizes": {"2K": {"16:9": "2560x1440", "1:1": "2048x2048", "9:16": "1440x2560"}, "4K": {"16:9": "3840x2160", "1:1": "2160x2160", "9:16": "2160x3840"}}, "seed": true, "reference_limits": {"image": {"max_bytes": 20971520, "formats": ["png", "jpg", "jpeg", "webp"]}}, "count": {"max": 1}}, "workflow": {"id": "core-tools-upai", "name": "core-tools-upai"}}, {"id": "core-tools-upai.core-upscale-image-3b", "name": "SeedVR2 3B Image Upscale", "description": "Upscales image 1 with SeedVR2 3B. No prompt.", "kind": "image", "role": "generate", "status": "stale", "status_reason": "source workflow is newer than this export", "updated_at": "2026-12-08T22:01:41Z", "pricing": {"per_run_usd": 0.0}, "capabilities": {"prompt": {"required": false, "max_chars": 0}, "negative_prompt": false, "references": {"image": {"max": 1, "required": 1}, "video": {"max": 0, "required": 0}, "audio": {"max": 0, "required": 0}}, "resolutions": ["2K", "4K"], "default_resolution": "2K", "aspect_ratios": ["1:1", "16:9", "9:16"], "default_aspect_ratio": "1:1", "sizes": {"2K": {"16:9": "2560x1440", "1:1": "2048x2048", "9:16": "1440x2560"}, "4K": {"16:9": "3840x2160", "1:1": "2160x2160", "9:16": "2160x3840"}}, "seed": true, "reference_limits": {"image": {"max_bytes": 20971520, "formats": ["png", "jpg", "jpeg", "webp"]}}, "count": {"max": 1}}, "workflow": {"id": "core-tools-upai", "name": "core-tools-upai"}}, {"id": "flux-2-klein-upai.flux-2-klein", "name": "FLUX.2 Klein", "description": "Text-to-image and multi-image editing with FLUX.2 Klein 9B distilled.", "kind": "image", "role": "generate", "status": "ready", "status_reason": null, "updated_at": "2026-11-10T05:55:33Z", "pricing": {"per_run_usd": 0.0}, "capabilities": {"prompt": {"required": true, "max_chars": 2000}, "negative_prompt": false, "references": {"image": {"max": 4, "required": 0}, "video": {"max": 0, "required": 0}, "audio": {"max": 0, "required": 0}}, "resolutions": ["1K", "2K", "4MP"], "default_resolution": "1K", "aspect_ratios": ["1:1", "4:3", "3:4", "16:9", "9:16", "3:2", "2:3", "21:9"], "default_aspect_ratio": "1:1", "sizes": {"1K": {"16:9": "1344x768", "1:1": "1024x1024", "21:9": "1536x656", "2:3": "832x1248", "3:2": "1248x832", "3:4": "896x1152", "4:3": "1152x896", "9:16": "768x1344"}, "2K": {"16:9": "1920x1088", "1:1": "1408x1408", "21:9": "2048x880", "2:3": "1152x1728", "3:2": "1728x1152", "3:4": "1216x1632", "4:3": "1632x1216", "9:16": "1088x1920"}, "4MP": {"16:9": "2048x1152", "1:1": "2048x2048", "21:9": "2048x880", "2:3": "1360x2048", "3:2": "2048x1360", "3:4": "1536x2048", "4:3": "2048x1536", "9:16": "1152x2048"}}, "seed": true, "reference_limits": {"image": {"max_bytes": 20971520, "formats": ["png", "jpg", "jpeg", "webp"]}}, "count": {"max": 1}}, "workflow": {"id": "flux-2-klein-upai", "name": "flux-2-klein-upai"}}, {"id": "ideogram-4-upai.ideogram-4", "name": "Ideogram 4", "description": "Text-to-image with local Ideogram 4 weights.", "kind": "image", "role": "generate", "status": "ready", "status_reason": null, "updated_at": "2026-11-10T05:55:04Z", "pricing": {"per_run_usd": 0.0}, "capabilities": {"prompt": {"required": true, "max_chars": 12000}, "negative_prompt": false, "references": {"image": {"max": 0, "required": 0}, "video": {"max": 0, "required": 0}, "audio": {"max": 0, "required": 0}}, "resolutions": ["1K", "2K"], "default_resolution": "2K", "aspect_ratios": ["1:1", "4:3", "3:4", "16:9", "9:16", "2:1", "1:2", "21:9", "9:21", "3:1", "1:3"], "default_aspect_ratio": "1:1", "sizes": {"1K": {"16:9": "1344x768", "1:1": "1024x1024", "1:2": "720x1440", "1:3": "512x1536", "21:9": "1536x656", "2:1": "1440x720", "3:1": "1536x512", "3:4": "880x1152", "4:3": "1152x880", "9:16": "768x1344", "9:21": "656x1536"}, "2K": {"16:9": "2048x1152", "1:1": "2048x2048", "1:2": "1024x2048", "1:3": "688x2048", "21:9": "2048x880", "2:1": "2048x1024", "3:1": "2048x688", "3:4": "1536x2048", "4:3": "2048x1536", "9:16": "1152x2048", "9:21": "880x2048"}}, "seed": true, "reference_limits": {"image": {"max_bytes": 20971520, "formats": ["png", "jpg", "jpeg", "webp"]}}, "count": {"max": 1}}, "workflow": {"id": "ideogram-4-upai", "name": "ideogram-4-upai"}}, {"id": "krea-2-upai.krea-2", "name": "Krea 2", "description": "Text-to-image and style reference with Krea 2 Turbo.", "kind": "image", "role": "generate", "status": "ready", "status_reason": null, "updated_at": "2026-11-10T05:55:02Z", "pricing": {"per_run_usd": 0.0}, "capabilities": {"prompt": {"required": true, "max_chars": 4000}, "negative_prompt": false, "references": {"image": {"max": 2, "required": 0}, "video": {"max": 0, "required": 0}, "audio": {"max": 0, "required": 0}}, "resolutions": ["1K", "2K"], "default_resolution": "2K", "aspect_ratios": ["1:1", "4:3", "3:4", "3:2", "2:3", "16:9", "9:16", "2.35:1"], "default_aspect_ratio": "1:1", "sizes": {"1K": {"16:9": "1376x768", "1:1": "1024x1024", "2.35:1": "1568x672", "2:3": "832x1248", "3:2": "1248x832", "3:4": "896x1184", "4:3": "1184x896", "9:16": "768x1376"}, "2K": {"16:9": "2048x1152", "1:1": "2048x2048", "2.35:1": "2048x880", "2:3": "1360x2048", "3:2": "2048x1360", "3:4": "1536x2048", "4:3": "2048x1536", "9:16": "1152x2048"}}, "seed": true, "reference_limits": {"image": {"max_bytes": 20971520, "formats": ["png", "jpg", "jpeg", "webp"]}}, "count": {"max": 1}}, "workflow": {"id": "krea-2-upai", "name": "krea-2-upai"}}, {"id": "moss-image-upai.moss-image", "name": "MOSS Image", "description": "Text-to-image and img2img with MOSS Image.", "kind": "image", "role": "generate", "status": "ready", "status_reason": null, "updated_at": "2026-11-10T05:54:53Z", "pricing": {"per_run_usd": 0.0}, "capabilities": {"prompt": {"required": true, "max_chars": 8000}, "negative_prompt": false, "references": {"image": {"max": 1, "required": 0}, "video": {"max": 0, "required": 0}, "audio": {"max": 0, "required": 0}}, "resolutions": ["1K", "2K"], "default_resolution": "2K", "aspect_ratios": ["1:1", "4:3", "3:4", "16:9", "9:16", "3:2", "2:3", "21:9"], "default_aspect_ratio": "1:1", "sizes": {"1K": {"16:9": "1344x768", "1:1": "1024x1024", "21:9": "1536x656", "2:3": "832x1248", "3:2": "1248x832", "3:4": "896x1152", "4:3": "1152x896", "9:16": "768x1344"}, "2K": {"16:9": "2048x1152", "1:1": "2048x2048", "21:9": "2048x880", "2:3": "1360x2048", "3:2": "2048x1360", "3:4": "1536x2048", "4:3": "2048x1536", "9:16": "1152x2048"}}, "seed": true, "reference_limits": {"image": {"max_bytes": 20971520, "formats": ["png", "jpg", "jpeg", "webp"]}}, "count": {"max": 1}}, "workflow": {"id": "moss-image-upai", "name": "moss-image-upai"}}, {"id": "qwen-2-1-upai.qwen-2-1-object-remover", "name": "Qwen 2.1 Object Remover", "description": "Removes the painted object from image 1 and fills in the background. No prompt.", "kind": "image", "role": "generate", "status": "stale", "status_reason": "source workflow is newer than this export", "updated_at": "2026-12-08T21:55:51Z", "pricing": {"per_run_usd": 0.0}, "capabilities": {"prompt": {"required": false, "max_chars": 0}, "negative_prompt": false, "references": {"image": {"max": 1, "required": 1}, "video": {"max": 0, "required": 0}, "audio": {"max": 0, "required": 0}}, "resolutions": ["1K"], "default_resolution": "1K", "aspect_ratios": ["1:1"], "default_aspect_ratio": "1:1", "sizes": {"1K": {"1:1": "1024x1024"}}, "seed": true, "reference_limits": {"image": {"max_bytes": 20971520, "formats": ["png", "jpg", "jpeg", "webp"]}}, "count": {"max": 4}}, "workflow": {"id": "qwen-2-1-upai", "name": "qwen-2-1-upai"}}, {"id": "qwen-2-1-upai.qwen-2-1-object-mover", "name": "Qwen 2.1 Object Mover", "description": "Moves the object in area 1 to area 2 on image 1. No prompt.", "kind": "image", "role": "generate", "status": "stale", "status_reason": "source workflow is newer than this export", "updated_at": "2026-12-08T21:55:51Z", "pricing": {"per_run_usd": 0.0}, "capabilities": {"prompt": {"required": false, "max_chars": 0}, "negative_prompt": false, "references": {"image": {"max": 1, "required": 1}, "video": {"max": 0, "required": 0}, "audio": {"max": 0, "required": 0}}, "resolutions": ["1K"], "default_resolution": "1K", "aspect_ratios": ["1:1"], "default_aspect_ratio": "1:1", "sizes": {"1K": {"1:1": "1024x1024"}}, "seed": true, "reference_limits": {"image": {"max_bytes": 20971520, "formats": ["png", "jpg", "jpeg", "webp"]}}, "count": {"max": 4}}, "workflow": {"id": "qwen-2-1-upai", "name": "qwen-2-1-upai"}}, {"id": "qwen-2-1-upai.qwen-2-1", "name": "Qwen 2.1", "description": "Qwen image model for text-to-image and edits with up to 10 references.", "kind": "image", "role": "generate", "status": "stale", "status_reason": "source workflow is newer than this export", "updated_at": "2026-12-08T21:55:51Z", "pricing": {"per_run_usd": 0.0}, "capabilities": {"prompt": {"required": true, "max_chars": 2000, "reference_labels": {"image": "<image{n}>"}}, "negative_prompt": false, "references": {"image": {"max": 10, "required": 0}, "video": {"max": 0, "required": 0}, "audio": {"max": 0, "required": 0}}, "resolutions": ["512", "768", "1K", "1.5K", "2K", "4K"], "default_resolution": "1K", "aspect_ratios": ["1:1", "4:3", "3:4", "16:9", "9:16", "3:2", "2:3"], "default_aspect_ratio": "1:1", "sizes": {"1.5K": {"16:9": "2736x1536", "1:1": "1536x1536", "2:3": "1536x2304", "3:2": "2304x1536", "3:4": "1536x2048", "4:3": "2048x1536", "9:16": "1536x2736"}, "1K": {"16:9": "1376x768", "1:1": "1024x1024", "2:3": "832x1248", "3:2": "1248x832", "3:4": "896x1184", "4:3": "1184x896", "9:16": "768x1376"}, "2K": {"16:9": "2752x1536", "1:1": "2048x2048", "2:3": "1696x2528", "3:2": "2528x1696", "3:4": "1792x2400", "4:3": "2400x1792", "9:16": "1536x2752"}, "4K": {"16:9": "5504x3072", "1:1": "4096x4096", "2:3": "3392x5056", "3:2": "5056x3392", "3:4": "3584x4800", "4:3": "4800x3584", "9:16": "3072x5504"}, "512": {"16:9": "912x512", "1:1": "512x512", "2:3": "512x768", "3:2": "768x512", "3:4": "512x688", "4:3": "688x512", "9:16": "512x912"}, "768": {"16:9": "1360x768", "1:1": "768x768", "2:3": "768x1152", "3:2": "1152x768", "3:4": "768x1024", "4:3": "1024x768", "9:16": "768x1360"}}, "seed": true, "reference_limits": {"image": {"max_bytes": 20971520, "formats": ["png", "jpg", "jpeg", "webp"]}}, "count": {"max": 1}}, "workflow": {"id": "qwen-2-1-upai", "name": "qwen-2-1-upai"}}, {"id": "qwen-2-1-upai.qwen-2-1-head-swap", "name": "Qwen 2.1 Head Swap", "description": "Puts the head from image 2 onto the person in image 1. No prompt.", "kind": "image", "role": "generate", "status": "stale", "status_reason": "source workflow is newer than this export", "updated_at": "2026-12-08T21:55:51Z", "pricing": {"per_run_usd": 0.0}, "capabilities": {"prompt": {"required": false, "max_chars": 0, "reference_labels": {"image": "<image{n}>"}}, "negative_prompt": false, "references": {"image": {"max": 2, "required": 2}, "video": {"max": 0, "required": 0}, "audio": {"max": 0, "required": 0}}, "resolutions": ["512", "768", "1K", "1.5K", "2K", "4K"], "default_resolution": "1K", "aspect_ratios": ["Auto"], "default_aspect_ratio": "Auto", "sizes": {"1.5K": {"Auto": "1536x1536"}, "1K": {"Auto": "1024x1024"}, "2K": {"Auto": "2048x2048"}, "4K": {"Auto": "4096x4096"}, "512": {"Auto": "512x512"}, "768": {"Auto": "768x768"}}, "seed": true, "reference_limits": {"image": {"max_bytes": 20971520, "formats": ["png", "jpg", "jpeg", "webp"]}}, "count": {"max": 1}}, "workflow": {"id": "qwen-2-1-upai", "name": "qwen-2-1-upai"}}, {"id": "qwen-2-1-upai.qwen-2-1-body-swap", "name": "Qwen 2.1 Body Swap", "description": "Puts the body and outfit from image 2 into the scene of image 1. No prompt.", "kind": "image", "role": "generate", "status": "stale", "status_reason": "source workflow is newer than this export", "updated_at": "2026-12-08T21:55:51Z", "pricing": {"per_run_usd": 0.0}, "capabilities": {"prompt": {"required": false, "max_chars": 0, "reference_labels": {"image": "<image{n}>"}}, "negative_prompt": false, "references": {"image": {"max": 2, "required": 2}, "video": {"max": 0, "required": 0}, "audio": {"max": 0, "required": 0}}, "resolutions": ["512", "768", "1K", "1.5K", "2K", "4K"], "default_resolution": "1K", "aspect_ratios": ["Auto"], "default_aspect_ratio": "Auto", "sizes": {"1.5K": {"Auto": "1536x1536"}, "1K": {"Auto": "1024x1024"}, "2K": {"Auto": "2048x2048"}, "4K": {"Auto": "4096x4096"}, "512": {"Auto": "512x512"}, "768": {"Auto": "768x768"}}, "seed": true, "reference_limits": {"image": {"max_bytes": 20971520, "formats": ["png", "jpg", "jpeg", "webp"]}}, "count": {"max": 1}}, "workflow": {"id": "qwen-2-1-upai", "name": "qwen-2-1-upai"}}, {"id": "qwen-2-1-upai.qwen-2-1-outpaint", "name": "Qwen 2.1 Outpaint", "description": "Extends image 1 to the chosen size and aspect. No prompt.", "kind": "image", "role": "generate", "status": "stale", "status_reason": "source workflow is newer than this export", "updated_at": "2026-12-08T21:55:51Z", "pricing": {"per_run_usd": 0.0}, "capabilities": {"prompt": {"required": false, "max_chars": 0, "reference_labels": {"image": "<image{n}>"}}, "negative_prompt": false, "references": {"image": {"max": 1, "required": 1}, "video": {"max": 0, "required": 0}, "audio": {"max": 0, "required": 0}}, "resolutions": ["512", "768", "1K", "1.5K", "2K", "4K"], "default_resolution": "1K", "aspect_ratios": ["1:1", "4:3", "3:4", "16:9", "9:16", "3:2", "2:3"], "default_aspect_ratio": "1:1", "sizes": {"1.5K": {"16:9": "2736x1536", "1:1": "1536x1536", "2:3": "1536x2304", "3:2": "2304x1536", "3:4": "1536x2048", "4:3": "2048x1536", "9:16": "1536x2736"}, "1K": {"16:9": "1376x768", "1:1": "1024x1024", "2:3": "832x1248", "3:2": "1248x832", "3:4": "896x1184", "4:3": "1184x896", "9:16": "768x1376"}, "2K": {"16:9": "2752x1536", "1:1": "2048x2048", "2:3": "1696x2528", "3:2": "2528x1696", "3:4": "1792x2400", "4:3": "2400x1792", "9:16": "1536x2752"}, "4K": {"16:9": "5504x3072", "1:1": "4096x4096", "2:3": "3392x5056", "3:2": "5056x3392", "3:4": "3584x4800", "4:3": "4800x3584", "9:16": "3072x5504"}, "512": {"16:9": "912x512", "1:1": "512x512", "2:3": "512x768", "3:2": "768x512", "3:4": "512x688", "4:3": "688x512", "9:16": "512x912"}, "768": {"16:9": "1360x768", "1:1": "768x768", "2:3": "768x1152", "3:2": "1152x768", "3:4": "768x1024", "4:3": "1024x768", "9:16": "768x1360"}}, "seed": true, "reference_limits": {"image": {"max_bytes": 20971520, "formats": ["png", "jpg", "jpeg", "webp"]}}, "count": {"max": 1}}, "workflow": {"id": "qwen-2-1-upai", "name": "qwen-2-1-upai"}}, {"id": "qwen-2-1-upai.qwen-2-1-mask-areas", "name": "Qwen 2.1 Mask Areas", "description": "Edits image 1 inside painted areas, each area with its own prompt.", "kind": "image", "role": "generate", "status": "stale", "status_reason": "source workflow is newer than this export", "updated_at": "2026-12-08T21:55:51Z", "pricing": {"per_run_usd": 0.0}, "capabilities": {"prompt": {"required": true, "max_chars": 2000, "reference_labels": {"video": "<image{n}>"}}, "negative_prompt": true, "references": {"image": {"max": 1, "required": 1}, "video": {"max": 0, "required": 0}, "audio": {"max": 0, "required": 0}}, "resolutions": ["1K"], "default_resolution": "1K", "aspect_ratios": ["1:1"], "default_aspect_ratio": "1:1", "sizes": {"1K": {"1:1": "1024x1024"}}, "seed": true, "reference_limits": {"image": {"max_bytes": 20971520, "formats": ["png", "jpg", "jpeg", "webp"]}}, "count": {"max": 4}}, "workflow": {"id": "qwen-2-1-upai", "name": "qwen-2-1-upai"}}, {"id": "z-image-upai.z-image", "name": "Z-Image", "description": "Text-to-image and img2img with Z-Image base.", "kind": "image", "role": "generate", "status": "ready", "status_reason": null, "updated_at": "2026-11-10T05:54:51Z", "pricing": {"per_run_usd": 0.0}, "capabilities": {"prompt": {"required": true, "max_chars": 4000}, "negative_prompt": false, "references": {"image": {"max": 1, "required": 0}, "video": {"max": 0, "required": 0}, "audio": {"max": 0, "required": 0}}, "resolutions": ["1K", "2K"], "default_resolution": "2K", "aspect_ratios": ["1:1", "4:3", "3:4", "16:9", "9:16", "3:2", "2:3", "21:9"], "default_aspect_ratio": "1:1", "sizes": {"1K": {"16:9": "1344x768", "1:1": "1024x1024", "21:9": "1536x656", "2:3": "832x1248", "3:2": "1248x832", "3:4": "896x1152", "4:3": "1152x896", "9:16": "768x1344"}, "2K": {"16:9": "2048x1152", "1:1": "2048x2048", "21:9": "2048x880", "2:3": "1360x2048", "3:2": "2048x1360", "3:4": "1536x2048", "4:3": "2048x1536", "9:16": "1152x2048"}}, "seed": true, "reference_limits": {"image": {"max_bytes": 20971520, "formats": ["png", "jpg", "jpeg", "webp"]}}, "count": {"max": 1}}, "workflow": {"id": "z-image-upai", "name": "z-image-upai"}}]}
+{
+  "data": [
+    {
+      "id": "core-tools-upai.core-upscale-image-7b",
+      "name": "SeedVR2 7B Image Upscale",
+      "description": "Upscales image 1 with SeedVR2 7B. No prompt.",
+      "kind": "image",
+      "role": "generate",
+      "status": "stale",
+      "status_reason": "source workflow is newer than this export",
+      "updated_at": "2026-12-08T22:01:41Z",
+      "pricing": {
+        "per_run_usd": 0.0
+      },
+      "capabilities": {
+        "prompt": {
+          "required": false,
+          "max_chars": 0
+        },
+        "negative_prompt": false,
+        "references": {
+          "image": {
+            "max": 1,
+            "required": 1
+          },
+          "video": {
+            "max": 0,
+            "required": 0
+          },
+          "audio": {
+            "max": 0,
+            "required": 0
+          }
+        },
+        "resolutions": [
+          "2K",
+          "4K"
+        ],
+        "default_resolution": "2K",
+        "aspect_ratios": [
+          "1:1",
+          "16:9",
+          "9:16"
+        ],
+        "default_aspect_ratio": "1:1",
+        "sizes": {
+          "2K": {
+            "16:9": "2560x1440",
+            "1:1": "2048x2048",
+            "9:16": "1440x2560"
+          },
+          "4K": {
+            "16:9": "3840x2160",
+            "1:1": "2160x2160",
+            "9:16": "2160x3840"
+          }
+        },
+        "seed": true,
+        "reference_limits": {
+          "image": {
+            "max_bytes": 20971520,
+            "formats": [
+              "png",
+              "jpg",
+              "jpeg",
+              "webp"
+            ]
+          }
+        },
+        "count": {
+          "max": 1
+        }
+      },
+      "workflow": {
+        "id": "core-tools-upai",
+        "name": "core-tools-upai"
+      }
+    },
+    {
+      "id": "core-tools-upai.core-restore",
+      "name": "SeedVR2 Detail Restore",
+      "description": "Restores detail in image 1 with SeedVR2 3B. No prompt.",
+      "kind": "image",
+      "role": "generate",
+      "status": "stale",
+      "status_reason": "source workflow is newer than this export",
+      "updated_at": "2026-12-08T22:01:41Z",
+      "pricing": {
+        "per_run_usd": 0.0
+      },
+      "capabilities": {
+        "prompt": {
+          "required": false,
+          "max_chars": 0
+        },
+        "negative_prompt": false,
+        "references": {
+          "image": {
+            "max": 1,
+            "required": 1
+          },
+          "video": {
+            "max": 0,
+            "required": 0
+          },
+          "audio": {
+            "max": 0,
+            "required": 0
+          }
+        },
+        "resolutions": [
+          "2K",
+          "4K"
+        ],
+        "default_resolution": "2K",
+        "aspect_ratios": [
+          "1:1",
+          "16:9",
+          "9:16"
+        ],
+        "default_aspect_ratio": "1:1",
+        "sizes": {
+          "2K": {
+            "16:9": "2560x1440",
+            "1:1": "2048x2048",
+            "9:16": "1440x2560"
+          },
+          "4K": {
+            "16:9": "3840x2160",
+            "1:1": "2160x2160",
+            "9:16": "2160x3840"
+          }
+        },
+        "seed": true,
+        "reference_limits": {
+          "image": {
+            "max_bytes": 20971520,
+            "formats": [
+              "png",
+              "jpg",
+              "jpeg",
+              "webp"
+            ]
+          }
+        },
+        "count": {
+          "max": 1
+        }
+      },
+      "workflow": {
+        "id": "core-tools-upai",
+        "name": "core-tools-upai"
+      }
+    },
+    {
+      "id": "core-tools-upai.core-remove-background",
+      "name": "BiRefNet HR Background Removal",
+      "description": "Removes the background from image 1 with BiRefNet HR. No prompt.",
+      "kind": "image",
+      "role": "generate",
+      "status": "stale",
+      "status_reason": "source workflow is newer than this export",
+      "updated_at": "2026-12-08T22:01:41Z",
+      "pricing": {
+        "per_run_usd": 0.0
+      },
+      "capabilities": {
+        "prompt": {
+          "required": false,
+          "max_chars": 0
+        },
+        "negative_prompt": false,
+        "references": {
+          "image": {
+            "max": 1,
+            "required": 1
+          },
+          "video": {
+            "max": 0,
+            "required": 0
+          },
+          "audio": {
+            "max": 0,
+            "required": 0
+          }
+        },
+        "resolutions": [
+          "2K",
+          "4K"
+        ],
+        "default_resolution": "2K",
+        "aspect_ratios": [
+          "1:1",
+          "16:9",
+          "9:16"
+        ],
+        "default_aspect_ratio": "1:1",
+        "sizes": {
+          "2K": {
+            "16:9": "2560x1440",
+            "1:1": "2048x2048",
+            "9:16": "1440x2560"
+          },
+          "4K": {
+            "16:9": "3840x2160",
+            "1:1": "2160x2160",
+            "9:16": "2160x3840"
+          }
+        },
+        "seed": true,
+        "reference_limits": {
+          "image": {
+            "max_bytes": 20971520,
+            "formats": [
+              "png",
+              "jpg",
+              "jpeg",
+              "webp"
+            ]
+          }
+        },
+        "count": {
+          "max": 1
+        }
+      },
+      "workflow": {
+        "id": "core-tools-upai",
+        "name": "core-tools-upai"
+      }
+    },
+    {
+      "id": "core-tools-upai.core-upscale-image-3b",
+      "name": "SeedVR2 3B Image Upscale",
+      "description": "Upscales image 1 with SeedVR2 3B. No prompt.",
+      "kind": "image",
+      "role": "generate",
+      "status": "stale",
+      "status_reason": "source workflow is newer than this export",
+      "updated_at": "2026-12-08T22:01:41Z",
+      "pricing": {
+        "per_run_usd": 0.0
+      },
+      "capabilities": {
+        "prompt": {
+          "required": false,
+          "max_chars": 0
+        },
+        "negative_prompt": false,
+        "references": {
+          "image": {
+            "max": 1,
+            "required": 1
+          },
+          "video": {
+            "max": 0,
+            "required": 0
+          },
+          "audio": {
+            "max": 0,
+            "required": 0
+          }
+        },
+        "resolutions": [
+          "2K",
+          "4K"
+        ],
+        "default_resolution": "2K",
+        "aspect_ratios": [
+          "1:1",
+          "16:9",
+          "9:16"
+        ],
+        "default_aspect_ratio": "1:1",
+        "sizes": {
+          "2K": {
+            "16:9": "2560x1440",
+            "1:1": "2048x2048",
+            "9:16": "1440x2560"
+          },
+          "4K": {
+            "16:9": "3840x2160",
+            "1:1": "2160x2160",
+            "9:16": "2160x3840"
+          }
+        },
+        "seed": true,
+        "reference_limits": {
+          "image": {
+            "max_bytes": 20971520,
+            "formats": [
+              "png",
+              "jpg",
+              "jpeg",
+              "webp"
+            ]
+          }
+        },
+        "count": {
+          "max": 1
+        }
+      },
+      "workflow": {
+        "id": "core-tools-upai",
+        "name": "core-tools-upai"
+      }
+    },
+    {
+      "id": "flux-2-klein-upai.flux-2-klein",
+      "name": "FLUX.2 Klein",
+      "description": "Text-to-image and multi-image editing with FLUX.2 Klein 9B distilled.",
+      "kind": "image",
+      "role": "generate",
+      "status": "ready",
+      "status_reason": null,
+      "updated_at": "2026-11-10T05:55:33Z",
+      "pricing": {
+        "per_run_usd": 0.0
+      },
+      "capabilities": {
+        "prompt": {
+          "required": true,
+          "max_chars": 2000
+        },
+        "negative_prompt": false,
+        "references": {
+          "image": {
+            "max": 4,
+            "required": 0
+          },
+          "video": {
+            "max": 0,
+            "required": 0
+          },
+          "audio": {
+            "max": 0,
+            "required": 0
+          }
+        },
+        "resolutions": [
+          "1K",
+          "2K",
+          "4MP"
+        ],
+        "default_resolution": "1K",
+        "aspect_ratios": [
+          "1:1",
+          "4:3",
+          "3:4",
+          "16:9",
+          "9:16",
+          "3:2",
+          "2:3",
+          "21:9"
+        ],
+        "default_aspect_ratio": "1:1",
+        "sizes": {
+          "1K": {
+            "16:9": "1344x768",
+            "1:1": "1024x1024",
+            "21:9": "1536x656",
+            "2:3": "832x1248",
+            "3:2": "1248x832",
+            "3:4": "896x1152",
+            "4:3": "1152x896",
+            "9:16": "768x1344"
+          },
+          "2K": {
+            "16:9": "1920x1088",
+            "1:1": "1408x1408",
+            "21:9": "2048x880",
+            "2:3": "1152x1728",
+            "3:2": "1728x1152",
+            "3:4": "1216x1632",
+            "4:3": "1632x1216",
+            "9:16": "1088x1920"
+          },
+          "4MP": {
+            "16:9": "2048x1152",
+            "1:1": "2048x2048",
+            "21:9": "2048x880",
+            "2:3": "1360x2048",
+            "3:2": "2048x1360",
+            "3:4": "1536x2048",
+            "4:3": "2048x1536",
+            "9:16": "1152x2048"
+          }
+        },
+        "seed": true,
+        "reference_limits": {
+          "image": {
+            "max_bytes": 20971520,
+            "formats": [
+              "png",
+              "jpg",
+              "jpeg",
+              "webp"
+            ]
+          }
+        },
+        "count": {
+          "max": 1
+        }
+      },
+      "workflow": {
+        "id": "flux-2-klein-upai",
+        "name": "flux-2-klein-upai"
+      }
+    },
+    {
+      "id": "ideogram-4-upai.ideogram-4",
+      "name": "Ideogram 4",
+      "description": "Text-to-image with local Ideogram 4 weights.",
+      "kind": "image",
+      "role": "generate",
+      "status": "ready",
+      "status_reason": null,
+      "updated_at": "2026-11-10T05:55:04Z",
+      "pricing": {
+        "per_run_usd": 0.0
+      },
+      "capabilities": {
+        "prompt": {
+          "required": true,
+          "max_chars": 12000
+        },
+        "negative_prompt": false,
+        "references": {
+          "image": {
+            "max": 0,
+            "required": 0
+          },
+          "video": {
+            "max": 0,
+            "required": 0
+          },
+          "audio": {
+            "max": 0,
+            "required": 0
+          }
+        },
+        "resolutions": [
+          "1K",
+          "2K"
+        ],
+        "default_resolution": "2K",
+        "aspect_ratios": [
+          "1:1",
+          "4:3",
+          "3:4",
+          "16:9",
+          "9:16",
+          "2:1",
+          "1:2",
+          "21:9",
+          "9:21",
+          "3:1",
+          "1:3"
+        ],
+        "default_aspect_ratio": "1:1",
+        "sizes": {
+          "1K": {
+            "16:9": "1344x768",
+            "1:1": "1024x1024",
+            "1:2": "720x1440",
+            "1:3": "512x1536",
+            "21:9": "1536x656",
+            "2:1": "1440x720",
+            "3:1": "1536x512",
+            "3:4": "880x1152",
+            "4:3": "1152x880",
+            "9:16": "768x1344",
+            "9:21": "656x1536"
+          },
+          "2K": {
+            "16:9": "2048x1152",
+            "1:1": "2048x2048",
+            "1:2": "1024x2048",
+            "1:3": "688x2048",
+            "21:9": "2048x880",
+            "2:1": "2048x1024",
+            "3:1": "2048x688",
+            "3:4": "1536x2048",
+            "4:3": "2048x1536",
+            "9:16": "1152x2048",
+            "9:21": "880x2048"
+          }
+        },
+        "seed": true,
+        "reference_limits": {
+          "image": {
+            "max_bytes": 20971520,
+            "formats": [
+              "png",
+              "jpg",
+              "jpeg",
+              "webp"
+            ]
+          }
+        },
+        "count": {
+          "max": 1
+        }
+      },
+      "workflow": {
+        "id": "ideogram-4-upai",
+        "name": "ideogram-4-upai"
+      }
+    },
+    {
+      "id": "krea-2-upai.krea-2",
+      "name": "Krea 2",
+      "description": "Text-to-image and style reference with Krea 2 Turbo.",
+      "kind": "image",
+      "role": "generate",
+      "status": "ready",
+      "status_reason": null,
+      "updated_at": "2026-11-10T05:55:02Z",
+      "pricing": {
+        "per_run_usd": 0.0
+      },
+      "capabilities": {
+        "prompt": {
+          "required": true,
+          "max_chars": 4000
+        },
+        "negative_prompt": false,
+        "references": {
+          "image": {
+            "max": 2,
+            "required": 0
+          },
+          "video": {
+            "max": 0,
+            "required": 0
+          },
+          "audio": {
+            "max": 0,
+            "required": 0
+          }
+        },
+        "resolutions": [
+          "1K",
+          "2K"
+        ],
+        "default_resolution": "2K",
+        "aspect_ratios": [
+          "1:1",
+          "4:3",
+          "3:4",
+          "3:2",
+          "2:3",
+          "16:9",
+          "9:16",
+          "2.35:1"
+        ],
+        "default_aspect_ratio": "1:1",
+        "sizes": {
+          "1K": {
+            "16:9": "1376x768",
+            "1:1": "1024x1024",
+            "2.35:1": "1568x672",
+            "2:3": "832x1248",
+            "3:2": "1248x832",
+            "3:4": "896x1184",
+            "4:3": "1184x896",
+            "9:16": "768x1376"
+          },
+          "2K": {
+            "16:9": "2048x1152",
+            "1:1": "2048x2048",
+            "2.35:1": "2048x880",
+            "2:3": "1360x2048",
+            "3:2": "2048x1360",
+            "3:4": "1536x2048",
+            "4:3": "2048x1536",
+            "9:16": "1152x2048"
+          }
+        },
+        "seed": true,
+        "reference_limits": {
+          "image": {
+            "max_bytes": 20971520,
+            "formats": [
+              "png",
+              "jpg",
+              "jpeg",
+              "webp"
+            ]
+          }
+        },
+        "count": {
+          "max": 1
+        }
+      },
+      "workflow": {
+        "id": "krea-2-upai",
+        "name": "krea-2-upai"
+      }
+    },
+    {
+      "id": "moss-image-upai.moss-image",
+      "name": "MOSS Image",
+      "description": "Text-to-image and img2img with MOSS Image.",
+      "kind": "image",
+      "role": "generate",
+      "status": "ready",
+      "status_reason": null,
+      "updated_at": "2026-11-10T05:54:53Z",
+      "pricing": {
+        "per_run_usd": 0.0
+      },
+      "capabilities": {
+        "prompt": {
+          "required": true,
+          "max_chars": 8000
+        },
+        "negative_prompt": false,
+        "references": {
+          "image": {
+            "max": 1,
+            "required": 0
+          },
+          "video": {
+            "max": 0,
+            "required": 0
+          },
+          "audio": {
+            "max": 0,
+            "required": 0
+          }
+        },
+        "resolutions": [
+          "1K",
+          "2K"
+        ],
+        "default_resolution": "2K",
+        "aspect_ratios": [
+          "1:1",
+          "4:3",
+          "3:4",
+          "16:9",
+          "9:16",
+          "3:2",
+          "2:3",
+          "21:9"
+        ],
+        "default_aspect_ratio": "1:1",
+        "sizes": {
+          "1K": {
+            "16:9": "1344x768",
+            "1:1": "1024x1024",
+            "21:9": "1536x656",
+            "2:3": "832x1248",
+            "3:2": "1248x832",
+            "3:4": "896x1152",
+            "4:3": "1152x896",
+            "9:16": "768x1344"
+          },
+          "2K": {
+            "16:9": "2048x1152",
+            "1:1": "2048x2048",
+            "21:9": "2048x880",
+            "2:3": "1360x2048",
+            "3:2": "2048x1360",
+            "3:4": "1536x2048",
+            "4:3": "2048x1536",
+            "9:16": "1152x2048"
+          }
+        },
+        "seed": true,
+        "reference_limits": {
+          "image": {
+            "max_bytes": 20971520,
+            "formats": [
+              "png",
+              "jpg",
+              "jpeg",
+              "webp"
+            ]
+          }
+        },
+        "count": {
+          "max": 1
+        }
+      },
+      "workflow": {
+        "id": "moss-image-upai",
+        "name": "moss-image-upai"
+      }
+    },
+    {
+      "id": "qwen-2-1-upai.qwen-2-1-object-remover",
+      "name": "Qwen 2.1 Object Remover",
+      "description": "Removes the painted object from image 1 and fills in the background. No prompt.",
+      "kind": "image",
+      "role": "generate",
+      "status": "stale",
+      "status_reason": "source workflow is newer than this export",
+      "updated_at": "2026-12-08T21:55:51Z",
+      "pricing": {
+        "per_run_usd": 0.0
+      },
+      "capabilities": {
+        "prompt": {
+          "required": false,
+          "max_chars": 0
+        },
+        "negative_prompt": false,
+        "references": {
+          "image": {
+            "max": 1,
+            "required": 1
+          },
+          "video": {
+            "max": 0,
+            "required": 0
+          },
+          "audio": {
+            "max": 0,
+            "required": 0
+          }
+        },
+        "resolutions": [
+          "1K"
+        ],
+        "default_resolution": "1K",
+        "aspect_ratios": [
+          "1:1"
+        ],
+        "default_aspect_ratio": "1:1",
+        "sizes": {
+          "1K": {
+            "1:1": "1024x1024"
+          }
+        },
+        "seed": true,
+        "reference_limits": {
+          "image": {
+            "max_bytes": 20971520,
+            "formats": [
+              "png",
+              "jpg",
+              "jpeg",
+              "webp"
+            ]
+          }
+        },
+        "count": {
+          "max": 4
+        }
+      },
+      "workflow": {
+        "id": "qwen-2-1-upai",
+        "name": "qwen-2-1-upai"
+      }
+    },
+    {
+      "id": "qwen-2-1-upai.qwen-2-1-object-mover",
+      "name": "Qwen 2.1 Object Mover",
+      "description": "Moves the object in area 1 to area 2 on image 1. No prompt.",
+      "kind": "image",
+      "role": "generate",
+      "status": "stale",
+      "status_reason": "source workflow is newer than this export",
+      "updated_at": "2026-12-08T21:55:51Z",
+      "pricing": {
+        "per_run_usd": 0.0
+      },
+      "capabilities": {
+        "prompt": {
+          "required": false,
+          "max_chars": 0
+        },
+        "negative_prompt": false,
+        "references": {
+          "image": {
+            "max": 1,
+            "required": 1
+          },
+          "video": {
+            "max": 0,
+            "required": 0
+          },
+          "audio": {
+            "max": 0,
+            "required": 0
+          }
+        },
+        "resolutions": [
+          "1K"
+        ],
+        "default_resolution": "1K",
+        "aspect_ratios": [
+          "1:1"
+        ],
+        "default_aspect_ratio": "1:1",
+        "sizes": {
+          "1K": {
+            "1:1": "1024x1024"
+          }
+        },
+        "seed": true,
+        "reference_limits": {
+          "image": {
+            "max_bytes": 20971520,
+            "formats": [
+              "png",
+              "jpg",
+              "jpeg",
+              "webp"
+            ]
+          }
+        },
+        "count": {
+          "max": 4
+        }
+      },
+      "workflow": {
+        "id": "qwen-2-1-upai",
+        "name": "qwen-2-1-upai"
+      }
+    },
+    {
+      "id": "qwen-2-1-upai.qwen-2-1",
+      "name": "Qwen 2.1",
+      "description": "Qwen image model for text-to-image and edits with up to 10 references.",
+      "kind": "image",
+      "role": "generate",
+      "status": "stale",
+      "status_reason": "source workflow is newer than this export",
+      "updated_at": "2026-12-08T21:55:51Z",
+      "pricing": {
+        "per_run_usd": 0.0
+      },
+      "capabilities": {
+        "prompt": {
+          "required": true,
+          "max_chars": 2000,
+          "reference_labels": {
+            "image": "<image{n}>"
+          }
+        },
+        "negative_prompt": false,
+        "references": {
+          "image": {
+            "max": 10,
+            "required": 0
+          },
+          "video": {
+            "max": 0,
+            "required": 0
+          },
+          "audio": {
+            "max": 0,
+            "required": 0
+          }
+        },
+        "resolutions": [
+          "512",
+          "768",
+          "1K",
+          "1.5K",
+          "2K",
+          "4K"
+        ],
+        "default_resolution": "1K",
+        "aspect_ratios": [
+          "1:1",
+          "4:3",
+          "3:4",
+          "16:9",
+          "9:16",
+          "3:2",
+          "2:3"
+        ],
+        "default_aspect_ratio": "1:1",
+        "sizes": {
+          "1.5K": {
+            "16:9": "2736x1536",
+            "1:1": "1536x1536",
+            "2:3": "1536x2304",
+            "3:2": "2304x1536",
+            "3:4": "1536x2048",
+            "4:3": "2048x1536",
+            "9:16": "1536x2736"
+          },
+          "1K": {
+            "16:9": "1376x768",
+            "1:1": "1024x1024",
+            "2:3": "832x1248",
+            "3:2": "1248x832",
+            "3:4": "896x1184",
+            "4:3": "1184x896",
+            "9:16": "768x1376"
+          },
+          "2K": {
+            "16:9": "2752x1536",
+            "1:1": "2048x2048",
+            "2:3": "1696x2528",
+            "3:2": "2528x1696",
+            "3:4": "1792x2400",
+            "4:3": "2400x1792",
+            "9:16": "1536x2752"
+          },
+          "4K": {
+            "16:9": "5504x3072",
+            "1:1": "4096x4096",
+            "2:3": "3392x5056",
+            "3:2": "5056x3392",
+            "3:4": "3584x4800",
+            "4:3": "4800x3584",
+            "9:16": "3072x5504"
+          },
+          "512": {
+            "16:9": "912x512",
+            "1:1": "512x512",
+            "2:3": "512x768",
+            "3:2": "768x512",
+            "3:4": "512x688",
+            "4:3": "688x512",
+            "9:16": "512x912"
+          },
+          "768": {
+            "16:9": "1360x768",
+            "1:1": "768x768",
+            "2:3": "768x1152",
+            "3:2": "1152x768",
+            "3:4": "768x1024",
+            "4:3": "1024x768",
+            "9:16": "768x1360"
+          }
+        },
+        "seed": true,
+        "reference_limits": {
+          "image": {
+            "max_bytes": 20971520,
+            "formats": [
+              "png",
+              "jpg",
+              "jpeg",
+              "webp"
+            ]
+          }
+        },
+        "count": {
+          "max": 1
+        }
+      },
+      "workflow": {
+        "id": "qwen-2-1-upai",
+        "name": "qwen-2-1-upai"
+      }
+    },
+    {
+      "id": "qwen-2-1-upai.qwen-2-1-head-swap",
+      "name": "Qwen 2.1 Head Swap",
+      "description": "Puts the head from image 2 onto the person in image 1. No prompt.",
+      "kind": "image",
+      "role": "generate",
+      "status": "stale",
+      "status_reason": "source workflow is newer than this export",
+      "updated_at": "2026-12-08T21:55:51Z",
+      "pricing": {
+        "per_run_usd": 0.0
+      },
+      "capabilities": {
+        "prompt": {
+          "required": false,
+          "max_chars": 0,
+          "reference_labels": {
+            "image": "<image{n}>"
+          }
+        },
+        "negative_prompt": false,
+        "references": {
+          "image": {
+            "max": 2,
+            "required": 2
+          },
+          "video": {
+            "max": 0,
+            "required": 0
+          },
+          "audio": {
+            "max": 0,
+            "required": 0
+          }
+        },
+        "resolutions": [
+          "512",
+          "768",
+          "1K",
+          "1.5K",
+          "2K",
+          "4K"
+        ],
+        "default_resolution": "1K",
+        "aspect_ratios": [
+          "Auto"
+        ],
+        "default_aspect_ratio": "Auto",
+        "sizes": {
+          "1.5K": {
+            "Auto": "1536x1536"
+          },
+          "1K": {
+            "Auto": "1024x1024"
+          },
+          "2K": {
+            "Auto": "2048x2048"
+          },
+          "4K": {
+            "Auto": "4096x4096"
+          },
+          "512": {
+            "Auto": "512x512"
+          },
+          "768": {
+            "Auto": "768x768"
+          }
+        },
+        "seed": true,
+        "reference_limits": {
+          "image": {
+            "max_bytes": 20971520,
+            "formats": [
+              "png",
+              "jpg",
+              "jpeg",
+              "webp"
+            ]
+          }
+        },
+        "count": {
+          "max": 1
+        }
+      },
+      "workflow": {
+        "id": "qwen-2-1-upai",
+        "name": "qwen-2-1-upai"
+      }
+    },
+    {
+      "id": "qwen-2-1-upai.qwen-2-1-body-swap",
+      "name": "Qwen 2.1 Body Swap",
+      "description": "Puts the body and outfit from image 2 into the scene of image 1. No prompt.",
+      "kind": "image",
+      "role": "generate",
+      "status": "stale",
+      "status_reason": "source workflow is newer than this export",
+      "updated_at": "2026-12-08T21:55:51Z",
+      "pricing": {
+        "per_run_usd": 0.0
+      },
+      "capabilities": {
+        "prompt": {
+          "required": false,
+          "max_chars": 0,
+          "reference_labels": {
+            "image": "<image{n}>"
+          }
+        },
+        "negative_prompt": false,
+        "references": {
+          "image": {
+            "max": 2,
+            "required": 2
+          },
+          "video": {
+            "max": 0,
+            "required": 0
+          },
+          "audio": {
+            "max": 0,
+            "required": 0
+          }
+        },
+        "resolutions": [
+          "512",
+          "768",
+          "1K",
+          "1.5K",
+          "2K",
+          "4K"
+        ],
+        "default_resolution": "1K",
+        "aspect_ratios": [
+          "Auto"
+        ],
+        "default_aspect_ratio": "Auto",
+        "sizes": {
+          "1.5K": {
+            "Auto": "1536x1536"
+          },
+          "1K": {
+            "Auto": "1024x1024"
+          },
+          "2K": {
+            "Auto": "2048x2048"
+          },
+          "4K": {
+            "Auto": "4096x4096"
+          },
+          "512": {
+            "Auto": "512x512"
+          },
+          "768": {
+            "Auto": "768x768"
+          }
+        },
+        "seed": true,
+        "reference_limits": {
+          "image": {
+            "max_bytes": 20971520,
+            "formats": [
+              "png",
+              "jpg",
+              "jpeg",
+              "webp"
+            ]
+          }
+        },
+        "count": {
+          "max": 1
+        }
+      },
+      "workflow": {
+        "id": "qwen-2-1-upai",
+        "name": "qwen-2-1-upai"
+      }
+    },
+    {
+      "id": "qwen-2-1-upai.qwen-2-1-outpaint",
+      "name": "Qwen 2.1 Outpaint",
+      "description": "Extends image 1 to the chosen size and aspect. No prompt.",
+      "kind": "image",
+      "role": "generate",
+      "status": "stale",
+      "status_reason": "source workflow is newer than this export",
+      "updated_at": "2026-12-08T21:55:51Z",
+      "pricing": {
+        "per_run_usd": 0.0
+      },
+      "capabilities": {
+        "prompt": {
+          "required": false,
+          "max_chars": 0,
+          "reference_labels": {
+            "image": "<image{n}>"
+          }
+        },
+        "negative_prompt": false,
+        "references": {
+          "image": {
+            "max": 1,
+            "required": 1
+          },
+          "video": {
+            "max": 0,
+            "required": 0
+          },
+          "audio": {
+            "max": 0,
+            "required": 0
+          }
+        },
+        "resolutions": [
+          "512",
+          "768",
+          "1K",
+          "1.5K",
+          "2K",
+          "4K"
+        ],
+        "default_resolution": "1K",
+        "aspect_ratios": [
+          "1:1",
+          "4:3",
+          "3:4",
+          "16:9",
+          "9:16",
+          "3:2",
+          "2:3"
+        ],
+        "default_aspect_ratio": "1:1",
+        "sizes": {
+          "1.5K": {
+            "16:9": "2736x1536",
+            "1:1": "1536x1536",
+            "2:3": "1536x2304",
+            "3:2": "2304x1536",
+            "3:4": "1536x2048",
+            "4:3": "2048x1536",
+            "9:16": "1536x2736"
+          },
+          "1K": {
+            "16:9": "1376x768",
+            "1:1": "1024x1024",
+            "2:3": "832x1248",
+            "3:2": "1248x832",
+            "3:4": "896x1184",
+            "4:3": "1184x896",
+            "9:16": "768x1376"
+          },
+          "2K": {
+            "16:9": "2752x1536",
+            "1:1": "2048x2048",
+            "2:3": "1696x2528",
+            "3:2": "2528x1696",
+            "3:4": "1792x2400",
+            "4:3": "2400x1792",
+            "9:16": "1536x2752"
+          },
+          "4K": {
+            "16:9": "5504x3072",
+            "1:1": "4096x4096",
+            "2:3": "3392x5056",
+            "3:2": "5056x3392",
+            "3:4": "3584x4800",
+            "4:3": "4800x3584",
+            "9:16": "3072x5504"
+          },
+          "512": {
+            "16:9": "912x512",
+            "1:1": "512x512",
+            "2:3": "512x768",
+            "3:2": "768x512",
+            "3:4": "512x688",
+            "4:3": "688x512",
+            "9:16": "512x912"
+          },
+          "768": {
+            "16:9": "1360x768",
+            "1:1": "768x768",
+            "2:3": "768x1152",
+            "3:2": "1152x768",
+            "3:4": "768x1024",
+            "4:3": "1024x768",
+            "9:16": "768x1360"
+          }
+        },
+        "seed": true,
+        "reference_limits": {
+          "image": {
+            "max_bytes": 20971520,
+            "formats": [
+              "png",
+              "jpg",
+              "jpeg",
+              "webp"
+            ]
+          }
+        },
+        "count": {
+          "max": 1
+        }
+      },
+      "workflow": {
+        "id": "qwen-2-1-upai",
+        "name": "qwen-2-1-upai"
+      }
+    },
+    {
+      "id": "qwen-2-1-upai.qwen-2-1-mask-areas",
+      "name": "Qwen 2.1 Mask Areas",
+      "description": "Edits image 1 inside painted areas, each area with its own prompt.",
+      "kind": "image",
+      "role": "generate",
+      "status": "stale",
+      "status_reason": "source workflow is newer than this export",
+      "updated_at": "2026-12-08T21:55:51Z",
+      "pricing": {
+        "per_run_usd": 0.0
+      },
+      "capabilities": {
+        "prompt": {
+          "required": true,
+          "max_chars": 2000,
+          "reference_labels": {
+            "video": "<image{n}>"
+          }
+        },
+        "negative_prompt": true,
+        "references": {
+          "image": {
+            "max": 1,
+            "required": 1
+          },
+          "video": {
+            "max": 0,
+            "required": 0
+          },
+          "audio": {
+            "max": 0,
+            "required": 0
+          }
+        },
+        "resolutions": [
+          "1K"
+        ],
+        "default_resolution": "1K",
+        "aspect_ratios": [
+          "1:1"
+        ],
+        "default_aspect_ratio": "1:1",
+        "sizes": {
+          "1K": {
+            "1:1": "1024x1024"
+          }
+        },
+        "seed": true,
+        "reference_limits": {
+          "image": {
+            "max_bytes": 20971520,
+            "formats": [
+              "png",
+              "jpg",
+              "jpeg",
+              "webp"
+            ]
+          }
+        },
+        "count": {
+          "max": 4
+        }
+      },
+      "workflow": {
+        "id": "qwen-2-1-upai",
+        "name": "qwen-2-1-upai"
+      }
+    },
+    {
+      "id": "z-image-upai.z-image",
+      "name": "Z-Image",
+      "description": "Text-to-image and img2img with Z-Image base.",
+      "kind": "image",
+      "role": "generate",
+      "status": "ready",
+      "status_reason": null,
+      "updated_at": "2026-11-10T05:54:51Z",
+      "pricing": {
+        "per_run_usd": 0.0
+      },
+      "capabilities": {
+        "prompt": {
+          "required": true,
+          "max_chars": 4000
+        },
+        "negative_prompt": false,
+        "references": {
+          "image": {
+            "max": 1,
+            "required": 0
+          },
+          "video": {
+            "max": 0,
+            "required": 0
+          },
+          "audio": {
+            "max": 0,
+            "required": 0
+          }
+        },
+        "resolutions": [
+          "1K",
+          "2K"
+        ],
+        "default_resolution": "2K",
+        "aspect_ratios": [
+          "1:1",
+          "4:3",
+          "3:4",
+          "16:9",
+          "9:16",
+          "3:2",
+          "2:3",
+          "21:9"
+        ],
+        "default_aspect_ratio": "1:1",
+        "sizes": {
+          "1K": {
+            "16:9": "1344x768",
+            "1:1": "1024x1024",
+            "21:9": "1536x656",
+            "2:3": "832x1248",
+            "3:2": "1248x832",
+            "3:4": "896x1152",
+            "4:3": "1152x896",
+            "9:16": "768x1344"
+          },
+          "2K": {
+            "16:9": "2048x1152",
+            "1:1": "2048x2048",
+            "21:9": "2048x880",
+            "2:3": "1360x2048",
+            "3:2": "2048x1360",
+            "3:4": "1536x2048",
+            "4:3": "2048x1536",
+            "9:16": "1152x2048"
+          }
+        },
+        "seed": true,
+        "reference_limits": {
+          "image": {
+            "max_bytes": 20971520,
+            "formats": [
+              "png",
+              "jpg",
+              "jpeg",
+              "webp"
+            ]
+          }
+        },
+        "count": {
+          "max": 1
+        }
+      },
+      "workflow": {
+        "id": "z-image-upai",
+        "name": "z-image-upai"
+      }
+    }
+  ]
+}

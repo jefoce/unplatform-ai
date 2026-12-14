@@ -6,10 +6,10 @@
 
 Run local image and video models from ComfyUI. The app talks to ComfyUI through the Unplatform AI node pack over the upai/1 protocol. ComfyUI can run on the same computer or on your local network. These jobs need no OpenRouter key.
 
-| | |
-|---|---|
-| Time | about 10 minutes |
-| Cost | free, your own hardware |
+|          |                                                          |
+| -------- | -------------------------------------------------------- |
+| Time     | about 10 minutes                                         |
+| Cost     | free, your own hardware                                  |
 | You need | ComfyUI, the Unplatform AI node pack, one saved workflow |
 
 ## What you need
@@ -53,19 +53,19 @@ The app deletes a finished result from ComfyUI after it is safely saved.
 
 ## Price modes
 
-| Mode | What it does |
-|---|---|
-| Use model price | Uses the per run price from the UPAI Model node. |
-| Free | Hides the price. |
-| Per run $ | Adds the amount once per generation. |
-| Per second $ | Multiplies the amount by the video length in seconds. |
+| Mode            | What it does                                          |
+| --------------- | ----------------------------------------------------- |
+| Use model price | Uses the per run price from the UPAI Model node.      |
+| Free            | Hides the price.                                      |
+| Per run $       | Adds the amount once per generation.                  |
+| Per second $    | Multiplies the amount by the video length in seconds. |
 
 A local model with a zero price hides its price. An override shows the amount you set. This is different from an API model, which still shows `$0.00`.
 
 ## Model states
 
 - Ready: selectable, Generate works.
-- Stale: selectable, but Generate is blocked until you save the workflow again in ComfyUI. The workflow changed after the last export.
+- Stale: selectable, and Generate keeps running the saved export. A warning says the workflow changed in ComfyUI: open it there and save it to update.
 - Invalid: disabled, with the reason from ComfyUI.
 
 ## Another computer on the network
@@ -84,15 +84,15 @@ Press Delete on an endpoint. The row is removed at once. Until you press Save, a
 
 ## Problems
 
-| What you see | What to do |
-|---|---|
-| Token needed or wrong | Paste the token in the endpoint form, then press Test. |
-| This computer cannot reach ComfyUI: enable LAN access in ComfyUI Settings > Unplatform AI, or add a token | Turn on LAN access, add a token, or use the address of this computer. |
-| Start ComfyUI, then test again | ComfyUI is closed or the URL has the wrong port. Start ComfyUI and press Test. |
-| This server does not speak upai/1 | Install or update the Unplatform AI node pack in ComfyUI, then press Test. |
-| ComfyUI upload space is full | Clear ComfyUI input or temp files, then try again. |
-| This workflow is gone from ComfyUI. | Save the workflow again in ComfyUI, then refresh the models. |
-| Workflow changed in ComfyUI. Save it in ComfyUI, then refresh. | Save the workflow again in ComfyUI, then generate again. |
+| What you see                                                                                              | What to do                                                                     |
+| --------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------ |
+| Token needed or wrong                                                                                     | Paste the token in the endpoint form, then press Test.                         |
+| This computer cannot reach ComfyUI: enable LAN access in ComfyUI Settings > Unplatform AI, or add a token | Turn on LAN access, add a token, or use the address of this computer.          |
+| Start ComfyUI, then test again                                                                            | ComfyUI is closed or the URL has the wrong port. Start ComfyUI and press Test. |
+| This server does not speak upai/1                                                                         | Install or update the Unplatform AI node pack in ComfyUI, then press Test.     |
+| ComfyUI upload space is full                                                                              | Clear ComfyUI input or temp files, then try again.                             |
+| This workflow is gone from ComfyUI.                                                                       | Save the workflow again in ComfyUI, then refresh the models.                   |
+| This workflow changed in ComfyUI. Open it in ComfyUI and save it to update.                               | Open the workflow in ComfyUI and save it, then generate again.                 |
 
 More answers are in [troubleshooting](https://github.com/jefoce/unplatform-ai-provider-node/blob/HEAD/docs/user/troubleshooting.md) and [FAQ](https://github.com/jefoce/unplatform-ai-provider-node/blob/HEAD/docs/user/faq.md).
 

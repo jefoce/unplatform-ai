@@ -23,6 +23,7 @@ import {
 } from './model-catalog-custom'
 import type { PresetSource } from './model-catalog-custom-entries'
 import { loadStaticEntries, STATIC_CATALOG_SOURCE } from './model-catalog-static'
+import { listAvailableTools } from './tool-availability'
 
 const cache = createTtlCache<CatalogEntry[]>({
   key: 'modelCatalogStatic',
@@ -49,6 +50,11 @@ export async function getModelCatalog(params: GetModelCatalogParams = {}): Promi
     cache.get('static', loadStaticEntries),
     ensureCustomCatalog({ isRefresh: isRefreshCustom, isForce }),
   ])
+
+  if (isRefreshCustom && isForce) {
+    // The tools list lives on its own route, so a forced refresh reads it too.
+    await listAvailableTools()
+  }
 
   const toolPresetIds = await toolModelPresetIds()
   const refreshError = refreshFailure({ custom, isRefreshCustom, isForce })

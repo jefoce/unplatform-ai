@@ -13,7 +13,7 @@ import { useCredits } from '@/lib/api/credits'
 import type * as EndpointsStatusModule from '@/lib/api/endpoints-status'
 import { hasReadyEndpoint, useEndpointsStatus } from '@/lib/api/endpoints-status'
 
-import { type CatalogEntry, catalogEntryReason } from '../src/core/catalog'
+import { CATALOG_STALE_REASON, type CatalogEntry, catalogEntryReason } from '../src/core/catalog'
 
 vi.mock('@/features/settings/use-secrets', () => {
   return { useSecrets: vi.fn() }
@@ -38,7 +38,7 @@ const mockCredits = vi.mocked(useCredits)
 const mockCatalog = vi.mocked(useCatalog)
 const mockEndpoints = vi.mocked(useEndpointsStatus)
 
-const STALE_REASON = 'Workflow changed in ComfyUI. Save it in ComfyUI, then refresh.'
+const STALE_REASON = CATALOG_STALE_REASON
 const KEY_REASON = 'Add your OpenRouter key in Settings.'
 
 function Wrapper(props: { children: ReactNode }) {
@@ -212,7 +212,7 @@ describe('ready gate', () => {
   it('runs a stale workflow and keeps its warning in the picker row', () => {
     mockEndpoints.mockReturnValue({ endpoints: [endpoint()], isLoading: false, error: null })
 
-    const entry = customEntry({ reason: 'Workflow changed in ComfyUI since the last save' })
+    const entry = customEntry({ reason: STALE_REASON })
 
     setCatalog([entry])
 
@@ -226,7 +226,7 @@ describe('ready gate', () => {
   it('keeps the stale row warning until the same model turns ready', () => {
     mockEndpoints.mockReturnValue({ endpoints: [endpoint()], isLoading: false, error: null })
 
-    const stale = customEntry({ reason: 'Workflow changed in ComfyUI since the last save' })
+    const stale = customEntry({ reason: STALE_REASON })
     const ready = customEntry()
 
     setCatalog([stale])
