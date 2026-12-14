@@ -21,6 +21,7 @@ interface UseMaskAreaListParams {
   height: number
   load: (mask: Uint8Array) => void
   transport: MaskTransport
+  labelTemplate: string
 }
 
 export interface MaskAreaListActions {
@@ -38,7 +39,18 @@ export interface MaskAreaListActions {
  * Selection, creation, resize and shape changes for the area list.
  */
 export function useMaskAreaList(params: UseMaskAreaListParams): MaskAreaListActions {
-  const { areas, setAreas, activeId, setActiveId, history, width, height, load, transport } = params
+  const {
+    areas,
+    setAreas,
+    activeId,
+    setActiveId,
+    history,
+    width,
+    height,
+    load,
+    transport,
+    labelTemplate,
+  } = params
 
   const onSelectArea = (id: string) => {
     const chosen = areas.find((area) => {
@@ -97,6 +109,7 @@ export function useMaskAreaList(params: UseMaskAreaListParams): MaskAreaListActi
     height,
     load,
     transport,
+    labelTemplate,
   })
 
   return { onSelectArea, onCreateBrush, onCreateRect, ...mutations }

@@ -20,6 +20,7 @@ interface UseMaskAreaMutationsParams {
   height: number
   load: (mask: Uint8Array) => void
   transport: MaskTransport
+  labelTemplate: string
 }
 
 export interface MaskAreaMutations {
@@ -34,7 +35,18 @@ export interface MaskAreaMutations {
  * Rect move, resize, delete and shape changes for the area list.
  */
 export function useMaskAreaMutations(params: UseMaskAreaMutationsParams): MaskAreaMutations {
-  const { areas, setAreas, activeId, setActiveId, history, width, height, load, transport } = params
+  const {
+    areas,
+    setAreas,
+    activeId,
+    setActiveId,
+    history,
+    width,
+    height,
+    load,
+    transport,
+    labelTemplate,
+  } = params
   const areasRef = useRef(areas)
 
   useEffect(() => {
@@ -70,7 +82,18 @@ export function useMaskAreaMutations(params: UseMaskAreaMutationsParams): MaskAr
   }
 
   const onDeleteArea = (id: string) => {
-    deleteAreaOf({ areasRef, activeId, width, height, id, setAreas, setActiveId, load, transport })
+    deleteAreaOf({
+      areasRef,
+      activeId,
+      width,
+      height,
+      id,
+      setAreas,
+      setActiveId,
+      load,
+      transport,
+      labelTemplate,
+    })
   }
 
   const onSetShape = (id: string, shape: MaskAreaShape) => {

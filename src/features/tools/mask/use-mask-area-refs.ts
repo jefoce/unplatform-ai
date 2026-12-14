@@ -19,6 +19,7 @@ interface UseMaskAreaRefsParams {
   setActiveId: (id: string | null) => void
   load: (mask: Uint8Array) => void
   transport: MaskTransport
+  labelTemplate: string
 }
 
 export interface MaskAreaRefActions {
@@ -54,10 +55,11 @@ function areasClearedOfRef(params: AreasClearedOfRefParams): MaskAreaItem[] {
  * Reference links owned by each area.
  */
 export function useMaskAreaRefs(params: UseMaskAreaRefsParams): MaskAreaRefActions {
-  const { areas, activeId, width, height, setAreas, setActiveId, load, transport } = params
+  const { areas, activeId, width, height, setAreas, setActiveId, load, transport, labelTemplate } =
+    params
 
   const rewrite = (oldAreas: MaskAreaItem[], newAreas: MaskAreaItem[]): MaskAreaItem[] => {
-    return rewriteRefAreaPrompts({ oldAreas, newAreas, transport })
+    return rewriteRefAreaPrompts({ oldAreas, newAreas, transport, labelTemplate })
   }
 
   const onAssignRef = (id: string, refId: string | null) => {

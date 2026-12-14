@@ -1,5 +1,6 @@
-import { isNil } from 'lodash-es'
+import { escapeRegExp, isNil } from 'lodash-es'
 
+import { renderRefLabel } from '../prompt-tokens'
 import { MASK_AREA_BLEND_TEXT, MASK_AREA_PLACEHOLDER } from './prompt'
 import type { MaskTransport } from './transport'
 
@@ -13,15 +14,83 @@ export interface RewriteRefAreaPromptsParams<T extends RefAreaFields> {
   oldAreas: readonly RefAreaFields[]
   newAreas: readonly T[]
   transport: MaskTransport
+  labelTemplate: string
 }
 
-const DEFAULT_REF_BODY =
-  /^blend in (?:the reference|image\s*\d+) naturally, match light and perspective\.?$/i
+interface TokenRewrite {
+  pattern: RegExp
+  slotByLabel: Map<string, number>
+}
 
-const REFERENCE_PHRASE =
-  /\bblend in\s+(?:the reference|image\s*\d+)\s+naturally(?:,\s*match light and perspective)?\.?/gi
+const LABEL_TOKEN = /\{(kind|Kind|n|i)\}/g
+const LABEL_NUMBER = '\\d{1,2}'
 
-const IMAGE_TOKEN = /(@?)([Ii]mage)(\s?)(\d{1,2})\b/g
+function slotLabel(template: string, slot: number): string {
+  return renderRefLabel({ template, kind: 'image', n: slot })
+}
+
+function labelPatternSource(labelTemplate: string): string {
+  let source = ''
+  let cursor = 0
+
+  for (const match of labelTemplate.matchAll(LABEL_TOKEN)) {
+    const index = match.index ?? 0
+    const token = match[0].slice(1, -1)
+
+    source += escapeRegExp(labelTemplate.slice(cursor, index))
+    source += token === 'kind' || token === 'Kind' ? 'image' : LABEL_NUMBER
+    cursor = index + match[0].length
+  }
+
+  return `${source}${escapeRegExp(labelTemplate.slice(cursor))}`
+}
+
+function defaultRefBodyPattern(labelTemplate: string): RegExp {
+  const label = labelPatternSource(labelTemplate)
+
+  return new RegExp(
+    `^blend in (?:the reference|${label}) naturally, match light and perspective\\.?$`,
+    'i',
+  )
+}
+
+function referencePhrasePattern(labelTemplate: string): RegExp {
+  const label = labelPatternSource(labelTemplate)
+
+  return new RegExp(
+    `\\bblend in\\s+(?:the reference|${label})\\s+naturally(?:,\\s*match light and perspective)?\\.?`,
+    'gi',
+  )
+}
+
+interface TokenRewriteParams {
+  labelTemplate: string
+  slots: readonly number[]
+}
+
+function tokenRewriteOf(params: TokenRewriteParams): TokenRewrite | null {
+  const { labelTemplate, slots } = params
+
+  if (slots.length === 0) {
+    return null
+  }
+
+  const slotByLabel = new Map<string, number>()
+
+  for (const slot of slots) {
+    slotByLabel.set(slotLabel(labelTemplate, slot).toLowerCase(), slot)
+  }
+
+  const labels = [...slotByLabel.keys()]
+    .map((label) => {
+      return escapeRegExp(label)
+    })
+    .sort((left, right) => {
+      return right.length - left.length
+    })
+
+  return { pattern: new RegExp(`(@?)(${labels.join('|')})(?!\\d)`, 'gi'), slotByLabel }
+}
 
 function slotBase(transport: MaskTransport): number {
   if (transport === 'guide') {
@@ -45,7 +114,14 @@ function refOrder(areas: readonly RefAreaFields[]): string[] {
   return order
 }
 
-function isDefaultStoredBody(body: string | undefined, refId: string | null): boolean {
+interface DefaultStoredBodyParams {
+  body: string | undefined
+  refId: string | null
+  labelTemplate: string
+}
+
+function isDefaultStoredBody(params: DefaultStoredBodyParams): boolean {
+  const { body, refId, labelTemplate } = params
   const trimmed = body?.trim() ?? ''
 
   if (trimmed === '' || trimmed === MASK_AREA_PLACEHOLDER) {
@@ -56,7 +132,7 @@ function isDefaultStoredBody(body: string | undefined, refId: string | null): bo
     return false
   }
 
-  return trimmed === MASK_AREA_BLEND_TEXT || DEFAULT_REF_BODY.test(trimmed)
+  return trimmed === MASK_AREA_BLEND_TEXT || defaultRefBodyPattern(labelTemplate).test(trimmed)
 }
 
 function cleanBody(text: string): string {
@@ -71,33 +147,37 @@ function cleanBody(text: string): string {
 interface RewriteBodyParams {
   body: string
   tokenMap: Map<number, number | null>
+  tokenRewrite: TokenRewrite | null
   isOwnRefRemoved: boolean
+  labelTemplate: string
 }
 
 function rewriteBody(params: RewriteBodyParams): string {
-  const { body, tokenMap, isOwnRefRemoved } = params
+  const { body, tokenMap, tokenRewrite, isOwnRefRemoved, labelTemplate } = params
   let next = body.trim()
 
   if (isOwnRefRemoved) {
-    next = next.replaceAll(REFERENCE_PHRASE, ' ')
+    next = next.replaceAll(referencePhrasePattern(labelTemplate), ' ')
   }
 
-  next = next.replaceAll(IMAGE_TOKEN, (whole: string, ...rest: unknown[]) => {
-    const [at, word, space, raw] = rest as [string, string, string, string]
-    const slot = Number(raw)
+  if (!isNil(tokenRewrite)) {
+    next = next.replaceAll(tokenRewrite.pattern, (whole: string, ...rest: unknown[]) => {
+      const [at, label] = rest as [string, string]
+      const slot = tokenRewrite.slotByLabel.get(label.toLowerCase())
 
-    if (!tokenMap.has(slot)) {
-      return whole
-    }
+      if (isNil(slot)) {
+        return whole
+      }
 
-    const mapped = tokenMap.get(slot)
+      const mapped = tokenMap.get(slot)
 
-    if (isNil(mapped)) {
-      return ' '
-    }
+      if (isNil(mapped)) {
+        return ' '
+      }
 
-    return `${at}${word}${space}${String(mapped)}`
-  })
+      return `${at}${slotLabel(labelTemplate, mapped)}`
+    })
+  }
 
   return cleanBody(next)
 }
@@ -108,7 +188,7 @@ function rewriteBody(params: RewriteBodyParams): string {
 export function rewriteRefAreaPrompts<T extends RefAreaFields>(
   params: RewriteRefAreaPromptsParams<T>,
 ): T[] {
-  const { oldAreas, newAreas, transport } = params
+  const { oldAreas, newAreas, transport, labelTemplate } = params
   const base = slotBase(transport)
   const oldOrder = refOrder(oldAreas)
   const newOrder = refOrder(newAreas)
@@ -126,6 +206,8 @@ export function rewriteRefAreaPrompts<T extends RefAreaFields>(
     tokenMap.set(base + index, null)
   }
 
+  const tokenRewrite = tokenRewriteOf({ labelTemplate, slots: [...tokenMap.keys()] })
+
   return newAreas.map((area) => {
     const oldArea = oldAreas.find((entry) => {
       return entry.id === area.id
@@ -138,7 +220,7 @@ export function rewriteRefAreaPrompts<T extends RefAreaFields>(
     const isOwnRefRemoved = !isNil(oldArea.refId) && !newOrder.includes(oldArea.refId)
     const oldPrompt = oldArea.prompt
 
-    if (isDefaultStoredBody(oldPrompt, oldArea.refId)) {
+    if (isDefaultStoredBody({ body: oldPrompt, refId: oldArea.refId, labelTemplate })) {
       if (isNil(oldArea.refId)) {
         return { ...area, prompt: oldPrompt }
       }
@@ -149,7 +231,9 @@ export function rewriteRefAreaPrompts<T extends RefAreaFields>(
     const next = rewriteBody({
       body: oldPrompt ?? '',
       tokenMap,
+      tokenRewrite,
       isOwnRefRemoved,
+      labelTemplate,
     })
 
     return { ...area, prompt: next }

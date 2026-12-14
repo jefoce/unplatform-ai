@@ -184,6 +184,7 @@ export function rewriteMaskDocRefs(params: RewriteMaskDocRefsParams): MaskDoc {
     oldAreas: oldDoc.areas,
     newAreas: newDoc.areas,
     transport,
+    labelTemplate: preset.refLabel,
   })
 
   return { ...newDoc, areas }

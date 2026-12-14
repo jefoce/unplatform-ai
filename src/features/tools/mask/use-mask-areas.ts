@@ -62,6 +62,7 @@ export function useMaskAreas(params: UseMaskAreasParams): MaskAreasState {
     transport = maskTransportForPreset(preset, base.areas.length)
   }
 
+  const labelTemplate = preset?.refLabel ?? 'image {n}'
   const list = useMaskAreaList({
     areas: base.views,
     setAreas: base.setAreas,
@@ -72,6 +73,7 @@ export function useMaskAreas(params: UseMaskAreasParams): MaskAreasState {
     height: base.height,
     load: base.history.load,
     transport,
+    labelTemplate,
   })
 
   const refs = useMaskAreaRefs({
@@ -83,6 +85,7 @@ export function useMaskAreas(params: UseMaskAreasParams): MaskAreasState {
     setActiveId: base.setActiveId,
     load: base.history.load,
     transport,
+    labelTemplate,
   })
 
   const restore = (snapshot: MaskDocSnapshot) => {

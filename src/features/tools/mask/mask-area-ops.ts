@@ -151,10 +151,22 @@ interface DeleteAreaParams {
   setActiveId: (id: string | null) => void
   load: (mask: Uint8Array) => void
   transport: MaskTransport
+  labelTemplate: string
 }
 
 export function deleteAreaOf(params: DeleteAreaParams): void {
-  const { areasRef, activeId, width, height, id, setAreas, setActiveId, load, transport } = params
+  const {
+    areasRef,
+    activeId,
+    width,
+    height,
+    id,
+    setAreas,
+    setActiveId,
+    load,
+    transport,
+    labelTemplate,
+  } = params
   const current = areasRef.current
 
   const kept = current.filter((area) => {
@@ -169,6 +181,7 @@ export function deleteAreaOf(params: DeleteAreaParams): void {
     oldAreas: current,
     newAreas: kept,
     transport,
+    labelTemplate,
   })
 
   areasRef.current = remaining
