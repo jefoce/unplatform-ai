@@ -16,6 +16,7 @@ import {
 import { describeBootState, formatBootState, probeBootState } from './lib/boot-state.mjs'
 import { CHANGED_EMPTY_WARNING, changedRefFromArgs, pickChangedBase } from './lib/changed.mjs'
 import { exitCodeFor } from './lib/exit-code.mjs'
+import { formatFailureDiagnostics } from './lib/failure-report.mjs'
 import { selectChangedFiles } from './lib/globs.mjs'
 import { isAppOrigin } from './lib/origin.mjs'
 import { renderPerfSummary } from './lib/perf-metrics.mjs'
@@ -46,6 +47,8 @@ const FAILURE_DIR = path.join(TEMP_BASE, 'e2e-failures')
 const FAILURE_HTML_BYTES = 2 * 1024 * 1024
 const FAILURE_CONSOLE_LINES = 200
 const FAILURE_CONSOLE_BUFFER = 400
+const RSS_SAMPLE_MS = 1_000
+const RSS_TRACE = process.env.E2E_RSS_TRACE?.trim() === '1'
 
 // The suite order is stable across runs. Files missing here run last, in name order.
 const CASE_FILE_ORDER = [
@@ -659,7 +662,7 @@ async function writeFailureFile(file, read) {
  * Never throws, so it cannot hide the case error.
  */
 async function saveFailureDump(params) {
-  const { driver, name, width, attempt, error, consoleBuffer, appOrigin } = params
+  const { driver, name, width, attempt, error, consoleBuffer, appOrigin, diagnostics } = params
 
   if (driver === undefined) {
     return false
@@ -747,6 +750,14 @@ async function saveFailureDump(params) {
 
   await writeFailureFile(path.join(dir, 'meta.json'), async () => {
     return `${JSON.stringify(meta, null, 2)}\n`
+  })
+
+  await writeFailureFile(path.join(dir, 'diagnostics.txt'), async () => {
+    if (diagnostics === undefined) {
+      return null
+    }
+
+    return formatFailureDiagnostics({ name, width, attempt, diagnostics })
   })
 
   await writeFailureFile(path.join(dir, 'local-storage.json'), async () => {
@@ -904,6 +915,7 @@ async function runCase(params) {
         error,
         consoleBuffer,
         appOrigin: new URL(context.server.baseUrl).origin,
+        diagnostics: context.server.diagnostics(),
       })
 
       const isTimeout = error.includes('CDP timeout') || error.includes('Timed out waiting')
@@ -934,6 +946,7 @@ async function runCase(params) {
           error,
           consoleBuffer,
           appOrigin: new URL(context.server.baseUrl).origin,
+          diagnostics: context.server.diagnostics(),
         })
         break
       }
@@ -958,6 +971,53 @@ async function runCase(params) {
   return { ms, error, retries, slowWaits }
 }
 
+/**
+ * Polls the app server health for its RSS while a case runs.
+ * The mask composite is the one place where the server and the engine crowd the runner.
+ */
+function startRssSampler(readServer) {
+  let maxServerRssMb = 0
+  let maxChildRssMb = 0
+  let isSampling = false
+
+  const timer = setInterval(async () => {
+    if (isSampling) {
+      return
+    }
+
+    const server = readServer()
+
+    if (server === null) {
+      return
+    }
+
+    isSampling = true
+
+    try {
+      const health = await server.api('/api/health')
+      maxServerRssMb = Math.max(maxServerRssMb, health?.rssMb ?? 0)
+      maxChildRssMb = Math.max(maxChildRssMb, health?.childRssMb ?? 0)
+    } catch {
+      // A restarting server fails one sample. The next one lands.
+    }
+
+    isSampling = false
+  }, RSS_SAMPLE_MS)
+
+  return {
+    reset() {
+      maxServerRssMb = 0
+      maxChildRssMb = 0
+    },
+    summary() {
+      return `max server ${String(maxServerRssMb)} MB child ${String(maxChildRssMb)} MB`
+    },
+    stop() {
+      clearInterval(timer)
+    },
+  }
+}
+
 async function runShard(params) {
   const { width, height, shardIndex, shardCount, rows, shardWalls, entries } = params
   const label = `${String(width)} s${String(shardIndex + 1)}`
@@ -973,6 +1033,7 @@ async function runShard(params) {
   let server = null
   let browser = null
   let consoleBuffer = null
+  let rssSampler = null
   let logIndex = 0
   let seed = null
   let previousName
@@ -984,6 +1045,7 @@ async function runShard(params) {
     await assertHoverMedia(browser.driver)
     consoleBuffer = attachConsole(browser.driver)
     const context = makeContext({ browser, server, width, height })
+    rssSampler = RSS_TRACE ? startRssSampler(() => server) : null
 
     for (const entry of entries) {
       // A case with its own serverEnv gets a fresh server so the env applies.
@@ -1043,6 +1105,7 @@ async function runShard(params) {
       let resetError
 
       consoleBuffer.clear()
+      rssSampler?.reset()
 
       try {
         await reset()
@@ -1065,6 +1128,7 @@ async function runShard(params) {
           error: resetError,
           consoleBuffer,
           appOrigin: new URL(server.baseUrl).origin,
+          diagnostics: server.diagnostics(),
         })
       }
 
@@ -1110,6 +1174,7 @@ async function runShard(params) {
           error,
           consoleBuffer,
           appOrigin: new URL(server.baseUrl).origin,
+          diagnostics: server.diagnostics(),
         })
       }
 
@@ -1129,11 +1194,37 @@ async function runShard(params) {
         slowWaits: outcome.slowWaits ?? [],
       })
       printRow(rows.at(-1))
+
+      if (error !== undefined) {
+        const parts = [server.diagnostics()]
+
+        if (rssSampler !== null) {
+          parts.push(`--- rss ---\n${rssSampler.summary()}`)
+        }
+
+        console.log(
+          formatFailureDiagnostics({
+            name: entry.name,
+            width,
+            attempt: retries + 1,
+            diagnostics: parts.join('\n'),
+          }),
+        )
+      }
+
+      if (rssSampler !== null) {
+        console.log(`# rss ${entry.name} ${String(width)} ${rssSampler.summary()}`)
+      }
+
       previousName = entry.name
     }
 
     console.log(retrySummaryLine(label, retried))
   } finally {
+    if (rssSampler !== null) {
+      rssSampler.stop()
+    }
+
     if (consoleBuffer !== null) {
       consoleBuffer.stop()
     }
