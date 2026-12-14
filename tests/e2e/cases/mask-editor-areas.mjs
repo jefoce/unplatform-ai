@@ -927,9 +927,19 @@ async function pillCorner(driver, selector) {
   return corner
 }
 
-function assertPillAt(label, corner, bounds) {
-  const dx = Math.abs(corner.right - (bounds.left - PILL_OFFSET))
-  const dy = Math.abs(corner.bottom - (bounds.top - PILL_OFFSET))
+async function zoomScale(driver) {
+  const label = await driver.evaluate(
+    `document.querySelector(${JSON.stringify(STAGE)})?.querySelector('[aria-live="polite"]')?.textContent ?? ''`,
+  )
+  const scale = Number.parseFloat(label) / 100
+
+  return Number.isFinite(scale) && scale > 0 ? scale : 1
+}
+
+function assertPillAt(label, corner, bounds, scale) {
+  const offset = PILL_OFFSET * scale
+  const dx = Math.abs(corner.right - (bounds.left - offset))
+  const dy = Math.abs(corner.bottom - (bounds.top - offset))
 
   if (dx > 2 || dy > 2) {
     throw new Error(
@@ -999,6 +1009,7 @@ async function rectPillCase(context) {
         label,
         await pillCorner(driver, `${AREA} [data-mask-area-number]`),
         await boxRect(driver, AREA),
+        await zoomScale(driver),
       )
     }
 
@@ -1058,6 +1069,7 @@ async function brushPillCase(context) {
         label,
         await pillCorner(driver, '[data-mask-area-brush] [data-mask-area-number]'),
         await maskBoundsScreen(driver),
+        await zoomScale(driver),
       )
     }
 

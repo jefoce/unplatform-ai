@@ -1022,13 +1022,18 @@ async function maskLayerMoveCase(context) {
   }
 }
 
-export async function openMaskOnGeneration(context, prompt) {
+async function openMaskOnGenerationWith(params) {
+  const { context, prompt, isLocalModel } = params
   const { driver } = context
 
   await openApp(context)
   await resetLocal(driver, [STORAGE_KEYS.imageDraft])
   await gotoTab(driver, 'Image')
-  await selectLocalImageModel(driver)
+
+  if (isLocalModel) {
+    await selectLocalImageModel(driver)
+  }
+
   await setPrompt(driver, prompt)
 
   await openMaskPicker(driver)
@@ -1052,6 +1057,14 @@ export async function openMaskOnGeneration(context, prompt) {
     WAIT_MS,
     'the mask editor',
   )
+}
+
+export async function openMaskOnGeneration(context, prompt) {
+  return openMaskOnGenerationWith({ context, prompt, isLocalModel: true })
+}
+
+export async function openGuideMaskOnGeneration(context, prompt) {
+  return openMaskOnGenerationWith({ context, prompt, isLocalModel: false })
 }
 
 export async function closeMaskEditor(driver) {

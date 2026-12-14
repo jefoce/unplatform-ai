@@ -117,7 +117,7 @@ async function waitForMaskRunWithoutRefs(server, sourceId) {
 }
 
 async function setAreaText(driver, number, text) {
-  await driver.mouseClick(`[aria-label="Edit text for area ${String(number)}"]`)
+  await driver.click(`[aria-label="Edit text for area ${String(number)}"]`)
   await driver.waitFor(
     `window.__e2e.exists('[aria-label="Text for area ${String(number)}"]')`,
     WAIT_MS,
@@ -196,7 +196,7 @@ async function unlinkMaskRefCase(context) {
       'the second layer reference',
     )
 
-    await setAreaText(driver, 2, 'blend in image 3 naturally, convert to snowman')
+    await setAreaText(driver, 3, 'blend in image 3 naturally, convert to snowman')
     await clickMaskTile(driver, 2)
     await driver.waitFor(
       `window.__e2e.all('[data-mask-layer-ref]').length === 1`,
@@ -218,7 +218,7 @@ async function unlinkMaskRefCase(context) {
     }
 
     await openMaskCardEditor(driver)
-    await driver.mouseClick('[aria-label="Edit text for area 2"]')
+    await driver.click('[aria-label="Edit text for area 2"]')
     await driver.waitFor(
       `window.__e2e.exists('[aria-label="Text for area 2"]')`,
       WAIT_MS,

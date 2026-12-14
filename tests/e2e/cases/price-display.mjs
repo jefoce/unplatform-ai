@@ -377,6 +377,8 @@ async function seedLearnedMaskRecord(server) {
 
   await fs.mkdir(dir, { recursive: true })
   await fs.writeFile(path.join(dir, `${id}.json`), JSON.stringify(record))
+  // The index caches the directory mtime, which coarse filesystems update once a second.
+  await server.restart()
 }
 
 async function fluxMaskLearnedPriceCase(context) {
