@@ -22,10 +22,11 @@ import { openRawEncoder, readRawFrames } from '../video/raw-frames'
 import { emitMockClipProgress } from '../video/raw-upscale'
 import { colorizeRgba } from './color-lab.mjs'
 import { denoiseImage } from './denoise'
-import { restoreFaces } from './faces'
+import { type FaceDetector, restoreFaces } from './faces'
 import { isGrayRgba, type RgbaImage } from './image'
 import { resolveRestoreModels, type RestoreModels } from './models'
 import { createColorizer, createDenoiser, createFaceDetector, createFaceGenerator } from './session'
+import { createTemporalSmoother, type TemporalSmoother } from './temporal'
 
 const FRAME_PROGRESS_MAX = 99
 
@@ -39,6 +40,7 @@ export interface RunRestoreVideoParams {
 }
 
 interface RestoreFrameRun {
+  smoother: TemporalSmoother
   process: (image: RgbaImage, signal: AbortSignal) => Promise<RgbaImage>
 }
 
@@ -65,14 +67,21 @@ function requirePath(value: string | undefined, model: string): string {
   return value
 }
 
-function createFaceRun(models: RestoreModels): RestoreFrameRun {
-  const detector = createFaceDetector({ modelPath: requirePath(models.faceDetectorPath, 'face') })
+function createFaceRun(models: RestoreModels, smoother: TemporalSmoother): RestoreFrameRun {
+  const base = createFaceDetector({ modelPath: requirePath(models.faceDetectorPath, 'face') })
+
+  const detector: FaceDetector = {
+    async detect(image, signal) {
+      return smoother.smoothFaces(await base.detect(image, signal))
+    },
+  }
 
   const generator = createFaceGenerator({
     modelPath: requirePath(models.faceGeneratorPath, 'face restorer'),
   })
 
   return {
+    smoother,
     async process(image, signal) {
       const restored = await restoreFaces({ image, detector, generator, signal })
 
@@ -83,15 +92,17 @@ function createFaceRun(models: RestoreModels): RestoreFrameRun {
 
 function createRestoreFrameRun(params: CreateRestoreFrameRunParams): RestoreFrameRun {
   const { kind, models } = params
+  const smoother = createTemporalSmoother()
 
   if (kind === 'faces') {
-    return createFaceRun(models)
+    return createFaceRun(models, smoother)
   }
 
   if (kind === 'denoise') {
     const executor = createDenoiser({ modelPath: requirePath(models.denoiserPath, 'denoiser') })
 
     return {
+      smoother,
       async process(image, signal) {
         return denoiseImage({ image, executor, signal })
       },
@@ -101,9 +112,12 @@ function createRestoreFrameRun(params: CreateRestoreFrameRunParams): RestoreFram
   const colorizer = createColorizer({ modelPath: requirePath(models.colorizerPath, 'colorizer') })
 
   return {
+    smoother,
     async process(image, signal) {
-      return colorizeRgba({ image, modelSide: RESTORE_MODEL_SIDE_PX }, (gray) => {
-        return colorizer.run(gray, signal)
+      return colorizeRgba({ image, modelSide: RESTORE_MODEL_SIDE_PX }, async (gray) => {
+        const plane = await colorizer.run(gray, signal)
+
+        return { width: plane.width, height: plane.height, data: smoother.smoothAb(plane.data) }
       })
     },
   }
@@ -171,6 +185,8 @@ async function processRestoreFrames(params: ProcessRestoreFramesParams): Promise
       signal.throwIfAborted()
 
       const image = rgbaOfRgb24({ frame, width: meta.width, height: meta.height })
+
+      run.smoother.sceneCutOf(image)
 
       const shouldCheckColor = kind === 'colorize' && !didCheckColor
 
