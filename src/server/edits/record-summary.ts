@@ -1,13 +1,32 @@
 import 'server-only'
 
-import { isNil } from 'lodash-es'
+import { filter, isNil, maxBy } from 'lodash-es'
 
 import { editStackSummary } from '@/core/edits/version-tree'
+import { isNonEmptyString } from '@/core/guards'
 import type { EditsSummary } from '@/core/schemas/edit-stack'
 
 import { updateImage } from '../jobs/image-record'
 import { readEditStack } from '../repos/edit-stacks'
 import { updateGeneration } from '../repos/generations'
+
+interface ActivityRecord {
+  createdAt: string
+  activityAt?: string
+}
+
+function nextActivityAt(record: ActivityRecord, summary: EditsSummary | undefined): string {
+  const times = filter(
+    [record.createdAt, record.activityAt, summary?.lastVersionAt],
+    isNonEmptyString,
+  )
+
+  return (
+    maxBy(times, (value) => {
+      return Date.parse(value)
+    }) ?? record.createdAt
+  )
+}
 
 /**
  * Copies the stack summary into its record file.
@@ -22,7 +41,7 @@ export async function syncRecordEditSummary(recordId: string): Promise<void> {
   }
 
   const generation = await updateGeneration(recordId, (record) => {
-    return { ...record, edits: summary }
+    return { ...record, edits: summary, activityAt: nextActivityAt(record, summary) }
   })
 
   if (!isNil(generation)) {
@@ -30,6 +49,6 @@ export async function syncRecordEditSummary(recordId: string): Promise<void> {
   }
 
   await updateImage(recordId, (record) => {
-    return { ...record, edits: summary }
+    return { ...record, edits: summary, activityAt: nextActivityAt(record, summary) }
   })
 }

@@ -177,6 +177,11 @@ export const ImageRecordSchema = z.object({
   id: z.uuid(),
   createdAt: z.string(),
   updatedAt: z.string(),
+
+  /**
+   * Latest activity time, kept in sync from the newest edit version.
+   */
+  activityAt: z.string().optional(),
   status: z.enum(IMAGE_RECORD_STATUSES),
   provider: z.enum(PROVIDER_KIND_IDS).default('openrouter'),
   source: RecordSourceSchema.optional(),

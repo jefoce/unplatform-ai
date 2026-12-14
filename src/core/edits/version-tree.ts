@@ -1,4 +1,4 @@
-import { isNil, sortBy } from 'lodash-es'
+import { isNil, maxBy, sortBy } from 'lodash-es'
 
 import { formatEditVersionLabel, FULL_OUTPUT_LABEL } from '@/core/edits/edit-stack-types'
 import { fullOutputsByVisibleId, treeParentId } from '@/core/edits/full-output'
@@ -236,10 +236,12 @@ export function editStackSummary(stack: EditStack): EditsSummary {
   })
 
   const count = flattenVersionTree(stack.versions).length
+  const newest = maxBy(stack.versions, 'createdAt')
 
   return {
     count,
     coverId: stack.coverId,
     hasAlpha: cover?.hasAlpha ?? false,
+    lastVersionAt: newest?.createdAt,
   }
 }
