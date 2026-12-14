@@ -46,7 +46,7 @@ export function VersionPrice(props: VersionPriceProps) {
   return (
     <>
       {hasPrefix && (
-        <span aria-hidden className="shrink-0 whitespace-nowrap">
+        <span aria-hidden data-version-separator className="shrink-0 whitespace-pre">
           {' · '}
         </span>
       )}

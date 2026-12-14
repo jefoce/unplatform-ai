@@ -78,12 +78,12 @@ export function EditStripMeta(props: EditStripMetaProps) {
       <span className="min-w-0 truncate">{sizeText}</span>
       <VersionPrice text={priceText} hasPrefix={isSizeShown} />
       {isDurationShown && (
-        <span data-version-duration className="shrink-0">
+        <span data-version-duration className="shrink-0 whitespace-pre">
           {durationChunk}
         </span>
       )}
       {providerText !== '' && (
-        <span data-version-provider className="shrink-0">
+        <span data-version-provider className="shrink-0 whitespace-pre">
           {providerChunk}
         </span>
       )}
