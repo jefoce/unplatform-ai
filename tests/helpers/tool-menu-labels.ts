@@ -8,4 +8,10 @@ export const IMAGE_MENU_LABELS = [
   'Mask',
 ]
 
-export const VIDEO_MENU_LABELS = ['Upscale', 'Remove background', 'Smooth motion', 'Depth map']
+export const VIDEO_MENU_LABELS = [
+  'Upscale',
+  'Remove background',
+  'Restore',
+  'Smooth motion',
+  'Depth map',
+]
