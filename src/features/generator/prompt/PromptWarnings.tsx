@@ -10,6 +10,7 @@ import { cn } from '@/lib/cn'
 import { useBoolean } from '@/lib/use-boolean'
 import { Chip, type ChipSize } from '@/ui/Chip'
 import { Popover, PopoverContent, PopoverTrigger } from '@/ui/Popover'
+import { WARNING_SURFACE_CLASSES } from '@/ui/warning-surface'
 
 import { PromptWarningRow } from './PromptWarningRow'
 
@@ -59,7 +60,7 @@ export function PromptWarnings(props: PromptWarningsProps) {
           {warnings.length}
         </Chip>
       </PopoverTrigger>
-      <PopoverContent align="end" className="w-72 space-y-0.5 p-1">
+      <PopoverContent align="end" className={cn('w-72 space-y-0.5 p-1', WARNING_SURFACE_CLASSES)}>
         {warnings.map((issue, index) => {
           return (
             // eslint-disable-next-line react/no-array-index-key -- static list

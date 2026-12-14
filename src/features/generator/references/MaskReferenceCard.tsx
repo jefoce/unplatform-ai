@@ -8,6 +8,7 @@ import { ImageMaskRefCount } from '@/features/image-generator/ImageMaskRefCount'
 import { thumbUrl } from '@/lib/api/media-urls'
 import { RetryImage } from '@/ui/RetryImage'
 import { Tooltip } from '@/ui/Tooltip'
+import { WARNING_SURFACE_CLASSES } from '@/ui/warning-surface'
 
 import { ReferenceRemoveButton } from './ReferenceRemoveButton'
 
@@ -65,7 +66,7 @@ export function MaskReferenceCard(props: MaskReferenceCardProps) {
         />
 
         {Boolean(warning) && (
-          <Tooltip content={warning}>
+          <Tooltip content={warning} className={WARNING_SURFACE_CLASSES}>
             <span
               data-mask-warning
               aria-label={warning ?? undefined}

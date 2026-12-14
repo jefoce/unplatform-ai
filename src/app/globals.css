@@ -26,6 +26,8 @@
   --color-danger: #e72930; /* error */
   --color-warn: #f87171; /* soft warning red */
   --color-amber: #f5a524; /* credit warning */
+  --color-warning-surface: #3d2f14e6; /* warning glass fill, amber tint */
+  --color-warning-line: #f5a52466; /* warning rim */
   --color-favorite: #ff005b; /* liked hearts */
   --color-veil: #ffffff05; /* faint chip veil */
   --color-toolbar-start: #ffffff0a; /* history toolbar gradient */
@@ -146,6 +148,7 @@
     --blur-island: 0px;
     --glass-tint: var(--color-solid-overlay);
     --color-glass-menu: #23262a;
+    --color-warning-surface: #33270f;
     --glass-rim: 0 0 #0000;
     --glass-filter-full: none;
     --glass-control-tint: var(--color-surface-2);
@@ -171,7 +174,7 @@
 /* Full adds blur, Light keeps tint and rim, Off uses a solid fill. */
 @utility glass {
   --tw-inset-shadow: var(--glass-rim);
-  background-color: var(--glass-tint);
+  background-color: var(--glass-warning-tint, var(--glass-tint));
   background-image: var(--glass-sheen);
   box-shadow:
     var(--glass-edge), var(--tw-inset-shadow), var(--tw-inset-ring-shadow, 0 0 #0000),
@@ -195,6 +198,12 @@
     var(--glass-control-edge), var(--tw-inset-shadow), var(--tw-inset-ring-shadow, 0 0 #0000),
     var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000),
     var(--tw-shadow, 0 0 #0000);
+}
+
+/* Warning tier: amber-tinted glass with a visible rim, the same in every glass mode. */
+@utility glass-warning {
+  --glass-warning-tint: var(--color-warning-surface);
+  --glass-rim: inset 0 0 0 1px var(--color-warning-line);
 }
 
 /* Inner corners: parent radius minus the parent inset, clamped to the control radius unless overridden. */
@@ -307,6 +316,7 @@
   /* Panel, popover and icon tile use three consecutive 0.6.0 scale steps. */
   --color-glass: #141719;
   --color-glass-menu: #1b1e21;
+  --color-warning-surface: #33270f;
   --color-solid-overlay: #141719;
   --color-solid-pill: #141719;
   --glass-tint: var(--color-solid-overlay);

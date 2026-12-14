@@ -6,6 +6,7 @@ import { headers } from 'next/headers'
 import { Toaster } from 'sonner'
 
 import { IMAGE_ISLAND_HEIGHT_PX, IMAGE_ISLAND_TOP_PX } from '@/core/constants'
+import { WARNING_SURFACE_CLASSES } from '@/ui/warning-surface'
 
 const TOAST_GAP_PX = 8
 const TOAST_RIGHT = 'var(--toast-right, 16px)'
@@ -39,7 +40,7 @@ const inter = localFont({
 })
 
 const TOAST_CLASSES =
-  'flex w-full items-center gap-2.5 rounded-control glass [--glass-tint:var(--color-toast)] px-4 py-3 text-sm text-fg shadow-float linux:bg-page-2'
+  'flex w-full items-center gap-2.5 rounded-control glass [--glass-tint:var(--color-toast)] px-4 py-3 text-sm text-fg shadow-float'
 
 const grotesk = localFont({
   src: './fonts/space-grotesk-latin-300-700.woff2',
@@ -103,6 +104,7 @@ export default async function RootLayout(props: RootLayoutProps) {
               unstyled: true,
               classNames: {
                 toast: TOAST_CLASSES,
+                warning: WARNING_SURFACE_CLASSES,
                 actionButton: TOAST_ACTION_CLASSES,
                 cancelButton: TOAST_ACTION_CLASSES,
               },

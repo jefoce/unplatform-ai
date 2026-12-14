@@ -167,6 +167,8 @@ async function maskModelSwitchCase(context) {
       throw new Error(`The mask model switch label is wrong: ${JSON.stringify(header)}`)
     }
 
+    console.log(`# screenshot ${await driver.captureScreenshot(`mask-warning-${String(width)}`)}`)
+
     await driver.click('[data-mask-model-switch]')
     await driver.waitFor(
       `!window.__e2e.exists('[data-mask-model-header]')`,
