@@ -32,6 +32,14 @@ function hasOriginalSpacer(isOriginal: boolean, isCompact: boolean): boolean {
   return isOriginal && !isCompact
 }
 
+function failureReasonOf(version: EditVersion): string | null {
+  if (version.status !== 'failed') {
+    return null
+  }
+
+  return version.error ?? 'This version failed'
+}
+
 /**
  * One version row: status dot, label and its actions.
  * The compact Video list row keeps both actions.
@@ -46,6 +54,8 @@ export function EditStripRow(props: EditStripRowProps) {
   const isSpacerVisible = hasOriginalSpacer(isOriginal, isCompact)
   const coverTooltip = isCover ? 'Cover' : 'Set as cover'
 
+  const failureReason = failureReasonOf(version)
+
   const handleSetCover = () => {
     if (isCover) {
       return
@@ -58,7 +68,7 @@ export function EditStripRow(props: EditStripRowProps) {
     props.onDelete(version)
   }
 
-  return (
+  const content = (
     <li
       data-edit-version={version.id}
       data-edit-child={Boolean(row.isChild)}
@@ -109,4 +119,10 @@ export function EditStripRow(props: EditStripRowProps) {
       </Tooltip>
     </li>
   )
+
+  if (isNil(failureReason)) {
+    return content
+  }
+
+  return <Tooltip content={failureReason}>{content}</Tooltip>
 }
