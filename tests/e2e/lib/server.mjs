@@ -6,6 +6,7 @@ import path from 'node:path'
 
 import { assertFastBuildMatches, writeFastRecord } from '../../../scripts/lib/e2e-guard.mjs'
 import { freePort, TEMP_BASE } from './cdp.mjs'
+import { requestError } from './request-error.mjs'
 import { stopChild } from './stop-child.mjs'
 import { e2eTimeScale } from './time-scale.mjs'
 
@@ -257,16 +258,24 @@ export async function startServer(options = {}) {
   let sessionToken = TOKEN
 
   const api = async (route, init = {}) => {
+    const method = init.method ?? 'GET'
+    const url = `${baseUrl}${route}`
     const headers = {
       cookie: `upai_session=${sessionToken}`,
       ...(init.body === undefined ? {} : { 'content-type': 'application/json' }),
       ...init.headers,
     }
-    const response = await fetch(`${baseUrl}${route}`, { ...init, headers })
+    let response
+
+    try {
+      response = await fetch(url, { ...init, headers })
+    } catch (error) {
+      throw requestError({ method, url, error })
+    }
 
     if (!response.ok) {
       const text = await response.text()
-      throw new Error(`${init.method ?? 'GET'} ${route}: ${String(response.status)} ${text}`)
+      throw new Error(`${method} ${route}: ${String(response.status)} ${text}`)
     }
 
     // A delete answers 204, and parsing an empty body throws inside a finally.

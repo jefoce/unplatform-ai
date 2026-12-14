@@ -14,6 +14,7 @@ import {
   tileClick,
 } from '../lib/dom.mjs'
 import { buildMaskAspectRoot, MASK_ASPECT_SOURCE_PROMPT } from '../lib/mask-aspect-fixture.mjs'
+import { requestError } from '../lib/request-error.mjs'
 import { withScreenLock } from '../lib/screen-lock.mjs'
 import { seedImage } from '../lib/server.mjs'
 
@@ -530,11 +531,19 @@ async function waitForMaskedRunOf(server, recordId) {
   })
 }
 
+async function fetchMedia(server, refPath) {
+  const url = `${server.baseUrl}/api/media/${refPath}`
+
+  try {
+    return await fetch(url, { headers: { cookie: `upai_session=${server.token}` } })
+  } catch (error) {
+    throw requestError({ method: 'GET', url, error })
+  }
+}
+
 async function mediaBytes(server, ref) {
-  const url = ref.split('/').map(encodeURIComponent).join('/')
-  const response = await fetch(`${server.baseUrl}/api/media/${url}`, {
-    headers: { cookie: `upai_session=${server.token}` },
-  })
+  const encoded = ref.split('/').map(encodeURIComponent).join('/')
+  const response = await fetchMedia(server, encoded)
 
   if (!response.ok) {
     throw new Error(`Media ${ref} failed with ${String(response.status)}`)
@@ -987,9 +996,12 @@ async function maskCase(context) {
     }
 
     const maskUrl = cover.masks[0].split('/').map(encodeURIComponent).join('/')
-    const maskResponse = await fetch(`${server.baseUrl}/api/media/${maskUrl}`, {
-      headers: { cookie: `upai_session=${server.token}` },
-    })
+    const maskResponse = await fetchMedia(server, maskUrl)
+
+    if (!maskResponse.ok) {
+      throw new Error(`Media ${maskUrl} failed with ${String(maskResponse.status)}`)
+    }
+
     const maskBytes = await sharp(Buffer.from(await maskResponse.arrayBuffer()))
       .raw()
       .toBuffer()
