@@ -76,4 +76,54 @@ describe('history refresh registry', () => {
       expect(mocks.fetchGenerationPage).toHaveBeenCalledTimes(4)
     })
   })
+
+  it('reloads page 1 when a page cursor turns stale', async () => {
+    mocks.fetchGenerationPage.mockImplementation((url: string) => {
+      if (!url.includes('cursor=')) {
+        return Promise.resolve({
+          items: [],
+          nextCursor: '2026-01-01T00:00:00.000Z|a',
+          activeCount: 0,
+        } satisfies GenerationListResult)
+      }
+
+      return Promise.resolve({
+        items: [],
+        nextCursor: null,
+        activeCount: 0,
+        isStale: true,
+      } satisfies GenerationListResult)
+    })
+
+    const { result } = renderHook(
+      () => {
+        return useHistory()
+      },
+      { wrapper: SwrWrapper },
+    )
+
+    await waitFor(() => {
+      expect(mocks.fetchGenerationPage).toHaveBeenCalledTimes(1)
+    })
+
+    await act(async () => {
+      result.current.loadMore()
+    })
+
+    await waitFor(() => {
+      expect(mocks.fetchGenerationPage.mock.calls.length).toBeGreaterThanOrEqual(3)
+    })
+
+    const urls = mocks.fetchGenerationPage.mock.calls.map(([url]) => {
+      return String(url)
+    })
+
+    expect(
+      urls.some((url) => {
+        return url.includes('cursor=')
+      }),
+    ).toBe(true)
+
+    expect(urls.at(-1)).not.toContain('cursor=')
+  })
 })
