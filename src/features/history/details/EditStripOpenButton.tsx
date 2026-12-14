@@ -1,6 +1,7 @@
 'use client'
 
 import { isNil } from 'lodash-es'
+import { Link2 } from 'lucide-react'
 import type { KeyboardEvent } from 'react'
 
 import type { EditTreeRow } from '@/core/edits/version-tree'
@@ -84,9 +85,13 @@ export function EditStripOpenButton(props: EditStripOpenButtonProps) {
           {!isNil(row.fromNumber) && (
             <span
               data-version-from
-              className={cn('shrink-0 text-xxs text-fg-3', isCompact && '@max-version-from:hidden')}
+              title={`From version ${String(row.fromNumber)}`}
+              className={cn(
+                'inline-flex shrink-0 items-center gap-0.5 text-xxs text-fg-3',
+                isCompact && '@max-version-from:hidden',
+              )}
             >
-              from V{row.fromNumber}
+              <Link2 size={11} aria-hidden />V{row.fromNumber}
             </span>
           )}
         </span>

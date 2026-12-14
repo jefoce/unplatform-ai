@@ -233,10 +233,13 @@ async function coverColumn(context) {
         const remove = row.querySelector('button[aria-label^="Delete "]')
         const edit = row.querySelector('[data-edit-slot]')
         const labelNode = row.querySelector('[data-version-label]')
+        const fromNode = row.querySelector('[data-version-from]')
         return {
           id: row.getAttribute('data-edit-version'),
           label: row.innerText.trim(),
           labelText: labelNode === null ? '' : labelNode.textContent.trim(),
+          fromText: fromNode === null ? null : fromNode.textContent.trim(),
+          hasFromIcon: fromNode?.querySelector('svg') !== null && fromNode !== null,
           labelTruncated:
             labelNode !== null && labelNode.scrollWidth > labelNode.clientWidth + 1,
           labelWidth:
@@ -353,8 +356,18 @@ async function coverColumn(context) {
       throw new Error(`Raw model output ${fullRow.label} is not after ${maskRow.label}`)
     }
 
-    if (numberIn(maskRow.label) !== 19 || !maskRow.label.includes('from V1')) {
-      throw new Error(`The mask row is ${maskRow.label}, expected V19 from V1`)
+    if (numberIn(maskRow.label) !== 19) {
+      throw new Error(`The mask row is ${maskRow.label}, expected V19`)
+    }
+
+    if (maskRow.fromText !== 'V1' || maskRow.hasFromIcon !== true) {
+      throw new Error(
+        `The mask row origin is ${JSON.stringify(maskRow)}, expected a link icon and V1`,
+      )
+    }
+
+    if (maskRow.label.includes('from V')) {
+      throw new Error(`The mask row still spells out the origin: ${maskRow.label}`)
     }
 
     if (maskRow.labelText !== 'V19 · Mask edit' || maskRow.labelTruncated) {
@@ -383,6 +396,28 @@ async function coverColumn(context) {
     }
 
     console.log(`# version size line ${JSON.stringify(sizeLine)}`)
+
+    const separatorRow = `[role="dialog"] [data-edit-version="${seeded.thirdId}"]`
+    const separatorSpacing = await driver.evaluate(`(() => {
+      const separator = document.querySelector(${JSON.stringify(`${separatorRow} [data-version-separator]`)})
+      if (separator === null) return null
+      return {
+        text: separator.textContent,
+        whiteSpace: getComputedStyle(separator).whiteSpace,
+        width: Math.round(separator.getBoundingClientRect().width),
+      }
+    })()`)
+
+    if (
+      separatorSpacing === null ||
+      separatorSpacing.text !== ' · ' ||
+      separatorSpacing.whiteSpace !== 'pre' ||
+      separatorSpacing.width <= 4
+    ) {
+      throw new Error(
+        `The size line dot has no space around it: ${JSON.stringify(separatorSpacing)}`,
+      )
+    }
 
     const priceFit = await driver.evaluate(`(() => {
       const meta = document.querySelector(${JSON.stringify(sizeSelector)})

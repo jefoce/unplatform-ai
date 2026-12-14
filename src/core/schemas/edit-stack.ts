@@ -39,6 +39,11 @@ export const EditsSummarySchema = z.object({
   count: z.number().int().min(0),
   coverId: z.string().min(1),
   hasAlpha: z.boolean().optional(),
+
+  /**
+   * Creation time of the newest version, used as the History activity key.
+   */
+  lastVersionAt: z.string().optional(),
 })
 
 export type EditsSummary = z.infer<typeof EditsSummarySchema>

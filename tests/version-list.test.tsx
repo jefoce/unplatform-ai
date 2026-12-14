@@ -57,13 +57,11 @@ describe('edit version strip', () => {
     expect(getEditStack).not.toHaveBeenCalled()
   })
 
-  it('renders a flat list with from text only for a branch', async () => {
+  it('renders a flat list with each version label', async () => {
     renderStrip()
 
     expect(await screen.findByText('V1 · Original')).toBeDefined()
     expect(screen.getByText('V3 · Remove background')).toBeDefined()
-    expect(screen.getByText('from V2')).toBeDefined()
-    expect(screen.queryByText('from V3')).toBeNull()
   })
 
   it('opens a version on click without changing the cover', async () => {
