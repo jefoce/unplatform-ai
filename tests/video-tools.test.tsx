@@ -38,6 +38,7 @@ const SOURCE: ToolAvailabilityEntry = {
   title: 'realesr-x4v3',
   kind: 'video',
   maskMax: 0,
+  priceUsd: null,
   tier: 'fast',
   installed: true,
   minFreeMemoryMb: 2048,

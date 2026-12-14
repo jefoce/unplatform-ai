@@ -103,6 +103,7 @@ function entryOf(params: EntryParams): ToolAvailabilityEntry {
     title: model.name,
     kind,
     maskMax: maskMaxOf(model),
+    priceUsd: model.pricing.per_run_usd > 0 ? model.pricing.per_run_usd : null,
     tier: null,
     installed: true,
     minFreeMemoryMb: null,

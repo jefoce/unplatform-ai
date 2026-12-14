@@ -24,6 +24,7 @@ vi.mock('@/features/tools/use-tool-sources', () => {
     title: 'Upscaler',
     kind: 'image',
     maskMax: 0,
+    priceUsd: null,
     tier: null,
     installed: true,
     minFreeMemoryMb: null,

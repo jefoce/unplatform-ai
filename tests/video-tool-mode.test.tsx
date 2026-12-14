@@ -13,6 +13,7 @@ function toolBar(): VideoToolBar {
     toolKind: 'smooth_motion',
     input: null,
     recordId: null,
+    priceUsd: null,
     isDisabled: true,
     run: vi.fn(),
   }

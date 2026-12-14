@@ -188,6 +188,7 @@ export function GeneratorPanel() {
           <VideoToolAction
             toolKind={toolKind}
             recordId={videoTool.recordId}
+            priceUsd={videoTool.priceUsd}
             isDisabled={videoTool.isDisabled}
             onRun={videoTool.run}
           />

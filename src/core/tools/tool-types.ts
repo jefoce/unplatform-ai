@@ -400,6 +400,7 @@ export interface ToolAvailabilityEntry {
   title: string
   kind: MediaKind
   maskMax: number
+  priceUsd: number | null
   tier: ModelTier | null
   installed: boolean
   minFreeMemoryMb: number | null

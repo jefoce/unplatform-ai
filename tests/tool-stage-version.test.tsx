@@ -65,6 +65,7 @@ function upscaleSource(): ToolAvailabilityEntry {
     title: 'Upscale',
     kind: 'image',
     maskMax: 0,
+    priceUsd: null,
     tier: null,
     installed: true,
     minFreeMemoryMb: null,

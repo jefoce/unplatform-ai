@@ -15,6 +15,7 @@ const SOURCE: ToolAvailabilityEntry = {
   title: 'Fast',
   kind: 'image',
   maskMax: 1,
+  priceUsd: null,
   tier: 'fast',
   installed: true,
   minFreeMemoryMb: null,

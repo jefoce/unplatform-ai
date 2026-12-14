@@ -147,19 +147,13 @@ export function ToolImagePromptBar(props: ToolImagePromptBarProps) {
 
               <GenerateButton
                 variant="compact"
-                demo={{
-                  kind: 'image',
-                  tool: {
-                    label: TOOL_CATALOG[toolKind].verb,
-                  },
-                }}
+                demo={{ kind: 'image', tool: true }}
                 onGenerate={handleRun}
                 isGenerating={false}
                 isPriceLoading={false}
                 disabled={tool.isDisabled && !isCleanUpReady && !isMaskReady}
                 error={inputReason(isNil(tool.input))}
-                price={null}
-                isPriceVisible={false}
+                price={tool.source?.priceUsd ?? null}
               />
             </div>
           </div>

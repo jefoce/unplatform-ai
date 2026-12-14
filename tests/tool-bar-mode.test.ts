@@ -200,6 +200,7 @@ describe('tool bar options', () => {
       title: 'Custom',
       kind: 'image' as const,
       maskMax: 1,
+      priceUsd: null,
       tier: null,
       installed: true,
       minFreeMemoryMb: null,

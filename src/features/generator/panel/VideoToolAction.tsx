@@ -9,6 +9,7 @@ import { ToolRunFailure } from '@/features/shared/ToolRunFailure'
 interface VideoToolActionProps {
   toolKind: ToolKind
   recordId: string | null
+  priceUsd: number | null
   isDisabled: boolean
   onRun: () => void
 }
@@ -17,7 +18,7 @@ interface VideoToolActionProps {
  * Generate action for the video tool panel. Reuses the model-mode button.
  */
 export function VideoToolAction(props: VideoToolActionProps) {
-  const { toolKind, recordId, isDisabled } = props
+  const { toolKind, recordId, priceUsd, isDisabled } = props
   const label = TOOL_CATALOG[toolKind].verb
 
   const run = useToolRunState({ toolKind, recordId, label })
@@ -34,19 +35,13 @@ export function VideoToolAction(props: VideoToolActionProps) {
 
       <GenerateButton
         variant="panel"
-        demo={{
-          kind: 'video',
-          tool: {
-            label,
-          },
-        }}
+        demo={{ kind: 'video', tool: true }}
         onGenerate={props.onRun}
         isGenerating={false}
         isPriceLoading={false}
         disabled={isDisabled}
         error={disabledReason}
-        price={null}
-        isPriceVisible={false}
+        price={priceUsd}
       />
     </div>
   )

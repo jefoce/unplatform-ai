@@ -25,7 +25,7 @@ function renderStruckPrice(params: VariantParams) {
       listPrice: 0.5,
       isPriceVisible: true,
       isApproximate: false,
-      label: undefined,
+      isTool: false,
     }),
   )
 }
@@ -69,7 +69,7 @@ describe('video panel price marker', () => {
         listPrice: null,
         isPriceVisible: true,
         isApproximate: true,
-        label: undefined,
+        isTool: false,
       }),
     )
 
@@ -86,7 +86,7 @@ describe('video panel price marker', () => {
         listPrice: 0.5,
         isPriceVisible: true,
         isApproximate: true,
-        label: undefined,
+        isTool: false,
       }),
     )
 

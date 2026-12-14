@@ -44,6 +44,7 @@ const SMOOTH_SOURCE: ToolAvailabilityEntry = {
   title: 'Smooth motion',
   kind: 'video',
   maskMax: 0,
+  priceUsd: null,
   tier: 'balanced',
   installed: true,
   minFreeMemoryMb: null,

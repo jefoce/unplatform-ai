@@ -47,12 +47,7 @@ export function priceHint(params: PriceHintParams): string | null {
   return null
 }
 
-/**
- * Tool verb, or the Generate label.
- */
-function actionText(label: string | undefined): string {
-  return label ?? 'Generate'
-}
+const ACTION_TEXT = 'Generate'
 
 interface PanelContentParams {
   isBusy: boolean
@@ -61,7 +56,6 @@ interface PanelContentParams {
   listPrice: number | null
   isPriceVisible: boolean
   isApproximate: boolean
-  label: string | undefined
 }
 
 function listText(price: number | null, listPrice: number | null): string | null {
@@ -112,12 +106,10 @@ function panelContent(params: PanelContentParams) {
     listPrice,
     isPriceVisible,
     isApproximate,
-    label,
   } = params
 
   const tone = isBlocked ? 'disabled' : 'onAccent'
-  const isTool = !isNil(label)
-  const isPriceShown = !isTool && isPriceVisible && !isNil(price) && !isWorking
+  const isPriceShown = isPriceVisible && !isNil(price) && !isWorking
   const format = isApproximate ? formatEstimate : formatUsd
   let list: string | null = null
 
@@ -128,7 +120,7 @@ function panelContent(params: PanelContentParams) {
   return (
     <>
       <span data-action-label className="whitespace-nowrap">
-        {actionText(label)}
+        {ACTION_TEXT}
       </span>
       {isWorking && (
         <ProgressMark
@@ -149,7 +141,7 @@ interface CompactContentParams {
   listPrice: number | null
   isPriceVisible: boolean
   isApproximate: boolean
-  label: string | undefined
+  isTool: boolean
 }
 
 /**
@@ -163,13 +155,12 @@ function compactContent(params: CompactContentParams) {
     listPrice,
     isPriceVisible,
     isApproximate,
-    label,
+    isTool,
   } = params
 
   const tone = isBlocked ? 'disabled' : 'onAccent'
   const priceLabel = priceText({ usd: price, isApproximate })
-  const isTool = !isNil(label)
-  const isPriceShown = !isTool && isPriceVisible && !isNil(priceLabel) && !isWorking
+  const isPriceShown = isPriceVisible && !isNil(priceLabel) && !isWorking
   let list: string | null = null
 
   if (isPriceShown) {
@@ -185,7 +176,7 @@ function compactContent(params: CompactContentParams) {
           !isTool && 'uppercase',
         )}
       >
-        {actionText(label)}
+        {ACTION_TEXT}
         {isWorking && (
           <ProgressMark
             view={progressView({ phase: 'running', progress: null })}
@@ -209,11 +200,11 @@ interface ButtonContentParams {
   listPrice: number | null
   isPriceVisible: boolean
   isApproximate: boolean
-  label: string | undefined
+  isTool: boolean
 }
 
 export function buttonContent(params: ButtonContentParams) {
-  const { isCompact, isBusy, isBlocked, price, listPrice, isPriceVisible, isApproximate, label } =
+  const { isCompact, isBusy, isBlocked, price, listPrice, isPriceVisible, isApproximate, isTool } =
     params
 
   if (isCompact) {
@@ -224,7 +215,7 @@ export function buttonContent(params: ButtonContentParams) {
       listPrice,
       isPriceVisible,
       isApproximate,
-      label,
+      isTool,
     })
   }
 
@@ -235,6 +226,5 @@ export function buttonContent(params: ButtonContentParams) {
     listPrice,
     isPriceVisible,
     isApproximate,
-    label,
   })
 }

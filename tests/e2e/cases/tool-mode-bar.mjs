@@ -420,7 +420,7 @@ async function imageBarCase(context) {
 
     await assertModelChipFirst(driver, '[data-image-prompt-bar]', 'Target')
     await assertModelChipTier(driver, '[data-image-prompt-bar]')
-    await assertPrimaryText(driver, 'Upscale')
+    await assertPrimaryText(driver, 'Generate')
 
     await clickVisible(driver, '[data-image-prompt-bar] [data-tool-bar-input]')
     await waitPicker(driver)
@@ -448,7 +448,7 @@ async function imageBarCase(context) {
 
     await driver.clickLabel('Target: 2x')
     await chooseOption(driver, '4x')
-    await assertPrimaryText(driver, 'Upscale')
+    await assertPrimaryText(driver, 'Generate')
 
     const before = await idsOf(server, '/api/images?limit=100')
     const beforeVersions = await versionCount(server, record.id)
@@ -468,7 +468,7 @@ async function imageBarCase(context) {
     )
 
     const isBarIdle = await driver.evaluate(
-      `window.__e2e.text('[data-tool-bar-primary]').trim() === 'Upscale'`,
+      `window.__e2e.text('[data-tool-bar-primary]').trim() === 'Generate'`,
     )
 
     if (!isBarIdle) {
@@ -511,7 +511,7 @@ async function imageBarCase(context) {
         'the tool button ready',
       )
       await clickVisible(driver, '[data-tool-bar-primary]')
-      await assertPrimaryText(driver, 'Upscale')
+      await assertPrimaryText(driver, 'Generate')
 
       const isEnabled = await driver.evaluate(
         `document.querySelector('[data-tool-bar-primary]').disabled === false`,
@@ -1091,7 +1091,7 @@ async function actionGeometryCase(context) {
       if (tool !== 'restore') {
         await openToolPicker(driver, '[data-image-prompt-bar]')
         await pickTool(driver, tool)
-        await assertPrimaryText(driver, label)
+        await assertPrimaryText(driver, 'Generate')
       }
 
       await waitForLiquid(driver)
