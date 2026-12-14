@@ -5,15 +5,7 @@ import { isNil } from 'lodash-es'
 
 import { BLUR_DOTS_FADE_MS } from '@/features/tools/blur-preview-store'
 
-import {
-  accentOf,
-  drawSweepFrame,
-  paintFrame,
-  planeOf,
-  prefersReducedMotion,
-} from './blur-depth-field'
-
-const SWEEP_MS = 300
+import { accentOf, paintFrame, planeOf, prefersReducedMotion } from './blur-depth-field'
 
 interface BlurDepthScanProps {
   depthUrl: string | null
@@ -53,14 +45,12 @@ function useDotsFade(isVisible: boolean): boolean {
 }
 
 /**
- * Depth dot field over the Blur preview, plus one sweep when the focus moves.
+ * Depth dot field over the Blur preview. Dots only, no sweep line.
  */
 export function BlurDepthScan(props: BlurDepthScanProps) {
   const { depthUrl, focus, focusDepth, isVisible } = props
   const canvasRef = useRef<HTMLCanvasElement | null>(null)
   const imageRef = useRef<HTMLImageElement | null>(null)
-  const previousPlaneRef = useRef<number | null>(null)
-  const frameRef = useRef<number | null>(null)
   const plane = planeOf(focus, focusDepth)
   const isFading = useDotsFade(isVisible)
   const isMounted = isVisible || isFading
@@ -72,37 +62,8 @@ export function BlurDepthScan(props: BlurDepthScanProps) {
       return
     }
 
-    let isCancelled = false
-
     const draw = (image: HTMLImageElement): void => {
-      const shouldSweep =
-        !prefersReducedMotion() &&
-        !isNil(previousPlaneRef.current) &&
-        previousPlaneRef.current !== plane
-
-      const state = paintFrame({ canvas, image, plane, accent: accentOf(canvas), shouldSweep })
-
-      previousPlaneRef.current = plane
-
-      if (isNil(state)) {
-        return
-      }
-
-      const start = performance.now()
-
-      const step = (now: number): void => {
-        if (isCancelled) {
-          return
-        }
-
-        drawSweepFrame({ ...state, progress: Math.min(1, (now - start) / SWEEP_MS) })
-
-        if (now - start < SWEEP_MS) {
-          frameRef.current = requestAnimationFrame(step)
-        }
-      }
-
-      frameRef.current = requestAnimationFrame(step)
+      paintFrame({ canvas, image, plane, accent: accentOf(canvas) })
     }
 
     const loaded = imageRef.current
@@ -124,14 +85,8 @@ export function BlurDepthScan(props: BlurDepthScanProps) {
     }
 
     return () => {
-      isCancelled = true
-
       if (!isNil(pending)) {
         pending.onload = null
-      }
-
-      if (!isNil(frameRef.current)) {
-        cancelAnimationFrame(frameRef.current)
       }
     }
   }, [depthUrl, isVisible, plane])
