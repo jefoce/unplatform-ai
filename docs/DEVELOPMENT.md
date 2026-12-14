@@ -319,6 +319,7 @@ Rejected candidates:
 | `E2E_SLOW_MEDIA_MS`         | Holds `/api/media` responses for the thumb-first paint e2e check                                                                       |
 | `E2E_MASK_SHOT`             | `1` writes the mask editor screenshots during the mask-mode e2e run                                                                    |
 | `E2E_PERF_BUSY_MS`          | Busy loop per sampler tick in every perf case, to prove the main-thread p95 check catches a regression, default unset                  |
+| `E2E_PRICE_DISCOUNT`        | Mock live discount, `0.4` renders a struck list price on the video panel price e2e, default unset                                      |
 | `E2E`                       | `1` uses the file chooser stub at `$STORAGE_ROOT/e2e-choose.txt` during e2e runs                                                       |
 | `E2E_FAST`                  | `1` uses the fast timings. The harness sets it by default, and they apply only with `OPENROUTER_MOCK` and `E2E`                        |
 | `E2E_LOCK_DIR`              | Shared lock directory for `scripts/e2e-serial.mjs` so runs serialize across worktrees, default `$TMPDIR`                               |
