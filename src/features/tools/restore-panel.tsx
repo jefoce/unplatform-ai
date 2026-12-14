@@ -96,6 +96,7 @@ export function RestorePanel(props: ToolPanelProps) {
     sources,
     isSourcesLoading,
     customSource,
+    priceUsd,
     handleCustomSelect,
     handleBuiltinSelect,
     extraOptions,
@@ -165,6 +166,7 @@ export function RestorePanel(props: ToolPanelProps) {
       <ToolPanelFooter
         primaryLabel={toolRunLabel({ ...props, label: 'Restore' })}
         isPrimaryDisabled={isPrimaryDisabled}
+        priceUsd={priceUsd}
         optionsKey={optionsKey}
         onCancel={props.onClose}
         onPrimary={handlePrimary}

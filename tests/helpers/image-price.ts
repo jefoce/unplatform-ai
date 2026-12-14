@@ -10,5 +10,6 @@ export const STUB_IMAGE_PRICE = {
     perImageUsd: 0,
     unit: 'image',
     isApproximate: false,
+    isLearned: false,
   } satisfies PriceQuote,
 }

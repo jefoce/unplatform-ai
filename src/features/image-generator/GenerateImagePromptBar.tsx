@@ -139,6 +139,7 @@ export function GenerateImagePromptBar(props: GenerateImagePromptBarProps) {
 
   const estimate = useImageEstimate(isSettingsValid && !provider.isEndpointChecking)
   const isPriceVisible = isPriceVisibleFor(entry, estimate.usd)
+  const priceHint = estimate.isLearned ? 'Based on your last run' : null
 
   const gate = useSubmitGate({
     isValid: !isBlocked,
@@ -186,6 +187,7 @@ export function GenerateImagePromptBar(props: GenerateImagePromptBarProps) {
               preset={preset}
               onSubmit={handleGenerate}
               warnings={warnings}
+              priceHint={priceHint}
               generate={
                 <GenerateButton
                   variant="compact"

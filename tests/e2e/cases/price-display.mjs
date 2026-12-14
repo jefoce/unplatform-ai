@@ -1,5 +1,24 @@
-import { gotoTab, openApp } from '../lib/dom.mjs'
+import { randomUUID } from 'node:crypto'
+import fs from 'node:fs/promises'
+import path from 'node:path'
+
+import {
+  fillMaskAreaText,
+  gotoTab,
+  openApp,
+  pickerTab,
+  resetLocal,
+  setPrompt,
+  waitPicker,
+} from '../lib/dom.mjs'
+import {
+  applyMaskEditor,
+  clickFirstGeneration,
+  openMaskPicker,
+  paintMaskStroke,
+} from '../lib/mask.mjs'
 import { seedImage } from '../lib/server.mjs'
+import { STORAGE_KEYS } from '../lib/storage-keys.mjs'
 
 const WAIT_MS = 30_000
 const TOOL_WAIT_MS = 60_000
@@ -312,6 +331,101 @@ async function videoPanelGenerateCase(context) {
   await assertGeneratePrice({ driver, label: 'video panel', expectList: true })
 }
 
+/**
+ * Seeds a finished FLUX 3.1 mask run whose signature matches a mask without
+ * extra references at 1K.
+ */
+async function seedLearnedMaskRecord(server) {
+  const id = randomUUID()
+  const now = new Date().toISOString()
+  const record = {
+    id,
+    createdAt: now,
+    updatedAt: now,
+    status: 'completed',
+    provider: 'openrouter',
+    preset: {
+      id: 'flux-3-1-image',
+      title: 'FLUX 3.1 Image',
+      slug: 'black-forest-labs/flux-3-1-image',
+    },
+    input: {
+      presetId: 'flux-3-1-image',
+      prompt: 'seeded mask run',
+      count: 1,
+      aspectRatio: '1:1',
+      resolution: '1K',
+      quality: null,
+      background: null,
+      references: [],
+      seed: null,
+      maskPrimaryImageId: randomUUID(),
+      maskRefIds: [],
+    },
+    outputs: [],
+    seedUsed: null,
+    cost: {
+      currency: 'USD',
+      unit: 'image',
+      estimatedUsd: 0.01,
+      actualUsd: 0.015,
+      priceSource: 'fallback',
+      billed: true,
+    },
+  }
+  const dir = path.join(server.storageRoot, 'images')
+
+  await fs.mkdir(dir, { recursive: true })
+  await fs.writeFile(path.join(dir, `${id}.json`), JSON.stringify(record))
+}
+
+async function fluxMaskLearnedPriceCase(context) {
+  const { server, driver } = context
+
+  await seedImage(server, `e2e mask source ${String(Date.now())}`)
+  await seedLearnedMaskRecord(server)
+  await openApp(context)
+  await resetLocal(driver, [STORAGE_KEYS.imageDraft])
+  await gotoTab(driver, 'Image')
+  await selectFlux31(driver)
+  await setPrompt(driver, 'replace the painted area')
+
+  await openMaskPicker(driver)
+  await waitPicker(driver)
+  await pickerTab(driver, 'Generations')
+  await driver.waitFor(
+    `window.__e2e.all('button[aria-label^="Use "]').length > 0`,
+    WAIT_MS,
+    'a generation tile for the mask primary',
+  )
+  await clickFirstGeneration(driver)
+  await driver.waitFor(
+    `window.__e2e.exists('[data-mask-reference-card]')`,
+    WAIT_MS,
+    'the mask reference card',
+  )
+  await driver.clickLabel('Open mask')
+  await driver.waitFor(`window.__e2e.exists('[data-mask-editor]')`, WAIT_MS, 'the mask editor')
+  await paintMaskStroke(driver)
+  await applyMaskEditor(driver)
+  await fillMaskAreaText(driver, 'replace with a lamp')
+
+  await driver.waitFor(
+    `document.querySelector('[data-image-prompt-bar]')?.innerText.includes('$0.015') === true`,
+    WAIT_MS,
+    'the learned mask price',
+  )
+  await assertGeneratePrice({ driver, label: 'FLUX 3.1 mask bar', expected: '$0.015' })
+  await driver.evaluate(
+    `document.querySelector('[data-image-prompt-bar] [data-model-chip]')?.focus()`,
+  )
+  await driver.waitFor(
+    `window.__e2e.all('[role="tooltip"]').some((node) => node.innerText.includes('Based on your last run'))`,
+    WAIT_MS,
+    'the learned price model card tooltip',
+  )
+}
+
 export const widths = [1440, 2560]
 
 export const globs = [
@@ -455,5 +569,11 @@ export const priceDisplayCases = [
     run: videoPanelGenerateCase,
     needsSeed: false,
     serverEnv: { E2E_PRICE_DISCOUNT: '0.4' },
+  },
+  {
+    name: 'pricing/flux-mask-learned-price',
+    run: fluxMaskLearnedPriceCase,
+    needsSeed: false,
+    fresh: true,
   },
 ]

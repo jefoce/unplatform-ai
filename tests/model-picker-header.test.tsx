@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { cleanup, render, screen, within } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { afterEach, describe, expect, it } from 'vitest'
 
 import { ModelPickerTrigger } from '@/features/generator/model/ModelPickerTrigger'
@@ -49,5 +49,23 @@ describe('ModelPicker panel card', () => {
 
     expect(within(card).getByText('15% off').className).toContain('text-accent')
     expect(card.querySelector('.line-through')).toBeNull()
+  })
+
+  it('shows the learned price note in the model card tooltip', async () => {
+    render(
+      <Popover>
+        <ModelPickerTrigger
+          model={WAN_ROW}
+          title={WAN.title}
+          discount={0}
+          kind="video"
+          priceHint="Based on your last run"
+        />
+      </Popover>,
+    )
+
+    fireEvent.focus(screen.getByRole('button', { name: /Model/ }))
+
+    expect((await screen.findByRole('tooltip')).textContent).toBe('Based on your last run')
   })
 })

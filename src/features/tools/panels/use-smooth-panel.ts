@@ -131,6 +131,7 @@ export function useSmoothPanel(params: UseSmoothPanelParams) {
     sources,
     isSourcesLoading: isLoading,
     selectedKey: toolSourceKeyOrNull(selected),
+    priceUsd: selected?.priceUsd ?? null,
     handleSourceSelect,
     allowedModes: allowedModesOf(customSource),
     extraOptions: optionValues.options,

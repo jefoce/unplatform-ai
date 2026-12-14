@@ -284,5 +284,29 @@ export function unknownMaskQuote(pricing: PricingConfig): PriceQuote {
     perImageUsd: null,
     unit: imageUnitOf(pricing),
     isApproximate: true,
+    isLearned: false,
+  }
+}
+
+interface LearnedImageQuoteParams {
+  pricing: PricingConfig
+  actualUsd: number
+  count: number
+}
+
+/**
+ * Last actual run price reused as the estimate for the same request signature.
+ */
+export function learnedImageQuote(params: LearnedImageQuoteParams): PriceQuote {
+  const { pricing, actualUsd, count } = params
+
+  return {
+    usd: actualUsd,
+    listUsd: actualUsd,
+    discount: 0,
+    perImageUsd: actualUsd / Math.max(count, 1),
+    unit: imageUnitOf(pricing),
+    isApproximate: false,
+    isLearned: true,
   }
 }

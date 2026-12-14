@@ -66,6 +66,7 @@ export function DepthPanel(props: ToolPanelProps) {
       <ToolPanelFooter
         primaryLabel={toolRunLabel({ ...props, label: 'Apply' })}
         isPrimaryDisabled={false}
+        priceUsd={null}
         optionsKey={toolOptionsKey([isInvert, detail])}
         onCancel={props.onClose}
         onPrimary={handleRun}

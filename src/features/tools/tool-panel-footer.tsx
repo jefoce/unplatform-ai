@@ -4,6 +4,8 @@ import { type ReactNode, useEffect, useRef } from 'react'
 import { isNil } from 'lodash-es'
 
 import { isRunActive } from '@/core/tools/tool-types'
+import { GenerateActionLabel } from '@/features/shared/GenerateActionLabel'
+import { GeneratePriceBlock } from '@/features/shared/GeneratePriceBlock'
 import { InlineErrorSlot } from '@/features/shared/InlineErrorSlot'
 import { Button } from '@/ui/Button'
 
@@ -21,6 +23,7 @@ type PrimaryAttrs = Record<string, true>
 interface ToolPanelFooterProps {
   primaryLabel: string
   isPrimaryDisabled: boolean
+  priceUsd: number | null
   isPrimaryHidden?: boolean
   shouldCloseOnSuccess?: boolean
   primaryDataAttr?: ToolPrimaryDataAttr
@@ -180,7 +183,13 @@ function useFooterActions(params: FooterActionsParams): FooterActions {
  * A running run replaces the row. A failed run shows its error in the same row.
  */
 export function ToolPanelFooter(props: ToolPanelFooterProps) {
-  const { primaryLabel, isPrimaryDisabled, shouldCloseOnSuccess = true, optionsKey = '' } = props
+  const {
+    primaryLabel,
+    isPrimaryDisabled,
+    priceUsd,
+    shouldCloseOnSuccess = true,
+    optionsKey = '',
+  } = props
 
   const target = useToolRunTarget()
 
@@ -225,7 +234,10 @@ export function ToolPanelFooter(props: ToolPanelFooterProps) {
               onClick={actions.handlePrimary}
               {...primaryAttrs}
             >
-              Generate
+              <GenerateActionLabel isCompact={false} />
+              {!isNil(priceUsd) && (
+                <GeneratePriceBlock price={priceUsd} listPrice={null} isCompact={false} />
+              )}
             </Button>
           )}
         </div>

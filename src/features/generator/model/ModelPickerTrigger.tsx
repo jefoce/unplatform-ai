@@ -1,5 +1,6 @@
 import { isNil } from 'lodash-es'
 import { ChevronRight, TriangleAlert } from 'lucide-react'
+import type { ReactNode } from 'react'
 
 import { CATALOG_STALE_REASON } from '@/core/catalog'
 import { Chip } from '@/ui/Chip'
@@ -18,6 +19,7 @@ interface ModelPickerTriggerProps {
   discount: number
   kind: PickerKind
   variant?: ModelPickerVariant
+  priceHint?: string | null
 }
 
 function isWarning(model: PickerRow): boolean {
@@ -40,11 +42,19 @@ function staleHint(model: PickerRow): string | null {
   return CATALOG_STALE_REASON
 }
 
+function withPriceHint(trigger: ReactNode, priceHint?: string | null): ReactNode {
+  if (isNil(priceHint)) {
+    return trigger
+  }
+
+  return <Tooltip content={priceHint}>{trigger}</Tooltip>
+}
+
 /**
  * Button that opens the model picker, with the custom endpoint badge.
  */
 export function ModelPickerTrigger(props: ModelPickerTriggerProps) {
-  const { model, title, discount, kind, variant = 'panel' } = props
+  const { model, title, discount, kind, variant = 'panel', priceHint } = props
   const label = discountLabel(discount)
   const hint = staleHint(model)
   const hasHint = !isNil(hint)
@@ -65,7 +75,7 @@ export function ModelPickerTrigger(props: ModelPickerTriggerProps) {
   if (variant === 'bar') {
     const icon = iconFor(model, 16)
 
-    return (
+    const trigger = (
       <PopoverTrigger asChild>
         <Chip
           size="bar"
@@ -80,12 +90,14 @@ export function ModelPickerTrigger(props: ModelPickerTriggerProps) {
         </Chip>
       </PopoverTrigger>
     )
+
+    return withPriceHint(trigger, priceHint)
   }
 
   const isTool = !isNil(model.toolKind)
   const kindLabel = isTool ? 'Tool' : 'Model'
 
-  return (
+  const trigger = (
     <PopoverTrigger asChild>
       <button
         type="button"
@@ -108,4 +120,6 @@ export function ModelPickerTrigger(props: ModelPickerTriggerProps) {
       </button>
     </PopoverTrigger>
   )
+
+  return withPriceHint(trigger, priceHint)
 }

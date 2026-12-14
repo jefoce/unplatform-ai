@@ -74,6 +74,7 @@ export function MattingPopover(props: ToolPanelProps) {
       <ToolPanelFooter
         primaryLabel="Remove"
         isPrimaryDisabled={isNil(panel.source)}
+        priceUsd={panel.priceUsd}
         isPrimaryHidden={isDone}
         shouldCloseOnSuccess={false}
         primaryDataAttr="data-matting-run"

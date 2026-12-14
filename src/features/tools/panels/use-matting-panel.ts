@@ -90,6 +90,7 @@ export function useMattingPanel(params: UseMattingPanelParams) {
     sources: mattingSources,
     isSourcesLoading: isLoading,
     source,
+    priceUsd: source?.priceUsd ?? null,
     canRefine,
     onSourceChange: setSelectedSource,
     onRun: gate.handleRun,

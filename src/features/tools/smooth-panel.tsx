@@ -83,6 +83,7 @@ export function SmoothPanel(props: ToolPanelProps) {
     sources,
     isSourcesLoading,
     selectedKey,
+    priceUsd,
     handleSourceSelect,
     allowedModes,
     extraOptions,
@@ -145,6 +146,7 @@ export function SmoothPanel(props: ToolPanelProps) {
       <ToolPanelFooter
         primaryLabel={toolRunLabel({ ...props, label: 'Smooth' })}
         isPrimaryDisabled={isPrimaryDisabled}
+        priceUsd={priceUsd}
         optionsKey={toolOptionsKey([selectedKey, selectedMode, optionValues])}
         onCancel={props.onClose}
         onPrimary={handlePrimary}

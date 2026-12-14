@@ -23,6 +23,7 @@ interface ImagePromptControlsProps {
   onSubmit: () => void
   warnings: ValidationIssue[]
   generate: ReactNode
+  priceHint: string | null
 }
 
 const CONTROLS_CLASSES = 'flex min-w-0 flex-1 items-center gap-1 overflow-x-auto'
@@ -115,6 +116,7 @@ export function ImagePromptControls(props: ImagePromptControlsProps) {
             selectedId={presetId}
             onSelect={setPreset}
             onSelectTool={enterTool}
+            priceHint={props.priceHint}
           />
           <ImageOptionsRow preset={props.preset} />
           <ImageCountStepper count={count} onChange={setCount} />

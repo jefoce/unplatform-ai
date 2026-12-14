@@ -20,15 +20,30 @@ interface EstimateFields {
   listPrice: number | null
   isApproximate: boolean
   isPriceUnknown: boolean
+  isLearned: boolean
 }
 
 /**
  * Estimate fields for one quote, dropped when its key failed.
  * A quote with a null amount is unknown, not failed, so the run stays allowed.
  */
+function isLearnedQuote(data: PriceQuote | undefined): boolean {
+  if (isNil(data)) {
+    return false
+  }
+
+  return data.isLearned
+}
+
 function estimateFields(data: PriceQuote | undefined, isFailed: boolean): EstimateFields {
   if (isFailed) {
-    return { usd: null, listPrice: null, isApproximate: false, isPriceUnknown: false }
+    return {
+      usd: null,
+      listPrice: null,
+      isApproximate: false,
+      isPriceUnknown: false,
+      isLearned: false,
+    }
   }
 
   return {
@@ -36,6 +51,7 @@ function estimateFields(data: PriceQuote | undefined, isFailed: boolean): Estima
     listPrice: data?.listUsd ?? null,
     isApproximate: data?.isApproximate ?? false,
     isPriceUnknown: !isNil(data) && isNil(data.usd),
+    isLearned: isLearnedQuote(data),
   }
 }
 
