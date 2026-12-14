@@ -89,9 +89,12 @@ describe('HistoryModal close cleanup', () => {
 
     act(() => {
       for (const callback of idleCallbacks) {
-        callback({ didTimeout: false, timeRemaining: () => {
-          return 0
-        } })
+        callback({
+          didTimeout: false,
+          timeRemaining: () => {
+            return 0
+          },
+        })
       }
     })
 

@@ -194,35 +194,38 @@ async function renderBlurPreview(params: RunPreviewParams): Promise<BlurPreviewR
 
   countBlurPreviewRender()
 
-  const cached = await previewCache.get(`${request.recordId}:${request.versionId ?? 'cover'}`, async () => {
-    const source = await resolveToolSource({
-      record: { source: { recordKind: 'image', recordId: request.recordId } },
-      fromVersionId: request.versionId,
-      kind: 'image',
-      action: 'Blur preview',
-    })
+  const cached = await previewCache.get(
+    `${request.recordId}:${request.versionId ?? 'cover'}`,
+    async () => {
+      const source = await resolveToolSource({
+        record: { source: { recordKind: 'image', recordId: request.recordId } },
+        fromVersionId: request.versionId,
+        kind: 'image',
+        action: 'Blur preview',
+      })
 
-    const image = await readSource(source.file)
-    const depthSetup = await createDepthSetup()
-    const subjectReader = await createSubjectReader()
+      const image = await readSource(source.file)
+      const depthSetup = await createDepthSetup()
+      const subjectReader = await createSubjectReader()
 
-    const depth = await loadDepth({
-      image,
-      executor: depthSetup.executor,
-      depthMode: depthSetup.depthMode,
-    })
+      const depth = await loadDepth({
+        image,
+        executor: depthSetup.executor,
+        depthMode: depthSetup.depthMode,
+      })
 
-    let subject: DepthMap | null = null
+      let subject: DepthMap | null = null
 
-    if (!isNil(subjectReader)) {
-      subject = await loadSubjectMask({ source: source.file, reader: subjectReader })
-    }
+      if (!isNil(subjectReader)) {
+        subject = await loadSubjectMask({ source: source.file, reader: subjectReader })
+      }
 
-    return {
-      value: { image, depth, subject },
-      isOk: true,
-    } satisfies TtlLoadResult<BlurPreviewSource>
-  })
+      return {
+        value: { image, depth, subject },
+        isOk: true,
+      } satisfies TtlLoadResult<BlurPreviewSource>
+    },
+  )
 
   const preview = await resized({ image: cached.image, maxSide: request.maxSide })
 

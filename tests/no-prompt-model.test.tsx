@@ -120,7 +120,12 @@ describe('no prompt model', () => {
     })
 
     const { container } = render(
-      <PanelPrompt value="old draft prompt" onChange={handleNoop} onSubmit={handleNoop} warnings={[]} />,
+      <PanelPrompt
+        value="old draft prompt"
+        onChange={handleNoop}
+        onSubmit={handleNoop}
+        warnings={[]}
+      />,
     )
 
     act(() => {
