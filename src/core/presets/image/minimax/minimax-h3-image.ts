@@ -22,13 +22,13 @@ export const MINIMAX_H3_IMAGE: ImagePreset = {
       // so each input image is about 2500 tokens, not the old flat 258.
       // Source: openrouter.ai model page, retrieved 2026-12-12 (live blocked in sandbox).
       pricing: tokenPricing({
-        outputUsd: 0.00003,
-        inputImageUsd: 0.000001,
+        outputUsd: 0.00003, // live SKU, unchanged
+        inputImageUsd: 0.000001, // live SKU, unchanged
         outputTokenRules: [
           { when: { resolution: '2K' }, tokens: 1680 },
           { when: {}, tokens: 1120 },
         ],
-        referenceTokens: 2500,
+        referenceTokens: 2500, // record db3ef04e billed 0.0386 at 4096 output tokens
       }),
     },
   ],

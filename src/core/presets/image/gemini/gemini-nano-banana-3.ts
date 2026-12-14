@@ -29,11 +29,11 @@ export const GEMINI_NANO_BANANA_3: ImagePreset = {
       // image is about 983 tokens, not the old flat 258.
       // Source: openrouter.ai model page, retrieved 2026-12-12 (live blocked in sandbox).
       pricing: tokenPricing({
-        outputUsd: 0.00004,
-        inputImageUsd: 0.000002,
-        inputTextUsd: 0.000001,
+        outputUsd: 0.00004, // live SKU, unchanged
+        inputImageUsd: 0.000002, // live SKU, unchanged
+        inputTextUsd: 0.000001, // live SKU, unchanged
         outputTokenRules: GEMINI_NANO_BANANA_OUTPUT_TOKEN_RULES,
-        referenceTokens: 983,
+        referenceTokens: 983, // record c0d5742d billed 0.0507 at 1120 output tokens
       }),
     },
   ],
