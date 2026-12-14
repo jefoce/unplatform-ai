@@ -17,7 +17,20 @@ async function generateTooltipFitCase(context) {
     WAIT_MS,
     'the Generate action',
   )
-  await driver.hover(ACTION)
+  const point = await driver.evaluate(`(() => {
+    const node = [...document.querySelectorAll(${JSON.stringify(ACTION)})].find((element) => {
+      return element.getClientRects().length > 0 && element.closest('[inert]') === null
+    })
+    if (node === undefined) return null
+    const rect = node.getBoundingClientRect()
+    return { x: rect.x + rect.width / 2, y: rect.y + rect.height / 2 }
+  })()`)
+
+  if (point === null) {
+    throw new Error('The visible Generate action is missing')
+  }
+
+  await driver.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: point.x, y: point.y })
   await driver.waitFor(
     `window.__e2e.all('[role="tooltip"]').length === 1`,
     WAIT_MS,
@@ -26,7 +39,9 @@ async function generateTooltipFitCase(context) {
 
   const fit = await driver.evaluate(`(() => {
     const tip = document.querySelector('[role="tooltip"]').getBoundingClientRect()
-    const action = document.querySelector(${JSON.stringify(ACTION)}).getBoundingClientRect()
+    const action = [...document.querySelectorAll(${JSON.stringify(ACTION)})].find((node) => {
+      return node.getClientRects().length > 0 && node.closest('[inert]') === null
+    }).getBoundingClientRect()
     return {
       top: tip.top,
       left: tip.left,
