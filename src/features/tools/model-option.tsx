@@ -1,7 +1,10 @@
 'use client'
 
+import { isNil } from 'lodash-es'
+
 import type { ToolAvailabilityEntry } from '@/core/tools/tool-types'
 import { ModelStateLabel } from '@/features/models/model-state-label'
+import { EndpointBadge } from '@/ui/EndpointBadge'
 
 import { ModelOptionRow } from './model-option-row'
 import { isSourceUnavailable, modelOptionLabel, toolSourceKey } from './tool-sources'
@@ -39,6 +42,7 @@ export function ModelOption(props: ModelOptionProps) {
       title={modelOptionLabel(source)}
       description={null}
       detail={optionDetail(source)}
+      leading={!isNil(source.badge) && <EndpointBadge badge={source.badge} />}
       isSelected={isSelected}
       isDisabled={isSourceUnavailable(source)}
       disabledReason={source.reason ?? undefined}

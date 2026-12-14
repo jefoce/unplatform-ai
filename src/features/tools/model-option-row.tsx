@@ -11,6 +11,7 @@ interface ModelOptionRowProps {
   title: string
   description: string | null
   detail: ReactNode
+  leading?: ReactNode
   isSelected: boolean
   isDisabled: boolean
   disabledReason?: string
@@ -50,6 +51,7 @@ export function ModelOptionRow(props: ModelOptionRowProps) {
       disabledReason={disabledReason}
       title={title}
       subtitle={description ?? undefined}
+      leading={props.leading}
       badge={<span className="block truncate text-xxs text-fg-3">{detail}</span>}
       onSelect={props.onSelect}
       dataModelOption

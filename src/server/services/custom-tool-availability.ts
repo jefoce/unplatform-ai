@@ -2,6 +2,7 @@ import 'server-only'
 
 import { isNil } from 'lodash-es'
 
+import { CATALOG_STALE_REASON } from '@/core/catalog'
 import { isOneOf } from '@/core/guards'
 import { MEDIA_KINDS, type MediaKind } from '@/core/media/media-types'
 import type { UpaiModel } from '@/core/protocol/upai'
@@ -19,6 +20,7 @@ import {
 
 export interface CustomToolParams {
   endpointId: string
+  badge?: string | null
   features: readonly string[]
   models: readonly UpaiModel[]
 }
@@ -31,6 +33,7 @@ export function hasToolFeature(features: readonly string[]): boolean {
 
 interface ToolEntryParams {
   endpointId: string
+  badge?: string | null
   features: readonly string[]
   model: UpaiModel
   role: ToolRole | null
@@ -84,6 +87,7 @@ function fpsOf(model: UpaiModel): number | null {
 
 interface EntryParams {
   endpointId: string
+  badge?: string | null
   role: ToolRole
   kind: MediaKind
   model: UpaiModel
@@ -92,9 +96,8 @@ interface EntryParams {
 }
 
 function entryOf(params: EntryParams): ToolAvailabilityEntry {
-  const { endpointId, role, kind, model, isV2, reason } = params
-
-  return {
+  const { endpointId, badge, role, kind, model, isV2, reason } = params
+  const entry: ToolAvailabilityEntry = {
     role,
     engine: 'custom',
     provider: 'custom',
@@ -112,12 +115,18 @@ function entryOf(params: EntryParams): ToolAvailabilityEntry {
     fps: fpsOf(model),
     reason,
   }
+
+  if (isNil(badge)) {
+    return entry
+  }
+
+  return { ...entry, badge }
 }
 
 function toolEntryFor(params: ToolEntryParams): ToolAvailabilityEntry | null {
-  const { endpointId, features, model, role: baseRole, shouldCheckRange, reason } = params
+  const { endpointId, badge, features, model, role: baseRole, shouldCheckRange, reason } = params
 
-  if (!isOneOf(MEDIA_KINDS, model.kind) || model.status !== 'ready') {
+  if (!isOneOf(MEDIA_KINDS, model.kind) || model.status === 'invalid') {
     return null
   }
 
@@ -126,17 +135,28 @@ function toolEntryFor(params: ToolEntryParams): ToolAvailabilityEntry | null {
   }
 
   const isV2 = features.includes(TOOL_V2_FEATURE)
+  const isReady = model.status === 'ready'
   let role = baseRole
 
   if (model.kind === 'video') {
     role = videoToolRole(baseRole)
   }
 
-  if (shouldCheckRange && !isRangeReady({ model, role, features })) {
+  if (shouldCheckRange && isReady && !isRangeReady({ model, role, features })) {
     return null
   }
 
-  return entryOf({ endpointId, role, kind: model.kind, model, isV2, reason })
+  const statusReason = isReady ? null : (model.status_reason ?? CATALOG_STALE_REASON)
+
+  return entryOf({
+    endpointId,
+    badge,
+    role,
+    kind: model.kind,
+    model,
+    isV2,
+    reason: reason ?? statusReason,
+  })
 }
 
 /**
@@ -144,7 +164,7 @@ function toolEntryFor(params: ToolEntryParams): ToolAvailabilityEntry | null {
  * An endpoint without the tools feature yields nothing.
  */
 export function customToolEntries(params: CustomToolParams): ToolAvailabilityEntry[] {
-  const { endpointId, features, models } = params
+  const { endpointId, badge, features, models } = params
 
   if (!hasToolFeature(features)) {
     return []
@@ -155,6 +175,7 @@ export function customToolEntries(params: CustomToolParams): ToolAvailabilityEnt
   return models.flatMap((model) => {
     const entry = toolEntryFor({
       endpointId,
+      badge,
       features,
       model,
       role: toolRoleFromProtocol(model.role, isV2),
@@ -172,6 +193,7 @@ export function customToolEntries(params: CustomToolParams): ToolAvailabilityEnt
 
 interface DerivedToolParams {
   endpointId: string
+  badge?: string | null
   features: readonly string[]
   models: readonly UpaiModel[]
   reason: string | null
@@ -182,11 +204,12 @@ interface DerivedToolParams {
  * Runs even when the endpoint lists no tools feature or tools models.
  */
 export function derivedToolEntries(params: DerivedToolParams): ToolAvailabilityEntry[] {
-  const { endpointId, features, models, reason } = params
+  const { endpointId, badge, features, models, reason } = params
 
   return models.flatMap((model) => {
     const entry = toolEntryFor({
       endpointId,
+      badge,
       features,
       model,
       role: toolRoleForModel(model),

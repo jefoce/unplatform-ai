@@ -396,6 +396,7 @@ export interface ToolAvailabilityEntry {
   engine: ToolEngine
   provider: ProviderKindId | null
   endpointId: string | null
+  badge?: string | null
   modelId: string
   title: string
   kind: MediaKind
