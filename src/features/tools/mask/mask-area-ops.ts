@@ -167,6 +167,7 @@ export function deleteAreaOf(params: DeleteAreaParams): void {
     transport,
     labelTemplate,
   } = params
+
   const current = areasRef.current
 
   const kept = current.filter((area) => {

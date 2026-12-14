@@ -5,7 +5,7 @@ import { toast } from 'sonner'
 import type { StoreApi } from 'zustand'
 
 import type { UploadsById } from '@/core/api/uploads'
-import { type MaskDoc, maskRefUsages } from '@/core/mask/areas'
+import type { MaskDoc } from '@/core/mask/areas'
 import { imageMaskRefMax } from '@/core/mask/images'
 import type { UploadItem } from '@/core/schemas/upload-item'
 import { syncMaskRegionCount, useMaskRegionsStore } from '@/features/shared/mask-regions-store'
@@ -17,13 +17,12 @@ import {
   maskRefIdsOf,
   refPlaceholder,
 } from './mask-doc'
-import { dropMissingMaskReferences } from './mask-drop-missing'
+import { dropMissingMaskReferences, restoreMaskPrompt } from './mask-drop-missing'
 import {
   refreshMaskPrompt,
   resetMaskPromptLines,
   rewriteMaskDocRefs,
   startMaskPrompt,
-  syncMaskDocPrompt,
 } from './mask-prompt'
 import { type ApplyMaskSetParams, maskSetPatch } from './mask-set'
 import { currentImagePreset } from './preset'
@@ -76,22 +75,7 @@ function createMaskDraftActions(
       const preset = currentImagePreset(get().presetId)
       const fetched = keyBy(uploads, 'id')
       const uploadsById = { ...get().uploadsById, ...fetched }
-      const syncedDoc = syncMaskDocPrompt({ preset, doc, uploads: uploadsById, prompt })
-      let nextDoc = syncedDoc
-
-      for (const usage of maskRefUsages(syncedDoc)) {
-        if (isNil(fetched[usage.refId])) {
-          nextDoc = docRemovingRef(nextDoc, usage.refId)
-        }
-      }
-
-      const hasMissingRefs = nextDoc !== syncedDoc
-      const maskDoc = hasMissingRefs
-        ? rewriteMaskDocRefs({ preset, oldDoc: syncedDoc, newDoc: nextDoc })
-        : syncedDoc
-      const nextPrompt = hasMissingRefs
-        ? refreshMaskPrompt({ preset, doc: maskDoc, uploads: uploadsById, currentPrompt: prompt })
-        : prompt
+      const restored = restoreMaskPrompt({ preset, doc, uploads: uploadsById, fetched, prompt })
 
       resetMaskPromptLines()
       discardMaskFiles(get().maskDoc)
@@ -99,11 +83,11 @@ function createMaskDraftActions(
       set({
         maskPrimaryImageId: primaryImageId,
         maskSourceRecordId: sourceRecordId,
-        maskDoc,
+        maskDoc: restored.maskDoc,
         masks: [...masks],
-        maskSavedPrompt: nextPrompt,
+        maskSavedPrompt: restored.prompt,
         uploadsById,
-        prompt: nextPrompt,
+        prompt: restored.prompt,
         references: [],
       })
     },

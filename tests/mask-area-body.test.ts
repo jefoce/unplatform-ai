@@ -21,6 +21,7 @@ describe('rewriteRefAreaPrompts', () => {
   it('turns a default reference body into the no-reference default', () => {
     const old = [area('a1', 'ref-1', '')]
     const next = [area('a1', null, '')]
+
     const result = rewriteRefAreaPrompts({
       oldAreas: old,
       newAreas: next,
@@ -38,6 +39,7 @@ describe('rewriteRefAreaPrompts', () => {
     ]
 
     const next = [area('a1', null, ''), area('a2', null, '')]
+
     const result = rewriteRefAreaPrompts({
       oldAreas: old,
       newAreas: next,
@@ -55,6 +57,7 @@ describe('rewriteRefAreaPrompts', () => {
   it('keeps custom words and drops the reference phrase', () => {
     const old = [area('a1', 'ref-1', 'blend in image 3 naturally, convert to snowman')]
     const next = [area('a1', null, 'blend in image 3 naturally, convert to snowman')]
+
     const result = rewriteRefAreaPrompts({
       oldAreas: old,
       newAreas: next,
@@ -68,6 +71,7 @@ describe('rewriteRefAreaPrompts', () => {
   it('drops a body that only names the removed reference token', () => {
     const old = [area('a1', 'ref-1', 'image 3')]
     const next = [area('a1', null, 'image 3')]
+
     const result = rewriteRefAreaPrompts({
       oldAreas: old,
       newAreas: next,
@@ -77,7 +81,9 @@ describe('rewriteRefAreaPrompts', () => {
 
     expect(result[0]?.prompt).toBe('')
   })
+})
 
+describe('rewriteRefAreaPrompts renumbering', () => {
   it('regenerates a default body when an earlier reference is removed', () => {
     const old = [
       area('a1', 'ref-a', ''),
@@ -117,16 +123,20 @@ describe('rewriteRefAreaPrompts', () => {
     expect(result[0]?.prompt).toBe('make it snow using image 3')
     expect(result[1]?.prompt).toBe('blend in image 3 naturally, turn blue')
   })
+})
 
+describe('rewriteRefAreaPrompts custom labels', () => {
   it('rewrites custom reference label tokens', () => {
     const old = [
       area('a1', 'ref-a', 'make it snow'),
       area('a2', 'ref-b', 'turn red using <Picture 4>'),
     ]
+
     const next = [
       area('a1', null, 'make it snow'),
       area('a2', 'ref-b', 'turn red using <Picture 4>'),
     ]
+
     const result = rewriteRefAreaPrompts({
       oldAreas: old,
       newAreas: next,
@@ -141,6 +151,7 @@ describe('rewriteRefAreaPrompts', () => {
     const body = 'blend in <Picture 4> naturally, match light and perspective.'
     const old = [area('a1', 'ref-a', ''), area('a2', 'ref-b', body)]
     const next = [area('a1', null, ''), area('a2', 'ref-b', body)]
+
     const result = rewriteRefAreaPrompts({
       oldAreas: old,
       newAreas: next,

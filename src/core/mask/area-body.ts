@@ -29,6 +29,14 @@ function slotLabel(template: string, slot: number): string {
   return renderRefLabel({ template, kind: 'image', n: slot })
 }
 
+function labelTokenPattern(token: string): string {
+  if (token === 'kind' || token === 'Kind') {
+    return 'image'
+  }
+
+  return LABEL_NUMBER
+}
+
 function labelPatternSource(labelTemplate: string): string {
   let source = ''
   let cursor = 0
@@ -38,7 +46,7 @@ function labelPatternSource(labelTemplate: string): string {
     const token = match[0].slice(1, -1)
 
     source += escapeRegExp(labelTemplate.slice(cursor, index))
-    source += token === 'kind' || token === 'Kind' ? 'image' : LABEL_NUMBER
+    source += labelTokenPattern(token)
     cursor = index + match[0].length
   }
 

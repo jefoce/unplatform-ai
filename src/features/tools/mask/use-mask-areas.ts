@@ -63,6 +63,7 @@ export function useMaskAreas(params: UseMaskAreasParams): MaskAreasState {
   }
 
   const labelTemplate = preset?.refLabel ?? 'image {n}'
+
   const list = useMaskAreaList({
     areas: base.views,
     setAreas: base.setAreas,

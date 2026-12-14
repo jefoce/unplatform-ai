@@ -47,6 +47,7 @@ export function useMaskAreaMutations(params: UseMaskAreaMutationsParams): MaskAr
     transport,
     labelTemplate,
   } = params
+
   const areasRef = useRef(areas)
 
   useEffect(() => {

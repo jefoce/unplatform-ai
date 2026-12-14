@@ -5,10 +5,11 @@ import { toast } from 'sonner'
 
 import type { UploadsById } from '@/core/api/uploads'
 import { type MaskDoc, maskRefUsages } from '@/core/mask/areas'
+import type { ImagePreset } from '@/core/presets/image/types'
 import { syncMaskRegionCount } from '@/features/shared/mask-regions-store'
 
 import { discardMaskFiles, docRemovingRef } from './mask-doc'
-import { refreshMaskPrompt, rewriteMaskDocRefs } from './mask-prompt'
+import { refreshMaskPrompt, rewriteMaskDocRefs, syncMaskDocPrompt } from './mask-prompt'
 import { currentImagePreset } from './preset'
 
 interface MaskDropState {
@@ -41,6 +42,44 @@ interface DropMissingReferencesParams {
   set: MaskDropSet
   get: MaskDropGet
   ids: string[]
+}
+
+interface RestoreMaskPromptParams {
+  preset: ImagePreset
+  doc: MaskDoc
+  uploads: UploadsById
+  fetched: UploadsById
+  prompt: string
+}
+
+interface RestoreMaskPromptResult {
+  maskDoc: MaskDoc
+  prompt: string
+}
+
+/**
+ * Syncs the restored prompt into the doc.
+ * Drops refs missing from the fetched uploads and rewrites the rest.
+ */
+export function restoreMaskPrompt(params: RestoreMaskPromptParams): RestoreMaskPromptResult {
+  const { preset, doc, uploads, fetched, prompt } = params
+  const syncedDoc = syncMaskDocPrompt({ preset, doc, uploads, prompt })
+  let nextDoc = syncedDoc
+
+  for (const usage of maskRefUsages(syncedDoc)) {
+    if (isNil(fetched[usage.refId])) {
+      nextDoc = docRemovingRef(nextDoc, usage.refId)
+    }
+  }
+
+  if (nextDoc === syncedDoc) {
+    return { maskDoc: syncedDoc, prompt }
+  }
+
+  const maskDoc = rewriteMaskDocRefs({ preset, oldDoc: syncedDoc, newDoc: nextDoc })
+  const nextPrompt = refreshMaskPrompt({ preset, doc: maskDoc, uploads, currentPrompt: prompt })
+
+  return { maskDoc, prompt: nextPrompt }
 }
 
 /**

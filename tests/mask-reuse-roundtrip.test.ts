@@ -156,12 +156,14 @@ describe('reuse a masked generation', () => {
     const kept = upload('mask-kept', 'image')
     const doc = docWithTwoRefs(primary.id, missing.id, kept.id)
     const uploads = { [primary.id]: primary, [missing.id]: missing, [kept.id]: kept }
+
     const storedPrompt = startMaskPrompt({
       preset: SEEDREAM_5_FLASH,
       doc,
       uploads,
       userText: 'a cat',
     })
+
     const body = imageInputFromState({
       ...useImageGeneratorStore.getState(),
       prompt: storedPrompt,
@@ -184,6 +186,7 @@ describe('reuse a masked generation', () => {
         return entry.refId
       }),
     ).toEqual([null, kept.id])
+
     expect(state.prompt).not.toContain('image 4')
     expect(state.prompt).toContain('blend in image 3 naturally')
   })
