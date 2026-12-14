@@ -192,16 +192,44 @@ export function applyFilters(
   })
 }
 
+interface EditsActivity {
+  lastVersionAt?: string
+}
+
 interface DatedRecord {
   createdAt: string
   id: string
+  activityAt?: string
+  edits?: EditsActivity
+}
+
+/**
+ * Sort key shared by the History feed and its cursor.
+ * Legacy records fall back to their newest version time, then creation.
+ */
+export function recordActivityAt(record: DatedRecord): string {
+  return record.activityAt ?? record.edits?.lastVersionAt ?? record.createdAt
 }
 
 export function sortRecords<T extends DatedRecord>(records: T[]): T[] {
-  return orderBy(records, ['createdAt', 'id'], ['desc', 'desc'])
+  return orderBy(
+    records,
+    [
+      (record) => {
+        return recordActivityAt(record)
+      },
+      'id',
+    ],
+    ['desc', 'desc'],
+  )
 }
 
-function parseCursor(cursor: string | null | undefined): DatedRecord | null {
+interface CursorKey {
+  key: string
+  id: string
+}
+
+function parseCursor(cursor: string | null | undefined): CursorKey | null {
   if (!isNonEmptyString(cursor)) {
     return null
   }
@@ -209,17 +237,16 @@ function parseCursor(cursor: string | null | undefined): DatedRecord | null {
   const sep = cursor.lastIndexOf('|')
 
   if (sep < 0) {
-    return { createdAt: cursor, id: '\uffff' }
+    return { key: cursor, id: '\uffff' }
   }
 
-  return { createdAt: cursor.slice(0, sep), id: cursor.slice(sep + 1) }
+  return { key: cursor.slice(0, sep), id: cursor.slice(sep + 1) }
 }
 
-const isAfter = (record: DatedRecord, cursor: DatedRecord): boolean => {
-  return (
-    record.createdAt < cursor.createdAt ||
-    (record.createdAt === cursor.createdAt && record.id < cursor.id)
-  )
+const isAfter = (record: DatedRecord, cursor: CursorKey): boolean => {
+  const key = recordActivityAt(record)
+
+  return key < cursor.key || (key === cursor.key && record.id < cursor.id)
 }
 
 interface PaginateParams<T extends DatedRecord> {
@@ -255,7 +282,7 @@ export function paginate<T extends DatedRecord>(params: PaginateParams<T>): Curs
     return { items, nextCursor: null }
   }
 
-  return { items, nextCursor: `${last.createdAt}|${last.id}` }
+  return { items, nextCursor: `${recordActivityAt(last)}|${last.id}` }
 }
 
 export function countActive(records: GenerationRecord[]): number {
