@@ -106,7 +106,7 @@ const VIDEO_ENABLED: Record<ToolKind, boolean> = {
   upscale: true,
   remove_background: true,
   clean_up: false,
-  restore: false,
+  restore: true,
   blur_background: false,
   smooth_motion: true,
   depth_map: true,

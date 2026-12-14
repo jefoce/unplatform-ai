@@ -24,6 +24,7 @@ describe('tool catalog', () => {
     expect(toolKindsForMedia('video')).toEqual([
       'upscale',
       'remove_background',
+      'restore',
       'smooth_motion',
       'depth_map',
     ])
