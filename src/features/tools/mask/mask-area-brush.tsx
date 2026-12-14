@@ -4,11 +4,13 @@ import { useState } from 'react'
 import { isNil } from 'lodash-es'
 
 import type { MaskAreaRect } from '@/core/mask/areas'
+import { cn } from '@/lib/cn'
 import { Popover, PopoverAnchor, PopoverContent } from '@/ui/Popover'
 
 import { MaskAreaControls } from './mask-area-controls'
-import type { MaskPoint } from './mask-area-geometry'
+import { type MaskPoint } from './mask-area-geometry'
 import type { MaskAreaActions, MaskAreaItem, MaskAreaSize } from './mask-area-model'
+import { MASK_AREA_PILL_CLASSES, maskAreaPillStyle } from './mask-area-pill'
 import { MaskAreaPopover } from './mask-area-popover'
 import { useAreaBrushDrag } from './use-area-brush-drag'
 
@@ -17,7 +19,7 @@ interface BrushViewProps {
   number: number
   src: string | null
   label: string | null
-  centroid: MaskPoint
+  bounds: MaskAreaRect
   isSelected: boolean
   size: MaskAreaSize
   promptMaxChars: number | null
@@ -28,11 +30,11 @@ interface BrushViewProps {
 }
 
 /**
- * Move and text controls at the centroid of a brush area, with a small ref
- * thumb.
+ * Move and text controls at the top-left of a brush area's mask bounds, with a
+ * small ref thumb.
  */
 export function MaskAreaBrush(props: BrushViewProps) {
-  const { area, src, label, centroid } = props
+  const { area, src, label, bounds } = props
   const [isOpen, setIsOpen] = useState(false)
 
   const drag = useAreaBrushDrag({
@@ -47,8 +49,13 @@ export function MaskAreaBrush(props: BrushViewProps) {
   })
 
   const offset = drag.liveOffset
-  const left = (centroid.x + (offset?.x ?? 0)) * 100
-  const top = (centroid.y + (offset?.y ?? 0)) * 100
+
+  const pillStyle = maskAreaPillStyle({
+    x: bounds.x + (offset?.x ?? 0),
+    y: bounds.y + (offset?.y ?? 0),
+    w: bounds.w,
+    h: bounds.h,
+  })
 
   const handleOpenChange = (isNextOpen: boolean) => {
     setIsOpen(isNextOpen)
@@ -64,11 +71,8 @@ export function MaskAreaBrush(props: BrushViewProps) {
     <div
       data-mask-area-brush
       data-area-id={area.id}
-      className="pointer-events-auto absolute z-20 -translate-1/2"
-      style={{
-        left: `${String(left)}%`,
-        top: `${String(top)}%`,
-      }}
+      className={cn(MASK_AREA_PILL_CLASSES, 'flex items-center gap-1')}
+      style={pillStyle}
     >
       <Popover open={isOpen} onOpenChange={handleOpenChange}>
         <PopoverAnchor asChild>

@@ -10,12 +10,14 @@ import { Popover, PopoverAnchor, PopoverContent } from '@/ui/Popover'
 import { MaskAreaControls } from './mask-area-controls'
 import { MaskAreaHandles } from './mask-area-handles'
 import type { MaskAreaActions, MaskAreaItem, MaskAreaSize } from './mask-area-model'
+import { dragPillBounds, MASK_AREA_PILL_CLASSES, rectMaskAreaPillStyle } from './mask-area-pill'
 import { MaskAreaPopover } from './mask-area-popover'
 import { RectRefThumb } from './mask-area-rect-thumb'
 import { useAreaRectDrag } from './use-area-rect-drag'
 
 interface RectViewProps {
   area: MaskAreaItem
+  bounds: MaskAreaRect
   number: number
   src: string | null
   refLabel: string | null
@@ -66,7 +68,9 @@ export function MaskAreaRectView(props: RectViewProps) {
   }
 
   const rect = drag.liveRect ?? area.rect ?? EMPTY_RECT
-  // No reference means no placement box and no resize handles.
+  const bounds = dragPillBounds({ bounds: props.bounds, from: area.rect, to: drag.liveRect })
+  const pillStyle = rectMaskAreaPillStyle({ bounds, rect })
+  // No reference means no resize handles.
   const hasRef = !isNil(area.refId)
 
   return (
@@ -89,7 +93,7 @@ export function MaskAreaRectView(props: RectViewProps) {
 
       <Popover open={isOpen} onOpenChange={handleOpenChange}>
         <PopoverAnchor asChild>
-          <div className="absolute right-full bottom-full z-20 mr-2 mb-2">
+          <div className={MASK_AREA_PILL_CLASSES} style={pillStyle}>
             <MaskAreaControls
               area={area}
               number={props.number}

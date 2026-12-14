@@ -2,6 +2,7 @@
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
+import { MaskAreaBrush } from '@/features/tools/mask/mask-area-brush'
 import { MaskAreaControls } from '@/features/tools/mask/mask-area-controls'
 import type { MaskAreaActions, MaskAreaItem } from '@/features/tools/mask/mask-area-model'
 import { MaskAreaRectView } from '@/features/tools/mask/mask-area-rect'
@@ -111,10 +112,11 @@ describe('mask area controls', () => {
 })
 
 describe('mask area rect controls', () => {
-  it('anchors the number group just outside the top-left corner', () => {
+  it('anchors the number group at the mask bounds top-left', () => {
     render(
       <MaskAreaRectView
         area={area('')}
+        bounds={{ x: 0.2, y: 0.25, w: 0.1, h: 0.1 }}
         number={1}
         src={null}
         refLabel={null}
@@ -132,8 +134,36 @@ describe('mask area rect controls', () => {
     const anchor = surface?.parentElement
 
     expect(surface).toBeTruthy()
-    expect(anchor?.className).toContain('right-full')
-    expect(anchor?.className).toContain('bottom-full')
-    expect(anchor?.className).not.toContain('-translate-1/2')
+    expect(anchor?.style.left).toBe(`${String(((0.2 - 0.1) / 0.2) * 100)}%`)
+    expect(anchor?.style.top).toBe(`${String(((0.25 - 0.1) / 0.2) * 100)}%`)
+    expect(anchor?.style.transform).toBe('translate(-100%, -100%)')
+    expect(anchor?.style.paddingRight).toBe('8px')
+    expect(anchor?.style.paddingBottom).toBe('8px')
+  })
+
+  it('anchors a brush pill at the painted bounds top-left', () => {
+    render(
+      <MaskAreaBrush
+        area={{ ...area(''), shape: 'brush', rect: null }}
+        bounds={{ x: 0.2, y: 0.25, w: 0.1, h: 0.1 }}
+        number={1}
+        src={null}
+        label={null}
+        isSelected={false}
+        size={{ width: 1024, height: 1024 }}
+        promptMaxChars={null}
+        actions={actions()}
+        onSelect={vi.fn()}
+        onMoveArea={vi.fn()}
+        onOutline={vi.fn()}
+      />,
+    )
+
+    const badge = document.querySelector<HTMLElement>('[data-mask-area-brush]')
+
+    expect(badge?.style.left).toBe('20%')
+    expect(badge?.style.top).toBe('25%')
+    expect(badge?.style.transform).toBe('translate(-100%, -100%)')
+    expect(badge?.style.paddingRight).toBe('8px')
   })
 })
