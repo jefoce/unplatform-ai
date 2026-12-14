@@ -17,16 +17,23 @@ import { useImageGeneratorStore } from './store'
 
 interface EstimateFields {
   usd: number | null
+  listPrice: number | null
   isApproximate: boolean
 }
 
-/** Estimate fields for one quote, dropped when its key failed. */
+/**
+ * Estimate fields for one quote, dropped when its key failed.
+ */
 function estimateFields(data: PriceQuote | undefined, isFailed: boolean): EstimateFields {
   if (isFailed) {
-    return { usd: null, isApproximate: false }
+    return { usd: null, listPrice: null, isApproximate: false }
   }
 
-  return { usd: data?.usd ?? null, isApproximate: data?.isApproximate ?? false }
+  return {
+    usd: data?.usd ?? null,
+    listPrice: data?.listUsd ?? null,
+    isApproximate: data?.isApproximate ?? false,
+  }
 }
 
 /** Server estimate for the current image draft. */

@@ -29,7 +29,12 @@ vi.hoisted(() => {
 const mocks = vi.hoisted(() => {
   return {
     submit: vi.fn(),
-    estimate: { usd: 0.02, isApproximate: true, isLoading: false },
+    estimate: {
+      usd: 0.02,
+      listPrice: null as number | null,
+      isApproximate: true,
+      isLoading: false,
+    },
     estimateEnabled: false,
     provider: { isKeyMissing: false, isReady: true, reason: null as string | null },
   }
@@ -135,6 +140,7 @@ beforeEach(() => {
   })
 
   mocks.submit.mockReset()
+  mocks.estimate = { usd: 0.02, listPrice: null, isApproximate: true, isLoading: false }
   mocks.estimateEnabled = false
   mocks.provider = { isKeyMissing: false, isReady: true, reason: null }
 
@@ -298,6 +304,44 @@ describe('image prompt warnings', () => {
 })
 
 describe('ImagePromptBar price', () => {
+  it('keeps the final price alone without a discount', () => {
+    act(() => {
+      useImageGeneratorStore.setState({ prompt: 'a cat' })
+    })
+
+    render(<ImagePromptBar activeCount={0} />)
+
+    const button = screen.getByRole('button', { name: /Generate/ })
+    const final = required(button.querySelector('[data-price-final]'), 'final price')
+
+    expect(final.textContent).toBe('≈ $0.02')
+    expect(button.querySelector('[data-price-list]')).toBeNull()
+
+    expect(
+      required(button.querySelector('[data-action-label]'), 'action label').className,
+    ).toContain('whitespace-nowrap')
+  })
+
+  it('shows the struck list below the final price', () => {
+    mocks.estimate = { usd: 0.02, listPrice: 0.05, isApproximate: true, isLoading: false }
+
+    act(() => {
+      useImageGeneratorStore.setState({ prompt: 'a cat' })
+    })
+
+    render(<ImagePromptBar activeCount={0} />)
+
+    const button = screen.getByRole('button', { name: /Generate/ })
+
+    const final = required(button.querySelector('[data-price-final]'), 'final price')
+    const list = required(button.querySelector('[data-price-list]'), 'struck list price')
+
+    expect(final.textContent).toBe('≈ $0.02')
+    expect(list.textContent).toBe('$0.05')
+    expect(list.textContent).not.toContain('≈')
+    expect(list.className).toContain('text-xxs')
+  })
+
   it('skips the estimate when a setting is invalid', () => {
     act(() => {
       useImageGeneratorStore.setState({ count: 99 })

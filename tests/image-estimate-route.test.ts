@@ -26,6 +26,7 @@ const { POST } = await import('@/app/api/images/estimate/route')
 
 afterEach(() => {
   vi.restoreAllMocks()
+  vi.unstubAllEnvs()
 })
 
 const PRESET = imagePreset('gemini-nano-banana-2.1')
@@ -53,10 +54,36 @@ const BODY = {
 describe('image estimate route', () => {
   it('returns the price for a valid draft', async () => {
     const response = await POST(request(BODY))
-    const body = (await response.json()) as { usd: number; perImageUsd: number }
+
+    const body = (await response.json()) as {
+      usd: number
+      listUsd: number
+      discount: number
+      perImageUsd: number
+    }
 
     expect(response.status).toBe(200)
     expect(body.usd).toBeCloseTo(body.perImageUsd)
+    expect(body.discount).toBe(0)
+    expect(body.listUsd).toBeCloseTo(body.usd)
+  })
+
+  it('returns the struck list price for a discounted model', async () => {
+    vi.stubEnv('OPENROUTER_MOCK', '1')
+    vi.stubEnv('E2E_PRICE_DISCOUNT', '0.4')
+
+    const response = await POST(request(BODY))
+
+    const body = (await response.json()) as {
+      usd: number
+      listUsd: number
+      discount: number
+    }
+
+    expect(response.status).toBe(200)
+    expect(body.discount).toBe(0.4)
+    expect(body.listUsd).toBeGreaterThan(body.usd)
+    expect(body.listUsd).toBeCloseTo(body.usd / (1 - body.discount))
   })
 
   it('prices an empty prompt', async () => {

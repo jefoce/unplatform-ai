@@ -106,9 +106,14 @@ export interface Quote extends FormulaResult {
   source: QuoteSource
 }
 
-/** Price shown before generation and in pickers. */
+/**
+ * Price shown before generation and in pickers.
+ * Carries the list total when the rate is discounted.
+ */
 export interface PriceQuote {
   usd: number
+  listUsd: number | null
+  discount: number
   isApproximate: boolean
   unit: PriceUnit
   perImageUsd: number

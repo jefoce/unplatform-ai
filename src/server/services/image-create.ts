@@ -14,7 +14,7 @@ import { endpointIdFromPresetId, isCustomPresetId } from '@/core/presets/custom'
 import type { ImagePreset } from '@/core/presets/image/types'
 import { imagePriceContext } from '@/core/pricing/image-context'
 import { imageUnitOf, quoteWithFallback } from '@/core/pricing/quote'
-import type { PriceQuote, SkuTable } from '@/core/pricing/types'
+import type { PriceQuote, Quote, SkuTable } from '@/core/pricing/types'
 import type { CustomEndpoint } from '@/core/schemas/custom-endpoint'
 import type {
   AttachedTo,
@@ -28,7 +28,7 @@ import type { UploadItem } from '@/core/schemas/upload-item'
 import { HttpError } from '../errors'
 import { startImageSubmit } from '../jobs/image-submit-queue'
 import { resolveRunPricing } from '../pricing/endpoints'
-import { loadLivePricing } from '../pricing/live'
+import { type LivePricing, loadLivePricing } from '../pricing/live'
 import { getEndpoint } from '../providers/custom/endpoint-source'
 import { resolveCustomRunPrice } from '../providers/custom/pricing'
 import { customRecordSource } from '../providers/custom/record-source'
@@ -91,9 +91,10 @@ export async function priceImage(params: ImagePriceParams): Promise<ImagePrice> 
   const { preset, input, promptChars } = params
   const binding = primaryBinding(preset)
   let skus: SkuTable | undefined
+  let live: LivePricing | null = null
 
   if (!isCustomPresetId(preset.id)) {
-    const live = await loadLivePricing({
+    live = await loadLivePricing({
       provider: binding.provider,
       kind: 'image',
       modelId: binding.modelId,
@@ -112,16 +113,20 @@ export async function priceImage(params: ImagePriceParams): Promise<ImagePrice> 
     seconds: 1,
   })
 
-  const result = quoteWithFallback({
-    preset,
-    binding: { ...binding, pricing },
-    ctx: imagePriceContext({ preset, input, promptChars }),
-    skus,
-  })
+  const resolved = { ...binding, pricing }
+  const ctx = imagePriceContext({ preset, input, promptChars })
+  const result = quoteWithFallback({ preset, binding: resolved, ctx, skus })
 
   if (isNil(result)) {
     // A preset without a matching output line cannot be priced.
     throw new HttpError(400, 'This model cannot be priced')
+  }
+
+  const discount = live?.discountPct ?? 0
+  let list: Quote | null = null
+
+  if (discount > 0) {
+    list = quoteWithFallback({ preset, binding: resolved, ctx, skus: live?.listSkus })
   }
 
   return {
@@ -129,6 +134,8 @@ export async function priceImage(params: ImagePriceParams): Promise<ImagePrice> 
     priceSource: result.source,
     quote: {
       usd: result.total,
+      listUsd: list?.total ?? result.total,
+      discount,
       perImageUsd: result.perUnit,
       unit: imageUnitOf(pricing),
       isApproximate: result.isApproximate,

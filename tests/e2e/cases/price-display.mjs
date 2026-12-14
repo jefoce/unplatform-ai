@@ -90,6 +90,12 @@ async function assertGeneratePrice(params) {
     throw new Error(`${label}: Generate is missing the struck list price ${JSON.stringify(read)}`)
   }
 
+  if (!expectList && read.list.length !== 0) {
+    throw new Error(
+      `${label}: Generate kept a struck price without a discount ${JSON.stringify(read)}`,
+    )
+  }
+
   if ((read.text.match(/≈/gu) ?? []).length > 1) {
     throw new Error(`${label}: Generate kept more than one estimate mark ${JSON.stringify(read)}`)
   }
@@ -375,6 +381,14 @@ async function localUpscaleCardCase(context) {
   }
 }
 
+async function imageDiscountedGenerateCase(context) {
+  const { driver } = context
+
+  await openApp(context)
+  await gotoTab(driver, 'Image')
+  await assertGeneratePrice({ driver, label: 'Image bar', expectList: true })
+}
+
 export const priceDisplayCases = [
   {
     name: 'pricing/klein-768-sub-cent',
@@ -391,6 +405,12 @@ export const priceDisplayCases = [
     run: localUpscaleCardCase,
     needsSeed: false,
     serverEnv: { OPENROUTER_MOCK: '1' },
+  },
+  {
+    name: 'pricing/image-discounted-generate',
+    run: imageDiscountedGenerateCase,
+    needsSeed: false,
+    serverEnv: { E2E_PRICE_DISCOUNT: '0.4' },
   },
   {
     name: 'pricing/video-panel-generate',
