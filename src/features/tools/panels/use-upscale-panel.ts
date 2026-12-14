@@ -126,6 +126,7 @@ export function useUpscalePanel(params: UseUpscalePanelParams) {
   return {
     sources: upscaleSources,
     isSourcesLoading: isLoading,
+    priceUsd: selectedSource?.priceUsd ?? null,
     download,
     role,
     defaultModelId,

@@ -1,8 +1,8 @@
 import { isNil } from 'lodash-es'
 
-import { formatUsd } from '@/core/pricing/format'
 import { progressView } from '@/core/progress'
-import { cn } from '@/lib/cn'
+import { GenerateActionLabel } from '@/features/shared/GenerateActionLabel'
+import { GeneratePriceBlock } from '@/features/shared/GeneratePriceBlock'
 import { ProgressMark } from '@/ui/ProgressMark'
 
 interface PriceHintParams {
@@ -56,9 +56,6 @@ export function isPriceBlocking(params: PriceBlockingParams): boolean {
   return false
 }
 
-const ACTION_TEXT = 'Generate'
-const UNKNOWN_PRICE_TEXT = 'Price unknown'
-
 interface PanelContentParams {
   isBusy: boolean
   isBlocked: boolean
@@ -66,55 +63,6 @@ interface PanelContentParams {
   listPrice: number | null
   isPriceVisible: boolean
   isPriceUnknown?: boolean
-}
-
-function listText(price: number | null, listPrice: number | null): string | null {
-  if (isNil(listPrice) || listPrice === price) {
-    return null
-  }
-
-  return formatUsd(listPrice)
-}
-
-interface PriceBlockParams {
-  price: number | null
-  list: string | null
-  isCompact: boolean
-}
-
-/**
- * One line with the muted struck list price, then the final price.
- * Every part takes the label colour and size. A compact bar drops the struck
- * price when the bar is narrower than the price-list container token.
- */
-function finalPriceText(price: number | null): string {
-  if (isNil(price)) {
-    return UNKNOWN_PRICE_TEXT
-  }
-
-  return formatUsd(price)
-}
-
-function priceBlock(params: PriceBlockParams) {
-  const { price, list, isCompact } = params
-  const finalText = finalPriceText(price)
-
-  return (
-    <span
-      data-price-block
-      className="flex shrink-0 items-baseline gap-1.5 whitespace-nowrap tabular-nums"
-    >
-      {!isNil(list) && (
-        <span
-          data-price-list
-          className={cn('line-through opacity-55', isCompact && '@max-price-list:hidden')}
-        >
-          {list}
-        </span>
-      )}
-      <span data-price-final>{finalText}</span>
-    </span>
-  )
 }
 
 /**
@@ -125,17 +73,10 @@ function panelContent(params: PanelContentParams) {
 
   const tone = isBlocked ? 'disabled' : 'onAccent'
   const isPriceShown = isPriceVisible && (!isNil(price) || isPriceUnknown === true) && !isWorking
-  let list: string | null = null
-
-  if (isPriceShown && !isNil(price)) {
-    list = listText(price, listPrice)
-  }
 
   return (
     <>
-      <span data-action-label className="whitespace-nowrap uppercase">
-        {ACTION_TEXT}
-      </span>
+      <GenerateActionLabel isCompact={false} />
       {isWorking && (
         <ProgressMark
           view={progressView({ phase: 'running', progress: null })}
@@ -143,7 +84,7 @@ function panelContent(params: PanelContentParams) {
           spinnerTone={tone}
         />
       )}
-      {isPriceShown && priceBlock({ price, list, isCompact: false })}
+      {isPriceShown && <GeneratePriceBlock price={price} listPrice={listPrice} isCompact={false} />}
     </>
   )
 }
@@ -165,19 +106,10 @@ function compactContent(params: CompactContentParams) {
 
   const tone = isBlocked ? 'disabled' : 'onAccent'
   const isPriceShown = isPriceVisible && (!isNil(price) || isPriceUnknown === true) && !isWorking
-  let list: string | null = null
-
-  if (isPriceShown && !isNil(price)) {
-    list = listText(price, listPrice)
-  }
 
   return (
     <>
-      <span
-        data-action-label
-        className="flex items-center gap-1.5 text-xs font-bold whitespace-nowrap uppercase"
-      >
-        {ACTION_TEXT}
+      <GenerateActionLabel isCompact>
         {isWorking && (
           <ProgressMark
             view={progressView({ phase: 'running', progress: null })}
@@ -185,8 +117,8 @@ function compactContent(params: CompactContentParams) {
             spinnerTone={tone}
           />
         )}
-      </span>
-      {isPriceShown && priceBlock({ price, list, isCompact: true })}
+      </GenerateActionLabel>
+      {isPriceShown && <GeneratePriceBlock price={price} listPrice={listPrice} isCompact />}
     </>
   )
 }

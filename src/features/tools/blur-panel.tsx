@@ -19,8 +19,6 @@ import { ToolSourceRows } from './tool-source-rows'
  * Blur background strength row. The stage paints the preview behind the panel.
  */
 export function BlurPanel(props: ToolPanelProps) {
-  const { item, versionId } = props
-
   const {
     strength,
     setStrength,
@@ -35,11 +33,12 @@ export function BlurPanel(props: ToolPanelProps) {
     sources,
     isSourcesLoading,
     selectedKey,
+    priceUsd,
     handleSourceSelect,
     extraOptions,
     optionValues,
     handleOptionChange,
-  } = useBlurPanel({ item, versionId })
+  } = useBlurPanel(props)
 
   const handleKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
     handleToolPanelKey({ event, onClose: props.onClose, onPrimary: handleRun })
@@ -103,6 +102,7 @@ export function BlurPanel(props: ToolPanelProps) {
       <ToolPanelFooter
         primaryLabel={toolRunLabel({ ...props, label: 'Apply' })}
         isPrimaryDisabled={false}
+        priceUsd={priceUsd}
         optionsKey={optionsKey}
         onCancel={props.onClose}
         onPrimary={handleRun}

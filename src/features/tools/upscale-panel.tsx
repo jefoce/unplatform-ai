@@ -27,6 +27,7 @@ export function UpscalePanel(props: UpscalePanelProps) {
   const {
     sources,
     isSourcesLoading,
+    priceUsd,
     download,
     defaultModelId,
     sourceId,
@@ -95,6 +96,7 @@ export function UpscalePanel(props: UpscalePanelProps) {
       <ToolPanelFooter
         primaryLabel={toolRunLabel({ ...props, label: 'Upscale' })}
         isPrimaryDisabled={isDisabled}
+        priceUsd={priceUsd}
         primaryDataAttr="data-upscale-run"
         optionsKey={optionsKey}
         onCancel={handleCancel}

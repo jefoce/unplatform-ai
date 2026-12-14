@@ -67,9 +67,15 @@ function showActiveRun(progress: number | null): void {
 
 interface RenderFooterParams {
   optionsKey?: string
+  priceUsd?: number | null
 }
 
-function footer(optionsKey: string, onPrimary: () => void, onCancel: () => void) {
+function footer(
+  optionsKey: string,
+  onPrimary: () => void,
+  onCancel: () => void,
+  priceUsd: number | null = null,
+) {
   return (
     <ToolRunContext.Provider
       value={{
@@ -82,6 +88,7 @@ function footer(optionsKey: string, onPrimary: () => void, onCancel: () => void)
       <ToolPanelFooter
         primaryLabel="Upscale"
         isPrimaryDisabled={false}
+        priceUsd={priceUsd}
         optionsKey={optionsKey}
         onCancel={onCancel}
         onPrimary={onPrimary}
@@ -94,7 +101,7 @@ function renderFooter(params: RenderFooterParams = {}) {
   const onPrimary = vi.fn()
   const onCancel = vi.fn()
 
-  render(footer(params.optionsKey ?? 'a', onPrimary, onCancel))
+  render(footer(params.optionsKey ?? 'a', onPrimary, onCancel, params.priceUsd ?? null))
 
   return { onPrimary, onCancel }
 }
@@ -146,6 +153,17 @@ describe('tool panel footer', () => {
     expect(screen.queryByRole('status')).toBeNull()
     expect(screen.queryByText(/40%/)).toBeNull()
     expect(screen.getByRole('button', { name: 'Generate' })).toBeTruthy()
+  })
+
+  it('uses the shared uppercase Generate label and paid engine price', () => {
+    renderFooter({ priceUsd: 0.25 })
+
+    const label = document.querySelector('[data-action-label]')
+    const price = document.querySelector('[data-price-block]')
+
+    expect(label?.textContent).toBe('Generate')
+    expect(label?.className).toContain('uppercase')
+    expect(price?.textContent).toContain('$0.25')
   })
 
   it('keeps Cancel on the left of the primary action', () => {

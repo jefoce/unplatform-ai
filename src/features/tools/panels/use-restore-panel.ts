@@ -91,6 +91,7 @@ export function useRestorePanel(params: UseRestorePanelParams) {
 
   return {
     isRunning: runs.isRestoreRunning,
+    priceUsd: customSource?.priceUsd ?? null,
     runRestore,
     download,
     handleDownload,

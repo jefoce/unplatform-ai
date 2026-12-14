@@ -115,6 +115,7 @@ export function useBlurPanel(params: UseBlurPanelParams) {
     sources,
     isSourcesLoading: isLoading,
     selectedKey: toolSourceKeyOrNull(selected),
+    priceUsd: selected?.priceUsd ?? null,
     handleSourceSelect,
     extraOptions: settings.optionValues.options,
     optionValues: settings.optionValues.values,
