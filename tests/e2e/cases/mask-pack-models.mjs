@@ -1,4 +1,4 @@
-import { gotoTab, openApp, pickerTab, resetLocal, waitPicker } from '../lib/dom.mjs'
+import { clickGenerate, gotoTab, openApp, pickerTab, resetLocal, waitPicker } from '../lib/dom.mjs'
 import { clickFirstGeneration, openMaskPicker, selectCustomImageModel } from '../lib/mask.mjs'
 import { seedImage } from '../lib/server.mjs'
 import { STORAGE_KEYS } from '../lib/storage-keys.mjs'
@@ -7,6 +7,8 @@ import { closeMaskEditor } from './mask-mode.mjs'
 
 const WAIT_MS = 30_000
 const MASK_EDITOR = '[data-mask-editor]'
+const CANVAS = '[data-mask-canvas]'
+const NO_PROMPT_MODEL = 'Qwen 2.1 Object Mover'
 
 /**
  * Mask models shipped by the provider pack, each a different transport.
@@ -93,11 +95,136 @@ async function maskPackModelCase(context) {
   }
 }
 
+/**
+ * Paints one stroke into the mask canvas so Apply can store a mask.
+ */
+async function paintStroke(driver) {
+  const rect = await driver.evaluate(`window.__e2e.rect(${JSON.stringify(CANVAS)})`)
+
+  if (rect === null) {
+    throw new Error('The mask canvas has no rect')
+  }
+
+  const startX = rect.x + rect.width * 0.3
+  const startY = rect.y + rect.height * 0.3
+  const endX = startX + rect.width * 0.25
+
+  await driver.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: startX, y: startY })
+  await driver.send('Input.dispatchMouseEvent', {
+    type: 'mousePressed',
+    x: startX,
+    y: startY,
+    button: 'left',
+    buttons: 1,
+    clickCount: 1,
+  })
+
+  for (let step = 1; step <= 30; step += 1) {
+    await driver.send('Input.dispatchMouseEvent', {
+      type: 'mouseMoved',
+      x: startX + ((endX - startX) * step) / 30,
+      y: startY,
+      button: 'left',
+      buttons: 1,
+    })
+  }
+
+  await driver.send('Input.dispatchMouseEvent', {
+    type: 'mouseReleased',
+    x: endX,
+    y: startY,
+    button: 'left',
+    buttons: 0,
+    clickCount: 1,
+  })
+}
+
+/**
+ * A no-prompt mask model disables the prompt field, hides per area text, and
+ * sends no prompt once a valid mask is attached.
+ */
+async function noPromptMaskCase(context) {
+  const { driver, server } = context
+
+  await openApp(context)
+  await resetLocal(driver, [STORAGE_KEYS.imageDraft])
+  await gotoTab(driver, 'Image')
+  await selectCustomImageModel(driver, NO_PROMPT_MODEL)
+  await driver.waitFor(
+    `(() => {
+      const field = [...document.querySelectorAll('[aria-label="Prompt"]')].find((node) => {
+        return node.getClientRects().length > 0
+      })
+      return field !== undefined && field.getAttribute('aria-disabled') === 'true' &&
+        field.textContent.trim() === 'This model takes no prompt'
+    })()`,
+    WAIT_MS,
+    'the disabled prompt field',
+  )
+
+  await openPackMaskEditor(context, NO_PROMPT_MODEL)
+
+  const areaText = await driver.evaluate(
+    `window.__e2e.exists('[data-mask-editor] [data-mask-area-text]')`,
+  )
+
+  if (areaText) {
+    throw new Error('The no-prompt mask editor kept the per area text control')
+  }
+
+  await paintStroke(driver)
+  await driver.clickText('Apply')
+  await driver.waitFor(
+    `!window.__e2e.exists(${JSON.stringify(MASK_EDITOR)})`,
+    WAIT_MS,
+    'the mask editor to close after apply',
+  )
+
+  const before = new Set((await server.api('/api/images?limit=100')).items.map((item) => item.id))
+
+  await clickGenerate(driver)
+
+  const deadline = Date.now() + WAIT_MS
+  let created = null
+
+  while (Date.now() < deadline) {
+    const items = (await server.api('/api/images?limit=100')).items
+    created =
+      items.find((item) => {
+        return !before.has(item.id)
+      }) ?? null
+
+    if (created !== null) {
+      break
+    }
+
+    await new Promise((resolve) => {
+      setTimeout(resolve, 250)
+    })
+  }
+
+  if (created === null) {
+    throw new Error('The no-prompt mask run was not created')
+  }
+
+  if (created.input?.prompt !== '') {
+    throw new Error(`The no-prompt run sent ${JSON.stringify(created.input?.prompt)}`)
+  }
+
+  if ((created.input?.masks ?? []).length === 0) {
+    throw new Error('The no-prompt run lost its mask')
+  }
+}
+
 export const widths = [1440, 2560]
 
 export const maskPackModelCases = [
   {
     name: 'mask/pack-models',
     run: maskPackModelCase,
+  },
+  {
+    name: 'mask/no-prompt',
+    run: noPromptMaskCase,
   },
 ]

@@ -26,6 +26,7 @@ function source(role: ToolRole, modelId: string): ToolAvailabilityEntry {
     title: modelId,
     kind: 'image',
     maskMax: 0,
+    priceUsd: null,
     tier: null,
     installed: true,
     minFreeMemoryMb: null,

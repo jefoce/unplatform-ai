@@ -195,8 +195,6 @@ const LowMemoryBodySchema = z
   })
   .loose()
 
-export type LowMemoryBody = z.infer<typeof LowMemoryBodySchema>
-
 export const ToolErrorBodySchema = z.union([ModelMissingBodySchema, LowMemoryBodySchema])
 
 export type ToolErrorBody = z.infer<typeof ToolErrorBodySchema>
@@ -229,7 +227,7 @@ export class LowMemoryError extends Error {
     this.totalMb = totalMb
   }
 
-  get body(): LowMemoryBody {
+  get body(): z.infer<typeof LowMemoryBodySchema> {
     return {
       code: this.code,
       requiredMb: this.requiredMb,
@@ -400,6 +398,7 @@ export interface ToolAvailabilityEntry {
   title: string
   kind: MediaKind
   maskMax: number
+  priceUsd: number | null
   tier: ModelTier | null
   installed: boolean
   minFreeMemoryMb: number | null
@@ -407,9 +406,5 @@ export interface ToolAvailabilityEntry {
   toolOptions: UpaiToolOption[]
   restore: UpaiRestoreLabel | null
   fps: number | null
-
-  /**
-   * Why a custom engine cannot run, when known.
-   */
   reason?: string | null
 }

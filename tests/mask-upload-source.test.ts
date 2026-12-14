@@ -85,4 +85,12 @@ describe('custom image body masks', () => {
 
     expect(body.masks).toBeUndefined()
   })
+
+  it('sends no prompt when the model takes none', () => {
+    const preset = { ...SEEDREAM_5_FLASH, promptMaxChars: 0 }
+
+    const body = buildImageBody({ preset, input: imageInput(), references: [] })
+
+    expect(body.prompt).toBe('')
+  })
 })

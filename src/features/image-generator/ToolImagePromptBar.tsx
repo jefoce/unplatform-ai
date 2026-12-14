@@ -40,6 +40,14 @@ function imageItemSize(item: ImageGridItem | null): PixelSize | null {
   return { width: item.width, height: item.height }
 }
 
+function sourcePriceUsd(tool: ToolBarState): number | null {
+  if (isNil(tool.source)) {
+    return null
+  }
+
+  return tool.source.priceUsd
+}
+
 interface RunToolParams {
   tool: ToolBarState
   isCleanUpReady: boolean
@@ -147,19 +155,13 @@ export function ToolImagePromptBar(props: ToolImagePromptBarProps) {
 
               <GenerateButton
                 variant="compact"
-                demo={{
-                  kind: 'image',
-                  tool: {
-                    label: TOOL_CATALOG[toolKind].verb,
-                  },
-                }}
+                demo={{ kind: 'image', tool: true }}
                 onGenerate={handleRun}
                 isGenerating={false}
                 isPriceLoading={false}
                 disabled={tool.isDisabled && !isCleanUpReady && !isMaskReady}
                 error={inputReason(isNil(tool.input))}
-                price={null}
-                isPriceVisible={false}
+                price={sourcePriceUsd(tool)}
               />
             </div>
           </div>

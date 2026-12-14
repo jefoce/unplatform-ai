@@ -15,6 +15,7 @@ const SOURCE: ToolAvailabilityEntry = {
   title: 'realesr-x4v3',
   kind: 'image',
   maskMax: 0,
+  priceUsd: null,
   tier: 'fast',
   installed: false,
   sizeBytes: 3_500_000,

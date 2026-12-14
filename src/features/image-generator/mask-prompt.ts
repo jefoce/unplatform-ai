@@ -106,6 +106,11 @@ function bodiesOf(doc: MaskDoc, text: string): Map<number, string> {
 
 function buildPrompt(params: MaskPromptTextParams): MaskPromptResult {
   const { preset, doc, uploads, userText, areaBodies } = params
+
+  if (preset.promptMaxChars === 0) {
+    return { prompt: '', areaLines: [] }
+  }
+
   const areas = promptAreas(doc)
 
   return buildMaskPrompt({

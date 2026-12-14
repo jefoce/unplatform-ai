@@ -167,6 +167,12 @@ async function maskModelSwitchCase(context) {
       throw new Error(`The mask model switch label is wrong: ${JSON.stringify(header)}`)
     }
 
+    await driver.evaluate(
+      `document.querySelectorAll('[data-sonner-toast]').forEach((node) => { node.style.visibility = 'hidden' })`,
+    )
+
+    console.log(`# screenshot ${await driver.captureScreenshot(`mask-warning-${String(width)}`)}`)
+
     await driver.click('[data-mask-model-switch]')
     await driver.waitFor(
       `!window.__e2e.exists('[data-mask-model-header]')`,

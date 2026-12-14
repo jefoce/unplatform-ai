@@ -225,7 +225,7 @@ export function ToolPanelFooter(props: ToolPanelFooterProps) {
               onClick={actions.handlePrimary}
               {...primaryAttrs}
             >
-              {primaryLabel}
+              Generate
             </Button>
           )}
         </div>

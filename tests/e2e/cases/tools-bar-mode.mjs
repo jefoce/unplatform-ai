@@ -47,11 +47,17 @@ async function imageBarCase(context) {
       return {
         isPanel: !root.className.includes('flex-wrap'),
         label: primary === null ? null : primary.innerText.trim(),
+        toolName: root.getAttribute('aria-label'),
         hasPrice: root.innerText.includes('$'),
       }
     })()`)
 
-    if (!panel.isPanel || panel.label !== 'Upscale' || panel.hasPrice) {
+    if (
+      !panel.isPanel ||
+      panel.label !== 'Generate' ||
+      panel.toolName !== 'Upscale' ||
+      panel.hasPrice
+    ) {
       throw new Error(`The image tool panel is wrong: ${JSON.stringify(panel)}`)
     }
 
@@ -105,10 +111,10 @@ async function videoBarCase(context) {
       `(() => {
         const panel = document.querySelector('[data-upscale-popover]')
         const primary = panel === null ? null : panel.querySelector('[data-upscale-run]')
-        return panel !== null && !panel.className.includes('flex-wrap') && primary !== null && primary.innerText.trim() === 'Upscale'
+        return panel !== null && !panel.className.includes('flex-wrap') && primary !== null && primary.innerText.trim() === 'Generate'
       })()`,
       WAIT_MS,
-      'the vertical upscale panel with an Upscale verb',
+      'the vertical upscale panel with the Generate action',
     )
 
     const price = await driver.evaluate(

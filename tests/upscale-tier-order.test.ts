@@ -23,6 +23,7 @@ function source(params: SourceParams): ToolAvailabilityEntry {
     title,
     kind: 'image',
     maskMax: 0,
+    priceUsd: null,
     tier,
     installed: true,
     minFreeMemoryMb: null,

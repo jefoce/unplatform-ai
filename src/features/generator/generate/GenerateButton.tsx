@@ -12,18 +12,11 @@ import { buttonContent, priceHint } from './generate-button-content'
 type GenerateButtonVariant = 'panel' | 'compact'
 
 /**
- * Tool verb shown on a prompt-field button.
- */
-interface ToolGenerateState {
-  label: string
-}
-
-/**
- * Demo hook kind and the optional tool run state.
+ * Demo hook kind and whether this button runs a tool.
  */
 interface DemoButtonState {
   kind?: 'video' | 'image'
-  tool?: ToolGenerateState
+  tool?: boolean
 }
 
 interface GenerateButtonProps {
@@ -142,25 +135,17 @@ function buttonClassOf(isTool: boolean, variant: GenerateButtonVariant): string 
   return TOOL_BUTTON_CLASSES[variant]
 }
 
-function toolLabel(tool: ToolGenerateState | undefined): string | undefined {
-  if (isNil(tool)) {
-    return undefined
-  }
-
-  return tool.label
-}
-
 interface ContentParams {
   buttonProps: GenerateButtonProps
   variant: GenerateButtonVariant
   isWorking: boolean
   isBlocked: boolean
   isPriceVisible: boolean
-  tool: ToolGenerateState | undefined
+  isTool: boolean
 }
 
 function contentOf(params: ContentParams) {
-  const { buttonProps, variant, isWorking, isBlocked, isPriceVisible, tool } = params
+  const { buttonProps, variant, isWorking, isBlocked, isPriceVisible, isTool } = params
 
   return buttonContent({
     isCompact: variant === 'compact',
@@ -170,7 +155,7 @@ function contentOf(params: ContentParams) {
     listPrice: buttonProps.listPrice ?? null,
     isPriceVisible,
     isApproximate: buttonProps.isApproximate ?? false,
-    label: toolLabel(tool),
+    isTool,
   })
 }
 
@@ -204,9 +189,8 @@ export function GenerateButton(props: GenerateButtonProps) {
     price,
   } = props
 
-  const tool = demo?.tool
+  const isTool = demo?.tool === true
   const isPriceVisible = props.isPriceVisible !== false
-  const isTool = !isNil(tool)
   const toolBarPrimary = toolBarPrimaryAttr(isTool)
 
   const hint = hintForTool(isTool, { isPriceLoading, price })
@@ -227,11 +211,7 @@ export function GenerateButton(props: GenerateButtonProps) {
   }
 
   return (
-    <Tooltip
-      content={tooltipText({ isDisabled, error, hint })}
-      side="bottom"
-      canAvoidCollisions={false}
-    >
+    <Tooltip content={tooltipText({ isDisabled, error, hint })} side="top">
       <span className={wrapperClassOf(isTool, variant)} data-landmark="generate-action">
         <button
           type="button"
@@ -254,7 +234,7 @@ export function GenerateButton(props: GenerateButtonProps) {
             isWorking,
             isBlocked,
             isPriceVisible,
-            tool,
+            isTool,
           })}
         </button>
         {hintElement(error, errorId)}

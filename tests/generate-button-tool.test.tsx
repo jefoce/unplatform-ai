@@ -9,7 +9,7 @@ afterEach(cleanup)
 const handleNoop = () => {}
 
 describe('tool GenerateButton', () => {
-  it('shows the tool verb and hides the cancel while idle', () => {
+  it('reads Generate and hides the cancel while idle', () => {
     render(
       <GenerateButton
         variant="compact"
@@ -18,23 +18,20 @@ describe('tool GenerateButton', () => {
         isPriceLoading={false}
         disabled={false}
         price={null}
-        demo={{
-          tool: {
-            label: 'Upscale',
-          },
-        }}
+        demo={{ tool: true }}
       />,
     )
 
     const [button] = screen.getAllByRole('button')
 
-    expect(screen.getByText('Upscale').className).not.toContain('uppercase')
+    expect(screen.getByText('Generate').className).not.toContain('uppercase')
+    expect(screen.queryByText('Upscale')).toBeNull()
     expect(screen.queryByText('Cancel')).toBeNull()
     expect(button?.hasAttribute('data-tool-bar-primary')).toBe(true)
     expect(screen.queryByText('Price unavailable')).toBeNull()
   })
 
-  it('stays the tool verb and enabled while a run is active', () => {
+  it('stays Generate and enabled while a run is active', () => {
     render(
       <GenerateButton
         variant="panel"
@@ -43,18 +40,31 @@ describe('tool GenerateButton', () => {
         isPriceLoading={false}
         disabled={false}
         price={null}
-        demo={{
-          tool: {
-            label: 'Upscale',
-          },
-        }}
+        demo={{ tool: true }}
       />,
     )
 
     const [button] = screen.getAllByRole('button')
 
-    expect(screen.getByText('Upscale')).toBeTruthy()
+    expect(screen.getByText('Generate')).toBeTruthy()
     expect(screen.queryByText('Cancel')).toBeNull()
     expect(button?.hasAttribute('disabled')).toBe(false)
+  })
+
+  it('shows a paid engine price like a model', () => {
+    const { container } = render(
+      <GenerateButton
+        variant="compact"
+        onGenerate={handleNoop}
+        isGenerating={false}
+        isPriceLoading={false}
+        disabled={false}
+        price={0.05}
+        isPriceVisible
+        demo={{ tool: true }}
+      />,
+    )
+
+    expect(container.querySelector('[data-price-final]')?.textContent).toBe('$0.05')
   })
 })

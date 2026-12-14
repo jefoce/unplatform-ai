@@ -30,6 +30,7 @@ export interface VideoToolBar {
   toolKind: ToolKind | null
   input: ToolModeInput | null
   recordId: string | null
+  priceUsd: number | null
   isDisabled: boolean
   run: () => void
 }
@@ -88,5 +89,12 @@ export function useVideoToolBar(): VideoToolBar {
     recordId = input.recordId
   }
 
-  return { toolKind, input, recordId, isDisabled: !hasRun, run }
+  return {
+    toolKind,
+    input,
+    recordId,
+    priceUsd: source?.priceUsd ?? null,
+    isDisabled: !hasRun,
+    run,
+  }
 }

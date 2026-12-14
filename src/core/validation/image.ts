@@ -63,7 +63,7 @@ const promptProblems = (preset: ImagePreset, prompt: string): PromptProblems => 
     return { errors: issue('Prompt is required'), warnings: [] }
   }
 
-  if (prompt.length > preset.promptMaxChars) {
+  if (preset.promptMaxChars > 0 && prompt.length > preset.promptMaxChars) {
     return { errors: [], warnings: issue('Prompt is too long') }
   }
 
@@ -92,6 +92,17 @@ const referenceCapProblems = (preset: ImagePreset, count: number): ValidationIss
   }
 
   return issue('Too many references')
+}
+
+/**
+ * Image references in the draft, with the mask primary in the first slot.
+ */
+function imageReferenceCount(input: ImageGenerationInput): number {
+  if (isNil(input.maskPrimaryImageId)) {
+    return input.references.length
+  }
+
+  return input.references.length + 1
 }
 
 const referenceProblems = (preset: ImagePreset, count: number): ValidationIssue[] => {
@@ -149,7 +160,7 @@ const seedProblems = (preset: ImagePreset, seed: number | null): ValidationIssue
 
 /** Image references are the only kind, so every slot is numbered by draft order. */
 const mentionProblems = (input: ImageGenerationInput): ValidationIssue[] => {
-  const counts: MediaKindCounts = { image: input.references.length, video: 0, audio: 0 }
+  const counts: MediaKindCounts = { image: imageReferenceCount(input), video: 0, audio: 0 }
 
   return missingSlots(input.prompt, counts).map((slot) => {
     return { type: 'missing-slot', slot, attached: counts[slot.kind] }
@@ -176,7 +187,7 @@ export function validateImageSettings(
       value: input.background,
     }),
     ...complexityProblems(preset, input.complexity ?? null),
-    ...referenceProblems(preset, input.references.length),
+    ...referenceProblems(preset, imageReferenceCount(input)),
     ...seedProblems(preset, input.seed),
   ]
 }

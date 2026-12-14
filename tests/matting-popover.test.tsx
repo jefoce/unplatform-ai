@@ -34,6 +34,7 @@ const BUILTIN: ToolAvailabilityEntry = {
   title: 'u2net',
   kind: 'image',
   maskMax: 0,
+  priceUsd: null,
   tier: 'fast',
   installed: true,
   minFreeMemoryMb: 2048,
@@ -52,6 +53,7 @@ const CUSTOM: ToolAvailabilityEntry = {
   title: 'Custom remover',
   kind: 'image',
   maskMax: 0,
+  priceUsd: null,
   tier: null,
   installed: true,
   minFreeMemoryMb: null,
@@ -172,7 +174,6 @@ describe('MattingPopover', () => {
 
     expect(screen.getByRole('dialog', { name: 'Remove background' })).toBeTruthy()
     expect(document.querySelector('[data-matting-preview] [data-alpha-checker]')).toBeTruthy()
-    expect(screen.queryByRole('button', { name: 'Remove' })).toBeNull()
 
     fireEvent.click(screen.getByRole('button', { name: 'Refine' }))
 
@@ -200,14 +201,14 @@ describe('MattingPopover', () => {
     renderPanel({ sources: [], source: null })
 
     expect(screen.getByText('No background remover is available.')).toBeTruthy()
-    expect(screen.getByRole('button', { name: 'Remove' })).toHaveProperty('disabled', true)
+    expect(screen.getByRole('button', { name: 'Generate' })).toHaveProperty('disabled', true)
   })
 
-  it('keeps the Remove verb for a video bar panel', () => {
+  it('reads Generate on the action', () => {
     renderPanel({ layout: 'bar', item: videoItem(record('video-1')) })
 
-    expect(screen.getByRole('button', { name: 'Remove' })).toBeTruthy()
-    expect(screen.queryByRole('button', { name: 'Generate' })).toBeNull()
+    expect(screen.getByRole('button', { name: 'Generate' })).toBeTruthy()
+    expect(screen.queryByRole('button', { name: 'Remove' })).toBeNull()
   })
 
   it('renders the same sections in the compact bar layout', () => {
@@ -217,6 +218,6 @@ describe('MattingPopover', () => {
 
     expect(panel?.className).toContain('flex flex-wrap')
     expect(panel?.className).not.toContain('w-72')
-    expect(screen.getByRole('button', { name: 'Remove' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Generate' })).toBeTruthy()
   })
 })

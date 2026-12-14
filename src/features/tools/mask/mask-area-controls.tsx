@@ -72,40 +72,42 @@ export function MaskAreaControls(props: MaskAreaControlsProps) {
         {props.number}
       </button>
 
-      <Popover open={isOpen} onOpenChange={onOpenChange}>
-        <PopoverTrigger asChild>
-          <button
-            type="button"
-            data-mask-area-text={textState}
-            aria-label={`Edit text for area ${String(props.number)}`}
-            title={textTooltip}
-            className={cn(
-              'flex size-5 cursor-pointer items-center justify-center border-l border-line hover:bg-fg/10',
-              textClass,
-            )}
-          >
-            <Pencil size={12} aria-hidden />
-          </button>
-        </PopoverTrigger>
-        <PopoverContent align="start" className="w-64">
-          <div className="space-y-2">
-            <Textarea
-              ref={textRef}
-              aria-label={`Text for area ${String(props.number)}`}
-              placeholder={placeholder}
-              value={draft}
-              onChange={onChange}
-              onKeyDown={onKeyDown}
-              maxLength={maxLength}
-            />
-            {!isNil(promptMaxChars) && (
-              <div className="text-right text-xxs text-fg-2">
-                {draft.length}/{promptMaxChars}
-              </div>
-            )}
-          </div>
-        </PopoverContent>
-      </Popover>
+      {promptMaxChars !== 0 && (
+        <Popover open={isOpen} onOpenChange={onOpenChange}>
+          <PopoverTrigger asChild>
+            <button
+              type="button"
+              data-mask-area-text={textState}
+              aria-label={`Edit text for area ${String(props.number)}`}
+              title={textTooltip}
+              className={cn(
+                'flex size-5 cursor-pointer items-center justify-center border-l border-line hover:bg-fg/10',
+                textClass,
+              )}
+            >
+              <Pencil size={12} aria-hidden />
+            </button>
+          </PopoverTrigger>
+          <PopoverContent align="start" className="w-64">
+            <div className="space-y-2">
+              <Textarea
+                ref={textRef}
+                aria-label={`Text for area ${String(props.number)}`}
+                placeholder={placeholder}
+                value={draft}
+                onChange={onChange}
+                onKeyDown={onKeyDown}
+                maxLength={maxLength}
+              />
+              {!isNil(promptMaxChars) && (
+                <div className="text-right text-xxs text-fg-2">
+                  {draft.length}/{promptMaxChars}
+                </div>
+              )}
+            </div>
+          </PopoverContent>
+        </Popover>
+      )}
     </div>
   )
 }

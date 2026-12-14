@@ -116,7 +116,7 @@ describe('tool panel footer', () => {
     const { onCancel } = renderFooter()
 
     expect(screen.getByText('The tool run failed')).toBeTruthy()
-    expect(screen.getAllByRole('button', { name: 'Upscale' })).toHaveLength(1)
+    expect(screen.getAllByRole('button', { name: 'Generate' })).toHaveLength(1)
     expect(screen.queryByRole('button', { name: 'Retry' })).toBeNull()
     expect(screen.queryByRole('button', { name: 'Close' })).toBeNull()
 
@@ -132,7 +132,7 @@ describe('tool panel footer', () => {
 
     const { onPrimary } = renderFooter()
 
-    fireEvent.click(screen.getByRole('button', { name: 'Upscale' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Generate' }))
 
     expect(onPrimary).toHaveBeenCalledTimes(1)
     expect(runEntries.size).toBe(0)
@@ -145,7 +145,7 @@ describe('tool panel footer', () => {
     expect(screen.queryByRole('img')).toBeNull()
     expect(screen.queryByRole('status')).toBeNull()
     expect(screen.queryByText(/40%/)).toBeNull()
-    expect(screen.getByRole('button', { name: 'Upscale' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Generate' })).toBeTruthy()
   })
 
   it('keeps Cancel on the left of the primary action', () => {
