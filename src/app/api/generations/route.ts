@@ -118,6 +118,7 @@ export async function GET(request: Request) {
       items: page.items,
       nextCursor: page.nextCursor,
       activeCount: countActive(records),
+      isStale: page.isStale,
     })
   } catch (error) {
     return errorResponse(error)

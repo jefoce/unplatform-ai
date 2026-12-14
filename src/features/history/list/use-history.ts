@@ -1,6 +1,6 @@
 'use client'
 
-import { createContext, useCallback, useContext, useEffect, useMemo } from 'react'
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef } from 'react'
 import { isNil } from 'lodash-es'
 import useSWRInfinite from 'swr/infinite'
 
@@ -66,6 +66,34 @@ export function useHistory(): HistoryResult {
   const records = useMemo(() => {
     return loadedRecords(data)
   }, [data])
+
+  const resetRef = useRef<string | null>(null)
+
+  useEffect(() => {
+    const stale = data?.find((page) => {
+      return page.isStale === true
+    })
+
+    if (isNil(stale)) {
+      resetRef.current = null
+
+      return
+    }
+
+    const signature = stale.nextCursor ?? 'stale'
+
+    if (resetRef.current === signature) {
+      return
+    }
+
+    // A record moved above the first page cursor. Reload from page 1 so it shows
+    // at the top and no loaded page repeats it.
+    resetRef.current = signature
+
+    void setSize(1).then(() => {
+      return mutate()
+    })
+  }, [data, mutate, setSize])
 
   // Local active records keep title and overlay honest when the server lags.
   const activeCount = Math.max(data?.[0]?.activeCount ?? 0, countActive(records))

@@ -227,6 +227,7 @@ export function sortRecords<T extends DatedRecord>(records: T[]): T[] {
 interface CursorKey {
   key: string
   id: string
+  seenCount: number | null
 }
 
 function parseCursor(cursor: string | null | undefined): CursorKey | null {
@@ -234,13 +235,21 @@ function parseCursor(cursor: string | null | undefined): CursorKey | null {
     return null
   }
 
-  const sep = cursor.lastIndexOf('|')
+  const parts = cursor.split('|')
 
-  if (sep < 0) {
-    return { key: cursor, id: '\uffff' }
+  if (parts.length >= 3) {
+    const seenCount = Number(parts[0])
+
+    if (Number.isFinite(seenCount) && seenCount >= 0) {
+      return { seenCount, key: parts[1] ?? '', id: parts[2] ?? '' }
+    }
   }
 
-  return { key: cursor.slice(0, sep), id: cursor.slice(sep + 1) }
+  if (parts.length === 2) {
+    return { seenCount: null, key: parts[0] ?? '', id: parts[1] ?? '' }
+  }
+
+  return { seenCount: null, key: cursor, id: '\uffff' }
 }
 
 const isAfter = (record: DatedRecord, cursor: CursorKey): boolean => {
@@ -258,6 +267,7 @@ interface PaginateParams<T extends DatedRecord> {
 export interface CursorPage<T> {
   items: T[]
   nextCursor: string | null
+  isStale: boolean
 }
 
 export function paginate<T extends DatedRecord>(params: PaginateParams<T>): CursorPage<T> {
@@ -275,14 +285,22 @@ export function paginate<T extends DatedRecord>(params: PaginateParams<T>): Curs
     return isNil(at) || isAfter(record, at)
   })
 
+  const aboveCursor = records.length - remaining.length
+  // A record that moved above the cursor since the previous page is not returned,
+  // so the feed reloads page 1 instead of appending a gap.
+  const isStale = !isNil(at) && !isNil(at.seenCount) && aboveCursor > at.seenCount
+
   const items = remaining.slice(0, size)
   const last = items.at(-1)
 
   if (isNil(last) || remaining.length <= size) {
-    return { items, nextCursor: null }
+    return { items, nextCursor: null, isStale }
   }
 
-  return { items, nextCursor: `${recordActivityAt(last)}|${last.id}` }
+  const seenCount = aboveCursor + items.length
+  const nextCursor = `${String(seenCount)}|${recordActivityAt(last)}|${last.id}`
+
+  return { items, nextCursor, isStale }
 }
 
 export function countActive(records: GenerationRecord[]): number {

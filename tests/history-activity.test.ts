@@ -45,7 +45,7 @@ describe('history order by activity', () => {
 
     const page = paginate({ records: sortRecords([first, second, tail]), cursor: null, limit: 2 })
 
-    expect(page.nextCursor).toBe(`${at(9)}|b`)
+    expect(page.nextCursor).toBe(`2|${at(9)}|b`)
 
     const moved = {
       ...second,
@@ -59,5 +59,26 @@ describe('history order by activity', () => {
     })
 
     expect(idsOf(next.items)).toEqual(['c'])
+    expect(next.isStale).toBe(false)
+  })
+
+  it('flags a cursor whose next record moved above it between pages', () => {
+    const first = record({ id: 'a', createdAt: at(10) })
+    const second = record({ id: 'b', createdAt: at(9) })
+    const tail = record({ id: 'c', createdAt: at(8) })
+
+    const page = paginate({ records: sortRecords([first, second, tail]), cursor: null, limit: 2 })
+
+    // The tail is edited after page 1 was read and now sits above its cursor.
+    const moved = { ...tail, activityAt: at(11) }
+
+    const next = paginate({
+      records: sortRecords([moved, first, second]),
+      cursor: page.nextCursor,
+      limit: 2,
+    })
+
+    expect(idsOf(next.items)).toEqual([])
+    expect(next.isStale).toBe(true)
   })
 })

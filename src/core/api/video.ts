@@ -42,6 +42,11 @@ export interface GenerationListResult {
   items: GenerationRecord[]
   nextCursor: string | null
   activeCount: number
+
+  /**
+   * Set when the cursor's seen records changed, so the feed reloads page 1.
+   */
+  isStale?: boolean
 }
 
 /** Server price for one draft, discounted and at list. Null when no quote exists. */
