@@ -117,10 +117,8 @@ async function startSmooth(driver) {
   await driver.waitFor(`window.__e2e.exists('[data-smooth-panel]')`, WAIT_MS, 'the Smooth panel')
 
   const clicked = await driver.evaluate(`(() => {
-    const button = [...document.querySelectorAll('[data-smooth-panel] button')].find((node) => {
-      return node.innerText.trim() === 'Smooth' && !node.disabled
-    })
-    if (button === undefined) return false
+    const button = document.querySelector('[data-smooth-panel] [data-tool-primary]')
+    if (button === null || button.disabled) return false
     button.click()
     return true
   })()`)

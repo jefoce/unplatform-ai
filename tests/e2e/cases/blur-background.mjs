@@ -67,14 +67,14 @@ async function blurCase(context) {
       const root = document.querySelector('[data-blur-panel]')
       if (root === null) return null
       const slider = root.querySelector('[role="slider"]')
-      const button = [...root.querySelectorAll('button')].find((node) => node.innerText.trim() === 'Apply')
+      const button = root.querySelectorAll('[data-tool-primary]')
       return {
         value: slider === null ? null : slider.getAttribute('aria-valuenow'),
-        hasPrimary: button !== undefined,
+        primaryCount: button.length,
       }
     })()`)
 
-    if (panel === null || panel.value !== '40' || !panel.hasPrimary) {
+    if (panel === null || panel.value !== '40' || panel.primaryCount !== 1) {
       throw new Error(`The Blur panel is wrong: ${JSON.stringify(panel)}`)
     }
   } finally {

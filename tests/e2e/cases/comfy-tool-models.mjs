@@ -541,7 +541,7 @@ async function runInterpolate(context, recordId) {
   assertEngine(rows, 'ComfyUI · GMFSS Frame Interpolation', false)
 
   await chooseEngine(driver, '[data-smooth-panel] [aria-label="Tool engine"]', 'GMFSS')
-  await driver.clickText('Smooth')
+  await driver.click('[data-smooth-panel] [data-tool-primary]')
 
   await newToolRecord(driver, from, 'smooth_motion')
   await closeViewer(driver)
