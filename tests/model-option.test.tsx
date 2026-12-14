@@ -9,7 +9,6 @@ import { Button } from '@/ui/Button'
 const SOURCE: ToolAvailabilityEntry = {
   role: 'upscale',
   engine: 'builtin',
-  provider: null,
   endpointId: null,
   modelId: 'realesr-x4v3',
   title: 'realesr-x4v3',

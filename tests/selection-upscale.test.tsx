@@ -18,7 +18,6 @@ vi.mock('@/features/tools/use-tool-sources', () => {
   const source = {
     role: 'upscale',
     engine: 'builtin',
-    provider: null,
     endpointId: null,
     modelId: 'realesrgan-x4',
     title: 'Upscaler',

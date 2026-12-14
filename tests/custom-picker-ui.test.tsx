@@ -483,6 +483,7 @@ describe('custom model picker', () => {
 
   it('shows the refresh error when the endpoint is unreachable', async () => {
     useEntries([AVAILABLE])
+
     mockRefresh.mockResolvedValue({
       ...catalogOf([]),
       refreshError: 'ComfyUI is not reachable.',

@@ -220,7 +220,6 @@ function engineEntryOf(option: CleanUpOption): ToolAvailabilityEntry {
     return {
       role: 'clean_up',
       engine: 'custom',
-      provider: 'custom',
       endpointId: option.endpointId,
       modelId: option.modelId,
       title: option.title,
@@ -239,7 +238,6 @@ function engineEntryOf(option: CleanUpOption): ToolAvailabilityEntry {
   return {
     role: 'clean_up',
     engine: 'builtin',
-    provider: null,
     endpointId: null,
     modelId: option.modelId,
     title: option.title,

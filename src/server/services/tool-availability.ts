@@ -61,7 +61,6 @@ export function availableBuiltinTools(
       return {
         role: model.role,
         engine: 'builtin',
-        provider: null,
         endpointId: null,
         modelId: model.modelId,
         title: model.title,
@@ -113,6 +112,7 @@ async function endpointTools(endpoint: CustomEndpoint): Promise<ToolAvailability
   }
 
   const features = probe.health.features ?? []
+
   const derived = derivedToolEntries({
     endpointId: endpoint.id,
     badge: endpoint.badge,
@@ -243,7 +243,6 @@ async function customTools(): Promise<ToolAvailabilityEntry[]> {
       {
         role: 'inpaint',
         engine: 'custom',
-        provider: 'custom',
         endpointId: 'mock-ready',
         modelId: 'mock-inpaint',
         title: 'Mock Inpaint',

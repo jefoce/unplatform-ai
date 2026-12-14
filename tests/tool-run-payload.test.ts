@@ -52,7 +52,6 @@ function mattingSource(): ToolAvailabilityEntry {
   return {
     role: 'remove_background',
     engine: 'builtin',
-    provider: null,
     endpointId: null,
     modelId: 'u2net',
     title: 'u2net',
@@ -72,7 +71,6 @@ function upscaleSource(): ToolAvailabilityEntry {
   return {
     role: 'upscale',
     engine: 'builtin',
-    provider: null,
     endpointId: null,
     modelId: 'realesr-anime6b',
     title: 'realesr-anime6b',

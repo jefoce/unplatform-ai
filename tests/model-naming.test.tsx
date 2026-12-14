@@ -38,7 +38,6 @@ function rifeModel(): ModelInstallView {
 const SMOOTH_SOURCE: ToolAvailabilityEntry = {
   role: 'smooth_motion',
   engine: 'builtin',
-  provider: null,
   endpointId: null,
   modelId: 'rife-4',
   title: 'Smooth motion',

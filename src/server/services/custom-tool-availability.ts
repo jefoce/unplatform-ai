@@ -97,10 +97,10 @@ interface EntryParams {
 
 function entryOf(params: EntryParams): ToolAvailabilityEntry {
   const { endpointId, badge, role, kind, model, isV2, reason } = params
+
   const entry: ToolAvailabilityEntry = {
     role,
     engine: 'custom',
-    provider: 'custom',
     endpointId,
     modelId: model.id,
     title: model.name,
@@ -123,10 +123,22 @@ function entryOf(params: EntryParams): ToolAvailabilityEntry {
   return { ...entry, badge }
 }
 
+function toolStatusReason(model: UpaiModel): string | null {
+  if (model.status === 'ready') {
+    return null
+  }
+
+  return model.status_reason ?? CATALOG_STALE_REASON
+}
+
 function toolEntryFor(params: ToolEntryParams): ToolAvailabilityEntry | null {
   const { endpointId, badge, features, model, role: baseRole, shouldCheckRange, reason } = params
 
-  if (!isOneOf(MEDIA_KINDS, model.kind) || model.status === 'invalid') {
+  if (!isOneOf(MEDIA_KINDS, model.kind)) {
+    return null
+  }
+
+  if (model.status === 'invalid') {
     return null
   }
 
@@ -146,8 +158,6 @@ function toolEntryFor(params: ToolEntryParams): ToolAvailabilityEntry | null {
     return null
   }
 
-  const statusReason = isReady ? null : (model.status_reason ?? CATALOG_STALE_REASON)
-
   return entryOf({
     endpointId,
     badge,
@@ -155,7 +165,7 @@ function toolEntryFor(params: ToolEntryParams): ToolAvailabilityEntry | null {
     kind: model.kind,
     model,
     isV2,
-    reason: reason ?? statusReason,
+    reason: reason ?? toolStatusReason(model),
   })
 }
 

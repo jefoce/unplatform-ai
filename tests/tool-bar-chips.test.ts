@@ -13,7 +13,6 @@ import type { ToolSources } from '@/features/tools/use-tool-sources'
 const CLEAN_UP_ENTRY: ToolAvailabilityEntry = {
   role: 'clean_up',
   engine: 'builtin',
-  provider: null,
   endpointId: null,
   modelId: 'migan-512',
   title: 'Fast',

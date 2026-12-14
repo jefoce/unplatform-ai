@@ -51,12 +51,17 @@ export async function getModelCatalog(params: GetModelCatalogParams = {}): Promi
   const toolPresetIds = await toolModelPresetIds()
   const refreshError = await refreshFailure({ isRefreshCustom, isForce })
 
-  return {
+  const catalog: ModelCatalog = {
     entries: [...entries, ...custom.entries],
     fetchedAt: new Date().toISOString(),
     toolModelPresetIds: [...toolPresetIds],
-    ...(isNil(refreshError) ? {} : { refreshError }),
   }
+
+  if (isNil(refreshError)) {
+    return catalog
+  }
+
+  return { ...catalog, refreshError }
 }
 
 /**
@@ -71,11 +76,16 @@ async function refreshFailure(params: GetModelCatalogParams): Promise<string | n
   }
 
   const endpoints = await listEnabledCustomEndpoints()
+
   const hasUnreachable = endpoints.some((endpoint) => {
     return isEndpointUnreachable(endpoint.id)
   })
 
-  return hasUnreachable ? CATALOG_UNREACHABLE_REASON : null
+  if (!hasUnreachable) {
+    return null
+  }
+
+  return CATALOG_UNREACHABLE_REASON
 }
 
 /** Drops the cached catalog and custom model memory after settings change. */

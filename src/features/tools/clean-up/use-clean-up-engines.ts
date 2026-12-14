@@ -22,7 +22,6 @@ const CLEAN_UP_BUILTIN_ENTRIES: ToolAvailabilityEntry[] = [
   {
     role: 'inpaint',
     engine: 'builtin',
-    provider: null,
     endpointId: null,
     modelId: 'migan-512',
     title: 'Fast',
@@ -39,7 +38,6 @@ const CLEAN_UP_BUILTIN_ENTRIES: ToolAvailabilityEntry[] = [
   {
     role: 'inpaint',
     engine: 'builtin',
-    provider: null,
     endpointId: null,
     modelId: 'lama-fp32',
     title: 'Quality',

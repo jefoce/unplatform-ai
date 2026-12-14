@@ -49,7 +49,6 @@ describe('tool availability by kind', () => {
       {
         role: 'upscale_video',
         engine: 'custom',
-        provider: 'custom',
         endpointId: 'endpoint-1',
         modelId: VIDEO_UPSCALER.id,
         title: VIDEO_UPSCALER.name,

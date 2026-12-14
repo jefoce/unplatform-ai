@@ -32,7 +32,6 @@ function downloadStub(): ToolModelDownload {
 const SOURCE: ToolAvailabilityEntry = {
   role: 'upscale_video',
   engine: 'builtin',
-  provider: null,
   endpointId: null,
   modelId: 'realesr-x4v3',
   title: 'realesr-x4v3',

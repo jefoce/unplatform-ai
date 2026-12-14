@@ -8,8 +8,8 @@ import { generationModels } from '@/core/tools/generation-models'
 import { toolKindForRole } from '@/core/tools/tool-catalog'
 import { isToolModel } from '@/core/tools/tool-types'
 import { isSourceUnavailable } from '@/features/tools/tool-sources'
-import pack from '@/server/providers/mock/models-core-tools-pack.json'
 import { CUSTOM_MOCK_STALE_REASON } from '@/server/providers/mock/custom-model-shapes'
+import pack from '@/server/providers/mock/models-core-tools-pack.json'
 import { derivedToolEntries } from '@/server/services/custom-tool-availability'
 import { catalogFromModels } from '@/server/services/model-catalog-custom-entries'
 
@@ -115,6 +115,36 @@ describe('tool role models', () => {
     expect(isToolModel(generation)).toBe(false)
   })
 
+  it('disables the unreachable engines and leaves reachable ones enabled', () => {
+    const down = derivedToolEntries({
+      endpointId: ENDPOINT.id,
+      features: [],
+      models: MODELS,
+      reason: CATALOG_UNREACHABLE_REASON,
+    })
+
+    const up = derivedToolEntries({
+      endpointId: ENDPOINT.id,
+      features: [],
+      models: MODELS,
+      reason: null,
+    })
+
+    expect(
+      down.every((entry) => {
+        return isSourceUnavailable(entry)
+      }),
+    ).toBe(true)
+
+    expect(
+      up.some((entry) => {
+        return isSourceUnavailable(entry)
+      }),
+    ).toBe(false)
+  })
+})
+
+describe('tool engine state', () => {
   it('marks every derived engine as unreachable when the endpoint is down', () => {
     const entries = derivedToolEntries({
       endpointId: ENDPOINT.id,
@@ -142,6 +172,7 @@ describe('tool role models', () => {
     }
 
     const stale = { ...interpolate, status: 'stale', status_reason: CUSTOM_MOCK_STALE_REASON }
+
     const entries = derivedToolEntries({
       endpointId: ENDPOINT.id,
       features: [],
@@ -168,33 +199,5 @@ describe('tool role models', () => {
         return entry.badge === 'NVDA'
       }),
     ).toBe(true)
-  })
-
-  it('disables the unreachable engines and leaves reachable ones enabled', () => {
-    const down = derivedToolEntries({
-      endpointId: ENDPOINT.id,
-      features: [],
-      models: MODELS,
-      reason: CATALOG_UNREACHABLE_REASON,
-    })
-
-    const up = derivedToolEntries({
-      endpointId: ENDPOINT.id,
-      features: [],
-      models: MODELS,
-      reason: null,
-    })
-
-    expect(
-      down.every((entry) => {
-        return isSourceUnavailable(entry)
-      }),
-    ).toBe(true)
-
-    expect(
-      up.some((entry) => {
-        return isSourceUnavailable(entry)
-      }),
-    ).toBe(false)
   })
 })
