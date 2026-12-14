@@ -13,7 +13,12 @@ import {
   setPrompt,
   waitPicker,
 } from '../lib/dom.mjs'
-import { openMaskPicker, selectLocalImageModel } from '../lib/mask.mjs'
+import {
+  applyMaskEditor,
+  openMaskPicker,
+  paintMaskStroke,
+  selectLocalImageModel,
+} from '../lib/mask.mjs'
 import { readImagePage, seedImage } from '../lib/server.mjs'
 import { STORAGE_KEYS } from '../lib/storage-keys.mjs'
 
@@ -21,7 +26,6 @@ import { deleteRecord, openMaskOnGeneration } from './mask-mode.mjs'
 
 const WAIT_MS = 30_000
 const MASK_EDITOR = '[data-mask-editor]'
-const CANVAS = '[data-mask-canvas]'
 const TEXTURED_FIXTURE = path.join(
   import.meta.dirname,
   '..',
@@ -87,74 +91,6 @@ async function waitForMaskRun(server, sourceId, known) {
   }
 
   throw new Error('No new mask run appeared')
-}
-
-async function paintStroke(driver) {
-  await driver.clickText('Brush')
-
-  const rect = await driver.evaluate(`window.__e2e.rect(${JSON.stringify(CANVAS)})`)
-
-  if (rect === null || rect.width < 50 || rect.height < 50) {
-    throw new Error(`The mask canvas rect is ${JSON.stringify(rect)}`)
-  }
-
-  const before = await driver.evaluate(
-    `document.querySelector(${JSON.stringify(CANVAS)})?.dataset.maskSignature ?? ''`,
-  )
-
-  const startX = rect.x + rect.width * 0.3
-  const startY = rect.y + rect.height * 0.3
-  const endX = startX + rect.width * 0.2
-
-  await driver.send('Page.bringToFront')
-  await driver.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: startX, y: startY })
-  await driver.send('Input.dispatchMouseEvent', {
-    type: 'mousePressed',
-    x: startX,
-    y: startY,
-    button: 'left',
-    buttons: 1,
-    clickCount: 1,
-  })
-
-  for (let step = 1; step <= 20; step += 1) {
-    await driver.send('Input.dispatchMouseEvent', {
-      type: 'mouseMoved',
-      x: startX + ((endX - startX) * step) / 20,
-      y: startY,
-      button: 'left',
-      buttons: 1,
-    })
-    await sleep(20)
-  }
-
-  await driver.send('Input.dispatchMouseEvent', {
-    type: 'mouseReleased',
-    x: endX,
-    y: startY,
-    button: 'left',
-    buttons: 0,
-    clickCount: 1,
-  })
-
-  await driver.waitFor(
-    `(() => {
-      const value = document.querySelector(${JSON.stringify(CANVAS)})?.dataset.maskSignature ?? ''
-      return value !== 'empty' && value !== ${JSON.stringify(before)}
-    })()`,
-    WAIT_MS,
-    'the committed mask stroke',
-  )
-}
-
-async function applyMask(driver) {
-  await driver.clickText('Apply')
-  await driver.waitFor(
-    `!window.__e2e.exists(${JSON.stringify(MASK_EDITOR)})`,
-    WAIT_MS,
-    'the mask editor to close after Apply',
-  )
-  await driver.waitForIdle()
 }
 
 function tileSelector(id) {
@@ -336,8 +272,8 @@ async function maskRunCardCase(context) {
 
   try {
     await openMaskOnGeneration(context, '[slow] mask run card')
-    await paintStroke(driver)
-    await applyMask(driver)
+    await paintMaskStroke(driver)
+    await applyMaskEditor(driver)
 
     const cardsBefore = await domCardCount(driver)
 
@@ -442,6 +378,61 @@ async function maskRunCardCase(context) {
       throw new Error(`The price is not above the pill: ${JSON.stringify(runningRow)}`)
     }
 
+    const runningLook = await driver.evaluate(`(() => {
+      const tile = document.querySelector(${JSON.stringify(tileSelector(record.id))})
+      const overlay = tile?.querySelector('[data-mask-run="running"]')
+      if (overlay === null || overlay === undefined) return null
+      return {
+        hasRing: overlay.querySelector('[data-pending-effect] [data-tone="accent"]') !== null,
+        hasCover: overlay.querySelector('img') !== null,
+        hasAccentBorder: overlay.className.split(' ').includes('border-accent'),
+      }
+    })()`)
+
+    if (runningLook === null) {
+      throw new Error('The running mask card has no overlay')
+    }
+
+    if (!runningLook.hasRing || runningLook.hasCover || runningLook.hasAccentBorder) {
+      throw new Error(`The running mask card look is ${JSON.stringify(runningLook)}`)
+    }
+
+    const graceOpacity = () => {
+      return driver.evaluate(`(() => {
+        const tile = document.querySelector(${JSON.stringify(tileSelector(record.id))})
+        const cancel = tile?.querySelector('[data-mask-run="running"] [data-grace-cancel]')
+        if (cancel === null || cancel === undefined) return null
+        return Number.parseFloat(getComputedStyle(cancel).opacity)
+      })()`)
+    }
+
+    const opacityBefore = await graceOpacity()
+
+    if (opacityBefore === null) {
+      throw new Error('The running mask card has no grace cancel')
+    }
+
+    await sleep(500)
+
+    const opacityAfter = await graceOpacity()
+
+    if (opacityAfter === null || opacityAfter >= opacityBefore) {
+      throw new Error(
+        `The grace cancel did not fade: ${String(opacityBefore)} -> ${String(opacityAfter)}`,
+      )
+    }
+
+    await sleep(700)
+
+    const cancelGone = await driver.evaluate(`(() => {
+      const tile = document.querySelector(${JSON.stringify(tileSelector(record.id))})
+      return tile?.querySelector('[data-grace-cancel]') === null || tile?.querySelector('[data-grace-cancel]') === undefined
+    })()`)
+
+    if (!cancelGone) {
+      throw new Error('The cancel stayed past the grace window')
+    }
+
     const approxCount = (runningRow.priceText.match(/≈/g) ?? []).length
 
     if (
@@ -498,6 +489,20 @@ async function maskRunCardCase(context) {
     )
 
     const version = await waitForNewMaskVersion(server, record.id, knownVersions)
+
+    const debugRun = await server.api(`/api/images/${secondRun.id}`)
+    const maskDebug = debugRun.maskDebug
+
+    if (maskDebug === undefined || maskDebug === null) {
+      throw new Error('The mask run wrote no debug numbers')
+    }
+
+    if (!Number.isFinite(maskDebug.marginPx) || maskDebug.marginPx < 0) {
+      throw new Error(`The mask safe margin is ${JSON.stringify(maskDebug.marginPx)}`)
+    }
+
+    await fs.stat(path.join(server.storageRoot, maskDebug.regionFile))
+    await fs.stat(path.join(server.storageRoot, maskDebug.alphaFile))
 
     await driver.waitFor(
       `document.body.innerText.includes('Mask edit ready')`,
@@ -727,8 +732,8 @@ async function uploadMaskRunCase(context) {
       'the mask editor',
     )
 
-    await paintStroke(driver)
-    await applyMask(driver)
+    await paintMaskStroke(driver)
+    await applyMaskEditor(driver)
     await fillMaskAreaText(driver, 'make it natural')
 
     const before = await domCardCount(driver)
@@ -776,8 +781,8 @@ async function openRecordCase(context) {
     await driver.waitFor(`!window.__e2e.exists('[data-edit-strip]')`, WAIT_MS, 'the closed viewer')
 
     await openMaskOnGeneration(context, 'e2e previous viewer B [slow]')
-    await paintStroke(driver)
-    await applyMask(driver)
+    await paintMaskStroke(driver)
+    await applyMaskEditor(driver)
     await fillMaskAreaText(driver, 'keep it natural')
     await clickGenerate(driver)
 
@@ -830,8 +835,8 @@ async function reloadStaleCase(context) {
 
   try {
     await openMaskOnGeneration(context, '[slow] mask reload')
-    await paintStroke(driver)
-    await applyMask(driver)
+    await paintMaskStroke(driver)
+    await applyMaskEditor(driver)
     await fillMaskAreaText(driver, 'make it natural')
     await clickGenerate(driver)
 
@@ -898,8 +903,8 @@ async function cancelWindowCase(context) {
 
   try {
     await openMaskOnGeneration(context, '[slow] cancel window')
-    await paintStroke(driver)
-    await applyMask(driver)
+    await paintMaskStroke(driver)
+    await applyMaskEditor(driver)
     await fillMaskAreaText(driver, 'make it natural')
     await clickGenerate(driver)
 

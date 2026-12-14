@@ -39,7 +39,7 @@ export function HistoryTileMedia(props: HistoryTileMediaProps) {
   }
 
   if (!isVideoItem(item) && !isNil(item.maskRun)) {
-    return <MaskRunSourceStatus item={item} poster={poster} radius={radius} />
+    return <MaskRunSourceStatus item={item} radius={radius} />
   }
 
   const selectedRun = selectedToolRunFor(item.recordId, viewed)

@@ -9,7 +9,6 @@ import { MaskRunRunning } from './MaskRunRunning'
 
 interface MaskRunSourceStatusProps {
   item: ImageGridItem
-  poster: string
   radius: string
 }
 
@@ -17,7 +16,7 @@ interface MaskRunSourceStatusProps {
  * Running or failed mask edit drawn in place of the source card media.
  */
 export function MaskRunSourceStatus(props: MaskRunSourceStatusProps) {
-  const { item, poster, radius } = props
+  const { item, radius } = props
   const badge = item.maskRun
 
   if (isNil(badge)) {
@@ -28,5 +27,5 @@ export function MaskRunSourceStatus(props: MaskRunSourceStatusProps) {
     return <MaskRunFailed badge={badge} radius={radius} />
   }
 
-  return <MaskRunRunning item={item} poster={poster} radius={radius} />
+  return <MaskRunRunning item={item} radius={radius} />
 }
