@@ -8,6 +8,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import type { EditStack } from '../src/core/schemas/edit-stack'
 import type { GenerationRecord } from '../src/core/schemas/generation-record'
 import type { ToolRecord, ToolRecordOutput } from '../src/core/schemas/tool-record'
+import { RESTORE_COLOR_EXISTS_MESSAGE } from '../src/core/tools/restore-gate'
 import type { ToolRole } from '../src/core/tools/tool-types'
 import { resolveToolOutputFile } from '../src/server/jobs/tool-output-files'
 import { runLocalTool } from '../src/server/jobs/tool-run-local'
@@ -282,5 +283,23 @@ describe('video tools', () => {
     expect(tool.status).toBe('cancelled')
     expect(tool.progress).toBeUndefined()
     await expect(fs.access(runScratchDirPath(id))).rejects.toThrow()
+  })
+})
+
+describe('video restore', () => {
+  it('rejects colorize on a colour video in mock mode and adds no version', async () => {
+    const before = (await stackOf(RECORD_ID)).versions.length
+
+    const id = await makeTool({
+      role: 'restore_video',
+      recordId: RECORD_ID,
+      inputs: { kind: 'colorize' },
+    })
+
+    const tool = await runTool(id, new AbortController().signal)
+
+    expect(tool.status).toBe('failed')
+    expect(tool.error).toBe(RESTORE_COLOR_EXISTS_MESSAGE)
+    expect((await stackOf(RECORD_ID)).versions).toHaveLength(before)
   })
 })

@@ -18,7 +18,7 @@ import { setProgress } from '../common'
 import { assertFrameLimit, expectedFrameCount, probeVideo, type VideoInfo } from '../video/frames'
 import { isVideoToolMockMode, mockRestoreClip } from '../video/mock'
 import { copyOutput } from '../video/output'
-import { openRawEncoder, readRawFrames } from '../video/raw-frames'
+import { openRawEncoder, type RawFramesParams, readRawFrames } from '../video/raw-frames'
 import { emitMockClipProgress } from '../video/raw-upscale'
 import { colorizeRgba } from './color-lab.mjs'
 import { denoiseImage } from './denoise'
@@ -155,6 +155,14 @@ function rgb24OfRgba(image: RgbaImage): Buffer {
   return data
 }
 
+async function hasColourFirstFrame(params: RawFramesParams): Promise<boolean> {
+  for await (const frame of readRawFrames(params)) {
+    return !(await isGrayRgba(rgbaOfRgb24({ frame, width: params.width, height: params.height })))
+  }
+
+  return false
+}
+
 async function processRestoreFrames(params: ProcessRestoreFramesParams): Promise<void> {
   const { id, sourcePath, meta, kind, totalFrames, outPath, signal } = params
   const models = await resolveRestoreModels(kind)
@@ -249,6 +257,15 @@ export async function runRestoreVideo(params: RunRestoreVideoParams): Promise<To
 
   try {
     if (isVideoToolMockMode()) {
+      // The mock generates its clip, so the source first frame still decides colour.
+      const isColour =
+        kind === 'colorize' &&
+        (await hasColourFirstFrame({ sourcePath, width: meta.width, height: meta.height, signal }))
+
+      if (isColour) {
+        throw new HttpError(409, RESTORE_COLOR_EXISTS_MESSAGE)
+      }
+
       const clip = await mockRestoreClip({
         width: meta.width,
         height: meta.height,
