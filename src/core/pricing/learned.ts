@@ -14,6 +14,7 @@ interface ImagePriceSignature {
   modelId: string
   mode: PriceMode
   size: string | null
+  count: number
   inputImages: number
 }
 
@@ -40,6 +41,7 @@ function imagePriceSignature(params: ImagePriceSignatureParams): ImagePriceSigna
     modelId: preset.id,
     mode: priceModeOf(input),
     size: input.resolution,
+    count: input.count,
     inputImages: maskInputImageCount({ preset, input }),
   }
 }
@@ -49,6 +51,7 @@ function isSameSignature(left: ImagePriceSignature, right: ImagePriceSignature):
     left.modelId === right.modelId &&
     left.mode === right.mode &&
     left.size === right.size &&
+    left.count === right.count &&
     left.inputImages === right.inputImages
   )
 }

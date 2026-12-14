@@ -243,4 +243,28 @@ describe('learned image price signature', () => {
     expect(required(price.quote.usd, 'usd')).toBeCloseTo(0.015)
     expect(price.quote.isLearned).toBe(true)
   })
+
+  it('does not reuse a run total for a different requested count', async () => {
+    const preset = imagePreset('flux-3-1-image')
+    const maskId = '00000000-0000-4000-8000-000000000114'
+
+    await seedRecord(
+      fluxRecord({
+        id: '00000000-0000-4000-8000-000000000210',
+        createdAt: '2026-12-13T16:00:00.000Z',
+        actualUsd: 0.06,
+        input: { maskPrimaryImageId: maskId, maskRefIds: [], count: 4 },
+      }),
+    )
+
+    const mismatched = await priceImage({ preset, input: maskInput({ count: 1 }) })
+
+    expect(mismatched.quote.usd).toBeNull()
+    expect(mismatched.quote.isLearned).toBe(false)
+
+    const matched = await priceImage({ preset, input: maskInput({ count: 4 }) })
+
+    expect(required(matched.quote.usd, 'usd')).toBeCloseTo(0.06)
+    expect(matched.quote.isLearned).toBe(true)
+  })
 })
