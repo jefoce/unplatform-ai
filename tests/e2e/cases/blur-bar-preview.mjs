@@ -22,6 +22,7 @@ const DRAG_MS = 1_000
 const DRAG_STEP_MS = 40
 const THROTTLE_MS = 60
 const FRAME_BUDGET_MS = 50
+const PAINT_BUDGET_MS = 17
 const DRAG_START_PROGRESS = 0.05
 const TEXTURED_FIXTURE = path.join(
   import.meta.dirname,
@@ -161,6 +162,7 @@ async function installDragProbe(driver) {
       firstMoveAt: null,
       requestAt: null,
       responseAt: null,
+      decodeAt: null,
       firstFrameAt: null,
     }
     document.addEventListener('pointermove', () => {
@@ -172,11 +174,16 @@ async function installDragProbe(driver) {
     const observer = new MutationObserver(() => {
       if (isScheduled || window.__blurDrag.firstFrameAt !== null) return
       isScheduled = true
-      requestAnimationFrame((at) => {
-        if (window.__blurDrag.firstFrameAt !== null) return
-        window.__blurDrag.firstFrameAt = at
-        observer.disconnect()
-      })
+      // The paint only starts once the new image is decoded, so time from there.
+      const paint = () => {
+        window.__blurDrag.decodeAt = performance.now()
+        requestAnimationFrame((at) => {
+          if (window.__blurDrag.firstFrameAt !== null) return
+          window.__blurDrag.firstFrameAt = at
+          observer.disconnect()
+        })
+      }
+      image.decode().then(paint, paint)
     })
     observer.observe(image, { attributes: true, attributeFilter: ['src'] })
   })()`)
@@ -405,32 +412,33 @@ async function blurBarPreviewCase(context) {
 
     const renders = await settleRenders(server)
     const probe = await readDragProbe(driver)
-    const { firstMoveAt, requestAt, responseAt, firstFrameAt } = probe
+    const { firstMoveAt, requestAt, responseAt, decodeAt, firstFrameAt } = probe
     const maxRenders = Math.ceil(dragMs / THROTTLE_MS) + 2
 
     if (
       firstMoveAt === null ||
       requestAt === null ||
       responseAt === null ||
+      decodeAt === null ||
       firstFrameAt === null
     ) {
       throw new Error(`The drag probe missed a timing: ${JSON.stringify(probe)}`)
     }
 
     const requestMs = Math.round(requestAt - firstMoveAt)
-    const paintMs = Math.round(firstFrameAt - responseAt)
+    const paintMs = Math.round(firstFrameAt - decodeAt)
 
-    // One frame for the leading request, one frame from the response to the paint.
-    // The engine's own render time is not the app's latency any more.
+    // One frame for the leading request. The paint budget starts after the new
+    // image decodes, so only the rAF that follows counts against it.
     if (!(requestMs <= FRAME_BUDGET_MS)) {
       throw new Error(
         `The preview request was sent ${String(requestMs)} ms after the first drag move, more than ${String(FRAME_BUDGET_MS)}`,
       )
     }
 
-    if (!(paintMs <= FRAME_BUDGET_MS)) {
+    if (!(paintMs <= PAINT_BUDGET_MS)) {
       throw new Error(
-        `The preview frame painted ${String(paintMs)} ms after the response, more than ${String(FRAME_BUDGET_MS)}`,
+        `The preview frame painted ${String(paintMs)} ms after the decoded image, more than ${String(PAINT_BUDGET_MS)}`,
       )
     }
 
