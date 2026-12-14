@@ -438,40 +438,56 @@ async function customPickerRows(context) {
   await waitPickerRow(driver, 'CU2', STALE_MODEL)
 
   const alignment = await driver.evaluate(`(() => {
-    const row = window.__e2e.all('button').find((node) => node.innerText.includes('CU2') && node.innerText.includes(${JSON.stringify(STALE_MODEL)}))
+    const rows = window.__e2e.all('button')
+    const row = rows.find((node) => node.innerText.includes('CU2') && node.innerText.includes(${JSON.stringify(STALE_MODEL)}))
     if (row === undefined) return null
     row.scrollIntoView({ block: 'center' })
+    const openRouterRow = rows.find((node) => {
+      return node !== row && node.querySelector('[data-model-title]') !== null && node.querySelector('[data-endpoint-badge]') === null && !node.hasAttribute('data-tool-picker-row')
+    })
+    if (openRouterRow === undefined) return null
     const badge = row.querySelector('[data-endpoint-badge]')
-    const title = row.querySelector('span.truncate')
-    const dialog = document.querySelector('[role="dialog"]')
-    if (!(badge instanceof HTMLElement) || !(title instanceof HTMLElement)) return null
+    const icon = row.querySelector('[data-model-icon]')
+    const title = row.querySelector('[data-model-title]')
+    const openRouterTitle = openRouterRow.querySelector('[data-model-title]')
+    if (!(badge instanceof HTMLElement) || !(icon instanceof HTMLElement) || !(title instanceof HTMLElement) || !(openRouterTitle instanceof HTMLElement)) return null
     const badgeBox = badge.getBoundingClientRect()
+    const iconBox = icon.getBoundingClientRect()
     const titleBox = title.getBoundingClientRect()
+    const openRouterTitleBox = openRouterTitle.getBoundingClientRect()
+    const dialog = document.querySelector('[role="dialog"]')
     return {
-      badgeTop: badgeBox.top,
-      titleTop: titleBox.top,
-      badgeLeft: badgeBox.left,
+      iconWidth: iconBox.width,
+      isBadgeInsideIcon: badgeBox.left >= iconBox.left - 0.5 && badgeBox.right <= iconBox.right + 0.5 && badgeBox.top >= iconBox.top - 0.5 && badgeBox.bottom <= iconBox.bottom + 0.5,
       titleLeft: titleBox.left,
+      openRouterTitleLeft: openRouterTitleBox.left,
+      isBadgeBeforeTitle: badgeBox.right <= titleBox.left + 0.5,
       hasZeroDuration: dialog instanceof HTMLElement && dialog.innerText.includes('0-0'),
     }
   })()`)
 
   if (alignment === null) {
-    throw new Error('No badge and title in the CU2 row')
+    throw new Error('No badge, title or OpenRouter row to compare')
   }
 
-  const topGap = Math.abs(alignment.badgeTop - alignment.titleTop)
+  if (Math.abs(alignment.iconWidth - 40) > 0.5) {
+    throw new Error(`The CU2 icon box is ${String(alignment.iconWidth)} px wide, not 40`)
+  }
 
-  if (topGap > 2) {
+  if (!alignment.isBadgeInsideIcon) {
+    throw new Error('The CU2 endpoint badge sits outside its icon box')
+  }
+
+  const titleGap = Math.abs(alignment.titleLeft - alignment.openRouterTitleLeft)
+
+  if (titleGap > 1) {
     throw new Error(
-      `Badge top ${String(alignment.badgeTop)} is ${String(topGap)} px from the title top ${String(alignment.titleTop)}`,
+      `CU2 title left ${String(alignment.titleLeft)} is ${String(titleGap)} px from the OpenRouter title left ${String(alignment.openRouterTitleLeft)}`,
     )
   }
 
-  if (alignment.badgeLeft >= alignment.titleLeft) {
-    throw new Error(
-      `Badge left ${String(alignment.badgeLeft)} is not before the title left ${String(alignment.titleLeft)}`,
-    )
+  if (!alignment.isBadgeBeforeTitle) {
+    throw new Error('The CU2 endpoint badge overlaps the title')
   }
 
   if (alignment.hasZeroDuration) {
@@ -479,7 +495,7 @@ async function customPickerRows(context) {
   }
 
   console.log(
-    `[${suffix}] badge top ${String(alignment.badgeTop)} title top ${String(alignment.titleTop)} gap ${String(topGap)} 0-0 ${String(alignment.hasZeroDuration)}`,
+    `[${suffix}] badge inside icon ${String(alignment.isBadgeInsideIcon)} title gap ${String(titleGap)} 0-0 ${String(alignment.hasZeroDuration)}`,
   )
 
   await shoot(driver, `custom-picker-badge-${suffix}`)
