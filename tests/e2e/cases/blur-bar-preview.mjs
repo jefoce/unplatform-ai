@@ -166,9 +166,11 @@ async function dragStrength(driver) {
       return node.getAttribute('aria-label') === 'Blur'
     })
     if (thumb === undefined || thumb === null) return null
-    const track = thumb.parentElement
+    // Radix wraps the thumb in a positioned span, so the slider root is two up.
+    const root = thumb.parentElement?.parentElement
+    if (root === undefined || root === null) return null
     const t = thumb.getBoundingClientRect()
-    const r = track.getBoundingClientRect()
+    const r = root.getBoundingClientRect()
     return {
       start: { x: t.left + t.width / 2, y: t.top + t.height / 2 },
       end: { x: r.left + r.width * 0.92, y: t.top + t.height / 2 },
