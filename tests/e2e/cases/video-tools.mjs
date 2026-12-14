@@ -339,14 +339,14 @@ async function videoToolsCase(context) {
 
     await driver.waitFor(
       `(() => {
-        const button = [...document.querySelectorAll('[data-restore-panel] button')].find((node) => node.innerText.trim() === 'Restore')
-        return button !== undefined && button.disabled === false
+        const button = document.querySelector('[data-restore-panel] [data-tool-primary]')
+        return button !== null && button.disabled === false
       })()`,
       WAIT_MS,
       'the Restore run button',
     )
     await driver.evaluate(`(() => {
-      const button = [...document.querySelectorAll('[data-restore-panel] button')].find((node) => node.innerText.trim() === 'Restore')
+      const button = document.querySelector('[data-restore-panel] [data-tool-primary]')
       button.click()
       return true
     })()`)

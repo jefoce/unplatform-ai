@@ -84,8 +84,8 @@ async function restoreCase(context) {
 
     await driver.waitFor(
       `(() => {
-        const button = [...document.querySelectorAll('[data-restore-panel] button')].find((node) => node.innerText.trim() === 'Restore')
-        return button !== undefined
+        const button = document.querySelector('[data-restore-panel] [data-tool-primary]')
+        return button !== null && button.disabled === false
       })()`,
       WAIT_MS,
       'the Restore primary button',

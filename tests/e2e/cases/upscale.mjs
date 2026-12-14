@@ -143,8 +143,8 @@ async function upscaleCase(context) {
 
     await driver.waitFor(
       `(() => {
-        const button = [...document.querySelectorAll('[data-upscale-popover] button')].find((node) => node.innerText.trim() === 'Upscale')
-        return button !== undefined && !button.disabled
+        const button = document.querySelector('[data-upscale-popover] [data-upscale-run]')
+        return button !== null && !button.disabled
       })()`,
       WAIT_MS,
       'an enabled Upscale button',

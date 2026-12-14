@@ -254,6 +254,17 @@ async function assertPrimaryText(driver, expected) {
   )
 }
 
+async function assertToolChip(driver, scope, label) {
+  await driver.waitFor(
+    `(() => {
+      const chip = document.querySelector(${JSON.stringify(`${scope} [data-model-chip]`)})
+      return chip !== null && chip.innerText.includes(${JSON.stringify(label)})
+    })()`,
+    WAIT_MS,
+    `the tool chip to name ${label}`,
+  )
+}
+
 async function idsOf(server, route) {
   const page = await server.api(route)
   const items = Array.isArray(page.items) ? page.items : []
@@ -629,7 +640,8 @@ async function videoBarCase(context) {
       'the video tool model chip',
     )
 
-    await assertPrimaryText(driver, 'Smooth motion')
+    await assertPrimaryText(driver, 'Generate')
+    await assertToolChip(driver, '[data-video-tool-mode]', 'Smooth motion')
 
     await clickVisible(driver, '[data-video-tool-mode] [data-tool-bar-input]')
     await waitPicker(driver)
