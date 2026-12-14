@@ -49,6 +49,73 @@ async function captureDpr2(params) {
   await driver.waitFor('window.devicePixelRatio === 1', 10_000, 'the DPR 1 restore')
 }
 
+/**
+ * Every row puts its icon tile first, so all titles share one left edge.
+ * The endpoint badge sits in the tile and never overlaps a capability chip.
+ */
+async function assertRowAlignment(driver, label) {
+  const rows = await driver.evaluate(`(() => {
+    const rect = (node) => {
+      if (node === null) return null
+      const box = node.getBoundingClientRect()
+      return { left: box.left, right: box.right, top: box.top, bottom: box.bottom }
+    }
+
+    return [...document.querySelectorAll('[data-model-menu] [data-model-title]')].map((title) => {
+      const row = title.closest('button')
+      return {
+        title: title.textContent.trim(),
+        titleLeft: rect(title).left,
+        hasIcon: row !== null && row.querySelector('[data-model-icon]') !== null,
+        badge: row === null ? null : rect(row.querySelector('[data-endpoint-badge]')),
+        chips: row === null
+          ? []
+          : [...row.querySelectorAll('[data-model-badge]')].map(rect),
+      }
+    })
+  })()`)
+
+  if (rows.length === 0) {
+    throw new Error(`${label}: the menu showed no model rows`)
+  }
+
+  if (rows.some((row) => !row.hasIcon)) {
+    throw new Error(`${label}: a model row has no icon tile ${JSON.stringify(rows)}`)
+  }
+
+  const custom = rows.filter((row) => row.badge !== null)
+
+  if (custom.length === 0) {
+    throw new Error(`${label}: the menu showed no ComfyUI row with an endpoint badge`)
+  }
+
+  const lefts = rows.map((row) => row.titleLeft)
+  const spread = Math.max(...lefts) - Math.min(...lefts)
+
+  if (spread > 1) {
+    throw new Error(`${label}: title left edges spread ${spread}px ${JSON.stringify(lefts)}`)
+  }
+
+  const overlaps = custom.filter((row) => {
+    return row.chips.some((chip) => {
+      return !(
+        row.badge.right <= chip.left ||
+        chip.right <= row.badge.left ||
+        row.badge.bottom <= chip.top ||
+        chip.bottom <= row.badge.top
+      )
+    })
+  })
+
+  if (overlaps.length > 0) {
+    throw new Error(`${label}: the endpoint badge overlaps a chip ${JSON.stringify(overlaps)}`)
+  }
+
+  console.log(
+    `# model row alignment ${label} ${JSON.stringify({ spread, customRows: custom.length })}`,
+  )
+}
+
 async function assertTitlesFit(driver, label) {
   const count = await driver.evaluate(
     `window.__e2e.all('[data-model-menu] [data-model-title]').length`,
@@ -188,6 +255,7 @@ async function assertStableWidth(params) {
   const settled = await menuWidth(driver)
 
   await assertTitlesFit(driver, `${label} after prices`)
+  await assertRowAlignment(driver, label)
   await assertRowPrices(driver, label)
 
   const card = await readModelCard(driver, kind)
@@ -260,6 +328,11 @@ async function menuFits(context, menu) {
   await openApp(context)
   await gotoTab(driver, menu.tab)
   await openMenu(driver, menu.chip)
+  await driver.waitFor(
+    `window.__e2e.exists('[data-model-menu] [data-endpoint-badge]')`,
+    WAIT_MS,
+    'a ComfyUI model row',
+  )
   await assertTitlesFit(driver, label)
   await assertStableWidth({
     driver,

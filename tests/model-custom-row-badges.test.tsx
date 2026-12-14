@@ -50,6 +50,22 @@ describe('videoBadgeText', () => {
   })
 })
 
+describe('ModelCustomRow layout', () => {
+  it('puts the endpoint badge in the icon tile and the title in the text column', () => {
+    render(
+      <ModelCustomRow model={CUSTOM_VIDEO_ROW} entry={null} selected={false} onSelect={noop} />,
+    )
+
+    const icon = document.querySelector('[data-model-icon]')
+    const title = document.querySelector('[data-model-title]')
+
+    expect(icon).not.toBeNull()
+    expect(title).not.toBeNull()
+    expect(icon?.querySelector('[data-endpoint-badge]')).not.toBeNull()
+    expect(title?.closest('[data-model-icon]')).toBeNull()
+  })
+})
+
 describe('ModelCustomRow video badges', () => {
   it('renders resolution, duration and audio badges without a description or references badge', () => {
     render(
