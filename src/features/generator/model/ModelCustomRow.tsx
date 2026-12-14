@@ -6,7 +6,6 @@ import { Clock, Monitor, TriangleAlert, Volume2 } from 'lucide-react'
 
 import { CATALOG_CHECKING_REASON } from '@/core/catalog'
 import { cn } from '@/lib/cn'
-import { EndpointBadge } from '@/ui/EndpointBadge'
 import { Tooltip } from '@/ui/Tooltip'
 
 import { MODEL_ROW_CLASSES, modelRowStateClasses } from './model-row-classes'
@@ -102,7 +101,13 @@ export function ModelCustomRow(props: ModelCustomRowProps) {
         isBlocked && 'opacity-50',
       )}
     >
-      <ModelRowIcon>{!isNil(model.badge) && <EndpointBadge badge={model.badge} />}</ModelRowIcon>
+      <ModelRowIcon>
+        {!isNil(model.badge) && (
+          <span data-endpoint-badge className="font-mono text-sm text-fg">
+            {model.badge}
+          </span>
+        )}
+      </ModelRowIcon>
       <span className="min-w-0 flex-1">
         <span className="flex w-full items-center gap-2">
           <span
