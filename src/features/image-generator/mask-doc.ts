@@ -8,7 +8,7 @@ import {
   type MaskDoc,
   maskRefUsages,
 } from '@/core/mask/areas'
-import type { MaskRegion } from '@/core/mask/regions'
+import { type MaskRegion } from '@/core/mask/regions'
 import type { MaskEditorRef } from '@/features/shared/mask-editor-request'
 import { deleteMaskFiles } from '@/lib/api/masks'
 import { toastError } from '@/lib/notify'
@@ -37,6 +37,33 @@ export function maskRefIdsOf(doc: MaskDoc | null): string[] {
   return maskRefUsages(doc).map((usage) => {
     return usage.refId
   })
+}
+
+/**
+ * One region per painted area, in area order, with the area's ref link.
+ */
+export function maskRegionsOf(doc: MaskDoc | null): MaskRegion[] {
+  if (isNil(doc)) {
+    return []
+  }
+
+  const regions: MaskRegion[] = []
+
+  for (const area of doc.areas) {
+    if (isNil(area.maskFile)) {
+      continue
+    }
+
+    const refIds: string[] = []
+
+    if (!isNil(area.refId)) {
+      refIds.push(area.refId)
+    }
+
+    regions.push({ index: regions.length + 1, maskId: area.maskFile, refIds })
+  }
+
+  return regions
 }
 
 /**
@@ -106,15 +133,13 @@ function areaRect(existing: MaskArea | undefined): MaskAreaRect | null {
 }
 
 function areaRefId(existing: MaskArea | undefined, regionRefId: string | undefined): string | null {
-  if (!isNil(regionRefId)) {
-    return regionRefId
+  // The stored area is the draft's only truth, a region link must not revive
+  // a ref the user removed.
+  if (!isNil(existing)) {
+    return existing.refId
   }
 
-  if (isNil(existing)) {
-    return null
-  }
-
-  return existing.refId
+  return regionRefId ?? null
 }
 
 interface DocWithFilesParams {

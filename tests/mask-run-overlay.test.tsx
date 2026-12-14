@@ -30,7 +30,7 @@ describe('mask run source overlay', () => {
       },
     }
 
-    render(<MaskRunRunning item={item} poster="thumb.png" radius="rounded-lg" />)
+    render(<MaskRunRunning item={item} radius="rounded-lg" />)
 
     const overlay = document.querySelector('[data-mask-run="running"]')
 
@@ -67,7 +67,7 @@ describe('mask run source overlay', () => {
       },
     }
 
-    render(<MaskRunRunning item={item} poster="thumb.png" radius="rounded-lg" />)
+    render(<MaskRunRunning item={item} radius="rounded-lg" />)
 
     expect(screen.queryByRole('button', { name: /Cancel/ })).toBeNull()
   })

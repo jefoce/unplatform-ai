@@ -68,11 +68,9 @@ export async function selectMaskToolsImageModel(driver) {
   )
 }
 
-/**
- * Picks a ready custom image model by its visible name.
- */
-export async function selectCustomImageModel(driver, name) {
-  const match = `node.innerText.includes('CU1') && node.innerText.includes(${JSON.stringify(name)})`
+async function selectCustomRow(driver, params) {
+  const { name, badge } = params
+  const match = `node.innerText.includes(${JSON.stringify(badge)}) && node.innerText.includes(${JSON.stringify(name)})`
 
   await driver.click('[data-image-prompt-bar] [data-model-chip]')
   await driver.waitFor(
@@ -102,6 +100,20 @@ export async function selectCustomImageModel(driver, name) {
     MODEL_WAIT_MS,
     'the model picker to close',
   )
+}
+
+/**
+ * Picks a ready custom image model by its visible name.
+ */
+export async function selectCustomImageModel(driver, name) {
+  await selectCustomRow(driver, { name, badge: 'CU1' })
+}
+
+/**
+ * Picks a stale custom image model so the bar can prove it stays runnable.
+ */
+export async function selectStaleCustomImageModel(driver, name) {
+  await selectCustomRow(driver, { name, badge: 'CU2' })
 }
 
 /**
@@ -158,4 +170,113 @@ export async function clickFirstGeneration(driver) {
   if (!clicked) {
     throw new Error('No generation tile in the picker')
   }
+}
+
+const MASK_EDITOR = '[data-mask-editor]'
+const CANVAS = '[data-mask-canvas]'
+
+const sleep = (ms) => {
+  return new Promise((resolve) => setTimeout(resolve, ms))
+}
+
+/**
+ * Paints one committed brush stroke on the mask stage.
+ */
+export async function paintMaskStroke(driver) {
+  await driver.clickText('Brush')
+
+  const rect = await driver.evaluate(`window.__e2e.rect(${JSON.stringify(CANVAS)})`)
+
+  if (rect === null || rect.width < 50 || rect.height < 50) {
+    throw new Error(`The mask canvas rect is ${JSON.stringify(rect)}`)
+  }
+
+  const before = await driver.evaluate(
+    `document.querySelector(${JSON.stringify(CANVAS)})?.dataset.maskSignature ?? ''`,
+  )
+
+  const startX = rect.x + rect.width * 0.3
+  const startY = rect.y + rect.height * 0.3
+  const endX = startX + rect.width * 0.2
+
+  await driver.send('Page.bringToFront')
+  await driver.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: startX, y: startY })
+  await driver.send('Input.dispatchMouseEvent', {
+    type: 'mousePressed',
+    x: startX,
+    y: startY,
+    button: 'left',
+    buttons: 1,
+    clickCount: 1,
+  })
+
+  for (let step = 1; step <= 20; step += 1) {
+    await driver.send('Input.dispatchMouseEvent', {
+      type: 'mouseMoved',
+      x: startX + ((endX - startX) * step) / 20,
+      y: startY,
+      button: 'left',
+      buttons: 1,
+    })
+    await sleep(20)
+  }
+
+  await driver.send('Input.dispatchMouseEvent', {
+    type: 'mouseReleased',
+    x: endX,
+    y: startY,
+    button: 'left',
+    buttons: 0,
+    clickCount: 1,
+  })
+
+  await driver.waitFor(
+    `(() => {
+      const value = document.querySelector(${JSON.stringify(CANVAS)})?.dataset.maskSignature ?? ''
+      return value !== 'empty' && value !== ${JSON.stringify(before)}
+    })()`,
+    MODEL_WAIT_MS,
+    'the committed mask stroke',
+  )
+}
+
+/**
+ * Applies the open mask editor and waits for it to close.
+ */
+export async function applyMaskEditor(driver) {
+  await driver.clickText('Apply')
+  await driver.waitFor(
+    `!window.__e2e.exists(${JSON.stringify(MASK_EDITOR)})`,
+    MODEL_WAIT_MS,
+    'the mask editor to close after Apply',
+  )
+  await driver.waitForIdle()
+}
+
+/**
+ * One run attached to the source that carries the mask.
+ * Throws when the run becomes its own card instead.
+ */
+export async function waitForMaskedRun(params) {
+  const { server, sourceId, known, readPage } = params
+  const deadline = Date.now() + MODEL_WAIT_MS
+
+  while (Date.now() < deadline) {
+    const page = await readPage()
+    const run = (page.items ?? []).find((record) => {
+      return record.attachedTo?.recordId === sourceId && !known.has(record.id)
+    })
+
+    if (run !== undefined) {
+      const full = await server.api(`/api/images/${run.id}`)
+
+      if ((full.input?.masks?.length ?? 0) > 0) {
+        return run
+      }
+    }
+
+    await sleep(250)
+  }
+
+  throw new Error('No new mask run attached to the source')
 }

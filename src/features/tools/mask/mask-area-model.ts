@@ -175,7 +175,8 @@ function areaMetaOf(params: AreaMetaParams): Omit<NewAreaParams, 'mask'> {
     }
   }
 
-  const refId = source.refId ?? region?.refIds[0] ?? null
+  // The stored area wins even with no ref, a stale region link must not revive it.
+  const refId = source.refId
 
   if (isNil(refId)) {
     return {

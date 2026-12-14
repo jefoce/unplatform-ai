@@ -19,6 +19,7 @@ interface MaskLayersListProps {
   onSelect: (id: string) => void
   onDelete: (id: string) => void
   onDropUpload: (areaId: string, item: UploadItem) => void
+  onRemoveReference: (refId: string) => void
   onReplaceVersion: (refId: string, item: UploadItem) => void
 }
 
@@ -72,6 +73,7 @@ export function MaskLayersList(props: MaskLayersListProps) {
               onSelect={props.onSelect}
               onDelete={props.onDelete}
               onDropUpload={props.onDropUpload}
+              onRemoveReference={props.onRemoveReference}
               onReplaceVersion={props.onReplaceVersion}
             />
           )

@@ -20,9 +20,36 @@ interface UseMaskAreaRefsParams {
 export interface MaskAreaRefActions {
   onAssignRef: (id: string, refId: string | null) => void
   onUnassignRef: (refId: string) => void
+  onRemoveReference: (refId: string) => void
   onRemoveRef: (refId: string) => void
   onSetVersion: (id: string, versionId: string | null) => void
   onReplaceRef: (params: MaskRefReplaceParams) => void
+}
+
+interface AreasClearedOfRefParams {
+  areas: MaskAreaItem[]
+  refId: string
+  isPromptReset: boolean
+}
+
+/**
+ * Unlinks one ref from every area. A reset also drops the area's text, so a
+ * no-reference area shows the default placeholder again.
+ */
+function areasClearedOfRef(params: AreasClearedOfRefParams): MaskAreaItem[] {
+  const { areas, refId, isPromptReset } = params
+
+  return areas.map((area) => {
+    if (area.refId !== refId) {
+      return area
+    }
+
+    if (isPromptReset) {
+      return { ...area, prompt: undefined, refId: null, refVersionId: null }
+    }
+
+    return { ...area, refId: null, refVersionId: null }
+  })
 }
 
 /**
@@ -47,13 +74,13 @@ export function useMaskAreaRefs(params: UseMaskAreaRefsParams): MaskAreaRefActio
 
   const onUnassignRef = (refId: string) => {
     setAreas((current) => {
-      return current.map((area) => {
-        if (area.refId !== refId) {
-          return area
-        }
+      return areasClearedOfRef({ areas: current, refId, isPromptReset: false })
+    })
+  }
 
-        return { ...area, refId: null, refVersionId: null }
-      })
+  const onRemoveReference = (refId: string) => {
+    setAreas((current) => {
+      return areasClearedOfRef({ areas: current, refId, isPromptReset: true })
     })
   }
 
@@ -108,5 +135,12 @@ export function useMaskAreaRefs(params: UseMaskAreaRefsParams): MaskAreaRefActio
     })
   }
 
-  return { onAssignRef, onUnassignRef, onRemoveRef, onSetVersion, onReplaceRef }
+  return {
+    onAssignRef,
+    onUnassignRef,
+    onRemoveReference,
+    onRemoveRef,
+    onSetVersion,
+    onReplaceRef,
+  }
 }

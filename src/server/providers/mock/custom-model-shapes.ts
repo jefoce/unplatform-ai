@@ -208,3 +208,16 @@ export function staleVideoModels(models: readonly UpaiModel[]): readonly UpaiMod
 
   return [stale, ...rest]
 }
+
+/**
+ * Marks the pack's mask-areas model stale, the state after a workflow edit.
+ */
+export function staleMaskAreaModel(models: readonly UpaiModel[]): readonly UpaiModel[] {
+  return models.map((model) => {
+    if (model.id !== 'qwen-2-1-mask-areas') {
+      return model
+    }
+
+    return { ...model, status: 'stale', status_reason: CUSTOM_MOCK_STALE_REASON }
+  })
+}

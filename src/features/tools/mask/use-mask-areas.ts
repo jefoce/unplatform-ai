@@ -27,6 +27,7 @@ export interface MaskAreasState {
   onDeleteArea: (id: string) => void
   onAssignRef: (id: string, refId: string | null) => void
   onUnassignRef: (refId: string) => void
+  onRemoveReference: (refId: string) => void
   onRemoveRef: (refId: string) => void
   onSetShape: (id: string, shape: MaskAreaShape) => void
   onSetPrompt: (id: string, prompt: string) => void

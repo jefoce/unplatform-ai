@@ -248,3 +248,33 @@ describe('repairDownloadsPaths', () => {
     ).toBe(path.join(videos, 'clip.mp4'))
   })
 })
+
+describe('repairDownloadsPaths relative download refs', () => {
+  it('rewrites a relative downloads ref in an edit stack', async () => {
+    await writeFile(videos, 'clip.mp4', 'video-a')
+
+    const stackDir = path.join(edits, 'record-1')
+    const stackFile = path.join(stackDir, 'stack.json')
+
+    await fs.mkdir(stackDir, { recursive: true })
+
+    await fs.writeFile(
+      stackFile,
+      JSON.stringify({
+        versions: [
+          { id: 'root', file: 'downloads/clip.mp4' },
+          { id: 'edit', file: 'edits/record-1/edit.mp4' },
+        ],
+      }),
+    )
+
+    await repairDownloadsPaths()
+
+    const stack = JSON.parse(await fs.readFile(stackFile, 'utf8')) as {
+      versions: { id: string; file: string }[]
+    }
+
+    expect(stack.versions[1]?.file).toBe('edits/record-1/edit.mp4')
+    expect(stack.versions[0]?.file).toBe('videos/clip.mp4')
+  })
+})

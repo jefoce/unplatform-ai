@@ -1,13 +1,28 @@
-import { clickGenerate, gotoTab, openApp, pickerTab, resetLocal, waitPicker } from '../lib/dom.mjs'
-import { clickFirstGeneration, openMaskPicker, selectCustomImageModel } from '../lib/mask.mjs'
-import { seedImage } from '../lib/server.mjs'
+import {
+  clickGenerate,
+  fillMaskAreaText,
+  gotoTab,
+  openApp,
+  pickerTab,
+  resetLocal,
+  waitPicker,
+} from '../lib/dom.mjs'
+import {
+  applyMaskEditor,
+  clickFirstGeneration,
+  openMaskPicker,
+  paintMaskStroke,
+  selectCustomImageModel,
+  selectStaleCustomImageModel,
+  waitForMaskedRun,
+} from '../lib/mask.mjs'
+import { readImagePage, seedImage } from '../lib/server.mjs'
 import { STORAGE_KEYS } from '../lib/storage-keys.mjs'
 
 import { closeMaskEditor } from './mask-mode.mjs'
 
 const WAIT_MS = 30_000
 const MASK_EDITOR = '[data-mask-editor]'
-const CANVAS = '[data-mask-canvas]'
 const NO_PROMPT_MODEL = 'Qwen 2.1 Object Mover'
 
 /**
@@ -35,13 +50,19 @@ function maskButtonBlocked() {
  * Picks a pack mask model, proves the Mask button is enabled, then opens the
  * mask editor through the primary picker on a seeded generation.
  */
-async function openPackMaskEditor(context, name) {
+async function openPackMaskEditor(context, name, isStale = false) {
   const { driver } = context
 
   await openApp(context)
   await resetLocal(driver, [STORAGE_KEYS.imageDraft])
   await gotoTab(driver, 'Image')
-  await selectCustomImageModel(driver, name)
+
+  if (isStale) {
+    await selectStaleCustomImageModel(driver, name)
+  } else {
+    await selectCustomImageModel(driver, name)
+  }
+
   await driver.waitFor(`!${maskButtonBlocked()}`, WAIT_MS, `the Mask button for ${name}`)
 
   await openMaskPicker(driver)
@@ -90,53 +111,37 @@ async function maskPackModelCase(context) {
     await openPackMaskEditor(context, 'Qwen 2.1 Mask Areas')
     await captureDpr2(driver, width, height)
     await closeMaskEditor(driver)
+
+    await openStaleMaskRun(context, record)
   } finally {
     await server.api(`/api/images/${record.id}`, { method: 'DELETE' }).catch(() => null)
   }
 }
 
 /**
- * Paints one stroke into the mask canvas so Apply can store a mask.
+ * A stale pack export keeps the Mask button enabled and still sends the mask.
  */
-async function paintStroke(driver) {
-  const rect = await driver.evaluate(`window.__e2e.rect(${JSON.stringify(CANVAS)})`)
+async function openStaleMaskRun(context, record) {
+  const { driver, server } = context
 
-  if (rect === null) {
-    throw new Error('The mask canvas has no rect')
-  }
+  await openPackMaskEditor(context, 'Qwen 2.1 Mask Areas', true)
+  await paintMaskStroke(driver)
+  await applyMaskEditor(driver)
+  await fillMaskAreaText(driver, 'make it natural')
+  await clickGenerate(driver)
 
-  const startX = rect.x + rect.width * 0.3
-  const startY = rect.y + rect.height * 0.3
-  const endX = startX + rect.width * 0.25
+  const known = new Set()
 
-  await driver.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: startX, y: startY })
-  await driver.send('Input.dispatchMouseEvent', {
-    type: 'mousePressed',
-    x: startX,
-    y: startY,
-    button: 'left',
-    buttons: 1,
-    clickCount: 1,
+  await waitForMaskedRun({
+    server,
+    sourceId: record.id,
+    known,
+    readPage: () => {
+      return readImagePage(server)
+    },
   })
 
-  for (let step = 1; step <= 30; step += 1) {
-    await driver.send('Input.dispatchMouseEvent', {
-      type: 'mouseMoved',
-      x: startX + ((endX - startX) * step) / 30,
-      y: startY,
-      button: 'left',
-      buttons: 1,
-    })
-  }
-
-  await driver.send('Input.dispatchMouseEvent', {
-    type: 'mouseReleased',
-    x: endX,
-    y: startY,
-    button: 'left',
-    buttons: 0,
-    clickCount: 1,
-  })
+  console.log(`mask pack stale model ${String(context.width)}: the run carried the mask`)
 }
 
 /**
@@ -172,7 +177,7 @@ async function noPromptMaskCase(context) {
     throw new Error('The no-prompt mask editor kept the per area text control')
   }
 
-  await paintStroke(driver)
+  await paintMaskStroke(driver)
   await driver.clickText('Apply')
   await driver.waitFor(
     `!window.__e2e.exists(${JSON.stringify(MASK_EDITOR)})`,

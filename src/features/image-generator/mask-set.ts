@@ -6,7 +6,7 @@ import type { MaskRegion } from '@/core/mask/regions'
 import type { MaskEditorRef } from '@/features/shared/mask-editor-request'
 import { useMaskRegionsStore } from '@/features/shared/mask-regions-store'
 
-import { docWithFiles, emptyMaskDoc } from './mask-doc'
+import { docWithFiles, emptyMaskDoc, maskRegionsOf } from './mask-doc'
 import { refreshMaskPrompt } from './mask-prompt'
 import { currentImagePreset } from './preset'
 
@@ -33,6 +33,7 @@ export interface MaskSetPatch {
   masks: string[]
   uploadsById: UploadsById
   prompt: string
+  regions: MaskRegion[]
 }
 
 /**
@@ -59,5 +60,6 @@ export function maskSetPatch(source: MaskSetSource, params: ApplyMaskSetParams):
     masks: [...masks],
     uploadsById: uploads,
     prompt: refreshMaskPrompt({ preset, doc, uploads, currentPrompt: source.prompt }),
+    regions: maskRegionsOf(doc),
   }
 }

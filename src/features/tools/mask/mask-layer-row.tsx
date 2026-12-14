@@ -6,7 +6,6 @@ import { Trash2 } from 'lucide-react'
 
 import { isMediaDragPayload } from '@/core/media/drag-payload'
 import type { UploadItem } from '@/core/schemas/upload-item'
-import { LinkedVersionChip } from '@/features/media-picker/references/LinkedVersionChip'
 import type { MaskRefItem } from '@/features/shared/mask-refs-store'
 import { resolveMediaDrag } from '@/features/shared/media/resolve-media-drag'
 import { cn } from '@/lib/cn'
@@ -15,6 +14,7 @@ import { toastError } from '@/lib/notify'
 import { usePointerDropTarget } from '@/ui/use-pointer-drag'
 
 import type { MaskAreaItem } from './mask-area-model'
+import { MaskLayerReference } from './mask-layer-reference'
 import { MaskLayerSwatch } from './mask-layer-swatch'
 
 interface MaskLayerRowProps {
@@ -27,6 +27,7 @@ interface MaskLayerRowProps {
   onSelect: (id: string) => void
   onDelete: (id: string) => void
   onDropUpload: (areaId: string, item: UploadItem) => void
+  onRemoveReference: (refId: string) => void
   onReplaceVersion: (refId: string, item: UploadItem) => void
 }
 
@@ -87,12 +88,6 @@ export function MaskLayerRow(props: MaskLayerRowProps) {
     props.onSelect(area.id)
   }
 
-  const handleReplace = (item: UploadItem): void => {
-    if (!isNil(maskReference)) {
-      props.onReplaceVersion(maskReference.id, item)
-    }
-  }
-
   return (
     <div
       ref={rowRef}
@@ -108,11 +103,12 @@ export function MaskLayerRow(props: MaskLayerRowProps) {
       <MaskLayerSwatch area={area} width={width} height={height} />
 
       {!isNil(maskReference) && (
-        <span className="relative flex size-7 shrink-0 items-center justify-center overflow-hidden rounded-chip bg-surface-2">
-          {/* eslint-disable-next-line @next/next/no-img-element -- upload thumb from /api/media */}
-          <img src={maskReference.src} alt="" className="size-7 object-cover" data-mask-layer-ref />
-          <LinkedVersionChip upload={maskReference.upload} onReplace={handleReplace} />
-        </span>
+        <MaskLayerReference
+          reference={maskReference}
+          number={number}
+          onRemove={props.onRemoveReference}
+          onReplaceVersion={props.onReplaceVersion}
+        />
       )}
 
       <span data-mask-layer-number className="min-w-0 flex-1 truncate text-xs text-fg-2">

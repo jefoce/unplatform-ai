@@ -32,6 +32,7 @@ function areasState(activeId: string): MaskAreasState {
     onDeleteArea: vi.fn(),
     onAssignRef: vi.fn(),
     onUnassignRef: vi.fn(),
+    onRemoveReference: vi.fn(),
     onRemoveRef: vi.fn(),
     onSetShape: vi.fn(),
     onSetVersion: vi.fn(),

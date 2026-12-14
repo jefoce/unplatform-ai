@@ -8,7 +8,7 @@ import type { UploadsById } from '@/core/api/uploads'
 import type { MaskDoc } from '@/core/mask/areas'
 import { imageMaskRefMax } from '@/core/mask/images'
 import type { UploadItem } from '@/core/schemas/upload-item'
-import { syncMaskRegionCount } from '@/features/shared/mask-regions-store'
+import { syncMaskRegionCount, useMaskRegionsStore } from '@/features/shared/mask-regions-store'
 
 import {
   discardMaskFiles,
@@ -128,7 +128,10 @@ function createMaskDraftActions(
       previous.detachMask()
     },
     setMasks: (params) => {
-      set(maskSetPatch(get(), params))
+      const { regions, ...patch } = maskSetPatch(get(), params)
+
+      set(patch)
+      useMaskRegionsStore.setState({ regions })
     },
   }
 }

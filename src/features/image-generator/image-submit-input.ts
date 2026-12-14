@@ -4,48 +4,24 @@ import type { ImageSubmitBody } from '@/core/api/image'
 import { MASK_COMPOSITE_FEATHER_PX } from '@/core/constants'
 import type { MaskDoc } from '@/core/mask/areas'
 import { maskTransportForPreset } from '@/core/mask/images'
-import type { MaskRegion } from '@/core/mask/regions'
 import { findImagePreset } from '@/core/presets/image'
 import type { ImagePreset } from '@/core/presets/image/types'
 import type { ImageGenerationInput, ImageMaskMode } from '@/core/schemas/image-record'
 
-import { hasMaskDraft, maskRefIdsOf } from './mask-doc'
+import { hasMaskDraft, maskRefIdsOf, maskRegionsOf } from './mask-doc'
+
+interface MaskSourceUpload {
+  sourceRecordId?: string
+}
 
 interface MaskInputState extends ImageGenerationInput {
   maskDoc?: MaskDoc | null
+  uploadsById?: Record<string, MaskSourceUpload>
 }
 
 interface MaskModeParams {
   state: MaskInputState
   preset: ImagePreset
-}
-
-function maskRegionsOf(doc: MaskDoc | null): MaskRegion[] {
-  if (isNil(doc)) {
-    return []
-  }
-
-  const regions: MaskRegion[] = []
-
-  for (const area of doc.areas) {
-    if (isNil(area.maskFile)) {
-      continue
-    }
-
-    const refIds: string[] = []
-
-    if (!isNil(area.refId)) {
-      refIds.push(area.refId)
-    }
-
-    regions.push({
-      index: regions.length + 1,
-      maskId: area.maskFile,
-      refIds,
-    })
-  }
-
-  return regions
 }
 
 function maskModeOf(params: MaskModeParams): ImageMaskMode | null {
@@ -63,6 +39,22 @@ function maskModeOf(params: MaskModeParams): ImageMaskMode | null {
     feather: MASK_COMPOSITE_FEATHER_PX,
     regions: stored,
   }
+}
+
+/**
+ * Record a mask edit attaches to. The stored field wins, then the primary
+ * upload's origin, so a picked upload still edits the record it came from.
+ */
+function maskSourceRecordIdOf(state: MaskInputState): string | undefined {
+  if (!isNil(state.maskSourceRecordId)) {
+    return state.maskSourceRecordId
+  }
+
+  if (isNil(state.maskPrimaryImageId)) {
+    return undefined
+  }
+
+  return state.uploadsById?.[state.maskPrimaryImageId]?.sourceRecordId
 }
 
 /**
@@ -89,7 +81,7 @@ export function imageInputFromState(state: MaskInputState): ImageSubmitBody {
     body.maskPrimaryImageId = state.maskPrimaryImageId ?? null
     body.maskRefIds = maskRefIdsOf(state.maskDoc ?? null)
     body.masks = [...(state.masks ?? [])]
-    body.maskSourceRecordId = state.maskSourceRecordId ?? undefined
+    body.maskSourceRecordId = maskSourceRecordIdOf(state)
     body.maskDoc = state.maskDoc ?? undefined
 
     if (!isNil(preset)) {

@@ -6,7 +6,7 @@ import type { EndpointOverviewEntry } from '@/core/api/endpoints'
 import {
   CATALOG_MISSING_REASON,
   type CatalogEntry,
-  catalogEntryReason,
+  catalogEntryBlocker,
   type ModelCatalog,
 } from '@/core/catalog'
 import { isNonEmptyString } from '@/core/guards'
@@ -49,14 +49,15 @@ function entryOf(params: CatalogEntryParams): CatalogEntry | null {
 }
 
 /**
- * Model-specific reason first: unreachable, missing, stale, then the key.
+ * Model-specific blocking reason first, then the key. A stale export stays
+ * runnable, its warning lives in the picker row.
  */
 function modelReason(entry: CatalogEntry | null): string | null {
   if (isNil(entry)) {
     return null
   }
 
-  return catalogEntryReason(entry)
+  return catalogEntryBlocker(entry)
 }
 
 interface KeyMissingParams {

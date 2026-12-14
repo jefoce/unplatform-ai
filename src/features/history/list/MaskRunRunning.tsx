@@ -10,12 +10,11 @@ import { toastError } from '@/lib/notify'
 
 import { cancelImageGrace } from '../actions/image-actions'
 import { ActiveRunPill } from '../status/ActiveRunPill'
+import { PendingEffect } from '../status/PendingEffect'
 import type { StatusView } from '../status/status-view'
-import { ImageTileMedia } from './ImageTileMedia'
 
 interface MaskRunRunningProps {
   item: ImageGridItem
-  poster: string
   radius: string
 }
 
@@ -30,7 +29,7 @@ const RUNNING_VIEW: StatusView = {
  * Running mask edit drawn over the source cover, never as its own card.
  */
 export function MaskRunRunning(props: MaskRunRunningProps) {
-  const { item, poster, radius } = props
+  const { item, radius } = props
   const badge = item.maskRun
   const estimatedUsd = badge?.estimatedUsd ?? null
   let price: string | null = null
@@ -52,12 +51,11 @@ export function MaskRunRunning(props: MaskRunRunningProps) {
   }
 
   return (
-    <div className={cn('relative size-full overflow-hidden', radius)} data-mask-run="running">
-      <ImageTileMedia item={item} thumbSrc={poster} isCompleted radius={radius} />
-      <span
-        aria-hidden
-        className={cn('pointer-events-none absolute inset-0 z-10 border-2 border-accent', radius)}
-      />
+    <div
+      className={cn('relative size-full overflow-hidden rounded-card bg-surface', radius)}
+      data-mask-run="running"
+    >
+      <PendingEffect tone="accent" />
       <div className="absolute inset-x-4 bottom-4 z-20">
         <ActiveRunPill
           view={RUNNING_VIEW}

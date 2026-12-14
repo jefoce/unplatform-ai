@@ -66,7 +66,10 @@ export interface ModelCatalog {
   refreshError?: string | null
 }
 
-/** Reason for an existing entry. Null when it is ready. */
+/**
+ * Reason for an existing entry.
+ * Null when it is ready.
+ */
 export function catalogEntryReason(entry: CatalogEntry): string | null {
   if (entry.status === 'unverified') {
     return entry.reason ?? CATALOG_UNREACHABLE_REASON
@@ -81,4 +84,16 @@ export function catalogEntryReason(entry: CatalogEntry): string | null {
   }
 
   return null
+}
+
+/**
+ * Reason that blocks a run.
+ * A stale export stays runnable, its warning stays in the row.
+ */
+export function catalogEntryBlocker(entry: CatalogEntry): string | null {
+  if (entry.status === 'available') {
+    return null
+  }
+
+  return catalogEntryReason(entry)
 }

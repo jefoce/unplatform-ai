@@ -20,7 +20,8 @@ import { currentImagePreset } from './preset'
 import { useImageGeneratorStore } from './store'
 
 /**
- * Sets the mask image, asking first when one is already active.
+ * Sets the mask image, asking first when one is already active. A picked
+ * upload keeps the record it was cut from, so the edit still attaches to it.
  */
 export async function chooseMaskPrimary(item: UploadItem, recordId?: string): Promise<boolean> {
   const state = useImageGeneratorStore.getState()
@@ -39,7 +40,7 @@ export async function chooseMaskPrimary(item: UploadItem, recordId?: string): Pr
     }
   }
 
-  useImageGeneratorStore.getState().setMaskPrimary(item, recordId)
+  useImageGeneratorStore.getState().setMaskPrimary(item, recordId ?? item.sourceRecordId)
 
   return true
 }
