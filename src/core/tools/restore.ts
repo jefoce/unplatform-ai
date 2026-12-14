@@ -8,6 +8,21 @@ export const RestoreKindSchema = z.enum(RESTORE_KINDS)
 export type RestoreKind = (typeof RESTORE_KINDS)[number]
 
 /**
+ * Weight of the newest frame in the video Restore EMA. Half spans three frames.
+ */
+export const RESTORE_TEMPORAL_ALPHA = 0.5
+
+/**
+ * Mean absolute luma difference that starts a new scene and drops the smoothing state.
+ */
+export const RESTORE_SCENE_CUT_LUMA = 24
+
+/**
+ * Side of the downsampled luma the scene-cut check reads.
+ */
+export const RESTORE_SCENE_CUT_SIDE_PX = 16
+
+/**
  * Built-in packs each Restore row needs, in install order.
  * Faces needs the detector before the restorer.
  */
@@ -19,6 +34,12 @@ export const RESTORE_MODEL_IDS = {
 
 const RESTORE_TITLES = {
   faces: 'Faces',
+  denoise: 'Denoise',
+  colorize: 'Colorize',
+} as const satisfies Record<RestoreKind, string>
+
+const RESTORE_RUN_LABELS = {
+  faces: 'Restore faces',
   denoise: 'Denoise',
   colorize: 'Colorize',
 } as const satisfies Record<RestoreKind, string>
@@ -48,6 +69,13 @@ function restoreKindForModels(modelIds: readonly string[]): RestoreKind | null {
  */
 export function restoreKindLabel(kind: RestoreKind): string {
   return RESTORE_TITLES[kind]
+}
+
+/**
+ * Version label a finished Restore run writes.
+ */
+export function restoreRunLabel(kind: RestoreKind): string {
+  return RESTORE_RUN_LABELS[kind]
 }
 
 /**

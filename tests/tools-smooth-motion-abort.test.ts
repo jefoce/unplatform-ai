@@ -41,7 +41,7 @@ const encoder: RawFramesEncoder = {
   async close() {
     // Nothing to close.
   },
-  abort() {
+  async abort() {
     // No child process in these tests.
   },
 }

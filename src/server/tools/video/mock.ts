@@ -144,6 +144,23 @@ export async function mockDepthClip(params: MockClipParams): Promise<string> {
   })
 }
 
+/**
+ * Encodes one colourful clip with audio at the source size.
+ */
+export async function mockRestoreClip(params: MockClipParams): Promise<string> {
+  const { width, height, durationSec, fps, container } = params
+
+  return encodeMockClip({
+    prefix: 'restore',
+    source: `testsrc2=size=${width}x${height}:rate=${fps}`,
+    width,
+    height,
+    durationSec,
+    fps,
+    container,
+  })
+}
+
 export interface CopyFrameParams {
   source: string
   target: string

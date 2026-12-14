@@ -237,6 +237,7 @@ const CHIP_BUILDERS: Record<ToolRole, ChipBuilder> = {
   remove_background_video: engineChips,
   clean_up: cleanUpChips,
   restore: modelChips,
+  restore_video: modelChips,
   blur_background: blurChips,
   smooth_motion: smoothMotionChips,
   depth_map: depthMapChips,

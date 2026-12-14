@@ -33,7 +33,7 @@ function actions(): MenuActions {
 afterEach(cleanup)
 
 describe('tool menu source list', () => {
-  it('keeps the four round 6 tools in their media source list', () => {
+  it('keeps the round 6 tools in their media source list', () => {
     const imageKinds = toolMenuItems({ isVideo: false }).map((item) => {
       return item.kind
     })
@@ -52,7 +52,13 @@ describe('tool menu source list', () => {
       'mask',
     ])
 
-    expect(videoKinds).toEqual(['upscale', 'remove_background', 'smooth_motion', 'depth_map'])
+    expect(videoKinds).toEqual([
+      'upscale',
+      'remove_background',
+      'restore',
+      'smooth_motion',
+      'depth_map',
+    ])
   })
 })
 

@@ -116,6 +116,8 @@ export async function* readRawFrames(params: RawFramesParams): AsyncGenerator<Bu
     })
   })
 
+  let exitCode: number | null = null
+
   try {
     for await (const chunk of stdout) {
       chunks.push(chunk as Buffer)
@@ -139,9 +141,10 @@ export async function* readRawFrames(params: RawFramesParams): AsyncGenerator<Bu
     stdout.destroy()
     chunks.length = 0
     window.length = 0
-  }
 
-  const exitCode = await closed
+    // A consumer that stops early still waits for the decoder to release its handle.
+    exitCode = await closed
+  }
 
   if (!signal.aborted && !isNil(exitCode) && exitCode !== 0) {
     throw new FfmpegError(`ffmpeg decode failed: ${stderr}`)
@@ -163,7 +166,7 @@ export interface RawEncoderParams {
 export interface RawFramesEncoder {
   write(frame: Buffer): Promise<void>
   close(): Promise<void>
-  abort(): void
+  abort(): Promise<void>
 }
 
 function spawnRawFfmpeg(args: string[], signal: AbortSignal) {
@@ -319,7 +322,7 @@ export function openRawEncoder(params: RawEncoderParams): RawFramesEncoder {
 
       releasePipes()
     },
-    abort(): void {
+    async abort(): Promise<void> {
       if (isClosed) {
         return
       }
@@ -328,7 +331,8 @@ export function openRawEncoder(params: RawEncoderParams): RawFramesEncoder {
       child.kill('SIGKILL')
       releasePipes()
 
-      void done.catch(() => {
+      // Wait for the encoder to exit so its handle on the output releases before cleanup.
+      await done.catch(() => {
         return null
       })
     },

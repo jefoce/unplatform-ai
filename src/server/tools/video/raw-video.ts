@@ -61,7 +61,7 @@ export async function runRawMattingVideo(params: RunRawMattingParams): Promise<s
 
     return provider
   } catch (error) {
-    encoder.abort()
+    await encoder.abort()
 
     throw error
   }
@@ -131,7 +131,7 @@ export async function runRawUpscaleVideo(params: RunRawUpscaleParams): Promise<v
 
     await encoder.close()
   } catch (error) {
-    encoder.abort()
+    await encoder.abort()
 
     throw error
   }

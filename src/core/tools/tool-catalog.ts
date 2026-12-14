@@ -122,7 +122,7 @@ export const TOOL_CATALOG = {
     description: 'Repair and sharpen faces.',
     verb: 'Restore',
     media: 'image',
-    roles: ['restore'],
+    roles: ['restore', 'restore_video'],
   },
   blur_background: {
     label: 'Blur background',

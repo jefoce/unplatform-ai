@@ -44,4 +44,5 @@ export const LOCAL_TOOL_RUNNERS = {
   smooth_motion: runSmoothMotionTool,
   depth_map: runDepthMapTool,
   depth_map_video: runDepthMapTool,
+  restore_video: runRestoreTool,
 } satisfies Record<ToolRole, LocalToolRunner>

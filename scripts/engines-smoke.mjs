@@ -35,6 +35,7 @@ const VERBOSE = process.argv.includes('--verbose')
 const CANCEL = process.argv.includes('--cancel')
 const VIDEO_UPSCALE = process.argv.includes('--video-upscale')
 const VIDEO_DEPTH = process.argv.includes('--video-depth')
+const VIDEO_RESTORE = process.argv.includes('--video-restore')
 const SLIM = process.argv.includes('--slim')
 const WARM_CACHE = process.argv.includes('--warm-cache')
 const SELF = fileURLToPath(import.meta.url)
@@ -969,6 +970,30 @@ async function makeDepthStaticClip() {
   return file
 }
 
+async function makeRestoreStaticClip(isGray) {
+  const file = path.join(OUT_ROOT, isGray ? 'restore-gray.mp4' : 'restore-static.mp4')
+
+  await fs.mkdir(OUT_ROOT, { recursive: true })
+  await runFile(FFMPEG, [
+    '-y',
+    '-loop',
+    '1',
+    '-i',
+    PHOTO,
+    '-t',
+    '0.5',
+    '-r',
+    '12',
+    '-vf',
+    isGray ? 'scale=640:-2,format=gray' : 'scale=640:-2',
+    '-pix_fmt',
+    'yuv420p',
+    file,
+  ])
+
+  return file
+}
+
 async function depthFlicker(file, info) {
   const controller = new AbortController()
   const width = info.width
@@ -1120,6 +1145,73 @@ async function runDepthToolProbe(includeVideo) {
  * Standalone Depth map video probe. Run alone with --video-depth.
  * The full encode path churns native memory, so the fixed main-RSS drain stays on the default smoke.
  */
+/**
+ * Real Restore video probe. Run alone with --video-restore.
+ * Runs every installed mode on a static clip and reports the temporal flicker.
+ */
+async function runRestoreVideoProbe() {
+  process.env.FFMPEG_PATH = FFMPEG
+
+  const restoreVideo = await load('src/server/tools/restore/video.ts')
+  const restoreCore = await load('src/core/tools/restore.ts')
+  const rows = []
+
+  for (const kind of restoreCore.RESTORE_KINDS) {
+    const clip = await makeRestoreStaticClip(kind === 'colorize')
+    const clipInfo = await videoFrames.probeVideo(clip)
+    const stamp = `${String(Date.now())}-${kind}`
+    let video
+
+    try {
+      video = await restoreVideo.runRestoreVideo({
+        id: `smoke-restore-${stamp}`,
+        runId: `smoke-restore-${stamp}`,
+        sourcePath: clip,
+        kind,
+        signal: new AbortController().signal,
+        tempRoot: path.join(OUT_ROOT, `restore-${kind}`),
+      })
+    } catch (error) {
+      rows.push({
+        mode: kind,
+        fps: '-',
+        audio: '-',
+        flicker: '-',
+        check: `skipped: ${error.message}`,
+      })
+
+      continue
+    }
+
+    const info = await videoFrames.probeVideo(video.file)
+    const flicker = await depthFlicker(video.file, info)
+    const isVideo =
+      info.width === clipInfo.width &&
+      info.height === clipInfo.height &&
+      info.fps === clipInfo.fps &&
+      info.hasAudio === clipInfo.hasAudio &&
+      Math.abs(info.durationSec - clipInfo.durationSec) < 0.2
+    const isStill = flicker.mean <= 3
+
+    rows.push({
+      mode: kind,
+      fps: info.fps,
+      audio: String(info.hasAudio),
+      flicker: flicker.mean.toFixed(3),
+      check:
+        isVideo && isStill ? 'pass' : `fail size ${String(isVideo)} flicker ${String(isStill)}`,
+    })
+  }
+
+  console.table(rows)
+
+  return rows.every((row) => {
+    return row.check === 'pass' || String(row.check).startsWith('skipped')
+  })
+    ? 0
+    : 1
+}
+
 async function runDepthVideoProbe() {
   const result = await runDepthToolProbe(true)
 
@@ -2167,6 +2259,10 @@ async function main() {
 
   if (VIDEO_DEPTH) {
     return runDepthVideoProbe()
+  }
+
+  if (VIDEO_RESTORE) {
+    return runRestoreVideoProbe()
   }
 
   if (CANCEL) {

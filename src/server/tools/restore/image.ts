@@ -1,5 +1,8 @@
 import 'server-only'
 
+import { RESTORE_COLOR_THUMB_PX } from '@/core/constants'
+import { isGrayThumbnail } from '@/core/tools/restore-gate'
+
 import sharp, { SHARP_INPUT_OPTIONS, sharpQueue } from '../../media/sharp'
 
 export interface RgbaImage {
@@ -22,8 +25,17 @@ interface AbPlane {
   data: Float32Array
 }
 
+/**
+ * The neutral gray the colorizer predicts colour for, at model scale.
+ */
+interface ColorizeGray {
+  width: number
+  height: number
+  data: Float32Array
+}
+
 export interface ColorizeExecutor {
-  run: (gray: RgbaImage, signal?: AbortSignal) => Promise<AbPlane>
+  run: (gray: ColorizeGray, signal?: AbortSignal) => Promise<AbPlane>
 }
 
 export interface EncodeRgbaParams extends RgbaImage {
@@ -98,7 +110,14 @@ export async function resizeRgba(params: ResizeRgbaParams): Promise<RgbaImage> {
   }
 }
 
-export interface ResizeRawParams {
+/**
+ * Copy one image so callers never share a writable buffer.
+ */
+export function cloneRgba(image: RgbaImage): RgbaImage {
+  return { width: image.width, height: image.height, data: new Uint8ClampedArray(image.data) }
+}
+
+interface ResizeRawParams {
   data: Uint8Array
   width: number
   height: number
@@ -110,7 +129,7 @@ export interface ResizeRawParams {
 /**
  * Resize a raw channel plane set, values untouched apart from the filter.
  */
-export async function resizeRaw(params: ResizeRawParams): Promise<Uint8Array> {
+async function resizeRaw(params: ResizeRawParams): Promise<Uint8Array> {
   const { data, width, height, channels, outWidth, outHeight } = params
   const pixels = Buffer.from(data.buffer, data.byteOffset, data.byteLength)
 
@@ -125,8 +144,20 @@ export async function resizeRaw(params: ResizeRawParams): Promise<Uint8Array> {
 }
 
 /**
- * Copy one image so callers never share a writable buffer.
+ * True when a small thumbnail shows no channel spread worth colorizing.
+ * The panel uses the same check to disable the Colorize row.
  */
-export function cloneRgba(image: RgbaImage): RgbaImage {
-  return { width: image.width, height: image.height, data: new Uint8ClampedArray(image.data) }
+export async function isGrayRgba(image: RgbaImage): Promise<boolean> {
+  const pixels = Buffer.from(image.data.buffer, image.data.byteOffset, image.data.byteLength)
+
+  const thumb = await resizeRaw({
+    data: pixels,
+    width: image.width,
+    height: image.height,
+    channels: 4,
+    outWidth: RESTORE_COLOR_THUMB_PX,
+    outHeight: RESTORE_COLOR_THUMB_PX,
+  })
+
+  return isGrayThumbnail({ data: thumb, channels: 4 })
 }

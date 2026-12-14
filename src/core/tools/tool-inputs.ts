@@ -150,6 +150,7 @@ export const ToolInputSchemaByRole = {
   remove_background_video: RemoveBackgroundToolInputSchema,
   clean_up: CleanUpToolInputSchema,
   restore: RestoreToolInputSchema,
+  restore_video: RestoreToolInputSchema,
   blur_background: BlurBackgroundToolInputSchema,
   smooth_motion: SmoothMotionToolInputSchema,
   depth_map: DepthMapToolInputSchema,

@@ -112,10 +112,7 @@ async function restoreColorizeImage(params: RestoreImageParams): Promise<Restore
   const image = await decodeRgba(sourceFile)
 
   const restored = await colorizeRgba({ image, modelSide: RESTORE_MODEL_SIDE_PX }, (gray) => {
-    return colorizer.run(
-      { width: gray.width, height: gray.height, data: new Uint8ClampedArray(gray.data) },
-      signal,
-    )
+    return colorizer.run(gray, signal)
   })
 
   if (hasAlpha) {

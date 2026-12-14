@@ -2,25 +2,22 @@ import 'server-only'
 
 import { isNil } from 'lodash-es'
 
-import { RESTORE_COLOR_THUMB_PX } from '@/core/constants'
-import { isRecordSource } from '@/core/schemas/tool-record'
-import { type RestoreKind, type RestoreRequest } from '@/core/tools/restore'
-import {
-  isGrayThumbnail,
-  RESTORE_COLOR_EXISTS_MESSAGE,
-  RESTORE_NO_FACES_MESSAGE,
-} from '@/core/tools/restore-gate'
+import { isRecordSource, type ToolRecord } from '@/core/schemas/tool-record'
+import { type RestoreKind, type RestoreRequest, restoreRunLabel } from '@/core/tools/restore'
+import { RESTORE_COLOR_EXISTS_MESSAGE, RESTORE_NO_FACES_MESSAGE } from '@/core/tools/restore-gate'
 import { TOOL_CATALOG } from '@/core/tools/tool-catalog'
 import { RestoreToolInputSchema } from '@/core/tools/tool-inputs'
 import type { ToolOutput } from '@/core/tools/tool-output'
+import { isVideoToolRole } from '@/core/tools/tool-types'
 
 import { HttpError } from '../../errors'
 import { loadTool, updateTool } from '../../repos/tools'
-import { setProgress } from '../common'
+import { assertVideoToolReady } from '../availability'
+import { setProgress, toolRunId } from '../common'
 import { probeSourceMeta } from '../onnx/source-meta'
 import { resolveToolSource, type SourceImage } from '../source'
 import { type RestoreEngineSet, restoreImage, restoreImageJob, type RestoreResult } from './engine'
-import { decodeRgba, resizeRaw, type RgbaImage } from './image'
+import { decodeRgba, isGrayRgba } from './image'
 import {
   isRestoreMockMode,
   mockColorizeExecutor,
@@ -30,6 +27,7 @@ import {
 } from './mock'
 import { resolveRestoreModels, type RestoreModels } from './models'
 import { createRestoreImageExecutor } from './session'
+import { runRestoreVideo } from './video'
 
 interface RunRestoreParams {
   request: RestoreRequest
@@ -42,12 +40,6 @@ interface RestoreRunResult {
   result: RestoreResult | null
   outcome: 'restored' | 'no-faces'
   message: string | null
-}
-
-const LABEL: Record<RestoreKind, string> = {
-  faces: 'Restore faces',
-  denoise: 'Denoise',
-  colorize: 'Colorize',
 }
 
 function mockEngines(kind: RestoreKind): RestoreEngineSet {
@@ -116,28 +108,9 @@ async function runRealRestore(params: RealRestoreParams): Promise<RestoreResult>
   return result
 }
 
-/**
- * True when a small thumbnail shows no channel spread worth colorizing.
- * The panel uses the same check to disable the Colorize row.
- */
-async function isGrayImage(image: RgbaImage): Promise<boolean> {
-  const pixels = Buffer.from(image.data.buffer, image.data.byteOffset, image.data.byteLength)
-
-  const thumb = await resizeRaw({
-    data: pixels,
-    width: image.width,
-    height: image.height,
-    channels: 4,
-    outWidth: RESTORE_COLOR_THUMB_PX,
-    outHeight: RESTORE_COLOR_THUMB_PX,
-  })
-
-  return isGrayThumbnail({ data: thumb, channels: 4 })
-}
-
 async function assertColorizable(sourceFile: string): Promise<void> {
   const image = await decodeRgba(sourceFile)
-  const isGray = await isGrayImage(image)
+  const isGray = await isGrayRgba(image)
 
   if (!isGray) {
     throw new HttpError(409, RESTORE_COLOR_EXISTS_MESSAGE)
@@ -191,6 +164,35 @@ export interface RunRestoreToolParams {
   signal?: AbortSignal
 }
 
+interface RunRestoreVideoToolParams {
+  id: string
+  record: ToolRecord
+  kind: RestoreKind
+  signal?: AbortSignal
+}
+
+async function runRestoreVideoTool(params: RunRestoreVideoToolParams): Promise<ToolOutput[]> {
+  const { id, record, kind, signal } = params
+
+  const source = await resolveToolSource({
+    record,
+    fromVersionId: record.fromVersionId ?? null,
+    kind: 'video',
+  })
+
+  await assertVideoToolReady()
+
+  const output = await runRestoreVideo({
+    id,
+    runId: toolRunId(record),
+    sourcePath: source.file,
+    kind,
+    signal: signal ?? new AbortController().signal,
+  })
+
+  return [output]
+}
+
 /**
  * Restore runner for the tool queue.
  * Stores the panel outcome on the record, including a faces run that finds nothing.
@@ -203,13 +205,17 @@ export async function runRestoreTool(params: RunRestoreToolParams): Promise<Tool
     throw new HttpError(404, 'Tool not found')
   }
 
-  if (isRecordSource(record.source) && record.source.recordKind !== 'image') {
-    throw new HttpError(400, 'Restore works on images only')
-  }
-
   const inputs = RestoreToolInputSchema.parse(record.inputs)
 
   signal?.throwIfAborted()
+
+  if (isVideoToolRole(record.role)) {
+    return runRestoreVideoTool({ id, record, kind: inputs.kind, signal })
+  }
+
+  if (isRecordSource(record.source) && record.source.recordKind !== 'image') {
+    throw new HttpError(400, 'Restore works on images only')
+  }
 
   const source = await resolveToolSource({
     record,
@@ -246,7 +252,7 @@ export async function runRestoreTool(params: RunRestoreToolParams): Promise<Tool
       width: run.result.width,
       height: run.result.height,
       hasAlpha: run.result.hasAlpha,
-      label: LABEL[inputs.kind],
+      label: restoreRunLabel(inputs.kind),
     },
   ]
 }

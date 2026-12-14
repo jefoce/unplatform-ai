@@ -8,27 +8,8 @@ import path from 'node:path'
  * Never follows a symlink out of the tree.
  */
 export async function removeTempDir(target: string): Promise<void> {
-  const entries = await fs.readdir(target, { withFileTypes: true }).catch(() => {
-    return []
-  })
-
-  for (const entry of entries) {
-    const child = path.join(target, entry.name)
-
-    if (entry.isDirectory()) {
-      await removeTempDir(child)
-
-      continue
-    }
-
-    await fs.unlink(child).catch(() => {
-      return null
-    })
-  }
-
-  await fs.rmdir(target).catch(() => {
-    return null
-  })
+  // Windows keeps a file locked until its handle closes, so retry the unlink.
+  await fs.rm(target, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 })
 }
 
 /**

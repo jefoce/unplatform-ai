@@ -116,7 +116,7 @@ describe('video frame flow', () => {
         counts.encoded += 1
       },
       async close() {},
-      abort() {},
+      async abort() {},
     }
 
     const mode: FrameMode = {

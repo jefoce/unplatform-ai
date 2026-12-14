@@ -18,10 +18,10 @@ import type { DepthRange } from '../blur-background/engine'
 import { setProgress } from '../common'
 import { assertFrameLimit, expectedFrameCount, probeVideo, type VideoInfo } from '../video/frames'
 import { isVideoToolMockMode, mockDepthClip } from '../video/mock'
+import { copyOutput } from '../video/output'
 import { openRawEncoder, readRawFrames } from '../video/raw-frames'
 import { emitMockClipProgress } from '../video/raw-upscale'
 import { depthBytesOf } from './map'
-import { copyOutput } from './output'
 import { grayFrame } from './rgb'
 
 const FRAME_PROGRESS_MAX = 80
@@ -206,7 +206,7 @@ async function encodeDepthClip(params: EncodeDepthParams): Promise<void> {
     await encoder.close()
     await setProgress({ id, progress: 100, etaSeconds: 0 })
   } catch (error) {
-    encoder.abort()
+    await encoder.abort()
 
     throw error
   } finally {

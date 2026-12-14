@@ -109,10 +109,10 @@ describe('video tool roles', () => {
   it('maps the image roles that have a video variant', () => {
     expect(videoVariantOf('upscale')).toBe('upscale_video')
     expect(videoVariantOf('remove_background')).toBe('remove_background_video')
+    expect(videoVariantOf('restore')).toBe('restore_video')
   })
 
   it('returns null for a role without a video variant', () => {
-    expect(videoVariantOf('restore')).toBeNull()
     expect(videoVariantOf('smooth_motion')).toBeNull()
   })
 })

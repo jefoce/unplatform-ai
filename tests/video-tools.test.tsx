@@ -14,6 +14,7 @@ import type { ToolModelDownload } from '@/features/tools/use-tool-model-download
 import { videoItem } from '@/lib/feed/output-items'
 
 import { record } from './helpers/history-records'
+import { VIDEO_MENU_LABELS } from './helpers/tool-menu-labels'
 
 function downloadStub(): ToolModelDownload {
   return {
@@ -184,7 +185,7 @@ describe('video tools', () => {
       return item.textContent
     })
 
-    expect(labels).toEqual(['Upscale', 'Remove background', 'Smooth motion', 'Depth map'])
+    expect(labels).toEqual(VIDEO_MENU_LABELS)
   })
 })
 

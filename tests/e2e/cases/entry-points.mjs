@@ -26,7 +26,7 @@ const IMAGE_TOOLS = [
   'Mask',
 ]
 
-const VIDEO_TOOLS = ['Upscale', 'Remove background', 'Smooth motion', 'Depth map']
+const VIDEO_TOOLS = ['Upscale', 'Remove background', 'Restore', 'Smooth motion', 'Depth map']
 
 function tileOf(id) {
   return `#history-item-${id}`

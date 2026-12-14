@@ -72,6 +72,25 @@ function bindingOf(source: ToolAvailabilityEntry | null) {
 }
 
 /**
+ * A video Restore run uses the built-in models only, so it sends no source.
+ */
+interface RestoreBodyParams {
+  item: HistoryItem
+  kind: RestoreKind
+  run: RunToolParams
+}
+
+function restoreBody(params: RestoreBodyParams): RunBodyParams {
+  const { item, kind, run } = params
+
+  if (isVideoItem(item)) {
+    return { role: 'restore_video', inputs: { kind }, source: null, toolOptions: {} }
+  }
+
+  return { role: 'restore', inputs: { kind }, source: run.source, toolOptions: run.toolOptions }
+}
+
+/**
  * Runs Restore, Blur and Smooth motion through the tool queue.
  * The finished record carries the panel outcome and message.
  */
@@ -132,9 +151,7 @@ export function useToolRuns(params: ToolRunsParams) {
   }
 
   const runRestore = (kind: RestoreKind, params: RunToolParams) => {
-    const { source, toolOptions } = params
-
-    return run('restore', bodyFor({ role: 'restore', inputs: { kind }, source, toolOptions }))
+    return run('restore', bodyFor(restoreBody({ item, kind, run: params })))
   }
 
   const runBlur = (params: RunBlurParams) => {
