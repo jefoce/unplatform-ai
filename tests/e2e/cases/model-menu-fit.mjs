@@ -162,7 +162,8 @@ async function assertRowPrices(driver, label) {
   })()`)
 
   const isShortPrice = (text) => {
-    if (text === 'Price unknown') {
+    // A local row without a price keeps its slot empty, OpenRouter says unknown.
+    if (text === '' || text === 'Price unknown') {
       return true
     }
 

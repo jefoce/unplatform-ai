@@ -5,7 +5,6 @@ import { isNil } from 'lodash-es'
 import { Clock, Monitor, TriangleAlert, Volume2 } from 'lucide-react'
 
 import { CATALOG_CHECKING_REASON } from '@/core/catalog'
-import { fromPriceText } from '@/core/pricing/from-price'
 import { cn } from '@/lib/cn'
 import { EndpointBadge } from '@/ui/EndpointBadge'
 import { Tooltip } from '@/ui/Tooltip'
@@ -45,14 +44,6 @@ function rowState(row: PickerRow): RowState {
   return 'ok'
 }
 
-function rowPrice(row: PickerRow, state: RowState): string {
-  if (state === 'unreachable' || state === 'checking' || row.priceText === '') {
-    return fromPriceText(null)
-  }
-
-  return row.priceText
-}
-
 function rowNote(state: RowState): string | null {
   if (state === 'unreachable') {
     return '(unreachable)'
@@ -79,7 +70,6 @@ export function ModelCustomRow(props: ModelCustomRowProps) {
     state === 'invalid' ||
     model.status === 'missing'
 
-  const price = rowPrice(model, state)
   const note = rowNote(state)
   const reason = model.reason ?? ''
   const reasonId = useId()
@@ -131,7 +121,7 @@ export function ModelCustomRow(props: ModelCustomRowProps) {
             </Tooltip>
           )}
           <span data-price-slot className="ml-auto shrink-0 text-xs whitespace-nowrap text-fg-2">
-            {price}
+            {model.priceText}
           </span>
         </span>
         {model.mediaKind === 'image' && <ModelDescription description={model.description} />}
