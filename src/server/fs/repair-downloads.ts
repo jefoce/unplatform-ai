@@ -237,10 +237,27 @@ async function exists(file: string): Promise<boolean> {
   }
 }
 
+const LEGACY_DOWNLOADS_REF = 'downloads'
+
+/**
+ * Edit stacks store relative refs, records store absolute paths.
+ */
 function isLegacyPath(value: string): boolean {
-  return value === LEGACY_DOWNLOADS_DIR || value.startsWith(`${LEGACY_DOWNLOADS_DIR}${path.sep}`)
+  if (value === LEGACY_DOWNLOADS_DIR || value.startsWith(`${LEGACY_DOWNLOADS_DIR}${path.sep}`)) {
+    return true
+  }
+
+  return value === LEGACY_DOWNLOADS_REF || value.startsWith(`${LEGACY_DOWNLOADS_REF}/`)
 }
 
 function rewriteLegacyPath(value: string): string {
-  return path.join(VIDEOS_DIR, value.slice(LEGACY_DOWNLOADS_DIR.length))
+  if (value.startsWith(LEGACY_DOWNLOADS_DIR)) {
+    return path.join(VIDEOS_DIR, value.slice(LEGACY_DOWNLOADS_DIR.length))
+  }
+
+  if (value === LEGACY_DOWNLOADS_REF) {
+    return 'videos'
+  }
+
+  return `videos/${value.slice(LEGACY_DOWNLOADS_REF.length + 1)}`
 }
