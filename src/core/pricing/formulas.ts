@@ -134,6 +134,7 @@ interface ImageFormulaContext {
   resolution: string | null
   quality: ImageQuality | null
   references: number
+  outputPixels?: number
   promptChars: number
 }
 
@@ -245,7 +246,30 @@ export function perImageCost(params: ImageCostParams): FormulaResult | null {
   }
 }
 
-/** Output tokens plus reference and prompt tokens, all estimated from preset facts. */
+interface BilledOutputTokensParams {
+  rule: TokenRule
+  pricing: PricingConfig
+  ctx: ImageFormulaContext
+}
+
+/**
+ * Output tokens for the real frame when the preset knows pixels per token.
+ * A mask run pads the source, so the frame can exceed the selected tier.
+ */
+function billedOutputTokens(params: BilledOutputTokensParams): number {
+  const { rule, pricing, ctx } = params
+  const pixelsPerToken = pricing.tokens?.pixelsPerToken
+
+  if (isNil(pixelsPerToken) || isNil(ctx.outputPixels) || pixelsPerToken <= 0) {
+    return rule.tokens
+  }
+
+  return Math.ceil(ctx.outputPixels / pixelsPerToken)
+}
+
+/**
+ * Output tokens plus reference and prompt tokens, all estimated from preset facts.
+ */
 export function imageTokenCost(params: ImageCostParams): FormulaResult | null {
   const { pricing, ctx, table, preset } = params
   const outputKey = outputKeyOf(params)
@@ -261,11 +285,16 @@ export function imageTokenCost(params: ImageCostParams): FormulaResult | null {
     return null
   }
 
+  const outputTokens = billedOutputTokens({ rule, pricing, ctx })
   const referenceTokens = pricing.tokens?.reference ?? 0
-  const references = rateOf(table, 'input_image_base_token') * referenceTokens * ctx.references
+
+  const referenceCost =
+    rateOf(table, 'input_image_base_token') * referenceTokens * ctx.references +
+    rateOf(table, 'input_image_base_image') * ctx.references
+
   const prompt = rateOf(table, 'input_text_base_token') * Math.ceil(ctx.promptChars / 4)
 
-  const total = rule.tokens * outputRate * ctx.count + (references + prompt) * ctx.calls
+  const total = outputTokens * outputRate * ctx.count + (referenceCost + prompt) * ctx.calls
 
   return {
     perUnit: total / ctx.count,

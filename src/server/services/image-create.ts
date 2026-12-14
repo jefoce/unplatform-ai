@@ -36,7 +36,7 @@ import { saveImage } from '../repos/images'
 import { getUpload } from '../repos/uploads'
 import { awaitEndpointUsable, endpointBlockReason } from './endpoint-health'
 import { linkedVersionOf } from './linked-version'
-import { maskFrameOf, recordInputFor } from './mask-frame'
+import { maskFrameOf, maskOutputPixels, recordInputFor } from './mask-frame'
 import { uploadsSnapshot } from './upload-snapshot'
 
 interface ImagePriceParams {
@@ -89,6 +89,8 @@ async function referenceUploads(input: ImageGenerationInput): Promise<UploadItem
  */
 export async function priceImage(params: ImagePriceParams): Promise<ImagePrice> {
   const { preset, input, promptChars } = params
+  const transport = maskTransportOf({ preset, input })
+  const outputPixels = await maskOutputPixels({ input, transport })
   const binding = primaryBinding(preset)
   let skus: SkuTable | undefined
   let live: LivePricing | null = null
@@ -114,7 +116,7 @@ export async function priceImage(params: ImagePriceParams): Promise<ImagePrice> 
   })
 
   const resolved = { ...binding, pricing }
-  const ctx = imagePriceContext({ preset, input, promptChars })
+  const ctx = imagePriceContext({ preset, input, promptChars, outputPixels })
   const result = quoteWithFallback({ preset, binding: resolved, ctx, skus })
 
   if (isNil(result)) {

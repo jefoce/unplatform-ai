@@ -15,7 +15,10 @@ export const FLUX_31_IMAGE: ImagePreset = {
       modelId: 'black-forest-labs/flux-3-1-image',
       // Per-image tiers, read 2026-12-12 from the public images catalog.
       // Source: openrouter.ai model page, retrieved 2026-12-12 (live blocked in sandbox).
+      // A mask run's five records billed 0.015 at 1K while every SKU output line
+      // is flat at 0.010 and has no input or frame line. Refuse a low number.
       pricing: imagePricing({
+        isMaskPriceUnknown: true,
         skuRules: [
           { when: { resolution: '768' }, key: 'output_image_768_image' },
           { when: { resolution: '1K' }, key: 'output_image_1k_image' },

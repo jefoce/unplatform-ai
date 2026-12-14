@@ -47,6 +47,19 @@ export async function maskFrameOf(params: MaskFrameOfParams): Promise<MaskFrame 
   return fullFrameFor({ source: { width, height }, aspect: input.aspectRatio })
 }
 
+/**
+ * Pixels of the frame a mask run bills, undefined for a text run.
+ */
+export async function maskOutputPixels(params: MaskFrameOfParams): Promise<number | undefined> {
+  const frame = await maskFrameOf(params)
+
+  if (isNil(frame)) {
+    return undefined
+  }
+
+  return frame.frameWidth * frame.frameHeight
+}
+
 interface RecordInputForParams {
   input: ImageGenerationInput
   keptSeed: number | null
