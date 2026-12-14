@@ -5,7 +5,12 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { UploadItem } from '@/core/schemas/upload-item'
 import { openMaskPrimaryPicker } from '@/features/image-generator/mask-picker'
 import { useImageGeneratorStore } from '@/features/image-generator/store'
-import { closeMediaPicker, useMediaPickerStore } from '@/features/media-picker/picker/store'
+import {
+  closeMediaPicker,
+  outputKey,
+  type PickerOutputCandidate,
+  useMediaPickerStore,
+} from '@/features/media-picker/picker/store'
 import { useMaskEditorPicker } from '@/features/tools/mask/use-mask-editor-picker'
 import type { MaskEditorRefs } from '@/features/tools/mask/use-mask-editor-refs'
 
@@ -39,6 +44,7 @@ function upload(id: string): UploadItem {
 beforeEach(() => {
   vi.clearAllMocks()
   mocks.createUpload.mockResolvedValue(upload('v3-upload'))
+  useMediaPickerStore.setState({ outputUploads: {} })
   closeMediaPicker()
 })
 
@@ -78,6 +84,57 @@ describe('mask editor picker', () => {
       outputId: 'cover-output',
       versionId: 'v3',
     })
+  })
+
+  it('removes a tracked generation output on a second pick', async () => {
+    const onAdd = vi.fn()
+    const onUnassign = vi.fn()
+    const remove = vi.fn()
+
+    const candidate: PickerOutputCandidate = {
+      recordId: 'r1',
+      outputId: 'cover-output',
+      recordKind: 'image',
+      favorite: false,
+      versionId: 'v3',
+    }
+
+    useMediaPickerStore.setState({
+      outputUploads: { [outputKey(candidate)]: 'v3-upload' },
+    })
+
+    const refs: MaskEditorRefs = {
+      items: [
+        {
+          id: 'v3-upload',
+          label: 'image 3',
+          src: '',
+          upload: upload('v3-upload'),
+        },
+      ],
+      max: 4,
+      modelSwitch: null,
+      hasBridge: false,
+      add: vi.fn(),
+      remove,
+      replace: vi.fn(),
+      switchModel: vi.fn(),
+    }
+
+    const { result } = renderHook(() => {
+      return useMaskEditorPicker({ refs, onAdd, onUnassign })
+    })
+
+    result.current.output?.onAdd?.(candidate)
+
+    await vi.waitFor(() => {
+      expect(remove).toHaveBeenCalledWith('v3-upload')
+    })
+
+    expect(onUnassign).toHaveBeenCalledWith('v3-upload')
+    expect(onAdd).not.toHaveBeenCalled()
+    expect(mocks.createUpload).not.toHaveBeenCalled()
+    expect(useMediaPickerStore.getState().outputUploads[outputKey(candidate)]).toBeUndefined()
   })
 })
 
