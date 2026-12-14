@@ -1,6 +1,6 @@
 import 'server-only'
 
-import { isNil } from 'lodash-es'
+import { isNil, mapValues } from 'lodash-es'
 
 import type { SkuTable } from '@/core/pricing/types'
 import type { ProviderKindId } from '@/core/providers/types'
@@ -60,10 +60,28 @@ export function fallbackPricing(fallback: SkuTable): LivePricing {
   return { skus: { ...listSkus }, listSkus, discountPct: 0, source: 'fallback' }
 }
 
+/**
+ * Mock live rates, with E2E_PRICE_DISCOUNT adding a struck list for the price e2e.
+ */
+function mockPricing(fallback: SkuTable): LivePricing {
+  const discount = Number(process.env.E2E_PRICE_DISCOUNT ?? '0')
+  const isDiscounted = Number.isFinite(discount) && discount > 0
+
+  if (!isDiscounted) {
+    return fallbackPricing(fallback)
+  }
+
+  const skus = mapValues(fallback, (value) => {
+    return value * (1 - discount)
+  })
+
+  return { skus, listSkus: { ...fallback }, discountPct: discount, source: 'live' }
+}
+
 /** Loader output, or the preset table when no adapter is registered or it throws. */
 export async function loadLivePricing(params: LivePricingParams): Promise<LivePricing> {
   if (isMockMode()) {
-    return fallbackPricing(params.fallback)
+    return mockPricing(params.fallback)
   }
 
   const loader = loaders.get(keyOf(params.provider, params.kind))
