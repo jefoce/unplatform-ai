@@ -4,7 +4,9 @@ import fs from 'node:fs/promises'
 import os from 'node:os'
 import path from 'node:path'
 
+import { hostEngineTarget } from '../../../scripts/copy-engines.mjs'
 import { assertFastBuildMatches, writeFastRecord } from '../../../scripts/lib/e2e-guard.mjs'
+import { copyNativePackages } from '../../../scripts/lib/native-packages.mjs'
 import { freePort, TEMP_BASE } from './cdp.mjs'
 import { fetchRetry } from './fetch-retry.mjs'
 import { requestError } from './request-error.mjs'
@@ -86,6 +88,11 @@ async function prepareStandalone() {
     recursive: true,
   })
   await fs.cp(path.join(ROOT, 'public'), path.join(STANDALONE_DIR, 'public'), { recursive: true })
+  await copyNativePackages({
+    root: ROOT,
+    serverDir: STANDALONE_DIR,
+    target: hostEngineTarget(),
+  })
 }
 
 /**

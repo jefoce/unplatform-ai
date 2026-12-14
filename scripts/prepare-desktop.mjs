@@ -10,6 +10,7 @@ import { copyEngines, engineTargetFromTriple } from './copy-engines.mjs'
 import { isKeptSrcPath } from './kept-src.mjs'
 import { assertNoE2eEnv, assertNoFastMarker } from './lib/e2e-guard.mjs'
 import { runEngineStartCheck } from './lib/engine-start.mjs'
+import { copyNativePackages, nativePackages } from './lib/native-packages.mjs'
 import { canonicalizeOnnxRuntime } from './lib/onnxruntime-dylib.mjs'
 import { packArchive, unpackArchive } from './lib/server-archive.mjs'
 
@@ -493,34 +494,6 @@ async function externalPackages() {
   return [...match[1].matchAll(/['"]([^'"]+)['"]/g)].map((entry) => entry[1])
 }
 
-/** Native platform packages the server loads for this target. */
-function nativePackages(platform) {
-  const [system, arch] = platform.name.split('-')
-  if (system === 'darwin') return [`@img/sharp-darwin-${arch}`, `@napi-rs/keyring-darwin-${arch}`]
-  if (system === 'linux') return [`@img/sharp-linux-${arch}`, `@napi-rs/keyring-linux-${arch}-gnu`]
-  // ponytail: musl and win32-arm64 builds need their own package names here.
-  return [`@img/sharp-win32-${arch}`, `@napi-rs/keyring-win32-${arch}-msvc`]
-}
-
-/**
- * Next traces the sharp .node file but not the DLLs beside it, copy the whole native package.
- */
-async function copyNativePackages(platform) {
-  for (const name of nativePackages(platform)) {
-    const source = path.join(ROOT, 'node_modules', name)
-    const target = path.join(RESOURCES_DIR, 'node_modules', name)
-    const exists = await fs.access(source).then(
-      () => true,
-      () => false,
-    )
-
-    if (!exists) continue
-
-    await fs.rm(target, { recursive: true, force: true })
-    await fs.cp(source, target, { recursive: true, dereference: true })
-  }
-}
-
 /**
  * Next traces the onnxruntime .node binding but not the runtime library beside it.
  * One canonical package holds the library and every traced copy links to it.
@@ -630,9 +603,9 @@ async function verifyPackedServer(platform) {
 }
 
 /** Fails with the exact module that cannot resolve from the staged tree. */
-async function checkNative(serverBinary, platform) {
+async function checkNative(serverBinary, target) {
   const externals = await externalPackages()
-  const native = nativePackages(platform)
+  const native = nativePackages(target)
   const script = `
     const fs = require('fs')
     const path = require('path')
@@ -760,10 +733,12 @@ async function pruneOptionalFile(label, target) {
   return { count: 1, bytes: stat.size }
 }
 
-/** Removes native packages for other platforms if tracing pulled them in. */
-async function pruneOtherPlatforms(platform) {
+/**
+ * Removes native packages for other platforms if tracing pulled them in.
+ */
+async function pruneOtherPlatforms(target) {
   const keep = new Set(
-    [...nativePackages(platform), `@img/sharp-libvips-${platform.name}`].map((name) => {
+    nativePackages(target).map((name) => {
       return name.split('/')[1]
     }),
   )
@@ -1043,6 +1018,7 @@ async function main() {
 
   const triple = targetTriple()
   const platform = nodePlatform(triple)
+  const target = engineTargetFromTriple(triple)
   const serverBinary = path.join(
     BINARIES_DIR,
     `unplatform-ai-server-${triple}${platform.windows ? '.exe' : ''}`,
@@ -1065,8 +1041,8 @@ async function main() {
   await fs.rm(PREPARED_TARGET, { force: true })
 
   console.log(`[prepare-desktop] target ${triple}`)
-  await copyServerResources(engineTargetFromTriple(triple))
-  await copyNativePackages(platform)
+  await copyServerResources(target)
+  await copyNativePackages({ root: ROOT, serverDir: RESOURCES_DIR, target })
   await copyOnnxRuntimeBinaries(platform)
   await signMachOFiles(platform)
   await copyLicenses()
@@ -1149,7 +1125,7 @@ async function main() {
     removed.bytes += pruned.bytes
   }
 
-  const otherPlatforms = await pruneOtherPlatforms(platform)
+  const otherPlatforms = await pruneOtherPlatforms(target)
   removed.count += otherPlatforms.count
   removed.bytes += otherPlatforms.bytes
 
@@ -1181,7 +1157,7 @@ async function main() {
     `[prepare-desktop] ffmpeg ${ffmpeg.origin} ${ffmpeg.source} (${describeSize(ffmpegSize)}, licenses ${license})`,
   )
 
-  await checkNative(serverBinary, platform)
+  await checkNative(serverBinary, target)
   const archiveSize = await packServer()
   await verifyPackedServer(platform)
 
