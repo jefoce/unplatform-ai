@@ -6,7 +6,7 @@ import { engineEntry, type EngineWorker, spawnEngine } from '../onnx/engine-proc
 import { rgbBuffer, rgbBytes } from '../onnx/image-bytes.mjs'
 import { requestImageJob } from '../onnx/image-job'
 import { createInferClient, type InferClient } from '../onnx/infer-client'
-import { type InferOutput,InferResultSchema } from '../onnx/infer-protocol'
+import { type InferOutput, InferResultSchema } from '../onnx/infer-protocol'
 import { modelPool, withModel } from '../onnx/model-pool'
 import type { DenoiseExecutor } from './denoise'
 import type { RestoreImageExecutor, RestoreJobMessage, RestoreJobReply } from './engine'
@@ -236,6 +236,7 @@ export function createColorizer(params: RestoreExecutorParams): ColorizeExecutor
         const reply = await client.request({
           message: {
             kind: 'ddcolor',
+            modelPath: params.modelPath,
             width: gray.width,
             height: gray.height,
             dtype: 'f32',
