@@ -12,6 +12,9 @@ const UNREACHABLE_REASON = 'ComfyUI is not reachable.'
 const CU4_PRESET_ID = 'custom.mock-unreachable.wan22-i2v'
 const CU2_TITLE = 'Wan 2.2 I2V (local)'
 const STALE_REASON = 'This workflow changed in ComfyUI. Open it in ComfyUI and save it to update.'
+const CU1_LABEL = 'Mock ComfyUI'
+const EMPTY_MODELS_MESSAGE =
+  'Connected, but ComfyUI serves no models. Check the UPAI workflows in ComfyUI.'
 const DRAFT_KEY = STORAGE_KEYS.videoDraft
 
 const CU4_DRAFT = {
@@ -51,6 +54,29 @@ async function setChecking(server, id) {
 
   if (response.status !== 204) {
     throw new Error(`Checking switch answered ${String(response.status)}`)
+  }
+}
+
+async function setServingEmpty(server, id, isEmpty) {
+  const response = await fetch(`${server.baseUrl}/api/dev/custom-mock/reachable`, {
+    method: 'POST',
+    headers: { cookie: `upai_session=${server.token}`, 'content-type': 'application/json' },
+    body: JSON.stringify({ id, isReachable: true, isEmpty }),
+  })
+
+  if (response.status !== 204) {
+    throw new Error(`Empty switch answered ${String(response.status)}`)
+  }
+}
+
+async function resetMock(server) {
+  const response = await fetch(`${server.baseUrl}/api/dev/custom-mock/reset`, {
+    method: 'POST',
+    headers: { cookie: `upai_session=${server.token}` },
+  })
+
+  if (response.status !== 204) {
+    throw new Error(`Mock reset answered ${String(response.status)}`)
   }
 }
 
@@ -268,6 +294,53 @@ async function customHealthUp(context) {
   )
 }
 
+async function customHealthEmpty(context) {
+  const { driver, server, width } = context
+
+  await setServingEmpty(server, 'mock-ready', true)
+
+  try {
+    await openApp(context)
+    await clickLabelPrefix(driver, 'Settings')
+    await driver.waitFor(
+      `window.__e2e.all('[data-endpoint-row]').some((row) => {
+        return row.innerText.includes(${JSON.stringify(CU1_LABEL)}) &&
+          row.innerText.includes(${JSON.stringify(EMPTY_MODELS_MESSAGE)})
+      })`,
+      WAIT_MS,
+      'the empty endpoint hint in Settings',
+    )
+
+    const hasZeroCounts = await driver.evaluate(`(() => {
+      const row = window.__e2e.all('[data-endpoint-row]').find((node) => {
+        return node.innerText.includes(${JSON.stringify(CU1_LABEL)})
+      })
+      return row !== undefined && row.innerText.includes('0 video, 0 image models')
+    })()`)
+
+    if (hasZeroCounts) {
+      throw new Error('The empty endpoint row still shows 0 video, 0 image models')
+    }
+
+    await closeSettings(driver)
+    await gotoTab(driver, 'Video')
+    await openModelPicker(driver)
+    await driver.waitFor(
+      `window.__e2e.all('p').some((node) => {
+        return node.innerText.trim() === ${JSON.stringify(EMPTY_MODELS_MESSAGE)}
+      })`,
+      WAIT_MS,
+      'the empty endpoint hint in the picker',
+    )
+    console.log(
+      `# screenshot ${await driver.captureScreenshot(`custom-health-empty-${String(width)}`)}`,
+    )
+    await closePicker(driver)
+  } finally {
+    await resetMock(server)
+  }
+}
+
 async function waitForRowWarning(driver, badge, title) {
   await driver.waitFor(
     `(() => {
@@ -370,5 +443,9 @@ export const customHealthCases = [
   {
     name: 'custom-health/stale-refresh',
     run: customHealthStaleRefresh,
+  },
+  {
+    name: 'custom-health/empty',
+    run: customHealthEmpty,
   },
 ]

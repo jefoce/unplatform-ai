@@ -241,6 +241,7 @@ export const UpaiHealthSchema = z
     disk_free_bytes: z.number().int().min(0).optional(),
     result_delete: z.boolean().optional(),
     features: z.array(z.string()).optional(), // Absent on old packs.
+    feature_warnings: z.array(z.string()).default([]),
   })
   .loose()
 

@@ -32,3 +32,21 @@ export function isOfflineHealthStatus(
 
   return OFFLINE_ENDPOINT_HEALTH_STATES.includes(status)
 }
+
+/**
+ * True when a pack reports a new instance id over the saved one.
+ */
+export function didEndpointInstanceChange(
+  savedInstanceId: string | null | undefined,
+  incomingInstanceId: string | null | undefined,
+): boolean {
+  if (isNil(incomingInstanceId) || incomingInstanceId === '') {
+    return false
+  }
+
+  if (isNil(savedInstanceId) || savedInstanceId === '') {
+    return false
+  }
+
+  return savedInstanceId !== incomingInstanceId
+}

@@ -34,7 +34,14 @@ export interface EndpointEntry {
   enabled: boolean
   pricing: CustomEndpointPricing
   instanceId: string | null
+  isInstanceReset?: boolean
   lastHealth: CustomEndpointLastHealth | null
+}
+
+export interface UpdateEndpointInstanceParams {
+  endpointId: string
+  instanceId: string
+  isInstanceReset: boolean
 }
 
 export interface ApplyEndpointsParams {
@@ -102,10 +109,92 @@ export async function listEndpoints(): Promise<CustomEndpoint[]> {
   return file.endpoints
 }
 
-/** Replaces the list under the repo lock. Ids left out of `entries` are removed. */
+/**
+ * Replaces the list under the repo lock. Ids left out of `entries` are removed.
+ */
 export async function applyEndpoints(params: ApplyEndpointsParams): Promise<ApplyEndpointsResult> {
   return withLock('endpoints', () => {
     return writeEndpoints(params)
+  })
+}
+
+/**
+ * Saves a pack instance id reported by health under the repo lock.
+ */
+export async function updateEndpointInstance(
+  params: UpdateEndpointInstanceParams,
+): Promise<boolean> {
+  const { endpointId, instanceId, isInstanceReset } = params
+
+  return withLock('endpoints', async () => {
+    const current = await readEndpointFile()
+
+    const index = current.endpoints.findIndex((endpoint) => {
+      return endpoint.id === endpointId
+    })
+
+    if (index === -1) {
+      return false
+    }
+
+    const previous = current.endpoints[index]
+
+    if (
+      !isNil(previous) &&
+      previous.instanceId === instanceId &&
+      previous.instanceReset === isInstanceReset
+    ) {
+      return false
+    }
+
+    const endpoints = current.endpoints.map((endpoint, itemIndex) => {
+      if (itemIndex !== index) {
+        return endpoint
+      }
+
+      return { ...endpoint, instanceId, instanceReset: isInstanceReset }
+    })
+
+    const file = CustomEndpointFileSchema.parse({
+      endpoints,
+      badgeCounter: current.badgeCounter,
+    })
+
+    await writeJsonAtomic({ file: ENDPOINTS_FILE, data: file })
+
+    return true
+  })
+}
+
+/**
+ * Clears the reset notice once the endpoint serves models again.
+ */
+export async function clearEndpointInstanceReset(endpointId: string): Promise<void> {
+  await withLock('endpoints', async () => {
+    const current = await readEndpointFile()
+
+    const endpoint = current.endpoints.find((item) => {
+      return item.id === endpointId
+    })
+
+    if (isNil(endpoint) || endpoint.instanceReset !== true) {
+      return
+    }
+
+    const endpoints = current.endpoints.map((item) => {
+      if (item.id !== endpointId) {
+        return item
+      }
+
+      return { ...item, instanceReset: false }
+    })
+
+    const file = CustomEndpointFileSchema.parse({
+      endpoints,
+      badgeCounter: current.badgeCounter,
+    })
+
+    await writeJsonAtomic({ file: ENDPOINTS_FILE, data: file })
   })
 }
 
@@ -184,6 +273,7 @@ function buildEndpoint(params: BuildEndpointParams): CustomEndpoint {
     enabled: entry.enabled,
     pricing: entry.pricing,
     instanceId: entry.instanceId,
+    instanceReset: entry.isInstanceReset,
     lastHealth: entry.lastHealth,
   })
 

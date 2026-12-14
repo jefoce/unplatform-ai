@@ -3,6 +3,7 @@
 import { isNil } from 'lodash-es'
 
 import type { EndpointTestResult as EndpointTestData } from '@/core/api/endpoints'
+import { CUSTOM_EMPTY_MODELS_MESSAGE } from '@/core/providers/custom-messages'
 
 interface EndpointTestResultProps {
   test: EndpointTestData | null
@@ -22,14 +23,18 @@ export function EndpointTestResult(props: EndpointTestResultProps) {
 
   const lanText = test.lanAllowed === true ? 'on' : 'off'
   const tokenText = test.authRequired === true ? 'Token required' : 'No token needed'
+  const hasNoModels = test.videoCount === 0 && test.imageCount === 0
 
   return (
     <ul className="space-y-0.5 text-xs text-fg-2">
       {!isNil(test.lastHealth) && <li>Protocol upai/{test.lastHealth.protocol}</li>}
       <li>ComfyUI {test.serverVersion}</li>
-      <li>
-        {test.videoCount} video, {test.imageCount} image models
-      </li>
+      {hasNoModels && <li className="text-amber">{CUSTOM_EMPTY_MODELS_MESSAGE}</li>}
+      {!hasNoModels && (
+        <li>
+          {test.videoCount} video, {test.imageCount} image models
+        </li>
+      )}
       {test.warnings.map((warning) => {
         return (
           <li key={warning} className="text-amber">

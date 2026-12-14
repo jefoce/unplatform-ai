@@ -131,6 +131,7 @@ async function probeEndpoint(endpoint: CustomEndpoint): Promise<HealthProbe> {
         state: 'unreachable',
         message: error.storedMessage,
         maxRunning: null,
+        featureWarnings: [],
       })
 
       resolve({ ok: false, error, state: 'unreachable' })
@@ -177,6 +178,7 @@ async function probeRequest(
       state: 'ok',
       message: null,
       maxRunning: parsed.data.max_running,
+      featureWarnings: parsed.data.feature_warnings,
     })
 
     return { ok: true, health: parsed.data }
@@ -193,6 +195,7 @@ async function probeRequest(
       state,
       message: providerError.storedMessage,
       maxRunning: null,
+      featureWarnings: [],
     })
 
     return { ok: false, error: providerError, state }

@@ -3,7 +3,7 @@
 import { type ChangeEvent, useCallback, useRef, useState } from 'react'
 import { isNil } from 'lodash-es'
 
-import type { CatalogEntry } from '@/core/catalog'
+import type { CatalogEndpointNotice, CatalogEntry } from '@/core/catalog'
 import { formatStartPrice } from '@/core/pricing/format'
 import { cn } from '@/lib/cn'
 import { Input } from '@/ui/form/Input'
@@ -17,6 +17,7 @@ import { contentWidth, popoverSide, searchGroups, visibleGroups } from './picker
 interface ModelPickerContentProps {
   groups: readonly PickerGroup[]
   entries: ReadonlyMap<string, CatalogEntry>
+  endpointNotices: readonly CatalogEndpointNotice[]
   selectedId: string
   isBar: boolean
   isWide: boolean
@@ -138,6 +139,13 @@ export function ModelPickerContent(props: ModelPickerContentProps) {
         <ModelRefreshButton isFetching={props.isFetching} onRefresh={props.onRefresh} />
       </div>
       <div className="@container min-h-0 flex-1 space-y-1 overflow-y-auto">
+        {props.endpointNotices.map((notice) => {
+          return (
+            <p key={notice.endpointId} className="px-2 py-1 text-xs text-amber">
+              {notice.message}
+            </p>
+          )
+        })}
         <ModelGroupList
           groups={visible}
           entries={props.entries}

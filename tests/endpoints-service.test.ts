@@ -852,3 +852,119 @@ describe('endpoint test mapping', () => {
     })
   })
 })
+
+describe('endpoint instance reset', () => {
+  it('updates the saved instance id and marks the reset when a new instance answers', async () => {
+    const id = '99999999-9999-4999-8999-999999999995'
+    const oldInstance = '22222222-2222-4222-8222-222222222222'
+
+    const nextHealth = {
+      ...HEALTH,
+      instance_id: '33333333-3333-4333-8333-333333333333',
+      feature_warnings: ['running ComfyUI 0.39.2, supported 0.43.0 or newer'],
+    }
+
+    await repo.applyEndpoints({
+      entries: [
+        {
+          id,
+          label: 'Studio',
+          baseUrl: endpoint('Studio').baseUrl,
+          enabled: true,
+          pricing: { mode: 'model', usd: 0 },
+          instanceId: oldInstance,
+          lastHealth: null,
+        },
+      ],
+    })
+
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => {
+        return jsonResponse(nextHealth)
+      }),
+    )
+
+    await healthService.probeEnabledEndpoints()
+
+    const file = await repo.readEndpointFile()
+
+    expect(file.endpoints[0]?.instanceId).toBe(nextHealth.instance_id)
+    expect(file.endpoints[0]?.instanceReset).toBe(true)
+
+    const overview = await overviewService.getEndpointOverview()
+
+    expect(overview.endpoints[0]).toMatchObject({
+      instanceId: nextHealth.instance_id,
+      isInstanceReset: true,
+      featureWarnings: nextHealth.feature_warnings,
+    })
+  })
+})
+
+describe('endpoint test instance reset', () => {
+  it('includes feature warnings from health and reports an instance change on a saved endpoint', async () => {
+    const id = '99999999-9999-4999-8999-999999999996'
+    const oldInstance = '44444444-4444-4444-8444-444444444444'
+
+    const nextHealth = {
+      ...HEALTH,
+      instance_id: '55555555-5555-4555-8555-555555555555',
+      feature_warnings: ['running ComfyUI 0.39.2, supported 0.43.0 or newer'],
+    }
+
+    await repo.applyEndpoints({
+      entries: [
+        {
+          id,
+          label: 'Studio',
+          baseUrl: 'http://127.0.0.1:8188',
+          enabled: true,
+          pricing: { mode: 'model', usd: 0 },
+          instanceId: oldInstance,
+          lastHealth: null,
+        },
+      ],
+    })
+
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (input: string | URL | Request) => {
+        const url = String(input)
+
+        if (url.endsWith('/health')) {
+          return jsonResponse(nextHealth)
+        }
+
+        return jsonResponse({ data: [] })
+      }),
+    )
+
+    const result = await testService.testEndpoint({
+      baseUrl: 'http://127.0.0.1:8188',
+      endpointId: id,
+    })
+
+    expect(result.warnings).toEqual(
+      expect.arrayContaining([
+        'running ComfyUI 0.39.2, supported 0.43.0 or newer',
+        'This ComfyUI was reinstalled or reset. Models will return after its workflows are exported again.',
+      ]),
+    )
+
+    expect(result.lastHealth?.featureWarnings).toEqual(nextHealth.feature_warnings)
+
+    const file = await repo.readEndpointFile()
+
+    expect(file.endpoints[0]?.instanceId).toBe(nextHealth.instance_id)
+    expect(file.endpoints[0]?.instanceReset).toBe(true)
+
+    const overview = await overviewService.getEndpointOverview()
+
+    expect(overview.endpoints[0]).toMatchObject({
+      instanceId: nextHealth.instance_id,
+      isInstanceReset: true,
+      featureWarnings: nextHealth.feature_warnings,
+    })
+  })
+})

@@ -2,11 +2,12 @@ import 'server-only'
 
 import { isNil } from 'lodash-es'
 
-import type { CatalogEntry } from '@/core/catalog'
+import type { CatalogEndpointNotice, CatalogEntry } from '@/core/catalog'
 import { CUSTOM_CATALOG_MIN_REFRESH_MS, MODEL_CATALOG_TTL_MS } from '@/core/constants'
 import { setRuntimeVideoPresets } from '@/core/presets'
 import { isImagePreset, isVideoPreset } from '@/core/presets/common/preset-kind'
 import { setRuntimeImagePresets } from '@/core/presets/image'
+import { generationModels } from '@/core/tools/generation-models'
 
 import { isCustomEndpointMockMode } from '../config/mock-mode'
 import { globalState } from '../global-state'
@@ -17,16 +18,17 @@ import {
 } from '../providers/mock/custom-mock'
 import { secretsReady } from '../secrets'
 import { listEnabledCustomEndpoints } from './endpoint-model-cache'
+import { emptyEndpointNotice, loadEndpointCatalog } from './model-catalog-custom-endpoint'
 import {
   catalogFromModels,
   type KindCatalog,
-  loadEndpointCatalog,
   type PresetSource,
 } from './model-catalog-custom-entries'
 
 export interface CustomCatalogData {
   entries: CatalogEntry[]
   presets: PresetSource[]
+  endpointNotices: CatalogEndpointNotice[]
 }
 
 interface CustomCatalogCache extends CustomCatalogData {
@@ -46,7 +48,15 @@ interface LoadCustomCatalogParams {
 }
 
 const cache = globalState<CustomCatalogCache>('customCatalogCache', () => {
-  return { entries: [], presets: [], isLoaded: false, loadedAtMs: 0, pending: null, revision: 0 }
+  return {
+    entries: [],
+    presets: [],
+    endpointNotices: [],
+    isLoaded: false,
+    loadedAtMs: 0,
+    pending: null,
+    revision: 0,
+  }
 })
 
 /** Custom presets and catalog entries from the cached model lists of enabled endpoints. */
@@ -66,13 +76,25 @@ async function loadCustomCatalog(params: LoadCustomCatalogParams): Promise<Custo
 function mockCatalogs(): KindCatalog[] {
   return customMockInstances().map((instance) => {
     const catalog = customMockCatalogForInstance(instance.id)
+    const endpoint = customMockEndpoint(instance)
 
-    return catalogFromModels({
-      endpoint: customMockEndpoint(instance),
+    const result = catalogFromModels({
+      endpoint,
       video: catalog.video,
       image: catalog.image,
       isUnreachable: !catalog.isReachable,
     })
+
+    const isEmpty =
+      catalog.isReachable &&
+      generationModels(catalog.video).length === 0 &&
+      generationModels(catalog.image).length === 0
+
+    if (isEmpty) {
+      return { ...result, endpointNotices: [emptyEndpointNotice(endpoint)] }
+    }
+
+    return result
   })
 }
 
@@ -102,6 +124,9 @@ function mergeCustomCatalogs(catalogs: readonly KindCatalog[]): CustomCatalogDat
       return catalog.entries
     }),
     presets: Array.from(presets.values()),
+    endpointNotices: catalogs.flatMap((catalog) => {
+      return catalog.endpointNotices
+    }),
   }
 }
 
@@ -150,7 +175,7 @@ async function loadUntilStable(): Promise<CustomCatalogData | null> {
 }
 
 function currentCustomCatalog(): CustomCatalogData {
-  return { entries: cache.entries, presets: cache.presets }
+  return { entries: cache.entries, presets: cache.presets, endpointNotices: cache.endpointNotices }
 }
 
 /** Deduped custom catalog load. Never rejects; null means a clear superseded it. */
@@ -204,6 +229,7 @@ function isCustomCacheYoung(): boolean {
 function applyCustomCatalog(data: CustomCatalogData): void {
   cache.entries = data.entries
   cache.presets = data.presets
+  cache.endpointNotices = data.endpointNotices
   cache.loadedAtMs = Date.now()
 
   const presets = data.presets.map((item) => {
@@ -225,6 +251,7 @@ export function findCustomPreset(presetId: string): PresetSource | null {
 export function clearCustomCatalog(): void {
   cache.entries = []
   cache.presets = []
+  cache.endpointNotices = []
   cache.isLoaded = false
   cache.loadedAtMs = 0
   cache.pending = null

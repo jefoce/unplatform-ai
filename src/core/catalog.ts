@@ -51,6 +51,12 @@ export interface CatalogEntry {
   preset?: VideoPreset | ImagePreset
 }
 
+export interface CatalogEndpointNotice {
+  endpointId: string
+  badge: string | null
+  message: string
+}
+
 export interface ModelCatalog {
   entries: readonly CatalogEntry[]
   fetchedAt: string
@@ -59,6 +65,11 @@ export interface ModelCatalog {
    * Custom preset ids that belong to tool engines only.
    */
   toolModelPresetIds: readonly string[]
+
+  /**
+   * Per-endpoint notices shown above the custom models in the picker.
+   */
+  endpointNotices: readonly CatalogEndpointNotice[]
 
   /**
    * Why a manual refresh could not reach an endpoint. Absent when it reached all.

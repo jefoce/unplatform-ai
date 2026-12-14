@@ -5,6 +5,7 @@ import { isNil } from 'lodash-es'
 import { Clock, Monitor, TriangleAlert, Volume2 } from 'lucide-react'
 
 import { CATALOG_CHECKING_REASON, CATALOG_STALE_REASON } from '@/core/catalog'
+import { CUSTOM_NOT_SERVED_MESSAGE } from '@/core/providers/custom-messages'
 import { cn } from '@/lib/cn'
 import { Tooltip } from '@/ui/Tooltip'
 
@@ -21,11 +22,15 @@ interface ModelCustomRowProps extends ModelRowProps {
   model: PickerRow
 }
 
-type RowState = 'ok' | 'stale' | 'invalid' | 'checking' | 'unreachable'
+type RowState = 'ok' | 'stale' | 'invalid' | 'missing' | 'checking' | 'unreachable'
 
 function rowState(row: PickerRow): RowState {
   if (row.status === 'invalid') {
     return 'invalid'
+  }
+
+  if (row.status === 'missing') {
+    return 'missing'
   }
 
   if (row.status === 'unverified' && row.reason === CATALOG_CHECKING_REASON) {
@@ -44,6 +49,10 @@ function rowState(row: PickerRow): RowState {
 }
 
 function rowNote(state: RowState): string | null {
+  if (state === 'missing') {
+    return CUSTOM_NOT_SERVED_MESSAGE
+  }
+
   if (state === 'unreachable') {
     return '(unreachable)'
   }
@@ -64,10 +73,7 @@ export function ModelCustomRow(props: ModelCustomRowProps) {
   const state = rowState(model)
 
   const isBlocked =
-    state === 'unreachable' ||
-    state === 'checking' ||
-    state === 'invalid' ||
-    model.status === 'missing'
+    state === 'unreachable' || state === 'checking' || state === 'invalid' || state === 'missing'
 
   const note = rowNote(state)
   const reason = model.reason ?? ''
@@ -76,7 +82,7 @@ export function ModelCustomRow(props: ModelCustomRowProps) {
   const hasReasonLine = state === 'invalid' && reason !== ''
   const describedBy = hasReasonLine ? reasonId : undefined
   const title = state === 'unreachable' ? reason : model.title
-  const hasDisabledReason = state === 'unreachable' && reason !== ''
+  const hasDisabledReason = (state === 'unreachable' || state === 'missing') && reason !== ''
   const disabledTitle = hasDisabledReason ? reason : undefined
 
   const handleSelect = (): void => {

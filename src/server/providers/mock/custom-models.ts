@@ -17,7 +17,7 @@ import {
   staleVideoModels,
 } from './custom-model-shapes'
 
-const CUSTOM_MOCK_SCENARIOS = ['ready', 'stale', 'invalid', 'unreachable'] as const
+const CUSTOM_MOCK_SCENARIOS = ['ready', 'stale', 'invalid', 'unreachable', 'empty'] as const
 
 export type CustomMockScenario = (typeof CUSTOM_MOCK_SCENARIOS)[number]
 
@@ -65,6 +65,10 @@ export function customMockCatalog(params: CustomMockCatalogParams): CustomMockCa
 
   if (isDemoMode()) {
     return demoCatalog(fixtures)
+  }
+
+  if (scenario === 'empty') {
+    return { video: [], image: [], isReachable: true }
   }
 
   const video = scaleVideoModels(fixtures.videoModels)

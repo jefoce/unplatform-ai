@@ -6,6 +6,7 @@ export interface CustomHealthOutcome {
   state: EndpointHealthStatus
   message: string | null
   maxRunning: number | null
+  featureWarnings: readonly string[]
 }
 
 export type CustomHealthListener = (endpointId: string, outcome: CustomHealthOutcome) => void

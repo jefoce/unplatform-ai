@@ -6,6 +6,7 @@ import {
   type CustomEndpointLastHealth,
   CustomEndpointLastHealthSchema,
 } from '@/core/schemas/custom-endpoint'
+import { generationModels } from '@/core/tools/generation-models'
 
 import { customMockFixtures } from '../providers/mock/custom-fixtures'
 import { customMockCatalogForInstance } from '../providers/mock/custom-mock'
@@ -23,6 +24,7 @@ export function lastHealthOf(health: UpaiHealth, checkedAt: string): CustomEndpo
     maxUploadBytes: health.max_upload_bytes,
     resultDelete: health.result_delete === true,
     features: health.features ?? [],
+    featureWarnings: health.feature_warnings,
     checkedAt,
   })
 }
@@ -50,18 +52,21 @@ export function mockTestResult(endpointId: string): EndpointTestResult {
     }
   }
 
-  recordHealthOk(endpointId, health.max_running)
+  recordHealthOk(endpointId, {
+    maxRunning: health.max_running,
+    featureWarnings: health.feature_warnings,
+  })
 
   return {
     ok: true,
     error: null,
     serverVersion: health.server_version,
-    videoCount: catalog.video.length,
-    imageCount: catalog.image.length,
+    videoCount: generationModels(catalog.video).length,
+    imageCount: generationModels(catalog.image).length,
     authRequired: health.auth_required,
     lanAllowed: health.lan_allowed,
     instanceId: endpointId,
     lastHealth: lastHealthOf(health, checkedAt),
-    warnings: [],
+    warnings: [...health.feature_warnings],
   }
 }

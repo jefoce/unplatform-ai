@@ -223,7 +223,9 @@ interface CustomRowsParams {
   aspect: string | undefined
 }
 
-/** Custom entries for one tab. Missing models are hidden but stay in the trigger. */
+/**
+ * Custom entries for one tab. Missing models stay disabled during the grace period.
+ */
 function customRows(params: CustomRowsParams): PickerRow[] {
   const { entries, kind, aspect } = params
 
@@ -237,10 +239,6 @@ function customRows(params: CustomRowsParams): PickerRow[] {
     }
 
     if (isVideoPreset(preset) !== (kind === 'video')) {
-      continue
-    }
-
-    if (entry.status === 'missing') {
       continue
     }
 

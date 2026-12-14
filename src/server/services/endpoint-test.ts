@@ -13,6 +13,7 @@ import {
   UpaiModelListSchema,
 } from '@/core/protocol/upai'
 import type { CustomEndpointLastHealth } from '@/core/schemas/custom-endpoint'
+import { generationModels } from '@/core/tools/generation-models'
 
 import { isCustomEndpointMockMode } from '../config/mock-mode'
 import { HttpError } from '../errors'
@@ -23,6 +24,7 @@ import { normalizeBaseUrl } from '../repos/endpoints'
 import { secretsReady } from '../secrets'
 import { countActiveJobs } from './endpoint-active-jobs'
 import { recordHealthFailure, recordHealthOk } from './endpoint-health'
+import { noteEndpointInstance, settleEndpointTestReset } from './endpoint-instance'
 import { writeEndpointModels } from './endpoint-model-cache'
 import {
   fetchJson,
@@ -32,7 +34,7 @@ import {
 } from './endpoint-test-http'
 import { lastHealthOf, mockTestResult } from './endpoint-test-mock'
 import { testFailed, testSucceeded } from './endpoint-test-result'
-import { readEndpointToken } from './endpoint-tokens'
+import { isSavedEndpointUrl, resolveEndpointTestToken } from './endpoint-test-token'
 import { clearModelCatalog } from './model-catalog'
 
 export interface LastTestParams {
@@ -81,12 +83,9 @@ function testKey(params: LastTestParams): string {
   return `${normalizeBaseUrl(params.baseUrl)}\n${hash}`
 }
 
-interface TestRunParams {
-  key: string
-  run: number
-}
-
-/** Marks a new run for the key and returns its number. */
+/**
+ * Marks a new run for the key and returns its number.
+ */
 function startTestRun(key: string): number {
   const run = (testRuns.get(key) ?? 0) + 1
 
@@ -95,9 +94,11 @@ function startTestRun(key: string): number {
   return run
 }
 
-/** False when a newer run for the same key already started. */
-function isNewestTestRun(params: TestRunParams): boolean {
-  return testRuns.get(params.key) === params.run
+/**
+ * False when a newer run for the same key already started.
+ */
+function isNewestTestRun(key: string, run: number): boolean {
+  return testRuns.get(key) === run
 }
 
 /** Latest successful test for one normalized URL and token. Server-owned. */
@@ -124,7 +125,9 @@ export function __resetEndpointTestsForTests(): void {
   clearEndpointTests()
 }
 
-interface SaveTestSuccessParams extends TestRunParams {
+interface SaveTestSuccessParams {
+  key: string
+  run: number
   endpointId: string | null
   isSavedEndpoint: boolean
   health: UpaiHealth
@@ -133,51 +136,70 @@ interface SaveTestSuccessParams extends TestRunParams {
   lastHealth: CustomEndpointLastHealth
 }
 
-/** Persists a success only while this run is the newest for its key. */
-async function saveTestSuccess(params: SaveTestSuccessParams): Promise<void> {
+/**
+ * Persists a success only while this run is the newest for its key.
+ */
+async function saveTestSuccess(params: SaveTestSuccessParams): Promise<boolean> {
   const { key, run, endpointId, isSavedEndpoint, health, video, image, lastHealth } = params
 
-  if (!isNewestTestRun({ key, run })) {
-    return
+  if (!isNewestTestRun(key, run)) {
+    return false
   }
 
+  let isInstanceReset = false
+
   if (isSavedEndpoint && !isNil(endpointId)) {
-    recordHealthOk(endpointId, health.max_running)
+    recordHealthOk(endpointId, {
+      maxRunning: health.max_running,
+      featureWarnings: health.feature_warnings,
+    })
+
+    const didReset = await noteEndpointInstance({ endpointId, instanceId: health.instance_id })
 
     await writeEndpointModels({ endpointId, kind: 'video', models: video })
 
-    if (!isNewestTestRun({ key, run })) {
-      return
+    if (!isNewestTestRun(key, run)) {
+      return false
     }
 
     await writeEndpointModels({ endpointId, kind: 'image', models: image })
 
-    if (!isNewestTestRun({ key, run })) {
-      return
+    if (!isNewestTestRun(key, run)) {
+      return false
     }
+
+    const hasModels = generationModels(video).length + generationModels(image).length > 0
+
+    isInstanceReset = await settleEndpointTestReset({ endpointId, didReset, hasModels })
 
     clearModelCatalog()
     resetCustomProviders()
   }
 
-  if (!isNewestTestRun({ key, run })) {
-    return
+  if (!isNewestTestRun(key, run)) {
+    return false
   }
 
   setTestCacheEntry({ key, entry: { lastHealth, checkedAt: lastHealth.checkedAt } })
+
+  return isInstanceReset
 }
 
-interface SaveTestFailureParams extends TestRunParams {
+interface SaveTestFailureParams {
+  key: string
+  run: number
   endpointId: string | null
   isSavedEndpoint: boolean
   failure: TestFailure
 }
 
-/** Persists a failure only while this run is the newest for its key. */
+/**
+ * Persists a failure only while this run is the newest for its key.
+ */
 async function saveTestFailure(params: SaveTestFailureParams): Promise<void> {
   const { key, run, endpointId, isSavedEndpoint, failure } = params
 
-  if (!isNewestTestRun({ key, run })) {
+  if (!isNewestTestRun(key, run)) {
     return
   }
 
@@ -186,7 +208,7 @@ async function saveTestFailure(params: SaveTestFailureParams): Promise<void> {
   if (isSavedEndpoint && !isNil(endpointId)) {
     const isJobRunning = (await countActiveJobs(endpointId)) > 0
 
-    if (!isNewestTestRun({ key, run })) {
+    if (!isNewestTestRun(key, run)) {
       return
     }
 
@@ -197,22 +219,6 @@ async function saveTestFailure(params: SaveTestFailureParams): Promise<void> {
       isJobRunning,
     })
   }
-}
-
-function isSavedUrl(params: EndpointTestBody, baseUrl: string): boolean {
-  if (isNil(params.endpointId)) {
-    return true
-  }
-
-  if (getEndpointSync(params.endpointId)?.baseUrl !== baseUrl) {
-    return false
-  }
-
-  if (!isUndefined(params.token)) {
-    return params.token === readEndpointToken(params.endpointId)
-  }
-
-  return true
 }
 
 export async function testEndpoint(params: EndpointTestBody): Promise<EndpointTestResult> {
@@ -232,8 +238,8 @@ export async function testEndpoint(params: EndpointTestBody): Promise<EndpointTe
     return mockTestResult(params.endpointId)
   }
 
-  const isSavedEndpoint = isSavedUrl(params, baseUrl)
-  const token = resolveToken(params, isSavedEndpoint)
+  const isSavedEndpoint = isSavedEndpointUrl(params, baseUrl)
+  const token = resolveEndpointTestToken(params, isSavedEndpoint)
   const key = testKey({ baseUrl, token })
   const run = startTestRun(key)
 
@@ -259,7 +265,7 @@ export async function testEndpoint(params: EndpointTestBody): Promise<EndpointTe
 
     const lastHealth = lastHealthOf(health, new Date().toISOString())
 
-    await saveTestSuccess({
+    const isInstanceReset = await saveTestSuccess({
       key,
       run,
       endpointId: params.endpointId,
@@ -277,6 +283,7 @@ export async function testEndpoint(params: EndpointTestBody): Promise<EndpointTe
       video: video.data,
       image: image.data,
       lastHealth,
+      isInstanceReset,
     })
   } catch (error) {
     const failure = testFailure(error)
@@ -291,22 +298,4 @@ export async function testEndpoint(params: EndpointTestBody): Promise<EndpointTe
 
     return testFailed(failure.message)
   }
-}
-
-function resolveToken(params: EndpointTestBody, isSavedEndpoint: boolean): string | null {
-  if (!isUndefined(params.token)) {
-    const token = params.token?.trim() ?? ''
-
-    if (token === '') {
-      return null
-    }
-
-    return token
-  }
-
-  if (!isSavedEndpoint || isNil(params.endpointId)) {
-    return null
-  }
-
-  return readEndpointToken(params.endpointId)
 }

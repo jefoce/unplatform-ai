@@ -165,7 +165,7 @@ export function hasReadyEndpoint(
   kind: HistoryFacetKind,
 ): boolean {
   return endpoints.some((endpoint) => {
-    if (!endpoint.enabled || endpoint.status !== 'ok') {
+    if (!endpoint.enabled || endpoint.status !== 'ok' || endpoint.servesNoModels) {
       return false
     }
 

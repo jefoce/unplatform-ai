@@ -284,6 +284,7 @@ function toEntry(input: EndpointInput): EndpointEntry {
     enabled: input.enabled,
     pricing: input.pricing,
     instanceId: input.instanceId,
+    isInstanceReset: input.isInstanceReset,
     lastHealth: input.lastHealth,
   }
 }
