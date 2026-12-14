@@ -123,8 +123,14 @@ function entry(params: {
 function catalogOf(
   entries: CatalogEntry[],
   toolModelPresetIds: readonly string[] = [],
+  endpointNotices: ModelCatalog['endpointNotices'] = [],
 ): ModelCatalog {
-  return { entries, fetchedAt: '2026-01-01T00:00:00.000Z', toolModelPresetIds }
+  return {
+    entries,
+    fetchedAt: '2026-01-01T00:00:00.000Z',
+    toolModelPresetIds,
+    endpointNotices,
+  }
 }
 
 const AVAILABLE = entry({ preset: customPreset('custom.cu1.wan22', 'Wan 2.2 I2V') })
@@ -160,9 +166,13 @@ const INVALID = entry({
   reason: 'This workflow cannot run in ComfyUI.',
 })
 
-function useEntries(entries: CatalogEntry[], toolModelPresetIds: readonly string[] = []): void {
+function useEntries(
+  entries: CatalogEntry[],
+  toolModelPresetIds: readonly string[] = [],
+  endpointNotices: ModelCatalog['endpointNotices'] = [],
+): void {
   mockCatalog.mockReturnValue({
-    catalog: catalogOf(entries, toolModelPresetIds),
+    catalog: catalogOf(entries, toolModelPresetIds, endpointNotices),
     isLoading: false,
     isValidating: false,
   })
@@ -271,7 +281,7 @@ describe('custom model picker', () => {
     expect(within(screen.getByRole('dialog')).queryByLabelText(STALE.reason ?? '')).toBeNull()
   })
 
-  it('disables an unreachable row and hides a missing one', () => {
+  it('disables an unreachable row and keeps a missing row marked not served', () => {
     useEntries([AVAILABLE, UNREACHABLE, MISSING])
 
     render(<ModelPicker />)
@@ -287,7 +297,22 @@ describe('custom model picker', () => {
     expect(title?.getAttribute('title')).toBe(UNREACHABLE.reason)
     expect(badge?.closest('[data-model-icon]')).not.toBeNull()
     expect(title?.closest('[data-model-icon]')).toBeNull()
-    expect(within(dialog).queryByText('Gone Workflow')).toBeNull()
+
+    const missing = within(dialog).getByRole('button', { name: /Gone Workflow/ })
+
+    expect((missing as HTMLButtonElement).disabled).toBe(true)
+    expect(missing.textContent).toContain('Not served right now')
+    expect(within(dialog).getByText(/Gone Workflow/)).toBeTruthy()
+  })
+
+  it('shows the connected empty endpoint hint in the picker', () => {
+    const message = 'Connected, but ComfyUI serves no models. Check the UPAI workflows in ComfyUI.'
+
+    useEntries([], [], [{ endpointId: 'cu1', badge: 'CU1', message }])
+
+    render(<ModelPicker />)
+
+    expect(within(openPicker()).getByText(message)).toBeTruthy()
   })
 
   it('disables a checking row without a reason line or note', () => {

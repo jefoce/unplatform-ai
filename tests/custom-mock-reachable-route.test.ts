@@ -90,6 +90,30 @@ describe('custom mock reachable route', () => {
     expect(isEndpointVerified('mock-unreachable')).toBe(true)
   })
 
+  it('serves empty lists and reports the endpoint as connected with no models', async () => {
+    process.env.CUSTOM_ENDPOINT_MOCK = '1'
+
+    const response = await POST(
+      reachableRequest({ id: 'mock-ready', isReachable: true, isEmpty: true }),
+    )
+
+    expect(response.status).toBe(204)
+
+    const catalog = customMockCatalogForInstance('mock-ready')
+
+    expect(catalog).toMatchObject({ video: [], image: [], isReachable: true })
+    expect(endpointPhase('mock-ready')).toBe('ok')
+
+    const { getEndpointOverview } = await import('@/server/services/endpoint-overview')
+    const overview = await getEndpointOverview()
+
+    const endpoint = overview.endpoints.find((item) => {
+      return item.id === 'mock-ready'
+    })
+
+    expect(endpoint?.servesNoModels).toBe(true)
+  })
+
   it('forgets the health result while the mock reports checking', async () => {
     process.env.CUSTOM_ENDPOINT_MOCK = '1'
 

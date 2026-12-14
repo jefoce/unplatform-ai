@@ -70,6 +70,9 @@ function endpoint(overrides: Partial<EndpointOverviewEntry> = {}): EndpointOverv
     status: 'ok',
     videoCount: 2,
     imageCount: 2,
+    servesNoModels: false,
+    featureWarnings: [],
+    isInstanceReset: false,
     tokenHint: null,
     hasToken: false,
     ...overrides,
@@ -97,7 +100,12 @@ function customEntry(overrides: Partial<CatalogEntry> = {}): CatalogEntry {
 
 function setCatalog(entries: CatalogEntry[], isLoading = false): void {
   mockCatalog.mockReturnValue({
-    catalog: { entries, fetchedAt: '2026-01-01T00:00:00.000Z', toolModelPresetIds: [] },
+    catalog: {
+      entries,
+      fetchedAt: '2026-01-01T00:00:00.000Z',
+      toolModelPresetIds: [],
+      endpointNotices: [],
+    },
     isLoading,
     isValidating: false,
   })

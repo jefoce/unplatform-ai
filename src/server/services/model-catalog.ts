@@ -63,6 +63,7 @@ export async function getModelCatalog(params: GetModelCatalogParams = {}): Promi
     entries: [...entries, ...custom.entries],
     fetchedAt: new Date().toISOString(),
     toolModelPresetIds: [...toolPresetIds],
+    endpointNotices: custom.endpointNotices,
   }
 
   if (isNil(refreshError)) {

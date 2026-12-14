@@ -48,6 +48,9 @@ const VIEW: EndpointOverviewEntry = {
   status: 'unknown',
   videoCount: 0,
   imageCount: 0,
+  servesNoModels: false,
+  featureWarnings: [],
+  isInstanceReset: false,
   tokenHint: null,
   hasToken: false,
 }

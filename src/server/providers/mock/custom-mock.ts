@@ -9,7 +9,7 @@ import type { CustomEndpoint } from '@/core/schemas/custom-endpoint'
 import { isDemoMode } from '../../config/mock-mode'
 import { demoCustomEndpoint } from '../../demo/fixtures'
 import { customMockFixtures } from './custom-fixtures'
-import { mockReachable } from './custom-mock-state'
+import { mockReachable, mockServesEmpty } from './custom-mock-state'
 import { type CustomMockCatalog, customMockCatalog, customMockScenario } from './custom-models'
 
 const MOCK_BASE_URL = 'http://mock.invalid'
@@ -39,8 +39,14 @@ export function customMockInstances(): readonly ProviderInstance[] {
   ]
 }
 
-/** Catalog for one demo instance. A dev override wins over the id suffix. */
+/**
+ * Catalog for one demo instance. A dev override wins over the id suffix.
+ */
 export function customMockCatalogForInstance(instanceId: string): CustomMockCatalog {
+  if (mockServesEmpty(instanceId)) {
+    return customMockCatalog({ scenario: 'empty' })
+  }
+
   const isReachableOverride = mockReachable(instanceId)
 
   if (isReachableOverride === false) {
@@ -79,6 +85,7 @@ export function customMockEndpoint(instance: ProviderInstance): CustomEndpoint {
       maxUploadBytes: health.max_upload_bytes,
       resultDelete: health.result_delete === true,
       features: [MASK_TOOLS_FEATURE],
+      featureWarnings: health.feature_warnings,
       checkedAt: new Date().toISOString(),
     },
   }

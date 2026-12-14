@@ -1,6 +1,7 @@
 'use client'
 
 import type { EndpointHealthView } from '@/core/api/endpoints'
+import { CUSTOM_INSTANCE_RESET_MESSAGE } from '@/core/providers/custom-messages'
 import { cn } from '@/lib/cn'
 import { confirmAction } from '@/ui/confirm'
 import { EndpointBadge } from '@/ui/EndpointBadge'
@@ -90,6 +91,16 @@ export function EndpointRow(props: EndpointRowProps) {
               </span>
             </span>
             <span className="block truncate text-xs text-fg-2">{summary}</span>
+            {row.isInstanceReset && (
+              <span className="block text-xs text-amber">{CUSTOM_INSTANCE_RESET_MESSAGE}</span>
+            )}
+            {row.featureWarnings.map((warning) => {
+              return (
+                <span key={warning} className="block text-xs text-amber">
+                  {warning}
+                </span>
+              )
+            })}
           </span>
         </button>
         <EndpointMenu

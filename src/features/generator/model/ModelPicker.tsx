@@ -238,6 +238,7 @@ export function ModelPicker(props: ModelPickerProps) {
       <ModelPickerContent
         groups={groups}
         entries={entries}
+        endpointNotices={catalog?.endpointNotices ?? []}
         selectedId={current.id}
         isBar={isBar}
         isWide={isWide}

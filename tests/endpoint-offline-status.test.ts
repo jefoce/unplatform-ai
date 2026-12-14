@@ -17,6 +17,9 @@ function entry(status: EndpointHealthView): EndpointOverviewEntry {
     status,
     videoCount: 0,
     imageCount: 0,
+    servesNoModels: false,
+    featureWarnings: [],
+    isInstanceReset: false,
     tokenHint: null,
     hasToken: false,
   }

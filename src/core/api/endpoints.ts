@@ -14,6 +14,9 @@ interface EndpointRuntime {
   status: EndpointHealthView
   videoCount: number
   imageCount: number
+  servesNoModels: boolean
+  featureWarnings: readonly string[]
+  isInstanceReset: boolean
   tokenHint: string | null
   hasToken: boolean
 }
@@ -58,6 +61,7 @@ export const EndpointInputSchema = z.object({
   enabled: z.boolean().default(true),
   pricing: CustomEndpointPricingSchema.default({ mode: 'model', usd: 0 }),
   instanceId: z.string().nullable().default(null),
+  isInstanceReset: z.boolean().optional(),
   lastHealth: CustomEndpointLastHealthSchema.nullable().default(null),
   token: z
     .string()

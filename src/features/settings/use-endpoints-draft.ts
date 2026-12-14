@@ -5,6 +5,7 @@ import { isNil } from 'lodash-es'
 import useSWR from 'swr'
 
 import type { EndpointOverview, EndpointTestResult } from '@/core/api/endpoints'
+import { didEndpointInstanceChange } from '@/core/endpoints'
 import { fetchEndpoints, saveEndpoints } from '@/lib/api/endpoints'
 import { ENDPOINTS_KEY } from '@/lib/api/swr-keys'
 
@@ -64,6 +65,9 @@ function clearTest(row: EndpointRowDraft, patch: EndpointRowPatch): EndpointRowD
     test: null,
     lastHealth: null,
     instanceId,
+    isInstanceReset: hasSameBaseUrl && row.isInstanceReset,
+    servesNoModels: false,
+    featureWarnings: [],
     status: 'unknown',
   }
 }
@@ -88,9 +92,12 @@ function newRow(rows: EndpointRowDraft[], nextBadge: string): EndpointRowDraft {
     enabled: true,
     pricing: { mode: 'model', usd: 0 },
     instanceId: null,
+    isInstanceReset: false,
     lastHealth: null,
     videoCount: 0,
     imageCount: 0,
+    servesNoModels: false,
+    featureWarnings: [],
     runningJobs: 0,
     status: 'unknown',
     tokenValue: '',
@@ -120,14 +127,22 @@ function withTestResult(params: TestResultParams): EndpointRowDraft[] {
       return { ...row, test: result, status: 'unreachable' }
     }
 
+    const didReset =
+      row.isInstanceReset || didEndpointInstanceChange(row.instanceId, result.instanceId)
+
+    const hasModels = result.videoCount + result.imageCount > 0
+
     return {
       ...row,
       test: result,
       status: 'ok',
       lastHealth: result.lastHealth,
-      instanceId: result.instanceId,
+      instanceId: result.instanceId ?? row.instanceId,
+      isInstanceReset: !hasModels && didReset,
       videoCount: result.videoCount,
       imageCount: result.imageCount,
+      servesNoModels: !hasModels,
+      featureWarnings: result.lastHealth?.featureWarnings ?? [],
     }
   })
 }

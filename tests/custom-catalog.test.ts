@@ -545,6 +545,87 @@ describe('custom catalog', () => {
     expect(entry.reason).toBe('This workflow is gone from ComfyUI.')
   })
 
+  it('keeps the last good list missing and shows the empty hint when both lists go empty', async () => {
+    const first = modelAt(VIDEO_MODELS, 0)
+    const second = modelAt(VIDEO_MODELS, 1)
+    const image = modelAt(IMAGE_MODELS, 0)
+    const endpoint = customEndpoint('cat-empty', 'CUE')
+
+    await writeEndpoints([endpoint])
+    await writeEndpointModels({ endpointId: endpoint.id, kind: 'video', models: [first, second] })
+    await writeEndpointModels({ endpointId: endpoint.id, kind: 'image', models: [image] })
+    clearModelCatalog()
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+
+    mockListFetch({ video: [], image: [] })
+
+    const catalog = await ensureCustomCatalog({ isRefresh: true, isForce: true })
+
+    expect(warn).toHaveBeenCalledWith(
+      `[endpoint-models] ${endpoint.id} served 0 image and 0 video models (had 1 and 2)`,
+    )
+
+    warn.mockRestore()
+
+    const entries = customEntries(catalog.entries)
+
+    expect(entryFor(entries, first.id)).toMatchObject({
+      status: 'missing',
+      reason: 'This workflow is gone from ComfyUI.',
+    })
+
+    expect(entryFor(entries, image.id)).toMatchObject({
+      status: 'missing',
+      reason: 'This workflow is gone from ComfyUI.',
+    })
+
+    expect(catalog.endpointNotices).toEqual([
+      {
+        endpointId: endpoint.id,
+        badge: 'CUE',
+        message: 'Connected, but ComfyUI serves no models. Check the UPAI workflows in ComfyUI.',
+      },
+    ])
+
+    const cache = await readEndpointModels(endpoint.id)
+
+    expect(
+      cache?.video.map((item) => {
+        return item.id
+      }),
+    ).toEqual([first.id, second.id])
+
+    expect(
+      cache?.image.map((item) => {
+        return item.id
+      }),
+    ).toEqual([image.id])
+
+    const overview = await getEndpointOverview()
+
+    expect(overview.endpoints[0]?.servesNoModels).toBe(true)
+  })
+
+  it('drops the last good list once the missing grace period ends', async () => {
+    const video = modelAt(VIDEO_MODELS, 0)
+    const endpoint = customEndpoint('cat-empty-expiry', 'CUZ')
+
+    await writeEndpoints([endpoint])
+    vi.useFakeTimers()
+    vi.setSystemTime(new Date('2026-01-01T00:00:00Z'))
+    await writeEndpointModels({ endpointId: endpoint.id, kind: 'video', models: [video] })
+    clearModelCatalog()
+    mockListFetch({ video: [], image: [] })
+    await ensureCustomCatalog({ isRefresh: true, isForce: true })
+    vi.setSystemTime(new Date('2026-02-02T00:00:00Z'))
+    clearEndpointModelCache()
+
+    const cache = await readEndpointModels(endpoint.id)
+
+    expect(cache?.video).toEqual([])
+    expect(cache?.image).toEqual([])
+  })
+
   it('marks entries unverified until the endpoint is verified', () => {
     const video = modelAt(VIDEO_MODELS, 0)
     const endpoint = customEndpoint('cat-checking', 'CUY')
@@ -1358,6 +1439,7 @@ describe('tool role models in settings and prices', () => {
       video: [modelAt(VIDEO_MODELS, 0), ...PACK_VIDEO],
       image: [modelAt(IMAGE_MODELS, 0), ...PACK_IMAGE],
       lastHealth,
+      isInstanceReset: false,
     })
 
     expect(result.videoCount).toBe(1)

@@ -24,8 +24,12 @@ import { readEndpointFile } from '../repos/endpoints'
 import { listGenerations } from '../repos/generations'
 import { listImages } from '../repos/images'
 import { secretsReady } from '../secrets'
-import { endpointPhase } from './endpoint-health'
+import { endpointPhase, getEndpointFeatureWarnings } from './endpoint-health'
 import { readEndpointModels } from './endpoint-model-cache'
+import {
+  type EndpointModelCache,
+  servesNoModels as isCacheServingNoModels,
+} from './endpoint-model-file'
 import { readTokenMap } from './endpoint-tokens'
 
 interface OverviewParams {
@@ -61,13 +65,20 @@ export async function getEndpointOverview(): Promise<EndpointOverview> {
 function mockOverview(): EndpointOverview {
   const endpoints = customMockInstances().map((instance): EndpointOverviewEntry => {
     const catalog = customMockCatalogForInstance(instance.id)
+    const endpoint = customMockEndpoint(instance)
+    const status = healthView(instance.id)
+    const videoCount = generationModels(catalog.video).length
+    const imageCount = generationModels(catalog.image).length
 
     return {
-      ...customMockEndpoint(instance),
+      ...endpoint,
       runningJobs: 0,
-      status: healthView(instance.id),
-      videoCount: generationModels(catalog.video).length,
-      imageCount: generationModels(catalog.image).length,
+      status,
+      videoCount,
+      imageCount,
+      servesNoModels: status === 'ok' && videoCount === 0 && imageCount === 0,
+      featureWarnings: endpoint.lastHealth?.featureWarnings ?? [],
+      isInstanceReset: endpoint.instanceReset === true,
       tokenHint: null,
       hasToken: false,
     }
@@ -76,16 +87,36 @@ function mockOverview(): EndpointOverview {
   return { endpoints, nextBadge: `CU${customMockInstances().length + 1}` }
 }
 
+function warningsOf(
+  endpoint: CustomEndpoint,
+  runtimeWarnings: readonly string[],
+): readonly string[] {
+  if (runtimeWarnings.length > 0) {
+    return runtimeWarnings
+  }
+
+  return endpoint.lastHealth?.featureWarnings ?? []
+}
+
+function servesNoModelsNow(status: EndpointHealthView, models: EndpointModelCache | null): boolean {
+  return status === 'ok' && !isNil(models) && isCacheServingNoModels(models)
+}
+
 async function toOverview(params: OverviewParams): Promise<EndpointOverviewEntry> {
   const { endpoint, tokenMap, runningJobs } = params
   const models = await readEndpointModels(endpoint.id)
+  const status = healthView(endpoint.id)
+  const featureWarnings = warningsOf(endpoint, getEndpointFeatureWarnings(endpoint.id))
 
   return {
     ...endpoint,
     videoCount: generationModels(models?.video ?? []).length,
     imageCount: generationModels(models?.image ?? []).length,
+    servesNoModels: servesNoModelsNow(status, models),
+    featureWarnings,
+    isInstanceReset: endpoint.instanceReset === true,
     runningJobs: runningJobs.get(endpoint.id) ?? 0,
-    status: healthView(endpoint.id),
+    status,
     tokenHint: hintFor(tokenMap[endpoint.id]),
     hasToken: !isNil(tokenMap[endpoint.id]),
   }

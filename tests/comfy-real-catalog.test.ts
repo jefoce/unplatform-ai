@@ -8,8 +8,14 @@ import { CustomEndpointSchema } from '@/core/schemas/custom-endpoint'
 import { isToolModel } from '@/core/tools/tool-types'
 import { customToolEntries, derivedToolEntries } from '@/server/services/custom-tool-availability'
 import { recordHealthOk } from '@/server/services/endpoint-health'
+import { lastHealthOf } from '@/server/services/endpoint-test-mock'
+import { testSucceeded } from '@/server/services/endpoint-test-result'
 import { catalogFromModels } from '@/server/services/model-catalog-custom-entries'
 
+import currentHealthFixture from './fixtures/custom/comfy-current-health.json'
+import currentImagesFixture from './fixtures/custom/comfy-current-images-models.json'
+import currentToolsFixture from './fixtures/custom/comfy-current-tools-models.json'
+import currentVideosFixture from './fixtures/custom/comfy-current-videos-models.json'
 import healthFixture from './fixtures/custom/comfy-health.json'
 import imageFixture from './fixtures/custom/comfy-images-models.json'
 import videoFixture from './fixtures/custom/comfy-videos-models.json'
@@ -119,5 +125,41 @@ describe('the real ComfyUI catalog', () => {
     expect(staleEntry.status).toBe('available')
     expect(catalogEntryReason(staleEntry)).toBe(CATALOG_STALE_REASON)
     expect(catalogEntryBlocker(staleEntry)).toBeNull()
+  })
+})
+
+describe('the current empty ComfyUI catalog', () => {
+  it('keeps the current health warning and empty lists as they are', () => {
+    const currentHealth = UpaiHealthSchema.parse(currentHealthFixture)
+    const images = UpaiModelListSchema.parse(currentImagesFixture).data
+    const videos = UpaiModelListSchema.parse(currentVideosFixture).data
+    const tools = UpaiModelListSchema.parse(currentToolsFixture).data
+
+    expect(currentHealth.server_version).toBe('0.39.2')
+    expect(currentHealth.instance_id).toBe('68a2f891-89db-4162-8292-b50bbe9863d1')
+
+    expect(currentHealth.feature_warnings).toEqual([
+      'running ComfyUI 0.39.2, supported 0.43.0 or newer',
+    ])
+
+    expect([...images, ...videos, ...tools]).toEqual([])
+
+    const lastHealth = lastHealthOf(currentHealth, '2026-12-14T19:07:00.000Z')
+
+    expect(lastHealth.featureWarnings).toEqual(currentHealth.feature_warnings)
+
+    const result = testSucceeded({
+      endpointId: ENDPOINT.id,
+      baseUrl: ENDPOINT.baseUrl,
+      health: currentHealth,
+      video: [],
+      image: [],
+      lastHealth,
+      isInstanceReset: false,
+    })
+
+    expect(result.videoCount).toBe(0)
+    expect(result.imageCount).toBe(0)
+    expect(result.warnings).toEqual(currentHealth.feature_warnings)
   })
 })

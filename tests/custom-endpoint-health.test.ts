@@ -136,6 +136,7 @@ describe('endpoint health', () => {
       state: 'unreachable' as const,
       message: 'Health check failed',
       maxRunning: null,
+      featureWarnings: [],
     }
 
     emitCustomHealth('ep1', outcome)
@@ -281,7 +282,7 @@ describe('endpoint health reports', () => {
   it('clears a failure on a successful poll and keeps the limit', () => {
     fail({ endpointId: 'ep1', error: providerError(401, 'unauthorized') })
     fail({ endpointId: 'ep1', error: providerError(401, 'unauthorized') })
-    recordHealthOk('ep1', 4)
+    recordHealthOk('ep1', { maxRunning: 4 })
 
     expect(getHealth('ep1')?.state).toBe('ok')
     expect(getHealth('ep1')?.message).toBeNull()
@@ -368,5 +369,5 @@ describe('endpoint health recovery', () => {
 })
 
 function emit(endpointId: string, maxRunning: number): void {
-  emitCustomHealth(endpointId, { state: 'ok', message: null, maxRunning })
+  emitCustomHealth(endpointId, { state: 'ok', message: null, maxRunning, featureWarnings: [] })
 }
