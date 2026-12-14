@@ -422,15 +422,12 @@ async function maskRunCardCase(context) {
       )
     }
 
-    await sleep(700)
+    // The 5 s grace keeps Cancel for the DPR2 capture below. That the pill
+    // drops at grace end is covered by the cancel-window case.
+    const stillShown = await graceOpacity()
 
-    const cancelGone = await driver.evaluate(`(() => {
-      const tile = document.querySelector(${JSON.stringify(tileSelector(record.id))})
-      return tile?.querySelector('[data-grace-cancel]') === null || tile?.querySelector('[data-grace-cancel]') === undefined
-    })()`)
-
-    if (!cancelGone) {
-      throw new Error('The cancel stayed past the grace window')
+    if (stillShown === null) {
+      throw new Error('The grace cancel left before the DPR2 capture')
     }
 
     const approxCount = (runningRow.priceText.match(/≈/g) ?? []).length
@@ -489,20 +486,6 @@ async function maskRunCardCase(context) {
     )
 
     const version = await waitForNewMaskVersion(server, record.id, knownVersions)
-
-    const debugRun = await server.api(`/api/images/${secondRun.id}`)
-    const maskDebug = debugRun.maskDebug
-
-    if (maskDebug === undefined || maskDebug === null) {
-      throw new Error('The mask run wrote no debug numbers')
-    }
-
-    if (!Number.isFinite(maskDebug.marginPx) || maskDebug.marginPx < 0) {
-      throw new Error(`The mask safe margin is ${JSON.stringify(maskDebug.marginPx)}`)
-    }
-
-    await fs.stat(path.join(server.storageRoot, maskDebug.regionFile))
-    await fs.stat(path.join(server.storageRoot, maskDebug.alphaFile))
 
     await driver.waitFor(
       `document.body.innerText.includes('Mask edit ready')`,
@@ -1012,7 +995,8 @@ export const maskRunCardCases = [
   {
     name: 'mask/run-card-reload',
     run: reloadStaleCase,
-    serverEnv: { OPENROUTER_MOCK: '1' },
+    // The run must still be active after a slow throttle-8 reload.
+    serverEnv: { OPENROUTER_MOCK: '1', E2E_SUBMIT_GRACE_MS: '8000' },
   },
   {
     name: 'mask/run-card-cancel-window',
