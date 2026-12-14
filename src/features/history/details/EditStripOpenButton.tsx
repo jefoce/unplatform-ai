@@ -28,7 +28,7 @@ export function EditStripOpenButton(props: EditStripOpenButtonProps) {
   const isCompleted = version.status === 'completed'
   const isFailed = version.status === 'failed'
   const dotClass = isFailed ? 'bg-danger' : 'bg-fg-3'
-  const openTitle = isCurrent ? 'Already shown' : undefined
+  const openTitle = isCurrent ? 'Cover' : undefined
   const isFromShown = !isNil(row.fromNumber)
   const labelText = isFromShown ? `${row.label} from V${String(row.fromNumber)}` : row.label
 

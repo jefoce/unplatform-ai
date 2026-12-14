@@ -11,7 +11,7 @@ interface ModelRowCheckProps {
  */
 export function ModelRowCheck(props: ModelRowCheckProps) {
   return (
-    <span className={MODEL_CHECK_CLASSES}>
+    <span data-model-check className={MODEL_CHECK_CLASSES}>
       <Check size={14} className={modelCheckIconClasses(props.isSelected)} />
     </span>
   )

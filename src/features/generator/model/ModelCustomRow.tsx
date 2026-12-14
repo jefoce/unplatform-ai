@@ -5,9 +5,7 @@ import { isNil } from 'lodash-es'
 import { Clock, Monitor, TriangleAlert, Volume2 } from 'lucide-react'
 
 import { CATALOG_CHECKING_REASON } from '@/core/catalog'
-import { fromPriceText } from '@/core/pricing/from-price'
 import { cn } from '@/lib/cn'
-import { EndpointBadge } from '@/ui/EndpointBadge'
 import { Tooltip } from '@/ui/Tooltip'
 
 import { MODEL_ROW_CLASSES, modelRowStateClasses } from './model-row-classes'
@@ -45,14 +43,6 @@ function rowState(row: PickerRow): RowState {
   return 'ok'
 }
 
-function rowPrice(row: PickerRow, state: RowState): string {
-  if (state === 'unreachable' || state === 'checking' || row.priceText === '') {
-    return fromPriceText(null)
-  }
-
-  return row.priceText
-}
-
 function rowNote(state: RowState): string | null {
   if (state === 'unreachable') {
     return '(unreachable)'
@@ -79,7 +69,6 @@ export function ModelCustomRow(props: ModelCustomRowProps) {
     state === 'invalid' ||
     model.status === 'missing'
 
-  const price = rowPrice(model, state)
   const note = rowNote(state)
   const reason = model.reason ?? ''
   const reasonId = useId()
@@ -112,7 +101,13 @@ export function ModelCustomRow(props: ModelCustomRowProps) {
         isBlocked && 'opacity-50',
       )}
     >
-      <ModelRowIcon>{!isNil(model.badge) && <EndpointBadge badge={model.badge} />}</ModelRowIcon>
+      <ModelRowIcon>
+        {!isNil(model.badge) && (
+          <span data-endpoint-badge className="font-mono text-sm text-fg">
+            {model.badge}
+          </span>
+        )}
+      </ModelRowIcon>
       <span className="min-w-0 flex-1">
         <span className="flex w-full items-center gap-2">
           <span
@@ -131,7 +126,7 @@ export function ModelCustomRow(props: ModelCustomRowProps) {
             </Tooltip>
           )}
           <span data-price-slot className="ml-auto shrink-0 text-xs whitespace-nowrap text-fg-2">
-            {price}
+            {model.priceText}
           </span>
         </span>
         {model.mediaKind === 'image' && <ModelDescription description={model.description} />}

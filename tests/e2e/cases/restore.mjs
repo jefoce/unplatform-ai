@@ -68,6 +68,62 @@ async function restoreCase(context) {
       })`,
     )
 
+    const readTextWidths = () => {
+      return driver.evaluate(`(() => {
+        return window.__e2e.all('[data-restore-panel] [data-model-option]').map((node) => {
+          const text = node.querySelector('[data-option-text]')
+          return {
+            title: node.innerText.trim().split('\n')[0],
+            width: text === null ? -1 : Math.round(text.getBoundingClientRect().width * 10) / 10,
+          }
+        })
+      })()`)
+    }
+
+    const widthsBefore = await readTextWidths()
+
+    const picked = await driver.evaluate(`(() => {
+      const row = [...document.querySelectorAll('[data-restore-panel] [data-model-option]')].find((node) => {
+        return node.innerText.trim().startsWith('Denoise') && !node.disabled
+      })
+      if (row === undefined) return false
+      row.click()
+      return true
+    })()`)
+
+    if (!picked) {
+      throw new Error('The Denoise row did not take the click')
+    }
+
+    await driver.waitFor(
+      `(() => {
+        const row = document.querySelector('[data-restore-panel] [data-model-option][aria-checked="true"]')
+        return row !== null && row.innerText.trim().startsWith('Denoise')
+      })()`,
+      WAIT_MS,
+      'the Denoise selection',
+    )
+
+    const widthsAfter = await readTextWidths()
+
+    for (const before of widthsBefore) {
+      const after = widthsAfter.find((row) => {
+        return row.title === before.title
+      })
+
+      if (after === undefined) {
+        throw new Error(`The Restore row ${before.title} disappeared after selection`)
+      }
+
+      if (Math.abs(before.width - after.width) > 0.5) {
+        throw new Error(
+          `The Restore row ${before.title} text moved from ${String(before.width)} to ${String(after.width)}`,
+        )
+      }
+    }
+
+    console.log('check-column: the Restore row text kept its width after selection')
+
     for (const label of ROWS) {
       if (!rows.some((row) => row.text.startsWith(label))) {
         throw new Error(`The Restore panel has no ${label} row`)

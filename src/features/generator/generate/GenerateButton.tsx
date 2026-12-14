@@ -30,7 +30,6 @@ interface GenerateButtonProps {
   price: number | null
   listPrice?: number | null
   isPriceVisible?: boolean
-  isApproximate?: boolean
 }
 
 const WRAPPER_CLASSES: Record<GenerateButtonVariant, string> = {
@@ -46,7 +45,7 @@ const TOOL_WRAPPER_CLASSES: Record<GenerateButtonVariant, string> = {
 const BUTTON_CLASSES: Record<GenerateButtonVariant, string> = {
   panel:
     'h-12 w-full gap-2 rounded-control px-4 text-base font-semibold disabled:pointer-events-none',
-  compact: '-mt-6 h-12.5 min-w-8 gap-1.5 rounded-control px-2.5',
+  compact: '-mt-6 h-12.5 min-w-8 gap-1.5 rounded-control px-2.5 text-xs',
 }
 
 const TOOL_BUTTON_CLASSES: Record<GenerateButtonVariant, string> = {
@@ -141,11 +140,10 @@ interface ContentParams {
   isWorking: boolean
   isBlocked: boolean
   isPriceVisible: boolean
-  isTool: boolean
 }
 
 function contentOf(params: ContentParams) {
-  const { buttonProps, variant, isWorking, isBlocked, isPriceVisible, isTool } = params
+  const { buttonProps, variant, isWorking, isBlocked, isPriceVisible } = params
 
   return buttonContent({
     isCompact: variant === 'compact',
@@ -154,8 +152,6 @@ function contentOf(params: ContentParams) {
     price: buttonProps.price,
     listPrice: buttonProps.listPrice ?? null,
     isPriceVisible,
-    isApproximate: buttonProps.isApproximate ?? false,
-    isTool,
   })
 }
 
@@ -234,7 +230,6 @@ export function GenerateButton(props: GenerateButtonProps) {
             isWorking,
             isBlocked,
             isPriceVisible,
-            isTool,
           })}
         </button>
         {hintElement(error, errorId)}

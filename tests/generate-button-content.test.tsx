@@ -24,42 +24,51 @@ function renderStruckPrice(params: VariantParams) {
       price: 0.3,
       listPrice: 0.5,
       isPriceVisible: true,
-      isApproximate: false,
-      isTool: false,
     }),
   )
 }
 
-describe.each(Object.entries(VARIANTS))('%s struck price block', (_name, variant) => {
-  it('puts the final price above the smaller struck list price', () => {
+describe.each(Object.entries(VARIANTS))('%s price line', (_name, variant) => {
+  it('puts the struck list before the final price at one size', () => {
     const { container } = renderStruckPrice(variant)
     const final = container.querySelector('[data-price-final]')
     const list = container.querySelector('[data-price-list]')
+    const block = container.querySelector('[data-price-block]')
 
     expect(final).not.toBeNull()
     expect(list).not.toBeNull()
+    expect(block).not.toBeNull()
 
-    if (final === null || list === null) {
+    if (final === null || list === null || block === null) {
       return
     }
 
-    expect(final.compareDocumentPosition(list) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
-    expect(list.className).toContain('text-xxs')
+    expect(final.compareDocumentPosition(list) & Node.DOCUMENT_POSITION_PRECEDING).toBeTruthy()
+    expect(list.className).toContain('line-through')
+    expect(list.className).not.toContain('text-xxs')
     expect(final.className).not.toContain('text-xxs')
+    expect(block.className).not.toContain('flex-col')
   })
 
-  it('centres the price block against the action label', () => {
+  it('writes the action label in capitals', () => {
     const { container } = renderStruckPrice(variant)
-    const block = container.querySelector('[data-price-block]')
     const label = container.querySelector('[data-action-label]')
 
-    expect(block).not.toBeNull()
-    expect(label).not.toBeNull()
+    expect(label?.className).toContain('uppercase')
+    expect(label?.textContent).toBe('Generate')
+  })
+
+  it('keeps the compact struck price behind the price-list container token', () => {
+    const { container } = renderStruckPrice(variant)
+    const list = container.querySelector('[data-price-list]')
+    const hasContainerClass = list?.className.includes('@max-price-list:hidden') === true
+
+    expect(hasContainerClass).toBe(variant.isCompact)
   })
 })
 
-describe('video panel price marker', () => {
-  it('marks an enabled approximate price with the estimate marker', () => {
+describe('price formatting', () => {
+  it('never writes an estimate mark on the button', () => {
     render(
       buttonContent({
         isCompact: false,
@@ -68,15 +77,14 @@ describe('video panel price marker', () => {
         price: 1.5,
         listPrice: null,
         isPriceVisible: true,
-        isApproximate: true,
-        isTool: false,
       }),
     )
 
-    expect(screen.getByText('≈ $1.50')).toBeTruthy()
+    expect(screen.getByText('$1.50')).toBeTruthy()
+    expect(screen.queryByText(/≈/u)).toBeNull()
   })
 
-  it('strikes the list price and keeps one estimate mark on the final price', () => {
+  it('keeps one final price beside the struck list', () => {
     render(
       buttonContent({
         isCompact: false,
@@ -85,13 +93,10 @@ describe('video panel price marker', () => {
         price: 0.3,
         listPrice: 0.5,
         isPriceVisible: true,
-        isApproximate: true,
-        isTool: false,
       }),
     )
 
     expect(screen.getByText('$0.50').className).toContain('line-through')
-    expect(screen.getByText('≈ $0.30')).toBeTruthy()
-    expect(screen.queryByText('≈ $0.50')).toBeNull()
+    expect(screen.getAllByText('$0.30')).toHaveLength(1)
   })
 })

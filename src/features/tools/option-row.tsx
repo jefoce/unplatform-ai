@@ -105,14 +105,20 @@ export function OptionRow(props: OptionRowProps) {
         className="flex min-w-0 flex-1 items-center gap-2 rounded-control px-2 py-1.5 text-left"
       >
         {props.leading}
-        <span className="flex min-w-0 flex-1 flex-col">
+        <span data-option-text className="flex min-w-0 flex-1 flex-col">
           <span className="block text-xs font-medium wrap-break-word text-fg">{title}</span>
           {!isNil(subtitle) && subtitle.length > 0 && (
             <span className="block text-xxs wrap-break-word text-fg-3">{subtitle}</span>
           )}
           {badge}
         </span>
-        {isActive && <Check size={14} aria-hidden className="shrink-0 text-accent opacity-70" />}
+        <span data-option-check className="flex size-3.5 shrink-0 items-center justify-center">
+          <Check
+            size={14}
+            aria-hidden
+            className={cn('text-accent opacity-70', !isActive && 'invisible')}
+          />
+        </span>
       </button>
       {props.trailing}
     </div>

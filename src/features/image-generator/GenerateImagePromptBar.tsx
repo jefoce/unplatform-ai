@@ -176,7 +176,7 @@ export function GenerateImagePromptBar(props: GenerateImagePromptBarProps) {
           data-glass-refract
         >
           <div
-            className="flex flex-col gap-3 concentric glass-control p-3"
+            className="@container flex flex-col gap-3 concentric glass-control p-3"
             data-landmark="prompt-bar-body"
           >
             <ImageReferences isUploadsLoading={isUploadsLoading} />
@@ -197,7 +197,6 @@ export function GenerateImagePromptBar(props: GenerateImagePromptBarProps) {
                   price={estimate.usd}
                   listPrice={estimate.listPrice}
                   isPriceVisible={isPriceVisible}
-                  isApproximate={estimate.isApproximate}
                 />
               }
             />

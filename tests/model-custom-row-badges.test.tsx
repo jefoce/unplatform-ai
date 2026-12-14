@@ -58,10 +58,14 @@ describe('ModelCustomRow layout', () => {
 
     const icon = document.querySelector('[data-model-icon]')
     const title = document.querySelector('[data-model-title]')
+    const badge = icon?.querySelector('[data-endpoint-badge]')
 
     expect(icon).not.toBeNull()
     expect(title).not.toBeNull()
-    expect(icon?.querySelector('[data-endpoint-badge]')).not.toBeNull()
+    expect(badge?.textContent).toBe('CU1')
+    expect(badge?.className).toContain('text-fg')
+    expect(badge?.className).not.toContain('bg-hover')
+    expect(badge?.className).not.toContain('rounded-chip')
     expect(title?.closest('[data-model-icon]')).toBeNull()
   })
 })

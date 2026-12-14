@@ -127,7 +127,7 @@ export function ToolImagePromptBar(props: ToolImagePromptBarProps) {
           data-glass-refract
         >
           <div
-            className="relative isolate flex flex-col gap-3 concentric glass-control p-3"
+            className="@container relative isolate flex flex-col gap-3 concentric glass-control p-3"
             data-landmark="prompt-bar-body"
           >
             <LiquidGenerate />
