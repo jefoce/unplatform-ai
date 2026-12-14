@@ -49,8 +49,8 @@ vi.mock('@/server/tools/video/raw-frames', async (importOriginal) => {
             params.outPath,
           )
         },
-        abort(): void {
-          return
+        async abort(): Promise<void> {
+          return Promise.resolve()
         },
       }
     },

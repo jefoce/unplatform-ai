@@ -206,7 +206,7 @@ async function encodeDepthClip(params: EncodeDepthParams): Promise<void> {
     await encoder.close()
     await setProgress({ id, progress: 100, etaSeconds: 0 })
   } catch (error) {
-    encoder.abort()
+    await encoder.abort()
 
     throw error
   } finally {

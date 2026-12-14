@@ -75,7 +75,7 @@ export async function runRawSmoothMotion(params: RunRawSmoothMotionParams): Prom
 
     return done
   } catch (error) {
-    encoder.abort()
+    await encoder.abort()
 
     throw error
   } finally {
