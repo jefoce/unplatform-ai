@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react'
 import { isNil } from 'lodash-es'
 
 import { findImagePreset } from '@/core/presets/image'
+import type { ImagePreset } from '@/core/presets/image/types'
 import type { ToolBox } from '@/core/tools/tool-inputs'
 
 import type { MaskMagicOutlineState } from './mask-area-model'
@@ -22,6 +23,14 @@ import { useMaskOperations } from './use-mask-operations'
 import { useMaskSegment } from './use-mask-segment'
 import { type MaskEditorTarget, useMaskTarget } from './use-mask-target'
 import { useMaskToolAccess } from './use-mask-tool-access'
+
+function maskEditorPreset(request: MaskEditorRequest | null): ImagePreset | null {
+  if (isNil(request?.presetId)) {
+    return null
+  }
+
+  return findImagePreset(request.presetId) ?? null
+}
 
 function isTypingTarget(target: EventTarget | null): boolean {
   if (!(target instanceof HTMLElement)) {
@@ -150,7 +159,8 @@ function useMaskCommit(params: UseMaskCommitParams) {
 export function useMaskEditor(request: MaskEditorRequest | null): MaskEditorState {
   const { target, size, versions, isLoading } = useMaskTarget(request)
   const history = useMaskHistory(size ?? { width: 0, height: 0 })
-  const areas = useMaskAreas({ target, size, history })
+  const preset = maskEditorPreset(request)
+  const areas = useMaskAreas({ target, size, history, preset })
 
   const [magic, setMagic] = useState<MaskMagicOutlineState | null>(null)
   const [boxPreview, setBoxPreview] = useState<ToolBox | null>(null)
@@ -203,7 +213,7 @@ export function useMaskEditor(request: MaskEditorRequest | null): MaskEditorStat
     onCreateBrush: areas.onCreateBrush,
   })
 
-  const promptMaxChars = findImagePreset(request?.presetId)?.promptMaxChars ?? null
+  const promptMaxChars = preset?.promptMaxChars ?? null
 
   return editorStateOf({
     view: maskViewOf(target),

@@ -314,12 +314,18 @@ async function persistMaskSet(params: PersistMaskSetParams): Promise<void> {
     throw error
   }
 
-  useImageGeneratorStore.getState().setMasks({
+  const afterSave = useImageGeneratorStore.getState()
+
+  const keptPrompts = prompts.map((prompt, index) => {
+    return prompt ?? afterSave.maskDoc?.areas[index]?.prompt
+  })
+
+  afterSave.setMasks({
     masks: [...masks],
     files,
     rects,
     shapes,
-    prompts,
+    prompts: keptPrompts,
     regions,
     refs,
   })

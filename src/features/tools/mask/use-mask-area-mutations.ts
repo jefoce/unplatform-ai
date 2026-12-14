@@ -3,6 +3,7 @@
 import { useEffect, useRef } from 'react'
 
 import type { MaskAreaRect, MaskAreaShape } from '@/core/mask/areas'
+import type { MaskTransport } from '@/core/mask/transport'
 
 import type { MaskPoint } from './mask-area-geometry'
 import { type MaskAreaItem, updateArea } from './mask-area-model'
@@ -18,6 +19,7 @@ interface UseMaskAreaMutationsParams {
   width: number
   height: number
   load: (mask: Uint8Array) => void
+  transport: MaskTransport
 }
 
 export interface MaskAreaMutations {
@@ -32,7 +34,7 @@ export interface MaskAreaMutations {
  * Rect move, resize, delete and shape changes for the area list.
  */
 export function useMaskAreaMutations(params: UseMaskAreaMutationsParams): MaskAreaMutations {
-  const { areas, setAreas, activeId, setActiveId, history, width, height, load } = params
+  const { areas, setAreas, activeId, setActiveId, history, width, height, load, transport } = params
   const areasRef = useRef(areas)
 
   useEffect(() => {
@@ -68,7 +70,7 @@ export function useMaskAreaMutations(params: UseMaskAreaMutationsParams): MaskAr
   }
 
   const onDeleteArea = (id: string) => {
-    deleteAreaOf({ areasRef, activeId, width, height, id, setAreas, setActiveId, load })
+    deleteAreaOf({ areasRef, activeId, width, height, id, setAreas, setActiveId, load, transport })
   }
 
   const onSetShape = (id: string, shape: MaskAreaShape) => {

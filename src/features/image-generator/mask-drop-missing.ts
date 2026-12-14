@@ -8,7 +8,7 @@ import { type MaskDoc, maskRefUsages } from '@/core/mask/areas'
 import { syncMaskRegionCount } from '@/features/shared/mask-regions-store'
 
 import { discardMaskFiles, docRemovingRef } from './mask-doc'
-import { refreshMaskPrompt } from './mask-prompt'
+import { refreshMaskPrompt, rewriteMaskDocRefs } from './mask-prompt'
 import { currentImagePreset } from './preset'
 
 interface MaskDropState {
@@ -84,7 +84,8 @@ export function dropMissingMaskReferences(params: DropMissingReferencesParams): 
   let maskDoc: MaskDoc | null = null
 
   if (!isNil(previous.maskDoc)) {
-    let current = previous.maskDoc
+    const oldDoc = previous.maskDoc
+    let current = oldDoc
 
     for (const usage of maskRefUsages(current)) {
       if (missing.has(usage.refId)) {
@@ -92,7 +93,11 @@ export function dropMissingMaskReferences(params: DropMissingReferencesParams): 
       }
     }
 
-    maskDoc = current
+    maskDoc = rewriteMaskDocRefs({
+      preset: currentImagePreset(previous.presetId),
+      oldDoc,
+      newDoc: current,
+    })
   }
 
   const hasChange = references.length !== previous.references.length || maskDoc !== previous.maskDoc

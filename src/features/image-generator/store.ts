@@ -32,6 +32,7 @@ import {
 import { discardMaskFiles } from './mask-doc'
 import { currentImagePreset, imageReferenceMax } from './preset'
 import { createMaskActions, type MaskActions } from './store-mask-actions'
+import { createPromptAction } from './store-prompt'
 import { clampReferences } from './store-references'
 
 const ImageDraftSchema = ImageInputSchema.omit({ maskRefIds: true }).extend({
@@ -147,9 +148,7 @@ export const useImageGeneratorStore = createDraftStore<ImageGeneratorState, Imag
           return { modelTitle: title, modelBadge: badge, modelIcon: icon }
         })
       },
-      setPrompt: (prompt) => {
-        set({ prompt })
-      },
+      ...createPromptAction(set),
       setCount: (count) => {
         set({ count: clampImageCount(count) })
       },

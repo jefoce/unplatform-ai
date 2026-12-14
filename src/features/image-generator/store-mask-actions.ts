@@ -18,7 +18,13 @@ import {
   refPlaceholder,
 } from './mask-doc'
 import { dropMissingMaskReferences } from './mask-drop-missing'
-import { refreshMaskPrompt, resetMaskPromptLines, startMaskPrompt } from './mask-prompt'
+import {
+  refreshMaskPrompt,
+  resetMaskPromptLines,
+  rewriteMaskDocRefs,
+  startMaskPrompt,
+  syncMaskDocPrompt,
+} from './mask-prompt'
 import { type ApplyMaskSetParams, maskSetPatch } from './mask-set'
 import { currentImagePreset } from './preset'
 import { clampReferences } from './store-references'
@@ -67,6 +73,14 @@ function createMaskDraftActions(
   return {
     restoreMask: (params) => {
       const { doc, primaryImageId, sourceRecordId, prompt, masks, uploads } = params
+      const uploadsById = { ...get().uploadsById, ...keyBy(uploads, 'id') }
+
+      const syncedDoc = syncMaskDocPrompt({
+        preset: currentImagePreset(get().presetId),
+        doc,
+        uploads: uploadsById,
+        prompt,
+      })
 
       resetMaskPromptLines()
       discardMaskFiles(get().maskDoc)
@@ -74,10 +88,10 @@ function createMaskDraftActions(
       set({
         maskPrimaryImageId: primaryImageId,
         maskSourceRecordId: sourceRecordId,
-        maskDoc: doc,
+        maskDoc: syncedDoc,
         masks: [...masks],
         maskSavedPrompt: prompt,
-        uploadsById: { ...get().uploadsById, ...keyBy(uploads, 'id') },
+        uploadsById,
         prompt,
         references: [],
       })
@@ -147,6 +161,35 @@ function skippedToast(skipped: number, reason: string | null): void {
   toast(`Skipped ${skipped} file${suffix} (${reason ?? 'unsupported file'})`)
 }
 
+interface RemovedMaskRefParams {
+  state: MaskState
+  id: string
+}
+
+function removedMaskRefPatch(
+  params: RemovedMaskRefParams,
+): Pick<MaskState, 'maskDoc' | 'prompt'> | null {
+  const { state, id } = params
+
+  if (isNil(state.maskDoc)) {
+    return null
+  }
+
+  const preset = currentImagePreset(state.presetId)
+  const nextDoc = docRemovingRef(state.maskDoc, id)
+  const maskDoc = rewriteMaskDocRefs({ preset, oldDoc: state.maskDoc, newDoc: nextDoc })
+
+  return {
+    maskDoc,
+    prompt: refreshMaskPrompt({
+      preset,
+      doc: maskDoc,
+      uploads: state.uploadsById,
+      currentPrompt: state.prompt,
+    }),
+  }
+}
+
 function createMaskRefActions(
   set: MaskSetState,
   get: MaskGetState,
@@ -197,23 +240,13 @@ function createMaskRefActions(
       skippedToast(skipped, reason)
     },
     removeMaskRef: (id) => {
-      const state = get()
+      const patch = removedMaskRefPatch({ state: get(), id })
 
-      if (isNil(state.maskDoc)) {
+      if (isNil(patch)) {
         return
       }
 
-      const doc = docRemovingRef(state.maskDoc, id)
-
-      set({
-        maskDoc: doc,
-        prompt: refreshMaskPrompt({
-          preset: currentImagePreset(state.presetId),
-          doc,
-          uploads: state.uploadsById,
-          currentPrompt: state.prompt,
-        }),
-      })
+      set(patch)
     },
     moveMaskRefs: (order) => {
       set((state) => {
