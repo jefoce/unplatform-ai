@@ -139,11 +139,11 @@ export function rewriteRefAreaPrompts<T extends RefAreaFields>(
     const oldPrompt = oldArea.prompt
 
     if (isDefaultStoredBody(oldPrompt, oldArea.refId)) {
-      if (isOwnRefRemoved) {
-        return { ...area, prompt: '' }
+      if (isNil(oldArea.refId)) {
+        return { ...area, prompt: oldPrompt }
       }
 
-      return { ...area, prompt: oldPrompt }
+      return { ...area, prompt: '' }
     }
 
     const next = rewriteBody({

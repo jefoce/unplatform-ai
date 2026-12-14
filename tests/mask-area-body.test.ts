@@ -58,6 +58,19 @@ describe('rewriteRefAreaPrompts', () => {
     expect(result[0]?.prompt).toBe('')
   })
 
+  it('regenerates a default body when an earlier reference is removed', () => {
+    const old = [
+      area('a1', 'ref-a', ''),
+      area('a2', 'ref-b', 'blend in image 4 naturally, match light and perspective.'),
+    ]
+
+    const next = [area('a1', null, ''), area('a2', 'ref-b', old[1]?.prompt)]
+
+    const result = rewriteRefAreaPrompts({ oldAreas: old, newAreas: next, transport: 'guide' })
+
+    expect(result[1]?.prompt).toBe('')
+  })
+
   it('renumbers the remaining image tokens after one reference is removed', () => {
     const old = [
       area('a1', 'ref-a', 'make it snow using image 4'),
