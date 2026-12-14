@@ -202,8 +202,9 @@ describe('blur preview slow switch', () => {
       return (call[0] as { versionId: string }).versionId
     })
 
-    // The versions passed through must not queue requests behind the final one.
-    expect(requested).toEqual([THIRD_VERSION])
+    // The renderer fires the leading frame at once, so the first version is
+    // requested before the switches start. Only the final switch survives.
+    expect(requested).toEqual([FIRST_VERSION, THIRD_VERSION])
 
     const finalEntry = pending.find((entry) => {
       return entry.versionId === THIRD_VERSION

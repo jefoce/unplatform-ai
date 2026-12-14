@@ -140,13 +140,13 @@ export function useBlurPreview(params: UseBlurPreviewParams): BlurPreviewState {
 
     sourceRef.current = sourceKey
 
-    if (isSourceChange && !isKeepPrevious) {
+    if (isSourceChange && !isKeepPrevious && isNil(cached)) {
       // The viewer drops the shown preview before the next source lands.
       useBlurPreviewStore.getState().resetTarget()
     }
 
     renderer.setTarget({ recordId, versionId, strength, focus, maxSide })
-  }, [renderer, canPreview, recordId, versionId, strength, focus, maxSide, isKeepPrevious])
+  }, [renderer, canPreview, recordId, versionId, strength, focus, maxSide, isKeepPrevious, cached])
 
   if (!canPreview) {
     return EMPTY_PREVIEW
