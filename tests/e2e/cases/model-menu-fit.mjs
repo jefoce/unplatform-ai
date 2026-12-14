@@ -134,6 +134,22 @@ async function assertTitlesFit(driver, label) {
   if (truncated.length > 0) {
     throw new Error(`${label}: truncated titles ${truncated.join(', ')}`)
   }
+
+  const checkWidths = await driver.evaluate(`(() => {
+    return [...document.querySelectorAll('[data-model-menu] [data-model-title]')].map((title) => {
+      const row = title.closest('button')
+      const slot = row === null ? null : row.querySelector('[data-model-check]')
+      return slot === null ? null : Math.round(slot.getBoundingClientRect().width * 10) / 10
+    })
+  })()`)
+
+  if (checkWidths.some((width) => width === null)) {
+    throw new Error(`${label}: a model row has no check slot`)
+  }
+
+  if (new Set(checkWidths).size > 1) {
+    throw new Error(`${label}: the model check slots differ ${JSON.stringify(checkWidths)}`)
+  }
 }
 
 /**
