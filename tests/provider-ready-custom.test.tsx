@@ -13,7 +13,7 @@ import { useCredits } from '@/lib/api/credits'
 import type * as EndpointsStatusModule from '@/lib/api/endpoints-status'
 import { hasReadyEndpoint, useEndpointsStatus } from '@/lib/api/endpoints-status'
 
-import type { CatalogEntry } from '../src/core/catalog'
+import { type CatalogEntry, catalogEntryReason } from '../src/core/catalog'
 
 vi.mock('@/features/settings/use-secrets', () => {
   return { useSecrets: vi.fn() }
@@ -209,30 +209,39 @@ describe('ready gate', () => {
     expect(result.current.reason).toBe(reason)
   })
 
-  it('reports a stale workflow with the Generate hint', () => {
+  it('runs a stale workflow and keeps its warning in the picker row', () => {
     mockEndpoints.mockReturnValue({ endpoints: [endpoint()], isLoading: false, error: null })
 
-    setCatalog([customEntry({ reason: 'Workflow changed in ComfyUI since the last save' })])
+    const entry = customEntry({ reason: 'Workflow changed in ComfyUI since the last save' })
+
+    setCatalog([entry])
 
     const { result } = renderReady('custom.cu1.wan22', 'video')
 
-    expect(result.current.reason).toBe(STALE_REASON)
+    expect(result.current.isReady).toBe(true)
+    expect(result.current.reason).toBeNull()
+    expect(catalogEntryReason(entry)).toBe(STALE_REASON)
   })
 
-  it('clears the stale reason when the same model turns ready', () => {
+  it('keeps the stale row warning until the same model turns ready', () => {
     mockEndpoints.mockReturnValue({ endpoints: [endpoint()], isLoading: false, error: null })
 
-    setCatalog([customEntry({ reason: 'Workflow changed in ComfyUI since the last save' })])
+    const stale = customEntry({ reason: 'Workflow changed in ComfyUI since the last save' })
+    const ready = customEntry()
+
+    setCatalog([stale])
 
     const { result, rerender } = renderReady('custom.cu1.wan22', 'video')
 
-    expect(result.current.reason).toBe(STALE_REASON)
+    expect(result.current.isReady).toBe(true)
+    expect(catalogEntryReason(stale)).toBe(STALE_REASON)
 
-    setCatalog([customEntry()])
+    setCatalog([ready])
     rerender()
 
     expect(result.current.isReady).toBe(true)
     expect(result.current.reason).toBeNull()
+    expect(catalogEntryReason(ready)).toBeNull()
   })
 
   it('reports a custom preset gone from the catalog and closes Generate', () => {
