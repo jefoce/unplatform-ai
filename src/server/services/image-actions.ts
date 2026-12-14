@@ -2,6 +2,7 @@ import 'server-only'
 
 import { isNil } from 'lodash-es'
 
+import { maskUploadIds } from '@/core/mask/areas'
 import { type ImageOutput, type ImageRecord, isImageActive } from '@/core/schemas/image-record'
 
 import { cancelScheduledImageSubmit } from '../jobs/image-submit-queue'
@@ -15,6 +16,7 @@ import {
   removeImageOutputFile,
   saveImage,
 } from '../repos/images'
+import { uploadIdsForSourceRecord } from '../repos/upload-record'
 import { withLock } from '../sync/lock'
 
 export type DeleteImageResult = 'deleted' | 'not_found' | 'active'
@@ -171,7 +173,7 @@ export async function deleteImage(id: string): Promise<DeleteImageResult> {
     await deleteRecordCascade({
       recordId: id,
       refs: imageMediaRefs(record),
-      uploadIds: record.input.references,
+      uploadIds: [...maskUploadIds(record.input), ...(await uploadIdsForSourceRecord(id))],
     })
 
     for (const child of attached) {
@@ -181,7 +183,7 @@ export async function deleteImage(id: string): Promise<DeleteImageResult> {
       await deleteRecordCascade({
         recordId: child.id,
         refs: imageMediaRefs(child),
-        uploadIds: child.input.references,
+        uploadIds: [...maskUploadIds(child.input), ...(await uploadIdsForSourceRecord(child.id))],
       })
     }
 

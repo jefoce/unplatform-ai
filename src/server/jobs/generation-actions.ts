@@ -15,6 +15,7 @@ import { instanceIdOf } from '../providers/custom/record-instance'
 import { getVideoProvider } from '../providers/registry'
 import type { JobSnapshot } from '../providers/types'
 import { deleteGenerationFiles, getGeneration, saveGeneration } from '../repos/generations'
+import { uploadIdsForSourceRecord } from '../repos/upload-record'
 import { withLock } from '../sync/lock'
 import { forgetDownload, isDownloadQueued, queueDownload } from './download-queue'
 import { deleteRecordCascade, videoMediaRefs } from './record-cascade'
@@ -79,7 +80,7 @@ export function deleteGeneration(id: string): Promise<DeleteResult> {
     await deleteRecordCascade({
       recordId: id,
       refs: videoMediaRefs(id),
-      uploadIds: inputIds(record.input),
+      uploadIds: [...inputIds(record.input), ...(await uploadIdsForSourceRecord(id))],
     })
 
     forgetDownload(id)
