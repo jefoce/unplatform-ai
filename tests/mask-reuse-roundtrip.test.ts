@@ -63,6 +63,26 @@ function docWithRef(primaryId: string, refId: string): MaskDoc {
   }
 }
 
+function docWithTwoRefs(primaryId: string, firstRefId: string, secondRefId: string): MaskDoc {
+  const doc = docWithRef(primaryId, firstRefId)
+
+  return {
+    ...doc,
+    areas: [
+      ...doc.areas,
+      {
+        id: 'file-b',
+        shape: 'brush',
+        rect: { x: 0.5, y: 0.5, w: 0.2, h: 0.2 },
+        maskFile: 'file-b',
+        refId: secondRefId,
+        refVersionId: null,
+        createdAt: new Date(0).toISOString(),
+      },
+    ],
+  }
+}
+
 beforeEach(() => {
   resetReuseSwaps()
   mocks.loadMaskFiles.mockReset()
@@ -128,5 +148,43 @@ describe('reuse a masked generation', () => {
 
     expect(state.masks).toEqual([PNG])
     expect(state.prompt).toContain('keep the face')
+  })
+
+  it('drops a missing mask ref and renumbers the remaining tokens on reuse', async () => {
+    const primary = upload('mask-primary', 'image')
+    const missing = upload('mask-missing', 'image')
+    const kept = upload('mask-kept', 'image')
+    const doc = docWithTwoRefs(primary.id, missing.id, kept.id)
+    const uploads = { [primary.id]: primary, [missing.id]: missing, [kept.id]: kept }
+    const storedPrompt = startMaskPrompt({
+      preset: SEEDREAM_5_FLASH,
+      doc,
+      uploads,
+      userText: 'a cat',
+    })
+    const body = imageInputFromState({
+      ...useImageGeneratorStore.getState(),
+      prompt: storedPrompt,
+      maskPrimaryImageId: primary.id,
+      maskDoc: doc,
+      masks: [PNG],
+    })
+
+    mocks.fetchUploadsByIds.mockResolvedValue([primary, kept])
+
+    const base = required(imageItemsOf(['reuse-output'])[0], 'image item')
+    const source = { ...base.source, input: { ...base.source.input, ...body } }
+
+    await reuseImagePrompt({ ...base, source })
+
+    const state = useImageGeneratorStore.getState()
+
+    expect(
+      state.maskDoc?.areas.map((entry) => {
+        return entry.refId
+      }),
+    ).toEqual([null, kept.id])
+    expect(state.prompt).not.toContain('image 4')
+    expect(state.prompt).toContain('blend in image 3 naturally')
   })
 })

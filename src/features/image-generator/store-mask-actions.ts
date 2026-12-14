@@ -5,7 +5,7 @@ import { toast } from 'sonner'
 import type { StoreApi } from 'zustand'
 
 import type { UploadsById } from '@/core/api/uploads'
-import type { MaskDoc } from '@/core/mask/areas'
+import { type MaskDoc, maskRefUsages } from '@/core/mask/areas'
 import { imageMaskRefMax } from '@/core/mask/images'
 import type { UploadItem } from '@/core/schemas/upload-item'
 import { syncMaskRegionCount, useMaskRegionsStore } from '@/features/shared/mask-regions-store'
@@ -73,14 +73,25 @@ function createMaskDraftActions(
   return {
     restoreMask: (params) => {
       const { doc, primaryImageId, sourceRecordId, prompt, masks, uploads } = params
-      const uploadsById = { ...get().uploadsById, ...keyBy(uploads, 'id') }
+      const preset = currentImagePreset(get().presetId)
+      const fetched = keyBy(uploads, 'id')
+      const uploadsById = { ...get().uploadsById, ...fetched }
+      const syncedDoc = syncMaskDocPrompt({ preset, doc, uploads: uploadsById, prompt })
+      let nextDoc = syncedDoc
 
-      const syncedDoc = syncMaskDocPrompt({
-        preset: currentImagePreset(get().presetId),
-        doc,
-        uploads: uploadsById,
-        prompt,
-      })
+      for (const usage of maskRefUsages(syncedDoc)) {
+        if (isNil(fetched[usage.refId])) {
+          nextDoc = docRemovingRef(nextDoc, usage.refId)
+        }
+      }
+
+      const hasMissingRefs = nextDoc !== syncedDoc
+      const maskDoc = hasMissingRefs
+        ? rewriteMaskDocRefs({ preset, oldDoc: syncedDoc, newDoc: nextDoc })
+        : syncedDoc
+      const nextPrompt = hasMissingRefs
+        ? refreshMaskPrompt({ preset, doc: maskDoc, uploads: uploadsById, currentPrompt: prompt })
+        : prompt
 
       resetMaskPromptLines()
       discardMaskFiles(get().maskDoc)
@@ -88,11 +99,11 @@ function createMaskDraftActions(
       set({
         maskPrimaryImageId: primaryImageId,
         maskSourceRecordId: sourceRecordId,
-        maskDoc: syncedDoc,
+        maskDoc,
         masks: [...masks],
-        maskSavedPrompt: prompt,
+        maskSavedPrompt: nextPrompt,
         uploadsById,
-        prompt,
+        prompt: nextPrompt,
         references: [],
       })
     },
