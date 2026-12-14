@@ -1,5 +1,7 @@
+import { isNil } from 'lodash-es'
 import { describe, expect, it } from 'vitest'
 
+import { isOneOf } from '@/core/guards'
 import { VIDEO_PRESETS } from '@/core/presets'
 import { findImagePreset } from '@/core/presets/image'
 import type { VideoPreset } from '@/core/presets/video/types'
@@ -86,22 +88,28 @@ describe('every listed image SKU prices', () => {
     const plain = imageQuote(presetId, 0)
     const withRef = imageQuote(presetId, 2)
 
-    expect(plain).not.toBeNull()
-    expect(withRef).not.toBeNull()
-    expect(withRef).toBeGreaterThan(plain as number)
+    if (isNil(plain) || isNil(withRef)) {
+      throw new Error(`Missing image quote for ${presetId}`)
+    }
+
+    expect(withRef).toBeGreaterThan(plain)
   })
 })
 
 describe('every listed video SKU prices', () => {
   const listed = VIDEO_PRESETS.filter((preset) => {
-    return LISTED_VIDEO_IDS.includes(preset.id as (typeof LISTED_VIDEO_IDS)[number])
+    return isOneOf(LISTED_VIDEO_IDS, preset.id)
   })
 
   it('covers every listed video model', () => {
     expect(listed).toHaveLength(LISTED_VIDEO_IDS.length)
   })
 
-  it.each(listed.map((preset) => {return preset.id}))('prices %s', (presetId) => {
+  it.each(
+    listed.map((preset) => {
+      return preset.id
+    }),
+  )('prices %s', (presetId) => {
     const preset = VIDEO_PRESETS.find((entry) => {
       return entry.id === presetId
     })
@@ -113,26 +121,31 @@ describe('every listed video SKU prices', () => {
     expect(videoQuote(preset, 0)).not.toBeNull()
   })
 
-  it.each(listed.map((preset) => {return preset.id}))(
-    'bills reference video seconds for %s the way its SKU declares',
-    (presetId) => {
-      const preset = VIDEO_PRESETS.find((entry) => {
-        return entry.id === presetId
-      })
+  it.each(
+    listed.map((preset) => {
+      return preset.id
+    }),
+  )('bills reference video seconds for %s the way its SKU declares', (presetId) => {
+    const preset = VIDEO_PRESETS.find((entry) => {
+      return entry.id === presetId
+    })
 
-      if (preset === undefined) {
-        throw new Error(`Missing video preset ${presetId}`)
-      }
+    if (preset === undefined) {
+      throw new Error(`Missing video preset ${presetId}`)
+    }
 
-      const factor = preset.bindings[0].pricing.referenceVideoFactor ?? 0
-      const plain = videoQuote(preset, 0) as number
-      const withRef = videoQuote(preset, 2) as number
+    const factor = preset.bindings[0].pricing.referenceVideoFactor ?? 0
+    const plain = videoQuote(preset, 0)
+    const withRef = videoQuote(preset, 2)
 
-      if (factor > 0) {
-        expect(withRef).toBeGreaterThan(plain)
-      } else {
-        expect(withRef).toBe(plain)
-      }
-    },
-  )
+    if (isNil(plain) || isNil(withRef)) {
+      throw new Error(`Missing video quote for ${presetId}`)
+    }
+
+    if (factor > 0) {
+      expect(withRef).toBeGreaterThan(plain)
+    } else {
+      expect(withRef).toBe(plain)
+    }
+  })
 })
