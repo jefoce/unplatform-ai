@@ -72,6 +72,35 @@ function listText(price: number | null, listPrice: number | null): string | null
   return formatUsd(listPrice)
 }
 
+interface PriceBlockParams {
+  price: number
+  list: string | null
+  format: (value: number) => string
+}
+
+/**
+ * Final price above the smaller muted list price.
+ */
+function priceBlock(params: PriceBlockParams) {
+  const { price, list, format } = params
+
+  return (
+    <span data-price-block className="flex shrink-0 flex-col items-center leading-tight">
+      <span data-price-final className="whitespace-nowrap">
+        <Price current={price} format={format} tone="onAccent" />
+      </span>
+      {!isNil(list) && (
+        <span
+          data-price-list
+          className="text-xxs whitespace-nowrap text-on-accent/55 tabular-nums line-through"
+        >
+          {list}
+        </span>
+      )}
+    </span>
+  )
+}
+
 /**
  * Full-width action for the generator panel.
  */
@@ -98,7 +127,9 @@ function panelContent(params: PanelContentParams) {
 
   return (
     <>
-      {actionText(label)}
+      <span data-action-label className="whitespace-nowrap">
+        {actionText(label)}
+      </span>
       {isWorking && (
         <ProgressMark
           view={progressView({ phase: 'running', progress: null })}
@@ -106,18 +137,7 @@ function panelContent(params: PanelContentParams) {
           spinnerTone={tone}
         />
       )}
-      {isPriceShown && (
-        <>
-          {!isNil(list) && (
-            <span data-price-list className="text-xs text-fg/60 tabular-nums line-through">
-              {list}
-            </span>
-          )}
-          <span data-price-final>
-            <Price current={price} format={format} tone="onAccent" />
-          </span>
-        </>
-      )}
+      {isPriceShown && !isNil(price) && priceBlock({ price, list, format })}
     </>
   )
 }
@@ -158,7 +178,13 @@ function compactContent(params: CompactContentParams) {
 
   return (
     <>
-      <span className={cn('flex items-center gap-1.5 text-xs font-bold', !isTool && 'uppercase')}>
+      <span
+        data-action-label
+        className={cn(
+          'flex items-center gap-1.5 text-xs font-bold whitespace-nowrap',
+          !isTool && 'uppercase',
+        )}
+      >
         {actionText(label)}
         {isWorking && (
           <ProgressMark
@@ -168,16 +194,9 @@ function compactContent(params: CompactContentParams) {
           />
         )}
       </span>
-      {isPriceShown && (
-        <span className="flex items-center gap-1.5 text-xs font-medium whitespace-nowrap tabular-nums">
-          {!isNil(list) && (
-            <span data-price-list className="text-fg/60 line-through @max-price-list:hidden">
-              {list}
-            </span>
-          )}
-          <span data-price-final>{priceLabel}</span>
-        </span>
-      )}
+      {isPriceShown &&
+        !isNil(price) &&
+        priceBlock({ price, list, format: isApproximate ? formatEstimate : formatUsd })}
     </>
   )
 }

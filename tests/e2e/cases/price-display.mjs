@@ -16,7 +16,7 @@ function sleep(ms) {
  * more than one estimate mark.
  */
 async function assertGeneratePrice(params) {
-  const { driver, label, expected } = params
+  const { driver, label, expected, expectList = false } = params
 
   await driver.waitFor(
     `[...document.querySelectorAll('[data-landmark="generate-action"]')].some((node) => {
@@ -32,15 +32,50 @@ async function assertGeneratePrice(params) {
       return node.getClientRects().length > 0 && node.closest('[inert]') === null
     })
     if (action === undefined) return null
+    const rect = (node) => {
+      const box = node.getBoundingClientRect()
+      return { top: box.top, bottom: box.bottom, height: box.height }
+    }
+    const block = action.querySelector('[data-price-block]')
+    const label = action.querySelector('[data-action-label]')
+    const final = action.querySelector('[data-price-final]')
+    const list = action.querySelector('[data-price-list]')
     return {
       text: action.innerText.trim(),
       list: [...action.querySelectorAll('[data-price-list]')].map((node) => node.textContent.trim()),
       final: [...action.querySelectorAll('[data-price-final]')].map((node) => node.textContent.trim()),
+      block: block === null ? null : rect(block),
+      label: label === null ? null : rect(label),
+      finalRect: final === null ? null : rect(final),
+      listRect: list === null ? null : rect(list),
+      finalSize: final === null ? null : Number.parseFloat(getComputedStyle(final).fontSize),
+      listSize: list === null ? null : Number.parseFloat(getComputedStyle(list).fontSize),
     }
   })()`)
 
   if (read === null) {
     throw new Error(`${label}: the Generate action is missing`)
+  }
+
+  if (read.block === null || read.label === null) {
+    throw new Error(`${label}: the Generate price block is missing ${JSON.stringify(read)}`)
+  }
+
+  const blockCenter = (read.block.top + read.block.bottom) / 2
+  const labelCenter = (read.label.top + read.label.bottom) / 2
+
+  if (Math.abs(blockCenter - labelCenter) > 1) {
+    throw new Error(`${label}: the price block is off centre ${JSON.stringify(read)}`)
+  }
+
+  if (read.listRect !== null && read.finalRect !== null) {
+    if (read.listRect.top < read.finalRect.bottom - 1) {
+      throw new Error(`${label}: the struck price is not below the final ${JSON.stringify(read)}`)
+    }
+
+    if (read.listSize === null || read.finalSize === null || read.listSize >= read.finalSize) {
+      throw new Error(`${label}: the struck price is not smaller ${JSON.stringify(read)}`)
+    }
   }
 
   if (read.final.length !== 1) {
@@ -49,6 +84,10 @@ async function assertGeneratePrice(params) {
 
   if (read.list.length > 1) {
     throw new Error(`${label}: Generate kept several struck prices ${JSON.stringify(read)}`)
+  }
+
+  if (expectList && read.list.length !== 1) {
+    throw new Error(`${label}: Generate is missing the struck list price ${JSON.stringify(read)}`)
   }
 
   if ((read.text.match(/≈/gu) ?? []).length > 1) {
@@ -226,7 +265,7 @@ async function videoPanelGenerateCase(context) {
 
   await openApp(context)
   await gotoTab(driver, 'Video')
-  await assertGeneratePrice({ driver, label: 'video panel' })
+  await assertGeneratePrice({ driver, label: 'video panel', expectList: true })
 }
 
 export const widths = [1440, 2560]
@@ -357,5 +396,6 @@ export const priceDisplayCases = [
     name: 'pricing/video-panel-generate',
     run: videoPanelGenerateCase,
     needsSeed: false,
+    serverEnv: { E2E_PRICE_DISCOUNT: '0.4' },
   },
 ]
