@@ -7,7 +7,13 @@ import { primaryBinding } from '@/core/presets/common/bindings'
 import { endpointIdFromPresetId, isCustomPresetId } from '@/core/presets/custom'
 import type { ImagePreset } from '@/core/presets/image/types'
 import { imagePriceContext } from '@/core/pricing/image-context'
-import { imageUnitOf, quoteWithFallback, unknownMaskQuote } from '@/core/pricing/quote'
+import { lastActualImagePrice } from '@/core/pricing/learned'
+import {
+  imageUnitOf,
+  learnedImageQuote,
+  quoteWithFallback,
+  unknownMaskQuote,
+} from '@/core/pricing/quote'
 import type { PriceQuote, PricingConfig, Quote, SkuTable } from '@/core/pricing/types'
 import type { CustomEndpoint } from '@/core/schemas/custom-endpoint'
 import type { ImageCost, ImageGenerationInput } from '@/core/schemas/image-record'
@@ -17,6 +23,7 @@ import { resolveRunPricing } from '../pricing/endpoints'
 import { type LivePricing, loadLivePricing } from '../pricing/live'
 import { getEndpoint } from '../providers/custom/endpoint-source'
 import { resolveCustomRunPrice } from '../providers/custom/pricing'
+import { listImages } from '../repos/images'
 
 interface ImagePriceParams {
   preset: ImagePreset
@@ -46,6 +53,29 @@ function maskUnknownPriceOrThrow(params: MaskUnknownPriceParams): ImagePrice {
   }
 
   return { estimatedUsd: null, priceSource: 'unknown', quote: unknownMaskQuote(pricing) }
+}
+
+interface UnpricedImagePriceParams {
+  preset: ImagePreset
+  input: ImageGenerationInput
+  pricing: PricingConfig
+  hasMask: boolean
+}
+
+async function unpricedImagePrice(params: UnpricedImagePriceParams): Promise<ImagePrice> {
+  const { preset, input, pricing, hasMask } = params
+  const records = await listImages()
+  const actualUsd = lastActualImagePrice({ preset, input, records })
+
+  if (isNil(actualUsd)) {
+    return maskUnknownPriceOrThrow({ pricing, hasMask })
+  }
+
+  return {
+    estimatedUsd: actualUsd,
+    priceSource: 'fallback',
+    quote: learnedImageQuote({ pricing, actualUsd, count: input.count }),
+  }
 }
 
 /**
@@ -82,7 +112,12 @@ export async function priceImage(params: ImagePriceParams): Promise<ImagePrice> 
   const result = quoteWithFallback({ preset, binding: resolved, ctx, skus })
 
   if (isNil(result)) {
-    return maskUnknownPriceOrThrow({ pricing, hasMask: ctx.hasMask === true })
+    return unpricedImagePrice({
+      preset,
+      input,
+      pricing,
+      hasMask: ctx.hasMask === true,
+    })
   }
 
   const discount = live?.discountPct ?? 0
@@ -102,6 +137,7 @@ export async function priceImage(params: ImagePriceParams): Promise<ImagePrice> 
       perImageUsd: result.perUnit,
       unit: imageUnitOf(pricing),
       isApproximate: result.isApproximate,
+      isLearned: false,
     },
   }
 }

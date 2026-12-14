@@ -108,7 +108,13 @@ afterEach(() => {
 describe('image bar controls', () => {
   it('gives every control the same height, background and text size', () => {
     const { container } = render(
-      <ImagePromptControls preset={PRESET} onSubmit={handleSubmit} warnings={[]} generate={null} />,
+      <ImagePromptControls
+        preset={PRESET}
+        onSubmit={handleSubmit}
+        warnings={[]}
+        generate={null}
+        priceHint={null}
+      />,
     )
 
     const row = required(container.querySelector('[data-image-controls]'), 'image control row')
@@ -134,7 +140,13 @@ describe('image bar controls', () => {
     useImageGeneratorStore.setState({ maskPrimaryImageId: 'primary' })
 
     render(
-      <ImagePromptControls preset={PRESET} onSubmit={handleSubmit} warnings={[]} generate={null} />,
+      <ImagePromptControls
+        preset={PRESET}
+        onSubmit={handleSubmit}
+        warnings={[]}
+        generate={null}
+        priceHint={null}
+      />,
     )
 
     expect(screen.getByRole('button', { name: 'Mask' }).getAttribute('data-mask-active')).toBe(
@@ -144,7 +156,13 @@ describe('image bar controls', () => {
 
   it('opens the reference picker outside mask mode', () => {
     render(
-      <ImagePromptControls preset={PRESET} onSubmit={handleSubmit} warnings={[]} generate={null} />,
+      <ImagePromptControls
+        preset={PRESET}
+        onSubmit={handleSubmit}
+        warnings={[]}
+        generate={null}
+        priceHint={null}
+      />,
     )
 
     fireEvent.click(screen.getByRole('button', { name: 'Add references' }))
@@ -158,7 +176,13 @@ describe('mask mode buttons', () => {
     useImageGeneratorStore.setState({ maskPrimaryImageId: 'primary' })
 
     render(
-      <ImagePromptControls preset={PRESET} onSubmit={handleSubmit} warnings={[]} generate={null} />,
+      <ImagePromptControls
+        preset={PRESET}
+        onSubmit={handleSubmit}
+        warnings={[]}
+        generate={null}
+        priceHint={null}
+      />,
     )
 
     fireEvent.click(screen.getByRole('button', { name: 'Mask' }))
@@ -191,7 +215,13 @@ describe('mask mode buttons', () => {
     useImageGeneratorStore.setState({ maskPrimaryImageId: 'primary' })
 
     render(
-      <ImagePromptControls preset={PRESET} onSubmit={handleSubmit} warnings={[]} generate={null} />,
+      <ImagePromptControls
+        preset={PRESET}
+        onSubmit={handleSubmit}
+        warnings={[]}
+        generate={null}
+        priceHint={null}
+      />,
     )
 
     const addButton = screen.getByRole('button', { name: 'Add references' })

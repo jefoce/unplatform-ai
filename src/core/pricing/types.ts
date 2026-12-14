@@ -124,6 +124,7 @@ export interface PriceQuote {
   listUsd: number | null
   discount: number
   isApproximate: boolean
+  isLearned: boolean
   unit: PriceUnit
   perImageUsd: number | null
 }
