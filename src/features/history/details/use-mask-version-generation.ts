@@ -54,7 +54,7 @@ export function maskDisplayItemOf(view: MaskVersionGeneration | null): ImageGrid
  * Run behind a Mask edit version or its raw output. Other versions keep the
  * record details, so a generation without a mask doc is not shown.
  */
-export function maskRunGenerationOf(
+function maskRunGenerationOf(
   version: EditVersion | null,
   generation: ImageRecord | null,
 ): MaskVersionGeneration | null {
