@@ -145,6 +145,7 @@ describe('mask restore', () => {
       primaryImageId: 'primary',
       sourceRecordId: 'card-1',
       prompt: 'Area 2 (right, x 50–70%, y 50–70%): blend it',
+      masks: [],
       uploads: [upload('primary'), upload('ref-1')],
     })
 
@@ -169,6 +170,7 @@ describe('mask restore', () => {
       primaryImageId: 'primary',
       sourceRecordId: null,
       prompt: '',
+      masks: [],
       uploads: [upload('primary')],
     })
 
@@ -185,6 +187,7 @@ describe('mask restore', () => {
       primaryImageId: 'primary',
       sourceRecordId: null,
       prompt: '',
+      masks: [],
       uploads: [upload('primary'), upload('ref-1')],
     })
 

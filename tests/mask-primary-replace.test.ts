@@ -154,6 +154,7 @@ describe('mask restore over an existing mask', () => {
       primaryImageId: 'next',
       sourceRecordId: null,
       prompt: 'next prompt',
+      masks: [],
       uploads: [],
     })
 

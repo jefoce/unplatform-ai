@@ -179,6 +179,7 @@ interface MaskSnapshot {
   primaryImageId: string
   sourceRecordId: string | null
   prompt: string
+  masks: string[]
   uploads: UploadItem[]
   referenceUploads: UploadItem[]
 }
@@ -208,6 +209,7 @@ function maskSnapshotOf(): MaskSnapshot | null {
     primaryImageId: maskPrimaryImageId,
     sourceRecordId: store.maskSourceRecordId ?? null,
     prompt: store.prompt,
+    masks: store.masks,
     uploads: Object.values(store.uploadsById),
     referenceUploads: referenceUploadsOf(store.references, store.uploadsById),
   }
@@ -221,6 +223,7 @@ function restoreMaskSnapshot(snapshot: MaskSnapshot): void {
     primaryImageId: snapshot.primaryImageId,
     sourceRecordId: snapshot.sourceRecordId,
     prompt: snapshot.prompt,
+    masks: snapshot.masks,
     uploads: snapshot.uploads,
   })
 
