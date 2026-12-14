@@ -90,6 +90,7 @@ export interface MaskEditorState {
   onDeleteArea: (id: string) => void
   onAssignRef: (id: string, refId: string | null) => void
   onUnassignRef: (refId: string) => void
+  onRemoveReference: (refId: string) => void
   onRemoveRef: (refId: string) => void
   onReplaceRef: (params: MaskRefReplaceParams) => void
   onSetShape: (id: string, shape: MaskAreaShape) => void
@@ -231,6 +232,7 @@ export function editorStateOf(params: EditorStateParams): MaskEditorState {
     onDeleteArea: areas.onDeleteArea,
     onAssignRef: areas.onAssignRef,
     onUnassignRef: areas.onUnassignRef,
+    onRemoveReference: areas.onRemoveReference,
     onRemoveRef: areas.onRemoveRef,
     onReplaceRef: areas.onReplaceRef,
     onSetShape: areas.onSetShape,

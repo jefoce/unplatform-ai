@@ -112,6 +112,43 @@ function deleteLayerWithRef(params: DeleteLayerParams): void {
   })
 }
 
+interface DropRefOnAreaParams {
+  editor: MaskEditorState
+  refs: MaskEditorRefs
+  areaId: string
+  item: UploadItem
+}
+
+/**
+ * Adds a dropped upload as a ref and links it to the area under the pointer.
+ */
+function dropRefOnArea(params: DropRefOnAreaParams): void {
+  const { editor, refs, areaId, item } = params
+  const added = refs.add({ item })
+
+  if (isNil(added)) {
+    return
+  }
+
+  editor.onAssignRef(areaId, added.id)
+}
+
+interface RemoveLayerReferenceParams {
+  editor: MaskEditorState
+  refs: MaskEditorRefs
+  refId: string
+}
+
+/**
+ * Drops a layer's reference but keeps its mask.
+ */
+function removeLayerReference(params: RemoveLayerReferenceParams): void {
+  const { editor, refs, refId } = params
+
+  refs.remove(refId)
+  editor.onRemoveReference(refId)
+}
+
 /**
  * Stage, refs list, picker, toolbar and footer of the mask editor.
  */
@@ -145,13 +182,7 @@ export function MaskEditBody(props: MaskEditBodyProps) {
   }
 
   const handleDropUpload = (areaId: string, item: UploadItem): void => {
-    const added = refs.add({ item })
-
-    if (isNil(added)) {
-      return
-    }
-
-    editor.onAssignRef(areaId, added.id)
+    dropRefOnArea({ editor, refs, areaId, item })
   }
 
   const handleReplaceRef = (refId: string, item: UploadItem): void => {
@@ -162,6 +193,10 @@ export function MaskEditBody(props: MaskEditBodyProps) {
     }
 
     editor.onReplaceRef({ refId, nextRefId: next.id, versionId: item.refVersionId ?? null })
+  }
+
+  const handleRemoveReference = (refId: string): void => {
+    removeLayerReference({ editor, refs, refId })
   }
 
   const handleDeleteLayer = (id: string): void => {
@@ -196,6 +231,7 @@ export function MaskEditBody(props: MaskEditBodyProps) {
             onSelect={editor.onSelectArea}
             onDelete={handleDeleteLayer}
             onDropUpload={handleDropUpload}
+            onRemoveReference={handleRemoveReference}
             onReplaceVersion={handleReplaceRef}
           />
 

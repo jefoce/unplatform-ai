@@ -102,6 +102,7 @@ describe('mask layers', () => {
         onSelect={vi.fn()}
         onDelete={vi.fn()}
         onDropUpload={vi.fn()}
+        onRemoveReference={vi.fn()}
         onReplaceVersion={vi.fn()}
       />,
     )
@@ -126,6 +127,7 @@ describe('mask layers', () => {
         onSelect={onSelect}
         onDelete={onDelete}
         onDropUpload={vi.fn()}
+        onRemoveReference={vi.fn()}
         onReplaceVersion={vi.fn()}
       />,
     )
@@ -157,6 +159,7 @@ describe('mask layers', () => {
         onSelect={vi.fn()}
         onDelete={vi.fn()}
         onDropUpload={vi.fn()}
+        onRemoveReference={vi.fn()}
         onReplaceVersion={vi.fn()}
       />,
     )
@@ -179,6 +182,7 @@ describe('mask layer without a reference', () => {
         onSelect={vi.fn()}
         onDelete={vi.fn()}
         onDropUpload={vi.fn()}
+        onRemoveReference={vi.fn()}
         onReplaceVersion={vi.fn()}
       />,
     )
@@ -204,6 +208,7 @@ describe('mask layer keyboard', () => {
         onSelect={onSelect}
         onDelete={vi.fn()}
         onDropUpload={vi.fn()}
+        onRemoveReference={vi.fn()}
         onReplaceVersion={vi.fn()}
       />,
     )
