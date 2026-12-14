@@ -166,7 +166,8 @@ async function openVersionRow(driver, versionId) {
 
 async function clickToolsMask(driver) {
   await driver.waitFor(
-    `window.__e2e.all('[role="menuitem"]').some((node) => node.innerText.trim() === 'Tools')`,
+    `window.__e2e.all('[role="menuitem"]').some((node) => node.innerText.trim() === 'Tools') &&
+      document.getAnimations().every((animation) => animation.playState !== 'running')`,
     WAIT_MS,
     'the Tools submenu',
   )
@@ -183,20 +184,41 @@ async function clickToolsMask(driver) {
 
   await driver.hover('[data-e2e-submenu="tools"]')
   await driver.waitFor(
-    `window.__e2e.all('[role="menuitem"]').some((node) => node.innerText.trim() === 'Mask')`,
+    `window.__e2e.all('[role="menuitem"]').some((node) => node.innerText.trim() === 'Mask') &&
+      document.getAnimations().every((animation) => animation.playState !== 'running')`,
     WAIT_MS,
     'the Mask menu item',
   )
-  const clicked = await driver.evaluate(`(() => {
+  const taggedMask = await driver.evaluate(`(() => {
     const item = window.__e2e.all('[role="menuitem"]').find((node) => node.innerText.trim() === 'Mask')
     if (item === undefined) return false
-    item.click()
+    item.dataset.e2eSubmenuItem = 'mask'
     return true
   })()`)
 
-  if (!clicked) {
+  if (!taggedMask) {
     throw new Error('The more menu has no Mask item')
   }
+
+  const nudge = await driver.evaluate(`(() => {
+    const tools = document.querySelector('[data-e2e-submenu="tools"]')
+    const mask = document.querySelector('[data-e2e-submenu-item="mask"]')
+    if (tools === null || mask === null) return null
+    const toolsRect = tools.getBoundingClientRect()
+    const maskRect = mask.getBoundingClientRect()
+    const isLeft = maskRect.left < toolsRect.left
+    return {
+      x: toolsRect.left + toolsRect.width / 2 + (isLeft ? -2 : 2),
+      y: toolsRect.top + toolsRect.height / 2,
+    }
+  })()`)
+
+  if (nudge === null) {
+    throw new Error('The Tools submenu lost its Mask item')
+  }
+
+  await driver.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: nudge.x, y: nudge.y })
+  await driver.mouseClick('[data-e2e-submenu-item="mask"]')
 }
 
 async function clickMoreMask(driver) {
