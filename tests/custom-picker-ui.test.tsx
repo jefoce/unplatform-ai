@@ -271,7 +271,8 @@ describe('custom model picker', () => {
     expect(unreachable.textContent).toContain('(unreachable)')
     expect(within(unreachable).queryByText(UNREACHABLE.reason ?? '')).toBeNull()
     expect(title?.getAttribute('title')).toBe(UNREACHABLE.reason)
-    expect(badge?.parentElement).toBe(title?.parentElement)
+    expect(badge?.closest('[data-model-icon]')).not.toBeNull()
+    expect(title?.closest('[data-model-icon]')).toBeNull()
     expect(within(dialog).queryByText('Gone Workflow')).toBeNull()
   })
 
