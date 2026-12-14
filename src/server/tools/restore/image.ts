@@ -1,5 +1,8 @@
 import 'server-only'
 
+import { RESTORE_COLOR_THUMB_PX } from '@/core/constants'
+import { isGrayThumbnail } from '@/core/tools/restore-gate'
+
 import sharp, { SHARP_INPUT_OPTIONS, sharpQueue } from '../../media/sharp'
 
 export interface RgbaImage {
@@ -16,14 +19,23 @@ export interface EncodedImage {
   hasAlpha: boolean
 }
 
-interface AbPlane {
+export interface AbPlane {
+  width: number
+  height: number
+  data: Float32Array
+}
+
+/**
+ * The neutral gray the colorizer predicts colour for, at model scale.
+ */
+export interface ColorizeGray {
   width: number
   height: number
   data: Float32Array
 }
 
 export interface ColorizeExecutor {
-  run: (gray: RgbaImage, signal?: AbortSignal) => Promise<AbPlane>
+  run: (gray: ColorizeGray, signal?: AbortSignal) => Promise<AbPlane>
 }
 
 export interface EncodeRgbaParams extends RgbaImage {
@@ -129,4 +141,23 @@ export async function resizeRaw(params: ResizeRawParams): Promise<Uint8Array> {
  */
 export function cloneRgba(image: RgbaImage): RgbaImage {
   return { width: image.width, height: image.height, data: new Uint8ClampedArray(image.data) }
+}
+
+/**
+ * True when a small thumbnail shows no channel spread worth colorizing.
+ * The panel uses the same check to disable the Colorize row.
+ */
+export async function isGrayRgba(image: RgbaImage): Promise<boolean> {
+  const pixels = Buffer.from(image.data.buffer, image.data.byteOffset, image.data.byteLength)
+
+  const thumb = await resizeRaw({
+    data: pixels,
+    width: image.width,
+    height: image.height,
+    channels: 4,
+    outWidth: RESTORE_COLOR_THUMB_PX,
+    outHeight: RESTORE_COLOR_THUMB_PX,
+  })
+
+  return isGrayThumbnail({ data: thumb, channels: 4 })
 }

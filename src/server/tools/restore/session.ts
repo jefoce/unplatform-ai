@@ -3,16 +3,16 @@ import 'server-only'
 import { RESTORE_DENOISE_MODEL_SIDE_PX } from '@/core/constants'
 
 import { engineEntry, type EngineWorker, spawnEngine } from '../onnx/engine-process'
-import { rgbBytes } from '../onnx/image-bytes.mjs'
+import { rgbBuffer, rgbBytes } from '../onnx/image-bytes.mjs'
 import { requestImageJob } from '../onnx/image-job'
 import { createInferClient, type InferClient } from '../onnx/infer-client'
-import type { InferOutput } from '../onnx/infer-protocol'
+import { type InferOutput,InferResultSchema } from '../onnx/infer-protocol'
 import { modelPool, withModel } from '../onnx/model-pool'
 import type { DenoiseExecutor } from './denoise'
 import type { RestoreImageExecutor, RestoreJobMessage, RestoreJobReply } from './engine'
 import { faceDetectLayout, letterboxImage } from './face-detect-layout.mjs'
 import type { DetectedFace, FaceDetector, FaceGenerator } from './faces'
-import { resizeRgba, type RgbaImage } from './image'
+import { type ColorizeExecutor, resizeRgba, type RgbaImage } from './image'
 
 export interface RestoreExecutorParams {
   modelPath: string
@@ -216,6 +216,47 @@ export function createFaceDetector(params: RestoreExecutorParams): FaceDetector 
         }
 
         return faces
+      })
+    },
+  }
+}
+
+/**
+ * Colorizer for a frame loop.
+ * The child predicts the ab plane and the caller joins it.
+ */
+export function createColorizer(params: RestoreExecutorParams): ColorizeExecutor {
+  const modelId = register(params)
+
+  return {
+    async run(gray, signal) {
+      return withModel(modelId, async (client: InferClient) => {
+        const data = rgbBuffer(gray)
+
+        const reply = await client.request({
+          message: {
+            kind: 'ddcolor',
+            width: gray.width,
+            height: gray.height,
+            dtype: 'f32',
+            data,
+            size: gray.width,
+          },
+          transfer: [data],
+          signal,
+        })
+
+        const parsed = InferResultSchema.safeParse(reply)
+
+        if (!parsed.success) {
+          throw new Error('The restore worker sent an invalid color plane')
+        }
+
+        return {
+          width: parsed.data.width,
+          height: parsed.data.height,
+          data: new Float32Array(parsed.data.data),
+        }
       })
     },
   }

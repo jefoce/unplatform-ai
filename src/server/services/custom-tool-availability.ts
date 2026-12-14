@@ -14,7 +14,7 @@ import {
   type ToolRole,
   toolRoleForModel,
   toolRoleFromProtocol,
-  videoToolRole,
+  videoVariantOf,
 } from '@/core/tools/tool-types'
 
 export interface CustomToolParams {
@@ -129,7 +129,7 @@ function toolEntryFor(params: ToolEntryParams): ToolAvailabilityEntry | null {
   let role = baseRole
 
   if (model.kind === 'video') {
-    role = videoToolRole(baseRole)
+    role = videoVariantOf(baseRole) ?? baseRole
   }
 
   if (shouldCheckRange && !isRangeReady({ model, role, features })) {

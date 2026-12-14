@@ -24,6 +24,7 @@ export const TOOL_ROLES = [
   'smooth_motion',
   'depth_map',
   'depth_map_video',
+  'restore_video',
 ] as const
 
 export type ToolRole = (typeof TOOL_ROLES)[number]
@@ -321,6 +322,7 @@ const VIDEO_ROLE_OF: Partial<Record<ToolRole, ToolRole>> = {
   upscale: 'upscale_video',
   remove_background: 'remove_background_video',
   depth_map: 'depth_map_video',
+  restore: 'restore_video',
 }
 
 /**
@@ -328,13 +330,6 @@ const VIDEO_ROLE_OF: Partial<Record<ToolRole, ToolRole>> = {
  */
 export function videoVariantOf(role: ToolRole): ToolRole | null {
   return VIDEO_ROLE_OF[role] ?? null
-}
-
-/**
- * Video role for an image role.
- */
-export function videoToolRole(role: ToolRole): ToolRole {
-  return videoVariantOf(role) ?? role
 }
 
 /**
