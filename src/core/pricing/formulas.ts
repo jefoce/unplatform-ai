@@ -134,7 +134,6 @@ interface ImageFormulaContext {
   resolution: string | null
   quality: ImageQuality | null
   references: number
-  outputPixels?: number
   promptChars: number
 }
 
@@ -246,27 +245,6 @@ export function perImageCost(params: ImageCostParams): FormulaResult | null {
   }
 }
 
-interface BilledOutputTokensParams {
-  rule: TokenRule
-  pricing: PricingConfig
-  ctx: ImageFormulaContext
-}
-
-/**
- * Output tokens for the real frame when the preset knows pixels per token.
- * A mask run pads the source, so the frame can exceed the selected tier.
- */
-function billedOutputTokens(params: BilledOutputTokensParams): number {
-  const { rule, pricing, ctx } = params
-  const pixelsPerToken = pricing.tokens?.pixelsPerToken
-
-  if (isNil(pixelsPerToken) || isNil(ctx.outputPixels) || pixelsPerToken <= 0) {
-    return rule.tokens
-  }
-
-  return Math.ceil(ctx.outputPixels / pixelsPerToken)
-}
-
 /**
  * Output tokens plus reference and prompt tokens, all estimated from preset facts.
  */
@@ -285,7 +263,7 @@ export function imageTokenCost(params: ImageCostParams): FormulaResult | null {
     return null
   }
 
-  const outputTokens = billedOutputTokens({ rule, pricing, ctx })
+  const outputTokens = rule.tokens
   const referenceTokens = pricing.tokens?.reference ?? 0
 
   const referenceCost =

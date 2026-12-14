@@ -2,7 +2,6 @@ import 'server-only'
 
 import { isNil } from 'lodash-es'
 
-import { maskTransportOf } from '@/core/mask/input-images'
 import { planImageCalls } from '@/core/plan-image-calls'
 import { primaryBinding } from '@/core/presets/common/bindings'
 import { endpointIdFromPresetId, isCustomPresetId } from '@/core/presets/custom'
@@ -18,7 +17,6 @@ import { resolveRunPricing } from '../pricing/endpoints'
 import { type LivePricing, loadLivePricing } from '../pricing/live'
 import { getEndpoint } from '../providers/custom/endpoint-source'
 import { resolveCustomRunPrice } from '../providers/custom/pricing'
-import { maskOutputPixels } from './mask-frame'
 
 interface ImagePriceParams {
   preset: ImagePreset
@@ -55,8 +53,6 @@ function maskUnknownPriceOrThrow(params: MaskUnknownPriceParams): ImagePrice {
  */
 export async function priceImage(params: ImagePriceParams): Promise<ImagePrice> {
   const { preset, input, promptChars } = params
-  const transport = maskTransportOf({ preset, input })
-  const outputPixels = await maskOutputPixels({ input, transport })
   const binding = primaryBinding(preset)
   let skus: SkuTable | undefined
   let live: LivePricing | null = null
@@ -82,7 +78,7 @@ export async function priceImage(params: ImagePriceParams): Promise<ImagePrice> 
   })
 
   const resolved = { ...binding, pricing }
-  const ctx = imagePriceContext({ preset, input, promptChars, outputPixels })
+  const ctx = imagePriceContext({ preset, input, promptChars })
   const result = quoteWithFallback({ preset, binding: resolved, ctx, skus })
 
   if (isNil(result)) {

@@ -72,15 +72,12 @@ interface TokenPricingParams {
   inputImageUsd?: number
   inputTextUsd?: number
 
-  /** Used only when no per-context rules are given. */
+  /**
+   * Used only when no per-context rules are given.
+   */
   outputTokens?: number
   outputTokenRules?: readonly [TokenRule, ...TokenRule[]]
   referenceTokens: number
-
-  /**
-   * Output pixels per billed token, for a provider that bills the real frame.
-   */
-  pixelsPerToken?: number
 }
 
 /** Token estimate. Prompt tokens use four characters per token, an estimate. */
@@ -92,7 +89,6 @@ export const tokenPricing = (params: TokenPricingParams): PricingConfig => {
     outputTokens,
     outputTokenRules,
     referenceTokens,
-    pixelsPerToken,
   } = params
 
   if (isNil(outputTokenRules) && isNil(outputTokens)) {
@@ -117,7 +113,7 @@ export const tokenPricing = (params: TokenPricingParams): PricingConfig => {
     formula: 'imageTokens',
     skuRules: [{ when: {}, key: 'output_image_base_token' }],
     fallback,
-    tokens: { output, reference: referenceTokens, pixelsPerToken },
+    tokens: { output, reference: referenceTokens },
   }
 }
 

@@ -46,12 +46,6 @@ export interface ImagePriceInput {
   inputImages?: number
 
   /**
-   * Pixels of the output frame the provider bills. A mask run pads the source
-   * to the requested aspect, so the frame can be larger than the tier.
-   */
-  outputPixels?: number
-
-  /**
    * True when the request carries a mask, so a preset can refuse to price it.
    */
   hasMask?: boolean
@@ -216,7 +210,6 @@ export function imageQuoteContext(preset: ImagePreset, input: ImagePriceInput): 
     quality: input.quality,
     background: input.background,
     references: input.inputImages ?? input.references.length,
-    outputPixels: input.outputPixels,
     hasMask: input.hasMask,
     promptChars: input.promptChars,
   }

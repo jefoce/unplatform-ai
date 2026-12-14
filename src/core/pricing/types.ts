@@ -75,12 +75,6 @@ export interface TokenRule {
 interface TokenConfig {
   output: readonly TokenRule[]
   reference?: number
-
-  /**
-   * Output pixels per billed token, for a provider that bills the real frame.
-   * When set and the quote knows the frame pixels, it replaces the rule count.
-   */
-  pixelsPerToken?: number
 }
 
 /** One serializable pricing rule per binding. */

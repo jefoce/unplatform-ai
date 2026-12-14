@@ -46,7 +46,7 @@ function maskInput(params: MaskInputParams): ImageGenerationInput {
 /**
  * Estimate in USD from the preset fallback SKUs, the way the submit route prices it.
  */
-function estimateUsd(input: ImageGenerationInput, outputPixels?: number): number {
+function estimateUsd(input: ImageGenerationInput): number {
   const preset = findImagePreset(input.presetId)
 
   if (preset === null) {
@@ -56,7 +56,7 @@ function estimateUsd(input: ImageGenerationInput, outputPixels?: number): number
   const result = quote({
     preset,
     binding: preset.bindings[0],
-    ctx: imagePriceContext({ preset, input, outputPixels }),
+    ctx: imagePriceContext({ preset, input }),
   })
 
   if (result === null) {
@@ -72,10 +72,10 @@ function within(actual: number, measured: number): boolean {
 
 // Audited mask records from 2026-12-14 in ~/.unplatform-ai/images, read only.
 describe('mask estimate matches the measured run price', () => {
-  it('prices a minimax 1K guide mask on the real padded frame', () => {
+  it('prices a minimax 1K guide mask from its tier tokens and input images', () => {
     const actual = 0.0386177
     const input = maskInput({ presetId: 'minimax-h3-image', aspectRatio: '1:1', resolution: '1K' })
-    const estimate = estimateUsd(input, 1568 * 1568)
+    const estimate = estimateUsd(input)
 
     expect(within(estimate, actual)).toBe(true)
   })

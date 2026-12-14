@@ -10,11 +10,6 @@ interface ImagePriceContextParams {
   preset: ImagePreset
   input: ImageGenerationInput
   promptChars?: number
-
-  /**
-   * Pixels of the padded frame a mask run bills, when the caller knows it.
-   */
-  outputPixels?: number
 }
 
 /**
@@ -22,12 +17,11 @@ interface ImagePriceContextParams {
  * Callers that only know the prompt length pass promptChars.
  */
 export function imagePriceContext(params: ImagePriceContextParams): ImageQuoteContext {
-  const { preset, input, promptChars, outputPixels } = params
+  const { preset, input, promptChars } = params
 
   return imageQuoteContext(preset, {
     ...input,
     inputImages: maskInputImageCount({ preset, input }),
-    outputPixels,
     hasMask: !isNil(input.maskPrimaryImageId),
     promptChars: promptChars ?? renderPromptForApi(input.prompt.trim(), preset).length,
   })
