@@ -19,7 +19,7 @@ export interface EncodedImage {
   hasAlpha: boolean
 }
 
-export interface AbPlane {
+interface AbPlane {
   width: number
   height: number
   data: Float32Array
@@ -28,7 +28,7 @@ export interface AbPlane {
 /**
  * The neutral gray the colorizer predicts colour for, at model scale.
  */
-export interface ColorizeGray {
+interface ColorizeGray {
   width: number
   height: number
   data: Float32Array
@@ -110,7 +110,14 @@ export async function resizeRgba(params: ResizeRgbaParams): Promise<RgbaImage> {
   }
 }
 
-export interface ResizeRawParams {
+/**
+ * Copy one image so callers never share a writable buffer.
+ */
+export function cloneRgba(image: RgbaImage): RgbaImage {
+  return { width: image.width, height: image.height, data: new Uint8ClampedArray(image.data) }
+}
+
+interface ResizeRawParams {
   data: Uint8Array
   width: number
   height: number
@@ -122,7 +129,7 @@ export interface ResizeRawParams {
 /**
  * Resize a raw channel plane set, values untouched apart from the filter.
  */
-export async function resizeRaw(params: ResizeRawParams): Promise<Uint8Array> {
+async function resizeRaw(params: ResizeRawParams): Promise<Uint8Array> {
   const { data, width, height, channels, outWidth, outHeight } = params
   const pixels = Buffer.from(data.buffer, data.byteOffset, data.byteLength)
 
@@ -134,13 +141,6 @@ export async function resizeRaw(params: ResizeRawParams): Promise<Uint8Array> {
   })
 
   return new Uint8Array(decoded)
-}
-
-/**
- * Copy one image so callers never share a writable buffer.
- */
-export function cloneRgba(image: RgbaImage): RgbaImage {
-  return { width: image.width, height: image.height, data: new Uint8ClampedArray(image.data) }
 }
 
 /**
