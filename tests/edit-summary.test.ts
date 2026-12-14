@@ -166,7 +166,12 @@ describe('edit summary sync', () => {
     const fixture = await coverFixture()
     const stored = await images.loadImage(fixture.recordId)
 
-    expect(stored?.edits).toEqual({ count: 2, coverId: fixture.coverId, hasAlpha: false })
+    expect(stored?.edits).toEqual({
+      count: 2,
+      coverId: fixture.coverId,
+      hasAlpha: false,
+      lastVersionAt: '2026-01-01T00:00:00.000Z',
+    })
 
     if (isNil(stored)) {
       throw new Error('image record missing after summary sync')
