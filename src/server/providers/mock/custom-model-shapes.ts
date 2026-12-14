@@ -3,8 +3,9 @@ import 'server-only'
 import { isNil } from 'lodash-es'
 
 import type { UpaiModel } from '@/core/protocol/upai'
+import { CUSTOM_STALE_MESSAGE } from '@/core/providers/custom-messages'
 
-export const CUSTOM_MOCK_STALE_REASON = 'Workflow changed in ComfyUI since the last save'
+export const CUSTOM_MOCK_STALE_REASON = CUSTOM_STALE_MESSAGE
 
 const SCALE_RESOLUTIONS = [
   '0.2',

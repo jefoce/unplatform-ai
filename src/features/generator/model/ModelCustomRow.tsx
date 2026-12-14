@@ -4,7 +4,7 @@ import { useId } from 'react'
 import { isNil } from 'lodash-es'
 import { Clock, Monitor, TriangleAlert, Volume2 } from 'lucide-react'
 
-import { CATALOG_CHECKING_REASON } from '@/core/catalog'
+import { CATALOG_CHECKING_REASON, CATALOG_STALE_REASON } from '@/core/catalog'
 import { fromPriceText } from '@/core/pricing/from-price'
 import { cn } from '@/lib/cn'
 import { EndpointBadge } from '@/ui/EndpointBadge'
@@ -82,6 +82,7 @@ export function ModelCustomRow(props: ModelCustomRowProps) {
   const price = rowPrice(model, state)
   const note = rowNote(state)
   const reason = model.reason ?? ''
+  const warningHint = state === 'stale' ? CATALOG_STALE_REASON : reason
   const reasonId = useId()
   const hasReasonLine = state === 'invalid' && reason !== ''
   const describedBy = hasReasonLine ? reasonId : undefined
@@ -124,8 +125,8 @@ export function ModelCustomRow(props: ModelCustomRowProps) {
             {!isNil(note) && <span className="ml-1 text-fg-2">{note}</span>}
           </span>
           {state === 'stale' && (
-            <Tooltip content={reason}>
-              <span tabIndex={0} aria-label={reason} className="shrink-0 text-amber">
+            <Tooltip content={warningHint}>
+              <span tabIndex={0} aria-label={warningHint} className="shrink-0 text-amber">
                 <TriangleAlert size={14} aria-hidden />
               </span>
             </Tooltip>

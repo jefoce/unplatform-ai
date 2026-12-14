@@ -4,7 +4,12 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-li
 import { isNil } from 'lodash-es'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { CATALOG_CHECKING_REASON, type CatalogEntry, type ModelCatalog } from '@/core/catalog'
+import {
+  CATALOG_CHECKING_REASON,
+  CATALOG_STALE_REASON,
+  type CatalogEntry,
+  type ModelCatalog,
+} from '@/core/catalog'
 import { IMAGE_PRESETS } from '@/core/presets/image'
 import type { ImagePreset } from '@/core/presets/image/types'
 import type { VideoPreset } from '@/core/presets/video/types'
@@ -126,7 +131,7 @@ const AVAILABLE = entry({ preset: customPreset('custom.cu1.wan22', 'Wan 2.2 I2V'
 
 const STALE = entry({
   preset: customPreset('custom.cu1.flux', 'Flux Dev'),
-  reason: 'Workflow changed in ComfyUI since the last save',
+  reason: CATALOG_STALE_REASON,
 })
 
 const UNREACHABLE = entry({
@@ -241,6 +246,14 @@ describe('custom model picker', () => {
     fireEvent.click(staleRow)
 
     expect(handleSelect).toHaveBeenCalledWith(STALE.presetId)
+  })
+
+  it('shows the stale fix hint on the selected model card', () => {
+    useEntries([STALE])
+
+    render(<ModelPicker selectedId={STALE.presetId} />)
+
+    expect(screen.getByLabelText(CATALOG_STALE_REASON)).toBeTruthy()
   })
 
   it('drops the stale warning when the same model turns ready', () => {

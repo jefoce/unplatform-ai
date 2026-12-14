@@ -11,7 +11,7 @@ const CU1_TITLE = 'Wan 2.2 T2V (local)'
 const UNREACHABLE_REASON = 'ComfyUI is not reachable.'
 const CU4_PRESET_ID = 'custom.mock-unreachable.wan22-i2v'
 const CU2_TITLE = 'Wan 2.2 I2V (local)'
-const STALE_REASON = 'Workflow changed in ComfyUI since the last save'
+const STALE_REASON = 'This workflow changed in ComfyUI. Open it in ComfyUI and save it to update.'
 const DRAFT_KEY = STORAGE_KEYS.videoDraft
 
 const CU4_DRAFT = {

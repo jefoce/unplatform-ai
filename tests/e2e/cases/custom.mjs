@@ -26,7 +26,7 @@ const SCALE_CARD = `[CU1] ${SCALE_MODEL}`
 const IMAGE_MODEL = 'SDXL Image (local)'
 const IMAGE_CARD = `[CU1] ${IMAGE_MODEL}`
 const STALE_MODEL = 'Wan 2.2 I2V (local)'
-const STALE_REASON = 'Workflow changed in ComfyUI since the last save'
+const STALE_REASON = 'This workflow changed in ComfyUI. Open it in ComfyUI and save it to update.'
 const INVALID_MODEL = 'Broken Image'
 const WAIT_MS = 30_000
 

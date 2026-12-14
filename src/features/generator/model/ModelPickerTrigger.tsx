@@ -1,9 +1,11 @@
 import { isNil } from 'lodash-es'
 import { ChevronRight, TriangleAlert } from 'lucide-react'
 
+import { CATALOG_STALE_REASON } from '@/core/catalog'
 import { Chip } from '@/ui/Chip'
 import { PopoverTrigger } from '@/ui/Popover'
 import { discountLabel } from '@/ui/Price'
+import { Tooltip } from '@/ui/Tooltip'
 
 import { iconFor } from './icon-for'
 import type { PickerKind, PickerRow } from './picker-groups'
@@ -19,7 +21,23 @@ interface ModelPickerTriggerProps {
 }
 
 function isWarning(model: PickerRow): boolean {
-  return model.isCustom === true && !isNil(model.status) && model.status !== 'available'
+  if (model.isCustom !== true || isNil(model.status)) {
+    return false
+  }
+
+  return model.status !== 'available' || !isNil(model.reason)
+}
+
+/**
+ * The fix hint for a selected stale model.
+ * Null for every other state.
+ */
+function staleHint(model: PickerRow): string | null {
+  if (model.status !== 'available' || isNil(model.reason)) {
+    return null
+  }
+
+  return CATALOG_STALE_REASON
 }
 
 /**
@@ -28,7 +46,21 @@ function isWarning(model: PickerRow): boolean {
 export function ModelPickerTrigger(props: ModelPickerTriggerProps) {
   const { model, title, discount, kind, variant = 'panel' } = props
   const label = discountLabel(discount)
-  const hasWarning = isWarning(model)
+  const hint = staleHint(model)
+  const hasHint = !isNil(hint)
+  const warningTabIndex = hasHint ? 0 : -1
+
+  const warning = (
+    <Tooltip content={hint}>
+      <span
+        tabIndex={warningTabIndex}
+        aria-label={hint ?? undefined}
+        className="shrink-0 text-amber"
+      >
+        <TriangleAlert size={12} aria-hidden />
+      </span>
+    </Tooltip>
+  )
 
   if (variant === 'bar') {
     const icon = iconFor(model, 16)
@@ -43,7 +75,7 @@ export function ModelPickerTrigger(props: ModelPickerTriggerProps) {
         >
           {icon}
           <span className="whitespace-nowrap">{title}</span>
-          {hasWarning && <TriangleAlert size={12} className="shrink-0 text-amber" aria-hidden />}
+          {isWarning(model) && warning}
           <ChevronRight size={12} className="shrink-0 text-fg-2" aria-hidden />
         </Chip>
       </PopoverTrigger>
@@ -69,7 +101,7 @@ export function ModelPickerTrigger(props: ModelPickerTriggerProps) {
           <span className="flex items-center gap-1.5 text-sm font-medium">
             {iconFor(model, 14)}
             {title}
-            {hasWarning && <TriangleAlert size={12} className="shrink-0 text-amber" aria-hidden />}
+            {isWarning(model) && warning}
           </span>
         </span>
         <ChevronRight size={16} className="text-fg-2" aria-hidden />
