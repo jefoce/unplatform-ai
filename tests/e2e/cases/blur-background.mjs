@@ -305,7 +305,7 @@ async function blurFocusCase(context) {
 
     await releaseSlider(driver, focusPoint)
     await leaveFocusSlider(driver)
-    // 400 ms hold plus the 200 ms fade must leave no dots in the dialog.
+    // The 100 ms fade plus the 150 ms crossfade must leave no dots in the dialog.
     await driver.waitFor(
       `!window.__e2e.exists('[role="dialog"] [data-blur-dots]')`,
       2_000,

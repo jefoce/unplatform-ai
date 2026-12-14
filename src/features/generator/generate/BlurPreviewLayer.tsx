@@ -2,7 +2,11 @@
 
 import type { CSSProperties } from 'react'
 
-import { BLUR_DOTS_FADE_MS, useBlurPreviewStore } from '@/features/tools/blur-preview-store'
+import {
+  BLUR_DOTS_FADE_MS,
+  BLUR_PHOTO_CROSSFADE_MS,
+  useBlurPreviewStore,
+} from '@/features/tools/blur-preview-store'
 import { cn } from '@/lib/cn'
 import { CHECKER_STYLE } from '@/ui/AlphaChecker'
 
@@ -34,9 +38,17 @@ export function BlurPreviewLayer(props: BlurPreviewLayerProps) {
   const photoClasses = isContain ? 'max-h-full max-w-full object-contain' : 'size-full object-cover'
   const filter = isDotsVisible ? `brightness(${String(DOTS_DIM_BRIGHTNESS)})` : 'none'
 
+  // Hiding holds the photo dimmed for the dot fade, then crossfades it back.
+  let transitionDelay = `${String(BLUR_DOTS_FADE_MS)}ms`
+
+  if (isDotsVisible) {
+    transitionDelay = '0ms'
+  }
+
   const style: CSSProperties = {
     filter,
-    transitionDuration: `${String(BLUR_DOTS_FADE_MS)}ms`,
+    transitionDuration: `${String(BLUR_PHOTO_CROSSFADE_MS)}ms`,
+    transitionDelay,
   }
 
   if (hasAlpha) {

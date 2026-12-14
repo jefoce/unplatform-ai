@@ -4,7 +4,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { BlurPreviewContent } from '@/features/generator/generate/BlurPreviewContent'
 import { BlurPreviewLayer } from '@/features/generator/generate/BlurPreviewLayer'
-import { BLUR_DOTS_FADE_MS, useBlurPreviewStore } from '@/features/tools/blur-preview-store'
+import {
+  BLUR_DOTS_FADE_MS,
+  BLUR_PHOTO_CROSSFADE_MS,
+  useBlurPreviewStore,
+} from '@/features/tools/blur-preview-store'
 import type { BlurPreviewState } from '@/features/tools/use-blur-preview'
 
 const IMAGE = 'data:image/png;base64,photo'
@@ -95,7 +99,14 @@ describe('blur preview layer', () => {
 
     expect(photo?.className).toContain('transition-[filter]')
     expect(photo?.className).toContain('motion-reduce:transition-none')
-    expect(photo?.getAttribute('style')).toContain('transition-duration: 200ms')
+
+    expect(photo?.getAttribute('style')).toContain(
+      `transition-duration: ${String(BLUR_PHOTO_CROSSFADE_MS)}ms`,
+    )
+
+    expect(photo?.getAttribute('style')).toContain(
+      `transition-delay: ${String(BLUR_DOTS_FADE_MS)}ms`,
+    )
   })
 })
 
@@ -153,6 +164,36 @@ describe('blur dots fade', () => {
     })
 
     expect(container.querySelector('[data-blur-dots]')).toBeNull()
+  })
+
+  it('waits for the dot fade before it crossfades the photo back', () => {
+    const { container } = render(
+      <BlurPreviewContent preview={PREVIEW} focus={20} hasAlpha={false} />,
+    )
+
+    const styleOf = (): string | null | undefined => {
+      return container.querySelector('[data-blur-photo]')?.getAttribute('style')
+    }
+
+    expect(styleOf()).toContain(`transition-delay: ${String(BLUR_DOTS_FADE_MS)}ms`)
+
+    act(() => {
+      useBlurPreviewStore.getState().showDots(20)
+    })
+
+    expect(dimmedOf(container)).toBe('true')
+    expect(styleOf()).toContain('transition-delay: 0ms')
+
+    act(() => {
+      useBlurPreviewStore.getState().hideDots()
+    })
+
+    expect(dimmedOf(container)).toBe('false')
+    expect(styleOf()).toContain(`transition-delay: ${String(BLUR_DOTS_FADE_MS)}ms`)
+
+    expect(styleOf()).toContain(
+      `transition-duration: ${String(BLUR_PHOTO_CROSSFADE_MS)}ms`,
+    )
   })
 
   it('drops the dots at once under reduced motion', () => {

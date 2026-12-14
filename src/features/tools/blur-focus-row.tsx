@@ -16,7 +16,7 @@ function hideFocusBand(): void {
 }
 
 function releaseFocusDots(): void {
-  useBlurPreviewStore.getState().hideDotsSoon()
+  useBlurPreviewStore.getState().hideDots()
 }
 
 interface BlurFocusRowProps {
