@@ -1,14 +1,18 @@
 'use client'
 
-import { flatMap, isNil } from 'lodash-es'
+import { flatMap, isEmpty, isNil } from 'lodash-es'
 
 import type { UploadsById } from '@/core/api/uploads'
 import { isNonEmptyString } from '@/core/guards'
+import { rewriteRefAreaPrompts } from '@/core/mask/area-body'
 import { maskAreaNumber, type MaskDoc, maskRefUsages } from '@/core/mask/areas'
 import { maskTransportForPreset } from '@/core/mask/images'
 import {
   areaBodiesOf,
+  areaDefaultBody,
   buildMaskPrompt,
+  MASK_AREA_BLEND_TEXT,
+  MASK_AREA_PLACEHOLDER,
   type MaskPromptArea,
   type MaskPromptRef,
   type MaskPromptResult,
@@ -161,4 +165,125 @@ export function refreshMaskPrompt(params: RefreshMaskPromptParams): string {
   currentAreaLines = result.areaLines
 
   return result.prompt
+}
+
+interface RewriteMaskDocRefsParams {
+  preset: ImagePreset
+  oldDoc: MaskDoc
+  newDoc: MaskDoc
+}
+
+/**
+ * Rewrites ref numbers and reference phrases after the ref list changes.
+ */
+export function rewriteMaskDocRefs(params: RewriteMaskDocRefsParams): MaskDoc {
+  const { preset, oldDoc, newDoc } = params
+  const transport = maskTransportForPreset(preset, promptAreas(oldDoc).length)
+
+  const areas = rewriteRefAreaPrompts({
+    oldAreas: oldDoc.areas,
+    newAreas: newDoc.areas,
+    transport,
+  })
+
+  return { ...newDoc, areas }
+}
+
+interface SyncMaskDocPromptParams {
+  preset: ImagePreset
+  doc: MaskDoc
+  uploads: UploadsById
+  prompt: string
+}
+
+interface PromptBodyKindParams {
+  body: string
+  defaultBody: string
+  refId: string | null
+}
+
+function promptBodyKind(params: PromptBodyKindParams): string {
+  const { body, defaultBody, refId } = params
+  const trimmed = body.trim()
+
+  if (trimmed === '' || trimmed === MASK_AREA_PLACEHOLDER) {
+    return ''
+  }
+
+  if (!isNil(refId) && trimmed === MASK_AREA_BLEND_TEXT) {
+    return ''
+  }
+
+  if (trimmed === defaultBody.trim()) {
+    return ''
+  }
+
+  return trimmed
+}
+
+/**
+ * Copies the area line bodies from the prompt bar into the mask document.
+ */
+export function syncMaskDocPrompt(params: SyncMaskDocPromptParams): MaskDoc {
+  const { preset, doc, uploads, prompt } = params
+  const areas = promptAreas(doc)
+
+  if (areas.length === 0) {
+    return doc
+  }
+
+  const refs = promptRefs(doc, uploads)
+  const transport = maskTransportForPreset(preset, areas.length)
+  const bodies = areaBodiesOf(prompt)
+  let hasChange = false
+
+  const nextAreas = doc.areas.map((area) => {
+    const promptArea = areas.find((entry) => {
+      return entry.number === maskAreaNumber(doc, area.id)
+    })
+
+    if (isNil(promptArea)) {
+      return area
+    }
+
+    const body = bodies.get(promptArea.number)
+
+    if (isNil(body)) {
+      return area
+    }
+
+    const defaultBody = areaDefaultBody({
+      area: promptArea,
+      transport,
+      refs,
+      labelTemplate: preset.refLabel,
+    })
+
+    const next = promptBodyKind({ body, defaultBody, refId: area.refId })
+    const previous = area.prompt ?? ''
+
+    if (next === '') {
+      if (isEmpty(previous)) {
+        return area
+      }
+
+      hasChange = true
+
+      return { ...area, prompt: '' }
+    }
+
+    if (next === previous) {
+      return area
+    }
+
+    hasChange = true
+
+    return { ...area, prompt: next }
+  })
+
+  if (!hasChange) {
+    return doc
+  }
+
+  return { ...doc, areas: nextAreas }
 }

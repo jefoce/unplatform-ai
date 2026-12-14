@@ -1,5 +1,8 @@
 'use client'
 
+import { rewriteRefAreaPrompts } from '@/core/mask/area-body'
+import type { MaskTransport } from '@/core/mask/transport'
+
 import {
   type MaskAreaItem,
   type MaskRefReplaceParams,
@@ -15,6 +18,7 @@ interface UseMaskAreaRefsParams {
   setAreas: (update: (current: MaskAreaItem[]) => MaskAreaItem[]) => void
   setActiveId: (id: string | null) => void
   load: (mask: Uint8Array) => void
+  transport: MaskTransport
 }
 
 export interface MaskAreaRefActions {
@@ -29,23 +33,17 @@ export interface MaskAreaRefActions {
 interface AreasClearedOfRefParams {
   areas: MaskAreaItem[]
   refId: string
-  isPromptReset: boolean
 }
 
 /**
- * Unlinks one ref from every area. A reset also drops the area's text, so a
- * no-reference area shows the default placeholder again.
+ * Unlinks one ref from every area, leaving the mask layer in place.
  */
 function areasClearedOfRef(params: AreasClearedOfRefParams): MaskAreaItem[] {
-  const { areas, refId, isPromptReset } = params
+  const { areas, refId } = params
 
   return areas.map((area) => {
     if (area.refId !== refId) {
       return area
-    }
-
-    if (isPromptReset) {
-      return { ...area, prompt: undefined, refId: null, refVersionId: null }
     }
 
     return { ...area, refId: null, refVersionId: null }
@@ -56,7 +54,11 @@ function areasClearedOfRef(params: AreasClearedOfRefParams): MaskAreaItem[] {
  * Reference links owned by each area.
  */
 export function useMaskAreaRefs(params: UseMaskAreaRefsParams): MaskAreaRefActions {
-  const { areas, activeId, width, height, setAreas, setActiveId, load } = params
+  const { areas, activeId, width, height, setAreas, setActiveId, load, transport } = params
+
+  const rewrite = (oldAreas: MaskAreaItem[], newAreas: MaskAreaItem[]): MaskAreaItem[] => {
+    return rewriteRefAreaPrompts({ oldAreas, newAreas, transport })
+  }
 
   const onAssignRef = (id: string, refId: string | null) => {
     setAreas((current) => {
@@ -72,24 +74,20 @@ export function useMaskAreaRefs(params: UseMaskAreaRefsParams): MaskAreaRefActio
     })
   }
 
-  const onUnassignRef = (refId: string) => {
+  const handleClearRef = (refId: string) => {
     setAreas((current) => {
-      return areasClearedOfRef({ areas: current, refId, isPromptReset: false })
-    })
-  }
-
-  const onRemoveReference = (refId: string) => {
-    setAreas((current) => {
-      return areasClearedOfRef({ areas: current, refId, isPromptReset: true })
+      return rewrite(current, areasClearedOfRef({ areas: current, refId }))
     })
   }
 
   const onRemoveRef = (refId: string) => {
     const current = areas
 
-    const remaining = current.filter((area) => {
+    const kept = current.filter((area) => {
       return area.refId !== refId
     })
+
+    const remaining = rewrite(current, kept)
 
     setAreas(() => {
       return remaining
@@ -125,20 +123,22 @@ export function useMaskAreaRefs(params: UseMaskAreaRefsParams): MaskAreaRefActio
     const { refId, nextRefId, versionId } = params
 
     setAreas((current) => {
-      return current.map((area) => {
+      const replaced = current.map((area) => {
         if (area.refId !== refId) {
           return area
         }
 
         return { ...area, refId: nextRefId, refVersionId: versionId }
       })
+
+      return rewrite(current, replaced)
     })
   }
 
   return {
     onAssignRef,
-    onUnassignRef,
-    onRemoveReference,
+    onUnassignRef: handleClearRef,
+    onRemoveReference: handleClearRef,
     onRemoveRef,
     onSetVersion,
     onReplaceRef,

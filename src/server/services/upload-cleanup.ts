@@ -2,6 +2,7 @@ import 'server-only'
 
 import { isNil } from 'lodash-es'
 
+import { maskUploadIds } from '@/core/mask/areas'
 import { inputIds } from '@/core/submit-state'
 
 import { listGenerations } from '../repos/generations'
@@ -26,7 +27,7 @@ export async function isUploadReferenced(id: string): Promise<boolean> {
   const images = await listImages()
 
   return images.some((record) => {
-    return record.input.references.includes(id)
+    return maskUploadIds(record.input).includes(id)
   })
 }
 

@@ -25,6 +25,19 @@ export async function listUploadRecords(): Promise<UploadItem[]> {
   return store.list()
 }
 
+/** Upload ids linked to one source record or its versions. */
+export async function uploadIdsForSourceRecord(recordId: string): Promise<string[]> {
+  const records = await listUploadRecords()
+
+  return records.flatMap((item) => {
+    if (item.sourceRecordId !== recordId) {
+      return []
+    }
+
+    return [item.id]
+  })
+}
+
 export async function getUploadRecord(id: string): Promise<UploadItem | null> {
   if (!isUuid(id)) {
     return null

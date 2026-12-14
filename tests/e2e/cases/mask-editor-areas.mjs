@@ -909,6 +909,183 @@ async function editorAreasCase(context) {
   }
 }
 
+const PILL_OFFSET = 8
+
+async function pillCorner(driver, selector) {
+  const corner = await driver.evaluate(`(() => {
+    const number = document.querySelector(${JSON.stringify(selector)})
+    const surface = number?.closest('.glass-control')
+    if (surface === null || surface === undefined) return null
+    const rect = surface.getBoundingClientRect()
+    return { right: rect.right, bottom: rect.bottom }
+  })()`)
+
+  if (corner === null) {
+    throw new Error(`No pill for ${selector}`)
+  }
+
+  return corner
+}
+
+function assertPillAt(label, corner, bounds) {
+  const dx = Math.abs(corner.right - (bounds.left - PILL_OFFSET))
+  const dy = Math.abs(corner.bottom - (bounds.top - PILL_OFFSET))
+
+  if (dx > 2 || dy > 2) {
+    throw new Error(
+      `${label}: pill corner ${JSON.stringify(corner)} is ${dx.toFixed(2)}, ${dy.toFixed(2)} px from bounds ${JSON.stringify(bounds)}`,
+    )
+  }
+}
+
+async function boxRect(driver, selector) {
+  return driver.evaluate(`(() => {
+    const node = document.querySelector(${JSON.stringify(selector)})
+    if (node === null) return null
+    const rect = node.getBoundingClientRect()
+    return { left: rect.left, top: rect.top, width: rect.width, height: rect.height, right: rect.right, bottom: rect.bottom }
+  })()`)
+}
+
+async function maskBoundsScreen(driver) {
+  const decoded = await maskPixels(driver)
+  const { data, info } = decoded
+  let minX = info.width
+  let minY = info.height
+  let maxX = -1
+  let maxY = -1
+
+  for (let index = 0; index < info.width * info.height; index += 1) {
+    if (data[index * 4 + 3] === 0) {
+      continue
+    }
+
+    const x = index % info.width
+    const y = Math.floor(index / info.width)
+    minX = Math.min(minX, x)
+    minY = Math.min(minY, y)
+    maxX = Math.max(maxX, x)
+    maxY = Math.max(maxY, y)
+  }
+
+  if (maxX < 0) {
+    throw new Error('The mask canvas is empty')
+  }
+
+  const canvas = await boxRect(driver, MAIN_CANVAS)
+
+  if (canvas === null) {
+    throw new Error('No mask canvas box')
+  }
+
+  return {
+    left: canvas.left + (minX / info.width) * canvas.width,
+    top: canvas.top + (minY / info.height) * canvas.height,
+    right: canvas.left + ((maxX + 1) / info.width) * canvas.width,
+    bottom: canvas.top + ((maxY + 1) / info.height) * canvas.height,
+  }
+}
+
+async function rectPillCase(context) {
+  const { driver, server } = context
+  let record = null
+
+  try {
+    record = await openEditor(context)
+    await createRectArea(driver)
+
+    const check = async (label) => {
+      assertPillAt(
+        label,
+        await pillCorner(driver, `${AREA} [data-mask-area-number]`),
+        await boxRect(driver, AREA),
+      )
+    }
+
+    await check('rect initial')
+
+    const moveBox = await boxRect(driver, MOVE)
+    await dragOnCanvas(
+      driver,
+      { x: moveBox.left + moveBox.width / 2, y: moveBox.top + moveBox.height / 2 },
+      { x: moveBox.left + moveBox.width / 2 + 24, y: moveBox.top + moveBox.height / 2 + 18 },
+      8,
+    )
+    await sleep(120)
+    await check('rect moved')
+
+    const handle = await boxRect(driver, `${AREA} [data-handle="se"]`)
+    await dragOnCanvas(
+      driver,
+      { x: handle.left + handle.width / 2, y: handle.top + handle.height / 2 },
+      { x: handle.left + handle.width / 2 + 28, y: handle.top + handle.height / 2 + 20 },
+      8,
+    )
+    await sleep(120)
+    await check('rect resized')
+
+    await zoomTo(driver, '[aria-label="Zoom in"]')
+    await check('rect zoomed')
+    await zoomTo(driver, '[aria-label="Fit to screen"]')
+
+    await driver.click('[aria-label="Remove reference from layer 1"]')
+    await driver.waitFor(
+      `!window.__e2e.exists('[data-mask-layer-ref]')`,
+      WAIT_MS,
+      'the unlinked rect reference',
+    )
+    await check('rect without reference')
+
+    console.log('mask-editor: rect pill follows its mask bounds')
+  } finally {
+    if (record !== null) {
+      await deleteRecord(server, record.id)
+    }
+  }
+}
+
+async function brushPillCase(context) {
+  const { driver, server } = context
+  let record = null
+
+  try {
+    record = await openEditor(context)
+    await paintBand(driver)
+    await driver.waitFor(`window.__e2e.exists('[data-mask-area-brush]')`, WAIT_MS, 'the brush pill')
+
+    const check = async (label) => {
+      assertPillAt(
+        label,
+        await pillCorner(driver, '[data-mask-area-brush] [data-mask-area-number]'),
+        await maskBoundsScreen(driver),
+      )
+    }
+
+    await check('brush painted')
+    await eraseBand(driver, 0.17)
+    await check('brush erased')
+
+    const badge = await boxRect(driver, '[data-mask-area-brush] [data-mask-area-number]')
+    await dragOnCanvas(
+      driver,
+      { x: badge.left + badge.width / 2, y: badge.top + badge.height / 2 },
+      { x: badge.left + badge.width / 2 + 26, y: badge.top + badge.height / 2 + 14 },
+      8,
+    )
+    await sleep(150)
+    await check('brush moved')
+
+    await zoomTo(driver, '[aria-label="Zoom in"]')
+    await check('brush zoomed')
+
+    console.log('mask-editor: brush pill follows its mask bounds')
+  } finally {
+    if (record !== null) {
+      await deleteRecord(server, record.id)
+    }
+  }
+}
+
 export const widths = [1440]
 
 export const globs = ['src/features/tools/mask/**', 'src/features/image-generator/mask-*.ts']
@@ -917,6 +1094,16 @@ export const cases = [
   {
     name: 'mask/editor-areas',
     run: editorAreasCase,
+    serverEnv: { OPENROUTER_MOCK: '1', E2E_MOCK_IMAGE_FIXTURE: TEXTURED_FIXTURE },
+  },
+  {
+    name: 'mask/area-pill-rect',
+    run: rectPillCase,
+    serverEnv: { OPENROUTER_MOCK: '1', E2E_MOCK_IMAGE_FIXTURE: TEXTURED_FIXTURE },
+  },
+  {
+    name: 'mask/area-pill-brush',
+    run: brushPillCase,
     serverEnv: { OPENROUTER_MOCK: '1', E2E_MOCK_IMAGE_FIXTURE: TEXTURED_FIXTURE },
   },
 ]

@@ -9,6 +9,7 @@ import { useHistoryVersionStore, viewedVersionOf } from '@/features/shared/histo
 import { getImage } from '@/lib/api/images'
 import { imageRecordKey } from '@/lib/api/swr-keys'
 import { type ImageGridItem, imageItems } from '@/lib/feed/output-items'
+import { isMaskEditVersion } from '@/lib/mask-version-edit'
 
 import { useEditStack } from './use-edit-stack'
 
@@ -58,7 +59,11 @@ function maskRunGenerationOf(
   version: EditVersion | null,
   generation: ImageRecord | null,
 ): MaskVersionGeneration | null {
-  if (isNil(version) || isNil(generation) || isNil(generation.input.maskDoc)) {
+  if (isNil(version) || isNil(generation)) {
+    return null
+  }
+
+  if (!isMaskEditVersion(version) && version.hidden !== true) {
     return null
   }
 

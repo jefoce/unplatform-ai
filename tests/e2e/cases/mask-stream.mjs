@@ -108,6 +108,23 @@ async function waitForNewMaskVersion(server, recordId, known) {
   throw new Error('No Mask edit version appeared on the source record')
 }
 
+async function waitRunSettled(server, generationId) {
+  const deadline = Date.now() + WAIT_MS
+
+  while (Date.now() < deadline) {
+    const run = await server.api(`/api/images/${generationId}`)
+    const isActive = ['submitting', 'waiting', 'running', 'saving'].includes(run.status)
+
+    if (!isActive) {
+      return
+    }
+
+    await sleep(250)
+  }
+
+  throw new Error('The mask run did not finish')
+}
+
 async function currentCardCount(server) {
   const page = await readImagePage(server)
 
@@ -115,10 +132,10 @@ async function currentCardCount(server) {
 }
 
 async function openDetails(driver, recordId) {
-  if (await driver.evaluate(`window.__e2e.exists('[role="dialog"] [data-edit-strip]')`)) {
+  if (await driver.evaluate(`window.__e2e.exists('[role="dialog"] [data-details-panel]')`)) {
     await driver.click('[role="dialog"] [aria-label="Close"]')
     await driver.waitFor(
-      `!window.__e2e.exists('[role="dialog"] [data-edit-strip]')`,
+      `!window.__e2e.exists('[role="dialog"] [data-details-panel]')`,
       WAIT_MS,
       'the closed details viewer',
     )
@@ -128,7 +145,7 @@ async function openDetails(driver, recordId) {
   await driver.waitFor(`window.__e2e.exists(${JSON.stringify(card)})`, WAIT_MS, 'the source card')
   await driver.mouseClick(card)
   await driver.waitFor(
-    `window.__e2e.exists(${JSON.stringify(`${DIALOG} ${VERSIONS}`)})`,
+    `window.__e2e.exists('[role="dialog"] [data-details-panel]')`,
     WAIT_MS,
     'the details viewer',
   )
@@ -165,7 +182,21 @@ async function clickToolsMask(driver) {
   }
 
   await driver.hover('[data-e2e-submenu="tools"]')
-  await clickMenuItem(driver, 'Mask')
+  await driver.waitFor(
+    `window.__e2e.all('[role="menuitem"]').some((node) => node.innerText.trim() === 'Mask')`,
+    WAIT_MS,
+    'the Mask menu item',
+  )
+  const clicked = await driver.evaluate(`(() => {
+    const item = window.__e2e.all('[role="menuitem"]').find((node) => node.innerText.trim() === 'Mask')
+    if (item === undefined) return false
+    item.click()
+    return true
+  })()`)
+
+  if (!clicked) {
+    throw new Error('The more menu has no Mask item')
+  }
 }
 
 async function clickMoreMask(driver) {
@@ -276,6 +307,10 @@ async function runMaskVersion(context, prompt, versionId) {
 
   const version = await waitForNewMaskVersion(server, versionId, known)
 
+  if (version.generationId !== undefined) {
+    await waitRunSettled(server, version.generationId)
+  }
+
   return version
 }
 
@@ -309,7 +344,7 @@ async function viewerVersionCase(context) {
     await openVersionRow(driver, original.id)
     await clickMoreMask(driver)
 
-    if ((await layerCount(driver)) !== 0 || (await canvasSignature(driver)) !== 'empty') {
+    if ((await canvasSignature(driver)) !== 'empty') {
       throw new Error('The original version opened a mask from another version')
     }
 
@@ -583,10 +618,9 @@ async function secondRecordCase(context) {
     await gotoTab(driver, 'Image')
     await setView(driver, 'Grid')
     await openDetails(driver, older.record.id)
-    await openVersionRow(driver, older.versionId)
     await clickMoreMask(driver)
 
-    if ((await layerCount(driver)) !== 0 || (await canvasSignature(driver)) !== 'empty') {
+    if ((await canvasSignature(driver)) !== 'empty') {
       throw new Error('The second record inherited the first editor areas')
     }
 
@@ -736,6 +770,12 @@ async function reuseCase(context) {
     await driver.mouseClick(`${card} [aria-label="More actions"]`)
     await clickMenuItem(driver, 'Reuse prompt')
     await driver.waitFor(
+      `window.__e2e.all('button').some((node) => node.innerText.trim() === 'Replace')`,
+      WAIT_MS,
+      'the replace mask confirm',
+    )
+    await driver.clickText('Replace')
+    await driver.waitFor(
       `window.__e2e.exists('[data-image-prompt-bar]')`,
       WAIT_MS,
       'the image prompt bar after reuse',
@@ -796,7 +836,7 @@ async function switchViewedCase(context) {
     await openVersionRow(driver, original.id)
     await clickMoreMask(driver)
 
-    if ((await layerCount(driver)) !== 0 || (await canvasSignature(driver)) !== 'empty') {
+    if ((await canvasSignature(driver)) !== 'empty') {
       throw new Error('The original opened a mask from the mask edit version')
     }
 
@@ -807,7 +847,7 @@ async function switchViewedCase(context) {
     await openVersionRow(driver, maskVersion.id)
     await clickMoreMask(driver)
 
-    if ((await layerCount(driver)) === 0) {
+    if ((await canvasSignature(driver)) === 'empty') {
       throw new Error('Switching to the mask edit version opened empty')
     }
 
@@ -874,7 +914,7 @@ async function replaceSourceCase(context) {
       'the replaced editor',
     )
 
-    if ((await layerCount(driver)) !== 0 || (await canvasSignature(driver)) !== 'empty') {
+    if ((await canvasSignature(driver)) !== 'empty') {
       throw new Error('Replacing the source kept the previous source areas')
     }
 

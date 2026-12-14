@@ -116,6 +116,142 @@ async function waitForMaskRunWithoutRefs(server, sourceId) {
   throw new Error('No mask run appeared for the source')
 }
 
+async function setAreaText(driver, number, text) {
+  await driver.mouseClick(`[aria-label="Edit text for area ${String(number)}"]`)
+  await driver.waitFor(
+    `window.__e2e.exists('[aria-label="Text for area ${String(number)}"]')`,
+    WAIT_MS,
+    `the area ${String(number)} text field`,
+  )
+  const changed = await driver.evaluate(`(() => {
+    const field = document.querySelector('[aria-label="Text for area ${String(number)}"]')
+    const setter = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value')?.set
+    if (field === null || setter === undefined) return false
+    setter.call(field, ${JSON.stringify(text)})
+    field.dispatchEvent(new Event('input', { bubbles: true }))
+    return true
+  })()`)
+
+  if (!changed) {
+    throw new Error('Could not set the area text')
+  }
+
+  await driver.pressKey('Escape', 'Escape')
+}
+
+async function unlinkMaskRefCase(context) {
+  const { driver, server } = context
+  const first = await seedImage(server, 'e2e unlink first ref')
+  const second = await seedImage(server, 'e2e unlink second ref')
+  const record = await seedImage(server, 'e2e unlink primary')
+  const output = record.outputs.find((entry) => {
+    return entry.status === 'saved'
+  })
+
+  if (output === undefined) {
+    throw new Error('The seeded primary image has no saved output')
+  }
+
+  await seedCoverVersion(server, record, output)
+
+  try {
+    await openApp(context)
+    await resetLocal(driver, [STORAGE_KEYS.imageDraft])
+    await gotoTab(driver, 'Image')
+    await selectLocalImageModel(driver)
+    await setPrompt(driver, 'unlink a reference and keep the area text')
+
+    await openMaskPicker(driver)
+    await waitPicker(driver)
+    await pickerTab(driver, 'Generations')
+    await driver.waitFor(
+      `window.__e2e.all('button[aria-label^="Use "]').length >= 3`,
+      20_000,
+      'three generation tiles for the mask primary',
+    )
+    await clickFirstGeneration(driver)
+    await driver.waitFor(
+      `window.__e2e.exists('[data-mask-reference-card]')`,
+      WAIT_MS,
+      'the mask reference card',
+    )
+    await openMaskCardEditor(driver)
+
+    await pickerTab(driver, 'Generations')
+    await driver.waitFor(
+      `window.__e2e.all('[data-mask-picker] [data-picker-tile]').length >= 3`,
+      15_000,
+      'two ref tiles beside the primary',
+    )
+    await clickMaskTile(driver, 1)
+    await driver.waitFor(
+      `window.__e2e.all('[data-mask-layer-ref]').length === 1`,
+      15_000,
+      'the first layer reference',
+    )
+    await clickMaskTile(driver, 2)
+    await driver.waitFor(
+      `window.__e2e.all('[data-mask-layer-ref]').length === 2`,
+      15_000,
+      'the second layer reference',
+    )
+
+    await setAreaText(driver, 2, 'blend in image 3 naturally, convert to snowman')
+    await clickMaskTile(driver, 2)
+    await driver.waitFor(
+      `window.__e2e.all('[data-mask-layer-ref]').length === 1`,
+      15_000,
+      'the unlinked reference',
+    )
+
+    await applyMaskEditor(driver)
+    await driver.waitForIdle()
+
+    const prompt = await driver.evaluate(`window.__e2e.promptText('[aria-label="Prompt"]')`)
+
+    if (prompt.includes('image 3')) {
+      throw new Error(`The prompt kept the removed image token: ${JSON.stringify(prompt)}`)
+    }
+
+    if (!prompt.includes(': convert to snowman')) {
+      throw new Error(`The prompt lost the custom words: ${JSON.stringify(prompt)}`)
+    }
+
+    await openMaskCardEditor(driver)
+    await driver.mouseClick('[aria-label="Edit text for area 2"]')
+    await driver.waitFor(
+      `window.__e2e.exists('[aria-label="Text for area 2"]')`,
+      WAIT_MS,
+      'the reopened area 2 text field',
+    )
+    const popoverValue = await driver.evaluate(
+      `document.querySelector('[aria-label="Text for area 2"]')?.value ?? ''`,
+    )
+
+    if (popoverValue !== 'convert to snowman') {
+      throw new Error(`The popover shows ${JSON.stringify(popoverValue)}`)
+    }
+
+    if (!prompt.includes(`: ${popoverValue}`)) {
+      throw new Error(`The popover and prompt line differ: ${JSON.stringify(prompt)}`)
+    }
+
+    await driver.pressKey('Escape', 'Escape')
+    await driver.clickText('Cancel')
+    await driver.waitFor(
+      `!window.__e2e.exists(${JSON.stringify(EDITOR)})`,
+      WAIT_MS,
+      'the closed mask editor',
+    )
+
+    console.log(`mask ref remove ${String(context.width)}: the unlinked area kept its words`)
+  } finally {
+    for (const seeded of [record, second, first]) {
+      await server.api(`/api/images/${seeded.id}`, { method: 'DELETE' }).catch(() => null)
+    }
+  }
+}
+
 async function maskRefRemoveCase(context) {
   const { driver, server } = context
   const refRecord = await seedImage(server, 'e2e remove ref image')
@@ -241,5 +377,9 @@ export const maskRefRemoveCases = [
   {
     name: 'mask-refs/remove-reference',
     run: maskRefRemoveCase,
+  },
+  {
+    name: 'mask-refs/unlink-area-text',
+    run: unlinkMaskRefCase,
   },
 ]

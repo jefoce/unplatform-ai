@@ -3,6 +3,7 @@
 import { isNil } from 'lodash-es'
 
 import type { MaskAreaRect, MaskAreaShape } from '@/core/mask/areas'
+import type { MaskTransport } from '@/core/mask/transport'
 import { blankMask } from '@/core/tools/mask/masks'
 
 import { clampRect, type MaskPoint, rectMask } from './mask-area-geometry'
@@ -19,6 +20,7 @@ interface UseMaskAreaListParams {
   width: number
   height: number
   load: (mask: Uint8Array) => void
+  transport: MaskTransport
 }
 
 export interface MaskAreaListActions {
@@ -36,7 +38,7 @@ export interface MaskAreaListActions {
  * Selection, creation, resize and shape changes for the area list.
  */
 export function useMaskAreaList(params: UseMaskAreaListParams): MaskAreaListActions {
-  const { areas, setAreas, activeId, setActiveId, history, width, height, load } = params
+  const { areas, setAreas, activeId, setActiveId, history, width, height, load, transport } = params
 
   const onSelectArea = (id: string) => {
     const chosen = areas.find((area) => {
@@ -94,6 +96,7 @@ export function useMaskAreaList(params: UseMaskAreaListParams): MaskAreaListActi
     width,
     height,
     load,
+    transport,
   })
 
   return { onSelectArea, onCreateBrush, onCreateRect, ...mutations }

@@ -7,7 +7,6 @@ const STAGE = '[data-mask-stage]'
 const STAGE_ZOOM = '[data-mask-stage] > div'
 const IMAGE = '[data-mask-image]'
 const MASK = '[data-mask-canvas] canvas[aria-label="Mask canvas"]'
-const AREA_BADGE = '[data-mask-area-brush]'
 const FAKE_MASK_ID = '00000000-0000-4000-8000-000000000000'
 const MASK_UPLOAD_PATH = '/api/masks/upload'
 const PREVIEW_PATH = '/api/tools/clean-up/preview'
@@ -218,34 +217,34 @@ async function maskSize(driver) {
   })()`)
 }
 
-async function badgeCentroid(driver) {
-  return driver.evaluate(`(() => {
-    const node = document.querySelector(${JSON.stringify(AREA_BADGE)})
-    if (node === null) return null
-    const x = Number.parseFloat(node.style.left)
-    const y = Number.parseFloat(node.style.top)
-    if (!Number.isFinite(x) || !Number.isFinite(y)) return null
-    return { fx: x / 100, fy: y / 100 }
-  })()`)
-}
+const CANVAS_CENTROID = `(() => {
+  const canvas = document.querySelector(${JSON.stringify(MASK)})
+  if (canvas === null) return null
+  const context = canvas.getContext('2d')
+  const frame = context.getImageData(0, 0, canvas.width, canvas.height)
+  const data = frame.data
+  let total = 0
+  let x = 0
+  let y = 0
 
-async function waitBadge(driver, baseline) {
-  const previous = JSON.stringify(baseline)
+  for (let index = 0; index < data.length; index += 4) {
+    const value = data[index + 3]
+    if (value === 0) continue
+    const pixel = index / 4
+    total += value
+    x += (pixel % canvas.width) * value
+    y += Math.floor(pixel / canvas.width) * value
+  }
 
-  await driver.waitFor(
-    `(() => {
-    const node = document.querySelector(${JSON.stringify(AREA_BADGE)})
-    if (node === null) return false
-    const x = Number.parseFloat(node.style.left)
-    const y = Number.parseFloat(node.style.top)
-    if (!Number.isFinite(x) || !Number.isFinite(y)) return false
-    return JSON.stringify({ fx: x / 100, fy: y / 100 }) !== ${JSON.stringify(previous)}
-  })()`,
-    WAIT_MS,
-    'the painted area',
-  )
+  if (total === 0) return null
 
-  const centroid = await badgeCentroid(driver)
+  return { x: x / total, y: y / total, width: canvas.width, height: canvas.height }
+})()`
+
+async function waitPaintedCentroid(driver, count) {
+  await driver.waitFor(`(${MASK_COUNT}) > ${String(count)}`, WAIT_MS, 'the painted area')
+
+  const centroid = await driver.evaluate(CANVAS_CENTROID)
 
   if (centroid === null) {
     throw new Error('The painted area has no centroid')
@@ -345,7 +344,6 @@ async function measureBadge(context, scale, label, dot) {
   const image = await rectOf(driver, IMAGE)
   const point = visibleDot(stage, image, dot)
   const size = await maskSize(driver)
-  const baseline = await badgeCentroid(driver)
   const count = await maskCount(driver)
 
   if (size === null) {
@@ -354,8 +352,7 @@ async function measureBadge(context, scale, label, dot) {
 
   await paintDot(driver, point)
 
-  const badge = await waitBadge(driver, baseline)
-  const centroid = { x: badge.fx * size.width, y: badge.fy * size.height }
+  const centroid = await waitPaintedCentroid(driver, count)
 
   assertDot({ label, scale, point, image, centroid, size })
 

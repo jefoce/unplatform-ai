@@ -199,7 +199,7 @@ export function DetailsPanel(props: DetailsPanelProps) {
 
   const maskView = useMaskVersionGeneration(
     item.recordId,
-    !isVideoItem(item) && item.versionCount > 0,
+    !isVideoItem(item) && (!isNil(item.source.edits) || item.versionCount > 0),
   )
 
   const displayItem = maskDisplayItemOf(maskView)

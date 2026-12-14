@@ -7,7 +7,7 @@ import type { MaskAreaRect, MaskAreaShape } from '@/core/mask/areas'
 import { useMaskRefsStore } from '@/features/shared/mask-refs-store'
 
 import { MaskAreaBrush } from './mask-area-brush'
-import { maskCentroid, type MaskPoint } from './mask-area-geometry'
+import { maskBoundsOf, type MaskPoint } from './mask-area-geometry'
 import {
   type MaskAreaActions,
   type MaskAreaItem,
@@ -44,7 +44,7 @@ interface AreaView {
   number: number
   ref: MaskRefView | null
   isSelected: boolean
-  centroid: MaskPoint | null
+  bounds: MaskAreaRect | null
 }
 
 const VERSIONS: MaskAreaVersion[] = []
@@ -70,33 +70,25 @@ function refOf(refsById: Record<string, MaskRefView>, refId: string | null): Mas
   return refsById[refId] ?? null
 }
 
-interface CentroidOfParams {
+interface BoundsOfParams {
   area: MaskAreaItem
   width: number
   height: number
 }
 
-function centroidOf(params: CentroidOfParams): MaskPoint | null {
+function boundsOf(params: BoundsOfParams): MaskAreaRect | null {
   const { area, width, height } = params
 
-  if (area.shape !== 'brush' || width <= 0 || height <= 0) {
-    return null
+  if (width <= 0 || height <= 0) {
+    return area.rect
   }
 
   const mask = maskOfArea({ area, width, height })
 
-  if (isNil(mask)) {
-    return null
-  }
-
-  const centroid = maskCentroid({ mask, width, height })
-
-  if (isNil(centroid)) {
-    return null
-  }
-
-  return { x: centroid.x / width, y: centroid.y / height }
+  return maskBoundsOf({ mask, rect: area.rect, width, height })
 }
+
+const EMPTY_BOUNDS: MaskAreaRect = { x: 0, y: 0, w: 0.01, h: 0.01 }
 
 function buildViews(params: BuildViewsParams): AreaViewModel {
   const { areas, refs, activeId, width, height } = params
@@ -109,14 +101,14 @@ function buildViews(params: BuildViewsParams): AreaViewModel {
   }
 
   for (const [index, area] of areas.entries()) {
-    const centroid = centroidOf({ area, width, height })
+    const bounds = boundsOf({ area, width, height })
 
     const view: AreaView = {
       area,
       number: index + 1,
       ref: refOf(refsById, area.refId),
       isSelected: activeId === area.id,
-      centroid,
+      bounds,
     }
 
     if (area.shape === 'rect') {
@@ -125,7 +117,7 @@ function buildViews(params: BuildViewsParams): AreaViewModel {
       continue
     }
 
-    if (!isNil(centroid)) {
+    if (!isNil(bounds)) {
       brush.push(view)
     }
   }
@@ -176,6 +168,7 @@ export function MaskAreaLayer(props: MaskAreaLayerProps) {
           <MaskAreaRectView
             key={view.area.id}
             area={view.area}
+            bounds={view.bounds ?? EMPTY_BOUNDS}
             number={view.number}
             src={view.ref?.src ?? null}
             refLabel={view.ref?.label ?? null}
@@ -191,7 +184,7 @@ export function MaskAreaLayer(props: MaskAreaLayerProps) {
       })}
 
       {views.brush.map((view) => {
-        if (isNil(view.centroid)) {
+        if (isNil(view.bounds)) {
           return null
         }
 
@@ -202,7 +195,7 @@ export function MaskAreaLayer(props: MaskAreaLayerProps) {
             number={view.number}
             src={view.ref?.src ?? null}
             label={view.ref?.label ?? null}
-            centroid={view.centroid}
+            bounds={view.bounds}
             isSelected={view.isSelected}
             size={size}
             promptMaxChars={props.promptMaxChars}

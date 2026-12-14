@@ -197,7 +197,7 @@ export function normalizeAreaPrompt(params: AreaTextParams): string {
   return trimmed
 }
 
-export function areaPromptLine(params: AreaPromptLineParams): string {
+export function areaDefaultBody(params: Omit<AreaPromptLineParams, 'body'>): string {
   const { area, transport, refs, labelTemplate } = params
 
   let ref: MaskPromptRef | undefined
@@ -220,7 +220,13 @@ export function areaPromptLine(params: AreaPromptLineParams): string {
     base = GUIDE_REF_BASE
   }
 
-  const fallback = areaBody({ transport, ref, slot: base + refIndex, labelTemplate })
+  return areaBody({ transport, ref, slot: base + refIndex, labelTemplate })
+}
+
+export function areaPromptLine(params: AreaPromptLineParams): string {
+  const { area, transport, refs, labelTemplate } = params
+
+  const fallback = areaDefaultBody({ area, transport, refs, labelTemplate })
   const typed = params.body?.trim()
   const isTyped = isNonEmptyString(typed) && typed !== NO_REF_TEXT
   const body = isTyped ? typed : fallback

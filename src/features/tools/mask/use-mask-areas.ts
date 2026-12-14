@@ -1,6 +1,11 @@
 'use client'
 
+import { isNil } from 'lodash-es'
+
 import type { MaskAreaRect, MaskAreaShape } from '@/core/mask/areas'
+import { maskTransportForPreset } from '@/core/mask/images'
+import type { MaskTransport } from '@/core/mask/transport'
+import type { ImagePreset } from '@/core/presets/image/types'
 import { blankMask } from '@/core/tools/mask/masks'
 
 import type { MaskPoint } from './mask-area-geometry'
@@ -41,13 +46,21 @@ interface UseMaskAreasParams {
   target: MaskEditorTarget | null
   size: MaskHistorySize | null
   history: MaskHistoryState
+  preset: ImagePreset | null
 }
 
 /**
  * One mask document made of numbered areas, each with its own mask or rect.
  */
 export function useMaskAreas(params: UseMaskAreasParams): MaskAreasState {
+  const { preset } = params
   const base = useMaskAreasBase(params)
+
+  let transport: MaskTransport = 'guide'
+
+  if (!isNil(preset)) {
+    transport = maskTransportForPreset(preset, base.areas.length)
+  }
 
   const list = useMaskAreaList({
     areas: base.views,
@@ -58,6 +71,7 @@ export function useMaskAreas(params: UseMaskAreasParams): MaskAreasState {
     width: base.width,
     height: base.height,
     load: base.history.load,
+    transport,
   })
 
   const refs = useMaskAreaRefs({
@@ -68,6 +82,7 @@ export function useMaskAreas(params: UseMaskAreasParams): MaskAreasState {
     setAreas: base.setAreas,
     setActiveId: base.setActiveId,
     load: base.history.load,
+    transport,
   })
 
   const restore = (snapshot: MaskDocSnapshot) => {

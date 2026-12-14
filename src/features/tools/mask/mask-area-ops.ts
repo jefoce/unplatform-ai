@@ -1,7 +1,9 @@
 import { type RefObject } from 'react'
 import { isNil } from 'lodash-es'
 
+import { rewriteRefAreaPrompts } from '@/core/mask/area-body'
 import type { MaskAreaRect, MaskAreaShape } from '@/core/mask/areas'
+import type { MaskTransport } from '@/core/mask/transport'
 import { blankMask } from '@/core/tools/mask/masks'
 
 import { maskBoundingRect, type MaskPoint, rectMask, transformMaskRect } from './mask-area-geometry'
@@ -148,19 +150,26 @@ interface DeleteAreaParams {
   setAreas: SetAreas
   setActiveId: (id: string | null) => void
   load: (mask: Uint8Array) => void
+  transport: MaskTransport
 }
 
 export function deleteAreaOf(params: DeleteAreaParams): void {
-  const { areasRef, activeId, width, height, id, setAreas, setActiveId, load } = params
+  const { areasRef, activeId, width, height, id, setAreas, setActiveId, load, transport } = params
   const current = areasRef.current
 
-  const remaining = current.filter((area) => {
+  const kept = current.filter((area) => {
     return area.id !== id
   })
 
-  if (remaining.length === current.length) {
+  if (kept.length === current.length) {
     return
   }
+
+  const remaining = rewriteRefAreaPrompts({
+    oldAreas: current,
+    newAreas: kept,
+    transport,
+  })
 
   areasRef.current = remaining
 
