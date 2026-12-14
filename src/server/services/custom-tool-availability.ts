@@ -93,6 +93,8 @@ interface EntryParams {
 
 function entryOf(params: EntryParams): ToolAvailabilityEntry {
   const { endpointId, role, kind, model, isV2, reason } = params
+  const runPrice = model.pricing.per_run_usd
+  const priceUsd = runPrice > 0 ? runPrice : null
 
   return {
     role,
@@ -103,7 +105,7 @@ function entryOf(params: EntryParams): ToolAvailabilityEntry {
     title: model.name,
     kind,
     maskMax: maskMaxOf(model),
-    priceUsd: model.pricing.per_run_usd > 0 ? model.pricing.per_run_usd : null,
+    priceUsd,
     tier: null,
     installed: true,
     minFreeMemoryMb: null,

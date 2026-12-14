@@ -26,6 +26,7 @@ interface ImagePromptControlsProps {
 }
 
 const CONTROLS_CLASSES = 'flex min-w-0 flex-1 items-center gap-1 overflow-x-auto'
+const IMAGE_MODELS = imagePickerModels()
 
 /**
  * Prompt field and scrolling settings row beside the generate button.
@@ -71,10 +72,6 @@ export function ImagePromptControls(props: ImagePromptControlsProps) {
     return { references, uploadsById }
   }, [references, uploadsById])
 
-  const models = useMemo(() => {
-    return imagePickerModels()
-  }, [])
-
   const clear = useClearImageDraft()
 
   return (
@@ -114,7 +111,7 @@ export function ImagePromptControls(props: ImagePromptControlsProps) {
           <ModelPicker
             variant="bar"
             kind="image"
-            models={models}
+            models={IMAGE_MODELS}
             selectedId={presetId}
             onSelect={setPreset}
             onSelectTool={enterTool}

@@ -99,14 +99,7 @@ function priceBlock(params: PriceBlockParams) {
  * Full-width action for the generator panel.
  */
 function panelContent(params: PanelContentParams) {
-  const {
-    isBusy: isWorking,
-    isBlocked,
-    price,
-    listPrice,
-    isPriceVisible,
-    isApproximate,
-  } = params
+  const { isBusy: isWorking, isBlocked, price, listPrice, isPriceVisible, isApproximate } = params
 
   const tone = isBlocked ? 'disabled' : 'onAccent'
   const isPriceShown = isPriceVisible && !isNil(price) && !isWorking
@@ -161,6 +154,7 @@ function compactContent(params: CompactContentParams) {
   const tone = isBlocked ? 'disabled' : 'onAccent'
   const priceLabel = priceText({ usd: price, isApproximate })
   const isPriceShown = isPriceVisible && !isNil(priceLabel) && !isWorking
+  const format = isApproximate ? formatEstimate : formatUsd
   let list: string | null = null
 
   if (isPriceShown) {
@@ -185,9 +179,7 @@ function compactContent(params: CompactContentParams) {
           />
         )}
       </span>
-      {isPriceShown &&
-        !isNil(price) &&
-        priceBlock({ price, list, format: isApproximate ? formatEstimate : formatUsd })}
+      {isPriceShown && !isNil(price) && priceBlock({ price, list, format })}
     </>
   )
 }

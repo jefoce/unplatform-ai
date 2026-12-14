@@ -5,7 +5,7 @@ import fs from 'node:fs/promises'
 import os from 'node:os'
 import path from 'node:path'
 
-import { isNil, isString } from 'lodash-es'
+import { isNil, isString, mapValues } from 'lodash-es'
 
 import { FETCH_TIMEOUTS, MOCK_GENERATE_MS, MOCK_QUEUE_MS } from '@/core/constants'
 import { isNonEmptyString, isRecord } from '@/core/guards'
@@ -119,21 +119,21 @@ async function fetchContent(params: ContentRequest): Promise<Response> {
 
 async function getPricing(preset: VideoPreset): Promise<PricingInfo> {
   const listSkus = { ...primaryBinding(preset).pricing.fallback }
-
-  // E2E_PRICE_DISCOUNT lets the price tests render a struck list without live rates.
   const discount = Number(process.env.E2E_PRICE_DISCOUNT ?? '0')
   const isDiscounted = Number.isFinite(discount) && discount > 0
-  const skus = Object.fromEntries(
-    Object.entries(listSkus).map(([key, value]) => [
-      key,
-      isDiscounted ? value * (1 - discount) : value,
-    ]),
-  )
+  const appliedDiscount = isDiscounted ? discount : 0
+  let skus = { ...listSkus }
+
+  if (isDiscounted) {
+    skus = mapValues(listSkus, (value) => {
+      return value * (1 - discount)
+    })
+  }
 
   return {
     skus,
     listSkus,
-    discount: isDiscounted ? discount : 0,
+    discount: appliedDiscount,
     source: 'mock',
     fetchedAt: new Date().toISOString(),
   }
