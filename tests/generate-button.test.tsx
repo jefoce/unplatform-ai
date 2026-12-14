@@ -44,7 +44,8 @@ describe.each(VARIANTS)('%s GenerateButton disabled state', (variant) => {
 
     const tooltip = await screen.findByRole('tooltip')
 
-    expect(tooltip.getAttribute('data-side')).toBe('bottom')
+    // The reason opens above the action so the viewport never clips it.
+    expect(tooltip.getAttribute('data-side')).toBe('top')
     expect(tooltip.textContent).toBe('Prompt is required')
   })
 
