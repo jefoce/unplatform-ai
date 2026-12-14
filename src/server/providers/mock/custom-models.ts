@@ -10,7 +10,12 @@ import { isDemoMode } from '../../config/mock-mode'
 import { demoCustomEndpoint } from '../../demo/fixtures'
 import type { EndpointSignal, ProviderImageModel, ProviderModel } from '../types'
 import { type CustomMockFixtures, customMockFixtures } from './custom-fixtures'
-import { describeImageModels, scaleVideoModels, staleVideoModels } from './custom-model-shapes'
+import {
+  describeImageModels,
+  scaleVideoModels,
+  staleMaskAreaModel,
+  staleVideoModels,
+} from './custom-model-shapes'
 
 const CUSTOM_MOCK_SCENARIOS = ['ready', 'stale', 'invalid', 'unreachable'] as const
 
@@ -74,7 +79,11 @@ export function customMockCatalog(params: CustomMockCatalogParams): CustomMockCa
   }
 
   if (scenario === 'stale') {
-    return { video: staleVideoModels(video), image, isReachable: true }
+    return {
+      video: staleVideoModels(video),
+      image: staleMaskAreaModel(image),
+      isReachable: true,
+    }
   }
 
   if (scenario === 'invalid') {

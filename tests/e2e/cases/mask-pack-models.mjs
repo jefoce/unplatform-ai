@@ -1,6 +1,22 @@
-import { gotoTab, openApp, pickerTab, resetLocal, waitPicker } from '../lib/dom.mjs'
-import { clickFirstGeneration, openMaskPicker, selectCustomImageModel } from '../lib/mask.mjs'
-import { seedImage } from '../lib/server.mjs'
+import {
+  clickGenerate,
+  fillMaskAreaText,
+  gotoTab,
+  openApp,
+  pickerTab,
+  resetLocal,
+  waitPicker,
+} from '../lib/dom.mjs'
+import {
+  applyMaskEditor,
+  clickFirstGeneration,
+  openMaskPicker,
+  paintMaskStroke,
+  selectCustomImageModel,
+  selectStaleCustomImageModel,
+  waitForMaskedRun,
+} from '../lib/mask.mjs'
+import { readImagePage, seedImage } from '../lib/server.mjs'
 import { STORAGE_KEYS } from '../lib/storage-keys.mjs'
 
 import { closeMaskEditor } from './mask-mode.mjs'
@@ -33,13 +49,19 @@ function maskButtonBlocked() {
  * Picks a pack mask model, proves the Mask button is enabled, then opens the
  * mask editor through the primary picker on a seeded generation.
  */
-async function openPackMaskEditor(context, name) {
+async function openPackMaskEditor(context, name, isStale = false) {
   const { driver } = context
 
   await openApp(context)
   await resetLocal(driver, [STORAGE_KEYS.imageDraft])
   await gotoTab(driver, 'Image')
-  await selectCustomImageModel(driver, name)
+
+  if (isStale) {
+    await selectStaleCustomImageModel(driver, name)
+  } else {
+    await selectCustomImageModel(driver, name)
+  }
+
   await driver.waitFor(`!${maskButtonBlocked()}`, WAIT_MS, `the Mask button for ${name}`)
 
   await openMaskPicker(driver)
@@ -88,9 +110,37 @@ async function maskPackModelCase(context) {
     await openPackMaskEditor(context, 'Qwen 2.1 Mask Areas')
     await captureDpr2(driver, width, height)
     await closeMaskEditor(driver)
+
+    await openStaleMaskRun(context, record)
   } finally {
     await server.api(`/api/images/${record.id}`, { method: 'DELETE' }).catch(() => null)
   }
+}
+
+/**
+ * A stale pack export keeps the Mask button enabled and still sends the mask.
+ */
+async function openStaleMaskRun(context, record) {
+  const { driver, server } = context
+
+  await openPackMaskEditor(context, 'Qwen 2.1 Mask Areas', true)
+  await paintMaskStroke(driver)
+  await applyMaskEditor(driver)
+  await fillMaskAreaText(driver, 'make it natural')
+  await clickGenerate(driver)
+
+  const known = new Set()
+
+  await waitForMaskedRun({
+    server,
+    sourceId: record.id,
+    known,
+    readPage: () => {
+      return readImagePage(server)
+    },
+  })
+
+  console.log(`mask pack stale model ${String(context.width)}: the run carried the mask`)
 }
 
 export const widths = [1440, 2560]

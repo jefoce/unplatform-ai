@@ -5,6 +5,7 @@ import {
   CATALOG_STALE_REASON,
   CATALOG_UNREACHABLE_REASON,
   type CatalogEntry,
+  catalogEntryBlocker,
   catalogEntryReason,
 } from '@/core/catalog'
 
@@ -47,5 +48,16 @@ describe('catalog entry reason', () => {
 
   it('turns a reason on an available entry into the stale hint', () => {
     expect(catalogEntryReason(entry({ reason: 'workflow changed' }))).toBe(CATALOG_STALE_REASON)
+  })
+})
+
+describe('catalog entry blocker', () => {
+  it('keeps a stale export runnable', () => {
+    expect(catalogEntryBlocker(entry({ reason: 'workflow changed' }))).toBeNull()
+  })
+
+  it('still blocks an unverified or missing entry', () => {
+    expect(catalogEntryBlocker(entry({ status: 'unverified' }))).toBe(CATALOG_UNREACHABLE_REASON)
+    expect(catalogEntryBlocker(entry({ status: 'missing' }))).toBe(CATALOG_MISSING_REASON)
   })
 })
