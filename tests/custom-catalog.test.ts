@@ -123,6 +123,7 @@ const { getEndpointOverview } = await import('@/server/services/endpoint-overvie
 const { testSucceeded } = await import('@/server/services/endpoint-test-result')
 
 const RouteBodySchema = z.object({
+  refreshError: z.string().nullable().optional(),
   entries: z.array(
     z
       .object({
@@ -1103,6 +1104,7 @@ describe('GET /api/models', () => {
     })
 
     expect(entry?.status).toBe('unverified')
+    expect(body.refreshError).toBe(CATALOG_UNREACHABLE_REASON)
   })
 
   it('serves a fresh cache without a fetch when refresh is absent', async () => {

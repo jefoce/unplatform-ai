@@ -28,7 +28,7 @@ const mockCatalog = vi.mocked(useCatalog)
 const mockRefresh = vi.mocked(refreshCatalog)
 
 const toastMock = vi.hoisted(() => {
-  return { info: vi.fn() }
+  return { info: vi.fn(), error: vi.fn() }
 })
 
 vi.mock('sonner', () => {
@@ -171,8 +171,9 @@ beforeEach(() => {
   })
 
   mockRefresh.mockReset()
-  mockRefresh.mockResolvedValue(undefined)
+  mockRefresh.mockResolvedValue(catalogOf([]))
   toastMock.info.mockReset()
+  toastMock.error.mockReset()
   resetReuseSwaps()
 
   useGeneratorStore.setState({
@@ -478,6 +479,29 @@ describe('custom model picker', () => {
 
     expect(mockRefresh).toHaveBeenCalledTimes(2)
     expect(mockRefresh).toHaveBeenLastCalledWith({ isForce: true })
+  })
+
+  it('shows the refresh error when the endpoint is unreachable', async () => {
+    useEntries([AVAILABLE])
+    mockRefresh.mockResolvedValue({
+      ...catalogOf([]),
+      refreshError: 'ComfyUI is not reachable.',
+    })
+
+    render(<ModelPicker />)
+    openPicker()
+
+    const refresh = screen.getByRole('button', { name: 'Refresh models' })
+
+    await waitFor(() => {
+      expect((refresh as HTMLButtonElement).disabled).toBe(false)
+    })
+
+    fireEvent.click(refresh)
+
+    await waitFor(() => {
+      expect(toastMock.error).toHaveBeenCalledWith('ComfyUI is not reachable.')
+    })
   })
 
   it('marks the active video tool row as selected', () => {

@@ -10,6 +10,8 @@ const CU4_LABEL = 'Mock offline endpoint'
 const CU1_TITLE = 'Wan 2.2 T2V (local)'
 const UNREACHABLE_REASON = 'ComfyUI is not reachable.'
 const CU4_PRESET_ID = 'custom.mock-unreachable.wan22-i2v'
+const CU2_TITLE = 'Wan 2.2 I2V (local)'
+const STALE_REASON = 'Workflow changed in ComfyUI since the last save'
 const DRAFT_KEY = STORAGE_KEYS.videoDraft
 
 const CU4_DRAFT = {
@@ -199,6 +201,15 @@ async function customHealthDown(context) {
     throw new Error('Generate stays enabled while the selected endpoint is down')
   }
 
+  await driver.click('[aria-label="Refresh models"]')
+  await driver.waitFor(
+    `[...document.querySelectorAll('[data-sonner-toast]')].some((node) => {
+      return node.innerText.includes(${JSON.stringify(UNREACHABLE_REASON)})
+    })`,
+    WAIT_MS,
+    'the unreachable refresh error',
+  )
+
   await setReachable(server, UNREACHABLE_ID, true)
   await driver.click('[aria-label="Refresh models"]')
   await driver.waitFor(
@@ -255,6 +266,48 @@ async function customHealthUp(context) {
   )
 }
 
+async function rowHasWarning(driver, badge, title) {
+  return driver.evaluate(`(() => {
+    const row = ${rowExpression(badge, title)}
+    if (row === undefined) return false
+    return [...row.querySelectorAll('[aria-label]')].some((node) => {
+      return node.getAttribute('aria-label') === ${JSON.stringify(STALE_REASON)}
+    })
+  })()`)
+}
+
+async function customHealthStaleRefresh(context) {
+  const { driver, server, width } = context
+
+  await openApp(context)
+  await gotoTab(driver, 'Video')
+  await openModelPicker(driver)
+  await waitRow(driver, 'CU2', CU2_TITLE)
+
+  if (!(await rowHasWarning(driver, 'CU2', CU2_TITLE))) {
+    throw new Error('The CU2 row shows no stale workflow warning')
+  }
+
+  await setReachable(server, 'mock-stale', true)
+  await driver.click('[aria-label="Refresh models"]')
+  await driver.waitFor(
+    `(() => {
+      const row = ${rowExpression('CU2', CU2_TITLE)}
+      if (row === undefined) return false
+      return ![...row.querySelectorAll('[aria-label]')].some((node) => {
+        return node.getAttribute('aria-label') === ${JSON.stringify(STALE_REASON)}
+      })
+    })()`,
+    WAIT_MS,
+    'the stale warning to clear after Refresh',
+  )
+
+  console.log(
+    `# screenshot ${await driver.captureScreenshot(`custom-health-stale-refresh-${String(width)}`)}`,
+  )
+  console.log('# stale workflow warning cleared by Refresh')
+}
+
 async function customHealthChecking(context) {
   const { driver, server } = context
 
@@ -298,5 +351,9 @@ export const customHealthCases = [
   {
     name: 'custom-health/checking',
     run: customHealthChecking,
+  },
+  {
+    name: 'custom-health/stale-refresh',
+    run: customHealthStaleRefresh,
   },
 ]
