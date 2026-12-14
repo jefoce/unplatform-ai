@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it } from 'vitest'
 
 import { previewMaxSideOf, previewRectOf } from '@/features/generator/generate/blur-preview-box'
 import { BlurPreviewOverlay } from '@/features/generator/generate/BlurPreviewOverlay'
-import type { BlurPreviewState } from '@/features/tools/use-blur-preview'
+import type { BlurPreviewState } from '@/features/tools/blur-preview-state'
 
 const PREVIEW: BlurPreviewState = {
   image: 'data:image/png;base64,preview',

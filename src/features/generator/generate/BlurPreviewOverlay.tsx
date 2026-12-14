@@ -2,7 +2,7 @@
 
 import { createPortal } from 'react-dom'
 
-import type { BlurPreviewState } from '@/features/tools/use-blur-preview'
+import type { BlurPreviewState } from '@/features/tools/blur-preview-state'
 
 import type { PreviewRect } from './blur-preview-box'
 import { BlurPreviewContent } from './BlurPreviewContent'

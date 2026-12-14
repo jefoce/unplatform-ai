@@ -14,7 +14,8 @@ vi.mock('@/lib/api/tools', () => {
   return { previewBlur }
 })
 
-const DEBOUNCE_MS = 300
+const SETTLE_MS = 300
+const THROTTLE_MS = 60
 const HIDE_DELAY_MS = 300
 
 const RECORD_ID = '11111111-1111-4111-8111-111111111111'
@@ -125,7 +126,7 @@ describe('blur preview cache key', () => {
     const first = renderPreview(40)
 
     await act(async () => {
-      await vi.advanceTimersByTimeAsync(DEBOUNCE_MS)
+      await vi.advanceTimersByTimeAsync(SETTLE_MS)
     })
 
     expect(previewBlur).toHaveBeenCalledTimes(1)
@@ -135,7 +136,7 @@ describe('blur preview cache key', () => {
     const second = renderPreview(40)
 
     await act(async () => {
-      await vi.advanceTimersByTimeAsync(DEBOUNCE_MS)
+      await vi.advanceTimersByTimeAsync(SETTLE_MS)
     })
 
     expect(previewBlur).toHaveBeenCalledTimes(1)
@@ -144,9 +145,13 @@ describe('blur preview cache key', () => {
   })
 })
 
-describe('blur preview coalescing', () => {
-  it('sends one request for five rapid strength changes', async () => {
-    const { rerender } = renderPreview(20)
+describe('blur preview throttling', () => {
+  it('bounds the frames of a rapid strength drag and ends on the last value', async () => {
+    const { result, rerender } = renderPreview(20)
+
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(1)
+    })
 
     for (const strength of [30, 40, 50, 60, 80]) {
       rerender({ strength })
@@ -157,18 +162,22 @@ describe('blur preview coalescing', () => {
     }
 
     await act(async () => {
-      await vi.advanceTimersByTimeAsync(DEBOUNCE_MS)
+      await vi.advanceTimersByTimeAsync(THROTTLE_MS)
     })
 
-    expect(previewBlur).toHaveBeenCalledTimes(1)
-    expect(previewBlur.mock.calls[0]?.[0]).toMatchObject({ strength: 80 })
+    const calls = previewBlur.mock.calls.length
+
+    expect(calls).toBeGreaterThanOrEqual(2)
+    expect(calls).toBeLessThanOrEqual(6)
+    expect(previewBlur.mock.calls[calls - 1]?.[0]).toMatchObject({ strength: 80 })
+    expect(result.current.image).toBe('data:image/png;base64,preview')
   })
 
   it('keeps the last preview under the spinner while the next one loads', async () => {
     const { result, rerender } = renderPreview(20)
 
     await act(async () => {
-      await vi.advanceTimersByTimeAsync(DEBOUNCE_MS)
+      await vi.advanceTimersByTimeAsync(SETTLE_MS)
     })
 
     expect(result.current.image).toBe('data:image/png;base64,preview')
@@ -179,7 +188,7 @@ describe('blur preview coalescing', () => {
     rerender({ strength: 80 })
 
     await act(async () => {
-      await vi.advanceTimersByTimeAsync(DEBOUNCE_MS)
+      await vi.advanceTimersByTimeAsync(SETTLE_MS)
     })
 
     expect(result.current.isRunning).toBe(true)

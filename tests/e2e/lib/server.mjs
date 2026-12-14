@@ -673,6 +673,37 @@ export async function setBlurPreviewDelay(server, ms) {
 }
 
 /**
+ * Clears the blur preview render count before a measured drag.
+ */
+export async function resetBlurPreviewRenders(server) {
+  const response = await fetch(`${server.baseUrl}/api/dev/blur-preview-renders`, {
+    method: 'DELETE',
+    headers: { cookie: `upai_session=${server.token}` },
+  })
+
+  if (response.status !== 204) {
+    throw new Error(`Blur preview renders reset answered ${String(response.status)}`)
+  }
+}
+
+/**
+ * The blur previews the engine rendered since the last reset.
+ */
+export async function readBlurPreviewRenders(server) {
+  const response = await fetch(`${server.baseUrl}/api/dev/blur-preview-renders`, {
+    headers: { cookie: `upai_session=${server.token}` },
+  })
+
+  if (response.status !== 200) {
+    throw new Error(`Blur preview renders answered ${String(response.status)}`)
+  }
+
+  const body = await response.json()
+
+  return Number(body.renders)
+}
+
+/**
  * One page of image records. A transient failure is a real failure here.
  */
 export async function readImagePage(server, query = '') {

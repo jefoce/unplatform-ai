@@ -1,10 +1,9 @@
 'use client'
 
-import { isNil } from 'lodash-es'
 import { create } from 'zustand'
 
-export const BLUR_DOTS_HOLD_MS = 400
-export const BLUR_DOTS_FADE_MS = 200
+export const BLUR_DOTS_FADE_MS = 100
+export const BLUR_PHOTO_CROSSFADE_MS = 150
 
 interface BlurPreviewShowParams {
   recordId: string
@@ -28,21 +27,9 @@ interface BlurPreviewState {
   show: (params: BlurPreviewShowParams) => void
   setBandVisible: (isVisible: boolean) => void
   showDots: (focus: number | null) => void
-  hideDotsSoon: () => void
   hideDots: () => void
   resetTarget: () => void
   clear: () => void
-}
-
-type DotsTimeoutId = ReturnType<typeof setTimeout>
-
-let dotsTimer: DotsTimeoutId | null = null
-
-function clearDotsTimer(): void {
-  if (!isNil(dotsTimer)) {
-    clearTimeout(dotsTimer)
-    dotsTimer = null
-  }
 }
 
 /**
@@ -66,20 +53,9 @@ export const useBlurPreviewStore = create<BlurPreviewState>((set) => {
       set({ isBandVisible })
     },
     showDots: (dotsFocus) => {
-      clearDotsTimer()
       set({ dotsFocus, isDotsVisible: true })
     },
-    hideDotsSoon: () => {
-      clearDotsTimer()
-
-      dotsTimer = setTimeout(() => {
-        dotsTimer = null
-        // The photo and dots crossfade on the layer, then the dots unmount.
-        set({ isDotsVisible: false })
-      }, BLUR_DOTS_HOLD_MS)
-    },
     hideDots: () => {
-      clearDotsTimer()
       set({ isDotsVisible: false })
     },
     resetTarget: () => {
@@ -94,8 +70,6 @@ export const useBlurPreviewStore = create<BlurPreviewState>((set) => {
       })
     },
     clear: () => {
-      clearDotsTimer()
-
       set({
         recordId: null,
         versionId: null,

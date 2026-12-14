@@ -9,10 +9,20 @@ import {
   waitForLabel,
   waitPicker,
 } from '../lib/dom.mjs'
-import { seedCoverVersion, seedImage } from '../lib/server.mjs'
+import {
+  readBlurPreviewRenders,
+  resetBlurPreviewRenders,
+  seedCoverVersion,
+  seedImage,
+} from '../lib/server.mjs'
 
 const WAIT_MS = 60_000
 const HOVER_WAIT_MS = 1_000
+const DRAG_MS = 1_000
+const DRAG_STEP_MS = 40
+const THROTTLE_MS = 60
+const FIRST_FRAME_BUDGET_MS = 150
+const DRAG_START_PROGRESS = 0.05
 const TEXTURED_FIXTURE = path.join(
   import.meta.dirname,
   '..',
@@ -114,21 +124,138 @@ async function openBlurOptions(driver) {
   await driver.mouseClick('[data-image-prompt-bar] [aria-label^="Blur "]')
 }
 
-async function raiseStrength(driver) {
-  for (let step = 0; step < 3; step += 1) {
-    await driver.evaluate(`(() => {
-      const slider = document.querySelector('[aria-label="Blur"]')
-      if (slider === null) return
-      slider.focus()
-      slider.dispatchEvent(new KeyboardEvent('keydown', { key: 'PageUp', bubbles: true, cancelable: true }))
-    })()`)
+function sleep(ms) {
+  return new Promise((resolve) => {
+    setTimeout(resolve, ms)
+  })
+}
+
+/**
+ * Watches the bar image and the first pointer move, so the leading frame and
+ * the first rendered src change can be timed in page time.
+ */
+async function installDragProbe(driver) {
+  await driver.evaluate(`(() => {
+    const image = document.querySelector('[data-blur-bar-preview-image]')
+    window.__blurDrag = { firstMoveAt: null, firstFrameAt: null }
+    document.addEventListener('pointermove', () => {
+      if (window.__blurDrag.firstMoveAt === null) {
+        window.__blurDrag.firstMoveAt = performance.now()
+      }
+    }, true)
+    const observer = new MutationObserver(() => {
+      if (window.__blurDrag.firstFrameAt !== null) return
+      window.__blurDrag.firstFrameAt = performance.now()
+      observer.disconnect()
+    })
+    observer.observe(image, { attributes: true, attributeFilter: ['src'] })
+  })()`)
+}
+
+async function readDragProbe(driver) {
+  return driver.evaluate(`window.__blurDrag`)
+}
+
+/**
+ * Drags the strength thumb for one second with real mouse moves, so every
+ * throttle window sees a value change.
+ */
+async function dragStrength(driver) {
+  const rects = await driver.evaluate(`(() => {
+    const thumb = [...document.querySelectorAll('[role="slider"]')].find((node) => {
+      return node.getAttribute('aria-label') === 'Blur'
+    })
+    if (thumb === undefined || thumb === null) return null
+    const track = thumb.parentElement
+    const t = thumb.getBoundingClientRect()
+    const r = track.getBoundingClientRect()
+    return {
+      start: { x: t.left + t.width / 2, y: t.top + t.height / 2 },
+      end: { x: r.left + r.width * 0.92, y: t.top + t.height / 2 },
+    }
+  })()`)
+
+  if (rects === null) {
+    throw new Error('No Blur slider to drag')
   }
 
-  await driver.waitFor(
-    `Number(document.querySelector('[aria-label="Blur"]')?.getAttribute('aria-valuenow') ?? 0) >= 75`,
-    WAIT_MS,
-    'the Blur value to rise',
-  )
+  const { start, end } = rects
+
+  await driver.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: start.x, y: start.y })
+  await driver.send('Input.dispatchMouseEvent', {
+    type: 'mousePressed',
+    x: start.x,
+    y: start.y,
+    button: 'left',
+    buttons: 1,
+    clickCount: 1,
+  })
+
+  await installDragProbe(driver)
+
+  const startedAt = Date.now()
+  let step = 0
+  let point = start
+
+  await driver.send('Input.dispatchMouseEvent', {
+    type: 'mouseMoved',
+    x: start.x + (end.x - start.x) * DRAG_START_PROGRESS,
+    y: start.y,
+    button: 'left',
+    buttons: 1,
+  })
+
+  while (Date.now() - startedAt < DRAG_MS) {
+    step += 1
+
+    const progress = Math.min(1, (Date.now() - startedAt) / DRAG_MS)
+
+    point = { x: start.x + (end.x - start.x) * progress, y: start.y }
+
+    await driver.send('Input.dispatchMouseEvent', {
+      type: 'mouseMoved',
+      x: point.x,
+      y: point.y,
+      button: 'left',
+      buttons: 1,
+    })
+
+    const wait = Math.max(0, step * DRAG_STEP_MS - (Date.now() - startedAt))
+
+    await sleep(wait)
+  }
+
+  await driver.send('Input.dispatchMouseEvent', {
+    type: 'mouseReleased',
+    x: point.x,
+    y: point.y,
+    button: 'left',
+    buttons: 0,
+    clickCount: 1,
+  })
+
+  return Date.now() - startedAt
+}
+
+/**
+ * Waits until the render count stops moving, so a trailing frame is counted.
+ */
+async function settleRenders(server) {
+  let last = await readBlurPreviewRenders(server)
+
+  for (let round = 0; round < 20; round += 1) {
+    await sleep(200)
+
+    const current = await readBlurPreviewRenders(server)
+
+    if (current === last) {
+      return current
+    }
+
+    last = current
+  }
+
+  return last
 }
 
 /**
@@ -168,7 +295,8 @@ async function expectPreviewBox(driver) {
 }
 
 /**
- * Live Blur preview over the prompt bar: open popover, coalesced drag, Escape, version switch.
+ * Live Blur preview over the prompt bar: open popover, a 1 s drag with a
+ * bounded render count and a fast first frame, Escape, version switch.
  */
 async function blurBarPreviewCase(context) {
   const { driver, server } = context
@@ -222,7 +350,8 @@ async function blurBarPreviewCase(context) {
 
     // The popover stays open through the drag, so the preview cannot time out.
     await resetRequests(driver)
-    await raiseStrength(driver)
+    await resetBlurPreviewRenders(server)
+    const dragMs = await dragStrength(driver)
 
     await driver.waitFor(
       `window.__e2e.exists('[aria-label="Blur"]')`,
@@ -236,13 +365,26 @@ async function blurBarPreviewCase(context) {
         return requests.length >= 1 && Number(requests[requests.length - 1].strength) >= 75
       })()`,
       WAIT_MS,
-      'the final coalesced Blur request',
+      'the final throttled Blur request',
     )
 
-    const duringDrag = await readRequests(driver)
+    const renders = await settleRenders(server)
+    const probe = await readDragProbe(driver)
+    const firstFrameMs = Math.round(probe.firstFrameAt - probe.firstMoveAt)
+    const maxRenders = Math.ceil(dragMs / THROTTLE_MS) + 2
 
-    if (duringDrag.length !== 1) {
-      throw new Error(`The drag sent ${String(duringDrag.length)} preview requests`)
+    // A live drag answers with a frame well before the old 300 ms debounce.
+    if (!(firstFrameMs <= FIRST_FRAME_BUDGET_MS)) {
+      throw new Error(
+        `The first preview frame took ${String(firstFrameMs)} ms, more than ${String(FIRST_FRAME_BUDGET_MS)}`,
+      )
+    }
+
+    // Counts real renders, not throttle timers: the server counts engine runs.
+    if (renders > maxRenders) {
+      throw new Error(
+        `The ${String(dragMs)} ms drag rendered ${String(renders)} frames, more than ${String(maxRenders)}`,
+      )
     }
 
     await driver.waitFor(
@@ -303,7 +445,7 @@ async function blurBarPreviewCase(context) {
     await waitForPreview(driver, WAIT_MS)
 
     console.log(
-      `# blur bar preview: one request for the drag, hash ${String(beforeHash)} -> ${String(afterHash)}`,
+      `# blur bar preview: ${String(renders)} renders in a ${String(dragMs)} ms drag, first frame ${String(firstFrameMs)} ms, hash ${String(beforeHash)} -> ${String(afterHash)}`,
     )
   } finally {
     await driver.send('Emulation.clearDeviceMetricsOverride').catch(() => null)
