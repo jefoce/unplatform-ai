@@ -2,6 +2,7 @@
 
 import { useState } from 'react'
 
+import { isNonEmptyString } from '@/core/guards'
 import { refreshCatalog } from '@/lib/api/catalog'
 import { toastError } from '@/lib/notify'
 
@@ -19,6 +20,11 @@ export function useCatalogRefresh(): CatalogRefresh {
     setIsRefreshing(true)
 
     void refreshCatalog({ isForce })
+      .then((catalog) => {
+        if (isNonEmptyString(catalog.refreshError)) {
+          toastError(new Error(catalog.refreshError))
+        }
+      })
       .catch((error: unknown) => {
         toastError(error, 'Could not refresh models')
       })

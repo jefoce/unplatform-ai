@@ -14,6 +14,7 @@ export interface OptionRowProps {
   onSelect: () => void
   title: string
   subtitle?: string
+  leading?: ReactNode
   badge?: ReactNode
   disabled?: boolean
   disabledReason?: string
@@ -103,6 +104,7 @@ export function OptionRow(props: OptionRowProps) {
         onKeyDown={handleOptionKey}
         className="flex min-w-0 flex-1 items-center gap-2 rounded-control px-2 py-1.5 text-left"
       >
+        {props.leading}
         <span className="flex min-w-0 flex-1 flex-col">
           <span className="block text-xs font-medium wrap-break-word text-fg">{title}</span>
           {!isNil(subtitle) && subtitle.length > 0 && (

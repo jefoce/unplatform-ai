@@ -9,7 +9,6 @@ import { imageItem } from './helpers/image-details-fixture'
 const SOURCE: ToolAvailabilityEntry = {
   role: 'clean_up',
   engine: 'builtin',
-  provider: null,
   endpointId: null,
   modelId: 'migan-512',
   title: 'Fast',

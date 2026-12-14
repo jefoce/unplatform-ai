@@ -17,7 +17,6 @@ function source(params: SourceParams): ToolAvailabilityEntry {
   return {
     role: 'upscale',
     engine,
-    provider: null,
     endpointId: null,
     modelId,
     title,

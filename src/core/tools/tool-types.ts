@@ -8,7 +8,6 @@ import type { ModelTier } from '../models/model-constants'
 import { builtinModelName } from '../models/model-names'
 import type { UpaiModel } from '../protocol/upai'
 import type { UpaiRestoreLabel, UpaiToolOption } from '../protocol/upai-tools'
-import type { ProviderKindId } from '../providers/types'
 
 export const TOOL_ROLES = [
   'upscale',
@@ -392,8 +391,8 @@ export function isToolModel(model: UpaiModel): boolean {
 export interface ToolAvailabilityEntry {
   role: ToolRole
   engine: ToolEngine
-  provider: ProviderKindId | null
   endpointId: string | null
+  badge?: string | null
   modelId: string
   title: string
   kind: MediaKind

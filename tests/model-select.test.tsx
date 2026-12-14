@@ -9,7 +9,6 @@ import { ModelSelect } from '@/features/tools/model-select'
 const FAST: ToolAvailabilityEntry = {
   role: 'upscale',
   engine: 'builtin',
-  provider: null,
   endpointId: null,
   modelId: 'realesr-x4v3',
   title: 'realesr-x4v3',
@@ -53,7 +52,6 @@ const BALANCED: ToolAvailabilityEntry = {
 const CUSTOM: ToolAvailabilityEntry = {
   role: 'upscale',
   engine: 'custom',
-  provider: 'custom',
   endpointId: 'endpoint-one',
   modelId: 'custom-upscale',
   title: 'Custom upscaler',

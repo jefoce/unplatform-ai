@@ -83,6 +83,7 @@ async function rowsOf(driver, selector) {
     return {
       text: (node.innerText ?? '').trim(),
       title: node.getAttribute('title') ?? '',
+      badge: node.querySelector('[data-endpoint-badge]')?.textContent?.trim() ?? null,
       isDisabled: node.getAttribute('aria-disabled') === 'true',
       isSelected: node.getAttribute('aria-checked') === 'true',
     }
@@ -260,7 +261,11 @@ async function assertPromptToolEngines(driver, expected, wantDisabled) {
   const names = Array.isArray(expected) ? expected : [expected]
 
   for (const name of names) {
-    assertEngine(rows, name, wantDisabled)
+    const row = assertEngine(rows, name, wantDisabled)
+
+    if (row.badge === null) {
+      throw new Error(`The ${name} engine shows no endpoint badge`)
+    }
   }
 
   await pressEscape(driver)

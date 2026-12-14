@@ -59,6 +59,11 @@ export interface ModelCatalog {
    * Custom preset ids that belong to tool engines only.
    */
   toolModelPresetIds: readonly string[]
+
+  /**
+   * Why a manual refresh could not reach an endpoint. Absent when it reached all.
+   */
+  refreshError?: string | null
 }
 
 /** Reason for an existing entry. Null when it is ready. */

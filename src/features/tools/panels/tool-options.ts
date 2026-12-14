@@ -33,7 +33,6 @@ export function builtinToolSource(params: BuiltinSourceParams): ToolAvailability
   return {
     role,
     engine: 'builtin',
-    provider: null,
     endpointId: null,
     modelId: 'builtin',
     title: 'Built-in',

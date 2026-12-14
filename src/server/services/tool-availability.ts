@@ -61,7 +61,6 @@ export function availableBuiltinTools(
       return {
         role: model.role,
         engine: 'builtin',
-        provider: null,
         endpointId: null,
         modelId: model.modelId,
         title: model.title,
@@ -106,6 +105,7 @@ async function endpointTools(endpoint: CustomEndpoint): Promise<ToolAvailability
   if (!probe.ok) {
     return derivedToolEntries({
       endpointId: endpoint.id,
+      badge: endpoint.badge,
       features: [],
       models,
       reason: CATALOG_UNREACHABLE_REASON,
@@ -113,7 +113,14 @@ async function endpointTools(endpoint: CustomEndpoint): Promise<ToolAvailability
   }
 
   const features = probe.health.features ?? []
-  const derived = derivedToolEntries({ endpointId: endpoint.id, features, models, reason: null })
+
+  const derived = derivedToolEntries({
+    endpointId: endpoint.id,
+    badge: endpoint.badge,
+    features,
+    models,
+    reason: null,
+  })
 
   if (!hasToolFeature(features)) {
     return derived
@@ -135,6 +142,7 @@ async function endpointTools(endpoint: CustomEndpoint): Promise<ToolAvailability
 
     const registry = customToolEntries({
       endpointId: endpoint.id,
+      badge: endpoint.badge,
       features,
       models: parsed.data.data,
     })
@@ -209,6 +217,7 @@ function mockToolEntries(): ToolAvailabilityEntry[] {
 
       return derivedToolEntries({
         endpointId: endpoint.id,
+        badge: endpoint.badge,
         features: [],
         models: [...catalog.video, ...catalog.image],
         reason,
@@ -235,7 +244,6 @@ async function customTools(): Promise<ToolAvailabilityEntry[]> {
       {
         role: 'inpaint',
         engine: 'custom',
-        provider: 'custom',
         endpointId: 'mock-ready',
         modelId: 'mock-inpaint',
         title: 'Mock Inpaint',

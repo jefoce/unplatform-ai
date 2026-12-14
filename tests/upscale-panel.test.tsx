@@ -68,7 +68,6 @@ function customVideoSource(): ToolAvailabilityEntry {
   return {
     role: 'upscale_video',
     engine: 'custom',
-    provider: 'openrouter',
     endpointId: 'endpoint-1',
     modelId: 'custom-upscale',
     title: 'Custom',
@@ -89,7 +88,6 @@ function builtinImageSource(): ToolAvailabilityEntry {
   return {
     role: 'upscale',
     engine: 'builtin',
-    provider: null,
     endpointId: null,
     modelId: 'realesrgan-x4',
     title: 'Upscaler',

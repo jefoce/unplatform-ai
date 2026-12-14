@@ -15,6 +15,7 @@ import { ModelBadge } from './ModelBadge'
 import { ModelDescription } from './ModelDescription'
 import { ModelReasonLine } from './ModelReasonLine'
 import { ModelRowCheck } from './ModelRowCheck'
+import { ModelRowIcon } from './ModelRowIcon'
 import type { PickerRow } from './picker-groups'
 
 interface ModelCustomRowProps extends ModelRowProps {
@@ -64,7 +65,7 @@ function rowNote(state: RowState): string | null {
 }
 
 /**
- * ComfyUI row: badge chip, title, state, and description or capability badges.
+ * ComfyUI row: endpoint badge in the icon tile, then title, state and description.
  */
 // eslint-disable-next-line complexity -- one row owns badge, checking state, price and tooltip
 export function ModelCustomRow(props: ModelCustomRowProps) {
@@ -106,16 +107,16 @@ export function ModelCustomRow(props: ModelCustomRowProps) {
       title={disabledTitle}
       className={cn(
         MODEL_ROW_CLASSES,
-        'gap-2',
         modelRowStateClasses(isSelected, isBlocked),
         isBlocked && 'opacity-50',
       )}
     >
+      <ModelRowIcon>{!isNil(model.badge) && <EndpointBadge badge={model.badge} />}</ModelRowIcon>
       <span className="min-w-0 flex-1">
         <span className="flex w-full items-center gap-2">
-          {!isNil(model.badge) && <EndpointBadge badge={model.badge} />}
           <span
             title={title}
+            data-model-title
             className="min-w-0 flex-1 truncate text-sm font-medium whitespace-nowrap"
           >
             {model.title}

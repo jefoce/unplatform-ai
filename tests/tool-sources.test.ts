@@ -5,8 +5,10 @@ import { CATALOG_UNREACHABLE_REASON } from '@/core/catalog'
 import { UpaiModelListSchema } from '@/core/protocol/upai'
 import { CustomEndpointSchema } from '@/core/schemas/custom-endpoint'
 import { generationModels } from '@/core/tools/generation-models'
+import { toolKindForRole } from '@/core/tools/tool-catalog'
 import { isToolModel } from '@/core/tools/tool-types'
 import { isSourceUnavailable } from '@/features/tools/tool-sources'
+import { CUSTOM_MOCK_STALE_REASON } from '@/server/providers/mock/custom-model-shapes'
 import pack from '@/server/providers/mock/models-core-tools-pack.json'
 import { derivedToolEntries } from '@/server/services/custom-tool-availability'
 import { catalogFromModels } from '@/server/services/model-catalog-custom-entries'
@@ -81,6 +83,19 @@ describe('tool role models', () => {
     expect(generationModels(MODELS)).toEqual([])
   })
 
+  it('hides a tool role that no app tool owns', () => {
+    const [base] = MODELS
+
+    if (isNil(base)) {
+      throw new Error('The pack has no model')
+    }
+
+    const segment = { ...base, role: 'segment' }
+
+    expect(isToolModel(segment)).toBe(true)
+    expect(toolKindForRole('segment')).toBeNull()
+  })
+
   it('reads a tool role whatever tools version the endpoint advertises', () => {
     expect(rolesFor([])).toEqual(EXPECTED_ROLES)
     expect(rolesFor(['tools.v2'])).toEqual(EXPECTED_ROLES)
@@ -98,23 +113,6 @@ describe('tool role models', () => {
     }
 
     expect(isToolModel(generation)).toBe(false)
-  })
-
-  it('marks every derived engine as unreachable when the endpoint is down', () => {
-    const entries = derivedToolEntries({
-      endpointId: ENDPOINT.id,
-      features: [],
-      models: MODELS,
-      reason: CATALOG_UNREACHABLE_REASON,
-    })
-
-    expect(entries).toHaveLength(EXPECTED_ROLES.length)
-
-    expect(
-      entries.every((entry) => {
-        return entry.reason === CATALOG_UNREACHABLE_REASON
-      }),
-    ).toBe(true)
   })
 
   it('disables the unreachable engines and leaves reachable ones enabled', () => {
@@ -143,5 +141,63 @@ describe('tool role models', () => {
         return isSourceUnavailable(entry)
       }),
     ).toBe(false)
+  })
+})
+
+describe('tool engine state', () => {
+  it('marks every derived engine as unreachable when the endpoint is down', () => {
+    const entries = derivedToolEntries({
+      endpointId: ENDPOINT.id,
+      features: [],
+      models: MODELS,
+      reason: CATALOG_UNREACHABLE_REASON,
+    })
+
+    expect(entries).toHaveLength(EXPECTED_ROLES.length)
+
+    expect(
+      entries.every((entry) => {
+        return entry.reason === CATALOG_UNREACHABLE_REASON
+      }),
+    ).toBe(true)
+  })
+
+  it('keeps a stale tool workflow in the engine list with its status', () => {
+    const interpolate = VIDEO.find((model) => {
+      return model.role === 'interpolate'
+    })
+
+    if (isNil(interpolate)) {
+      throw new Error('The pack has no interpolate model')
+    }
+
+    const stale = { ...interpolate, status: 'stale', status_reason: CUSTOM_MOCK_STALE_REASON }
+
+    const entries = derivedToolEntries({
+      endpointId: ENDPOINT.id,
+      features: [],
+      models: [stale],
+      reason: null,
+    })
+
+    expect(entries).toHaveLength(1)
+    expect(entries[0]?.role).toBe('smooth_motion')
+    expect(entries[0]?.reason).toBe(CUSTOM_MOCK_STALE_REASON)
+  })
+
+  it('carries the endpoint badge on each custom engine', () => {
+    const entries = derivedToolEntries({
+      endpointId: ENDPOINT.id,
+      badge: 'NVDA',
+      features: [],
+      models: MODELS,
+      reason: null,
+    })
+
+    expect(
+      entries.every((entry) => {
+        return entry.badge === 'NVDA'
+      }),
+    ).toBe(true)
   })
 })

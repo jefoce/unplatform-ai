@@ -20,7 +20,6 @@ function source(role: ToolRole, modelId: string): ToolAvailabilityEntry {
   return {
     role,
     engine: 'builtin',
-    provider: null,
     endpointId: null,
     modelId,
     title: modelId,

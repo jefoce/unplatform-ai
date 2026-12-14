@@ -62,7 +62,6 @@ function builtinSource(): ToolAvailabilityEntry {
   return {
     role: 'clean_up',
     engine: 'builtin',
-    provider: null,
     endpointId: null,
     modelId: 'migan',
     title: 'Clean up',
@@ -83,7 +82,6 @@ function customSource(): ToolAvailabilityEntry {
   return {
     role: 'inpaint',
     engine: 'custom',
-    provider: 'custom',
     endpointId: 'endpoint-one',
     modelId: 'demo.clean-up',
     title: 'Demo Clean Up',

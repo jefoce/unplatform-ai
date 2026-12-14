@@ -28,7 +28,6 @@ function downloadStub(): ToolModelDownload {
 const BUILTIN: ToolAvailabilityEntry = {
   role: 'remove_background',
   engine: 'builtin',
-  provider: null,
   endpointId: null,
   modelId: 'u2net',
   title: 'u2net',
@@ -47,7 +46,6 @@ const BUILTIN: ToolAvailabilityEntry = {
 const CUSTOM: ToolAvailabilityEntry = {
   role: 'remove_background',
   engine: 'custom',
-  provider: 'custom',
   endpointId: 'endpoint-one',
   modelId: 'custom-remover',
   title: 'Custom remover',

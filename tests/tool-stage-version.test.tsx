@@ -59,7 +59,6 @@ function upscaleSource(): ToolAvailabilityEntry {
   return {
     role: 'upscale',
     engine: 'builtin',
-    provider: null,
     endpointId: null,
     modelId: 'realesr-x4v3',
     title: 'Upscale',

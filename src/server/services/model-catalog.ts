@@ -2,7 +2,7 @@ import 'server-only'
 
 import { isNil } from 'lodash-es'
 
-import type { CatalogEntry, ModelCatalog } from '@/core/catalog'
+import { CATALOG_UNREACHABLE_REASON, type CatalogEntry, type ModelCatalog } from '@/core/catalog'
 import { MODEL_CATALOG_TTL_MS } from '@/core/constants'
 import { findPreset, setRuntimeVideoPresets } from '@/core/presets'
 import { isImagePreset, isVideoPreset } from '@/core/presets/common/preset-kind'
@@ -13,7 +13,12 @@ import type { VideoPreset } from '@/core/presets/video/types'
 
 import { registerSecretsListener } from '../secrets'
 import { createTtlCache } from '../sync/ttl-cache'
-import { clearEndpointModelCache, toolModelPresetIds } from './endpoint-model-cache'
+import {
+  clearEndpointModelCache,
+  isEndpointUnreachable,
+  listEnabledCustomEndpoints,
+  toolModelPresetIds,
+} from './endpoint-model-cache'
 import {
   clearCustomCatalog,
   ensureCustomCatalog,
@@ -44,12 +49,43 @@ export async function getModelCatalog(params: GetModelCatalogParams = {}): Promi
   ])
 
   const toolPresetIds = await toolModelPresetIds()
+  const refreshError = await refreshFailure({ isRefreshCustom, isForce })
 
-  return {
+  const catalog: ModelCatalog = {
     entries: [...entries, ...custom.entries],
     fetchedAt: new Date().toISOString(),
     toolModelPresetIds: [...toolPresetIds],
   }
+
+  if (isNil(refreshError)) {
+    return catalog
+  }
+
+  return { ...catalog, refreshError }
+}
+
+/**
+ * Reason a manual refresh could not reach an endpoint.
+ * Only a forced refresh reports, so a background open never raises an error.
+ */
+async function refreshFailure(params: GetModelCatalogParams): Promise<string | null> {
+  const { isRefreshCustom = false, isForce = false } = params
+
+  if (!isRefreshCustom || !isForce) {
+    return null
+  }
+
+  const endpoints = await listEnabledCustomEndpoints()
+
+  const hasUnreachable = endpoints.some((endpoint) => {
+    return isEndpointUnreachable(endpoint.id)
+  })
+
+  if (!hasUnreachable) {
+    return null
+  }
+
+  return CATALOG_UNREACHABLE_REASON
 }
 
 /** Drops the cached catalog and custom model memory after settings change. */
