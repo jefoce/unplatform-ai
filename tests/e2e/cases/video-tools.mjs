@@ -2,7 +2,7 @@ import { spawnSync } from 'node:child_process'
 import path from 'node:path'
 
 import { gotoTab, openApp, setView } from '../lib/dom.mjs'
-import { seedVideo } from '../lib/server.mjs'
+import { installBuiltinModel, seedVideo } from '../lib/server.mjs'
 
 const WAIT_MS = 60_000
 // The real upscale engine reached 77 percent after 58 s under shard load.
@@ -202,7 +202,7 @@ async function videoToolsCase(context) {
       return entry.label
     })
 
-    if (names.join(',') !== 'Upscale,Remove background,Smooth motion,Depth map') {
+    if (names.join(',') !== 'Upscale,Remove background,Restore,Smooth motion,Depth map') {
       throw new Error(`Video Tools menu is ${names.join(',')}`)
     }
 
@@ -316,6 +316,57 @@ async function videoToolsCase(context) {
       WAIT_MS,
       'the matting row with its duration',
     )
+
+    await installBuiltinModel(server, 'nafnet-sidd')
+    await openMenu(driver)
+    await choose(driver, 'Restore')
+    await driver.waitFor(
+      `window.__e2e.exists('[data-restore-panel]')`,
+      WAIT_MS,
+      'the Restore panel',
+    )
+
+    const denoiseClicked = await driver.evaluate(`(() => {
+      const row = [...document.querySelectorAll('[data-restore-panel] [data-model-option]')].find((node) => node.innerText.trim().startsWith('Denoise'))
+      if (row === undefined || row.disabled) return false
+      row.click()
+      return true
+    })()`)
+
+    if (!denoiseClicked) {
+      throw new Error('The Denoise row is not usable')
+    }
+
+    await driver.waitFor(
+      `(() => {
+        const button = [...document.querySelectorAll('[data-restore-panel] button')].find((node) => node.innerText.trim() === 'Restore')
+        return button !== undefined && button.disabled === false
+      })()`,
+      WAIT_MS,
+      'the Restore run button',
+    )
+    await driver.evaluate(`(() => {
+      const button = [...document.querySelectorAll('[data-restore-panel] button')].find((node) => node.innerText.trim() === 'Restore')
+      button.click()
+      return true
+    })()`)
+
+    const restore = await waitTool(server, record.id, 'restore_video')
+
+    if (!restore.progressing.some((value) => value > 0 && value < 100)) {
+      throw new Error(`No Restore progress: ${JSON.stringify(restore.progressing)}`)
+    }
+
+    await waitBadge(driver, record.id, 4)
+
+    const afterRestore = await server.api(`/api/edits/${record.id}`)
+    const restoreCover = afterRestore.versions.find((entry) => {
+      return entry.id === afterRestore.coverId
+    })
+
+    if (restoreCover === undefined || restoreCover.label !== 'Denoise') {
+      throw new Error(`The Restore cover is ${JSON.stringify(restoreCover)}`)
+    }
 
     await driver.pressKey('Escape')
     await driver.waitFor(`!window.__e2e.exists('[role="dialog"]')`, WAIT_MS, 'the viewer to close')

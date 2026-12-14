@@ -18,6 +18,7 @@ const ROLE_LABELS = {
   remove_background_video: 'Remove background',
   clean_up: 'Clean up',
   restore: 'Restore',
+  restore_video: 'Restore',
   blur_background: 'Blur background',
   smooth_motion: 'Smooth motion',
   depth_map: 'Depth map',
@@ -32,7 +33,7 @@ const ROLE_LABELS = {
  */
 const LOCAL_LABELS = {
   image: ['Blur background', 'Clean up', 'Mask'],
-  video: [],
+  video: ['Restore'],
 }
 
 async function availableLabels(server, kind) {
