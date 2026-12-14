@@ -40,29 +40,51 @@ describe('removeTempDir', () => {
     expect(await exists(ROOT)).toBe(false)
   })
 
-  it('retries a locked file until the handle releases', async () => {
+  it('retries a busy removal and succeeds', async () => {
     await makeTree()
 
-    const handle = await fs.open(path.join(ROOT, 'clip.mp4'), 'r')
-
-    // Windows fails the first unlink with EBUSY while the handle is open. The cleanup must retry.
-    const locked = Object.assign(new Error('EBUSY: resource busy or locked, unlink'), {
+    // Windows reports EBUSY while a file handle is open. The cleanup must retry.
+    const locked = Object.assign(new Error('EBUSY: resource busy or locked, rm'), {
       code: 'EBUSY',
     })
 
-    vi.spyOn(fs, 'unlink').mockRejectedValueOnce(locked)
+    const realRm = fs.rm.bind(fs)
 
-    setTimeout(() => {
-      void handle.close()
-    }, 50)
+    let attempts = 0
+
+    const remove = vi.spyOn(fs, 'rm').mockImplementation(async (target, options) => {
+      attempts += 1
+
+      if (attempts === 1) {
+        throw locked
+      }
+
+      await realRm(target, options)
+    })
 
     await removeTempDir(ROOT)
 
     expect(await exists(ROOT)).toBe(false)
+    expect(remove).toHaveBeenCalledTimes(2)
+  })
 
-    await handle.close().catch(() => {
-      return null
+  it('does not throw when every removal attempt stays busy', async () => {
+    await makeTree()
+
+    const locked = Object.assign(new Error('EBUSY: resource busy or locked, rm'), {
+      code: 'EBUSY',
     })
+
+    const remove = vi.spyOn(fs, 'rm').mockImplementation(() => {
+      return Promise.reject(locked)
+    })
+
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+
+    await expect(removeTempDir(ROOT)).resolves.toBeUndefined()
+
+    expect(remove).toHaveBeenCalledTimes(6)
+    expect(warn).toHaveBeenCalledTimes(1)
   })
 
   it('succeeds while a file stays open for a moment', async () => {

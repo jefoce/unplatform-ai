@@ -2,14 +2,42 @@ import 'server-only'
 
 import fs from 'node:fs/promises'
 import path from 'node:path'
+import { setTimeout as delay } from 'node:timers/promises'
+
+import { isOneOf } from '@/core/guards'
+
+const TEMP_DIR_RETRIES = 5
+const TEMP_DIR_RETRY_DELAY_MS = 100
+const TEMP_DIR_BUSY_CODES = ['EBUSY', 'EMFILE', 'ENFILE', 'ENOTEMPTY', 'EPERM'] as const
+
+function errorCodeOf(error: unknown): string | undefined {
+  return (error as NodeJS.ErrnoException).code
+}
 
 /**
  * Removes one temp directory and everything in it.
- * Never follows a symlink out of the tree.
+ * A busy tree is retried, a failed cleanup never fails its run.
  */
 export async function removeTempDir(target: string): Promise<void> {
-  // Windows keeps a file locked until its handle closes, so retry the unlink.
-  await fs.rm(target, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 })
+  for (let attempt = 0; attempt <= TEMP_DIR_RETRIES; attempt += 1) {
+    try {
+      await fs.rm(target, { recursive: true, force: true })
+
+      return
+    } catch (error) {
+      if (errorCodeOf(error) === 'ENOENT') {
+        return
+      }
+
+      if (attempt === TEMP_DIR_RETRIES || !isOneOf(TEMP_DIR_BUSY_CODES, errorCodeOf(error))) {
+        console.warn(`[unplatform-ai] temp cleanup failed for ${path.basename(target)}`, error)
+
+        return
+      }
+
+      await delay(TEMP_DIR_RETRY_DELAY_MS)
+    }
+  }
 }
 
 /**
@@ -28,7 +56,7 @@ export async function removeStaleTempDir(target: string, cutoff: number): Promis
 
     return true
   } catch (error) {
-    if ((error as NodeJS.ErrnoException).code !== 'ENOENT') {
+    if (errorCodeOf(error) !== 'ENOENT') {
       console.warn(`[unplatform-ai] temp cleanup failed for ${path.basename(target)}`, error)
     }
 
