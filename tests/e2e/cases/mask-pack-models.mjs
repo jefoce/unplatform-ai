@@ -5,6 +5,7 @@ import {
   openApp,
   pickerTab,
   resetLocal,
+  setPrompt,
   waitPicker,
 } from '../lib/dom.mjs'
 import {
@@ -164,6 +165,7 @@ async function noPromptMaskCase(context) {
   await openApp(context)
   await resetLocal(driver, [STORAGE_KEYS.imageDraft])
   await gotoTab(driver, 'Image')
+  await setPrompt(driver, 'old draft prompt')
   await selectCustomImageModel(driver, NO_PROMPT_MODEL)
   await driver.waitFor(
     `(() => {

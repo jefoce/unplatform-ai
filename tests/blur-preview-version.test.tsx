@@ -33,9 +33,9 @@ const FIRST_VERSION = '22222222-2222-4222-8222-222222222222'
 const SECOND_VERSION = '33333333-3333-4333-8333-333333333333'
 const THIRD_VERSION = '44444444-4444-4444-8444-444444444444'
 
-function renderPreview(versionId: string) {
+function renderPreview(versionId: string | null) {
   return renderHook(
-    (props: { versionId: string }) => {
+    (props: { versionId: string | null }) => {
       return useBlurPreview({
         recordId: RECORD_ID,
         versionId: props.versionId,
@@ -268,5 +268,34 @@ describe('blur preview slow switch', () => {
 
     expect(useBlurPreviewStore.getState().image).toBe('data:image/png;base64,cached')
     expect(useBlurPreviewStore.getState().band).toBe(band)
+  })
+})
+
+describe('blur preview cover', () => {
+  it('previews the record cover when no edit version exists', async () => {
+    const response = Promise.withResolvers<PreviewResponse>()
+
+    previewBlur.mockReturnValueOnce(response.promise)
+
+    renderPreview(null)
+
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(DEBOUNCE_MS)
+    })
+
+    expect(previewBlur).toHaveBeenCalledTimes(1)
+
+    expect(previewBlur.mock.calls[0]?.[0]).toMatchObject({
+      recordId: RECORD_ID,
+      versionId: null,
+    })
+
+    await act(async () => {
+      response.resolve({ image: 'data:image/png;base64,cover' })
+      await response.promise
+    })
+
+    expect(useBlurPreviewStore.getState().image).toBe('data:image/png;base64,cover')
+    expect(useBlurPreviewStore.getState().versionId).toBeNull()
   })
 })

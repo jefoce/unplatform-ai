@@ -12,7 +12,7 @@ interface CachedPreviewDepth {
 
 interface PreviewDepthParams {
   recordId: string
-  versionId: string
+  versionId: string | null
   maxSide: number
   focus: number | null | undefined
   depth: DepthMap
@@ -40,7 +40,7 @@ export async function previewDepthOf(params: PreviewDepthParams): Promise<Previe
   const { recordId, versionId, maxSide, focus, depth, subject, width, height } = params
 
   const cached = await previewDepthCache.get(
-    `${recordId}:${versionId}:${String(maxSide)}`,
+    `${recordId}:${versionId ?? 'cover'}:${String(maxSide)}`,
     async () => {
       const pixels = depthPreviewPixels({ depth, width, height })
       const encoded = await encodeResult({ pixels, width, height, format: 'png' })

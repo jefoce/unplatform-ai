@@ -61,7 +61,7 @@ function versionBackdrop(
  */
 function isStageVersion(version: EditVersion | null, stageId: string | null): boolean {
   if (isNil(version)) {
-    return !isNil(stageId)
+    return true
   }
 
   return version.id === stageId

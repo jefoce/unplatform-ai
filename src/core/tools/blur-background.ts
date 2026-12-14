@@ -17,7 +17,7 @@ export interface BlurBackgroundRequest {
 export const BlurPreviewRequestSchema = z
   .object({
     recordId: z.uuid(),
-    versionId: z.uuid(),
+    versionId: z.uuid().nullable(),
     strength: BlurStrengthSchema,
     focus: BlurFocusSchema.optional(),
     maxSide: z

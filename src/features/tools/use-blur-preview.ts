@@ -44,7 +44,7 @@ function usePublishCached(params: PublishCachedParams): void {
   const { cached, recordId, versionId, isKeepPrevious, isPublish } = params
 
   useEffect(() => {
-    if (isNil(cached) || isNil(versionId)) {
+    if (isNil(cached)) {
       return
     }
 
@@ -82,10 +82,10 @@ export function useBlurPreview(params: UseBlurPreviewParams): BlurPreviewState {
   const optionsRef = useRef({ isKeepPrevious, isPublish })
   const sourceRef = useRef<string | null>(null)
 
-  const canPreview = isOpen && !isNil(versionId)
+  const canPreview = isOpen
   let cacheKey: string | null = null
 
-  if (canPreview && !isNil(versionId)) {
+  if (canPreview) {
     cacheKey = blurPreviewCacheKey({ recordId, versionId, strength, focus, maxSide })
   }
 
@@ -124,7 +124,7 @@ export function useBlurPreview(params: UseBlurPreviewParams): BlurPreviewState {
       return
     }
 
-    if (!canPreview || isNil(versionId)) {
+    if (!canPreview) {
       sourceRef.current = null
       renderer.cancel()
 
@@ -135,7 +135,7 @@ export function useBlurPreview(params: UseBlurPreviewParams): BlurPreviewState {
       return
     }
 
-    const sourceKey = `${recordId}:${versionId}:${String(maxSide)}`
+    const sourceKey = `${recordId}:${versionId ?? 'cover'}:${String(maxSide)}`
     const isSourceChange = sourceRef.current !== sourceKey
 
     sourceRef.current = sourceKey

@@ -7,7 +7,7 @@ export const BLUR_PHOTO_CROSSFADE_MS = 150
 
 interface BlurPreviewShowParams {
   recordId: string
-  versionId: string
+  versionId: string | null
   image: string
   band: string | null
   depth: string | null

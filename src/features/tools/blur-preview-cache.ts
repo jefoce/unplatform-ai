@@ -18,7 +18,7 @@ const previewCache = new Map<string, CachedPreview>()
 
 interface BlurPreviewCacheKeyParams {
   recordId: string
-  versionId: string
+  versionId: string | null
   strength: number
   focus: number | null
   maxSide?: number
@@ -36,7 +36,7 @@ export function blurPreviewCacheKey(params: BlurPreviewCacheKeyParams): string {
     focusKey = String(focus)
   }
 
-  return `${recordId}:${versionId}:${String(strength)}:${focusKey}:${String(maxSide)}`
+  return `${recordId}:${versionId ?? 'cover'}:${String(strength)}:${focusKey}:${String(maxSide)}`
 }
 
 export function clearBlurPreviewCache(): void {
@@ -63,7 +63,7 @@ export function rememberPreview(key: string, preview: CachedPreview): void {
 
 interface PreviewRequestParams {
   recordId: string
-  versionId: string
+  versionId: string | null
   strength: number
   focus: number | null
   maxSide: number
