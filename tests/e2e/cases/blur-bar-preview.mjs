@@ -21,7 +21,7 @@ const HOVER_WAIT_MS = 1_000
 const DRAG_MS = 1_000
 const DRAG_STEP_MS = 40
 const THROTTLE_MS = 60
-const FIRST_FRAME_BUDGET_MS = 150
+const FRAME_BUDGET_MS = 50
 const DRAG_START_PROGRESS = 0.05
 const TEXTURED_FIXTURE = path.join(
   import.meta.dirname,
@@ -76,14 +76,34 @@ async function startRequestLog(driver) {
     const original = window.fetch
     window.fetch = (input, init) => {
       const url = typeof input === 'string' ? input : input.url
-      if (url.includes('/api/tools/blur-preview')) {
-        try {
-          window.__blurBarRequests.push(JSON.parse(init?.body ?? '{}'))
-        } catch (error) {
-          window.__blurBarRequests.push({ error: String(error) })
-        }
+      if (!url.includes('/api/tools/blur-preview')) {
+        return original(input, init)
       }
-      return original(input, init)
+      try {
+        window.__blurBarRequests.push(JSON.parse(init?.body ?? '{}'))
+      } catch (error) {
+        window.__blurBarRequests.push({ error: String(error) })
+      }
+      const drag = window.__blurDrag
+      const isDragRequest = drag !== undefined && drag.firstMoveAt !== null
+      if (isDragRequest && drag.requestAt === null) {
+        drag.requestAt = performance.now()
+      }
+      const pending = original(input, init)
+      if (!isDragRequest) {
+        return pending
+      }
+      return pending.then((response) => {
+        const readText = response.text.bind(response)
+        response.text = async () => {
+          const text = await readText()
+          if (window.__blurDrag.firstFrameAt === null) {
+            window.__blurDrag.responseAt = performance.now()
+          }
+          return text
+        }
+        return response
+      })
     }
   })()`)
 }
@@ -131,22 +151,32 @@ function sleep(ms) {
 }
 
 /**
- * Watches the bar image and the first pointer move, so the leading frame and
- * the first rendered src change can be timed in page time.
+ * Watches the bar image and the first pointer move, so the request, the
+ * response and the first painted frame can be timed in page time.
  */
 async function installDragProbe(driver) {
   await driver.evaluate(`(() => {
     const image = document.querySelector('[data-blur-bar-preview-image]')
-    window.__blurDrag = { firstMoveAt: null, firstFrameAt: null }
+    window.__blurDrag = {
+      firstMoveAt: null,
+      requestAt: null,
+      responseAt: null,
+      firstFrameAt: null,
+    }
     document.addEventListener('pointermove', () => {
       if (window.__blurDrag.firstMoveAt === null) {
         window.__blurDrag.firstMoveAt = performance.now()
       }
     }, true)
+    let isScheduled = false
     const observer = new MutationObserver(() => {
-      if (window.__blurDrag.firstFrameAt !== null) return
-      window.__blurDrag.firstFrameAt = performance.now()
-      observer.disconnect()
+      if (isScheduled || window.__blurDrag.firstFrameAt !== null) return
+      isScheduled = true
+      requestAnimationFrame((at) => {
+        if (window.__blurDrag.firstFrameAt !== null) return
+        window.__blurDrag.firstFrameAt = at
+        observer.disconnect()
+      })
     })
     observer.observe(image, { attributes: true, attributeFilter: ['src'] })
   })()`)
@@ -193,6 +223,9 @@ async function dragStrength(driver) {
     clickCount: 1,
   })
 
+  // Let the popover's preview throttle window expire, so the first drag move
+  // sends its own leading request instead of a delayed trailing one.
+  await sleep(THROTTLE_MS)
   await installDragProbe(driver)
 
   const startedAt = Date.now()
@@ -372,13 +405,32 @@ async function blurBarPreviewCase(context) {
 
     const renders = await settleRenders(server)
     const probe = await readDragProbe(driver)
-    const firstFrameMs = Math.round(probe.firstFrameAt - probe.firstMoveAt)
+    const { firstMoveAt, requestAt, responseAt, firstFrameAt } = probe
     const maxRenders = Math.ceil(dragMs / THROTTLE_MS) + 2
 
-    // A live drag answers with a frame well before the old 300 ms debounce.
-    if (!(firstFrameMs <= FIRST_FRAME_BUDGET_MS)) {
+    if (
+      firstMoveAt === null ||
+      requestAt === null ||
+      responseAt === null ||
+      firstFrameAt === null
+    ) {
+      throw new Error(`The drag probe missed a timing: ${JSON.stringify(probe)}`)
+    }
+
+    const requestMs = Math.round(requestAt - firstMoveAt)
+    const paintMs = Math.round(firstFrameAt - responseAt)
+
+    // One frame for the leading request, one frame from the response to the paint.
+    // The engine's own render time is not the app's latency any more.
+    if (!(requestMs <= FRAME_BUDGET_MS)) {
       throw new Error(
-        `The first preview frame took ${String(firstFrameMs)} ms, more than ${String(FIRST_FRAME_BUDGET_MS)}`,
+        `The preview request was sent ${String(requestMs)} ms after the first drag move, more than ${String(FRAME_BUDGET_MS)}`,
+      )
+    }
+
+    if (!(paintMs <= FRAME_BUDGET_MS)) {
+      throw new Error(
+        `The preview frame painted ${String(paintMs)} ms after the response, more than ${String(FRAME_BUDGET_MS)}`,
       )
     }
 

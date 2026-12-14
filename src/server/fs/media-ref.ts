@@ -178,7 +178,8 @@ async function resolveFolder(rest: string[], ref: string): Promise<ResolvedMedia
   try {
     return { absolutePath: await resolveRealInside(folder.path, absolutePath), kind, ref }
   } catch (error) {
-    if (error instanceof SafePathError) {
+    // A removed folder or file throws ENOENT from realpath, not SafePathError.
+    if (error instanceof SafePathError || isMissingPath(error)) {
       throw new MediaRefError(404, `File not found: ${ref}`)
     }
 
@@ -267,6 +268,10 @@ function resolveEditFile(params: ResolveEditFileParams): ResolvedMediaRef {
     kind,
     ref,
   }
+}
+
+function isMissingPath(error: unknown): boolean {
+  return (error as NodeJS.ErrnoException).code === 'ENOENT'
 }
 
 function inside(root: string, rel: string): string {
