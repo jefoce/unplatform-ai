@@ -4,12 +4,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { BlurPreviewContent } from '@/features/generator/generate/BlurPreviewContent'
 import { BlurPreviewLayer } from '@/features/generator/generate/BlurPreviewLayer'
+import type { BlurPreviewState } from '@/features/tools/blur-preview-state'
 import {
   BLUR_DOTS_FADE_MS,
   BLUR_PHOTO_CROSSFADE_MS,
   useBlurPreviewStore,
 } from '@/features/tools/blur-preview-store'
-import type { BlurPreviewState } from '@/features/tools/use-blur-preview'
 
 const IMAGE = 'data:image/png;base64,photo'
 const DEPTH = 'data:image/png;base64,depth'
@@ -191,9 +191,7 @@ describe('blur dots fade', () => {
     expect(dimmedOf(container)).toBe('false')
     expect(styleOf()).toContain(`transition-delay: ${String(BLUR_DOTS_FADE_MS)}ms`)
 
-    expect(styleOf()).toContain(
-      `transition-duration: ${String(BLUR_PHOTO_CROSSFADE_MS)}ms`,
-    )
+    expect(styleOf()).toContain(`transition-duration: ${String(BLUR_PHOTO_CROSSFADE_MS)}ms`)
   })
 
   it('drops the dots at once under reduced motion', () => {

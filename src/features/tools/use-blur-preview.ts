@@ -7,6 +7,7 @@ import { BLUR_PREVIEW_MAX_SIDE_PX } from '@/core/constants'
 
 import { blurPreviewCacheKey, type CachedPreview, readPreview } from './blur-preview-cache'
 import { createPreviewRenderer, type PreviewRenderer } from './blur-preview-renderer'
+import type { BlurPreviewState } from './blur-preview-state'
 import { useBlurPreviewStore } from './blur-preview-store'
 
 const EMPTY_PREVIEW: BlurPreviewState = {
@@ -26,14 +27,6 @@ interface UseBlurPreviewParams {
   maxSide?: number
   isKeepPrevious?: boolean
   isPublish?: boolean
-}
-
-export interface BlurPreviewState {
-  image: string | null
-  depth: string | null
-  focusDepth: number | null
-  isRunning: boolean
-  error: string | null
 }
 
 interface PublishCachedParams {

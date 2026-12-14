@@ -9,6 +9,7 @@ import { TOOL_CATALOG } from '@/core/tools/tool-catalog'
 import type { ToolOutput } from '@/core/tools/tool-output'
 
 import { runLocalToolPreview } from '../../jobs/tool-local-task'
+import { countBlurPreviewRender } from '../../services/blur-preview-renders'
 import { raceAbort } from '../../sync/race-abort'
 import { createTtlCache, type TtlLoadResult } from '../../sync/ttl-cache'
 import { encodeResult } from '../clean-up/compose'
@@ -190,6 +191,8 @@ function previewBlur(params: RunPreviewParams): Promise<BlurPreviewResult> {
 
 async function renderBlurPreview(params: RunPreviewParams): Promise<BlurPreviewResult> {
   const { request } = params
+
+  countBlurPreviewRender()
 
   const cached = await previewCache.get(`${request.recordId}:${request.versionId}`, async () => {
     const source = await resolveToolSource({

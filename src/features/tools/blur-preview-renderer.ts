@@ -12,8 +12,8 @@ import {
   readPreview,
   rememberPreview,
 } from './blur-preview-cache'
+import type { BlurPreviewState } from './blur-preview-state'
 import { useBlurPreviewStore } from './blur-preview-store'
-import type { BlurPreviewState } from './use-blur-preview'
 
 /**
  * One throttle window for a live drag. A frame starts at most once per window,

@@ -2,7 +2,7 @@
 
 import { isNil } from 'lodash-es'
 
-import type { BlurPreviewState } from '@/features/tools/use-blur-preview'
+import type { BlurPreviewState } from '@/features/tools/blur-preview-state'
 import { Spinner } from '@/ui/Spinner'
 
 import { BlurPreviewLayer } from './BlurPreviewLayer'
