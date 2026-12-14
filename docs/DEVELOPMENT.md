@@ -325,6 +325,7 @@ Rejected candidates:
 | `E2E_LOCK_DIR`              | Shared lock directory for `scripts/e2e-serial.mjs` so runs serialize across worktrees, default `$TMPDIR`                               |
 | `E2E_CHANGED_BASE`          | Base ref for `--changed`. Overrides the merge base of `HEAD` and `origin/releases`                                                     |
 | `E2E_MEMORY`                | `1` samples `vm_stat` during `pnpm e2e` and prints the peak over the baseline                                                          |
+| `E2E_RSS_TRACE`             | `1` samples the app server and engine child RSS every second during each e2e case and prints the peak                                  |
 | `E2E_REAL_UPSCALE`          | `1` runs the real-engine upscale e2e case instead of the mock, used by `pnpm e2e:real-upscale`                                         |
 | `E2E_REAL_FACES`            | `1` runs the real Faces e2e case on a fixture face photo instead of the mock                                                           |
 | `E2E_REAL_PERF`             | `1` alias of `E2E_REAL_FACES` for the frame-measurement run                                                                            |
