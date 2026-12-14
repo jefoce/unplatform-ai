@@ -15,7 +15,7 @@ import { writeFileAtomic } from '../../fs/atomic-file'
 import { removeOwnedFile } from '../../fs/json-file'
 import { readEditStack, saveEditStack } from '../../repos/edit-stacks'
 import { withLock } from '../../sync/lock'
-import { resolveSource, rootVersion, type SourceImage } from '../source'
+import { resolveSource, type SourceImage } from '../source'
 import { encodeMaskPng, readMaskPng } from './image'
 
 export interface AttachMasksParams {
@@ -159,19 +159,11 @@ async function storeMasks(params: StoreMasksParams): Promise<string[]> {
   const { recordId, versionId, source, masks } = params
   const stack = await readEditStack(recordId)
 
+  // A record with no version yet keeps the mask as a draft in the prompt bar.
+  // The Generate run creates the first version with its masks, so applying the
+  // mask must never add one, not even when the apply is cancelled midway.
   if (isNil(stack)) {
-    const root = rootVersion(source)
-    const written = await writeMasks({ recordId, source, target: root, masks })
-
-    await saveEditStack({
-      recordId,
-      coverId: root.id,
-      versions: [{ ...root, masks: written.refs }],
-    })
-
-    await removeStaleMasks(recordId, written.staleNames)
-
-    return written.refs
+    return []
   }
 
   const target = findTarget({ stack, source, versionId })
