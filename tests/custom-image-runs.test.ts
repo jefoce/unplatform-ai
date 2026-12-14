@@ -31,7 +31,7 @@ vi.mock('@/server/providers/custom/endpoint-source', () => {
   }
 })
 
-const { priceImage } = await import('@/server/services/image-create')
+const { priceImage } = await import('@/server/services/image-price')
 
 function customPreset(maxN: number, isSeeded: boolean): ImagePreset {
   const base = imagePreset('seedream-5-0-flash')

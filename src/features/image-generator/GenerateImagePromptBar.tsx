@@ -146,6 +146,7 @@ export function GenerateImagePromptBar(props: GenerateImagePromptBarProps) {
     isAtLimit,
     isPriceLoading: estimate.isLoading,
     price: estimate.usd,
+    isPriceUnknown: estimate.isPriceUnknown,
     limitMessage,
   })
 
@@ -197,6 +198,7 @@ export function GenerateImagePromptBar(props: GenerateImagePromptBarProps) {
                   price={estimate.usd}
                   listPrice={estimate.listPrice}
                   isPriceVisible={isPriceVisible}
+                  isPriceUnknown={estimate.isPriceUnknown}
                 />
               }
             />

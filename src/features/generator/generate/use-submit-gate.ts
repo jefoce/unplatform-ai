@@ -12,6 +12,7 @@ export interface SubmitGateParams {
   isAtLimit: boolean
   isPriceLoading: boolean
   price: number | null
+  isPriceUnknown?: boolean
   limitMessage?: string
 }
 
@@ -26,7 +27,8 @@ export function isPriceReason(reason: string | null): boolean {
 }
 
 function gateReason(params: SubmitGateParams): string | null {
-  const { isValid, isReady, isAtLimit, isPriceLoading, price, limitMessage } = params
+  const { isValid, isReady, isAtLimit, isPriceLoading, price, isPriceUnknown, limitMessage } =
+    params
 
   if (!isValid || !isReady) {
     return null
@@ -40,23 +42,35 @@ function gateReason(params: SubmitGateParams): string | null {
     return PRICE_LOADING_REASON
   }
 
-  if (isNil(price)) {
+  if (isNil(price) && isPriceUnknown !== true) {
     return PRICE_UNAVAILABLE_REASON
   }
 
   return null
 }
 
-/** One submit decision for the button, the keyboard and the submit action. */
+/**
+ * One submit decision for the button, the keyboard and the submit action.
+ */
 export function useSubmitGate(params: SubmitGateParams): SubmitGate {
-  const { isValid, isReady, isAtLimit, isPriceLoading, price, limitMessage } = params
+  const { isValid, isReady, isAtLimit, isPriceLoading, price, isPriceUnknown, limitMessage } =
+    params
 
   return useMemo(() => {
-    const canSubmit = isValid && isReady && !isAtLimit && !isPriceLoading && !isNil(price)
+    const isPriceAllowed = !isNil(price) || isPriceUnknown === true
+    const canSubmit = isValid && isReady && !isAtLimit && !isPriceLoading && isPriceAllowed
 
     return {
       canSubmit,
-      reason: gateReason({ isValid, isReady, isAtLimit, isPriceLoading, price, limitMessage }),
+      reason: gateReason({
+        isValid,
+        isReady,
+        isAtLimit,
+        isPriceLoading,
+        price,
+        isPriceUnknown,
+        limitMessage,
+      }),
     }
-  }, [isAtLimit, isPriceLoading, isReady, isValid, limitMessage, price])
+  }, [isAtLimit, isPriceLoading, isPriceUnknown, isReady, isValid, limitMessage, price])
 }

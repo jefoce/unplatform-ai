@@ -51,6 +51,24 @@ const BODY = {
   promptChars: 5,
 }
 
+const FLUX_MASK_BODY = {
+  presetId: 'flux-3-1-image',
+  count: 1,
+  aspectRatio: '1:1',
+  resolution: '1K',
+  quality: null,
+  background: null,
+  references: [],
+  seed: null,
+  maskPrimaryImageId: '00000000-0000-4000-8000-000000000001',
+  maskMode: {
+    transport: 'guide',
+    feather: 0,
+    regions: [{ index: 1, maskId: 'mask-1', refIds: [] }],
+  },
+  promptChars: 5,
+}
+
 describe('image estimate route', () => {
   it('returns the price for a valid draft', async () => {
     const response = await POST(request(BODY))
@@ -92,6 +110,16 @@ describe('image estimate route', () => {
 
     expect(response.status).toBe(200)
     expect(body.usd).toBeCloseTo(body.perImageUsd)
+  })
+
+  it('returns a null estimate for a FLUX 3.1 mask run', async () => {
+    const response = await POST(request(FLUX_MASK_BODY))
+
+    const body = (await response.json()) as { usd: number | null; perImageUsd: number | null }
+
+    expect(response.status).toBe(200)
+    expect(body.usd).toBeNull()
+    expect(body.perImageUsd).toBeNull()
   })
 
   it('rejects an unknown preset', async () => {

@@ -7,7 +7,7 @@ import { cn } from '@/lib/cn'
 import { accentSurfaceClass } from '@/ui/accent-button'
 import { Tooltip } from '@/ui/Tooltip'
 
-import { buttonContent, priceHint } from './generate-button-content'
+import { buttonContent, isPriceBlocking, priceHint } from './generate-button-content'
 
 type GenerateButtonVariant = 'panel' | 'compact'
 
@@ -30,6 +30,7 @@ interface GenerateButtonProps {
   price: number | null
   listPrice?: number | null
   isPriceVisible?: boolean
+  isPriceUnknown?: boolean
 }
 
 const WRAPPER_CLASSES: Record<GenerateButtonVariant, string> = {
@@ -96,6 +97,7 @@ function toolBarPrimaryAttr(isTool: boolean): string | undefined {
 interface HintForToolParams {
   isPriceLoading: boolean
   price: number | null
+  isPriceUnknown: boolean
 }
 
 function hintForTool(isTool: boolean, params: HintForToolParams) {
@@ -152,6 +154,7 @@ function contentOf(params: ContentParams) {
     price: buttonProps.price,
     listPrice: buttonProps.listPrice ?? null,
     isPriceVisible,
+    isPriceUnknown: buttonProps.isPriceUnknown ?? false,
   })
 }
 
@@ -171,6 +174,33 @@ function buttonDisabled(params: ButtonDisabledParams): boolean {
   return !isTool && isGenerating
 }
 
+interface ButtonBlockedParams {
+  isDisabled: boolean
+  isTool: boolean
+  isGenerating: boolean
+  isPriceLoading: boolean
+  price: number | null
+  isPriceUnknown: boolean
+}
+
+function isButtonBlocked(params: ButtonBlockedParams): boolean {
+  const { isDisabled, isTool, isGenerating, isPriceLoading, price, isPriceUnknown } = params
+
+  if (isDisabled) {
+    return true
+  }
+
+  if (isTool) {
+    return false
+  }
+
+  if (isGenerating) {
+    return true
+  }
+
+  return isPriceBlocking({ isPriceLoading, price, isPriceUnknown })
+}
+
 /**
  * Primary generate action with price, validation tooltip and in-flight spinner.
  */
@@ -183,15 +213,25 @@ export function GenerateButton(props: GenerateButtonProps) {
     disabled: isDisabled,
     error,
     price,
+    isPriceUnknown = false,
   } = props
 
   const isTool = demo?.tool === true
   const isPriceVisible = props.isPriceVisible !== false
   const toolBarPrimary = toolBarPrimaryAttr(isTool)
 
-  const hint = hintForTool(isTool, { isPriceLoading, price })
+  const hint = hintForTool(isTool, { isPriceLoading, price, isPriceUnknown })
   const isWorking = isGenerating || isPriceLoading
-  const isBlocked = isDisabled || (!isTool && isGenerating) || !isNil(hint)
+
+  const isBlocked = isButtonBlocked({
+    isDisabled,
+    isTool,
+    isGenerating,
+    isPriceLoading,
+    price,
+    isPriceUnknown,
+  })
+
   const errorId = useId()
   const hintId = useId()
   const surfaceClass = accentSurfaceClass(isBlocked)

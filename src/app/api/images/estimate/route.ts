@@ -7,7 +7,7 @@ import { validateImageInput } from '@/core/validation/image'
 import { ValidationError } from '@/server/errors'
 import { errorResponse, jsonError, jsonResponse, zodError } from '@/server/http'
 import { assertLocalRequest, readJsonBody } from '@/server/request-guard'
-import { priceImage } from '@/server/services/image-create'
+import { priceImage } from '@/server/services/image-price'
 import { findImagePresetAny } from '@/server/services/model-catalog'
 
 export const dynamic = 'force-dynamic'

@@ -4,13 +4,14 @@ import {
   imageRegenerateDescription,
   videoRegenerateDescription,
 } from '@/features/history/actions/regenerate-confirm'
-import { priceImage } from '@/server/services/image-create'
+import { priceImage } from '@/server/services/image-price'
 
 import { formatUsd } from '../src/core/pricing/format'
 import type { GenerationRecord } from '../src/core/schemas/generation-record'
 import type { RecordSource } from '../src/core/schemas/record-source'
 import { imageItem, REFERENCE_ID } from './helpers/image-details-fixture'
 import { imagePreset } from './helpers/image-presets'
+import { required } from './helpers/required'
 
 const CUSTOM_SOURCE: RecordSource = {
   kind: 'custom',
@@ -229,7 +230,9 @@ describe('image regenerate quote matches priceImage', () => {
 
     const price = await priceImage({ preset, input: item.source.input })
 
-    expect(imageRegenerateDescription(item)).toBe(expectedRegenerate(item, price.estimatedUsd))
+    expect(imageRegenerateDescription(item)).toBe(
+      expectedRegenerate(item, required(price.estimatedUsd, 'estimatedUsd')),
+    )
   })
 
   it('prices a native-areas mask record like priceImage', async () => {
@@ -243,6 +246,8 @@ describe('image regenerate quote matches priceImage', () => {
 
     const price = await priceImage({ preset, input: item.source.input })
 
-    expect(imageRegenerateDescription(item)).toBe(expectedRegenerate(item, price.estimatedUsd))
+    expect(imageRegenerateDescription(item)).toBe(
+      expectedRegenerate(item, required(price.estimatedUsd, 'estimatedUsd')),
+    )
   })
 })

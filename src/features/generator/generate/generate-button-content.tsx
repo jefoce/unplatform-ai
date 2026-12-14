@@ -8,16 +8,27 @@ import { ProgressMark } from '@/ui/ProgressMark'
 interface PriceHintParams {
   isPriceLoading: boolean
   price: number | null
+  isPriceUnknown?: boolean
+}
+
+interface PriceBlockingParams {
+  isPriceLoading: boolean
+  price: number | null
+  isPriceUnknown: boolean
 }
 
 /**
  * Why the price is unknown, or null when the button can price the run.
  */
 export function priceHint(params: PriceHintParams): string | null {
-  const { isPriceLoading, price } = params
+  const { isPriceLoading, price, isPriceUnknown } = params
 
   if (isPriceLoading) {
     return 'Getting price'
+  }
+
+  if (isPriceUnknown === true) {
+    return 'Price unknown'
   }
 
   if (isNil(price)) {
@@ -27,7 +38,26 @@ export function priceHint(params: PriceHintParams): string | null {
   return null
 }
 
+/**
+ * True when a missing price stops the run.
+ * A mask run whose price is unknown stays allowed, the server prices it.
+ */
+export function isPriceBlocking(params: PriceBlockingParams): boolean {
+  const { isPriceLoading, price, isPriceUnknown } = params
+
+  if (isPriceLoading) {
+    return true
+  }
+
+  if (isNil(price)) {
+    return !isPriceUnknown
+  }
+
+  return false
+}
+
 const ACTION_TEXT = 'Generate'
+const UNKNOWN_PRICE_TEXT = 'Price unknown'
 
 interface PanelContentParams {
   isBusy: boolean
@@ -35,6 +65,7 @@ interface PanelContentParams {
   price: number | null
   listPrice: number | null
   isPriceVisible: boolean
+  isPriceUnknown?: boolean
 }
 
 function listText(price: number | null, listPrice: number | null): string | null {
@@ -46,7 +77,7 @@ function listText(price: number | null, listPrice: number | null): string | null
 }
 
 interface PriceBlockParams {
-  price: number
+  price: number | null
   list: string | null
   isCompact: boolean
 }
@@ -56,8 +87,17 @@ interface PriceBlockParams {
  * Every part takes the label colour and size. A compact bar drops the struck
  * price when the bar is narrower than the price-list container token.
  */
+function finalPriceText(price: number | null): string {
+  if (isNil(price)) {
+    return UNKNOWN_PRICE_TEXT
+  }
+
+  return formatUsd(price)
+}
+
 function priceBlock(params: PriceBlockParams) {
   const { price, list, isCompact } = params
+  const finalText = finalPriceText(price)
 
   return (
     <span
@@ -72,7 +112,7 @@ function priceBlock(params: PriceBlockParams) {
           {list}
         </span>
       )}
-      <span data-price-final>{formatUsd(price)}</span>
+      <span data-price-final>{finalText}</span>
     </span>
   )
 }
@@ -81,13 +121,13 @@ function priceBlock(params: PriceBlockParams) {
  * Full-width action for the generator panel.
  */
 function panelContent(params: PanelContentParams) {
-  const { isBusy: isWorking, isBlocked, price, listPrice, isPriceVisible } = params
+  const { isBusy: isWorking, isBlocked, price, listPrice, isPriceVisible, isPriceUnknown } = params
 
   const tone = isBlocked ? 'disabled' : 'onAccent'
-  const isPriceShown = isPriceVisible && !isNil(price) && !isWorking
+  const isPriceShown = isPriceVisible && (!isNil(price) || isPriceUnknown === true) && !isWorking
   let list: string | null = null
 
-  if (isPriceShown) {
+  if (isPriceShown && !isNil(price)) {
     list = listText(price, listPrice)
   }
 
@@ -103,7 +143,7 @@ function panelContent(params: PanelContentParams) {
           spinnerTone={tone}
         />
       )}
-      {isPriceShown && !isNil(price) && priceBlock({ price, list, isCompact: false })}
+      {isPriceShown && priceBlock({ price, list, isCompact: false })}
     </>
   )
 }
@@ -114,19 +154,20 @@ interface CompactContentParams {
   price: number | null
   listPrice: number | null
   isPriceVisible: boolean
+  isPriceUnknown?: boolean
 }
 
 /**
  * Column action for the floating image prompt bar.
  */
 function compactContent(params: CompactContentParams) {
-  const { isBusy: isWorking, isBlocked, price, listPrice, isPriceVisible } = params
+  const { isBusy: isWorking, isBlocked, price, listPrice, isPriceVisible, isPriceUnknown } = params
 
   const tone = isBlocked ? 'disabled' : 'onAccent'
-  const isPriceShown = isPriceVisible && !isNil(price) && !isWorking
+  const isPriceShown = isPriceVisible && (!isNil(price) || isPriceUnknown === true) && !isWorking
   let list: string | null = null
 
-  if (isPriceShown) {
+  if (isPriceShown && !isNil(price)) {
     list = listText(price, listPrice)
   }
 
@@ -145,7 +186,7 @@ function compactContent(params: CompactContentParams) {
           />
         )}
       </span>
-      {isPriceShown && !isNil(price) && priceBlock({ price, list, isCompact: true })}
+      {isPriceShown && priceBlock({ price, list, isCompact: true })}
     </>
   )
 }
@@ -157,10 +198,11 @@ interface ButtonContentParams {
   price: number | null
   listPrice: number | null
   isPriceVisible: boolean
+  isPriceUnknown?: boolean
 }
 
 export function buttonContent(params: ButtonContentParams) {
-  const { isCompact, isBusy, isBlocked, price, listPrice, isPriceVisible } = params
+  const { isCompact, isBusy, isBlocked, price, listPrice, isPriceVisible, isPriceUnknown } = params
 
   if (isCompact) {
     return compactContent({
@@ -169,6 +211,7 @@ export function buttonContent(params: ButtonContentParams) {
       price,
       listPrice,
       isPriceVisible,
+      isPriceUnknown,
     })
   }
 
@@ -178,5 +221,6 @@ export function buttonContent(params: ButtonContentParams) {
     price,
     listPrice,
     isPriceVisible,
+    isPriceUnknown,
   })
 }

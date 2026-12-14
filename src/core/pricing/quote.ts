@@ -14,7 +14,7 @@ import {
   videoTokenCost,
   videoTokenRate,
 } from './formulas'
-import type { PriceUnit, PricingConfig, Quote, QuoteSource, SkuTable } from './types'
+import type { PriceQuote, PriceUnit, PricingConfig, Quote, QuoteSource, SkuTable } from './types'
 
 /** Settings that change a video price. */
 export interface PriceContext {
@@ -277,4 +277,19 @@ export function imageUnitOf(pricing: PricingConfig): PriceUnit {
   }
 
   return 'image'
+}
+
+/**
+ * Quote for a mask run whose extra images the SKU cannot price.
+ * The run stays allowed, so the amounts are null instead of a low guess.
+ */
+export function unknownMaskQuote(pricing: PricingConfig): PriceQuote {
+  return {
+    usd: null,
+    listUsd: null,
+    discount: 0,
+    perImageUsd: null,
+    unit: imageUnitOf(pricing),
+    isApproximate: true,
+  }
 }
