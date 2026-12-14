@@ -61,7 +61,11 @@ describe('scene cut detection', () => {
 
 describe('colorize ab smoothing', () => {
   it('moves halfway towards the newest plane with the three frame EMA', () => {
-    const blended = blendAb({ previous: new Float32Array([0, 10]), current: new Float32Array([20, 30]), alpha: 0.5 })
+    const blended = blendAb({
+      previous: new Float32Array([0, 10]),
+      current: new Float32Array([20, 30]),
+      alpha: 0.5,
+    })
 
     expect(Array.from(blended)).toEqual([10, 20])
   })

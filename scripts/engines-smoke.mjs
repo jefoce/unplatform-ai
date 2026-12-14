@@ -1172,7 +1172,13 @@ async function runRestoreVideoProbe() {
         tempRoot: path.join(OUT_ROOT, `restore-${kind}`),
       })
     } catch (error) {
-      rows.push({ mode: kind, fps: '-', audio: '-', flicker: '-', check: `skipped: ${error.message}` })
+      rows.push({
+        mode: kind,
+        fps: '-',
+        audio: '-',
+        flicker: '-',
+        check: `skipped: ${error.message}`,
+      })
 
       continue
     }
@@ -1192,7 +1198,8 @@ async function runRestoreVideoProbe() {
       fps: info.fps,
       audio: String(info.hasAudio),
       flicker: flicker.mean.toFixed(3),
-      check: isVideo && isStill ? 'pass' : `fail size ${String(isVideo)} flicker ${String(isStill)}`,
+      check:
+        isVideo && isStill ? 'pass' : `fail size ${String(isVideo)} flicker ${String(isStill)}`,
     })
   }
 

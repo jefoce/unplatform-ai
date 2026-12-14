@@ -157,11 +157,7 @@ export function blendFaces(params: BlendFacesParams): DetectedFace[] {
 }
 
 export interface TemporalSmoother {
-
-  /**
-   * Records the frame luma.
-   * Returns true when a cut dropped the smoothing state.
-   */
+  // Records the frame luma and returns true when a cut dropped the smoothing state.
   sceneCutOf: (image: RgbaImage) => boolean
   smoothAb: (current: Float32Array) => Float32Array
   smoothFaces: (current: DetectedFace[]) => DetectedFace[]
