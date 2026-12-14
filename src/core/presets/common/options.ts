@@ -76,6 +76,11 @@ interface TokenPricingParams {
   outputTokens?: number
   outputTokenRules?: readonly [TokenRule, ...TokenRule[]]
   referenceTokens: number
+
+  /**
+   * Output pixels per billed token, for a provider that bills the real frame.
+   */
+  pixelsPerToken?: number
 }
 
 /** Token estimate. Prompt tokens use four characters per token, an estimate. */
@@ -87,6 +92,7 @@ export const tokenPricing = (params: TokenPricingParams): PricingConfig => {
     outputTokens,
     outputTokenRules,
     referenceTokens,
+    pixelsPerToken,
   } = params
 
   if (isNil(outputTokenRules) && isNil(outputTokens)) {
@@ -111,20 +117,23 @@ export const tokenPricing = (params: TokenPricingParams): PricingConfig => {
     formula: 'imageTokens',
     skuRules: [{ when: {}, key: 'output_image_base_token' }],
     fallback,
-    tokens: { output, reference: referenceTokens },
+    tokens: { output, reference: referenceTokens, pixelsPerToken },
   }
 }
 
 interface ImagePricingParams {
   skuRules: readonly SkuRule[]
   fallback: Dict<number>
+  isMaskPriceUnknown?: boolean
 }
 
-/** Rate per output image. Variants select the resolution line. */
+/**
+ * Rate per output image. Variants select the resolution line.
+ */
 export const imagePricing = (params: ImagePricingParams): PricingConfig => {
-  const { skuRules, fallback } = params
+  const { skuRules, fallback, isMaskPriceUnknown } = params
 
-  return { formula: 'perImage', skuRules, fallback }
+  return { formula: 'perImage', skuRules, fallback, isMaskPriceUnknown }
 }
 
 /** Aspect ratios every Gemini model can accept, plus the two narrower lists. */

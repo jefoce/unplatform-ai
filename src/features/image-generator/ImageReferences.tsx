@@ -37,7 +37,7 @@ interface ImageReferencesProps {
 interface OpenMaskTargetParams {
   uploadId: string
   upload: UploadItem
-  maskFiles: string[]
+  maskRefs: string[]
   maskAreas: MaskArea[]
   refs: MaskEditorRef[]
 }
@@ -48,15 +48,20 @@ interface OpenMaskFromBarParams {
   order: string[]
 }
 
+interface MaskRefsOfBarParams {
+  files: string[]
+  stored: string[]
+}
+
 function openMaskTarget(params: OpenMaskTargetParams): void {
-  const { uploadId, upload, maskFiles, maskAreas, refs } = params
+  const { uploadId, upload, maskRefs, maskAreas, refs } = params
 
   const request: MaskEditorOpenRequest = {
     uploadId,
     src: mediaUrl(`uploads/${uploadId}`),
     size: { width: upload.width ?? 1, height: upload.height ?? 1 },
     hasAlpha: canCarryAlpha(upload.originalName),
-    maskRefs: maskFiles.map(maskFileUrl),
+    maskRefs,
     maskAreas,
     refs,
     maskRefsBridge: maskRefsBridge(),
@@ -64,6 +69,19 @@ function openMaskTarget(params: OpenMaskTargetParams): void {
   }
 
   requestMaskEditor(request)
+}
+
+/**
+ * The run's own PNGs survive a missing mask file, so they win over the ids.
+ */
+function maskRefsOfBar(params: MaskRefsOfBarParams): string[] {
+  const { files, stored } = params
+
+  if (stored.length === files.length) {
+    return stored
+  }
+
+  return files.map(maskFileUrl)
 }
 
 function uploadOf(id: string | null, uploadsById: UploadsById): UploadItem | undefined {
@@ -84,6 +102,8 @@ function openMaskFromBar(params: OpenMaskFromBarParams): void {
   })
 
   const uploadsById = useImageGeneratorStore.getState().uploadsById
+  const storedMasks = useImageGeneratorStore.getState().masks
+  const maskRefs = maskRefsOfBar({ files: maskFiles, stored: storedMasks })
 
   const refs = order.flatMap((id, offset) => {
     const item = uploadsById[id]
@@ -104,7 +124,7 @@ function openMaskFromBar(params: OpenMaskFromBarParams): void {
 
   syncMaskRegionCount(maskFiles.length)
 
-  openMaskTarget({ uploadId, upload, maskFiles, maskAreas, refs })
+  openMaskTarget({ uploadId, upload, maskRefs, maskAreas, refs })
 }
 
 interface RenderImageTileParams {

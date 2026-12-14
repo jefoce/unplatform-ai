@@ -69,10 +69,18 @@ export interface TokenRule {
   tokens: number
 }
 
-/** Token counts are preset facts, never provider data. */
+/**
+ * Token counts are preset facts, never provider data.
+ */
 interface TokenConfig {
   output: readonly TokenRule[]
   reference?: number
+
+  /**
+   * Output pixels per billed token, for a provider that bills the real frame.
+   * When set and the quote knows the frame pixels, it replaces the rule count.
+   */
+  pixelsPerToken?: number
 }
 
 /** One serializable pricing rule per binding. */
@@ -85,6 +93,12 @@ export interface PricingConfig {
   tokens?: TokenConfig
   minBillableSec?: number
   referenceVideoFactor?: number
+
+  /**
+   * A mask run sends extra images the SKU lines cannot price, so the estimate
+   * shows unknown instead of a low number.
+   */
+  isMaskPriceUnknown?: boolean
 }
 
 export interface SkuContext {

@@ -173,6 +173,7 @@ function restoreMaskState(params: RestoreMaskStateParams): void {
     primaryImageId,
     sourceRecordId: input.maskSourceRecordId ?? null,
     prompt: input.prompt,
+    masks: input.masks ?? [],
     uploads,
   })
 }

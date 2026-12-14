@@ -3,6 +3,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { MaskDoc } from '@/core/mask/areas'
 import type { UploadItem } from '@/core/schemas/upload-item'
 import { storeMaskGeneration } from '@/features/image-generator/image-submit'
+import { maskCardState } from '@/features/image-generator/mask-card-state'
+import { maskRefIdsOf } from '@/features/image-generator/mask-doc'
 import { refreshMaskPrompt } from '@/features/image-generator/mask-prompt'
 import { useImageGeneratorStore } from '@/features/image-generator/store'
 
@@ -142,5 +144,35 @@ describe('mask draft commit', () => {
 
     expect(prompt).toContain('keep the sky')
     expect(prompt).toContain('make it blue')
+  })
+})
+
+describe('mask draft commit before files', () => {
+  it('shows the applied area refs before the mask files are saved', async () => {
+    const deferred = Promise.withResolvers<string[]>()
+
+    mocks.saveMaskFiles.mockReturnValue(deferred.promise)
+
+    const uploadItem = upload('u1')
+
+    const run = storeMaskGeneration({
+      masks: ['data:image/png;base64,one'],
+      rects: [RECT],
+      shapes: ['rect'],
+      prompts: ['make it blue'],
+      regions: [{ index: 1, maskId: 'mask-1', refIds: ['u1'] }],
+      refs: [{ id: 'u1', label: 'Image 2', src: '/api/media/uploads/u1', upload: uploadItem }],
+    })
+
+    const pending = useImageGeneratorStore.getState()
+    const card = maskCardState({ maskDoc: pending.maskDoc, presetId: SEEDREAM_5_FLASH.id })
+
+    expect(maskRefIdsOf(pending.maskDoc)).toEqual(['u1'])
+    expect(card.linkedRefIds).toEqual(['u1'])
+
+    deferred.resolve(['file-1'])
+    await run
+
+    expect(maskRefIdsOf(useImageGeneratorStore.getState().maskDoc)).toEqual(['u1'])
   })
 })

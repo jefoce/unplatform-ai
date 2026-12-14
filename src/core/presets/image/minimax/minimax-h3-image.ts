@@ -16,17 +16,19 @@ export const MINIMAX_H3_IMAGE: ImagePreset = {
     {
       provider: 'openrouter',
       modelId: 'minimax/minimax-h3-image',
-      // $0.00003 per output token, $0.000001 image input, read 2026-12-12.
-      // Token counts are estimates, no usage data yet.
+      // $0.00003 per output token, $0.000001 image input, the live SKU.
+      // A mask run sends a source and a padded guide. Record db3ef04e on
+      // 2026-12-14 billed 0.0386 for 1120 output tokens plus two input images,
+      // so each input image is about 2500 tokens, not the old flat 258.
       // Source: openrouter.ai model page, retrieved 2026-12-12 (live blocked in sandbox).
       pricing: tokenPricing({
-        outputUsd: 0.00003,
-        inputImageUsd: 0.000001,
+        outputUsd: 0.00003, // live SKU, unchanged
+        inputImageUsd: 0.000001, // live SKU, unchanged
         outputTokenRules: [
           { when: { resolution: '2K' }, tokens: 1680 },
           { when: {}, tokens: 1120 },
         ],
-        referenceTokens: 258,
+        referenceTokens: 2500, // record db3ef04e billed 0.0386 at 4096 output tokens
       }),
     },
   ],

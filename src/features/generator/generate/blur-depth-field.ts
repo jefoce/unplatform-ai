@@ -51,19 +51,6 @@ export interface FrameParams {
   image: HTMLImageElement
   plane: number
   accent: string
-  shouldSweep: boolean
-}
-
-export interface SweepState {
-  canvas: HTMLCanvasElement
-  field: HTMLCanvasElement
-  rect: Rect
-  accent: string
-  dpr: number
-}
-
-export interface SweepFrameParams extends SweepState {
-  progress: number
 }
 
 /**
@@ -177,6 +164,7 @@ function depthSamples(image: HTMLImageElement): Uint8ClampedArray | null {
 
 function renderField(params: FrameParams): HTMLCanvasElement | null {
   const { canvas, image, plane, accent } = params
+  // Dots only. The preview has no sweep line.
   const field = document.createElement('canvas')
 
   field.width = canvas.width
@@ -249,8 +237,8 @@ function renderField(params: FrameParams): HTMLCanvasElement | null {
   return field
 }
 
-export function paintFrame(params: FrameParams): SweepState | null {
-  const { canvas, image, plane, accent, shouldSweep } = params
+export function paintFrame(params: FrameParams): void {
+  const { canvas, image, plane, accent } = params
   const dpr = devicePixelRatioOf()
   const width = Math.max(1, Math.round(canvas.clientWidth * dpr))
   const height = Math.max(1, Math.round(canvas.clientHeight * dpr))
@@ -264,42 +252,12 @@ export function paintFrame(params: FrameParams): SweepState | null {
   }
 
   const ctx = canvas.getContext('2d')
-  const field = renderField({ canvas, image, plane, accent, shouldSweep })
+  const field = renderField({ canvas, image, plane, accent })
 
   if (isNil(ctx) || isNil(field)) {
-    return null
+    return
   }
 
   ctx.clearRect(0, 0, width, height)
   ctx.drawImage(field, 0, 0)
-
-  if (!shouldSweep) {
-    return null
-  }
-
-  return { canvas, field, rect: containedRect({ image, width, height }), accent, dpr }
-}
-
-export function drawSweepFrame(params: SweepFrameParams): void {
-  const { canvas, field, rect, accent, dpr, progress } = params
-  const ctx = canvas.getContext('2d')
-
-  if (isNil(ctx)) {
-    return
-  }
-
-  ctx.clearRect(0, 0, canvas.width, canvas.height)
-  ctx.drawImage(field, 0, 0)
-
-  const y = rect.top + rect.height * progress
-  const halfBand = 16 * dpr
-  const gradient = ctx.createLinearGradient(0, y - halfBand, 0, y + halfBand)
-
-  gradient.addColorStop(0, 'transparent')
-  gradient.addColorStop(0.5, accent)
-  gradient.addColorStop(1, 'transparent')
-  ctx.globalAlpha = 0.7
-  ctx.fillStyle = gradient
-  ctx.fillRect(rect.left, y - halfBand, rect.width, halfBand * 2)
-  ctx.globalAlpha = 1
 }

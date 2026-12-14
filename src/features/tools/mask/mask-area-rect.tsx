@@ -1,6 +1,7 @@
 'use client'
 
 import { useRef, useState } from 'react'
+import { isNil } from 'lodash-es'
 
 import type { MaskAreaRect } from '@/core/mask/areas'
 import { cn } from '@/lib/cn'
@@ -65,6 +66,8 @@ export function MaskAreaRectView(props: RectViewProps) {
   }
 
   const rect = drag.liveRect ?? area.rect ?? EMPTY_RECT
+  // No reference means no placement box and no resize handles.
+  const hasRef = !isNil(area.refId)
 
   return (
     <div
@@ -82,7 +85,7 @@ export function MaskAreaRectView(props: RectViewProps) {
         height: `${String(rect.h * 100)}%`,
       }}
     >
-      <RectRefThumb src={src} refLabel={refLabel} />
+      {hasRef && <RectRefThumb src={src} refLabel={refLabel} />}
 
       <Popover open={isOpen} onOpenChange={handleOpenChange}>
         <PopoverAnchor asChild>
@@ -109,7 +112,7 @@ export function MaskAreaRectView(props: RectViewProps) {
         </PopoverContent>
       </Popover>
 
-      <MaskAreaHandles onPointerDown={drag.onPointerDown} />
+      {hasRef && <MaskAreaHandles onPointerDown={drag.onPointerDown} />}
     </div>
   )
 }

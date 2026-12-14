@@ -48,11 +48,18 @@ interface VersionTargetParams {
   request: MaskEditorRequest
   version: EditVersion
   versionNumber: number | null
+  maskAreas: MaskArea[]
 }
 
 interface ResolveTargetParams {
   request: MaskEditorRequest | null
   stack: EditStack | null
+}
+
+interface MaskAreasForVersionParams {
+  version: EditVersion
+  coverId: string | undefined
+  request: MaskEditorRequest
 }
 
 function uploadTargetOf(request: MaskEditorRequest): MaskEditorTarget {
@@ -136,7 +143,7 @@ function versionTargetOf(params: VersionTargetParams): MaskEditorTarget {
     height: version.height,
     hasAlpha: version.hasAlpha,
     maskRefs,
-    maskAreas: params.request.maskAreas ?? [],
+    maskAreas: params.maskAreas,
     refs: [],
     backdropRef: editCoverRef({ recordId, versionId: version.id }),
     label,
@@ -144,6 +151,20 @@ function versionTargetOf(params: VersionTargetParams): MaskEditorTarget {
     destination: params.request.destination,
     source: params.request.source,
   }
+}
+
+/**
+ * Areas of the opened version. The record mask doc belongs to its cover, so any
+ * other version opens with its own masks only, never another version's areas.
+ */
+function maskAreasForVersion(params: MaskAreasForVersionParams): MaskArea[] {
+  const { version, coverId, request } = params
+
+  if (version.id !== coverId) {
+    return []
+  }
+
+  return request.maskAreas ?? []
 }
 
 export function resolveTarget(params: ResolveTargetParams): MaskEditorTarget | null {
@@ -160,27 +181,28 @@ export function resolveTarget(params: ResolveTargetParams): MaskEditorTarget | n
   }
 
   const version = stack?.versions.find((entry) => {
-    return entry.id === request.versionId
+    return entry.id === request.versionId || entry.toolId === request.versionId
   })
 
-  // A run id or a stale selection still names the cover the card shows.
-  if (isNil(version)) {
-    const cover = coverTargetOf({ recordId, request, stack })
+  if (!isNil(version)) {
+    let versionNumber: number | null = null
 
-    if (!isNil(cover)) {
-      return cover
+    if (!isNil(stack)) {
+      versionNumber = versionNumberFor(stack.versions, version.id)
     }
 
+    const maskAreas = maskAreasForVersion({ version, coverId: stack?.coverId, request })
+
+    return versionTargetOf({ recordId, request, version, versionNumber, maskAreas })
+  }
+
+  // A named version that is not in the stack opens with no masks from the
+  // stack. Only an unnamed request falls back to the cover.
+  if (!isNil(request.versionId)) {
     return savedOutputTargetOf(recordId, request)
   }
 
-  let versionNumber: number | null = null
-
-  if (!isNil(stack)) {
-    versionNumber = versionNumberFor(stack.versions, version.id)
-  }
-
-  return versionTargetOf({ recordId, request, version, versionNumber })
+  return coverTargetOf({ recordId, request, stack }) ?? savedOutputTargetOf(recordId, request)
 }
 
 interface CoverTargetParams {
@@ -204,7 +226,13 @@ function coverTargetOf(params: CoverTargetParams): MaskEditorTarget | null {
 
   const versionNumber = versionNumberFor(stack.versions, stack.coverId)
 
-  return versionTargetOf({ recordId, request, version, versionNumber })
+  return versionTargetOf({
+    recordId,
+    request,
+    version,
+    versionNumber,
+    maskAreas: request.maskAreas ?? [],
+  })
 }
 
 export function useMaskTarget(request: MaskEditorRequest | null): MaskTargetState {

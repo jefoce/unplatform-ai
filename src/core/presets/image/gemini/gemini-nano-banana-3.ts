@@ -23,16 +23,17 @@ export const GEMINI_NANO_BANANA_3: ImagePreset = {
     {
       provider: 'openrouter',
       modelId: 'google/gemini-nano-banana-3',
-      // $0.00004 per output token, $0.000002 image input, $0.000001 text input,
-      // read 2026-12-12 from the public images catalog. Output tokens reuse the
-      // Nano Banana 2 per-resolution table as an estimate, no usage data yet.
+      // $0.00004 output, $0.000002 image input and $0.000001 text input, the live
+      // SKU. Record c0d5742d on 2026-12-14 billed 0.0507 for 1120 output tokens
+      // plus three input images (source, guide and area ref), so each input
+      // image is about 983 tokens, not the old flat 258.
       // Source: openrouter.ai model page, retrieved 2026-12-12 (live blocked in sandbox).
       pricing: tokenPricing({
-        outputUsd: 0.00004,
-        inputImageUsd: 0.000002,
-        inputTextUsd: 0.000001,
+        outputUsd: 0.00004, // live SKU, unchanged
+        inputImageUsd: 0.000002, // live SKU, unchanged
+        inputTextUsd: 0.000001, // live SKU, unchanged
         outputTokenRules: GEMINI_NANO_BANANA_OUTPUT_TOKEN_RULES,
-        referenceTokens: 258,
+        referenceTokens: 983, // record c0d5742d billed 0.0507 at 1120 output tokens
       }),
     },
   ],

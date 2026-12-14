@@ -40,6 +40,7 @@ interface RestoreMaskParams {
   primaryImageId: string
   sourceRecordId: string | null
   prompt: string
+  masks: string[]
   uploads: UploadItem[]
 }
 
@@ -65,7 +66,7 @@ function createMaskDraftActions(
 ): Pick<MaskActions, 'setMaskPrimary' | 'restoreMask' | 'detachMask' | 'clearMask' | 'setMasks'> {
   return {
     restoreMask: (params) => {
-      const { doc, primaryImageId, sourceRecordId, prompt, uploads } = params
+      const { doc, primaryImageId, sourceRecordId, prompt, masks, uploads } = params
 
       resetMaskPromptLines()
       discardMaskFiles(get().maskDoc)
@@ -74,7 +75,7 @@ function createMaskDraftActions(
         maskPrimaryImageId: primaryImageId,
         maskSourceRecordId: sourceRecordId,
         maskDoc: doc,
-        masks: [],
+        masks: [...masks],
         maskSavedPrompt: prompt,
         uploadsById: { ...get().uploadsById, ...keyBy(uploads, 'id') },
         prompt,
