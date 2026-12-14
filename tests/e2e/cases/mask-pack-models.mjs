@@ -152,8 +152,10 @@ async function noPromptMaskCase(context) {
   await selectCustomImageModel(driver, NO_PROMPT_MODEL)
   await driver.waitFor(
     `(() => {
-      const field = document.querySelector('[aria-label="Prompt"]')
-      return field !== null && field.getAttribute('aria-disabled') === 'true' &&
+      const field = [...document.querySelectorAll('[aria-label="Prompt"]')].find((node) => {
+        return node.getClientRects().length > 0
+      })
+      return field !== undefined && field.getAttribute('aria-disabled') === 'true' &&
         field.textContent.trim() === 'This model takes no prompt'
     })()`,
     WAIT_MS,
