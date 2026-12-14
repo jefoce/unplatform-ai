@@ -665,6 +665,197 @@ async function toolMenuCase(context) {
   }
 }
 
+async function clickLastGeneration(driver) {
+  const clicked = await driver.evaluate(`(() => {
+    const buttons = window.__e2e.all('button').filter((node) => {
+      return (node.getAttribute('aria-label') ?? '').startsWith('Use ')
+    })
+    const button = buttons[buttons.length - 1]
+    if (button === undefined) return false
+    button.click()
+    return true
+  })()`)
+
+  if (!clicked) {
+    throw new Error('No generation tile in the picker')
+  }
+}
+
+async function openMaskPickerAgain(driver) {
+  await openMaskPicker(driver)
+  await waitPicker(driver)
+  await pickerTab(driver, 'Generations')
+  await driver.waitFor(
+    `window.__e2e.all('button[aria-label^="Use "]').length >= 1`,
+    20_000,
+    'the generation tiles',
+  )
+}
+
+async function reuseCase(context) {
+  const { driver, server } = context
+  const { record } = await seedImageWithVersion(server, `e2e stream reuse ${String(Date.now())}`)
+
+  try {
+    await runMaskVersion(context, `e2e stream reuse ${String(Date.now())}`, record.id)
+
+    const stored = await server.api(`/api/images/${record.id}`)
+    const docAreas = (stored.input?.maskDoc?.areas ?? []).filter((area) => {
+      return area.maskFile !== null
+    }).length
+
+    await openApp(context)
+    await gotoTab(driver, 'Image')
+    await setView(driver, 'Grid')
+    const card = `[data-demo-record="${record.id}"]`
+    await driver.waitFor(`window.__e2e.exists(${JSON.stringify(card)})`, WAIT_MS, 'the card')
+    await driver.click(`${card} [aria-label="More actions"]`)
+    await clickMenuItem(driver, 'Reuse prompt')
+    await driver.waitFor(
+      `window.__e2e.exists('[data-image-prompt-bar]')`,
+      WAIT_MS,
+      'the image prompt bar after reuse',
+    )
+
+    const hasMaskCard = await driver.evaluate(`window.__e2e.exists('[data-mask-reference-card]')`)
+
+    if (!hasMaskCard) {
+      if (docAreas !== 0) {
+        throw new Error('Reuse dropped the record mask doc')
+      }
+
+      console.log(`mask stream reuse ${String(context.width)}: empty record, no mask card`)
+      return
+    }
+
+    await driver.clickLabel('Open mask')
+    await driver.waitFor(
+      `window.__e2e.exists(${JSON.stringify(MASK_EDITOR)})`,
+      WAIT_MS,
+      'the reused mask editor',
+    )
+
+    if ((await layerCount(driver)) !== docAreas) {
+      throw new Error(
+        `Reuse opened ${String(await layerCount(driver))} areas, wanted ${String(docAreas)}`,
+      )
+    }
+
+    await closeEditor(driver)
+    console.log(`mask stream reuse ${String(context.width)}: the record doc only`)
+  } finally {
+    await deleteRecord(server, record.id).catch(() => null)
+  }
+}
+
+async function switchViewedCase(context) {
+  const { driver, server } = context
+  const { record } = await seedImageWithVersion(server, `e2e stream switch ${String(Date.now())}`)
+
+  try {
+    const maskVersion = await runMaskVersion(
+      context,
+      `e2e stream switch ${String(Date.now())}`,
+      record.id,
+    )
+    const stack = await readStack(server, record.id)
+    const original = stack.versions.find((version) => {
+      return version.parentId === null
+    })
+
+    await openApp(context)
+    await gotoTab(driver, 'Image')
+    await setView(driver, 'Grid')
+
+    // The original is viewed first and opens empty.
+    await openDetails(driver, record.id)
+    await openVersionRow(driver, original.id)
+    await clickMoreMask(driver)
+
+    if ((await layerCount(driver)) !== 0 || (await canvasSignature(driver)) !== 'empty') {
+      throw new Error('The original opened a mask from the mask edit version')
+    }
+
+    await closeEditor(driver)
+
+    // Switching the viewed version to the mask edit loads its own doc.
+    await openDetails(driver, record.id)
+    await openVersionRow(driver, maskVersion.id)
+    await clickMoreMask(driver)
+
+    if ((await layerCount(driver)) === 0) {
+      throw new Error('Switching to the mask edit version opened empty')
+    }
+
+    await closeEditor(driver)
+    console.log(`mask stream switch ${String(context.width)}: the new viewed version doc`)
+  } finally {
+    await deleteRecord(server, record.id).catch(() => null)
+  }
+}
+
+async function replaceSourceCase(context) {
+  const { driver, server } = context
+  // The replacement source is seeded first so the first tile is the one that
+  // carries the applied draft.
+  const older = await seedImageWithVersion(server, `e2e stream replace older ${String(Date.now())}`)
+  const newer = await seedImageWithVersion(server, `e2e stream replace newer ${String(Date.now())}`)
+
+  try {
+    await openApp(context)
+    await resetLocal(driver, [STORAGE_KEYS.imageDraft])
+    await gotoTab(driver, 'Image')
+    await selectLocalImageModel(driver)
+    await setPrompt(driver, 'replace the mask source')
+
+    await openMaskPickerAgain(driver)
+    await clickFirstGeneration(driver)
+    await driver.waitFor(
+      `window.__e2e.exists('[data-mask-reference-card]')`,
+      WAIT_MS,
+      'the newer mask card',
+    )
+    await driver.clickLabel('Open mask')
+    await driver.waitFor(
+      `window.__e2e.exists(${JSON.stringify(MASK_EDITOR)})`,
+      WAIT_MS,
+      'the editor',
+    )
+    await paintMaskStroke(driver)
+    await driver.waitFor(
+      `window.__e2e.all('[data-mask-layer-row]').length === 1`,
+      15_000,
+      'the newer draft area',
+    )
+    await applyMaskEditor(driver)
+
+    // Replace the source with the older record through the mask picker.
+    await openMaskPickerAgain(driver)
+    await clickLastGeneration(driver)
+    await driver.waitFor(
+      `window.__e2e.exists('[data-mask-reference-card]')`,
+      WAIT_MS,
+      'the replaced mask card',
+    )
+    await driver.clickLabel('Open mask')
+    await driver.waitFor(
+      `window.__e2e.exists(${JSON.stringify(MASK_EDITOR)})`,
+      WAIT_MS,
+      'the replaced editor',
+    )
+
+    if ((await layerCount(driver)) !== 0 || (await canvasSignature(driver)) !== 'empty') {
+      throw new Error('Replacing the source kept the previous source areas')
+    }
+
+    await closeEditor(driver)
+    console.log(`mask stream replace ${String(context.width)}: the new source doc only`)
+  } finally {
+    await deleteRecord(server, older.record.id).catch(() => null)
+    await deleteRecord(server, newer.record.id).catch(() => null)
+  }
+}
+
 export const widths = [1440, 2560]
 
 export const globs = [
@@ -701,5 +892,17 @@ export const maskStreamCases = [
   {
     name: 'mask-stream/tool-menu-open',
     run: toolMenuCase,
+  },
+  {
+    name: 'mask-stream/reuse-mask-doc',
+    run: reuseCase,
+  },
+  {
+    name: 'mask-stream/switch-viewed-version',
+    run: switchViewedCase,
+  },
+  {
+    name: 'mask-stream/replace-mask-source',
+    run: replaceSourceCase,
   },
 ]
