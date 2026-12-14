@@ -242,8 +242,22 @@ export async function paintMaskStroke(driver) {
 
 /**
  * Applies the open mask editor and waits for it to close.
+ * Apply stays disabled until the loaded areas are ready, so a fast click must wait.
  */
 export async function applyMaskEditor(driver) {
+  await driver.waitFor(
+    `(() => {
+      const nodes = window.__e2e.all('button').filter((node) => {
+        return node.innerText.trim() === 'Apply'
+      })
+      const button = nodes.find((node) => {
+        return node.getClientRects().length > 0
+      }) ?? nodes[0]
+      return button !== undefined && button.disabled === false
+    })()`,
+    MODEL_WAIT_MS,
+    'the enabled Apply button',
+  )
   await driver.clickText('Apply')
   await driver.waitFor(
     `!window.__e2e.exists(${JSON.stringify(MASK_EDITOR)})`,

@@ -15,7 +15,7 @@ import {
   paintMaskStroke,
   selectLocalImageModel,
 } from '../lib/mask.mjs'
-import { readImagePage, seedImage } from '../lib/server.mjs'
+import { readImagePage, seedCoverVersion, seedImage } from '../lib/server.mjs'
 import { STORAGE_KEYS } from '../lib/storage-keys.mjs'
 
 const WAIT_MS = 30_000
@@ -118,8 +118,19 @@ async function waitForMaskRunWithoutRefs(server, sourceId) {
 
 async function maskRefRemoveCase(context) {
   const { driver, server } = context
-  const record = await seedImage(server, 'e2e remove ref primary')
   const refRecord = await seedImage(server, 'e2e remove ref image')
+  const record = await seedImage(server, 'e2e remove ref primary')
+  const output = record.outputs.find((entry) => {
+    return entry.status === 'saved'
+  })
+
+  if (output === undefined) {
+    throw new Error('The seeded primary image has no saved output')
+  }
+
+  // The picker lists the newest generation first, so the source is seeded last.
+  // The cover makes the mask run attach to it instead of becoming its own card.
+  await seedCoverVersion(server, record, output)
 
   try {
     await openApp(context)
