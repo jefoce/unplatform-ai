@@ -24,6 +24,7 @@ interface TokenRewrite {
 
 const LABEL_TOKEN = /\{(kind|Kind|n|i)\}/g
 const LABEL_NUMBER = '\\d{1,2}'
+const GENERIC_LABEL = 'image\\s*\\d{1,2}'
 
 function slotLabel(template: string, slot: number): string {
   return renderRefLabel({ template, kind: 'image', n: slot })
@@ -53,8 +54,12 @@ function labelPatternSource(labelTemplate: string): string {
   return `${source}${escapeRegExp(labelTemplate.slice(cursor))}`
 }
 
+function labelAlternativesSource(labelTemplate: string): string {
+  return `(?:${labelPatternSource(labelTemplate)}|${GENERIC_LABEL})`
+}
+
 function defaultRefBodyPattern(labelTemplate: string): RegExp {
-  const label = labelPatternSource(labelTemplate)
+  const label = labelAlternativesSource(labelTemplate)
 
   return new RegExp(
     `^blend in (?:the reference|${label}) naturally, match light and perspective\\.?$`,
@@ -63,7 +68,7 @@ function defaultRefBodyPattern(labelTemplate: string): RegExp {
 }
 
 function referencePhrasePattern(labelTemplate: string): RegExp {
-  const label = labelPatternSource(labelTemplate)
+  const label = labelAlternativesSource(labelTemplate)
 
   return new RegExp(
     `\\bblend in\\s+(?:the reference|${label})\\s+naturally(?:,\\s*match light and perspective)?\\.?`,
@@ -97,7 +102,25 @@ function tokenRewriteOf(params: TokenRewriteParams): TokenRewrite | null {
       return right.length - left.length
     })
 
+  labels.push(GENERIC_LABEL)
+
   return { pattern: new RegExp(`(@?)(${labels.join('|')})(?!\\d)`, 'gi'), slotByLabel }
+}
+
+function genericLabelSlot(label: string): number | null {
+  const match = /^image\s*(\d{1,2})$/i.exec(label.trim())
+
+  if (isNil(match)) {
+    return null
+  }
+
+  const raw = match[1]
+
+  if (isNil(raw)) {
+    return null
+  }
+
+  return Number(raw)
 }
 
 function slotBase(transport: MaskTransport): number {
@@ -171,9 +194,14 @@ function rewriteBody(params: RewriteBodyParams): string {
   if (!isNil(tokenRewrite)) {
     next = next.replaceAll(tokenRewrite.pattern, (whole: string, ...rest: unknown[]) => {
       const [at, label] = rest as [string, string]
-      const slot = tokenRewrite.slotByLabel.get(label.toLowerCase())
+      const templateSlot = tokenRewrite.slotByLabel.get(label.toLowerCase())
+      let slot = templateSlot ?? null
 
-      if (isNil(slot)) {
+      if (isNil(templateSlot)) {
+        slot = genericLabelSlot(label)
+      }
+
+      if (isNil(slot) || !tokenMap.has(slot)) {
         return whole
       }
 
@@ -181,6 +209,10 @@ function rewriteBody(params: RewriteBodyParams): string {
 
       if (isNil(mapped)) {
         return ' '
+      }
+
+      if (isNil(templateSlot)) {
+        return `${at}${label.replace(/\d{1,2}/, String(mapped))}`
       }
 
       return `${at}${slotLabel(labelTemplate, mapped)}`

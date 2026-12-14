@@ -126,6 +126,27 @@ describe('rewriteRefAreaPrompts renumbering', () => {
 })
 
 describe('rewriteRefAreaPrompts custom labels', () => {
+  it('keeps rewriting a plain image token under a custom label', () => {
+    const old = [
+      area('a1', 'ref-a', 'make it snow'),
+      area('a2', 'ref-b', 'blend in image 4 naturally, turn blue'),
+    ]
+
+    const next = [
+      area('a1', null, 'make it snow'),
+      area('a2', 'ref-b', 'blend in image 4 naturally, turn blue'),
+    ]
+
+    const result = rewriteRefAreaPrompts({
+      oldAreas: old,
+      newAreas: next,
+      transport: 'guide',
+      labelTemplate: '<Picture {n}>',
+    })
+
+    expect(result[1]?.prompt).toBe('blend in image 3 naturally, turn blue')
+  })
+
   it('rewrites custom reference label tokens', () => {
     const old = [
       area('a1', 'ref-a', 'make it snow'),
