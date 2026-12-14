@@ -13,6 +13,7 @@ import {
   setView,
   tileClick,
 } from '../lib/dom.mjs'
+import { fetchRetry } from '../lib/fetch-retry.mjs'
 import { buildMaskAspectRoot, MASK_ASPECT_SOURCE_PROMPT } from '../lib/mask-aspect-fixture.mjs'
 import { requestError } from '../lib/request-error.mjs'
 import { withScreenLock } from '../lib/screen-lock.mjs'
@@ -535,7 +536,10 @@ async function fetchMedia(server, refPath) {
   const url = `${server.baseUrl}/api/media/${refPath}`
 
   try {
-    return await fetch(url, { headers: { cookie: `upai_session=${server.token}` } })
+    return await fetchRetry({
+      url,
+      init: { headers: { cookie: `upai_session=${server.token}` } },
+    })
   } catch (error) {
     throw requestError({ method: 'GET', url, error })
   }

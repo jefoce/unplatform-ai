@@ -6,6 +6,7 @@ import path from 'node:path'
 
 import { assertFastBuildMatches, writeFastRecord } from '../../../scripts/lib/e2e-guard.mjs'
 import { freePort, TEMP_BASE } from './cdp.mjs'
+import { fetchRetry } from './fetch-retry.mjs'
 import { requestError } from './request-error.mjs'
 import { stopChild } from './stop-child.mjs'
 import { e2eTimeScale } from './time-scale.mjs'
@@ -268,7 +269,7 @@ export async function startServer(options = {}) {
     let response
 
     try {
-      response = await fetch(url, { ...init, headers })
+      response = await fetchRetry({ url, init: { ...init, headers } })
     } catch (error) {
       throw requestError({ method, url, error })
     }
