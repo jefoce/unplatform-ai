@@ -2,6 +2,7 @@ import {
   clickGenerate,
   clickWhenReady,
   confirmDialog,
+  fillMaskAreaText,
   gotoTab,
   openApp,
   pickerTab,
@@ -12,12 +13,15 @@ import {
   waitPicker,
 } from '../lib/dom.mjs'
 import {
+  applyMaskEditor,
   clickFirstGeneration,
   openMaskPicker,
+  paintMaskStroke,
   selectLocalImageModel,
   selectMaskToolsImageModel,
+  waitForMaskedRun,
 } from '../lib/mask.mjs'
-import { seedImage } from '../lib/server.mjs'
+import { readImagePage, seedImage } from '../lib/server.mjs'
 import { STORAGE_KEYS } from '../lib/storage-keys.mjs'
 
 const WAIT_MS = 30_000
@@ -26,6 +30,10 @@ const CANVAS = '[data-mask-canvas]'
 
 const sleep = (ms) => {
   return new Promise((resolve) => setTimeout(resolve, ms))
+}
+
+async function historyCardCount(driver) {
+  return driver.evaluate(`document.querySelectorAll('[data-landmark="history-tile"]').length`)
 }
 
 export async function deleteRecord(server, id) {
@@ -1530,9 +1538,37 @@ async function maskUseFromToolCase(context) {
     }
 
     await driver.captureScreenshot('p42-use-mask-from-tool')
-    await closeMaskEditor(driver)
 
-    console.log(`use mask from tool mode ${String(context.width)}: the bar shows mask mode`)
+    const known = new Set(
+      ((await readImagePage(server)).items ?? []).map((item) => {
+        return item.id
+      }),
+    )
+    const cardsBefore = await historyCardCount(driver)
+
+    await paintMaskStroke(driver)
+    await applyMaskEditor(driver)
+    await fillMaskAreaText(driver, 'make it natural')
+    await clickGenerate(driver)
+
+    const run = await waitForMaskedRun({
+      server,
+      sourceId: record.id,
+      known,
+      readPage: () => {
+        return readImagePage(server)
+      },
+    })
+
+    if (run.attachedTo?.recordId !== record.id) {
+      throw new Error(`The mask run is not attached: ${JSON.stringify(run.attachedTo)}`)
+    }
+
+    if ((await historyCardCount(driver)) !== cardsBefore) {
+      throw new Error('The mask run added a History card')
+    }
+
+    console.log(`use mask from tool mode ${String(context.width)}: the run stayed on the source`)
   } finally {
     await deleteRecord(server, record.id)
   }

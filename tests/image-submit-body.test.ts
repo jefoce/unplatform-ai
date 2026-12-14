@@ -40,7 +40,7 @@ const MASK_DOC: MaskDoc = {
 
 const STATE = {
   ...INPUT,
-  uploadsById: { [UUID]: { id: UUID, kind: 'image' } },
+  uploadsById: { [UUID]: { id: UUID, kind: 'image', sourceRecordId: undefined } },
   setPrompt: () => {},
 }
 
