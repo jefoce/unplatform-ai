@@ -73,7 +73,7 @@ async function restoreCase(context) {
         return window.__e2e.all('[data-restore-panel] [data-model-option]').map((node) => {
           const text = node.querySelector('[data-option-text]')
           return {
-            title: node.innerText.trim().split('\n')[0],
+            title: node.innerText.trim().split('\\n')[0],
             width: text === null ? -1 : Math.round(text.getBoundingClientRect().width * 10) / 10,
           }
         })

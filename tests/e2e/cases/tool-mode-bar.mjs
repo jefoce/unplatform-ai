@@ -431,7 +431,7 @@ async function imageBarCase(context) {
 
     await assertModelChipFirst(driver, '[data-image-prompt-bar]', 'Target')
     await assertModelChipTier(driver, '[data-image-prompt-bar]')
-    await assertPrimaryText(driver, 'Generate')
+    await assertPrimaryText(driver, 'GENERATE')
 
     await clickVisible(driver, '[data-image-prompt-bar] [data-tool-bar-input]')
     await waitPicker(driver)
@@ -459,7 +459,7 @@ async function imageBarCase(context) {
 
     await driver.clickLabel('Target: 2x')
     await chooseOption(driver, '4x')
-    await assertPrimaryText(driver, 'Generate')
+    await assertPrimaryText(driver, 'GENERATE')
 
     const before = await idsOf(server, '/api/images?limit=100')
     const beforeVersions = await versionCount(server, record.id)
@@ -479,7 +479,7 @@ async function imageBarCase(context) {
     )
 
     const isBarIdle = await driver.evaluate(
-      `window.__e2e.text('[data-tool-bar-primary]').trim() === 'Generate'`,
+      `window.__e2e.text('[data-tool-bar-primary]').trim() === 'GENERATE'`,
     )
 
     if (!isBarIdle) {
@@ -522,7 +522,7 @@ async function imageBarCase(context) {
         'the tool button ready',
       )
       await clickVisible(driver, '[data-tool-bar-primary]')
-      await assertPrimaryText(driver, 'Generate')
+      await assertPrimaryText(driver, 'GENERATE')
 
       const isEnabled = await driver.evaluate(
         `document.querySelector('[data-tool-bar-primary]').disabled === false`,
@@ -640,7 +640,7 @@ async function videoBarCase(context) {
       'the video tool model chip',
     )
 
-    await assertPrimaryText(driver, 'Generate')
+    await assertPrimaryText(driver, 'GENERATE')
     await assertToolChip(driver, '[data-video-tool-mode]', 'Smooth motion')
 
     await clickVisible(driver, '[data-video-tool-mode] [data-tool-bar-input]')
@@ -1103,7 +1103,7 @@ async function actionGeometryCase(context) {
       if (tool !== 'restore') {
         await openToolPicker(driver, '[data-image-prompt-bar]')
         await pickTool(driver, tool)
-        await assertPrimaryText(driver, 'Generate')
+        await assertPrimaryText(driver, 'GENERATE')
       }
 
       await waitForLiquid(driver)

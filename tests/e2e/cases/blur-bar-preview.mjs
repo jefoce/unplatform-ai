@@ -507,7 +507,7 @@ async function blurBarPreviewCase(context) {
     await waitForPreview(driver, WAIT_MS)
 
     console.log(
-      `# blur bar preview: ${String(renders)} renders in a ${String(dragMs)} ms drag, first frame ${String(firstFrameMs)} ms, hash ${String(beforeHash)} -> ${String(afterHash)}`,
+      `# blur bar preview: ${String(renders)} renders in a ${String(dragMs)} ms drag, first frame ${String(paintMs)} ms, hash ${String(beforeHash)} -> ${String(afterHash)}`,
     )
   } finally {
     await driver.send('Emulation.clearDeviceMetricsOverride').catch(() => null)

@@ -115,12 +115,18 @@ async function currentCardCount(server) {
 }
 
 async function openDetails(driver, recordId) {
-  await driver.waitFor(
-    `window.__e2e.exists('#history-item-${recordId}')`,
-    WAIT_MS,
-    'the source card',
-  )
-  await driver.click(`#history-item-${recordId} [role="button"]`)
+  if (await driver.evaluate(`window.__e2e.exists('[role="dialog"] [data-edit-strip]')`)) {
+    await driver.click('[role="dialog"] [aria-label="Close"]')
+    await driver.waitFor(
+      `!window.__e2e.exists('[role="dialog"] [data-edit-strip]')`,
+      WAIT_MS,
+      'the closed details viewer',
+    )
+  }
+
+  const card = `[data-demo-record="${recordId}"]`
+  await driver.waitFor(`window.__e2e.exists(${JSON.stringify(card)})`, WAIT_MS, 'the source card')
+  await driver.mouseClick(card)
   await driver.waitFor(
     `window.__e2e.exists(${JSON.stringify(`${DIALOG} ${VERSIONS}`)})`,
     WAIT_MS,
@@ -141,25 +147,36 @@ async function openVersionRow(driver, versionId) {
   )
 }
 
+async function clickToolsMask(driver) {
+  await driver.waitFor(
+    `window.__e2e.all('[role="menuitem"]').some((node) => node.innerText.trim() === 'Tools')`,
+    WAIT_MS,
+    'the Tools submenu',
+  )
+  const tagged = await driver.evaluate(`(() => {
+    const item = window.__e2e.all('[role="menuitem"]').find((node) => node.innerText.trim() === 'Tools')
+    if (item === undefined) return false
+    item.dataset.e2eSubmenu = 'tools'
+    return true
+  })()`)
+
+  if (!tagged) {
+    throw new Error('The more menu has no Tools submenu')
+  }
+
+  await driver.hover('[data-e2e-submenu="tools"]')
+  await clickMenuItem(driver, 'Mask')
+}
+
 async function clickMoreMask(driver) {
   await driver.waitFor(
     `window.__e2e.exists('[role="dialog"] [aria-label="More actions"]')`,
     WAIT_MS,
     'the More actions button',
   )
-  await driver.click('[role="dialog"] [aria-label="More actions"]')
-  await driver.waitFor(
-    `(() => {
-      const item = [...document.querySelectorAll('[role="menuitem"]')].find((node) => {
-        return node.innerText.trim() === 'Mask'
-      })
-      if (item === undefined) return false
-      item.click()
-      return true
-    })()`,
-    WAIT_MS,
-    'the Mask menu item',
-  )
+  await driver.mouseClick('[role="dialog"] [aria-label="More actions"]')
+  await driver.waitFor(`window.__e2e.exists('[role="menu"]')`, WAIT_MS, 'the more menu')
+  await clickToolsMask(driver)
   await driver.waitFor(
     `window.__e2e.exists(${JSON.stringify(MASK_EDITOR)})`,
     WAIT_MS,
@@ -582,18 +599,26 @@ async function secondRecordCase(context) {
 }
 
 async function clickMenuItem(driver, label) {
-  const clicked = await driver.evaluate(`(() => {
+  await driver.waitFor(
+    `window.__e2e.all('[role="menuitem"]').some((node) => node.innerText.trim() === ${JSON.stringify(label)})`,
+    WAIT_MS,
+    `the ${label} menu item`,
+  )
+
+  const tagged = await driver.evaluate(`(() => {
     const item = [...document.querySelectorAll('[role="menuitem"]')].find((node) => {
       return node.innerText.trim() === ${JSON.stringify(label)}
     })
     if (item === undefined) return false
-    item.click()
+    item.dataset.e2eMenuItem = 'true'
     return true
   })()`)
 
-  if (!clicked) {
+  if (!tagged) {
     throw new Error(`No ${label} menu item`)
   }
+
+  await driver.mouseClick('[data-e2e-menu-item="true"]')
 }
 
 async function cardMenuCase(context) {
@@ -610,8 +635,9 @@ async function cardMenuCase(context) {
     await setView(driver, 'Grid')
     const card = `[data-demo-record="${record.id}"]`
     await driver.waitFor(`window.__e2e.exists(${JSON.stringify(card)})`, WAIT_MS, 'the card')
-    await driver.click(`${card} [aria-label="More actions"]`)
-    await clickMenuItem(driver, 'Mask')
+    await driver.mouseClick(`${card} [aria-label="More actions"]`)
+    await driver.waitFor(`window.__e2e.exists('[role="menu"]')`, WAIT_MS, 'the card menu')
+    await clickToolsMask(driver)
     await driver.waitFor(
       `window.__e2e.exists(${JSON.stringify(MASK_EDITOR)})`,
       WAIT_MS,
@@ -641,9 +667,7 @@ async function toolMenuCase(context) {
     await openApp(context)
     await gotoTab(driver, 'Image')
     await setView(driver, 'Grid')
-    const card = `[data-demo-record="${record.id}"]`
-    await driver.waitFor(`window.__e2e.exists(${JSON.stringify(card)})`, WAIT_MS, 'the card')
-    await driver.click(`${card} [role="button"]`)
+    await openDetails(driver, record.id)
     await driver.waitFor(`window.__e2e.exists('[aria-label="Tools"]')`, WAIT_MS, 'the Tools pill')
     await driver.clickLabel('Tools')
     await driver.waitFor(`window.__e2e.exists('[data-tools-menu]')`, WAIT_MS, 'the Tools menu')
@@ -709,7 +733,7 @@ async function reuseCase(context) {
     await setView(driver, 'Grid')
     const card = `[data-demo-record="${record.id}"]`
     await driver.waitFor(`window.__e2e.exists(${JSON.stringify(card)})`, WAIT_MS, 'the card')
-    await driver.click(`${card} [aria-label="More actions"]`)
+    await driver.mouseClick(`${card} [aria-label="More actions"]`)
     await clickMenuItem(driver, 'Reuse prompt')
     await driver.waitFor(
       `window.__e2e.exists('[data-image-prompt-bar]')`,
@@ -832,6 +856,12 @@ async function replaceSourceCase(context) {
     // Replace the source with the older record through the mask picker.
     await openMaskPickerAgain(driver)
     await clickLastGeneration(driver)
+    await driver.waitFor(
+      `window.__e2e.all('button').some((node) => node.innerText.trim() === 'Replace')`,
+      WAIT_MS,
+      'the replace confirm',
+    )
+    await driver.clickText('Replace')
     await driver.waitFor(
       `window.__e2e.exists('[data-mask-reference-card]')`,
       WAIT_MS,

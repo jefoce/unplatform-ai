@@ -120,7 +120,7 @@ async function seedStack(server) {
       }),
       version({
         id: thirdId,
-        parentId: secondId,
+        parentId: rootId,
         label: 'Mask edit',
         file: `edits/${record.id}/${thirdFile}`,
         width: output.width,

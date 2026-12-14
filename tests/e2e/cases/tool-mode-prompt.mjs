@@ -146,7 +146,7 @@ async function imageToolCase(context) {
     await driver.clickLabel('Target: 2x')
     await chooseOption(driver, '4x')
     await driver.waitFor(
-      `window.__e2e.text('[data-tool-bar-primary]').trim() === 'Generate'`,
+      `window.__e2e.text('[data-tool-bar-primary]').trim() === 'GENERATE'`,
       WAIT_MS,
       'the upscale verb',
     )
