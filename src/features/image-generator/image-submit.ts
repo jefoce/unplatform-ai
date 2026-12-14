@@ -13,6 +13,7 @@ import { issueText } from '@/core/validation/common'
 import { validateImageInput } from '@/core/validation/image'
 import { validateMaskInput } from '@/core/validation/mask'
 import type { MaskEditorRef } from '@/features/shared/mask-editor-request'
+import { useMaskRegionsStore } from '@/features/shared/mask-regions-store'
 import { requestNotifications } from '@/features/shared/request-notifications'
 import { refreshCredits } from '@/lib/api/credits'
 import { freshPresetReason } from '@/lib/api/endpoints-status'
@@ -279,8 +280,39 @@ interface PersistMaskSetParams {
 
 async function persistMaskSet(params: PersistMaskSetParams): Promise<void> {
   const { masks, rects, shapes, prompts, regions, refs } = params
-  const previous = useImageGeneratorStore.getState().maskDoc
-  const files = await saveMaskFiles(masks)
+  const before = useImageGeneratorStore.getState()
+  const beforeRegions = useMaskRegionsStore.getState().regions
+
+  // Commit the draft before the file round trip, so the mask card shows the
+  // applied areas and refs at once. Placeholder ids are replaced below.
+  useImageGeneratorStore.getState().setMasks({
+    masks: [...masks],
+    files: regions.map((region) => {
+      return region.maskId
+    }),
+    rects,
+    shapes,
+    prompts,
+    regions,
+    refs,
+  })
+
+  let files: string[]
+
+  try {
+    files = await saveMaskFiles(masks)
+  } catch (error) {
+    useImageGeneratorStore.setState({
+      maskDoc: before.maskDoc,
+      masks: before.masks,
+      uploadsById: before.uploadsById,
+      prompt: before.prompt,
+    })
+
+    useMaskRegionsStore.setState({ regions: beforeRegions })
+
+    throw error
+  }
 
   useImageGeneratorStore.getState().setMasks({
     masks: [...masks],
@@ -292,7 +324,7 @@ async function persistMaskSet(params: PersistMaskSetParams): Promise<void> {
     refs,
   })
 
-  discardMaskFiles(previous)
+  discardMaskFiles(before.maskDoc)
 }
 
 /**
