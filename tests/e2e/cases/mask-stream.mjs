@@ -300,7 +300,9 @@ async function rectCount(driver) {
 }
 
 async function isEditorEmpty(driver) {
-  return driver.evaluate(`window.__e2e.exists('[data-mask-hint]')`)
+  return driver.evaluate(`window.__e2e.exists('[data-mask-hint]') &&
+    window.__e2e.all('[data-mask-layer-ref]').length === 0 &&
+    window.__e2e.all('[data-mask-area-rect]').length === 0`)
 }
 
 async function areaText(driver) {
