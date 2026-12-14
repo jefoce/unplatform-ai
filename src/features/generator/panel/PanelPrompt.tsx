@@ -1,5 +1,6 @@
 'use client'
 
+import { findPreset } from '@/core/presets'
 import type { ValidationIssue } from '@/core/validation/common'
 
 import { ClearDraftButton } from '../prompt/ClearDraftButton'
@@ -29,6 +30,10 @@ export function PanelPrompt(props: PanelPromptProps) {
     return state.tab
   })
 
+  const isPromptDisabled = useGeneratorStore((state) => {
+    return findPreset(state.presetId)?.promptMaxChars === 0
+  })
+
   const placeholder = tab === 'frames' ? VIDEO_FRAMES_PROMPT_PLACEHOLDER : VIDEO_PROMPT_PLACEHOLDER
 
   return (
@@ -38,6 +43,7 @@ export function PanelPrompt(props: PanelPromptProps) {
       onSubmit={props.onSubmit}
       warnings={warnings}
       placeholder={placeholder}
+      isDisabled={isPromptDisabled}
       footerEnd={<ClearDraftButton isDisabled={clear.isDisabled} onClear={clear.clear} />}
       {...promptMentions}
     />

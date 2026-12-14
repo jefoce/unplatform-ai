@@ -50,6 +50,11 @@ interface MaskPromptForParams {
 
 function maskPromptFor(params: MaskPromptForParams): MaskPromptResult {
   const { input, preset, transport, referenceIds, sources } = params
+
+  if (preset.promptMaxChars === 0) {
+    return { prompt: '', areaLines: [] }
+  }
+
   const labelTemplate = labelTemplateOf(preset)
   const primaryId = input.maskPrimaryImageId
 

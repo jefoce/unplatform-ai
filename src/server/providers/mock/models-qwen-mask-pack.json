@@ -46,7 +46,7 @@
       "updated_at": "2026-12-08T22:02:01Z",
       "pricing": { "per_run_usd": 0 },
       "capabilities": {
-        "prompt": { "required": true, "max_chars": 4000 },
+        "prompt": { "required": false, "max_chars": 0 },
         "negative_prompt": false,
         "references": {
           "image": { "max": 1, "required": 1 },
@@ -118,7 +118,7 @@
       "updated_at": "2026-12-08T22:02:01Z",
       "pricing": { "per_run_usd": 0 },
       "capabilities": {
-        "prompt": { "required": true, "max_chars": 4000 },
+        "prompt": { "required": false, "max_chars": 0 },
         "negative_prompt": false,
         "references": {
           "image": { "max": 2, "required": 2 },

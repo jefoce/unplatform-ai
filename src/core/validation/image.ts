@@ -63,7 +63,7 @@ const promptProblems = (preset: ImagePreset, prompt: string): PromptProblems => 
     return { errors: issue('Prompt is required'), warnings: [] }
   }
 
-  if (prompt.length > preset.promptMaxChars) {
+  if (preset.promptMaxChars > 0 && prompt.length > preset.promptMaxChars) {
     return { errors: [], warnings: issue('Prompt is too long') }
   }
 

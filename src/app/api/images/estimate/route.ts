@@ -33,7 +33,9 @@ export async function POST(request: Request) {
     const cappedPrompt = Math.min(parsed.data.promptChars, preset.promptMaxChars + 1)
     let promptLength = cappedPrompt
 
-    if (preset.promptOptional !== true) {
+    if (preset.promptMaxChars === 0) {
+      promptLength = 0
+    } else if (preset.promptOptional !== true) {
       promptLength = Math.max(1, cappedPrompt)
     }
 

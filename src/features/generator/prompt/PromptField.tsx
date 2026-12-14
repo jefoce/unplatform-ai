@@ -36,6 +36,8 @@ export const VIDEO_FRAMES_PROMPT_PLACEHOLDER = 'Describe your video..'
 
 export const IMAGE_PROMPT_PLACEHOLDER = 'Describe your image: @Image 1, @Image 2..'
 
+export const NO_PROMPT_PLACEHOLDER = 'This model takes no prompt'
+
 const DEFAULT_EDITOR_CLASS =
   'block min-h-33 w-full p-3 text-sm/5 wrap-break-word whitespace-pre-wrap outline-none'
 
@@ -89,6 +91,7 @@ interface PromptFieldProps {
   editorClassName?: string
   isInline?: boolean
   isReferences?: boolean
+  isDisabled?: boolean
   mentions?: PromptMentions | null
   footerEnd?: ReactNode
   onFocusSlot?: PromptSlotFocuser
@@ -105,6 +108,7 @@ export function PromptField(props: PromptFieldProps) {
     placeholder = VIDEO_PROMPT_PLACEHOLDER,
     isInline = false,
     isReferences = true,
+    isDisabled = false,
     mentions = null,
   } = props
 
@@ -126,7 +130,17 @@ export function PromptField(props: PromptFieldProps) {
   const editorKey = editorKeyFor(isInline, isMentions)
 
   // Provider sits above the composer: mention decorators render outside its children.
-  const editor = (
+  const editor = isDisabled ? (
+    <div
+      data-prompt-editor
+      data-landmark="prompt-editor"
+      aria-label="Prompt"
+      aria-disabled="true"
+      className={cn(contentClass, 'cursor-default select-none text-fg-2')}
+    >
+      {NO_PROMPT_PLACEHOLDER}
+    </div>
+  ) : (
     <PromptMentionsProvider mentions={mentions}>
       <LexicalExtensionComposer key={editorKey} extension={EDITOR_EXTENSION} contentEditable={null}>
         <div className="relative" data-prompt-editor data-landmark="prompt-editor">
