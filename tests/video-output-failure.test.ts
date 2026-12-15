@@ -12,8 +12,9 @@ import { readEditStack } from '@/server/repos/edit-stacks'
 import { saveGeneration } from '@/server/repos/generations'
 import { loadTool, saveTool } from '@/server/repos/tools'
 import { probeVideo } from '@/server/tools/video/frames'
+import type { RawEncoderParams } from '@/server/tools/video/raw-encoder-args'
 import type * as RawFramesModule from '@/server/tools/video/raw-frames'
-import type { RawEncoderParams, RawFramesEncoder } from '@/server/tools/video/raw-frames'
+import type { RawFramesEncoder } from '@/server/tools/video/raw-frames'
 
 import { record } from './helpers/history-records'
 

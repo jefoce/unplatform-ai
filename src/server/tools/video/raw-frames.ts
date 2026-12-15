@@ -6,12 +6,11 @@ import os from 'node:os'
 import { isNil } from 'lodash-es'
 
 import { VIDEO_FRAME_WINDOW } from '@/core/constants'
-import type { PixelSize } from '@/core/media/geometry'
 
 import { assertFfmpeg, FfmpegError, trackFfmpeg } from '../../media/ffmpeg'
 import { ENGINE_THREAD_CAP } from '../onnx/execution-providers.mjs'
 import { lowerProcessPriority, niceSpawnPlan } from '../onnx/process-priority'
-import { rawEncoderArgs } from './raw-encoder-args'
+import { rawEncoderArgs, type RawEncoderParams } from './raw-encoder-args'
 
 export interface RawFramesParams {
   sourcePath: string
@@ -165,18 +164,6 @@ export async function* readRawFrames(params: RawFramesParams): AsyncGenerator<Bu
   if (!signal.aborted && !isNil(exitCode) && exitCode !== 0) {
     throw new FfmpegError(`ffmpeg decode failed: ${stderr}`)
   }
-}
-
-export interface RawEncoderParams {
-  outPath: string
-  sourcePath: string
-  width: number
-  height: number
-  fps: number
-  audioCodec: string | null
-  shouldKeepAudio?: boolean
-  scaleTo?: PixelSize
-  signal: AbortSignal
 }
 
 export interface RawFramesEncoder {

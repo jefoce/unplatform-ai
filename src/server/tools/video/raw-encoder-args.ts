@@ -2,8 +2,21 @@ import 'server-only'
 
 import { isNil } from 'lodash-es'
 
+import type { PixelSize } from '@/core/media/geometry'
+
 import { ENGINE_THREAD_CAP } from '../onnx/execution-providers.mjs'
-import type { RawEncoderParams } from './raw-frames'
+
+export interface RawEncoderParams {
+  outPath: string
+  sourcePath: string
+  width: number
+  height: number
+  fps: number
+  audioCodec: string | null
+  shouldKeepAudio?: boolean
+  scaleTo?: PixelSize
+  signal: AbortSignal
+}
 
 /**
  * Builds ffmpeg args for one raw rgb24 encode and caps the x264 threads.
