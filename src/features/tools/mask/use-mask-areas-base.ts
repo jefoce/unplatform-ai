@@ -57,27 +57,48 @@ interface LoadAreasParams {
   load: (mask: Uint8Array) => void
 }
 
+interface PendingLoad {
+  key: string
+  promise: Promise<Uint8Array[]>
+}
+
 function useLoadAreas(params: LoadAreasParams): void {
   const { key, target, width, height, setAreas, setActiveId, setIsReady, load } = params
   const loadedKey = useRef('')
+  const pending = useRef<PendingLoad | null>(null)
 
   useEffect(() => {
     if (loadedKey.current === key || isNil(target) || width <= 0 || height <= 0) {
       return
     }
 
-    loadedKey.current = key
     let didCancel = false
+    let current = pending.current
 
-    Promise.all(
-      target.maskRefs.map((src) => {
-        return loadMaskBytes({ src, width, height })
-      }),
-    )
+    if (isNil(current) || current.key !== key) {
+      const promise = Promise.all(
+        target.maskRefs.map((src) => {
+          return loadMaskBytes({ src, width, height })
+        }),
+      )
+
+      current = { key, promise }
+      pending.current = current
+    }
+
+    const pendingLoad = current
+
+    pendingLoad.promise
       .then((loaded) => {
-        if (didCancel) {
+        if (pending.current === pendingLoad) {
+          pending.current = null
+        }
+
+        if (didCancel || loadedKey.current === key) {
           return
         }
+
+        loadedKey.current = key
 
         const next = areasFromMasks({
           masks: loaded,
@@ -91,7 +112,15 @@ function useLoadAreas(params: LoadAreasParams): void {
         setIsReady(true)
         load(next[0]?.mask ?? blankMask(width, height))
       })
-      .catch(toastError)
+      .catch((error) => {
+        if (pending.current === pendingLoad) {
+          pending.current = null
+        }
+
+        if (!didCancel) {
+          toastError(error)
+        }
+      })
 
     return () => {
       didCancel = true
