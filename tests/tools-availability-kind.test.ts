@@ -59,6 +59,11 @@ describe('tool availability by kind', () => {
         installed: true,
         minFreeMemoryMb: null,
         sizeBytes: null,
+        sizeTable: {
+          defaultResolution: '',
+          defaultAspectRatio: '',
+          sizes: {},
+        },
         toolOptions: [],
         restore: null,
         fps: null,
