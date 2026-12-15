@@ -11,11 +11,7 @@ import type { UpaiToolOption } from '@/core/protocol/upai-tools'
 import type { EditVersion } from '@/core/schemas/edit-stack'
 import type { UpscaleScale } from '@/core/tools/tiling/tile-plan'
 import type { ToolAvailabilityEntry, ToolRole } from '@/core/tools/tool-types'
-import {
-  upscalePixelCap,
-  type UpscaleResultSize,
-  upscaleResultSize,
-} from '@/core/tools/upscale/result-size'
+import { toolResultSizeFor, type UpscaleResultSize } from '@/core/tools/upscale/result-size'
 import { stageVersionIdOf } from '@/features/shared/history-version-store'
 import { type HistoryItem, isVideoItem } from '@/lib/feed/output-items'
 
@@ -143,6 +139,7 @@ export interface PanelStateParams {
   option: UpaiToolOption | null
   source: ToolAvailabilityEntry | null
   sourceSizes: readonly (PixelSize | null)[]
+  optionValues?: Record<string, string | number>
 }
 
 export interface PanelState {
@@ -154,26 +151,43 @@ export interface PanelState {
   isTargetVisible: boolean
 }
 
-interface ResultSizeParams {
-  sourceSize: PixelSize | null
+interface ResultSizesParams {
+  target: UpscaleTargetState | null
+  selection: TargetSelection
+  source: ToolAvailabilityEntry | null
+  sourceSizes: readonly (PixelSize | null)[]
   isVideo: boolean
-  scale: UpscaleScale
+  optionValues: Record<string, string | number>
 }
 
-function resultSizeFor(params: ResultSizeParams): UpscaleResultSize | null {
-  const { sourceSize, isVideo, scale } = params
+function resultSizesOf(params: ResultSizesParams): UpscaleResultSize[] {
+  const { target, selection, source, sourceSizes, isVideo, optionValues } = params
 
-  if (isNil(sourceSize)) {
-    return null
+  if (isNil(target) || !target.enabled) {
+    return []
   }
 
-  const media = isVideo ? 'video' : 'image'
+  const sizes: UpscaleResultSize[] = []
 
-  return upscaleResultSize({ source: sourceSize, scale, maxPixels: upscalePixelCap(media) })
+  for (const size of sourceSizes) {
+    const resultSize = toolResultSizeFor({
+      source,
+      sourceSize: size,
+      isVideo,
+      scale: selection.selectedScale,
+      optionValues,
+    })
+
+    if (!isNil(resultSize)) {
+      sizes.push(resultSize)
+    }
+  }
+
+  return sizes
 }
 
 export function panelStateFor(params: PanelStateParams): PanelState {
-  const { isVideo, scale, option, source, sourceSizes } = params
+  const { isVideo, scale, option, source, sourceSizes, optionValues = {} } = params
   const selection = targetSelectionFor({ sourceSizes, isVideo, scale, option })
 
   const target =
@@ -181,25 +195,16 @@ export function panelStateFor(params: PanelStateParams): PanelState {
       return candidate.scale === selection.selectedScale
     }) ?? null
 
-  // A disabled scale has no saved size to show: the server would reject it.
-  const resultSizes: UpscaleResultSize[] = []
-
-  if (!isNil(target) && target.enabled) {
-    for (const size of sourceSizes) {
-      const resultSize = resultSizeFor({
-        sourceSize: size,
-        isVideo,
-        scale: selection.selectedScale,
-      })
-
-      if (!isNil(resultSize)) {
-        resultSizes.push(resultSize)
-      }
-    }
-  }
+  const resultSizes = resultSizesOf({
+    target,
+    selection,
+    source,
+    sourceSizes,
+    isVideo,
+    optionValues,
+  })
 
   const resultSize = resultSizes[0] ?? null
-
   const hasMissingSize = resultSizes.length !== sourceSizes.length
   const isDisabled = hasMissingSize || isRunDisabled({ source, resultSize, target })
   const isTargetVisible = source?.engine === 'builtin' || !isNil(option)

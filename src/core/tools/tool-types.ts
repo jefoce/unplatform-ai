@@ -8,6 +8,7 @@ import type { ModelTier } from '../models/model-constants'
 import { builtinModelName } from '../models/model-names'
 import type { UpaiModel } from '../protocol/upai'
 import type { UpaiRestoreLabel, UpaiToolOption } from '../protocol/upai-tools'
+import type { ToolSizeTable } from './tool-size-table'
 
 export const TOOL_ROLES = [
   'upscale',
@@ -398,6 +399,7 @@ export interface ToolAvailabilityEntry {
   minFreeMemoryMb: number | null
   sizeBytes: number | null
   toolOptions: UpaiToolOption[]
+  sizeTable?: ToolSizeTable | null
   restore: UpaiRestoreLabel | null
   fps: number | null
   reason?: string | null

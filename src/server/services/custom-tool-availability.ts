@@ -7,6 +7,7 @@ import { isOneOf } from '@/core/guards'
 import { MEDIA_KINDS, type MediaKind } from '@/core/media/media-types'
 import type { UpaiModel } from '@/core/protocol/upai'
 import type { UpaiRestoreLabel, UpaiToolOption } from '@/core/protocol/upai-tools'
+import type { ToolSizeTable } from '@/core/tools/tool-size-table'
 import {
   TOOL_FEATURES,
   TOOL_RANGE_FEATURE,
@@ -65,6 +66,16 @@ function maskMaxOf(model: UpaiModel): number {
   return model.capabilities.masks?.max ?? 0
 }
 
+function sizeTableOf(model: UpaiModel): ToolSizeTable {
+  const caps = model.capabilities
+
+  return {
+    defaultResolution: caps.default_resolution,
+    defaultAspectRatio: caps.default_aspect_ratio,
+    sizes: caps.sizes,
+  }
+}
+
 function toolOptionsOf(model: UpaiModel, isV2: boolean): UpaiToolOption[] {
   if (!isV2) {
     return []
@@ -114,6 +125,7 @@ function entryOf(params: EntryParams): ToolAvailabilityEntry {
     minFreeMemoryMb: null,
     sizeBytes: null,
     toolOptions: toolOptionsOf(model, isV2),
+    sizeTable: sizeTableOf(model),
     restore: restoreOf(model, isV2),
     fps: fpsOf(model),
     reason,

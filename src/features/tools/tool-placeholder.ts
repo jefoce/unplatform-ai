@@ -103,8 +103,9 @@ function toolPlaceholderView(run: ToolPlaceholderRun): ToolItemView {
 
   return {
     label: toolPlaceholderLabel(run),
+    engine: body.engine,
     engineLine: line.model,
-    endpointLabel: line.endpoint,
+    endpointId: line.endpoint,
     sourceThumbSrc: thumbSrc,
     sourceLabel: 'from upload',
     settings: toolSettingChips({

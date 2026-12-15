@@ -19,7 +19,7 @@ const PACK_NAMES = [
   'SeedVR2 Video Upscale',
   'SeedVR2 Detail Restore',
   'BiRefNet HR Background Removal',
-  'GMFSS Frame Interpolation',
+  'FILM Frame Interpolation',
 ]
 const PACK_ENDPOINTS = ['mock-ready', 'mock-stale', 'mock-invalid', 'mock-unreachable']
 const UNREACHABLE_REASON = 'ComfyUI is not reachable'
@@ -538,9 +538,9 @@ async function runInterpolate(context, recordId) {
   await openViewerTool(driver, recordId, 'Smooth motion', '[data-smooth-panel]')
 
   const rows = await rowsOf(driver, '[data-smooth-panel] [aria-label="Tool engine"]')
-  assertEngine(rows, 'GMFSS Frame Interpolation', false)
+  assertEngine(rows, 'FILM Frame Interpolation', false)
 
-  await chooseEngine(driver, '[data-smooth-panel] [aria-label="Tool engine"]', 'GMFSS')
+  await chooseEngine(driver, '[data-smooth-panel] [aria-label="Tool engine"]', 'FILM')
   await driver.click('[data-smooth-panel] [data-tool-primary]')
 
   await newToolRecord(driver, from, 'smooth_motion')
@@ -598,7 +598,7 @@ async function assertSurfaceDisabled(context, surface) {
   if (surface === 'interpolate') {
     await openViewerTool(driver, context.videoId, 'Smooth motion', '[data-smooth-panel]')
     const rows = await rowsOf(driver, '[data-smooth-panel] [aria-label="Tool engine"]')
-    assertEngine(rows, 'GMFSS Frame Interpolation', true)
+    assertEngine(rows, 'FILM Frame Interpolation', true)
     await closeViewer(driver)
 
     return

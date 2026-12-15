@@ -1,3 +1,4 @@
+/* eslint-disable max-lines -- remote tool runner keeps submit, poll and mock paths together */
 import 'server-only'
 
 import { isNil } from 'lodash-es'
@@ -18,6 +19,7 @@ import { isCustomEndpointMockMode } from '../config/mock-mode'
 import { chargedUnknownError, jobFailureError, protocolError } from '../providers/custom/errors'
 import { requestHeaders, requestJson } from '../providers/custom/http'
 import { cancelRemoteJobQuietly } from '../providers/custom/job-client'
+import { getMockToolError } from '../providers/mock/custom-mock-state'
 import { loadTool, updateTool } from '../repos/tools'
 import { instanceLimiter } from '../services/instance-limiter'
 import { maskWireFor, mockMaskRunOutputs, saveMaskRunResult } from '../tools/mask/run'
@@ -54,6 +56,14 @@ function mockToolOutputs(record: ToolRecord): ToolRecordOutput[] {
 }
 
 async function completeMockToolRun(record: ToolRecord): Promise<void> {
+  const message = getMockToolError()
+
+  if (!isNil(message)) {
+    await setStatus({ id: record.id, status: 'failed', error: message })
+
+    return
+  }
+
   await updateTool(record.id, (current) => {
     if (!isOneOf(TOOL_ACTIVE_STATUSES, current.status)) {
       return null

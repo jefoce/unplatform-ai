@@ -15,15 +15,18 @@
         "prompt": { "required": false, "max_chars": 0 },
         "negative_prompt": false,
         "references": {
-          "image": { "max": 1, "required": 0 },
+          "image": { "max": 1, "required": 1 },
           "video": { "max": 0, "required": 0 },
           "audio": { "max": 0, "required": 0 }
         },
-        "resolutions": [],
-        "default_resolution": "",
-        "aspect_ratios": [],
-        "default_aspect_ratio": "",
-        "sizes": {},
+        "resolutions": ["2K", "4K"],
+        "default_resolution": "2K",
+        "aspect_ratios": ["1:1", "16:9", "9:16"],
+        "default_aspect_ratio": "1:1",
+        "sizes": {
+          "2K": { "16:9": "2560x1440", "1:1": "2048x2048", "9:16": "1440x2560" },
+          "4K": { "16:9": "3840x2160", "1:1": "2160x2160", "9:16": "2160x3840" }
+        },
         "seed": false,
         "reference_limits": {
           "image": {
@@ -48,15 +51,18 @@
         "prompt": { "required": false, "max_chars": 0 },
         "negative_prompt": false,
         "references": {
-          "image": { "max": 1, "required": 0 },
+          "image": { "max": 1, "required": 1 },
           "video": { "max": 0, "required": 0 },
           "audio": { "max": 0, "required": 0 }
         },
-        "resolutions": [],
-        "default_resolution": "",
-        "aspect_ratios": [],
-        "default_aspect_ratio": "",
-        "sizes": {},
+        "resolutions": ["2K", "4K"],
+        "default_resolution": "2K",
+        "aspect_ratios": ["1:1", "16:9", "9:16"],
+        "default_aspect_ratio": "1:1",
+        "sizes": {
+          "2K": { "16:9": "2560x1440", "1:1": "2048x2048", "9:16": "1440x2560" },
+          "4K": { "16:9": "3840x2160", "1:1": "2160x2160", "9:16": "2160x3840" }
+        },
         "seed": false,
         "reference_limits": {
           "image": {
@@ -82,14 +88,17 @@
         "negative_prompt": false,
         "references": {
           "image": { "max": 0, "required": 0 },
-          "video": { "max": 1, "required": 0 },
+          "video": { "max": 1, "required": 1 },
           "audio": { "max": 0, "required": 0 }
         },
-        "resolutions": ["480p"],
-        "default_resolution": "480p",
-        "aspect_ratios": ["16:9"],
-        "default_aspect_ratio": "16:9",
-        "sizes": { "480p": { "16:9": "832x480" } },
+        "resolutions": ["2K", "4K"],
+        "default_resolution": "2K",
+        "aspect_ratios": ["1:1", "16:9", "9:16"],
+        "default_aspect_ratio": "1:1",
+        "sizes": {
+          "2K": { "16:9": "2560x1440", "1:1": "2048x2048", "9:16": "1440x2560" },
+          "4K": { "16:9": "3840x2160", "1:1": "2160x2160", "9:16": "2160x3840" }
+        },
         "seed": false,
         "reference_limits": {
           "image": {
@@ -97,8 +106,8 @@
             "formats": ["png", "jpg", "jpeg", "webp"]
           }
         },
-        "duration": { "min": 1, "max": 5, "default": 1, "step": 1 },
-        "fps": 16
+        "duration": { "min": 1, "max": 10, "default": 5, "step": 0.5 },
+        "fps": 48
       }
     },
     {
@@ -116,15 +125,18 @@
         "prompt": { "required": false, "max_chars": 0 },
         "negative_prompt": false,
         "references": {
-          "image": { "max": 1, "required": 0 },
+          "image": { "max": 1, "required": 1 },
           "video": { "max": 0, "required": 0 },
           "audio": { "max": 0, "required": 0 }
         },
-        "resolutions": [],
-        "default_resolution": "",
-        "aspect_ratios": [],
-        "default_aspect_ratio": "",
-        "sizes": {},
+        "resolutions": ["2K", "4K"],
+        "default_resolution": "2K",
+        "aspect_ratios": ["1:1", "16:9", "9:16"],
+        "default_aspect_ratio": "1:1",
+        "sizes": {
+          "2K": { "16:9": "2560x1440", "1:1": "2048x2048", "9:16": "1440x2560" },
+          "4K": { "16:9": "3840x2160", "1:1": "2160x2160", "9:16": "2160x3840" }
+        },
         "seed": false,
         "reference_limits": {
           "image": {
@@ -149,15 +161,18 @@
         "prompt": { "required": false, "max_chars": 0 },
         "negative_prompt": false,
         "references": {
-          "image": { "max": 1, "required": 0 },
+          "image": { "max": 1, "required": 1 },
           "video": { "max": 0, "required": 0 },
           "audio": { "max": 0, "required": 0 }
         },
-        "resolutions": [],
-        "default_resolution": "",
-        "aspect_ratios": [],
-        "default_aspect_ratio": "",
-        "sizes": {},
+        "resolutions": ["2K", "4K"],
+        "default_resolution": "2K",
+        "aspect_ratios": ["1:1", "16:9", "9:16"],
+        "default_aspect_ratio": "1:1",
+        "sizes": {
+          "2K": { "16:9": "2560x1440", "1:1": "2048x2048", "9:16": "1440x2560" },
+          "4K": { "16:9": "3840x2160", "1:1": "2160x2160", "9:16": "2160x3840" }
+        },
         "seed": false,
         "reference_limits": {
           "image": {
@@ -169,8 +184,8 @@
     },
     {
       "id": "core-interpolate",
-      "name": "GMFSS Frame Interpolation",
-      "description": "Interpolates video 1 to 2x frames with GMFSS. No prompt.",
+      "name": "FILM Frame Interpolation",
+      "description": "Interpolates video with FILM at x2, x4 or slow mode. No prompt.",
       "kind": "video",
       "role": "interpolate",
       "input_kind": "video",
@@ -183,14 +198,17 @@
         "negative_prompt": false,
         "references": {
           "image": { "max": 0, "required": 0 },
-          "video": { "max": 1, "required": 0 },
+          "video": { "max": 1, "required": 1 },
           "audio": { "max": 0, "required": 0 }
         },
-        "resolutions": ["480p"],
-        "default_resolution": "480p",
-        "aspect_ratios": ["16:9"],
-        "default_aspect_ratio": "16:9",
-        "sizes": { "480p": { "16:9": "832x480" } },
+        "resolutions": ["2K", "4K"],
+        "default_resolution": "2K",
+        "aspect_ratios": ["1:1", "16:9", "9:16"],
+        "default_aspect_ratio": "1:1",
+        "sizes": {
+          "2K": { "16:9": "2560x1440", "1:1": "2048x2048", "9:16": "1440x2560" },
+          "4K": { "16:9": "3840x2160", "1:1": "2160x2160", "9:16": "2160x3840" }
+        },
         "seed": false,
         "reference_limits": {
           "image": {
@@ -198,8 +216,19 @@
             "formats": ["png", "jpg", "jpeg", "webp"]
           }
         },
-        "duration": { "min": 1, "max": 5, "default": 1, "step": 1 },
-        "fps": 16
+        "duration": { "min": 1, "max": 10, "default": 5, "step": 0.5 },
+        "fps": 48,
+        "frame_rule": { "mod": 1, "add": 0 },
+        "audio_output": false,
+        "tool_options": [
+          {
+            "name": "mode",
+            "kind": "choice",
+            "label": "Mode",
+            "default": "x2",
+            "choices": ["x2", "x4", "slow"]
+          }
+        ]
       }
     }
   ]

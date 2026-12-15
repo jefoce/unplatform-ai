@@ -1,3 +1,5 @@
+import { isNil } from 'lodash-es'
+
 import type { Rule } from '../../provider-errors/types'
 import type { ProviderKindId } from '../../providers/types'
 
@@ -56,6 +58,28 @@ export const CUSTOM_ERROR_RULES: readonly Rule[] = [
     match: 'upai:job_not_found',
     title: 'ComfyUI lost this job.',
     hint: 'ComfyUI was restarted or the job was cleaned up. Generate again.',
+    kind: 'provider',
+  },
+  {
+    match: /^upai:job_failed: \d+(?: \([^)]+\))?: Value not in list/,
+    title: (raw: string): string => {
+      const match = raw.match(/^upai:job_failed: (\d+)(?: \(([^)]+)\))?: Value not in list/)
+
+      if (isNil(match)) {
+        return 'ComfyUI rejected the workflow.'
+      }
+
+      const node = match[1] ?? ''
+      const type = match[2]
+      let label = node
+
+      if (!isNil(type)) {
+        label = `${node} (${type})`
+      }
+
+      return `ComfyUI rejected the workflow: node ${label}, a value is not in its list.`
+    },
+    hint: 'Update the node or re-save the workflow in ComfyUI.',
     kind: 'provider',
   },
   {

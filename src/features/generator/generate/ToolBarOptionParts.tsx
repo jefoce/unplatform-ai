@@ -36,7 +36,7 @@ export function toolModelChip(props: ToolModelChipProps): ReactNode {
   return (
     <Popover>
       <PopoverTrigger asChild>
-        <Chip size="bar" aria-label="Tool model">
+        <Chip size="bar" aria-label="Tool model" title={label}>
           {isNil(badge) && isMissing && <Download size={14} aria-hidden />}
           {isNil(badge) && !isMissing && <Cpu size={14} aria-hidden />}
           {!isNil(badge) && <EndpointBadge badge={badge} />}

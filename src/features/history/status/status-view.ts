@@ -17,6 +17,7 @@ import {
   type StatusHelpKey,
   statusHelpKey,
 } from '@/core/status-help'
+import { toolFriendlyError } from '@/core/tools/tool-errors'
 import { isGenerationActiveStatus } from '@/core/types'
 import type { ToolRunView } from '@/features/tools/tool-run-types'
 import { type ImageGridItem } from '@/lib/feed/output-items'
@@ -288,13 +289,14 @@ export function toolPlaceholderStatusView(params: ToolPlaceholderViewParams): St
     const message = run.error?.message ?? STATUS_HELP.failed.label
     const hasRetry = !isNil(onRetry)
     const retryLabel = hasRetry ? 'Retry' : undefined
+    const friendly = toolFriendlyError(message)
 
     return {
       label: STATUS_HELP.failed.label,
       tone: 'red',
       help: STATUS_HELP.failed,
-      error: { title: message, kind: 'app', retry: hasRetry, raw: message },
-      line: null,
+      error: friendly ?? { title: message, kind: 'app', retry: hasRetry, raw: message },
+      line: friendly?.hint ?? null,
       onRetry,
       retryLabel,
     }

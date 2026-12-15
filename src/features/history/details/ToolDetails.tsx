@@ -3,6 +3,8 @@
 import { isNil } from 'lodash-es'
 
 import type { ToolItemView } from '@/core/feed/grid-item'
+import { useEndpointsSnapshot } from '@/features/shared/endpoints-status-context'
+import { endpointById } from '@/lib/api/endpoints-status'
 import { formatDate } from '@/lib/format'
 import { SETTING_BADGE_CLASSES } from '@/ui/Chip'
 import { RetryImage } from '@/ui/RetryImage'
@@ -17,13 +19,16 @@ interface ToolDetailsProps {
  */
 export function ToolDetails(props: ToolDetailsProps) {
   const { tool } = props
+  const { endpoints } = useEndpointsSnapshot()
+  const endpoint = endpointById(endpoints, tool.endpointId)
+  const endpointLabel = endpoint?.label ?? tool.endpointId
   const hasSource = tool.sourceThumbSrc !== ''
 
   return (
     <div data-tool-details="" className="flex shrink-0 flex-col gap-3">
       <div className="shrink-0 space-y-0.5 text-xxs text-fg-2">
         <p>{tool.engineLine}</p>
-        {!isNil(tool.endpointLabel) && <p>Endpoint: {tool.endpointLabel}</p>}
+        {!isNil(endpointLabel) && <p>Endpoint: {endpointLabel}</p>}
       </div>
 
       <div data-tool-source-row className="flex items-center gap-2">

@@ -1,6 +1,7 @@
 import type { JobStatus } from '../schemas/generation-record'
 import type { ImageRecordStatus } from '../schemas/image-record'
 import type { ToolSettingChip } from '../tools/tool-settings'
+import type { ToolEngine } from '../tools/tool-types'
 
 export const RECORD_KINDS = ['video', 'image'] as const
 export type RecordKind = (typeof RECORD_KINDS)[number]
@@ -22,8 +23,9 @@ export interface MaskRunBadge {
  */
 export interface ToolItemView {
   label: string
+  engine: ToolEngine
   engineLine: string
-  endpointLabel: string | null
+  endpointId: string | null
   sourceThumbSrc: string
   sourceLabel: string
   settings: ToolSettingChip[]

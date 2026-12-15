@@ -392,8 +392,9 @@ function toolViewOf(
 
   return {
     label: tool.label,
+    engine: tool.engine,
     engineLine: line.model,
-    endpointLabel: line.endpoint,
+    endpointId: line.endpoint,
     sourceThumbSrc,
     sourceLabel,
     settings: toolSettingChips({

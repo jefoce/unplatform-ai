@@ -3,9 +3,11 @@
 import { cleanup, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
+import type { ToolAvailabilityEntry } from '@/core/tools/tool-types'
 import { SettingsTrigger } from '@/features/generator/options/SettingsTrigger'
 import type { VideoToolBar } from '@/features/generator/panel/use-video-tool-bar'
 import { VideoToolMode } from '@/features/generator/panel/VideoToolMode'
+import { VideoToolModel } from '@/features/generator/panel/VideoToolModel'
 import { Popover } from '@/ui/Popover'
 
 function toolBar(): VideoToolBar {
@@ -44,5 +46,43 @@ describe('settings trigger', () => {
     expect(className).toContain('flex-1')
     expect(className).not.toContain('justify-center')
     expect(className).not.toContain('shrink-0')
+  })
+})
+
+describe('video tool model chip', () => {
+  const source: ToolAvailabilityEntry = {
+    role: 'smooth_motion',
+    engine: 'custom',
+    endpointId: 'endpoint-one',
+    badge: 'NVDA',
+    modelId: 'sidecar.core-interpolate',
+    title: 'FILM Frame Interpolation',
+    kind: 'video',
+    maskMax: 0,
+    priceUsd: null,
+    tier: null,
+    installed: true,
+    minFreeMemoryMb: null,
+    sizeBytes: null,
+    toolOptions: [],
+    restore: null,
+    fps: null,
+  }
+
+  it('truncates the long model label and exposes the full name as a tooltip', () => {
+    render(
+      <VideoToolModel
+        sources={[source]}
+        source={source}
+        onSelect={vi.fn()}
+        onDownloadModels={vi.fn()}
+      />,
+    )
+
+    const button = screen.getByRole('button', { name: 'Tool model' })
+
+    expect(button.getAttribute('title')).toBe('FILM Frame Interpolation')
+    expect(button.textContent).toContain('FILM Frame Interpolation')
+    expect(button.querySelector('.truncate')).not.toBeNull()
   })
 })
