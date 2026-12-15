@@ -440,8 +440,8 @@ async function runUpscaleImage(context, outputId) {
   await openViewerTool(driver, outputId, 'Upscale', '[data-upscale-popover]')
 
   const rows = await openModelSelect(driver, '[data-upscale-popover]', 'Upscale model')
-  assertEngine(rows, 'ComfyUI · SeedVR2 3B', false)
-  assertEngine(rows, 'ComfyUI · SeedVR2 7B', false)
+  assertEngine(rows, 'SeedVR2 3B', false)
+  assertEngine(rows, 'SeedVR2 7B', false)
 
   await driver.captureScreenshot(`comfy-upscale-${String(context.width)}`)
   await chooseEngine(driver, '[role="radiogroup"][aria-label="Upscale model"]', 'SeedVR2 3B')
@@ -465,7 +465,7 @@ async function runRestore(context, outputId) {
   await openViewerTool(driver, outputId, 'Restore', '[data-restore-panel]')
 
   const rows = await rowsOf(driver, '[data-restore-panel] [aria-label="Restore engines"]')
-  assertEngine(rows, 'ComfyUI · SeedVR2 Detail Restore', false)
+  assertEngine(rows, 'SeedVR2 Detail Restore', false)
 
   await driver.captureScreenshot(`comfy-restore-${String(context.width)}`)
   await chooseEngine(
@@ -488,7 +488,7 @@ async function runRemoveBackground(context, outputId) {
   await openViewerTool(driver, outputId, 'Remove background', '[data-matting-popover]')
 
   const rows = await openModelSelect(driver, '[data-matting-popover]', 'Background remover model')
-  assertEngine(rows, 'ComfyUI · BiRefNet HR', false)
+  assertEngine(rows, 'BiRefNet HR', false)
 
   await chooseEngine(
     driver,
@@ -515,7 +515,7 @@ async function runUpscaleVideo(context, recordId) {
   await openViewerTool(driver, recordId, 'Upscale', '[data-upscale-popover]')
 
   const rows = await openModelSelect(driver, '[data-upscale-popover]', 'Upscale model')
-  assertEngine(rows, 'ComfyUI · SeedVR2 Video Upscale', false)
+  assertEngine(rows, 'SeedVR2 Video Upscale', false)
 
   await chooseEngine(driver, '[role="radiogroup"][aria-label="Upscale model"]', 'SeedVR2 Video')
   await driver.waitFor(
@@ -538,7 +538,7 @@ async function runInterpolate(context, recordId) {
   await openViewerTool(driver, recordId, 'Smooth motion', '[data-smooth-panel]')
 
   const rows = await rowsOf(driver, '[data-smooth-panel] [aria-label="Tool engine"]')
-  assertEngine(rows, 'ComfyUI · GMFSS Frame Interpolation', false)
+  assertEngine(rows, 'GMFSS Frame Interpolation', false)
 
   await chooseEngine(driver, '[data-smooth-panel] [aria-label="Tool engine"]', 'GMFSS')
   await driver.click('[data-smooth-panel] [data-tool-primary]')
@@ -553,8 +553,8 @@ async function assertSurfaceDisabled(context, surface) {
   if (surface === 'upscale-image') {
     await openViewerTool(driver, context.imageOutputId, 'Upscale', '[data-upscale-popover]')
     const rows = await openModelSelect(driver, '[data-upscale-popover]', 'Upscale model')
-    assertEngine(rows, 'ComfyUI · SeedVR2 3B', true)
-    assertEngine(rows, 'ComfyUI · SeedVR2 7B', true)
+    assertEngine(rows, 'SeedVR2 3B', true)
+    assertEngine(rows, 'SeedVR2 7B', true)
     await pressEscape(driver)
     await closeViewer(driver)
 
@@ -564,7 +564,7 @@ async function assertSurfaceDisabled(context, surface) {
   if (surface === 'restore') {
     await openViewerTool(driver, context.imageOutputId, 'Restore', '[data-restore-panel]')
     const rows = await rowsOf(driver, '[data-restore-panel] [aria-label="Restore engines"]')
-    assertEngine(rows, 'ComfyUI · SeedVR2 Detail Restore', true)
+    assertEngine(rows, 'SeedVR2 Detail Restore', true)
     await closeViewer(driver)
 
     return
@@ -578,7 +578,7 @@ async function assertSurfaceDisabled(context, surface) {
       '[data-matting-popover]',
     )
     const rows = await openModelSelect(driver, '[data-matting-popover]', 'Background remover model')
-    assertEngine(rows, 'ComfyUI · BiRefNet HR', true)
+    assertEngine(rows, 'BiRefNet HR', true)
     await pressEscape(driver)
     await closeViewer(driver)
 
@@ -588,7 +588,7 @@ async function assertSurfaceDisabled(context, surface) {
   if (surface === 'upscale-video') {
     await openViewerTool(driver, context.videoId, 'Upscale', '[data-upscale-popover]')
     const rows = await openModelSelect(driver, '[data-upscale-popover]', 'Upscale model')
-    assertEngine(rows, 'ComfyUI · SeedVR2 Video Upscale', true)
+    assertEngine(rows, 'SeedVR2 Video Upscale', true)
     await pressEscape(driver)
     await closeViewer(driver)
 
@@ -598,7 +598,7 @@ async function assertSurfaceDisabled(context, surface) {
   if (surface === 'interpolate') {
     await openViewerTool(driver, context.videoId, 'Smooth motion', '[data-smooth-panel]')
     const rows = await rowsOf(driver, '[data-smooth-panel] [aria-label="Tool engine"]')
-    assertEngine(rows, 'ComfyUI · GMFSS Frame Interpolation', true)
+    assertEngine(rows, 'GMFSS Frame Interpolation', true)
     await closeViewer(driver)
 
     return
@@ -607,8 +607,8 @@ async function assertSurfaceDisabled(context, surface) {
   if (surface === 'selection') {
     await openSelectionUpscale(driver, context.imagePrompts)
     const rows = await openModelSelect(driver, '[data-upscale-popover]', 'Upscale model')
-    assertEngine(rows, 'ComfyUI · SeedVR2 3B', true)
-    assertEngine(rows, 'ComfyUI · SeedVR2 7B', true)
+    assertEngine(rows, 'SeedVR2 3B', true)
+    assertEngine(rows, 'SeedVR2 7B', true)
     await pressEscape(driver)
     await clearSelection(driver)
 
@@ -855,8 +855,8 @@ async function comfyToolModelsCase(context) {
 
     await openSelectionUpscale(driver, imagePrompts)
     const selectionRows = await openModelSelect(driver, '[data-upscale-popover]', 'Upscale model')
-    assertEngine(selectionRows, 'ComfyUI · SeedVR2 3B', false)
-    assertEngine(selectionRows, 'ComfyUI · SeedVR2 7B', false)
+    assertEngine(selectionRows, 'SeedVR2 3B', false)
+    assertEngine(selectionRows, 'SeedVR2 7B', false)
     await pressEscape(driver)
     await clearSelection(driver)
 
@@ -869,8 +869,8 @@ async function comfyToolModelsCase(context) {
     await gotoTab(driver, 'Image')
     await enterPromptToolMode(driver, 'upscale')
     const toolRows = await openModelSelect(driver, 'body', 'Tool model')
-    assertEngine(toolRows, 'ComfyUI · SeedVR2 3B', false)
-    assertEngine(toolRows, 'ComfyUI · SeedVR2 7B', false)
+    assertEngine(toolRows, 'SeedVR2 3B', false)
+    assertEngine(toolRows, 'SeedVR2 7B', false)
     await pressEscape(driver)
 
     await assertSettingsCounts(context)
@@ -913,7 +913,7 @@ async function comfyToolModelsCase(context) {
 
     await gotoTab(driver, 'Image')
     await enterPromptToolMode(driver, 'upscale')
-    await assertPromptToolEngines(driver, ['ComfyUI · SeedVR2 3B', 'ComfyUI · SeedVR2 7B'], true)
+    await assertPromptToolEngines(driver, ['SeedVR2 3B', 'SeedVR2 7B'], true)
 
     console.log(`comfy tool models ${String(width)} ok`)
   } finally {

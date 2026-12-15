@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
 
 import { createElement } from 'react'
-import { render, screen } from '@testing-library/react'
-import { describe, expect, it, vi } from 'vitest'
+import { cleanup, render, screen } from '@testing-library/react'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { UPSCALE_SCALES, upscaleTargetsFor } from '@/core/edits/tool-availability'
 import type { ToolAvailabilityEntry } from '@/core/tools/tool-types'
@@ -84,12 +84,24 @@ vi.mock('@/features/tools/use-tool-model-download', () => {
   }
 })
 
-function renderCleanUpChips(inputs: null) {
+const CUSTOM_ENTRY: ToolAvailabilityEntry = {
+  ...CLEAN_UP_ENTRY,
+  engine: 'custom',
+  endpointId: 'endpoint-one',
+  badge: 'NVDA',
+  modelId: 'seedvr2-3b',
+  title: 'SeedVR2 3B',
+  tier: null,
+}
+
+afterEach(cleanup)
+
+function renderCleanUpChips(inputs: null, source: ToolAvailabilityEntry = CLEAN_UP_ENTRY) {
   return render(
     createElement(ToolBarOptions, {
       toolKind: 'clean_up',
       inputs,
-      source: CLEAN_UP_ENTRY,
+      source,
       sourceSize: null,
       input: null,
       hasAlpha: false,
@@ -115,6 +127,21 @@ describe('tool bar option chips', () => {
 
     expect(screen.getByRole('button', { name: 'Tool model' })).toBeTruthy()
     expect(screen.getByText('Fast')).toBeTruthy()
+  })
+
+  it('shows the custom model name with its endpoint badge in front and no ComfyUI prefix', () => {
+    listSources.cleanUpSources = [CUSTOM_ENTRY]
+    renderCleanUpChips(null, CUSTOM_ENTRY)
+
+    const chip = screen.getByRole('button', { name: 'Tool model' })
+    const text = chip.textContent ?? ''
+    const badge = chip.querySelector('[data-endpoint-badge]')
+
+    expect(badge?.textContent).toBe('NVDA')
+    expect(text).toContain('SeedVR2 3B')
+    expect(text).not.toContain('ComfyUI · ')
+    expect(text.indexOf('NVDA')).toBeGreaterThan(-1)
+    expect(text.indexOf('NVDA')).toBeLessThan(text.indexOf('SeedVR2 3B'))
   })
 
   it('blocks 4x when the upscale result passes the pixel cap', () => {

@@ -48,7 +48,7 @@ describe('upscale tier order', () => {
       source({ modelId: 'quality', tier: 'quality' }),
     ]
 
-    expect(labels(entries)).toEqual(['Fast', 'Quality', 'Anime', 'ComfyUI · SeedVR2 3B'])
+    expect(labels(entries)).toEqual(['Fast', 'Quality', 'Anime', 'SeedVR2 3B'])
   })
 
   it('hides Quality when no quality upscaler is present', () => {

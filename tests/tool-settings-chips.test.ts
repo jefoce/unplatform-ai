@@ -136,7 +136,7 @@ describe('tool engine line', () => {
     ).toBe('Local · Faces')
   })
 
-  it('builds the custom engine line with its endpoint', () => {
+  it('builds the custom engine line with its endpoint and legacy inputs without the prefix', () => {
     expect(
       toolEngineLine({
         role: 'upscale',
@@ -145,7 +145,7 @@ describe('tool engine line', () => {
         modelId: 'seedvr2-3b',
         endpointId: 'ep-one',
       }),
-    ).toEqual({ engine: 'ComfyUI', model: 'ComfyUI · seedvr2-3b', endpoint: 'ep-one' })
+    ).toEqual({ engine: 'ComfyUI', model: 'seedvr2-3b', endpoint: 'ep-one' })
   })
 })
 

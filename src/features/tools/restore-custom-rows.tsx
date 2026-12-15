@@ -41,7 +41,7 @@ export function RestoreCustomRows(props: RestoreCustomRowsProps) {
             <PanelSourceRow
               key={toolSourceKey(source)}
               source={source}
-              title={`ComfyUI · ${source.restore?.label ?? source.title}`}
+              title={source.restore?.label ?? source.title}
               description={source.restore?.description ?? null}
               isSelected={selectedKey === toolSourceKey(source)}
               onSelect={props.onSelect}

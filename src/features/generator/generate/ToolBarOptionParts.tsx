@@ -8,6 +8,7 @@ import type { ToolAvailabilityEntry } from '@/core/tools/tool-types'
 import { ModelOptionList } from '@/features/tools/model-option-list'
 import { modelOptionLabel, toolSourceKeyOrNull } from '@/features/tools/tool-sources'
 import { Chip } from '@/ui/Chip'
+import { EndpointBadge } from '@/ui/EndpointBadge'
 import { Popover, PopoverContent, PopoverTrigger } from '@/ui/Popover'
 
 interface ToolModelChipProps {
@@ -29,14 +30,16 @@ export function toolModelChip(props: ToolModelChipProps): ReactNode {
     label = modelOptionLabel(selected)
   }
 
+  const badge = selected?.badge ?? null
   const isMissing = !isNil(selected) && !selected.installed
 
   return (
     <Popover>
       <PopoverTrigger asChild>
         <Chip size="bar" aria-label="Tool model">
-          {isMissing && <Download size={14} aria-hidden />}
-          {!isMissing && <Cpu size={14} aria-hidden />}
+          {isNil(badge) && isMissing && <Download size={14} aria-hidden />}
+          {isNil(badge) && !isMissing && <Cpu size={14} aria-hidden />}
+          {!isNil(badge) && <EndpointBadge badge={badge} />}
           {label}
           <ChevronDown size={12} aria-hidden />
         </Chip>

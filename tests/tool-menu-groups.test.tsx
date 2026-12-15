@@ -70,11 +70,12 @@ const CUSTOM_RESTORE: ToolAvailabilityEntry = {
   fps: null,
 }
 
-function assertCustomRow(badge: string, detail: string): void {
+function assertCustomRow(badge: string, title: string, detail: string): void {
   const row = screen.getByText(detail).closest('[role="radio"]')
 
   expect(row).not.toBeNull()
-  expect(within(row as HTMLElement).getByText(badge)).toBeTruthy()
+  expect(within(row as HTMLElement).getByText(title)).toBeTruthy()
+  expect(within(row as HTMLElement).queryByText(/ComfyUI · /u)).toBeNull()
   expect(row?.querySelector('[data-endpoint-badge]')?.textContent).toBe(badge)
 }
 
@@ -94,7 +95,7 @@ describe('tool engine menu groups', () => {
     })
 
     expect(headings).toEqual(['Built in', 'ComfyUI'])
-    assertCustomRow('CU1', 'Custom engine')
+    assertCustomRow('CU1', 'GMFSS Frame Interpolation', 'Custom engine')
   })
 
   it('puts restore ComfyUI rows under their own header with an endpoint badge and status', () => {
@@ -132,6 +133,6 @@ describe('tool engine menu groups', () => {
     })
 
     expect(headings).toEqual(['Built in', 'ComfyUI'])
-    assertCustomRow('CU1', 'Custom engine')
+    assertCustomRow('CU1', 'Detail Restore', 'Custom engine')
   })
 })

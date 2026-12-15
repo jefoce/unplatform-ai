@@ -129,7 +129,7 @@ export function toolEngineLine(params: ToolEngineParams): ToolEngineLine {
   const model = resolveModelLabel(params)
 
   if (engine === 'custom') {
-    return { engine: 'ComfyUI', model: `ComfyUI · ${model}`, endpoint: endpointId }
+    return { engine: 'ComfyUI', model, endpoint: endpointId }
   }
 
   return { engine: 'Local', model: `Local · ${model}`, endpoint: null }

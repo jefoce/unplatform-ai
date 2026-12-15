@@ -37,6 +37,7 @@ import {
   tile,
 } from './helpers/history'
 import { imageItem, REFERENCE_ID, referenceSnapshot } from './helpers/image-details-fixture'
+import { LEGACY_TOOL_META } from './helpers/legacy-tool-record'
 import { required } from './helpers/required'
 import { storedRecord } from './helpers/stored-record'
 import { STACK, THIRD_ID } from './helpers/version-list-fixtures'
@@ -471,6 +472,18 @@ describe('finished tool card', () => {
 
     expect(firstChip?.textContent).toBe('Quality')
     expect(document.querySelector('[data-details-settings]')).toBeNull()
+  })
+
+  it('renders a legacy custom record without the ComfyUI prefix', () => {
+    const toolRecord = { ...record('legacy-tool-card'), tool: LEGACY_TOOL_META }
+
+    render(<DetailsPanel item={videoItem(toolRecord)} />)
+
+    const line = document.querySelector('[data-tool-details] p')
+
+    expect(line?.textContent).toBe('seedvr2-3b')
+    expect(screen.getByText('Endpoint: endpoint-one')).not.toBeNull()
+    expect(screen.queryByText(/ComfyUI · /u)).toBeNull()
   })
 
   it('shows one source thumb and only tool badges for a tool output', () => {
