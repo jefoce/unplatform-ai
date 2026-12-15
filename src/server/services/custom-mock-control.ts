@@ -8,6 +8,7 @@ import {
   clearMockReachability,
   setMockReachable,
   setMockServesEmpty,
+  setMockToolError as setMockToolErrorState,
 } from '../providers/mock/custom-mock-state'
 import {
   forgetEndpointHealth,
@@ -51,6 +52,14 @@ export function setMockEndpointReachable(params: SetMockEndpointReachableParams)
   }
 
   clearModelCatalog()
+}
+
+/**
+ * Makes every mock tool run fail with this raw error.
+ * Dev and e2e only.
+ */
+export function setMockToolError(message: string | null): void {
+  setMockToolErrorState(message)
 }
 
 /**

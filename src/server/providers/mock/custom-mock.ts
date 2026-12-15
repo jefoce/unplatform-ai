@@ -9,12 +9,23 @@ import type { CustomEndpoint } from '@/core/schemas/custom-endpoint'
 import { isDemoMode } from '../../config/mock-mode'
 import { demoCustomEndpoint } from '../../demo/fixtures'
 import { customMockFixtures } from './custom-fixtures'
-import { mockReachable, mockServesEmpty } from './custom-mock-state'
+import {
+  getMockToolError as getMockToolErrorState,
+  mockReachable,
+  mockServesEmpty,
+} from './custom-mock-state'
 import { type CustomMockCatalog, customMockCatalog, customMockScenario } from './custom-models'
 
 const MOCK_BASE_URL = 'http://mock.invalid'
 
 const DEMO_INSTANCE_ID = 'demo-comfy'
+
+/**
+ * Error that mock tool runs fail with, or null.
+ */
+export function getMockToolError(): string | null {
+  return getMockToolErrorState()
+}
 
 /**
  * Demo instances for dev and e2e.

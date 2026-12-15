@@ -2,8 +2,8 @@ import { z } from 'zod'
 
 import { isCustomEndpointMockMode } from '@/server/config/mock-mode'
 import { errorResponse, jsonError, zodError } from '@/server/http'
-import { setMockToolError } from '@/server/providers/mock/custom-mock-state'
 import { assertLocalRequest, readJsonBody } from '@/server/request-guard'
+import { setMockToolError } from '@/server/services/custom-mock-control'
 
 export const dynamic = 'force-dynamic'
 
