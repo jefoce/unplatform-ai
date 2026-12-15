@@ -39,6 +39,108 @@ async function menuWidth(driver) {
   })()`)
 }
 
+async function menuLayout(driver) {
+  return driver.evaluate(`(() => {
+    const menu = document.querySelector('[data-model-menu]')
+    if (menu === null) return null
+    return {
+      width: Math.round(menu.getBoundingClientRect().width * 10) / 10,
+      titles: [...menu.querySelectorAll('[data-model-title]')].map((node) => {
+        return {
+          title: node.textContent.trim(),
+          width: Math.round(node.getBoundingClientRect().width * 10) / 10,
+        }
+      }),
+    }
+  })()`)
+}
+
+function assertSameMenuLayout(params) {
+  const { baseline, next, label, phase } = params
+
+  if (next === null) {
+    throw new Error(`${label}: the menu is missing at ${phase}`)
+  }
+
+  if (Math.abs(next.width - baseline.width) > WIDTH_TOLERANCE_PX) {
+    throw new Error(
+      `${label}: ${phase} width ${String(next.width)} differs from ${String(baseline.width)}`,
+    )
+  }
+
+  if (next.titles.length !== baseline.titles.length) {
+    throw new Error(
+      `${label}: ${phase} row count ${String(next.titles.length)} differs from ${String(baseline.titles.length)}`,
+    )
+  }
+
+  for (const [index, before] of baseline.titles.entries()) {
+    const after = next.titles[index]
+
+    if (after.title !== before.title) {
+      throw new Error(
+        `${label}: ${phase} row ${String(index)} changed from ${before.title} to ${after.title}`,
+      )
+    }
+
+    if (Math.abs(after.width - before.width) > WIDTH_TOLERANCE_PX) {
+      throw new Error(
+        `${label}: ${phase} row ${before.title} title width ${String(after.width)} differs from ${String(before.width)}`,
+      )
+    }
+  }
+}
+
+async function closeMenu(driver) {
+  await driver.pressKey('Escape')
+  await driver.waitFor(
+    `!window.__e2e.exists('[data-model-menu]')`,
+    WAIT_MS,
+    'the model menu to close',
+  )
+}
+
+/**
+ * Width and title boxes stay fixed across repeated reopens and a selection.
+ */
+async function assertReopenStable(params) {
+  const { driver, chip, baseline, label } = params
+
+  for (let cycle = 1; cycle <= 3; cycle += 1) {
+    await closeMenu(driver)
+    await openMenu(driver, chip)
+    await sleep(TYPE_DELAY_MS)
+    const next = await menuLayout(driver)
+
+    assertSameMenuLayout({ baseline, next, label, phase: `reopen ${String(cycle)}` })
+  }
+
+  const picked = await driver.evaluate(`(() => {
+    const row = [...document.querySelectorAll('[data-model-menu] [data-demo-model]')].find((node) => {
+      return !node.disabled && node.getAttribute('aria-pressed') !== 'true' && node.querySelector('[data-model-title]') !== null
+    })
+    if (row === undefined) return false
+    row.click()
+    return true
+  })()`)
+
+  if (!picked) {
+    throw new Error(`${label}: no enabled unselected model row to pick`)
+  }
+
+  await driver.waitFor(
+    `!window.__e2e.exists('[data-model-menu]')`,
+    WAIT_MS,
+    'the model menu to close after selection',
+  )
+  await openMenu(driver, chip)
+  await sleep(TYPE_DELAY_MS)
+  const afterPick = await menuLayout(driver)
+
+  assertSameMenuLayout({ baseline, next: afterPick, label, phase: 'after selection' })
+  console.log(`# model menu stable ${label} ${JSON.stringify({ width: baseline.width })}`)
+}
+
 async function captureDpr2(params) {
   const { driver, width, height, name } = params
 
@@ -260,7 +362,7 @@ async function readModelCard(driver, kind) {
  * Width must not move between open, prices loaded and a typed query.
  */
 async function assertStableWidth(params) {
-  const { driver, label, kind, query, width, height, shotName } = params
+  const { driver, chip, label, kind, query, width, height, shotName } = params
   const open = await menuWidth(driver)
 
   if (open === null) {
@@ -289,6 +391,10 @@ async function assertStableWidth(params) {
 
   await captureDpr2({ driver, width, height, name: shotName })
 
+  const baseline = await menuLayout(driver)
+
+  await assertReopenStable({ driver, chip, baseline, label })
+
   await driver.typeInto(SEARCH_INPUT, query)
   await sleep(TYPE_DELAY_MS)
 
@@ -309,12 +415,7 @@ async function assertStableWidth(params) {
     }
   }
 
-  await driver.pressKey('Escape')
-  await driver.waitFor(
-    `!window.__e2e.exists('[data-model-menu]')`,
-    WAIT_MS,
-    'the model menu to close',
-  )
+  await closeMenu(driver)
   await assertGeneratePrices(driver, label)
 }
 
@@ -353,6 +454,7 @@ async function menuFits(context, menu) {
   await assertTitlesFit(driver, label)
   await assertStableWidth({
     driver,
+    chip: menu.chip,
     label,
     kind: menu.kind,
     query: menu.query,

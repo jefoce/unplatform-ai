@@ -1,7 +1,7 @@
 'use client'
 
 import { type ChangeEvent, useCallback, useRef, useState } from 'react'
-import { isNil } from 'lodash-es'
+import { isFunction, isNil } from 'lodash-es'
 
 import type { CatalogEndpointNotice, CatalogEntry } from '@/core/catalog'
 import { formatStartPrice } from '@/core/pricing/format'
@@ -35,11 +35,29 @@ const PRICE_RESERVE_TEXT = formatStartPrice({
   unit: 'second',
 })
 
+function naturalTitleWidth(title: HTMLElement): number {
+  const range = document.createRange()
+
+  if (!isFunction(range.getBoundingClientRect)) {
+    return title.scrollWidth
+  }
+
+  range.selectNodeContents(title)
+
+  const width = range.getBoundingClientRect().width
+
+  if (width > 0) {
+    return width
+  }
+
+  return title.scrollWidth
+}
+
 /**
  * Natural width of the widest row, reserving the longest price text in the
  * full list. Tool rows carry no price and reserve nothing.
  */
-function measuredWidth(content: HTMLElement): number {
+export function measuredWidth(content: HTMLElement): number {
   const reserveNode = content.querySelector<HTMLElement>('[data-price-reserve]')
   let reserve = reserveNode?.offsetWidth ?? 0
 
@@ -47,6 +65,9 @@ function measuredWidth(content: HTMLElement): number {
     reserve = Math.max(reserve, slot.offsetWidth)
   }
 
+  const contentRect = content.getBoundingClientRect()
+  const contentLeft = contentRect.left + content.clientLeft
+  const contentRight = contentLeft + content.clientWidth
   let width = 0
 
   for (const title of content.querySelectorAll<HTMLElement>('[data-model-title]')) {
@@ -54,9 +75,11 @@ function measuredWidth(content: HTMLElement): number {
     const priceWidth = price?.offsetWidth ?? 0
     const hasPrice = !isNil(price)
     const priceReserve = hasPrice ? reserve : 0
-    const deficit = content.clientWidth - title.clientWidth + title.scrollWidth
+    const titleRect = title.getBoundingClientRect()
+    const left = titleRect.left - contentLeft
+    const right = contentRight - titleRect.right
 
-    width = Math.max(width, deficit + priceReserve - priceWidth)
+    width = Math.max(width, left + naturalTitleWidth(title) + right + priceReserve - priceWidth)
   }
 
   return width
