@@ -48,8 +48,17 @@ export const useMaskEditorStore = create<MaskEditorStore>((set) => {
     sessionId: 0,
     open: (request) => {
       set((state) => {
-        const isNewSession = isNil(state.request) || state.request.mode !== request.mode
-        const sessionId = isNewSession ? state.sessionId + 1 : state.sessionId
+        const previous = state.request
+
+        const isSameTarget =
+          !isNil(previous) &&
+          previous.mode === request.mode &&
+          previous.recordId === request.recordId &&
+          previous.versionId === request.versionId &&
+          previous.uploadId === request.uploadId &&
+          previous.src === request.src
+
+        const sessionId = isSameTarget ? state.sessionId : state.sessionId + 1
 
         return { request, sessionId }
       })

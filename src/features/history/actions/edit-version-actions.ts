@@ -2,6 +2,7 @@ import { toast } from 'sonner'
 
 import { editCoverRef } from '@/core/edits/edit-stack-types'
 import type { RecordKind } from '@/core/feed/grid-item'
+import { dropDeletedMaskLinks } from '@/features/image-generator/drop-deleted-links'
 import { detachEditVersion, getEditStack, removeEditVersion, setEditCover } from '@/lib/api/edits'
 import { downloadRefUrl } from '@/lib/api/media-urls'
 import { refreshHistoryFeeds } from '@/lib/history-feed-refresh'
@@ -49,6 +50,7 @@ async function deleteVersion(params: DeleteEditVersionParams): Promise<boolean> 
 
   try {
     await removeEditVersion({ recordId, versionId, hasChildren })
+    dropDeletedMaskLinks({ recordId, versionId })
     await refreshFeed(recordKind)
     toast.success('Version deleted')
 

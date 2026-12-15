@@ -1,6 +1,6 @@
 'use client'
 
-import { isNil, uniq } from 'lodash-es'
+import { isNil, keyBy, uniq } from 'lodash-es'
 import { toast } from 'sonner'
 
 import type { MaskDoc } from '@/core/mask/areas'
@@ -11,6 +11,7 @@ import { snapshotTitle } from '@/core/record-source'
 import type { ImageGenerationInput } from '@/core/schemas/image-record'
 import type { UploadItem } from '@/core/schemas/upload-item'
 import { rememberPresetTitle } from '@/features/generator/model/preset-title'
+import { dropDeletedMaskLinks } from '@/features/image-generator/drop-deleted-links'
 import { maskRefIdsOf } from '@/features/image-generator/mask-doc'
 import { confirmMaskReplacedByReuse } from '@/features/image-generator/mask-replace'
 import { useImageGeneratorStore } from '@/features/image-generator/store'
@@ -114,6 +115,7 @@ export async function deleteImageItem(item: ImageGridItem): Promise<void> {
     await deleteOutput({ recordId: item.recordId, outputId: item.id })
   }
 
+  dropDeletedMaskLinks({ recordId: item.recordId })
   await refreshImages()
 }
 
@@ -164,6 +166,7 @@ function restoreMaskState(params: RestoreMaskStateParams): void {
     // clearMask can restore the old mask prompt, so the reused prompt wins after it.
     store.clearMask()
     store.setPrompt(input.prompt)
+    useImageGeneratorStore.setState({ uploadsById: keyBy(uploads, 'id') })
 
     return
   }

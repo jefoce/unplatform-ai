@@ -2,11 +2,9 @@
 
 import { isNil, keyBy, pick, uniqBy } from 'lodash-es'
 import { toast } from 'sonner'
-import { z } from 'zod'
 
 import type { UploadsById } from '@/core/api/uploads'
-import { type MaskDoc, MaskDocSchema } from '@/core/mask/areas'
-import { PRESET_ICONS } from '@/core/presets/common/icon'
+import type { MaskDoc } from '@/core/mask/areas'
 import { isCustomPresetId } from '@/core/presets/custom'
 import { findImagePreset } from '@/core/presets/image'
 import type {
@@ -15,7 +13,6 @@ import type {
   ImageComplexity,
   ImageQuality,
 } from '@/core/presets/image/types'
-import { ImageInputSchema } from '@/core/schemas/image-record'
 import type { UploadItem } from '@/core/schemas/upload-item'
 import type { RememberModelParams } from '@/features/generator/store/store-state'
 import { moveOrder } from '@/features/shared/references/move-order'
@@ -29,25 +26,13 @@ import {
   migrateImageDraft,
   normalizedImageDraft,
 } from './image-draft'
-import { discardMaskFiles } from './mask-doc'
+import { type ImageDraft, ImageDraftSchema } from './image-draft-schema'
+import { discardMaskFiles, setMaskRegionsOfDoc } from './mask-doc'
+import type { MaskActions } from './mask-store-types'
 import { currentImagePreset, imageReferenceMax } from './preset'
-import { createMaskActions, type MaskActions } from './store-mask-actions'
+import { createMaskActions } from './store-mask-actions'
 import { createPromptAction } from './store-prompt'
 import { clampReferences } from './store-references'
-
-const ImageDraftSchema = ImageInputSchema.omit({ maskRefIds: true }).extend({
-  maskPrimaryImageId: z.string().nullable().default(null),
-  maskDoc: MaskDocSchema.nullable().default(null),
-  modelTitle: z.string().nullable().default(null),
-  modelBadge: z.string().nullable().default(null),
-  modelIcon: z.enum(PRESET_ICONS).default('sparkles'),
-})
-
-interface MaskDocField {
-  maskDoc: MaskDoc | null
-}
-
-type ImageDraft = Omit<z.infer<typeof ImageDraftSchema>, 'maskDoc'> & MaskDocField
 
 interface ImageGeneratorState extends ImageDraft, MaskActions {
   masks: string[]
@@ -132,6 +117,8 @@ export const useImageGeneratorStore = createDraftStore<ImageGeneratorState, Imag
           maskDoc: nextMaskDoc,
           masks: nextMasks,
         })
+
+        setMaskRegionsOfDoc(nextMaskDoc)
 
         if (draft.references.length < previous.references.length) {
           toast(`Kept the first ${draft.references.length} references`)

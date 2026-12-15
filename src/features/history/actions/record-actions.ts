@@ -17,6 +17,7 @@ import {
   favoriteFromHistoryPages,
   patchHistoryFavorite,
 } from '@/features/history/list/history-pages'
+import { dropDeletedMaskLinks } from '@/features/image-generator/drop-deleted-links'
 import { showReuseSwap } from '@/features/shared/reuse-swap'
 import {
   deleteGeneration,
@@ -43,6 +44,7 @@ const favoriteQueue = createKeyedQueue()
 /** Deletes one record and refreshes every history page. */
 export async function deleteRecord(record: GenerationRecord): Promise<void> {
   await deleteGeneration(record.id)
+  dropDeletedMaskLinks({ recordId: record.id })
   await refreshHistoryFeeds()
 }
 

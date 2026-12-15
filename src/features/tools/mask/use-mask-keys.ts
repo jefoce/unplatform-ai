@@ -3,6 +3,7 @@ import { isNil } from 'lodash-es'
 
 import { isOneOf } from '@/core/guards'
 import { type MaskKeyAction, type MaskKeyTarget, resolveMaskKey } from '@/core/tools/mask/mask-keys'
+import { isEditorPortalTarget } from '@/lib/events'
 
 import { type MaskOperation } from './mask-editor-operations'
 import type { MaskEditorToolAccess } from './mask-editor-tools'
@@ -104,6 +105,10 @@ export function useMaskKeys(params: UseMaskKeysParams): void {
     }
 
     const handleKeyDown = (event: KeyboardEvent) => {
+      if (isEditorPortalTarget(event.target)) {
+        return
+      }
+
       const action = resolveMaskKey({
         key: event.key,
         metaKey: event.metaKey,
