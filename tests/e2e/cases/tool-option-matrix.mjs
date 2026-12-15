@@ -98,8 +98,7 @@ const TOOLS = [
       image: [],
       video: [
         {
-          key: 'Smooth motion',
-          videoKey: 'Mode',
+          key: 'Mode',
           values: ['2x', '4x', 'Slow motion'],
           pick: 'Slow motion',
           input: ['mode', 'slow'],
@@ -269,7 +268,7 @@ async function waitToolPost(driver, server) {
 }
 
 function assertRequestOption(params) {
-  const { body, option, label } = params
+  const { body, option, label, isCustomEngine } = params
   const [key, value] = option.input
 
   if (body.inputs?.[key] !== value) {
@@ -278,20 +277,31 @@ function assertRequestOption(params) {
     )
   }
 
-  if (option.protocol) {
+  if (option.protocol && isCustomEngine) {
     const [name, protocolValue] = option.protocol
 
-    if (body.toolOptions?.[name] !== undefined && body.toolOptions[name] !== protocolValue) {
+    if (body.toolOptions?.[name] !== protocolValue) {
       throw new Error(
-        `${label} option ${name}=${JSON.stringify(body.toolOptions[name])}, want ${JSON.stringify(protocolValue)}`,
+        `${label} option ${name}=${JSON.stringify(body.toolOptions?.[name])}, want ${JSON.stringify(protocolValue)}`,
       )
     }
   }
 }
 
 function assertRequestOptions(params) {
+  if (!params.isCustomEngine && params.body.toolOptions !== undefined) {
+    throw new Error(
+      `${params.label} builtin sent toolOptions ${JSON.stringify(params.body.toolOptions)}, want none`,
+    )
+  }
+
   for (const option of params.options) {
-    assertRequestOption({ body: params.body, option, label: params.label })
+    assertRequestOption({
+      body: params.body,
+      option,
+      label: params.label,
+      isCustomEngine: params.isCustomEngine,
+    })
   }
 }
 
@@ -657,7 +667,7 @@ async function testSurface(params) {
     }
 
     const body = await waitToolPost(driver, server)
-    assertRequestOptions({ body, options, label })
+    assertRequestOptions({ body, options, label, isCustomEngine: engine !== 'builtin' })
     console.log(
       `# screenshot ${await driver.captureScreenshot(`tool-option-matrix-${tab}-${surface}-${tool.kind}-${width}`)}`,
     )
@@ -716,7 +726,7 @@ async function testSurface(params) {
 
   await clickVisible(driver, `${tool.panel} ${tool.run}`)
   const body = await waitToolPost(driver, server)
-  assertRequestOptions({ body, options, label })
+  assertRequestOptions({ body, options, label, isCustomEngine: engine !== 'builtin' })
   console.log(
     `# screenshot ${await driver.captureScreenshot(`tool-option-matrix-${tab}-popover-${tool.kind}-${width}`)}`,
   )
