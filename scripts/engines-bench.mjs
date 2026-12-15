@@ -7,7 +7,8 @@ import { createJiti } from 'jiti'
 import { isNil } from 'lodash-es'
 import * as ort from 'onnxruntime-node'
 
-const ROOT = new URL('..', import.meta.url).pathname
+import { ROOT } from './lib/root.mjs'
+
 // Same store the app uses: STORAGE_ROOT override, else the default data folder.
 const STORAGE_ROOT =
   process.env.STORAGE_ROOT?.trim() || path.join(process.env.HOME ?? '', '.unplatform-ai')

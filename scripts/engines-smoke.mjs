@@ -28,6 +28,7 @@ import {
   faceCountCheck,
 } from './lib/engine-faces.mjs'
 import { checkEngineStarts, isolatedEnv, withIsolatedServer } from './lib/engine-start.mjs'
+import { ROOT } from './lib/root.mjs'
 
 const runFile = promisify(execFile)
 const ONCE = process.argv.includes('--once')
@@ -47,7 +48,6 @@ const START_ONLY = process.argv.includes('--start-only')
 sharp.concurrency(1)
 sharp.cache(false)
 
-const ROOT = new URL('..', import.meta.url).pathname
 const FIXTURES = path.join(ROOT, 'tests/fixtures/engines')
 const PHOTO = FACE_FIXTURE
 const FACE_PHOTO = FACE_FIXTURE_16X9

@@ -312,6 +312,9 @@ jobs:
           files: unplatform-ai-server-${{ matrix.target }}${{ matrix.exe }} manifest.json
 
   checks:
+    permissions:
+      contents: read
+      packages: read
     uses: ./.github/workflows/checks.yml
 
   build:

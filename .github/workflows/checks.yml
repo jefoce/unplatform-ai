@@ -146,7 +146,10 @@ jobs:
 
   windows:
     runs-on: windows-2025
-    timeout-minutes: 40
+    timeout-minutes: 80
+    permissions:
+      contents: read
+      packages: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -185,6 +188,43 @@ jobs:
           UPAI_PACK_REF: ${{ env.PACK_REF }}
         run: pnpm test
       - run: cargo test --manifest-path src-tauri/Cargo.toml
+      - name: Restore ffmpeg sidecar
+        id: ffmpeg
+        uses: ./.github/actions/sidecar-restore
+        with:
+          name: ffmpeg
+          target: x86_64-pc-windows-msvc
+          runner: ubuntu-22.04
+          profile: minimal
+          token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Require the ffmpeg sidecar
+        if: steps.ffmpeg.outputs.found != 'true'
+        shell: bash
+        env:
+          KEY: ${{ steps.ffmpeg.outputs.key }}
+        run: |
+          echo "::error::Missing published ffmpeg sidecar ${KEY}"
+          exit 1
+      - name: Stage server
+        shell: bash
+        env:
+          ALLOW_OFFICIAL_NODE: '1'
+          FFMPEG_BINARY: ${{ github.workspace }}/ffmpeg-out/ffmpeg-x86_64-pc-windows-msvc.exe
+          TAURI_ENV_TARGET_TRIPLE: x86_64-pc-windows-msvc
+        run: pnpm desktop:prepare
+      - name: Staged server has one onnxruntime.dll
+        shell: bash
+        run: node scripts/check-staged-onnxruntime.mjs
+      - name: Unpack the staged server with the app extractor
+        shell: bash
+        env:
+          UPAI_STAGED_ARCHIVE: ${{ github.workspace }}/src-tauri/resources/server-archive/server.tar.zst
+          UPAI_EXTRACT_DIR: ${{ runner.temp }}/staged-runtime
+          RUSTFLAGS: '-D warnings'
+        run: cargo test --manifest-path src-tauri/Cargo.toml extracts_the_staged_archive -- --ignored --nocapture
+      - name: Engines start from the extracted server
+        shell: bash
+        run: node scripts/engines-smoke.mjs --built "${{ runner.temp }}/staged-runtime"
 
   e2e:
     if: github.actor != 'dependabot[bot]' || github.base_ref != 'releases'

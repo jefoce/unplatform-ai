@@ -17,6 +17,9 @@ concurrency:
 
 jobs:
   checks:
+    permissions:
+      contents: read
+      packages: read
     uses: ./.github/workflows/checks.yml
 
   workflows:

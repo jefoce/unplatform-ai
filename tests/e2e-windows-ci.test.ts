@@ -200,6 +200,16 @@ describe('windows staged runtime', () => {
     expect(smoke).toContain('scripts/engines-smoke.mjs --built')
     expect(smoke).toContain('${{ runner.temp }}/staged-runtime')
   })
+
+  it('runs the full engine smoke in the checks Windows job', () => {
+    const windows = jobBlock('windows')
+    const checksSmoke = stepBlock(windows, 'Engines start from the extracted server')
+
+    expect(windows).toContain('pnpm desktop:prepare')
+    expect(checksSmoke).toContain('node scripts/engines-smoke.mjs --built')
+    expect(checksSmoke).toContain('${{ runner.temp }}/staged-runtime')
+    expect(checksSmoke).not.toContain('--start-only')
+  })
 })
 
 describe('protocol pack checkout', () => {
