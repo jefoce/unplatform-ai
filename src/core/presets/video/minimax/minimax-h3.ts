@@ -22,11 +22,15 @@ export const MINIMAX_H3: VideoPreset = {
     {
       provider: 'openrouter',
       modelId: 'minimax/hailuo-3',
-      pricing: perSecondPricing({
-        // openrouter.ai model page, retrieved 2026-12-12: "from $0.13/second".
-        duration_seconds_720p: 0.13,
-        duration_seconds_1080p: 0.13,
-      }),
+      pricing: perSecondPricing(
+        {
+          // openrouter.ai model page, retrieved 2026-12-12: "from $0.13/second".
+          duration_seconds_720p: 0.13,
+          duration_seconds_1080p: 0.13,
+        },
+        // MiniMax bills the requested duration from 2 s, with no 5 s floor.
+        { minBillableSec: 0 },
+      ),
       transport: { image: 'base64', video: 'url', audio: 'url' },
     },
   ],

@@ -11,6 +11,7 @@ const wan = getPreset('wan-3.0')
 const prime = getPreset('wan-3.0-prime')
 const seedance = getPreset('seedance-2.0')
 const seedance25 = getPreset('seedance-2.5')
+const minimax = getPreset('minimax-h3')
 
 /** Same reference cap as Wan, without the quick-pick duration steps. */
 const continuous = {
@@ -67,6 +68,12 @@ describe('billableSeconds', () => {
     expect(billableSeconds(seedance25, 4)).toBe(4)
     expect(billableSeconds(seedance25, 10)).toBe(10)
   })
+
+  it('bills MiniMax H3 at the requested duration', () => {
+    expect(billableSeconds(minimax, 2)).toBe(2)
+    expect(billableSeconds(minimax, 4)).toBe(4)
+    expect(billableSeconds(minimax, 10)).toBe(10)
+  })
 })
 
 describe('minDuration', () => {
@@ -78,6 +85,10 @@ describe('minDuration', () => {
   it('keeps Seedance at its 4 second minimum', () => {
     expect(minDuration(seedance)).toBe(4)
     expect(minDuration(seedance25)).toBe(4)
+  })
+
+  it('keeps MiniMax H3 at its 2 second minimum', () => {
+    expect(minDuration(minimax)).toBe(2)
   })
 })
 

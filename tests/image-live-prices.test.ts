@@ -20,6 +20,8 @@ function liveFor(modelId: string): Record<string, number> {
   return live
 }
 
+const FALLBACK_ONLY_INPUT_KEYS = new Set(['input_image_base_token', 'input_text_base_token'])
+
 /** Exact comparison so a one-unit price edit cannot hide inside a tolerance. */
 function assertRates(
   presetId: string,
@@ -27,8 +29,15 @@ function assertRates(
   live: Record<string, number>,
 ): void {
   for (const [key, rate] of Object.entries(fallback)) {
-    expect(live[key], `${presetId} ${key} missing live`).toBeDefined()
-    expect(rate, `${presetId} ${key}`).toBe(live[key])
+    const liveRate = live[key]
+
+    if (isNil(liveRate)) {
+      expect(FALLBACK_ONLY_INPUT_KEYS.has(key), `${presetId} ${key} missing live`).toBe(true)
+
+      continue
+    }
+
+    expect(rate, `${presetId} ${key}`).toBe(liveRate)
   }
 }
 
@@ -59,6 +68,21 @@ describe('image live prices', () => {
     expect(() => {
       assertRates(preset.id, wrong, live)
     }).toThrow()
+  })
+
+  it('keeps fallback input rates where the endpoint lists none', () => {
+    const live = liveFor('google/gemini-nano-banana-2.1')
+
+    const preset = IMAGE_PRESETS.find((entry) => {
+      return entry.id === 'gemini-nano-banana-2.1'
+    })
+
+    const fallback = preset?.bindings[0].pricing.fallback
+
+    expect(live.input_image_base_token).toBeUndefined()
+    expect(live.input_text_base_token).toBeUndefined()
+    expect(fallback?.input_image_base_token).toBe(0.000002)
+    expect(fallback?.input_text_base_token).toBe(0.000001)
   })
 
   it('keeps the highest endpoint rate for gemini-3.1-flash-image', () => {

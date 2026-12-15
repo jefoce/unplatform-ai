@@ -266,11 +266,13 @@ export function imageTokenCost(params: ImageCostParams): FormulaResult | null {
   const outputTokens = rule.tokens
   const referenceTokens = pricing.tokens?.reference ?? 0
 
-  const referenceCost =
-    rateOf(table, 'input_image_base_token') * referenceTokens * ctx.references +
-    rateOf(table, 'input_image_base_image') * ctx.references
+  const inputTable = { ...pricing.fallback, ...table }
 
-  const prompt = rateOf(table, 'input_text_base_token') * Math.ceil(ctx.promptChars / 4)
+  const referenceCost =
+    rateOf(inputTable, 'input_image_base_token') * referenceTokens * ctx.references +
+    rateOf(inputTable, 'input_image_base_image') * ctx.references
+
+  const prompt = rateOf(inputTable, 'input_text_base_token') * Math.ceil(ctx.promptChars / 4)
 
   const total = outputTokens * outputRate * ctx.count + (referenceCost + prompt) * ctx.calls
 
