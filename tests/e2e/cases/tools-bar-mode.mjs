@@ -54,7 +54,7 @@ async function imageBarCase(context) {
 
     if (
       !panel.isPanel ||
-      panel.label !== 'Generate' ||
+      panel.label !== 'GENERATE' ||
       panel.toolName !== 'Upscale' ||
       panel.hasPrice
     ) {
@@ -111,7 +111,7 @@ async function videoBarCase(context) {
       `(() => {
         const panel = document.querySelector('[data-upscale-popover]')
         const primary = panel === null ? null : panel.querySelector('[data-upscale-run]')
-        return panel !== null && !panel.className.includes('flex-wrap') && primary !== null && primary.innerText.trim() === 'Generate'
+        return panel !== null && !panel.className.includes('flex-wrap') && primary !== null && primary.innerText.trim() === 'GENERATE'
       })()`,
       WAIT_MS,
       'the vertical upscale panel with the Generate action',
