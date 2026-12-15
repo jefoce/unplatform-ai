@@ -6,7 +6,7 @@ import { useMaskRefsStore } from '@/features/shared/mask-refs-store'
 import { useMaskRegionsStore } from '@/features/shared/mask-regions-store'
 
 import { discardMaskFiles } from './mask-doc'
-import { resetMaskPromptLines } from './mask-prompt'
+import { maskPromptLines, resetMaskPromptLines, restoreMaskPromptLines } from './mask-prompt'
 import { useImageGeneratorStore } from './store'
 
 type TimeoutId = ReturnType<typeof setTimeout>
@@ -42,6 +42,8 @@ export function clearImageDraft(): ClearDraftUndo {
   }
 
   const previousRegions = useMaskRegionsStore.getState().regions
+  const previousRefs = [...useMaskRefsStore.getState().items]
+  const previousPromptLines = maskPromptLines()
   const clearedDoc = state.maskDoc
 
   cancelDiscard()
@@ -84,5 +86,7 @@ export function clearImageDraft(): ClearDraftUndo {
     })
 
     useMaskRegionsStore.setState({ regions: previousRegions })
+    useMaskRefsStore.setState({ items: previousRefs })
+    restoreMaskPromptLines(previousPromptLines)
   }
 }

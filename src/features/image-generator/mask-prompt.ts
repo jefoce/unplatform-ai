@@ -43,6 +43,17 @@ export function resetMaskPromptLines(): void {
   currentAreaLines = []
 }
 
+/**
+ * Copy of the lines the builder wrote last, for restoring after Undo.
+ */
+export function maskPromptLines(): string[] {
+  return [...currentAreaLines]
+}
+
+export function restoreMaskPromptLines(lines: readonly string[]): void {
+  currentAreaLines = [...lines]
+}
+
 function promptAreas(doc: MaskDoc): MaskPromptArea[] {
   return flatMap(doc.areas, (area) => {
     if (isNil(area.rect)) {
