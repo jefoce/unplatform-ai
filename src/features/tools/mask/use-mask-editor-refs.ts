@@ -142,11 +142,7 @@ function seedItems(refs: MaskEditorRef[]): MaskRefItem[] {
  * Restores the references a cancelled editor started with.
  */
 export function restoreMaskEditorRefs(request: MaskEditorRequest | null): void {
-  if (isNil(request?.refs)) {
-    return
-  }
-
-  useMaskRefsStore.getState().setItems(seedItems(request.refs))
+  useMaskRefsStore.getState().setItems(seedItems(request?.refs ?? []))
 }
 
 /**

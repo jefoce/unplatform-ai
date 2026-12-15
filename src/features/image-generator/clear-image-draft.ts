@@ -2,9 +2,11 @@ import { isNil } from 'lodash-es'
 
 import { regionsFromCount } from '@/core/mask/regions'
 import { CLEAR_UNDO_MS, type ClearDraftUndo } from '@/features/generator/prompt/ClearDraftButton'
+import { useMaskRefsStore } from '@/features/shared/mask-refs-store'
 import { useMaskRegionsStore } from '@/features/shared/mask-regions-store'
 
 import { discardMaskFiles } from './mask-doc'
+import { resetMaskPromptLines } from './mask-prompt'
 import { useImageGeneratorStore } from './store'
 
 type TimeoutId = ReturnType<typeof setTimeout>
@@ -35,6 +37,7 @@ export function clearImageDraft(): ClearDraftUndo {
     maskSourceRecordId: state.maskSourceRecordId,
     maskDoc: state.maskDoc,
     masks: [...state.masks],
+    maskMode: state.maskMode,
     maskSavedPrompt: state.maskSavedPrompt,
   }
 
@@ -54,10 +57,14 @@ export function clearImageDraft(): ClearDraftUndo {
     maskPrimaryImageId: null,
     maskSourceRecordId: null,
     maskDoc: null,
+    maskMode: undefined,
     masks: [],
     maskSavedPrompt: null,
+    uploadsById: {},
   })
 
+  resetMaskPromptLines()
+  useMaskRefsStore.setState({ items: [] })
   useMaskRegionsStore.setState({ regions: regionsFromCount(1) })
 
   return () => {
@@ -71,6 +78,7 @@ export function clearImageDraft(): ClearDraftUndo {
       maskPrimaryImageId: previous.maskPrimaryImageId,
       maskSourceRecordId: previous.maskSourceRecordId,
       maskDoc: previous.maskDoc,
+      maskMode: previous.maskMode,
       masks: previous.masks,
       maskSavedPrompt: previous.maskSavedPrompt,
     })

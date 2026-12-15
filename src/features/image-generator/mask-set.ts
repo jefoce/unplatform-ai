@@ -1,4 +1,4 @@
-import { keyBy } from 'lodash-es'
+import { compact, isNil, keyBy, pick } from 'lodash-es'
 
 import type { UploadsById } from '@/core/api/uploads'
 import type { MaskAreaRect, MaskAreaShape, MaskDoc } from '@/core/mask/areas'
@@ -7,7 +7,13 @@ import type { ImageMaskMode } from '@/core/schemas/image-record'
 import type { MaskEditorRef } from '@/features/shared/mask-editor-request'
 import { useMaskRegionsStore } from '@/features/shared/mask-regions-store'
 
-import { docWithFiles, emptyMaskDoc, maskModeFromDoc, maskRegionsOf } from './mask-doc'
+import {
+  docWithFiles,
+  emptyMaskDoc,
+  maskModeFromDoc,
+  maskRefIdsOf,
+  maskRegionsOf,
+} from './mask-doc'
 import { refreshMaskPrompt } from './mask-prompt'
 import { currentImagePreset } from './preset'
 
@@ -24,6 +30,7 @@ export interface ApplyMaskSetParams {
 interface MaskSetSource {
   presetId: string
   prompt: string
+  references: string[]
   maskPrimaryImageId: string | null
   maskDoc: MaskDoc | null
   maskMode?: ImageMaskMode
@@ -47,7 +54,17 @@ export function maskSetPatch(source: MaskSetSource, params: ApplyMaskSetParams):
   const preset = currentImagePreset(source.presetId)
   const regions = nextRegions ?? useMaskRegionsStore.getState().regions
   const base = source.maskDoc ?? emptyMaskDoc(source.maskPrimaryImageId ?? '')
-  const doc = docWithFiles({ doc: base, files, regions, rects, shapes, prompts, refs })
+
+  const doc = docWithFiles({
+    doc: base,
+    files,
+    regions,
+    rects,
+    shapes,
+    prompts,
+    refs,
+    hasEditorRegions: !isNil(nextRegions),
+  })
 
   const refUploads = keyBy(
     (refs ?? []).map((ref) => {
@@ -56,7 +73,8 @@ export function maskSetPatch(source: MaskSetSource, params: ApplyMaskSetParams):
     'id',
   )
 
-  const uploads = { ...source.uploadsById, ...refUploads }
+  const keepIds = compact([source.maskPrimaryImageId, ...source.references, ...maskRefIdsOf(doc)])
+  const uploads = pick({ ...source.uploadsById, ...refUploads }, keepIds)
   const maskMode = maskModeFromDoc({ preset, doc, feather: source.maskMode?.feather })
 
   return {

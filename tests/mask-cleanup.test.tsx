@@ -1,0 +1,738 @@
+// @vitest-environment jsdom
+/* eslint-disable max-lines, max-lines-per-function -- the cleanup table covers every mask action */
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+
+import type { MaskArea, MaskDoc } from '@/core/mask/areas'
+import { maskTransportForPreset } from '@/core/mask/images'
+import type { MaskRegion } from '@/core/mask/regions'
+import type { UploadItem } from '@/core/schemas/upload-item'
+import { deleteVersion } from '@/features/history/actions/edit-version-actions'
+import { deleteImageItem, reuseImagePrompt } from '@/features/history/actions/image-actions'
+import { clearImageDraft } from '@/features/image-generator/clear-image-draft'
+import { maskRefIdsOf } from '@/features/image-generator/mask-doc'
+import { chooseMaskPrimary } from '@/features/image-generator/mask-picker'
+import { startMaskPrompt } from '@/features/image-generator/mask-prompt'
+import { useImageGeneratorStore } from '@/features/image-generator/store'
+import { useToolModeStore } from '@/features/image-generator/tool-mode-store'
+import { useMaskRefsStore } from '@/features/shared/mask-refs-store'
+import { useMaskRegionsStore } from '@/features/shared/mask-regions-store'
+import { resetReuseSwaps } from '@/features/shared/reuse-swap'
+import { setWorkspaceTab } from '@/features/shared/use-workspace-tab'
+import { deleteMaskLayer } from '@/features/tools/mask/mask-delete-layer'
+import { useMaskEditorStore } from '@/features/tools/mask/mask-editor-store'
+import {
+  type MaskEditorRefs,
+  restoreMaskEditorRefs,
+} from '@/features/tools/mask/use-mask-editor-refs'
+import { closeViewers } from '@/features/viewers/close-viewers'
+import type { ImageGridItem } from '@/lib/feed/output-items'
+
+import { SEEDREAM_5_FLASH } from '../src/core/presets/image/seedream/seedream-5-0-flash'
+import { imageItemsOf } from './helpers/image-history'
+import { imagePreset } from './helpers/image-presets'
+import { required } from './helpers/required'
+import { upload, uploadsOf } from './helpers/validation-fixtures'
+
+const mocks = vi.hoisted(() => {
+  return {
+    confirmAction: vi.fn(),
+    deleteMaskFiles: vi.fn(async () => {}),
+    fetchUploadsByIds: vi.fn(),
+    removeEditVersion: vi.fn(async () => {}),
+    refreshImages: vi.fn(async () => {}),
+    deleteImageRecord: vi.fn(async () => {}),
+    deleteImageOutput: vi.fn(async () => {}),
+  }
+})
+
+vi.mock('@/lib/api/masks', () => {
+  return { deleteMaskFiles: mocks.deleteMaskFiles, loadMaskFiles: vi.fn() }
+})
+
+vi.mock('@/lib/api/generations', () => {
+  return { fetchUploadsByIds: mocks.fetchUploadsByIds }
+})
+
+vi.mock('@/lib/api/images', () => {
+  return {
+    createImageOutputUpload: vi.fn(),
+    deleteImageOutput: mocks.deleteImageOutput,
+    deleteImageRecord: mocks.deleteImageRecord,
+  }
+})
+
+vi.mock('@/lib/api/edits', () => {
+  return {
+    detachEditVersion: vi.fn(),
+    getEditStack: vi.fn(),
+    removeEditVersion: mocks.removeEditVersion,
+    setEditCover: vi.fn(),
+  }
+})
+
+vi.mock('@/lib/image-feed-refresh', () => {
+  return { refreshImages: mocks.refreshImages }
+})
+
+vi.mock('@/features/generator/media-actions', () => {
+  return { applyImageOutputReference: vi.fn() }
+})
+
+vi.mock('@/ui/confirm', () => {
+  return { confirmAction: mocks.confirmAction }
+})
+
+vi.mock('sonner', () => {
+  return { toast: { success: vi.fn(), error: vi.fn(), info: vi.fn() } }
+})
+
+const PRIMARY_ID = 'primary'
+const EXTRA_ID = 'extra'
+const EXTRA2_ID = 'extra2'
+const OLD_AREA_TEXT = 'old area text'
+
+function uploadOf(
+  id: string,
+  sourceRecordId: string,
+  refVersionId: string | null = null,
+): UploadItem {
+  return upload(id, 'image', { sourceRecordId, refVersionId })
+}
+
+function areaOf(id: string, maskFile: string, refId: string | null): MaskArea {
+  return {
+    id,
+    shape: 'brush',
+    rect: null,
+    maskFile,
+    refId,
+    refVersionId: null,
+    createdAt: new Date(0).toISOString(),
+    prompt: id === 'area-1' ? OLD_AREA_TEXT : '',
+  }
+}
+
+function fullMaskDoc(): MaskDoc {
+  return {
+    schemaVersion: 2,
+    primaryImageId: PRIMARY_ID,
+    primaryVersionId: null,
+    areas: [areaOf('area-1', 'mask-1', EXTRA_ID), areaOf('area-2', 'mask-2', EXTRA2_ID)],
+  }
+}
+
+function refItem(item: UploadItem) {
+  return {
+    id: item.id,
+    label: `Image ${item.id}`,
+    src: `/api/media/uploads/${item.id}`,
+    upload: item,
+  }
+}
+
+function maskModeOf(): { transport: 'guide'; feather: number; regions: MaskRegion[] } {
+  return {
+    transport: 'guide',
+    feather: 3,
+    regions: [
+      { index: 1, maskId: 'mask-1', refIds: [EXTRA_ID] },
+      { index: 2, maskId: 'mask-2', refIds: [EXTRA2_ID] },
+    ],
+  }
+}
+
+function seedMaskState() {
+  const primary = uploadOf(PRIMARY_ID, 'record-1')
+  const extra = uploadOf(EXTRA_ID, 'record-2')
+  const extra2 = uploadOf(EXTRA2_ID, 'record-3')
+  const doc = fullMaskDoc()
+  const uploadsById = uploadsOf(primary, extra, extra2)
+  const preset = imagePreset(SEEDREAM_5_FLASH.id)
+
+  const prompt = startMaskPrompt({
+    preset,
+    doc,
+    uploads: uploadsById,
+    userText: 'the user text',
+  })
+
+  useImageGeneratorStore.setState({
+    presetId: preset.id,
+    prompt,
+    references: [],
+    maskPrimaryImageId: primary.id,
+    maskSourceRecordId: 'record-1',
+    maskDoc: doc,
+    maskMode: maskModeOf(),
+    masks: ['mask-1', 'mask-2'],
+    maskSavedPrompt: 'the user text',
+    uploadsById,
+  })
+
+  useMaskRegionsStore.setState({
+    regions: [
+      { index: 1, maskId: 'mask-1', refIds: [EXTRA_ID] },
+      { index: 2, maskId: 'mask-2', refIds: [EXTRA2_ID] },
+    ],
+  })
+
+  useMaskRefsStore.setState({ items: [refItem(extra), refItem(extra2)] })
+
+  return { primary, extra, extra2, doc }
+}
+
+interface CleanExpectation {
+  maskPrimaryImageId: string | null
+  maskSourceRecordId: string | null
+  maskDoc: MaskDoc | null
+  maskMode: unknown
+  masks: string[]
+  prompt?: string
+  promptContains?: string
+  promptLacks?: string
+  uploadIds: string[]
+  regionRefIds: string[][]
+  refIds: string[]
+  chipCount: number
+  maskSavedPrompt?: string | null
+}
+
+function expectClean(patch: CleanExpectation) {
+  const state = useImageGeneratorStore.getState()
+
+  expect(state.maskPrimaryImageId).toBe(patch.maskPrimaryImageId)
+  expect(state.maskSourceRecordId).toBe(patch.maskSourceRecordId)
+  expect(state.maskDoc).toEqual(patch.maskDoc)
+  expect(state.maskMode).toEqual(patch.maskMode)
+  expect(state.masks).toEqual(patch.masks)
+  expect(Object.keys(state.uploadsById).sort()).toEqual([...patch.uploadIds].sort())
+
+  expect(
+    useMaskRegionsStore.getState().regions.map((region) => {
+      return region.refIds
+    }),
+  ).toEqual(patch.regionRefIds)
+
+  expect(
+    useMaskRefsStore.getState().items.map((item) => {
+      return item.id
+    }),
+  ).toEqual(patch.refIds)
+
+  expect(maskRefIdsOf(state.maskDoc).length).toBe(patch.chipCount)
+
+  if ('prompt' in patch) {
+    expect(state.prompt).toBe(patch.prompt)
+  }
+
+  if (patch.promptContains !== undefined) {
+    expect(state.prompt).toContain(patch.promptContains)
+  }
+
+  if (patch.promptLacks !== undefined) {
+    expect(state.prompt).not.toContain(patch.promptLacks)
+  }
+
+  if ('maskSavedPrompt' in patch) {
+    expect(state.maskSavedPrompt).toBe(patch.maskSavedPrompt)
+  }
+}
+
+function expectUntouched(overrides: Partial<CleanExpectation> = {}) {
+  const { doc } = seedSnapshot
+
+  expectClean({
+    maskPrimaryImageId: PRIMARY_ID,
+    maskSourceRecordId: 'record-1',
+    maskDoc: doc,
+    maskMode: maskModeOf(),
+    masks: ['mask-1', 'mask-2'],
+    prompt: seedSnapshot.prompt,
+    uploadIds: [PRIMARY_ID, EXTRA_ID, EXTRA2_ID],
+    regionRefIds: [[EXTRA_ID], [EXTRA2_ID]],
+    refIds: [EXTRA_ID, EXTRA2_ID],
+    chipCount: 2,
+    maskSavedPrompt: 'the user text',
+    ...overrides,
+  })
+}
+
+let seedSnapshot: { doc: MaskDoc; prompt: string }
+
+function editorRefs(): MaskEditorRefs {
+  return {
+    items: useMaskRefsStore.getState().items,
+    max: 2,
+    modelSwitch: null,
+    hasBridge: false,
+    add: () => {
+      return null
+    },
+    remove: (id) => {
+      useMaskRefsStore.getState().remove(id)
+    },
+    replace: () => {
+      return null
+    },
+    switchModel: () => {},
+  }
+}
+
+function editorRequest(uploadId: string) {
+  return {
+    recordId: null,
+    versionId: null,
+    uploadId,
+    src: `/api/media/uploads/${uploadId}`,
+    width: 100,
+    height: 100,
+    hasAlpha: false,
+  }
+}
+
+function editorArea(id: string, maskFile: string, refId: string | null) {
+  return {
+    id,
+    shape: 'brush' as const,
+    rect: null,
+    refId,
+    refVersionId: null,
+    prompt: '',
+    mask: null,
+  }
+}
+
+async function applyRemaining(area: { id: string; maskFile: string; refId: string | null }) {
+  useImageGeneratorStore.getState().setMasks({
+    masks: [area.maskFile],
+    files: [area.maskFile],
+    shapes: ['brush'],
+    prompts: [''],
+    regions: [{ index: 1, maskId: area.maskFile, refIds: area.refId === null ? [] : [area.refId] }],
+    refs: useMaskRefsStore.getState().items.map((item) => {
+      return { id: item.id, label: item.label, src: item.src, upload: item.upload }
+    }),
+  })
+}
+
+function imageBase(overrides: Partial<ImageGridItem> = {}): ImageGridItem {
+  const base = required(imageItemsOf(['reuse-output'])[0], 'image item')
+
+  return { ...base, ...overrides }
+}
+
+beforeEach(() => {
+  mocks.confirmAction.mockReset()
+  mocks.confirmAction.mockResolvedValue(true)
+  mocks.fetchUploadsByIds.mockReset()
+  mocks.fetchUploadsByIds.mockResolvedValue([])
+  mocks.deleteMaskFiles.mockReset()
+  mocks.removeEditVersion.mockReset()
+  mocks.refreshImages.mockReset()
+  mocks.deleteImageRecord.mockReset()
+  mocks.deleteImageOutput.mockReset()
+  resetReuseSwaps()
+  useMaskEditorStore.setState({ request: null, sessionId: 0 })
+  useToolModeStore.getState().exit()
+  const seeded = seedMaskState()
+
+  seedSnapshot = { doc: seeded.doc, prompt: useImageGeneratorStore.getState().prompt }
+})
+
+afterEach(() => {
+  vi.useRealTimers()
+})
+
+describe('mask cleanup table', () => {
+  it('Clear in the bar', () => {
+    vi.useFakeTimers()
+
+    clearImageDraft()
+    vi.clearAllTimers()
+
+    expectClean({
+      maskPrimaryImageId: null,
+      maskSourceRecordId: null,
+      maskDoc: null,
+      maskMode: undefined,
+      masks: [],
+      prompt: '',
+      uploadIds: [],
+      regionRefIds: [[]],
+      refIds: [],
+      chipCount: 0,
+      maskSavedPrompt: null,
+    })
+  })
+
+  it('Replace source', async () => {
+    const next = uploadOf('next', 'record-next')
+
+    await chooseMaskPrimary(next)
+
+    expectClean({
+      maskPrimaryImageId: 'next',
+      maskSourceRecordId: 'record-next',
+      maskDoc: {
+        schemaVersion: 2,
+        primaryImageId: 'next',
+        primaryVersionId: null,
+        areas: [],
+      },
+      maskMode: undefined,
+      masks: [],
+      promptContains: 'the user text',
+      promptLacks: OLD_AREA_TEXT,
+      uploadIds: ['next'],
+      regionRefIds: [[]],
+      refIds: [],
+      chipCount: 0,
+      maskSavedPrompt: 'the user text',
+    })
+  })
+
+  it('Remove image', () => {
+    useImageGeneratorStore.getState().clearMask()
+
+    expectClean({
+      maskPrimaryImageId: null,
+      maskSourceRecordId: null,
+      maskDoc: null,
+      maskMode: undefined,
+      masks: [],
+      prompt: 'the user text',
+      uploadIds: [],
+      regionRefIds: [[]],
+      refIds: [],
+      chipCount: 0,
+      maskSavedPrompt: null,
+    })
+  })
+
+  it('Remove area', async () => {
+    await deleteMaskLayer({
+      areas: [editorArea('area-1', 'mask-1', EXTRA_ID), editorArea('area-2', 'mask-2', EXTRA2_ID)],
+      refUsage: { [EXTRA_ID]: 1, [EXTRA2_ID]: 1 },
+      refs: editorRefs(),
+      id: 'area-1',
+      onDeleteArea: () => {},
+    })
+
+    await applyRemaining({ id: 'area-2', maskFile: 'mask-2', refId: EXTRA2_ID })
+
+    const state = useImageGeneratorStore.getState()
+
+    expect(
+      state.maskDoc?.areas.map((area) => {
+        return area.maskFile
+      }),
+    ).toEqual(['mask-2'])
+
+    expect(state.prompt).not.toContain(OLD_AREA_TEXT)
+    expect(state.uploadsById[EXTRA_ID]).toBeUndefined()
+
+    expect(
+      useMaskRegionsStore.getState().regions.map((region) => {
+        return region.refIds
+      }),
+    ).toEqual([[EXTRA2_ID]])
+
+    expect(
+      useMaskRefsStore.getState().items.map((item) => {
+        return item.id
+      }),
+    ).toEqual([EXTRA2_ID])
+
+    expect(maskRefIdsOf(state.maskDoc).length).toBe(1)
+  })
+
+  it('Remove reference', async () => {
+    useMaskRefsStore.getState().remove(EXTRA_ID)
+
+    useImageGeneratorStore.setState({
+      maskDoc: {
+        ...fullMaskDoc(),
+        areas: [areaOf('area-1', 'mask-1', null), areaOf('area-2', 'mask-2', EXTRA2_ID)],
+      },
+    })
+
+    await applyRemaining({ id: 'area-1', maskFile: 'mask-1', refId: null })
+
+    const state = useImageGeneratorStore.getState()
+
+    const area = state.maskDoc?.areas.find((entry) => {
+      return entry.maskFile === 'mask-1'
+    })
+
+    expect(area?.refId).toBeNull()
+    expect(state.uploadsById[EXTRA_ID]).toBeUndefined()
+    expect(useMaskRegionsStore.getState().regions[0]?.refIds).toEqual([])
+
+    expect(
+      useMaskRefsStore.getState().items.map((item) => {
+        return item.id
+      }),
+    ).toEqual([EXTRA2_ID])
+
+    expect(maskRefIdsOf(state.maskDoc)).toEqual([EXTRA2_ID])
+  })
+
+  it('Delete layer', async () => {
+    await deleteMaskLayer({
+      areas: [editorArea('area-1', 'mask-1', EXTRA_ID), editorArea('area-2', 'mask-2', EXTRA2_ID)],
+      refUsage: { [EXTRA_ID]: 1, [EXTRA2_ID]: 1 },
+      refs: editorRefs(),
+      id: 'area-2',
+      onDeleteArea: () => {},
+    })
+
+    await applyRemaining({ id: 'area-1', maskFile: 'mask-1', refId: EXTRA_ID })
+
+    const state = useImageGeneratorStore.getState()
+
+    expect(
+      state.maskDoc?.areas.map((area) => {
+        return area.maskFile
+      }),
+    ).toEqual(['mask-1'])
+
+    expect(state.uploadsById[EXTRA2_ID]).toBeUndefined()
+
+    expect(
+      useMaskRegionsStore.getState().regions.map((region) => {
+        return region.refIds
+      }),
+    ).toEqual([[EXTRA_ID]])
+
+    expect(
+      useMaskRefsStore.getState().items.map((item) => {
+        return item.id
+      }),
+    ).toEqual([EXTRA_ID])
+
+    expect(maskRefIdsOf(state.maskDoc).length).toBe(1)
+  })
+
+  it('Cancel editor', () => {
+    const request = editorRequest('upload-a')
+
+    useMaskEditorStore.setState({ request, sessionId: 1 })
+    useMaskRefsStore.setState({ items: [refItem(uploadOf(EXTRA_ID, 'record-2'))] })
+    restoreMaskEditorRefs(request)
+    useMaskEditorStore.getState().close()
+
+    expect(useMaskEditorStore.getState().request).toBeNull()
+    expect(useMaskRefsStore.getState().items).toEqual([])
+    expectUntouched({ refIds: [] })
+  })
+
+  it('Escape', () => {
+    const request = editorRequest('upload-a')
+
+    useMaskEditorStore.setState({ request, sessionId: 1 })
+    useMaskRefsStore.setState({ items: [refItem(uploadOf(EXTRA_ID, 'record-2'))] })
+    restoreMaskEditorRefs(request)
+    useMaskEditorStore.getState().close()
+
+    expect(useMaskEditorStore.getState().request).toBeNull()
+    expect(useMaskRefsStore.getState().items).toEqual([])
+    expectUntouched({ refIds: [] })
+  })
+
+  it('Switch tab', () => {
+    setWorkspaceTab('video')
+
+    expectUntouched()
+  })
+
+  it('Switch model or tool', () => {
+    const target = imagePreset('gpt-image-2.6-sunburst')
+
+    useImageGeneratorStore.setState({
+      maskMode: { ...maskModeOf(), transport: 'api' },
+    })
+
+    useImageGeneratorStore.getState().setPreset(target.id)
+
+    const state = useImageGeneratorStore.getState()
+
+    expect(state.presetId).toBe(target.id)
+    expect(state.maskPrimaryImageId).toBe(PRIMARY_ID)
+    expect(state.maskDoc).toEqual(seedSnapshot.doc)
+    expect(state.maskMode?.transport).toBe(maskTransportForPreset(target, 2))
+    expect(state.maskSourceRecordId).toBe('record-1')
+
+    expect(
+      useMaskRegionsStore.getState().regions.map((region) => {
+        return region.refIds
+      }),
+    ).toEqual([[EXTRA_ID], [EXTRA2_ID]])
+
+    expect(
+      useMaskRefsStore.getState().items.map((item) => {
+        return item.id
+      }),
+    ).toEqual([EXTRA_ID, EXTRA2_ID])
+
+    expect(Object.keys(state.uploadsById).sort()).toEqual([PRIMARY_ID, EXTRA_ID, EXTRA2_ID].sort())
+    expect(maskRefIdsOf(state.maskDoc).length).toBe(2)
+
+    useToolModeStore.getState().enter('clean_up')
+    expect(useImageGeneratorStore.getState().maskDoc).toEqual(seedSnapshot.doc)
+    useToolModeStore.getState().exit()
+    expect(useImageGeneratorStore.getState().maskDoc).toEqual(seedSnapshot.doc)
+  })
+
+  it('Reuse', async () => {
+    const base = imageBase()
+    const reused = fullMaskDoc()
+
+    useImageGeneratorStore.setState({
+      uploadsById: {
+        ...useImageGeneratorStore.getState().uploadsById,
+        stale: uploadOf('stale', 'old-record'),
+      },
+    })
+
+    useMaskRegionsStore.setState({
+      regions: [
+        { index: 1, maskId: 'mask-1', refIds: [EXTRA2_ID] },
+        { index: 2, maskId: 'mask-2', refIds: [EXTRA_ID] },
+      ],
+    })
+
+    mocks.fetchUploadsByIds.mockResolvedValue([
+      uploadOf(PRIMARY_ID, 'reused-record'),
+      uploadOf(EXTRA_ID, 'reused-ref-record'),
+      uploadOf(EXTRA2_ID, 'reused-ref-record-2'),
+    ])
+
+    await reuseImagePrompt({
+      ...base,
+      source: {
+        ...base.source,
+        input: {
+          ...base.source.input,
+          prompt: 'reused prompt',
+          references: [],
+          maskPrimaryImageId: PRIMARY_ID,
+          maskSourceRecordId: 'reused-record',
+          maskDoc: reused,
+          maskMode: maskModeOf(),
+          masks: ['mask-1', 'mask-2'],
+        },
+      },
+    })
+
+    const state = useImageGeneratorStore.getState()
+
+    expect(state.maskPrimaryImageId).toBe(PRIMARY_ID)
+    expect(state.maskSourceRecordId).toBe('reused-record')
+    expect(state.maskDoc).toEqual(reused)
+    expect(state.prompt).not.toContain(OLD_AREA_TEXT)
+    expect(Object.keys(state.uploadsById).sort()).toEqual([PRIMARY_ID, EXTRA_ID, EXTRA2_ID].sort())
+    expect(state.uploadsById[PRIMARY_ID]?.sourceRecordId).toBe('reused-record')
+
+    expect(
+      useMaskRegionsStore.getState().regions.map((region) => {
+        return region.refIds
+      }),
+    ).toEqual([[EXTRA_ID], [EXTRA2_ID]])
+
+    expect(useMaskRefsStore.getState().items).toEqual([])
+    expect(maskRefIdsOf(state.maskDoc).length).toBe(2)
+  })
+
+  it('Delete record', async () => {
+    const base = imageBase({ recordId: 'record-1', output: null })
+
+    await deleteImageItem(base)
+
+    expectClean({
+      maskPrimaryImageId: null,
+      maskSourceRecordId: null,
+      maskDoc: null,
+      maskMode: undefined,
+      masks: [],
+      prompt: 'the user text',
+      uploadIds: [],
+      regionRefIds: [[]],
+      refIds: [],
+      chipCount: 0,
+      maskSavedPrompt: null,
+    })
+  })
+
+  it('Delete version', async () => {
+    const primary = uploadOf(PRIMARY_ID, 'record-v', 'version-v')
+    const extra = uploadOf(EXTRA_ID, 'record-r')
+    const extra2 = uploadOf(EXTRA2_ID, 'record-r2')
+
+    useImageGeneratorStore.setState({
+      maskSourceRecordId: 'record-v',
+      uploadsById: uploadsOf(primary, extra, extra2),
+      maskDoc: { ...fullMaskDoc(), primaryVersionId: 'version-v' },
+    })
+
+    await deleteVersion({
+      recordId: 'record-v',
+      versionId: 'version-v',
+      hasChildren: false,
+      recordKind: 'image',
+    })
+
+    expectClean({
+      maskPrimaryImageId: null,
+      maskSourceRecordId: null,
+      maskDoc: null,
+      maskMode: undefined,
+      masks: [],
+      prompt: 'the user text',
+      uploadIds: [],
+      regionRefIds: [[]],
+      refIds: [],
+      chipCount: 0,
+      maskSavedPrompt: null,
+    })
+  })
+
+  it('Close viewer', () => {
+    closeViewers()
+
+    expectUntouched()
+  })
+
+  it('Use mask from another record', async () => {
+    useMaskEditorStore.setState({ request: null, sessionId: 0 })
+    useMaskEditorStore.getState().open(editorRequest('upload-a'))
+    const firstSession = useMaskEditorStore.getState().sessionId
+
+    useMaskEditorStore.getState().open(editorRequest('upload-b'))
+
+    expect(useMaskEditorStore.getState().sessionId).toBe(firstSession + 1)
+
+    const other = uploadOf('other', 'record-other')
+
+    await chooseMaskPrimary(other)
+
+    expectClean({
+      maskPrimaryImageId: 'other',
+      maskSourceRecordId: 'record-other',
+      maskDoc: {
+        schemaVersion: 2,
+        primaryImageId: 'other',
+        primaryVersionId: null,
+        areas: [],
+      },
+      maskMode: undefined,
+      masks: [],
+      promptContains: 'the user text',
+      promptLacks: OLD_AREA_TEXT,
+      uploadIds: ['other'],
+      regionRefIds: [[]],
+      refIds: [],
+      chipCount: 0,
+      maskSavedPrompt: 'the user text',
+    })
+  })
+})

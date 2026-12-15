@@ -128,15 +128,47 @@ function buildPrompt(params: MaskPromptTextParams): MaskPromptResult {
   })
 }
 
-/**
- * Drops the lines the builder wrote last, keeping the user text.
- */
-function withoutAreaLines(prompt: string): string {
+function stripLines(prompt: string, lines: readonly string[]): string {
   const kept = prompt.split('\n').filter((line) => {
-    return !currentAreaLines.includes(line)
+    return !lines.includes(line)
   })
 
   return kept.join('\n').trim()
+}
+
+/**
+ * Drops the lines the builder wrote last, keeping the user text.
+ */
+export function stripMaskPromptLines(prompt: string): string {
+  return stripLines(prompt, currentAreaLines)
+}
+
+interface MaskPromptUserTextParams {
+  preset: ImagePreset
+  doc: MaskDoc
+  uploads: UploadsById
+  prompt: string
+}
+
+/**
+ * User text with the area lines of a stored mask prompt removed.
+ */
+export function maskPromptUserText(params: MaskPromptUserTextParams): string {
+  const { preset, doc, uploads, prompt } = params
+
+  if (preset.promptMaxChars === 0) {
+    return prompt.trim()
+  }
+
+  const lines = buildPrompt({
+    preset,
+    doc,
+    uploads,
+    userText: '',
+    areaBodies: promptBodies(doc),
+  }).areaLines
+
+  return stripLines(prompt, lines)
 }
 
 /**
@@ -158,7 +190,7 @@ export function refreshMaskPrompt(params: RefreshMaskPromptParams): string {
 
   const result = buildPrompt({
     ...source,
-    userText: withoutAreaLines(currentPrompt),
+    userText: stripMaskPromptLines(currentPrompt),
     areaBodies: bodiesOf(source.doc, currentPrompt),
   })
 

@@ -18,7 +18,7 @@ import type {
 import { resolveImageReuse } from '@/core/presets/reuse-input'
 import type { ImageGenerationInput, ImageMaskMode } from '@/core/schemas/image-record'
 
-import { hasMaskDraft } from './mask-doc'
+import { hasMaskDraft, maskModeFromDoc } from './mask-doc'
 import { currentImagePreset, imageReferenceMax } from './preset'
 
 export interface ImageDefaults {
@@ -151,6 +151,14 @@ function maskFieldsOf(params: MaskFieldsParams): MaskFields {
   fields.maskPrimaryImageId = draft.maskPrimaryImageId ?? null
   fields.maskDoc = draft.maskDoc ?? null
   fields.maskSourceRecordId = draft.maskSourceRecordId ?? undefined
+
+  if (isCapable && !isNil(fields.maskDoc)) {
+    fields.maskMode = maskModeFromDoc({
+      preset,
+      doc: fields.maskDoc,
+      feather: draft.maskMode?.feather,
+    })
+  }
 
   return fields
 }

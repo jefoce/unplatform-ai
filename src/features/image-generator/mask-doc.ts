@@ -14,6 +14,7 @@ import { type MaskRegion } from '@/core/mask/regions'
 import type { ImagePreset } from '@/core/presets/image/types'
 import type { ImageMaskMode } from '@/core/schemas/image-record'
 import type { MaskEditorRef } from '@/features/shared/mask-editor-request'
+import { useMaskRegionsStore } from '@/features/shared/mask-regions-store'
 import { deleteMaskFiles } from '@/lib/api/masks'
 import { toastError } from '@/lib/notify'
 
@@ -70,6 +71,13 @@ export function maskRegionsOf(doc: MaskDoc | null): MaskRegion[] {
   return regions
 }
 
+/**
+ * Mirrors the links of one document into the shared region store.
+ */
+export function setMaskRegionsOfDoc(doc: MaskDoc | null): void {
+  useMaskRegionsStore.setState({ regions: maskRegionsOf(doc) })
+}
+
 interface MaskModeFromDocParams {
   preset: ImagePreset
   doc: MaskDoc | null
@@ -114,10 +122,11 @@ interface AreaForFileParams {
   rect: MaskAreaRect | null | undefined
   shape: MaskAreaShape | undefined
   prompt: string | undefined
+  hasEditorRegions: boolean
 }
 
 function areaForFile(params: AreaForFileParams): MaskArea {
-  const { doc, file, region, rect, shape, prompt } = params
+  const { doc, file, region, rect, shape, prompt, hasEditorRegions } = params
 
   const existing = doc.areas.find((entry) => {
     return entry.maskFile === file
@@ -130,7 +139,7 @@ function areaForFile(params: AreaForFileParams): MaskArea {
     shape: shape ?? existing?.shape ?? 'brush',
     rect: rect ?? areaRect(existing),
     maskFile: file,
-    refId: areaRefId(existing, regionRefId),
+    refId: areaRefId({ existing, regionRefId, hasEditorRegions }),
     refVersionId: existing?.refVersionId ?? null,
     createdAt: existing?.createdAt ?? new Date().toISOString(),
     prompt: areaPrompt(existing, prompt),
@@ -156,9 +165,20 @@ function areaRect(existing: MaskArea | undefined): MaskAreaRect | null {
   return existing.rect
 }
 
-function areaRefId(existing: MaskArea | undefined, regionRefId: string | undefined): string | null {
-  // The stored area is the draft's only truth, a region link must not revive
-  // a ref the user removed.
+interface AreaRefIdParams {
+  existing: MaskArea | undefined
+  regionRefId: string | undefined
+  hasEditorRegions: boolean
+}
+
+function areaRefId(params: AreaRefIdParams): string | null {
+  const { existing, regionRefId, hasEditorRegions } = params
+
+  if (hasEditorRegions) {
+    return regionRefId ?? null
+  }
+
+  // Stored draft areas win over a stale region list, so a removed ref cannot return.
   if (!isNil(existing)) {
     return existing.refId
   }
@@ -174,6 +194,7 @@ interface DocWithFilesParams {
   shapes?: readonly MaskAreaShape[]
   prompts?: readonly (string | undefined)[]
   refs?: readonly MaskEditorRef[]
+  hasEditorRegions?: boolean
 }
 
 /**
@@ -210,7 +231,7 @@ export function refPlaceholder(refId: string): MaskArea {
  * Rebuilds the areas for freshly stored files, keeping the editor region links.
  */
 export function docWithFiles(params: DocWithFilesParams): MaskDoc {
-  const { doc, files, regions, rects, shapes, prompts, refs } = params
+  const { doc, files, regions, rects, shapes, prompts, refs, hasEditorRegions = false } = params
 
   const areas = files.map((file, offset) => {
     return areaForFile({
@@ -220,6 +241,7 @@ export function docWithFiles(params: DocWithFilesParams): MaskDoc {
       rect: rects?.[offset],
       shape: shapes?.[offset],
       prompt: prompts?.[offset],
+      hasEditorRegions,
     })
   })
 
