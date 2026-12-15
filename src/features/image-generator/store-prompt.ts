@@ -33,7 +33,7 @@ interface PromptAction {
 /**
  * Prompt edit plus the area body sync for an active mask draft.
  */
-export function promptMaskPatch(params: PromptMaskParams): PromptMaskPatch {
+function promptMaskPatch(params: PromptMaskParams): PromptMaskPatch {
   const { state, prompt } = params
 
   if (isNil(state.maskDoc)) {

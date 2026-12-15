@@ -3,7 +3,7 @@ import type { CSSProperties } from 'react'
 
 import type { MaskAreaRect } from '@/core/mask/areas'
 
-export const MASK_AREA_PILL_OFFSET = 8
+const MASK_AREA_PILL_OFFSET = 8
 
 export const MASK_AREA_PILL_CLASSES = 'pointer-events-auto absolute z-20'
 
