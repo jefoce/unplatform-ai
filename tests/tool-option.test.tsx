@@ -3,8 +3,8 @@ import { cleanup, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { UpaiModelListSchema } from '@/core/protocol/upai'
+import { defaultOptionValues } from '@/core/tools/tool-option-resolve'
 import { PanelToolOption } from '@/features/tools/panel-tool-option'
-import { defaultOptionValues } from '@/features/tools/panels/tool-options'
 
 import modelsFixture from '../docs/protocol/upai-1/fixtures/models-tool-options.json'
 import { required } from './helpers/required'

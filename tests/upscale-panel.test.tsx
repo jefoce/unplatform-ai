@@ -140,6 +140,29 @@ describe('use upscale panel', () => {
     expect(result.current.selectedScale).toBe(4)
   })
 
+  it('keeps the scale row visible for a custom engine without a scale option', () => {
+    const source = customVideoSource()
+
+    source.toolOptions = []
+    mocks.sources = [source]
+
+    const { result } = renderHook(() => {
+      return useUpscalePanel({
+        item: item('video-1'),
+        versionId: null,
+        onClose: () => {},
+      })
+    })
+
+    expect(result.current.isTargetVisible).toBe(true)
+
+    expect(
+      result.current.targets.map((target) => {
+        return target.scale
+      }),
+    ).toEqual([2, 4])
+  })
+
   it('reads the result size from the run version, not the saved output', () => {
     mocks.sources = [builtinImageSource()]
     const record = imageItem({ outputs: [savedOutput(null, 1280, 1280)] })

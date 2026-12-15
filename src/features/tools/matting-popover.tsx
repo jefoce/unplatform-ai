@@ -28,7 +28,7 @@ export function MattingPopover(props: ToolPanelProps) {
 
   const isDone = !isNil(matting.versionId)
   const cancelLabel = isDone ? 'Close' : 'Cancel'
-  const optionsKey = `${panel.source?.endpointId ?? ''}|${panel.source?.modelId ?? ''}|${matting.edge}`
+  const optionsKey = `${panel.source?.endpointId ?? ''}|${panel.source?.modelId ?? ''}|${matting.edge}|${JSON.stringify(panel.optionValues)}`
 
   const handleKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
     handleToolPanelKey({ event, onClose: panel.onCancel, onPrimary: panel.onRun })
@@ -53,8 +53,11 @@ export function MattingPopover(props: ToolPanelProps) {
         source={panel.source}
         edge={matting.edge}
         isLoading={panel.isSourcesLoading}
+        extraOptions={panel.extraOptions}
+        optionValues={panel.optionValues}
         onSourceChange={panel.onSourceChange}
         onEdgeChange={panel.onEdgeChange}
+        onOptionChange={panel.handleOptionChange}
         onDownload={panel.onDownload}
       />
 

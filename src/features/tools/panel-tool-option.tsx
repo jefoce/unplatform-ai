@@ -1,10 +1,11 @@
 'use client'
 
 import type { UpaiToolOption } from '@/core/protocol/upai-tools'
+import { optionNumber } from '@/core/tools/tool-option-resolve'
+import type { ToolOptionValue } from '@/core/tools/tool-option-spec-types'
 import { Slider } from '@/ui/Slider'
 
 import { PanelToolChoice } from './panel-tool-choice'
-import { optionNumber, type ToolOptionValue } from './panels/tool-options'
 
 interface PanelToolOptionProps {
   option: UpaiToolOption

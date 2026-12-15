@@ -1,9 +1,9 @@
 'use client'
 
 import type { UpaiToolOption } from '@/core/protocol/upai-tools'
+import { type ToolOptionValue } from '@/core/tools/tool-option-spec-types'
 
 import { PanelToolOption } from './panel-tool-option'
-import type { ToolOptionValue } from './panels/tool-options'
 
 interface PanelToolOptionsProps {
   options: UpaiToolOption[]

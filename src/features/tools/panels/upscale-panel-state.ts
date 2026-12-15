@@ -188,6 +188,8 @@ function resultSizesOf(params: ResultSizesParams): UpscaleResultSize[] {
 
 export function panelStateFor(params: PanelStateParams): PanelState {
   const { isVideo, scale, option, source, sourceSizes, optionValues = {} } = params
+  // The scale row is a tool option for every engine, built in or custom.
+
   const selection = targetSelectionFor({ sourceSizes, isVideo, scale, option })
 
   const target =
@@ -207,7 +209,7 @@ export function panelStateFor(params: PanelStateParams): PanelState {
   const resultSize = resultSizes[0] ?? null
   const hasMissingSize = resultSizes.length !== sourceSizes.length
   const isDisabled = hasMissingSize || isRunDisabled({ source, resultSize, target })
-  const isTargetVisible = source?.engine === 'builtin' || !isNil(option)
+  const isTargetVisible = !isNil(source)
 
   return { ...selection, resultSize, resultSizes, isDisabled, isTargetVisible }
 }

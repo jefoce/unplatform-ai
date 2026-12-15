@@ -6,6 +6,8 @@ import { isNil } from 'lodash-es'
 import { TOOL_CATALOG } from '@/core/tools/tool-catalog'
 import type { ToolInputs } from '@/core/tools/tool-inputs'
 import type { ToolKind } from '@/core/tools/tool-kind'
+import { buildToolOptions } from '@/core/tools/tool-option-request'
+import { toolEngineKey } from '@/core/tools/tool-option-specs'
 import type { ToolAvailabilityEntry } from '@/core/tools/tool-types'
 import { sourceBinding, toolInputsWithSource } from '@/features/generator/generate/tool-bar-body'
 import { startToolBarRun } from '@/features/generator/generate/tool-bar-run'
@@ -72,15 +74,19 @@ export function useToolBar(): ToolBarState {
 
     const kind = toolKind
     const engine = source?.engine ?? engineOf(readToolEngines(), kind)
+    const runInputs = toolInputsWithSource(inputs, source)
+    const extraValues = useToolModeStore.getState().optionValuesBySource[toolEngineKey(source)]
+    const toolOptions = buildToolOptions({ kind, source, inputs: runInputs, extraValues })
 
     void startToolBarRun({
       kind,
       media: TOOL_CATALOG[kind].media,
       source: input.source,
       fromVersionId: input.versionId,
-      inputs: toolInputsWithSource(inputs, source),
+      inputs: runInputs,
       engine,
       binding: sourceBinding(source),
+      toolOptions,
     })
       .then(({ isDuplicate }) => {
         rememberToolEngine(kind, engine)

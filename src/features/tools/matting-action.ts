@@ -5,6 +5,8 @@ import { isNil } from 'lodash-es'
 import type { ToolCreateBody } from '@/core/api/tools'
 import type { ToolRecord } from '@/core/schemas/tool-record'
 import type { ToolEdgeMode } from '@/core/tools/tool-inputs'
+import { buildToolOptions } from '@/core/tools/tool-option-request'
+import type { ToolOptionValue } from '@/core/tools/tool-option-spec-types'
 import {
   isModelMissingError,
   type ToolAvailabilityEntry,
@@ -21,28 +23,31 @@ export interface MattingRunRequest {
   source: ToolAvailabilityEntry
   edge: ToolEdgeMode
   fromVersionId?: string | null
+  toolOptions?: Record<string, ToolOptionValue>
 }
 
 /**
  * Payload for one background removal on a saved image or video output.
  */
 export function mattingBody(request: MattingRunRequest): ToolCreateBody {
-  const { item, source, edge, fromVersionId } = request
+  const { item, source, edge, fromVersionId, toolOptions } = request
   const isVideo = isVideoItem(item)
   const role: ToolRole = isVideo ? 'remove_background_video' : 'remove_background'
 
-  const base = {
-    role,
-    source: recordSource(item),
-    fromVersionId: toolParentVersion({ item, fromVersionId }),
-    inputs: { edge },
-  }
+  const options = buildToolOptions({
+    kind: 'remove_background',
+    source,
+    inputs: { edge, modelId: source.modelId },
+    extraValues: toolOptions,
+  })
 
   if (source.engine === 'custom') {
-    return {
-      ...base,
-      engine: 'custom',
+    const custom: ToolCreateBody = {
+      role,
+      source: recordSource(item),
+      fromVersionId: toolParentVersion({ item, fromVersionId }),
       inputs: { edge },
+      engine: 'custom',
       binding: {
         provider: 'custom',
         endpointId: source.endpointId,
@@ -50,9 +55,21 @@ export function mattingBody(request: MattingRunRequest): ToolCreateBody {
         pricing: { mode: 'model', usd: 0 },
       },
     }
+
+    if (!isNil(options)) {
+      custom.toolOptions = options
+    }
+
+    return custom
   }
 
-  return { ...base, engine: 'builtin', inputs: { edge, modelId: source.modelId } }
+  return {
+    role,
+    source: recordSource(item),
+    fromVersionId: toolParentVersion({ item, fromVersionId }),
+    inputs: { edge, modelId: source.modelId },
+    engine: 'builtin',
+  }
 }
 
 /**

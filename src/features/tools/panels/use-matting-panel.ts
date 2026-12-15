@@ -14,7 +14,8 @@ import { useMattingRun } from '../use-matting-run'
 import { useToolModelDownload } from '../use-tool-model-download'
 import { useToolRunGate } from '../use-tool-run-gate'
 import { useToolSources } from '../use-tool-sources'
-import { builtinModelIdsOf } from './tool-options'
+import { builtinModelIdsOf, customSourceOf } from './tool-options'
+import { useToolOptionValues } from './use-tool-option-values'
 
 interface UseMattingPanelParams {
   item: HistoryItem
@@ -45,6 +46,8 @@ export function useMattingPanel(params: UseMattingPanelParams) {
 
   const [selectedSource, setSelectedSource] = useState<ToolAvailabilityEntry | null>(firstSource)
   const source = selectedSource ?? firstSource
+  const customSource = customSourceOf(source)
+  const optionValues = useToolOptionValues('remove_background', customSource)
   const canRefine = !isVideo && !isNil(matting.versionId)
 
   const gate = useToolRunGate({
@@ -55,7 +58,15 @@ export function useMattingPanel(params: UseMattingPanelParams) {
         return
       }
 
-      void matting.run([{ item, source, edge: matting.edge, fromVersionId: versionId }])
+      void matting.run([
+        {
+          item,
+          source,
+          edge: matting.edge,
+          fromVersionId: versionId,
+          toolOptions: optionValues.values,
+        },
+      ])
     },
   })
 
@@ -98,5 +109,8 @@ export function useMattingPanel(params: UseMattingPanelParams) {
     onRefine: handleRefine,
     onCancel: handleCancel,
     onDownload: gate.handleDownload,
+    extraOptions: optionValues.options,
+    optionValues: optionValues.values,
+    handleOptionChange: optionValues.onChange,
   }
 }

@@ -1,13 +1,15 @@
 // @vitest-environment jsdom
 
 import { createElement } from 'react'
-import { cleanup, render, screen } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { UPSCALE_SCALES, upscaleTargetsFor } from '@/core/edits/tool-availability'
 import type { ToolAvailabilityEntry } from '@/core/tools/tool-types'
-import { blurLabel, sourcesForTool } from '@/features/generator/generate/ToolBarOptionChips'
+import { sourcesForTool } from '@/features/generator/generate/tool-bar-sources'
+import { blurLabel } from '@/features/generator/generate/ToolBarOptionChips'
 import { ToolBarOptions } from '@/features/generator/generate/ToolBarOptions'
+import { useToolModeStore } from '@/features/image-generator/tool-mode-store'
 import type { ToolSources } from '@/features/tools/use-tool-sources'
 
 const CLEAN_UP_ENTRY: ToolAvailabilityEntry = {
@@ -142,6 +144,55 @@ describe('tool bar option chips', () => {
     expect(text).not.toContain('ComfyUI · ')
     expect(text.indexOf('NVDA')).toBeGreaterThan(-1)
     expect(text.indexOf('NVDA')).toBeLessThan(text.indexOf('SeedVR2 3B'))
+  })
+
+  it('renders and stores extra options declared by a custom engine', () => {
+    const engine: ToolAvailabilityEntry = {
+      ...CUSTOM_ENTRY,
+      role: 'upscale',
+      toolOptions: [
+        { name: 'upscale.scale', kind: 'choice', choices: ['x2', 'x4'], default: 'x2' },
+        {
+          name: 'quality',
+          kind: 'choice',
+          label: 'Quality',
+          choices: ['fast', 'high'],
+          default: 'fast',
+        },
+      ],
+    }
+
+    const changes: unknown[] = []
+
+    useToolModeStore.setState({ optionValuesBySource: {} })
+    listSources.upscaleSources = [engine]
+
+    render(
+      createElement(ToolBarOptions, {
+        toolKind: 'upscale',
+        inputs: { scale: 2 },
+        source: engine,
+        sourceSize: null,
+        input: null,
+        hasAlpha: false,
+        onInputsChange: (next: unknown) => {
+          changes.push(next)
+        },
+        onSourceChange: () => {},
+      }),
+    )
+
+    fireEvent.click(screen.getByRole('button', { name: 'Target: 2x' }))
+    fireEvent.click(screen.getByRole('radio', { name: /^4x/ }))
+
+    expect(changes).toEqual([{ scale: 4 }])
+
+    fireEvent.click(screen.getByRole('button', { name: 'Quality' }))
+    fireEvent.click(screen.getByRole('radio', { name: 'high' }))
+
+    expect(useToolModeStore.getState().optionValuesBySource).toEqual({
+      'custom:endpoint-one:seedvr2-3b': { quality: 'high' },
+    })
   })
 
   it('blocks 4x when the upscale result passes the pixel cap', () => {

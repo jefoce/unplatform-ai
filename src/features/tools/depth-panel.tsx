@@ -1,10 +1,7 @@
 'use client'
 
-import {
-  DEPTH_MAP_DETAIL_LABELS,
-  DEPTH_MAP_DETAILS,
-  type DepthMapDetail,
-} from '@/core/tools/depth-map'
+import { DEPTH_MAP_DETAILS, type DepthMapDetail } from '@/core/tools/depth-map'
+import { DEPTH_DETAIL_SPEC } from '@/core/tools/tool-option-choice-specs'
 import { Switch } from '@/ui/form/Switch'
 
 import { OptionRow } from './option-row'
@@ -16,9 +13,10 @@ import { toolOptionsKey } from './tool-options-key'
 import { ToolPanelFooter } from './tool-panel-footer'
 import { useToolPanelKeyDown } from './use-panel-keydown'
 
-const DETAIL_DESCRIPTIONS: Record<DepthMapDetail, string> = {
-  standard: 'Faster, fewer depth steps',
-  high: 'Larger input side, finer depth',
+function detailChoice(detail: DepthMapDetail) {
+  return DEPTH_DETAIL_SPEC.choices.find((choice) => {
+    return choice.value === detail
+  })
 }
 
 /**
@@ -44,12 +42,14 @@ export function DepthPanel(props: ToolPanelProps) {
             setDetail(option)
           }
 
+          const choice = detailChoice(option)
+
           return (
             <OptionRow
               key={option}
               selected={detail === option}
-              title={DEPTH_MAP_DETAIL_LABELS[option]}
-              subtitle={DETAIL_DESCRIPTIONS[option]}
+              title={choice?.label ?? option}
+              subtitle={choice?.detail ?? ''}
               onSelect={handleSelect}
             />
           )

@@ -4,6 +4,7 @@ import { isNil } from 'lodash-es'
 
 import type { RESTORE_KINDS } from '@/core/tools/restore'
 import { RESTORE_COLOR_EXISTS_MESSAGE } from '@/core/tools/restore-gate'
+import { RESTORE_KIND_SPEC } from '@/core/tools/tool-option-choice-specs'
 
 import { RestoreRow } from './restore-row'
 import { ToolGroupHeader } from './tool-group-header'
@@ -11,28 +12,22 @@ import { useBuiltinModels } from './use-builtin-models'
 
 export type RestoreKind = (typeof RESTORE_KINDS)[number]
 
-interface RestoreRowSpec {
-  title: string
-  description: string
-  modelId: string
+const RESTORE_MODEL_BY_KIND: Record<RestoreKind, string> = {
+  faces: 'gfpgan-1-4',
+  denoise: 'nafnet-sidd',
+  colorize: 'ddcolor-tiny',
 }
 
-const RESTORE_ROWS: Record<RestoreKind, RestoreRowSpec> = {
-  faces: {
-    title: 'Faces',
-    description: 'Repairs human faces. Not for stylized or masked faces.',
-    modelId: 'gfpgan-1-4',
-  },
-  denoise: {
-    title: 'Denoise',
-    description: 'Remove noise and grain',
-    modelId: 'nafnet-sidd',
-  },
-  colorize: {
-    title: 'Colorize',
-    description: 'Add color to a black and white photo',
-    modelId: 'ddcolor-tiny',
-  },
+function rowOf(kind: RestoreKind) {
+  const choice = RESTORE_KIND_SPEC.choices.find((candidate) => {
+    return candidate.value === kind
+  })
+
+  return {
+    title: choice?.label ?? kind,
+    description: choice?.detail ?? '',
+    modelId: RESTORE_MODEL_BY_KIND[kind],
+  }
 }
 
 function reasonFor(kind: RestoreKind, hasColor: boolean): string | null {
@@ -64,7 +59,7 @@ export function RestoreRows(props: RestoreRowsProps) {
       <ToolGroupHeader label="Built in" />
 
       {props.kinds.map((rowKind) => {
-        const row = RESTORE_ROWS[rowKind]
+        const row = rowOf(rowKind)
 
         const model = models.find((entry) => {
           return entry.id === row.modelId

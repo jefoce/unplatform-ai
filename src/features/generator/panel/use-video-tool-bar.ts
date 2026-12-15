@@ -3,6 +3,8 @@
 import { isNil } from 'lodash-es'
 
 import type { ToolKind } from '@/core/tools/tool-kind'
+import { buildToolOptions } from '@/core/tools/tool-option-request'
+import { toolEngineKey } from '@/core/tools/tool-option-specs'
 import { sourceBinding, toolInputsWithSource } from '@/features/generator/generate/tool-bar-body'
 import { startToolBarRun } from '@/features/generator/generate/tool-bar-run'
 import { useGeneratorStore } from '@/features/generator/store/store'
@@ -62,16 +64,20 @@ export function useVideoToolBar(): VideoToolBar {
 
     const kind = toolKind
     const engine = source?.engine ?? remembersEngine(readToolEngines(), kind)
+    const runInputs = toolInputsWithSource(inputs, source)
+    const extraValues = useVideoToolModeStore.getState().optionValuesBySource[toolEngineKey(source)]
+    const toolOptions = buildToolOptions({ kind, source, inputs: runInputs, extraValues })
 
     void startToolBarRun({
       kind,
       media: input.mediaKind,
       source: input.source,
       fromVersionId: input.versionId,
-      inputs: toolInputsWithSource(inputs, source),
+      inputs: runInputs,
       engine,
       tab: useGeneratorStore.getState().tab,
       binding: sourceBinding(source),
+      toolOptions,
     })
       .then(({ isDuplicate }) => {
         rememberToolEngine(kind, engine)

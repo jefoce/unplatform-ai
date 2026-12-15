@@ -39,7 +39,7 @@ export function useRestorePanel(params: UseRestorePanelParams) {
   const { restoreSources, isLoading } = useToolSources(item.recordKind)
   const [customSource, setCustomSource] = useState<ToolAvailabilityEntry | null>(null)
   const [runMessage, setRunMessage] = useState<string | null>(null)
-  const optionValues = useToolOptionValues(customSource, [])
+  const optionValues = useToolOptionValues('restore', customSource)
 
   const runRestore = (kind: RestoreKind) => {
     const run = () => {

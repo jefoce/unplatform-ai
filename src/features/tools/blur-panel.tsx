@@ -2,6 +2,7 @@
 
 import type { KeyboardEvent } from 'react'
 
+import { FOCUS_SPEC, STRENGTH_SPEC } from '@/core/tools/tool-option-number-specs'
 import { Slider } from '@/ui/Slider'
 
 import { BlurFocusRow } from './blur-focus-row'
@@ -67,7 +68,7 @@ export function BlurPanel(props: ToolPanelProps) {
 
       <div className="space-y-2">
         <div className="flex items-center justify-between text-xs">
-          <span className="font-medium text-fg">Blur</span>
+          <span className="font-medium text-fg">{STRENGTH_SPEC.label}</span>
           <span className="text-fg-2 tabular-nums">{strength}</span>
         </div>
 
@@ -76,14 +77,14 @@ export function BlurPanel(props: ToolPanelProps) {
           min={range.min}
           max={range.max}
           step={range.step}
-          ariaLabel="Blur"
+          ariaLabel={STRENGTH_SPEC.label}
           onValueChange={handleStrengthChange}
         />
 
         <BlurFocusRow
           focus={focus}
           isAuto={isAutoFocus}
-          range={range}
+          range={{ min: FOCUS_SPEC.min, max: FOCUS_SPEC.max, step: FOCUS_SPEC.step }}
           onFocusChange={setFocus}
           onAuto={setAutoFocus}
         />

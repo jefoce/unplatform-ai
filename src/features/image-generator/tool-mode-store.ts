@@ -7,6 +7,7 @@ import type { MediaKind } from '@/core/media/media-types'
 import type { ToolSource } from '@/core/schemas/tool-record'
 import type { ToolInputs } from '@/core/tools/tool-inputs'
 import type { ToolKind } from '@/core/tools/tool-kind'
+import type { ToolOptionValue } from '@/core/tools/tool-option-spec-types'
 import type { ToolAvailabilityEntry } from '@/core/tools/tool-types'
 import { defaultToolInputs } from '@/features/generator/generate/tool-bar-body'
 
@@ -18,17 +19,29 @@ export interface ToolModeInput {
   versionId: string | null
 }
 
+type OptionValueMap = Record<string, ToolOptionValue>
+
+type OptionValuesBySource = Record<string, OptionValueMap>
+
+interface SetOptionValueParams {
+  sourceKey: string
+  name: string
+  value: ToolOptionValue
+}
+
 export interface ToolModeState {
   toolKind: ToolKind | null
   input: ToolModeInput | null
   inputs: ToolInputs | null
   source: ToolAvailabilityEntry | null
   sourceByTool: Partial<Record<ToolKind, ToolAvailabilityEntry>>
+  optionValuesBySource: OptionValuesBySource
   enter: (tool: ToolKind) => void
   exit: () => void
   setInput: (input: ToolModeInput | null) => void
   setInputs: (inputs: ToolInputs) => void
   setSource: (source: ToolAvailabilityEntry | null) => void
+  setOptionValue: (params: SetOptionValueParams) => void
 }
 
 /**
@@ -44,6 +57,7 @@ export function createToolModeStore() {
       inputs: null,
       source: null,
       sourceByTool: {},
+      optionValuesBySource: {},
       enter: (tool) => {
         // The picked input is per tab, so a tool switch keeps it.
         set((state) => {
@@ -51,11 +65,12 @@ export function createToolModeStore() {
             toolKind: tool,
             inputs: defaultToolInputs(tool),
             source: state.sourceByTool[tool] ?? null,
+            optionValuesBySource: {},
           }
         })
       },
       exit: () => {
-        set({ toolKind: null, input: null, inputs: null, source: null })
+        set({ toolKind: null, input: null, inputs: null, source: null, optionValuesBySource: {} })
       },
       setInput: (input) => {
         set({ input })
@@ -70,6 +85,18 @@ export function createToolModeStore() {
           }
 
           return { source, sourceByTool: { ...state.sourceByTool, [state.toolKind]: source } }
+        })
+      },
+      setOptionValue: ({ sourceKey, name, value }) => {
+        set((state) => {
+          const existing = state.optionValuesBySource[sourceKey] ?? {}
+
+          return {
+            optionValuesBySource: {
+              ...state.optionValuesBySource,
+              [sourceKey]: { ...existing, [name]: value },
+            },
+          }
         })
       },
     }

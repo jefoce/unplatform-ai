@@ -113,6 +113,9 @@ function renderPanel(props: HarnessProps = {}) {
     onRun: vi.fn(),
     onCancel: vi.fn(),
     onDownload: vi.fn(),
+    extraOptions: [],
+    optionValues: {},
+    handleOptionChange: vi.fn(),
     onRefine: () => {
       openMaskEditor(imageItem(), props.versionId ?? undefined)
     },

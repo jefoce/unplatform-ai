@@ -1,15 +1,13 @@
 'use client'
 
 import { useState } from 'react'
-import { isNil } from 'lodash-es'
 
-import type { UpaiToolOption } from '@/core/protocol/upai-tools'
+import { STRENGTH_SPEC } from '@/core/tools/tool-option-number-specs'
+import { numberRangeOf } from '@/core/tools/tool-option-resolve'
 import type { ToolAvailabilityEntry } from '@/core/tools/tool-types'
 
-import { type NumberOptionRange, numberOptionRange, toolOptionOf } from './tool-options'
+import { type NumberOptionRange } from './tool-options'
 import { useToolOptionValues } from './use-tool-option-values'
-
-const STRENGTH_FALLBACK = { min: 0, max: 100, step: 1, value: 40 }
 
 interface StrengthState {
   sourceKey: string
@@ -21,12 +19,16 @@ interface UseBlurSettingsParams {
   sourceKey: string
 }
 
-function strengthRangeOf(option: UpaiToolOption | null): NumberOptionRange {
-  if (isNil(option)) {
-    return STRENGTH_FALLBACK
-  }
+function strengthRangeOf(source: ToolAvailabilityEntry | null): NumberOptionRange {
+  const range = numberRangeOf(STRENGTH_SPEC, source)
+  const floor = STRENGTH_SPEC.defaultValue ?? STRENGTH_SPEC.min
 
-  return numberOptionRange(option, STRENGTH_FALLBACK)
+  return {
+    min: range.min,
+    max: range.max,
+    step: range.step,
+    value: range.defaultValue ?? floor,
+  }
 }
 
 /**
@@ -34,8 +36,8 @@ function strengthRangeOf(option: UpaiToolOption | null): NumberOptionRange {
  */
 export function useBlurSettings(params: UseBlurSettingsParams) {
   const { customSource, sourceKey } = params
-  const range = strengthRangeOf(toolOptionOf(customSource, 'strength'))
-  const optionValues = useToolOptionValues(customSource, ['strength'])
+  const range = strengthRangeOf(customSource)
+  const optionValues = useToolOptionValues('blur_background', customSource)
 
   const [strengthState, setStrengthState] = useState<StrengthState>({
     sourceKey,

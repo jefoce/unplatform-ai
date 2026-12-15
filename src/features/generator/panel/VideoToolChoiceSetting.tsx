@@ -1,0 +1,44 @@
+'use client'
+
+import type { ToolInputs } from '@/core/tools/tool-inputs'
+import { resolvedChoices, resolvedChoiceValue } from '@/core/tools/tool-option-resolve'
+import type { ToolChoiceSpec } from '@/core/tools/tool-option-spec-types'
+import type { ToolAvailabilityEntry } from '@/core/tools/tool-types'
+
+import { SettingsOptionPopover } from '../options/SettingsOptionPopover'
+
+interface VideoToolChoiceSettingProps {
+  spec: ToolChoiceSpec
+  inputs: ToolInputs
+  source: ToolAvailabilityEntry | null
+  onPick: (spec: ToolChoiceSpec, value: string) => void
+}
+
+/**
+ * One tool choice rendered with the panel settings trigger.
+ */
+export function VideoToolChoiceSetting(props: VideoToolChoiceSettingProps) {
+  const { spec, inputs, source } = props
+  const choices = resolvedChoices(spec, source)
+  const labels: Record<string, string> = {}
+
+  for (const choice of choices) {
+    labels[choice.value] = choice.chipLabel
+  }
+
+  const handleValueChange = (value: string): void => {
+    props.onPick(spec, value)
+  }
+
+  return (
+    <SettingsOptionPopover
+      label={spec.label}
+      options={choices.map((choice) => {
+        return choice.value
+      })}
+      labels={labels}
+      value={resolvedChoiceValue({ spec, source, inputs })}
+      onValueChange={handleValueChange}
+    />
+  )
+}

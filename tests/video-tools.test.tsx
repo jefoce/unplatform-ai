@@ -251,6 +251,9 @@ describe('video tool panels', () => {
       onEdgeChange: vi.fn(),
       onRun: vi.fn(),
       download: downloadStub(),
+      extraOptions: [],
+      optionValues: {},
+      handleOptionChange: vi.fn(),
     }
 
     render(<MattingPopover item={videoCard()} versionId={null} onClose={vi.fn()} />)

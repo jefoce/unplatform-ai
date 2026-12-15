@@ -1,11 +1,11 @@
 'use client'
 
 import type { UpaiToolOption } from '@/core/protocol/upai-tools'
+import { type ToolOptionValue } from '@/core/tools/tool-option-spec-types'
 import type { ToolAvailabilityEntry } from '@/core/tools/tool-types'
 
 import { PanelSourceRow } from './panel-source-row'
 import { PanelToolOptions } from './panel-tool-options'
-import type { ToolOptionValue } from './panels/tool-options'
 import { ToolGroupHeader } from './tool-group-header'
 import { toolSourceKey, toolSourceKeyOrNull } from './tool-sources'
 
