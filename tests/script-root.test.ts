@@ -1,12 +1,36 @@
 import path from 'node:path'
+import type * as NodeUrl from 'node:url'
 
-import { describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { projectRoot } from '../scripts/lib/root.mjs'
+
+const host = vi.hoisted(() => {
+  return { isWindows: process.platform === 'win32' }
+})
+
+vi.mock('node:url', async (importOriginal) => {
+  const actual = await importOriginal<typeof NodeUrl>()
+
+  return {
+    ...actual,
+    fileURLToPath: (url: URL | string, options?: NodeUrl.FileUrlToPathOptions) => {
+      // Without an explicit target, fileURLToPath follows the host platform.
+      const isWindows = options?.windows ?? host.isWindows
+
+      return actual.fileURLToPath(url, { windows: isWindows })
+    },
+  }
+})
 
 const WIN_URL = 'file:///D:/a/unplatform-ai/scripts/lib/root.mjs'
 
 describe('script root helper', () => {
+  beforeEach(() => {
+    // Run both cases under Windows host rules on every OS.
+    host.isWindows = true
+  })
+
   it('turns a win32 file URL into a drive path without a leading slash', () => {
     const root = projectRoot(WIN_URL, 'win32')
 
