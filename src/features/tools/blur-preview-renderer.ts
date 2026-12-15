@@ -3,17 +3,12 @@
 import { isNil } from 'lodash-es'
 
 import { messageOf } from '@/core/errors'
-import type { BlurPreviewRequest, BlurPreviewResponse } from '@/core/tools/blur-background'
+import type { BlurPreviewRequest } from '@/core/tools/blur-background'
 import { previewBlur } from '@/lib/api/tools'
 
-import {
-  blurPreviewCacheKey,
-  previewRequestOf,
-  readPreview,
-  rememberPreview,
-} from './blur-preview-cache'
+import { blurPreviewCacheKey, previewRequestOf, readPreview } from './blur-preview-cache'
+import { commitPreview, type PreviewSnapshot } from './blur-preview-commit'
 import type { BlurPreviewState } from './blur-preview-state'
-import { useBlurPreviewStore } from './blur-preview-store'
 
 /**
  * One throttle window for a live drag. A frame starts at most once per window,
@@ -41,12 +36,6 @@ interface PreviewTarget {
   maxSide: number
 }
 
-interface PreviewSnapshot {
-  image: string
-  depth: string | null
-  focusDepth: number | null
-}
-
 interface LoadPreviewParams {
   request: BlurPreviewRequest
   signal: AbortSignal
@@ -55,40 +44,6 @@ interface LoadPreviewParams {
   isPublish: boolean
   onDone: (snapshot: PreviewSnapshot) => void
   onFailed: (error: string) => void
-}
-
-interface CommitPreviewParams {
-  request: BlurPreviewRequest
-  result: BlurPreviewResponse
-  cacheKey: string
-  isPublish: boolean
-  onDone: (snapshot: PreviewSnapshot) => void
-}
-
-function commitPreview(params: CommitPreviewParams): void {
-  const { request, result, cacheKey, isPublish, onDone } = params
-
-  const snapshot: PreviewSnapshot = {
-    image: result.image,
-    depth: result.depth ?? null,
-    focusDepth: result.focusDepth ?? null,
-  }
-
-  const band = result.band ?? null
-
-  rememberPreview(cacheKey, { ...snapshot, band })
-  onDone(snapshot)
-
-  if (!isPublish) {
-    return
-  }
-
-  useBlurPreviewStore.getState().show({
-    recordId: request.recordId,
-    versionId: request.versionId,
-    band,
-    ...snapshot,
-  })
 }
 
 async function loadPreview(params: LoadPreviewParams): Promise<void> {
@@ -279,10 +234,27 @@ class BlurPreviewRenderer implements PreviewRenderer {
 
   private start(target: PreviewTarget): void {
     const cacheKey = blurPreviewCacheKey(target)
+    const request = previewRequestOf(target)
+
+    const handleDone = (snapshot: PreviewSnapshot): void => {
+      this.deps.setState(() => {
+        return { ...snapshot, isRunning: false, error: null }
+      })
+    }
 
     this.rendered = target
 
-    if (!isNil(readPreview(cacheKey))) {
+    const cached = readPreview(cacheKey)
+
+    if (!isNil(cached)) {
+      commitPreview({
+        request,
+        result: cached,
+        cacheKey,
+        isPublish: this.deps.isPublish(),
+        onDone: handleDone,
+      })
+
       return
     }
 
@@ -292,12 +264,6 @@ class BlurPreviewRenderer implements PreviewRenderer {
     const controller = new AbortController()
 
     this.controller = controller
-
-    const handleDone = (snapshot: PreviewSnapshot): void => {
-      this.deps.setState(() => {
-        return { ...snapshot, isRunning: false, error: null }
-      })
-    }
 
     const handleFailed = (error: string): void => {
       this.deps.setState((previous) => {
@@ -318,7 +284,7 @@ class BlurPreviewRenderer implements PreviewRenderer {
     })
 
     void loadPreview({
-      request: previewRequestOf(target),
+      request,
       signal: controller.signal,
       isCurrent: () => {
         return this.generation === current

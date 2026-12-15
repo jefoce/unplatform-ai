@@ -241,15 +241,16 @@ async function blurVersionPreview(context) {
     }
 
     // The throttled renderer can still be committing the last key when the loop
-    // returns. The preview clock starts once the final version is really on stage.
+    // returns, so wait for the final version to reach the stage first.
     await driver.waitFor(
       `document.querySelector('[role="dialog"] [data-version-stage]')?.getAttribute('data-version-stage') === ${JSON.stringify(finalId)}`,
       WAIT_MS,
       'the final version on stage',
     )
 
-    const settleStartedAt = Date.now()
-
+    // The expected request waits the same artificial delay and renders the
+    // final key on the one local tool slot. Start the settle clock after it
+    // returns so the poll window covers the preview commit and paint.
     const expected = await server.api('/api/tools/blur-preview', {
       method: 'POST',
       body: JSON.stringify({
@@ -260,7 +261,7 @@ async function blurVersionPreview(context) {
       }),
     })
     const expectedHash = previewHash(expected.image)
-    const deadline = settleStartedAt + PREVIEW_SETTLE_MS
+    const deadline = Date.now() + PREVIEW_SETTLE_MS
     let seen = { count: 0, hash: null }
 
     while (Date.now() < deadline) {

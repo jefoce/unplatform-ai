@@ -10,7 +10,8 @@ import { fileURLToPath } from 'node:url'
  * @returns {string}
  */
 export function projectRoot(moduleUrl = import.meta.url, platform = process.platform) {
-  const file = fileURLToPath(new URL('../..', moduleUrl))
+  const url = new URL('../..', moduleUrl)
+  const file = fileURLToPath(url, { windows: platform === 'win32' })
 
   if (platform === 'win32') {
     return path.win32.resolve(file.replace(/^\/(?=[A-Za-z]:)/, ''))
