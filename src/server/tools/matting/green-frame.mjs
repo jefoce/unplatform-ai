@@ -1,5 +1,5 @@
 // @ts-check
-import sharp from 'sharp'
+import sharp from '../onnx/sharp-engine.mjs'
 
 /**
  * @typedef {object} FramePixels

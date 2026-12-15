@@ -1,5 +1,5 @@
 // @ts-check
-import sharp from 'sharp'
+import sharp from '../onnx/sharp-engine.mjs'
 
 import { decodeUpscale, encodeRaw } from '../onnx/image-decode.mjs'
 import { planTiles } from '../onnx/tiling.mjs'

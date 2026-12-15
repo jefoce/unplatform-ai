@@ -51,6 +51,22 @@ function isProgressOnlyChange(local: GenerationRecord, polled: GenerationRecord)
   )
 }
 
+interface RecordNeedsPatchParams {
+  item: GenerationRecord
+  polled: GenerationRecord | undefined
+  epoch: number
+}
+
+function recordNeedsPatch(params: RecordNeedsPatchParams): boolean {
+  const { item, polled, epoch } = params
+
+  if (isNil(polled) || favoriteChangedSince(item.id, epoch) || isNewerRecord(item, polled)) {
+    return false
+  }
+
+  return !isProgressOnlyChange(item, polled)
+}
+
 /**
  * Replaces matching records in one page.
  * Keeps order, cursors and the polled count.
@@ -65,11 +81,11 @@ export function patchPage(params: PatchPageParams): GenerationListResult {
   const replacement = (item: GenerationRecord): GenerationRecord | undefined => {
     const polled = byId.get(item.id)
 
-    if (isNil(polled) || !canReplace(item.id) || isNewerRecord(item, polled)) {
+    if (isNil(polled) || !canReplace(item.id)) {
       return undefined
     }
 
-    if (isProgressOnlyChange(item, polled)) {
+    if (!recordNeedsPatch({ item, polled, epoch })) {
       return undefined
     }
 
@@ -134,6 +150,42 @@ export function patchPages(params: PatchPagesParams): GenerationListResult[] | u
   }
 
   return pages
+}
+
+interface PollChangesPagesParams {
+  records: GenerationRecord[]
+  items: GenerationRecord[]
+  activeCount: number
+  currentActiveCount: number
+  epoch: number
+}
+
+/**
+ * True when a poll would change a loaded page.
+ * A progress-only tick skips mutate so the feed stays quiet.
+ */
+export function pollChangesPages(params: PollChangesPagesParams): boolean {
+  const { records, items, activeCount, currentActiveCount, epoch } = params
+
+  if (activeCount !== currentActiveCount) {
+    return true
+  }
+
+  const localById = new Map(
+    records.map((record) => {
+      return [record.id, record]
+    }),
+  )
+
+  return items.some((polled) => {
+    const item = localById.get(polled.id)
+
+    if (isNil(item)) {
+      return true
+    }
+
+    return recordNeedsPatch({ item, polled, epoch })
+  })
 }
 
 interface FavoriteFromHistoryPagesParams {

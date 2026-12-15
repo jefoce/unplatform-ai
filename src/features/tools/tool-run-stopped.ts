@@ -3,7 +3,8 @@ import { isNil } from 'lodash-es'
 import type { ToolCreateBody } from '@/core/api/tools'
 import type { ToolRecord } from '@/core/schemas/tool-record'
 
-import { metaOf, runMeta, startToolRun, useToolRunStore } from './tool-run'
+import { runMeta, startToolRun, useToolRunStore } from './tool-run'
+import { metaOf } from './tool-run-meta'
 
 /**
  * Rebuilds the create body from a stored record, so it can run again.

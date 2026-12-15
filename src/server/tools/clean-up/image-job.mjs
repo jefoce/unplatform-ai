@@ -1,5 +1,5 @@
 // @ts-check
-import sharp from 'sharp'
+import sharp from '../onnx/sharp-engine.mjs'
 
 import { clampByte } from '../onnx/image-bytes.mjs'
 import { decodeRgba, encodeRaw, readMetadata } from '../onnx/image-decode.mjs'

@@ -1,0 +1,50 @@
+import 'server-only'
+
+import { isNil } from 'lodash-es'
+
+import { ENGINE_THREAD_CAP } from '../onnx/execution-providers.mjs'
+import type { RawEncoderParams } from './raw-frames'
+
+/**
+ * Builds ffmpeg args for one raw rgb24 encode and caps the x264 threads.
+ */
+export function rawEncoderArgs(params: RawEncoderParams): string[] {
+  const { outPath, sourcePath, width, height, fps, audioCodec, scaleTo } = params
+  const { shouldKeepAudio = true } = params
+
+  const args = [
+    '-f',
+    'rawvideo',
+    '-pix_fmt',
+    'rgb24',
+    '-s',
+    `${String(width)}x${String(height)}`,
+    '-r',
+    String(fps),
+    '-i',
+    'pipe:0',
+    '-i',
+    sourcePath,
+    '-map',
+    '0:v:0',
+    '-map',
+    '1:a:0?',
+  ]
+
+  if (!isNil(scaleTo)) {
+    args.push('-vf', `scale=${String(scaleTo.width)}:${String(scaleTo.height)}`)
+  }
+
+  args.push('-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-crf', '18', '-preset', 'medium')
+  args.push('-threads', String(ENGINE_THREAD_CAP))
+
+  if (!shouldKeepAudio) {
+    args.push('-an')
+  } else if (!isNil(audioCodec)) {
+    args.push('-c:a', 'copy')
+  }
+
+  args.push('-y', outPath)
+
+  return args
+}

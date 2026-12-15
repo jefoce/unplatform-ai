@@ -1,6 +1,7 @@
 import 'server-only'
 
 import { spawn } from 'node:child_process'
+import os from 'node:os'
 
 import { isNil } from 'lodash-es'
 
@@ -8,6 +9,9 @@ import { VIDEO_FRAME_WINDOW } from '@/core/constants'
 import type { PixelSize } from '@/core/media/geometry'
 
 import { assertFfmpeg, FfmpegError, trackFfmpeg } from '../../media/ffmpeg'
+import { ENGINE_THREAD_CAP } from '../onnx/execution-providers.mjs'
+import { lowerProcessPriority, niceSpawnPlan } from '../onnx/process-priority'
+import { rawEncoderArgs } from './raw-encoder-args'
 
 export interface RawFramesParams {
   sourcePath: string
@@ -79,7 +83,19 @@ export async function* readRawFrames(params: RawFramesParams): AsyncGenerator<Bu
   const frameBytes = width * height * 3
 
   const child = spawnRawFfmpeg(
-    ['-i', sourcePath, '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-fps_mode', 'passthrough', 'pipe:1'],
+    [
+      '-threads',
+      String(ENGINE_THREAD_CAP),
+      '-i',
+      sourcePath,
+      '-f',
+      'rawvideo',
+      '-pix_fmt',
+      'rgb24',
+      '-fps_mode',
+      'passthrough',
+      'pipe:1',
+    ],
     signal,
   )
 
@@ -176,11 +192,20 @@ function spawnRawFfmpeg(args: string[], signal: AbortSignal) {
     throw new Error('ffmpeg binary not found')
   }
 
-  const child = spawn(bin.path, ['-hide_banner', '-loglevel', 'error', ...args], {
+  const plan = niceSpawnPlan({
+    command: bin.path,
+    args: ['-hide_banner', '-loglevel', 'error', ...args],
+  })
+
+  const child = spawn(plan.command, plan.args, {
     stdio: ['pipe', 'pipe', 'pipe'],
   })
 
   trackFfmpeg(child)
+
+  if (!plan.isWrapped) {
+    lowerProcessPriority({ pid: child.pid, setPriority: os.setPriority, label: 'ffmpeg' })
+  }
 
   const kill = () => {
     child.kill('SIGKILL')
@@ -199,52 +224,12 @@ function spawnRawFfmpeg(args: string[], signal: AbortSignal) {
   return child
 }
 
-function encoderArgs(params: RawEncoderParams): string[] {
-  const { outPath, sourcePath, width, height, fps, audioCodec, scaleTo } = params
-  const { shouldKeepAudio = true } = params
-
-  const args = [
-    '-f',
-    'rawvideo',
-    '-pix_fmt',
-    'rgb24',
-    '-s',
-    `${String(width)}x${String(height)}`,
-    '-r',
-    String(fps),
-    '-i',
-    'pipe:0',
-    '-i',
-    sourcePath,
-    '-map',
-    '0:v:0',
-    '-map',
-    '1:a:0?',
-  ]
-
-  if (!isNil(scaleTo)) {
-    args.push('-vf', `scale=${String(scaleTo.width)}:${String(scaleTo.height)}`)
-  }
-
-  args.push('-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-crf', '18', '-preset', 'medium')
-
-  if (!shouldKeepAudio) {
-    args.push('-an')
-  } else if (!isNil(audioCodec)) {
-    args.push('-c:a', 'copy')
-  }
-
-  args.push('-y', outPath)
-
-  return args
-}
-
 /**
  * Encodes rgb24 frames written to stdin and copies the source audio.
  */
 export function openRawEncoder(params: RawEncoderParams): RawFramesEncoder {
   const { signal } = params
-  const args = encoderArgs(params)
+  const args = rawEncoderArgs(params)
 
   const child = spawnRawFfmpeg(args, signal)
   const stdin = child.stdin

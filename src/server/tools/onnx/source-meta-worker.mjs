@@ -1,5 +1,7 @@
 // @ts-check
-import sharp from 'sharp'
+import './early-priority.mjs'
+
+import sharp from './sharp-engine.mjs'
 
 process.on('message', (message) => {
   const request = /** @type {{ id?: number, sourcePath?: string, maxImagePixels?: number }} */ (

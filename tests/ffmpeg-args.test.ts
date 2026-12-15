@@ -8,6 +8,7 @@ import { extractBoundaryFrame } from '@/server/media/boundary-frame'
 import { getCompatMedia } from '@/server/media/compat'
 import { extractFrame, makeTestVideo } from '@/server/media/ffmpeg'
 import { ffmpegBinaryName, isRunnableFile } from '@/server/media/ffmpeg-binary'
+import { ffmpegThreadedArgs } from '@/server/media/ffmpeg-threads'
 import { probeVideo } from '@/server/tools/video/frames'
 import { mockUpscaleClip } from '@/server/tools/video/mock'
 import { openRawEncoder, readRawFrames } from '@/server/tools/video/raw-frames'
@@ -57,6 +58,25 @@ beforeAll(async () => {
 
 afterAll(async () => {
   await fs.rm(root, { recursive: true, force: true })
+})
+
+describe('ffmpeg thread arguments', () => {
+  it('adds the shared engine thread cap to input and output', () => {
+    expect(ffmpegThreadedArgs(['-i', 'in.mp4', '-y', 'out.mp4'])).toEqual([
+      '-threads',
+      '4',
+      '-i',
+      'in.mp4',
+      '-y',
+      '-threads',
+      '4',
+      'out.mp4',
+    ])
+  })
+
+  it('keeps an empty command empty', () => {
+    expect(ffmpegThreadedArgs([])).toEqual([])
+  })
 })
 
 describe('ffmpeg binary resolution', () => {

@@ -306,6 +306,8 @@ Adding a model:
 
 The media caps use `createLimiter` (`src/server/sync/limiter.ts`). `globalState` keeps one singleton per process even when Next loads a module twice. `server.lock` prevents two servers from sharing one data folder. Health returns the boot nonce publicly, and a live owner with the same nonce makes the new process exit with code 75. A stale lock is replaced.
 
+Engine, sharp and ffmpeg work share `ENGINE_THREAD_CAP` = 4: ONNX intra-op threads, server and engine sharp concurrency, and ffmpeg `-threads`. On Linux nice is per thread, so the engine child is started through `nice` and also lowers its own main thread in `early-priority.mjs` before ONNX or tool modules load; later threads inherit the value. On Windows the engine child keeps process-wide `BELOW_NORMAL` priority. Local tool runs lower sharp and other background server threads on Linux while the main loop stays normal, and lower and restore the process priority class on macOS and Windows. ffmpeg children start below normal on every platform. `E2E=1 E2E_ENGINE_PRIORITY=normal` disables the lowering for comparisons.
+
 Update checks run 15 s after launch, then every 12 h while auto-check is on (`UPDATE_CHECK_DELAY_MS`, `UPDATE_CHECK_INTERVAL_MS`). The toast and Settings share one install action, which keeps the downloaded bytes for a retry after cancel. Every install stops the server first. A failed install clears the stop flags, starts the sidecar again and waits for ready before the error reaches the UI, so the app stays usable on the running version. A failed restart is appended to the same message, and the raw installer error goes only to the desktop log.
 
 ## 9. Secrets and session
@@ -334,7 +336,7 @@ Only `src/lib/platform/desktop.ts` imports Tauri packages. Features call the `Pl
 
 ### Glass levels and the fallback probe
 
-Levels are `full`, `light` and `off`. The stored default is `full`. Linux offers only `light` and `off`, and a stored `full` is clamped to `light` because backdrop blur renders wrong there. `full` runs a probe on load and on window focus: frame durations over `FALLBACK_PROBE_MS` = 2 s, nearest-rank p95, and a p95 above `FALLBACK_P95_MS` = 25 ms drops the effective level to `light` without changing the stored choice. Light uses an 88% tint and no blur, Full an 80% tint plus blur. Controls use a tint and rim without a backdrop filter. Controls nested inside a glass surface use `glass-control` for tint and rim, never an opaque fill.
+Levels are `full`, `light` and `off`. The stored default is `full`. Linux offers only `light` and `off`, and a stored `full` is clamped to `light` because backdrop blur renders wrong there. `full` runs a probe on load and on window focus: frame durations over `FALLBACK_PROBE_MS` = 2 s, nearest-rank p95, and a p95 above `FALLBACK_P95_MS` = 25 ms drops the effective level to `light` without changing the stored choice. Light uses an 88% tint and no blur, Full an 80% tint plus blur. Controls use a tint and rim without a backdrop filter. Controls nested inside a glass surface use `glass-control` for tint and rim, never an opaque fill. The perf suite compares requested Full (applied Light on Linux) with Off during a mock tool run at 1440 in `perf/linux-glass-tool-run` and reports both rows in the perf summary.
 
 ## 11. Bounds
 
@@ -416,6 +418,7 @@ Levels are `full`, `light` and `off`. The stored default is `full`. Linux offers
 | `IMAGE_ROW_OVERSCAN`              | 2                                                    | Masonry rows rendered outside the viewport                                     |
 | `IMAGE_SUBMIT_PARALLEL`           | 2                                                    | Image submit calls running at once                                             |
 | `INFER_DEADLINE_MS`               | 300000                                               | Longest one engine inference may run before the child counts as hung           |
+| `LIVE_PROGRESS_INTERVAL_MS`       | 250                                                  | Minimum gap between live progress store updates                                |
 | `LOCK_BOOT_GRACE_MS`              | 60000                                                | Live owner with a younger lock is still starting                               |
 | `LOW_RES_MIN_PX`                  | 300                                                  | Low-resolution threshold                                                       |
 | `MAX_ACTIVE_JOBS`                 | 4                                                    | Active video generations allowed at once                                       |
@@ -504,6 +507,7 @@ Levels are `full`, `light` and `off`. The stored default is `full`. Linux offers
 | `THUMB_TOUCH_MS`                  | 86400000                                             | Thumb mtime refresh interval                                                   |
 | `THUMB_UNUSED_DAYS`               | 30                                                   | Thumb cache retention                                                          |
 | `THUMB_WIDTH`                     | 320                                                  | Thumbnail width                                                                |
+| `TOOL_BACKGROUND_PRIORITY_WATCH_MS` | 100                                                  | Recheck interval for lowered Linux server threads during a tool run            |
 | `TOOL_LOCAL_PARALLEL`             | 1                                                    | Built-in tool jobs that run at once                                            |
 | `TOOL_MEMORY_BUDGET_BYTES`        | 1073741824                                           | Most bytes one tool step may hold in memory before it spills to disk           |
 | `TOOL_RUN_POLL_MS`                | 750                                                  | Progress poll interval for one running tool                                    |

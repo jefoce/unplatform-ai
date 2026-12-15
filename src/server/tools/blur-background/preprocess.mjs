@@ -1,7 +1,7 @@
 // @ts-check
 import { open } from 'node:fs/promises'
 
-import sharp from 'sharp'
+import sharp from '../onnx/sharp-engine.mjs'
 
 import { rgbBytes, unitByte } from '../onnx/image-bytes.mjs'
 import { decodeRgba, toArrayBuffer } from '../onnx/image-decode.mjs'

@@ -1,3 +1,4 @@
+import { isFastTiming } from './fast-timing-gate.ts'
 import { isNonEmptyString } from './guards.ts'
 import type { Dict } from './utility-types'
 
@@ -20,16 +21,6 @@ export const IS_INLINED_E2E =
   process.env.NEXT_PUBLIC_E2E_FAST === '1' && process.env.NEXT_PUBLIC_E2E_BUILD === '1'
 
 /**
- * True when the server mock gate or an inlined e2e build selects fast timings.
- */
-function isFastTiming(env: Dict<string | undefined>): boolean {
-  const isServerE2E = env.E2E === '1' && env.E2E_FAST === '1' && env.OPENROUTER_MOCK === '1'
-  const isEnvBuild = env.NEXT_PUBLIC_E2E_FAST === '1' && env.NEXT_PUBLIC_E2E_BUILD === '1'
-
-  return env.E2E_FAST !== '0' && (isServerE2E || IS_INLINED_E2E || isEnvBuild)
-}
-
-/**
  * Picks the normal or the e2e fast value for one timing or bound constant.
  * E2E_FAST=0 forces normal before the mock gate or the build flag.
  * E2E_<NAME>_MS overrides both behind the same gate.
@@ -37,7 +28,7 @@ function isFastTiming(env: Dict<string | undefined>): boolean {
 export function fastTiming(params: FastTimingParams): number {
   const { name, normal, fast, env = process.env } = params
 
-  if (!isFastTiming(env)) {
+  if (!isFastTiming(env, IS_INLINED_E2E)) {
     return normal
   }
 
@@ -305,6 +296,12 @@ export const HISTORY_POLL_MS = fastTiming({
   normal: 4000,
   fast: 500,
 })
+
+/**
+ * Baseline floor between live progress store updates and Linux tool thread rechecks.
+ */
+export const LIVE_PROGRESS_INTERVAL_MS = 250
+export const TOOL_BACKGROUND_PRIORITY_WATCH_MS = 100
 
 /** Favorite ids kept so a slow poll cannot revert a recent pick. */
 export const MAX_FAVORITE_EPOCHS = 1000

@@ -196,7 +196,7 @@ export function threadModeFromEnv(env = process.env) {
  * Four threads is the default cap, so the engine leaves the web view frames.
  * Half the logical CPUs stays available through the E2E half mode.
  */
-const ENGINE_THREAD_CAP = 4
+export const ENGINE_THREAD_CAP = 4
 
 /**
  * Caps every session at four threads by default, below half the logical CPUs.

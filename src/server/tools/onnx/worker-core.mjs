@@ -1,4 +1,6 @@
 // @ts-check
+import './early-priority.mjs'
+
 import { parentPort } from 'node:worker_threads'
 
 import { assertLoadedRuntime } from './runtime-guard.mjs'

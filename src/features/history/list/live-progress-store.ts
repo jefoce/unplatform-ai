@@ -3,7 +3,10 @@
 import { isEqual, isNil } from 'lodash-es'
 import { create } from 'zustand'
 
+import { LIVE_PROGRESS_INTERVAL_MS } from '@/core/constants'
 import type { GenerationRecord } from '@/core/schemas/generation-record'
+
+type TimeoutId = ReturnType<typeof setTimeout>
 
 interface LiveProgressState {
   byId: Record<string, number>
@@ -48,9 +51,42 @@ export const useLiveProgressStore = create<LiveProgressState>((set) => {
   }
 })
 
+let pendingRecords: GenerationRecord[] | null = null
+let lastAppliedAt = -Infinity
+let flushTimer: TimeoutId | null = null
+
+function flushLiveProgress(): void {
+  flushTimer = null
+
+  if (isNil(pendingRecords)) {
+    return
+  }
+
+  const records = pendingRecords
+
+  pendingRecords = null
+  lastAppliedAt = Date.now()
+  useLiveProgressStore.getState().apply(records)
+}
+
 /**
- * Pushes the latest poll percents into the live store.
+ * Pushes the latest poll percents into the live store at most four times a second.
+ * The leading update stays immediate so a new percent lands without a visible delay.
  */
 export function syncLiveProgress(records: GenerationRecord[]): void {
-  useLiveProgressStore.getState().apply(records)
+  const now = Date.now()
+  const elapsed = now - lastAppliedAt
+
+  if (elapsed >= LIVE_PROGRESS_INTERVAL_MS && isNil(flushTimer)) {
+    lastAppliedAt = now
+    useLiveProgressStore.getState().apply(records)
+
+    return
+  }
+
+  pendingRecords = records
+
+  const delay = Math.max(0, LIVE_PROGRESS_INTERVAL_MS - elapsed)
+
+  flushTimer ??= setTimeout(flushLiveProgress, delay)
 }

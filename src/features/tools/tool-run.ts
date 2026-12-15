@@ -1,6 +1,6 @@
 'use client'
 
-import { isNil } from 'lodash-es'
+import { isEqual, isNil } from 'lodash-es'
 import { toast } from 'sonner'
 import { mutate } from 'swr'
 import { create } from 'zustand'
@@ -10,7 +10,6 @@ import type { ToolCreateBody } from '@/core/api/tools'
 import { TOOL_RUN_POLL_MS } from '@/core/constants'
 import { isRecordSource, type ToolRecord } from '@/core/schemas/tool-record'
 import { RESTORE_NO_FACES_MESSAGE } from '@/core/tools/restore-gate'
-import { toolKindForRole, toolLabelForRole } from '@/core/tools/tool-catalog'
 import { isRunActive, toolMaxWaitMs, type ToolRole } from '@/core/tools/tool-types'
 import { useHistoryVersionStore } from '@/features/shared/history-version-store'
 import { useHistoryViewerStore } from '@/features/shared/history-viewer-store'
@@ -21,6 +20,7 @@ import { refreshImages } from '@/lib/image-feed-refresh'
 
 import { syncToolRunActivity } from './tool-run-activity'
 import { activeRunRecordOf } from './tool-run-guard'
+import { metaOf } from './tool-run-meta'
 import type { ToolRunEntry, ToolRunMeta } from './tool-run-types'
 import { isStackNotFound, sourceRecordId, waitForRunVersion } from './tool-run-version'
 import { startToolOnce } from './tool-start-once'
@@ -41,7 +41,13 @@ export const useToolRunStore = create<ToolRunState>()(
     return {
       version: 0,
       update: (id, entry) => {
+        const previous = runEntries.get(id)
+
         runEntries.set(id, entry)
+
+        if (isEqual(previous, entry)) {
+          return
+        }
 
         set((state) => {
           return { version: state.version + 1 }
@@ -74,30 +80,6 @@ export const useToolRunStore = create<ToolRunState>()(
 )
 
 const NOOP = () => {}
-
-export function metaOf(body: ToolCreateBody): ToolRunMeta | null {
-  const kind = toolKindForRole(body.role)
-
-  if (isNil(kind)) {
-    return null
-  }
-
-  const label = toolLabelForRole(body.role)
-  const { source } = body
-
-  if (!isRecordSource(source)) {
-    // An upload run has no record yet. It still counts as a job, with no target.
-    return { recordId: '', itemId: '', kind, label, body }
-  }
-
-  return {
-    recordId: source.recordId,
-    itemId: source.outputId ?? source.recordId,
-    kind,
-    label,
-    body,
-  }
-}
 
 export type ToolProgressHandler = (progress: number | null) => void
 

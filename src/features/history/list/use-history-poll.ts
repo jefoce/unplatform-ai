@@ -13,7 +13,7 @@ import { fetchGenerationsByIds } from '@/lib/api/generations'
 import { currentFavoriteEpoch } from '@/lib/favorite-epoch'
 import { refreshHistoryFeeds } from '@/lib/history-feed-refresh'
 
-import { patchPages } from './history-pages'
+import { patchPages, pollChangesPages } from './history-pages'
 import { syncLiveProgress } from './live-progress-store'
 
 interface HistoryPagesMutator {
@@ -121,6 +121,18 @@ export function useHistoryPoll(params: HistoryPollParams): void {
         } // some ids no longer exist
 
         if (result.items.length === 0) {
+          return
+        }
+
+        const shouldPatch = pollChangesPages({
+          records: recordsRef.current,
+          items: result.items,
+          activeCount: result.activeCount,
+          currentActiveCount: activeCount,
+          epoch,
+        })
+
+        if (!shouldPatch) {
           return
         }
 

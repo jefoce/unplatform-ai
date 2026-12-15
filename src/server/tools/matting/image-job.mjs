@@ -1,5 +1,5 @@
 // @ts-check
-import sharp from 'sharp'
+import sharp from '../onnx/sharp-engine.mjs'
 
 import { decodeRgb, encodePng } from '../onnx/image-decode.mjs'
 

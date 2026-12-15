@@ -1,4 +1,5 @@
 import { gotoTab, openApp, pickerTab, resetLocal, setView, waitPicker } from '../lib/dom.mjs'
+import { withLinuxPlatform } from '../lib/linux-agent.mjs'
 import { explainFrameFailure, markStep, saveTrace } from '../lib/perf-attribution.mjs'
 import { recordFrameSample } from '../lib/perf-metrics.mjs'
 import {
@@ -17,6 +18,7 @@ import { installedModelsDir, seedImage, seedVideo } from '../lib/server.mjs'
 import { STORAGE_KEYS } from '../lib/storage-keys.mjs'
 
 const IMAGE_RECORDS = 24
+const LINUX_GLASS_IMAGES = 8
 const VIDEO_RECORDS = 8
 const IMAGE_BATCH = 4
 const VIDEO_BATCH = 8
@@ -339,7 +341,14 @@ async function warmupRun(context, params) {
 
 async function measureRun(context, params) {
   const { driver, server, width } = context
-  const { label, sourceIndex, switchToVideo, layoutName } = params
+  const {
+    label,
+    sourceIndex,
+    switchToVideo,
+    layoutName,
+    recordName = 'perf/tool-run-frames',
+    throwOnFailure = true,
+  } = params
 
   await prepareUpscale(context, sourceIndex)
   await driver.send('Performance.enable')
@@ -390,7 +399,7 @@ async function measureRun(context, params) {
   const cpuPercent = wallSeconds > 0 ? ((taskEnd - taskStart) / wallSeconds) * 100 : 0
 
   recordFrameSample({
-    name: 'perf/tool-run-frames',
+    name: recordName,
     sample: `${layoutName} ${String(width)}`,
     frameParams,
     mainThread,
@@ -398,7 +407,7 @@ async function measureRun(context, params) {
   })
 
   console.log(
-    `perf/tool-run-frames ${layoutName} ${String(width)}: cpu=${cpuPercent.toFixed(1)}% ${formatFrameReport('frames', frameParams)}`,
+    `${recordName} ${layoutName} ${String(width)}: cpu=${cpuPercent.toFixed(1)}% ${formatFrameReport('frames', frameParams)}`,
   )
 
   if (failure !== null) {
@@ -410,10 +419,12 @@ async function measureRun(context, params) {
 
     console.log(`# trace ${traceFile}`)
 
-    throw new Error(`perf/tool-run-frames ${layoutName}: ${failure}`)
+    if (throwOnFailure) {
+      throw new Error(`${recordName} ${layoutName}: ${failure}`)
+    }
   }
 
-  return { ...summary, cpuPercent, layoutName }
+  return { ...summary, cpuPercent, layoutName, runId: run.id, failure }
 }
 
 async function realToolRunFramesCase(context) {
@@ -497,18 +508,114 @@ async function toolRunFramesCase(context) {
   }
 }
 
+async function setStoredGlassAndReload(context, level, expectedApplied) {
+  const { driver } = context
+
+  await driver.evaluate(
+    `localStorage.setItem(${JSON.stringify(STORAGE_KEYS.glassLevel)}, JSON.stringify({ state: { level: ${JSON.stringify(level)} }, version: 0 }))`,
+  )
+  await driver.reload()
+  await driver.waitFor(
+    `window.__e2e !== undefined && document.documentElement.dataset.os === 'linux' && document.documentElement.dataset.glass !== undefined`,
+    30_000,
+    'the linux glass level',
+  )
+  const applied = await driver.evaluate(`document.documentElement.dataset.glass`)
+
+  if (applied !== expectedApplied) {
+    throw new Error(`Linux glass ${level} applied ${String(applied)}, expected ${expectedApplied}`)
+  }
+
+  return applied
+}
+
+async function measureLinuxGlass(context, params) {
+  const { server } = context
+  const { level, expectedApplied, label, layoutName } = params
+
+  const applied = await setStoredGlassAndReload(context, level, expectedApplied)
+  const run = await measureRun(context, {
+    label,
+    sourceIndex: 0,
+    switchToVideo: false,
+    layoutName,
+    recordName: 'perf/linux-glass-tool-run',
+    throwOnFailure: false,
+  })
+
+  await server.api(`/api/tools/${run.runId}`, { method: 'DELETE' }).catch(() => {
+    return null
+  })
+  console.log(
+    `perf/linux-glass-tool-run ${level} applied=${String(applied)}: p50=${String(run.p50)}ms p95=${String(run.p95)}ms dropped=${String(run.dropped)}/${String(run.count)}`,
+  )
+
+  return { ...run, applied }
+}
+
+async function linuxGlassToolRunCase(context) {
+  const { driver, server } = context
+  const suffix = String(Date.now())
+  const images = await seedImages(server, `e2e linux glass image ${suffix}`, LINUX_GLASS_IMAGES)
+
+  try {
+    await withLinuxPlatform(context, async () => {
+      await openApp(context)
+      await resetLocal(driver, [STORAGE_KEYS.historyView, STORAGE_KEYS.imageView])
+      const full = await measureLinuxGlass(context, {
+        level: 'full',
+        expectedApplied: 'light',
+        label: 'linux glass full',
+        layoutName: 'LinuxGlassFull',
+      })
+      const off = await measureLinuxGlass(context, {
+        level: 'off',
+        expectedApplied: 'off',
+        label: 'linux glass off',
+        layoutName: 'LinuxGlassOff',
+      })
+
+      console.log(
+        `perf/linux-glass-tool-run summary: Full(applied=${String(full.applied)}) p95=${String(full.p95)}ms dropped=${String(full.dropped)}/${String(full.count)} Off p95=${String(off.p95)}ms dropped=${String(off.dropped)}/${String(off.count)}`,
+      )
+
+      if (full.failure !== null || off.failure !== null) {
+        throw new Error(
+          `perf/linux-glass-tool-run Full: ${String(full.failure)} Off: ${String(off.failure)}`,
+        )
+      }
+    })
+  } finally {
+    await Promise.all(
+      images.map((record) => {
+        return server.api(`/api/images/${record.id}`, { method: 'DELETE' }).catch(() => {
+          return null
+        })
+      }),
+    )
+  }
+}
+
 export const widths = [1440]
 
 export const globs = [
+  'src/app/globals.css',
   'src/features/history/**',
   'src/features/tools/**',
   'src/features/image-generator/**',
+  'src/lib/glass-store.ts',
+  'src/lib/use-glass-level.ts',
 ]
 
 export const perfToolRunCases = [
   {
     name: 'perf/tool-run-frames',
     run: withPerfThrottle(toolRunFramesCase),
+    serverEnv: { E2E_TOOL_RUN_HOLD_MS: '3500' },
+  },
+  {
+    name: 'perf/linux-glass-tool-run',
+    run: withPerfThrottle(linuxGlassToolRunCase),
     serverEnv: { E2E_TOOL_RUN_HOLD_MS: '3500' },
   },
   ...(process.env.E2E_REAL_PERF === '1'

@@ -2,16 +2,17 @@ import 'server-only'
 
 import { type ChildProcess, execFile, type ExecFileException } from 'node:child_process'
 import fs from 'node:fs/promises'
-import { createRequire } from 'node:module'
+import os from 'node:os'
 import path from 'node:path'
-
-import { isEmpty, isNil } from 'lodash-es'
 
 import { FFMPEG_TIMEOUTS } from '@/core/constants'
 import { isNonEmptyString } from '@/core/guards'
 import type { PixelSize } from '@/core/media/geometry'
 
-import { ffmpegBinaryName, isRunnableFile } from './ffmpeg-binary'
+import { lowerProcessPriority, niceSpawnPlan } from '../tools/onnx/process-priority'
+import { isRunnableFile } from './ffmpeg-binary'
+import { ffmpegPath } from './ffmpeg-path'
+import { FFMPEG_THREAD_ARGS, ffmpegThreadedArgs } from './ffmpeg-threads'
 
 const MAX_BUFFER = 16 * 1024 * 1024
 
@@ -35,50 +36,6 @@ export function trackFfmpeg(child: ChildProcess): void {
   child.on('exit', () => {
     running.delete(child)
   })
-}
-
-let resolvedPath: string | null = null
-
-/**
- * `ffmpeg-static` is dev-only: production ships the sidecar and sets FFMPEG_PATH.
- */
-function devFfmpegPath(): string {
-  if (process.env.NODE_ENV === 'production') {
-    return ''
-  }
-
-  try {
-    // Turbopack rewrites `require.resolve` calls, so invoke the method indirectly.
-    const req = createRequire(import.meta.url)
-    const specifier = ['ffmpeg-static', 'package.json'].join('/')
-    const pkgPath: string = Reflect.apply(req.resolve, req, [specifier])
-
-    const binary = path.join(path.dirname(pkgPath), ffmpegBinaryName(process.platform))
-
-    if (isRunnableFile(binary)) {
-      return binary
-    }
-
-    return ''
-  } catch {
-    return ''
-  }
-}
-
-function ffmpegPath(): string {
-  if (!isNil(resolvedPath)) {
-    return resolvedPath
-  }
-
-  const configured = process.env.FFMPEG_PATH?.trim() ?? ''
-
-  if (isEmpty(configured)) {
-    resolvedPath = devFfmpegPath()
-  } else {
-    resolvedPath = configured
-  }
-
-  return resolvedPath
 }
 
 export interface FfmpegStatus {
@@ -113,6 +70,7 @@ interface ExecFfmpegParams {
   args: string[]
   timeoutMs: number
   signal?: AbortSignal
+  hasThreads?: boolean
 }
 
 interface ExecFfmpegResult {
@@ -122,20 +80,32 @@ interface ExecFfmpegResult {
 }
 
 /**
- * Runs one ffmpeg child, tracks it for shutdown, and turns a timeout into a clear error.
+ * Runs one ffmpeg child below normal priority, tracks it for shutdown,
+ * and turns a timeout into a clear error.
  */
 export function execFfmpeg(params: ExecFfmpegParams): Promise<ExecFfmpegResult> {
-  const { args, timeoutMs, signal } = params
+  const { args, timeoutMs, signal, hasThreads = false } = params
   const bin = assertFfmpeg()
 
   if (!bin.exists) {
     return Promise.reject(new Error('ffmpeg binary not found'))
   }
 
+  let execArgs = args
+
+  if (hasThreads) {
+    execArgs = [...FFMPEG_THREAD_ARGS, ...args]
+  }
+
+  const plan = niceSpawnPlan({
+    command: /*turbopackIgnore: true*/ bin.path,
+    args: execArgs,
+  })
+
   return new Promise((resolve, reject) => {
     const child = execFile(
-      /*turbopackIgnore: true*/ bin.path,
-      args,
+      /*turbopackIgnore: true*/ plan.command,
+      plan.args,
       {
         maxBuffer: MAX_BUFFER,
         encoding: 'utf8',
@@ -164,6 +134,10 @@ export function execFfmpeg(params: ExecFfmpegParams): Promise<ExecFfmpegResult> 
     )
 
     running.add(child)
+
+    if (!plan.isWrapped) {
+      lowerProcessPriority({ pid: child.pid, setPriority: os.setPriority, label: 'ffmpeg' })
+    }
   })
 }
 
@@ -202,7 +176,7 @@ export async function runFfmpeg(params: RunFfmpegParams): Promise<void> {
   const { args, timeoutMs, signal } = params
 
   const { error, stderr } = await execFfmpeg({
-    args: ['-nostdin', '-hide_banner', '-loglevel', 'error', ...args],
+    args: ['-nostdin', '-hide_banner', '-loglevel', 'error', ...ffmpegThreadedArgs(args)],
     timeoutMs,
     signal,
   })
@@ -322,6 +296,7 @@ export async function captureStderr(args: string[]): Promise<string> {
   const { error, stderr } = await execFfmpeg({
     args: ['-nostdin', ...args],
     timeoutMs: FFMPEG_TIMEOUTS.probe,
+    hasThreads: true,
   })
 
   if (error?.code === 'ENOENT') {

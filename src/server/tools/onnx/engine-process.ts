@@ -1,6 +1,6 @@
 import 'server-only'
 
-import { type ChildProcess, fork, type Serializable } from 'node:child_process'
+import { type ChildProcess, type Serializable, spawn } from 'node:child_process'
 import { existsSync } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -16,7 +16,7 @@ import { readEngineDevice } from '@/server/settings/store'
 import { HttpError } from '../../errors'
 import { logToolEngine } from '../../tool-log'
 import { engineRecordId } from './engine-context'
-import { lowerEnginePriority } from './process-priority'
+import { lowerEnginePriority, niceSpawnPlan } from './process-priority'
 
 /**
  * ONNX Runtime logs a telemetry warning on every new session.
@@ -289,20 +289,26 @@ export function engineDeviceEnv(base: NodeJS.ProcessEnv = process.env): NodeJS.P
 }
 
 /**
- * Forks the worker entry as an engine process with advanced IPC,
- * so ArrayBuffers cross without base64.
+ * Spawns the worker entry as an engine process with advanced IPC,
+ * so ArrayBuffers cross without base64. On POSIX it starts under nice so
+ * every engine thread inherits the lowered priority before ONNX pools exist.
  */
 export function spawnEngine(entry: string, recordId?: string): EngineWorker {
   const tool = path.basename(path.dirname(entry))
 
-  const child = fork(entry, [], {
+  const plan = niceSpawnPlan({
+    command: process.execPath,
+    args: [...process.execArgv, entry],
+  })
+
+  const child = spawn(plan.command, plan.args, {
     serialization: 'advanced',
-    silent: true,
+    stdio: ['ipc', 'pipe', 'pipe'],
     env: engineDeviceEnv(),
   })
 
-  // The engine saturates its cores, so a below-normal child keeps the UI smooth.
-  if (!isNil(child.pid)) {
+  // Windows and the no-nice fallback lower the whole process after spawn.
+  if (!plan.isWrapped) {
     lowerEnginePriority(child.pid)
   }
 

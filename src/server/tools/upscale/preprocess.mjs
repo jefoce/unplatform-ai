@@ -1,6 +1,6 @@
 // @ts-check
 import * as ort from 'onnxruntime-node'
-import sharp from 'sharp'
+import sharp from '../onnx/sharp-engine.mjs'
 
 import { unitByte } from '../onnx/image-bytes.mjs'
 import { modelInputSize } from '../onnx/session.mjs'

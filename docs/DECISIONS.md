@@ -1,5 +1,21 @@
 # Decisions
 
+## 2026-12-15 - Engine work runs below normal with one shared thread cap
+
+Decision: `ENGINE_THREAD_CAP = 4` in `src/server/tools/onnx/execution-providers.mjs` caps ONNX intra-op threads, engine sharp concurrency, server sharp concurrency and ffmpeg `-threads`. On POSIX `spawnEngine` starts Node through `nice -n <PRIORITY_BELOW_NORMAL>`, and every engine entry imports `early-priority.mjs` before tool or ONNX modules so the main thread is niced before worker threads exist. On Windows `spawnEngine` lowers the process priority class to `BELOW_NORMAL` right after spawn. `E2E=1 E2E_ENGINE_PRIORITY=normal` skips both. ffmpeg follows the same spawn plan and lowers process priority on Windows or when the wrapper is missing. Local tool runs lower server background threads on Linux while the main loop stays normal, and lower and restore the process priority class on macOS and Windows.
+
+Why: Linux nice is per thread. `os.setPriority(child.pid)` after `fork` lowered only the main engine thread, so ONNX, sharp and ffmpeg threads could keep nice 0 and starve WebKitGTK on the same cores. Starting the child through nice makes every later thread inherit the lowered value, because a new thread copies the creating thread's nice. The early module covers a missing `nice` binary and the source metadata child. Server sharp stays in the main process at the shared cap; its thread pool is niced during local tool work without lowering the Node main thread on Linux. On macOS and Windows nice is process-wide, so the priority is restored when the run ends.
+
+Rejected: lowering the app server permanently (it would deprioritize UI API responses too), and setting priority once after fork (Linux would leave ONNX and sharp threads at normal).
+
+## 2026-12-15 - Live progress updates the feed at most four times a second
+
+Decision: `syncLiveProgress` applies the first percent immediately and batches later updates on a `LIVE_PROGRESS_INTERVAL_MS` = 250 ms timer, so subscribers see at most four updates per second. The trailing update always flushes the latest percent. `pollChangesPages` skips the history `mutate` when a poll only moved progress, and `useToolRunStore.update` keeps the version when a polled tool record is identical, so the feed does not re-render for unchanged polls either.
+
+Why: the e2e time scale polls history about twelve times a second and the tool run poll fires four times a second. Each live percent change or identical tool poll caused a React root commit during a mock tool run at 1440, peaking above the four per second budget before the throttle.
+
+Rejected: lowering `HISTORY_POLL_MS` for every build, which would delay real status changes.
+
 ## 2026-12-12 - Only a proven native mask input becomes the API transport
 
 Decision: `MaskTransport` adds `api` for a preset whose provider takes a real mask or edit input the app can send. No shipped family is switched to it. OpenAI, Gemini, Flux and Seedream presets stay on `guide` because their recorded docs (read 2026-11-02) list no native mask field, the checked-in catalog fixture shows no mask parameter, and the live catalog read `GET https://openrouter.ai/api/v1/images/models` was blocked in the sandbox with HTTP 403. A preset gets `maskTransport: 'api'` only with a provider doc link or a real-key run in the commit.

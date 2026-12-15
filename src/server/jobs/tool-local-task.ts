@@ -5,6 +5,7 @@ import { isNil } from 'lodash-es'
 import { TOOL_LOCAL_PARALLEL } from '@/core/constants'
 
 import { createLimiter } from '../sync/limiter'
+import { withToolBackgroundPriority } from '../system/tool-priority'
 import { setActiveLabel, syncWaiting } from './tool-waiting'
 
 /**
@@ -17,16 +18,18 @@ export const limiter = createLimiter('toolLocal', TOOL_LOCAL_PARALLEL)
  * competes with a queued tool.
  */
 export function runLocalToolTask<T>(task: () => Promise<T>, label: string): Promise<T> {
-  return limiter.run(async () => {
-    setActiveLabel(label)
-    await syncWaiting()
-
-    try {
-      return await task()
-    } finally {
-      setActiveLabel(null)
+  return limiter.run(() => {
+    return withToolBackgroundPriority(async () => {
+      setActiveLabel(label)
       await syncWaiting()
-    }
+
+      try {
+        return await task()
+      } finally {
+        setActiveLabel(null)
+        await syncWaiting()
+      }
+    })
   })
 }
 
