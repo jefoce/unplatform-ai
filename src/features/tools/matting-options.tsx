@@ -6,6 +6,7 @@ import { defaultModelIdForToolRole } from '@/core/models/model-types'
 import type { UpaiToolOption } from '@/core/protocol/upai-tools'
 import type { ToolEdgeMode } from '@/core/tools/tool-inputs'
 import { EDGE_SPEC } from '@/core/tools/tool-option-choice-specs'
+import { resolvedChoices } from '@/core/tools/tool-option-resolve'
 import { type ToolOptionValue } from '@/core/tools/tool-option-spec-types'
 import type { ToolAvailabilityEntry } from '@/core/tools/tool-types'
 
@@ -64,6 +65,7 @@ export function MattingOptions(props: MattingOptionsProps) {
   }
 
   const selectedSourceKey = toolSourceKeyOrNull(source)
+  const edges = resolvedChoices(EDGE_SPEC, source)
 
   return (
     <>
@@ -79,7 +81,7 @@ export function MattingOptions(props: MattingOptionsProps) {
       />
 
       <div role="radiogroup" aria-label="Edge" className="space-y-1">
-        {EDGE_SPEC.choices.map((option) => {
+        {edges.map((option) => {
           const handleSelect = () => {
             handleSelectEdge(option.value)
           }

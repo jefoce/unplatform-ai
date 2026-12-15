@@ -3,8 +3,11 @@
 import { useState } from 'react'
 import { isNil } from 'lodash-es'
 
+import { isOneOf } from '@/core/guards'
 import { defaultModelIdForToolRole } from '@/core/models/model-types'
 import type { ToolEdgeMode } from '@/core/tools/tool-inputs'
+import { EDGE_SPEC } from '@/core/tools/tool-option-choice-specs'
+import { resolvedChoices } from '@/core/tools/tool-option-resolve'
 import type { ToolAvailabilityEntry, ToolRole } from '@/core/tools/tool-types'
 import { type HistoryItem, isVideoItem } from '@/lib/feed/output-items'
 
@@ -80,6 +83,25 @@ export function useMattingPanel(params: UseMattingPanelParams) {
     matting.setEdge(edge)
   }
 
+  const handleSourceChange = (nextSource: ToolAvailabilityEntry) => {
+    setSelectedSource(nextSource)
+    const edges = resolvedChoices(EDGE_SPEC, customSourceOf(nextSource))
+
+    if (
+      edges.some((choice) => {
+        return choice.value === matting.edge
+      })
+    ) {
+      return
+    }
+
+    const fallback = edges[0]?.value
+
+    if (isOneOf(['soft', 'hard'], fallback)) {
+      matting.setEdge(fallback)
+    }
+  }
+
   const handleRefine = () => {
     if (!canRefine || isNil(matting.versionId)) {
       return
@@ -103,7 +125,7 @@ export function useMattingPanel(params: UseMattingPanelParams) {
     source,
     priceUsd: source?.priceUsd ?? null,
     canRefine,
-    onSourceChange: setSelectedSource,
+    onSourceChange: handleSourceChange,
     onRun: gate.handleRun,
     onEdgeChange: handleEdgeChange,
     onRefine: handleRefine,

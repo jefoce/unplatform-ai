@@ -160,6 +160,18 @@ describe('MattingPopover', () => {
     )
   })
 
+  it('shows only the edges a custom engine declares', () => {
+    const softOnly: ToolAvailabilityEntry = {
+      ...CUSTOM,
+      toolOptions: [{ name: 'remove_background.edge', kind: 'choice', choices: ['soft'] }],
+    }
+
+    renderPanel({ sources: [BUILTIN, softOnly], source: softOnly })
+
+    expect(screen.getByRole('radio', { name: /Soft edge/ })).toBeTruthy()
+    expect(screen.queryByRole('radio', { name: /Hard edge/ })).toBeNull()
+  })
+
   it('reports an edge toggle and has no refine control', () => {
     const onEdgeChange = vi.fn<(edge: 'soft' | 'hard') => void>()
 
