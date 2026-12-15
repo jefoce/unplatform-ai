@@ -141,6 +141,56 @@ describe('video tool settings', () => {
     expect(high.getAttribute('aria-checked')).toBe('true')
   })
 
+  it('patches the restore kind when a built-in tier is picked', () => {
+    const faces = entryOf({
+      role: 'restore',
+      engine: 'builtin',
+      endpointId: null,
+      modelId: 'faces',
+      title: 'Faces',
+      tier: 'faces',
+      kind: 'video',
+    })
+
+    const denoise = entryOf({
+      role: 'restore',
+      engine: 'builtin',
+      endpointId: null,
+      modelId: 'denoise',
+      title: 'Denoise',
+      tier: 'denoise',
+      kind: 'video',
+    })
+
+    const colorize = entryOf({
+      role: 'restore',
+      engine: 'builtin',
+      endpointId: null,
+      modelId: 'colorize',
+      title: 'Colorize',
+      tier: 'colorize',
+      kind: 'video',
+    })
+
+    sourceState.current = sourcesOf({ restoreSources: [faces, denoise, colorize] })
+    enterTool('restore')
+
+    act(() => {
+      useVideoToolModeStore.getState().setSource(faces)
+    })
+
+    render(<VideoToolSettings toolKind="restore" />)
+
+    fireEvent.click(screen.getByRole('button', { name: 'Tool model' }))
+    fireEvent.click(screen.getByRole('radio', { name: /Denoise/ }))
+
+    expect(useVideoToolModeStore.getState().inputs).toEqual({ kind: 'denoise' })
+
+    fireEvent.click(screen.getByRole('radio', { name: /Colorize/ }))
+
+    expect(useVideoToolModeStore.getState().inputs).toEqual({ kind: 'colorize' })
+  })
+
   it('shows the upscale scale for a custom engine', () => {
     const engine = entryOf({
       modelId: 'core-upscale-image-3b',

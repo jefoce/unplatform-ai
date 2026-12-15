@@ -2,8 +2,11 @@
 
 import { isNil } from 'lodash-es'
 
+import { isOneOf } from '@/core/guards'
 import type { UpaiToolOption } from '@/core/protocol/upai-tools'
+import { RESTORE_KINDS } from '@/core/tools/restore'
 import type { ToolKind } from '@/core/tools/tool-kind'
+import { RESTORE_KIND_SPEC } from '@/core/tools/tool-option-choice-specs'
 import { FOCUS_SPEC } from '@/core/tools/tool-option-number-specs'
 import {
   defaultOptionValues,
@@ -38,6 +41,24 @@ export interface NumberRangeView {
 
 interface UseVideoToolSettingsParams {
   toolKind: ToolKind
+}
+
+interface SelectVideoModelParams {
+  key: string
+  list: ToolAvailabilityEntry[]
+  onSourceChange: (source: ToolAvailabilityEntry | null) => void
+  onPatch: (patch: Record<string, unknown>) => void
+}
+
+function selectVideoModel(params: SelectVideoModelParams): void {
+  const { key, list, onSourceChange, onPatch } = params
+  const picked = pickToolSource({ sources: list, sourceKey: key })
+
+  onSourceChange(picked)
+
+  if (!isNil(picked) && isOneOf(RESTORE_KINDS, picked.tier)) {
+    onPatch(RESTORE_KIND_SPEC.inputPatch(picked.tier))
+  }
 }
 
 function isChoiceSpec(spec: KindedSpec): spec is ToolChoiceSpec {
@@ -123,7 +144,7 @@ export function useVideoToolSettings(params: UseVideoToolSettingsParams) {
   }
 
   const handleModelSelect = (key: string): void => {
-    setSource(pickToolSource({ sources: list, sourceKey: key }))
+    selectVideoModel({ key, list, onSourceChange: setSource, onPatch: handlePatch })
   }
 
   const handlePick = (spec: ToolChoiceSpec, value: string): void => {
