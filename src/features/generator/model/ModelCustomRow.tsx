@@ -9,6 +9,7 @@ import { CUSTOM_NOT_SERVED_MESSAGE } from '@/core/providers/custom-messages'
 import { cn } from '@/lib/cn'
 import { Tooltip } from '@/ui/Tooltip'
 
+import { ROW_ICON_SIZE } from './icon-for'
 import { MODEL_ROW_CLASSES, modelRowStateClasses } from './model-row-classes'
 import type { ModelRowProps } from './model-row-props'
 import { ModelBadge } from './ModelBadge'
@@ -17,6 +18,8 @@ import { ModelReasonLine } from './ModelReasonLine'
 import { ModelRowCheck } from './ModelRowCheck'
 import { ModelRowIcon } from './ModelRowIcon'
 import type { PickerRow } from './picker-groups'
+
+const ENDPOINT_BADGE_STYLE = { fontSize: ROW_ICON_SIZE }
 
 interface ModelCustomRowProps extends ModelRowProps {
   model: PickerRow
@@ -110,7 +113,7 @@ export function ModelCustomRow(props: ModelCustomRowProps) {
     >
       <ModelRowIcon>
         {!isNil(model.badge) && (
-          <span data-endpoint-badge className="font-mono text-sm text-fg">
+          <span data-endpoint-badge className="font-mono text-fg" style={ENDPOINT_BADGE_STYLE}>
             {model.badge}
           </span>
         )}

@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { cleanup, render, screen } from '@testing-library/react'
+import { isNil } from 'lodash-es'
 import { afterEach, describe, expect, it } from 'vitest'
 
 import { getPreset } from '@/core/presets'
@@ -67,6 +68,12 @@ describe('ModelCustomRow layout', () => {
     expect(badge?.className).not.toContain('bg-hover')
     expect(badge?.className).not.toContain('rounded-chip')
     expect(title?.closest('[data-model-icon]')).toBeNull()
+
+    if (isNil(badge)) {
+      throw new Error('The endpoint badge is missing')
+    }
+
+    expect(getComputedStyle(badge).fontSize).toBe('18px')
   })
 })
 
