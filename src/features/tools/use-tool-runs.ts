@@ -219,11 +219,19 @@ export function useToolRuns(params: ToolRunsParams) {
     )
   }
 
-  const runDepth = (inputs: DepthMapToolInputs) => {
+  const runDepth = (inputs: DepthMapToolInputs, params: RunToolParams) => {
+    const { source, toolOptions } = params
     const isVideo = isVideoItem(item)
     const role: ToolRole = isVideo ? 'depth_map_video' : 'depth_map'
 
-    return run('depth', bodyFor({ role, inputs, source: null, toolOptions: {} }))
+    const derived = buildToolOptions({
+      kind: 'depth_map',
+      source,
+      inputs,
+      extraValues: toolOptions,
+    })
+
+    return run('depth', bodyFor({ role, inputs, source, toolOptions: derived ?? {} }))
   }
 
   return {

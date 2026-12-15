@@ -1,29 +1,41 @@
 'use client'
 
-import { DEPTH_MAP_DETAILS, type DepthMapDetail } from '@/core/tools/depth-map'
-import { DEPTH_DETAIL_SPEC } from '@/core/tools/tool-option-choice-specs'
+import { isOneOf } from '@/core/guards'
+import { DEPTH_MAP_DETAILS } from '@/core/tools/depth-map'
 import { Switch } from '@/ui/form/Switch'
 
 import { OptionRow } from './option-row'
 import { TOOL_PANEL_CLASSES, toolPanelClass, toolRunLabel } from './panel-layout'
+import { PanelToolOptions } from './panel-tool-options'
 import type { ToolPanelProps } from './panels/types'
 import { useDepthPanel } from './panels/use-depth-panel'
 import { ToolDownloadSection } from './tool-download-section'
 import { toolOptionsKey } from './tool-options-key'
 import { ToolPanelFooter } from './tool-panel-footer'
+import { ToolSourceRows } from './tool-source-rows'
 import { useToolPanelKeyDown } from './use-panel-keydown'
 
-function detailChoice(detail: DepthMapDetail) {
-  return DEPTH_DETAIL_SPEC.choices.find((choice) => {
-    return choice.value === detail
-  })
-}
-
 /**
- * Invert and Detail rows for one Depth map run.
+ * Source, detail and invert rows for one Depth map run.
  */
 export function DepthPanel(props: ToolPanelProps) {
-  const { isInvert, detail, setIsInvert, setDetail, handleRun, download } = useDepthPanel({
+  const {
+    isInvert,
+    detail,
+    detailChoices,
+    setIsInvert,
+    setDetail,
+    handleRun,
+    download,
+    sources,
+    isSourcesLoading,
+    selectedKey,
+    priceUsd,
+    handleSourceSelect,
+    extraOptions,
+    optionValues,
+    handleOptionChange,
+  } = useDepthPanel({
     item: props.item,
     versionId: props.versionId,
   })
@@ -36,20 +48,27 @@ export function DepthPanel(props: ToolPanelProps) {
       className={toolPanelClass({ layout: props.layout, panel: TOOL_PANEL_CLASSES })}
       onKeyDown={handleKeyDown}
     >
-      <div role="radiogroup" aria-label="Detail" className="space-y-1">
-        {DEPTH_MAP_DETAILS.map((option) => {
-          const handleSelect = () => {
-            setDetail(option)
-          }
+      <ToolSourceRows
+        sources={sources}
+        isLoading={isSourcesLoading}
+        selectedKey={selectedKey}
+        onSelect={handleSourceSelect}
+      />
 
-          const choice = detailChoice(option)
+      <div role="radiogroup" aria-label="Detail" className="space-y-1">
+        {detailChoices.map((option) => {
+          const handleSelect = () => {
+            if (isOneOf(DEPTH_MAP_DETAILS, option.value)) {
+              setDetail(option.value)
+            }
+          }
 
           return (
             <OptionRow
-              key={option}
-              selected={detail === option}
-              title={choice?.label ?? option}
-              subtitle={choice?.detail ?? ''}
+              key={option.value}
+              selected={detail === option.value}
+              title={option.label}
+              subtitle={option.detail}
               onSelect={handleSelect}
             />
           )
@@ -61,13 +80,19 @@ export function DepthPanel(props: ToolPanelProps) {
         <Switch checked={isInvert} onCheckedChange={setIsInvert} aria-label="Invert depth" />
       </div>
 
+      <PanelToolOptions
+        options={extraOptions}
+        values={optionValues}
+        onChange={handleOptionChange}
+      />
+
       <ToolDownloadSection title="Download Depth map model?" download={download} />
 
       <ToolPanelFooter
         primaryLabel={toolRunLabel({ ...props, label: 'Apply' })}
         isPrimaryDisabled={false}
-        priceUsd={null}
-        optionsKey={toolOptionsKey([isInvert, detail])}
+        priceUsd={priceUsd}
+        optionsKey={toolOptionsKey([selectedKey, detail, isInvert, optionValues])}
         onCancel={props.onClose}
         onPrimary={handleRun}
       />
