@@ -1,5 +1,7 @@
 'use client'
 
+import { SMOOTH_MODE_SPEC } from '@/core/tools/tool-option-choice-specs'
+
 import {
   SMOOTH_MAX_FPS,
   type SmoothMode,
@@ -27,7 +29,7 @@ export function SmoothModeRows(props: SmoothModeRowsProps) {
         Smooth motion
       </p>
 
-      <div role="radiogroup" aria-label="Smooth motion" className="space-y-1">
+      <div role="radiogroup" aria-label={SMOOTH_MODE_SPEC.label} className="space-y-1">
         {rows.map((row) => {
           const rowFps = smoothOutputFps(row, fps)
           const isOverMax = rowFps > SMOOTH_MAX_FPS
