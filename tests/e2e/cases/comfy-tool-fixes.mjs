@@ -209,7 +209,7 @@ async function videoToolVersionCase(context) {
         engine: 'custom',
         source: { uploadId: upload.id },
         fromVersionId: null,
-        inputs: { mode: 'x2' },
+        inputs: { mode: '2x' },
         origin: { kind: 'tool', tool: 'smooth_motion', options: {} },
         destination: 'new-item',
         binding: {
@@ -342,6 +342,11 @@ async function nodeErrorCase(context) {
     await chooseCustomUpscale(driver, 'SeedVR2 3B')
     await driver.click('[data-upscale-popover] [data-upscale-run]')
     await waitToolFailed(server, 'upscale')
+    await driver.waitFor(
+      `window.__e2e.exists('[role="dialog"] [data-edit-run][data-edit-status="failed"]')`,
+      WAIT_MS,
+      'the failed upscale run row',
+    )
 
     for (let index = 0; index < 3; index += 1) {
       await pressEscape(driver)
@@ -447,6 +452,19 @@ async function smoothChipCase(context) {
     `window.__e2e.exists('[data-video-tool-settings] [aria-label="Tool model"]')`,
     WAIT_MS,
     'the video tool model chip',
+  )
+  await driver.click('[data-video-tool-settings] [aria-label="Tool model"]')
+  await driver.waitFor(
+    `window.__e2e.exists('[role="radiogroup"][aria-label="Model"] [data-model-option]')`,
+    WAIT_MS,
+    'the video tool model list',
+  )
+  await chooseEngine(driver, '[role="radiogroup"][aria-label="Model"]', 'FILM Frame Interpolation')
+  await pressEscape(driver)
+  await driver.waitFor(
+    `!window.__e2e.exists('[role="radiogroup"][aria-label="Model"]')`,
+    WAIT_MS,
+    'the video tool model list to close',
   )
 
   const chip = await driver.evaluate(`(() => {

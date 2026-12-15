@@ -12,6 +12,7 @@ const TERMINAL = new Set(['completed', 'failed', 'cancelled'])
 const SCALE_OPTIONS = [
   {
     key: 'Target',
+    panelKey: 'Upscale target',
     values: ['2x', '4x'],
     pick: '4x',
     input: ['scale', 4],
@@ -43,16 +44,16 @@ const TOOLS = [
       image: [
         {
           key: 'Edge',
-          values: ['Soft edge', 'Hard edge'],
-          pick: 'Hard edge',
+          values: ['Soft', 'Hard'],
+          pick: 'Hard',
           input: ['edge', 'hard'],
         },
       ],
       video: [
         {
           key: 'Edge',
-          values: ['Soft edge', 'Hard edge'],
-          pick: 'Hard edge',
+          values: ['Soft', 'Hard'],
+          pick: 'Hard',
           input: ['edge', 'hard'],
         },
       ],
@@ -92,16 +93,17 @@ const TOOLS = [
     panel: '[data-smooth-panel]',
     run: '[data-tool-primary]',
     engineGroup: '[aria-label="Tool engine"]',
-    engines: { image: [], video: ['GMFSS Frame Interpolation'] },
+    engines: { image: [], video: ['FILM Frame Interpolation'] },
     options: {
       image: [],
       video: [
         {
           key: 'Smooth motion',
+          videoKey: 'Mode',
           values: ['2x', '4x', 'Slow motion'],
-          pick: '4x',
-          input: ['mode', '4x'],
-          protocol: ['interpolate.mode', 'x4'],
+          pick: 'Slow motion',
+          input: ['mode', 'slow'],
+          protocol: ['interpolate.mode', 'slow'],
         },
       ],
     },
@@ -141,8 +143,22 @@ const TOOLS = [
     engines: { image: [], video: [] },
     options: {
       image: [
-        { key: 'Blur', slider: 'Blur', min: 0, target: 1, input: ['strength', 1] },
-        { key: 'Focus', slider: 'Focus', min: 0, target: 1, input: ['focus', 1] },
+        {
+          key: 'Blur',
+          slider: 'Blur',
+          inPopover: true,
+          min: 0,
+          target: 1,
+          input: ['strength', 1],
+        },
+        {
+          key: 'Focus',
+          slider: 'Focus',
+          inPopover: true,
+          min: 0,
+          target: 1,
+          input: ['focus', 1],
+        },
       ],
       video: [],
     },
@@ -178,15 +194,22 @@ async function uploadFile(params) {
 async function installToolCapture(driver) {
   await driver.evaluate(`(() => {
     window.__optionMatrixPosts = []
+    window.__optionMatrixPostErrors = []
     const original = window.fetch
     window.fetch = async function (...args) {
       const response = await original.apply(this, args)
       const input = args[0]
       const url = typeof input === 'string' ? input : input instanceof Request ? input.url : String(input)
+      const path = new URL(url, window.location.href).pathname
       const method = (args[1]?.method ?? (input instanceof Request ? input.method : 'GET')).toUpperCase()
-      if (method === 'POST' && url.includes('/api/tools') && response.ok) {
-        response.clone().json().then((body) => {
-          window.__optionMatrixPosts.push(body)
+      if (method === 'POST' && path === '/api/tools') {
+        response.clone().text().then((text) => {
+          if (response.ok) {
+            window.__optionMatrixPosts.push(JSON.parse(text))
+            return
+          }
+
+          window.__optionMatrixPostErrors.push({ status: response.status, body: text })
         }).catch(() => {})
       }
       return response
@@ -195,15 +218,21 @@ async function installToolCapture(driver) {
   })()`)
 }
 
-async function clearPosts(driver) {
-  await driver.evaluate('window.__optionMatrixPosts.length = 0')
-}
-
 async function waitToolDone(server, id) {
   const deadline = Date.now() + WAIT_MS
 
   while (Date.now() < deadline) {
-    const record = await server.api(`/api/tools/${id}`)
+    let record = null
+
+    try {
+      record = await server.api(`/api/tools/${id}`)
+    } catch (error) {
+      if (error instanceof Error && error.message.includes(': 404 ')) {
+        return null
+      }
+
+      throw error
+    }
 
     if (TERMINAL.has(record.status)) {
       return record
@@ -219,6 +248,12 @@ async function waitToolPost(driver, server) {
   const deadline = Date.now() + 15_000
 
   while (Date.now() < deadline) {
+    const failure = await driver.evaluate('window.__optionMatrixPostErrors[0] ?? null')
+
+    if (failure !== null) {
+      throw new Error(`POST /api/tools failed: ${failure.status} ${failure.body}`)
+    }
+
     const posts = await driver.evaluate('window.__optionMatrixPosts')
 
     if (posts.length > 0) {
@@ -309,13 +344,6 @@ async function clickText(driver, text) {
   )
 }
 
-async function pressEscape(driver) {
-  const key = { key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27 }
-
-  await driver.send('Input.dispatchKeyEvent', { ...key, type: 'keyDown' })
-  await driver.send('Input.dispatchKeyEvent', { ...key, type: 'keyUp' })
-}
-
 async function pickToolFromBar(driver, kind) {
   await clickVisible(driver, '[data-image-prompt-bar] [data-model-chip]')
   await driver.waitFor(
@@ -331,38 +359,48 @@ async function pickToolFromBar(driver, kind) {
   )
 }
 
-async function attachImageRecord(driver, record) {
-  await clickVisible(driver, '[data-image-prompt-bar] [data-tool-bar-input]')
+async function attachUpload(driver, rootSelector, upload) {
+  await clickVisible(driver, `${rootSelector} [data-tool-bar-input]`)
   await waitPicker(driver)
-  await pickerTab(driver, 'Generations')
-  await waitForLabel(driver, `Use ${record.preset.title} generation`, WAIT_MS)
-  await driver.clickLabel(`Use ${record.preset.title} generation`)
+  await pickerTab(driver, 'Uploads')
+  await waitForLabel(driver, upload.originalName, WAIT_MS)
+  await driver.clickLabel(upload.originalName)
   await driver.waitFor(
-    `document.querySelector('[data-tool-bar-input-title]')?.innerText.includes(${JSON.stringify(record.preset.title)}) === true`,
+    `window.__e2e.exists('[data-tool-bar-input-title]')`,
     WAIT_MS,
-    'the image record input',
+    'the upload input',
   )
 }
 
-async function attachVideoRecord(driver, record) {
-  await clickVisible(driver, '[data-video-tool-mode] [data-tool-bar-input]')
-  await waitPicker(driver)
-  await pickerTab(driver, 'Video generations')
-  await waitForLabel(driver, `Use ${record.preset.title} generation`, WAIT_MS)
-  await driver.clickLabel(`Use ${record.preset.title} generation`)
-  await driver.waitFor(
-    `document.querySelector('[data-tool-bar-input-title]')?.innerText.includes(${JSON.stringify(record.preset.title)}) === true`,
-    WAIT_MS,
-    'the video record input',
-  )
+async function freshPopoverItem(context, tab) {
+  const { server } = context
+  const prompt = `e2e option matrix ${tab} ${String(Date.now())}`
+
+  if (tab === 'image') {
+    const record = await seedImage(server, prompt)
+    const output = record.outputs.find((entry) => {
+      return entry.status === 'saved'
+    })
+
+    if (output === undefined) {
+      throw new Error('The seeded image has no saved output')
+    }
+
+    return output.id
+  }
+
+  const record = await seedVideo(server, prompt, { duration: 5, resolution: '480p' })
+
+  return record.id
 }
 
 async function selectEngineOnPanel(driver, tool, engine) {
   if (tool.engineLabel !== undefined) {
     await clickVisible(driver, `${tool.panel} [aria-label=${JSON.stringify(tool.engineLabel)}]`)
-    await clickVisible(
-      driver,
-      `[role="radiogroup"][aria-label=${JSON.stringify(tool.engineLabel)}] [data-model-option]`,
+    await driver.waitFor(
+      `window.__e2e.exists('[role="radiogroup"][aria-label=${JSON.stringify(tool.engineLabel)}] [data-model-option]')`,
+      WAIT_MS,
+      `the ${engine} engine list`,
     )
     const picked = await driver.evaluate(`(() => {
       const rows = [...document.querySelectorAll(${JSON.stringify(`[role="radiogroup"][aria-label=${JSON.stringify(tool.engineLabel)}] [data-model-option]`)})]
@@ -397,7 +435,8 @@ async function selectEngineOnPanel(driver, tool, engine) {
 
 function pickOptionOnPanelScript(params) {
   const { panel, option } = params
-  const root = `${panel} [role="radiogroup"][aria-label=${JSON.stringify(option.key)}]`
+  const key = option.panelKey ?? option.key
+  const root = `${panel} [role="radiogroup"][aria-label=${JSON.stringify(key)}]`
   return `(() => {
     const rows = [...document.querySelectorAll(${JSON.stringify(`${root} [data-model-option], ${root} [role="radio"]`)})]
     const row = rows.find((node) => (node.innerText ?? '').trim().startsWith(${JSON.stringify(option.pick)}))
@@ -409,11 +448,9 @@ function pickOptionOnPanelScript(params) {
 
 async function pickOptionOnBar(driver, option) {
   if (option.slider !== undefined) {
-    await setSliderValue(
-      driver,
-      `[data-image-prompt-bar] [aria-label=${JSON.stringify(option.slider)}]`,
-      option,
-    )
+    const root = option.inPopover === true ? '[role="dialog"]' : '[data-image-prompt-bar]'
+    await setSliderValue(driver, `${root} [aria-label=${JSON.stringify(option.slider)}]`, option)
+
     return
   }
 
@@ -482,7 +519,7 @@ async function pickOptionOnVideoPanel(driver, tool, option) {
     return
   }
 
-  const prefix = option.isEngineRow === true ? option.key : option.key
+  const prefix = option.videoKey ?? option.key
   const opened = await driver.evaluate(`(() => {
     const buttons = window.__e2e.all('[data-video-tool-settings] button[aria-label]')
     const button = buttons.find((entry) => {
@@ -502,6 +539,11 @@ async function pickOptionOnVideoPanel(driver, tool, option) {
 
 async function selectEngineOnBar(driver, engine) {
   await clickVisible(driver, '[data-image-prompt-bar] [aria-label="Tool model"]')
+  await driver.waitFor(
+    `window.__e2e.exists('[data-model-option]')`,
+    WAIT_MS,
+    `the ${engine} bar engine list`,
+  )
   const picked = await driver.evaluate(`(() => {
     const row = [...document.querySelectorAll('[data-model-option]')].find((node) => {
       return (node.innerText ?? '').includes(${JSON.stringify(engine)}) && node.getAttribute('aria-disabled') !== 'true'
@@ -518,6 +560,11 @@ async function selectEngineOnBar(driver, engine) {
 
 async function selectEngineOnVideoPanel(driver, engine) {
   await clickVisible(driver, '[data-video-tool-settings] [aria-label="Tool model"]')
+  await driver.waitFor(
+    `window.__e2e.exists('[data-model-option]')`,
+    WAIT_MS,
+    `the ${engine} video panel engine list`,
+  )
   const picked = await driver.evaluate(`(() => {
     const row = [...document.querySelectorAll('[data-model-option]')].find((node) => {
       return (node.innerText ?? '').includes(${JSON.stringify(engine)}) && node.getAttribute('aria-disabled') !== 'true'
@@ -537,14 +584,20 @@ async function testSurface(params) {
   const { driver, server, width } = context
   const label = `${tool.kind}/${engine}/${tab}/${surface}`
   const isModeSurface = surface === 'bar' || surface === 'panel'
+  let popoverItemId = null
 
-  await clearPosts(driver)
+  if (!isModeSurface) {
+    popoverItemId = await freshPopoverItem(context, tab)
+  }
+
+  await openApp(context)
+  await installToolCapture(driver)
 
   if (isModeSurface) {
     if (tab === 'image') {
       await gotoTab(driver, 'Image')
       await pickToolFromBar(driver, tool.kind)
-      await attachImageRecord(driver, context.imageRecord)
+      await attachUpload(driver, '[data-image-prompt-bar]', context.imageUpload)
     } else {
       await gotoTab(driver, 'Video')
       const opened = await driver.evaluate(`(() => {
@@ -569,7 +622,7 @@ async function testSurface(params) {
         WAIT_MS,
         'the video tool mode',
       )
-      await attachVideoRecord(driver, context.videoRecord)
+      await attachUpload(driver, '[data-video-tool-mode]', context.videoUpload)
     }
 
     if (engine !== 'builtin' && tab === 'image') {
@@ -578,6 +631,15 @@ async function testSurface(params) {
 
     if (engine !== 'builtin' && tab === 'video') {
       await selectEngineOnVideoPanel(driver, engine)
+    }
+
+    if (tab === 'image' && tool.kind === 'blur_background') {
+      await clickVisible(driver, '[data-image-prompt-bar] [aria-label^="Blur "]')
+      await driver.waitFor(
+        `window.__e2e.exists('[role="dialog"] [aria-label="Blur"]')`,
+        WAIT_MS,
+        'the Blur options',
+      )
     }
 
     for (const item of options) {
@@ -605,11 +667,11 @@ async function testSurface(params) {
   if (tab === 'image') {
     await gotoTab(driver, 'Image')
     await setView(driver, 'Grid')
-    await openViewerTool(driver, context.imageOutputId, tool.menu, tool.panel)
+    await openViewerTool(driver, popoverItemId, tool.menu, tool.panel)
   } else {
     await gotoTab(driver, 'Video')
     await setView(driver, 'Grid')
-    await openViewerTool(driver, context.videoId, tool.menu, tool.panel)
+    await openViewerTool(driver, popoverItemId, tool.menu, tool.panel)
   }
 
   if (engine !== 'builtin') {
@@ -658,10 +720,14 @@ async function testSurface(params) {
   console.log(
     `# screenshot ${await driver.captureScreenshot(`tool-option-matrix-${tab}-popover-${tool.kind}-${width}`)}`,
   )
-  await pressEscape(driver).catch(() => null)
 }
 
 async function openViewerTool(driver, itemId, menuLabel, panelSelector) {
+  await driver.waitFor(
+    `window.__e2e.exists(${JSON.stringify(`#history-item-${itemId}`)})`,
+    WAIT_MS,
+    'the history card',
+  )
   await driver.click(`#history-item-${itemId} [role="button"]`)
   await driver.waitFor(`window.__e2e.exists('[aria-label="Tools"]')`, WAIT_MS, 'the Tools pill')
   await driver.clickLabel('Tools')
@@ -688,30 +754,22 @@ async function openViewerTool(driver, itemId, menuLabel, panelSelector) {
 }
 
 async function toolOptionMatrixCase(context) {
-  const { driver, server, width } = context
-  const imageRecord = await seedImage(server, `e2e option matrix image ${String(Date.now())}`)
-  const videoRecord = await seedVideo(server, `e2e option matrix video ${String(Date.now())}`, {
-    duration: 5,
-    resolution: '480p',
+  const { server, width } = context
+  const imageUpload = await uploadFile({
+    server,
+    name: 'tool-options.png',
+    type: 'image/png',
+    bytes: IMAGE,
   })
-  const imageOutput = imageRecord.outputs.find((entry) => {
-    return entry.status === 'saved'
+  const videoUpload = await uploadFile({
+    server,
+    name: 'tool-options.mp4',
+    type: 'video/mp4',
+    bytes: VIDEO,
   })
 
-  if (imageOutput === undefined) {
-    throw new Error('The seeded image has no saved output')
-  }
-
-  await uploadFile({ server, name: 'tool-options.png', type: 'image/png', bytes: IMAGE })
-  await uploadFile({ server, name: 'tool-options.mp4', type: 'video/mp4', bytes: VIDEO })
-
-  await openApp(context)
-  await installToolCapture(driver)
-
-  context.imageRecord = imageRecord
-  context.videoRecord = videoRecord
-  context.imageOutputId = imageOutput.id
-  context.videoId = videoRecord.id
+  context.imageUpload = imageUpload
+  context.videoUpload = videoUpload
 
   for (const tool of TOOLS) {
     for (const tab of ['image', 'video']) {
