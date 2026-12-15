@@ -8,25 +8,11 @@ import { toolEngineKey } from '@/core/tools/tool-option-specs'
 import { sourceBinding, toolInputsWithSource } from '@/features/generator/generate/tool-bar-body'
 import { startToolBarRun } from '@/features/generator/generate/tool-bar-run'
 import { useGeneratorStore } from '@/features/generator/store/store'
-import {
-  readToolEngines,
-  rememberToolEngine,
-  type ToolEngineMap,
-} from '@/features/image-generator/tool-engines'
+import { rememberToolEngine } from '@/features/image-generator/tool-engines'
 import type { ToolModeInput } from '@/features/image-generator/tool-mode-store'
 import { notifyToolQueued, toastError } from '@/lib/notify'
 
 import { useVideoToolModeStore } from './video-tool-mode-store'
-
-function remembersEngine(map: ToolEngineMap, toolKind: ToolKind): 'builtin' | 'custom' {
-  const engine = map[toolKind]
-
-  if (isNil(engine)) {
-    return 'builtin'
-  }
-
-  return engine
-}
 
 export interface VideoToolBar {
   toolKind: ToolKind | null
@@ -63,7 +49,7 @@ export function useVideoToolBar(): VideoToolBar {
     }
 
     const kind = toolKind
-    const engine = source?.engine ?? remembersEngine(readToolEngines(), kind)
+    const engine = source?.engine ?? 'builtin'
     const runInputs = toolInputsWithSource(inputs, source)
     const extraValues = useVideoToolModeStore.getState().optionValuesBySource[toolEngineKey(source)]
     const toolOptions = buildToolOptions({ kind, source, inputs: runInputs, extraValues })

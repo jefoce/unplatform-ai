@@ -26,7 +26,7 @@ export function withToolEngine(params: RememberToolEngineParams): ToolEngineMap 
   return { ...map, [tool]: engine }
 }
 
-export function readToolEngines(): ToolEngineMap {
+function readToolEngines(): ToolEngineMap {
   return readLocal(STORAGE_KEYS.toolEngines, ToolEngineMapSchema).value ?? {}
 }
 

@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { ToolRecord } from '@/core/schemas/tool-record'
 import { defaultToolInputs } from '@/features/generator/generate/tool-bar-body'
 import { startToolBarRun } from '@/features/generator/generate/tool-bar-run'
+import { rememberToolEngine } from '@/features/image-generator/tool-engines'
 import { useToolModeStore } from '@/features/image-generator/tool-mode-store'
 import { useToolBar } from '@/features/image-generator/use-tool-bar'
 
@@ -45,6 +46,8 @@ describe('tool bar duplicate run', () => {
   afterEach(() => {
     cleanup()
     vi.mocked(toast).mockClear()
+    vi.mocked(startToolBarRun).mockClear()
+    localStorage.clear()
     useToolModeStore.getState().exit()
   })
 
@@ -60,5 +63,23 @@ describe('tool bar duplicate run', () => {
     await waitFor(() => {
       expect(toast).toHaveBeenCalledWith('Already queued')
     })
+  })
+
+  it('uses the builtin engine when no source is selected despite a remembered custom engine', async () => {
+    rememberToolEngine('upscale', 'custom')
+
+    const { result } = renderHook(() => {
+      return useToolBar()
+    })
+
+    act(() => {
+      result.current.run()
+    })
+
+    await waitFor(() => {
+      expect(startToolBarRun).toHaveBeenCalled()
+    })
+
+    expect(vi.mocked(startToolBarRun).mock.calls.at(-1)?.[0].engine).toBe('builtin')
   })
 })

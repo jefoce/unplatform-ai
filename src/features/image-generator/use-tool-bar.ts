@@ -13,10 +13,8 @@ import { sourceBinding, toolInputsWithSource } from '@/features/generator/genera
 import { startToolBarRun } from '@/features/generator/generate/tool-bar-run'
 import { notifyToolQueued, toastError } from '@/lib/notify'
 
-import { readToolEngines, rememberToolEngine, type ToolEngineMap } from './tool-engines'
+import { rememberToolEngine } from './tool-engines'
 import { type ToolModeInput, useToolModeStore } from './tool-mode-store'
-
-const DEFAULT_ENGINE = 'builtin'
 
 export interface ToolBarState {
   toolKind: ToolKind | null
@@ -29,10 +27,6 @@ export interface ToolBarState {
   setSource: (source: ToolAvailabilityEntry | null) => void
   isDisabled: boolean
   run: () => void
-}
-
-function engineOf(engines: ToolEngineMap, tool: ToolKind): 'builtin' | 'custom' {
-  return engines[tool] ?? DEFAULT_ENGINE
 }
 
 /**
@@ -73,7 +67,7 @@ export function useToolBar(): ToolBarState {
     }
 
     const kind = toolKind
-    const engine = source?.engine ?? engineOf(readToolEngines(), kind)
+    const engine = source?.engine ?? 'builtin'
     const runInputs = toolInputsWithSource(inputs, source)
     const extraValues = useToolModeStore.getState().optionValuesBySource[toolEngineKey(source)]
     const toolOptions = buildToolOptions({ kind, source, inputs: runInputs, extraValues })
