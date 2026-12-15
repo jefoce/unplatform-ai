@@ -11,7 +11,7 @@ import { toolIcon } from '@/features/tools/tool-menu-items'
 import type { PickerRow } from './picker-groups'
 import { PRESET_ICONS } from './preset-icon'
 
-export const ROW_ICON_SIZE = 18
+const ROW_ICON_SIZE = 18
 
 function isLocalRow(row: PickerModel & Partial<PickerRow>): boolean {
   return (

@@ -73,7 +73,9 @@ describe('ModelCustomRow layout', () => {
       throw new Error('The endpoint badge is missing')
     }
 
-    expect(getComputedStyle(badge).fontSize).toBe('18px')
+    expect(getComputedStyle(badge).fontSize).toBe('11px')
+    expect(getComputedStyle(badge).lineHeight).toBe('14px')
+    expect(badge.className).toContain('font-medium')
   })
 })
 
