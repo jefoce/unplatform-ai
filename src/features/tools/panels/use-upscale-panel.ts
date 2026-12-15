@@ -78,6 +78,7 @@ export function useUpscalePanel(params: UseUpscalePanelParams) {
 
   const isBatch = !isNil(items)
   const sourceSizes = useUpscaleSourceSizes({ items: items ?? [item], versionId, isBatch })
+  const optionValues = useToolOptionValues(customSource, ['scale'])
 
   const { targets, selectedScale, resultSize, resultSizes, isDisabled, isTargetVisible } =
     panelStateFor({
@@ -86,9 +87,8 @@ export function useUpscalePanel(params: UseUpscalePanelParams) {
       option: scaleOption,
       source: selectedSource,
       sourceSizes,
+      optionValues: optionValues.values,
     })
-
-  const optionValues = useToolOptionValues(customSource, ['scale'])
 
   const handleSelectScale = (value: string) => {
     applyScale(value, setScale)

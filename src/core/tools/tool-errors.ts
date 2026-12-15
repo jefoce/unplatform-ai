@@ -1,4 +1,7 @@
 import { BUILTIN_MODELS } from '../models/builtin-models'
+import { CUSTOM_ERROR_RULES } from '../presets/custom/errors'
+import { friendlyError } from '../provider-errors'
+import type { FriendlyError } from '../provider-errors/types'
 import {
   LowMemoryError,
   type ModelMissingBody,
@@ -64,6 +67,24 @@ export function engineExitText(params: EngineExitTextParams): string {
   }
 
   return 'The engine failed to start. Try again or reinstall.'
+}
+
+/**
+ * Friendly translation for a raw custom endpoint tool error, null when none matches.
+ * The raw text stays in `raw` for the details popover.
+ */
+export function toolFriendlyError(raw: string): FriendlyError | null {
+  if (!raw.startsWith('upai:')) {
+    return null
+  }
+
+  const friendly = friendlyError({ raw, rules: CUSTOM_ERROR_RULES, httpRules: null })
+
+  if (friendly.kind === 'unknown') {
+    return null
+  }
+
+  return friendly
 }
 
 /**

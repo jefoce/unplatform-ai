@@ -489,8 +489,9 @@ describe('finished tool card', () => {
   it('shows one source thumb and only tool badges for a tool output', () => {
     const tool: ToolItemView = {
       label: 'Upscale 2x',
+      engine: 'builtin',
       engineLine: 'Local · Quality',
-      endpointLabel: null,
+      endpointId: null,
       sourceThumbSrc: '/thumbs/source',
       sourceLabel: 'from cat.png',
       settings: [{ key: 'model', label: 'Quality' }],

@@ -9,6 +9,7 @@ import { PopoverTrigger } from '@/ui/Popover'
 
 interface SettingsTriggerProps {
   ariaLabel?: string
+  title?: string
   children: ReactNode
 }
 
@@ -22,6 +23,7 @@ export function SettingsTrigger(props: SettingsTriggerProps) {
       <button
         type="button"
         aria-label={props.ariaLabel}
+        title={props.title}
         className={cn(
           'flex min-w-0 flex-1 items-center gap-1 truncate rounded-control glass-control px-3 text-fg hover:bg-hover-strong',
           CONTROL_HEIGHT_CLASSES.md,

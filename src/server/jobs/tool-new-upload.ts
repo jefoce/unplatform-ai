@@ -12,7 +12,8 @@ import { getUpload } from '../repos/uploads'
 import { resolveToolSource, type SourceImage } from '../tools/source'
 import type { SourceVideo } from '../tools/video/source'
 import { originalVersion, type SourceVersionResult } from './tool-item-build'
-import { resolveToolOutputFile } from './tool-output-files'
+import { downloadToolOutput } from './tool-output-download'
+import { isRemoteToolOutput, resolveToolOutputFile } from './tool-output-files'
 
 interface UploadVersionParams {
   record: ToolRecord
@@ -29,9 +30,37 @@ function durationOf(source: SourceImage | SourceVideo): number | undefined {
   return undefined
 }
 
-function uploadVersion(params: UploadVersionParams): SourceVersionResult {
+function firstValue<T>(fallback: T, candidates: readonly (T | undefined)[]): T {
+  const found = candidates.find((candidate) => {
+    return !isNil(candidate)
+  })
+
+  if (isNil(found)) {
+    return fallback
+  }
+
+  return found
+}
+
+interface DownloadedResultParams {
+  record: ToolRecord
+  output: ToolRecordOutput
+}
+
+async function downloadedResult(params: DownloadedResultParams) {
+  const { record, output } = params
+
+  if (!isRemoteToolOutput(output.file)) {
+    return null
+  }
+
+  return downloadToolOutput({ record, output })
+}
+
+async function uploadVersion(params: UploadVersionParams): Promise<SourceVersionResult> {
   const { record, output, upload, source } = params
-  const file = resolveToolOutputFile(output.file)
+  const downloaded = await downloadedResult({ record, output })
+  const file = downloaded?.file ?? resolveToolOutputFile(output.file)
   let kind: 'image' | 'video' = 'image'
 
   if (upload.kind === 'video') {
@@ -50,10 +79,10 @@ function uploadVersion(params: UploadVersionParams): SourceVersionResult {
       parentId: null,
       toolId: record.id,
       file,
-      width: output.width ?? source.width,
-      height: output.height ?? source.height,
-      hasAlpha: output.hasAlpha ?? source.hasAlpha,
-      durationSec: output.durationSec ?? durationOf(source),
+      width: firstValue(source.width, [downloaded?.width, output.width]),
+      height: firstValue(source.height, [downloaded?.height, output.height]),
+      hasAlpha: firstValue(source.hasAlpha, [downloaded?.hasAlpha, output.hasAlpha]),
+      durationSec: firstValue(durationOf(source), [downloaded?.durationSec, output.durationSec]),
       label: toolRunLabel(record.role, record.inputs),
       createdAt: new Date().toISOString(),
       status: 'completed',

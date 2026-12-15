@@ -2,11 +2,15 @@
 
 import { isNil } from 'lodash-es'
 
+import type { EndpointOverviewEntry } from '@/core/api/endpoints'
+import { showPrice } from '@/core/pricing/visibility'
 import { recordSource } from '@/core/record-source'
 import { toolKindForRole } from '@/core/tools/tool-catalog'
 import type { ToolKind } from '@/core/tools/tool-kind'
+import { useEndpointsSnapshot } from '@/features/shared/endpoints-status-context'
 import { ModelIcon } from '@/features/shared/ModelIcon'
 import { toolIcon } from '@/features/tools/tool-menu-items'
+import { endpointById } from '@/lib/api/endpoints-status'
 import { cn } from '@/lib/cn'
 import {
   type HistoryItem,
@@ -43,12 +47,42 @@ function headerCost(item: HistoryItem): CostInfo {
  * Model, price and its note for either kind.
  * Local zero prices are hidden.
  */
-function panelHeader(item: HistoryItem): PanelHeader {
+function toolCostText(item: HistoryItem, cost: CostInfo): string {
+  if (item.tool?.engine !== 'custom') {
+    return cost.text
+  }
+
+  const usd = item.source.cost.actualUsd ?? item.source.cost.estimatedUsd
+
+  if (!showPrice({ local: true }, usd)) {
+    return ''
+  }
+
+  return cost.text
+}
+
+function toolBadgeOf(
+  item: HistoryItem,
+  endpoints: readonly EndpointOverviewEntry[],
+): string | null {
+  if (isNil(item.tool)) {
+    return null
+  }
+
+  return endpointById(endpoints, item.tool.endpointId)?.badge ?? null
+}
+
+function panelHeader(item: HistoryItem, toolBadge: string | null): PanelHeader {
   const source = recordSource(item.source)
   const cost = headerCost(item)
 
   if (!isNil(item.tool)) {
-    return { badge: null, title: item.tool.label, costText: cost.text, costNote: cost.note }
+    return {
+      badge: toolBadge,
+      title: item.tool.label,
+      costText: toolCostText(item, cost),
+      costNote: cost.note,
+    }
   }
 
   return {
@@ -99,7 +133,8 @@ interface DetailsPanelHeaderProps {
 export function DetailsPanelHeader(props: DetailsPanelHeaderProps) {
   const { item, displayItem, hasTopRightInset } = props
   const current = displayItem ?? item
-  const header = panelHeader(current)
+  const { endpoints } = useEndpointsSnapshot()
+  const header = panelHeader(current, toolBadgeOf(current, endpoints))
   const generationId = generationIdOf(current)
   const isTool = !isNil(current.tool)
   const toolKind = toolKindOf(current)

@@ -1,3 +1,4 @@
+/* eslint-disable max-lines, max-lines-per-function -- destination and upload tests share one mocked storage fixture */
 import fs from 'node:fs/promises'
 import os from 'node:os'
 import path from 'node:path'
@@ -12,6 +13,7 @@ import type * as EditStacksModule from '@/server/repos/edit-stacks'
 import type * as GenerationsModule from '@/server/repos/generations'
 import type * as ImagesModule from '@/server/repos/images'
 import type * as ToolsModule from '@/server/repos/tools'
+import type * as UploadsModule from '@/server/repos/uploads'
 
 import type * as FixturesModule from './helpers/edit-version-fixtures'
 
@@ -35,6 +37,7 @@ let tools: typeof ToolsModule
 let stacks: typeof EditStacksModule
 let images: typeof ImagesModule
 let generations: typeof GenerationsModule
+let uploads: typeof UploadsModule
 let runLocalTool: typeof RunLocalModule.runLocalTool
 let completeSaving: typeof ToolReconcileModule.completeSaving
 
@@ -46,6 +49,7 @@ beforeAll(async () => {
   stacks = await import('@/server/repos/edit-stacks')
   images = await import('@/server/repos/images')
   generations = await import('@/server/repos/generations')
+  uploads = await import('@/server/repos/uploads')
   runLocalTool = (await import('@/server/jobs/tool-run-local')).runLocalTool
   completeSaving = (await import('@/server/jobs/tool-reconcile')).completeSaving
 })
@@ -65,6 +69,43 @@ async function exists(file: string): Promise<boolean> {
   } catch {
     return false
   }
+}
+
+async function expectSavedUpload(params: {
+  recordId: string
+  width: number
+  height: number
+}): Promise<void> {
+  const { recordId, width, height } = params
+  const saved = await tools.getTool(recordId)
+
+  if (isNil(saved)) {
+    throw new Error('Expected the saved tool record')
+  }
+
+  expect(saved.status).toBe('completed')
+
+  if (isNil(saved.savedAs)) {
+    throw new Error('Expected the upload run to save a new image')
+  }
+
+  const image = await images.getImage(saved.savedAs)
+
+  if (isNil(image)) {
+    throw new Error('Expected the saved image record')
+  }
+
+  expect(image.outputs[0]?.status).toBe('saved')
+
+  const stack = await stacks.readEditStack(saved.savedAs)
+
+  if (isNil(stack)) {
+    throw new Error('Expected the saved edit stack')
+  }
+
+  expect(stack.versions).toHaveLength(2)
+  expect(stack.versions[1]?.width).toBe(width)
+  expect(stack.versions[1]?.height).toBe(height)
 }
 
 describe('a new-item tool run', () => {
@@ -295,5 +336,139 @@ describe('remote tool version destination', () => {
 
     expect(toolVersions).toHaveLength(1)
     expect(toolVersions?.[0]?.parentId).toBe(upscaled.id)
+  })
+})
+
+describe('upload source tool outputs', () => {
+  const sourceBytes = sharp({
+    create: { width: 40, height: 30, channels: 3, background: '#336699' },
+  })
+    .png()
+    .toBuffer()
+
+  async function saveSourceUpload(): Promise<string> {
+    const upload = await uploads.saveFileUpload({
+      bytes: await sourceBytes,
+      originalName: 'source.png',
+      sha256: 'b'.repeat(64),
+      width: 40,
+      height: 30,
+    })
+
+    return upload.id
+  }
+
+  it('downloads a remote result url instead of copying it', async () => {
+    const uploadId = await saveSourceUpload()
+
+    const record = {
+      ...fixtures.toolRecord({
+        card: { recordId: 'unused', outputId: 'unused' },
+        role: 'upscale',
+        fromVersionId: null,
+        inputs: { scale: 2 },
+      }),
+      engine: 'custom' as const,
+      source: { uploadId },
+      destination: 'new-item' as const,
+      status: 'saving' as const,
+      binding: {
+        provider: 'custom' as const,
+        endpointId: 'endpoint-one',
+        modelId: 'custom-upscale',
+        pricing: { mode: 'model' as const, usd: 0 },
+      },
+      outputs: [
+        {
+          index: 0,
+          kind: 'image' as const,
+          file: 'https://example.com/out.png',
+          role: 'primary' as const,
+        },
+      ],
+    }
+
+    const tempDir = path.join(ROOT, 'tmp', record.id)
+    const tempFile = path.join(tempDir, 'result.png')
+
+    downloadToolOutput.mockReset()
+
+    downloadToolOutput.mockImplementation(async () => {
+      await fs.mkdir(tempDir, { recursive: true })
+
+      await sharp({ create: { width: 80, height: 60, channels: 4, background: '#ff0000' } })
+        .png()
+        .toFile(tempFile)
+
+      return { file: tempFile, ext: '.png', width: 80, height: 60, hasAlpha: true }
+    })
+
+    await tools.saveTool(record)
+    await completeSaving(record.id)
+
+    expect(downloadToolOutput).toHaveBeenCalledTimes(1)
+
+    await expectSavedUpload({ recordId: record.id, width: 80, height: 60 })
+  })
+
+  it('copies a local result path without downloading it', async () => {
+    const uploadId = await saveSourceUpload()
+    const localDir = path.join(ROOT, 'tmp', 'local-result')
+    const localFile = path.join(localDir, 'result.png')
+
+    await fs.mkdir(localDir, { recursive: true })
+
+    await sharp({ create: { width: 50, height: 40, channels: 3, background: '#00ff00' } })
+      .png()
+      .toFile(localFile)
+
+    const record = {
+      ...fixtures.toolRecord({
+        card: { recordId: 'unused', outputId: 'unused' },
+        role: 'upscale',
+        fromVersionId: null,
+        inputs: { scale: 2 },
+      }),
+      source: { uploadId },
+      destination: 'new-item' as const,
+      status: 'saving' as const,
+      outputs: [
+        {
+          index: 0,
+          kind: 'image' as const,
+          file: localFile,
+          role: 'primary' as const,
+          width: 50,
+          height: 40,
+        },
+      ],
+    }
+
+    downloadToolOutput.mockReset()
+
+    await tools.saveTool(record)
+    await completeSaving(record.id)
+
+    expect(downloadToolOutput).not.toHaveBeenCalled()
+
+    const saved = await tools.getTool(record.id)
+
+    expect(saved?.status).toBe('completed')
+
+    if (isNil(saved?.savedAs)) {
+      throw new Error('Expected the upload run to save a new image')
+    }
+
+    const image = await images.getImage(saved.savedAs)
+
+    const output = image?.outputs[0]
+
+    expect(output?.status).toBe('saved')
+
+    if (isNil(output) || output.status !== 'saved') {
+      return
+    }
+
+    expect(output.width).toBe(50)
   })
 })

@@ -5,11 +5,23 @@ import { globalState } from '../../global-state'
 interface MockReachabilityStore {
   overrides: Map<string, boolean>
   empty: Set<string>
+  toolError: string | null
 }
 
 const store = globalState<MockReachabilityStore>('customMockReachability', () => {
-  return { overrides: new Map(), empty: new Set() }
+  return { overrides: new Map(), empty: new Set(), toolError: null }
 })
+
+/**
+ * Dev-only switch: makes every mock tool run fail with this raw error.
+ */
+export function setMockToolError(message: string | null): void {
+  store.toolError = message
+}
+
+export function getMockToolError(): string | null {
+  return store.toolError
+}
 
 /**
  * Dev-only switch: true forces ready, false forces unreachable.
@@ -48,6 +60,7 @@ export function mockServesEmpty(id: string): boolean {
 export function clearMockReachability(): void {
   store.overrides.clear()
   store.empty.clear()
+  store.toolError = null
 }
 
 export function __resetMockReachabilityForTests(): void {
