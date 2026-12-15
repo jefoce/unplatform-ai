@@ -33,6 +33,7 @@ export interface NumberRangeView {
   min: number
   max: number
   step: number
+  defaultValue: number | null
 }
 
 interface UseVideoToolSettingsParams {
@@ -65,9 +66,7 @@ export function strengthOptionOf(
 }
 
 export function focusRangeOf(source: ToolAvailabilityEntry | null): NumberRangeView {
-  const range = numberRangeOf(FOCUS_SPEC, source)
-
-  return { min: range.min, max: range.max, step: range.step }
+  return numberRangeOf(FOCUS_SPEC, source)
 }
 
 /**

@@ -2,6 +2,9 @@
 
 import { useEffect, useState } from 'react'
 
+import type { RecordKind } from '@/core/feed/grid-item'
+import { FOCUS_SPEC } from '@/core/tools/tool-option-number-specs'
+import { numberRangeOf } from '@/core/tools/tool-option-resolve'
 import type { ToolAvailabilityEntry } from '@/core/tools/tool-types'
 import type { HistoryItem } from '@/lib/feed/output-items'
 
@@ -23,6 +26,20 @@ import { useBlurSettings } from './use-blur-settings'
 
 const BLUR_MODEL_IDS = ['u2net', 'depth-anything-3-small']
 
+interface BlurSourcesParams {
+  recordKind: RecordKind
+  blurSources: ToolAvailabilityEntry[]
+}
+
+function blurSourcesOf(params: BlurSourcesParams): ToolAvailabilityEntry[] {
+  const { recordKind, blurSources } = params
+
+  return sortToolSources([
+    builtinToolSource({ role: 'blur_background', kind: recordKind }),
+    ...blurSources,
+  ])
+}
+
 interface UseBlurPanelParams {
   item: HistoryItem
   versionId: string | null
@@ -42,10 +59,7 @@ export function useBlurPanel(params: UseBlurPanelParams) {
 
   const [selectedKey, setSelectedKey] = useState<string | null>(null)
 
-  const sources = sortToolSources([
-    builtinToolSource({ role: 'blur_background', kind: item.recordKind }),
-    ...blurSources,
-  ])
+  const sources = blurSourcesOf({ recordKind: item.recordKind, blurSources })
 
   const selected = pickToolSource({
     sources,
@@ -56,7 +70,8 @@ export function useBlurPanel(params: UseBlurPanelParams) {
   const customSource = customSourceOf(selected)
   const sourceKey = toolSourceKeyOrNull(selected) ?? 'builtin'
   const settings = useBlurSettings({ customSource, sourceKey })
-  const focusState = useBlurFocus()
+  const focusRange = numberRangeOf(FOCUS_SPEC, customSource)
+  const focusState = useBlurFocus({ sourceKey, fallback: focusRange.defaultValue ?? 50 })
 
   const preview = useBlurPreview({
     recordId: item.recordId,
@@ -104,6 +119,7 @@ export function useBlurPanel(params: UseBlurPanelParams) {
     strength: settings.strength,
     setStrength: settings.setStrength,
     range: settings.range,
+    focusRange,
     focus: focusState.focus,
     isAutoFocus: focusState.isAutoFocus,
     setFocus: focusState.setFocus,

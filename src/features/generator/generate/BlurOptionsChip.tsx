@@ -3,6 +3,7 @@
 import { isNil } from 'lodash-es'
 import { Focus } from 'lucide-react'
 
+import type { ToolNumberRange } from '@/core/tools/tool-option-spec-types'
 import { BlurFocusRow } from '@/features/tools/blur-focus-row'
 import { useBlurPreviewStore } from '@/features/tools/blur-preview-store'
 import { Chip } from '@/ui/Chip'
@@ -13,6 +14,8 @@ interface BlurOptionsChipProps {
   label: string
   strength: number
   focus: number | null
+  strengthRange: ToolNumberRange
+  focusRange: ToolNumberRange
   isOpen: boolean
   onOpenChange: (isOpen: boolean) => void
   onStrength: (value: number) => void
@@ -50,17 +53,17 @@ export function BlurOptionsChip(props: BlurOptionsChipProps) {
           </div>
           <Slider
             value={strength}
-            min={0}
-            max={100}
-            step={1}
+            min={props.strengthRange.min}
+            max={props.strengthRange.max}
+            step={props.strengthRange.step}
             ariaLabel="Blur"
             onValueChange={handleStrengthChange}
           />
         </div>
         <BlurFocusRow
-          focus={focus ?? 50}
+          focus={focus ?? props.focusRange.defaultValue ?? 50}
           isAuto={isNil(focus)}
-          range={{ min: 0, max: 100, step: 1 }}
+          range={props.focusRange}
           onFocusChange={props.onFocus}
           onAuto={props.onAutoFocus}
         />

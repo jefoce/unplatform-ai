@@ -2,7 +2,7 @@
 
 import type { KeyboardEvent } from 'react'
 
-import { FOCUS_SPEC, STRENGTH_SPEC } from '@/core/tools/tool-option-number-specs'
+import { STRENGTH_SPEC } from '@/core/tools/tool-option-number-specs'
 import { Slider } from '@/ui/Slider'
 
 import { BlurFocusRow } from './blur-focus-row'
@@ -24,6 +24,7 @@ export function BlurPanel(props: ToolPanelProps) {
     strength,
     setStrength,
     range,
+    focusRange,
     focus,
     isAutoFocus,
     setFocus,
@@ -50,8 +51,6 @@ export function BlurPanel(props: ToolPanelProps) {
     useBlurPreviewStore.getState().hideDots()
     setStrength(value)
   }
-
-  const optionsKey = `${selectedKey ?? ''}|${strength}|${focus}|${isAutoFocus}|${JSON.stringify(optionValues)}`
 
   return (
     <div
@@ -84,7 +83,7 @@ export function BlurPanel(props: ToolPanelProps) {
         <BlurFocusRow
           focus={focus}
           isAuto={isAutoFocus}
-          range={{ min: FOCUS_SPEC.min, max: FOCUS_SPEC.max, step: FOCUS_SPEC.step }}
+          range={focusRange}
           onFocusChange={setFocus}
           onAuto={setAutoFocus}
         />
@@ -104,7 +103,7 @@ export function BlurPanel(props: ToolPanelProps) {
         primaryLabel={toolRunLabel({ ...props, label: 'Apply' })}
         isPrimaryDisabled={false}
         priceUsd={priceUsd}
-        optionsKey={optionsKey}
+        optionsKey={`${selectedKey ?? ''}|${strength}|${focus}|${isAutoFocus}|${JSON.stringify(optionValues)}`}
         onCancel={props.onClose}
         onPrimary={handleRun}
       />

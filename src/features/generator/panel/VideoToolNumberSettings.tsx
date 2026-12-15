@@ -32,13 +32,14 @@ export function VideoToolNumberSettings(props: VideoToolNumberSettingsProps) {
       {specs.map((spec) => {
         if (spec.id === 'focus') {
           const focus = resolvedNumberValue({ spec: FOCUS_SPEC, source, inputs })
+          const range = focusRangeOf(source)
 
           return (
             <div key={spec.id} className="min-w-0 flex-1">
               <BlurFocusRow
-                focus={focus ?? 50}
+                focus={focus ?? range.defaultValue ?? 50}
                 isAuto={isNil(focus)}
-                range={focusRangeOf(source)}
+                range={range}
                 onFocusChange={props.onFocusChange}
                 onAuto={props.onAutoFocus}
               />

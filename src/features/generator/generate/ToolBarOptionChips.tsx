@@ -17,6 +17,7 @@ import {
 } from '@/core/tools/tool-option-choice-specs'
 import { FOCUS_SPEC, STRENGTH_SPEC } from '@/core/tools/tool-option-number-specs'
 import {
+  numberRangeOf,
   resolvedChoices,
   resolvedChoiceValue,
   resolvedNumberValue,
@@ -194,6 +195,8 @@ function blurChip(params: BlurChipParams): ReactNode {
       hasAlpha={hasAlpha}
       strength={strength}
       focus={focus}
+      strengthRange={numberRangeOf(STRENGTH_SPEC, source)}
+      focusRange={numberRangeOf(FOCUS_SPEC, source)}
       onStrength={selectors.onStrength}
       onFocus={selectors.onFocus}
       onAutoFocus={selectors.onAutoFocus}

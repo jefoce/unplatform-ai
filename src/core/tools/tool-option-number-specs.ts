@@ -9,7 +9,7 @@ export const STRENGTH_SPEC: ToolNumberSpec = {
   min: 0,
   max: 100,
   step: 1,
-  defaultValue: 40,
+  defaultValue: 50,
   inputValue: (inputs) => {
     const parsed = BlurBackgroundToolInputSchema.safeParse(inputs)
 

@@ -1,4 +1,4 @@
-import { isNil, isString } from 'lodash-es'
+import { clamp, isNil, isString } from 'lodash-es'
 
 import type { UpaiToolOption } from '../protocol/upai-tools'
 import type { ToolInputs } from './tool-inputs'
@@ -190,17 +190,18 @@ interface NumberValueParams {
 
 export function resolvedNumberValue(params: NumberValueParams): number | null {
   const { spec, source, inputs } = params
+  const range = numberRangeOf(spec, source)
   const raw = spec.inputValue(inputs)
 
   if (!isNil(raw)) {
-    return raw
+    return clamp(raw, range.min, range.max)
   }
 
   if (isNil(spec.defaultValue)) {
     return null
   }
 
-  return numberRangeOf(spec, source).defaultValue ?? spec.defaultValue
+  return clamp(range.defaultValue ?? spec.defaultValue, range.min, range.max)
 }
 
 export function extraToolOptions(

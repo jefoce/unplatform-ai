@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react'
 import { isNil } from 'lodash-es'
 
 import { TOOL_CATALOG } from '@/core/tools/tool-catalog'
+import type { ToolNumberRange } from '@/core/tools/tool-option-spec-types'
 import { useBlurPreview } from '@/features/tools/use-blur-preview'
 
 import { BlurOptionsChip } from './BlurOptionsChip'
@@ -19,6 +20,8 @@ interface BlurBarPreviewProps {
   hasAlpha: boolean
   strength: number
   focus: number | null
+  strengthRange: ToolNumberRange
+  focusRange: ToolNumberRange
   onStrength: (value: number) => void
   onFocus: (value: number) => void
   onAutoFocus: () => void
@@ -102,6 +105,8 @@ export function BlurBarPreview(props: BlurBarPreviewProps) {
           label={label}
           strength={strength}
           focus={focus}
+          strengthRange={props.strengthRange}
+          focusRange={props.focusRange}
           isOpen={isOptionsOpen}
           onOpenChange={handleOptionsOpenChange}
           onStrength={props.onStrength}

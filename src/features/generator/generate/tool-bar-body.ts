@@ -1,4 +1,4 @@
-import { isEmpty, isNil, pick } from 'lodash-es'
+import { clamp, isEmpty, isNil, pick } from 'lodash-es'
 
 import type { ToolCreateBody } from '@/core/api/tools'
 import type { MediaKind } from '@/core/media/media-types'
@@ -7,7 +7,8 @@ import { isRecordSource, type ToolBinding, type ToolSource } from '@/core/schema
 import { TOOL_CATALOG, type ToolCatalogEntry } from '@/core/tools/tool-catalog'
 import { type ToolInputs, ToolInputSchemaByRole, ToolInputsSchema } from '@/core/tools/tool-inputs'
 import type { ToolKind } from '@/core/tools/tool-kind'
-import { toolDefaultInputs } from '@/core/tools/tool-option-specs'
+import { numberRangeOf } from '@/core/tools/tool-option-resolve'
+import { toolDefaultInputs, toolOptionSpecs } from '@/core/tools/tool-option-specs'
 import {
   isVideoToolRole,
   type TOOL_ENGINES,
@@ -110,6 +111,51 @@ export function toolInputsWithSource(
   }
 
   return parsed.data
+}
+
+interface NormalizeToolInputsParams {
+  kind: ToolKind
+  inputs: ToolInputs
+  source: ToolAvailabilityEntry | null
+  previousSource: ToolAvailabilityEntry | null
+}
+
+/**
+ * Clamps stored numbers to the picked engine range and swaps untouched defaults.
+ */
+export function normalizeToolInputs(params: NormalizeToolInputsParams): ToolInputs {
+  const { kind, inputs, source, previousSource } = params
+  let next = inputs
+
+  for (const spec of toolOptionSpecs(kind)) {
+    if (spec.kind !== 'number') {
+      continue
+    }
+
+    const range = numberRangeOf(spec, source)
+    const raw = spec.inputValue(inputs)
+
+    if (isNil(raw)) {
+      if (!isNil(spec.defaultValue)) {
+        const fallback = clamp(range.defaultValue ?? spec.defaultValue, range.min, range.max)
+
+        next = withToolInputs(next, spec.inputPatch(fallback))
+      }
+
+      continue
+    }
+
+    const previousDefault = numberRangeOf(spec, previousSource).defaultValue ?? spec.defaultValue
+    let value = raw
+
+    if (!isNil(range.defaultValue) && !isNil(previousDefault) && raw === previousDefault) {
+      value = range.defaultValue
+    }
+
+    next = withToolInputs(next, spec.inputPatch(clamp(value, range.min, range.max)))
+  }
+
+  return next
 }
 
 /**

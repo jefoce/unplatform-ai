@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 
+/* eslint-disable max-lines-per-function -- the settings cases share one source mock and store reset */
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -172,6 +173,47 @@ describe('video tool settings', () => {
 
     expect(screen.getByRole('slider', { name: 'Blur' })).toBeTruthy()
     expect(screen.getByRole('slider', { name: 'Focus' })).toBeTruthy()
+  })
+
+  it('uses a custom blur engine range and default', () => {
+    const engine = entryOf({
+      role: 'blur_background',
+      kind: 'video',
+      modelId: 'blur-custom',
+      title: 'Custom Blur',
+      toolOptions: [
+        {
+          name: 'blur_background.strength',
+          kind: 'number',
+          min: 0,
+          max: 80,
+          step: 2,
+          default: 20,
+        },
+        {
+          name: 'focus',
+          kind: 'number',
+          min: 10,
+          max: 80,
+          step: 1,
+          default: 30,
+        },
+      ],
+    })
+
+    sourceState.current = sourcesOf({ blurSources: [engine] })
+    enterTool('blur_background')
+
+    act(() => {
+      useVideoToolModeStore.getState().setSource(engine)
+    })
+
+    render(<VideoToolSettings toolKind="blur_background" />)
+
+    expect(screen.getByRole('slider', { name: 'Blur' }).getAttribute('aria-valuemax')).toBe('80')
+    expect(screen.getByRole('slider', { name: 'Blur' }).getAttribute('aria-valuenow')).toBe('20')
+    expect(screen.getByRole('slider', { name: 'Focus' }).getAttribute('aria-valuemax')).toBe('80')
+    expect(screen.getByRole('slider', { name: 'Focus' }).getAttribute('aria-valuenow')).toBe('30')
   })
 
   it('shows depth detail and invert choices', () => {

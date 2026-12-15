@@ -9,7 +9,7 @@ import type { ToolInputs } from '@/core/tools/tool-inputs'
 import type { ToolKind } from '@/core/tools/tool-kind'
 import type { ToolOptionValue } from '@/core/tools/tool-option-spec-types'
 import type { ToolAvailabilityEntry } from '@/core/tools/tool-types'
-import { defaultToolInputs } from '@/features/generator/generate/tool-bar-body'
+import { defaultToolInputs, normalizeToolInputs } from '@/features/generator/generate/tool-bar-body'
 
 export interface ToolModeInput {
   source: ToolSource
@@ -61,12 +61,20 @@ export function createToolModeStore() {
       enter: (tool) => {
         // The picked input is per tab, so a tool switch keeps it.
         set((state) => {
-          return {
-            toolKind: tool,
-            inputs: defaultToolInputs(tool),
-            source: state.sourceByTool[tool] ?? null,
-            optionValuesBySource: {},
+          const source = state.sourceByTool[tool] ?? null
+          const baseInputs = defaultToolInputs(tool)
+          let inputs: ToolInputs | null = null
+
+          if (!isNil(baseInputs)) {
+            inputs = normalizeToolInputs({
+              kind: tool,
+              inputs: baseInputs,
+              source,
+              previousSource: null,
+            })
           }
+
+          return { toolKind: tool, inputs, source, optionValuesBySource: {} }
         })
       },
       exit: () => {
@@ -84,7 +92,22 @@ export function createToolModeStore() {
             return { source }
           }
 
-          return { source, sourceByTool: { ...state.sourceByTool, [state.toolKind]: source } }
+          let inputs = state.inputs
+
+          if (!isNil(state.inputs)) {
+            inputs = normalizeToolInputs({
+              kind: state.toolKind,
+              inputs: state.inputs,
+              source,
+              previousSource: state.source,
+            })
+          }
+
+          return {
+            source,
+            inputs,
+            sourceByTool: { ...state.sourceByTool, [state.toolKind]: source },
+          }
         })
       },
       setOptionValue: ({ sourceKey, name, value }) => {
