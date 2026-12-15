@@ -83,6 +83,7 @@ interface CopyVersionParams {
   recordId: string
   version: EditVersion
   parentId: string | null
+  toolId: string
   label: string
   sourcePath?: string
 }
@@ -94,7 +95,7 @@ interface SaveStackParams {
 }
 
 async function copyVersion(params: CopyVersionParams): Promise<EditVersion> {
-  const { recordId, version, parentId, label, sourcePath } = params
+  const { recordId, version, parentId, toolId, label, sourcePath } = params
   const absolutePath = sourcePath ?? (await resolveMediaRef(version.file.split('/'))).absolutePath
   const ext = path.extname(absolutePath)
   const versionId = randomUUID()
@@ -107,7 +108,7 @@ async function copyVersion(params: CopyVersionParams): Promise<EditVersion> {
   return {
     id: versionId,
     parentId,
-    toolId: 'original',
+    toolId,
     file: editVersionRef({ recordId, name }),
     width: version.width,
     height: version.height,
@@ -135,18 +136,25 @@ export async function saveStack(params: SaveStackParams): Promise<void> {
 export async function versionPair(
   params: BuildVersionParams,
 ): Promise<[EditVersion | null, EditVersion]> {
-  const { recordId, versions } = params
+  const { record, recordId, versions } = params
   const { parent, result } = versions
   let v1: EditVersion | null = null
 
   if (!isNil(parent)) {
-    v1 = await copyVersion({ recordId, version: parent, parentId: null, label: 'Original' })
+    v1 = await copyVersion({
+      recordId,
+      version: parent,
+      parentId: null,
+      toolId: 'original',
+      label: 'Original',
+    })
   }
 
   const v2 = await copyVersion({
     recordId,
     version: result,
     parentId: v1?.id ?? null,
+    toolId: record.id,
     label: result.label,
     sourcePath: versions.resultPath,
   })

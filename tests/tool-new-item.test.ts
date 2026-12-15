@@ -156,6 +156,13 @@ describe('a new-item tool run', () => {
     const [v1, v2] = stack.versions
 
     expect(stack.versions).toHaveLength(2)
+
+    expect(
+      stack.versions.map((version) => {
+        return version.toolId
+      }),
+    ).toEqual(['original', record.id])
+
     expect(v2?.parentId).toBe(v1?.id)
     expect(stack.coverId).toBe(v2?.id)
 
