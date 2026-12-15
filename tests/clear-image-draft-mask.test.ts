@@ -26,6 +26,7 @@ function areaOf(id: string, maskFile: string, refId: string, prompt: string): Ma
     refVersionId: null,
     prompt,
     maskFile,
+    createdAt: new Date(0).toISOString(),
   }
 }
 
@@ -48,17 +49,21 @@ function refItem(id: string, uploadItem: UploadItem): MaskRefItem {
 beforeEach(() => {
   const preset = imagePreset(SEEDREAM_5_FLASH.id)
   const doc = docOf()
+
   const uploads = uploadsOf(
     upload(PRIMARY_ID, 'image'),
     upload(REF_ONE, 'image'),
     upload(REF_TWO, 'image'),
   )
+
   const prompt = startMaskPrompt({ preset, doc, uploads, userText: 'the user text' })
 
   useMaskRefsStore.setState({
     items: [refItem(REF_ONE, upload(REF_ONE, 'image')), refItem(REF_TWO, upload(REF_TWO, 'image'))],
   })
+
   useMaskRegionsStore.setState({ regions: [] })
+
   useImageGeneratorStore.setState({
     presetId: preset.id,
     prompt,
@@ -87,10 +92,12 @@ describe('clear image draft mask undo', () => {
 
     const restored = useImageGeneratorStore.getState()
     const preset = imagePreset(SEEDREAM_5_FLASH.id)
+
     const remaining: MaskDoc = {
       ...docOf(),
-      areas: [docOf().areas[1]],
+      areas: docOf().areas.slice(1),
     }
+
     const nextPrompt = refreshMaskPrompt({
       preset,
       doc: remaining,
