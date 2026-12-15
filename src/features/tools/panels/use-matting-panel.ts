@@ -26,6 +26,50 @@ interface UseMattingPanelParams {
   onClose: () => void
 }
 
+const EDGE_MODES = ['soft', 'hard'] as const
+
+interface MattingEdgeControl {
+  edge: ToolEdgeMode
+  setEdge: (edge: ToolEdgeMode) => void
+}
+
+interface SelectMattingSourceParams {
+  nextSource: ToolAvailabilityEntry
+  setSelectedSource: (source: ToolAvailabilityEntry) => void
+  edgeControl: MattingEdgeControl
+}
+
+function fallbackEdgeOf(source: ToolAvailabilityEntry, edge: ToolEdgeMode): ToolEdgeMode | null {
+  const edges = resolvedChoices(EDGE_SPEC, customSourceOf(source))
+
+  const isAllowed = edges.some((choice) => {
+    return choice.value === edge
+  })
+
+  if (isAllowed) {
+    return null
+  }
+
+  const fallback = edges[0]?.value
+
+  if (isOneOf(EDGE_MODES, fallback)) {
+    return fallback
+  }
+
+  return null
+}
+
+function selectMattingSource(params: SelectMattingSourceParams): void {
+  const { nextSource, setSelectedSource, edgeControl } = params
+
+  setSelectedSource(nextSource)
+  const fallback = fallbackEdgeOf(nextSource, edgeControl.edge)
+
+  if (!isNil(fallback)) {
+    edgeControl.setEdge(fallback)
+  }
+}
+
 /**
  * Source, edge, run and result state for one background removal panel.
  */
@@ -84,22 +128,7 @@ export function useMattingPanel(params: UseMattingPanelParams) {
   }
 
   const handleSourceChange = (nextSource: ToolAvailabilityEntry) => {
-    setSelectedSource(nextSource)
-    const edges = resolvedChoices(EDGE_SPEC, customSourceOf(nextSource))
-
-    if (
-      edges.some((choice) => {
-        return choice.value === matting.edge
-      })
-    ) {
-      return
-    }
-
-    const fallback = edges[0]?.value
-
-    if (isOneOf(['soft', 'hard'], fallback)) {
-      matting.setEdge(fallback)
-    }
+    selectMattingSource({ nextSource, setSelectedSource, edgeControl: matting })
   }
 
   const handleRefine = () => {
