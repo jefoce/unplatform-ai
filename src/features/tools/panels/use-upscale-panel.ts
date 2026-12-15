@@ -88,7 +88,7 @@ export function useUpscalePanel(params: UseUpscalePanelParams) {
       sourceSizes,
     })
 
-  const optionValues = useToolOptionValues(customSource, ['scale'])
+  const optionValues = useToolOptionValues('upscale', customSource)
 
   const handleSelectScale = (value: string) => {
     applyScale(value, setScale)

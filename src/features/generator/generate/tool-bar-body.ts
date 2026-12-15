@@ -1,4 +1,4 @@
-import { isNil, pick } from 'lodash-es'
+import { isEmpty, isNil, pick } from 'lodash-es'
 
 import type { ToolCreateBody } from '@/core/api/tools'
 import type { MediaKind } from '@/core/media/media-types'
@@ -7,6 +7,7 @@ import { isRecordSource, type ToolBinding, type ToolSource } from '@/core/schema
 import { TOOL_CATALOG, type ToolCatalogEntry } from '@/core/tools/tool-catalog'
 import { type ToolInputs, ToolInputSchemaByRole, ToolInputsSchema } from '@/core/tools/tool-inputs'
 import type { ToolKind } from '@/core/tools/tool-kind'
+import { toolDefaultInputs } from '@/core/tools/tool-option-specs'
 import {
   isVideoToolRole,
   type TOOL_ENGINES,
@@ -14,23 +15,12 @@ import {
   type ToolRole,
 } from '@/core/tools/tool-types'
 
-const TOOL_INPUT_DEFAULTS: Record<ToolKind, ToolInputs | null> = {
-  upscale: { scale: 2 },
-  remove_background: { edge: 'soft' },
-  clean_up: null,
-  restore: { kind: 'faces' },
-  blur_background: { strength: 50 },
-  smooth_motion: { mode: '2x' },
-  depth_map: { invert: false, detail: 'standard' },
-  mask: null,
-}
-
 /**
  * Inputs a bar run starts with before the tool panel changes them.
  * Clean up and Mask need an editor and have none.
  */
 export function defaultToolInputs(kind: ToolKind): ToolInputs | null {
-  return TOOL_INPUT_DEFAULTS[kind]
+  return toolDefaultInputs(kind)
 }
 
 function roleFor(kind: ToolKind, media: MediaKind): ToolRole {
@@ -64,6 +54,7 @@ export interface ToolBarRunParams {
   engine: (typeof TOOL_ENGINES)[number]
   tab?: GeneratorTab
   binding?: ToolBinding
+  toolOptions?: Record<string, string | number>
 }
 
 /**
@@ -142,7 +133,7 @@ export function sourceBinding(source: ToolAvailabilityEntry | null): ToolBinding
  * and keeps the tool and its options for the picker trace.
  */
 export function toolBarRunBody(params: ToolBarRunParams): ToolCreateBody {
-  const { kind, media, source, fromVersionId, inputs, engine, binding, tab } = params
+  const { kind, media, source, fromVersionId, inputs, engine, binding, tab, toolOptions } = params
   const isRecord = isRecordSource(source)
   const destination = isRecord ? 'version' : 'new-item'
   const options: Record<string, string | number> = {}
@@ -163,6 +154,10 @@ export function toolBarRunBody(params: ToolBarRunParams): ToolCreateBody {
 
   if (!isNil(binding)) {
     body.binding = binding
+  }
+
+  if (!isNil(toolOptions) && !isEmpty(toolOptions)) {
+    body.toolOptions = toolOptions
   }
 
   return body

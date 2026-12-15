@@ -3,10 +3,12 @@
 import { useState } from 'react'
 
 import type { UpaiToolOption } from '@/core/protocol/upai-tools'
+import type { ToolKind } from '@/core/tools/tool-kind'
+import { defaultOptionValues, extraToolOptions } from '@/core/tools/tool-option-resolve'
+import type { ToolOptionValue } from '@/core/tools/tool-option-spec-types'
 import type { ToolAvailabilityEntry } from '@/core/tools/tool-types'
 
 import { toolSourceKeyOrNull } from '../tool-sources'
-import { defaultOptionValues, extraToolOptions, type ToolOptionValue } from './tool-options'
 
 type ToolOptionValueMap = Record<string, ToolOptionValue>
 
@@ -23,13 +25,13 @@ export interface ToolOptionValues {
  * Editable values for the options a custom engine adds.
  */
 export function useToolOptionValues(
+  kind: ToolKind,
   source: ToolAvailabilityEntry | null,
-  known: string[],
 ): ToolOptionValues {
   const [valuesBySource, setValuesBySource] = useState<ValuesBySource>({})
 
   const sourceKey = toolSourceKeyOrNull(source) ?? 'builtin'
-  const options = extraToolOptions(source, known)
+  const options = extraToolOptions(kind, source)
   const defaults = defaultOptionValues(options)
   const values = valuesBySource[sourceKey] ?? defaults
 

@@ -3,11 +3,15 @@
 import { useState } from 'react'
 import { isNil } from 'lodash-es'
 
+import { isOneOf } from '@/core/guards'
 import { SMOOTH_MOTION_MODES } from '@/core/tools/smooth-motion'
+import { SMOOTH_MODE_SPEC } from '@/core/tools/tool-option-choice-specs'
+import { resolvedChoices } from '@/core/tools/tool-option-resolve'
 import type { ToolAvailabilityEntry } from '@/core/tools/tool-types'
 import type { HistoryItem } from '@/lib/feed/output-items'
 
 import { openMissingModels } from '../open-missing-models'
+import { type SmoothMode } from '../smooth-mode-row'
 import { durationOf } from '../tool-item-meta'
 import {
   pickToolSource,
@@ -18,13 +22,7 @@ import {
 import { useToolModelDownload } from '../use-tool-model-download'
 import { useToolRuns } from '../use-tool-runs'
 import { useToolSources } from '../use-tool-sources'
-import {
-  choiceValuesOf,
-  customSourceOf,
-  type SmoothMode,
-  smoothModeOfChoice,
-  toolOptionOf,
-} from './tool-options'
+import { customSourceOf } from './tool-options'
 import { useToolOptionValues } from './use-tool-option-values'
 
 interface ReportedFps {
@@ -46,11 +44,13 @@ function reportedFpsFor(state: ReportedFps | null, sourceKey: string): number | 
 }
 
 function allowedModesOf(source: ToolAvailabilityEntry | null): SmoothMode[] {
-  const options = choiceValuesOf(toolOptionOf(source, 'mode'))
-
-  const modes = options.map(smoothModeOfChoice).filter((mode): mode is SmoothMode => {
-    return !isNil(mode)
-  })
+  const modes = resolvedChoices(SMOOTH_MODE_SPEC, source)
+    .map((choice) => {
+      return choice.value
+    })
+    .filter((value): value is SmoothMode => {
+      return isOneOf(SMOOTH_MOTION_MODES, value)
+    })
 
   if (modes.length === 0) {
     return [...SMOOTH_MOTION_MODES]
@@ -82,7 +82,7 @@ export function useSmoothPanel(params: UseSmoothPanelParams) {
   })
 
   const customSource = customSourceOf(selected)
-  const optionValues = useToolOptionValues(customSource, ['mode'])
+  const optionValues = useToolOptionValues('smooth_motion', customSource)
 
   const handleSourceSelect = (source: ToolAvailabilityEntry) => {
     setSelectedKey(toolSourceKey(source))

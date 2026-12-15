@@ -5,6 +5,7 @@ import { isEmpty, isNil } from 'lodash-es'
 import type { ToolCreateBody } from '@/core/api/tools'
 import type { ToolRecord } from '@/core/schemas/tool-record'
 import type { UpscaleScale } from '@/core/tools/tiling/tile-plan'
+import { buildToolOptions } from '@/core/tools/tool-option-request'
 import {
   isModelMissingError,
   type ToolAvailabilityEntry,
@@ -104,8 +105,15 @@ export function upscaleBody(request: UpscaleRunRequest): ToolCreateBody {
     inputs: { scale, modelId },
   }
 
-  if (!isEmpty(toolOptions)) {
-    body.toolOptions = toolOptions
+  const derivedOptions = buildToolOptions({
+    kind: 'upscale',
+    source,
+    inputs: { scale, modelId },
+    extraValues: toolOptions,
+  })
+
+  if (!isEmpty(derivedOptions)) {
+    body.toolOptions = derivedOptions
   }
 
   if (source.engine === 'custom' && !isNil(source.endpointId)) {

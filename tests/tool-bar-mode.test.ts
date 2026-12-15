@@ -117,6 +117,20 @@ describe('tool bar run body', () => {
     expect(body.fromVersionId).toBe('version-2')
   })
 
+  it('carries tool options into the run body', () => {
+    const body = toolBarRunBody({
+      kind: 'upscale',
+      media: 'image',
+      source: { recordKind: 'image', recordId: 'record-1' },
+      fromVersionId: null,
+      inputs: { scale: 4 },
+      engine: 'custom',
+      toolOptions: { 'upscale.scale': 'x4' },
+    })
+
+    expect(body.toolOptions).toEqual({ 'upscale.scale': 'x4' })
+  })
+
   it('uses the video role for a video source', () => {
     const body = toolBarRunBody({
       kind: 'upscale',

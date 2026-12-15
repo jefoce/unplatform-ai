@@ -10,6 +10,8 @@ import type { RESTORE_KINDS } from '@/core/tools/restore'
 import type { SMOOTH_MOTION_MODES } from '@/core/tools/smooth-motion'
 import { toolKindForRole } from '@/core/tools/tool-catalog'
 import type { ToolInputs } from '@/core/tools/tool-inputs'
+import { buildToolOptions } from '@/core/tools/tool-option-request'
+import type { ToolOptionValue } from '@/core/tools/tool-option-spec-types'
 import type { ToolAvailabilityEntry, ToolRole } from '@/core/tools/tool-types'
 import { useHistoryVersionStore } from '@/features/shared/history-version-store'
 import { type HistoryItem, isVideoItem, recordSource } from '@/lib/feed/output-items'
@@ -34,7 +36,7 @@ interface ToolRunsParams {
   versionId: string | null
 }
 
-type ToolOptionValues = Record<string, string | number>
+type ToolOptionValues = Record<string, ToolOptionValue>
 
 interface RunBodyParams {
   role: ToolRole
@@ -71,9 +73,6 @@ function bindingOf(source: ToolAvailabilityEntry | null) {
   }
 }
 
-/**
- * A video Restore run uses the built-in models only, so it sends no source.
- */
 interface RestoreBodyParams {
   item: HistoryItem
   kind: RestoreKind
@@ -82,12 +81,85 @@ interface RestoreBodyParams {
 
 function restoreBody(params: RestoreBodyParams): RunBodyParams {
   const { item, kind, run } = params
+  const isVideo = isVideoItem(item)
+  const role: ToolRole = isVideo ? 'restore_video' : 'restore'
 
-  if (isVideoItem(item)) {
-    return { role: 'restore_video', inputs: { kind }, source: null, toolOptions: {} }
+  const toolOptions = buildToolOptions({
+    kind: 'restore',
+    source: run.source,
+    inputs: { kind },
+    extraValues: run.toolOptions,
+  })
+
+  return { role, inputs: { kind }, source: run.source, toolOptions: toolOptions ?? {} }
+}
+
+interface RunBodyForParams {
+  item: HistoryItem
+  versionId: string | null
+  body: RunBodyParams
+}
+
+function runBodyFor(params: RunBodyForParams): ToolCreateBody {
+  const { item, versionId, body } = params
+  const { role, inputs, source, toolOptions } = body
+  const engine = source?.engine ?? 'builtin'
+  const binding = bindingOf(source)
+
+  const request: ToolCreateBody = {
+    role,
+    engine,
+    source: recordSource(item),
+    fromVersionId: versionId,
+    inputs,
   }
 
-  return { role: 'restore', inputs: { kind }, source: run.source, toolOptions: run.toolOptions }
+  if (!isNil(binding)) {
+    request.binding = binding
+  }
+
+  if (!isEmpty(toolOptions)) {
+    request.toolOptions = toolOptions
+  }
+
+  return request
+}
+
+interface RunToolActionParams {
+  kind: ToolRunKind
+  body: ToolCreateBody
+  item: HistoryItem
+  setRunningKind: (kind: ToolRunKind | null) => void
+}
+
+async function runToolAction(params: RunToolActionParams): Promise<ToolRunResult | null> {
+  const { kind, body, item, setRunningKind } = params
+
+  setRunningKind(kind)
+
+  try {
+    const started = await startToolRun(body)
+    const toolKind = toolKindForRole(body.role)
+
+    if (!isNil(toolKind)) {
+      notifyToolQueued({ kind: toolKind, isDuplicate: false })
+    }
+
+    const record = await trackToolRun(started.id).onComplete()
+    const versionId = await findToolVersion(record)
+
+    if (!isNil(versionId)) {
+      useHistoryVersionStore.getState().openVersion({ recordId: item.recordId, versionId })
+    }
+
+    return { record, versionId }
+  } catch (error) {
+    toastError(error)
+
+    return null
+  } finally {
+    setRunningKind(null)
+  }
 }
 
 /**
@@ -98,56 +170,12 @@ export function useToolRuns(params: ToolRunsParams) {
   const { item, versionId } = params
   const [runningKind, setRunningKind] = useState<ToolRunKind | null>(null)
 
-  const run = async (kind: ToolRunKind, body: ToolCreateBody): Promise<ToolRunResult | null> => {
-    setRunningKind(kind)
-
-    try {
-      const started = await startToolRun(body)
-      const toolKind = toolKindForRole(body.role)
-
-      if (!isNil(toolKind)) {
-        notifyToolQueued({ kind: toolKind, isDuplicate: false })
-      }
-
-      const record = await trackToolRun(started.id).onComplete()
-      const versionId = await findToolVersion(record)
-
-      if (!isNil(versionId)) {
-        useHistoryVersionStore.getState().openVersion({ recordId: item.recordId, versionId })
-      }
-
-      return { record, versionId }
-    } catch (error) {
-      toastError(error)
-
-      return null
-    } finally {
-      setRunningKind(null)
-    }
+  const run = (kind: ToolRunKind, body: ToolCreateBody): Promise<ToolRunResult | null> => {
+    return runToolAction({ kind, body, item, setRunningKind })
   }
 
   const bodyFor = (body: RunBodyParams): ToolCreateBody => {
-    const { role, inputs, source, toolOptions } = body
-    const engine = source?.engine ?? 'builtin'
-    const binding = bindingOf(source)
-
-    const request: ToolCreateBody = {
-      role,
-      engine,
-      source: recordSource(item),
-      fromVersionId: versionId,
-      inputs,
-    }
-
-    if (!isNil(binding)) {
-      request.binding = binding
-    }
-
-    if (!isEmpty(toolOptions)) {
-      request.toolOptions = toolOptions
-    }
-
-    return request
+    return runBodyFor({ item, versionId, body })
   }
 
   const runRestore = (kind: RestoreKind, params: RunToolParams) => {
@@ -162,13 +190,33 @@ export function useToolRuns(params: ToolRunsParams) {
       inputs.focus = focus
     }
 
-    return run('blur', bodyFor({ role: 'blur_background', inputs, source, toolOptions }))
+    const derived = buildToolOptions({
+      kind: 'blur_background',
+      source,
+      inputs,
+      extraValues: toolOptions,
+    })
+
+    return run(
+      'blur',
+      bodyFor({ role: 'blur_background', inputs, source, toolOptions: derived ?? {} }),
+    )
   }
 
   const runSmooth = (mode: SmoothMode, params: RunToolParams) => {
     const { source, toolOptions } = params
 
-    return run('smooth', bodyFor({ role: 'smooth_motion', inputs: { mode }, source, toolOptions }))
+    const derived = buildToolOptions({
+      kind: 'smooth_motion',
+      source,
+      inputs: { mode },
+      extraValues: toolOptions,
+    })
+
+    return run(
+      'smooth',
+      bodyFor({ role: 'smooth_motion', inputs: { mode }, source, toolOptions: derived ?? {} }),
+    )
   }
 
   const runDepth = (inputs: DepthMapToolInputs) => {

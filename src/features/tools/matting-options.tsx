@@ -3,17 +3,16 @@
 import { isNil } from 'lodash-es'
 
 import { defaultModelIdForToolRole } from '@/core/models/model-types'
+import type { UpaiToolOption } from '@/core/protocol/upai-tools'
 import type { ToolEdgeMode } from '@/core/tools/tool-inputs'
+import { EDGE_SPEC } from '@/core/tools/tool-option-choice-specs'
+import { type ToolOptionValue } from '@/core/tools/tool-option-spec-types'
 import type { ToolAvailabilityEntry } from '@/core/tools/tool-types'
 
 import { ModelSelect } from './model-select'
 import { OptionRow } from './option-row'
+import { PanelToolOptions } from './panel-tool-options'
 import { pickToolSource, toolSourceKeyOrNull } from './tool-sources'
-
-const EDGE_OPTIONS = [
-  { value: 'soft', label: 'Soft edge', detail: 'Feathered alpha from the mask' },
-  { value: 'hard', label: 'Hard edge', detail: 'Binary alpha cut at the midpoint' },
-] as const
 
 function edgeOf(value: string): ToolEdgeMode | null {
   if (value === 'soft') {
@@ -32,8 +31,11 @@ interface MattingOptionsProps {
   source: ToolAvailabilityEntry | null
   edge: ToolEdgeMode
   isLoading: boolean
+  extraOptions: UpaiToolOption[]
+  optionValues: Record<string, ToolOptionValue>
   onSourceChange: (source: ToolAvailabilityEntry) => void
   onEdgeChange: (edge: ToolEdgeMode) => void
+  onOptionChange: (name: string, value: ToolOptionValue) => void
   onDownload: (modelId: string) => void
 }
 
@@ -77,7 +79,7 @@ export function MattingOptions(props: MattingOptionsProps) {
       />
 
       <div role="radiogroup" aria-label="Edge" className="space-y-1">
-        {EDGE_OPTIONS.map((option) => {
+        {EDGE_SPEC.choices.map((option) => {
           const handleSelect = () => {
             handleSelectEdge(option.value)
           }
@@ -93,6 +95,12 @@ export function MattingOptions(props: MattingOptionsProps) {
           )
         })}
       </div>
+
+      <PanelToolOptions
+        options={props.extraOptions}
+        values={props.optionValues}
+        onChange={props.onOptionChange}
+      />
     </>
   )
 }

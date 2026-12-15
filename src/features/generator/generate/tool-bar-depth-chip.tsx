@@ -3,22 +3,12 @@
 import { Contrast, Layers } from 'lucide-react'
 import type { ReactNode } from 'react'
 
-import {
-  DEPTH_MAP_DETAIL_LABELS,
-  DEPTH_MAP_DETAILS,
-  type DepthMapDetail,
-  DepthMapToolInputSchema,
-} from '@/core/tools/depth-map'
 import type { ToolInputs } from '@/core/tools/tool-inputs'
+import { DEPTH_DETAIL_SPEC, DEPTH_INVERT_SPEC } from '@/core/tools/tool-option-choice-specs'
+import { resolvedChoices, resolvedChoiceValue } from '@/core/tools/tool-option-resolve'
+import type { ToolChoiceSpec } from '@/core/tools/tool-option-spec-types'
+import type { ToolAvailabilityEntry } from '@/core/tools/tool-types'
 import { OptionPopover } from '@/ui/OptionPopover'
-
-const DEPTH_INVERT_VALUES = ['bright', 'dark'] as const
-const DEPTH_INVERT_LABELS = { bright: 'Near bright', dark: 'Near dark' } as const
-
-const DEPTH_DETAIL_TEXT: Record<DepthMapDetail, string> = {
-  standard: 'Faster, fewer depth steps.',
-  high: 'Larger input side, finer depth.',
-}
 
 export interface DepthChipHandlers {
   onDetail: (value: string) => void
@@ -32,11 +22,11 @@ export function depthChipHandlers(
   patch: (value: Record<string, unknown>) => void,
 ): DepthChipHandlers {
   const onDetail = (value: string): void => {
-    patch({ detail: value })
+    patch(DEPTH_DETAIL_SPEC.inputPatch(value))
   }
 
   const onDepthInvert = (value: string): void => {
-    patch({ invert: value === 'dark' })
+    patch(DEPTH_INVERT_SPEC.inputPatch(value))
   }
 
   return { onDetail, onDepthInvert }
@@ -47,35 +37,73 @@ interface DepthChipSelectors {
   onDepthInvert: (value: string) => void
 }
 
-function depthDetail(value: DepthMapDetail): string {
-  return DEPTH_DETAIL_TEXT[value]
+interface DepthChipParams {
+  inputs: ToolInputs
+  selectors: DepthChipSelectors
+  source: ToolAvailabilityEntry | null
 }
 
-export function depthChip(inputs: ToolInputs, selectors: DepthChipSelectors): ReactNode {
-  const parsed = DepthMapToolInputSchema.safeParse(inputs)
-  const detail = parsed.success ? parsed.data.detail : 'standard'
-  const isInvert = parsed.success ? parsed.data.invert : false
-  const invertValue = isInvert ? 'dark' : 'bright'
+interface DepthPopoverParams {
+  spec: ToolChoiceSpec
+  inputs: ToolInputs
+  source: ToolAvailabilityEntry | null
+  onValueChange: (value: string) => void
+  icon: ReactNode
+}
+
+function depthPopover(params: DepthPopoverParams): ReactNode {
+  const { spec, inputs, source, onValueChange, icon } = params
+  const choices = resolvedChoices(spec, source)
+  const details: Record<string, string> = {}
+
+  for (const choice of choices) {
+    details[choice.value] = choice.detail
+  }
+
+  const labels: Record<string, string> = {}
+
+  for (const choice of choices) {
+    labels[choice.value] = choice.chipLabel
+  }
+
+  const optionDetail = (option: string): string | null => {
+    return details[option] ?? null
+  }
+
+  return (
+    <OptionPopover
+      label={spec.label}
+      options={choices.map((choice) => {
+        return choice.value
+      })}
+      labels={labels}
+      value={resolvedChoiceValue({ spec, source, inputs })}
+      onValueChange={onValueChange}
+      icon={icon}
+      optionDetail={optionDetail}
+    />
+  )
+}
+
+export function depthChip(params: DepthChipParams): ReactNode {
+  const { inputs, selectors, source } = params
 
   return (
     <>
-      <OptionPopover
-        label="Detail"
-        options={DEPTH_MAP_DETAILS}
-        labels={DEPTH_MAP_DETAIL_LABELS}
-        value={detail}
-        onValueChange={selectors.onDetail}
-        icon={<Layers size={14} aria-hidden />}
-        optionDetail={depthDetail}
-      />
-      <OptionPopover
-        label="Depth"
-        options={DEPTH_INVERT_VALUES}
-        labels={DEPTH_INVERT_LABELS}
-        value={invertValue}
-        onValueChange={selectors.onDepthInvert}
-        icon={<Contrast size={14} aria-hidden />}
-      />
+      {depthPopover({
+        spec: DEPTH_DETAIL_SPEC,
+        inputs,
+        source,
+        onValueChange: selectors.onDetail,
+        icon: <Layers size={14} aria-hidden />,
+      })}
+      {depthPopover({
+        spec: DEPTH_INVERT_SPEC,
+        inputs,
+        source,
+        onValueChange: selectors.onDepthInvert,
+        icon: <Contrast size={14} aria-hidden />,
+      })}
     </>
   )
 }

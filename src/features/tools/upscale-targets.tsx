@@ -2,8 +2,15 @@
 
 import type { UpscaleTargetState } from '@/core/edits/tool-availability'
 import type { UpscaleScale } from '@/core/tools/tiling/tile-plan'
+import { SCALE_SPEC } from '@/core/tools/tool-option-choice-specs'
 
 import { OptionRow } from './option-row'
+
+function choiceOf(scale: number) {
+  return SCALE_SPEC.choices.find((choice) => {
+    return choice.value === String(scale)
+  })
+}
 
 interface UpscaleTargetsProps {
   targets: readonly UpscaleTargetState[]
@@ -23,7 +30,9 @@ export function UpscaleTargets(props: UpscaleTargetsProps) {
       {props.targets.map((target) => {
         const value = String(target.scale)
         const isDisabled = !target.enabled
-        const subtitle = isDisabled ? target.reason : `${value} times the source size`
+        const choice = choiceOf(target.scale)
+        const detail = choice?.detail ?? `${value} times the source size`
+        const subtitle = isDisabled ? target.reason : detail
 
         const handleSelect = () => {
           props.onSelect(value)
@@ -35,8 +44,8 @@ export function UpscaleTargets(props: UpscaleTargetsProps) {
             selected={target.scale === scale}
             disabled={isDisabled}
             disabledReason={target.reason ?? undefined}
-            title={`${value}x`}
-            subtitle={subtitle ?? `${value} times the source size`}
+            title={choice?.label ?? `${value}x`}
+            subtitle={subtitle ?? detail}
             onSelect={handleSelect}
           />
         )

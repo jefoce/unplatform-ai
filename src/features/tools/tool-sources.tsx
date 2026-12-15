@@ -5,6 +5,7 @@ import type { ReactNode } from 'react'
 
 import type { ModelTier } from '@/core/models/model-constants'
 import { modelTierLabel } from '@/core/models/model-types'
+import { toolEngineKey } from '@/core/tools/tool-option-specs'
 import type { ToolAvailabilityEntry } from '@/core/tools/tool-types'
 import { ModelStateLabel } from '@/features/models/model-state-label'
 
@@ -23,7 +24,7 @@ const TIER_RANK: Record<ModelTier, number> = {
  * Stable radio value for one availability entry.
  */
 export function toolSourceKey(source: ToolAvailabilityEntry): string {
-  return `${source.engine}:${source.endpointId ?? ''}:${source.modelId}`
+  return toolEngineKey(source)
 }
 
 export function toolSourceKeyOrNull(source: ToolAvailabilityEntry | null): string | null {

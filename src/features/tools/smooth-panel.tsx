@@ -3,6 +3,9 @@
 import { useState } from 'react'
 import { isNil } from 'lodash-es'
 
+import { isOneOf } from '@/core/guards'
+import { SMOOTH_MOTION_MODES } from '@/core/tools/smooth-motion'
+import { SMOOTH_MODE_SPEC } from '@/core/tools/tool-option-choice-specs'
 import { formatSecondsShort } from '@/lib/format'
 
 import { TOOL_PANEL_ROOMY_CLASSES, toolPanelClass, toolRunLabel } from './panel-layout'
@@ -23,22 +26,41 @@ import { ToolSourceRows } from './tool-source-rows'
 import { useToolPanelKeyDown } from './use-panel-keydown'
 
 const SMOOTH_DEFAULT_FPS = 24
-const SLOW_MOTION_NOTE = 'Slow motion removes the sound'
 
-const SMOOTH_2X: SmoothModeInfo = {
+const SMOOTH_FACTOR: Record<SmoothMode, number> = {
+  '2x': 2,
+  '4x': 4,
+  slow: 1,
+}
+
+const SMOOTH_ROWS: readonly SmoothModeInfo[] = SMOOTH_MODE_SPEC.choices.flatMap((choice) => {
+  if (!isOneOf(SMOOTH_MOTION_MODES, choice.value)) {
+    return []
+  }
+
+  return [
+    {
+      mode: choice.value,
+      title: choice.label,
+      factor: SMOOTH_FACTOR[choice.value],
+      description: choice.detail,
+    },
+  ]
+})
+
+const SMOOTH_FALLBACK_ROW: SmoothModeInfo = {
   mode: '2x',
   title: '2x',
   factor: 2,
-  description: 'Double the frame rate',
+  description: '',
 }
 
-const SMOOTH_ROWS: readonly SmoothModeInfo[] = [
-  SMOOTH_2X,
-  { mode: '4x', title: '4x', factor: 4, description: 'Quadruple the frame rate' },
-  { mode: 'slow', title: 'Slow motion', factor: 1, description: SLOW_MOTION_NOTE },
-]
-
-const SMOOTH_DEFAULT_ROW = SMOOTH_2X
+const SMOOTH_DEFAULT_ROW =
+  SMOOTH_ROWS.find((row) => {
+    return row.mode === SMOOTH_MODE_SPEC.defaultValue
+  }) ??
+  SMOOTH_ROWS[0] ??
+  SMOOTH_FALLBACK_ROW
 
 function pickMode(modes: SmoothMode[], mode: SmoothMode): SmoothMode {
   if (modes.includes(mode)) {
@@ -91,7 +113,7 @@ export function SmoothPanel(props: ToolPanelProps) {
     handleOptionChange,
   } = useSmoothPanel({ item, versionId })
 
-  const [mode, setMode] = useState<SmoothMode>('2x')
+  const [mode, setMode] = useState<SmoothMode>(SMOOTH_DEFAULT_ROW.mode)
   const fps = sourceFps ?? SMOOTH_DEFAULT_FPS
 
   const visibleRows = SMOOTH_ROWS.filter((row) => {
