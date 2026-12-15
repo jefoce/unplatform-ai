@@ -1,14 +1,12 @@
 import { isNil } from 'lodash-es'
 
 import type { ImageSubmitBody } from '@/core/api/image'
-import { MASK_COMPOSITE_FEATHER_PX } from '@/core/constants'
 import type { MaskDoc } from '@/core/mask/areas'
-import { maskTransportForPreset } from '@/core/mask/images'
 import { findImagePreset } from '@/core/presets/image'
 import type { ImagePreset } from '@/core/presets/image/types'
 import type { ImageGenerationInput, ImageMaskMode } from '@/core/schemas/image-record'
 
-import { hasMaskDraft, maskRefIdsOf, maskRegionsOf } from './mask-doc'
+import { hasMaskDraft, maskModeFromDoc, maskRefIdsOf } from './mask-doc'
 
 interface MaskSourceUpload {
   sourceRecordId?: string
@@ -32,13 +30,11 @@ function maskModeOf(params: MaskModeParams): ImageMaskMode | null {
     return null
   }
 
-  const stored = maskRegionsOf(state.maskDoc ?? null)
-
-  return {
-    transport: maskTransportForPreset(preset, stored.length),
-    feather: MASK_COMPOSITE_FEATHER_PX,
-    regions: stored,
-  }
+  return maskModeFromDoc({
+    preset,
+    doc: state.maskDoc ?? null,
+    feather: state.maskMode?.feather,
+  })
 }
 
 /**

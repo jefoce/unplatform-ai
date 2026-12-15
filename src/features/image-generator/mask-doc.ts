@@ -1,5 +1,6 @@
 import { flatMap, isEmpty, isNil } from 'lodash-es'
 
+import { MASK_COMPOSITE_FEATHER_PX } from '@/core/constants'
 import {
   MASK_DRAFT_SCHEMA_VERSION,
   type MaskArea,
@@ -8,7 +9,10 @@ import {
   type MaskDoc,
   maskRefUsages,
 } from '@/core/mask/areas'
+import { maskTransportForPreset } from '@/core/mask/images'
 import { type MaskRegion } from '@/core/mask/regions'
+import type { ImagePreset } from '@/core/presets/image/types'
+import type { ImageMaskMode } from '@/core/schemas/image-record'
 import type { MaskEditorRef } from '@/features/shared/mask-editor-request'
 import { deleteMaskFiles } from '@/lib/api/masks'
 import { toastError } from '@/lib/notify'
@@ -64,6 +68,26 @@ export function maskRegionsOf(doc: MaskDoc | null): MaskRegion[] {
   }
 
   return regions
+}
+
+interface MaskModeFromDocParams {
+  preset: ImagePreset
+  doc: MaskDoc | null
+  feather: number | undefined
+}
+
+/**
+ * Mask mode for the current areas, keeping a restored feather when present.
+ */
+export function maskModeFromDoc(params: MaskModeFromDocParams): ImageMaskMode {
+  const { preset, doc, feather } = params
+  const regions = maskRegionsOf(doc)
+
+  return {
+    transport: maskTransportForPreset(preset, regions.length),
+    feather: feather ?? MASK_COMPOSITE_FEATHER_PX,
+    regions,
+  }
 }
 
 /**

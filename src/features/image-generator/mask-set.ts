@@ -3,10 +3,11 @@ import { keyBy } from 'lodash-es'
 import type { UploadsById } from '@/core/api/uploads'
 import type { MaskAreaRect, MaskAreaShape, MaskDoc } from '@/core/mask/areas'
 import type { MaskRegion } from '@/core/mask/regions'
+import type { ImageMaskMode } from '@/core/schemas/image-record'
 import type { MaskEditorRef } from '@/features/shared/mask-editor-request'
 import { useMaskRegionsStore } from '@/features/shared/mask-regions-store'
 
-import { docWithFiles, emptyMaskDoc, maskRegionsOf } from './mask-doc'
+import { docWithFiles, emptyMaskDoc, maskModeFromDoc, maskRegionsOf } from './mask-doc'
 import { refreshMaskPrompt } from './mask-prompt'
 import { currentImagePreset } from './preset'
 
@@ -25,11 +26,13 @@ interface MaskSetSource {
   prompt: string
   maskPrimaryImageId: string | null
   maskDoc: MaskDoc | null
+  maskMode?: ImageMaskMode
   uploadsById: UploadsById
 }
 
 export interface MaskSetPatch {
   maskDoc: MaskDoc
+  maskMode: ImageMaskMode
   masks: string[]
   uploadsById: UploadsById
   prompt: string
@@ -54,9 +57,11 @@ export function maskSetPatch(source: MaskSetSource, params: ApplyMaskSetParams):
   )
 
   const uploads = { ...source.uploadsById, ...refUploads }
+  const maskMode = maskModeFromDoc({ preset, doc, feather: source.maskMode?.feather })
 
   return {
     maskDoc: doc,
+    maskMode,
     masks: [...masks],
     uploadsById: uploads,
     prompt: refreshMaskPrompt({ preset, doc, uploads, currentPrompt: source.prompt }),

@@ -4,6 +4,7 @@ import { toast } from 'sonner'
 import type { MaskDoc } from '@/core/mask/areas'
 import { getPreset } from '@/core/presets'
 import type { GenerationRecord } from '@/core/schemas/generation-record'
+import type { ImageMaskMode } from '@/core/schemas/image-record'
 import type { UploadItem } from '@/core/schemas/upload-item'
 import type { Dict } from '@/core/utility-types'
 import {
@@ -179,6 +180,7 @@ interface MaskSnapshot {
   primaryImageId: string
   sourceRecordId: string | null
   prompt: string
+  maskMode?: ImageMaskMode
   masks: string[]
   uploads: UploadItem[]
   referenceUploads: UploadItem[]
@@ -209,6 +211,7 @@ function maskSnapshotOf(): MaskSnapshot | null {
     primaryImageId: maskPrimaryImageId,
     sourceRecordId: store.maskSourceRecordId ?? null,
     prompt: store.prompt,
+    maskMode: store.maskMode,
     masks: store.masks,
     uploads: Object.values(store.uploadsById),
     referenceUploads: referenceUploadsOf(store.references, store.uploadsById),
@@ -225,6 +228,7 @@ function restoreMaskSnapshot(snapshot: MaskSnapshot): void {
     prompt: snapshot.prompt,
     masks: snapshot.masks,
     uploads: snapshot.uploads,
+    maskMode: snapshot.maskMode,
   })
 
   store.replaceReferences(snapshot.referenceUploads)

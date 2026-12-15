@@ -7,6 +7,7 @@ import type { StoreApi } from 'zustand'
 import type { UploadsById } from '@/core/api/uploads'
 import type { MaskDoc } from '@/core/mask/areas'
 import { imageMaskRefMax } from '@/core/mask/images'
+import type { ImageMaskMode } from '@/core/schemas/image-record'
 import type { UploadItem } from '@/core/schemas/upload-item'
 import { syncMaskRegionCount, useMaskRegionsStore } from '@/features/shared/mask-regions-store'
 
@@ -14,6 +15,7 @@ import {
   discardMaskFiles,
   docRemovingRef,
   emptyMaskDoc,
+  maskModeFromDoc,
   maskRefIdsOf,
   refPlaceholder,
 } from './mask-doc'
@@ -47,6 +49,7 @@ interface RestoreMaskParams {
   prompt: string
   masks: string[]
   uploads: UploadItem[]
+  maskMode?: ImageMaskMode
 }
 
 interface MaskState extends MaskActions {
@@ -56,6 +59,7 @@ interface MaskState extends MaskActions {
   maskPrimaryImageId: string | null
   maskSourceRecordId?: string | null
   maskDoc: MaskDoc | null
+  maskMode?: ImageMaskMode
   masks: string[]
   maskSavedPrompt: string | null
   uploadsById: UploadsById
@@ -77,6 +81,12 @@ function createMaskDraftActions(
       const uploadsById = { ...get().uploadsById, ...fetched }
       const restored = restoreMaskPrompt({ preset, doc, uploads: uploadsById, fetched, prompt })
 
+      const maskMode = maskModeFromDoc({
+        preset,
+        doc: restored.maskDoc,
+        feather: params.maskMode?.feather,
+      })
+
       resetMaskPromptLines()
       discardMaskFiles(get().maskDoc)
 
@@ -84,6 +94,7 @@ function createMaskDraftActions(
         maskPrimaryImageId: primaryImageId,
         maskSourceRecordId: sourceRecordId,
         maskDoc: restored.maskDoc,
+        maskMode,
         masks: [...masks],
         maskSavedPrompt: restored.prompt,
         uploadsById,
@@ -110,6 +121,7 @@ function createMaskDraftActions(
         maskPrimaryImageId: item.id,
         maskSourceRecordId: sourceRecordId ?? null,
         maskDoc: doc,
+        maskMode: undefined,
         masks: [],
         maskSavedPrompt: userText,
         uploadsById: uploads,
@@ -126,6 +138,7 @@ function createMaskDraftActions(
         maskPrimaryImageId: null,
         maskSourceRecordId: null,
         maskDoc: null,
+        maskMode: undefined,
         masks: [],
         maskSavedPrompt: null,
         prompt: previous.maskSavedPrompt ?? previous.prompt,
@@ -163,7 +176,7 @@ interface RemovedMaskRefParams {
 
 function removedMaskRefPatch(
   params: RemovedMaskRefParams,
-): Pick<MaskState, 'maskDoc' | 'prompt'> | null {
+): Pick<MaskState, 'maskDoc' | 'maskMode' | 'prompt'> | null {
   const { state, id } = params
 
   if (isNil(state.maskDoc)) {
@@ -176,6 +189,7 @@ function removedMaskRefPatch(
 
   return {
     maskDoc,
+    maskMode: maskModeFromDoc({ preset, doc: maskDoc, feather: state.maskMode?.feather }),
     prompt: refreshMaskPrompt({
       preset,
       doc: maskDoc,

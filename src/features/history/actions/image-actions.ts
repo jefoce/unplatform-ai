@@ -175,6 +175,7 @@ function restoreMaskState(params: RestoreMaskStateParams): void {
     prompt: input.prompt,
     masks: input.masks ?? [],
     uploads,
+    maskMode: input.maskMode,
   })
 }
 

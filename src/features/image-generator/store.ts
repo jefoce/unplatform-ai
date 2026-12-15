@@ -1,6 +1,6 @@
 'use client'
 
-import { isNil, keyBy, uniqBy } from 'lodash-es'
+import { isNil, keyBy, pick, uniqBy } from 'lodash-es'
 import { toast } from 'sonner'
 import { z } from 'zod'
 
@@ -270,6 +270,7 @@ export const useImageGeneratorStore = createDraftStore<ImageGeneratorState, Imag
       references: state.references,
       maskPrimaryImageId: state.maskPrimaryImageId,
       maskDoc: state.maskDoc,
+      ...pick(state, ['masks', 'maskMode', 'maskSourceRecordId']),
       seed: state.seed,
       modelTitle: state.modelTitle,
       modelBadge: state.modelBadge,

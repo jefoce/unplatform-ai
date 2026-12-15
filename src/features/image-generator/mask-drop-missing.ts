@@ -6,9 +6,10 @@ import { toast } from 'sonner'
 import type { UploadsById } from '@/core/api/uploads'
 import { type MaskDoc, maskRefUsages } from '@/core/mask/areas'
 import type { ImagePreset } from '@/core/presets/image/types'
+import type { ImageMaskMode } from '@/core/schemas/image-record'
 import { syncMaskRegionCount } from '@/features/shared/mask-regions-store'
 
-import { discardMaskFiles, docRemovingRef } from './mask-doc'
+import { discardMaskFiles, docRemovingRef, maskModeFromDoc } from './mask-doc'
 import { refreshMaskPrompt, rewriteMaskDocRefs, syncMaskDocPrompt } from './mask-prompt'
 import { currentImagePreset } from './preset'
 
@@ -19,6 +20,7 @@ interface MaskDropState {
   maskPrimaryImageId: string | null
   maskSourceRecordId?: string | null
   maskDoc: MaskDoc | null
+  maskMode?: ImageMaskMode
   masks: string[]
   maskSavedPrompt: string | null
   uploadsById: UploadsById
@@ -33,6 +35,7 @@ interface MaskClearState {
   maskPrimaryImageId: null
   maskSourceRecordId: null
   maskDoc: null
+  maskMode: undefined
   masks: string[]
   maskSavedPrompt: null
   prompt?: string
@@ -82,6 +85,36 @@ export function restoreMaskPrompt(params: RestoreMaskPromptParams): RestoreMaskP
   return { maskDoc, prompt: nextPrompt }
 }
 
+interface RefreshedMaskFieldsParams {
+  previous: MaskDropState
+  maskDoc: MaskDoc | null
+}
+
+interface RefreshedMaskFields {
+  prompt: string
+  maskMode: ImageMaskMode | undefined
+}
+
+function refreshedMaskFields(params: RefreshedMaskFieldsParams): RefreshedMaskFields {
+  const { previous, maskDoc } = params
+
+  if (isNil(maskDoc)) {
+    return { prompt: previous.prompt, maskMode: previous.maskMode }
+  }
+
+  const preset = currentImagePreset(previous.presetId)
+
+  return {
+    prompt: refreshMaskPrompt({
+      preset,
+      doc: maskDoc,
+      uploads: previous.uploadsById,
+      currentPrompt: previous.prompt,
+    }),
+    maskMode: maskModeFromDoc({ preset, doc: maskDoc, feather: previous.maskMode?.feather }),
+  }
+}
+
 /**
  * Drops missing uploads from the refs and from the mask document.
  */
@@ -106,6 +139,7 @@ export function dropMissingMaskReferences(params: DropMissingReferencesParams): 
       maskPrimaryImageId: null,
       maskSourceRecordId: null,
       maskDoc: null,
+      maskMode: undefined,
       masks: [],
       maskSavedPrompt: null,
     }
@@ -145,17 +179,8 @@ export function dropMissingMaskReferences(params: DropMissingReferencesParams): 
     return
   }
 
-  let prompt = previous.prompt
+  const refreshed = refreshedMaskFields({ previous, maskDoc })
 
-  if (!isNil(maskDoc)) {
-    prompt = refreshMaskPrompt({
-      preset: currentImagePreset(previous.presetId),
-      doc: maskDoc,
-      uploads: previous.uploadsById,
-      currentPrompt: previous.prompt,
-    })
-  }
-
-  set({ references, maskDoc, prompt })
+  set({ references, maskDoc, prompt: refreshed.prompt, maskMode: refreshed.maskMode })
   toast('Reference removed')
 }
