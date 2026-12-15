@@ -60,7 +60,7 @@ export function defaultOptionValues(options: UpaiToolOption[]): Record<string, T
   return values
 }
 
-export function declaredOptionForSpec(
+function declaredOptionForSpec(
   spec: ToolOptionSpec,
   source: ToolAvailabilityEntry | null,
 ): UpaiToolOption | null {

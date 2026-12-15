@@ -22,7 +22,7 @@ import { FOCUS_SPEC, STRENGTH_SPEC } from './tool-option-number-specs'
 import type { ToolOptionSpec } from './tool-option-spec-types'
 import type { ToolAvailabilityEntry } from './tool-types'
 
-export const TOOL_OPTION_SPECS = {
+const TOOL_OPTION_SPECS = {
   upscale: [SCALE_SPEC],
   remove_background: [EDGE_SPEC],
   clean_up: [],

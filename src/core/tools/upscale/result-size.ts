@@ -93,7 +93,7 @@ function parsePixelText(raw: string | undefined): PixelSize | null {
  * Result size a custom tool declares for the chosen resolution and aspect ratio.
  * Unknown when the table lacks the entry.
  */
-export function packResultSize(params: PackResultSizeParams): UpscaleResultSize {
+function packResultSize(params: PackResultSizeParams): UpscaleResultSize {
   const { table, sourceSize, options = {} } = params
   const unknown: UpscaleResultSize = { width: null, height: null, cappedFrom: null }
 

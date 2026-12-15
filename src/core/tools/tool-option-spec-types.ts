@@ -2,7 +2,7 @@ import type { ToolInputs } from './tool-inputs'
 
 export type ToolOptionValue = number | string
 
-export interface ToolOptionChoice {
+interface ToolOptionChoice {
   value: string
   label: string
   chipLabel: string
