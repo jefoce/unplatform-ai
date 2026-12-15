@@ -4,7 +4,7 @@ import { createHash } from 'node:crypto'
 import fs from 'node:fs/promises'
 import path from 'node:path'
 
-import { isNil, sortBy, sumBy } from 'lodash-es'
+import { sortBy, sumBy } from 'lodash-es'
 
 import {
   THUMB_ENCODER_VERSION,
@@ -31,13 +31,6 @@ export class ThumbUnavailableError extends HttpError {
   }
 }
 
-/** The source exists but its thumb is still being made, or may be next request. */
-export class ThumbPendingError extends HttpError {
-  constructor() {
-    super(503, 'Thumbnail not ready')
-  }
-}
-
 export interface ThumbInput {
   ref: string
   absolutePath: string
@@ -53,12 +46,8 @@ export interface ThumbResult {
 
 // FIFO, so visible-first ordering is not implemented. Requests run in arrival order.
 const MAX_CONCURRENT = 2
-// The route waits this long for a coalesced render, then answers 503 so the client retries.
-const THUMB_WAIT_MS = 10_000
 const limiter = createLimiter('thumbQueue', MAX_CONCURRENT)
 const inFlight = new Map<string, Promise<ThumbResult>>()
-
-type TimerId = ReturnType<typeof setTimeout>
 
 interface ThumbCacheKeyParams {
   ref: string
@@ -102,7 +91,7 @@ export async function getThumbnail(input: ThumbInput): Promise<ThumbResult> {
   const shared = inFlight.get(hash)
 
   if (shared) {
-    return waitForRender(shared)
+    return shared
   }
 
   const task = createThumb({ input, width, filePath }).finally(() => {
@@ -111,27 +100,7 @@ export async function getThumbnail(input: ThumbInput): Promise<ThumbResult> {
 
   inFlight.set(hash, task)
 
-  return waitForRender(task)
-}
-
-/**
- * Waits for the coalesced render up to the cap.
- * The render keeps running after a timeout, so the next request hits the cache.
- */
-export function waitForRender(task: Promise<ThumbResult>): Promise<ThumbResult> {
-  let timer: TimerId | null = null
-
-  const timeout = new Promise<ThumbResult>((_resolve, reject) => {
-    timer = setTimeout(() => {
-      reject(new ThumbPendingError())
-    }, THUMB_WAIT_MS)
-  })
-
-  return Promise.race([task, timeout]).finally(() => {
-    if (!isNil(timer)) {
-      clearTimeout(timer)
-    }
-  })
+  return task
 }
 
 interface CreateThumbParams {
@@ -143,21 +112,17 @@ interface CreateThumbParams {
 async function createThumb(params: CreateThumbParams): Promise<ThumbResult> {
   const { input, width, filePath } = params
 
-  try {
-    const buffer = await limiter.run(() => {
-      if (input.kind === 'image') {
-        return renderImage(input.absolutePath, width)
-      }
+  const buffer = await limiter.run(() => {
+    if (input.kind === 'image') {
+      return renderImage(input.absolutePath, width)
+    }
 
-      return renderVideo({ input, width })
-    })
+    return renderVideo({ input, width })
+  })
 
-    await writeFileAtomic(filePath, buffer)
+  await writeFileAtomic(filePath, buffer)
 
-    return { filePath, contentType: 'image/webp' }
-  } catch {
-    throw new ThumbPendingError()
-  }
+  return { filePath, contentType: 'image/webp' }
 }
 
 async function renderImage(absPath: string, width: number): Promise<Buffer> {

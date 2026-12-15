@@ -5,10 +5,10 @@ import { THUMB_WIDTH } from '@/core/constants'
 import { isNonEmptyString } from '@/core/guards'
 import { resolveMediaRef } from '@/server/fs/media-ref'
 import { streamFile } from '@/server/fs/range-response'
-import { errorResponse, jsonError, jsonResponse, type PathRouteContext } from '@/server/http'
+import { errorResponse, jsonError, type PathRouteContext } from '@/server/http'
 import { getBlurredThumbnail } from '@/server/media/blur-thumb'
 import { posterWidthFor } from '@/server/media/poster-width'
-import { getThumbnail, ThumbPendingError } from '@/server/media/thumbs'
+import { getThumbnail } from '@/server/media/thumbs'
 import { assertLocalRequest } from '@/server/request-guard'
 
 export async function GET(request: Request, { params }: PathRouteContext) {
@@ -51,13 +51,6 @@ export async function GET(request: Request, { params }: PathRouteContext) {
 
     return sendThumb({ request, filePath: thumb.filePath, isVersioned })
   } catch (error) {
-    if (error instanceof ThumbPendingError) {
-      return jsonResponse(
-        { error: error.message },
-        { status: error.status, headers: { 'Retry-After': '1' } },
-      )
-    }
-
     return errorResponse(error)
   }
 }

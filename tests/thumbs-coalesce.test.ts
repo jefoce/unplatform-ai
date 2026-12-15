@@ -53,7 +53,6 @@ state.sourcePath = path.join(root, 'source.png')
 await fs.copyFile(FIXTURE_PNG, state.sourcePath)
 
 const { GET } = await import('@/app/api/thumbs/[...ref]/route')
-const { ThumbPendingError, waitForRender } = await import('@/server/media/thumbs')
 
 const context = {
   params: Promise.resolve({ ref: ['images', 'source.png'] }),
@@ -91,15 +90,32 @@ describe('GET /api/thumbs/[...ref] waits for the in-flight render', () => {
     expect(state.calls).toBe(1)
   })
 
-  it('rejects after the wait cap', async () => {
+  it('waits for a cold 1920px render past 10 s instead of answering 503', async () => {
     vi.useFakeTimers()
+    state.calls = 0
 
-    const pending = waitForRender(new Promise<never>(() => {}))
-    const assertion = expect(pending).rejects.toBeInstanceOf(ThumbPendingError)
+    try {
+      const outcome = GET(thumbRequest(1920), context).then(
+        (response) => {
+          return response.status
+        },
+        (error: unknown) => {
+          return error
+        },
+      )
 
-    await vi.advanceTimersByTimeAsync(10_000)
-    await assertion
+      for (let step = 0; step < 100 && state.calls === 0; step += 1) {
+        await vi.advanceTimersByTimeAsync(0)
+      }
 
-    vi.useRealTimers()
+      expect(state.calls).toBe(1)
+
+      await vi.advanceTimersByTimeAsync(12_000)
+      state.release?.()
+
+      expect(await outcome).toBe(200)
+    } finally {
+      vi.useRealTimers()
+    }
   })
 })

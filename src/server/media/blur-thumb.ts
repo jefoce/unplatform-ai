@@ -13,17 +13,11 @@ import {
 } from '@/core/constants'
 import type { MediaKind } from '@/core/media/media-types'
 
-import { isFileBusy, writeFileAtomic } from '../fs/atomic-file'
+import { writeFileAtomic } from '../fs/atomic-file'
 import { THUMBS_DIR } from '../paths'
 import sharp, { SHARP_INPUT_OPTIONS, sharpQueue } from './sharp'
 import { thumbCachePath } from './thumb-ref'
-import {
-  getThumbnail,
-  thumbCacheKey,
-  ThumbPendingError,
-  type ThumbResult,
-  ThumbUnavailableError,
-} from './thumbs'
+import { getThumbnail, thumbCacheKey, type ThumbResult, ThumbUnavailableError } from './thumbs'
 import { encodeWebpUnderCap } from './webp-cap'
 
 const MAX_WIDTH = Math.max(...POSTER_WIDTHS)
@@ -95,37 +89,25 @@ interface CreateBlurredThumbParams {
 async function createBlurredThumb(params: CreateBlurredThumbParams): Promise<ThumbResult> {
   const { input, filePath } = params
 
-  try {
-    const source = await smallestCachedThumb(input)
-    const sourcePath = source ?? (await getThumbnail({ ...input, width: THUMB_WIDTH })).filePath
+  const source = await smallestCachedThumb(input)
+  const sourcePath = source ?? (await getThumbnail({ ...input, width: THUMB_WIDTH })).filePath
 
-    const buffer = await sharpQueue.run(async () => {
-      const processed = await sharp(sourcePath, SHARP_INPUT_OPTIONS)
-        .resize({ width: BLUR_WIDTH })
-        .blur(BLUR_SIGMA)
-        .modulate({ saturation: BLUR_SATURATION })
-        .png()
-        .toBuffer()
+  const buffer = await sharpQueue.run(async () => {
+    const processed = await sharp(sourcePath, SHARP_INPUT_OPTIONS)
+      .resize({ width: BLUR_WIDTH })
+      .blur(BLUR_SIGMA)
+      .modulate({ saturation: BLUR_SATURATION })
+      .png()
+      .toBuffer()
 
-      const capped = await encodeWebpUnderCap({ input: processed, width: BLUR_WIDTH })
+    const capped = await encodeWebpUnderCap({ input: processed, width: BLUR_WIDTH })
 
-      return capped.buffer
-    })
+    return capped.buffer
+  })
 
-    await writeFileAtomic(filePath, buffer)
+  await writeFileAtomic(filePath, buffer)
 
-    return { filePath, contentType: 'image/webp' }
-  } catch (error) {
-    if (error instanceof ThumbUnavailableError || error instanceof ThumbPendingError) {
-      throw error
-    }
-
-    if (isFileBusy(error)) {
-      throw new ThumbPendingError()
-    }
-
-    throw error
-  }
+  return { filePath, contentType: 'image/webp' }
 }
 
 /** The narrowest cache file this source already has, if any. */
