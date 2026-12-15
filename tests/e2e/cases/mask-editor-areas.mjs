@@ -1098,6 +1098,94 @@ async function brushPillCase(context) {
   }
 }
 
+async function areaTextPopoverCase(context) {
+  const { driver, server } = context
+  let record = null
+
+  try {
+    record = await openEditor(context)
+    await createRectArea(driver)
+    await openTextPopover(driver)
+
+    const longText = Array.from({ length: 16 }, (_, index) => {
+      return `line ${String(index + 1)} of area text`
+    }).join('\n')
+
+    await setAreaText(driver, longText)
+    await driver.waitFor(
+      `document.querySelector(${JSON.stringify(TEXT_FIELD)})?.value.length === ${String(longText.length)}`,
+      WAIT_MS,
+      'the long area text',
+    )
+    await captureDpr2({
+      driver,
+      width: context.width,
+      height: context.height,
+      name: 'mask-area-text-popover',
+    })
+
+    const beforeScale = await zoomScale(driver)
+    const field = await boxRect(driver, TEXT_FIELD)
+
+    if (field === null) {
+      throw new Error('The area text field is missing')
+    }
+
+    await driver.evaluate(`document.querySelector(${JSON.stringify(TEXT_FIELD)}).scrollTop = 0`)
+    await driver.send('Input.dispatchMouseEvent', {
+      type: 'mouseWheel',
+      x: field.left + field.width / 2,
+      y: field.top + field.height / 2,
+      deltaX: 0,
+      deltaY: 200,
+    })
+    await sleep(200)
+
+    const afterScale = await zoomScale(driver)
+
+    if (afterScale !== beforeScale) {
+      throw new Error(
+        `The area text wheel zoomed from ${String(beforeScale)} to ${String(afterScale)}`,
+      )
+    }
+
+    const scrollTop = await driver.evaluate(
+      `document.querySelector(${JSON.stringify(TEXT_FIELD)})?.scrollTop ?? 0`,
+    )
+
+    if (scrollTop <= 0) {
+      throw new Error('The area text field did not scroll')
+    }
+
+    await driver.focus(TEXT_FIELD)
+    await driver.pressKey(' ', 'Space')
+    const isPan = await driver.evaluate(
+      `(document.querySelector('[data-mask-stage] > div')?.className ?? '').includes('cursor-grab')`,
+    )
+
+    if (isPan) {
+      throw new Error('Space typed in the area text field started pan mode')
+    }
+
+    await driver.pressKey('e', 'KeyE')
+    const isErase = await driver.evaluate(
+      `window.__e2e.all('button').some((node) => {
+        return node.getAttribute('aria-label') === 'Erase' && node.getAttribute('aria-pressed') === 'true'
+      })`,
+    )
+
+    if (isErase) {
+      throw new Error('A brush key typed in the area text field switched tools')
+    }
+
+    console.log('mask-editor: area text popover keeps wheel, pan and keys')
+  } finally {
+    if (record !== null) {
+      await deleteRecord(server, record.id)
+    }
+  }
+}
+
 export const widths = [1440]
 
 export const globs = ['src/features/tools/mask/**', 'src/features/image-generator/mask-*.ts']
@@ -1116,6 +1204,11 @@ export const cases = [
   {
     name: 'mask/area-pill-brush',
     run: brushPillCase,
+    serverEnv: { OPENROUTER_MOCK: '1', E2E_MOCK_IMAGE_FIXTURE: TEXTURED_FIXTURE },
+  },
+  {
+    name: 'mask/area-text-popover',
+    run: areaTextPopoverCase,
     serverEnv: { OPENROUTER_MOCK: '1', E2E_MOCK_IMAGE_FIXTURE: TEXTURED_FIXTURE },
   },
 ]

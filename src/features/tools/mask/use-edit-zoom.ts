@@ -1,6 +1,8 @@
 import { type PointerEvent, type RefObject, useState, type WheelEvent } from 'react'
 import { clamp } from 'lodash-es'
 
+import { isOwnEvent } from '@/lib/events'
+
 import {
   clampOffset,
   FIT_STATE,
@@ -82,6 +84,10 @@ export function useEditZoom(params: UseEditZoomParams): EditZoomState {
   }
 
   const handleWheel = (event: WheelEvent<HTMLDivElement>) => {
+    if (!isOwnEvent(event)) {
+      return
+    }
+
     event.preventDefault()
 
     let factor = wheelStep(event.deltaY)

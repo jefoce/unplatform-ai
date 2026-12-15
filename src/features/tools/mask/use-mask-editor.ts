@@ -6,8 +6,10 @@ import { isNil } from 'lodash-es'
 import { findImagePreset } from '@/core/presets/image'
 import type { ImagePreset } from '@/core/presets/image/types'
 import type { ToolBox } from '@/core/tools/tool-inputs'
+import { isEditorPortalTarget } from '@/lib/events'
 
 import type { MaskMagicOutlineState } from './mask-area-model'
+import { deleteAreaById } from './mask-delete-layer'
 import { editorStateOf, type MaskEditorState, maskViewOf } from './mask-editor-state'
 import { closeMaskEditor, type MaskEditorRequest } from './mask-editor-store'
 import { type MaskEditorMode, type MaskEditTool } from './mask-editor-types'
@@ -54,7 +56,11 @@ function useSpacePan(isOpen: boolean): boolean {
     }
 
     const handleDown = (event: KeyboardEvent) => {
-      if (event.code !== 'Space' || isTypingTarget(event.target)) {
+      if (
+        event.code !== 'Space' ||
+        isTypingTarget(event.target) ||
+        isEditorPortalTarget(event.target)
+      ) {
         return
       }
 
@@ -204,7 +210,9 @@ export function useMaskEditor(request: MaskEditorRequest | null): MaskEditorStat
     onRadiusChange,
     onUndo: history.undo,
     onRedo: history.redo,
-    onDeleteArea: areas.onDeleteArea,
+    onDeleteArea: (id) => {
+      deleteAreaById({ areas, id })
+    },
   })
 
   const selectTool = toolSelector({
@@ -212,8 +220,6 @@ export function useMaskEditor(request: MaskEditorRequest | null): MaskEditorStat
     activeId: areas.activeId,
     onCreateBrush: areas.onCreateBrush,
   })
-
-  const promptMaxChars = preset?.promptMaxChars ?? null
 
   return editorStateOf({
     view: maskViewOf(target),
@@ -235,7 +241,7 @@ export function useMaskEditor(request: MaskEditorRequest | null): MaskEditorStat
     hardness,
     isLoading,
     versions,
-    promptMaxChars,
+    promptMaxChars: preset?.promptMaxChars ?? null,
     isPanMode: activeTool === 'hand' || isSpaceDown,
     apply,
     cancelGuard,
