@@ -3,6 +3,7 @@
 import type { ToolAvailabilityEntry } from '@/core/tools/tool-types'
 
 import { ModelOption } from './model-option'
+import { ToolGroupHeader } from './tool-group-header'
 import { toolSourceKey } from './tool-sources'
 
 interface ModelOptionListProps {
@@ -30,7 +31,7 @@ export function ModelOptionList(props: ModelOptionListProps) {
 
   return (
     <div role="radiogroup" aria-label={props.label} className="space-y-1">
-      {builtin.length > 0 && <p className="px-2 pt-1 text-xxs font-medium text-fg-3">Built in</p>}
+      {builtin.length > 0 && <ToolGroupHeader label="Built in" />}
       {builtin.map((source) => {
         return (
           <ModelOption
@@ -42,7 +43,7 @@ export function ModelOptionList(props: ModelOptionListProps) {
           />
         )
       })}
-      {custom.length > 0 && <p className="px-2 pt-1 text-xxs font-medium text-fg-3">ComfyUI</p>}
+      {custom.length > 0 && <ToolGroupHeader label="ComfyUI" />}
       {custom.map((source) => {
         return (
           <ModelOption

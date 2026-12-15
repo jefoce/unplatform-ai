@@ -6,6 +6,7 @@ import { isNil } from 'lodash-es'
 import sharp from 'sharp'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 
+import type * as ToolReconcileModule from '@/server/jobs/tool-reconcile'
 import type * as RunLocalModule from '@/server/jobs/tool-run-local'
 import type * as EditStacksModule from '@/server/repos/edit-stacks'
 import type * as GenerationsModule from '@/server/repos/generations'
@@ -35,6 +36,7 @@ let stacks: typeof EditStacksModule
 let images: typeof ImagesModule
 let generations: typeof GenerationsModule
 let runLocalTool: typeof RunLocalModule.runLocalTool
+let completeSaving: typeof ToolReconcileModule.completeSaving
 
 beforeAll(async () => {
   await fs.mkdir(ROOT, { recursive: true })
@@ -45,6 +47,7 @@ beforeAll(async () => {
   images = await import('@/server/repos/images')
   generations = await import('@/server/repos/generations')
   runLocalTool = (await import('@/server/jobs/tool-run-local')).runLocalTool
+  completeSaving = (await import('@/server/jobs/tool-reconcile')).completeSaving
 })
 
 afterAll(async () => {
@@ -226,5 +229,71 @@ describe('tool run destinations', () => {
     const generated = await generations.listGenerations()
 
     expect(generated).toEqual([])
+  })
+})
+
+describe('remote tool version destination', () => {
+  it('downloads a remote url output into a version on the source record', async () => {
+    const { card, upscaled } = await fixtures.createThreeVersionStack(ROOT)
+
+    const base = fixtures.toolRecord({
+      card,
+      role: 'upscale',
+      fromVersionId: upscaled.id,
+      inputs: { scale: 2 },
+    })
+
+    const record = {
+      ...base,
+      engine: 'custom' as const,
+      destination: 'version' as const,
+      status: 'saving' as const,
+      binding: {
+        provider: 'custom' as const,
+        endpointId: 'endpoint-one',
+        modelId: 'custom-upscale',
+        pricing: { mode: 'model' as const, usd: 0 },
+      },
+      outputs: [
+        {
+          index: 0,
+          kind: 'image' as const,
+          file: 'https://example.com/out.png',
+          role: 'primary' as const,
+        },
+      ],
+    }
+
+    const tempDir = path.join(ROOT, 'tmp', record.id)
+    const tempFile = path.join(tempDir, 'result.png')
+
+    downloadToolOutput.mockImplementation(async () => {
+      await fs.mkdir(tempDir, { recursive: true })
+
+      await sharp({ create: { width: 60, height: 40, channels: 4, background: '#ff0000' } })
+        .png()
+        .toFile(tempFile)
+
+      return { file: tempFile, ext: '.png', width: 60, height: 40, hasAlpha: true }
+    })
+
+    await tools.saveTool(record)
+    await completeSaving(record.id)
+
+    const saved = await tools.getTool(record.id)
+
+    expect(saved?.status).toBe('completed')
+    expect(saved?.savedAs).toBeUndefined()
+    expect(saved?.outputs[0]?.file.startsWith('http')).toBe(false)
+    expect(await exists(tempFile)).toBe(false)
+
+    const stack = await stacks.readEditStack(card.recordId)
+
+    const toolVersions = stack?.versions.filter((version) => {
+      return version.toolId === record.id
+    })
+
+    expect(toolVersions).toHaveLength(1)
+    expect(toolVersions?.[0]?.parentId).toBe(upscaled.id)
   })
 })

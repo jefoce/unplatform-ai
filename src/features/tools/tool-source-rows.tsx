@@ -3,7 +3,8 @@
 import type { ToolAvailabilityEntry } from '@/core/tools/tool-types'
 
 import { PanelSourceRow } from './panel-source-row'
-import { toolSourceKey } from './tool-sources'
+import { ToolGroupHeader } from './tool-group-header'
+import { isBuiltinSource, toolSourceKey } from './tool-sources'
 
 interface ToolSourceRowsProps {
   sources: ToolAvailabilityEntry[]
@@ -20,23 +21,37 @@ export function ToolSourceRows(props: ToolSourceRowsProps) {
     return null
   }
 
+  const builtin = props.sources.filter(isBuiltinSource)
+
+  const custom = props.sources.filter((source) => {
+    return !isBuiltinSource(source)
+  })
+
+  const renderRow = (source: ToolAvailabilityEntry) => {
+    const sourceKey = toolSourceKey(source)
+
+    return (
+      <PanelSourceRow
+        key={sourceKey}
+        source={source}
+        description={null}
+        isSelected={props.selectedKey === sourceKey}
+        onSelect={props.onSelect}
+      />
+    )
+  }
+
   return (
     <div role="radiogroup" aria-label="Tool engine" className="space-y-1">
       {props.isLoading && <p className="px-2 text-xs text-fg-3">Loading models</p>}
 
-      {props.sources.map((source) => {
-        const sourceKey = toolSourceKey(source)
+      {builtin.length > 0 && <ToolGroupHeader label="Built in" />}
 
-        return (
-          <PanelSourceRow
-            key={sourceKey}
-            source={source}
-            description={null}
-            isSelected={props.selectedKey === sourceKey}
-            onSelect={props.onSelect}
-          />
-        )
-      })}
+      {builtin.map(renderRow)}
+
+      {custom.length > 0 && <ToolGroupHeader label="ComfyUI" />}
+
+      {custom.map(renderRow)}
     </div>
   )
 }

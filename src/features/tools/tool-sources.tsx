@@ -1,10 +1,12 @@
 'use client'
 
 import { isNil } from 'lodash-es'
+import type { ReactNode } from 'react'
 
 import type { ModelTier } from '@/core/models/model-constants'
 import { modelTierLabel } from '@/core/models/model-types'
 import type { ToolAvailabilityEntry } from '@/core/tools/tool-types'
+import { ModelStateLabel } from '@/features/models/model-state-label'
 
 // Fast, then Quality, then Anime, so a Quality upscaler sits above Anime.
 const TIER_RANK: Record<ModelTier, number> = {
@@ -120,4 +122,18 @@ export function modelOptionLabel(source: ToolAvailabilityEntry): string {
   }
 
   return modelTierLabel(source.tier) ?? source.title
+}
+
+export function toolOptionDetail(source: ToolAvailabilityEntry): ReactNode {
+  if (source.engine === 'custom') {
+    return source.reason ?? 'Custom engine'
+  }
+
+  const state = source.installed ? 'installed' : 'absent'
+
+  return <ModelStateLabel state={state} className="text-fg-3" />
+}
+
+export function isBuiltinSource(source: ToolAvailabilityEntry): boolean {
+  return source.engine === 'builtin'
 }

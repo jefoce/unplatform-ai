@@ -6,7 +6,7 @@ import path from 'node:path'
 import { isNil, last } from 'lodash-es'
 
 import { isOneOf } from '@/core/guards'
-import { isRecordSource, type ToolRecord } from '@/core/schemas/tool-record'
+import { isRecordSource, type ToolRecord, type ToolRecordOutput } from '@/core/schemas/tool-record'
 import { TOOL_APP_CLOSED_REASON, TOOL_STOPPED_MESSAGE } from '@/core/tools/tool-types'
 
 import { removeEditVersionFiles } from '../edits/edit-files'
@@ -19,6 +19,7 @@ import { toolRunId } from '../tools/common'
 import { createToolItem } from './tool-new-item'
 import { isRemoteToolOutput, resolveToolOutputFile } from './tool-output-files'
 import { startTool } from './tool-queue'
+import { writeRemoteRunVersion } from './tool-remote-version'
 import { runScratchDirPath, runTempDirPath } from './tool-run-outputs'
 
 export type ToolRestartAction = 'start' | 'cancel' | 'resume' | 'recheck' | 'fail' | 'none'
@@ -207,6 +208,11 @@ export async function completeSaving(id: string): Promise<void> {
   }
 
   const item = await createToolItem(record)
+  let versionOutputs: ToolRecordOutput[] | null = null
+
+  if (isNil(item)) {
+    versionOutputs = await writeRemoteRunVersion({ record })
+  }
 
   await updateTool(id, (current) => {
     if (current.status !== 'saving') {
@@ -217,6 +223,8 @@ export async function completeSaving(id: string): Promise<void> {
 
     if (!isNil(item)) {
       outputs = [item.output]
+    } else if (!isNil(versionOutputs)) {
+      outputs = versionOutputs
     }
 
     return {

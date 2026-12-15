@@ -6,6 +6,7 @@ import type { ToolAvailabilityEntry } from '@/core/tools/tool-types'
 import { PanelSourceRow } from './panel-source-row'
 import { PanelToolOptions } from './panel-tool-options'
 import type { ToolOptionValue } from './panels/tool-options'
+import { ToolGroupHeader } from './tool-group-header'
 import { toolSourceKey, toolSourceKeyOrNull } from './tool-sources'
 
 interface RestoreCustomRowsProps {
@@ -32,6 +33,8 @@ export function RestoreCustomRows(props: RestoreCustomRowsProps) {
     <div data-restore-custom className="space-y-2">
       <div role="radiogroup" aria-label="Restore engines" className="space-y-1">
         {props.isLoading && <p className="px-2 text-xs text-fg-3">Loading models</p>}
+
+        {props.sources.length > 0 && <ToolGroupHeader label="ComfyUI" />}
 
         {props.sources.map((source) => {
           return (

@@ -3,21 +3,15 @@
 import { isNil } from 'lodash-es'
 
 import type { ToolAvailabilityEntry } from '@/core/tools/tool-types'
-import { ModelStateLabel } from '@/features/models/model-state-label'
 import { EndpointBadge } from '@/ui/EndpointBadge'
 
 import { ModelOptionRow } from './model-option-row'
-import { isSourceUnavailable, modelOptionLabel, toolSourceKey } from './tool-sources'
-
-function optionDetail(source: ToolAvailabilityEntry) {
-  if (source.engine === 'custom') {
-    return source.reason ?? 'Custom engine'
-  }
-
-  const state = source.installed ? 'installed' : 'absent'
-
-  return <ModelStateLabel state={state} className="text-fg-3" />
-}
+import {
+  isSourceUnavailable,
+  modelOptionLabel,
+  toolOptionDetail,
+  toolSourceKey,
+} from './tool-sources'
 
 interface ModelOptionProps {
   source: ToolAvailabilityEntry
@@ -41,7 +35,7 @@ export function ModelOption(props: ModelOptionProps) {
     <ModelOptionRow
       title={modelOptionLabel(source)}
       description={null}
-      detail={optionDetail(source)}
+      detail={toolOptionDetail(source)}
       leading={!isNil(source.badge) && <EndpointBadge badge={source.badge} />}
       isSelected={isSelected}
       isDisabled={isSourceUnavailable(source)}

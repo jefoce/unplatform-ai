@@ -6,6 +6,7 @@ import type { RESTORE_KINDS } from '@/core/tools/restore'
 import { RESTORE_COLOR_EXISTS_MESSAGE } from '@/core/tools/restore-gate'
 
 import { RestoreRow } from './restore-row'
+import { ToolGroupHeader } from './tool-group-header'
 import { useBuiltinModels } from './use-builtin-models'
 
 export type RestoreKind = (typeof RESTORE_KINDS)[number]
@@ -60,6 +61,8 @@ export function RestoreRows(props: RestoreRowsProps) {
 
   return (
     <div role="radiogroup" aria-label="Restore" className="space-y-1">
+      <ToolGroupHeader label="Built in" />
+
       {props.kinds.map((rowKind) => {
         const row = RESTORE_ROWS[rowKind]
 

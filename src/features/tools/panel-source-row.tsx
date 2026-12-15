@@ -1,9 +1,12 @@
 'use client'
 
+import { isNil } from 'lodash-es'
+
 import type { ToolAvailabilityEntry } from '@/core/tools/tool-types'
+import { EndpointBadge } from '@/ui/EndpointBadge'
 
 import { ModelOptionRow } from './model-option-row'
-import { isSourceUnavailable, modelOptionLabel } from './tool-sources'
+import { isSourceUnavailable, modelOptionLabel, toolOptionDetail } from './tool-sources'
 
 interface PanelSourceRowProps {
   source: ToolAvailabilityEntry
@@ -19,13 +22,6 @@ interface PanelSourceRowProps {
 export function PanelSourceRow(props: PanelSourceRowProps) {
   const title = props.title ?? modelOptionLabel(props.source)
   const isUnavailable = isSourceUnavailable(props.source)
-  let detail = ''
-
-  if (isUnavailable) {
-    detail = props.source.reason ?? ''
-  } else if (props.source.engine === 'custom') {
-    detail = 'Custom engine'
-  }
 
   const handleSelect = () => {
     props.onSelect(props.source)
@@ -35,7 +31,8 @@ export function PanelSourceRow(props: PanelSourceRowProps) {
     <ModelOptionRow
       title={title}
       description={props.description}
-      detail={detail}
+      detail={toolOptionDetail(props.source)}
+      leading={!isNil(props.source.badge) && <EndpointBadge badge={props.source.badge} />}
       isSelected={props.isSelected}
       isDisabled={isUnavailable}
       disabledReason={props.source.reason ?? undefined}

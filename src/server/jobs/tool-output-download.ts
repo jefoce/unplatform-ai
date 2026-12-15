@@ -9,6 +9,8 @@ import { isNil } from 'lodash-es'
 import { CUSTOM_VIDEO_DOWNLOAD_MAX_BYTES } from '@/core/constants'
 import type { ToolRecord, ToolRecordOutput } from '@/core/schemas/tool-record'
 
+import { isCustomEndpointMockMode } from '../config/mock-mode'
+import { makeTestVideo } from '../media/ffmpeg'
 import sharp, { SHARP_INPUT_OPTIONS, sharpQueue } from '../media/sharp'
 import { STORAGE_TMP_DIR } from '../paths'
 import { getEndpoint } from '../providers/custom/endpoint-source'
@@ -82,6 +84,40 @@ async function imageInfo(params: ImageInfoParams): Promise<ToolOutputFile> {
   }
 }
 
+async function mockResultBuffer(output: ToolRecordOutput): Promise<Buffer> {
+  if (output.kind === 'video') {
+    const file = path.join(STORAGE_TMP_DIR, `mock-result-${randomUUID()}.mp4`)
+
+    await fs.mkdir(STORAGE_TMP_DIR, { recursive: true })
+
+    try {
+      await makeTestVideo(file, { width: 160, height: 120, durationSec: 1 })
+
+      return await fs.readFile(file)
+    } finally {
+      await fs.unlink(file).catch(() => {
+        return null
+      })
+    }
+  }
+
+  return sharp({ create: { width: 160, height: 120, channels: 4, background: '#7a8f8f' } })
+    .png()
+    .toBuffer()
+}
+
+function isMockResult(result: ToolRecordOutput): boolean {
+  if (!isCustomEndpointMockMode()) {
+    return false
+  }
+
+  try {
+    return new URL(result.file).hostname === 'mock.invalid'
+  } catch {
+    return false
+  }
+}
+
 /**
  * Downloads one URL tool result into the tool temp dir and reads its size.
  */
@@ -101,7 +137,13 @@ export async function downloadToolOutput(
     throw new Error('Tool endpoint is not available')
   }
 
-  const buffer = await fetchCustomResultBuffer({ endpoint, url: output.file, signal })
+  let buffer: Buffer
+
+  if (isMockResult(output)) {
+    buffer = await mockResultBuffer(output)
+  } else {
+    buffer = await fetchCustomResultBuffer({ endpoint, url: output.file, signal })
+  }
 
   if (buffer.byteLength > CUSTOM_VIDEO_DOWNLOAD_MAX_BYTES) {
     throw new Error('Tool result is larger than the limit')
