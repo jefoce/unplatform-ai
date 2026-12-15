@@ -170,7 +170,7 @@ beforeEach(() => {
   mocks.saveImage.mockReset()
 
   mocks.getEndpoint.mockResolvedValue(ENDPOINT)
-  mocks.runHealthProbe.mockResolvedValue({ ok: false })
+  mocks.runHealthProbe.mockResolvedValue({ ok: false, error: { storedMessage: 'Probe failed' } })
 
   mocks.saveGeneration.mockImplementation(async (record: GenerationRecord) => {
     return record

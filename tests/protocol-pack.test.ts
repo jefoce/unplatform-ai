@@ -1,6 +1,7 @@
 import fs from 'node:fs'
 import path from 'node:path'
 
+import { isString } from 'lodash-es'
 import { describe, expect, it } from 'vitest'
 
 import { isNonEmptyString, isRecord } from '@/core/guards'
@@ -19,6 +20,13 @@ function packRoot(): string {
   }
 
   return path.resolve(process.cwd(), '..', 'unplatform-ai-provider-node')
+}
+
+function workflowRoleOf(values: unknown[]): string | undefined {
+  // Pack 0.2.0 moved role to index 6. Older saved workflows keep it at index 4.
+  return [values[6], values[4]].find((value): value is string => {
+    return isString(value) && toolRoleFromProtocol(value, true) !== null
+  })
 }
 
 function workflowPackRef(): string | undefined {
@@ -190,10 +198,11 @@ describe('pack tool roles', () => {
         throw new Error('Bad UPAIModel node')
       }
 
-      const [id, , , , role] = node.widgets_values
+      const [id] = node.widgets_values
+      const role = workflowRoleOf(node.widgets_values)
 
       expect(typeof id).toBe('string')
-      expect(toolRoleFromProtocol(typeof role === 'string' ? role : undefined, true)).not.toBeNull()
+      expect(toolRoleFromProtocol(role, true)).not.toBeNull()
 
       return String(id)
     })

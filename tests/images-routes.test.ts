@@ -615,7 +615,7 @@ describe('GET and DELETE /api/images/[id]', () => {
 })
 
 describe('POST /api/images/[id]/outputs/[output-id]/frame', () => {
-  it('links a saved output that goes missing when the output is deleted', async () => {
+  it('links a saved output and removes the link when the record is deleted', async () => {
     const saved = await repo.saveImage(record({ status: 'saving' }))
 
     const output = await files.writeImageOutput({
@@ -657,7 +657,7 @@ describe('POST /api/images/[id]/outputs/[output-id]/frame', () => {
     const uploads = await import('@/server/repos/uploads')
     const upload = await uploads.getUpload(item.id)
 
-    expect(upload?.missing).toBe(true)
+    expect(upload).toBeNull()
   })
 
   it('returns 409 for a failed output', async () => {
