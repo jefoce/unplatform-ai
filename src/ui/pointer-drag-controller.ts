@@ -67,6 +67,13 @@ export function getIsDragging(): boolean {
   return isDragging
 }
 
+/**
+ * Reports an active or pending pointer drag on the window.
+ */
+export function hasPendingPointerDrag(): boolean {
+  return !isNil(pending)
+}
+
 export function getServerIsDragging(): boolean {
   return false
 }

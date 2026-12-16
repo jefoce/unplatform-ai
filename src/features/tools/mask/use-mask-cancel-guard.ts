@@ -6,6 +6,7 @@ import { isNil } from 'lodash-es'
 import { useMaskRefsStore } from '@/features/shared/mask-refs-store'
 import { isEditorPortalTarget } from '@/lib/events'
 import { confirmAction } from '@/ui/confirm'
+import { hasPendingPointerDrag } from '@/ui/pointer-drag-controller'
 
 import { isSameDoc, type MaskDocSnapshot, snapshotDoc } from './mask-doc'
 import type { MaskAreasState } from './use-mask-areas'
@@ -47,6 +48,10 @@ function useCancelOnEscape(params: CancelOnEscapeParams): void {
     // once still reaches the guard. Portal popovers handle their own Escape.
     const handleKeyDown = (event: KeyboardEvent): void => {
       if (event.key !== 'Escape' || event.defaultPrevented) {
+        return
+      }
+
+      if (hasPendingPointerDrag()) {
         return
       }
 

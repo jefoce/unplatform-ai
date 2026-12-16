@@ -1,9 +1,10 @@
 // @vitest-environment jsdom
-import { act, renderHook } from '@testing-library/react'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { act, cleanup, fireEvent, renderHook } from '@testing-library/react'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import type { MaskAreasState } from '@/features/tools/mask/use-mask-areas'
 import { useMaskCancelGuard } from '@/features/tools/mask/use-mask-cancel-guard'
+import { beginDrag, hasPendingPointerDrag } from '@/ui/pointer-drag-controller'
 
 const mocks = vi.hoisted(() => {
   return {
@@ -71,6 +72,10 @@ function renderGuard(params: RenderGuardParams) {
 
 beforeEach(() => {
   mocks.confirm.mockReset()
+})
+
+afterEach(() => {
+  cleanup()
 })
 
 describe('useMaskCancelGuard', () => {
@@ -141,6 +146,48 @@ describe('useMaskCancelGuard', () => {
 
     expect(onCancelApply).toHaveBeenCalledTimes(1)
     expect(mocks.confirm).not.toHaveBeenCalled()
+    expect(onClose).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('useMaskCancelGuard pointer drag', () => {
+  it('lets Escape cancel a pending pointer drag without closing the editor', () => {
+    const onClose = vi.fn()
+    const onCancel = vi.fn()
+
+    renderGuard({
+      areas: areasState('a'),
+      isApplying: false,
+      onCancelApply: vi.fn(),
+      onClose,
+      onRestoreRefs: vi.fn(),
+    })
+
+    beginDrag({
+      pointerId: 1,
+      startX: 0,
+      startY: 0,
+      source: { payload: null, onCancel },
+      el: document.createElement('div'),
+    })
+
+    expect(hasPendingPointerDrag()).toBe(true)
+
+    fireEvent.pointerMove(window, { pointerId: 1, clientX: 20, clientY: 0 })
+
+    const first = new KeyboardEvent('keydown', { key: 'Escape', cancelable: true })
+
+    window.dispatchEvent(first)
+
+    expect(first.defaultPrevented).toBe(true)
+    expect(onCancel).toHaveBeenCalledTimes(1)
+    expect(onClose).not.toHaveBeenCalled()
+    expect(hasPendingPointerDrag()).toBe(false)
+
+    const second = new KeyboardEvent('keydown', { key: 'Escape', cancelable: true })
+
+    window.dispatchEvent(second)
+
     expect(onClose).toHaveBeenCalledTimes(1)
   })
 })
