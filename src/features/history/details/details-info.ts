@@ -238,8 +238,8 @@ export interface VideoTimeDisplayParams {
 }
 
 function mediaDurationSec(record: GenerationRecord, version: EditVersion | null): number | null {
-  if (!isNil(version) && !isNil(version.durationSec)) {
-    return version.durationSec
+  if (!isNil(version)) {
+    return version.durationSec ?? null
   }
 
   if (!isNil(record.output) && !isNil(record.output.durationSec)) {

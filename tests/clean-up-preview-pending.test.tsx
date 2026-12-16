@@ -2,7 +2,15 @@
 import { act, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 
-import { downloadStub, PREVIEW, renderPreview, sleep } from './helpers/clean-up-preview-fixture'
+import { ApiError } from '@/lib/fetcher'
+
+import {
+  downloadStub,
+  MISSING_BODY,
+  PREVIEW,
+  renderPreview,
+  sleep,
+} from './helpers/clean-up-preview-fixture'
 
 const mocks = vi.hoisted(() => {
   return {
@@ -141,4 +149,109 @@ it('replays a tier switch once the new tier installs', async () => {
   })
 
   expect(result.current.current).toBeNull()
+})
+
+it('drops a pending stroke when undo runs before the model installs', async () => {
+  const onClearMask = vi.fn()
+  const download = downloadStub()
+
+  const { result, rerender } = renderPreview({
+    engine: 'fast',
+    isModelInstalled: false,
+    download,
+    onClearMask,
+  })
+
+  act(() => {
+    result.current.onEditEnd(new Uint8Array(16).fill(255))
+  })
+
+  act(() => {
+    result.current.undo()
+  })
+
+  rerender({ engine: 'fast', isModelInstalled: true, download, onClearMask })
+  await sleep(350)
+
+  expect(mocks.encodeMask).not.toHaveBeenCalled()
+  expect(mocks.previewCleanUp).not.toHaveBeenCalled()
+})
+
+it('drops a pending missing model run when redo runs', async () => {
+  mocks.previewCleanUp
+    .mockRejectedValueOnce(
+      new ApiError({ status: 409, message: 'model_missing:migan-512', body: MISSING_BODY }),
+    )
+    .mockResolvedValueOnce(PREVIEW)
+
+  const onClearMask = vi.fn()
+  const download = downloadStub()
+
+  const { result } = renderPreview({
+    engine: 'fast',
+    isModelInstalled: true,
+    download,
+    onClearMask,
+  })
+
+  act(() => {
+    result.current.onEditEnd(new Uint8Array(16).fill(255))
+  })
+
+  await waitFor(() => {
+    expect(download.openFor).toHaveBeenCalledWith(['migan-512'], expect.any(Function))
+  })
+
+  const onReady = vi.mocked(download.openFor).mock.calls[0]?.[1]
+
+  act(() => {
+    result.current.redo()
+  })
+
+  act(() => {
+    onReady?.()
+  })
+
+  await sleep(350)
+
+  expect(mocks.previewCleanUp).toHaveBeenCalledTimes(1)
+})
+
+it('clears a stale pending run when the engine changes while the model is missing', async () => {
+  mocks.previewCleanUp
+    .mockRejectedValueOnce(
+      new ApiError({ status: 409, message: 'model_missing:migan-512', body: MISSING_BODY }),
+    )
+    .mockResolvedValueOnce(PREVIEW)
+
+  const onClearMask = vi.fn()
+  const download = downloadStub()
+
+  const { result, rerender } = renderPreview({
+    engine: 'fast',
+    isModelInstalled: true,
+    download,
+    onClearMask,
+  })
+
+  act(() => {
+    result.current.onEditEnd(new Uint8Array(16).fill(255))
+  })
+
+  await waitFor(() => {
+    expect(download.openFor).toHaveBeenCalledWith(['migan-512'], expect.any(Function))
+  })
+
+  const onReady = vi.mocked(download.openFor).mock.calls[0]?.[1]
+
+  rerender({ engine: 'quality', isModelInstalled: false, download, onClearMask })
+  rerender({ engine: 'quality', isModelInstalled: true, download, onClearMask })
+
+  act(() => {
+    onReady?.()
+  })
+
+  await sleep(350)
+
+  expect(mocks.previewCleanUp).toHaveBeenCalledTimes(1)
 })

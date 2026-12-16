@@ -119,7 +119,7 @@ function tierRank(source: ToolAvailabilityEntry): number {
   return TIER_RANK[source.tier]
 }
 
-function isRestoreSource(source: ToolAvailabilityEntry): boolean {
+export function isRestoreSource(source: ToolAvailabilityEntry): boolean {
   return source.role === 'restore' || source.role === 'restore_video'
 }
 

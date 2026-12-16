@@ -2,19 +2,14 @@
 
 import { isNil } from 'lodash-es'
 
+import { isOneOf } from '@/core/guards'
 import type { ModelInstallView } from '@/core/models/model-types'
-import { RESTORE_KINDS, type RestoreKind } from '@/core/tools/restore'
+import { RESTORE_KINDS, RESTORE_MODEL_BY_KIND, type RestoreKind } from '@/core/tools/restore'
 import { RESTORE_COLOR_EXISTS_MESSAGE } from '@/core/tools/restore-gate'
 import type { ToolAvailabilityEntry } from '@/core/tools/tool-types'
 
-import { sortToolSources } from './tool-sources'
+import { pickToolSource, sortToolSources } from './tool-sources'
 import { useBuiltinModels } from './use-builtin-models'
-
-const RESTORE_MODEL_BY_KIND: Record<RestoreKind, string> = {
-  faces: 'gfpgan-1-4',
-  denoise: 'nafnet-sidd',
-  colorize: 'ddcolor-tiny',
-}
 
 interface RestoreOptionSourcesParams {
   sources: readonly ToolAvailabilityEntry[]
@@ -176,6 +171,36 @@ function builtinRestoreSource(params: BuiltinRestoreSourceParams): ToolAvailabil
   }
 
   return source
+}
+
+interface SelectRestoreModelParams {
+  key: string
+  optionSources: ToolAvailabilityEntry[]
+  onBuiltin: () => void
+  onCustom: (source: ToolAvailabilityEntry) => void
+  onKind: (kind: RestoreKind) => void
+}
+
+export function selectRestoreModel(params: SelectRestoreModelParams): void {
+  const { key, optionSources, onBuiltin, onCustom, onKind } = params
+  const picked = pickToolSource({ sources: optionSources, sourceKey: key })
+
+  if (isNil(picked)) {
+    return
+  }
+
+  if (picked.engine === 'custom') {
+    onCustom(picked)
+    onKind('faces')
+
+    return
+  }
+
+  onBuiltin()
+
+  if (isOneOf(RESTORE_KINDS, picked.tier)) {
+    onKind(picked.tier)
+  }
 }
 
 export function restoreOptionSources(params: RestoreOptionSourcesParams): ToolAvailabilityEntry[] {

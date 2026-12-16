@@ -21,7 +21,7 @@ import type {
 import { toolEngineKey, toolOptionSpecs } from '@/core/tools/tool-option-specs'
 import type { ToolAvailabilityEntry } from '@/core/tools/tool-types'
 import { useRestoreOptionSources } from '@/features/tools/restore-options'
-import { pickToolSource } from '@/features/tools/tool-sources'
+import { isRestoreSource, pickToolSource } from '@/features/tools/tool-sources'
 import { useToolModelDownload } from '@/features/tools/use-tool-model-download'
 import { type ToolSources, useToolSources } from '@/features/tools/use-tool-sources'
 
@@ -57,8 +57,16 @@ function selectVideoModel(params: SelectVideoModelParams): void {
 
   onSourceChange(picked)
 
-  if (!isNil(picked) && isOneOf(RESTORE_KINDS, picked.tier)) {
-    onPatch(RESTORE_KIND_SPEC.inputPatch(picked.tier))
+  if (!isNil(picked) && isRestoreSource(picked)) {
+    const { tier } = picked
+
+    if (isOneOf(RESTORE_KINDS, tier)) {
+      onPatch(RESTORE_KIND_SPEC.inputPatch(tier))
+
+      return
+    }
+
+    onPatch(RESTORE_KIND_SPEC.inputPatch(RESTORE_KIND_SPEC.defaultValue))
   }
 }
 

@@ -25,11 +25,11 @@ export type UpaiRestoreLabel = z.infer<typeof UpaiRestoreLabelSchema>
 
 export const UpaiRequestMaskSchema = z
   .object({
-    index: z.number().int(),
+    index: z.number().int().min(1).max(8),
     url: z.string(),
-    image_index: z.number().int().optional(),
-    prompt: z.string().optional(),
-    ref_index: z.number().int().optional(),
+    image_index: z.number().int().min(1).max(4).optional(),
+    prompt: z.string().min(1).max(500).optional(),
+    ref_index: z.number().int().min(2).optional(),
   })
   .loose()
 

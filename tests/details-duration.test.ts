@@ -1,3 +1,4 @@
+import { isNil } from 'lodash-es'
 import { describe, expect, it } from 'vitest'
 
 import type { EditVersion } from '@/core/schemas/edit-stack'
@@ -6,8 +7,8 @@ import { formatClock } from '@/lib/format'
 
 import { storedRecord } from './helpers/stored-record'
 
-function versionOf(durationSec: number): EditVersion {
-  return {
+function versionOf(durationSec?: number): EditVersion {
+  const base: EditVersion = {
     id: 'version-two',
     parentId: 'version-one',
     toolId: 'tool-run',
@@ -15,11 +16,16 @@ function versionOf(durationSec: number): EditVersion {
     width: 1280,
     height: 704,
     hasAlpha: false,
-    durationSec,
     label: 'Smooth motion',
     createdAt: '2026-12-16T03:15:00.000Z',
     status: 'completed',
   }
+
+  if (isNil(durationSec)) {
+    return base
+  }
+
+  return { ...base, durationSec }
 }
 
 const TOOL_META = {
@@ -80,6 +86,24 @@ describe('details video time', () => {
       kind: 'media',
       text: '0:16',
     })
+  })
+
+  it('shows no duration for a viewed version without a recorded length', () => {
+    const record = storedRecord('tool-version-no-length', {
+      createdAt: '2026-12-15T16:04:00.000Z',
+      updatedAt: '2026-12-16T03:15:00.000Z',
+      output: {
+        video: 'gen.mp4',
+        preview: 'gen.preview.png',
+        width: 1280,
+        height: 704,
+        durationSec: 6,
+        bytes: 100,
+      },
+      tool: TOOL_META,
+    })
+
+    expect(videoTimeDisplay({ record, version: versionOf(), now: null })).toBeNull()
   })
 
   it('labels a live run time as a run', () => {

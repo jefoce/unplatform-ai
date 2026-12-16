@@ -23,13 +23,22 @@ export const RESTORE_SCENE_CUT_LUMA = 24
 export const RESTORE_SCENE_CUT_SIDE_PX = 16
 
 /**
+ * Primary built-in pack each Restore row runs.
+ */
+export const RESTORE_MODEL_BY_KIND = {
+  faces: 'gfpgan-1-4',
+  denoise: 'nafnet-sidd',
+  colorize: 'ddcolor-tiny',
+} as const satisfies Record<RestoreKind, string>
+
+/**
  * Built-in packs each Restore row needs, in install order.
  * Faces needs the detector before the restorer.
  */
 export const RESTORE_MODEL_IDS = {
-  faces: ['yunet', 'gfpgan-1-4'],
-  denoise: ['nafnet-sidd'],
-  colorize: ['ddcolor-tiny'],
+  faces: ['yunet', RESTORE_MODEL_BY_KIND.faces],
+  denoise: [RESTORE_MODEL_BY_KIND.denoise],
+  colorize: [RESTORE_MODEL_BY_KIND.colorize],
 } as const satisfies Record<RestoreKind, readonly string[]>
 
 const RESTORE_TITLES = {

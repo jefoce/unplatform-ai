@@ -4,7 +4,6 @@ import { useEffect, useState } from 'react'
 import { isNil } from 'lodash-es'
 import { z } from 'zod'
 
-import { isOneOf } from '@/core/guards'
 import { RESTORE_KINDS, type RestoreKind } from '@/core/tools/restore'
 import { isGrayThumbnail } from '@/core/tools/restore-gate'
 import type { ToolAvailabilityEntry } from '@/core/tools/tool-types'
@@ -16,12 +15,12 @@ import { TOOL_PANEL_ROOMY_CLASSES, toolPanelClass, toolRunLabel } from './panel-
 import { PanelToolOptions } from './panel-tool-options'
 import type { ToolPanelProps } from './panels/types'
 import { useRestorePanel } from './panels/use-restore-panel'
-import { useRestoreOptionSources } from './restore-options'
+import { selectRestoreModel, useRestoreOptionSources } from './restore-options'
 import { RestoreStatus } from './restore-status'
 import { sizeOf } from './tool-item-meta'
 import { toolOptionsKey } from './tool-options-key'
 import { ToolPanelFooter } from './tool-panel-footer'
-import { pickToolSource, toolSourceKeyOrNull } from './tool-sources'
+import { toolSourceKeyOrNull } from './tool-sources'
 import { useToolPanelKeyDown } from './use-panel-keydown'
 
 const RESTORE_CHOICE_KEY = STORAGE_KEYS.restoreKind
@@ -86,35 +85,6 @@ function useHasColor(mediaSrc: string): boolean {
   }, [mediaSrc])
 
   return hasColor
-}
-
-interface SelectRestoreModelParams {
-  key: string
-  optionSources: ToolAvailabilityEntry[]
-  onBuiltin: () => void
-  onCustom: (source: ToolAvailabilityEntry) => void
-  onKind: (kind: RestoreKind) => void
-}
-
-function selectRestoreModel(params: SelectRestoreModelParams): void {
-  const { key, optionSources, onBuiltin, onCustom, onKind } = params
-  const picked = pickToolSource({ sources: optionSources, sourceKey: key })
-
-  if (isNil(picked)) {
-    return
-  }
-
-  if (picked.engine === 'custom') {
-    onCustom(picked)
-
-    return
-  }
-
-  onBuiltin()
-
-  if (isOneOf(RESTORE_KINDS, picked.tier)) {
-    onKind(picked.tier)
-  }
 }
 
 interface UseRestorePickerOptionsParams {

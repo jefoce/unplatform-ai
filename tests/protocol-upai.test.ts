@@ -417,10 +417,15 @@ describe('upai/1 schemas', () => {
   })
 
   it('parses every fixture with its schema', () => {
+    const invalidFixtures = new Set([
+      'request-masks-areas-bad-ref-index.json',
+      'request-masks-areas-prompt-too-long.json',
+    ])
+
     for (const [name, schema] of Object.entries(FIXTURE_SCHEMAS)) {
       const result = schema.safeParse(readFixture(name))
 
-      expect(result.success, name).toBe(true)
+      expect(result.success, name).toBe(!invalidFixtures.has(name))
     }
   })
 
@@ -457,6 +462,43 @@ describe('upai/1 json schemas', () => {
         expect(ref.startsWith(DEFS_PREFIX), `${name} -> ${ref}`).toBe(true)
         expect(Object.hasOwn(defs, ref.slice(DEFS_PREFIX.length)), `${name} -> ${ref}`).toBe(true)
       }
+    }
+  })
+})
+
+describe('upai/1 request mask bounds', () => {
+  const VALID_MASK = {
+    index: 1,
+    url: 'upai-upload:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa',
+  }
+
+  it('accepts values at the spec bounds', () => {
+    const mask = UpaiRequestMaskSchema.safeParse({
+      ...VALID_MASK,
+      index: 8,
+      image_index: 4,
+      prompt: 'x'.repeat(500),
+      ref_index: 2,
+    })
+
+    expect(mask.success).toBe(true)
+  })
+
+  it('rejects values outside the spec bounds', () => {
+    const invalid = [
+      { index: 0 },
+      { index: 9 },
+      { image_index: 0 },
+      { image_index: 5 },
+      { prompt: '' },
+      { prompt: 'x'.repeat(501) },
+      { ref_index: 1 },
+    ]
+
+    for (const overrides of invalid) {
+      const result = UpaiRequestMaskSchema.safeParse({ ...VALID_MASK, ...overrides })
+
+      expect(result.success, JSON.stringify(overrides)).toBe(false)
     }
   })
 })

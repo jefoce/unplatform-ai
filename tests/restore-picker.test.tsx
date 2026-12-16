@@ -6,6 +6,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { ModelInstallView } from '@/core/models/model-types'
 import type { ToolAvailabilityEntry } from '@/core/tools/tool-types'
 import { ToolBarOptions } from '@/features/generator/generate/ToolBarOptions'
+import { restoreOptionSources, selectRestoreModel } from '@/features/tools/restore-options'
 import type { ToolSources } from '@/features/tools/use-tool-sources'
 
 const CUSTOM_RESTORE: ToolAvailabilityEntry = {
@@ -107,7 +108,10 @@ vi.mock('@/lib/api/models', () => {
 
 afterEach(cleanup)
 
-function renderRestoreBar(onSourceChange: (source: ToolAvailabilityEntry | null) => void) {
+function renderRestoreBar(
+  onSourceChange: (source: ToolAvailabilityEntry | null) => void,
+  onInputsChange: (inputs: unknown) => void = vi.fn(),
+) {
   return render(
     createElement(ToolBarOptions, {
       toolKind: 'restore',
@@ -116,7 +120,7 @@ function renderRestoreBar(onSourceChange: (source: ToolAvailabilityEntry | null)
       sourceSize: null,
       input: null,
       hasAlpha: false,
-      onInputsChange: vi.fn(),
+      onInputsChange,
       onSourceChange,
     }),
   )
@@ -169,5 +173,52 @@ describe('restore picker', () => {
     expect(onSourceChange).toHaveBeenCalledWith(
       expect.objectContaining({ engine: 'custom', modelId: 'core-restore', badge: 'NVDA' }),
     )
+  })
+
+  it('resets the restore kind when a ComfyUI row follows a built-in row', () => {
+    listSources.restoreSources = [CUSTOM_RESTORE]
+    const onInputsChange = vi.fn()
+
+    renderRestoreBar(vi.fn(), onInputsChange)
+
+    fireEvent.click(screen.getByRole('button', { name: 'Tool model' }))
+    fireEvent.click(screen.getByRole('radio', { name: /Denoise/ }))
+    fireEvent.click(screen.getByRole('button', { name: 'Tool model' }))
+    fireEvent.click(screen.getByRole('radio', { name: /SeedVR2 Detail Restore/ }))
+
+    expect(onInputsChange).toHaveBeenLastCalledWith({ kind: 'faces' })
+  })
+
+  it('resets the restore kind when the panel picks a ComfyUI row after a built-in row', () => {
+    const sources = restoreOptionSources({
+      sources: [CUSTOM_RESTORE],
+      models: BUILTIN_MODELS,
+      media: 'image',
+      hasColor: false,
+    })
+
+    const onBuiltin = vi.fn()
+    const onCustom = vi.fn()
+    const onKind = vi.fn()
+
+    selectRestoreModel({
+      key: 'builtin::nafnet-sidd',
+      optionSources: sources,
+      onBuiltin,
+      onCustom,
+      onKind,
+    })
+
+    expect(onKind).toHaveBeenLastCalledWith('denoise')
+
+    selectRestoreModel({
+      key: 'custom:endpoint-one:core-restore',
+      optionSources: sources,
+      onBuiltin,
+      onCustom,
+      onKind,
+    })
+
+    expect(onKind).toHaveBeenLastCalledWith('faces')
   })
 })

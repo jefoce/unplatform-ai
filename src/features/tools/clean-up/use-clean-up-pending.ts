@@ -154,6 +154,8 @@ function applyEngineChange(params: ApplyEngineChangeParams): void {
   appliedEngineRef.current = engine
 
   if (!isModelInstalled) {
+    pendingRunRef.current = null
+
     if (!isNil(current)) {
       pendingRunRef.current = { mask: current.mask, base: current.base, replace: true }
     }
@@ -282,6 +284,8 @@ export function useCleanUpPending(params: UseCleanUpPendingParams): CleanUpPendi
 
   const cancelPendingEdit = useCallback((): void => {
     debounceRef.current.cancel()
+    pendingStrokeRef.current = null
+    pendingRunRef.current = null
   }, [])
 
   const hasPending = useCallback((): boolean => {

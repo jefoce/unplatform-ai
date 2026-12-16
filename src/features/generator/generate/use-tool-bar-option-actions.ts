@@ -13,7 +13,7 @@ import {
 } from '@/core/tools/tool-option-choice-specs'
 import { FOCUS_SPEC, STRENGTH_SPEC } from '@/core/tools/tool-option-number-specs'
 import type { ToolAvailabilityEntry } from '@/core/tools/tool-types'
-import { pickToolSource } from '@/features/tools/tool-sources'
+import { isRestoreSource, pickToolSource } from '@/features/tools/tool-sources'
 
 import { withToolInputs } from './tool-bar-body'
 import { depthChipHandlers } from './tool-bar-depth-chip'
@@ -45,8 +45,16 @@ export function useToolBarOptionActions(params: UseToolBarOptionActionsParams) {
 
     onSourceChange(picked)
 
-    if (!isNil(picked) && isOneOf(RESTORE_KINDS, picked.tier)) {
-      handlePatch(RESTORE_KIND_SPEC.inputPatch(picked.tier))
+    if (!isNil(picked) && isRestoreSource(picked)) {
+      const { tier } = picked
+
+      if (isOneOf(RESTORE_KINDS, tier)) {
+        handlePatch(RESTORE_KIND_SPEC.inputPatch(tier))
+
+        return
+      }
+
+      handlePatch(RESTORE_KIND_SPEC.inputPatch(RESTORE_KIND_SPEC.defaultValue))
     }
   }
 
