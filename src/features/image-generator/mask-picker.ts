@@ -32,12 +32,38 @@ function currentMaskRecordId(state: MaskState): string | null {
   return state.uploadsById[state.maskPrimaryImageId]?.sourceRecordId ?? null
 }
 
-function keepsMaskForRecord(state: MaskState, nextRecordId: string | null): boolean {
+function currentMaskVersionId(state: MaskState): string | null {
+  if (isNil(state.maskDoc) || isNil(state.maskDoc.primaryVersionId)) {
+    if (isNil(state.maskPrimaryImageId)) {
+      return null
+    }
+
+    return state.uploadsById[state.maskPrimaryImageId]?.refVersionId ?? null
+  }
+
+  return state.maskDoc.primaryVersionId
+}
+
+interface KeepsMaskParams {
+  state: MaskState
+  nextRecordId: string | null
+  nextVersionId: string | null
+}
+
+function keepsMaskForRecord(params: KeepsMaskParams): boolean {
+  const { state, nextRecordId, nextVersionId } = params
+
   if (isNil(state.maskPrimaryImageId) || isNil(state.maskDoc) || isNil(nextRecordId)) {
     return false
   }
 
-  return currentMaskRecordId(state) === nextRecordId
+  if (currentMaskRecordId(state) !== nextRecordId) {
+    return false
+  }
+
+  const currentVersionId = currentMaskVersionId(state)
+
+  return isNil(currentVersionId) || currentVersionId === nextVersionId
 }
 
 /**
@@ -47,8 +73,9 @@ function keepsMaskForRecord(state: MaskState, nextRecordId: string | null): bool
 export async function chooseMaskPrimary(item: UploadItem, recordId?: string): Promise<boolean> {
   const state = useImageGeneratorStore.getState()
   const nextRecordId = recordId ?? item.sourceRecordId ?? null
+  const nextVersionId = item.refVersionId ?? null
 
-  if (keepsMaskForRecord(state, nextRecordId)) {
+  if (keepsMaskForRecord({ state, nextRecordId, nextVersionId })) {
     useImageGeneratorStore.getState().retargetMaskPrimary(item, nextRecordId ?? undefined)
 
     return true

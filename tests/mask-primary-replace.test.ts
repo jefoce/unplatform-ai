@@ -145,7 +145,9 @@ describe('mask primary replace', () => {
 
     expect(mocks.deleteMaskFiles).toHaveBeenCalledWith(['mask-one'])
   })
+})
 
+describe('mask primary version identity', () => {
   it('retargets a newer upload from the same record without asking', async () => {
     useImageGeneratorStore.setState({ maskSourceRecordId: 'record-1' })
 
@@ -170,6 +172,78 @@ describe('mask primary replace', () => {
     expect(state.masks).toEqual(['data:image/png;base64,AAAA'])
     expect(state.prompt).toBe('built:with areas')
     expect(mocks.deleteMaskFiles).not.toHaveBeenCalled()
+  })
+
+  it('retargets another upload from the same version without asking', async () => {
+    useImageGeneratorStore.setState({
+      maskSourceRecordId: 'record-1',
+      maskDoc: { ...currentDoc(), primaryVersionId: 'version-2' },
+    })
+
+    const isChosen = await chooseMaskPrimary(
+      {
+        ...upload('next'),
+        sourceRecordId: 'record-1',
+        refVersionId: 'version-2',
+      },
+      'record-1',
+    )
+
+    const state = useImageGeneratorStore.getState()
+
+    expect(isChosen).toBe(true)
+    expect(mocks.confirm).not.toHaveBeenCalled()
+    expect(state.maskPrimaryImageId).toBe('next')
+    expect(state.maskDoc?.primaryVersionId).toBe('version-2')
+    expect(state.maskDoc?.areas).toHaveLength(1)
+    expect(mocks.deleteMaskFiles).not.toHaveBeenCalled()
+  })
+})
+
+describe('mask primary version mismatch', () => {
+  it('asks before replacing with another version of the same record', async () => {
+    useImageGeneratorStore.setState({
+      maskSourceRecordId: 'record-1',
+      maskDoc: { ...currentDoc(), primaryVersionId: 'version-1' },
+    })
+
+    const isChosen = await chooseMaskPrimary(
+      {
+        ...upload('next'),
+        sourceRecordId: 'record-1',
+        refVersionId: 'version-2',
+      },
+      'record-1',
+    )
+
+    const state = useImageGeneratorStore.getState()
+
+    expect(isChosen).toBe(true)
+    expect(mocks.confirm).toHaveBeenCalledTimes(1)
+    expect(state.maskDoc?.primaryVersionId).toBe('version-2')
+    expect(state.maskDoc?.areas).toEqual([])
+  })
+
+  it('reads the primary version from its upload when the doc has none', async () => {
+    useImageGeneratorStore.setState({
+      maskSourceRecordId: 'record-1',
+      maskDoc: currentDoc(),
+      uploadsById: {
+        old: { ...upload('old'), sourceRecordId: 'record-1', refVersionId: 'version-1' },
+      },
+    })
+
+    const isChosen = await chooseMaskPrimary(
+      {
+        ...upload('next'),
+        sourceRecordId: 'record-1',
+        refVersionId: 'version-2',
+      },
+      'record-1',
+    )
+
+    expect(isChosen).toBe(true)
+    expect(mocks.confirm).toHaveBeenCalledTimes(1)
   })
 })
 
