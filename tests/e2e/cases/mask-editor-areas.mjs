@@ -936,6 +936,43 @@ async function zoomScale(driver) {
   return Number.isFinite(scale) && scale > 0 ? scale : 1
 }
 
+async function stageTransform(driver) {
+  return driver.evaluate(
+    `document.querySelector('[data-mask-stage-content]')?.style.transform ?? ''`,
+  )
+}
+
+async function canvasPointOutsideField(driver) {
+  return driver.evaluate(`(() => {
+    const content = document.querySelector('[data-mask-stage-content]')
+    const field = document.querySelector(${JSON.stringify(TEXT_FIELD)})
+    if (content === null) return null
+    const box = content.getBoundingClientRect()
+    const fieldRect = field?.getBoundingClientRect() ?? null
+    const fractions = [[0.5, 0.5], [0.2, 0.8], [0.8, 0.8], [0.8, 0.2], [0.2, 0.2]]
+    for (const [fx, fy] of fractions) {
+      const x = box.left + box.width * fx
+      const y = box.top + box.height * fy
+      if (fieldRect !== null && x >= fieldRect.left && x <= fieldRect.right && y >= fieldRect.top && y <= fieldRect.bottom) continue
+      const hit = document.elementFromPoint(x, y)
+      if (hit !== null && hit.getAttribute('aria-label') === 'Mask canvas input') return { x, y }
+    }
+    return null
+  })()`)
+}
+
+async function wheelAt(driver, point, params) {
+  await driver.send('Input.dispatchMouseEvent', {
+    type: 'mouseWheel',
+    x: point.x,
+    y: point.y,
+    deltaX: params.deltaX ?? 0,
+    deltaY: params.deltaY ?? 0,
+    modifiers: params.modifiers ?? 0,
+  })
+  await sleep(160)
+}
+
 function assertPillAt(label, corner, bounds, scale) {
   const offset = PILL_OFFSET * scale
   const dx = Math.abs(corner.right - (bounds.left - offset))
@@ -1178,7 +1215,45 @@ async function areaTextPopoverCase(context) {
       throw new Error('A brush key typed in the area text field switched tools')
     }
 
-    console.log('mask-editor: area text popover keeps wheel, pan and keys')
+    const canvasPoint = await canvasPointOutsideField(driver)
+
+    if (canvasPoint === null) {
+      throw new Error('No canvas point outside the area text field')
+    }
+
+    const beforeTransform = await stageTransform(driver)
+
+    await wheelAt(driver, canvasPoint, { deltaY: -100 })
+    await wheelAt(driver, { x: canvasPoint.x, y: canvasPoint.y }, { deltaY: -100, modifiers: 2 })
+    await wheelAt(driver, canvasPoint, { deltaX: 120 })
+
+    if ((await zoomScale(driver)) !== beforeScale) {
+      throw new Error('A wheel or pinch over the canvas changed zoom while the text field was open')
+    }
+
+    if ((await stageTransform(driver)) !== beforeTransform) {
+      throw new Error('A wheel over the canvas panned the stage while the text field was open')
+    }
+
+    await driver.pressKey('Escape', 'Escape')
+    await driver.waitFor(
+      `!window.__e2e.exists(${JSON.stringify(TEXT_FIELD)})`,
+      WAIT_MS,
+      'the area text field to close',
+    )
+    await driver.waitFor(
+      `window.__e2e.exists(${JSON.stringify(MASK_EDITOR)})`,
+      15_000,
+      'the mask editor to stay open after the text field closes',
+    )
+
+    await wheelAt(driver, canvasPoint, { deltaY: -100 })
+
+    if ((await zoomScale(driver)) === beforeScale) {
+      throw new Error('The wheel did not zoom after the area text field closed')
+    }
+
+    console.log('mask-editor: area text popover locks wheel, pinch, pan and keys')
   } finally {
     if (record !== null) {
       await deleteRecord(server, record.id)

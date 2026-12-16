@@ -12,6 +12,7 @@ import {
   type StageState,
   ZOOM_STEP,
 } from './mask-stage-math'
+import { useIsMaskTextOpen } from './mask-text-lock-store'
 import { useEditPan } from './use-edit-pan'
 
 function wheelStep(deltaY: number): number {
@@ -43,6 +44,7 @@ interface UseEditZoomParams {
 
 export function useEditZoom(params: UseEditZoomParams): EditZoomState {
   const { containerRef, resetKey, isPanMode } = params
+  const isTextOpen = useIsMaskTextOpen()
   const [state, setState] = useState<StageState>(FIT_STATE)
   const [isPanning, setIsPanning] = useState(false)
   const [lastResetKey, setLastResetKey] = useState(resetKey)
@@ -89,6 +91,10 @@ export function useEditZoom(params: UseEditZoomParams): EditZoomState {
     }
 
     event.preventDefault()
+
+    if (isTextOpen) {
+      return
+    }
 
     let factor = wheelStep(event.deltaY)
 

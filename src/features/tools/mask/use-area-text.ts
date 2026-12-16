@@ -5,6 +5,7 @@ import {
   type KeyboardEvent,
   type RefCallback,
   useCallback,
+  useEffect,
   useState,
 } from 'react'
 import { isNil } from 'lodash-es'
@@ -12,6 +13,7 @@ import { isNil } from 'lodash-es'
 import { areaText } from '@/core/mask/prompt'
 
 import type { MaskAreaItem } from './mask-area-model'
+import { useMaskTextLockStore } from './mask-text-lock-store'
 
 interface UseAreaTextParams {
   area: MaskAreaItem
@@ -36,6 +38,23 @@ export interface AreaTextState {
 export function useAreaText(params: UseAreaTextParams): AreaTextState {
   const { area, onSetPrompt } = params
   const [isOpen, setIsOpen] = useState(false)
+
+  const setAreaOpen = useMaskTextLockStore((state) => {
+    return state.setAreaOpen
+  })
+
+  useEffect(() => {
+    if (!isOpen) {
+      return
+    }
+
+    setAreaOpen(area.id, true)
+
+    return () => {
+      setAreaOpen(area.id, false)
+    }
+  }, [area.id, isOpen, setAreaOpen])
+
   const [draft, setDraft] = useState('')
   const text = areaText({ prompt: area.prompt ?? '', refId: area.refId })
 
