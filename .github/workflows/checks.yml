@@ -132,7 +132,18 @@ jobs:
           UPAI_PACK_ROOT: ${{ github.workspace }}/pack-repo
           UPAI_PACK_REF: ${{ env.PACK_REF }}
         run: pnpm test
-      - run: pnpm build
+      - name: Build
+        shell: bash
+        run: |
+          set -o pipefail
+          pnpm build 2>&1 | tee "$RUNNER_TEMP/build.log"
+      - name: Fail on tracing warnings
+        shell: bash
+        run: |
+          if grep -q "Dynamic filesystem access causes tracing" "$RUNNER_TEMP/build.log"; then
+            echo "::error::Turbopack traced dynamic filesystem access during the build"
+            exit 1
+          fi
       - name: Engine entries
         run: node scripts/engines-smoke.mjs --built .next/standalone --start-only
       - name: Engine memory (slim)
