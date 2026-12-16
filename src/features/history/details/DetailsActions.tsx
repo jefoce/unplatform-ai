@@ -5,6 +5,7 @@ import { Trash2 } from 'lucide-react'
 
 import type { FriendlyError } from '@/core/provider-errors/types'
 import type { GenerationRecord } from '@/core/schemas/generation-record'
+import { ErrorDetailsPopover } from '@/features/shared/ErrorDetailsPopover'
 import { closeViewers } from '@/features/viewers/close-viewers'
 import { videoItem } from '@/lib/feed/output-items'
 import { formatDate } from '@/lib/format'
@@ -21,7 +22,6 @@ import {
   toggleFavorite,
 } from '../actions/record-actions'
 import { recordError } from '../actions/record-view'
-import { ErrorDetailsPopover } from '../status/ErrorDetailsPopover'
 import { totalTime } from './details-info'
 import { DetailsActionButtons } from './DetailsActionButtons'
 

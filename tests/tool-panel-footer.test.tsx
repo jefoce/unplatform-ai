@@ -121,6 +121,12 @@ describe('tool panel footer', () => {
     showFailedRun()
 
     const { onCancel } = renderFooter()
+    const chip = screen.getByRole('button', { name: '1 errors' })
+
+    expect(chip.textContent).toBe('1')
+    expect(screen.queryByText('The tool run failed')).toBeNull()
+
+    fireEvent.click(chip)
 
     expect(screen.getByText('The tool run failed')).toBeTruthy()
     expect(screen.getAllByRole('button', { name: 'Generate' })).toHaveLength(1)

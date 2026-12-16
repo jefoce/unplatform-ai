@@ -30,19 +30,21 @@ export function VideoToolAction(props: VideoToolActionProps) {
   }
 
   return (
-    <div className="space-y-1.5">
-      <ToolRunFailure message={run.message} />
+    <div className="flex items-center gap-2">
+      <ToolRunFailure message={run.message} className="ml-0 shrink-0" />
 
-      <GenerateButton
-        variant="panel"
-        demo={{ kind: 'video', tool: true }}
-        onGenerate={props.onRun}
-        isGenerating={false}
-        isPriceLoading={false}
-        disabled={isDisabled}
-        error={disabledReason}
-        price={priceUsd}
-      />
+      <div className="min-w-0 flex-1">
+        <GenerateButton
+          variant="panel"
+          demo={{ kind: 'video', tool: true }}
+          onGenerate={props.onRun}
+          isGenerating={false}
+          isPriceLoading={false}
+          disabled={isDisabled}
+          error={disabledReason}
+          price={priceUsd}
+        />
+      </div>
     </div>
   )
 }

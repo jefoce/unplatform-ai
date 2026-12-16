@@ -1,6 +1,6 @@
 import fs from 'node:fs/promises'
 
-import { gotoTab, openApp, setView } from '../lib/dom.mjs'
+import { gotoTab, openApp, pickerTab, setView, waitForLabel, waitPicker } from '../lib/dom.mjs'
 import { seedImage } from '../lib/server.mjs'
 
 const WAIT_MS = 60_000
@@ -9,7 +9,7 @@ const VIDEO = await fs.readFile(new URL('../../fixtures/media/sample.mp4', impor
 const IMAGE = await fs.readFile(new URL('../../fixtures/media/sample.png', import.meta.url))
 const RAW_TOOL_ERROR = 'upai:job_failed: 12: Value not in list'
 const READABLE_TOOL_ERROR =
-  'ComfyUI rejected the workflow: node 12, a value is not in its list. Update the node or re-save the workflow in ComfyUI.'
+  'ComfyUI rejected the workflow: SeedVR2VideoUpscaler (node 12) got invalid settings. Update the workflow in ComfyUI.'
 
 function sleep(ms) {
   return new Promise((resolve) => {
@@ -343,6 +343,41 @@ async function nodeErrorCase(context) {
     await driver.click('[data-upscale-popover] [data-upscale-run]')
     await waitToolFailed(server, 'upscale')
     await driver.waitFor(
+      `window.__e2e.exists('[data-upscale-popover] [data-error-indicator]')`,
+      WAIT_MS,
+      'the upscale error indicator',
+    )
+
+    const popover = await driver.evaluate(`(() => {
+      const root = document.querySelector('[data-upscale-popover]')
+      if (root === null) return null
+      return {
+        text: root.innerText,
+        inlineError:
+          root.querySelector('[data-tool-error]') !== null ||
+          root.querySelector('[data-tool-run-error]') !== null,
+      }
+    })()`)
+
+    assert(
+      popover !== null && !popover.inlineError && !popover.text.includes(RAW_TOOL_ERROR),
+      `The upscale popover still shows inline error text: ${JSON.stringify(popover)}`,
+    )
+
+    await driver.click('[data-upscale-popover] [data-error-indicator]')
+    await driver.waitFor(
+      `document.body.innerText.includes(${JSON.stringify(READABLE_TOOL_ERROR)})`,
+      WAIT_MS,
+      'the readable upscale error in the indicator popover',
+    )
+    assert(
+      !(await driver.evaluate(
+        `document.body.innerText.includes(${JSON.stringify(RAW_TOOL_ERROR)})`,
+      )),
+      'The raw upscale error is visible before Details',
+    )
+
+    await driver.waitFor(
       `window.__e2e.exists('[role="dialog"] [data-edit-run][data-edit-status="failed"]')`,
       WAIT_MS,
       'the failed upscale run row',
@@ -395,6 +430,118 @@ async function nodeErrorCase(context) {
       'the raw error under Details',
     )
     console.log(`# screenshot ${await driver.captureScreenshot('comfy-tool-error')}`)
+  } finally {
+    await setMockToolError(server, null).catch(() => null)
+    await server.api(`/api/images/${record.id}`, { method: 'DELETE' }).catch(() => null)
+  }
+}
+
+async function barErrorCase(context) {
+  const { driver, server } = context
+  const record = await seedImage(server, `e2e comfy bar error ${String(Date.now())}`)
+  const output = record.outputs.find((entry) => {
+    return entry.status === 'saved'
+  })
+
+  if (output === undefined) {
+    throw new Error('The seeded image has no saved output')
+  }
+
+  try {
+    await setMockToolError(server, RAW_TOOL_ERROR)
+    await openApp(context)
+    await gotoTab(driver, 'Image')
+    await setView(driver, 'Grid')
+    await driver.click('[data-image-prompt-bar] [data-model-chip]')
+    await driver.waitFor(
+      `window.__e2e.exists('[data-tool-picker-row="upscale"]')`,
+      WAIT_MS,
+      'the Upscale tool row',
+    )
+    await driver.click('[data-tool-picker-row="upscale"]')
+    await driver.waitFor(
+      `window.__e2e.exists('[data-image-prompt-bar][data-tool-mode="upscale"]')`,
+      WAIT_MS,
+      'the image upscale tool bar',
+    )
+    await driver.click('[data-image-prompt-bar] [data-tool-bar-input]')
+    await waitPicker(driver)
+    await pickerTab(driver, 'Generations')
+    await waitForLabel(driver, `Use ${record.preset.title} generation`, WAIT_MS)
+    await driver.clickLabel(`Use ${record.preset.title} generation`)
+
+    await driver.click('[data-image-prompt-bar] [aria-label="Tool model"]')
+    await driver.waitFor(
+      `window.__e2e.exists('[role="radiogroup"][aria-label="Tool model"]')`,
+      WAIT_MS,
+      'the tool model list',
+    )
+    await chooseEngine(driver, '[role="radiogroup"][aria-label="Tool model"]', 'SeedVR2 3B')
+    await driver.waitFor(
+      `!window.__e2e.exists('[role="radiogroup"][aria-label="Tool model"]')`,
+      5_000,
+      'the tool model list to close',
+    )
+    await driver.waitFor(
+      `document.querySelector('[data-image-prompt-bar] [data-tool-bar-primary]')?.disabled === false`,
+      WAIT_MS,
+      'the tool button ready',
+    )
+    await driver.click('[data-image-prompt-bar] [data-tool-bar-primary]')
+    await waitToolFailed(server, 'upscale')
+    await driver.waitFor(
+      `window.__e2e.exists('[data-image-prompt-bar] [data-error-indicator]')`,
+      WAIT_MS,
+      'the bar error indicator',
+    )
+
+    const bar = await driver.evaluate(`(() => {
+      const root = document.querySelector('[data-image-prompt-bar]')
+      if (root === null) return null
+      return {
+        text: root.innerText,
+        inlineError:
+          root.querySelector('[data-tool-error]') !== null ||
+          root.querySelector('[data-tool-run-error]') !== null,
+      }
+    })()`)
+
+    assert(
+      bar !== null && !bar.inlineError && !bar.text.includes(RAW_TOOL_ERROR),
+      `The bar still shows inline error text: ${JSON.stringify(bar)}`,
+    )
+
+    await driver.click('[data-image-prompt-bar] [data-error-indicator]')
+    await driver.waitFor(
+      `document.body.innerText.includes(${JSON.stringify(READABLE_TOOL_ERROR)})`,
+      WAIT_MS,
+      'the readable bar error in the indicator popover',
+    )
+    assert(
+      !(await driver.evaluate(
+        `document.body.innerText.includes(${JSON.stringify(RAW_TOOL_ERROR)})`,
+      )),
+      'The raw bar error is visible before Details',
+    )
+
+    const clicked = await driver.evaluate(`(() => {
+      const row = document.querySelector('[data-error-indicator-row]')
+      if (row === null) return false
+      const button = [...row.querySelectorAll('button')].find((node) => {
+        return node.innerText.trim() === 'Details'
+      })
+      if (button === undefined) return false
+      button.click()
+      return true
+    })()`)
+
+    assert(clicked, 'The bar error indicator has no Details button')
+    await driver.waitFor(
+      `document.body.innerText.includes(${JSON.stringify(RAW_TOOL_ERROR)})`,
+      WAIT_MS,
+      'the raw bar error under Details',
+    )
+    console.log(`# screenshot ${await driver.captureScreenshot('comfy-bar-error-indicator')}`)
   } finally {
     await setMockToolError(server, null).catch(() => null)
     await server.api(`/api/images/${record.id}`, { method: 'DELETE' }).catch(() => null)
@@ -512,6 +659,12 @@ export const comfyToolFixCases = [
   {
     name: 'tools/comfy-node-error-readable',
     run: nodeErrorCase,
+    needsSeed: false,
+    fresh: true,
+  },
+  {
+    name: 'tools/comfy-bar-error-indicator',
+    run: barErrorCase,
     needsSeed: false,
     fresh: true,
   },

@@ -54,20 +54,21 @@ async function restoreFetch(driver) {
 
 async function errorRow(driver) {
   const row = await driver.evaluate(`(() => {
-    const error = document.querySelector('[data-mask-actions] [data-tool-error]')
+    const indicator = document.querySelector('[data-mask-actions] [data-error-indicator]')
     const engine = document.querySelector('[data-clean-up-engine]')
-    if (error === null || engine === null) return null
-    const errorRect = error.getBoundingClientRect()
+    if (indicator === null || engine === null) return null
+    const indicatorRect = indicator.getBoundingClientRect()
     const engineRect = engine.getBoundingClientRect()
     return {
-      text: error.textContent ?? '',
-      errorCenter: errorRect.top + errorRect.height / 2,
+      text: indicator.textContent ?? '',
+      errorCenter: indicatorRect.top + indicatorRect.height / 2,
       engineCenter: engineRect.top + engineRect.height / 2,
+      inlineError: document.querySelector('[data-mask-actions] [data-tool-error]') !== null,
     }
   })()`)
 
   if (row === null) {
-    throw new Error('The inline error is not on the tool footer row')
+    throw new Error('The error indicator is not on the tool footer row')
   }
 
   return row
@@ -93,16 +94,20 @@ async function inlineErrorCase(context) {
     await paint(driver)
 
     await driver.waitFor(
-      `document.querySelector('[data-mask-actions] [data-tool-error]') !== null`,
+      `document.querySelector('[data-mask-actions] [data-error-indicator]') !== null`,
       WAIT_MS,
-      'the inline clean up error',
+      'the clean up error indicator',
     )
 
     const after = await barMetrics(driver)
     const row = await errorRow(driver)
 
-    if (row.text !== ERROR_TEXT) {
-      throw new Error(`The inline error text is ${JSON.stringify(row.text)}`)
+    if (row.text !== '1') {
+      throw new Error(`The error indicator count is ${JSON.stringify(row.text)}`)
+    }
+
+    if (row.inlineError) {
+      throw new Error('The clean up error is still inline text')
     }
 
     const barDrift = Math.abs(after.barHeight - before.barHeight)
@@ -128,9 +133,24 @@ async function inlineErrorCase(context) {
 
     if (rowDrift > ROW_TOLERANCE_PX) {
       throw new Error(
-        `The error is ${String(rowDrift)} px off the engine row: ${JSON.stringify(row)}`,
+        `The error indicator is ${String(rowDrift)} px off the engine row: ${JSON.stringify(row)}`,
       )
     }
+
+    if (
+      await driver.evaluate(
+        `JSON.stringify(document.querySelector('[data-mask-actions]')?.innerText ?? '').includes(${JSON.stringify(ERROR_TEXT)})`,
+      )
+    ) {
+      throw new Error('The clean up error text is shown inline in the footer')
+    }
+
+    await driver.click('[data-mask-actions] [data-error-indicator]')
+    await driver.waitFor(
+      `document.body.innerText.includes(${JSON.stringify(ERROR_TEXT)})`,
+      WAIT_MS,
+      'the clean up error popover',
+    )
 
     await driver.captureScreenshot('D8-tool-inline-error')
 

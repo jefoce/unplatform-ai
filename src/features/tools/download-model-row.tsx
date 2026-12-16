@@ -5,6 +5,7 @@ import { isNil } from 'lodash-es'
 
 import type { ModelInstallView } from '@/core/models/model-types'
 import { modelDownloadError } from '@/features/models/download-progress'
+import { ErrorIndicator } from '@/features/shared/ErrorIndicator'
 import { formatBytes } from '@/lib/format'
 import { Button } from '@/ui/Button'
 import { ProgressBar } from '@/ui/ProgressBar'
@@ -83,7 +84,6 @@ export function DownloadModelRow(props: DownloadModelRowProps) {
   const percent = Math.round(ratioOf(model) * 100)
   const error = modelDownloadError(model)
   const detail = detailOf(model, isActive)
-  const isErrorShown = !isNil(error)
   const isSpeedShown = speed > 0
   const valueLabel = isActive ? `${String(percent)}%` : detail
 
@@ -113,11 +113,9 @@ export function DownloadModelRow(props: DownloadModelRowProps) {
 
       {!isActive && model.state === 'installed' && <p className="text-xxs text-fg-2">Installed</p>}
 
-      {isErrorShown && (
+      {!isNil(error) && (
         <div className="flex items-center justify-between gap-2">
-          <p role="alert" className="text-xxs text-danger">
-            {error}
-          </p>
+          <ErrorIndicator messages={[error]} className="ml-0" />
           <Button size="sm" variant="soft" onClick={handleRetry}>
             Retry
           </Button>
