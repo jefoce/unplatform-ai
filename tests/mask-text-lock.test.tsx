@@ -232,3 +232,31 @@ describe('mask text field locks the canvas', () => {
     expect(mocks.pointerDown).toHaveBeenCalledTimes(1)
   })
 })
+
+describe('mask text field outside click', () => {
+  it('unlocks wheel and pointer input after clicking outside the field', async () => {
+    await openTextEditor()
+    const container = stageContainer()
+    const before = zoomText()
+    const input = document.querySelector<HTMLElement>('[aria-label="Mask canvas input"]')
+
+    if (input === null) {
+      throw new Error('The mask canvas input is missing')
+    }
+
+    fireEvent.pointerDown(container, { button: 0, pointerId: 1, clientX: 40, clientY: 40 })
+    fireEvent.click(container)
+
+    await waitFor(() => {
+      expect(screen.queryByRole('textbox', { name: TEXT_FIELD_NAME })).toBeNull()
+    })
+
+    expect(useMaskEditorStore.getState().request).not.toBeNull()
+
+    fireEvent.wheel(container, { deltaY: -100, clientX: 200, clientY: 200 })
+    expect(zoomText()).not.toBe(before)
+
+    fireEvent.pointerDown(input, { button: 0, pointerId: 2, clientX: 20, clientY: 20 })
+    expect(mocks.pointerDown).toHaveBeenCalledTimes(1)
+  })
+})
