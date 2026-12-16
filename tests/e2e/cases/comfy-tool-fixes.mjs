@@ -153,7 +153,23 @@ async function chooseEngine(driver, selector, name) {
   }
 }
 
+async function panelErrorSummary(driver, selector) {
+  return driver.evaluate(`(() => {
+    const root = document.querySelector(${JSON.stringify(selector)})
+    if (root === null) return null
+    return {
+      text: root.innerText,
+      indicatorCount: root.querySelectorAll('[data-error-indicator]').length,
+    }
+  })()`)
+}
+
 async function openViewerTool(driver, itemId, menuLabel, panelSelector) {
+  await driver.waitFor(
+    `window.__e2e.exists(${JSON.stringify(`#history-item-${itemId} [role="button"]`)})`,
+    WAIT_MS,
+    'the history tile',
+  )
   await driver.click(`#history-item-${itemId} [role="button"]`)
   await driver.waitFor(`window.__e2e.exists('[aria-label="Tools"]')`, WAIT_MS, 'the Tools pill')
   await driver.clickLabel('Tools')
@@ -348,19 +364,13 @@ async function nodeErrorCase(context) {
       'the upscale error indicator',
     )
 
-    const popover = await driver.evaluate(`(() => {
-      const root = document.querySelector('[data-upscale-popover]')
-      if (root === null) return null
-      return {
-        text: root.innerText,
-        inlineError:
-          root.querySelector('[data-tool-error]') !== null ||
-          root.querySelector('[data-tool-run-error]') !== null,
-      }
-    })()`)
+    const popover = await panelErrorSummary(driver, '[data-upscale-popover]')
 
     assert(
-      popover !== null && !popover.inlineError && !popover.text.includes(RAW_TOOL_ERROR),
+      popover !== null &&
+        popover.indicatorCount === 1 &&
+        !popover.text.includes(RAW_TOOL_ERROR) &&
+        !popover.text.includes(READABLE_TOOL_ERROR),
       `The upscale popover still shows inline error text: ${JSON.stringify(popover)}`,
     )
 
@@ -495,19 +505,13 @@ async function barErrorCase(context) {
       'the bar error indicator',
     )
 
-    const bar = await driver.evaluate(`(() => {
-      const root = document.querySelector('[data-image-prompt-bar]')
-      if (root === null) return null
-      return {
-        text: root.innerText,
-        inlineError:
-          root.querySelector('[data-tool-error]') !== null ||
-          root.querySelector('[data-tool-run-error]') !== null,
-      }
-    })()`)
+    const bar = await panelErrorSummary(driver, '[data-image-prompt-bar]')
 
     assert(
-      bar !== null && !bar.inlineError && !bar.text.includes(RAW_TOOL_ERROR),
+      bar !== null &&
+        bar.indicatorCount === 1 &&
+        !bar.text.includes(RAW_TOOL_ERROR) &&
+        !bar.text.includes(READABLE_TOOL_ERROR),
       `The bar still shows inline error text: ${JSON.stringify(bar)}`,
     )
 

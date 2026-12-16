@@ -63,7 +63,7 @@ async function errorRow(driver) {
       text: indicator.textContent ?? '',
       errorCenter: indicatorRect.top + indicatorRect.height / 2,
       engineCenter: engineRect.top + engineRect.height / 2,
-      inlineError: document.querySelector('[data-mask-actions] [data-tool-error]') !== null,
+      indicatorCount: document.querySelectorAll('[data-mask-actions] [data-error-indicator]').length,
     }
   })()`)
 
@@ -106,8 +106,8 @@ async function inlineErrorCase(context) {
       throw new Error(`The error indicator count is ${JSON.stringify(row.text)}`)
     }
 
-    if (row.inlineError) {
-      throw new Error('The clean up error is still inline text')
+    if (row.indicatorCount !== 1) {
+      throw new Error(`The clean up footer shows ${String(row.indicatorCount)} error indicators`)
     }
 
     const barDrift = Math.abs(after.barHeight - before.barHeight)
