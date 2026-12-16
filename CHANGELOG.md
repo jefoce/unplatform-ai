@@ -7,7 +7,7 @@ Local image and video tools, a version stack for every edit, mask editing with a
 ### Added
 
 - **Tools.** Run Upscale, Remove background, Clean up, Restore, Blur background, Depth map and Smooth motion on any image or video from the Tools group in the model picker, the card menu, the viewer or a selection. Every tool action reads Generate, and the result is a new version of the item. A tool runs on the version shown in the viewer, uploaded files work as tool inputs, and a tool the version cannot run stays in the menu and says why.
-- **Tool models.** Every tool offers its model tiers where the role has them, downloads a missing model inline or in an upfront dialog with each pack's size and license, and lists the tool, model and settings in History.
+- **Tool models.** Every tool offers Fast, Balanced, Quality and Anime model tiers where the role has them, downloads a missing model inline or in an upfront dialog with each pack's size and license, and lists the tool, model and settings in History.
 - **Upscale** an image or a video 2x or 4x (Real-ESRGAN, with Fast, Quality and Anime tiers). Large images run in tiles.
 - **Remove background** with Fast, Balanced or Quality (BiRefNet Lite), with a soft or hard edge, and save a PNG with transparency. On video it replaces the background with green.
 - **Clean up** erases what you paint and blends the fill into the untouched pixels. Built-in Clean up previews the fill before you apply, and a custom ComfyUI workflow with UPAI Clean up appears in its model choices.
@@ -24,7 +24,7 @@ Local image and video tools, a version stack for every edit, mask editing with a
   - Video: FLUX 3.1 Video, Seedance 2.5 Flash, Seedance 2.0 Mini, Gemini Omni 1.2 Flash, MiniMax H3 and Happy Wan.
   - Image: FLUX 3.1 Image, Nano Banana 3, Seedream 5.5, MiniMax H3 Image, and GPT Image 2.6 Flare and Sunburst.
 - **Model icons** for each provider in the model picker, the Model card and the details.
-- **Model downloads.** Built-in models download on first use, with progress, resume, license and size. Settings > Storage lists them, with Delete. The installer carries one copy of the ONNX runtime, and model packs stay out.
+- **Model downloads.** Built-in models download on first use, with progress, resume, license and size. Settings > Storage lists them, with Delete. The installer carries one copy of the ONNX runtime, and model packs stay out of the installer.
 - **Engine device.** Settings picks Auto, CPU or GPU for local tools, and local models run on the fastest measured device.
 - **Transparency.** Transparent images show a checkerboard behind them in the viewer, the version stack, the tiles and the picker. Saving a transparent image as JPEG is refused, so pick PNG or WebP.
 - **Viewer.** Opens at once from the grid thumbnail, and a version shows its stage thumb until you zoom past 100%.
@@ -36,20 +36,22 @@ Local image and video tools, a version stack for every edit, mask editing with a
 
 ### Changed
 
-- **Deprecated models move to their successors.** Nano Banana 2, 2 Lite, Pro and the original move to Nano Banana 2.1. FLUX 3 Klein moves to FLUX 3.1 Image, GPT Image 2 to GPT Image 2.6 Sunburst, and Wan 3.0 Prime to Wan 3.0. The picker hides them, History keeps the old names and prices, and Reuse or Regenerate switches to the successor with a notice and Undo.
+- **Security:** the desktop background process inherits only allowlisted environment names, so secrets and mock switches stay out.
+- **Deprecated models move to their successors.** Nano Banana 2, 2 Lite, Pro and the original move to Nano Banana 2.1. FLUX 3 Klein moves to FLUX 3.1 Image, GPT Image 2 to GPT Image 2.6 Sunburst, and Wan 3.0 Prime to Wan 3.0. The picker hides them, History keeps the old names and prices, and Reuse or Regenerate switches to the successor with a notice and Undo. Undo restores the old model for this draft.
 - **Prices:**
   - Model rows show a starting price (`$0.03/s+`).
   - Generate shows the struck list price next to the final price when there's a discount.
   - Estimates count every input image a run sends.
   - Local runs show no price in the picker unless the endpoint sets one, and Free in History and details. Amounts under a cent keep three decimals, and a missing price shows Unknown.
-- **History** is sorted by latest activity, so an item you just edited comes to the top. An origin filter separates Tools entries from generations.
+- **History.** History filters by origin, so Tools entries sit apart from generations, and items are sorted by latest activity, so an item you just edited comes to the top.
 - **Cancel:** a paid run can be cancelled only in the short grace window before it's sent. Local tools can always be cancelled, stop at once including video tools, and the next starts right away.
 - **Errors** collect in one indicator with a readable message, and the raw text under Details.
 - **ComfyUI endpoints** say when they serve no models, when a workflow is out of date and how to fix it, and when ComfyUI was reset or is older than supported.
-- **Closing the window** quits the app on Windows and Linux. macOS keeps it running.
-- **References** link to your files instead of copying them whenever possible.
+- Closing the window quits the app on Windows and Linux. macOS keeps it running.
+- **References.** A reference links through the native file dialog, an OS drop or a connected folder, and copies bytes only when no link is possible.
 - **Local tools** run in their own processes at lower priority, so the app stays responsive while they work. A crash stops only that tool, and a tool running when the app quits stops instead of restarting.
-- **Progress:** a run shows a ring and percent only for real progress. Waiting, saving and unknown progress show one spinner.
+- **Progress:** a run shows a ring and a percent only for real progress. Waiting, saving and unknown progress show one spinner.
+- **Disk use.** Image tool runs write only the final result, so they wear the disk less.
 - **Folder move:** the old downloads folder moves to videos once, and stored paths are repaired.
 - **The interface:** a refreshed prompt bar, one control height per size, solid borders, stronger glass tints, and in-app confirmation dialogs instead of browser prompts. The web context menu is replaced outside text fields.
 
