@@ -31,7 +31,7 @@ describe('e2e release guard', () => {
   })
 
   it('refuses the tool run hold and failure env', () => {
-    for (const name of ['E2E_TOOL_RUN_HOLD_MS', 'E2E_TOOL_FAIL']) {
+    for (const name of ['E2E_TOOL_RUN_HOLD_MS', 'E2E_TOOL_FAIL', 'E2E_MODEL_DOWNLOAD']) {
       expect(() => {
         assertNoE2eEnv({ [name]: '1' })
       }).toThrow(name)
