@@ -1,8 +1,11 @@
 import 'server-only'
 
+import fs from 'node:fs/promises'
+
 import { isNil } from 'lodash-es'
 
 import { messageOf } from '@/core/errors'
+import { isNonEmptyString } from '@/core/guards'
 import type { BuiltinModel } from '@/core/models/model-schema'
 import type { ModelErrorKind, ModelInstallView } from '@/core/models/model-types'
 
@@ -21,10 +24,12 @@ import {
 import {
   ensureModelsDir,
   isModelInstalled,
+  modelDir,
   modelPartPath,
   modelsRoot,
   sizeOrNull,
   unlinkIfPresent,
+  writeInstalledMarker,
 } from './store'
 import { openDownload, writeBody } from './transfer'
 
@@ -185,6 +190,14 @@ async function downloadAll(params: DownloadAllParams): Promise<void> {
   await assertFreeSpace({ model, dir: modelsRoot(), freeBytes: deps.freeBytes })
   setDownloadRecord(model.id, { state: 'downloading', error: null, kind: null })
 
+  const mockMode = e2eModelDownloadMode()
+
+  if (!isNil(mockMode)) {
+    await mockModelDownload({ model, mode: mockMode, signal })
+
+    return
+  }
+
   const part = modelPartPath(model)
   const existing = (await sizeOrNull(part)) ?? 0
   let start = existing
@@ -207,6 +220,50 @@ async function downloadAll(params: DownloadAllParams): Promise<void> {
   }
 
   await verifyAndInstall({ model, part, signal })
+}
+
+function e2eModelDownloadMode(): string | null {
+  if (process.env.E2E !== '1') {
+    return null
+  }
+
+  const value = process.env.E2E_MODEL_DOWNLOAD?.trim()
+
+  if (!isNonEmptyString(value)) {
+    return null
+  }
+
+  return value
+}
+
+interface MockModelDownloadParams {
+  model: BuiltinModel
+  mode: string
+  signal: AbortSignal
+}
+
+async function mockModelDownload(params: MockModelDownloadParams): Promise<void> {
+  const { model, mode, signal } = params
+
+  await new Promise((resolve) => {
+    setTimeout(resolve, 150)
+  })
+
+  if (signal.aborted) {
+    throw new Error('Download cancelled')
+  }
+
+  if (mode === 'fail') {
+    throw new ModelError('network', `Mock download failed for ${model.id}`)
+  }
+
+  setDownloadRecord(model.id, { state: 'verifying', error: null, kind: null })
+
+  const dir = modelDir(model)
+
+  await fs.mkdir(dir, { recursive: true, mode: 0o700 })
+  await writeInstalledMarker({ model, dir })
+  clearDownloadRecord(model.id)
 }
 
 interface TransferArchiveParams {

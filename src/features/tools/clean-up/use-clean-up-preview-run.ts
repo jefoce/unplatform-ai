@@ -5,7 +5,11 @@ import { isNil } from 'lodash-es'
 
 import { messageOf } from '@/core/errors'
 import type { CleanUpEngineId } from '@/core/tools/clean-up'
-import { ToolErrorBodySchema } from '@/core/tools/tool-types'
+import {
+  type ModelMissingBody,
+  TOOL_MODEL_MISSING_ERROR,
+  ToolErrorBodySchema,
+} from '@/core/tools/tool-types'
 import { deleteMaskFiles, uploadMaskPng } from '@/lib/api/masks'
 import { previewCleanUp } from '@/lib/api/tools'
 import { ApiError } from '@/lib/fetcher'
@@ -22,12 +26,17 @@ export interface RunCleanUpPreviewParams {
   replace: boolean
 }
 
+export interface MissingModelParams {
+  request: RunCleanUpPreviewParams
+  body: ModelMissingBody
+}
+
 interface UseCleanUpPreviewRunParams {
   target: MaskEditorTarget | null
   engine: CleanUpEngineId | null
-  current: CleanUpPreviewResult | null
   download: ToolModelDownload
   onResult: (result: CleanUpPreviewResult, replace: boolean) => void
+  onMissingModel: (params: MissingModelParams) => void
 }
 
 export interface CleanUpPreviewRunState {
@@ -42,6 +51,21 @@ interface RunHookLatest {
   engine: CleanUpEngineId | null
   download: ToolModelDownload
   onResult: (result: CleanUpPreviewResult, replace: boolean) => void
+  onMissingModel: (params: MissingModelParams) => void
+}
+
+function missingModelBodyOf(cause: unknown): ModelMissingBody | null {
+  if (!(cause instanceof ApiError) || isNil(cause.body)) {
+    return null
+  }
+
+  const parsed = ToolErrorBodySchema.safeParse(cause.body)
+
+  if (!parsed.success || parsed.data.code !== TOOL_MODEL_MISSING_ERROR) {
+    return null
+  }
+
+  return parsed.data
 }
 
 function useAbortAllOnUnmount(controllersRef: RefObject<Set<AbortController>>): void {
@@ -90,17 +114,16 @@ function discardMask(maskId: string | null): void {
  * response, and an engine change reruns the visible selection.
  */
 export function useCleanUpPreviewRun(params: UseCleanUpPreviewRunParams): CleanUpPreviewRunState {
-  const { target, engine, current, download, onResult } = params
+  const { target, engine, download, onResult, onMissingModel } = params
   const [isRunning, setIsRunning] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const requestRef = useRef(0)
   const abortRef = useRef<AbortController | null>(null)
   const controllersRef = useRef(new Set<AbortController>())
-  const latestRef = useRef<RunHookLatest>({ target, engine, download, onResult })
-  const previousEngineRef = useRef(engine)
+  const latestRef = useRef<RunHookLatest>({ target, engine, download, onResult, onMissingModel })
 
   useLayoutEffect(() => {
-    latestRef.current = { target, engine, download, onResult }
+    latestRef.current = { target, engine, download, onResult, onMissingModel }
   })
 
   useAbortAllOnUnmount(controllersRef)
@@ -162,7 +185,13 @@ export function useCleanUpPreviewRun(params: UseCleanUpPreviewRunParams): CleanU
         latest.onResult({ ...response, base: request.base, mask: request.mask }, request.replace)
       } catch (cause) {
         if (requestRef.current === id) {
-          showError(cause)
+          const body = missingModelBodyOf(cause)
+
+          if (isNil(body)) {
+            showError(cause)
+          } else {
+            latest.onMissingModel({ request, body })
+          }
         }
       } finally {
         discardMask(maskId)
@@ -176,18 +205,6 @@ export function useCleanUpPreviewRun(params: UseCleanUpPreviewRunParams): CleanU
     },
     [showError],
   )
-
-  useEffect(() => {
-    const previous = previousEngineRef.current
-
-    previousEngineRef.current = engine
-
-    if (previous === engine || isNil(engine) || isNil(current)) {
-      return
-    }
-
-    void run({ mask: current.mask, base: current.base, replace: true })
-  }, [current, engine, run])
 
   return { isRunning, error, showError, run }
 }

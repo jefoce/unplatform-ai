@@ -1,14 +1,17 @@
 'use client'
 
 import { isNil } from 'lodash-es'
+import useSWR from 'swr'
 
 import { isOneOf } from '@/core/guards'
 import { CLEAN_UP_ENGINES, type CleanUpEngineId } from '@/core/tools/clean-up'
 import type { ToolAvailabilityEntry } from '@/core/tools/tool-types'
+import { SYSTEM_CAPABILITIES_KEY } from '@/lib/api/swr-keys'
+import { fetchSystemCapabilities } from '@/lib/api/system'
 
+import { DownloadModelsDialog } from '../download-models-dialog'
 import type { MaskEditorState } from '../mask/mask-editor-state'
 import { toolActivityOwnerOf } from '../tool-activity-store'
-import { ToolDownloadSection } from '../tool-download-section'
 import { useToolModelDownload } from '../use-tool-model-download'
 import { CleanUpActions } from './clean-up-actions'
 import { CleanUpStage } from './clean-up-stage'
@@ -41,6 +44,10 @@ export function CleanUpBody(props: CleanUpBodyProps) {
   const { editor } = props
   const engines = useCleanUpEngines(editor.target?.source ?? null)
   const isBuiltin = !isNil(engines.selected) && engines.selected.engine === 'builtin'
+  const { data: capabilities } = useSWR(SYSTEM_CAPABILITIES_KEY, fetchSystemCapabilities)
+  const isModelRequired = capabilities?.mockTools === false
+
+  const isModelInstalled = !isModelRequired || isNil(engines.selected) || engines.selected.installed
 
   const download = useToolModelDownload({
     owner: toolActivityOwnerOf({ toolKind: 'clean_up', target: editor.target }),
@@ -57,6 +64,7 @@ export function CleanUpBody(props: CleanUpBodyProps) {
   const preview = useCleanUpPreview({
     target: editor.target,
     engine: previewEngineOf(engines.selected),
+    isModelInstalled,
     width: editor.width,
     height: editor.height,
     onClearMask: editor.onClear,
@@ -79,7 +87,16 @@ export function CleanUpBody(props: CleanUpBodyProps) {
         isBuiltin={isBuiltin}
       />
 
-      <ToolDownloadSection title="Download Clean up model?" download={download} />
+      <DownloadModelsDialog
+        title="Download Clean up model?"
+        models={download.models}
+        isOpen={download.isDialogOpen}
+        isDownloading={download.isDownloading}
+        onOpenChange={download.close}
+        onConfirm={download.confirm}
+        onCancel={preview.onDownloadCancel}
+        onRetryModel={download.retry}
+      />
     </div>
   )
 }

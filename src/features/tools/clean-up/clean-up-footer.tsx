@@ -9,6 +9,7 @@ import type { CleanUpEnginesState } from './use-clean-up-engines'
 interface CleanUpFooterProps {
   engines: CleanUpEnginesState
   error: string | null
+  hint: string | null
   canApply: boolean
   isApplying: boolean
   onApply: () => void
@@ -32,7 +33,7 @@ export function CleanUpFooter(props: CleanUpFooterProps) {
           onSelect={engines.onSelect}
           onDownload={props.onDownload}
         />
-        <InlineErrorSlot message={props.error} />
+        <InlineErrorSlot message={props.error} fallback={props.hint ?? undefined} />
       </div>
 
       <div className="flex shrink-0 items-center gap-2">

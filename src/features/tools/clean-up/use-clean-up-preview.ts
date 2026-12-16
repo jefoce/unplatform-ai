@@ -1,29 +1,28 @@
 'use client'
 
-import { type RefObject, useCallback, useEffect, useLayoutEffect, useRef } from 'react'
+import { useCallback, useLayoutEffect, useRef } from 'react'
 import { isNil } from 'lodash-es'
 
 import type { CleanUpEngineId } from '@/core/tools/clean-up'
 
-import { encodeMask } from '../mask/mask-encode'
 import type { MaskEditorTarget } from '../mask/use-mask-target'
 import type { ToolModelDownload } from '../use-tool-model-download'
 import {
   canRedoPreview,
   canUndoPreview,
-  CLEAN_UP_PREVIEW_DEBOUNCE_MS,
   type CleanUpPreviewResult,
-  createTrailingDebounce,
   currentPreviewResult,
-  type TrailingDebounce,
 } from './clean-up-preview-state'
 import { useCleanUpPreviewActions } from './use-clean-up-preview-actions'
-import { type RunCleanUpPreviewParams, useCleanUpPreviewRun } from './use-clean-up-preview-run'
+import { useCleanUpPreviewHistory } from './use-clean-up-preview-history'
+import { type MissingModelParams, useCleanUpPreviewRun } from './use-clean-up-preview-run'
 import { useCleanUpPreviewStack } from './use-clean-up-preview-stack'
+import { useCleanUpReplay } from './use-clean-up-replay'
 
 interface UseCleanUpPreviewParams {
   target: MaskEditorTarget | null
   engine: CleanUpEngineId | null
+  isModelInstalled: boolean
   width: number
   height: number
   onClearMask: () => void
@@ -37,6 +36,7 @@ export interface CleanUpPreviewState {
   isRunning: boolean
   isApplying: boolean
   error: string | null
+  hint: string | null
   canUndo: boolean
   canRedo: boolean
   onEditEnd: (mask: Uint8Array) => void
@@ -44,45 +44,7 @@ export interface CleanUpPreviewState {
   redo: () => void
   apply: () => Promise<void>
   cancel: () => void
-}
-
-interface EditHookLatest {
-  width: number
-  height: number
-  onClearMask: () => void
-}
-
-interface ScheduleEditParams {
-  mask: Uint8Array
-  base: string | null
-  width: number
-  height: number
-  debounce: TrailingDebounce
-  run: (params: RunCleanUpPreviewParams) => Promise<void>
-  onError: (cause: unknown) => void
-}
-
-function scheduleEdit(params: ScheduleEditParams): void {
-  const { mask, base, width, height, debounce, run, onError } = params
-  const snapshot = mask.slice()
-
-  debounce.schedule(() => {
-    void encodeMask({ mask: snapshot, width, height })
-      .then((encoded) => {
-        return run({ mask: encoded, base, replace: false })
-      })
-      .catch(onError)
-  })
-}
-
-function useCancelDebounceOnUnmount(debounceRef: RefObject<TrailingDebounce>): void {
-  useEffect(() => {
-    const debounce = debounceRef.current
-
-    return () => {
-      debounce.cancel()
-    }
-  }, [debounceRef])
+  onDownloadCancel: () => void
 }
 
 /**
@@ -90,18 +52,14 @@ function useCancelDebounceOnUnmount(debounceRef: RefObject<TrailingDebounce>): v
  * so Undo and Redo step through them, and Apply stores the visible one.
  */
 export function useCleanUpPreview(params: UseCleanUpPreviewParams): CleanUpPreviewState {
-  const { target, engine, width, height, onClearMask, download } = params
+  const { target, engine, isModelInstalled, width, height, onClearMask, download } = params
   const { stack, push, replace, undo, redo } = useCleanUpPreviewStack()
   const stackRef = useRef(stack)
-  const debounceRef = useRef(createTrailingDebounce(CLEAN_UP_PREVIEW_DEBOUNCE_MS))
-  const latestRef = useRef<EditHookLatest>({ width, height, onClearMask })
+  const missingHandlerRef = useRef<((missing: MissingModelParams) => void) | null>(null)
 
   useLayoutEffect(() => {
     stackRef.current = stack
-    latestRef.current = { width, height, onClearMask }
   })
-
-  useCancelDebounceOnUnmount(debounceRef)
 
   const current = currentPreviewResult(stack)
 
@@ -113,18 +71,45 @@ export function useCleanUpPreview(params: UseCleanUpPreviewParams): CleanUpPrevi
         push(result)
       }
 
-      latestRef.current.onClearMask()
+      onClearMask()
     },
-    [push, replace],
+    [onClearMask, push, replace],
   )
+
+  const handleMissingModel = useCallback((missing: MissingModelParams): void => {
+    missingHandlerRef.current?.(missing)
+  }, [])
 
   const previewRun = useCleanUpPreviewRun({
     target,
     engine,
-    current,
     download,
     onResult: handleResult,
+    onMissingModel: handleMissingModel,
   })
+
+  const getBase = useCallback((): string | null => {
+    return currentPreviewResult(stackRef.current)?.workingToken ?? null
+  }, [])
+
+  const { hint, onEditEnd, onDownloadCancel, onMissingModel, cancelPendingEdit } = useCleanUpReplay(
+    {
+      target,
+      engine,
+      isModelInstalled,
+      current,
+      width,
+      height,
+      download,
+      run: previewRun.run,
+      showError: previewRun.showError,
+      getBase,
+    },
+  )
+
+  useLayoutEffect(() => {
+    missingHandlerRef.current = onMissingModel
+  }, [onMissingModel])
 
   const actions = useCleanUpPreviewActions({
     target,
@@ -132,39 +117,7 @@ export function useCleanUpPreview(params: UseCleanUpPreviewParams): CleanUpPrevi
     onError: previewRun.showError,
   })
 
-  const onEditEnd = useCallback(
-    (mask: Uint8Array): void => {
-      if (isNil(engine) || isNil(target)) {
-        return
-      }
-
-      const latest = latestRef.current
-      const visible = currentPreviewResult(stackRef.current)
-
-      scheduleEdit({
-        mask,
-        base: visible?.workingToken ?? null,
-        width: latest.width,
-        height: latest.height,
-        debounce: debounceRef.current,
-        run: previewRun.run,
-        onError: previewRun.showError,
-      })
-    },
-    [engine, previewRun.run, previewRun.showError, target],
-  )
-
-  const handleUndo = useCallback((): void => {
-    debounceRef.current.cancel()
-    undo()
-    latestRef.current.onClearMask()
-  }, [undo])
-
-  const handleRedo = useCallback((): void => {
-    debounceRef.current.cancel()
-    redo()
-    latestRef.current.onClearMask()
-  }, [redo])
+  const history = useCleanUpPreviewHistory({ undo, redo, cancelPendingEdit, onClearMask })
 
   return {
     stageSrc: current?.url ?? null,
@@ -173,12 +126,14 @@ export function useCleanUpPreview(params: UseCleanUpPreviewParams): CleanUpPrevi
     isRunning: previewRun.isRunning,
     isApplying: actions.isApplying,
     error: previewRun.error,
+    hint,
     canUndo: canUndoPreview(stack),
     canRedo: canRedoPreview(stack),
     onEditEnd,
-    undo: handleUndo,
-    redo: handleRedo,
+    undo: history.undo,
+    redo: history.redo,
     apply: actions.apply,
     cancel: actions.cancel,
+    onDownloadCancel,
   }
 }

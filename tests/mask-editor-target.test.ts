@@ -90,3 +90,51 @@ describe('resolveTarget version masks', () => {
     expect(target?.maskRefs).toHaveLength(1)
   })
 })
+
+const MATTING_STACK: EditStack = {
+  recordId: 'record-1',
+  coverId: 'version-matting',
+  versions: [
+    {
+      id: 'version-source',
+      parentId: null,
+      toolId: 'original',
+      file: 'edits/record-1/source.png',
+      width: 512,
+      height: 512,
+      hasAlpha: true,
+      label: 'Original',
+      createdAt: '2026-01-01T00:00:00.000Z',
+      status: 'completed',
+    },
+    {
+      id: 'version-matting',
+      parentId: 'version-source',
+      toolId: 'tool-run-1',
+      file: 'edits/record-1/matting.png',
+      width: 512,
+      height: 512,
+      hasAlpha: true,
+      masks: ['edits/record-1/matting-mask.png'],
+      label: 'Remove background',
+      createdAt: '2026-01-01T00:00:01.000Z',
+      status: 'completed',
+    },
+  ],
+}
+
+describe('resolveTarget new mask seed', () => {
+  it('starts an RGBA source mask empty', () => {
+    const target = resolveTarget({ request: request('version-source'), stack: MATTING_STACK })
+
+    expect(target?.hasAlpha).toBe(true)
+    expect(target?.maskRefs).toEqual([])
+  })
+
+  it('starts a matting result mask empty instead of seeding its stored tool masks', () => {
+    const target = resolveTarget({ request: request('version-matting'), stack: MATTING_STACK })
+
+    expect(target?.maskRefs).toEqual([])
+    expect(target?.maskAreas).toEqual([])
+  })
+})

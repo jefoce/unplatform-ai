@@ -84,6 +84,7 @@ export function CleanUpActions(props: CleanUpActionsProps) {
     <CleanUpFooter
       engines={engines}
       error={preview.error}
+      hint={preview.hint}
       canApply={canApply}
       isApplying={isBusy}
       onApply={handleApply}

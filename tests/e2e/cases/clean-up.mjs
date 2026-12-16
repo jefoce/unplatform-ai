@@ -795,6 +795,138 @@ async function customCleanUpCase(context) {
   }
 }
 
+async function cleanUpPendingModelCase(context) {
+  const { driver, server, width, height } = context
+  const seeded = await seedStack(server)
+  const tile = tileOf(seeded.output.id)
+
+  try {
+    await openApp(context)
+    await resetLocal(driver, [STORAGE_KEYS.historyView, STORAGE_KEYS.imageView])
+    await gotoTab(driver, 'Image')
+    await setView(driver, 'Grid')
+    await driver.waitFor(`window.__e2e.exists('${tile}')`, WAIT_MS, 'the seeded image tile')
+
+    await openCleanUp(context)
+    await driver.waitFor(
+      `document.body.innerText.includes('Download the model to apply')`,
+      WAIT_MS,
+      'the missing clean up model state',
+    )
+
+    await paint(driver)
+    await driver.waitFor(
+      `(() => {
+        const canvas = document.querySelector(${JSON.stringify(CANVAS_PIXELS)})
+        if (canvas === null) return false
+        const context = canvas.getContext('2d')
+        if (context === null) return false
+        const data = context.getImageData(0, 0, canvas.width, canvas.height).data
+        for (let index = 3; index < data.length; index += 4) {
+          if (data[index] > 0) return true
+        }
+        return false
+      })()`,
+      WAIT_MS,
+      'the painted mask while the model is missing',
+    )
+
+    await sleep(400)
+
+    const before = await paintedPixels(driver)
+    const resultBefore = await driver.evaluate(
+      `document.querySelector('[data-clean-up-editor]')?.dataset.cleanUpResult ?? ''`,
+    )
+
+    if (resultBefore !== 'false') {
+      throw new Error('The clean up preview ran before the model was installed')
+    }
+
+    if (!(before?.count > 0)) {
+      throw new Error('The painted strokes did not stay while the model was missing')
+    }
+
+    await driver.waitFor(
+      `document.body.innerText.includes('Download the model to apply')`,
+      WAIT_MS,
+      'the download state on the painted strokes',
+    )
+
+    await driver.setViewport(width, height, 2)
+    console.log(
+      `# screenshot ${await driver.captureScreenshot(`R49-C-clean-up-missing-model-${String(width)}`)}`,
+    )
+    await driver.setViewport(width, height, 1)
+
+    await driver.click('[data-clean-up-engine-chip]')
+    await driver.waitFor(
+      `window.__e2e.exists('[aria-label="Clean up engine"] [data-model-download]')`,
+      WAIT_MS,
+      'the engine download action',
+    )
+    const pickedDownload = await driver.evaluate(`(() => {
+      const rows = [...document.querySelectorAll('[aria-label="Clean up engine"] [data-model-option]')]
+      const row = rows.find((node) => {
+        return (node.innerText ?? '').includes('Fast') && node.querySelector('[data-model-download]') !== null
+      })
+      if (row === undefined) return false
+      row.querySelector('[data-model-download]').click()
+      return true
+    })()`)
+
+    if (!pickedDownload) {
+      throw new Error('The Fast clean up engine has no download action')
+    }
+
+    await driver.waitFor(
+      `window.__e2e.exists('[data-download-run]')`,
+      WAIT_MS,
+      'the clean up model download dialog',
+    )
+    await driver.click('[data-download-run]')
+    await driver.waitFor(
+      `document.querySelector('[data-clean-up-editor]')?.dataset.cleanUpResult === 'true'`,
+      WAIT_MS,
+      'the clean up fill after the mock download',
+    )
+    await driver.waitFor(
+      `(() => {
+        const image = document.querySelector('[data-clean-up-editor] img[src*="/api/tools/clean-up/preview"]')
+        return image !== null && image.complete && image.naturalWidth > 0
+      })()`,
+      WAIT_MS,
+      'the preview image after the mock download',
+    )
+    await driver.waitFor(
+      `(() => {
+        const canvas = document.querySelector(${JSON.stringify(CANVAS_PIXELS)})
+        if (canvas === null) return false
+        const context = canvas.getContext('2d')
+        if (context === null) return false
+        const data = context.getImageData(0, 0, canvas.width, canvas.height).data
+        for (let index = 3; index < data.length; index += 4) {
+          if (data[index] > 0) return false
+        }
+        return true
+      })()`,
+      WAIT_MS,
+      'the painted strokes to clear after the fill',
+    )
+
+    await driver.setViewport(width, height, 2)
+    console.log(
+      `# screenshot ${await driver.captureScreenshot(`R49-C-clean-up-filled-${String(width)}`)}`,
+    )
+    await driver.setViewport(width, height, 1)
+
+    console.log(
+      `clean up pending model ${String(width)}: kept ${String(before.count)} painted pixels, filled after download`,
+    )
+  } finally {
+    await server.api(`/api/images/${seeded.record.id}`, { method: 'DELETE' }).catch(() => null)
+  }
+}
+
 export const widths = [1440, 2560]
 
 export const globs = ['src/features/tools/**']
@@ -811,6 +943,11 @@ export const cleanUpCases = [
   {
     name: 'tools/clean-up-custom-mask',
     run: customCleanUpCase,
+  },
+  {
+    name: 'tools/clean-up-pending-model',
+    run: cleanUpPendingModelCase,
+    serverEnv: { E2E_MODEL_DOWNLOAD: 'success' },
   },
   {
     name: 'tools/segment-original',
