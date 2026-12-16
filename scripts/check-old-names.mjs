@@ -107,10 +107,13 @@ async function findMatches(file) {
   if (BINARY_EXTENSIONS.has(path.extname(file).toLowerCase())) {
     return []
   }
+
   const buffer = await fs.readFile(path.join(ROOT, file))
+
   if (buffer.subarray(0, BINARY_SNIFF_BYTES).includes(0)) {
     return []
   }
+
   const text = buffer.toString('utf8')
   const matches = []
   text.split(/\r?\n/).forEach((line, index) => {
