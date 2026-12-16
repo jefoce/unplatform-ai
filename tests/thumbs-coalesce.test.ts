@@ -91,7 +91,6 @@ describe('GET /api/thumbs/[...ref] waits for the in-flight render', () => {
   })
 
   it('waits for a cold 1920px render past 10 s instead of answering 503', async () => {
-    vi.useFakeTimers()
     state.calls = 0
 
     try {
@@ -104,12 +103,11 @@ describe('GET /api/thumbs/[...ref] waits for the in-flight render', () => {
         },
       )
 
-      for (let step = 0; step < 100 && state.calls === 0; step += 1) {
-        await vi.advanceTimersByTimeAsync(0)
-      }
+      await vi.waitFor(() => {
+        expect(state.calls).toBe(1)
+      })
 
-      expect(state.calls).toBe(1)
-
+      vi.useFakeTimers()
       await vi.advanceTimersByTimeAsync(12_000)
       state.release?.()
 
