@@ -147,13 +147,14 @@ describe('mask editor portal events', () => {
 })
 
 describe('mask editor Escape cancel', () => {
-  it('cancels the editor on Escape while a toolbar tooltip is open', () => {
+  it('cancels the editor on Escape while a toolbar tooltip is open', async () => {
     openEditor()
     render(<MaskEditMode />)
 
     const brush = screen.getByRole('button', { name: 'Brush' })
 
     fireEvent.focus(brush)
+    expect(await screen.findByRole('tooltip')).toBeTruthy()
     fireEvent.keyDown(brush, { key: 'Escape', code: 'Escape' })
 
     expect(useMaskEditorStore.getState().request).toBeNull()
