@@ -14,6 +14,12 @@ const VIDEO_UPSCALER = customModel({
   input_kind: 'video',
 })
 
+const EMPTY_SIZE_TABLE = {
+  defaultResolution: '',
+  defaultAspectRatio: '',
+  sizes: {},
+}
+
 describe('tool availability by kind', () => {
   it('offers the image upscaler while its pack is installed or downloadable', () => {
     const base = {
@@ -59,11 +65,7 @@ describe('tool availability by kind', () => {
         installed: true,
         minFreeMemoryMb: null,
         sizeBytes: null,
-        sizeTable: {
-          defaultResolution: '',
-          defaultAspectRatio: '',
-          sizes: {},
-        },
+        sizeTable: EMPTY_SIZE_TABLE,
         toolOptions: [],
         restore: null,
         fps: null,
