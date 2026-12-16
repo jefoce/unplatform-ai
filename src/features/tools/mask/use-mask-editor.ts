@@ -45,14 +45,14 @@ function isTypingTarget(target: EventTarget | null): boolean {
   return target.isContentEditable || tagName === 'INPUT' || tagName === 'TEXTAREA'
 }
 
-/**
- * Tracks Space as a temporary hand tool while the editor is open.
- */
 interface SpacePanState {
   isSpaceDown: boolean
   isTextOpen: boolean
 }
 
+/**
+ * Tracks Space as a temporary hand tool while the editor is open.
+ */
 function useSpacePan(isOpen: boolean): SpacePanState {
   const [isSpaceDown, setIsSpaceDown] = useState(false)
   const isTextOpen = useIsMaskTextOpen()
