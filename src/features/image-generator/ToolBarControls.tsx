@@ -6,6 +6,7 @@ import type { PixelSize } from '@/core/media/geometry'
 import type { ToolKind } from '@/core/tools/tool-kind'
 import { ToolBarOptions } from '@/features/generator/generate/ToolBarOptions'
 import { ModelPicker } from '@/features/generator/model/ModelPicker'
+import { ToolRunFailure } from '@/features/shared/ToolRunFailure'
 
 import { imagePickerModels } from './image-picker-models'
 import { useImageGeneratorStore } from './store'
@@ -16,6 +17,7 @@ interface ToolBarControlsProps {
   sourceSize: PixelSize | null
   input: ToolModeInput | null
   hasAlpha: boolean
+  errorMessage: string | null
 }
 
 /**
@@ -88,6 +90,7 @@ export function ToolBarControls(props: ToolBarControlsProps) {
           onInputsChange={setInputs}
           onSourceChange={setSource}
         />
+        <ToolRunFailure message={props.errorMessage} className="ml-auto shrink-0" />
       </div>
     </div>
   )

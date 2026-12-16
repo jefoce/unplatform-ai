@@ -17,13 +17,13 @@ import {
   UpaiJobSchema,
   type UpaiJobStatus,
   type UpaiModel,
-  UpaiModelListSchema,
 } from '@/core/protocol/upai'
 import type { CustomEndpoint } from '@/core/schemas/custom-endpoint'
 import { generationModels } from '@/core/tools/generation-models'
 import { TERMINAL_STATUSES, type TestResult } from '@/core/types'
 
 import { BodyTooLargeError, readCappedBody } from '../../media/read-capped-body'
+import { parseUpaiModelList } from '../../services/upai-model-list'
 import { maskWireFromPngs } from '../../tools/mask/upload'
 import { resolveUploadSource, type UploadSourceImage } from '../../tools/source'
 import type {
@@ -294,13 +294,13 @@ async function listModels(endpoint: CustomEndpoint): Promise<ProviderImageModelL
     timeoutMs: FETCH_TIMEOUTS.meta,
   })
 
-  const parsed = UpaiModelListSchema.safeParse(payload)
+  const parsed = parseUpaiModelList(payload)
 
-  if (!parsed.success) {
+  if (isNil(parsed)) {
     throw protocolError('Invalid image model list response')
   }
 
-  return { models: generationModels(parsed.data.data).map(imageModelOf), isFresh: true }
+  return { models: generationModels(parsed.data).map(imageModelOf), isFresh: true }
 }
 
 function listEndpoints(): Promise<EndpointSignal> {

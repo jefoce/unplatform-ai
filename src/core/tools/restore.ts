@@ -86,6 +86,23 @@ export function restoreTitleForKind(kind: RestoreKind): string {
 }
 
 /**
+ * Every built-in pack one Restore model row downloads.
+ */
+export function restoreDownloadIdsFor(modelId: string): string[] {
+  for (const kind of RESTORE_KINDS) {
+    if (
+      RESTORE_MODEL_IDS[kind].some((id) => {
+        return id === modelId
+      })
+    ) {
+      return [...RESTORE_MODEL_IDS[kind]]
+    }
+  }
+
+  return [modelId]
+}
+
+/**
  * Dialog title for the Restore option that needs the packs.
  * Null when the packs belong to another tool.
  */

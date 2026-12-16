@@ -3,9 +3,8 @@
 import { isNil } from 'lodash-es'
 
 import type { PixelSize } from '@/core/media/geometry'
-import { restoreDownloadTitle, restoreTitleForKind } from '@/core/tools/restore'
+import { restoreDownloadTitle, type RestoreKind, restoreTitleForKind } from '@/core/tools/restore'
 
-import type { RestoreKind } from './restore-rows'
 import { ToolDownloadSection } from './tool-download-section'
 import type { ToolModelDownload } from './use-tool-model-download'
 

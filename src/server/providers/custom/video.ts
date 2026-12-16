@@ -12,13 +12,13 @@ import {
   type UpaiJob,
   UpaiJobSchema,
   type UpaiModel,
-  UpaiModelListSchema,
 } from '@/core/protocol/upai'
 import type { CustomEndpoint } from '@/core/schemas/custom-endpoint'
 import { asJobStatus } from '@/core/submit-state'
 import { generationModels } from '@/core/tools/generation-models'
 import type { TestResult } from '@/core/types'
 
+import { parseUpaiModelList } from '../../services/upai-model-list'
 import type {
   ContentRequest,
   EndpointSignal,
@@ -263,13 +263,13 @@ async function listModels(endpoint: CustomEndpoint): Promise<ProviderModelList> 
     timeoutMs: FETCH_TIMEOUTS.meta,
   })
 
-  const parsed = UpaiModelListSchema.safeParse(payload)
+  const parsed = parseUpaiModelList(payload)
 
-  if (!parsed.success) {
+  if (isNil(parsed)) {
     throw protocolError('Invalid model list response')
   }
 
-  return { models: generationModels(parsed.data.data).map(toProviderModel), isFresh: true }
+  return { models: generationModels(parsed.data).map(toProviderModel), isFresh: true }
 }
 
 function testConnection(endpoint: CustomEndpoint): Promise<TestResult> {

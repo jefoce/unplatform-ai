@@ -4,8 +4,8 @@ const UPAI_TOOL_OPTION_KINDS = ['number', 'choice'] as const
 
 export const UpaiToolOptionSchema = z
   .object({
-    name: z.string(),
-    kind: z.enum(UPAI_TOOL_OPTION_KINDS),
+    name: z.string().default(''),
+    kind: z.enum(UPAI_TOOL_OPTION_KINDS).default('number'),
     label: z.string().optional(),
     min: z.number().optional(),
     max: z.number().optional(),
@@ -18,10 +18,22 @@ export const UpaiToolOptionSchema = z
 export type UpaiToolOption = z.infer<typeof UpaiToolOptionSchema>
 
 export const UpaiRestoreLabelSchema = z
-  .object({ label: z.string(), description: z.string() })
+  .object({ label: z.string(), description: z.string().optional() })
   .loose()
 
 export type UpaiRestoreLabel = z.infer<typeof UpaiRestoreLabelSchema>
+
+export const UpaiRequestMaskSchema = z
+  .object({
+    index: z.number().int(),
+    url: z.string(),
+    image_index: z.number().int().optional(),
+    prompt: z.string().optional(),
+    ref_index: z.number().int().optional(),
+  })
+  .loose()
+
+export type UpaiRequestMask = z.infer<typeof UpaiRequestMaskSchema>
 
 export const UpaiJobOutputSchema = z
   .object({
@@ -43,10 +55,10 @@ const UpaiToolOptionValueSchema = z.union([z.string(), z.number()])
  */
 export const UpaiCreateJobRequestSchema = z
   .object({
-    model: z.string(),
+    model: z.string().optional(),
     prompt: z.string().optional(),
     input_references: z.array(z.unknown()).optional(),
-    masks: z.array(z.unknown()).optional(),
+    masks: z.array(UpaiRequestMaskSchema).optional(),
     tool_options: z.record(z.string(), UpaiToolOptionValueSchema).optional(),
   })
   .loose()

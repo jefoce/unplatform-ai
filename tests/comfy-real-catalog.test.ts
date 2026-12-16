@@ -154,6 +154,7 @@ describe('the current empty ComfyUI catalog', () => {
       health: currentHealth,
       video: [],
       image: [],
+      skipped: [],
       lastHealth,
       isInstanceReset: false,
     })

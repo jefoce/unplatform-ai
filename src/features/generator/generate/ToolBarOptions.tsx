@@ -4,10 +4,12 @@ import { isNil } from 'lodash-es'
 import type { ReactNode } from 'react'
 
 import type { PixelSize } from '@/core/media/geometry'
+import { restoreDownloadIdsFor } from '@/core/tools/restore'
 import type { ToolInputs } from '@/core/tools/tool-inputs'
 import type { ToolKind } from '@/core/tools/tool-kind'
 import type { ToolAvailabilityEntry } from '@/core/tools/tool-types'
 import { type ToolModeInput } from '@/features/image-generator/tool-mode-store'
+import { useRestoreOptionSources } from '@/features/tools/restore-options'
 import { ToolDownloadSection } from '@/features/tools/tool-download-section'
 import { pickToolSource } from '@/features/tools/tool-sources'
 import { useToolModelDownload } from '@/features/tools/use-tool-model-download'
@@ -37,7 +39,14 @@ export function ToolBarOptions(props: ToolBarOptionsProps) {
   const { toolKind, inputs, source } = props
   const sources = useToolSources('image')
   const download = useToolModelDownload()
-  const list = sourcesForTool(sources, toolKind)
+  const baseList = sourcesForTool(sources, toolKind)
+
+  const list = useRestoreOptionSources({
+    sources: baseList,
+    media: 'image',
+    hasColor: false,
+    isEnabled: toolKind === 'restore',
+  })
 
   const actions = useToolBarOptionActions({
     inputs,
@@ -47,6 +56,12 @@ export function ToolBarOptions(props: ToolBarOptionsProps) {
   })
 
   const handleDownload = (modelId: string): void => {
+    if (toolKind === 'restore') {
+      download.openFor(restoreDownloadIdsFor(modelId))
+
+      return
+    }
+
     download.openFor([modelId])
   }
 

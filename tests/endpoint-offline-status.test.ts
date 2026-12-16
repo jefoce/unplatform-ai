@@ -19,6 +19,7 @@ function entry(status: EndpointHealthView): EndpointOverviewEntry {
     imageCount: 0,
     servesNoModels: false,
     featureWarnings: [],
+    skippedModels: [],
     isInstanceReset: false,
     tokenHint: null,
     hasToken: false,

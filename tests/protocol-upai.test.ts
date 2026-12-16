@@ -5,7 +5,7 @@ import path from 'node:path'
 
 import { isNil, isString, omit } from 'lodash-es'
 import { describe, expect, it } from 'vitest'
-import type { ZodType } from 'zod'
+import type { ZodObject, ZodType } from 'zod'
 
 import { isRecord } from '../src/core/guards'
 import {
@@ -71,11 +71,15 @@ import {
   UpaiWorkflowSchema,
 } from '../src/core/protocol/upai'
 import { type UpaiCount, UpaiCountSchema } from '../src/core/protocol/upai-count'
+import { UpaiMasksSchema } from '../src/core/protocol/upai-masks'
 import {
   type UpaiCreateJobRequest,
   UpaiCreateJobRequestSchema,
   type UpaiJobOutput,
   UpaiJobOutputSchema,
+  UpaiRequestMaskSchema,
+  UpaiRestoreLabelSchema,
+  UpaiToolOptionSchema,
 } from '../src/core/protocol/upai-tools'
 
 type ProtocolTypes = readonly [
@@ -115,6 +119,8 @@ type ProtocolTypes = readonly [
 ]
 
 const CONTRACT_TYPES: ProtocolTypes | null = null
+
+const REFERENCE_LABELS_SCHEMA = UpaiPromptSchema.shape.reference_labels.unwrap().unwrap()
 
 const ROOT = path.join(process.cwd(), 'docs/protocol/upai-1')
 const FIXTURES = path.join(ROOT, 'fixtures')
@@ -316,6 +322,80 @@ const jsonFixtures = EXPECTED_FIXTURES.filter((name) => {
   return name.endsWith('.json')
 })
 
+interface OptionalSchemaNode {
+  key: string
+  optionalFields: readonly string[]
+}
+
+function optionalSchemaNodes(): OptionalSchemaNode[] {
+  const nodes: OptionalSchemaNode[] = []
+
+  for (const name of EXPECTED_SCHEMAS) {
+    const raw: unknown = JSON.parse(fs.readFileSync(path.join(SCHEMAS_DIR, name), 'utf8'))
+
+    walkSchemaNode(raw, name, '', nodes)
+  }
+
+  return nodes
+}
+
+function stringItems(value: unknown): string[] {
+  if (!Array.isArray(value)) {
+    return []
+  }
+
+  return value.filter((item): item is string => {
+    return isString(item)
+  })
+}
+
+function optionalFieldsOf(node: Record<string, unknown>): string[] {
+  if (!isRecord(node.properties)) {
+    return []
+  }
+
+  const required = stringItems(node.required)
+
+  return Object.keys(node.properties).filter((field) => {
+    return !required.includes(field)
+  })
+}
+
+function walkSchemaNode(
+  node: unknown,
+  file: string,
+  pointer: string,
+  out: OptionalSchemaNode[],
+): void {
+  if (!isRecord(node)) {
+    return
+  }
+
+  const optionalFields = optionalFieldsOf(node)
+
+  if (optionalFields.length > 0) {
+    const key = `${file}#${pointer === '' ? '/' : pointer}`
+
+    out.push({ key, optionalFields })
+  }
+
+  if (isRecord(node.properties)) {
+    for (const [field, prop] of Object.entries(node.properties)) {
+      walkSchemaNode(prop, file, `${pointer}/properties/${field}`, out)
+    }
+  }
+
+  if (isRecord(node.$defs)) {
+    for (const [field, def] of Object.entries(node.$defs)) {
+      walkSchemaNode(def, file, `${pointer}/$defs/${field}`, out)
+    }
+  }
+
+  if (node.items !== undefined) {
+    walkSchemaNode(node.items, file, `${pointer}/items`, out)
+  }
+}
+
 describe('upai/1 schemas', () => {
   it('keeps the vendored fixture list', () => {
     const onDisk = fs
@@ -408,6 +488,65 @@ describe('upai/1 optional fields', () => {
     ])
 
     expect(UpaiHealthSchema.safeParse(legacy).success).toBe(true)
+  })
+})
+
+describe('upai/1 spec contract', () => {
+  it('makes every spec optional field optional in the zod schemas', () => {
+    const schemaByNode: Record<string, ZodObject> = {
+      'create-job-request.schema.json#/': UpaiCreateJobRequestSchema,
+      'create-job-request.schema.json#/properties/masks/items': UpaiRequestMaskSchema,
+      'health.schema.json#/': UpaiHealthSchema,
+      'job.schema.json#/': UpaiJobSchema,
+      'job.schema.json#/properties/outputs/items': UpaiJobOutputSchema,
+      'job.schema.json#/$defs/progress': UpaiJobProgressSchema,
+      'models.schema.json#/$defs/capabilities': UpaiCapabilitiesSchema,
+      'models.schema.json#/$defs/masks': UpaiMasksSchema,
+      'models.schema.json#/$defs/model': UpaiModelSchema,
+      'models.schema.json#/$defs/prompt': UpaiPromptSchema,
+      'models.schema.json#/$defs/prompt/properties/reference_labels': REFERENCE_LABELS_SCHEMA,
+      'models.schema.json#/$defs/restore': UpaiRestoreLabelSchema,
+      'models.schema.json#/$defs/toolOption': UpaiToolOptionSchema,
+    }
+
+    const nodes = optionalSchemaNodes()
+    const seen: string[] = []
+
+    for (const node of nodes) {
+      const schema = schemaByNode[node.key]
+
+      if (schema === undefined) {
+        continue
+      }
+
+      seen.push(node.key)
+
+      for (const field of node.optionalFields) {
+        const fieldSchema = schema.shape[field]
+
+        expect(fieldSchema, `${node.key}.${field}`).toBeDefined()
+
+        expect(Boolean(fieldSchema?.safeParse(undefined).success), `${node.key}.${field}`).toBe(
+          true,
+        )
+      }
+    }
+
+    expect(seen.sort()).toEqual(
+      nodes
+        .map((node) => {
+          return node.key
+        })
+        .sort(),
+    )
+
+    expect(Object.keys(schemaByNode).sort()).toEqual(
+      nodes
+        .map((node) => {
+          return node.key
+        })
+        .sort(),
+    )
   })
 })
 

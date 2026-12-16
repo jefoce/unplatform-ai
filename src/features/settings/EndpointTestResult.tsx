@@ -5,6 +5,8 @@ import { isNil } from 'lodash-es'
 import type { EndpointTestResult as EndpointTestData } from '@/core/api/endpoints'
 import { CUSTOM_EMPTY_MODELS_MESSAGE } from '@/core/providers/custom-messages'
 
+import { EndpointTestSkippedItem } from './EndpointTestSkippedItem'
+
 interface EndpointTestResultProps {
   test: EndpointTestData | null
 }
@@ -35,6 +37,7 @@ export function EndpointTestResult(props: EndpointTestResultProps) {
           {test.videoCount} video, {test.imageCount} image models
         </li>
       )}
+      <EndpointTestSkippedItem skipped={test.skippedModels} />
       {test.warnings.map((warning) => {
         return (
           <li key={warning} className="text-amber">

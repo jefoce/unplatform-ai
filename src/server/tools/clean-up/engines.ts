@@ -4,7 +4,7 @@ import { isNil } from 'lodash-es'
 
 import { FETCH_TIMEOUTS } from '@/core/constants'
 import type { BuiltinModel } from '@/core/models/model-schema'
-import { type UpaiModel, UpaiModelListSchema } from '@/core/protocol/upai'
+import type { UpaiModel } from '@/core/protocol/upai'
 import type { CustomEndpoint } from '@/core/schemas/custom-endpoint'
 import { type CLEAN_UP_ENGINES } from '@/core/tools/clean-up'
 import { ModelMissingError } from '@/core/tools/tool-errors'
@@ -17,6 +17,7 @@ import { findBuiltinModel } from '../../models/manifest'
 import { findModelFilePath, isModelInstalled } from '../../models/store'
 import { getEndpointsSync } from '../../providers/custom/endpoint-source'
 import { requestHeaders, requestJson } from '../../providers/custom/http'
+import { parseUpaiModelList } from '../../services/upai-model-list'
 import { isCleanUpMockMode } from './mock'
 
 const TOOL_MODELS_PATH = '/api/v1/tools/models'
@@ -110,13 +111,13 @@ async function customCleanUpModels(
       timeoutMs: FETCH_TIMEOUTS.meta,
     })
 
-    const parsed = UpaiModelListSchema.safeParse(payload)
+    const parsed = parseUpaiModelList(payload)
 
-    if (!parsed.success) {
+    if (isNil(parsed)) {
       return []
     }
 
-    return cleanUpOptionsOf({ endpoint, models: parsed.data.data })
+    return cleanUpOptionsOf({ endpoint, models: parsed.data })
   } catch {
     // One failing endpoint must not hide the tools of the others.
     return []
@@ -124,15 +125,15 @@ async function customCleanUpModels(
 }
 
 function mockCleanUpModels(params: CustomCleanUpModelParams): CleanUpCustomOption[] {
-  const parsed = UpaiModelListSchema.safeParse(cleanUpModelsFixture)
+  const parsed = parseUpaiModelList(cleanUpModelsFixture)
 
-  if (!parsed.success) {
+  if (isNil(parsed)) {
     return []
   }
 
   const { endpoint } = params
 
-  return cleanUpOptionsOf({ endpoint, models: parsed.data.data })
+  return cleanUpOptionsOf({ endpoint, models: parsed.data })
 }
 
 /**

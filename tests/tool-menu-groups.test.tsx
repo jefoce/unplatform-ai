@@ -1,13 +1,11 @@
 // @vitest-environment jsdom
 import { cleanup, render, screen, within } from '@testing-library/react'
 import { noop } from 'lodash-es'
-import { SWRConfig } from 'swr'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
-import { RESTORE_KINDS } from '@/core/tools/restore'
 import type { ToolAvailabilityEntry } from '@/core/tools/tool-types'
-import { RestoreCustomRows } from '@/features/tools/restore-custom-rows'
-import { RestoreRows } from '@/features/tools/restore-rows'
+import { ModelOptionList } from '@/features/tools/model-option-list'
+import { restoreOptionSources } from '@/features/tools/restore-options'
 import { ToolSourceRows } from '@/features/tools/tool-source-rows'
 
 vi.mock('@/lib/api/models', () => {
@@ -98,34 +96,22 @@ describe('tool engine menu groups', () => {
     assertCustomRow('CU1', 'GMFSS Frame Interpolation', 'Custom engine')
   })
 
-  it('puts restore ComfyUI rows under their own header with an endpoint badge and status', () => {
+  it('puts restore built in and ComfyUI rows in one picker with an endpoint badge', () => {
+    const sources = restoreOptionSources({
+      sources: [CUSTOM_RESTORE],
+      models: [],
+      media: 'image',
+      hasColor: false,
+    })
+
     render(
-      <SWRConfig
-        value={{
-          provider: () => {
-            return new Map()
-          },
-        }}
-      >
-        <RestoreRows
-          kinds={RESTORE_KINDS}
-          selectedKind="faces"
-          hasCustomSelection={false}
-          hasColor={false}
-          isDownloading={false}
-          onSelect={noop}
-          onDownload={noop}
-        />
-        <RestoreCustomRows
-          sources={[CUSTOM_RESTORE]}
-          isLoading={false}
-          selectedSource={null}
-          onSelect={noop}
-          extraOptions={[]}
-          optionValues={{}}
-          onOptionChange={noop}
-        />
-      </SWRConfig>,
+      <ModelOptionList
+        label="Restore engines"
+        sources={sources}
+        activeKey={null}
+        onSelect={noop}
+        onDownload={noop}
+      />,
     )
 
     const headings = screen.getAllByText(/^(Built in|ComfyUI)$/u).map((node) => {

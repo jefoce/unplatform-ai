@@ -7,7 +7,7 @@ import { FETCH_TIMEOUTS } from '@/core/constants'
 import type { MediaKind } from '@/core/media/media-types'
 import type { ModelTier } from '@/core/models/model-constants'
 import { TOOL_ROLE_BY_MODEL_ROLE } from '@/core/models/model-types'
-import { type UpaiModel, UpaiModelListSchema } from '@/core/protocol/upai'
+import type { UpaiModel } from '@/core/protocol/upai'
 import type { CustomEndpoint } from '@/core/schemas/custom-endpoint'
 import {
   isVideoToolRole,
@@ -27,6 +27,7 @@ import { customToolEntries, derivedToolEntries, hasToolFeature } from './custom-
 import { recordHealthFromError } from './endpoint-health'
 import { readEndpointModels } from './endpoint-model-cache'
 import type { EndpointModelCache } from './endpoint-model-file'
+import { parseUpaiModelList } from './upai-model-list'
 
 const TOOL_MODELS_PATH = '/api/v1/tools/models'
 
@@ -134,9 +135,9 @@ async function endpointTools(endpoint: CustomEndpoint): Promise<ToolAvailability
       timeoutMs: FETCH_TIMEOUTS.meta,
     })
 
-    const parsed = UpaiModelListSchema.safeParse(payload)
+    const parsed = parseUpaiModelList(payload)
 
-    if (!parsed.success) {
+    if (isNil(parsed)) {
       return derived
     }
 
@@ -144,7 +145,7 @@ async function endpointTools(endpoint: CustomEndpoint): Promise<ToolAvailability
       endpointId: endpoint.id,
       badge: endpoint.badge,
       features,
-      models: parsed.data.data,
+      models: parsed.data,
     })
 
     return mergeToolEntries(registry, derived)

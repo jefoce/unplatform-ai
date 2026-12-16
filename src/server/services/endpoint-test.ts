@@ -1,3 +1,4 @@
+/* eslint-disable max-lines -- endpoint test run and cache stay in one module */
 import 'server-only'
 
 import { createHash } from 'node:crypto'
@@ -11,6 +12,7 @@ import {
   UpaiHealthSchema,
   type UpaiModel,
   UpaiModelListSchema,
+  type UpaiSkippedModel,
 } from '@/core/protocol/upai'
 import type { CustomEndpointLastHealth } from '@/core/schemas/custom-endpoint'
 import { generationModels } from '@/core/tools/generation-models'
@@ -36,6 +38,7 @@ import { lastHealthOf, mockTestResult } from './endpoint-test-mock'
 import { testFailed, testSucceeded } from './endpoint-test-result'
 import { isSavedEndpointUrl, resolveEndpointTestToken } from './endpoint-test-token'
 import { clearModelCatalog } from './model-catalog'
+import { logSkippedUpaiModels } from './upai-model-list'
 
 export interface LastTestParams {
   baseUrl: string
@@ -133,6 +136,8 @@ interface SaveTestSuccessParams {
   health: UpaiHealth
   video: readonly UpaiModel[]
   image: readonly UpaiModel[]
+  skippedVideo: readonly UpaiSkippedModel[]
+  skippedImage: readonly UpaiSkippedModel[]
   lastHealth: CustomEndpointLastHealth
 }
 
@@ -140,7 +145,18 @@ interface SaveTestSuccessParams {
  * Persists a success only while this run is the newest for its key.
  */
 async function saveTestSuccess(params: SaveTestSuccessParams): Promise<boolean> {
-  const { key, run, endpointId, isSavedEndpoint, health, video, image, lastHealth } = params
+  const {
+    key,
+    run,
+    endpointId,
+    isSavedEndpoint,
+    health,
+    video,
+    image,
+    skippedVideo,
+    skippedImage,
+    lastHealth,
+  } = params
 
   if (!isNewestTestRun(key, run)) {
     return false
@@ -156,13 +172,23 @@ async function saveTestSuccess(params: SaveTestSuccessParams): Promise<boolean> 
 
     const didReset = await noteEndpointInstance({ endpointId, instanceId: health.instance_id })
 
-    await writeEndpointModels({ endpointId, kind: 'video', models: video })
+    await writeEndpointModels({
+      endpointId,
+      kind: 'video',
+      models: video,
+      skipped: skippedVideo,
+    })
 
     if (!isNewestTestRun(key, run)) {
       return false
     }
 
-    await writeEndpointModels({ endpointId, kind: 'image', models: image })
+    await writeEndpointModels({
+      endpointId,
+      kind: 'image',
+      models: image,
+      skipped: skippedImage,
+    })
 
     if (!isNewestTestRun(key, run)) {
       return false
@@ -263,6 +289,8 @@ export async function testEndpoint(params: EndpointTestBody): Promise<EndpointTe
       }),
     ])
 
+    logSkippedUpaiModels([...video.skipped, ...image.skipped])
+
     const lastHealth = lastHealthOf(health, new Date().toISOString())
 
     const isInstanceReset = await saveTestSuccess({
@@ -273,6 +301,8 @@ export async function testEndpoint(params: EndpointTestBody): Promise<EndpointTe
       health,
       video: video.data,
       image: image.data,
+      skippedVideo: video.skipped,
+      skippedImage: image.skipped,
       lastHealth,
     })
 
@@ -282,6 +312,7 @@ export async function testEndpoint(params: EndpointTestBody): Promise<EndpointTe
       health,
       video: video.data,
       image: image.data,
+      skipped: [...video.skipped, ...image.skipped],
       lastHealth,
       isInstanceReset,
     })

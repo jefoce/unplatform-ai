@@ -37,6 +37,7 @@ function failedTest(message: string): EndpointTestResult {
     instanceId: null,
     lastHealth: null,
     warnings: [],
+    skippedModels: [],
   }
 }
 

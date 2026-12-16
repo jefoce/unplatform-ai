@@ -5,9 +5,11 @@ import type { ReactNode } from 'react'
 
 import type { ModelTier } from '@/core/models/model-constants'
 import { modelTierLabel } from '@/core/models/model-types'
+import { RESTORE_KIND_SPEC } from '@/core/tools/tool-option-choice-specs'
 import { toolEngineKey } from '@/core/tools/tool-option-specs'
 import type { ToolAvailabilityEntry } from '@/core/tools/tool-types'
 import { ModelStateLabel } from '@/features/models/model-state-label'
+import { formatBytes } from '@/lib/format'
 
 // Fast, then Quality, then Anime, so a Quality upscaler sits above Anime.
 const TIER_RANK: Record<ModelTier, number> = {
@@ -117,17 +119,50 @@ function tierRank(source: ToolAvailabilityEntry): number {
   return TIER_RANK[source.tier]
 }
 
+function isRestoreSource(source: ToolAvailabilityEntry): boolean {
+  return source.role === 'restore' || source.role === 'restore_video'
+}
+
 export function modelOptionLabel(source: ToolAvailabilityEntry): string {
   if (source.engine === 'custom') {
-    return source.title
+    return source.restore?.label ?? source.title
   }
 
   return modelTierLabel(source.tier) ?? source.title
 }
 
+export function toolOptionDescription(source: ToolAvailabilityEntry): string | null {
+  if (isRestoreSource(source)) {
+    const choice = RESTORE_KIND_SPEC.choices.find((candidate) => {
+      return candidate.value === source.tier
+    })
+
+    if (source.engine === 'custom') {
+      return source.restore?.description ?? null
+    }
+
+    return choice?.detail ?? null
+  }
+
+  return null
+}
+
 export function toolOptionDetail(source: ToolAvailabilityEntry): ReactNode {
   if (source.engine === 'custom') {
     return source.reason ?? 'Custom engine'
+  }
+
+  if (isRestoreSource(source) && !isNil(source.sizeBytes)) {
+    if (source.installed) {
+      return (
+        <>
+          <ModelStateLabel state="installed" className="text-fg-3" /> ·{' '}
+          {formatBytes(source.sizeBytes)}
+        </>
+      )
+    }
+
+    return `Download ${formatBytes(source.sizeBytes)}`
   }
 
   const state = source.installed ? 'installed' : 'absent'

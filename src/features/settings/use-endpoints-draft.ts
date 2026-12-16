@@ -68,6 +68,7 @@ function clearTest(row: EndpointRowDraft, patch: EndpointRowPatch): EndpointRowD
     isInstanceReset: hasSameBaseUrl && row.isInstanceReset,
     servesNoModels: false,
     featureWarnings: [],
+    skippedModels: [],
     status: 'unknown',
   }
 }
@@ -98,6 +99,7 @@ function newRow(rows: EndpointRowDraft[], nextBadge: string): EndpointRowDraft {
     imageCount: 0,
     servesNoModels: false,
     featureWarnings: [],
+    skippedModels: [],
     runningJobs: 0,
     status: 'unknown',
     tokenValue: '',
@@ -143,6 +145,7 @@ function withTestResult(params: TestResultParams): EndpointRowDraft[] {
       imageCount: result.imageCount,
       servesNoModels: !hasModels,
       featureWarnings: result.lastHealth?.featureWarnings ?? [],
+      skippedModels: result.skippedModels,
     }
   })
 }

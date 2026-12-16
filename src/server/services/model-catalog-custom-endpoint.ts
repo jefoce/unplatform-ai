@@ -4,7 +4,6 @@ import { isNil } from 'lodash-es'
 
 import type { CatalogEndpointNotice } from '@/core/catalog'
 import { CUSTOM_CHECK_TIMEOUT_MS, MODEL_CATALOG_TTL_MS } from '@/core/constants'
-import type { UpaiModel } from '@/core/protocol/upai'
 import { CUSTOM_EMPTY_MODELS_MESSAGE } from '@/core/providers/custom-messages'
 import type { CustomEndpoint } from '@/core/schemas/custom-endpoint'
 import { generationModels } from '@/core/tools/generation-models'
@@ -21,7 +20,7 @@ import {
   writeEndpointModels,
 } from './endpoint-model-cache'
 import { type EndpointModelCache, servesNoModels } from './endpoint-model-file'
-import { parseEndpointModels } from './endpoint-models'
+import { type ParsedEndpointModels, parseEndpointModels } from './endpoint-models'
 import { catalogFromModels, type KindCatalog } from './model-catalog-custom-entries'
 
 /**
@@ -64,15 +63,15 @@ export function emptyEndpointNotice(endpoint: CustomEndpoint): CatalogEndpointNo
 
 interface PersistModelListsParams {
   endpoint: CustomEndpoint
-  video: readonly UpaiModel[]
-  image: readonly UpaiModel[]
+  video: ParsedEndpointModels
+  image: ParsedEndpointModels
   cached: EndpointModelCache | null
 }
 
 async function persistModelLists(params: PersistModelListsParams): Promise<void> {
   const { endpoint, video, image, cached } = params
-  const videoCount = generationModels(video).length
-  const imageCount = generationModels(image).length
+  const videoCount = generationModels(video.models).length
+  const imageCount = generationModels(image.models).length
 
   if (videoCount === 0 && imageCount === 0) {
     logEmptyModels({
@@ -82,8 +81,20 @@ async function persistModelLists(params: PersistModelListsParams): Promise<void>
     })
   }
 
-  await writeEndpointModels({ endpointId: endpoint.id, kind: 'video', models: video })
-  await writeEndpointModels({ endpointId: endpoint.id, kind: 'image', models: image })
+  await writeEndpointModels({
+    endpointId: endpoint.id,
+    kind: 'video',
+    models: video.models,
+    skipped: video.skipped,
+  })
+
+  await writeEndpointModels({
+    endpointId: endpoint.id,
+    kind: 'image',
+    models: image.models,
+    skipped: image.skipped,
+  })
+
   markEndpointReachable(endpoint.id)
   recordHealthOk(endpoint.id)
 
@@ -141,7 +152,7 @@ function isFreshCache(cache: EndpointModelCache | null): boolean {
 async function fetchModelList(
   endpoint: CustomEndpoint,
   path: string,
-): Promise<readonly UpaiModel[]> {
+): Promise<ParsedEndpointModels> {
   const payload = await requestJson({
     endpoint,
     path,

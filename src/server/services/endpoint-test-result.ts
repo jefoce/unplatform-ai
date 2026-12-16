@@ -4,7 +4,7 @@ import { uniq } from 'lodash-es'
 
 import type { EndpointTestResult } from '@/core/api/endpoints'
 import { mapCustomModel } from '@/core/presets/custom/from-capabilities'
-import type { UpaiHealth, UpaiModel } from '@/core/protocol/upai'
+import type { UpaiHealth, UpaiModel, UpaiSkippedModel } from '@/core/protocol/upai'
 import { CUSTOM_INSTANCE_RESET_MESSAGE } from '@/core/providers/custom-messages'
 import type { CustomEndpoint, CustomEndpointLastHealth } from '@/core/schemas/custom-endpoint'
 import { generationModels } from '@/core/tools/generation-models'
@@ -44,6 +44,7 @@ function mappingWarnings(params: WarningParams): string[] {
 }
 
 interface TestSucceededParams extends WarningParams {
+  skipped: readonly UpaiSkippedModel[]
   lastHealth: CustomEndpointLastHealth
   isInstanceReset: boolean
 }
@@ -52,7 +53,7 @@ interface TestSucceededParams extends WarningParams {
  * Successful test result with health facts, counts and mapper warnings.
  */
 export function testSucceeded(params: TestSucceededParams): EndpointTestResult {
-  const { endpointId, baseUrl, health, video, image, lastHealth, isInstanceReset } = params
+  const { endpointId, baseUrl, health, video, image, skipped, lastHealth, isInstanceReset } = params
   const generationVideo = generationModels(video)
   const generationImage = generationModels(image)
 
@@ -79,6 +80,7 @@ export function testSucceeded(params: TestSucceededParams): EndpointTestResult {
     instanceId: instanceIdOf(health.instance_id),
     lastHealth,
     warnings: uniq([...warnings, ...health.feature_warnings]),
+    skippedModels: [...skipped],
   }
 }
 
@@ -103,5 +105,6 @@ export function testFailed(message: string): EndpointTestResult {
     instanceId: null,
     lastHealth: null,
     warnings: [],
+    skippedModels: [],
   }
 }

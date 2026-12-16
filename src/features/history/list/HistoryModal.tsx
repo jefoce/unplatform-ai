@@ -1,13 +1,13 @@
 'use client'
 
 import { type ReactNode, useEffect, useRef } from 'react'
-import { isFunction, isNil } from 'lodash-es'
+import { isNil } from 'lodash-es'
 import { useShallow } from 'zustand/react/shallow'
 
 import { DETAILS_MIN_WIDTH } from '@/core/constants'
 import { cancelGeneration } from '@/features/generator/generate/cancel-generation'
-import { useHistoryVersionStore } from '@/features/shared/history-version-store'
 import { useHistoryViewerStore } from '@/features/shared/history-viewer-store'
+import { scheduleViewerVersionClear } from '@/features/viewers/close-viewers'
 import { blurThumbUrl } from '@/lib/api/media-urls'
 import { cn } from '@/lib/cn'
 import { type HistoryItem, isVideoItem, posterSrc } from '@/lib/feed/output-items'
@@ -61,46 +61,10 @@ function stageBackdrop(item: HistoryItem, poster: string | undefined) {
   return { kind: 'image' as const, src: poster }
 }
 
-const VERSION_CLEAR_IDLE_TIMEOUT_MS = 1_000
-
-let versionClearIdle: number | null = null
-let versionClearTimer: number | null = null
-
-function clearVersionsIfClosed(): void {
-  versionClearIdle = null
-  versionClearTimer = null
-
-  if (isNil(useHistoryViewerStore.getState().selectedId)) {
-    useHistoryVersionStore.getState().clear()
-  }
-}
-
-function scheduleVersionClear(): void {
-  if (!isNil(versionClearIdle) && isFunction(window.cancelIdleCallback)) {
-    window.cancelIdleCallback(versionClearIdle)
-    versionClearIdle = null
-  }
-
-  if (!isNil(versionClearTimer)) {
-    window.clearTimeout(versionClearTimer)
-    versionClearTimer = null
-  }
-
-  if (isFunction(window.requestIdleCallback)) {
-    versionClearIdle = window.requestIdleCallback(clearVersionsIfClosed, {
-      timeout: VERSION_CLEAR_IDLE_TIMEOUT_MS,
-    })
-
-    return
-  }
-
-  versionClearTimer = window.setTimeout(clearVersionsIfClosed, 0)
-}
-
 function handleOpenChange(isNextOpen: boolean): void {
   if (!isNextOpen) {
     useHistoryViewerStore.getState().close()
-    scheduleVersionClear()
+    scheduleViewerVersionClear()
   }
 }
 

@@ -9,7 +9,11 @@ import { discountLabel } from '@/ui/Price'
 import { Tooltip } from '@/ui/Tooltip'
 
 import { iconFor } from './icon-for'
+import { PanelToolCardError } from './PanelToolCardError'
 import type { PickerKind, PickerRow } from './picker-groups'
+
+const PANEL_TRIGGER_CLASSES =
+  'flex w-full items-center justify-between rounded-control glass-control px-4 py-3 text-left hover:bg-hover-strong'
 
 export type ModelPickerVariant = 'panel' | 'bar'
 
@@ -20,6 +24,7 @@ interface ModelPickerTriggerProps {
   kind: PickerKind
   variant?: ModelPickerVariant
   priceHint?: string | null
+  toolError?: string | null
 }
 
 function isWarning(model: PickerRow): boolean {
@@ -50,11 +55,31 @@ function withPriceHint(trigger: ReactNode, priceHint?: string | null): ReactNode
   return <Tooltip content={priceHint}>{trigger}</Tooltip>
 }
 
+function toolErrorOf(isTool: boolean, toolError: string | null | undefined): string | null {
+  if (!isTool) {
+    return null
+  }
+
+  if (isNil(toolError)) {
+    return null
+  }
+
+  return toolError
+}
+
+function panelButtonClass(error: string | null): string {
+  if (isNil(error)) {
+    return PANEL_TRIGGER_CLASSES
+  }
+
+  return `${PANEL_TRIGGER_CLASSES} pb-10`
+}
+
 /**
  * Button that opens the model picker, with the custom endpoint badge.
  */
 export function ModelPickerTrigger(props: ModelPickerTriggerProps) {
-  const { model, title, discount, kind, variant = 'panel', priceHint } = props
+  const { model, title, discount, kind, variant = 'panel', priceHint, toolError } = props
   const label = discountLabel(discount)
   const hint = staleHint(model)
   const hasHint = !isNil(hint)
@@ -97,28 +122,33 @@ export function ModelPickerTrigger(props: ModelPickerTriggerProps) {
   const isTool = !isNil(model.toolKind)
   const kindLabel = isTool ? 'Tool' : 'Model'
 
+  const error = toolErrorOf(isTool, toolError)
+
   const trigger = (
-    <PopoverTrigger asChild>
-      <button
-        type="button"
-        data-model-chip
-        data-demo-model-trigger={kind}
-        className="flex w-full items-center justify-between rounded-control glass-control px-4 py-3 text-left hover:bg-hover-strong"
-      >
-        <span className="flex flex-col">
-          <span className="flex items-center gap-2 text-xs text-fg-2">
-            {kindLabel}
-            {!isNil(label) && <span className="text-xxs text-accent">{label}</span>}
+    <div className="relative" data-tool-card="">
+      <PopoverTrigger asChild>
+        <button
+          type="button"
+          data-model-chip
+          data-demo-model-trigger={kind}
+          className={panelButtonClass(error)}
+        >
+          <span className="flex flex-col">
+            <span className="flex items-center gap-2 text-xs text-fg-2">
+              {kindLabel}
+              {!isNil(label) && <span className="text-xxs text-accent">{label}</span>}
+            </span>
+            <span className="flex items-center gap-1.5 text-sm font-medium">
+              {iconFor(model, 14)}
+              {title}
+              {isWarning(model) && warning}
+            </span>
           </span>
-          <span className="flex items-center gap-1.5 text-sm font-medium">
-            {iconFor(model, 14)}
-            {title}
-            {isWarning(model) && warning}
-          </span>
-        </span>
-        <ChevronRight size={16} className="text-fg-2" aria-hidden />
-      </button>
-    </PopoverTrigger>
+          <ChevronRight size={16} className="text-fg-2" aria-hidden />
+        </button>
+      </PopoverTrigger>
+      <PanelToolCardError message={error} />
+    </div>
   )
 
   return withPriceHint(trigger, priceHint)

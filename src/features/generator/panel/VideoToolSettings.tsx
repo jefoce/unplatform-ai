@@ -35,7 +35,7 @@ export function VideoToolSettings(props: VideoToolSettingsProps) {
             sources={settings.list}
             source={settings.shownSource}
             onSelect={settings.handleModelSelect}
-            onDownloadModels={settings.download.openFor}
+            onDownloadModels={settings.handleDownloadModels}
           />
         )}
 

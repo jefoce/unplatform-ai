@@ -37,6 +37,7 @@ function endpoint(): EndpointOverviewEntry {
     imageCount: 1,
     servesNoModels: false,
     featureWarnings: [],
+    skippedModels: [],
     isInstanceReset: false,
     tokenHint: null,
     hasToken: false,

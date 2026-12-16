@@ -1,5 +1,6 @@
 'use client'
 
+import { useState } from 'react'
 import { isNil } from 'lodash-es'
 import { ChevronDown } from 'lucide-react'
 
@@ -27,12 +28,19 @@ export function VideoToolModel(props: VideoToolModelProps) {
     label = modelOptionLabel(props.source)
   }
 
+  const [isOpen, setIsOpen] = useState(false)
+
   const handleDownload = (modelId: string): void => {
     props.onDownloadModels([modelId])
   }
 
+  const handleSelect = (value: string): void => {
+    props.onSelect(value)
+    setIsOpen(false)
+  }
+
   return (
-    <Popover>
+    <Popover open={isOpen} onOpenChange={setIsOpen}>
       <SettingsTrigger ariaLabel="Tool model" title={label}>
         <span className="min-w-0 truncate">{label}</span>
         <ChevronDown size={12} aria-hidden className="ml-auto shrink-0" />
@@ -42,7 +50,7 @@ export function VideoToolModel(props: VideoToolModelProps) {
           label="Model"
           sources={props.sources}
           activeKey={toolSourceKeyOrNull(props.source)}
-          onSelect={props.onSelect}
+          onSelect={handleSelect}
           onDownload={handleDownload}
         />
       </PopoverContent>

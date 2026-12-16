@@ -4,7 +4,7 @@ import { isNil } from 'lodash-es'
 
 import { isOneOf } from '@/core/guards'
 import type { UpaiToolOption } from '@/core/protocol/upai-tools'
-import { RESTORE_KINDS } from '@/core/tools/restore'
+import { RESTORE_KINDS, restoreDownloadIdsFor } from '@/core/tools/restore'
 import type { ToolKind } from '@/core/tools/tool-kind'
 import { RESTORE_KIND_SPEC } from '@/core/tools/tool-option-choice-specs'
 import { FOCUS_SPEC } from '@/core/tools/tool-option-number-specs'
@@ -20,9 +20,10 @@ import type {
 } from '@/core/tools/tool-option-spec-types'
 import { toolEngineKey, toolOptionSpecs } from '@/core/tools/tool-option-specs'
 import type { ToolAvailabilityEntry } from '@/core/tools/tool-types'
+import { useRestoreOptionSources } from '@/features/tools/restore-options'
 import { pickToolSource } from '@/features/tools/tool-sources'
 import { useToolModelDownload } from '@/features/tools/use-tool-model-download'
-import { useToolSources } from '@/features/tools/use-tool-sources'
+import { type ToolSources, useToolSources } from '@/features/tools/use-tool-sources'
 
 import { withToolInputs } from '../generate/tool-bar-body'
 import { sourcesForTool } from '../generate/tool-bar-sources'
@@ -67,6 +68,84 @@ function isChoiceSpec(spec: KindedSpec): spec is ToolChoiceSpec {
 
 function isNumberSpec(spec: KindedSpec): spec is ToolNumberSpec {
   return spec.kind === 'number'
+}
+
+function choiceSpecsFor(specs: readonly KindedSpec[], toolKind: ToolKind): ToolChoiceSpec[] {
+  return specs.filter(isChoiceSpec).filter((spec) => {
+    return toolKind !== 'restore' || spec.id !== RESTORE_KIND_SPEC.id
+  })
+}
+
+interface ToolModelIdsParams {
+  modelIds: string[]
+  toolKind: ToolKind
+}
+
+function toolModelIds(params: ToolModelIdsParams): string[] {
+  const { modelIds, toolKind } = params
+
+  if (toolKind !== 'restore') {
+    return modelIds
+  }
+
+  const ids: string[] = []
+
+  for (const modelId of modelIds) {
+    ids.push(...restoreDownloadIdsFor(modelId))
+  }
+
+  return ids
+}
+
+function strengthPatchOf(
+  specs: readonly ToolNumberSpec[],
+  value: ToolOptionValue,
+): Record<string, unknown> | null {
+  const spec = specs.find((candidate) => {
+    return candidate.id === 'strength'
+  })
+
+  if (isNil(spec)) {
+    return null
+  }
+
+  return spec.inputPatch(Number(value))
+}
+
+type ToolOptionValues = Record<string, ToolOptionValue>
+
+type OptionValuesBySource = Record<string, ToolOptionValues>
+
+interface ExtraValuesParams {
+  extraOptions: UpaiToolOption[]
+  optionValuesBySource: OptionValuesBySource
+  sourceKey: string
+}
+
+function extraValuesOf(params: ExtraValuesParams): Record<string, ToolOptionValue> {
+  const { extraOptions, optionValuesBySource, sourceKey } = params
+
+  return {
+    ...defaultOptionValues(extraOptions),
+    ...(optionValuesBySource[sourceKey] ?? {}),
+  }
+}
+
+interface UseVideoToolListParams {
+  sources: ToolSources
+  toolKind: ToolKind
+}
+
+function useVideoToolList(params: UseVideoToolListParams): ToolAvailabilityEntry[] {
+  const { sources, toolKind } = params
+  const baseList = sourcesForTool(sources, toolKind)
+
+  return useRestoreOptionSources({
+    sources: baseList,
+    media: 'video',
+    hasColor: false,
+    isEnabled: toolKind === 'restore',
+  })
 }
 
 export function strengthOptionOf(
@@ -122,18 +201,18 @@ export function useVideoToolSettings(params: UseVideoToolSettingsParams) {
     return state.setOptionValue
   })
 
-  const list = sourcesForTool(sources, toolKind)
+  const list = useVideoToolList({ sources, toolKind })
+
   const shownSource = source ?? pickToolSource({ sources: list, sourceKey: null })
   const sourceKey = toolEngineKey(source)
   const specs = toolOptionSpecs(toolKind)
-  const choiceSpecs = specs.filter(isChoiceSpec)
+
+  const choiceSpecs = choiceSpecsFor(specs, toolKind)
+
   const numberSpecs = specs.filter(isNumberSpec)
   const extraOptions = extraToolOptions(toolKind, source)
 
-  const extraValues = {
-    ...defaultOptionValues(extraOptions),
-    ...(optionValuesBySource[sourceKey] ?? {}),
-  }
+  const extraValues = extraValuesOf({ extraOptions, optionValuesBySource, sourceKey })
 
   const handlePatch = (patch: Record<string, unknown>): void => {
     if (isNil(inputs)) {
@@ -152,12 +231,10 @@ export function useVideoToolSettings(params: UseVideoToolSettingsParams) {
   }
 
   const handleStrength = (_name: string, value: ToolOptionValue): void => {
-    const spec = numberSpecs.find((candidate) => {
-      return candidate.id === 'strength'
-    })
+    const patch = strengthPatchOf(numberSpecs, value)
 
-    if (!isNil(spec)) {
-      handlePatch(spec.inputPatch(Number(value)))
+    if (!isNil(patch)) {
+      handlePatch(patch)
     }
   }
 
@@ -173,12 +250,17 @@ export function useVideoToolSettings(params: UseVideoToolSettingsParams) {
     setOptionValue({ sourceKey, name, value })
   }
 
+  const handleDownloadModels = (modelIds: string[]): void => {
+    download.openFor(toolModelIds({ modelIds, toolKind }))
+  }
+
   return {
     inputs,
     source,
     shownSource,
     list,
     download,
+    handleDownloadModels,
     choiceSpecs,
     numberSpecs,
     extraOptions,
