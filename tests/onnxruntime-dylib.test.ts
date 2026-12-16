@@ -262,8 +262,9 @@ async function countPhysicalLibs(dir: string): Promise<number> {
 /**
  * Stages a darwin-shaped binding for the target and asserts the non-Windows
  * layout: the versioned name and the traced copy are symlinks to one file.
+ * The host platform override applies only to the layout assertions, not the tar spawn.
  */
-async function expectSymlinkedTarget(platform: string): Promise<void> {
+async function expectSymlinkedTarget(platform: string, hostPlatform: string): Promise<void> {
   const arch = platform === 'darwin' ? 'arm64' : 'x64'
   const root = await tempDir()
   const resources = path.join(root, 'resources')
@@ -281,19 +282,31 @@ async function expectSymlinkedTarget(platform: string): Promise<void> {
   await fs.writeFile(path.join(sourceBin, 'libonnxruntime.1.dylib'), 'runtime-bytes')
   await fs.writeFile(path.join(sourceBin, 'libonnxruntime.1.31.1.dylib'), 'runtime-bytes')
 
-  await canonicalizeOnnxRuntime({
-    resourcesDir: resources,
-    sourceBin,
-    binRelative,
-    target: { platform, arch },
-  })
+  const original = Object.getOwnPropertyDescriptor(process, 'platform')
 
-  const canonicalBin = path.join(canonical, binRelative)
-  const versioned = await fs.lstat(path.join(canonicalBin, 'libonnxruntime.1.31.1.dylib'))
+  if (!original) {
+    throw new Error('process.platform has no descriptor')
+  }
 
-  expect(versioned.isSymbolicLink()).toBe(true)
-  expect((await fs.lstat(hashed)).isSymbolicLink()).toBe(true)
-  expect(await countPhysicalLibs(resources)).toBe(1)
+  Object.defineProperty(process, 'platform', { value: hostPlatform, configurable: true })
+
+  try {
+    await canonicalizeOnnxRuntime({
+      resourcesDir: resources,
+      sourceBin,
+      binRelative,
+      target: { platform, arch },
+    })
+
+    const canonicalBin = path.join(canonical, binRelative)
+    const versioned = await fs.lstat(path.join(canonicalBin, 'libonnxruntime.1.31.1.dylib'))
+
+    expect(versioned.isSymbolicLink()).toBe(true)
+    expect((await fs.lstat(hashed)).isSymbolicLink()).toBe(true)
+    expect(await countPhysicalLibs(resources)).toBe(1)
+  } finally {
+    Object.defineProperty(process, 'platform', original)
+  }
 
   await packArchive(resources, archive)
   await fs.mkdir(out)
@@ -304,26 +317,14 @@ async function expectSymlinkedTarget(platform: string): Promise<void> {
 
 describe('canonicalizeOnnxRuntime by target', () => {
   it('symlinks the traced copy on a darwin target', async () => {
-    await expectSymlinkedTarget('darwin')
+    await expectSymlinkedTarget('darwin', process.platform)
   })
 
   it('symlinks the traced copy on a linux target', async () => {
-    await expectSymlinkedTarget('linux')
+    await expectSymlinkedTarget('linux', process.platform)
   })
 
   it('keeps the darwin layout when the host is win32', async () => {
-    const original = Object.getOwnPropertyDescriptor(process, 'platform')
-
-    if (!original) {
-      throw new Error('process.platform has no descriptor')
-    }
-
-    Object.defineProperty(process, 'platform', { value: 'win32', configurable: true })
-
-    try {
-      await expectSymlinkedTarget('darwin')
-    } finally {
-      Object.defineProperty(process, 'platform', original)
-    }
+    await expectSymlinkedTarget('darwin', 'win32')
   })
 })
