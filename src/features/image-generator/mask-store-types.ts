@@ -9,6 +9,7 @@ import type { ApplyMaskSetParams } from './mask-set'
 
 export interface MaskActions {
   setMaskPrimary: (item: UploadItem, sourceRecordId?: string) => void
+  retargetMaskPrimary: (item: UploadItem, sourceRecordId?: string) => void
   restoreMask: (params: RestoreMaskParams) => void
   detachMask: () => void
   clearMask: () => void

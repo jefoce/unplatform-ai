@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useRef } from 'react'
+import { useEffect, useLayoutEffect, useRef } from 'react'
 import { isNil } from 'lodash-es'
 
 import { useMaskRefsStore } from '@/features/shared/mask-refs-store'
@@ -34,18 +34,18 @@ function useCancelOnEscape(params: CancelOnEscapeParams): void {
   const { isOpen, onCancel } = params
   const cancelRef = useRef(onCancel)
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     cancelRef.current = onCancel
   })
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!isOpen) {
       return
     }
 
-    // Radix layers above the dialog read Escape first, so the editor cancels
-    // here unless the key belongs to a portal popover or field on top of it.
-    const handleKeyDown = (event: KeyboardEvent) => {
+    // Layout effects attach before the editor is visible, so an Escape sent at
+    // once still reaches the guard. Portal popovers handle their own Escape.
+    const handleKeyDown = (event: KeyboardEvent): void => {
       if (event.key !== 'Escape' || event.defaultPrevented) {
         return
       }

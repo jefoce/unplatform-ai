@@ -144,7 +144,9 @@ describe('mask editor portal events', () => {
 
     expect(onToolChange).not.toHaveBeenCalled()
   })
+})
 
+describe('mask editor Escape cancel', () => {
   it('cancels the editor on Escape while a toolbar tooltip is open', () => {
     openEditor()
     render(<MaskEditMode />)
@@ -153,6 +155,19 @@ describe('mask editor portal events', () => {
 
     fireEvent.focus(brush)
     fireEvent.keyDown(brush, { key: 'Escape', code: 'Escape' })
+
+    expect(useMaskEditorStore.getState().request).toBeNull()
+  })
+
+  it('cancels the editor on Escape when focus sits outside the dialog', () => {
+    openEditor()
+    render(<MaskEditMode />)
+
+    const pageButton = document.createElement('button')
+
+    document.body.append(pageButton)
+    pageButton.focus()
+    fireEvent.keyDown(pageButton, { key: 'Escape', code: 'Escape' })
 
     expect(useMaskEditorStore.getState().request).toBeNull()
   })
@@ -177,7 +192,9 @@ describe('mask editor portal events', () => {
 
     expect(useMaskEditorStore.getState().request).toBeNull()
   })
+})
 
+describe('mask editor Escape popover', () => {
   it('closes an open text field popover first and then the editor on Escape', async () => {
     const widthSpy = vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(400)
     const heightSpy = vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(400)
@@ -206,7 +223,9 @@ describe('mask editor portal events', () => {
     widthSpy.mockRestore()
     heightSpy.mockRestore()
   })
+})
 
+describe('mask editor Space portal guard', () => {
   it('does not pan when Space is pressed in a portal field or control', () => {
     openEditor()
     render(<MaskEditMode />)
@@ -214,8 +233,11 @@ describe('mask editor portal events', () => {
     const board = document.querySelector('[data-mask-stage] > div')
     const field = document.createElement('textarea')
     const portalButton = document.createElement('button')
+    const portal = document.createElement('div')
 
-    document.body.append(field, portalButton)
+    portal.setAttribute('data-radix-popper-content-wrapper', '')
+    portal.append(field, portalButton)
+    document.body.append(portal)
 
     fireEvent.keyDown(window, { code: 'Space' })
     expect(board?.className).toContain('cursor-grab')

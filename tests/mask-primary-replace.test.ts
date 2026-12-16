@@ -145,6 +145,32 @@ describe('mask primary replace', () => {
 
     expect(mocks.deleteMaskFiles).toHaveBeenCalledWith(['mask-one'])
   })
+
+  it('retargets a newer upload from the same record without asking', async () => {
+    useImageGeneratorStore.setState({ maskSourceRecordId: 'record-1' })
+
+    const isChosen = await chooseMaskPrimary(
+      {
+        ...upload('next'),
+        sourceRecordId: 'record-1',
+        refVersionId: 'version-2',
+      },
+      'record-1',
+    )
+
+    const state = useImageGeneratorStore.getState()
+
+    expect(isChosen).toBe(true)
+    expect(mocks.confirm).not.toHaveBeenCalled()
+    expect(state.maskPrimaryImageId).toBe('next')
+    expect(state.maskSourceRecordId).toBe('record-1')
+    expect(state.maskDoc?.primaryImageId).toBe('next')
+    expect(state.maskDoc?.primaryVersionId).toBe('version-2')
+    expect(state.maskDoc?.areas).toHaveLength(1)
+    expect(state.masks).toEqual(['data:image/png;base64,AAAA'])
+    expect(state.prompt).toBe('built:with areas')
+    expect(mocks.deleteMaskFiles).not.toHaveBeenCalled()
+  })
 })
 
 describe('mask restore over an existing mask', () => {

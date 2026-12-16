@@ -16,8 +16,29 @@ import { createImageOutputUpload } from '@/lib/api/images'
 import { toastError } from '@/lib/notify'
 import { confirmAction } from '@/ui/confirm'
 
+import type { MaskState } from './mask-store-types'
 import { currentImagePreset } from './preset'
 import { useImageGeneratorStore } from './store'
+
+function currentMaskRecordId(state: MaskState): string | null {
+  if (!isNil(state.maskSourceRecordId)) {
+    return state.maskSourceRecordId
+  }
+
+  if (isNil(state.maskPrimaryImageId)) {
+    return null
+  }
+
+  return state.uploadsById[state.maskPrimaryImageId]?.sourceRecordId ?? null
+}
+
+function keepsMaskForRecord(state: MaskState, nextRecordId: string | null): boolean {
+  if (isNil(state.maskPrimaryImageId) || isNil(state.maskDoc) || isNil(nextRecordId)) {
+    return false
+  }
+
+  return currentMaskRecordId(state) === nextRecordId
+}
 
 /**
  * Sets the mask image, asking first when one is already active. A picked
@@ -25,6 +46,13 @@ import { useImageGeneratorStore } from './store'
  */
 export async function chooseMaskPrimary(item: UploadItem, recordId?: string): Promise<boolean> {
   const state = useImageGeneratorStore.getState()
+  const nextRecordId = recordId ?? item.sourceRecordId ?? null
+
+  if (keepsMaskForRecord(state, nextRecordId)) {
+    useImageGeneratorStore.getState().retargetMaskPrimary(item, nextRecordId ?? undefined)
+
+    return true
+  }
 
   if (!isNil(state.maskPrimaryImageId) && state.maskPrimaryImageId !== item.id) {
     const isReplaced = await confirmAction({
@@ -40,7 +68,7 @@ export async function chooseMaskPrimary(item: UploadItem, recordId?: string): Pr
     }
   }
 
-  useImageGeneratorStore.getState().setMaskPrimary(item, recordId ?? item.sourceRecordId)
+  useImageGeneratorStore.getState().setMaskPrimary(item, nextRecordId ?? undefined)
 
   return true
 }

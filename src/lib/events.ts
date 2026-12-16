@@ -2,6 +2,7 @@ import { isNil } from 'lodash-es'
 
 const EDITOR_SCOPE_SELECTOR = '[data-mask-editor], [data-clean-up-editor]'
 const DIALOG_SELECTOR = '[role="dialog"], [role="alertdialog"]'
+const OVERLAY_SELECTOR = `${DIALOG_SELECTOR}, [data-radix-popper-content-wrapper]`
 
 interface OwnEvent {
   currentTarget: Element
@@ -38,5 +39,9 @@ export function isEditorPortalTarget(target: EventTarget | null): boolean {
     return false
   }
 
-  return !dialog.contains(target)
+  if (dialog.contains(target)) {
+    return false
+  }
+
+  return !isNil(target.closest(OVERLAY_SELECTOR))
 }

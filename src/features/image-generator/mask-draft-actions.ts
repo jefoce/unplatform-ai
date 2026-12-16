@@ -1,4 +1,4 @@
-import { compact, keyBy, omit } from 'lodash-es'
+import { compact, isNil, keyBy, omit } from 'lodash-es'
 
 import { regionsFromCount } from '@/core/mask/regions'
 import type { UploadItem } from '@/core/schemas/upload-item'
@@ -157,16 +157,49 @@ function setMasksAction(action: SetMasksActionParams): void {
   useMaskRegionsStore.setState({ regions })
 }
 
+interface RetargetMaskPrimaryActionParams {
+  set: MaskSetState
+  get: MaskGetState
+  item: UploadItem
+  sourceRecordId?: string
+}
+
+function retargetMaskPrimaryAction(action: RetargetMaskPrimaryActionParams): void {
+  const { set, get, item, sourceRecordId } = action
+  const previous = get()
+  const doc = previous.maskDoc
+  const previousId = previous.maskPrimaryImageId
+
+  if (isNil(doc) || isNil(previousId) || previousId === item.id) {
+    return
+  }
+
+  const uploadsById = omit(previous.uploadsById, previousId)
+
+  set({
+    maskPrimaryImageId: item.id,
+    maskSourceRecordId: sourceRecordId ?? previous.maskSourceRecordId ?? null,
+    maskDoc: { ...doc, primaryImageId: item.id, primaryVersionId: item.refVersionId ?? null },
+    uploadsById: { ...uploadsById, [item.id]: item },
+  })
+}
+
 export function createMaskDraftActions(
   set: MaskSetState,
   get: MaskGetState,
-): Pick<MaskActions, 'setMaskPrimary' | 'restoreMask' | 'detachMask' | 'clearMask' | 'setMasks'> {
+): Pick<
+  MaskActions,
+  'setMaskPrimary' | 'retargetMaskPrimary' | 'restoreMask' | 'detachMask' | 'clearMask' | 'setMasks'
+> {
   return {
     restoreMask: (params) => {
       restoreMaskAction({ set, get, params })
     },
     setMaskPrimary: (item, sourceRecordId) => {
       setMaskPrimaryAction({ set, get, item, sourceRecordId })
+    },
+    retargetMaskPrimary: (item, sourceRecordId) => {
+      retargetMaskPrimaryAction({ set, get, item, sourceRecordId })
     },
     detachMask: () => {
       detachMaskAction({ set, get })
