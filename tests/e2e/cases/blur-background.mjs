@@ -79,7 +79,7 @@ async function blurCase(context) {
       }
     })()`)
 
-    if (panel === null || panel.value !== '40' || panel.primaryCount !== 1) {
+    if (panel === null || panel.value !== '50' || panel.primaryCount !== 1) {
       throw new Error(`The Blur panel is wrong: ${JSON.stringify(panel)}`)
     }
   } finally {
