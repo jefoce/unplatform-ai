@@ -256,6 +256,39 @@ interface CleanExpectation {
   refIds: string[]
   chipCount: number
   maskSavedPrompt?: string | null
+  keeps?: string[]
+}
+
+type CleanField = Exclude<keyof CleanExpectation, 'keeps' | 'promptContains' | 'promptLacks'>
+
+function readClean(): CleanExpectation {
+  const state = useImageGeneratorStore.getState()
+
+  return {
+    maskPrimaryImageId: state.maskPrimaryImageId ?? null,
+    maskSourceRecordId: state.maskSourceRecordId ?? null,
+    maskDoc: state.maskDoc ?? null,
+    maskMode: state.maskMode,
+    masks: state.masks,
+    prompt: state.prompt,
+    uploadIds: Object.keys(state.uploadsById).sort(),
+    regionRefIds: useMaskRegionsStore.getState().regions.map((region) => {
+      return region.refIds
+    }),
+    refIds: useMaskRefsStore.getState().items.map((item) => {
+      return item.id
+    }),
+    chipCount: maskRefIdsOf(state.maskDoc ?? null).length,
+    maskSavedPrompt: state.maskSavedPrompt,
+  }
+}
+
+function expectKeeps(fields: CleanField[], expected?: Partial<CleanExpectation>) {
+  const current = readClean()
+
+  for (const field of fields) {
+    expect(current[field]).toEqual(expected?.[field] ?? seedSnapshot.values[field])
+  }
 }
 
 function expectClean(patch: CleanExpectation) {
@@ -297,7 +330,32 @@ function expectClean(patch: CleanExpectation) {
   if ('maskSavedPrompt' in patch) {
     expect(state.maskSavedPrompt).toBe(patch.maskSavedPrompt)
   }
+
+  for (const field of patch.keeps ?? []) {
+    const value = readClean()[field as CleanField]
+
+    if (field === 'prompt' && patch.prompt === undefined && patch.promptContains !== undefined) {
+      expect(String(value)).toContain(patch.promptContains)
+      continue
+    }
+
+    expect(value).toEqual(patch[field as CleanField])
+  }
 }
+
+const CLEAN_FIELDS: CleanField[] = [
+  'maskPrimaryImageId',
+  'maskSourceRecordId',
+  'maskDoc',
+  'maskMode',
+  'masks',
+  'prompt',
+  'uploadIds',
+  'regionRefIds',
+  'refIds',
+  'chipCount',
+  'maskSavedPrompt',
+]
 
 function expectUntouched(overrides: Partial<CleanExpectation> = {}) {
   const { doc } = seedSnapshot
@@ -309,16 +367,19 @@ function expectUntouched(overrides: Partial<CleanExpectation> = {}) {
     maskMode: maskModeOf(),
     masks: ['mask-1', 'mask-2'],
     prompt: seedSnapshot.prompt,
-    uploadIds: [PRIMARY_ID, EXTRA_ID, EXTRA2_ID],
+    uploadIds: [PRIMARY_ID, EXTRA_ID, EXTRA2_ID].sort(),
     regionRefIds: [[EXTRA_ID], [EXTRA2_ID]],
     refIds: [EXTRA_ID, EXTRA2_ID],
     chipCount: 2,
     maskSavedPrompt: 'the user text',
+    keeps: CLEAN_FIELDS.filter((field) => {
+      return !(field in overrides)
+    }),
     ...overrides,
   })
 }
 
-let seedSnapshot: { doc: MaskDoc; prompt: string }
+let seedSnapshot: { doc: MaskDoc; prompt: string; values: CleanExpectation }
 
 function editorRequest(uploadId: string) {
   return {
@@ -403,8 +464,25 @@ beforeEach(() => {
   useMaskEditorStore.setState({ request: null, sessionId: 0 })
   useToolModeStore.getState().exit()
   const seeded = seedMaskState()
+  const state = useImageGeneratorStore.getState()
 
-  seedSnapshot = { doc: seeded.doc, prompt: useImageGeneratorStore.getState().prompt }
+  seedSnapshot = {
+    doc: seeded.doc,
+    prompt: state.prompt,
+    values: {
+      maskPrimaryImageId: PRIMARY_ID,
+      maskSourceRecordId: 'record-1',
+      maskDoc: seeded.doc,
+      maskMode: maskModeOf(),
+      masks: ['mask-1', 'mask-2'],
+      prompt: state.prompt,
+      uploadIds: [PRIMARY_ID, EXTRA_ID, EXTRA2_ID].sort(),
+      regionRefIds: [[EXTRA_ID], [EXTRA2_ID]],
+      refIds: [EXTRA_ID, EXTRA2_ID],
+      chipCount: 2,
+      maskSavedPrompt: 'the user text',
+    },
+  }
 })
 
 afterEach(() => {
@@ -431,6 +509,7 @@ describe('mask cleanup table', () => {
       refIds: [],
       chipCount: 0,
       maskSavedPrompt: null,
+      keeps: [],
     })
   })
 
@@ -457,6 +536,7 @@ describe('mask cleanup table', () => {
       refIds: [],
       chipCount: 0,
       maskSavedPrompt: 'the user text',
+      keeps: ['prompt', 'maskSavedPrompt'],
     })
   })
 
@@ -475,6 +555,7 @@ describe('mask cleanup table', () => {
       refIds: [],
       chipCount: 0,
       maskSavedPrompt: null,
+      keeps: ['prompt'],
     })
   })
 
@@ -509,6 +590,7 @@ describe('mask cleanup table', () => {
     ).toEqual([[EXTRA2_ID]])
 
     expect(maskRefIdsOf(state.maskDoc).length).toBe(1)
+    expectKeeps(['maskPrimaryImageId', 'maskSourceRecordId'])
   })
 
   it('Remove reference', async () => {
@@ -532,6 +614,7 @@ describe('mask cleanup table', () => {
     expect(state.uploadsById[EXTRA_ID]).toBeUndefined()
     expect(useMaskRegionsStore.getState().regions[0]?.refIds).toEqual([])
     expect(maskRefIdsOf(state.maskDoc)).toEqual([EXTRA2_ID])
+    expectKeeps(['maskPrimaryImageId', 'maskSourceRecordId'])
   })
 
   it('Delete layer', async () => {
@@ -562,6 +645,7 @@ describe('mask cleanup table', () => {
     ).toEqual([[EXTRA_ID]])
 
     expect(maskRefIdsOf(state.maskDoc).length).toBe(1)
+    expectKeeps(['maskPrimaryImageId', 'maskSourceRecordId'])
   })
 
   it('Cancel editor', async () => {
@@ -638,6 +722,7 @@ describe('mask cleanup table', () => {
     expect(useImageGeneratorStore.getState().maskDoc).toEqual(seedSnapshot.doc)
     useToolModeStore.getState().exit()
     expect(useImageGeneratorStore.getState().maskDoc).toEqual(seedSnapshot.doc)
+    expectKeeps(['maskPrimaryImageId', 'maskSourceRecordId', 'maskDoc'])
   })
 
   it('Reuse', async () => {
@@ -673,7 +758,6 @@ describe('mask cleanup table', () => {
           prompt: 'reused prompt',
           references: [],
           maskPrimaryImageId: PRIMARY_ID,
-          maskSourceRecordId: 'reused-record',
           maskDoc: reused,
           maskMode: maskModeOf(),
           masks: ['mask-1', 'mask-2'],
@@ -684,7 +768,7 @@ describe('mask cleanup table', () => {
     const state = useImageGeneratorStore.getState()
 
     expect(state.maskPrimaryImageId).toBe(PRIMARY_ID)
-    expect(state.maskSourceRecordId).toBe('reused-record')
+    expect(state.maskSourceRecordId).toBe(base.recordId)
     expect(state.maskDoc).toEqual(reused)
     expect(state.prompt).not.toContain(OLD_AREA_TEXT)
     expect(Object.keys(state.uploadsById).sort()).toEqual([PRIMARY_ID, EXTRA_ID, EXTRA2_ID].sort())
@@ -698,6 +782,12 @@ describe('mask cleanup table', () => {
 
     expect(useMaskRefsStore.getState().items).toEqual([])
     expect(maskRefIdsOf(state.maskDoc).length).toBe(2)
+
+    expectKeeps(['maskPrimaryImageId', 'maskSourceRecordId', 'maskDoc'], {
+      maskPrimaryImageId: PRIMARY_ID,
+      maskSourceRecordId: base.recordId,
+      maskDoc: reused,
+    })
   })
 
   it('Delete record', async () => {
@@ -717,6 +807,7 @@ describe('mask cleanup table', () => {
       refIds: [],
       chipCount: 0,
       maskSavedPrompt: null,
+      keeps: ['prompt'],
     })
   })
 
@@ -750,6 +841,7 @@ describe('mask cleanup table', () => {
       refIds: [],
       chipCount: 0,
       maskSavedPrompt: null,
+      keeps: ['prompt'],
     })
   })
 
@@ -790,6 +882,7 @@ describe('mask cleanup table', () => {
       refIds: [],
       chipCount: 0,
       maskSavedPrompt: 'the user text',
+      keeps: ['prompt', 'maskSavedPrompt'],
     })
   })
 })
