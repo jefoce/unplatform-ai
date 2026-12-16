@@ -14,9 +14,16 @@ function oldVersionAt() {
 }
 
 async function addVersion(server, record) {
+  const sourceVideo = record.output?.video
+
+  if (sourceVideo === undefined) {
+    throw new Error(`The seeded video ${record.id} has no saved output`)
+  }
+
   const editId = randomUUID()
   const rootId = randomUUID()
   const dir = path.join(server.storageRoot, 'edits', record.id)
+  const editFile = `${editId}.mp4`
   const stack = {
     recordId: record.id,
     coverId: editId,
@@ -37,7 +44,7 @@ async function addVersion(server, record) {
         id: editId,
         parentId: rootId,
         toolId: 'upscale',
-        file: `edits/${record.id}/${editId}.png`,
+        file: `edits/${record.id}/${editFile}`,
         width: 1280,
         height: 720,
         hasAlpha: false,
@@ -49,6 +56,7 @@ async function addVersion(server, record) {
   }
 
   await fs.mkdir(dir, { recursive: true })
+  await fs.copyFile(path.join(server.storageRoot, 'videos', sourceVideo), path.join(dir, editFile))
   await fs.writeFile(path.join(dir, 'stack.json'), JSON.stringify(stack))
   await server.api(`/api/edits/${record.id}/cover`, {
     method: 'PATCH',
@@ -161,7 +169,7 @@ async function captureCardImages(driver, ids) {
     window.__moveCards = {}
     const sources = {}
     for (const id of ids) {
-      const image = document.querySelector('#history-item-' + id + ' img')
+      const image = document.querySelector('#history-item-' + id + ' [data-player-root] img')
       if (!(image instanceof HTMLImageElement)) return null
       window.__moveCards[id] = image
       sources[id] = image.getAttribute('src')
@@ -181,7 +189,7 @@ async function cardImageProblems(driver, ids, sources) {
     `(({ ids, sources }) => {
       const problems = []
       for (const id of ids) {
-        const image = document.querySelector('#history-item-' + id + ' img')
+        const image = document.querySelector('#history-item-' + id + ' [data-player-root] img')
         const kept = window.__moveCards[id]
         if (image !== kept) {
           problems.push(id + ': image node changed')
@@ -201,7 +209,7 @@ async function waitForLoadedCards(driver, ids) {
     `(() => {
       const ids = ${JSON.stringify(ids)}
       return ids.every((id) => {
-        const image = document.querySelector('#history-item-' + id + ' img')
+        const image = document.querySelector('#history-item-' + id + ' [data-player-root] img')
         return image instanceof HTMLImageElement && image.complete && image.naturalWidth > 0
       })
     })()`,
@@ -268,7 +276,7 @@ async function moveKeepsCards(context) {
         )
         await driver.waitFor(
           `(() => {
-            const image = document.querySelector('#history-item-${step.moved.id} img')
+            const image = document.querySelector('#history-item-${step.moved.id} [data-player-root] img')
             return image instanceof HTMLImageElement && image.getAttribute('src') !== ${JSON.stringify(sources[step.moved.id])}
           })()`,
           WAIT_MS,
