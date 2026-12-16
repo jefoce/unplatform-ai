@@ -115,23 +115,29 @@ interface DownloadActivityParams {
 function useDownloadActivity(params: DownloadActivityParams): void {
   const { owner, isStarted, isDone, needed } = params
   const percent = downloadPercentOf(needed)
+  const toolKind = owner?.toolKind ?? null
+  const recordId = owner?.recordId ?? null
 
+  // Callers pass a fresh owner object on every render, so key the effect on its fields.
+  // Otherwise an unrelated rerender clears the failed run activity.
   useEffect(() => {
-    if (isNil(owner)) {
+    if (isNil(toolKind) || isNil(recordId)) {
       return
     }
 
+    const activityOwner = { toolKind, recordId }
+
     if (!isStarted || isDone) {
-      clearToolActivity(owner)
+      clearToolActivity(activityOwner)
 
       return
     }
 
     setToolActivity({
-      ...owner,
+      ...activityOwner,
       activity: { phase: 'downloading', percent, updatedAt: Date.now() },
     })
-  }, [owner, isStarted, isDone, percent])
+  }, [toolKind, recordId, isStarted, isDone, percent])
 }
 
 /**
