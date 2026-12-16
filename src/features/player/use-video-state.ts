@@ -57,7 +57,6 @@ export function useVideoState(params: UseVideoStateParams): VideoApi {
     return () => {
       video.pause()
       video.removeAttribute('src')
-      video.load()
     }
   }, [isActive, src, videoRef])
 
