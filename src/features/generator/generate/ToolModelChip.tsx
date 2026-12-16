@@ -1,8 +1,8 @@
 'use client'
 
+import { useState } from 'react'
 import { isNil } from 'lodash-es'
 import { ChevronDown, Cpu, Download } from 'lucide-react'
-import type { ReactNode } from 'react'
 
 import type { ToolAvailabilityEntry } from '@/core/tools/tool-types'
 import { ModelOptionList } from '@/features/tools/model-option-list'
@@ -21,8 +21,9 @@ interface ToolModelChipProps {
 /**
  * First bar chip: the selected tool model, with its install state.
  */
-export function toolModelChip(props: ToolModelChipProps): ReactNode {
+export function ToolModelChip(props: ToolModelChipProps) {
   const { sources, selected } = props
+  const [isOpen, setIsOpen] = useState(false)
 
   let label = 'Model'
 
@@ -33,8 +34,18 @@ export function toolModelChip(props: ToolModelChipProps): ReactNode {
   const badge = selected?.badge ?? null
   const isMissing = !isNil(selected) && !selected.installed
 
+  const handleSelect = (key: string): void => {
+    props.onSelect(key)
+    setIsOpen(false)
+  }
+
+  const handleDownload = (modelId: string): void => {
+    props.onDownload(modelId)
+    setIsOpen(false)
+  }
+
   return (
-    <Popover>
+    <Popover open={isOpen} onOpenChange={setIsOpen}>
       <PopoverTrigger asChild>
         <Chip size="bar" aria-label="Tool model" title={label}>
           {isNil(badge) && isMissing && <Download size={14} aria-hidden />}
@@ -49,8 +60,8 @@ export function toolModelChip(props: ToolModelChipProps): ReactNode {
           label="Tool model"
           sources={sources}
           activeKey={toolSourceKeyOrNull(selected)}
-          onSelect={props.onSelect}
-          onDownload={props.onDownload}
+          onSelect={handleSelect}
+          onDownload={handleDownload}
         />
       </PopoverContent>
     </Popover>

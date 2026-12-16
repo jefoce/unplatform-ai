@@ -15,8 +15,8 @@ import { useToolSources } from '@/features/tools/use-tool-sources'
 
 import { isModelShown, sourcesForTool } from './tool-bar-sources'
 import { parameterChipFor } from './ToolBarOptionChips'
-import { toolModelChip } from './ToolBarOptionParts'
 import { ToolExtraOptionChips } from './ToolExtraOptionChips'
+import { ToolModelChip } from './ToolModelChip'
 import { useToolBarOptionActions } from './use-tool-bar-option-actions'
 
 interface ToolBarOptionsProps {
@@ -53,12 +53,14 @@ export function ToolBarOptions(props: ToolBarOptionsProps) {
   let modelChip: ReactNode = null
 
   if (isModelShown(toolKind, list.length)) {
-    modelChip = toolModelChip({
-      sources: list,
-      selected: source ?? pickToolSource({ sources: list, sourceKey: null }),
-      onSelect: actions.handleModelSelect,
-      onDownload: handleDownload,
-    })
+    modelChip = (
+      <ToolModelChip
+        sources={list}
+        selected={source ?? pickToolSource({ sources: list, sourceKey: null })}
+        onSelect={actions.handleModelSelect}
+        onDownload={handleDownload}
+      />
+    )
   }
 
   const extraChips = <ToolExtraOptionChips kind={toolKind} source={source} />
