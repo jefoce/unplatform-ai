@@ -212,6 +212,8 @@ Model fields:
 | `capabilities` | object | Accepted inputs and limits. |
 | `workflow` | object or null | Source workflow `{id, name}` when the model came from an export. |
 
+`segment` is image only and fails the export with `segment models must be image kind` when the model kind is `video`, while `upscale`, `remove_background` and `interpolate` follow the model kind for `input_kind` and `output_kind`.
+
 `status` values:
 
 - `ready`: the model runs the current exported workflow.
@@ -357,7 +359,7 @@ Capabilities present for image models:
 
 `masks.max` is the highest `index` of a single-mode UPAI Mask node in the graph, capped at 8. In areas mode it is `8`. `masks.required` is true when any UPAI Mask node sets `required`. A request that omits a required mask returns `400` with `invalid_request` and the message `This model needs a mask`. `masks.prompts` and `masks.areas` are booleans that are always present. `masks.max_prompt_chars` is an integer present only when `prompts` is true.
 
-`restore.label` is the 1 to 40 character label shown for a restore tool. It defaults to the model display name when the export label is empty. `restore.description` is optional, at most 80 characters, and present only when non-empty. The block is absent for every role other than `restore`. Optional and additive in `upai/1`.
+`restore.label` is the 1 to 40 character label shown for a restore tool. It defaults to the model display name when the export label is empty. `restore.description` is at most 80 characters and always present for a restore block. It defaults to the model `description`, or to `restore.label` when the model description is empty. The block is absent for every role other than `restore`. Optional and additive in `upai/1`.
 
 ### UPAI Mask node
 

@@ -11,7 +11,7 @@ permissions:
 # The pinned SHA must be pushed to origin. Verify with
 # `git branch -r --contains <sha>` in the pack repo.
 env:
-  PACK_REF: 4f91e595885cc2745f61dd0071a20c6b46c6605f
+  PACK_REF: 3e88cb65d4d4308823dd9d0995f4cfcee49be34d
 
 jobs:
   rust:

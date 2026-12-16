@@ -348,7 +348,7 @@ describe('upai/1 schemas', () => {
     const source = fs.readFileSync(path.join(ROOT, 'SOURCE'), 'utf8')
 
     expect(source).toContain('repo: unplatform-ai-provider-node')
-    expect(source).toContain('commit: 4f91e595885cc2745f61dd0071a20c6b46c6605f')
+    expect(source).toContain('commit: 3e88cb65d4d4308823dd9d0995f4cfcee49be34d')
   })
 })
 
