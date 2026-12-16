@@ -42,6 +42,7 @@ function row(overrides: Partial<EndpointRowDraft> = {}): EndpointRowDraft {
     imageCount: 0,
     servesNoModels: false,
     featureWarnings: [],
+    skippedModels: [],
     runningJobs: 0,
     status: 'unknown',
     tokenValue: '',

@@ -1,9 +1,10 @@
 /* eslint-disable max-lines -- upai/1 schemas stay in one module */
 
+import { isString } from 'lodash-es'
 import { z } from 'zod'
 
 import { SEED_MAX } from '../constants'
-import { isOneOf } from '../guards'
+import { isOneOf, isRecord } from '../guards'
 import { UpaiCountSchema } from './upai-count'
 import { UpaiMasksSchema } from './upai-masks'
 import { UpaiJobOutputSchema, UpaiRestoreLabelSchema, UpaiToolOptionSchema } from './upai-tools'
@@ -196,10 +197,65 @@ export const UpaiModelSchema = z
     workflow: UpaiWorkflowSchema.nullish(),
     role: z.string().optional(), // Present only on tool models.
     input_kind: z.string().optional(), // Present only on tool models.
+    output_kind: z.string().optional(), // Present only on tool models.
   })
   .loose()
 
 export type UpaiModel = z.infer<typeof UpaiModelSchema>
+
+export const UpaiSkippedModelSchema = z.object({ id: z.string(), reason: z.string() })
+
+export type UpaiSkippedModel = z.infer<typeof UpaiSkippedModelSchema>
+
+export interface ParsedUpaiModels {
+  models: readonly UpaiModel[]
+  skipped: readonly UpaiSkippedModel[]
+}
+
+function skippedModelId(entry: unknown): string {
+  if (!isRecord(entry) || !isString(entry.id)) {
+    return '(missing)'
+  }
+
+  return entry.id
+}
+
+function issuePathText(path: readonly PropertyKey[]): string {
+  if (path.length === 0) {
+    return '(root)'
+  }
+
+  return path.join('.')
+}
+
+/**
+ * Parses each model on its own and keeps the id and reason of a dropped entry.
+ */
+export function parseUpaiModelEntries(entries: readonly unknown[]): ParsedUpaiModels {
+  const models: UpaiModel[] = []
+  const skipped: UpaiSkippedModel[] = []
+
+  for (const entry of entries) {
+    const parsed = UpaiModelSchema.safeParse(entry)
+
+    if (parsed.success) {
+      models.push(parsed.data)
+      continue
+    }
+
+    const id = skippedModelId(entry)
+
+    const reason = parsed.error.issues
+      .map((issue) => {
+        return `${issuePathText(issue.path)}: ${issue.message}`
+      })
+      .join(', ')
+
+    skipped.push({ id, reason })
+  }
+
+  return { models, skipped }
+}
 
 // An entry malformed in any other field is dropped, so one bad model cannot hide the rest.
 export const UpaiModelListSchema = z
@@ -208,17 +264,9 @@ export const UpaiModelListSchema = z
   })
   .loose()
   .transform((list) => {
-    const models = list.data.flatMap((entry) => {
-      const parsed = UpaiModelSchema.safeParse(entry)
+    const { models, skipped } = parseUpaiModelEntries(list.data)
 
-      if (!parsed.success) {
-        return []
-      }
-
-      return [parsed.data]
-    })
-
-    return { ...list, data: models }
+    return { ...list, data: [...models], skipped }
   })
 
 export type UpaiModelList = z.infer<typeof UpaiModelListSchema>

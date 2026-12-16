@@ -8,6 +8,7 @@ import type {
   EndpointOverviewEntry,
   EndpointTestResult,
 } from '@/core/api/endpoints'
+import type { UpaiSkippedModel } from '@/core/protocol/upai'
 import { CUSTOM_EMPTY_MODELS_MESSAGE } from '@/core/providers/custom-messages'
 import {
   type CustomEndpointLastHealth,
@@ -30,6 +31,7 @@ export interface EndpointRowDraft {
   imageCount: number
   servesNoModels: boolean
   featureWarnings: readonly string[]
+  skippedModels: readonly UpaiSkippedModel[]
   runningJobs: number
   status: EndpointHealthView
   tokenValue: string
@@ -55,6 +57,7 @@ export interface EndpointRowPatch {
   imageCount?: number
   servesNoModels?: boolean
   featureWarnings?: readonly string[]
+  skippedModels?: readonly UpaiSkippedModel[]
   runningJobs?: number
   status?: EndpointHealthView
   tokenValue?: string
@@ -98,6 +101,7 @@ export function toRow(view: EndpointOverviewEntry): EndpointRowDraft {
     imageCount: view.imageCount,
     servesNoModels: view.servesNoModels,
     featureWarnings: view.featureWarnings,
+    skippedModels: view.skippedModels,
     runningJobs: view.runningJobs,
     status: view.status,
     tokenValue: '',

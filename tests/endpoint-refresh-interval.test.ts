@@ -20,6 +20,7 @@ const ENDPOINT: EndpointOverviewEntry = {
   imageCount: 2,
   servesNoModels: false,
   featureWarnings: [],
+  skippedModels: [],
   isInstanceReset: false,
   tokenHint: null,
   hasToken: false,

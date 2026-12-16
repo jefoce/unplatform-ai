@@ -224,8 +224,8 @@ function mockModelFetch() {
 }
 
 interface ListFetchParams {
-  video?: readonly UpaiModel[]
-  image?: readonly UpaiModel[]
+  video?: readonly unknown[]
+  image?: readonly unknown[]
 }
 
 function mockListFetch(params: ListFetchParams) {
@@ -517,7 +517,10 @@ describe('custom catalog', () => {
     const entries = customEntries((await getLoadedCatalog()).entries)
 
     expect(idsOf(entries)).toEqual([first.id, 'bad-status', second.id])
-    expect(warn).toHaveBeenCalledWith(expect.stringContaining('skipped 4 malformed models'))
+
+    expect(warn).toHaveBeenCalledWith(
+      expect.stringMatching(/^\[upai\] skipped model bad-kind: kind: /),
+    )
 
     warn.mockRestore()
   })
@@ -624,6 +627,32 @@ describe('custom catalog', () => {
 
     expect(cache?.video).toEqual([])
     expect(cache?.image).toEqual([])
+  })
+
+  it('reports skipped malformed models on the endpoint overview with their reasons', async () => {
+    const valid = modelAt(VIDEO_MODELS, 0)
+    const broken = { ...valid, id: 'bad-kind', kind: 'audio' }
+    const endpoint = customEndpoint('cat-skip-reason', 'CUS')
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+
+    await writeEndpoints([endpoint])
+    clearModelCatalog()
+    mockListFetch({ video: [valid, broken], image: [] })
+
+    await getLoadedCatalog()
+
+    expect(warn).toHaveBeenCalledWith(
+      expect.stringMatching(/^\[upai\] skipped model bad-kind: kind: /),
+    )
+
+    const overview = await getEndpointOverview()
+    const skipped = overview.endpoints[0]?.skippedModels ?? []
+
+    expect(skipped).toHaveLength(1)
+    expect(skipped[0]).toMatchObject({ id: 'bad-kind' })
+    expect(skipped[0]?.reason).toContain('kind: ')
+
+    warn.mockRestore()
   })
 
   it('marks entries unverified until the endpoint is verified', () => {
@@ -1438,6 +1467,7 @@ describe('tool role models in settings and prices', () => {
       health,
       video: [modelAt(VIDEO_MODELS, 0), ...PACK_VIDEO],
       image: [modelAt(IMAGE_MODELS, 0), ...PACK_IMAGE],
+      skipped: [],
       lastHealth,
       isInstanceReset: false,
     })

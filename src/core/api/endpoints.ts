@@ -1,6 +1,7 @@
 import { z } from 'zod'
 
 import type { EndpointHealthStatus } from '../endpoints'
+import { type UpaiSkippedModel, UpaiSkippedModelSchema } from '../protocol/upai'
 import {
   type CustomEndpoint,
   CustomEndpointLastHealthSchema,
@@ -19,6 +20,7 @@ interface EndpointRuntime {
   isInstanceReset: boolean
   tokenHint: string | null
   hasToken: boolean
+  skippedModels: readonly UpaiSkippedModel[]
 }
 
 export interface EndpointOverviewEntry extends CustomEndpoint, EndpointRuntime {}
@@ -48,6 +50,7 @@ export const EndpointTestResultSchema = z
     instanceId: z.string().nullable(),
     lastHealth: CustomEndpointLastHealthSchema.nullable(),
     warnings: z.array(z.string()).default([]),
+    skippedModels: z.array(UpaiSkippedModelSchema).default([]),
   })
   .loose()
 

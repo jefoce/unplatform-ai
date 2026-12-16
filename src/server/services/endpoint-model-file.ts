@@ -4,7 +4,12 @@ import { isNil } from 'lodash-es'
 import { z } from 'zod'
 
 import { CUSTOM_MISSING_KEEP_DAYS } from '@/core/constants'
-import { type UpaiModel, UpaiModelSchema } from '@/core/protocol/upai'
+import {
+  type UpaiModel,
+  UpaiModelSchema,
+  type UpaiSkippedModel,
+  UpaiSkippedModelSchema,
+} from '@/core/protocol/upai'
 import { generationModels } from '@/core/tools/generation-models'
 
 export type EndpointModelKind = 'video' | 'image'
@@ -20,6 +25,8 @@ export const EndpointModelCacheSchema = z
     missingSince: z.record(z.string(), z.string()).default({}),
     servedVideo: z.number().int().min(0).optional(),
     servedImage: z.number().int().min(0).optional(),
+    skippedVideo: z.array(UpaiSkippedModelSchema).default([]),
+    skippedImage: z.array(UpaiSkippedModelSchema).default([]),
   })
   .loose()
 
@@ -32,12 +39,14 @@ export interface EndpointModelCache {
   missingSince: Readonly<Record<string, string>>
   servedVideo: number
   servedImage: number
+  skipped: readonly UpaiSkippedModel[]
 }
 
 interface NextCacheFileParams {
   previous: EndpointModelCacheFile | null
   kind: EndpointModelKind
   models: readonly UpaiModel[]
+  skipped?: readonly UpaiSkippedModel[]
 }
 
 interface ServedCountParams {
@@ -68,8 +77,37 @@ function servedCount(params: ServedCountParams): number {
   return previousServedCount(previous, target)
 }
 
+interface NextSkippedParams {
+  previous: EndpointModelCacheFile | null
+  kind: EndpointModelKind
+  skipped: readonly UpaiSkippedModel[]
+}
+
+interface NextSkipped {
+  skippedVideo: UpaiSkippedModel[]
+  skippedImage: UpaiSkippedModel[]
+}
+
+function nextSkipped(params: NextSkippedParams): NextSkipped {
+  const { previous, kind, skipped } = params
+  let skippedVideo = [...(previous?.skippedVideo ?? [])]
+  let skippedImage = [...(previous?.skippedImage ?? [])]
+
+  if (kind === 'video') {
+    skippedVideo = [...skipped]
+  }
+
+  if (kind === 'image') {
+    skippedImage = [...skipped]
+  }
+
+  return { skippedVideo, skippedImage }
+}
+
 export function nextCacheFile(params: NextCacheFileParams): EndpointModelCacheFile {
   const { previous, kind, models } = params
+  const skipped = params.skipped ?? []
+  const nextSkippedModels = nextSkipped({ previous, kind, skipped })
   const now = new Date()
   const nowIso = now.toISOString()
   const cutoff = now.getTime() - keepMs()
@@ -95,6 +133,7 @@ export function nextCacheFile(params: NextCacheFileParams): EndpointModelCacheFi
     missingSince,
     servedVideo,
     servedImage,
+    ...nextSkippedModels,
   }
 }
 
@@ -194,6 +233,7 @@ export function presentCache(file: EndpointModelCacheFile | null): EndpointModel
     missingSince: presentMissing(file.missingSince, cutoff),
     servedVideo: file.servedVideo ?? generationModels(file.video).length,
     servedImage: file.servedImage ?? generationModels(file.image).length,
+    skipped: [...file.skippedVideo, ...file.skippedImage],
   }
 }
 

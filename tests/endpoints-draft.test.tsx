@@ -50,6 +50,7 @@ const VIEW: EndpointOverviewEntry = {
   imageCount: 0,
   servesNoModels: false,
   featureWarnings: [],
+  skippedModels: [],
   isInstanceReset: false,
   tokenHint: null,
   hasToken: false,
@@ -75,6 +76,7 @@ const TEST_RESULT: EndpointTestResult = {
     checkedAt: '2024-06-01T00:00:00.000Z',
   },
   warnings: [],
+  skippedModels: [],
 }
 
 beforeEach(() => {

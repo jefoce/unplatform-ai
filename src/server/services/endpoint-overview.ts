@@ -81,6 +81,7 @@ function mockOverview(): EndpointOverview {
       isInstanceReset: endpoint.instanceReset === true,
       tokenHint: null,
       hasToken: false,
+      skippedModels: [],
     }
   })
 
@@ -119,6 +120,7 @@ async function toOverview(params: OverviewParams): Promise<EndpointOverviewEntry
     status,
     tokenHint: hintFor(tokenMap[endpoint.id]),
     hasToken: !isNil(tokenMap[endpoint.id]),
+    skippedModels: models?.skipped ?? [],
   }
 }
 

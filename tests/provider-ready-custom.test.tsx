@@ -72,6 +72,7 @@ function endpoint(overrides: Partial<EndpointOverviewEntry> = {}): EndpointOverv
     imageCount: 2,
     servesNoModels: false,
     featureWarnings: [],
+    skippedModels: [],
     isInstanceReset: false,
     tokenHint: null,
     hasToken: false,

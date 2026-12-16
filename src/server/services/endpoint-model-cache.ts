@@ -3,7 +3,7 @@ import 'server-only'
 import { isNil } from 'lodash-es'
 
 import { presetIdFor } from '@/core/presets/custom'
-import type { UpaiModel } from '@/core/protocol/upai'
+import type { UpaiModel, UpaiSkippedModel } from '@/core/protocol/upai'
 import { type CustomEndpoint } from '@/core/schemas/custom-endpoint'
 import { isToolModel } from '@/core/tools/tool-types'
 
@@ -33,6 +33,7 @@ interface WriteEndpointModelsParams {
   endpointId: string
   kind: EndpointModelKind
   models: readonly UpaiModel[]
+  skipped?: readonly UpaiSkippedModel[]
 }
 
 const state = globalState<CacheState>('endpointModelCache', () => {
@@ -124,7 +125,7 @@ function toolModelIds(models: readonly UpaiModel[]): string[] {
 }
 
 export async function writeEndpointModels(params: WriteEndpointModelsParams): Promise<void> {
-  const { endpointId, kind, models } = params
+  const { endpointId, kind, models, skipped = [] } = params
 
   if (!isSafeEndpointId(endpointId)) {
     throw new Error(`Invalid endpoint id: ${endpointId}`)
@@ -135,7 +136,12 @@ export async function writeEndpointModels(params: WriteEndpointModelsParams): Pr
       return
     }
 
-    const nextFile = nextCacheFile({ previous: await readCacheFile(endpointId), kind, models })
+    const nextFile = nextCacheFile({
+      previous: await readCacheFile(endpointId),
+      kind,
+      models,
+      skipped,
+    })
 
     await writeJsonAtomic({ file: endpointModelsFile(endpointId), data: nextFile })
     state.files.set(endpointId, nextFile)

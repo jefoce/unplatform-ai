@@ -49,6 +49,7 @@ export function mockTestResult(endpointId: string): EndpointTestResult {
       instanceId: null,
       lastHealth: null,
       warnings: [],
+      skippedModels: [],
     }
   }
 
@@ -68,5 +69,6 @@ export function mockTestResult(endpointId: string): EndpointTestResult {
     instanceId: endpointId,
     lastHealth: lastHealthOf(health, checkedAt),
     warnings: [...health.feature_warnings],
+    skippedModels: [],
   }
 }

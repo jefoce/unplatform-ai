@@ -9,6 +9,7 @@ import { EndpointBadge } from '@/ui/EndpointBadge'
 import { type EndpointRowDraft, type EndpointRowPatch, videoSummary } from './endpoint-draft'
 import { EndpointForm } from './EndpointForm'
 import { EndpointMenu } from './EndpointMenu'
+import { EndpointSkippedModels } from './EndpointSkippedModels'
 
 const STATUS_LABELS = {
   ok: 'Connected',
@@ -91,6 +92,7 @@ export function EndpointRow(props: EndpointRowProps) {
               </span>
             </span>
             <span className="block truncate text-xs text-fg-2">{summary}</span>
+            <EndpointSkippedModels skipped={row.skippedModels} />
             {row.isInstanceReset && (
               <span className="block text-xs text-amber">{CUSTOM_INSTANCE_RESET_MESSAGE}</span>
             )}
