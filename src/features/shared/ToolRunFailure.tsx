@@ -2,12 +2,16 @@
 
 import { isNil } from 'lodash-es'
 
+import { ErrorIndicator } from './ErrorIndicator'
+
 interface ToolRunFailureProps {
   message: string | null
+  className?: string
 }
 
 /**
- * Error text above the tool row. The row keeps one primary action.
+ * Error indicator for a failed tool run.
+ * The row keeps one primary action.
  */
 export function ToolRunFailure(props: ToolRunFailureProps) {
   const { message } = props
@@ -16,9 +20,5 @@ export function ToolRunFailure(props: ToolRunFailureProps) {
     return null
   }
 
-  return (
-    <p data-tool-run-error className="text-xs text-danger">
-      {message}
-    </p>
-  )
+  return <ErrorIndicator messages={[message]} className={props.className} />
 }

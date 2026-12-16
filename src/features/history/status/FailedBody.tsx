@@ -2,9 +2,9 @@
 
 import { isNil } from 'lodash-es'
 
+import { ErrorDetailsPopover } from '@/features/shared/ErrorDetailsPopover'
 import { Button } from '@/ui/Button'
 
-import { ErrorDetailsPopover } from './ErrorDetailsPopover'
 import type { StatusView } from './status-view'
 
 interface FailedBodyProps {

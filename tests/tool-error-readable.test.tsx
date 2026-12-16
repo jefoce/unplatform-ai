@@ -7,12 +7,13 @@ import { friendlyError } from '@/core/provider-errors'
 import { toolFriendlyError } from '@/core/tools/tool-errors'
 import { EditStripRunRow } from '@/features/history/details/EditStripRunRow'
 import { toolPlaceholderStatusView } from '@/features/history/status/status-view'
+import { ErrorIndicator } from '@/features/shared/ErrorIndicator'
 
 import { toolRunView } from './helpers/tool-run-view'
 
 const RAW = 'upai:job_failed: 12: Value not in list'
-const TITLE = 'ComfyUI rejected the workflow: node 12, a value is not in its list.'
-const HINT = 'Update the node or re-save the workflow in ComfyUI.'
+const TITLE = 'ComfyUI rejected the workflow: SeedVR2VideoUpscaler (node 12) got invalid settings.'
+const HINT = 'Update the workflow in ComfyUI.'
 
 afterEach(cleanup)
 
@@ -75,6 +76,24 @@ describe('readable comfy workflow error', () => {
         onCancel={vi.fn()}
       />,
     )
+
+    expect(screen.getByText(`${TITLE} ${HINT}`)).toBeDefined()
+    expect(screen.queryByText(RAW)).toBeNull()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Details' }))
+
+    expect(screen.getByText(RAW)).toBeDefined()
+  })
+
+  it('shows the readable failure in the central indicator with raw text under Details', () => {
+    render(<ErrorIndicator messages={[RAW]} />)
+
+    const chip = screen.getByRole('button', { name: '1 errors' })
+
+    expect(chip.textContent).toBe('1')
+    expect(screen.queryByText(RAW)).toBeNull()
+
+    fireEvent.click(chip)
 
     expect(screen.getByText(`${TITLE} ${HINT}`)).toBeDefined()
     expect(screen.queryByText(RAW)).toBeNull()

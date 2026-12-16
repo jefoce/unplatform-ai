@@ -9,7 +9,7 @@ const GLOBALS = fs.readFileSync(path.join(ROOT, 'src/app/globals.css'), 'utf8')
 const SELECTABLE_FILES = [
   'src/features/generator/prompt/PromptField.tsx',
   'src/features/history/details/DetailsPrompt.tsx',
-  'src/features/history/status/ErrorDetailsPopover.tsx',
+  'src/features/shared/ErrorDetailsPopover.tsx',
   'src/features/history/status/FailedBody.tsx',
   'src/ui/form/Input.tsx',
 ]

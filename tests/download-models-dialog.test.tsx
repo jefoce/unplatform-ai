@@ -72,6 +72,16 @@ describe('download models dialog', () => {
 
     expect(screen.getByText('50%')).toBeTruthy()
 
+    const chip = screen.getByRole('button', { name: '1 errors' })
+
+    expect(chip.textContent).toBe('1')
+
+    expect(
+      screen.queryByText('Could not reach Hugging Face. Check your connection and try again.'),
+    ).toBeNull()
+
+    fireEvent.click(chip)
+
     expect(
       screen.getByText('Could not reach Hugging Face. Check your connection and try again.'),
     ).toBeTruthy()
