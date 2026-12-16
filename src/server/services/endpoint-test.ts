@@ -1,12 +1,8 @@
-/* eslint-disable max-lines -- endpoint test run and cache stay in one module */
 import 'server-only'
 
-import { createHash } from 'node:crypto'
-
-import { isNil, isUndefined } from 'lodash-es'
+import { isNil } from 'lodash-es'
 
 import type { EndpointTestBody, EndpointTestResult } from '@/core/api/endpoints'
-import { ENDPOINT_TEST_CACHE_LIMIT } from '@/core/constants'
 import {
   type UpaiHealth,
   UpaiHealthSchema,
@@ -19,7 +15,6 @@ import { generationModels } from '@/core/tools/generation-models'
 
 import { isCustomEndpointMockMode } from '../config/mock-mode'
 import { HttpError } from '../errors'
-import { globalState } from '../global-state'
 import { getEndpointSync } from '../providers/custom/endpoint-source'
 import { resetCustomProviders } from '../providers/registry'
 import { normalizeBaseUrl } from '../repos/endpoints'
@@ -28,6 +23,7 @@ import { countActiveJobs } from './endpoint-active-jobs'
 import { recordHealthFailure, recordHealthOk } from './endpoint-health'
 import { noteEndpointInstance, settleEndpointTestReset } from './endpoint-instance'
 import { writeEndpointModels } from './endpoint-model-cache'
+import { isNewestTestRun, setTestCacheEntry, startTestRun, testKey } from './endpoint-test-cache'
 import {
   fetchJson,
   isBlockedEndpointUrl,
@@ -39,94 +35,6 @@ import { testFailed, testSucceeded } from './endpoint-test-result'
 import { isSavedEndpointUrl, resolveEndpointTestToken } from './endpoint-test-token'
 import { clearModelCatalog } from './model-catalog'
 import { logSkippedUpaiModels } from './upai-model-list'
-
-export interface LastTestParams {
-  baseUrl: string
-  token: string | null
-}
-
-interface EndpointTestEntry {
-  lastHealth: CustomEndpointLastHealth | null
-  checkedAt: string
-}
-
-const testCache = globalState<Map<string, EndpointTestEntry>>('endpointTestHealth', () => {
-  return new Map()
-})
-
-const testRuns = globalState<Map<string, number>>('endpointTestRuns', () => {
-  return new Map()
-})
-
-interface SetTestCacheEntryParams {
-  key: string
-  entry: EndpointTestEntry
-}
-
-/** Adds one entry, evicting the oldest insertion when the cache is full. */
-function setTestCacheEntry(params: SetTestCacheEntryParams): void {
-  const { key, entry } = params
-
-  if (!testCache.has(key) && testCache.size >= ENDPOINT_TEST_CACHE_LIMIT) {
-    const oldest = testCache.keys().next().value
-
-    if (!isUndefined(oldest)) {
-      testCache.delete(oldest)
-    }
-  }
-
-  testCache.set(key, entry)
-}
-
-function testKey(params: LastTestParams): string {
-  const hash = createHash('sha256')
-    .update(params.token ?? '')
-    .digest('hex')
-
-  return `${normalizeBaseUrl(params.baseUrl)}\n${hash}`
-}
-
-/**
- * Marks a new run for the key and returns its number.
- */
-function startTestRun(key: string): number {
-  const run = (testRuns.get(key) ?? 0) + 1
-
-  testRuns.set(key, run)
-
-  return run
-}
-
-/**
- * False when a newer run for the same key already started.
- */
-function isNewestTestRun(key: string, run: number): boolean {
-  return testRuns.get(key) === run
-}
-
-/** Latest successful test for one normalized URL and token. Server-owned. */
-export function lastTestFor(params: LastTestParams): CustomEndpointLastHealth | null {
-  return testCache.get(testKey(params))?.lastHealth ?? null
-}
-
-/** When the latest test ran, success or failure. Null when no test ran. */
-export function lastTestAt(params: LastTestParams): string | null {
-  return testCache.get(testKey(params))?.checkedAt ?? null
-}
-
-export function forgetLastTest(params: LastTestParams): void {
-  testCache.delete(testKey(params))
-}
-
-/** Drops every cached test. Called after a save and when the draft is discarded. */
-export function clearEndpointTests(): void {
-  testCache.clear()
-  testRuns.clear()
-}
-
-export function __resetEndpointTestsForTests(): void {
-  clearEndpointTests()
-}
 
 interface SaveTestSuccessParams {
   key: string

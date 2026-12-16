@@ -13,6 +13,7 @@ import type * as EndpointHealthService from '@/server/services/endpoint-health'
 import type * as EndpointOverviewService from '@/server/services/endpoint-overview'
 import type * as EndpointSaveService from '@/server/services/endpoint-save'
 import type * as EndpointTestService from '@/server/services/endpoint-test'
+import type * as EndpointTestCacheService from '@/server/services/endpoint-test-cache'
 
 import { storedRecord } from './helpers/stored-record'
 
@@ -56,6 +57,7 @@ type SecretsModule = Awaited<SecretsPromise>
 
 let service: typeof EndpointSaveService
 let overviewService: typeof EndpointOverviewService
+let testCacheService: typeof EndpointTestCacheService
 let testService: typeof EndpointTestService
 let healthService: typeof EndpointHealthService
 let repo: typeof EndpointsRepo
@@ -69,6 +71,7 @@ beforeAll(async () => {
 
   service = await import('@/server/services/endpoint-save')
   overviewService = await import('@/server/services/endpoint-overview')
+  testCacheService = await import('@/server/services/endpoint-test-cache')
   testService = await import('@/server/services/endpoint-test')
   healthService = await import('@/server/services/endpoint-health')
   repo = await import('@/server/repos/endpoints')
@@ -80,7 +83,7 @@ beforeEach(async () => {
   await secrets.setSecrets({ CUSTOM_ENDPOINT_TOKENS: null })
 
   healthService.__resetEndpointHealthForTests()
-  testService.__resetEndpointTestsForTests()
+  testCacheService.__resetEndpointTestsForTests()
   testIndex += 1
 })
 
@@ -518,7 +521,9 @@ describe('draft test cache', () => {
 
     await service.saveEndpoints({ endpoints: [endpoint('Studio')] })
 
-    expect(testService.lastTestFor({ baseUrl: endpoint('Studio').baseUrl, token: null })).toBeNull()
+    expect(
+      testCacheService.lastTestFor({ baseUrl: endpoint('Studio').baseUrl, token: null }),
+    ).toBeNull()
   })
 
   it('applies the last test before clearing the cache', async () => {

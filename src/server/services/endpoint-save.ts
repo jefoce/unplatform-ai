@@ -26,7 +26,7 @@ import { withLock } from '../sync/lock'
 import { pruneEndpointCaches } from './endpoint-cache-prune'
 import { forgetEndpointHealth, probeEnabledEndpoints, setEndpointHealth } from './endpoint-health'
 import { getEndpointOverview } from './endpoint-overview'
-import { clearEndpointTests, lastTestAt, lastTestFor } from './endpoint-test'
+import { clearEndpointTests, lastTestAt, lastTestFor } from './endpoint-test-cache'
 import { isBlockedEndpointUrl } from './endpoint-test-http'
 import {
   planEndpointTokens,

@@ -8,6 +8,7 @@ import type { EndpointInput, EndpointOverviewEntry } from '@/core/api/endpoints'
 import type * as EndpointsRepo from '@/server/repos/endpoints'
 import type * as EndpointSaveService from '@/server/services/endpoint-save'
 import type * as EndpointTestService from '@/server/services/endpoint-test'
+import type * as EndpointTestCacheService from '@/server/services/endpoint-test-cache'
 
 const ROOT = path.join(os.tmpdir(), `cf-endpoints-cache-${process.pid}-${Date.now()}`)
 const PREVIOUS_ROOT = process.env.STORAGE_ROOT
@@ -27,6 +28,7 @@ process.env.STORAGE_ROOT = ROOT
 
 let service: typeof EndpointSaveService
 let repo: typeof EndpointsRepo
+let testCacheService: typeof EndpointTestCacheService
 let testService: typeof EndpointTestService
 
 const HEALTH = {
@@ -153,6 +155,7 @@ beforeAll(async () => {
 
   service = await import('@/server/services/endpoint-save')
   repo = await import('@/server/repos/endpoints')
+  testCacheService = await import('@/server/services/endpoint-test-cache')
   testService = await import('@/server/services/endpoint-test')
 })
 
@@ -166,7 +169,7 @@ beforeEach(async () => {
   await secrets.setSecrets({ CUSTOM_ENDPOINT_TOKENS: null })
 
   health.__resetEndpointHealthForTests()
-  testService.__resetEndpointTestsForTests()
+  testCacheService.__resetEndpointTestsForTests()
 })
 
 afterEach(() => {
