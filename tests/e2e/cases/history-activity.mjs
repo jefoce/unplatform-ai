@@ -156,6 +156,157 @@ async function historyActivity(context) {
   }
 }
 
+async function captureCardImages(driver, ids) {
+  const captured = await driver.evaluate(`((ids) => {
+    window.__moveCards = {}
+    const sources = {}
+    for (const id of ids) {
+      const image = document.querySelector('#history-item-' + id + ' img')
+      if (!(image instanceof HTMLImageElement)) return null
+      window.__moveCards[id] = image
+      sources[id] = image.getAttribute('src')
+    }
+    return sources
+  })(${JSON.stringify(ids)})`)
+
+  if (captured === null) {
+    throw new Error(`Could not capture the card images for ${JSON.stringify(ids)}`)
+  }
+
+  return captured
+}
+
+async function cardImageProblems(driver, ids, sources) {
+  return driver.evaluate(
+    `(({ ids, sources }) => {
+      const problems = []
+      for (const id of ids) {
+        const image = document.querySelector('#history-item-' + id + ' img')
+        const kept = window.__moveCards[id]
+        if (image !== kept) {
+          problems.push(id + ': image node changed')
+          continue
+        }
+        if (image.getAttribute('src') !== sources[id]) {
+          problems.push(id + ': src ' + String(image.getAttribute('src')) + ' expected ' + sources[id])
+        }
+      }
+      return problems
+    })({ ids: ${JSON.stringify(ids)}, sources: ${JSON.stringify(sources)} })`,
+  )
+}
+
+async function waitForLoadedCards(driver, ids) {
+  await driver.waitFor(
+    `(() => {
+      const ids = ${JSON.stringify(ids)}
+      return ids.every((id) => {
+        const image = document.querySelector('#history-item-' + id + ' img')
+        return image instanceof HTMLImageElement && image.complete && image.naturalWidth > 0
+      })
+    })()`,
+    WAIT_MS,
+    'every seeded card image to load',
+  )
+}
+
+async function moveKeepsCards(context) {
+  const { driver, server } = context
+  const oldest = await seedVideo(server, 'round48 oldest video')
+  const tail = await seedVideo(server, 'round48 tail video')
+  const second = await seedVideo(server, 'round48 second video')
+  const latest = await seedVideo(server, 'round48 latest video')
+  const seeded = [oldest, tail, second, latest]
+  const ids = idsOf(seeded)
+  const steps = [
+    { label: 'Grid', moved: oldest, unchanged: [tail.id, second.id, latest.id] },
+    { label: 'List', moved: tail, unchanged: [oldest.id, second.id, latest.id] },
+    { label: 'Masonry', moved: second, unchanged: [oldest.id, tail.id, latest.id] },
+  ]
+
+  try {
+    await openApp(context)
+    await gotoTab(driver, 'Video')
+
+    for (const step of steps) {
+      await setView(driver, step.label)
+      await driver.waitFor(
+        `(() => {
+          const ids = ${JSON.stringify(ids)}
+          return ids.every((id) => {
+            return document.querySelector('#history-item-' + id) !== null
+          })
+        })()`,
+        WAIT_MS,
+        `${step.label} cards`,
+      )
+      await waitForLoadedCards(driver, ids)
+      await driver.waitForIdle()
+
+      const sources = await captureCardImages(driver, ids)
+      const requests = new Map()
+      const cached = new Set()
+      const offStart = driver.on('Network.requestWillBeSent', (event) => {
+        if (event.request.url.includes('/api/thumbs')) {
+          requests.set(event.requestId, event.request.url)
+        }
+      })
+      const offCached = driver.on('Network.requestServedFromCache', (event) => {
+        cached.add(event.requestId)
+      })
+
+      try {
+        await addVersion(server, step.moved)
+        await driver.evaluate(`window.dispatchEvent(new Event('focus'))`)
+        await driver.waitFor(
+          `(() => {
+            const first = document.querySelector(${JSON.stringify(`${STUDIO} [id^="history-item-"]`)})
+            return first?.id === 'history-item-' + ${JSON.stringify(step.moved.id)}
+          })()`,
+          WAIT_MS,
+          `${step.label} moved record at the top`,
+        )
+        await driver.waitFor(
+          `(() => {
+            const image = document.querySelector('#history-item-${step.moved.id} img')
+            return image instanceof HTMLImageElement && image.getAttribute('src') !== ${JSON.stringify(sources[step.moved.id])}
+          })()`,
+          WAIT_MS,
+          `${step.label} moved record cover update`,
+        )
+        await driver.waitForIdle()
+
+        const problems = await cardImageProblems(driver, step.unchanged, sources)
+        const newRequests = [...requests].filter(([requestId, url]) => {
+          if (cached.has(requestId)) return false
+          return step.unchanged.some((id) => {
+            return url.endsWith(sources[id])
+          })
+        })
+
+        if (problems.length > 0) {
+          throw new Error(`${step.label} move broke unchanged cards: ${JSON.stringify(problems)}`)
+        }
+
+        if (newRequests.length > 0) {
+          throw new Error(
+            `${step.label} move requested unchanged thumbs: ${JSON.stringify(newRequests)}`,
+          )
+        }
+
+        console.log(
+          `history ${step.label} move kept ${String(step.unchanged.length)} unchanged cards`,
+        )
+      } finally {
+        offStart()
+        offCached()
+      }
+    }
+  } finally {
+    await deleteVideos(server, seeded)
+  }
+}
+
 export const widths = [1440]
 
 export const globs = [
@@ -168,5 +319,9 @@ export const historyActivityCases = [
   {
     name: 'history/activity-order',
     run: historyActivity,
+  },
+  {
+    name: 'history/activity-move-stable',
+    run: moveKeepsCards,
   },
 ]
