@@ -11,39 +11,31 @@ import { handleNoop, items, Observer, record } from './helpers/history'
 import { imageItemsOf } from './helpers/image-history'
 import { required } from './helpers/required'
 
-type ResizeCallback = (entries: ResizeObserverEntry[], observer: ResizeObserver) => void
-
-class WidthObserver {
+class WidthObserver implements ResizeObserver {
   static width = 800
-  static callbacks = new Set<ResizeCallback>()
+  static instances = new Set<WidthObserver>()
 
-  readonly callback: ResizeCallback
+  readonly callback: ResizeObserverCallback
 
-  constructor(callback: ResizeCallback) {
+  constructor(callback: ResizeObserverCallback) {
     this.callback = callback
-    WidthObserver.callbacks.add(callback)
+    WidthObserver.instances.add(this)
   }
 
   static emit(width: number): void {
-    for (const callback of WidthObserver.callbacks) {
-      callback(
-        [{ contentRect: { width } } as ResizeObserverEntry],
-        undefined as unknown as ResizeObserver,
-      )
+    for (const observer of WidthObserver.instances) {
+      observer.callback([{ contentRect: { width } } as ResizeObserverEntry], observer)
     }
   }
 
   observe(): void {
-    this.callback(
-      [{ contentRect: { width: WidthObserver.width } } as ResizeObserverEntry],
-      undefined as unknown as ResizeObserver,
-    )
+    this.callback([{ contentRect: { width: WidthObserver.width } } as ResizeObserverEntry], this)
   }
 
   unobserve(): void {}
 
   disconnect(): void {
-    WidthObserver.callbacks.delete(this.callback)
+    WidthObserver.instances.delete(this)
   }
 }
 
