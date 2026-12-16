@@ -4,7 +4,7 @@ import { z } from 'zod'
 
 import { parseUpaiModelEntries, type UpaiModel, type UpaiSkippedModel } from '@/core/protocol/upai'
 
-import { logSkippedUpaiModels } from './upai-model-list'
+import { logSkippedUpaiModels } from '../providers/custom/upai-model-list'
 
 const ModelListPayloadSchema = z
   .object({

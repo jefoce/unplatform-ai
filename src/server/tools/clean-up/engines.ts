@@ -17,7 +17,7 @@ import { findBuiltinModel } from '../../models/manifest'
 import { findModelFilePath, isModelInstalled } from '../../models/store'
 import { getEndpointsSync } from '../../providers/custom/endpoint-source'
 import { requestHeaders, requestJson } from '../../providers/custom/http'
-import { parseUpaiModelList } from '../../services/upai-model-list'
+import { parseUpaiModelList } from '../../providers/custom/upai-model-list'
 import { isCleanUpMockMode } from './mock'
 
 const TOOL_MODELS_PATH = '/api/v1/tools/models'

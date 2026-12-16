@@ -27,7 +27,7 @@ import { customToolEntries, derivedToolEntries, hasToolFeature } from './custom-
 import { recordHealthFromError } from './endpoint-health'
 import { readEndpointModels } from './endpoint-model-cache'
 import type { EndpointModelCache } from './endpoint-model-file'
-import { parseUpaiModelList } from './upai-model-list'
+import { parseUpaiModelList } from '../providers/custom/upai-model-list'
 
 const TOOL_MODELS_PATH = '/api/v1/tools/models'
 

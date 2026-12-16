@@ -23,7 +23,7 @@ import { generationModels } from '@/core/tools/generation-models'
 import { TERMINAL_STATUSES, type TestResult } from '@/core/types'
 
 import { BodyTooLargeError, readCappedBody } from '../../media/read-capped-body'
-import { parseUpaiModelList } from '../../services/upai-model-list'
+import { parseUpaiModelList } from './upai-model-list'
 import { maskWireFromPngs } from '../../tools/mask/upload'
 import { resolveUploadSource, type UploadSourceImage } from '../../tools/source'
 import type {

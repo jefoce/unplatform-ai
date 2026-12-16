@@ -18,7 +18,7 @@ import { asJobStatus } from '@/core/submit-state'
 import { generationModels } from '@/core/tools/generation-models'
 import type { TestResult } from '@/core/types'
 
-import { parseUpaiModelList } from '../../services/upai-model-list'
+import { parseUpaiModelList } from './upai-model-list'
 import type {
   ContentRequest,
   EndpointSignal,

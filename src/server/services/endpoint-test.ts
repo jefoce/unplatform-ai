@@ -34,7 +34,7 @@ import { lastHealthOf, mockTestResult } from './endpoint-test-mock'
 import { testFailed, testSucceeded } from './endpoint-test-result'
 import { isSavedEndpointUrl, resolveEndpointTestToken } from './endpoint-test-token'
 import { clearModelCatalog } from './model-catalog'
-import { logSkippedUpaiModels } from './upai-model-list'
+import { logSkippedUpaiModels } from '../providers/custom/upai-model-list'
 
 interface SaveTestSuccessParams {
   key: string
