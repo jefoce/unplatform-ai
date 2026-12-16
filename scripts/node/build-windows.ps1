@@ -106,7 +106,7 @@ if (Test-Path $Dest) {
 if (-not (Test-Path (Join-Path $SrcDir 'vcbuild.bat'))) {
   Remove-Item $SrcDir -Recurse -Force -ErrorAction SilentlyContinue
   Write-Host "[node] extract $Archive"
-  & tar -xf $Archive -C $Work
+  & $TarCommand -xf $Archive -C $Work
   if ($LASTEXITCODE -ne 0) { throw "Could not extract $Archive" }
 }
 
