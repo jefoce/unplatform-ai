@@ -1,6 +1,7 @@
 import { type Dispatch, type PointerEvent, type SetStateAction, useRef } from 'react'
 
 import { clampOffset, type StageState } from './mask-stage-math'
+import { useIsMaskTextOpen } from './mask-text-lock-store'
 
 interface PanState {
   x: number
@@ -24,13 +25,14 @@ interface UseEditPanParams {
 
 export function useEditPan(params: UseEditPanParams): EditPanHandlers {
   const { state, setState, setIsPanning, isPanMode } = params
+  const isTextOpen = useIsMaskTextOpen()
   const panRef = useRef<PanState | null>(null)
 
   const handlePointerDown = (event: PointerEvent<HTMLDivElement>) => {
     const isMiddle = event.button === 1
     const isHandPan = isPanMode && event.button === 0
 
-    if (!isMiddle && !isHandPan) {
+    if (isTextOpen || (!isMiddle && !isHandPan)) {
       return
     }
 

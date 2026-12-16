@@ -1,12 +1,13 @@
 // @vitest-environment jsdom
 import { useRef } from 'react'
-import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { MaskEditMode } from '@/features/tools/mask/edit-mode'
 import { useMaskEditorStore } from '@/features/tools/mask/mask-editor-store'
 import { maskEditorToolsFor } from '@/features/tools/mask/mask-editor-tools'
 import type { MaskEditTool } from '@/features/tools/mask/mask-editor-types'
+import type * as MaskRasterModule from '@/features/tools/mask/mask-raster'
 import { useEditZoom } from '@/features/tools/mask/use-edit-zoom'
 import { useMaskKeys } from '@/features/tools/mask/use-mask-keys'
 import { Popover, PopoverAnchor, PopoverContent } from '@/ui/Popover'
@@ -23,6 +24,17 @@ vi.mock('@/features/tools/mask/mask-canvas', () => {
   return {
     MaskCanvas: () => {
       return null
+    },
+  }
+})
+
+vi.mock('@/features/tools/mask/mask-raster', async (importOriginal) => {
+  const actual = await importOriginal<typeof MaskRasterModule>()
+
+  return {
+    ...actual,
+    loadMaskBytes: async (params: { width: number; height: number }) => {
+      return new Uint8Array(params.width * params.height).fill(255)
     },
   }
 })
@@ -99,6 +111,19 @@ function openEditor(): void {
   })
 }
 
+function openUploadEditor(): void {
+  useMaskEditorStore.getState().open({
+    recordId: null,
+    versionId: null,
+    uploadId: 'upload-a',
+    src: '/api/media/uploads/upload-a',
+    width: 8,
+    height: 4,
+    hasAlpha: false,
+    maskRefs: ['/api/media/masks/mask-1'],
+  })
+}
+
 describe('mask editor portal events', () => {
   it('keeps the zoom unchanged when the wheel is over an open popover', () => {
     render(<PortalHarness onToolChange={handleNoop} />)
@@ -118,6 +143,68 @@ describe('mask editor portal events', () => {
     fireEvent.keyDown(screen.getByRole('button', { name: 'Pick option' }), { key: 'e' })
 
     expect(onToolChange).not.toHaveBeenCalled()
+  })
+
+  it('cancels the editor on Escape while a toolbar tooltip is open', () => {
+    openEditor()
+    render(<MaskEditMode />)
+
+    const brush = screen.getByRole('button', { name: 'Brush' })
+
+    fireEvent.focus(brush)
+    fireEvent.keyDown(brush, { key: 'Escape', code: 'Escape' })
+
+    expect(useMaskEditorStore.getState().request).toBeNull()
+  })
+
+  it('cancels the editor on Escape from the stage', () => {
+    openEditor()
+    render(<MaskEditMode />)
+
+    const stage = screen.getByRole('dialog')
+
+    stage.focus()
+    fireEvent.keyDown(stage, { key: 'Escape', code: 'Escape' })
+
+    expect(useMaskEditorStore.getState().request).toBeNull()
+  })
+
+  it('cancels the editor on Escape right after open', () => {
+    openEditor()
+    render(<MaskEditMode />)
+
+    fireEvent.keyDown(document, { key: 'Escape', code: 'Escape' })
+
+    expect(useMaskEditorStore.getState().request).toBeNull()
+  })
+
+  it('closes an open text field popover first and then the editor on Escape', async () => {
+    const widthSpy = vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(400)
+    const heightSpy = vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(400)
+
+    openUploadEditor()
+    render(<MaskEditMode />)
+
+    const textButton = await screen.findByRole('button', { name: 'Edit text for area 1' })
+
+    fireEvent.click(textButton)
+    const field = await screen.findByRole('textbox', { name: 'Text for area 1' })
+
+    expect(document.activeElement).toBe(field)
+
+    fireEvent.keyDown(field, { key: 'Escape', code: 'Escape' })
+
+    await waitFor(() => {
+      expect(screen.queryByRole('textbox', { name: 'Text for area 1' })).toBeNull()
+    })
+
+    expect(useMaskEditorStore.getState().request).not.toBeNull()
+
+    fireEvent.keyDown(document.activeElement ?? document.body, { key: 'Escape', code: 'Escape' })
+
+    expect(useMaskEditorStore.getState().request).toBeNull()
+    widthSpy.mockRestore()
+    heightSpy.mockRestore()
   })
 
   it('does not pan when Space is pressed in a portal field or control', () => {

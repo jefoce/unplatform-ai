@@ -4,6 +4,7 @@ import { useEffect, useRef } from 'react'
 import { isNil } from 'lodash-es'
 
 import { useMaskRefsStore } from '@/features/shared/mask-refs-store'
+import { isEditorPortalTarget } from '@/lib/events'
 import { confirmAction } from '@/ui/confirm'
 
 import { isSameDoc, type MaskDocSnapshot, snapshotDoc } from './mask-doc'
@@ -27,6 +28,48 @@ function refIds(): string[] {
   return useMaskRefsStore.getState().items.map((item) => {
     return item.id
   })
+}
+
+function useCancelOnEscape(params: CancelOnEscapeParams): void {
+  const { isOpen, onCancel } = params
+  const cancelRef = useRef(onCancel)
+
+  useEffect(() => {
+    cancelRef.current = onCancel
+  })
+
+  useEffect(() => {
+    if (!isOpen) {
+      return
+    }
+
+    // Radix layers above the dialog read Escape first, so the editor cancels
+    // here unless the key belongs to a portal popover or field on top of it.
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape' || event.defaultPrevented) {
+        return
+      }
+
+      if (isEditorPortalTarget(event.target)) {
+        return
+      }
+
+      event.preventDefault()
+      event.stopPropagation()
+      cancelRef.current()
+    }
+
+    window.addEventListener('keydown', handleKeyDown, { capture: true })
+
+    return () => {
+      window.removeEventListener('keydown', handleKeyDown, { capture: true })
+    }
+  }, [isOpen])
+}
+
+interface CancelOnEscapeParams {
+  isOpen: boolean
+  onCancel: () => void
 }
 
 /**
@@ -109,6 +152,8 @@ export function useMaskCancelGuard(params: UseMaskCancelGuardParams): MaskCancel
       onClose()
     })
   }
+
+  useCancelOnEscape({ isOpen, onCancel: handleCancel })
 
   return { onCancel: handleCancel }
 }

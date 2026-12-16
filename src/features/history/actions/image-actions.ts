@@ -154,10 +154,11 @@ interface RestoreMaskStateParams {
   input: ImageGenerationInput
   uploads: UploadItem[]
   doc: MaskDoc | null
+  fallbackSourceRecordId?: string | null
 }
 
 function restoreMaskState(params: RestoreMaskStateParams): void {
-  const { input, uploads, doc } = params
+  const { input, uploads, doc, fallbackSourceRecordId = null } = params
   const primaryImageId = input.maskPrimaryImageId ?? null
   const store = useImageGeneratorStore.getState()
 
@@ -174,7 +175,7 @@ function restoreMaskState(params: RestoreMaskStateParams): void {
   store.restoreMask({
     doc,
     primaryImageId,
-    sourceRecordId: input.maskSourceRecordId ?? null,
+    sourceRecordId: input.maskSourceRecordId ?? fallbackSourceRecordId,
     prompt: input.prompt,
     masks: input.masks ?? [],
     uploads,
@@ -182,8 +183,21 @@ function restoreMaskState(params: RestoreMaskStateParams): void {
   })
 }
 
-function restoreReuseMask(input: ImageGenerationInput, uploads: UploadItem[]): void {
-  restoreMaskState({ input, uploads, doc: input.maskDoc ?? null })
+interface RestoreReuseMaskParams {
+  input: ImageGenerationInput
+  uploads: UploadItem[]
+  sourceRecordId: string | null
+}
+
+function restoreReuseMask(params: RestoreReuseMaskParams): void {
+  const { input, uploads, sourceRecordId } = params
+
+  restoreMaskState({
+    input,
+    uploads,
+    doc: input.maskDoc ?? null,
+    fallbackSourceRecordId: sourceRecordId,
+  })
 }
 
 interface RestoreEditMaskParams {
@@ -208,6 +222,7 @@ function restoreEditMask(params: RestoreEditMaskParams): void {
 interface ApplyReuseParams {
   input: ImageGenerationInput
   title: string
+  sourceRecordId?: string | null
   maskVersionId?: string | null
   swap?: ReuseSwapNotice
 }
@@ -216,7 +231,7 @@ interface ApplyReuseParams {
  * Loads one generation input into the image generator.
  */
 export async function applyReuseImageInput(params: ApplyReuseParams): Promise<void> {
-  const { input, title, maskVersionId = null } = params
+  const { input, title, sourceRecordId = null, maskVersionId = null } = params
   const store = useImageGeneratorStore.getState()
 
   const resolved = reuseInputFor(input).result
@@ -263,7 +278,7 @@ export async function applyReuseImageInput(params: ApplyReuseParams): Promise<vo
   )
 
   if (isNil(maskVersionId)) {
-    restoreReuseMask(input, uploads)
+    restoreReuseMask({ input, uploads, sourceRecordId })
   } else {
     restoreEditMask({ input, uploads, parentVersionId: maskVersionId })
   }
@@ -282,6 +297,7 @@ export async function reuseImagePrompt(item: ImageGridItem): Promise<void> {
     await applyReuseImageInput({
       input: item.source.input,
       title: snapshotTitle(item.source),
+      sourceRecordId: item.recordId,
     })
   } catch (error) {
     toastError(error)

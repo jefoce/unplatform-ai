@@ -10,6 +10,7 @@ import type { MaskEditTool } from './mask-editor-types'
 import { TINT } from './mask-raster'
 import type { MaskShapePreview } from './mask-shape'
 import { MaskShapeOutline } from './mask-shape-outline'
+import { useIsMaskTextOpen } from './mask-text-lock-store'
 import { MaskZoomContext } from './mask-zoom'
 import { useMaskPointer } from './use-mask-pointer'
 import { useMaskRenderer } from './use-mask-renderer'
@@ -68,6 +69,7 @@ export function MaskCanvas(props: MaskCanvasProps) {
   const liveRef = useRef<HTMLCanvasElement>(null)
   const [shapePreview, setShapePreview] = useState<MaskShapePreview | null>(null)
   const viewScale = useContext(MaskZoomContext).scale
+  const isTextOpen = useIsMaskTextOpen()
   const cursorClass = cursorClassOf(props.tool, props.isPanMode)
 
   const rendererRef = useMaskRenderer({
@@ -98,6 +100,8 @@ export function MaskCanvas(props: MaskCanvasProps) {
     onSegmentBox: props.onSegmentBox,
     onBoxPreview: props.onBoxPreview,
   })
+
+  const onPointerDown = isTextOpen ? undefined : handlers.onPointerDown
 
   return (
     <div
@@ -133,7 +137,7 @@ export function MaskCanvas(props: MaskCanvasProps) {
       )}
       <canvas
         ref={liveRef}
-        onPointerDown={handlers.onPointerDown}
+        onPointerDown={onPointerDown}
         onPointerMove={handlers.onPointerMove}
         onPointerUp={handlers.onPointerUp}
         onPointerCancel={handlers.onPointerUp}

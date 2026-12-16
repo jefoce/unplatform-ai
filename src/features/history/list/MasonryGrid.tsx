@@ -60,6 +60,12 @@ export function MasonryGrid(props: MasonryGridProps) {
   const visibleEnd = isMeasured ? range.end + 1 : 0
   const visibleRows = rows.slice(visibleStart, visibleEnd)
 
+  const visibleTiles = visibleRows.flatMap((row) => {
+    return row.items.map((tile) => {
+      return { tile, top: row.y }
+    })
+  })
+
   let totalHeight = 0
 
   if (!isNil(lastRow) && isMeasured) {
@@ -81,32 +87,31 @@ export function MasonryGrid(props: MasonryGridProps) {
       data-feed-view="masonry"
       data-landmark="feed-grid"
     >
-      {visibleRows.map((row) => {
-        return row.items.map((tile) => {
-          const item = byId[tile.id]
+      {visibleTiles.map((entry) => {
+        const { tile, top } = entry
+        const item = byId[tile.id]
 
-          if (isNil(item)) {
-            return null
-          }
+        if (isNil(item)) {
+          return null
+        }
 
-          return (
-            <div
-              key={tile.id}
-              id={`history-item-${tile.id}`}
-              className="absolute"
-              style={{ left: tile.x, top: row.y, width: tile.width, height: tile.height }}
-            >
-              <HistoryTile
-                item={item}
-                zoom={zoom}
-                onOpen={props.onOpen}
-                variant="masonry"
-                mediaWidth={tile.width}
-                tileHeight={tile.height}
-              />
-            </div>
-          )
-        })
+        return (
+          <div
+            key={tile.id}
+            id={`history-item-${tile.id}`}
+            className="absolute"
+            style={{ left: tile.x, top, width: tile.width, height: tile.height }}
+          >
+            <HistoryTile
+              item={item}
+              zoom={zoom}
+              onOpen={props.onOpen}
+              variant="masonry"
+              mediaWidth={tile.width}
+              tileHeight={tile.height}
+            />
+          </div>
+        )
       })}
     </div>
   )

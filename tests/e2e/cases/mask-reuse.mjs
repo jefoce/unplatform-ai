@@ -24,7 +24,10 @@ const SET_AREA_SETTLE_MS = 400
 async function visibleCardCount(server) {
   const page = await readImagePage(server)
 
-  return (page.items ?? []).length
+  // Attached mask runs feed a source version and never become History cards.
+  return (page.items ?? []).filter((item) => {
+    return item.attachedTo === undefined
+  }).length
 }
 
 function isMissingStack(error) {
@@ -153,8 +156,8 @@ async function setAreaPromptText(driver, text) {
  * A source record with one Original version, so the mask picker hands out a
  * version id and the mask result attaches instead of making a new card.
  */
-async function seedImageWithVersion(server, prompt) {
-  const record = await seedImage(server, prompt)
+async function seedImageWithVersion(server, prompt, extra) {
+  const record = await seedImage(server, prompt, extra)
   const output = record.outputs.find((entry) => {
     return entry.status === 'saved'
   })
@@ -843,7 +846,7 @@ async function maskReuseRecordCase(context) {
     const generation = await server.api(`/api/images/${version.generationId}`)
     const input = generation.input
 
-    masked = await seedImage(server, 'e2e reuse mask record', {
+    masked = await seedImageWithVersion(server, 'e2e reuse mask record', {
       presetId: input.presetId,
       count: input.count,
       aspectRatio: input.aspectRatio,
@@ -871,7 +874,25 @@ async function maskReuseRecordCase(context) {
       'the reused mask',
     )
 
-    console.log(`mask reuse record ${String(context.width)}: plain asked nothing, mask restored`)
+    const cardsBefore = await visibleCardCount(server)
+
+    await clickGenerate(driver)
+    const reusedVersion = await waitForNewMaskVersion(server, masked.id, new Set())
+    const reusedGeneration = await server.api(`/api/images/${reusedVersion.generationId}`)
+
+    if (reusedGeneration.input?.maskSourceRecordId !== masked.id) {
+      throw new Error(
+        `Reuse then Generate attached to ${String(reusedGeneration.input?.maskSourceRecordId)} instead of ${masked.id}`,
+      )
+    }
+
+    if ((await visibleCardCount(server)) !== cardsBefore) {
+      throw new Error('Reuse then Generate created a new History card')
+    }
+
+    console.log(
+      `mask reuse record ${String(context.width)}: plain asked nothing, mask restored and attached`,
+    )
   } finally {
     await deleteRecord(server, plain.id).catch(() => null)
     await deleteRecord(server, layerOne.id).catch(() => null)

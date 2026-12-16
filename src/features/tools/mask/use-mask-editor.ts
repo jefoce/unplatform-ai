@@ -13,6 +13,7 @@ import { deleteAreaById } from './mask-delete-layer'
 import { editorStateOf, type MaskEditorState, maskViewOf } from './mask-editor-state'
 import { closeMaskEditor, type MaskEditorRequest } from './mask-editor-store'
 import { type MaskEditorMode, type MaskEditTool } from './mask-editor-types'
+import { useIsMaskTextOpen } from './mask-text-lock-store'
 import { useMaskApply } from './use-mask-apply'
 import { type MaskAreasState, useMaskAreas } from './use-mask-areas'
 import { useMaskCancelGuard } from './use-mask-cancel-guard'
@@ -47,8 +48,14 @@ function isTypingTarget(target: EventTarget | null): boolean {
 /**
  * Tracks Space as a temporary hand tool while the editor is open.
  */
-function useSpacePan(isOpen: boolean): boolean {
+interface SpacePanState {
+  isSpaceDown: boolean
+  isTextOpen: boolean
+}
+
+function useSpacePan(isOpen: boolean): SpacePanState {
   const [isSpaceDown, setIsSpaceDown] = useState(false)
+  const isTextOpen = useIsMaskTextOpen()
 
   useEffect(() => {
     if (!isOpen) {
@@ -58,6 +65,7 @@ function useSpacePan(isOpen: boolean): boolean {
     const handleDown = (event: KeyboardEvent) => {
       if (
         event.code !== 'Space' ||
+        isTextOpen ||
         isTypingTarget(event.target) ||
         isEditorPortalTarget(event.target)
       ) {
@@ -82,9 +90,9 @@ function useSpacePan(isOpen: boolean): boolean {
       window.removeEventListener('keyup', handleUp)
       setIsSpaceDown(false)
     }
-  }, [isOpen])
+  }, [isOpen, isTextOpen])
 
-  return isSpaceDown
+  return { isSpaceDown, isTextOpen }
 }
 
 interface ToolSelectParams {
@@ -187,7 +195,7 @@ export function useMaskEditor(request: MaskEditorRequest | null): MaskEditorStat
   })
 
   const operations = useMaskOperations({ history, target, activeAreaId: areas.activeId })
-  const isSpaceDown = useSpacePan(!isNil(request))
+  const { isSpaceDown, isTextOpen } = useSpacePan(!isNil(request))
   const activeTool = allowedTool(maskViewOf(target).mode, tool)
 
   const { radius, hardness, onRadiusChange, onHardnessChange, onSelectVersion } =
@@ -242,7 +250,7 @@ export function useMaskEditor(request: MaskEditorRequest | null): MaskEditorStat
     isLoading,
     versions,
     promptMaxChars: preset?.promptMaxChars ?? null,
-    isPanMode: activeTool === 'hand' || isSpaceDown,
+    isPanMode: !isTextOpen && (activeTool === 'hand' || isSpaceDown),
     apply,
     cancelGuard,
     onToolChange: selectTool,
