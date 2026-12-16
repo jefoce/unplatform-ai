@@ -242,26 +242,31 @@ function seedMaskState() {
   return { primary, extra, extra2, doc }
 }
 
-interface CleanExpectation {
+interface CleanState {
   maskPrimaryImageId: string | null
   maskSourceRecordId: string | null
   maskDoc: MaskDoc | null
   maskMode: unknown
   masks: string[]
-  prompt?: string
-  promptContains?: string
-  promptLacks?: string
+  prompt: string
   uploadIds: string[]
   regionRefIds: string[][]
   refIds: string[]
   chipCount: number
-  maskSavedPrompt?: string | null
-  keeps?: string[]
+  maskSavedPrompt: string | null
 }
 
-type CleanField = Exclude<keyof CleanExpectation, 'keeps' | 'promptContains' | 'promptLacks'>
+type CleanField = keyof CleanState
 
-function readClean(): CleanExpectation {
+interface CleanExpectation extends Omit<CleanState, 'prompt' | 'maskSavedPrompt'> {
+  prompt?: string
+  promptContains?: string
+  promptLacks?: string
+  maskSavedPrompt?: string | null
+  keeps?: CleanField[]
+}
+
+function readClean(): CleanState {
   const state = useImageGeneratorStore.getState()
 
   return {
@@ -283,7 +288,7 @@ function readClean(): CleanExpectation {
   }
 }
 
-function expectKeeps(fields: CleanField[], expected?: Partial<CleanExpectation>) {
+function expectKeeps(fields: CleanField[], expected?: Partial<CleanState>) {
   const current = readClean()
 
   for (const field of fields) {
@@ -332,14 +337,14 @@ function expectClean(patch: CleanExpectation) {
   }
 
   for (const field of patch.keeps ?? []) {
-    const value = readClean()[field as CleanField]
+    const value = readClean()[field]
 
     if (field === 'prompt' && patch.prompt === undefined && patch.promptContains !== undefined) {
       expect(String(value)).toContain(patch.promptContains)
       continue
     }
 
-    expect(value).toEqual(patch[field as CleanField])
+    expect(value).toEqual(patch[field])
   }
 }
 
@@ -379,7 +384,7 @@ function expectUntouched(overrides: Partial<CleanExpectation> = {}) {
   })
 }
 
-let seedSnapshot: { doc: MaskDoc; prompt: string; values: CleanExpectation }
+let seedSnapshot: { doc: MaskDoc; prompt: string; values: CleanState }
 
 function editorRequest(uploadId: string) {
   return {
