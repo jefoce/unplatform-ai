@@ -2,6 +2,8 @@ import { randomUUID } from 'node:crypto'
 import fs from 'node:fs/promises'
 import path from 'node:path'
 
+import { isNil } from 'lodash-es'
+
 import {
   clickGenerate,
   gotoTab,
@@ -157,7 +159,14 @@ async function setAreaPromptText(driver, text) {
  * version id and the mask result attaches instead of making a new card.
  */
 async function seedImageWithVersion(server, prompt, extra) {
-  const record = await seedImage(server, prompt, extra)
+  const versionId = randomUUID()
+  let seededExtra = extra
+
+  if (!isNil(extra?.maskDoc)) {
+    seededExtra = { ...extra, maskDoc: { ...extra.maskDoc, primaryVersionId: versionId } }
+  }
+
+  const record = await seedImage(server, prompt, seededExtra)
   const output = record.outputs.find((entry) => {
     return entry.status === 'saved'
   })
@@ -166,7 +175,6 @@ async function seedImageWithVersion(server, prompt, extra) {
     throw new Error('The seeded image has no saved output')
   }
 
-  const versionId = randomUUID()
   const dir = path.join(server.storageRoot, 'edits', record.id)
   const stack = {
     recordId: record.id,
