@@ -6,6 +6,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { isKeptSrcPath } from '../scripts/kept-src.mjs'
 import { packArchive, unpackArchive } from '../scripts/lib/server-archive.mjs'
+import { tarCommand, tarInvocation } from '../scripts/lib/tar-command.mjs'
 import { ffmpegCacheDir, RUNTIME_ROOT, stageSidecar } from '../scripts/prepare-desktop.mjs'
 
 const roots: string[] = []
@@ -158,6 +159,49 @@ describe('stageSidecar', () => {
     expect(sign).not.toHaveBeenCalled()
     expect(verify).toHaveBeenCalledWith(target)
     expect(await fs.readFile(target, 'utf8')).toBe('binary')
+  })
+})
+
+describe('tarCommand', () => {
+  it('selects the Windows System32 tar by full path under bash or PowerShell', () => {
+    const bash = tarCommand({
+      platform: 'win32',
+      env: { SystemRoot: 'D:\\Windows', SHELL: '/usr/bin/bash', MSYSTEM: 'MINGW64' },
+    })
+
+    const pwsh = tarCommand({
+      platform: 'win32',
+      env: {
+        SystemRoot: 'C:\\Windows',
+        SHELL: 'C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe',
+      },
+    })
+
+    expect(bash).toEqual({ command: 'D:\\Windows\\System32\\tar.exe', flags: [] })
+    expect(pwsh).toEqual({ command: 'C:\\Windows\\System32\\tar.exe', flags: [] })
+  })
+
+  it('passes --force-local to GNU tar on linux', () => {
+    const invocation = tarInvocation({
+      platform: 'linux',
+      env: {},
+      args: ['-xf', '/tmp/a.tar', '-C', '/tmp'],
+    })
+
+    expect(invocation).toEqual({
+      command: 'tar',
+      args: ['--force-local', '-xf', '/tmp/a.tar', '-C', '/tmp'],
+    })
+  })
+
+  it('leaves macOS bsdtar flags unchanged', () => {
+    const invocation = tarInvocation({
+      platform: 'darwin',
+      env: {},
+      args: ['-xf', '/tmp/a.tar', '-C', '/tmp'],
+    })
+
+    expect(invocation).toEqual({ command: 'tar', args: ['-xf', '/tmp/a.tar', '-C', '/tmp'] })
   })
 })
 

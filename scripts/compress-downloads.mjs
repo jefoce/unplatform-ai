@@ -8,6 +8,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url'
 import { createGzip } from 'node:zlib'
 
 import { bundleDir, targetFromArgs } from './bundle-paths.mjs'
+import { tarInvocation } from './lib/tar-command.mjs'
 
 const ROOT = path.dirname(path.dirname(fileURLToPath(import.meta.url)))
 const args = process.argv.slice(2)
@@ -22,7 +23,8 @@ async function findOne(dir, suffix) {
 export async function repackArchive(params) {
   const { appDir, appName, archive } = params
   const temp = `${archive}.tmp`
-  const tar = spawn('tar', ['-cf', '-', '-C', appDir, appName], {
+  const invocation = tarInvocation({ args: ['-cf', '-', '-C', appDir, appName] })
+  const tar = spawn(invocation.command, invocation.args, {
     stdio: ['ignore', 'pipe', 'inherit'],
   })
   const gzip = createGzip({ level: 9 })
