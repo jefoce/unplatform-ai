@@ -51,7 +51,8 @@ export function niceBinary(
   }
 
   for (const candidate of ['/usr/bin/nice', '/bin/nice']) {
-    if (fileExists(candidate)) {
+    // The paths are fixed. Keep Turbopack from tracing the whole project for this probe.
+    if (fileExists(/* turbopackIgnore: true */ candidate)) {
       return candidate
     }
   }

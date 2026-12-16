@@ -6,6 +6,7 @@ $ErrorActionPreference = 'Stop'
 $ScriptDir = Split-Path -Parent $MyInvocation.MyCommand.Path
 $RepoRoot = Split-Path -Parent (Split-Path -Parent $ScriptDir)
 $VersionFile = Get-Content (Join-Path $ScriptDir 'versions.env')
+$TarCommand = if ($IsWindows) { Join-Path $env:SystemRoot 'System32/tar.exe' } else { 'tar' }
 
 function Read-Version([string]$Name) {
   $line = $VersionFile | Where-Object { $_ -match "^\s*$Name\s*=" } | Select-Object -First 1
@@ -32,7 +33,7 @@ function Copy-License {
   New-Item -ItemType Directory -Force -Path $licenseDir | Out-Null
   $license = Join-Path $SrcDir 'LICENSE'
   if (-not (Test-Path $license)) {
-    & tar -xf $Archive -C $Work "node-v$NodeVersion/LICENSE"
+    & $TarCommand -xf $Archive -C $Work "node-v$NodeVersion/LICENSE"
     if ($LASTEXITCODE -ne 0) { throw 'Could not extract Node LICENSE' }
   }
   Copy-Item $license (Join-Path $licenseDir 'LICENSE.node') -Force
@@ -84,7 +85,7 @@ if (-not (Test-Path $Archive) -or (Get-Sha256 $Archive) -ne $NodeSha256) {
 if ($PrepareOnly) {
   if (-not (Test-Path $SrcDir)) {
     Write-Host "[node] extract $Archive"
-    & tar -xf $Archive -C $Work
+    & $TarCommand -xf $Archive -C $Work
     if ($LASTEXITCODE -ne 0) { throw "Could not extract $Archive" }
   }
   Write-Host "[node] work $Work ($($Work.Length))"

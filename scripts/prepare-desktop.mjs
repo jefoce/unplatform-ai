@@ -13,6 +13,7 @@ import { runEngineStartCheck } from './lib/engine-start.mjs'
 import { copyNativePackages, nativePackages } from './lib/native-packages.mjs'
 import { canonicalizeOnnxRuntime } from './lib/onnxruntime-dylib.mjs'
 import { packArchive, unpackArchive } from './lib/server-archive.mjs'
+import { tarInvocation } from './lib/tar-command.mjs'
 
 const MIB = 1024 * 1024
 
@@ -179,7 +180,8 @@ async function ensureNode(platform, version) {
 
   const extractDir = await fs.mkdtemp(path.join(CACHE_DIR, 'extract-'))
   try {
-    execFileSync('tar', ['-xf', archivePath, '-C', extractDir], { stdio: 'inherit' })
+    const tar = tarInvocation({ args: ['-xf', archivePath, '-C', extractDir] })
+    execFileSync(tar.command, tar.args, { stdio: 'inherit' })
     const extracted = await findFile(extractDir, binaryName)
     if (!extracted) fail(`Could not find ${binaryName} in ${archiveName}`)
     await fs.copyFile(extracted, binaryPath)

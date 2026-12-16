@@ -4,6 +4,8 @@ import os from 'node:os'
 import path from 'node:path'
 import { constants as z, zstdCompressSync, zstdDecompressSync } from 'node:zlib'
 
+import { tarInvocation } from './tar-command.mjs'
+
 const ZSTD_MAGIC = 0xfd2fb528
 
 /**
@@ -42,7 +44,8 @@ function zstdCompress(data) {
  */
 export async function packArchive(dir, archive) {
   const temp = `${archive}.tmp`
-  const tar = spawn('tar', ['-cf', '-', '-C', dir, '.'], {
+  const invocation = tarInvocation({ args: ['-cf', '-', '-C', dir, '.'] })
+  const tar = spawn(invocation.command, invocation.args, {
     stdio: ['ignore', 'pipe', 'pipe'],
     // macOS tar otherwise writes an AppleDouble `._` file for every entry.
     env: { ...process.env, COPYFILE_DISABLE: '1' },
@@ -85,7 +88,8 @@ export async function unpackArchive(archive, dir) {
     throw new Error(`${path.basename(archive)} is not a zstd archive`)
   }
 
-  const tar = spawn('tar', ['-xf', '-', '-C', dir], { stdio: ['pipe', 'pipe', 'pipe'] })
+  const invocation = tarInvocation({ args: ['-xf', '-', '-C', dir] })
+  const tar = spawn(invocation.command, invocation.args, { stdio: ['pipe', 'pipe', 'pipe'] })
   let stderr = ''
   tar.stderr.on('data', (chunk) => {
     stderr += chunk
