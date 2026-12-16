@@ -12,6 +12,7 @@ import type { MaskEditorRef } from '@/features/shared/mask-editor-request'
 import { getEditStack } from '@/lib/api/edits'
 import { mediaUrl } from '@/lib/api/media-urls'
 import { editStackKey } from '@/lib/api/swr-keys'
+import { isMaskEditVersion } from '@/lib/mask-version-edit'
 
 import type { MaskEditorRequest } from './mask-editor-store'
 import type { MaskEditorMode } from './mask-editor-types'
@@ -120,10 +121,11 @@ function versionTargetOf(params: VersionTargetParams): MaskEditorTarget {
   const { recordId, version, versionNumber } = params
   const mode = params.request.mode ?? 'mask'
 
-  // Clean up paints the region to remove, so it always starts with nothing selected.
+  // Only a Mask edit version restores its own stored mask. Clean up and every
+  // other source start a new mask empty, whatever alpha the source carries.
   const maskRefs: string[] = []
 
-  if (mode !== 'clean-up' && !isNil(version.masks)) {
+  if (mode !== 'clean-up' && isMaskEditVersion(version) && !isNil(version.masks)) {
     for (const maskRef of version.masks) {
       maskRefs.push(mediaUrl(maskRef))
     }
@@ -155,13 +157,16 @@ function versionTargetOf(params: VersionTargetParams): MaskEditorTarget {
 }
 
 /**
- * Areas of the opened version. The record mask doc belongs to its cover, so any
- * other version opens with its own masks only, never another version's areas.
+ * Areas of the opened version. The record mask doc belongs to the record's own
+ * masked cover, so a tool result opens with no inherited areas.
  */
 function maskAreasForVersion(params: MaskAreasForVersionParams): MaskArea[] {
   const { version, coverId, request } = params
 
-  if (version.id !== coverId) {
+  const isOwnCover =
+    version.id === coverId && (isMaskEditVersion(version) || isNil(version.parentId))
+
+  if (!isOwnCover) {
     return []
   }
 
@@ -225,12 +230,14 @@ function coverTargetOf(params: CoverTargetParams): MaskEditorTarget | null {
 
   const versionNumber = versionNumberFor(stack.versions, stack.coverId)
 
+  const maskAreas = maskAreasForVersion({ version, coverId: stack.coverId, request })
+
   return versionTargetOf({
     recordId,
     request,
     version,
     versionNumber,
-    maskAreas: request.maskAreas ?? [],
+    maskAreas,
   })
 }
 
