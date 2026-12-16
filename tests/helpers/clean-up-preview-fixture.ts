@@ -7,7 +7,7 @@ import { useCleanUpPreview } from '@/features/tools/clean-up/use-clean-up-previe
 import type { MaskEditorTarget } from '@/features/tools/mask/use-mask-target'
 import type { ToolModelDownload } from '@/features/tools/use-tool-model-download'
 
-export const TARGET: MaskEditorTarget = {
+const TARGET: MaskEditorTarget = {
   recordId: 'record-1',
   uploadId: null,
   versionId: 'version-1',

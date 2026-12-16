@@ -33,8 +33,6 @@ export const UpaiRequestMaskSchema = z
   })
   .loose()
 
-export type UpaiRequestMask = z.infer<typeof UpaiRequestMaskSchema>
-
 export const UpaiJobOutputSchema = z
   .object({
     index: z.number().int().min(0),
