@@ -1186,7 +1186,96 @@ async function areaTextPopoverCase(context) {
   }
 }
 
-export const widths = [1440]
+async function waitEditorGone(driver, message) {
+  await driver.waitFor(`!window.__e2e.exists(${JSON.stringify(MASK_EDITOR)})`, WAIT_MS, message)
+}
+
+async function escapeCancelCase(context) {
+  const { driver, server } = context
+  let record = null
+
+  try {
+    record = await openEditor(context)
+
+    await driver.pressKey('Escape', 'Escape')
+    await waitEditorGone(driver, 'the mask editor to cancel right after open')
+
+    await reopenEditor(driver)
+    await driver.waitFor(
+      `window.__e2e.exists('[data-mask-editor] [data-mask-bar][data-mask-ready="true"]')`,
+      WAIT_MS,
+      'the ready mask editor',
+    )
+    await driver.clickText('Hand')
+    await driver.mouseClick('[data-mask-canvas] canvas[aria-label="Mask canvas input"]')
+    await driver.pressKey('Escape', 'Escape')
+    await waitEditorGone(driver, 'the mask editor to cancel from the canvas')
+
+    await reopenEditor(driver)
+    await createRectArea(driver)
+    await applyEditor(driver)
+    await reopenEditor(driver)
+    await openTextPopover(driver)
+    await driver.pressKey('Escape', 'Escape')
+    await driver.waitFor(
+      `!window.__e2e.exists(${JSON.stringify(TEXT_FIELD)})`,
+      WAIT_MS,
+      'the area text popover to close on Escape',
+    )
+    await driver.waitFor(
+      `window.__e2e.exists(${JSON.stringify(MASK_EDITOR)})`,
+      10_000,
+      'the mask editor to stay open after the popover close',
+    )
+    await driver.pressKey('Escape', 'Escape')
+    await waitEditorGone(driver, 'the mask editor to cancel after the text field Escape')
+
+    await reopenEditor(driver)
+    await createRectArea(driver)
+    await applyEditor(driver)
+    await reopenEditor(driver)
+    const opened = await driver.evaluate(`(() => {
+      const node = document.querySelector(${JSON.stringify(MOVE)})
+      if (node === null) return false
+      node.dispatchEvent(new MouseEvent('dblclick', { bubbles: true }))
+      return true
+    })()`)
+
+    if (!opened) {
+      throw new Error('The area move control is missing')
+    }
+
+    await driver.waitFor(
+      `window.__e2e.exists('[data-mask-area-popover]')`,
+      WAIT_MS,
+      'the area options popover',
+    )
+    await driver.evaluate(
+      `document.querySelector('[data-mask-area-popover] button')?.focus() ?? null`,
+    )
+    await driver.pressKey('Escape', 'Escape')
+    await driver.waitFor(
+      `!window.__e2e.exists('[data-mask-area-popover]')`,
+      WAIT_MS,
+      'the area options popover to close on Escape',
+    )
+    await driver.waitFor(
+      `window.__e2e.exists(${JSON.stringify(MASK_EDITOR)})`,
+      10_000,
+      'the mask editor to stay open after the options popover close',
+    )
+    await driver.pressKey('Escape', 'Escape')
+    await waitEditorGone(driver, 'the mask editor to cancel after the options Escape')
+
+    console.log('mask-editor: Escape cancels from open, canvas, text field and popover')
+  } finally {
+    if (record !== null) {
+      await deleteRecord(server, record.id)
+    }
+  }
+}
+
+export const widths = [1440, 2560]
 
 export const globs = ['src/features/tools/mask/**', 'src/features/image-generator/mask-*.ts']
 
@@ -1209,6 +1298,11 @@ export const cases = [
   {
     name: 'mask/area-text-popover',
     run: areaTextPopoverCase,
+    serverEnv: { OPENROUTER_MOCK: '1', E2E_MOCK_IMAGE_FIXTURE: TEXTURED_FIXTURE },
+  },
+  {
+    name: 'mask/escape-cancel',
+    run: escapeCancelCase,
     serverEnv: { OPENROUTER_MOCK: '1', E2E_MOCK_IMAGE_FIXTURE: TEXTURED_FIXTURE },
   },
 ]
