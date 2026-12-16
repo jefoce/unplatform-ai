@@ -298,10 +298,9 @@ export const HISTORY_POLL_MS = fastTiming({
 })
 
 /**
- * Baseline floor between live progress store updates and Linux tool thread rechecks.
+ * Baseline floor between live progress store updates.
  */
 export const LIVE_PROGRESS_INTERVAL_MS = 250
-export const TOOL_BACKGROUND_PRIORITY_WATCH_MS = 100
 
 /** Favorite ids kept so a slow poll cannot revert a recent pick. */
 export const MAX_FAVORITE_EPOCHS = 1000
