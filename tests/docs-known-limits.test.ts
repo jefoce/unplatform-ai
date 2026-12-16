@@ -78,9 +78,9 @@ describe('development known limits', () => {
     )
   })
 
-  it('pins the about 950 MB changelog line', () => {
+  it('pins the about 1.1 GB changelog line', () => {
     expect(changelog).toContain(
-      'After a video tool run, the app keeps up to about 950 MB of memory until restart.',
+      'After several long video tool runs, the app keeps up to about 1.1 GB of memory until restart.',
     )
   })
 })

@@ -41,6 +41,14 @@ Agents run shell commands in a macOS sandbox. These things work differently ther
 - Never push, force push, tag, create releases, open pull requests or change remotes unless the user asks for that exact action in the current message.
 - Before saying done: `git status` is clean except untracked review files, and the report lists the branch and commit hashes.
 
+## Changelog
+
+- Compare the section against the previous release, not earlier builds of the current version. "Fixed" lists only problems a previous-release user could hit.
+- One bullet per user-visible feature. No follow-up bullets ("works again", "now also", "is faster") for things that did not exist in the previous release. Merge them into the feature bullet, or drop them.
+- Describe the final state at the release commit, not the history.
+- Group "Added" by area with a bold lead word. Keep the previous release's plain style: short sentences, no internal names, no file or commit ids.
+- Internal work (tests, CI, scripts, refactors, the e2e harness) is not listed unless users notice it (speed, size, stability).
+
 ## Hard rules
 
 - No `process.env` reads of key values outside `src/server/secrets`. Use `getSecret()` after `awaitSecrets()`.
