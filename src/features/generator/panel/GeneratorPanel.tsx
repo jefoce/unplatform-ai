@@ -5,6 +5,8 @@ import { compact, isNil, noop } from 'lodash-es'
 import { useShallow } from 'zustand/react/shallow'
 
 import { isPriceVisibleFor } from '@/core/pricing/visibility'
+import { TOOL_CATALOG } from '@/core/tools/tool-catalog'
+import type { ToolKind } from '@/core/tools/tool-kind'
 import { registerPickerAnchor } from '@/features/media-picker/picker/anchors'
 import { useUploadsRefresh } from '@/lib/use-uploads-refresh'
 
@@ -13,6 +15,7 @@ import { GenerateButton } from '../generate/GenerateButton'
 import { useGenerate } from '../generate/use-generate'
 import { usePanelPrice } from '../generate/use-panel-price'
 import { isPriceReason, useSubmitGate } from '../generate/use-submit-gate'
+import { useToolRunState } from '../generate/use-tool-run-state'
 import { ModelPicker } from '../model/ModelPicker'
 import { ReferencesBox } from '../references/ReferencesBox'
 import { useGeneratorStore } from '../store/store'
@@ -71,6 +74,14 @@ function panelError(params: PanelErrorParams): string | undefined {
 
 type PanelDraft = ReturnType<typeof usePanelDraft>
 
+function toolRunLabel(toolKind: ToolKind | null): string {
+  if (isNil(toolKind)) {
+    return ''
+  }
+
+  return TOOL_CATALOG[toolKind].verb
+}
+
 function isPanelReady(draft: PanelDraft): boolean {
   return draft.validation.ok && draft.provider.isReady && !draft.isSecretsFailed
 }
@@ -117,6 +128,12 @@ export function GeneratorPanel() {
   })
 
   const { generate, isGenerating } = useGenerate({ canSubmit: gate.canSubmit })
+
+  const toolRun = useToolRunState({
+    toolKind,
+    recordId: videoTool.recordId,
+    label: toolRunLabel(toolKind),
+  })
 
   const isMounted = useSyncExternalStore(emptySubscribe, getMounted, getUnmounted)
 
@@ -178,6 +195,7 @@ export function GeneratorPanel() {
             kind="video"
             activeTool={toolKind}
             selectedId={presetId}
+            toolError={toolRun.message}
             onSelect={handleSelectVideoPreset}
             onSelectTool={enterVideoTool}
           />
@@ -185,8 +203,6 @@ export function GeneratorPanel() {
         </div>
         <div className="px-2 py-3" data-generate-footer="">
           <VideoToolAction
-            toolKind={toolKind}
-            recordId={videoTool.recordId}
             priceUsd={videoTool.priceUsd}
             isDisabled={videoTool.isDisabled}
             onRun={videoTool.run}

@@ -11,7 +11,6 @@ import { openToolCleanUp } from '@/features/generator/generate/open-tool-clean-u
 import { openToolMask } from '@/features/generator/generate/open-tool-mask'
 import { useToolRunState } from '@/features/generator/generate/use-tool-run-state'
 import { registerPickerAnchor } from '@/features/media-picker/picker/anchors'
-import { ToolRunFailure } from '@/features/shared/ToolRunFailure'
 import type { ImageGridItem } from '@/lib/feed/output-items'
 
 import { LiquidGenerate } from './LiquidGenerate'
@@ -149,9 +148,8 @@ export function ToolImagePromptBar(props: ToolImagePromptBarProps) {
                 sourceSize={imageItemSize(display.imageItem)}
                 input={tool.input}
                 hasAlpha={display.imageItem?.hasAlpha ?? false}
+                errorMessage={run.message}
               />
-
-              <ToolRunFailure message={run.message} className="ml-0 shrink-0" />
 
               <GenerateButton
                 variant="compact"

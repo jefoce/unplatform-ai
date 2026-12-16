@@ -78,7 +78,7 @@ function uploadFailureOf(entry: ToolRunEntry | null): string | null {
 }
 
 export interface ToolRunStateParams {
-  toolKind: ToolKind
+  toolKind: ToolKind | null
   recordId: string | null
   label: string
 }
@@ -137,7 +137,7 @@ export function useToolRunState(params: ToolRunStateParams): ToolRunState {
       return
     }
 
-    if (!isNil(uploadMessage) && !isNil(uploadRunId)) {
+    if (!isNil(toolKind) && !isNil(uploadMessage) && !isNil(uploadRunId)) {
       dismissToolRun(uploadRunId)
       forgetBarToolRun(toolKind, uploadRunId)
     }

@@ -111,6 +111,7 @@ interface ModelPickerProps {
   variant?: ModelPickerVariant
   kind?: PickerKind
   priceHint?: string | null
+  toolError?: string | null
 }
 
 /**
@@ -236,6 +237,7 @@ export function ModelPicker(props: ModelPickerProps) {
         kind={kind}
         variant={props.variant}
         priceHint={props.priceHint}
+        toolError={props.toolError}
       />
       <ModelPickerContent
         groups={groups}

@@ -36,8 +36,12 @@ export function forgetBarToolRun(tool: ToolKind, id: string): void {
   useBarToolRunStore.getState().setRun(tool, null)
 }
 
-export function useBarToolRunId(tool: ToolKind): string | null {
+export function useBarToolRunId(tool: ToolKind | null): string | null {
   const id = useBarToolRunStore((state) => {
+    if (isNil(tool)) {
+      return
+    }
+
     return state.runs[tool]
   })
 
