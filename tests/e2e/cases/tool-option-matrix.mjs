@@ -457,6 +457,11 @@ function pickOptionOnPanelScript(params) {
 }
 
 async function pickOptionOnBar(driver, option) {
+  if (option.isEngineRow === true) {
+    await selectEngineOnBar(driver, option.pick)
+    return
+  }
+
   if (option.slider !== undefined) {
     const root = option.inPopover === true ? '[role="dialog"]' : '[data-image-prompt-bar]'
     await setSliderValue(driver, `${root} [aria-label=${JSON.stringify(option.slider)}]`, option)
@@ -500,6 +505,11 @@ async function pickOptionOnBar(driver, option) {
 }
 
 async function pickOptionOnVideoPanel(driver, tool, option) {
+  if (option.isEngineRow === true) {
+    await selectEngineOnVideoPanel(driver, option.pick)
+    return
+  }
+
   if (option.slider !== undefined) {
     await setSliderValue(
       driver,
@@ -658,6 +668,10 @@ async function testSurface(params) {
       } else {
         await pickOptionOnVideoPanel(driver, tool, item)
       }
+    }
+
+    if (tab === 'image' && tool.kind === 'restore' && engine !== 'builtin') {
+      await selectEngineOnBar(driver, engine)
     }
 
     if (tab === 'image') {

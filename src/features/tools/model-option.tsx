@@ -9,6 +9,7 @@ import { ModelOptionRow } from './model-option-row'
 import {
   isSourceUnavailable,
   modelOptionLabel,
+  toolOptionDescription,
   toolOptionDetail,
   toolSourceKey,
 } from './tool-sources'
@@ -34,7 +35,7 @@ export function ModelOption(props: ModelOptionProps) {
   return (
     <ModelOptionRow
       title={modelOptionLabel(source)}
-      description={null}
+      description={source.reason ?? toolOptionDescription(source)}
       detail={toolOptionDetail(source)}
       leading={!isNil(source.badge) && <EndpointBadge badge={source.badge} />}
       isSelected={isSelected}

@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-/* eslint-disable max-lines-per-function -- the settings cases share one source mock and store reset */
+/* eslint-disable max-lines, max-lines-per-function -- the settings cases share one source mock and store reset */
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -26,6 +26,57 @@ vi.mock('@/features/tools/use-tool-model-download', () => {
     useToolModelDownload: () => {
       return { check: vi.fn(), openFor: vi.fn(), isDownloading: false }
     },
+  }
+})
+
+vi.mock('@/lib/api/models', () => {
+  return {
+    listBuiltinModels: vi.fn(async () => {
+      return [
+        {
+          id: 'gfpgan-1-4',
+          toolRole: null,
+          title: 'GFPGAN 1.4',
+          tier: 'faces',
+          floor: 4096,
+          license: { id: 'mit', url: 'https://spdx.org/licenses/mit.html' },
+          licenseNotice: null,
+          state: 'installed',
+          bytesOnDisk: 512 * 1024 * 1024,
+          totalBytes: 512 * 1024 * 1024,
+          error: null,
+          errorKind: null,
+        },
+        {
+          id: 'nafnet-sidd',
+          toolRole: null,
+          title: 'NAFNet',
+          tier: 'denoise',
+          floor: 4096,
+          license: { id: 'mit', url: 'https://spdx.org/licenses/mit.html' },
+          licenseNotice: null,
+          state: 'absent',
+          bytesOnDisk: 0,
+          totalBytes: 64 * 1024 * 1024,
+          error: null,
+          errorKind: null,
+        },
+        {
+          id: 'ddcolor-tiny',
+          toolRole: null,
+          title: 'DDColor',
+          tier: 'colorize',
+          floor: 4096,
+          license: { id: 'mit', url: 'https://spdx.org/licenses/mit.html' },
+          licenseNotice: null,
+          state: 'absent',
+          bytesOnDisk: 0,
+          totalBytes: 32 * 1024 * 1024,
+          error: null,
+          errorKind: null,
+        },
+      ]
+    }),
   }
 })
 
@@ -94,7 +145,7 @@ afterEach(() => {
 })
 
 describe('video tool settings', () => {
-  it('shows the restore modes and the selected custom engine', () => {
+  it('shows the restore picker groups and no separate mode chip', async () => {
     const engine = entryOf({
       role: 'restore_video',
       kind: 'video',
@@ -124,13 +175,7 @@ describe('video tool settings', () => {
       'SeedVR2 Detail Restore',
     )
 
-    const mode = screen.getByRole('button', { name: 'Restore: Faces' })
-
-    fireEvent.click(mode)
-    fireEvent.click(screen.getByRole('radio', { name: /Denoise/ }))
-
-    expect(screen.getByRole('button', { name: 'Restore: Denoise' })).toBeTruthy()
-    expect(useVideoToolModeStore.getState().inputs).toEqual({ kind: 'denoise' })
+    expect(screen.queryByRole('button', { name: /^Restore:/ })).toBeNull()
 
     const quality = screen.getByRole('radiogroup', { name: 'Quality' })
     const fast = within(quality).getByRole('radio', { name: 'fast' })
@@ -139,6 +184,24 @@ describe('video tool settings', () => {
     expect(fast.getAttribute('aria-checked')).toBe('true')
     fireEvent.click(high)
     expect(high.getAttribute('aria-checked')).toBe('true')
+
+    fireEvent.click(screen.getByRole('button', { name: 'Tool model' }))
+    expect(screen.getByText('Built in')).toBeTruthy()
+    expect(screen.getByText('ComfyUI')).toBeTruthy()
+    expect(screen.getByRole('radio', { name: /Faces/ })).toBeTruthy()
+    expect(await screen.findByText('Installed')).toBeTruthy()
+    expect(screen.getByText('Download 64 MB')).toBeTruthy()
+    expect(screen.getByRole('radio', { name: /SeedVR2 Detail Restore/ })).toBeTruthy()
+    fireEvent.click(screen.getByRole('radio', { name: /Denoise/ }))
+
+    expect(useVideoToolModeStore.getState().inputs).toEqual({ kind: 'denoise' })
+
+    expect(useVideoToolModeStore.getState().source).toMatchObject({
+      engine: 'builtin',
+      tier: 'denoise',
+    })
+
+    expect(screen.queryByRole('radiogroup', { name: 'Quality' })).toBeNull()
   })
 
   it('patches the restore kind when a built-in tier is picked', () => {
@@ -186,6 +249,7 @@ describe('video tool settings', () => {
 
     expect(useVideoToolModeStore.getState().inputs).toEqual({ kind: 'denoise' })
 
+    fireEvent.click(screen.getByRole('button', { name: 'Tool model' }))
     fireEvent.click(screen.getByRole('radio', { name: /Colorize/ }))
 
     expect(useVideoToolModeStore.getState().inputs).toEqual({ kind: 'colorize' })

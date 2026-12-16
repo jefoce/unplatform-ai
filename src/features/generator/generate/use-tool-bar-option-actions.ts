@@ -54,10 +54,6 @@ export function useToolBarOptionActions(params: UseToolBarOptionActionsParams) {
     handlePatch(SCALE_SPEC.inputPatch(value))
   }
 
-  const handleRestore = (value: string): void => {
-    handlePatch(RESTORE_KIND_SPEC.inputPatch(value))
-  }
-
   const handleSmooth = (value: string): void => {
     handlePatch(SMOOTH_MODE_SPEC.inputPatch(value))
   }
@@ -80,7 +76,6 @@ export function useToolBarOptionActions(params: UseToolBarOptionActionsParams) {
 
   const selectors: ChipSelectors = {
     onScale: handleScale,
-    onRestore: handleRestore,
     onSmooth: handleSmooth,
     onEdge: handleEdge,
     onStrength: handleStrength,

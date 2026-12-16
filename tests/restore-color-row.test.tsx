@@ -1,43 +1,31 @@
 // @vitest-environment jsdom
 import { cleanup, render, screen } from '@testing-library/react'
 import { noop } from 'lodash-es'
-import { SWRConfig } from 'swr'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it } from 'vitest'
 
-import { RESTORE_KINDS } from '@/core/tools/restore'
 import { RESTORE_COLOR_EXISTS_MESSAGE } from '@/core/tools/restore-gate'
-import { RestoreRows } from '@/features/tools/restore-rows'
-
-vi.mock('@/lib/api/models', () => {
-  return {
-    listBuiltinModels: vi.fn(async () => {
-      return []
-    }),
-  }
-})
+import { ModelOptionList } from '@/features/tools/model-option-list'
+import { restoreOptionSources } from '@/features/tools/restore-options'
 
 afterEach(cleanup)
 
 describe('restore colorize row', () => {
   it('shows the reason and disables the row on a colour image', () => {
+    const sources = restoreOptionSources({
+      sources: [],
+      models: [],
+      media: 'image',
+      hasColor: true,
+    })
+
     render(
-      <SWRConfig
-        value={{
-          provider: () => {
-            return new Map()
-          },
-        }}
-      >
-        <RestoreRows
-          kinds={RESTORE_KINDS}
-          selectedKind="colorize"
-          hasCustomSelection={false}
-          hasColor
-          isDownloading={false}
-          onSelect={noop}
-          onDownload={noop}
-        />
-      </SWRConfig>,
+      <ModelOptionList
+        label="Restore engines"
+        sources={sources}
+        activeKey="builtin::ddcolor-tiny"
+        onSelect={noop}
+        onDownload={noop}
+      />,
     )
 
     const reason = screen.getByText(RESTORE_COLOR_EXISTS_MESSAGE)

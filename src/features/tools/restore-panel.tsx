@@ -4,20 +4,24 @@ import { useEffect, useState } from 'react'
 import { isNil } from 'lodash-es'
 import { z } from 'zod'
 
-import { RESTORE_KINDS } from '@/core/tools/restore'
+import { isOneOf } from '@/core/guards'
+import { RESTORE_KINDS, type RestoreKind } from '@/core/tools/restore'
 import { isGrayThumbnail } from '@/core/tools/restore-gate'
+import type { ToolAvailabilityEntry } from '@/core/tools/tool-types'
 import { moveLocal, readLocal, writeLocal } from '@/lib/local-store'
 import { LEGACY_STORAGE_KEYS, STORAGE_KEYS } from '@/lib/storage-keys'
 
+import { ModelOptionList } from './model-option-list'
 import { TOOL_PANEL_ROOMY_CLASSES, toolPanelClass, toolRunLabel } from './panel-layout'
+import { PanelToolOptions } from './panel-tool-options'
 import type { ToolPanelProps } from './panels/types'
 import { useRestorePanel } from './panels/use-restore-panel'
-import { RestoreCustomRows } from './restore-custom-rows'
-import { type RestoreKind, RestoreRows } from './restore-rows'
+import { useRestoreOptionSources } from './restore-options'
 import { RestoreStatus } from './restore-status'
 import { sizeOf } from './tool-item-meta'
 import { toolOptionsKey } from './tool-options-key'
 import { ToolPanelFooter } from './tool-panel-footer'
+import { pickToolSource, toolSourceKeyOrNull } from './tool-sources'
 import { useToolPanelKeyDown } from './use-panel-keydown'
 
 const RESTORE_CHOICE_KEY = STORAGE_KEYS.restoreKind
@@ -84,6 +88,71 @@ function useHasColor(mediaSrc: string): boolean {
   return hasColor
 }
 
+interface SelectRestoreModelParams {
+  key: string
+  optionSources: ToolAvailabilityEntry[]
+  onBuiltin: () => void
+  onCustom: (source: ToolAvailabilityEntry) => void
+  onKind: (kind: RestoreKind) => void
+}
+
+function selectRestoreModel(params: SelectRestoreModelParams): void {
+  const { key, optionSources, onBuiltin, onCustom, onKind } = params
+  const picked = pickToolSource({ sources: optionSources, sourceKey: key })
+
+  if (isNil(picked)) {
+    return
+  }
+
+  if (picked.engine === 'custom') {
+    onCustom(picked)
+
+    return
+  }
+
+  onBuiltin()
+
+  if (isOneOf(RESTORE_KINDS, picked.tier)) {
+    onKind(picked.tier)
+  }
+}
+
+interface UseRestorePickerOptionsParams {
+  sources: ToolAvailabilityEntry[]
+  hasColor: boolean
+  media: 'image' | 'video'
+  customSource: ToolAvailabilityEntry | null
+}
+
+function useRestorePickerOptions(params: UseRestorePickerOptionsParams) {
+  const { sources, hasColor, media, customSource } = params
+  const [kind, setKind] = useState<RestoreKind>(initialKind)
+  const selectedKind = selectedRestoreKind(kind)
+
+  const selectKind = (nextKind: RestoreKind): void => {
+    setKind(nextKind)
+    writeLocal(RESTORE_CHOICE_KEY, nextKind)
+  }
+
+  const optionSources = useRestoreOptionSources({
+    sources,
+    media,
+    hasColor,
+    isEnabled: true,
+  })
+
+  const builtinSource = optionSources.find((source) => {
+    return source.engine === 'builtin' && source.tier === selectedKind
+  })
+
+  return {
+    selectedKind,
+    optionSources,
+    activeSource: customSource ?? builtinSource ?? null,
+    selectKind,
+  }
+}
+
 export function RestorePanel(props: ToolPanelProps) {
   const { item, versionId } = props
 
@@ -91,10 +160,8 @@ export function RestorePanel(props: ToolPanelProps) {
     runRestore,
     download,
     handleDownload,
-    isDownloading,
     runMessage,
     sources,
-    isSourcesLoading,
     customSource,
     priceUsd,
     handleCustomSelect,
@@ -104,15 +171,23 @@ export function RestorePanel(props: ToolPanelProps) {
     handleOptionChange,
   } = useRestorePanel({ item, versionId, onClose: props.onClose })
 
-  const [kind, setKind] = useState<RestoreKind>(initialKind)
   const hasColor = useHasColor(item.mediaSrc)
 
-  const selectedKind = selectedRestoreKind(kind)
+  const { selectedKind, optionSources, activeSource, selectKind } = useRestorePickerOptions({
+    sources,
+    hasColor,
+    media: item.recordKind,
+    customSource,
+  })
 
-  const handleSelect = (next: RestoreKind) => {
-    handleBuiltinSelect()
-    setKind(next)
-    writeLocal(RESTORE_CHOICE_KEY, next)
+  const handleModelSelect = (key: string): void => {
+    selectRestoreModel({
+      key,
+      optionSources,
+      onBuiltin: handleBuiltinSelect,
+      onCustom: handleCustomSelect,
+      onKind: selectKind,
+    })
   }
 
   const isPrimaryDisabled = isNil(customSource) && selectedKind === 'colorize' && hasColor
@@ -136,24 +211,18 @@ export function RestorePanel(props: ToolPanelProps) {
       className={toolPanelClass({ layout: props.layout, panel: TOOL_PANEL_ROOMY_CLASSES })}
       onKeyDown={handleKeyDown}
     >
-      <RestoreRows
-        kinds={RESTORE_KINDS}
-        selectedKind={selectedKind}
-        hasCustomSelection={!isNil(customSource)}
-        hasColor={hasColor}
-        isDownloading={isDownloading}
-        onSelect={handleSelect}
+      <ModelOptionList
+        label="Restore engines"
+        sources={optionSources}
+        activeKey={toolSourceKeyOrNull(activeSource)}
+        onSelect={handleModelSelect}
         onDownload={handleDownload}
       />
 
-      <RestoreCustomRows
-        sources={sources}
-        isLoading={isSourcesLoading}
-        selectedSource={customSource}
-        onSelect={handleCustomSelect}
-        extraOptions={extraOptions}
-        optionValues={optionValues}
-        onOptionChange={handleOptionChange}
+      <PanelToolOptions
+        options={extraOptions}
+        values={optionValues}
+        onChange={handleOptionChange}
       />
 
       <RestoreStatus

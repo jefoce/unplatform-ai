@@ -3,7 +3,7 @@
 import { useState } from 'react'
 import { isNil } from 'lodash-es'
 
-import { type RESTORE_KINDS, RESTORE_MODEL_IDS } from '@/core/tools/restore'
+import { type RESTORE_KINDS, RESTORE_MODEL_IDS, restoreDownloadIdsFor } from '@/core/tools/restore'
 import { RESTORE_NO_FACES_MESSAGE } from '@/core/tools/restore-gate'
 import { missingModelIdsOf, type ToolAvailabilityEntry } from '@/core/tools/tool-types'
 import type { HistoryItem } from '@/lib/feed/output-items'
@@ -19,14 +19,6 @@ interface UseRestorePanelParams {
   item: HistoryItem
   versionId: string | null
   onClose: () => void
-}
-
-function downloadIdsFor(modelId: string): string[] {
-  if (modelId === 'gfpgan-1-4') {
-    return [...RESTORE_MODEL_IDS.faces]
-  }
-
-  return [modelId]
 }
 
 /**
@@ -78,7 +70,7 @@ export function useRestorePanel(params: UseRestorePanelParams) {
   }
 
   const handleDownload = (modelId: string) => {
-    download.openFor(downloadIdsFor(modelId))
+    download.openFor(restoreDownloadIdsFor(modelId))
   }
 
   const handleCustomSelect = (source: ToolAvailabilityEntry) => {

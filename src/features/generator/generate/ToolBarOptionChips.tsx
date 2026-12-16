@@ -1,7 +1,7 @@
 'use client'
 
 import { isNil } from 'lodash-es'
-import { Activity, ImageUp, Scissors, WandSparkles } from 'lucide-react'
+import { Activity, ImageUp, Scissors } from 'lucide-react'
 import type { ReactNode } from 'react'
 
 import { UPSCALE_SCALES, upscaleTargetsFor } from '@/core/edits/tool-availability'
@@ -9,12 +9,7 @@ import type { PixelSize } from '@/core/media/geometry'
 import type { UpscaleScale } from '@/core/tools/tiling/tile-plan'
 import type { ToolInputs } from '@/core/tools/tool-inputs'
 import type { ToolKind } from '@/core/tools/tool-kind'
-import {
-  EDGE_SPEC,
-  RESTORE_KIND_SPEC,
-  SCALE_SPEC,
-  SMOOTH_MODE_SPEC,
-} from '@/core/tools/tool-option-choice-specs'
+import { EDGE_SPEC, SCALE_SPEC, SMOOTH_MODE_SPEC } from '@/core/tools/tool-option-choice-specs'
 import { FOCUS_SPEC, STRENGTH_SPEC } from '@/core/tools/tool-option-number-specs'
 import {
   numberRangeOf,
@@ -33,7 +28,6 @@ import { upscaleTargetOf } from './upscale-target-states'
 
 export interface ChipSelectors {
   onScale: (value: string) => void
-  onRestore: (value: string) => void
   onSmooth: (value: string) => void
   onEdge: (value: string) => void
   onStrength: (value: number) => void
@@ -146,20 +140,6 @@ function upscaleChip(params: UpscaleChipParams): ReactNode {
   })
 }
 
-function restoreChip(params: ToolChipParams): ReactNode {
-  const { inputs, selectors, source } = params
-  const choices = resolvedChoices(RESTORE_KIND_SPEC, source)
-  const value = resolvedChoiceValue({ spec: RESTORE_KIND_SPEC, source, inputs })
-
-  return choiceChip({
-    label: RESTORE_KIND_SPEC.label,
-    choices,
-    value,
-    onValueChange: selectors.onRestore,
-    icon: <WandSparkles size={14} aria-hidden />,
-  })
-}
-
 export function blurLabel(strength: number, focus: number | undefined): string {
   const prefix = `Blur ${String(strength)} \u00b7 Focus`
 
@@ -247,10 +227,6 @@ export function parameterChipFor(params: ParameterChipParams): ReactNode {
 
   if (toolKind === 'upscale') {
     return upscaleChip({ inputs, selectors, source, sourceSize })
-  }
-
-  if (toolKind === 'restore') {
-    return restoreChip({ inputs, selectors, source })
   }
 
   if (toolKind === 'blur_background') {
