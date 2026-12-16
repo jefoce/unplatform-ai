@@ -4,6 +4,7 @@ import { isNil } from 'lodash-es'
 import { Trash2 } from 'lucide-react'
 
 import type { FriendlyError } from '@/core/provider-errors/types'
+import type { EditVersion } from '@/core/schemas/edit-stack'
 import type { GenerationRecord } from '@/core/schemas/generation-record'
 import { ErrorDetailsPopover } from '@/features/shared/ErrorDetailsPopover'
 import { closeViewers } from '@/features/viewers/close-viewers'
@@ -22,11 +23,12 @@ import {
   toggleFavorite,
 } from '../actions/record-actions'
 import { recordError } from '../actions/record-view'
-import { totalTime } from './details-info'
+import { videoTimeDisplay } from './details-info'
 import { DetailsActionButtons } from './DetailsActionButtons'
 
 interface DetailsActionsProps {
   record: GenerationRecord
+  version: EditVersion | null
   isActive: boolean
   now: number
   onDeleted?: () => void
@@ -73,12 +75,13 @@ function useDetailsFooter(params: DetailsFooterParams) {
 
 /** Timestamps on the left, hover actions on the right, delete dialog for failed records. */
 export function DetailsActions(props: DetailsActionsProps) {
-  const { record, isActive, now } = props
+  const { record, version, isActive, now } = props
   const confirmDialog = useBoolean()
   const { friendly, handleDownload, handleFavorite, reuse } = useDetailsFooter(props)
 
   const isFailed = record.status === 'failed'
-  const timeNow = isActive ? now : undefined
+  const timeNow = isActive ? now : null
+  const timeDisplay = videoTimeDisplay({ record, version, now: timeNow })
 
   const handleDelete = async () => {
     await deleteRecord(record)
@@ -89,7 +92,11 @@ export function DetailsActions(props: DetailsActionsProps) {
       <div className="relative mt-auto h-6 shrink-0">
         <div className="flex h-6 items-center justify-between text-xs text-fg-2 transition-opacity duration-150 group-hover/card:pointer-events-none group-hover/card:opacity-0 group-has-focus-visible/card:pointer-events-none group-has-focus-visible/card:opacity-0 group-has-data-[state=open]/card:pointer-events-none group-has-data-[state=open]/card:opacity-0">
           <span>{formatDate(record.createdAt)}</span>
-          <span className="tabular-nums">{totalTime(record, timeNow)}</span>
+          {!isNil(timeDisplay) && (
+            <span data-video-time={timeDisplay.kind} className="tabular-nums">
+              {timeDisplay.text}
+            </span>
+          )}
         </div>
         <div className="pointer-events-none absolute inset-0 flex h-6 items-center gap-1.5 opacity-0 transition-opacity duration-150 group-hover/card:pointer-events-auto group-hover/card:opacity-100 group-has-focus-visible/card:pointer-events-auto group-has-focus-visible/card:opacity-100 group-has-data-[state=open]/card:pointer-events-auto group-has-data-[state=open]/card:opacity-100">
           <Button

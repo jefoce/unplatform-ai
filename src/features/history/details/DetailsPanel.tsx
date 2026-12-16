@@ -4,8 +4,10 @@ import { isNil } from 'lodash-es'
 
 import type { ToolItemView } from '@/core/feed/grid-item'
 import { canonicalizePrompt } from '@/core/prompt-tokens'
+import type { EditVersion } from '@/core/schemas/edit-stack'
 import type { GenerationRecord } from '@/core/schemas/generation-record'
 import { isGenerationActiveStatus } from '@/core/types'
+import { stageVersionIdOf, useHistoryVersionStore } from '@/features/shared/history-version-store'
 import {
   type HistoryItem,
   type ImageGridItem,
@@ -25,6 +27,7 @@ import { ImageSettings } from './ImageSettings'
 import { InputThumbs } from './InputThumbs'
 import { imageReferenceThumbItems, thumbItems } from './thumb-item'
 import { ToolDetails } from './ToolDetails'
+import { useEditStack } from './use-edit-stack'
 import {
   maskDisplayItemOf,
   shownImageItem,
@@ -60,6 +63,7 @@ function panelClasses(isCompact: boolean): string {
 
 interface VideoBodyParams {
   record: GenerationRecord
+  version: EditVersion | null
   isActive: boolean
   now: number
   tool: ToolItemView | undefined
@@ -72,7 +76,7 @@ interface VideoBodyParams {
  * Prompt, inputs, settings and actions for one video record.
  */
 function videoBody(params: VideoBodyParams) {
-  const { record, isActive, now, isCompact, tool, isPlaceholder } = params
+  const { record, version, isActive, now, isCompact, tool, isPlaceholder } = params
   const { counts, slots } = recordSlots(record)
   const plain = canonicalizePrompt(record.input.prompt, counts)
 
@@ -101,6 +105,7 @@ function videoBody(params: VideoBodyParams) {
         <div data-details-footer="" className="mt-auto shrink-0">
           <DetailsActions
             record={record}
+            version={version}
             isActive={isActive}
             now={now}
             onDeleted={params.onDeleted}
@@ -160,6 +165,7 @@ interface ImageBodyParams {
 
 interface BodyParams {
   item: HistoryItem
+  version: EditVersion | null
   isActive: boolean
   now: number
   displayItem?: ImageGridItem | null
@@ -171,6 +177,7 @@ function body(params: BodyParams) {
   if (isVideoItem(params.item)) {
     return videoBody({
       record: params.item.source,
+      version: params.version,
       isActive: params.isActive,
       now: params.now,
       tool: params.item.tool,
@@ -191,11 +198,36 @@ function body(params: BodyParams) {
 /**
  * Details for one grid item, video or image.
  */
+function useViewedVersion(item: HistoryItem): EditVersion | null {
+  const { stack } = useEditStack(item.recordId, !isNil(item.source.edits))
+
+  const viewed = useHistoryVersionStore((state) => {
+    return state.viewed
+  })
+
+  if (isNil(stack)) {
+    return null
+  }
+
+  const versionId = stageVersionIdOf({ item, viewed, versions: stack.versions })
+
+  if (isNil(versionId)) {
+    return null
+  }
+
+  return (
+    stack.versions.find((version) => {
+      return version.id === versionId
+    }) ?? null
+  )
+}
+
 export function DetailsPanel(props: DetailsPanelProps) {
   const { item, isCompact = false, topRightInset: hasTopRightInset = false } = props
   const isActive = isVideoItem(item) && isGenerationActiveStatus(item.source.status)
   const now = useNow(isActive)
   const { tool } = item
+  const viewedVersion = useViewedVersion(item)
 
   const maskView = useMaskVersionGeneration(
     item.recordId,
@@ -216,6 +248,7 @@ export function DetailsPanel(props: DetailsPanelProps) {
 
       {body({
         item,
+        version: viewedVersion,
         isActive,
         now,
         displayItem,

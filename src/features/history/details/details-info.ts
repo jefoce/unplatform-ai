@@ -8,6 +8,7 @@ import { formatEstimate, formatPriceEstimate, formatRate, formatUsd } from '@/co
 import { priceSourceForTool } from '@/core/pricing/source'
 import { showPrice } from '@/core/pricing/visibility'
 import { recordSource } from '@/core/record-source'
+import type { EditVersion } from '@/core/schemas/edit-stack'
 import type { GenerationRecord, PriceSource } from '@/core/schemas/generation-record'
 import {
   type ImageGenerationInput,
@@ -224,11 +225,53 @@ export function imageCostInfo(item: ImageGridItem): CostInfo {
   return { text: estimate, note: chargeNote(record, 'Cost not reported') }
 }
 
-/** Wall time createdAt to the final timestamp or the live clock, as m:ss. */
-export function totalTime(record: GenerationRecord, now?: number): string {
-  const end = now ?? new Date(record.job?.completedAt ?? record.updatedAt).getTime()
+/** Media duration or labelled live run time shown at the bottom right of details. */
+export interface VideoTimeDisplay {
+  kind: 'media' | 'run'
+  text: string
+}
 
-  return formatClock((end - new Date(record.createdAt).getTime()) / 1000)
+export interface VideoTimeDisplayParams {
+  record: GenerationRecord
+  version: EditVersion | null
+  now?: number | null
+}
+
+function mediaDurationSec(record: GenerationRecord, version: EditVersion | null): number | null {
+  if (!isNil(version) && !isNil(version.durationSec)) {
+    return version.durationSec
+  }
+
+  if (!isNil(record.output) && !isNil(record.output.durationSec)) {
+    return record.output.durationSec
+  }
+
+  if (record.status === 'completed') {
+    return record.input.duration
+  }
+
+  return null
+}
+
+/**
+ * Length of the viewed version as m:ss, never a wall time across runs of other versions.
+ * A live generation shows only its own labelled run clock.
+ */
+export function videoTimeDisplay(params: VideoTimeDisplayParams): VideoTimeDisplay | null {
+  const { record, version, now } = params
+  const durationSec = mediaDurationSec(record, version)
+
+  if (!isNil(durationSec)) {
+    return { kind: 'media', text: formatClock(durationSec) }
+  }
+
+  if (isNil(now) || !isGenerationActiveStatus(record.status)) {
+    return null
+  }
+
+  const elapsedSec = (now - new Date(record.createdAt).getTime()) / 1000
+
+  return { kind: 'run', text: `Run ${formatClock(elapsedSec)}` }
 }
 
 function optionLabel<T extends string>(
