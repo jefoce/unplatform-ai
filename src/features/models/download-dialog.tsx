@@ -19,8 +19,16 @@ const SAVED_NOTE = 'Saved to ~/.unplatform-ai/models. You can delete it in Setti
 /**
  * Dialog title for one built-in model. A model without a tool role still opens.
  */
+function downloadActionLabel(model: ModelInstallView): string {
+  if (model.state === 'outdated') {
+    return 'Update'
+  }
+
+  return 'Download'
+}
+
 function downloadTitle(model: ModelInstallView): string {
-  return `Download ${model.title}`
+  return `${downloadActionLabel(model)} ${model.title}`
 }
 
 interface DownloadDialogProps {
@@ -115,9 +123,12 @@ export function DownloadDialog(props: DownloadDialogProps) {
   }
 
   const title = downloadTitle(model)
+  const actionLabel = downloadActionLabel(model)
   const tierLabel = modelTierLabel(model.tier)
   const floorBytes = model.floor * 1024 * 1024
-  const canDownload = model.state === 'absent' || model.state === 'failed'
+
+  const canDownload =
+    model.state === 'absent' || model.state === 'failed' || model.state === 'outdated'
 
   return (
     <Modal
@@ -165,7 +176,7 @@ export function DownloadDialog(props: DownloadDialogProps) {
               loading={actions.isStarting}
               onClick={actions.handleDownload}
             >
-              Download
+              {actionLabel}
             </Button>
           )}
         </div>

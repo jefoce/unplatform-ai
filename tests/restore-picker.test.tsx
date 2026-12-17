@@ -222,3 +222,21 @@ describe('restore picker', () => {
     expect(onKind).toHaveBeenLastCalledWith('faces')
   })
 })
+
+describe('outdated restore pack', () => {
+  it('marks an outdated restore pack as update available', () => {
+    const sources = restoreOptionSources({
+      sources: [],
+      models: [installView('gfpgan-1-4', 'faces', 'outdated', 512 * 1024 * 1024)],
+      media: 'image',
+      hasColor: false,
+    })
+
+    const faces = sources.find((source) => {
+      return source.tier === 'faces'
+    })
+
+    expect(faces?.installed).toBe(false)
+    expect(faces?.outdated).toBe(true)
+  })
+})

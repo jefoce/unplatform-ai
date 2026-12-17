@@ -55,6 +55,7 @@ export function SmoothModeRow(props: SmoothModeRowProps) {
       isSelected={isSelected}
       isDisabled={isDisabled}
       isDownloadable={false}
+      isOutdated={false}
       onSelect={handleSelect}
       onDownload={null}
     />

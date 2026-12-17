@@ -11,6 +11,10 @@ import type { ToolAvailabilityEntry } from '@/core/tools/tool-types'
 import { ModelStateLabel } from '@/features/models/model-state-label'
 import { formatBytes } from '@/lib/format'
 
+export interface ToolSource extends ToolAvailabilityEntry {
+  outdated?: boolean
+}
+
 // Fast, then Quality, then Anime, so a Quality upscaler sits above Anime.
 const TIER_RANK: Record<ModelTier, number> = {
   fast: 0,
@@ -147,7 +151,7 @@ export function toolOptionDescription(source: ToolAvailabilityEntry): string | n
   return null
 }
 
-export function toolOptionDetail(source: ToolAvailabilityEntry): ReactNode {
+export function toolOptionDetail(source: ToolSource): ReactNode {
   if (source.engine === 'custom') {
     return source.reason ?? 'Custom engine'
   }
@@ -162,7 +166,20 @@ export function toolOptionDetail(source: ToolAvailabilityEntry): ReactNode {
       )
     }
 
+    if (source.outdated === true) {
+      return (
+        <>
+          <ModelStateLabel state="outdated" className="text-fg-3" /> ·{' '}
+          {formatBytes(source.sizeBytes)}
+        </>
+      )
+    }
+
     return `Download ${formatBytes(source.sizeBytes)}`
+  }
+
+  if (source.outdated === true) {
+    return <ModelStateLabel state="outdated" className="text-fg-3" />
   }
 
   const state = source.installed ? 'installed' : 'absent'

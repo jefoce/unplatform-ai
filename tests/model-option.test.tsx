@@ -61,6 +61,20 @@ describe('ModelOption', () => {
     expect(download).not.toContain('border')
   })
 
+  it('labels an outdated pack with an Update button', () => {
+    render(
+      <ModelOption
+        source={{ ...SOURCE, outdated: true }}
+        isSelected={false}
+        onSelect={vi.fn()}
+        onDownload={vi.fn()}
+      />,
+    )
+
+    expect(screen.getByText('Update available')).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Update' })).toBeTruthy()
+  })
+
   it('renders the soft button variant', () => {
     render(<Button variant="soft">Soft</Button>)
 
