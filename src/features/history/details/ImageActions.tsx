@@ -9,7 +9,7 @@ import { reuseImagePrompt } from '../actions/image-actions'
 import { imageCardActions } from '../actions/image-card-actions'
 import { MoreMenu } from '../actions/MoreMenu'
 import { useCardActions } from '../actions/use-card-actions'
-import { detailsCreatedAt } from './details-info'
+import { detailsCreatedAt } from './details-time'
 import { DetailsActionIconButton } from './DetailsActionIconButton'
 
 interface ImageActionsProps {

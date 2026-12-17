@@ -23,7 +23,7 @@ import {
   toggleFavorite,
 } from '../actions/record-actions'
 import { recordError } from '../actions/record-view'
-import { detailsCreatedAt, videoTimeDisplay, type VideoTimeKind } from './details-info'
+import { detailsCreatedAt, videoTimeDisplay, type VideoTimeKind } from './details-time'
 import { DetailsActionButtons } from './DetailsActionButtons'
 
 interface DetailsActionsProps {

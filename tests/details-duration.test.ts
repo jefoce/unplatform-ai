@@ -2,7 +2,7 @@ import { isNil } from 'lodash-es'
 import { describe, expect, it } from 'vitest'
 
 import type { EditVersion } from '@/core/schemas/edit-stack'
-import { detailsCreatedAt, videoTimeDisplay } from '@/features/history/details/details-info'
+import { detailsCreatedAt, videoTimeDisplay } from '@/features/history/details/details-time'
 import { formatClock } from '@/lib/format'
 
 import { storedRecord } from './helpers/stored-record'
