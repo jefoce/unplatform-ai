@@ -1,6 +1,7 @@
 import { isNil } from 'lodash-es'
 
 import { maskInputImageCount } from '../mask/input-images'
+import { imageResolutionPixels } from '../presets/common/display'
 import type { ImagePreset } from '../presets/image/types'
 import {
   type ImageGenerationInput,
@@ -21,6 +22,34 @@ interface ImagePriceSignature {
 interface ImagePriceSignatureParams {
   preset: ImagePreset
   input: ImageGenerationInput
+}
+
+interface PriceCandidate {
+  record: ImageRecord
+  signature: ImagePriceSignature
+}
+
+interface PriceCandidateParams {
+  preset: ImagePreset
+  wanted: ImagePriceSignature
+  record: ImageRecord
+}
+
+interface CandidatePick {
+  candidate: PriceCandidate
+  distance: number
+}
+
+interface ScaledPriceParams {
+  candidate: PriceCandidate
+  wanted: ImagePriceSignature
+  megapixelRatio: number
+}
+
+interface ResolutionPixelsParams {
+  preset: ImagePreset
+  resolution: string | null
+  aspect: string
 }
 
 function priceModeOf(input: ImageGenerationInput): PriceMode {
@@ -66,38 +95,89 @@ function hasActualPrice(record: ImageRecord): boolean {
   return Number.isFinite(actualUsd) && actualUsd > 0
 }
 
-interface MatchingPriceRecordParams {
-  preset: ImagePreset
-  wanted: ImagePriceSignature
-  record: ImageRecord
-}
-
-function isMatchingPriceRecord(params: MatchingPriceRecordParams): boolean {
+function priceCandidateOf(params: PriceCandidateParams): PriceCandidate | null {
   const { preset, wanted, record } = params
 
   if (isImageActiveStatus(record.status)) {
-    return false
+    return null
   }
 
   if (record.preset.id !== preset.id) {
-    return false
+    return null
   }
 
   if (!hasActualPrice(record)) {
-    return false
+    return null
   }
 
   const signature = imagePriceSignature({ preset, input: record.input })
 
-  return isSameSignature(wanted, signature)
-}
-
-function isLaterRecord(record: ImageRecord, latest: ImageRecord | null): boolean {
-  if (isNil(latest)) {
-    return true
+  if (signature.mode !== wanted.mode) {
+    return null
   }
 
-  return record.createdAt > latest.createdAt
+  return { record, signature }
+}
+
+function latestCandidate(candidates: readonly PriceCandidate[]): PriceCandidate | null {
+  let latest: PriceCandidate | null = null
+
+  for (const candidate of candidates) {
+    if (isNil(latest) || candidate.record.createdAt > latest.record.createdAt) {
+      latest = candidate
+    }
+  }
+
+  return latest
+}
+
+function pickClosest(
+  candidates: readonly PriceCandidate[],
+  distanceOf: (candidate: PriceCandidate) => number,
+): PriceCandidate | null {
+  let picked: CandidatePick | null = null
+
+  for (const candidate of candidates) {
+    const distance = distanceOf(candidate)
+
+    if (
+      isNil(picked) ||
+      distance < picked.distance ||
+      (distance === picked.distance &&
+        candidate.record.createdAt > picked.candidate.record.createdAt)
+    ) {
+      picked = { candidate, distance }
+    }
+  }
+
+  if (isNil(picked)) {
+    return null
+  }
+
+  return picked.candidate
+}
+
+function resolutionPixelsOf(params: ResolutionPixelsParams): number | null {
+  const { preset, resolution, aspect } = params
+
+  if (isNil(resolution)) {
+    return null
+  }
+
+  return imageResolutionPixels({ preset, resolution, aspect })
+}
+
+function scaledPrice(params: ScaledPriceParams): number | null {
+  const { candidate, wanted, megapixelRatio } = params
+  const actualUsd = candidate.record.cost.actualUsd
+
+  if (isNil(actualUsd)) {
+    return null
+  }
+
+  const countRatio = wanted.count / Math.max(candidate.signature.count, 1)
+
+  return actualUsd * countRatio * megapixelRatio
 }
 
 interface LastActualImagePriceParams {
@@ -107,26 +187,79 @@ interface LastActualImagePriceParams {
 }
 
 /**
- * Last actual price of a finished image run with the same request signature.
+ * Last actual price of a finished image run with the same request signature,
+ * or the nearest comparable run when no exact signature exists.
  */
 export function lastActualImagePrice(params: LastActualImagePriceParams): number | null {
   const { preset, input, records } = params
   const wanted = imagePriceSignature({ preset, input })
-  let latest: ImageRecord | null = null
+  const candidates: PriceCandidate[] = []
 
   for (const record of records) {
-    if (!isMatchingPriceRecord({ preset, wanted, record })) {
-      continue
-    }
+    const candidate = priceCandidateOf({ preset, wanted, record })
 
-    if (isLaterRecord(record, latest)) {
-      latest = record
+    if (!isNil(candidate)) {
+      candidates.push(candidate)
     }
   }
 
-  if (isNil(latest)) {
+  const exact = latestCandidate(
+    candidates.filter((candidate) => {
+      return isSameSignature(wanted, candidate.signature)
+    }),
+  )
+
+  if (!isNil(exact)) {
+    return exact.record.cost.actualUsd
+  }
+
+  const sameSize = candidates.filter((candidate) => {
+    return candidate.signature.size === wanted.size
+  })
+
+  const closestInput = pickClosest(sameSize, (candidate) => {
+    return Math.abs(candidate.signature.inputImages - wanted.inputImages)
+  })
+
+  if (!isNil(closestInput)) {
+    return scaledPrice({ candidate: closestInput, wanted, megapixelRatio: 1 })
+  }
+
+  const wantedPixels = resolutionPixelsOf({
+    preset,
+    resolution: wanted.size,
+    aspect: input.aspectRatio,
+  })
+
+  const fallback = pickClosest(candidates, (candidate) => {
+    const pixels = resolutionPixelsOf({
+      preset,
+      resolution: candidate.signature.size,
+      aspect: candidate.record.input.aspectRatio,
+    })
+
+    if (isNil(wantedPixels) || isNil(pixels)) {
+      return Number.POSITIVE_INFINITY
+    }
+
+    return Math.abs(wantedPixels - pixels)
+  })
+
+  if (isNil(fallback)) {
     return null
   }
 
-  return latest.cost.actualUsd
+  const fallbackPixels = resolutionPixelsOf({
+    preset,
+    resolution: fallback.signature.size,
+    aspect: fallback.record.input.aspectRatio,
+  })
+
+  let megapixelRatio = 1
+
+  if (!isNil(wantedPixels) && !isNil(fallbackPixels) && fallbackPixels > 0) {
+    megapixelRatio = wantedPixels / fallbackPixels
+  }
+
+  return scaledPrice({ candidate: fallback, wanted, megapixelRatio })
 }
