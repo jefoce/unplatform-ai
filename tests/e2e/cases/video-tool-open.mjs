@@ -70,7 +70,7 @@ async function measureStep(driver, name, action) {
         resolve(window.__videoToolTasks.reduce((max, duration) => Math.max(max, duration), 0))
       }, 120)
     })
-  })()`)
+  })`)
 
   if (maxLongTaskMs > LONG_TASK_LIMIT_MS) {
     throw new Error(`The ${name} left a ${String(Math.round(maxLongTaskMs))} ms long task`)
