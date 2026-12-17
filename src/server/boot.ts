@@ -3,6 +3,7 @@ import 'server-only'
 import { isNil } from 'lodash-es'
 
 import { isMockMode } from './config/mock-mode'
+import { repairEditSummaries } from './edits/record-summary'
 import { flushCleanupQueue } from './fs/cleanup-queue'
 import { migrateDownloadsDir } from './fs/migrate-downloads'
 import { sweepInterruptedTemps } from './fs/temp-sweep'
@@ -73,6 +74,18 @@ async function moveDownloads(): Promise<void> {
   }
 }
 
+async function repairSummaries(): Promise<void> {
+  try {
+    const repaired = await repairEditSummaries()
+
+    if (repaired > 0) {
+      console.log('[unplatform-ai] repaired edit summaries', repaired)
+    }
+  } catch (error) {
+    console.error('[unplatform-ai] edit summary repair failed', error)
+  }
+}
+
 /**
  * Prints the browser session URL as its own block.
  * Desktop mode prints nothing.
@@ -95,6 +108,7 @@ export async function bootServer(): Promise<void> {
   registerUnhandledRejectionHandler()
   await acquireInstanceLock()
   await moveDownloads()
+  await repairSummaries()
   registerShutdownSignals()
 
   logBrowserSession()

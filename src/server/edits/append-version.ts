@@ -2,6 +2,7 @@ import 'server-only'
 
 import { isNil } from 'lodash-es'
 
+import { isCoverable } from '@/core/edits/version-tree'
 import type { EditStack, EditVersion } from '@/core/schemas/edit-stack'
 
 import { readEditStack, saveEditStack, updateEditStack } from '../repos/edit-stacks'
@@ -37,7 +38,8 @@ function appendToStack(params: AppendToStackParams): EditStack {
   const parent = isKnownParent ? parentId : stack.coverId
   const next: EditVersion = { ...version, parentId: parent }
 
-  const coverId = next.hidden === true ? stack.coverId : next.id
+  const canTakeCover = isCoverable(next) && next.hidden !== true
+  const coverId = canTakeCover ? next.id : stack.coverId
 
   return { recordId: stack.recordId, coverId, versions: [...stack.versions, next] }
 }

@@ -67,6 +67,7 @@ export function VideoTileMedia(props: VideoTileMediaProps) {
       src={item.mediaSrc}
       poster={poster}
       fits={{ poster: 'cover', video: 'cover' }}
+      hoverPlay
       isSuspended={isSuspended}
       className={cn('size-full', radius)}
     />
