@@ -237,12 +237,12 @@ describe('failed pill corner', () => {
 
     const wrapper = required(screen.getByRole('checkbox').parentElement, 'checkbox wrapper')
 
-    expect(wrapper.className).toContain('z-40')
+    expect(wrapper.className).toContain('z-30')
     expect(wrapper.className).toContain('left-3')
     expect(wrapper.className).toContain('top-3')
 
     const pillWrapper = required(
-      container.querySelector<HTMLElement>('#history-item-f .absolute.z-30'),
+      container.querySelector<HTMLElement>('#history-item-f .absolute.z-30.left-4'),
       'failed pill',
     )
 
