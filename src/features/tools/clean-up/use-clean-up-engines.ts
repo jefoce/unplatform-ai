@@ -96,7 +96,12 @@ export function useCleanUpEngines(
       return entry
     }
 
-    return { ...entry, installed: model.state === 'installed', sizeBytes: model.totalBytes }
+    return {
+      ...entry,
+      installed: model.state === 'installed',
+      outdated: model.state === 'outdated',
+      sizeBytes: model.totalBytes,
+    }
   })
 
   const custom = uniqBy(

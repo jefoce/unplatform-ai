@@ -18,7 +18,7 @@ import {
 
 import { isCustomEndpointMockMode } from '../config/mock-mode'
 import { listBuiltinModels } from '../models/manifest'
-import { isModelInstalled } from '../models/store'
+import { isModelInstalled, isModelOutdated } from '../models/store'
 import { getEndpointsSync } from '../providers/custom/endpoint-source'
 import { runHealthProbe } from '../providers/custom/health'
 import { requestHeaders, requestJson } from '../providers/custom/http'
@@ -36,6 +36,10 @@ interface ToolPackState {
   downloadable: boolean
 }
 
+interface OutdatedToolEntry extends ToolAvailabilityEntry {
+  outdated: boolean
+}
+
 export interface BuiltinToolModel {
   role: ToolRole
   modelId: string
@@ -44,6 +48,7 @@ export interface BuiltinToolModel {
   pack: ToolPackState
   tier?: ModelTier
   installed?: boolean
+  outdated?: boolean
   minFreeMemoryMb?: number
   sizeBytes?: number
 }
@@ -51,9 +56,7 @@ export interface BuiltinToolModel {
 /**
  * A built-in tool is usable while its pack is installed or still downloadable.
  */
-export function availableBuiltinTools(
-  models: readonly BuiltinToolModel[],
-): ToolAvailabilityEntry[] {
+export function availableBuiltinTools(models: readonly BuiltinToolModel[]): OutdatedToolEntry[] {
   return models
     .filter((model) => {
       return model.pack.installed || model.pack.downloadable
@@ -70,6 +73,7 @@ export function availableBuiltinTools(
         priceUsd: null,
         tier: model.tier ?? null,
         installed: model.installed ?? model.pack.installed,
+        outdated: model.outdated ?? false,
         minFreeMemoryMb: model.minFreeMemoryMb ?? null,
         sizeBytes: model.sizeBytes ?? null,
         toolOptions: [],
@@ -171,7 +175,11 @@ async function builtinTools(): Promise<BuiltinToolModel[]> {
         return null
       }
 
-      const isInstalled = await isModelInstalled(model)
+      const [isInstalled, isOutdated] = await Promise.all([
+        isModelInstalled(model),
+        isModelOutdated(model),
+      ])
+
       let kind: 'image' | 'video' = 'image'
 
       if (isVideoToolRole(toolRole)) {
@@ -186,6 +194,7 @@ async function builtinTools(): Promise<BuiltinToolModel[]> {
         pack: { installed: isInstalled, downloadable: !isInstalled },
         tier: model.tier,
         installed: isInstalled,
+        outdated: isOutdated,
         minFreeMemoryMb: model.minFreeMemoryMb,
         sizeBytes: model.archiveBytes,
       }

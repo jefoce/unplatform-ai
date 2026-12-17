@@ -16,6 +16,7 @@ interface ModelOptionRowProps {
   isDisabled: boolean
   disabledReason?: string
   isDownloadable: boolean
+  isOutdated: boolean
   onSelect: () => void
   onDownload: (() => void) | null
 }
@@ -33,6 +34,8 @@ export function ModelOptionRow(props: ModelOptionRowProps) {
     props.onDownload?.()
   }
 
+  const downloadLabel = props.isOutdated ? 'Update' : 'Download'
+
   const download = isReady && (
     <Button
       variant="soft"
@@ -40,7 +43,7 @@ export function ModelOptionRow(props: ModelOptionRowProps) {
       data-model-download
       onClick={handleDownload}
     >
-      Download
+      {downloadLabel}
     </Button>
   )
 

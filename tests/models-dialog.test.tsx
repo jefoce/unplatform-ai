@@ -205,6 +205,25 @@ describe('storage models', () => {
     })
   })
 
+  it('updates an outdated model from the row dialog', async () => {
+    mocks.start.mockResolvedValue(makeModel({ state: 'downloading', bytesOnDisk: 0 }))
+    renderStorage([makeModel({ state: 'outdated', bytesOnDisk: 2_000_000 })])
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Update' }))
+
+    const dialog = await screen.findByRole('dialog')
+
+    expect(
+      within(dialog).getAllByRole('heading', { name: 'Update Real-ESRGAN x4 v3' }).length,
+    ).toBeGreaterThan(0)
+
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Update' }))
+
+    await waitFor(() => {
+      expect(mocks.start).toHaveBeenCalledWith('realesr-x4v3')
+    })
+  })
+
   it('asks before deleting an installed model and then refreshes the list', async () => {
     mocks.confirmAction.mockResolvedValue(true)
     mocks.remove.mockResolvedValue(undefined)

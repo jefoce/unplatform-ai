@@ -1,4 +1,7 @@
-import { clickLabelPrefix, openApp } from '../lib/dom.mjs'
+import fs from 'node:fs/promises'
+import path from 'node:path'
+
+import { clickLabelPrefix, gotoTab, openApp, setView } from '../lib/dom.mjs'
 
 const WAIT_MS = 15_000
 
@@ -158,13 +161,218 @@ async function modelsStorage(context) {
   )
 }
 
+const UPDATE_MODEL = {
+  id: 'realesr-x4v3',
+  title: 'Real-ESRGAN x4 v3',
+}
+const TOOL_UPDATE_MODEL = {
+  id: 'realesr-anime6b',
+  title: 'Real-ESRGAN Anime 6B',
+}
+
+async function seedOutdatedModel(server, model) {
+  const dir = path.join(server.storageRoot, 'models', model.id)
+
+  await fs.mkdir(dir, { recursive: true })
+  await fs.writeFile(path.join(dir, 'model.onnx'), 'old')
+  await fs.writeFile(
+    path.join(dir, '.installed.json'),
+    `${JSON.stringify({
+      archiveSha256: '0'.repeat(64),
+      bytes: 1,
+      license: 'MIT',
+      installedAt: new Date().toISOString(),
+    })}\n`,
+    { mode: 0o600 },
+  )
+}
+
+async function captureDpr2(context, driver, name) {
+  await driver.setViewport(context.width, context.height, 2)
+  await driver.waitFor('window.devicePixelRatio === 2', 10_000, 'the DPR 2 override')
+  console.log(`# screenshot ${await driver.captureScreenshot(name)}`)
+  await driver.setViewport(context.width, context.height, 1)
+}
+
+async function waitForState(server, modelId, state) {
+  const builtin = await server.api('/api/models/builtin')
+  const model = builtin.find((entry) => {
+    return entry.id === modelId
+  })
+
+  if (model?.state !== state) {
+    throw new Error(`${modelId} ended ${String(model?.state)}, wanted ${state}`)
+  }
+}
+
+async function modelsUpdateOutdated(context) {
+  const { driver, server } = context
+
+  await seedOutdatedModel(server, TOOL_UPDATE_MODEL)
+  await seedOutdatedModel(server, UPDATE_MODEL)
+  await openApp(context)
+  await gotoTab(driver, 'Image')
+  await setView(driver, 'Grid')
+
+  await driver.click('[data-image-prompt-bar] [data-model-chip]')
+  await driver.waitFor(
+    `window.__e2e.exists('[data-tool-picker-row="upscale"]')`,
+    WAIT_MS,
+    'the Upscale tool row',
+  )
+  await driver.click('[data-tool-picker-row="upscale"]')
+  await driver.waitFor(
+    `window.__e2e.exists('[data-image-prompt-bar][data-tool-mode="upscale"]')`,
+    WAIT_MS,
+    'the image upscale tool bar',
+  )
+  await driver.click('[data-image-prompt-bar] [aria-label="Tool model"]')
+  await driver.waitFor(
+    `window.__e2e.exists('[role="radiogroup"][aria-label="Tool model"] [data-model-option]')`,
+    WAIT_MS,
+    'the tool engine menu',
+  )
+
+  const toolRow = await driver.evaluate(`(() => {
+    const row = window.__e2e
+      .all('[role="radiogroup"][aria-label="Tool model"] [data-model-option]')
+      .find((node) => node.innerText.includes(${JSON.stringify(TOOL_UPDATE_MODEL.title)}))
+    if (row === undefined) return null
+    const button = row.parentElement?.querySelector('[data-model-download]')
+    return {
+      text: row.innerText,
+      label: button?.innerText.trim() ?? null,
+    }
+  })()`)
+
+  if (
+    toolRow === null ||
+    !toolRow.text.includes('Update available') ||
+    toolRow.label !== 'Update'
+  ) {
+    throw new Error(`The tool engine menu outdated row is ${JSON.stringify(toolRow)}`)
+  }
+
+  const toolClicked = await driver.evaluate(`(() => {
+    const row = window.__e2e
+      .all('[role="radiogroup"][aria-label="Tool model"] [data-model-option]')
+      .find((node) => node.innerText.includes(${JSON.stringify(TOOL_UPDATE_MODEL.title)}))
+    const button = row?.parentElement?.querySelector('[data-model-download]')
+    if (button === null || button === undefined) return false
+    button.click()
+    return true
+  })()`)
+
+  if (!toolClicked) {
+    throw new Error('The tool engine menu Update button was not clickable')
+  }
+
+  await driver.waitFor(
+    `window.__e2e.exists('[data-download-run]')`,
+    WAIT_MS,
+    'the tool update dialog',
+  )
+  await driver.click('[data-download-run]')
+  await driver.waitFor(
+    `window.__e2e.exists('[role="dialog"] [role="progressbar"]')`,
+    WAIT_MS,
+    'the tool update progress',
+  )
+  await driver.waitFor(
+    `!window.__e2e.exists('[data-download-run]') && !window.__e2e.exists('[data-download-row]')`,
+    WAIT_MS,
+    'the tool update dialog to close',
+  )
+  await waitForState(server, TOOL_UPDATE_MODEL.id, 'installed')
+
+  await clickLabelPrefix(driver, 'Settings')
+  await openStorage(driver, (await server.api('/api/models/builtin')).length)
+  await driver.waitFor(
+    `window.__e2e.all('[data-storage-section] [data-model-row]').some((row) => {
+      return row.innerText.includes(${JSON.stringify(UPDATE_MODEL.title)}) && row.getAttribute('data-model-state') === 'outdated'
+    })`,
+    WAIT_MS,
+    'the outdated model row',
+  )
+
+  const rowClicked = await driver.evaluate(`(() => {
+    const row = window.__e2e
+      .all('[data-storage-section] [data-model-row]')
+      .find((node) => node.innerText.includes(${JSON.stringify(UPDATE_MODEL.title)}))
+    const button = Array.from(row?.querySelectorAll('button') ?? []).find((node) => {
+      return node.innerText.trim() === 'Update'
+    })
+    if (button === undefined) return false
+    button.click()
+    return true
+  })()`)
+
+  if (!rowClicked) {
+    throw new Error(`No Update button for ${UPDATE_MODEL.title}`)
+  }
+
+  await driver.waitFor(
+    `window.__e2e.all('[role="dialog"]').some((node) => {
+      return node.innerText.includes(${JSON.stringify(`Update ${UPDATE_MODEL.title}`)})
+    })`,
+    WAIT_MS,
+    'the update dialog',
+  )
+
+  const dialogClicked = await driver.evaluate(`(() => {
+    const dialog = window.__e2e.all('[role="dialog"]').find((node) => {
+      return node.innerText.includes(${JSON.stringify(`Update ${UPDATE_MODEL.title}`)})
+    })
+    const button = Array.from(dialog?.querySelectorAll('button') ?? []).find((node) => {
+      return node.innerText.trim() === 'Update'
+    })
+    if (button === undefined) return false
+    button.click()
+    return true
+  })()`)
+
+  if (!dialogClicked) {
+    throw new Error('The update dialog has no Update button')
+  }
+
+  await driver.waitFor(
+    `window.__e2e.exists('[role="dialog"] [role="progressbar"]')`,
+    WAIT_MS,
+    'the storage update progress',
+  )
+  await shoot(driver, `models-update-progress-${String(context.width)}`)
+  await captureDpr2(context, driver, `r50-models-update-progress-${String(context.width)}`)
+
+  await driver.waitFor(
+    `!window.__e2e.exists('[role="dialog"] [role="progressbar"]') && window.__e2e.all('[data-storage-section] [data-model-row]').some((row) => {
+      return row.innerText.includes(${JSON.stringify(UPDATE_MODEL.title)}) && row.getAttribute('data-model-state') === 'installed'
+    })`,
+    WAIT_MS,
+    'the model row to finish installed',
+  )
+  await waitForState(server, UPDATE_MODEL.id, 'installed')
+  await shoot(driver, `models-update-installed-${String(context.width)}`)
+  await captureDpr2(context, driver, `r50-models-update-installed-${String(context.width)}`)
+}
+
 export const widths = [1440, 2560]
 
-export const globs = ['src/features/settings/**', 'src/features/models/**']
+export const globs = [
+  'src/features/settings/**',
+  'src/features/models/**',
+  'src/features/tools/**',
+  'src/server/models/**',
+  'src/server/services/tool-availability.ts',
+]
 
 export const modelsCases = [
   {
     name: 'models/storage-dialog',
     run: modelsStorage,
+  },
+  {
+    name: 'models/update-outdated',
+    run: modelsUpdateOutdated,
+    serverEnv: { E2E_MODEL_DOWNLOAD: 'success' },
   },
 ]

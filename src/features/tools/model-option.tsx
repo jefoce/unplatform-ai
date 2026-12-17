@@ -2,7 +2,6 @@
 
 import { isNil } from 'lodash-es'
 
-import type { ToolAvailabilityEntry } from '@/core/tools/tool-types'
 import { EndpointBadge } from '@/ui/EndpointBadge'
 
 import { ModelOptionRow } from './model-option-row'
@@ -11,11 +10,12 @@ import {
   modelOptionLabel,
   toolOptionDescription,
   toolOptionDetail,
+  type ToolSource,
   toolSourceKey,
 } from './tool-sources'
 
 interface ModelOptionProps {
-  source: ToolAvailabilityEntry
+  source: ToolSource
   isSelected: boolean
   onSelect: (value: string) => void
   onDownload: (modelId: string) => void
@@ -42,6 +42,7 @@ export function ModelOption(props: ModelOptionProps) {
       isDisabled={isSourceUnavailable(source)}
       disabledReason={source.reason ?? undefined}
       isDownloadable={source.engine === 'builtin' && !source.installed}
+      isOutdated={source.outdated === true}
       onSelect={handleSelect}
       onDownload={handleDownload}
     />

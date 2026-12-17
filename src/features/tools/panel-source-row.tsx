@@ -37,6 +37,7 @@ export function PanelSourceRow(props: PanelSourceRowProps) {
       isDisabled={isUnavailable}
       disabledReason={props.source.reason ?? undefined}
       isDownloadable={false}
+      isOutdated={false}
       onSelect={handleSelect}
       onDownload={null}
     />
