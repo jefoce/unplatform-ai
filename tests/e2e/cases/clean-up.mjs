@@ -867,10 +867,12 @@ async function cleanUpPendingModelCase(context) {
     const pickedDownload = await driver.evaluate(`(() => {
       const rows = [...document.querySelectorAll('[aria-label="Clean up engine"] [data-model-option]')]
       const row = rows.find((node) => {
-        return (node.innerText ?? '').includes('Fast') && node.querySelector('[data-model-download]') !== null
+        const download = node.parentElement?.querySelector('[data-model-download]')
+        return (node.innerText ?? '').includes('Fast') && download !== null && download !== undefined
       })
-      if (row === undefined) return false
-      row.querySelector('[data-model-download]').click()
+      const download = row?.parentElement?.querySelector('[data-model-download]')
+      if (download === null || download === undefined) return false
+      download.click()
       return true
     })()`)
 
