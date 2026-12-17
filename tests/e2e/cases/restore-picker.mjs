@@ -1,6 +1,6 @@
 import fs from 'node:fs/promises'
 
-import { clickLabelPrefix, gotoTab, openApp } from '../lib/dom.mjs'
+import { gotoTab, openApp, pickerTab, waitForLabel, waitPicker } from '../lib/dom.mjs'
 
 const WAIT_MS = 60_000
 const POLL_MS = 200
@@ -144,7 +144,8 @@ async function clickText(driver, text) {
   await driver.waitFor(
     `(() => {
       const node = window.__e2e.all('button, [role="radio"], [role="menuitem"], [role="option"]').find((entry) => {
-        return entry.getClientRects().length > 0 && (entry.innerText ?? '').trim().startsWith(${JSON.stringify(text)})
+        const lines = (entry.innerText ?? '').split('\\n').map((line) => line.trim())
+        return entry.getClientRects().length > 0 && lines.includes(${JSON.stringify(text)})
       })
       if (node === undefined) return false
       node.click()
@@ -157,24 +158,10 @@ async function clickText(driver, text) {
 
 async function attachUpload(driver, rootSelector, upload) {
   await clickVisible(driver, `${rootSelector} [data-tool-bar-input]`)
-  await driver.waitFor(`window.__e2e.exists('[data-media-picker]')`, WAIT_MS, 'the upload picker')
-  await driver.waitFor(
-    `window.__e2e.all('[role="tab"]').some((node) => node.innerText.trim() === 'Uploads')`,
-    WAIT_MS,
-    'the Uploads tab',
-  )
-  const clicked = await driver.evaluate(`window.__e2e.clickText('Uploads')`)
-
-  if (!clicked) {
-    throw new Error('No Uploads picker tab')
-  }
-
-  await driver.waitFor(
-    `window.__e2e.all('button, [role="option"]').some((node) => node.innerText.includes(${JSON.stringify(upload.originalName)}))`,
-    WAIT_MS,
-    'the uploaded item',
-  )
-  await clickText(driver, upload.originalName)
+  await waitPicker(driver)
+  await pickerTab(driver, 'Uploads')
+  await waitForLabel(driver, upload.originalName, WAIT_MS)
+  await driver.clickLabel(upload.originalName)
   await driver.waitFor(
     `window.__e2e.exists('[data-tool-bar-input-title]')`,
     WAIT_MS,
@@ -247,7 +234,7 @@ async function openPicker(driver, rootSelector) {
   )
 
   const text = await driver.evaluate(`(() => {
-    return [...document.querySelectorAll('[data-model-option]')].filter((node) => {
+    return [...document.querySelectorAll('[role="radiogroup"] > p, [data-model-option]')].filter((node) => {
       return node.getClientRects().length > 0
     }).map((node) => {
       return {
@@ -276,7 +263,9 @@ async function runChoices(params) {
       }
     }
 
-    const row = rows.find((entry) => entry.text.startsWith(choice.pick))
+    const row = rows.find((entry) => {
+      return entry.text.split('\n').includes(choice.pick)
+    })
 
     if (row === undefined) {
       throw new Error(
@@ -368,7 +357,7 @@ async function restorePickerCase(context) {
     })
 
     console.log(`# screenshot ${await driver.captureScreenshot('restore-picker')}`)
-    await clickLabelPrefix(driver, 'Image')
+    await gotoTab(driver, 'Image')
     console.log(`restore picker ${String(width)} ok`)
   } finally {
     await server.api('/api/dev/custom-mock/reset', { method: 'POST' }).catch(() => null)
