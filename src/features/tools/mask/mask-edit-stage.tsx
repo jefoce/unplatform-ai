@@ -59,6 +59,7 @@ export function MaskEditStage(props: MaskEditStageProps) {
           hasAlpha={editor.hasAlpha}
           isBrushCursor={isBrushCursor}
           isPanMode={editor.isPanMode}
+          isFileDropEnabled={editor.mode !== 'clean-up'}
           findAreaAt={handleFindArea}
           onDropRef={props.onDropRef}
         >

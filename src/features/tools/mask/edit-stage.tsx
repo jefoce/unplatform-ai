@@ -27,6 +27,7 @@ interface EditStageProps {
   hasAlpha: boolean
   isBrushCursor: boolean
   isPanMode: boolean
+  isFileDropEnabled: boolean
   findAreaAt: (fractionX: number, fractionY: number) => string | null
   onDropRef: (params: MaskDropRefParams) => void
 }
@@ -54,11 +55,12 @@ export function EditStage(props: EditStageProps) {
     box,
     width,
     height,
+    isFileDropEnabled: props.isFileDropEnabled,
     findAreaAt: props.findAreaAt,
     onDropRef: props.onDropRef,
   })
 
-  const dropTarget = useEditorDropTarget({})
+  const dropTarget = useEditorDropTarget({ onDrop: drop.handleFileDrop })
 
   const isDropActive = dropTarget.isDragging || drop.isDragging
   const displayScale = displayScaleFor(box, width)

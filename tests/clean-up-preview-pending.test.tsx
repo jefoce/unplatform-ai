@@ -119,12 +119,16 @@ it('replays a tier switch once the new tier installs', async () => {
     expect(mocks.previewCleanUp).toHaveBeenCalledTimes(1)
   })
 
-  expect(result.current.current?.workingToken).toBe('token-1')
+  await waitFor(() => {
+    expect(result.current.current?.workingToken).toBe('token-1')
+  })
 
   mocks.previewCleanUp.mockClear()
   rerender({ engine: 'quality', isModelInstalled: false, download, onClearMask })
 
-  await sleep(350)
+  await waitFor(() => {
+    expect(result.current.hint).toBe('Download the model to apply')
+  })
 
   expect(mocks.previewCleanUp).not.toHaveBeenCalled()
   expect(result.current.hint).toBe('Download the model to apply')
