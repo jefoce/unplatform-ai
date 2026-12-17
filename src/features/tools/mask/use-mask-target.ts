@@ -50,6 +50,7 @@ interface VersionTargetParams {
   request: MaskEditorRequest
   version: EditVersion
   versionNumber: number | null
+  coverId: string | undefined
   maskAreas: MaskArea[]
 }
 
@@ -117,15 +118,28 @@ function savedOutputTargetOf(recordId: string, request: MaskEditorRequest): Mask
   }
 }
 
+function restoresStoredMasks(version: EditVersion, coverId: string | undefined): boolean {
+  if (isNil(version.masks)) {
+    return false
+  }
+
+  if (isMaskEditVersion(version)) {
+    return true
+  }
+
+  return version.id === coverId && isNil(version.parentId)
+}
+
 function versionTargetOf(params: VersionTargetParams): MaskEditorTarget {
-  const { recordId, version, versionNumber } = params
+  const { recordId, version, versionNumber, coverId } = params
   const mode = params.request.mode ?? 'mask'
 
-  // Only a Mask edit version restores its own stored mask. Clean up and every
-  // other source start a new mask empty, whatever alpha the source carries.
+  // A Mask edit version restores its own stored mask and the record's original
+  // cover restores masks stored before any edit. Clean up and tool results
+  // start a new mask empty, whatever alpha the source carries.
   const maskRefs: string[] = []
 
-  if (mode !== 'clean-up' && isMaskEditVersion(version) && !isNil(version.masks)) {
+  if (mode !== 'clean-up' && !isNil(version.masks) && restoresStoredMasks(version, coverId)) {
     for (const maskRef of version.masks) {
       maskRefs.push(mediaUrl(maskRef))
     }
@@ -197,7 +211,14 @@ export function resolveTarget(params: ResolveTargetParams): MaskEditorTarget | n
 
     const maskAreas = maskAreasForVersion({ version, coverId: stack?.coverId, request })
 
-    return versionTargetOf({ recordId, request, version, versionNumber, maskAreas })
+    return versionTargetOf({
+      recordId,
+      request,
+      version,
+      versionNumber,
+      coverId: stack?.coverId,
+      maskAreas,
+    })
   }
 
   // A named version that is not in the stack opens with no masks from the
@@ -237,6 +258,7 @@ function coverTargetOf(params: CoverTargetParams): MaskEditorTarget | null {
     request,
     version,
     versionNumber,
+    coverId: stack.coverId,
     maskAreas,
   })
 }

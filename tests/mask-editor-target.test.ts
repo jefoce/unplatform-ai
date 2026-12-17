@@ -89,6 +89,33 @@ describe('resolveTarget version masks', () => {
     expect(target?.versionId).toBe('version-mask')
     expect(target?.maskRefs).toHaveLength(1)
   })
+
+  it('restores masks stored on the original cover before any edit', () => {
+    const rootCover: EditStack = {
+      recordId: 'record-1',
+      coverId: 'version-root',
+      versions: [
+        {
+          id: 'version-root',
+          parentId: null,
+          toolId: 'mask',
+          file: 'edits/record-1/root.png',
+          width: 512,
+          height: 512,
+          hasAlpha: false,
+          masks: ['edits/record-1/root-a.png', 'edits/record-1/root-b.png'],
+          label: 'Original',
+          createdAt: '2026-01-01T00:00:00.000Z',
+          status: 'completed',
+        },
+      ],
+    }
+
+    const target = resolveTarget({ request: request('version-root'), stack: rootCover })
+
+    expect(target?.maskRefs).toHaveLength(2)
+    expect(target?.maskAreas).toEqual([RECORD_AREA])
+  })
 })
 
 const MATTING_STACK: EditStack = {
