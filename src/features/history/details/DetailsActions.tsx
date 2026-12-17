@@ -1,7 +1,7 @@
 'use client'
 
 import { isNil } from 'lodash-es'
-import { Trash2 } from 'lucide-react'
+import { Clock, Trash2 } from 'lucide-react'
 
 import type { FriendlyError } from '@/core/provider-errors/types'
 import type { EditVersion } from '@/core/schemas/edit-stack'
@@ -23,7 +23,7 @@ import {
   toggleFavorite,
 } from '../actions/record-actions'
 import { recordError } from '../actions/record-view'
-import { detailsCreatedAt, videoTimeDisplay } from './details-info'
+import { detailsCreatedAt, videoTimeDisplay, type VideoTimeKind } from './details-info'
 import { DetailsActionButtons } from './DetailsActionButtons'
 
 interface DetailsActionsProps {
@@ -32,6 +32,15 @@ interface DetailsActionsProps {
   isActive: boolean
   now: number
   onDeleted?: () => void
+}
+
+/** Hover text that tells the clip length apart from the live run clock. */
+function timeDisplayTitle(kind: VideoTimeKind): string {
+  if (kind === 'media') {
+    return 'Video length'
+  }
+
+  return 'Generation time so far'
 }
 
 /** Friendly error for failed records, null for every other status. */
@@ -93,7 +102,12 @@ export function DetailsActions(props: DetailsActionsProps) {
         <div className="flex h-6 items-center justify-between text-xs text-fg-2 transition-opacity duration-150 group-hover/card:pointer-events-none group-hover/card:opacity-0 group-has-focus-visible/card:pointer-events-none group-has-focus-visible/card:opacity-0 group-has-data-[state=open]/card:pointer-events-none group-has-data-[state=open]/card:opacity-0">
           <span>{formatDate(detailsCreatedAt(record.createdAt, version))}</span>
           {!isNil(timeDisplay) && (
-            <span data-video-time={timeDisplay.kind} className="tabular-nums">
+            <span
+              data-video-time={timeDisplay.kind}
+              className="inline-flex items-center gap-1 tabular-nums"
+              title={timeDisplayTitle(timeDisplay.kind)}
+            >
+              {timeDisplay.kind === 'media' && <Clock size={12} aria-hidden />}
               {timeDisplay.text}
             </span>
           )}

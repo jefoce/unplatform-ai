@@ -238,9 +238,11 @@ export function detailsCreatedAt(createdAt: string, version: EditVersion | null)
   return version.createdAt
 }
 
+export type VideoTimeKind = 'media' | 'run'
+
 /** Media duration or labelled live run time shown at the bottom right of details. */
 export interface VideoTimeDisplay {
-  kind: 'media' | 'run'
+  kind: VideoTimeKind
   text: string
 }
 
