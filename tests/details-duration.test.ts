@@ -2,7 +2,7 @@ import { isNil } from 'lodash-es'
 import { describe, expect, it } from 'vitest'
 
 import type { EditVersion } from '@/core/schemas/edit-stack'
-import { videoTimeDisplay } from '@/features/history/details/details-info'
+import { detailsCreatedAt, videoTimeDisplay } from '@/features/history/details/details-info'
 import { formatClock } from '@/lib/format'
 
 import { storedRecord } from './helpers/stored-record'
@@ -120,5 +120,17 @@ describe('details video time', () => {
       kind: 'run',
       text: 'Run 1:15',
     })
+  })
+})
+
+describe('detailsCreatedAt', () => {
+  const firstRun = '2026-12-10T09:00:00.000Z'
+
+  it('shows the viewed version time, not the first generation', () => {
+    expect(detailsCreatedAt(firstRun, versionOf(16))).toBe('2026-12-16T03:15:00.000Z')
+  })
+
+  it('falls back to the first generation without a viewed version', () => {
+    expect(detailsCreatedAt(firstRun, null)).toBe(firstRun)
   })
 })

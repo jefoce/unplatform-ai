@@ -225,6 +225,19 @@ export function imageCostInfo(item: ImageGridItem): CostInfo {
   return { text: estimate, note: chargeNote(record, 'Cost not reported') }
 }
 
+/**
+ * Creation time shown in the details footer: the viewed version's own time, the
+ * first generation's only when no version is viewed. A record moved to the top by
+ * a new tool run then shows when that version was made.
+ */
+export function detailsCreatedAt(createdAt: string, version: EditVersion | null): string {
+  if (isNil(version)) {
+    return createdAt
+  }
+
+  return version.createdAt
+}
+
 /** Media duration or labelled live run time shown at the bottom right of details. */
 export interface VideoTimeDisplay {
   kind: 'media' | 'run'

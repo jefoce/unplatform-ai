@@ -23,7 +23,7 @@ import {
   toggleFavorite,
 } from '../actions/record-actions'
 import { recordError } from '../actions/record-view'
-import { videoTimeDisplay } from './details-info'
+import { detailsCreatedAt, videoTimeDisplay } from './details-info'
 import { DetailsActionButtons } from './DetailsActionButtons'
 
 interface DetailsActionsProps {
@@ -91,7 +91,7 @@ export function DetailsActions(props: DetailsActionsProps) {
     <>
       <div className="relative mt-auto h-6 shrink-0">
         <div className="flex h-6 items-center justify-between text-xs text-fg-2 transition-opacity duration-150 group-hover/card:pointer-events-none group-hover/card:opacity-0 group-has-focus-visible/card:pointer-events-none group-has-focus-visible/card:opacity-0 group-has-data-[state=open]/card:pointer-events-none group-has-data-[state=open]/card:opacity-0">
-          <span>{formatDate(record.createdAt)}</span>
+          <span>{formatDate(detailsCreatedAt(record.createdAt, version))}</span>
           {!isNil(timeDisplay) && (
             <span data-video-time={timeDisplay.kind} className="tabular-nums">
               {timeDisplay.text}

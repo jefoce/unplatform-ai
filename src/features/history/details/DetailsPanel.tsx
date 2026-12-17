@@ -149,7 +149,7 @@ function imageBody(params: ImageBodyParams) {
       />
       {isNil(item.toolRunId) && (
         <div data-details-footer="" className="mt-auto shrink-0">
-          <ImageActions item={item} onDeleted={params.onDeleted} />
+          <ImageActions item={item} version={params.version} onDeleted={params.onDeleted} />
         </div>
       )}
     </>
@@ -158,6 +158,7 @@ function imageBody(params: ImageBodyParams) {
 
 interface ImageBodyParams {
   item: ImageGridItem
+  version: EditVersion | null
   displayItem?: ImageGridItem | null
   onDeleted?: () => void
   isCompact?: boolean
@@ -189,6 +190,7 @@ function body(params: BodyParams) {
 
   return imageBody({
     item: params.item,
+    version: params.version,
     displayItem: params.displayItem,
     onDeleted: params.onDeleted,
     isCompact: params.isCompact,
