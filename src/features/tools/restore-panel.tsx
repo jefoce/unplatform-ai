@@ -75,14 +75,33 @@ function selectedRestoreKind(kind: RestoreKind): RestoreKind {
   return 'faces'
 }
 
-function useHasColor(mediaSrc: string): boolean {
+/**
+ * Still image the gray check reads. A video uses its poster thumb: WebKit decodes
+ * an MP4 handed to an <img>, which loads and decodes the whole clip on the main
+ * thread and froze the desktop viewer when Restore opened on a video.
+ */
+export function grayCheckSrc(
+  item: Pick<ToolPanelProps['item'], 'recordKind' | 'mediaSrc' | 'thumbSrc'>,
+): string {
+  if (item.recordKind === 'video') {
+    return item.thumbSrc
+  }
+
+  return item.mediaSrc
+}
+
+function useHasColor(imageSrc: string): boolean {
   const [hasColor, setHasColor] = useState(false)
 
   useEffect(() => {
-    return grayFromImageSrc(mediaSrc, (isGray) => {
+    if (imageSrc === '') {
+      return
+    }
+
+    return grayFromImageSrc(imageSrc, (isGray) => {
       setHasColor(!isGray)
     })
-  }, [mediaSrc])
+  }, [imageSrc])
 
   return hasColor
 }
@@ -141,7 +160,7 @@ export function RestorePanel(props: ToolPanelProps) {
     handleOptionChange,
   } = useRestorePanel({ item, versionId, onClose: props.onClose })
 
-  const hasColor = useHasColor(item.mediaSrc)
+  const hasColor = useHasColor(grayCheckSrc(item))
 
   const { selectedKind, optionSources, activeSource, selectKind } = useRestorePickerOptions({
     sources,
