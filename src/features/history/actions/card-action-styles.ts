@@ -1,7 +1,7 @@
+/**
+ * Card action buttons keep the small masonry size in every layout.
+ */
 export const ROUND_BUTTON_CLASSES =
-  'inline-flex size-9 items-center justify-center rounded-full glass-control [--glass-control-tint:var(--glass-tint)] text-fg transition-colors hover:[--glass-control-tint:var(--color-hover-strong)]'
-
-export const COMPACT_ROUND_BUTTON_CLASSES =
   'inline-flex size-6 items-center justify-center rounded-full glass-control [--glass-control-tint:var(--glass-tint)] text-fg transition-colors hover:[--glass-control-tint:var(--color-hover-strong)]'
 
 export const HOVER_REVEAL_CLASSES =
