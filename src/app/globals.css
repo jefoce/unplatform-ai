@@ -200,6 +200,18 @@
     var(--tw-shadow, 0 0 #0000);
 }
 
+/*
+ * Scrolled island: the controls float over the feed, so each outer control gets the
+ * panel glass under its sheen. Full blurs the cards behind it, Light and Off fall
+ * back to the glass tint, so the labels stay readable on hover.
+ */
+[data-island][data-scrolled='true']
+  .glass-control:not([data-island] .glass-control .glass-control) {
+  background-image: var(--glass-sheen), linear-gradient(var(--glass-tint), var(--glass-tint));
+  -webkit-backdrop-filter: var(--glass-filter);
+  backdrop-filter: var(--glass-filter);
+}
+
 /* Warning tier: amber-tinted glass with a visible rim, the same in every glass mode. */
 @utility glass-warning {
   --glass-warning-tint: var(--color-warning-surface);
