@@ -83,15 +83,21 @@ async function cardStacking(context) {
     await gotoTab(driver, 'Image')
     await setView(driver, 'Grid')
     await driver.waitFor(
-      `document.querySelector('[data-landmark="feed-scroll"] [data-edit-badge]') !== null`,
+      `window.__e2e.all('[data-landmark="feed-scroll"]').some((scroll) => {
+        return scroll.getClientRects().length > 0 && scroll.querySelector('[data-edit-badge]') !== null
+      })`,
       WAIT_MS,
       'a versioned card',
     )
 
     const point = await driver.evaluate(`(() => {
-      const scroll = document.querySelector('[data-landmark="feed-scroll"]')
-      const island = document.querySelector('[data-landmark="island-tabs"]')
-      if (scroll === null || island === null) return null
+      const isVisible = (node) => {
+        return node.getClientRects().length > 0
+      }
+      // Both studio feeds stay mounted, so only the visible image feed scrolls.
+      const scroll = window.__e2e.all('[data-landmark="feed-scroll"]').find(isVisible)
+      const island = window.__e2e.all('[data-landmark="workspace-island"]').find(isVisible)
+      if (scroll === undefined || island === undefined) return null
       const max = scroll.scrollHeight - scroll.clientHeight
       for (let top = 0; top <= max; top += 2) {
         scroll.scrollTop = top
