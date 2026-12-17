@@ -109,7 +109,6 @@ async function panelCase(context) {
     await waitForLabel(driver, upload.originalName, WAIT_MS)
     await driver.clickLabel(upload.originalName)
 
-    await setMockToolError(server, RAW_TOOL_ERROR)
     await clickVisible(driver, '[data-video-tool-mode] [data-tool-bar-primary]')
     await waitToolFailed(server, 'smooth_motion')
     await driver.waitFor(
@@ -167,7 +166,6 @@ async function panelCase(context) {
     )
     console.log(`# screenshot ${await driver.captureScreenshot('tool-error-layout-panel')}`)
   } finally {
-    await setMockToolError(server, null).catch(() => null)
     await server.api(`/api/uploads/${upload.id}`, { method: 'DELETE' }).catch(() => null)
     await server.api(`/api/generations/${seeded.id}`, { method: 'DELETE' }).catch(() => null)
   }
@@ -292,6 +290,7 @@ export const toolErrorLayoutCases = [
     name: 'tools/error-layout-panel',
     run: panelCase,
     needsSeed: false,
+    serverEnv: { E2E_TOOL_FAIL: '1' },
   },
   {
     name: 'tools/error-layout-bar',
