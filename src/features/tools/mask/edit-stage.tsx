@@ -16,14 +16,18 @@ import { useEditorDropTarget } from './use-editor-drop-target'
 import { useMaskStageBox } from './use-mask-stage-box'
 import { type MaskDropRefParams, useStageDrop } from './use-stage-drop'
 
+interface StageBrush {
+  radius: number
+  hardness: number
+}
+
 interface EditStageProps {
   children: ReactNode
   imageSrc: string
   resetKey: string
   width: number
   height: number
-  brushRadius: number
-  brushHardness: number
+  brush: StageBrush
   hasAlpha: boolean
   isBrushCursor: boolean
   isPanMode: boolean
@@ -44,7 +48,7 @@ function displayScaleFor(box: StageBox | null, width: number): number | null {
  * Image and canvas stage sized to the fitted image box, with wheel zoom and panning.
  */
 export function EditStage(props: EditStageProps) {
-  const { width, height, isPanMode } = props
+  const { width, height, brush, isPanMode } = props
   const areaRef = useRef<HTMLDivElement>(null)
   const containerRef = useRef<HTMLDivElement>(null)
   const box = useMaskStageBox({ areaRef, imageWidth: width, imageHeight: height })
@@ -95,8 +99,8 @@ export function EditStage(props: EditStageProps) {
               imageSrc={props.imageSrc}
               transform={zoom.transform}
               displayScale={displayScale}
-              radius={props.brushRadius}
-              hardness={props.brushHardness}
+              radius={brush.radius}
+              hardness={brush.hardness}
               hasAlpha={props.hasAlpha}
               ghost={drop.ghost}
             >
@@ -104,7 +108,7 @@ export function EditStage(props: EditStageProps) {
             </MaskStageContent>
           )}
           <MaskBrushCursor
-            radius={props.brushRadius}
+            radius={brush.radius}
             displayScale={displayScale}
             scale={zoom.state.scale}
             stageRef={containerRef}
