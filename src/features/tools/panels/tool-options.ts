@@ -39,6 +39,7 @@ export function builtinToolSource(params: BuiltinSourceParams): ToolAvailability
     priceUsd: null,
     tier: null,
     installed: true,
+    outdated: false,
     minFreeMemoryMb: null,
     sizeBytes: null,
     toolOptions: [],

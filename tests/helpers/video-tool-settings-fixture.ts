@@ -24,6 +24,7 @@ export function entryOf(overrides: Partial<ToolAvailabilityEntry>): ToolAvailabi
     priceUsd: null,
     tier: null,
     installed: true,
+    outdated: false,
     minFreeMemoryMb: null,
     sizeBytes: null,
     toolOptions: [],

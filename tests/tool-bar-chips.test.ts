@@ -23,6 +23,7 @@ const CLEAN_UP_ENTRY: ToolAvailabilityEntry = {
   priceUsd: null,
   tier: 'fast',
   installed: true,
+  outdated: false,
   minFreeMemoryMb: null,
   sizeBytes: null,
   toolOptions: [],

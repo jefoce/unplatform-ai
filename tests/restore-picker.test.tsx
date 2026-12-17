@@ -21,6 +21,7 @@ const CUSTOM_RESTORE: ToolAvailabilityEntry = {
   priceUsd: 0,
   tier: null,
   installed: true,
+  outdated: false,
   minFreeMemoryMb: null,
   sizeBytes: null,
   toolOptions: [],

@@ -36,10 +36,6 @@ interface ToolPackState {
   downloadable: boolean
 }
 
-interface OutdatedToolEntry extends ToolAvailabilityEntry {
-  outdated: boolean
-}
-
 export interface BuiltinToolModel {
   role: ToolRole
   modelId: string
@@ -56,7 +52,9 @@ export interface BuiltinToolModel {
 /**
  * A built-in tool is usable while its pack is installed or still downloadable.
  */
-export function availableBuiltinTools(models: readonly BuiltinToolModel[]): OutdatedToolEntry[] {
+export function availableBuiltinTools(
+  models: readonly BuiltinToolModel[],
+): ToolAvailabilityEntry[] {
   return models
     .filter((model) => {
       return model.pack.installed || model.pack.downloadable
@@ -262,6 +260,7 @@ async function customTools(): Promise<ToolAvailabilityEntry[]> {
         priceUsd: null,
         tier: null,
         installed: true,
+        outdated: false,
         minFreeMemoryMb: null,
         sizeBytes: null,
         toolOptions: [],

@@ -25,6 +25,7 @@ function source(params: SourceParams): ToolAvailabilityEntry {
     priceUsd: null,
     tier,
     installed: true,
+    outdated: false,
     minFreeMemoryMb: null,
     sizeBytes: null,
     toolOptions: [],

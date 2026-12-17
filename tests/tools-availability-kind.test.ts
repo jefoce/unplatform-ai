@@ -63,6 +63,7 @@ describe('tool availability by kind', () => {
         priceUsd: null,
         tier: null,
         installed: true,
+        outdated: false,
         minFreeMemoryMb: null,
         sizeBytes: null,
         sizeTable: EMPTY_SIZE_TABLE,
@@ -93,7 +94,9 @@ describe('tool availability by kind', () => {
 
     expect(entries).toEqual([])
   })
+})
 
+describe('custom image upscaler availability', () => {
   it('keeps a custom image upscaler regardless of range.v1', () => {
     const entries = customToolEntries({
       endpointId: 'endpoint-1',

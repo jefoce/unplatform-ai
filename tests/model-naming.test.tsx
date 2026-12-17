@@ -46,6 +46,7 @@ const SMOOTH_SOURCE: ToolAvailabilityEntry = {
   priceUsd: null,
   tier: 'balanced',
   installed: true,
+  outdated: false,
   minFreeMemoryMb: null,
   sizeBytes: null,
   toolOptions: [],

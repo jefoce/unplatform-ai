@@ -17,6 +17,7 @@ const SOURCE: ToolAvailabilityEntry = {
   priceUsd: null,
   tier: 'fast',
   installed: true,
+  outdated: false,
   minFreeMemoryMb: null,
   sizeBytes: null,
   toolOptions: [],

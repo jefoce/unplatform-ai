@@ -28,6 +28,7 @@ function entryOf(overrides: Partial<ToolAvailabilityEntry>): ToolAvailabilityEnt
     priceUsd: null,
     tier: null,
     installed: true,
+    outdated: false,
     minFreeMemoryMb: null,
     sizeBytes: null,
     toolOptions: [],

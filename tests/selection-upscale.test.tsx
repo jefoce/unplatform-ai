@@ -26,6 +26,7 @@ vi.mock('@/features/tools/use-tool-sources', () => {
     priceUsd: null,
     tier: null,
     installed: true,
+    outdated: false,
     minFreeMemoryMb: null,
     sizeBytes: null,
     toolOptions: [],

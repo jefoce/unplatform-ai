@@ -6,12 +6,13 @@ import { isOneOf } from '@/core/guards'
 import type { ModelInstallView } from '@/core/models/model-types'
 import { RESTORE_KINDS, RESTORE_MODEL_BY_KIND, type RestoreKind } from '@/core/tools/restore'
 import { RESTORE_COLOR_EXISTS_MESSAGE } from '@/core/tools/restore-gate'
+import type { ToolAvailabilityEntry } from '@/core/tools/tool-types'
 
-import { pickToolSource, sortToolSources, type ToolSource } from './tool-sources'
+import { pickToolSource, sortToolSources } from './tool-sources'
 import { useBuiltinModels } from './use-builtin-models'
 
 interface RestoreOptionSourcesParams {
-  sources: readonly ToolSource[]
+  sources: readonly ToolAvailabilityEntry[]
   models: readonly ModelInstallView[]
   media: 'image' | 'video'
   hasColor: boolean
@@ -19,7 +20,7 @@ interface RestoreOptionSourcesParams {
 
 interface BuiltinRestoreSourceParams {
   kind: RestoreKind
-  sources: readonly ToolSource[]
+  sources: readonly ToolAvailabilityEntry[]
   models: readonly ModelInstallView[]
   media: 'image' | 'video'
   hasColor: boolean
@@ -27,7 +28,7 @@ interface BuiltinRestoreSourceParams {
 
 interface RestoreModelLookupParams {
   models: readonly ModelInstallView[]
-  base: ToolSource | undefined
+  base: ToolAvailabilityEntry | undefined
   kind: RestoreKind
 }
 
@@ -38,29 +39,29 @@ interface RestoreModelLookup {
 
 interface SourceInstalledParams {
   model: ModelInstallView | undefined
-  base: ToolSource | undefined
+  base: ToolAvailabilityEntry | undefined
 }
 
 interface SourceOutdatedParams {
   model: ModelInstallView | undefined
-  base: ToolSource | undefined
+  base: ToolAvailabilityEntry | undefined
 }
 
 interface SourceSizeParams {
   model: ModelInstallView | undefined
-  base: ToolSource | undefined
+  base: ToolAvailabilityEntry | undefined
 }
 
 interface SourceReasonParams {
   kind: RestoreKind
   hasColor: boolean
-  base: ToolSource | undefined
+  base: ToolAvailabilityEntry | undefined
 }
 
 function findRestoreBase(
-  sources: readonly ToolSource[],
+  sources: readonly ToolAvailabilityEntry[],
   kind: RestoreKind,
-): ToolSource | undefined {
+): ToolAvailabilityEntry | undefined {
   return sources.find((source) => {
     return source.engine === 'builtin' && source.tier === kind
   })
@@ -103,7 +104,7 @@ function sourceOutdated(params: SourceOutdatedParams): boolean {
     return model.state === 'outdated'
   }
 
-  return base?.outdated === true
+  return base?.outdated ?? false
 }
 
 function sourceSize(params: SourceSizeParams): number | null {
@@ -132,7 +133,7 @@ function sourceReason(params: SourceReasonParams): string | null {
 
 function sourceMinFree(
   model: ModelInstallView | undefined,
-  base: ToolSource | undefined,
+  base: ToolAvailabilityEntry | undefined,
 ): number | null {
   if (!isNil(base)) {
     return base.minFreeMemoryMb
@@ -145,7 +146,7 @@ function sourceMinFree(
   return null
 }
 
-function fallbackRestoreSource(kind: RestoreKind, media: 'image' | 'video'): ToolSource {
+function fallbackRestoreSource(kind: RestoreKind, media: 'image' | 'video'): ToolAvailabilityEntry {
   return {
     role: 'restore',
     engine: 'builtin',
@@ -157,6 +158,7 @@ function fallbackRestoreSource(kind: RestoreKind, media: 'image' | 'video'): Too
     priceUsd: null,
     tier: kind,
     installed: false,
+    outdated: false,
     minFreeMemoryMb: null,
     sizeBytes: null,
     toolOptions: [],
@@ -165,12 +167,12 @@ function fallbackRestoreSource(kind: RestoreKind, media: 'image' | 'video'): Too
   }
 }
 
-function builtinRestoreSource(params: BuiltinRestoreSourceParams): ToolSource {
+function builtinRestoreSource(params: BuiltinRestoreSourceParams): ToolAvailabilityEntry {
   const { kind, sources, models, media, hasColor } = params
   const base = findRestoreBase(sources, kind)
   const lookup = lookupRestoreModel({ models, base, kind })
 
-  const source: ToolSource = {
+  const source: ToolAvailabilityEntry = {
     ...fallbackRestoreSource(kind, media),
     ...base,
     engine: 'builtin',
@@ -190,9 +192,9 @@ function builtinRestoreSource(params: BuiltinRestoreSourceParams): ToolSource {
 
 interface SelectRestoreModelParams {
   key: string
-  optionSources: ToolSource[]
+  optionSources: ToolAvailabilityEntry[]
   onBuiltin: () => void
-  onCustom: (source: ToolSource) => void
+  onCustom: (source: ToolAvailabilityEntry) => void
   onKind: (kind: RestoreKind) => void
 }
 
@@ -218,7 +220,7 @@ export function selectRestoreModel(params: SelectRestoreModelParams): void {
   }
 }
 
-export function restoreOptionSources(params: RestoreOptionSourcesParams): ToolSource[] {
+export function restoreOptionSources(params: RestoreOptionSourcesParams): ToolAvailabilityEntry[] {
   const { sources, models, media, hasColor } = params
 
   const builtins = RESTORE_KINDS.map((kind) => {
@@ -233,7 +235,7 @@ export function restoreOptionSources(params: RestoreOptionSourcesParams): ToolSo
 }
 
 interface UseRestoreOptionSourcesParams {
-  sources: readonly ToolSource[]
+  sources: readonly ToolAvailabilityEntry[]
   media: 'image' | 'video'
   hasColor: boolean
   isEnabled: boolean
@@ -242,7 +244,9 @@ interface UseRestoreOptionSourcesParams {
 /**
  * Restore options for one surface. Built-in modes and ComfyUI engines share one list.
  */
-export function useRestoreOptionSources(params: UseRestoreOptionSourcesParams): ToolSource[] {
+export function useRestoreOptionSources(
+  params: UseRestoreOptionSourcesParams,
+): ToolAvailabilityEntry[] {
   const { sources, media, hasColor, isEnabled } = params
   const models = useBuiltinModels({ isEnabled })
 

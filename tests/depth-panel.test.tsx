@@ -80,6 +80,7 @@ function sourceOf(overrides: Partial<ToolAvailabilityEntry>): ToolAvailabilityEn
     priceUsd: null,
     tier: null,
     installed: true,
+    outdated: false,
     minFreeMemoryMb: null,
     sizeBytes: null,
     toolOptions: [],

@@ -122,6 +122,7 @@ function entryOf(params: EntryParams): ToolAvailabilityEntry {
     priceUsd,
     tier: null,
     installed: true,
+    outdated: false,
     minFreeMemoryMb: null,
     sizeBytes: null,
     toolOptions: toolOptionsOf(model, isV2),

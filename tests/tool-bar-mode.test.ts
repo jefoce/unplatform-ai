@@ -217,6 +217,7 @@ describe('tool bar options', () => {
       priceUsd: null,
       tier: null,
       installed: true,
+      outdated: false,
       minFreeMemoryMb: null,
       sizeBytes: null,
       toolOptions: [],

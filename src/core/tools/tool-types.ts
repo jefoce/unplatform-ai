@@ -214,6 +214,7 @@ export class LowMemoryError extends Error {
   readonly requiredMb: number
   readonly availableMb: number
   readonly totalMb: number
+  readonly body: z.infer<typeof LowMemoryBodySchema>
 
   constructor(params: LowMemoryParams) {
     const { requiredMb, availableMb, totalMb } = params
@@ -226,15 +227,7 @@ export class LowMemoryError extends Error {
     this.requiredMb = requiredMb
     this.availableMb = availableMb
     this.totalMb = totalMb
-  }
-
-  get body(): z.infer<typeof LowMemoryBodySchema> {
-    return {
-      code: this.code,
-      requiredMb: this.requiredMb,
-      availableMb: this.availableMb,
-      totalMb: this.totalMb,
-    }
+    this.body = { code: this.code, requiredMb, availableMb, totalMb }
   }
 }
 
@@ -396,6 +389,7 @@ export interface ToolAvailabilityEntry {
   priceUsd: number | null
   tier: ModelTier | null
   installed: boolean
+  outdated: boolean
   minFreeMemoryMb: number | null
   sizeBytes: number | null
   toolOptions: UpaiToolOption[]
