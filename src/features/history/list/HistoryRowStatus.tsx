@@ -36,7 +36,7 @@ export function HistoryRowStatus(props: HistoryRowStatusProps) {
   let menu: ReactNode = null
 
   if (isCustomActiveRecord(record)) {
-    menu = <MoreMenu item={videoItem(record)} />
+    menu = <MoreMenu item={videoItem(record)} isCompact />
   }
 
   return (

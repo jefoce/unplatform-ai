@@ -163,6 +163,30 @@ describe('tile menus', () => {
 
     expect(screen.getAllByRole('button', { name: 'More actions' })).toHaveLength(1)
   })
+
+  it('uses the compact menu trigger on a running custom list row', () => {
+    const custom = storedRecord('custom-row', {
+      provider: 'custom',
+      status: 'in_progress',
+      output: undefined,
+      source: {
+        kind: 'custom',
+        instanceId: 'ep-a',
+        badge: 'CU1',
+        presetTitle: 'Local Wan',
+        workflowName: null,
+        endpointLabel: 'Studio',
+        local: true,
+      },
+    })
+
+    const { container } = render(<HistoryRow item={itemOf(custom)} onMeasuredHeight={handleNoop} />)
+    const media = required(container.querySelector<HTMLElement>('[data-row-media]'), 'row media')
+    const menu = within(media).getByRole('button', { name: 'More actions' })
+
+    expect(menu.className).toContain('size-6')
+    expect(menu.className).not.toContain('size-9')
+  })
 })
 
 describe('prompt chips', () => {
