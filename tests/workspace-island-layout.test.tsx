@@ -52,18 +52,7 @@ afterEach(() => {
   cleanup()
 })
 
-const SCROLLED_TOKENS = [
-  'opacity-10',
-  'transition-opacity',
-  'duration-200',
-  'ease-out',
-  'hover:opacity-100',
-  'focus-within:opacity-100',
-  'has-data-[state=open]:opacity-100',
-  'pointer-coarse:opacity-100',
-  'w-full',
-  'pointer-events-auto',
-]
+const FADE_TOKENS = ['opacity-10', 'transition-opacity', 'hover:opacity-100']
 
 const SHELL_MAX_WIDTH = 1920
 const SHELL_PADDING = 16
@@ -194,13 +183,11 @@ describe('island alignment', () => {
     expect(header.getBoundingClientRect().top).toBe(ISLAND_TOP)
   })
 
-  it('starts opaque and fades by opacity only after scroll', () => {
+  it('stays opaque at rest and after scroll', () => {
     const { header } = renderIsland()
 
     expect(header.getAttribute('data-island')).toBe('true')
     expect(header.getAttribute('data-scrolled')).toBe('false')
-    expect(hasClass(header, 'opacity-100')).toBe(true)
-    expect(hasClass(header, 'opacity-10')).toBe(false)
     expect(header.className).not.toContain('pointer-events-none')
     expect(header.className).not.toContain('hidden')
     expect(header.className).not.toContain('scale-')
@@ -219,10 +206,11 @@ describe('island alignment', () => {
       'island',
     )
 
+    // User decision 2026-12-17: the faded island let the cards show through, so it no longer fades.
     expect(scrolled.getAttribute('data-scrolled')).toBe('true')
 
-    for (const token of SCROLLED_TOKENS) {
-      expect(scrolled.className).toContain(token)
+    for (const token of FADE_TOKENS) {
+      expect(scrolled.className).not.toContain(token)
     }
   })
 

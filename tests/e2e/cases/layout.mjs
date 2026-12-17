@@ -462,12 +462,10 @@ async function imageTopBar(context) {
   await driver.waitFor(
     `(() => {
       const island = document.querySelector('[data-island]')
-      return island !== null &&
-        island.getAttribute('data-scrolled') === 'true' &&
-        Math.abs(Number(getComputedStyle(island).opacity) - 0.1) < 0.002
+      return island !== null && island.getAttribute('data-scrolled') === 'true'
     })()`,
     10_000,
-    'the faded island after scroll',
+    'the scrolled island',
   )
 
   const scrolled = await feedMetrics(driver)
@@ -482,18 +480,10 @@ async function imageTopBar(context) {
     )
   }
 
-  await driver.hover('[data-island]')
-  await driver.waitFor(
-    `Number(getComputedStyle(document.querySelector('[data-island]')).opacity) > 0.9`,
-    10_000,
-    'the island hover opacity',
-  )
-  await driver.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: 2, y: 2 })
-  await driver.waitFor(
-    `Math.abs(Number(getComputedStyle(document.querySelector('[data-island]')).opacity) - 0.1) < 0.002`,
-    10_000,
-    'the island fade after hover',
-  )
+  // User decision 2026-12-17: the island no longer fades on scroll, its glass covers the cards.
+  if (Math.abs(scrolled.opacity - 1) > 0.01) {
+    throw new Error(`Island opacity after scroll is ${String(scrolled.opacity)}, wanted 1`)
+  }
 
   await setFeedScroll(driver, 0)
   await driver.waitFor(
