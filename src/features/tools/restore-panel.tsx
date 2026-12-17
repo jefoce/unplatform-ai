@@ -7,6 +7,7 @@ import { z } from 'zod'
 import { RESTORE_KINDS, type RestoreKind } from '@/core/tools/restore'
 import { isGrayThumbnail } from '@/core/tools/restore-gate'
 import type { ToolAvailabilityEntry } from '@/core/tools/tool-types'
+import type { HistoryItem } from '@/lib/feed/output-items'
 import { moveLocal, readLocal, writeLocal } from '@/lib/local-store'
 import { LEGACY_STORAGE_KEYS, STORAGE_KEYS } from '@/lib/storage-keys'
 
@@ -81,7 +82,7 @@ function selectedRestoreKind(kind: RestoreKind): RestoreKind {
  * thread and froze the desktop viewer when Restore opened on a video.
  */
 export function grayCheckSrc(
-  item: Pick<ToolPanelProps['item'], 'recordKind' | 'mediaSrc' | 'thumbSrc'>,
+  item: Pick<HistoryItem, 'recordKind' | 'mediaSrc' | 'thumbSrc'>,
 ): string {
   if (item.recordKind === 'video') {
     return item.thumbSrc

@@ -6,14 +6,19 @@ import { useIsFeedScrolled } from '@/features/history/list/feed-scroll'
 import { HistoryControls } from '@/features/history/list/HistoryControls'
 import type { HistoryView } from '@/features/history/list/view-store'
 import { openSettings } from '@/features/settings/settings-store'
+import { cn } from '@/lib/cn'
 
 import { countImageFilters, IMAGE_VIEWS, useImageViewStore } from './image-view-store'
 import { ImageFilterForm } from './ImageFilterForm'
 import { IslandTabs } from './IslandTabs'
 
-// The island stays fully opaque while the feed scrolls under it, so its glass keeps
-// covering the cards. data-scrolled still marks the state for styling and tests.
-const ISLAND_CLASSES = 'pointer-events-auto flex w-full items-center justify-between gap-2 pr-4'
+const ISLAND_CLASSES =
+  'pointer-events-auto flex w-full items-center justify-between gap-2 pr-4 transition-opacity duration-200 ease-out'
+
+const REST_CLASSES = 'opacity-100'
+
+const SCROLLED_CLASSES =
+  'opacity-10 focus-within:opacity-100 hover:opacity-100 has-data-[state=open]:opacity-100 pointer-coarse:opacity-100'
 
 function handleOpenSettings(): void {
   openSettings()
@@ -47,6 +52,7 @@ export function WorkspaceIsland() {
   })
 
   const settingsLabel = provider.isKeyMissing ? 'Settings, API key missing' : 'Settings'
+  const opacityClasses = isScrolled ? SCROLLED_CLASSES : REST_CLASSES
   const dataScrolled = isScrolled ? 'true' : 'false'
 
   const handleViewChange = (next: HistoryView): void => {
@@ -59,7 +65,7 @@ export function WorkspaceIsland() {
     <header
       data-island="true"
       data-scrolled={dataScrolled}
-      className={ISLAND_CLASSES}
+      className={cn(ISLAND_CLASSES, opacityClasses)}
       data-landmark="workspace-island"
     >
       <IslandTabs
