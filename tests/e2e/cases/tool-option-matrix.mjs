@@ -70,15 +70,18 @@ const TOOLS = [
       image: [
         {
           key: 'Restore',
+          panelKey: 'Restore engines',
           values: ['Faces', 'Denoise', 'Colorize'],
           pick: 'Denoise',
           input: ['kind', 'denoise'],
+          customInput: ['kind', 'faces'],
           isEngineRow: true,
         },
       ],
       video: [
         {
           key: 'Restore',
+          panelKey: 'Restore engines',
           values: ['Faces', 'Denoise', 'Colorize'],
           pick: 'Denoise',
           input: ['kind', 'denoise'],
@@ -269,7 +272,8 @@ async function waitToolPost(driver, server) {
 
 function assertRequestOption(params) {
   const { body, option, label, isCustomEngine } = params
-  const [key, value] = option.input
+  const [key, value] =
+    isCustomEngine && option.customInput !== undefined ? option.customInput : option.input
 
   if (body.inputs?.[key] !== value) {
     throw new Error(
