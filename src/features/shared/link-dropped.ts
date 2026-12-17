@@ -5,7 +5,9 @@ import type { MediaKind } from '@/core/media/media-types'
 import type { UploadItem } from '@/core/schemas/upload-item'
 import { linkPaths } from '@/lib/platform/link-paths'
 
-/** A path with an extension is a file candidate, anything else is likely a folder. */
+/**
+ * A path with an extension is a file candidate, anything else is likely a folder.
+ */
 function looksLikeFile(path: string): boolean {
   return /\.[^\\/]+$/.test(path)
 }
@@ -16,7 +18,9 @@ interface LinkDroppedPathsParams {
   extensions?: KindExtensions
 }
 
-/** Links dropped desktop paths zero-copy, hinting at folders and unsupported files. */
+/**
+ * Links dropped desktop paths zero-copy, hinting at folders and unsupported files.
+ */
 export async function linkDroppedPaths(params: LinkDroppedPathsParams): Promise<UploadItem[]> {
   const { paths, kinds, extensions } = params
 

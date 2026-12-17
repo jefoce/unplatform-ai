@@ -18,12 +18,12 @@ import {
   type PickerToggleMode,
   useMediaPickerStore,
 } from '@/features/media-picker/picker/store'
+import { linkDroppedPaths } from '@/features/shared/link-dropped'
 import { currentWorkspaceTab } from '@/features/shared/use-workspace-tab'
 import { uploadFiles } from '@/lib/api/uploads'
 import { toastError } from '@/lib/notify'
 
 import { ingestTarget } from './ingest-target'
-import { linkDroppedPaths } from './link-dropped'
 
 // Each tool store keeps its own ordinal, so a drop in one tab never cancels
 // a pending drop in the other.
