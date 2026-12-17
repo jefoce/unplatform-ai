@@ -76,7 +76,7 @@ export function HistoryRowMedia(props: HistoryRowMediaProps) {
       data-row-media=""
       onClick={props.onSelect}
       className={cn(
-        'group/media @container relative shrink-0 cursor-default self-start overflow-hidden bg-surface',
+        'group/media @container relative isolate shrink-0 cursor-default self-start overflow-hidden bg-surface',
         TILE_RADIUS.list.video,
       )}
       style={{

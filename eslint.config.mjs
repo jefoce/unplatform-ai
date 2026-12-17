@@ -69,6 +69,7 @@ const restrictedImports = (patterns = []) => {
 const SAVE_WRITE_FILES = [
   'src/server/repos/**/*.ts',
   'src/server/edits/detach.ts',
+  'src/server/edits/record-summary.ts',
   'src/server/services/create-generation.ts',
   'src/server/services/image-create.ts',
   'src/server/services/image-actions.ts',

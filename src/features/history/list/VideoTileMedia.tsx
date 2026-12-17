@@ -44,7 +44,7 @@ export function VideoTileMedia(props: VideoTileMediaProps) {
     let menu: ReactNode = null
 
     if (isCustomActiveRecord(item.source)) {
-      menu = <MoreMenu item={item} />
+      menu = <MoreMenu item={item} isCompact />
     }
 
     return (
@@ -67,6 +67,7 @@ export function VideoTileMedia(props: VideoTileMediaProps) {
       src={item.mediaSrc}
       poster={poster}
       fits={{ poster: 'cover', video: 'cover' }}
+      hoverPlay
       isSuspended={isSuspended}
       className={cn('size-full', radius)}
     />

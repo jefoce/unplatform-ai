@@ -35,7 +35,8 @@ interface HistoryTileProps {
   tileHeight?: number
 }
 
-const BASE_CLASSES = 'group/card @container relative overflow-hidden bg-surface outline-none'
+const BASE_CLASSES =
+  'group/card @container relative isolate overflow-hidden bg-surface outline-none'
 
 const SIZE_CLASSES = {
   grid: '',

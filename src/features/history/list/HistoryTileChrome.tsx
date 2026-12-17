@@ -109,9 +109,8 @@ export function HistoryTileChrome(props: HistoryTileChromeProps) {
       {isTerminalItem && (
         <CardActions
           actions={shownActions}
-          menu={<MoreMenu item={item} className={HOVER_REVEAL_CLASSES} isCompact={isCompact} />}
+          menu={<MoreMenu item={item} className={HOVER_REVEAL_CLASSES} isCompact />}
           className="top-3 z-20"
-          isCompact={isCompact}
         />
       )}
     </>
