@@ -134,4 +134,15 @@ describe('video card hover playback', () => {
     fireEvent.pointerOut(player)
     expect(pauseMock).toHaveBeenCalled()
   })
+
+  it('keeps the card chrome inside the card stacking context', () => {
+    const { container } = render(
+      <HistoryTile item={videoItem(record('v'))} zoom={0} onOpen={handleNoop} mediaWidth={0} />,
+    )
+
+    const tile = container.querySelector('[data-landmark="history-tile"]')
+
+    expect(tile?.className).toContain('isolate')
+    expect(container.querySelector('.z-40')).toBeNull()
+  })
 })
