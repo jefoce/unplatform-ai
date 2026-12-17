@@ -313,7 +313,7 @@ describe('details panel', () => {
 
     expect(screen.getByText('Seedance')).not.toBeNull()
     expect(screen.getByText('Not billed')).not.toBeNull()
-    expect(screen.getByText('0:00')).not.toBeNull()
+    expect(screen.getByText('0:04')).not.toBeNull()
   })
 })
 
