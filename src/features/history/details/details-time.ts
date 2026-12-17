@@ -33,15 +33,30 @@ export interface VideoTimeDisplay {
 /** Tool run timestamps that give its run time. */
 export type ToolRunTimes = Pick<ToolRecord, 'status' | 'createdAt' | 'startedAt' | 'updatedAt'>
 
+interface GenerationRunSource {
+  kind: 'generation'
+}
+
+interface ToolRunSource {
+  kind: 'tool'
+  toolId: string
+}
+
+interface SavedToolRunSource {
+  kind: 'saved-tool'
+  recordId: string
+}
+
+interface NoRunSource {
+  kind: 'none'
+}
+
 /**
  * Where the viewed version's run time comes from: the record's own generation job,
  * the tool run that added the version, or the tool run that saved a new record.
  */
 export type VersionRunSource =
-  | { kind: 'generation' }
-  | { kind: 'tool'; toolId: string }
-  | { kind: 'saved-tool'; recordId: string }
-  | { kind: 'none' }
+  GenerationRunSource | ToolRunSource | SavedToolRunSource | NoRunSource
 
 export function versionRunSource(
   record: GenerationRecord,

@@ -4,8 +4,8 @@ import { find, isNil } from 'lodash-es'
 import useSWR from 'swr'
 
 import type { ToolRecord } from '@/core/schemas/tool-record'
-import { getTool, listTools } from '@/lib/api/tools'
 import { toolKey, TOOLS_KEY } from '@/lib/api/swr-keys'
+import { getTool, listTools } from '@/lib/api/tools'
 
 import type { VersionRunSource } from './details-time'
 

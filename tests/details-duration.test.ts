@@ -88,6 +88,7 @@ describe('details video time', () => {
     const version = versionOf(16)
 
     expect(versionRunSource(record, version)).toEqual({ kind: 'tool', toolId: 'tool-run' })
+
     expect(videoTimeDisplay({ record, version, now: null, run: RUN_DONE })).toEqual({
       kind: 'done',
       text: '2:07',
