@@ -308,12 +308,19 @@ describe('failed details panel', () => {
 })
 
 describe('details panel', () => {
-  it('shows cost and total time for the row and the modal', () => {
-    render(<DetailsPanel item={item('v')} />)
+  it('shows cost and the generation time for the row and the modal', () => {
+    const job = {
+      id: 'job-v',
+      submittedAt: '2026-01-01T00:00:00.000Z',
+      completedAt: '2026-01-01T00:01:15.000Z',
+    }
+
+    render(<DetailsPanel item={item('v', { job })} />)
 
     expect(screen.getByText('Seedance')).not.toBeNull()
     expect(screen.getByText('Not billed')).not.toBeNull()
-    expect(screen.getByText('0:04')).not.toBeNull()
+    // Submit to completion of the job, not the 4 s clip length.
+    expect(screen.getByText('1:15')).not.toBeNull()
   })
 })
 

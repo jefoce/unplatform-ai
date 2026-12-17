@@ -20,6 +20,7 @@ export interface RecordOverrides {
   provider?: GenerationRecord['provider']
   submit?: GenerationRecord['submit']
   output?: GenerationRecord['output']
+  job?: GenerationRecord['job']
   previewPending?: boolean
   updatedAt?: string
 }
