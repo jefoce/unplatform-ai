@@ -10,6 +10,7 @@ import { videoCardActions } from '../actions/video-card-actions'
 
 interface HistoryRowActionsProps {
   item: VideoGridItem
+
   /** Rendered media height, 0 before the row measures. */
   height: number
 }

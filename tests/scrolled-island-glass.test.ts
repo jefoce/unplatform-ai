@@ -3,7 +3,7 @@ import path from 'node:path'
 
 import { describe, expect, it } from 'vitest'
 
-const CSS = readFileSync(path.join(process.cwd(), 'src/app/globals.css'), 'utf8').replace(
+const CSS = readFileSync(path.join(process.cwd(), 'src/app/globals.css'), 'utf8').replaceAll(
   /\s+/g,
   ' ',
 )

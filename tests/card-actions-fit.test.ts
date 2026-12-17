@@ -1,8 +1,8 @@
 import { Heart } from 'lucide-react'
 import { describe, expect, it } from 'vitest'
 
-import type { CardAction } from '../src/features/history/actions/card-action'
 import { CARD_COMPACT_HEIGHT } from '../src/core/constants'
+import type { CardAction } from '../src/features/history/actions/card-action'
 import {
   fitCompactActions,
   isCompactCardHeight,
