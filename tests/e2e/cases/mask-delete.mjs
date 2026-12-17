@@ -1,3 +1,7 @@
+import { randomUUID } from 'node:crypto'
+import fs from 'node:fs/promises'
+import path from 'node:path'
+
 import sharp from 'sharp'
 
 import { gotoTab, openApp, setView } from '../lib/dom.mjs'
@@ -5,6 +9,7 @@ import { seedImage } from '../lib/server.mjs'
 import { STORAGE_KEYS } from '../lib/storage-keys.mjs'
 
 const WAIT_MS = 30_000
+const POLL_MS = 250
 const MASK_EDITOR = '[data-mask-editor]'
 const CANVAS = '[data-mask-canvas]'
 const AREAS = '[data-mask-area-rect], [data-mask-area-brush]'
@@ -48,57 +53,150 @@ async function maskDataUrl(params) {
   return `data:image/png;base64,${png.toString('base64')}`
 }
 
-async function attachTwoMasks(server, record, output) {
-  const width = output.width ?? record.width
-  const height = output.height ?? record.height
-
-  await server.api('/api/tools/mask', {
-    method: 'POST',
-    body: JSON.stringify({
-      recordId: record.id,
-      versionId: null,
-      masks: [
-        await maskDataUrl({ width, height, isLeft: true }),
-        await maskDataUrl({ width, height, isLeft: false }),
-      ],
-    }),
+function sleep(ms) {
+  return new Promise((resolve) => {
+    setTimeout(resolve, ms)
   })
 }
 
-async function openMaskMenu(driver) {
-  await driver.waitFor(`window.__e2e.exists('[role="menu"]')`, WAIT_MS, 'the more menu')
-
-  const tagged = await driver.evaluate(`(() => {
-    const item = window.__e2e.all('[role="menuitem"]').find((node) => node.innerText.trim() === 'Tools')
-    if (item === undefined) return false
-    item.dataset.e2eSubmenu = 'tools'
-    return true
-  })()`)
-
-  if (!tagged) {
-    throw new Error('The more menu has no Tools submenu')
+async function seedOriginalVersion(server, record, output) {
+  const versionId = randomUUID()
+  const dir = path.join(server.storageRoot, 'edits', record.id)
+  const stack = {
+    recordId: record.id,
+    coverId: versionId,
+    versions: [
+      {
+        id: versionId,
+        parentId: null,
+        toolId: 'original',
+        file: `images/${output.file}`,
+        width: output.width,
+        height: output.height,
+        hasAlpha: false,
+        label: 'Original',
+        createdAt: new Date().toISOString(),
+        status: 'completed',
+      },
+    ],
   }
 
-  await driver.hover('[data-e2e-submenu="tools"]')
+  await fs.mkdir(dir, { recursive: true })
+  await fs.writeFile(path.join(dir, 'stack.json'), JSON.stringify(stack))
+  await server.api(`/api/edits/${record.id}/cover`, {
+    method: 'PATCH',
+    body: JSON.stringify({ coverId: versionId }),
+  })
+
+  return versionId
+}
+
+async function waitForMaskVersion(server, recordId) {
+  const deadline = Date.now() + WAIT_MS
+
+  while (Date.now() < deadline) {
+    const stack = await server.api(`/api/edits/${recordId}`)
+    const version = (stack?.versions ?? []).find((entry) => {
+      return entry.label === 'Mask edit' && entry.hidden !== true && entry.status === 'completed'
+    })
+
+    if (version !== undefined) {
+      return version
+    }
+
+    await sleep(POLL_MS)
+  }
+
+  throw new Error('No Mask edit version appeared on the source record')
+}
+
+async function seedMaskEditVersion(server, record, output) {
+  const rootId = await seedOriginalVersion(server, record, output)
+  const upload = await server.api(`/api/images/${record.id}/outputs/${output.id}/frame`, {
+    method: 'POST',
+    body: JSON.stringify({ versionId: rootId }),
+  })
+  const width = output.width ?? record.width
+  const height = output.height ?? record.height
+  const masks = [
+    await maskDataUrl({ width, height, isLeft: true }),
+    await maskDataUrl({ width, height, isLeft: false }),
+  ]
+  const stored = await server.api('/api/masks', {
+    method: 'POST',
+    body: JSON.stringify({ pngs: masks }),
+  })
+  const createdAt = new Date().toISOString()
+  const areas = stored.ids.map((maskId) => {
+    return {
+      id: maskId,
+      shape: 'brush',
+      rect: null,
+      maskFile: maskId,
+      refId: null,
+      refVersionId: null,
+      createdAt,
+    }
+  })
+
+  await server.api('/api/images', {
+    method: 'POST',
+    body: JSON.stringify({
+      presetId: 'seedream-5-0-flash',
+      prompt: 'e2e mask delete',
+      count: 1,
+      aspectRatio: '1:1',
+      resolution: '1K',
+      quality: null,
+      background: null,
+      references: [],
+      seed: null,
+      maskPrimaryImageId: upload.id,
+      maskRefIds: [],
+      masks,
+      maskSourceRecordId: record.id,
+      maskDoc: {
+        schemaVersion: 2,
+        primaryImageId: upload.id,
+        primaryVersionId: rootId,
+        areas,
+      },
+      maskMode: {
+        transport: 'guide',
+        regions: stored.ids.map((maskId, offset) => {
+          return { index: offset + 1, maskId, refIds: [] }
+        }),
+      },
+    }),
+  })
+
+  return waitForMaskVersion(server, record.id)
+}
+
+async function openVersionRow(driver, versionId) {
   await driver.waitFor(
-    `window.__e2e.all('[role="menuitem"]').some((node) => node.innerText.trim() === 'Mask')`,
+    `(() => {
+      const button = document.querySelector('[role="dialog"] [data-edit-version="${versionId}"] [data-version-open]')
+      if (button === null) return false
+      button.click()
+      return true
+    })()`,
     WAIT_MS,
-    'the Tools submenu mask item',
+    'the mask version row',
   )
+}
 
-  const taggedMask = await driver.evaluate(`(() => {
-    const item = window.__e2e.all('[role="menuitem"]').find((node) => node.innerText.trim() === 'Mask')
-    if (item === undefined) return false
-    item.dataset.e2eMaskItem = 'true'
-    return true
-  })()`)
+async function waitForEditSlotEnabled(driver, versionId) {
+  const selector = `[role="dialog"] [data-edit-version="${versionId}"] [data-edit-slot]`
 
-  if (!taggedMask) {
-    throw new Error('The Tools submenu has no mask item')
-  }
-
-  await driver.mouseClick('[data-e2e-mask-item="true"]')
-  await driver.waitFor(`window.__e2e.exists(${JSON.stringify(MASK_EDITOR)})`, WAIT_MS, 'the editor')
+  await driver.waitFor(
+    `(() => {
+      const edit = document.querySelector(${JSON.stringify(selector)})
+      return edit !== null && edit.disabled !== true
+    })()`,
+    WAIT_MS,
+    'the mask edit button',
+  )
 }
 
 async function openStoredMask(context) {
@@ -112,26 +210,38 @@ async function openStoredMask(context) {
     throw new Error('The seeded image has no saved output')
   }
 
-  await attachTwoMasks(server, record, output)
+  const maskVersion = await seedMaskEditVersion(server, record, output)
 
   await openApp(context)
   await gotoTab(driver, 'Image')
   await setView(driver, 'Grid')
 
-  const tile = `#history-item-${output.id}`
+  const tile = `[data-demo-record="${record.id}"]`
 
-  await driver.waitFor(`window.__e2e.exists(${JSON.stringify(tile)})`, WAIT_MS, 'the image tile')
-  await driver.mouseClick(tile)
+  await driver.waitFor(
+    `(() => { const node = document.querySelector(${JSON.stringify(tile)}); return node !== null && node.getAttribute('aria-disabled') !== 'true' })()`,
+    WAIT_MS,
+    'the source image tile',
+  )
+  await driver.click(tile)
   await driver.waitFor(`window.__e2e.exists('[role="dialog"]')`, WAIT_MS, 'the image viewer')
-  await driver.clickLabel('Close')
+  await openVersionRow(driver, maskVersion.id)
+  await waitForEditSlotEnabled(driver, maskVersion.id)
+  await driver.click(
+    `[role="dialog"] [data-edit-version="${maskVersion.id}"] [aria-label="Edit mask"]`,
+  )
   await driver.waitFor(
     `!window.__e2e.exists('[role="dialog"]')`,
     WAIT_MS,
-    'the image viewer to close',
+    'the image viewer to close after edit',
   )
-
-  await driver.mouseClick(`${tile} [aria-label="More actions"]`)
-  await openMaskMenu(driver)
+  await driver.waitFor(
+    `window.__e2e.exists('[data-mask-reference-card]')`,
+    15_000,
+    'the mask card after edit',
+  )
+  await driver.clickLabel('Open mask')
+  await driver.waitFor(`window.__e2e.exists(${JSON.stringify(MASK_EDITOR)})`, WAIT_MS, 'the editor')
 
   return { record, output }
 }

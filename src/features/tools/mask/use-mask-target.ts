@@ -50,7 +50,6 @@ interface VersionTargetParams {
   request: MaskEditorRequest
   version: EditVersion
   versionNumber: number | null
-  coverId: string | undefined
   maskAreas: MaskArea[]
 }
 
@@ -118,28 +117,15 @@ function savedOutputTargetOf(recordId: string, request: MaskEditorRequest): Mask
   }
 }
 
-function restoresStoredMasks(version: EditVersion, coverId: string | undefined): boolean {
-  if (isNil(version.masks)) {
-    return false
-  }
-
-  if (isMaskEditVersion(version)) {
-    return true
-  }
-
-  return version.id === coverId && isNil(version.parentId)
-}
-
 function versionTargetOf(params: VersionTargetParams): MaskEditorTarget {
-  const { recordId, version, versionNumber, coverId } = params
+  const { recordId, version, versionNumber } = params
   const mode = params.request.mode ?? 'mask'
 
-  // A Mask edit version restores its own stored mask and the record's original
-  // cover restores masks stored before any edit. Clean up and tool results
-  // start a new mask empty, whatever alpha the source carries.
+  // Only a Mask edit version restores its own stored mask. Clean up and every
+  // other source start a new mask empty, whatever alpha the source carries.
   const maskRefs: string[] = []
 
-  if (mode !== 'clean-up' && !isNil(version.masks) && restoresStoredMasks(version, coverId)) {
+  if (mode !== 'clean-up' && isMaskEditVersion(version) && !isNil(version.masks)) {
     for (const maskRef of version.masks) {
       maskRefs.push(mediaUrl(maskRef))
     }
@@ -172,13 +158,12 @@ function versionTargetOf(params: VersionTargetParams): MaskEditorTarget {
 
 /**
  * Areas of the opened version. The record mask doc belongs to the record's own
- * masked cover, so a tool result opens with no inherited areas.
+ * Mask edit cover, so a tool result opens with no inherited areas.
  */
 function maskAreasForVersion(params: MaskAreasForVersionParams): MaskArea[] {
   const { version, coverId, request } = params
 
-  const isOwnCover =
-    version.id === coverId && (isMaskEditVersion(version) || isNil(version.parentId))
+  const isOwnCover = version.id === coverId && isMaskEditVersion(version)
 
   if (!isOwnCover) {
     return []
@@ -216,7 +201,6 @@ export function resolveTarget(params: ResolveTargetParams): MaskEditorTarget | n
       request,
       version,
       versionNumber,
-      coverId: stack?.coverId,
       maskAreas,
     })
   }
@@ -258,7 +242,6 @@ function coverTargetOf(params: CoverTargetParams): MaskEditorTarget | null {
     request,
     version,
     versionNumber,
-    coverId: stack.coverId,
     maskAreas,
   })
 }

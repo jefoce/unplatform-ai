@@ -90,7 +90,7 @@ describe('resolveTarget version masks', () => {
     expect(target?.maskRefs).toHaveLength(1)
   })
 
-  it('restores masks stored on the original cover before any edit', () => {
+  it('starts a non-Mask-edit root cover with stored masks empty', () => {
     const rootCover: EditStack = {
       recordId: 'record-1',
       coverId: 'version-root',
@@ -113,8 +113,8 @@ describe('resolveTarget version masks', () => {
 
     const target = resolveTarget({ request: request('version-root'), stack: rootCover })
 
-    expect(target?.maskRefs).toHaveLength(2)
-    expect(target?.maskAreas).toEqual([RECORD_AREA])
+    expect(target?.maskRefs).toEqual([])
+    expect(target?.maskAreas).toEqual([])
   })
 })
 
