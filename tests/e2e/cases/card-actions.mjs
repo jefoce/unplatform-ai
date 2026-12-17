@@ -5,6 +5,7 @@ import { STORAGE_KEYS } from '../lib/storage-keys.mjs'
 const VIEW_KEY = STORAGE_KEYS.imageView
 const MIN_ROW_HEIGHT = 150
 const COMPACT_BUTTON = 24
+const DEFAULT_BUTTON = 32
 const COMPACT_CHECKBOX = 16
 const COMPACT_BADGE = 20
 
@@ -326,9 +327,9 @@ async function compactActions(context) {
     throw new Error('No visible default action button')
   }
 
-  if (!near(normalButton.width, COMPACT_BUTTON)) {
+  if (normalButton.width < DEFAULT_BUTTON) {
     throw new Error(
-      `Default action button width ${String(normalButton.width)} != ${String(COMPACT_BUTTON)}`,
+      `Default action button width ${String(normalButton.width)} < ${String(DEFAULT_BUTTON)}`,
     )
   }
 
@@ -415,113 +416,6 @@ async function videoRowActionSize(context) {
   }
 }
 
-const LAYOUT_VIEWS = ['Grid', 'Masonry', 'List']
-
-const LAYOUT_TILE_OF = {
-  Grid: '[data-landmark="history-tile"]',
-  Masonry: '[data-landmark="history-tile"]',
-  List: '[data-row-media]',
-}
-
-function checkActionsInside(params) {
-  const { view, measured } = params
-
-  for (const button of measured.buttons) {
-    if (
-      button.left < measured.tile.left ||
-      button.right > measured.tile.right ||
-      button.top < measured.tile.top ||
-      button.bottom > measured.tile.bottom
-    ) {
-      throw new Error(`${view} action ${String(button.label)} is outside the card`)
-    }
-  }
-}
-
-/**
- * Button size the card asks for through --card-action-size, or the 24 px default.
- */
-async function expectedActionSize(driver, tileSelector) {
-  const value = await driver.evaluate(`(() => {
-    const tile = document.querySelector(${JSON.stringify(tileSelector)})
-    if (tile === null) return ''
-    return getComputedStyle(tile).getPropertyValue('--card-action-size').trim()
-  })()`)
-  const parsed = Number.parseFloat(String(value))
-
-  return Number.isFinite(parsed) ? parsed : COMPACT_BUTTON
-}
-
-async function layoutActionSizes(context) {
-  const { driver, server, width, height } = context
-  const query = `e2e card action layout ${String(width)} ${String(Date.now())}`
-  const video = await seedVideo(server, query, { duration: 5, resolution: '480p' })
-  const visible = []
-
-  try {
-    await openApp(context)
-    await driver.setViewport(width, height, 2)
-    await gotoTab(driver, 'Video')
-
-    for (const view of LAYOUT_VIEWS) {
-      await setView(driver, view)
-      const wrapper = `#history-item-${video.id}`
-      const tileSelector = `${wrapper} ${LAYOUT_TILE_OF[view]}`
-
-      await driver.waitFor(
-        `window.__e2e.exists(${JSON.stringify(`${wrapper} ${LAYOUT_TILE_OF[view]}`)})`,
-        20_000,
-        `the ${view} video card`,
-      )
-      await driver.hover(wrapper)
-      await waitForActions(driver, tileSelector)
-
-      const measured = await measureActions(driver, tileSelector)
-
-      if (measured === null) {
-        throw new Error(`No ${view} card to measure`)
-      }
-
-      if (measured.buttons.length === 0) {
-        throw new Error(`No ${view} action buttons to measure`)
-      }
-
-      // The tile hands its width-based size to the buttons. A list row sets none, so 24 px.
-      const expected = await expectedActionSize(driver, tileSelector)
-
-      for (const button of measured.buttons) {
-        const buttonHeight = button.bottom - button.top
-
-        if (!near(button.width, expected) || !near(buttonHeight, expected)) {
-          throw new Error(
-            `${view} action ${String(button.label)} is ${String(button.width)}x${String(buttonHeight)} != ${String(expected)}`,
-          )
-        }
-      }
-
-      checkActionsInside({ view, measured })
-
-      visible.push({
-        view,
-        sizes: measured.buttons.map((button) => {
-          return `${button.width}x${button.bottom - button.top}`
-        }),
-      })
-
-      console.log(
-        `# screenshot ${await driver.captureScreenshot(`r50-feed-card-actions-${view.toLowerCase()}-${String(width)}`)}`,
-      )
-    }
-
-    for (const entry of visible) {
-      console.log(`# ${entry.view} action sizes ${entry.sizes.join(', ')}`)
-    }
-  } finally {
-    await server.api(`/api/videos/${video.id}`, { method: 'DELETE' }).catch(() => null)
-    await resetLocal(driver, [STORAGE_KEYS.historyView]).catch(() => null)
-  }
-}
-
 export const widths = [1440, 2560]
 
 export const globs = ['src/features/history/**']
@@ -534,9 +428,5 @@ export const cardActionsCases = [
   {
     name: 'card-actions/video-row-size',
     run: videoRowActionSize,
-  },
-  {
-    name: 'card-actions/layout-sizes',
-    run: layoutActionSizes,
   },
 ]

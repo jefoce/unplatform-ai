@@ -44,7 +44,7 @@ export function VideoTileMedia(props: VideoTileMediaProps) {
     let menu: ReactNode = null
 
     if (isCustomActiveRecord(item.source)) {
-      menu = <MoreMenu item={item} isCompact />
+      menu = <MoreMenu item={item} />
     }
 
     return (
