@@ -84,6 +84,7 @@ function rectOf(params: RectParams): DOMRect {
 
 interface RenderStageParams {
   findAreaAt?: (fractionX: number, fractionY: number) => string | null
+  isFileDropEnabled?: boolean
 }
 
 function renderStage(params: RenderStageParams = {}) {
@@ -107,7 +108,7 @@ function renderStage(params: RenderStageParams = {}) {
       hasAlpha={false}
       isBrushCursor={false}
       isPanMode={false}
-      isFileDropEnabled
+      isFileDropEnabled={params.isFileDropEnabled ?? true}
       findAreaAt={findAreaAt}
       onDropRef={onDropRef}
     >
@@ -140,7 +141,7 @@ interface FireFileDropParams {
   files: File[]
 }
 
-function fireFileDrop(params: FireFileDropParams): void {
+function fireFileDrop(params: FireFileDropParams): boolean {
   const { stage, clientX, clientY, files } = params
   const event = createEvent.drop(stage)
 
@@ -152,6 +153,8 @@ function fireFileDrop(params: FireFileDropParams): void {
   Object.defineProperty(event, 'clientY', { value: clientY })
 
   fireEvent(stage, event)
+
+  return event.defaultPrevented
 }
 
 async function flushDropSetup(): Promise<void> {
@@ -253,6 +256,18 @@ describe('EditStage OS file drops', () => {
     })
 
     expect(mocks.linkAbsPath).not.toHaveBeenCalled()
+    expect(onDropRef).not.toHaveBeenCalled()
+  })
+
+  it('ignores an HTML file drop when file drops are disabled', async () => {
+    const { onDropRef, stage } = renderStage({ isFileDropEnabled: false })
+
+    const isPrevented = fireFileDrop({ stage, clientX: 200, clientY: 200, files: [png] })
+
+    await flushDropSetup()
+
+    expect(isPrevented).toBe(false)
+    expect(mocks.uploadFiles).not.toHaveBeenCalled()
     expect(onDropRef).not.toHaveBeenCalled()
   })
 })

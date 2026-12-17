@@ -130,7 +130,7 @@ export function useStageFileDrop(params: UseStageFileDropParams): StageFileDropS
   const handleFileDrop = (event: DragEvent<HTMLDivElement>): void => {
     const files = Array.from(event.dataTransfer?.files ?? [])
 
-    if (isEmpty(files)) {
+    if (!isFileDropEnabled || isEmpty(files)) {
       return
     }
 
