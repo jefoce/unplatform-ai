@@ -3,7 +3,7 @@
 import { type CSSProperties, useEffect } from 'react'
 import { isNil } from 'lodash-es'
 
-import { CARD_COMPACT_HEIGHT, GRID_TILE_ASPECT } from '@/core/constants'
+import { GRID_TILE_ASPECT } from '@/core/constants'
 import { historyDragPayload, type PointerDragPayload } from '@/features/shared/pointer-drag-payload'
 import { cn } from '@/lib/cn'
 import {
@@ -15,6 +15,7 @@ import {
 } from '@/lib/feed/output-items'
 import { usePointerDrag } from '@/ui/use-pointer-drag'
 
+import { isCompactCardHeight } from '../actions/card-actions-fit'
 import { SelectionCheckbox } from '../selection/SelectionCheckbox'
 import { useSelectionItem } from '../selection/use-selection-item'
 import { canOpenItem } from './can-open'
@@ -107,8 +108,15 @@ const gridTileStyle = (tileWidth: number): CSSProperties => {
   }
 }
 
-const isCompactTile = (isMasonry: boolean, tileHeight: number | undefined): boolean => {
-  return isMasonry && !isNil(tileHeight) && tileHeight < CARD_COMPACT_HEIGHT
+/**
+ * Rendered grid tile height from its width and GRID_TILE_ASPECT ('width / height').
+ */
+const gridTileHeight = (tileWidth: number): number => {
+  const [aspectWidth = 1, aspectHeight = 1] = GRID_TILE_ASPECT.split('/').map((part) => {
+    return Number(part)
+  })
+
+  return (tileWidth * aspectHeight) / aspectWidth
 }
 
 const compactAttrOf = (isCompact: boolean): string | undefined => {
@@ -171,12 +179,12 @@ export function HistoryTile(props: HistoryTileProps) {
   const isVideo = isVideoItem(item)
   const isCompleted = item.status === 'completed'
   const isMasonry = variant === 'masonry'
-  const { zoom, tileHeight } = props
-  const isCompact = isCompactTile(isMasonry, tileHeight)
-  const compactAttr = compactAttrOf(isCompact)
-
+  const { zoom } = props
   const radius = TILE_RADIUS[variant][item.recordKind]
   const measuredWidth = useTileWidth({ item, variant, mediaWidth: props.mediaWidth, zoom })
+  const tileHeight = isMasonry ? props.tileHeight : gridTileHeight(measuredWidth)
+  const isCompact = isCompactCardHeight(tileHeight)
+  const compactAttr = compactAttrOf(isCompact)
   const devicePixelRatio = typeof window === 'undefined' ? 1 : window.devicePixelRatio
   const poster = tilePoster({ item, tileWidth: measuredWidth, devicePixelRatio })
 

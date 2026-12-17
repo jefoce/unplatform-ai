@@ -16,7 +16,7 @@ import { useMediaWidth } from '@/lib/use-media-width'
 
 import { useEditStack } from '../details/use-edit-stack'
 import { SelectionCheckbox } from '../selection/SelectionCheckbox'
-import { DETAILS_GUTTER, MEDIA_ASPECT_CSS } from './feed-layout'
+import { DETAILS_GUTTER, MEDIA_ASPECT, MEDIA_ASPECT_CSS } from './feed-layout'
 import { FinishedRowMedia } from './FinishedRowMedia'
 import { HistoryRowActions } from './HistoryRowActions'
 import { rowVersionMedia } from './HistoryRowVersion'
@@ -119,7 +119,7 @@ export function HistoryRowMedia(props: HistoryRowMediaProps) {
         />
       )}
 
-      {shouldShowCard && <HistoryRowActions item={item} />}
+      {shouldShowCard && <HistoryRowActions item={item} height={mediaWidth / MEDIA_ASPECT} />}
     </div>
   )
 }

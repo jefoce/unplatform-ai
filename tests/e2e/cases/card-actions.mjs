@@ -5,6 +5,8 @@ import { STORAGE_KEYS } from '../lib/storage-keys.mjs'
 const VIEW_KEY = STORAGE_KEYS.imageView
 const MIN_ROW_HEIGHT = 150
 const COMPACT_BUTTON = 24
+const FULL_BUTTON = 36
+const CARD_COMPACT_HEIGHT = 220
 const DEFAULT_BUTTON = 32
 const COMPACT_CHECKBOX = 16
 const COMPACT_BADGE = 20
@@ -359,8 +361,24 @@ async function likeButtonBox(driver, selector) {
     const button = tile.querySelector('button[aria-label="Like"]')
     if (button === null) return null
     const rect = button.getBoundingClientRect()
-    return { width: rect.width, height: rect.height }
+    const card = tile.querySelector('[data-row-media], [data-landmark="history-tile"]') ?? tile
+    return { width: rect.width, height: rect.height, cardHeight: card.getBoundingClientRect().height }
   })()`)
+}
+
+// Every layout sizes its actions from the rendered card height.
+function expectedButtonSize(cardHeight) {
+  return cardHeight < CARD_COMPACT_HEIGHT ? COMPACT_BUTTON : FULL_BUTTON
+}
+
+function assertButtonFitsCard(name, box) {
+  const expected = expectedButtonSize(box.cardHeight)
+
+  if (!near(box.width, expected) || !near(box.height, expected)) {
+    throw new Error(
+      `${name} Like ${String(box.width)}x${String(box.height)} != ${String(expected)} on a ${String(box.cardHeight)} px card`,
+    )
+  }
 }
 
 async function videoRowActionSize(context) {
@@ -398,13 +416,12 @@ async function videoRowActionSize(context) {
       throw new Error('One card has no Like button')
     }
 
-    if (!near(videoBox.width, imageBox.width) || !near(videoBox.height, imageBox.height)) {
-      throw new Error(
-        `Video row Like ${String(videoBox.width)}x${String(videoBox.height)} differs from image ${String(imageBox.width)}x${String(imageBox.height)}`,
-      )
-    }
+    assertButtonFitsCard('Video row', videoBox)
+    assertButtonFitsCard('Image card', imageBox)
 
-    console.log(`# video row and image card Like both ${String(videoBox.width)}`)
+    console.log(
+      `# video row Like ${String(videoBox.width)} on ${String(videoBox.cardHeight)} px, image Like ${String(imageBox.width)} on ${String(imageBox.cardHeight)} px`,
+    )
   } finally {
     await Promise.all([
       server.api(`/api/videos/${video.id}`, { method: 'DELETE' }).catch(() => null),

@@ -2,7 +2,11 @@ import { Heart } from 'lucide-react'
 import { describe, expect, it } from 'vitest'
 
 import type { CardAction } from '../src/features/history/actions/card-action'
-import { fitCompactActions } from '../src/features/history/actions/card-actions-fit'
+import { CARD_COMPACT_HEIGHT } from '../src/core/constants'
+import {
+  fitCompactActions,
+  isCompactCardHeight,
+} from '../src/features/history/actions/card-actions-fit'
 
 const action = (key: string): CardAction => {
   return {
@@ -50,5 +54,22 @@ describe('fitCompactActions', () => {
     const actions = [action('download'), action('favorite'), action('reference')]
 
     expect(keysOf(fitCompactActions({ actions, height: 40 }))).toEqual(['favorite'])
+  })
+})
+
+describe('isCompactCardHeight', () => {
+  it('makes a card shorter than the compact height compact', () => {
+    expect(isCompactCardHeight(CARD_COMPACT_HEIGHT - 1)).toBe(true)
+    expect(isCompactCardHeight(120)).toBe(true)
+  })
+
+  it('keeps a tall card full size', () => {
+    expect(isCompactCardHeight(CARD_COMPACT_HEIGHT)).toBe(false)
+    expect(isCompactCardHeight(400)).toBe(false)
+  })
+
+  it('keeps an unmeasured card full size', () => {
+    expect(isCompactCardHeight(undefined)).toBe(false)
+    expect(isCompactCardHeight(0)).toBe(false)
   })
 })
