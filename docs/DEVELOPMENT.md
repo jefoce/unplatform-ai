@@ -316,6 +316,7 @@ Rejected candidates:
 | `MEASURE_FACETS`            | `1` runs the 4000-record history facets measurement                                                                                    |
 | `SAVED_CATALOG_DIR`         | Folder the saved-catalog test reads OpenRouter fixture JSON from, default `tests/fixtures/openrouter/catalog`. Read in `tests/catalog-saved.test.ts`. |
 | `COLORIZE_PROOF_DIR`        | Output folder for the colorize reference proof images, default `$TMPDIR/colorize-proof`. Read in `tests/tools/colorize-reference.mjs`. |
+| `E2E_MODEL_DOWNLOAD`        | Model download mock mode under `E2E=1`: `success` completes without network, `fail` rejects the download                              |
 | `E2E_SLOW_MEDIA_MS`         | Holds `/api/media` responses for the thumb-first paint e2e check                                                                       |
 | `E2E_MASK_SHOT`             | `1` writes the mask editor screenshots during the mask-mode e2e run                                                                    |
 | `E2E_PERF_BUSY_MS`          | Busy loop per sampler tick in every perf case, to prove the main-thread p95 check catches a regression, default unset                  |
