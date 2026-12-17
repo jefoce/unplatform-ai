@@ -4,7 +4,7 @@ import path from 'node:path'
 
 import sharp from 'sharp'
 
-import { clearDpr, setDpr } from '../lib/dom.mjs'
+import { setDpr } from '../lib/dom.mjs'
 import { seedImage } from '../lib/server.mjs'
 
 import { deleteRecord, openMaskOnGeneration } from './mask-mode.mjs'
@@ -45,7 +45,10 @@ async function captureProof(params) {
   const file = await driver.captureScreenshot(name)
 
   console.log(`# screenshot ${file}`)
-  await clearDpr(driver)
+  // Clearing the override drops the emulated width back to the real window and
+  // moves the stage between measuring the drop point and dispatching it.
+  await setDpr(driver, 1)
+  await driver.waitFor('window.devicePixelRatio === 1', WAIT_MS, 'the restored viewport')
 }
 
 async function readImageBox(driver) {
