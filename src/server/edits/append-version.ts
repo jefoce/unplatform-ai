@@ -73,7 +73,8 @@ async function createStack(params: AppendEditVersionParams): Promise<void> {
 
     const next: EditVersion = { ...version, parentId: parentId ?? root.id }
 
-    const coverId = next.hidden === true ? root.id : next.id
+    const canTakeCover = isCoverable(next) && next.hidden !== true
+    const coverId = canTakeCover ? next.id : root.id
 
     await saveEditStack({
       recordId,

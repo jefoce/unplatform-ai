@@ -234,6 +234,26 @@ describe('append edit version', () => {
   })
 })
 
+describe('append edit version seed cover', () => {
+  it('keeps the root as cover when the first appended version failed', async () => {
+    const recordId = randomUUID()
+    const rootVersion = version({ id: randomUUID(), parentId: null, label: 'Original' })
+
+    const failed: EditVersion = {
+      ...version({ id: randomUUID(), parentId: null, label: 'Upscale 4x' }),
+      status: 'failed',
+    }
+
+    await generations.saveGeneration(storedRecord(recordId))
+
+    await append.appendEditVersion({ recordId, root: rootVersion, version: failed })
+
+    const stored = await edits.readEditStack(recordId)
+
+    expect(stored?.coverId).toBe(rootVersion.id)
+  })
+})
+
 describe('append edit version on a deleted record', () => {
   it('rejects and removes the copied version when the generation was deleted', async () => {
     const recordId = randomUUID()
