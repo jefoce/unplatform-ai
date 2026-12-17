@@ -251,6 +251,7 @@ async function runChoices(params) {
   const { context, rootSelector, runSelector, choices, hasComfy } = params
   const { driver, server } = context
   let expectedTotal = choices.length
+  let didCapture = false
 
   for (const choice of choices) {
     const rows = await openPicker(driver, rootSelector)
@@ -261,6 +262,21 @@ async function runChoices(params) {
           `The restore picker has no ${heading} heading at ${rootSelector}: ${JSON.stringify(rows)}`,
         )
       }
+    }
+
+    if (hasComfy && !didCapture) {
+      await assertOnePicker(driver, rootSelector)
+
+      for (const required of choices) {
+        if (!rows.some((entry) => entry.text.split('\n').includes(required.pick))) {
+          throw new Error(
+            `The restore picker proof is missing ${required.pick}: ${JSON.stringify(rows)}`,
+          )
+        }
+      }
+
+      console.log(`# screenshot ${await driver.captureScreenshot('restore-picker')}`)
+      didCapture = true
     }
 
     const row = rows.find((entry) => {
@@ -356,7 +372,6 @@ async function restorePickerCase(context) {
       hasComfy: false,
     })
 
-    console.log(`# screenshot ${await driver.captureScreenshot('restore-picker')}`)
     await gotoTab(driver, 'Image')
     console.log(`restore picker ${String(width)} ok`)
   } finally {
