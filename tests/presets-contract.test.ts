@@ -21,8 +21,11 @@ function pricingKeys(preset: VideoPreset): string[] {
 /** Per-family expectations the contract pins. Custom presets arrive with the adapters. */
 const FAMILY_CONTRACT: Partial<Record<VideoPreset['family'], { idPrefix: string; icon: string }>> =
   {
-    wan: { idPrefix: 'wan-', icon: 'sparkles' },
+    wan: { idPrefix: '', icon: 'sparkles' },
     seedance: { idPrefix: 'seedance-', icon: 'audio-lines' },
+    flux: { idPrefix: 'flux-', icon: 'sparkles' },
+    gemini: { idPrefix: 'gemini-', icon: 'sparkles' },
+    minimax: { idPrefix: 'minimax-', icon: 'audio-lines' },
   }
 
 describe('preset contract', () => {

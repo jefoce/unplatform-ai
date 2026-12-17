@@ -63,7 +63,12 @@ function unavailable(status: 'missing' | 'no_provider', reason: string): Catalog
 
 function useEntries(entries: CatalogEntry[]): void {
   mockUseCatalog.mockReturnValue({
-    catalog: { entries, fetchedAt: '2026-01-01T00:00:00.000Z' },
+    catalog: {
+      entries,
+      fetchedAt: '2026-01-01T00:00:00.000Z',
+      toolModelPresetIds: [],
+      endpointNotices: [],
+    },
     isLoading: false,
     isValidating: false,
   })
@@ -103,7 +108,7 @@ describe('ModelPicker duration badge', () => {
 
     const cases = [
       ['Wan 3.0', '5-30s'],
-      ['Wan 3.0 Prime', '5-30s'],
+      ['Happy Wan', '5-45s'],
       ['Seedance 2.0', '4-15s'],
       ['Seedance 2.5', '4-30s'],
     ] as const
@@ -117,15 +122,17 @@ describe('ModelPicker duration badge', () => {
 })
 
 describe('ModelPicker rows', () => {
-  it('shows the struck list rate, the discounted rate and no description', () => {
+  it('shows only the final rate, with no struck list, chip or description', () => {
     useEntries([entry(PRICING)])
     render(<ModelPicker />)
     fireEvent.click(screen.getByRole('button', { name: /Model/ }))
     const dialog = screen.getByRole('dialog')
     const row = within(dialog).getByText('Wan 3.0').closest('button') as HTMLElement
 
-    expect(within(row).getByText('$0.05/s').className).toContain('line-through')
-    expect(within(row).getByText('$0.043/s').className).toContain('text-accent')
+    // One price per row: the final rate only, no struck list and no % off chip.
+    expect(within(row).queryByText('$0.05/s+')).toBeNull()
+    expect(within(row).queryByText(/% off/)).toBeNull()
+    expect(within(row).getByText('$0.043/s+').className).toContain('text-accent')
     expect(within(dialog).queryByText('Blocks realistic faces in references')).toBeNull()
   })
 })
@@ -141,8 +148,8 @@ describe('ModelPicker unavailable rows', () => {
 
     expect(row.disabled).toBe(true)
     expect(within(row).getByText('Not available on OpenRouter right now.')).toBeTruthy()
-    expect(within(row).queryByText('$0.05/s')).toBeNull()
-    expect(within(row).queryByText('$0.043/s')).toBeNull()
+    expect(within(row).queryByText('$0.05/s+')).toBeNull()
+    expect(within(row).queryByText('$0.043/s+')).toBeNull()
   })
 
   it('keeps the selection and the picker open when a disabled row is clicked', () => {
@@ -178,15 +185,15 @@ describe('ModelPicker unavailable rows', () => {
   })
 })
 
-describe('ModelPicker header', () => {
-  it('shows only the percent off next to the Model label', () => {
+describe('Model card', () => {
+  it('keeps the percent off and drops the struck list rate', () => {
     useEntries([entry(PRICING)])
     render(<ModelPicker />)
     const trigger = screen.getByRole('button', { name: /Model/ })
 
+    // The struck list rate lives on Generate only.
+    expect(trigger.querySelector('.line-through')).toBeNull()
     expect(within(trigger).getByText('15% off').className).toContain('text-accent')
-    expect(within(trigger).queryByText('$0.05/s')).toBeNull()
-    expect(within(trigger).queryByText('$0.043/s')).toBeNull()
   })
 })
 
@@ -225,10 +232,10 @@ describe('Price', () => {
       />,
     )
 
-    expect(screen.getByText('$0.05/s').className).toContain('text-on-accent/50')
+    expect(screen.getByText('$0.05/s').className).toContain('text-on-accent/55')
     expect(screen.getByText('$0.05/s').className).toContain('line-through')
     expect(screen.getByText('$0.043/s').className).toContain('text-on-accent')
-    expect(screen.getByText('15% off').className).toContain('text-on-accent/70')
+    expect(screen.getByText('15% off').className).toContain('text-on-accent/80')
   })
 
   it('hides the struck price when list and current match', () => {

@@ -26,6 +26,7 @@ const { POST } = await import('@/app/api/images/estimate/route')
 
 afterEach(() => {
   vi.restoreAllMocks()
+  vi.unstubAllEnvs()
 })
 
 const PRESET = imagePreset('gemini-nano-banana-2.1')
@@ -50,13 +51,57 @@ const BODY = {
   promptChars: 5,
 }
 
+const FLUX_MASK_BODY = {
+  presetId: 'flux-3-1-image',
+  count: 1,
+  aspectRatio: '1:1',
+  resolution: '1K',
+  quality: null,
+  background: null,
+  references: [],
+  seed: null,
+  maskPrimaryImageId: '00000000-0000-4000-8000-000000000001',
+  maskMode: {
+    transport: 'guide',
+    feather: 0,
+    regions: [{ index: 1, maskId: 'mask-1', refIds: [] }],
+  },
+  promptChars: 5,
+}
+
 describe('image estimate route', () => {
   it('returns the price for a valid draft', async () => {
     const response = await POST(request(BODY))
-    const body = (await response.json()) as { usd: number; perImageUsd: number }
+
+    const body = (await response.json()) as {
+      usd: number
+      listUsd: number
+      discount: number
+      perImageUsd: number
+    }
 
     expect(response.status).toBe(200)
     expect(body.usd).toBeCloseTo(body.perImageUsd)
+    expect(body.discount).toBe(0)
+    expect(body.listUsd).toBeCloseTo(body.usd)
+  })
+
+  it('returns the struck list price for a discounted model', async () => {
+    vi.stubEnv('OPENROUTER_MOCK', '1')
+    vi.stubEnv('E2E_PRICE_DISCOUNT', '0.4')
+
+    const response = await POST(request(BODY))
+
+    const body = (await response.json()) as {
+      usd: number
+      listUsd: number
+      discount: number
+    }
+
+    expect(response.status).toBe(200)
+    expect(body.discount).toBe(0.4)
+    expect(body.listUsd).toBeGreaterThan(body.usd)
+    expect(body.listUsd).toBeCloseTo(body.usd / (1 - body.discount))
   })
 
   it('prices an empty prompt', async () => {
@@ -65,6 +110,16 @@ describe('image estimate route', () => {
 
     expect(response.status).toBe(200)
     expect(body.usd).toBeCloseTo(body.perImageUsd)
+  })
+
+  it('returns a null estimate for a FLUX 3.1 mask run', async () => {
+    const response = await POST(request(FLUX_MASK_BODY))
+
+    const body = (await response.json()) as { usd: number | null; perImageUsd: number | null }
+
+    expect(response.status).toBe(200)
+    expect(body.usd).toBeNull()
+    expect(body.perImageUsd).toBeNull()
   })
 
   it('rejects an unknown preset', async () => {

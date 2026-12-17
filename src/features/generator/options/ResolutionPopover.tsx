@@ -12,18 +12,17 @@ import {
   videoResolutionChoices,
 } from '@/core/presets/common/display'
 import type { VideoPreset } from '@/core/presets/video/types'
-import { pricePerSec } from '@/core/pricing/quote'
+import { pricePerSecWithFallback } from '@/core/pricing/quote'
 import type { PricingInfo } from '@/core/pricing/types'
 import { isPriceVisibleFor } from '@/core/pricing/visibility'
 import type { Dict } from '@/core/utility-types'
 import { useModelEntry } from '@/lib/api/catalog'
-import { cn } from '@/lib/cn'
-import { CHIP_TEXT_CLASSES } from '@/ui/Chip'
-import { Popover, PopoverContent, PopoverTrigger } from '@/ui/Popover'
+import { Popover, PopoverContent } from '@/ui/Popover'
 
 import { useGeneratorStore } from '../store/store'
 import { hasVideoReference } from '../store/store-helpers'
 import { ResolutionOption } from './ResolutionOption'
+import { SettingsTrigger } from './SettingsTrigger'
 
 interface ChoiceRateParams {
   preset: VideoPreset
@@ -44,11 +43,11 @@ interface ChoiceRate {
 function choiceRate(params: ChoiceRateParams): ChoiceRate {
   const { preset, resolution, aspect, isAudio, hasVideoInput, skus, listSkus, discount } = params
   const ctx = { resolution, aspect, audio: isAudio, hasVideoInput }
-  const rate = pricePerSec({ preset, ctx, skus })
+  const rate = pricePerSecWithFallback({ preset, ctx, skus })
   let listRate: number | null = null
 
   if (discount > 0) {
-    listRate = pricePerSec({ preset, ctx, skus: listSkus })
+    listRate = pricePerSecWithFallback({ preset, ctx, skus: listSkus })
   }
 
   return { rate, listRate }
@@ -56,7 +55,8 @@ function choiceRate(params: ChoiceRateParams): ChoiceRate {
 
 /** Local models hide a zero per-run price, API models always show. */
 function showsResolutionRates(preset: VideoPreset, entry: CatalogEntry | null): boolean {
-  const usd = entry?.pricing?.skus.per_run ?? primaryBinding(preset).pricing.fallback.per_run ?? 0
+  const usd =
+    entry?.pricing?.skus.per_run ?? primaryBinding(preset).pricing.fallback.per_run ?? null
 
   return isPriceVisibleFor(entry, usd)
 }
@@ -69,8 +69,9 @@ function showsFallbackFooter(
   return isRateShown && pricing?.source === 'fallback'
 }
 
-/** Resolution button and preset list with list and discounted per-second rates. */
-/* eslint-disable-next-line max-lines-per-function -- one popover owns its rows, rate column and footer */
+/**
+ * Resolution button and preset list with list and discounted per-second rates.
+ */
 export function ResolutionPopover() {
   const resolution = useGeneratorStore((state) => {
     return state.resolution
@@ -106,22 +107,14 @@ export function ResolutionPopover() {
 
   return (
     <Popover>
-      <PopoverTrigger asChild>
-        <button
-          type="button"
-          className={cn(
-            'flex h-10 flex-1 items-center gap-1 rounded-md bg-surface px-3 text-fg hover:bg-white/6',
-            CHIP_TEXT_CLASSES,
-          )}
-        >
-          <Monitor size={16} />
-          {isNil(compact) && selected.label}
-          {isNil(compact) && !isNil(selected.detail) && (
-            <span className="text-xs text-fg-2">{selected.detail}</span>
-          )}
-          {!isNil(compact) && compact}
-        </button>
-      </PopoverTrigger>
+      <SettingsTrigger ariaLabel={`Resolution ${selected.label}`}>
+        <Monitor size={16} />
+        {isNil(compact) && selected.label}
+        {isNil(compact) && !isNil(selected.detail) && (
+          <span className="text-xs text-fg-2">{selected.detail}</span>
+        )}
+        {!isNil(compact) && compact}
+      </SettingsTrigger>
       <PopoverContent
         align="end"
         className="max-h-[min(60vh,22rem)] w-56 space-y-1 overflow-y-auto"

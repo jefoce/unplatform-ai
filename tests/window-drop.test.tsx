@@ -3,11 +3,11 @@ import { act, cleanup, render, screen } from '@testing-library/react'
 import { isNil } from 'lodash-es'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { linkDroppedPaths } from '@/features/media-input/link-dropped'
 import { WindowDropOverlay } from '@/features/media-input/WindowDropOverlay'
 import { registerPickerAnchor } from '@/features/media-picker/picker/anchors'
 import { MediaPicker } from '@/features/media-picker/picker/MediaPicker'
 import { closeMediaPicker, openMediaPicker } from '@/features/media-picker/picker/store'
+import { linkDroppedPaths } from '@/features/shared/link-dropped'
 import { linkPaths } from '@/lib/platform/link-paths'
 import { Modal } from '@/ui/Modal'
 

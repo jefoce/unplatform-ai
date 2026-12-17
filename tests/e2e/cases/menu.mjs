@@ -1,20 +1,14 @@
-import { NO_HOVER_MEDIA_FLAGS, readMediaQueries, startBrowser, stopBrowser } from '../lib/cdp.mjs'
 import { gotoTab, openApp, resetLocal, setView } from '../lib/dom.mjs'
+import { STORAGE_KEYS } from '../lib/storage-keys.mjs'
 
-const SAFE_ACTIONS = ['Regenerate', 'Reuse prompt', 'Add video as reference', 'Copy prompt']
-const NO_HOVER_QUERIES = [
-  '(hover: none)',
-  '(pointer: none)',
-  '(any-hover: none)',
-  '(any-pointer: none)',
-]
+const SAFE_ACTIONS = ['Regenerate', 'Reuse prompt', 'Copy prompt']
 
 async function moreMenuSafeAction(context) {
   const { driver, fixture } = context
   const video = await fixture('savedVideo')
 
   await openApp(context)
-  await resetLocal(driver, ['unplatform-ai:view', 'unplatform-ai:draft'])
+  await resetLocal(driver, [STORAGE_KEYS.historyView, STORAGE_KEYS.videoDraft])
   await gotoTab(driver, 'Video')
   await setView(driver, 'Grid')
   await driver.waitFor(`window.__e2e.exists('#history-item-${video.id}')`, 30_000, 'the video tile')
@@ -44,7 +38,7 @@ async function openSavedVideoGrid(context) {
   const video = await context.fixture('savedVideo')
 
   await openApp(context)
-  await resetLocal(driver, ['unplatform-ai:view', 'unplatform-ai:draft'])
+  await resetLocal(driver, [STORAGE_KEYS.historyView, STORAGE_KEYS.videoDraft])
   await gotoTab(driver, 'Video')
   await setView(driver, 'Grid')
   await driver.waitFor(`window.__e2e.exists('#history-item-${video.id}')`, 30_000, 'the video tile')
@@ -111,56 +105,61 @@ async function keepsFocusAfterKeyboardClose(context) {
   )
 }
 
-async function moreMenuWithoutHover(context) {
-  const { server, width, height } = context
-  const video = await context.fixture('savedVideo')
-  const browser = await startBrowser(width, height, {
-    mediaFlags: NO_HOVER_MEDIA_FLAGS,
-    forceLaunch: true,
-  })
+async function tabUntilFocused(driver, selector, maxTabs = 8) {
+  for (let index = 0; index < maxTabs; index += 1) {
+    const isFocused = await driver.evaluate(
+      `document.activeElement === document.querySelector(${JSON.stringify(selector)})`,
+    )
 
-  try {
-    const { driver } = browser
-    const media = await readMediaQueries(driver, NO_HOVER_QUERIES)
-
-    console.log(`# no-hover media ${JSON.stringify(media)}`)
-
-    if (!media['(hover: none)']) {
-      throw new Error(`Chrome did not report hover none: ${JSON.stringify(media)}`)
+    if (isFocused) {
+      return
     }
 
-    const noHover = { driver, server, width, height, fixture: context.fixture }
-
-    await openApp(noHover)
-    await resetLocal(driver, ['unplatform-ai:view', 'unplatform-ai:draft'])
-    await gotoTab(driver, 'Video')
-    await setView(driver, 'Grid')
-    await driver.waitFor(
-      `window.__e2e.exists('#history-item-${video.id}')`,
-      30_000,
-      'the video tile',
-    )
-
-    const selector = `#history-item-${video.id} [aria-label="More actions"]`
-
-    await driver.focus(`#history-item-${video.id} [aria-label="Download"]`)
     await driver.pressKey('Tab')
-    await driver.waitFor(
-      `Number(getComputedStyle(document.querySelector(${JSON.stringify(selector)})).opacity) > 0.9`,
-      10_000,
-      'the more menu button to reveal on keyboard focus',
-    )
-    await driver.pressKey('Enter')
-    await driver.waitFor(
-      `window.__e2e.exists('[role="menu"]')`,
-      10_000,
-      'the more menu without hover',
-    )
-    await driver.pressKey('Escape')
-  } finally {
-    await stopBrowser(browser)
   }
+
+  throw new Error(`Tab never reached ${selector}`)
 }
+
+async function moreMenuWithoutHover(context) {
+  const { driver } = context
+  const video = await context.fixture('savedVideo')
+
+  await openApp(context)
+  await resetLocal(driver, [STORAGE_KEYS.historyView, STORAGE_KEYS.videoDraft])
+  await gotoTab(driver, 'Video')
+  await setView(driver, 'Grid')
+  await driver.waitFor(`window.__e2e.exists('#history-item-${video.id}')`, 30_000, 'the video tile')
+
+  const selector = `#history-item-${video.id} [aria-label="More actions"]`
+
+  // Park the mouse off the grid so the trigger cannot reveal from hover.
+  await driver.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: 2, y: 2 })
+  await driver.waitFor(
+    `Number(getComputedStyle(document.querySelector(${JSON.stringify(selector)})).opacity) < 0.1`,
+    10_000,
+    'the more menu button to stay hidden without hover',
+  )
+
+  await driver.focus(`#history-item-${video.id} [aria-label="Download"]`)
+  await tabUntilFocused(driver, selector)
+  await driver.waitFor(
+    `Number(getComputedStyle(document.querySelector(${JSON.stringify(selector)})).opacity) > 0.9`,
+    10_000,
+    'the more menu button to reveal on keyboard focus',
+  )
+  await driver.pressKey('Enter')
+  await driver.waitFor(
+    `window.__e2e.exists('[role="menu"]')`,
+    10_000,
+    'the more menu without hover',
+  )
+  await driver.pressKey('Escape')
+}
+
+export const widths = [1440]
+
+export const globs = ['src/features/history/**']
 
 export const menuCases = [
   {

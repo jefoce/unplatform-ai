@@ -55,6 +55,10 @@ vi.mock('@/lib/platform', () => {
   return { platform: platformMock }
 })
 
+vi.mock('@/ui/confirm', () => {
+  return { confirmAction: platformMock.confirm }
+})
+
 const items = mixedImageItems()
 
 const SELECTABLE_IDS = items
@@ -108,9 +112,9 @@ describe('image selection rules', () => {
   it('downloads only saved images and reports the skip count', async () => {
     platformMock.saveImages.mockResolvedValue({ saved: 1, skipped: 0, duplicates: 0 })
     select(ALL_IDS)
-    render(<SelectionBar items={items} />)
+    render(<SelectionBar items={items} isFeedActive />)
 
-    fireEvent.click(screen.getByRole('button', { name: 'Download 1' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Download' }))
 
     await waitFor(() => {
       expect(platformMock.saveImages).toHaveBeenCalledWith([
@@ -130,9 +134,9 @@ describe('image selection rules', () => {
   it('says when the only saved images are already in the folder', async () => {
     platformMock.saveImages.mockResolvedValue({ saved: 0, skipped: 0, duplicates: 1 })
     select(ALL_IDS)
-    render(<SelectionBar items={items} />)
+    render(<SelectionBar items={items} isFeedActive />)
 
-    fireEvent.click(screen.getByRole('button', { name: 'Download 1' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Download' }))
 
     await waitFor(() => {
       expect(toastMock.success).toHaveBeenCalledWith('All files are already in the folder.')
@@ -164,7 +168,7 @@ describe('image selection rules', () => {
   it('deletes the placeholder by record id', async () => {
     apiPost.mockResolvedValue({ done: ['saved-id', `${PLACEHOLDER_RECORD_ID}:0`], skipped: [] })
     select(['saved-id', `${PLACEHOLDER_RECORD_ID}:0`])
-    render(<SelectionBar items={items} />)
+    render(<SelectionBar items={items} isFeedActive />)
 
     fireEvent.click(screen.getByRole('button', { name: 'Delete selected images' }))
 

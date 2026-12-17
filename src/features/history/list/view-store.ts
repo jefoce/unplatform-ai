@@ -4,10 +4,18 @@ import { clamp, isNil } from 'lodash-es'
 import { z } from 'zod'
 
 import { ZOOM_MAX, ZOOM_MIN } from '@/core/constants'
+import type { RecordKind } from '@/core/feed/grid-item'
 import { DEFAULT_FILTERS, FILTER_PARAMS } from '@/core/feed/history-filters'
 import { GENERATOR_TABS } from '@/core/schemas/generation-record'
-import { AUDIO_FILTERS, HISTORY_MODES, type HistoryFilters, STATUS_FILTERS } from '@/core/types'
+import {
+  AUDIO_FILTERS,
+  HISTORY_MODES,
+  type HistoryFilters,
+  ORIGIN_FILTERS,
+  STATUS_FILTERS,
+} from '@/core/types'
 import { createViewStore } from '@/lib/create-view-store'
+import { STORAGE_KEYS } from '@/lib/storage-keys'
 
 export const HISTORY_VIEWS = ['list', 'grid', 'masonry'] as const
 
@@ -17,12 +25,14 @@ const PersistedFiltersSchema = z.object({
   q: z.string().optional(),
   model: z.string().optional(),
   favorite: z.boolean().optional(),
+  edited: z.boolean().optional(),
   status: z.enum(STATUS_FILTERS).optional(),
   tab: z.enum([...GENERATOR_TABS, 'all']).optional(),
   mode: z.enum(HISTORY_MODES).optional(),
   resolution: z.string().optional(),
   aspect: z.string().optional(),
   audio: z.enum(AUDIO_FILTERS).optional(),
+  origin: z.enum(ORIGIN_FILTERS).optional(),
 })
 
 /** Reference width the supplied slider sizes were measured at (video + details + gap). */
@@ -59,9 +69,31 @@ export const zoomToGridColumns = (zoom: number): number => {
   return stepValue(GRID_COLUMNS, zoom)
 }
 
-/** Tile width for the list proportions, measured from the 1518 px reference row. */
+/**
+ * Tile width for the list proportions, measured from the 1518 px reference row.
+ */
 export const zoomToTileWidth = (zoom: number): number => {
   return stepValue(TILE_WIDTHS, zoom)
+}
+
+/**
+ * Last measured tile width per record kind and view. A remounted tile reuses
+ * the same thumb bucket before its container measures again.
+ */
+const measuredTileWidths = new Map<string, number>()
+
+export function tileWidthKey(recordKind: RecordKind, view: HistoryView): string {
+  return `${recordKind}:${view}`
+}
+
+export function rememberTileWidth(key: string, width: number): void {
+  if (width > 0) {
+    measuredTileWidths.set(key, width)
+  }
+}
+
+export function storedTileWidth(key: string): number | undefined {
+  return measuredTileWidths.get(key)
 }
 
 export function countActiveFilters(filters: HistoryFilters): number {
@@ -72,15 +104,16 @@ export function countActiveFilters(filters: HistoryFilters): number {
   })
 
   const favorites = filters.favorite === true ? 1 : 0
+  const edited = Number(filters.edited === true)
   const isQuery = Boolean(filters.q?.trim())
 
   const query = isQuery ? 1 : 0
 
-  return active.length + favorites + query
+  return active.length + favorites + edited + query
 }
 
 export const useHistoryViewStore = createViewStore<HistoryFilters, HistoryView>({
-  name: 'unplatform-ai:view',
+  name: STORAGE_KEYS.historyView,
   version: 1,
   views: HISTORY_VIEWS,
   initialView: 'list',

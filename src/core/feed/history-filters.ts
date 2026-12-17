@@ -4,9 +4,9 @@ import { HISTORY_MAX_PAGE_SIZE, HISTORY_PAGE_SIZE } from '../constants'
 import { isNonEmptyString } from '../guards'
 import type { GenerationInput, GenerationRecord, JobStatus } from '../schemas/generation-record'
 import {
-  ACTIVE_STATUSES,
   type HistoryFilters,
   type HistoryMode,
+  isGenerationActiveStatus,
   type StatusFilter,
   TERMINAL_STATUSES,
 } from '../types'
@@ -20,9 +20,10 @@ export const DEFAULT_FILTERS = {
   audio: 'any',
   mode: 'all',
   model: 'all',
+  origin: 'all',
 } as const satisfies Pick<
   HistoryFilters,
-  'status' | 'tab' | 'resolution' | 'aspect' | 'audio' | 'mode' | 'model'
+  'status' | 'tab' | 'resolution' | 'aspect' | 'audio' | 'mode' | 'model' | 'origin'
 >
 
 type FilterKey = keyof typeof DEFAULT_FILTERS
@@ -44,7 +45,7 @@ const matchesStatus = (status: JobStatus, wanted: StatusFilter): boolean => {
   }
 
   if (wanted === 'active') {
-    return ACTIVE_STATUSES.includes(status)
+    return isGenerationActiveStatus(status)
   }
 
   return status !== 'completed' && TERMINAL_STATUSES.includes(status)
@@ -71,11 +72,25 @@ const matchesQuery = (record: GenerationRecord, filters: HistoryFilters): boolea
 }
 
 const matchesModel = (record: GenerationRecord, filters: HistoryFilters): boolean => {
-  return !isNonEmptyString(filters.model) || record.input.presetId === filters.model
+  const model = filters.model
+
+  if (isNil(model) || model === 'all') {
+    return true
+  }
+
+  return record.input.presetId === model
 }
 
 const matchesFavorite = (record: GenerationRecord, filters: HistoryFilters): boolean => {
   return isNil(filters.favorite) || record.favorite === filters.favorite
+}
+
+const matchesEdited = (record: GenerationRecord, filters: HistoryFilters): boolean => {
+  if (filters.edited !== true) {
+    return true
+  }
+
+  return (record.edits?.count ?? 0) >= 2
 }
 
 const matchesStatusFilter = (record: GenerationRecord, filters: HistoryFilters): boolean => {
@@ -144,16 +159,26 @@ const matchesAudio = (record: GenerationRecord, filters: HistoryFilters): boolea
   return record.input.audio === (audio === 'on')
 }
 
+const matchesOrigin = (record: GenerationRecord, filters: HistoryFilters): boolean => {
+  if (filters.origin !== 'tools') {
+    return true
+  }
+
+  return record.origin?.kind === 'tool'
+}
+
 const FILTER_CHECKS = [
   matchesQuery,
   matchesModel,
   matchesFavorite,
+  matchesEdited,
   matchesStatusFilter,
   matchesMode,
   matchesTab,
   matchesResolution,
   matchesAspect,
   matchesAudio,
+  matchesOrigin,
 ]
 
 export function applyFilters(
@@ -167,34 +192,70 @@ export function applyFilters(
   })
 }
 
+interface EditsActivity {
+  lastVersionAt?: string
+}
+
 interface DatedRecord {
   createdAt: string
   id: string
+  activityAt?: string
+  edits?: EditsActivity
+}
+
+/**
+ * Sort key shared by the History feed and its cursor.
+ * Legacy records fall back to their newest version time, then creation.
+ */
+export function recordActivityAt(record: DatedRecord): string {
+  return record.activityAt ?? record.edits?.lastVersionAt ?? record.createdAt
 }
 
 export function sortRecords<T extends DatedRecord>(records: T[]): T[] {
-  return orderBy(records, ['createdAt', 'id'], ['desc', 'desc'])
+  return orderBy(
+    records,
+    [
+      (record) => {
+        return recordActivityAt(record)
+      },
+      'id',
+    ],
+    ['desc', 'desc'],
+  )
 }
 
-function parseCursor(cursor: string | null | undefined): DatedRecord | null {
+interface CursorKey {
+  key: string
+  id: string
+  seenCount: number | null
+}
+
+function parseCursor(cursor: string | null | undefined): CursorKey | null {
   if (!isNonEmptyString(cursor)) {
     return null
   }
 
-  const sep = cursor.lastIndexOf('|')
+  const parts = cursor.split('|')
 
-  if (sep < 0) {
-    return { createdAt: cursor, id: '\uffff' }
+  if (parts.length >= 3) {
+    const seenCount = Number(parts[0])
+
+    if (Number.isFinite(seenCount) && seenCount >= 0) {
+      return { seenCount, key: parts[1] ?? '', id: parts[2] ?? '' }
+    }
   }
 
-  return { createdAt: cursor.slice(0, sep), id: cursor.slice(sep + 1) }
+  if (parts.length === 2) {
+    return { seenCount: null, key: parts[0] ?? '', id: parts[1] ?? '' }
+  }
+
+  return { seenCount: null, key: cursor, id: '\uffff' }
 }
 
-const isAfter = (record: DatedRecord, cursor: DatedRecord): boolean => {
-  return (
-    record.createdAt < cursor.createdAt ||
-    (record.createdAt === cursor.createdAt && record.id < cursor.id)
-  )
+const isAfter = (record: DatedRecord, cursor: CursorKey): boolean => {
+  const key = recordActivityAt(record)
+
+  return key < cursor.key || (key === cursor.key && record.id < cursor.id)
 }
 
 interface PaginateParams<T extends DatedRecord> {
@@ -206,6 +267,7 @@ interface PaginateParams<T extends DatedRecord> {
 export interface CursorPage<T> {
   items: T[]
   nextCursor: string | null
+  isStale: boolean
 }
 
 export function paginate<T extends DatedRecord>(params: PaginateParams<T>): CursorPage<T> {
@@ -223,18 +285,26 @@ export function paginate<T extends DatedRecord>(params: PaginateParams<T>): Curs
     return isNil(at) || isAfter(record, at)
   })
 
+  const aboveCursor = records.length - remaining.length
+  // A record that moved above the cursor since the previous page is not returned,
+  // so the feed reloads page 1 instead of appending a gap.
+  const isStale = !isNil(at) && !isNil(at.seenCount) && aboveCursor > at.seenCount
+
   const items = remaining.slice(0, size)
   const last = items.at(-1)
 
   if (isNil(last) || remaining.length <= size) {
-    return { items, nextCursor: null }
+    return { items, nextCursor: null, isStale }
   }
 
-  return { items, nextCursor: `${last.createdAt}|${last.id}` }
+  const seenCount = aboveCursor + items.length
+  const nextCursor = `${String(seenCount)}|${recordActivityAt(last)}|${last.id}`
+
+  return { items, nextCursor, isStale }
 }
 
 export function countActive(records: GenerationRecord[]): number {
   return filter(records, (record) => {
-    return ACTIVE_STATUSES.includes(record.status)
+    return isGenerationActiveStatus(record.status)
   }).length
 }

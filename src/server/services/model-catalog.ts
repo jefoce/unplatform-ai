@@ -2,7 +2,7 @@ import 'server-only'
 
 import { isNil } from 'lodash-es'
 
-import type { CatalogEntry, ModelCatalog } from '@/core/catalog'
+import { CATALOG_UNREACHABLE_REASON, type CatalogEntry, type ModelCatalog } from '@/core/catalog'
 import { MODEL_CATALOG_TTL_MS } from '@/core/constants'
 import { findPreset, setRuntimeVideoPresets } from '@/core/presets'
 import { isImagePreset, isVideoPreset } from '@/core/presets/common/preset-kind'
@@ -13,15 +13,17 @@ import type { VideoPreset } from '@/core/presets/video/types'
 
 import { registerSecretsListener } from '../secrets'
 import { createTtlCache } from '../sync/ttl-cache'
-import { clearEndpointModelCache } from './endpoint-model-cache'
+import { clearEndpointModelCache, toolModelPresetIds } from './endpoint-model-cache'
 import {
   clearCustomCatalog,
+  type CustomCatalogData,
   ensureCustomCatalog,
   findCustomPreset,
   refreshCustomCatalog,
 } from './model-catalog-custom'
 import type { PresetSource } from './model-catalog-custom-entries'
 import { loadStaticEntries, STATIC_CATALOG_SOURCE } from './model-catalog-static'
+import { listAvailableTools } from './tool-availability'
 
 const cache = createTtlCache<CatalogEntry[]>({
   key: 'modelCatalogStatic',
@@ -30,6 +32,12 @@ const cache = createTtlCache<CatalogEntry[]>({
 })
 
 interface GetModelCatalogParams {
+  isRefreshCustom?: boolean
+  isForce?: boolean
+}
+
+interface RefreshFailureParams {
+  custom: CustomCatalogData
   isRefreshCustom?: boolean
   isForce?: boolean
 }
@@ -43,10 +51,48 @@ export async function getModelCatalog(params: GetModelCatalogParams = {}): Promi
     ensureCustomCatalog({ isRefresh: isRefreshCustom, isForce }),
   ])
 
-  return {
+  if (isRefreshCustom && isForce) {
+    // The tools list lives on its own route, so a forced refresh reads it too.
+    await listAvailableTools()
+  }
+
+  const toolPresetIds = await toolModelPresetIds()
+  const refreshError = refreshFailure({ custom, isRefreshCustom, isForce })
+
+  const catalog: ModelCatalog = {
     entries: [...entries, ...custom.entries],
     fetchedAt: new Date().toISOString(),
+    toolModelPresetIds: [...toolPresetIds],
+    endpointNotices: custom.endpointNotices,
   }
+
+  if (isNil(refreshError)) {
+    return catalog
+  }
+
+  return { ...catalog, refreshError }
+}
+
+/**
+ * Reason a manual refresh could not reach an endpoint.
+ * Only a forced refresh reports, so a background open never raises an error.
+ */
+function refreshFailure(params: RefreshFailureParams): string | null {
+  const { custom, isRefreshCustom = false, isForce = false } = params
+
+  if (!isRefreshCustom || !isForce) {
+    return null
+  }
+
+  const hasUnreachable = custom.entries.some((entry) => {
+    return entry.reason === CATALOG_UNREACHABLE_REASON
+  })
+
+  if (!hasUnreachable) {
+    return null
+  }
+
+  return CATALOG_UNREACHABLE_REASON
 }
 
 /** Drops the cached catalog and custom model memory after settings change. */

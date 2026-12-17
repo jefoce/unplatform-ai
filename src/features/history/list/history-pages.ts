@@ -1,4 +1,4 @@
-import { isNil, uniqBy } from 'lodash-es'
+import { isEqual, isNil, omit, uniqBy } from 'lodash-es'
 
 import type { GenerationListResult } from '@/core/api/video'
 import type { GenerationRecord } from '@/core/schemas/generation-record'
@@ -22,7 +22,55 @@ interface PatchPageParams {
   epoch: number
 }
 
-/** Replaces matching records in one page, keeping order, cursors and the polled count. */
+/**
+ * Zeroes every percent field, keeping queue and wait fields.
+ */
+function withoutPercent(record: GenerationRecord): GenerationRecord {
+  let progress = record.progress
+  let submit = record.submit
+
+  if (!isNil(progress)) {
+    progress = { ...progress, percent: 0 }
+  }
+
+  if (!isNil(submit)) {
+    submit = { ...submit, progress: 0 }
+  }
+
+  return { ...record, progress, submit }
+}
+
+/**
+ * Progress lives in the live store, not the card.
+ * A tick that only moved a percent must not churn the page.
+ */
+function isProgressOnlyChange(local: GenerationRecord, polled: GenerationRecord): boolean {
+  return isEqual(
+    omit(withoutPercent(local), ['updatedAt']),
+    omit(withoutPercent(polled), ['updatedAt']),
+  )
+}
+
+interface RecordNeedsPatchParams {
+  item: GenerationRecord
+  polled: GenerationRecord | undefined
+  epoch: number
+}
+
+function recordNeedsPatch(params: RecordNeedsPatchParams): boolean {
+  const { item, polled, epoch } = params
+
+  if (isNil(polled) || favoriteChangedSince(item.id, epoch) || isNewerRecord(item, polled)) {
+    return false
+  }
+
+  return !isProgressOnlyChange(item, polled)
+}
+
+/**
+ * Replaces matching records in one page.
+ * Keeps order, cursors and the polled count.
+ */
 export function patchPage(params: PatchPageParams): GenerationListResult {
   const { page, byId, activeCount, epoch } = params
 
@@ -33,7 +81,11 @@ export function patchPage(params: PatchPageParams): GenerationListResult {
   const replacement = (item: GenerationRecord): GenerationRecord | undefined => {
     const polled = byId.get(item.id)
 
-    if (isNil(polled) || !canReplace(item.id) || isNewerRecord(item, polled)) {
+    if (isNil(polled) || !canReplace(item.id)) {
+      return undefined
+    }
+
+    if (!recordNeedsPatch({ item, polled, epoch })) {
       return undefined
     }
 
@@ -61,6 +113,79 @@ export function patchPage(params: PatchPageParams): GenerationListResult {
     activeCount,
     items,
   }
+}
+
+export interface PatchPagesParams {
+  pages?: GenerationListResult[]
+  byId: Map<string, GenerationRecord>
+  activeCount: number
+  epoch: number
+}
+
+/**
+ * Applies a poll across loaded pages.
+ * Returns the same array when no page changed, so React skips the grid.
+ */
+export function patchPages(params: PatchPagesParams): GenerationListResult[] | undefined {
+  const { pages, byId, activeCount, epoch } = params
+
+  if (isNil(pages)) {
+    return pages
+  }
+
+  let didChange = false
+
+  const next = pages.map((page) => {
+    const patched = patchPage({ page, byId, activeCount, epoch })
+
+    if (patched !== page) {
+      didChange = true
+    }
+
+    return patched
+  })
+
+  if (didChange) {
+    return next
+  }
+
+  return pages
+}
+
+interface PollChangesPagesParams {
+  records: GenerationRecord[]
+  items: GenerationRecord[]
+  activeCount: number
+  currentActiveCount: number
+  epoch: number
+}
+
+/**
+ * True when a poll would change a loaded page.
+ * A progress-only tick skips mutate so the feed stays quiet.
+ */
+export function pollChangesPages(params: PollChangesPagesParams): boolean {
+  const { records, items, activeCount, currentActiveCount, epoch } = params
+
+  if (activeCount !== currentActiveCount) {
+    return true
+  }
+
+  const localById = new Map(
+    records.map((record) => {
+      return [record.id, record]
+    }),
+  )
+
+  return items.some((polled) => {
+    const item = localById.get(polled.id)
+
+    if (isNil(item)) {
+      return true
+    }
+
+    return recordNeedsPatch({ item, polled, epoch })
+  })
 }
 
 interface FavoriteFromHistoryPagesParams {

@@ -12,8 +12,11 @@ import { assertLocalRequest } from '@/server/request-guard'
 
 export const dynamic = 'force-dynamic'
 
-/** E2E only: holds the media response so the thumb-first paint can be checked. */
-const slowMediaMs = Number(process.env.E2E_SLOW_MEDIA_MS ?? 0)
+/**
+ * E2E only: holds the media response so the thumb-first paint can be checked.
+ */
+const slowMediaEnv = process.env.E2E === '1' ? process.env.E2E_SLOW_MEDIA_MS : undefined
+const slowMediaMs = Number(slowMediaEnv ?? 0)
 
 async function slowTestResponse(): Promise<void> {
   if (slowMediaMs > 0) {
@@ -21,13 +24,15 @@ async function slowTestResponse(): Promise<void> {
   }
 }
 
-/** Download names are immutable uuids, uploads and folders can change. */
+/**
+ * Video names are immutable uuids, uploads and folders can change.
+ */
 function cacheControlFor(ref: string, isCompat: boolean): string {
   if (isCompat) {
     return 'private, max-age=3600'
   }
 
-  if (ref.startsWith('downloads/')) {
+  if (ref.startsWith('videos/') || ref.startsWith('downloads/')) {
     return 'private, max-age=31536000, immutable'
   }
 

@@ -13,13 +13,26 @@ use std::{
         Arc,
     },
     thread,
-    time::Duration,
+    time::{Duration, Instant},
 };
 use tauri::{async_runtime::Receiver, AppHandle, Manager, Wry};
 use tauri_plugin_shell::process::CommandEvent;
 
 /// Stderr kept for one spawn, capped so a chatty server cannot grow it forever.
 const STDERR_LIMIT: usize = 64 * 1024;
+
+/// One automatic restart is allowed, and another only after this quiet window.
+const RESTART_WINDOW: Duration = Duration::from_secs(30);
+const RESTART_LIMIT: u32 = 1;
+
+/// True when the supervisor may start the sidecar again.
+/// `since_last` is the time since the previous restart.
+fn restart_allowed(restarts: u32, since_last: Option<Duration>) -> bool {
+    match since_last {
+        None => true,
+        Some(elapsed) => restarts < RESTART_LIMIT || elapsed >= RESTART_WINDOW,
+    }
+}
 
 /// Collects every stderr chunk of one spawn so a marker split across writes is still found.
 #[derive(Default)]
@@ -53,6 +66,7 @@ pub(crate) async fn supervise(
     allowed_port: Arc<AtomicU16>,
 ) {
     let mut restarts = 0;
+    let mut last_restart: Option<Instant> = None;
     loop {
         let mut stderr = StderrBuffer::default();
         let mut code = None;
@@ -92,12 +106,17 @@ pub(crate) async fn supervise(
             fatal(&app, detail);
             return;
         }
-        if restarts >= 2 {
+        let since_last = last_restart.map(|at| at.elapsed());
+        if !restart_allowed(restarts, since_last) {
             fatal(&app, "Server stopped. Check the log for details.");
             return;
         }
+        if since_last.is_some_and(|elapsed| elapsed >= RESTART_WINDOW) {
+            restarts = 0;
+        }
 
         restarts += 1;
+        last_restart = Some(Instant::now());
         let addr_in_use = stderr.addr_in_use();
         append_log(b"[unplatform-ai] server stopped, restarting");
         let _ = tauri::async_runtime::spawn_blocking(|| {
@@ -235,7 +254,21 @@ fn switch_port(app: &AppHandle<Wry>, launch: &mut Launch, allowed_port: &AtomicU
 
 #[cfg(test)]
 mod tests {
-    use super::{StderrBuffer, STDERR_LIMIT};
+    use super::{restart_allowed, StderrBuffer, RESTART_WINDOW, STDERR_LIMIT};
+    use std::time::Duration;
+
+    #[test]
+    fn restarts_once_then_stops_inside_the_window() {
+        assert!(restart_allowed(0, None));
+        assert!(!restart_allowed(1, Some(Duration::from_secs(5))));
+        assert!(!restart_allowed(1, Some(RESTART_WINDOW - Duration::from_millis(1))));
+    }
+
+    #[test]
+    fn restarts_again_after_the_window() {
+        assert!(restart_allowed(1, Some(RESTART_WINDOW)));
+        assert!(restart_allowed(1, Some(RESTART_WINDOW + Duration::from_secs(10))));
+    }
 
     #[test]
     fn finds_the_marker_split_across_three_chunks() {

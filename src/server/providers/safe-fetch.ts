@@ -149,18 +149,11 @@ function isPrivateIpv4(parts: number[]): boolean {
 }
 
 function isPrivateIpv6(address: string): boolean {
-  let plain = address
+  const plain = unbracket(address).toLowerCase()
+  const mapped = mappedIpv4(plain)
 
-  if (address.startsWith('[')) {
-    plain = address.slice(1, -1)
-  }
-
-  const mapped = /^::ffff:(\d+\.\d+\.\d+\.\d+)$/.exec(plain)
-
-  if (!isNil(mapped) && isString(mapped[1])) {
-    const parts = mapped[1].split('.').map(Number)
-
-    return isPrivateIpv4(parts)
+  if (!isNil(mapped)) {
+    return isPrivateIpv4(mapped)
   }
 
   if (plain === '::' || plain === '::1') {
@@ -177,4 +170,80 @@ function isPrivateIpv6(address: string): boolean {
   return (
     (prefix & 0xfe00) === 0xfc00 || (prefix & 0xffc0) === 0xfe80 || (prefix & 0xff00) === 0xff00
   )
+}
+
+/**
+ * True for 127.0.0.0/8 and ::1, in dotted or hex-mapped IPv6 form.
+ */
+export function isLoopbackAddress(address: string): boolean {
+  const plain = unbracket(address).toLowerCase()
+  const ipv4 = ipv4Parts(plain)
+
+  if (!isNil(ipv4)) {
+    return ipv4[0] === 127
+  }
+
+  const mapped = mappedIpv4(plain)
+
+  if (!isNil(mapped)) {
+    return mapped[0] === 127
+  }
+
+  return plain === '::1'
+}
+
+/**
+ * True for 169.254.0.0/16 and fe80::/10, in dotted or hex-mapped IPv6 form.
+ */
+export function isLinkLocalAddress(address: string): boolean {
+  const plain = unbracket(address).toLowerCase()
+  const ipv4 = ipv4Parts(plain)
+
+  if (!isNil(ipv4)) {
+    return ipv4[0] === 169 && ipv4[1] === 254
+  }
+
+  const mapped = mappedIpv4(plain)
+
+  if (!isNil(mapped)) {
+    return mapped[0] === 169 && mapped[1] === 254
+  }
+
+  const head = Number.parseInt(plain.split(':')[0] ?? '', 16)
+
+  return Number.isFinite(head) && (head & 0xffc0) === 0xfe80
+}
+
+function unbracket(address: string): string {
+  if (address.startsWith('[') && address.endsWith(']')) {
+    return address.slice(1, -1)
+  }
+
+  return address
+}
+
+/**
+ * IPv4 bytes of a `::ffff:` mapped address, dotted or hex, or null.
+ */
+function mappedIpv4(plain: string): number[] | null {
+  const dotted = /^::ffff:(\d+\.\d+\.\d+\.\d+)$/.exec(plain)
+
+  if (!isNil(dotted) && isString(dotted[1])) {
+    return dotted[1].split('.').map(Number)
+  }
+
+  const hex = /^::ffff:([0-9a-f]{1,4}):([0-9a-f]{1,4})$/.exec(plain)
+
+  if (isNil(hex)) {
+    return null
+  }
+
+  const high = Number.parseInt(hex[1] ?? '', 16)
+  const low = Number.parseInt(hex[2] ?? '', 16)
+
+  if (!Number.isFinite(high) || !Number.isFinite(low)) {
+    return null
+  }
+
+  return [high >> 8, high & 0xff, low >> 8, low & 0xff]
 }

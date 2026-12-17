@@ -1,0 +1,33 @@
+'use client'
+
+import { createPortal } from 'react-dom'
+
+import type { BlurPreviewState } from '@/features/tools/blur-preview-state'
+
+import type { PreviewRect } from './blur-preview-box'
+import { BlurPreviewContent } from './BlurPreviewContent'
+
+interface BlurPreviewOverlayProps {
+  rect: PreviewRect
+  preview: BlurPreviewState
+  hasAlpha: boolean
+  focus: number | null
+}
+
+/**
+ * Big Blur preview above the prompt bar, under every popover.
+ */
+export function BlurPreviewOverlay(props: BlurPreviewOverlayProps) {
+  const { rect, preview, hasAlpha, focus } = props
+
+  return createPortal(
+    <div
+      data-blur-preview-overlay
+      className="pointer-events-none fixed z-20 overflow-hidden rounded-card glass"
+      style={{ left: rect.left, top: rect.top, width: rect.width, height: rect.height }}
+    >
+      <BlurPreviewContent preview={preview} focus={focus} hasAlpha={hasAlpha} />
+    </div>,
+    document.body,
+  )
+}

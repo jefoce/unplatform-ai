@@ -12,6 +12,8 @@ export const GEMINI_25_FLASH_IMAGE: ImagePreset = {
   id: 'gemini-2.5-flash-image',
   title: 'Nano Banana',
   description: 'Gemini image model without a resolution control, up to 3 references.',
+  deprecated: true,
+  replacedBy: 'gemini-nano-banana-2.1',
   aspectRatios: GEMINI_RATIOS_STANDARD,
   resolutions: null,
   defaultResolution: null,

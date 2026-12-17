@@ -5,11 +5,10 @@ import { findPreset } from '@/core/presets'
 import { resolutionDisplay, resolutionHeight } from '@/core/presets/common/display'
 import type { VideoPreset } from '@/core/presets/video/types'
 import type { GenerationRecord } from '@/core/schemas/generation-record'
+import { aspectLabel } from '@/features/shared/aspect-label'
 import { formatSecondsShort } from '@/lib/format'
+import { SETTING_BADGE_CLASSES } from '@/ui/Chip'
 import { RatioIcon } from '@/ui/RatioIcon'
-
-const SETTING_CLASSES =
-  'inline-flex h-6 items-center gap-1 whitespace-nowrap rounded-lg bg-surface py-1.25 pl-1.5 pr-2.5 text-xxs font-semibold text-fg'
 
 interface DetailsSettingsProps {
   record: GenerationRecord
@@ -56,7 +55,7 @@ function resolutionSetting(params: ResolutionSettingParams): ResolutionSetting {
 export function DetailsSettings(props: DetailsSettingsProps) {
   const { record } = props
   const AudioIcon = record.input.audio ? Volume2 : VolumeX
-  const aspect = record.input.aspectRatio === 'auto' ? 'Auto' : record.input.aspectRatio
+  const aspect = aspectLabel(record.input.aspectRatio)
   const audioLabel = record.input.audio ? 'Audio on' : 'Audio off'
 
   const setting = resolutionSetting({
@@ -66,8 +65,8 @@ export function DetailsSettings(props: DetailsSettingsProps) {
   })
 
   return (
-    <div className="flex flex-wrap gap-2">
-      <span className={SETTING_CLASSES} title={setting.title}>
+    <div data-details-settings className="flex flex-wrap gap-2">
+      <span className={SETTING_BADGE_CLASSES} title={setting.title}>
         <Monitor size={14} className="text-fg-2" aria-hidden />
         {!isNil(setting.compact) && setting.compact}
         {isNil(setting.compact) && setting.label}
@@ -75,15 +74,15 @@ export function DetailsSettings(props: DetailsSettingsProps) {
           <span className="text-fg-2">{setting.detail}</span>
         )}
       </span>
-      <span className={SETTING_CLASSES}>
+      <span className={SETTING_BADGE_CLASSES}>
         <Clock size={14} className="text-fg-2" aria-hidden />
         {formatSecondsShort(record.output?.durationSec ?? record.input.duration)}
       </span>
-      <span className={SETTING_CLASSES}>
+      <span className={SETTING_BADGE_CLASSES}>
         <RatioIcon ratio={record.input.aspectRatio} className="text-fg-2" />
         {aspect}
       </span>
-      <span className={SETTING_CLASSES}>
+      <span className={SETTING_BADGE_CLASSES}>
         <AudioIcon size={14} className="text-fg-2" aria-hidden />
         {audioLabel}
       </span>

@@ -6,8 +6,11 @@ import type { HistoryItem } from '@/lib/feed/output-items'
 
 import { useSelectionStore } from './selection-store'
 
-/** Keeps the selection order and prunes ids that left the visible items. */
-export function useSelectionSync(items: HistoryItem[]): void {
+/**
+ * Keeps the selection order and prunes ids that left the visible items.
+ * The inactive feed stays mounted, so only the active feed may own the selection.
+ */
+export function useSelectionSync(items: HistoryItem[], isActive: boolean): void {
   const order = useMemo(() => {
     return items
       .filter((item) => {
@@ -25,10 +28,18 @@ export function useSelectionSync(items: HistoryItem[]): void {
   }, [items])
 
   useEffect(() => {
+    if (!isActive) {
+      return
+    }
+
     useSelectionStore.getState().setOrder(order)
-  }, [order])
+  }, [isActive, order])
 
   useEffect(() => {
+    if (!isActive) {
+      return
+    }
+
     useSelectionStore.getState().prune(new Set(viewOrder))
-  }, [viewOrder])
+  }, [isActive, viewOrder])
 }

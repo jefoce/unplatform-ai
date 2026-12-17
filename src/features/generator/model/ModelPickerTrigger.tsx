@@ -1,13 +1,19 @@
 import { isNil } from 'lodash-es'
 import { ChevronRight, TriangleAlert } from 'lucide-react'
+import type { ReactNode } from 'react'
 
-import { cn } from '@/lib/cn'
-import { BAR_CONTROL_CLASSES } from '@/ui/Chip'
+import { CATALOG_STALE_REASON } from '@/core/catalog'
+import { Chip } from '@/ui/Chip'
 import { PopoverTrigger } from '@/ui/Popover'
 import { discountLabel } from '@/ui/Price'
+import { Tooltip } from '@/ui/Tooltip'
 
-import type { PickerRow } from './picker-groups'
-import { PRESET_ICONS } from './preset-icon'
+import { iconFor } from './icon-for'
+import { PanelToolCardError } from './PanelToolCardError'
+import type { PickerKind, PickerRow } from './picker-groups'
+
+const PANEL_TRIGGER_CLASSES =
+  'flex w-full items-center justify-between rounded-control glass-control px-4 py-3 text-left hover:bg-hover-strong'
 
 export type ModelPickerVariant = 'panel' | 'bar'
 
@@ -15,60 +21,135 @@ interface ModelPickerTriggerProps {
   model: PickerRow
   title: string
   discount: number
+  kind: PickerKind
   variant?: ModelPickerVariant
+  priceHint?: string | null
+  toolError?: string | null
 }
 
 function isWarning(model: PickerRow): boolean {
-  return model.isCustom === true && !isNil(model.status) && model.status !== 'available'
+  if (model.isCustom !== true || isNil(model.status)) {
+    return false
+  }
+
+  return model.status !== 'available' || !isNil(model.reason)
 }
 
-/** Button that opens the model picker, with the custom endpoint badge. */
+/**
+ * The fix hint for a selected stale model.
+ * Null for every other state.
+ */
+function staleHint(model: PickerRow): string | null {
+  if (model.status !== 'available' || isNil(model.reason)) {
+    return null
+  }
+
+  return CATALOG_STALE_REASON
+}
+
+function withPriceHint(trigger: ReactNode, priceHint?: string | null): ReactNode {
+  if (isNil(priceHint)) {
+    return trigger
+  }
+
+  return <Tooltip content={priceHint}>{trigger}</Tooltip>
+}
+
+function toolErrorOf(isTool: boolean, toolError: string | null | undefined): string | null {
+  if (!isTool) {
+    return null
+  }
+
+  if (isNil(toolError)) {
+    return null
+  }
+
+  return toolError
+}
+
+function panelButtonClass(error: string | null): string {
+  if (isNil(error)) {
+    return PANEL_TRIGGER_CLASSES
+  }
+
+  return `${PANEL_TRIGGER_CLASSES} pb-10`
+}
+
+/**
+ * Button that opens the model picker, with the custom endpoint badge.
+ */
 export function ModelPickerTrigger(props: ModelPickerTriggerProps) {
-  const { model, title, discount, variant = 'panel' } = props
+  const { model, title, discount, kind, variant = 'panel', priceHint, toolError } = props
   const label = discountLabel(discount)
-  const hasWarning = isWarning(model)
+  const hint = staleHint(model)
+  const hasHint = !isNil(hint)
+  const warningTabIndex = hasHint ? 0 : -1
+
+  const warning = (
+    <Tooltip content={hint}>
+      <span
+        tabIndex={warningTabIndex}
+        aria-label={hint ?? undefined}
+        className="shrink-0 text-amber"
+      >
+        <TriangleAlert size={12} aria-hidden />
+      </span>
+    </Tooltip>
+  )
 
   if (variant === 'bar') {
-    const Icon = PRESET_ICONS[model.icon]
-    const isCustom = model.isCustom === true
+    const icon = iconFor(model, 16)
 
-    return (
+    const trigger = (
+      <PopoverTrigger asChild>
+        <Chip
+          size="bar"
+          data-model-chip
+          data-demo-model-trigger={kind}
+          data-landmark="image-model-chip"
+        >
+          {icon}
+          <span className="whitespace-nowrap">{title}</span>
+          {isWarning(model) && warning}
+          <ChevronRight size={12} className="shrink-0 text-fg-2" aria-hidden />
+        </Chip>
+      </PopoverTrigger>
+    )
+
+    return withPriceHint(trigger, priceHint)
+  }
+
+  const isTool = !isNil(model.toolKind)
+  const kindLabel = isTool ? 'Tool' : 'Model'
+
+  const error = toolErrorOf(isTool, toolError)
+
+  const trigger = (
+    <div className="relative" data-tool-card="">
       <PopoverTrigger asChild>
         <button
           type="button"
           data-model-chip
-          className={cn(
-            'flex shrink-0 items-center gap-1.5 px-2.5 text-left hover:bg-white/10',
-            BAR_CONTROL_CLASSES,
-          )}
+          data-demo-model-trigger={kind}
+          className={panelButtonClass(error)}
         >
-          {!isCustom && <Icon size={16} className="shrink-0 text-fg-2" aria-hidden />}
-          <span className="whitespace-nowrap">{title}</span>
-          {hasWarning && <TriangleAlert size={12} className="shrink-0 text-amber" aria-hidden />}
-          <ChevronRight size={12} className="shrink-0 text-fg-2" aria-hidden />
+          <span className="flex flex-col">
+            <span className="flex items-center gap-2 text-xs text-fg-2">
+              {kindLabel}
+              {!isNil(label) && <span className="text-xxs text-accent">{label}</span>}
+            </span>
+            <span className="flex items-center gap-1.5 text-sm font-medium">
+              {iconFor(model, 14)}
+              {title}
+              {isWarning(model) && warning}
+            </span>
+          </span>
+          <ChevronRight size={16} className="text-fg-2" aria-hidden />
         </button>
       </PopoverTrigger>
-    )
-  }
-
-  return (
-    <PopoverTrigger asChild>
-      <button
-        type="button"
-        className="flex w-full items-center justify-between rounded-xl bg-surface px-4 py-3 text-left hover:bg-white/6"
-      >
-        <span className="flex flex-col">
-          <span className="flex items-center gap-2 text-xs text-fg-2">
-            Model
-            {!isNil(label) && <span className="text-xxs text-accent">{label}</span>}
-          </span>
-          <span className="flex items-center gap-1.5 text-sm font-medium">
-            {title}
-            {hasWarning && <TriangleAlert size={12} className="shrink-0 text-amber" aria-hidden />}
-          </span>
-        </span>
-        <ChevronRight size={16} className="text-fg-2" aria-hidden />
-      </button>
-    </PopoverTrigger>
+      <PanelToolCardError message={error} />
+    </div>
   )
+
+  return withPriceHint(trigger, priceHint)
 }

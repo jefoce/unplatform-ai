@@ -5,6 +5,7 @@ import useSWR from 'swr'
 
 import type { BrowseResult } from '@/core/api/folders'
 import type { Dict } from '@/core/utility-types'
+import { SYSTEM_CAPABILITIES_KEY } from '@/lib/api/swr-keys'
 import { fetchSystemCapabilities } from '@/lib/api/system'
 import { Button } from '@/ui/Button'
 import { Switch } from '@/ui/form/Switch'
@@ -29,16 +30,15 @@ interface AddFolderFooterProps {
 /** Bottom controls for the add-folder dialog. */
 export function AddFolderFooter(props: AddFolderFooterProps) {
   const { data, isHidden, isAdding, isChoosing } = props
-  const { data: capabilities } = useSWR('system-capabilities', fetchSystemCapabilities)
+  const { data: capabilities } = useSWR(SYSTEM_CAPABILITIES_KEY, fetchSystemCapabilities)
 
   return (
     <div className="mt-3 flex shrink-0 items-center justify-between gap-3">
       <div className="flex items-center gap-3">
         {!isNil(capabilities) && capabilities.chooseFolder && (
           <Button
-            size="sm"
+            size="footer"
             variant="outline"
-            className="h-9 text-xs"
             loading={isChoosing}
             onClick={props.onChooseNative}
           >
@@ -53,13 +53,12 @@ export function AddFolderFooter(props: AddFolderFooterProps) {
         />
       </div>
       <div className="flex items-center gap-2">
-        <Button size="sm" variant="secondary" className="h-9 text-xs" onClick={props.onClose}>
+        <Button size="footer" variant="soft" onClick={props.onClose}>
           Cancel
         </Button>
         <Button
-          size="sm"
+          size="footer"
           variant="primary"
-          className="h-9 text-xs"
           loading={isAdding}
           disabled={!data}
           onClick={props.onAdd}

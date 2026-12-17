@@ -19,6 +19,9 @@ export interface RecordOptions {
   audio?: boolean
   frames?: GenerationRecord['input']['frames']
   references?: string[]
+  origin?: GenerationRecord['origin']
+  activityAt?: string
+  edits?: GenerationRecord['edits']
 }
 
 export function record(options: RecordOptions): GenerationRecord {
@@ -26,6 +29,7 @@ export function record(options: RecordOptions): GenerationRecord {
     id: options.id,
     createdAt: options.createdAt,
     updatedAt: options.createdAt,
+    activityAt: options.activityAt,
     status: options.status ?? 'completed',
     provider: 'openrouter',
     input: inputFor(options),
@@ -33,6 +37,8 @@ export function record(options: RecordOptions): GenerationRecord {
     inputsSnapshot: {},
     seedUsed: null,
     favorite: options.favorite ?? false,
+    origin: options.origin,
+    edits: options.edits,
     cost: {
       currency: 'USD',
       pricePerSec: 0.2,

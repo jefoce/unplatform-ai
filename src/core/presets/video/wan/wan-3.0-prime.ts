@@ -8,6 +8,8 @@ export const WAN_30_PRIME = wanPreset({
   id: 'wan-3.0-prime',
   title: 'Wan 3.0 Prime',
   modelId: 'alibaba/wan-3.0-prime',
+  deprecated: true,
+  replacedBy: 'wan-3.0',
   fallback: {
     duration_seconds_480p: 0.068,
     duration_seconds_720p: 0.14,

@@ -23,7 +23,7 @@ export function CardActions(props: CardActionsProps) {
 
   return (
     <>
-      <div className={cn('absolute right-3 flex flex-col', gapClass, props.className)}>
+      <div className={cn('absolute right-3 flex flex-col items-center', gapClass, props.className)}>
         {actions.map((action) => {
           return (
             <CardActionButton

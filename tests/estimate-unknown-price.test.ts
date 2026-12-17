@@ -22,6 +22,7 @@ const mocks = vi.hoisted(() => {
     priceSource: 'unknown',
     discount: 0,
     referenceSeconds: 0,
+    isApproximate: false,
   }
 
   return { isUnknown: false, unknown }
@@ -50,7 +51,7 @@ vi.mock('@/server/services/model-catalog', async () => {
       return findPreset(presetId)
     },
     getModelCatalog: async () => {
-      return { entries: [], fetchedAt: '2026-01-01T00:00:00.000Z' }
+      return { entries: [], fetchedAt: '2026-01-01T00:00:00.000Z', toolModelPresetIds: [] }
     },
   }
 })
@@ -78,7 +79,7 @@ vi.mock('@/server/storage/registry', () => {
 const { estimateGeneration } = await import('@/server/services/estimate-generation')
 
 beforeAll(async () => {
-  await fs.mkdir(path.join(ROOT, 'downloads'), { recursive: true })
+  await fs.mkdir(path.join(ROOT, 'videos'), { recursive: true })
 })
 
 beforeEach(() => {

@@ -3,6 +3,7 @@ import { isBoolean, isNil } from 'lodash-es'
 import type { ImageListResult } from '@/core/api/image'
 import { isRecord } from '@/core/guards'
 import type { ImageOutput, ImageRecord } from '@/core/schemas/image-record'
+import { TOOLS_AVAILABLE_PREFIX } from '@/lib/api/swr-keys'
 
 export interface ImageFeedServer {
   records: ImageRecord[]
@@ -12,6 +13,7 @@ export interface ImageFeedServer {
 }
 
 const CREATED_AT = '2026-01-01T00:00:00.000Z'
+const EMPTY_GET_PREFIXES = ['/api/models/builtin', TOOLS_AVAILABLE_PREFIX]
 
 export function createFeedServer(): ImageFeedServer {
   return { records: [], activeCount: 0, patchGate: null, patchBodies: [] }
@@ -135,6 +137,15 @@ async function handleFetch(server: ImageFeedServer, input: RequestInfo | URL, in
 
   if (method === 'GET' && url.startsWith('/api/credits')) {
     return jsonResponse({})
+  }
+
+  if (
+    method === 'GET' &&
+    EMPTY_GET_PREFIXES.some((prefix) => {
+      return url.startsWith(prefix)
+    })
+  ) {
+    return jsonResponse([])
   }
 
   if (method === 'PATCH') {

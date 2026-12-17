@@ -39,6 +39,10 @@ export function useSecretActions(params: UseSecretActionsParams) {
   }, [])
 
   const onTest = async (target: SettingsSection) => {
+    if (target === 'storage' || target === 'engine') {
+      return
+    }
+
     if (isDirty) {
       setResults((current) => {
         return {

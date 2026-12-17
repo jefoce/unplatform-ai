@@ -13,6 +13,7 @@ import {
 } from '@/core/providers/custom-messages'
 
 import { BodyTooLargeError, readCappedBody } from '../media/read-capped-body'
+import { isLinkLocalAddress, isLoopbackAddress, isPrivateAddress } from '../providers/safe-fetch'
 
 interface FetchJsonParams<T> {
   url: string
@@ -23,6 +24,59 @@ interface FetchJsonParams<T> {
 export interface TestFailure {
   status: EndpointHealthStatus
   message: string
+}
+
+const BLOCKED_HOSTS = new Set(['169.254.169.254', 'metadata.google.internal'])
+const DEFAULT_PORT = '3000'
+
+/**
+ * Rejects cloud metadata hosts and the sidecar's own origin.
+ */
+export function isBlockedEndpointUrl(baseUrl: string): boolean {
+  let url: URL
+
+  try {
+    url = new URL(baseUrl)
+  } catch {
+    return false
+  }
+
+  const host = canonicalHost(url.hostname)
+
+  if (BLOCKED_HOSTS.has(host) || isLinkLocalAddress(host)) {
+    return true
+  }
+
+  const isLoopbackHost = host === 'localhost' || (isPrivateAddress(host) && isLoopbackAddress(host))
+
+  return isLoopbackHost && isSelfPort(url)
+}
+
+/**
+ * Lowercase, no brackets, no trailing dot.
+ */
+function canonicalHost(hostname: string): string {
+  const plain = hostname.replace(/^\[/, '').replace(/\]$/, '')
+
+  return plain.toLowerCase().replace(/\.+$/, '')
+}
+
+function isSelfPort(url: URL): boolean {
+  const serverPort = process.env.PORT ?? DEFAULT_PORT
+
+  if (url.port === '') {
+    return defaultPort(url.protocol) === serverPort
+  }
+
+  return url.port === serverPort
+}
+
+function defaultPort(protocol: string): string {
+  if (protocol === 'https:') {
+    return '443'
+  }
+
+  return '80'
 }
 
 class EndpointTestError extends Error {

@@ -4,6 +4,7 @@ import { isNil } from 'lodash-es'
 
 import { isNonEmptyString } from '@/core/guards'
 import type { UploadItem } from '@/core/schemas/upload-item'
+import { LinkedVersionChip } from '@/features/media-picker/references/LinkedVersionChip'
 import { mediaUrl, thumbUrl } from '@/lib/api/media-urls'
 import { cn } from '@/lib/cn'
 import { Tooltip } from '@/ui/Tooltip'
@@ -19,8 +20,11 @@ interface ReferenceThumbProps {
   note?: string
   compact?: boolean
   isUploadsLoading?: boolean
+  isRemoveDisabled?: boolean
+  removeHint?: string
   onOpenPreview?: () => void
   onRemove: () => void
+  onVersionReplace?: (upload: UploadItem) => void
 }
 
 interface ThumbStateParams {
@@ -95,13 +99,13 @@ function thumbTileClass(params: ThumbTileParams): string {
 
   if (isCompact) {
     return cn(
-      'group relative size-16 cursor-grab rounded-md active:cursor-grabbing',
+      'group relative size-16 cursor-grab rounded-chip active:cursor-grabbing',
       isLifted && 'cursor-grabbing shadow-2xl',
     )
   }
 
   return cn(
-    'group relative cursor-grab rounded-xl active:cursor-grabbing',
+    'group relative cursor-grab rounded-control active:cursor-grabbing',
     isAudio && 'col-span-2 aspect-[2.12/1]',
     !isAudio && 'aspect-square',
     isLifted && 'cursor-grabbing shadow-2xl',
@@ -204,7 +208,9 @@ function thumbText(params: ThumbTextParams): ThumbText {
   }
 }
 
-/** One reference tile with preview and remove. Sorting lives in the wrapper. */
+/**
+ * One reference tile with preview and remove. Sorting lives in the wrapper.
+ */
 export function ReferenceThumb(props: ReferenceThumbProps) {
   const {
     upload,
@@ -274,8 +280,14 @@ export function ReferenceThumb(props: ReferenceThumbProps) {
           audioSrc={audioSrc}
           isAudio={isAudio}
           overlayClass={overlayClass}
+          isDisabled={props.isRemoveDisabled}
+          disabledHint={props.removeHint}
           onRemove={props.onRemove}
         />
+
+        {!isNil(upload) && !isNil(props.onVersionReplace) && (
+          <LinkedVersionChip upload={upload} onReplace={props.onVersionReplace} />
+        )}
       </div>
     </Tooltip>
   )

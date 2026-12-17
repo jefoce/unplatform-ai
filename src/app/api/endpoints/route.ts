@@ -3,7 +3,7 @@ import { errorResponse, jsonResponse, zodError } from '@/server/http'
 import { assertLocalRequest, readJsonBody } from '@/server/request-guard'
 import { getEndpointOverview } from '@/server/services/endpoint-overview'
 import { saveEndpoints } from '@/server/services/endpoint-save'
-import { clearEndpointTests } from '@/server/services/endpoint-test'
+import { clearEndpointTests } from '@/server/services/endpoint-test-cache'
 
 export async function GET(request: Request) {
   try {

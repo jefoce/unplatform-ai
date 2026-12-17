@@ -21,7 +21,9 @@ export function BreadcrumbSegment(props: BreadcrumbSegmentProps) {
 
   return (
     <Fragment>
-      <span className="shrink-0 text-fg-3">/</span>
+      <span className="shrink-0 text-fg-3" aria-hidden>
+        /
+      </span>
       <button type="button" onClick={handleSelect} className={currentClass}>
         {label}
       </button>

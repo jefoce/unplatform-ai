@@ -25,7 +25,9 @@ interface AudioTileBodyProps {
   isBadgeOffset?: boolean
 }
 
-/** Audio name, wave and play control shared by upload and folder tiles. */
+/**
+ * Audio name, wave and play control shared by upload and folder tiles.
+ */
 export function AudioTileBody(props: AudioTileBodyProps) {
   const { name, src, durationSec, isMissing, isBadgeOffset } = props
   const audioBars = waveBars(name, AUDIO_BARS)
@@ -88,7 +90,7 @@ export function AudioTileBody(props: AudioTileBodyProps) {
         onClick={handleAudioClick}
         aria-label={`${playLabel} ${name}`}
         disabled={isMissing}
-        className="absolute right-2 bottom-2 z-20 flex size-7 items-center justify-center rounded-full border border-white/10 bg-black/50 text-fg backdrop-blur-sm transition hover:bg-black/70 disabled:opacity-40 linux:bg-solid-overlay"
+        className="absolute right-2 bottom-2 z-20 flex size-7 items-center justify-center rounded-full border border-line-strong bg-solid-overlay text-fg transition hover:bg-hover-strong disabled:opacity-40"
       >
         <PlayIcon size={14} className="fill-current" aria-hidden />
       </button>

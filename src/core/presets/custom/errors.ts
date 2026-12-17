@@ -1,5 +1,13 @@
+import { isNil } from 'lodash-es'
+
 import type { Rule } from '../../provider-errors/types'
 import type { ProviderKindId } from '../../providers/types'
+
+// ComfyUI reports only the node id for a rejected widget value.
+// The built-in tool workflow puts SeedVR2VideoUpscaler at node 12.
+const COMFY_NODE_TYPES: Readonly<Record<string, string>> = {
+  '12': 'SeedVR2VideoUpscaler',
+}
 
 /** Family rules for raw `upai:<code>: <message>` adapter text. */
 export const CUSTOM_ERROR_RULES: readonly Rule[] = [
@@ -56,6 +64,28 @@ export const CUSTOM_ERROR_RULES: readonly Rule[] = [
     match: 'upai:job_not_found',
     title: 'ComfyUI lost this job.',
     hint: 'ComfyUI was restarted or the job was cleaned up. Generate again.',
+    kind: 'provider',
+  },
+  {
+    match: /^upai:job_failed: \d+(?: \([^)]+\))?: Value not in list/,
+    title: (raw: string): string => {
+      const match = raw.match(/^upai:job_failed: (\d+)(?: \(([^)]+)\))?: Value not in list/)
+
+      if (isNil(match)) {
+        return 'ComfyUI rejected the workflow.'
+      }
+
+      const node = match[1] ?? ''
+      const type = match[2] ?? COMFY_NODE_TYPES[node]
+      let label = `node ${node}`
+
+      if (!isNil(type)) {
+        label = `${type} (node ${node})`
+      }
+
+      return `ComfyUI rejected the workflow: ${label} got invalid settings.`
+    },
+    hint: 'Update the workflow in ComfyUI.',
     kind: 'provider',
   },
   {

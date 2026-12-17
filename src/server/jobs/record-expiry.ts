@@ -2,7 +2,7 @@ import 'server-only'
 
 import { MAX_JOB_AGE_MIN } from '@/core/constants'
 import type { GenerationRecord, JobStatus } from '@/core/schemas/generation-record'
-import { ACTIVE_STATUSES } from '@/core/types'
+import { isGenerationActiveStatus } from '@/core/types'
 
 import { updateGeneration } from '../repos/generations'
 
@@ -22,7 +22,7 @@ export function isAgedOut(record: GenerationRecord, status: JobStatus): boolean 
  */
 export async function expireRecord(id: string): Promise<void> {
   await updateGeneration(id, (latest) => {
-    if (!ACTIVE_STATUSES.includes(latest.status)) {
+    if (!isGenerationActiveStatus(latest.status)) {
       return null
     }
 

@@ -31,12 +31,11 @@ export function LazyVideoPoster(props: LazyVideoPosterProps) {
       {!isEmpty(poster) && (
         <RetryImage
           src={poster ?? ''}
-          loading="lazy"
           decoding="async"
           alt={alt ?? ''}
           kind="video"
           className={cn(
-            'size-full rounded-[inherit] bg-black',
+            'size-full rounded-[inherit] bg-stage',
             posterFit === 'cover' && 'object-cover',
             !(posterFit === 'cover') && 'object-contain',
           )}

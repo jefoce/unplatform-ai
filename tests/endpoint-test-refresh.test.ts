@@ -65,7 +65,7 @@ const {
   __resetEndpointTestsForTests: resetEndpointTests,
   forgetLastTest,
   lastTestFor,
-} = await import('@/server/services/endpoint-test')
+} = await import('@/server/services/endpoint-test-cache')
 
 const { applyEndpointTokens } = await import('@/server/services/endpoint-tokens')
 

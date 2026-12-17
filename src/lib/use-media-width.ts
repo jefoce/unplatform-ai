@@ -7,12 +7,18 @@ import { MEDIA_WIDTH_RETRY_FRAMES } from '@/core/constants'
 
 const useIsomorphicLayoutEffect = typeof window === 'undefined' ? useEffect : useLayoutEffect
 
-/** Live content width, remeasured until the layout reports a non-zero value. */
-export function useMediaWidth(ref: RefObject<HTMLDivElement | null>): number {
+/**
+ * Live content width, remeasured until the layout reports a non-zero value.
+ */
+export function useMediaWidth(ref: RefObject<HTMLElement | null>, selector?: string): number {
   const [width, setWidth] = useState(0)
 
   useIsomorphicLayoutEffect(() => {
-    const node = ref.current
+    let node: Element | null = ref.current
+
+    if (!isNil(selector)) {
+      node = ref.current?.closest(selector) ?? null
+    }
 
     if (isNil(node)) {
       return
@@ -75,7 +81,7 @@ export function useMediaWidth(ref: RefObject<HTMLDivElement | null>): number {
       observer?.disconnect()
       window.removeEventListener('resize', handleResize)
     }
-  }, [ref])
+  }, [ref, selector])
 
   return width
 }

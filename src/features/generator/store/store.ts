@@ -7,8 +7,10 @@ import { normalizeForPreset } from '@/core/normalize-input'
 import { DEFAULT_VIDEO_PRESET_ID, findPreset, getPreset } from '@/core/presets'
 import { PRESET_ICONS } from '@/core/presets/common/icon'
 import { isCustomPresetId } from '@/core/presets/custom'
+import { reuseInputFor } from '@/core/presets/reuse-input'
 import { FrameSlotsSchema, GENERATOR_TABS } from '@/core/schemas/generation-record'
 import { createDraftStore } from '@/lib/create-draft-store'
+import { STORAGE_KEYS } from '@/lib/storage-keys'
 
 import { createGeneratorState } from './store-actions'
 import { inputFromState } from './store-draft'
@@ -40,10 +42,13 @@ function normalizeDraft(state: GeneratorState): Partial<GeneratorState> {
     return {}
   }
 
-  const preset = found ?? getPreset(DEFAULT_VIDEO_PRESET_ID)
+  const draft = inputFromState(state)
+  const resolved = reuseInputFor(draft).result
+
+  const preset = findPreset(resolved.presetId) ?? getPreset(DEFAULT_VIDEO_PRESET_ID)
 
   const { input } = normalizeForPreset({
-    input: inputFromState(state),
+    input: draft,
     preset,
     uploads: state.uploadsById,
   })
@@ -57,7 +62,7 @@ function normalizeDraft(state: GeneratorState): Partial<GeneratorState> {
 }
 
 export const useGeneratorStore = createDraftStore<GeneratorState, z.infer<typeof DraftSchema>>({
-  name: 'unplatform-ai:draft',
+  name: STORAGE_KEYS.videoDraft,
   version: 3,
   schema: DraftSchema,
   create: createGeneratorState,

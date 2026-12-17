@@ -50,9 +50,9 @@ describe('isStaleGrace', () => {
 describe('reconcile grace cancel', () => {
   it('saves an old grace record as cancelled with the explanation', async () => {
     vi.stubEnv('STORAGE_ROOT', root)
-    const downloads = path.join(root, 'downloads')
+    const videos = path.join(root, 'videos')
 
-    await fs.mkdir(downloads, { recursive: true })
+    await fs.mkdir(videos, { recursive: true })
     const id = '11111111-1111-4111-8111-111111111111'
     const notBefore = new Date(Date.now() - 120_000).toISOString()
 
@@ -63,7 +63,7 @@ describe('reconcile grace cancel', () => {
       submit: { stage: 'grace', notBefore },
     })
 
-    await fs.writeFile(path.join(downloads, `${id}.json`), JSON.stringify(record))
+    await fs.writeFile(path.join(videos, `${id}.json`), JSON.stringify(record))
 
     vi.doMock('@/server/jobs/submit-queue', () => {
       return {
@@ -78,7 +78,7 @@ describe('reconcile grace cancel', () => {
 
     await reconcile()
 
-    const saved = JSON.parse(await fs.readFile(path.join(downloads, `${id}.json`), 'utf8'))
+    const saved = JSON.parse(await fs.readFile(path.join(videos, `${id}.json`), 'utf8'))
 
     expect(saved.status).toBe('cancelled')
     expect(saved.error).toBe(GRACE_EXPIRED_TEXT)

@@ -26,4 +26,10 @@ describe('posterSrc', () => {
   it('defaults to the preview width', () => {
     expect(posterSrc(record)).toContain('w=640')
   })
+
+  it('falls back to the video file when the preview is missing', () => {
+    const withoutPreview = { output: { video: 'clip.mp4' } } as GenerationRecord
+
+    expect(posterSrc(withoutPreview)).toContain('/api/thumbs/videos/clip.mp4')
+  })
 })

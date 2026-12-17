@@ -1,68 +1,13 @@
 'use client'
 
-import {
-  type Dispatch,
-  type ReactNode,
-  type RefObject,
-  type SetStateAction,
-  useEffect,
-  useRef,
-  useState,
-} from 'react'
-import { isNil } from 'lodash-es'
-import { Image as ImageIcon, Music, Video } from 'lucide-react'
+import { type CSSProperties, type ReactNode, useLayoutEffect, useRef } from 'react'
+import { isEmpty, isNil } from 'lodash-es'
 
 import type { MediaKind } from '@/core/media/media-types'
-import { withQuery } from '@/lib/api/query'
 import { cn } from '@/lib/cn'
 
-type TimerId = ReturnType<typeof setTimeout>
-
-interface RetryStatus {
-  src: string
-  attempt: number
-  isFailed: boolean
-}
-
-const PLACEHOLDER_ICONS = {
-  image: ImageIcon,
-  video: Video,
-  audio: Music,
-}
-
-const RETRY_DELAYS_MS = [500, 1500, 3000, 6000, 10_000, 10_000] as const
-
-interface RetryOnWakeParams {
-  src: string
-  attempt: number
-  timer: RefObject<TimerId | null>
-  setStatus: Dispatch<SetStateAction<RetryStatus>>
-}
-
-/** Fires a pending retry as soon as the window is visible and focused again. */
-function useRetryOnWake(params: RetryOnWakeParams): void {
-  const { src, attempt, timer, setStatus } = params
-
-  useEffect(() => {
-    const retryNow = () => {
-      if (isNil(timer.current) || document.visibilityState !== 'visible') {
-        return
-      }
-
-      clearTimeout(timer.current)
-      timer.current = null
-      setStatus({ src, attempt: attempt + 1, isFailed: false })
-    }
-
-    window.addEventListener('focus', retryNow)
-    document.addEventListener('visibilitychange', retryNow)
-
-    return () => {
-      window.removeEventListener('focus', retryNow)
-      document.removeEventListener('visibilitychange', retryNow)
-    }
-  }, [attempt, setStatus, src, timer])
-}
+import { MediaPlaceholder } from './MediaPlaceholder'
+import { useImageSource } from './use-image-source'
 
 interface RetryImageProps {
   src: string
@@ -70,13 +15,17 @@ interface RetryImageProps {
   className?: string
   kind?: MediaKind
   placeholder?: ReactNode
+  hasCheckerBackdrop?: boolean
   loading?: 'lazy' | 'eager'
   decoding?: 'async' | 'sync' | 'auto'
   draggable?: boolean
   'aria-hidden'?: boolean
 }
 
-/** Image that retries for about 30 s before handing over to a placeholder. */
+/**
+ * Image with a neutral cover until it loads. A failed load retries once,
+ * then keeps the cover with a short hint.
+ */
 export function RetryImage(props: RetryImageProps) {
   const {
     src,
@@ -84,46 +33,34 @@ export function RetryImage(props: RetryImageProps) {
     className,
     kind = 'image',
     placeholder,
+    hasCheckerBackdrop = false,
     loading,
     decoding,
     draggable: isDraggable,
     'aria-hidden': isAriaHidden,
   } = props
 
-  const [status, setStatus] = useState<RetryStatus>({ src, attempt: 0, isFailed: false })
-  const timer = useRef<TimerId | null>(null)
-  const isCurrent = status.src === src
-  const attempt = isCurrent ? status.attempt : 0
-  const isFailed = isCurrent ? status.isFailed : false
+  const { imageSrc, isLoaded, isFailed, handleLoad, handleError } = useImageSource(src)
+  const imageRef = useRef<HTMLImageElement>(null)
 
-  useEffect(() => {
-    return () => {
-      if (!isNil(timer.current)) {
-        clearTimeout(timer.current)
-        timer.current = null
-      }
-    }
-  }, [src])
+  const isSrcEmpty = isEmpty(src)
 
-  useRetryOnWake({ src, attempt, timer, setStatus })
+  useLayoutEffect(() => {
+    const image = imageRef.current
 
-  const handleError = () => {
-    const delay = RETRY_DELAYS_MS[attempt]
-
-    if (isNil(delay)) {
-      setStatus({ src, attempt, isFailed: true })
-
+    if (isLoaded || isNil(image) || !image.complete || image.naturalWidth === 0) {
       return
     }
 
-    if (!isNil(timer.current)) {
-      clearTimeout(timer.current)
+    handleLoad()
+  }, [handleLoad, imageSrc, isLoaded])
+
+  if (isSrcEmpty) {
+    if (!isNil(placeholder)) {
+      return placeholder
     }
 
-    timer.current = setTimeout(() => {
-      timer.current = null
-      setStatus({ src, attempt: attempt + 1, isFailed: false })
-    }, delay)
+    return <MediaPlaceholder kind={kind} isFailed={false} hasCheckerBackdrop={hasCheckerBackdrop} />
   }
 
   if (isFailed) {
@@ -131,32 +68,40 @@ export function RetryImage(props: RetryImageProps) {
       return placeholder
     }
 
-    const PlaceholderIcon = PLACEHOLDER_ICONS[kind]
+    return <MediaPlaceholder kind={kind} isFailed hasCheckerBackdrop={hasCheckerBackdrop} />
+  }
 
-    return (
-      <span className={cn('flex items-center justify-center text-fg-2', className)}>
-        <PlaceholderIcon aria-hidden className="size-6" />
-      </span>
+  let cover = placeholder
+
+  if (isNil(cover)) {
+    cover = (
+      <MediaPlaceholder kind={kind} isFailed={false} hasCheckerBackdrop={hasCheckerBackdrop} />
     )
   }
 
-  let imageSrc = src
+  let fade: CSSProperties | undefined
 
-  if (attempt > 0) {
-    imageSrc = withQuery(src, { r: attempt })
+  if (!isLoaded) {
+    fade = { opacity: 0 }
   }
 
   return (
-    // eslint-disable-next-line @next/next/no-img-element -- posters are pre-sized thumbs
-    <img
-      src={imageSrc}
-      alt={alt}
-      className={className}
-      loading={loading}
-      decoding={decoding}
-      draggable={isDraggable}
-      aria-hidden={isAriaHidden}
-      onError={handleError}
-    />
+    <>
+      {!isLoaded && cover}
+      {/* eslint-disable-next-line @next/next/no-img-element -- posters are pre-sized thumbs */}
+      <img
+        ref={imageRef}
+        src={imageSrc}
+        alt={alt}
+        style={fade}
+        className={cn('relative transition-opacity duration-150', className)}
+        loading={loading}
+        decoding={decoding}
+        draggable={isDraggable}
+        aria-hidden={isAriaHidden}
+        onLoad={handleLoad}
+        onError={handleError}
+      />
+    </>
   )
 }

@@ -4,10 +4,8 @@ import path from 'node:path'
 
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import type {
-  createImage as CreateImage,
-  priceImage as PriceImage,
-} from '@/server/services/image-create'
+import type { createImage as CreateImage } from '@/server/services/image-create'
+import type { priceImage as PriceImage } from '@/server/services/image-price'
 
 import type { ImageGenerationInput, ImageRecord } from '../src/core/schemas/image-record'
 import { imagePreset } from './helpers/image-presets'
@@ -27,7 +25,11 @@ let priceImage: typeof PriceImage
 let testIndex = 0
 
 beforeAll(async () => {
-  ;({ createImage, priceImage } = await import('@/server/services/image-create'))
+  const createModule = await import('@/server/services/image-create')
+  const priceModule = await import('@/server/services/image-price')
+
+  createImage = createModule.createImage
+  priceImage = priceModule.priceImage
 })
 
 beforeEach(async () => {

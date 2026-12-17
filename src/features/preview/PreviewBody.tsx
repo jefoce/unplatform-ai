@@ -8,17 +8,18 @@ import { LazyVideo } from '@/features/player/LazyVideo'
 import type { SeekKeys } from '@/features/player/use-player-input'
 import { mediaUrl, thumbUrl } from '@/lib/api/media-urls'
 import { MediaBox } from '@/ui/MediaBox'
-import { MediaImage } from '@/ui/MediaImage'
+import { previewZoomKey } from '@/ui/zoom-store'
 import { ZoomLayer } from '@/ui/ZoomLayer'
 
 import type { PreviewItem } from './preview-store'
 import { PreviewAudio } from './PreviewAudio'
+import { StageImage } from './StageImage'
 
 interface PreviewBodyProps {
   item: PreviewItem | undefined
   playerId: string
   seekKeys?: SeekKeys
-  autoPlay?: boolean
+  onReady?: () => void
 }
 
 interface LoadedSize {
@@ -50,7 +51,7 @@ function itemAspect(item: PreviewItem): number {
 
 /** Full-size video, audio or image for the current preview item. */
 export function PreviewBody(props: PreviewBodyProps) {
-  const { item, playerId, seekKeys, autoPlay: isAutoPlay } = props
+  const { item, playerId, seekKeys } = props
   const [loadedSize, setLoadedSize] = useState<LoadedSize>()
 
   if (!item || item.missing === true) {
@@ -77,7 +78,7 @@ export function PreviewBody(props: PreviewBodyProps) {
           poster={thumbUrl({ ref, w: 960 })}
           alt={item.originalName}
           seekKeys={seekKeys}
-          autoPlay={isAutoPlay}
+          autoLoad
           className="size-full"
         />
       </MediaBox>
@@ -97,12 +98,21 @@ export function PreviewBody(props: PreviewBodyProps) {
     if (!isNil(aspect)) {
       setLoadedSize({ src, aspect })
     }
+
+    props.onReady?.()
   }
 
   return (
-    <ZoomLayer resetKey={item.id}>
+    <ZoomLayer resetKey={item.id} stateKey={previewZoomKey(item.id)} aspect={aspect}>
       <MediaBox aspect={aspect}>
-        <MediaImage src={src} alt={item.originalName} fit="contain" onLoad={handleImageLoad} />
+        <StageImage
+          src={src}
+          mediaRef={ref}
+          alt={item.originalName}
+          fit="contain"
+          previewSrc={thumbUrl({ ref, w: 960 })}
+          onLoad={handleImageLoad}
+        />
       </MediaBox>
     </ZoomLayer>
   )

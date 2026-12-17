@@ -55,7 +55,7 @@ export function AudioReference(props: AudioReferenceProps) {
   const playLabel = isPlaying ? 'Pause' : 'Play'
 
   return (
-    <div className="flex size-full flex-col justify-between overflow-hidden rounded-xl bg-white/10 px-1.5 py-1">
+    <div className="flex size-full flex-col justify-between overflow-hidden rounded-control bg-surface-2 px-1.5 py-1">
       <span className="flex h-4 w-full items-end gap-px">
         {bars.map((height, index) => {
           return (
@@ -77,11 +77,11 @@ export function AudioReference(props: AudioReferenceProps) {
           type="button"
           onClick={handleTogglePlay}
           aria-label={`${playLabel} ${name}`}
-          className="flex size-4 items-center justify-center rounded-full bg-black/40 text-fg hover:bg-black/60"
+          className="flex size-4 items-center justify-center rounded-full bg-scrim/40 text-fg hover:bg-scrim/60"
         >
           <PlayIcon size={10} className="fill-current" aria-hidden />
         </button>
-        <span className="text-xxs leading-none text-white/50 tabular-nums">
+        <span className="text-xxs leading-none text-fg/50 tabular-nums">
           {formatMediaDuration(elapsed ?? total, true)}
         </span>
       </span>

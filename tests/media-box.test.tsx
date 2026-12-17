@@ -52,7 +52,7 @@ describe('MediaBox', () => {
   it('clips the media inside a rounded, bounded box', () => {
     const element = box(1920 / 1080)
 
-    expect(element.className).toContain('rounded-xl')
+    expect(element.className).toContain('rounded-card')
     expect(element.className).toContain('overflow-hidden')
     expect(element.className).toContain('max-h-full')
     expect(element.className).toContain('max-w-full')

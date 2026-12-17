@@ -20,6 +20,7 @@ export const PasswordInput = forwardRef<HTMLInputElement, InputProps>(
     const inputType = canReveal ? 'text' : 'password'
     const RevealIcon = reveal.value ? EyeOff : Eye
     const revealLabel = reveal.value ? 'Hide value' : 'Show value'
+    const revealReason = isValueEmpty ? 'Type a value to reveal it' : undefined
 
     return (
       <div className="relative flex-1">
@@ -39,6 +40,7 @@ export const PasswordInput = forwardRef<HTMLInputElement, InputProps>(
             onClick={reveal.toggle}
             disabled={isValueEmpty}
             aria-label={revealLabel}
+            title={revealReason}
             className="absolute inset-y-0 right-0 flex w-8 items-center justify-center text-fg-2 hover:text-fg disabled:opacity-30"
           >
             <RevealIcon size={13} />

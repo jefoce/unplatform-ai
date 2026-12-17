@@ -7,15 +7,15 @@ const OUTPUT_ID = '3f2504e0-4f89-41d3-9a0c-0305e82c3302'
 
 export const REFERENCE_ID = 'reference-one'
 
-export function savedOutput(seed: number | null = null): ImageOutput {
+export function savedOutput(seed: number | null = null, width = 1024, height = 1024): ImageOutput {
   return {
     id: OUTPUT_ID,
     index: 0,
     status: 'saved',
     file: 'image-0.png',
     mediaType: 'image/png',
-    width: 1024,
-    height: 1024,
+    width,
+    height,
     bytes: 2048,
     favorite: false,
     seed,
@@ -30,10 +30,17 @@ interface ImageRecordOverrides {
   quality?: ImageRecord['input']['quality']
   background?: ImageRecord['input']['background']
   references?: string[]
+  maskPrimaryImageId?: string | null
+  maskRefIds?: string[]
+  maskMode?: ImageRecord['input']['maskMode']
+  maskDoc?: ImageRecord['input']['maskDoc']
   inputsSnapshot?: ImageRecord['inputsSnapshot']
   output?: ImageOutput
+  outputs?: ImageOutput[]
   estimatedUsd?: number
   actualUsd?: number | null
+  priceSource?: ImageRecord['cost']['priceSource']
+  usage?: ImageRecord['cost']['usage']
   source?: RecordSource
 }
 
@@ -55,6 +62,10 @@ function estimatedUsdOf(overrides: ImageRecordOverrides): number {
 
 function promptOf(overrides: ImageRecordOverrides): string {
   return overrides.prompt ?? 'a cat'
+}
+
+function outputsOf(overrides: ImageRecordOverrides): ImageOutput[] {
+  return overrides.outputs ?? [overrides.output ?? savedOutput()]
 }
 
 function imageRecord(overrides: ImageRecordOverrides = {}): ImageRecord {
@@ -80,25 +91,34 @@ function imageRecord(overrides: ImageRecordOverrides = {}): ImageRecord {
       quality: overrides.quality ?? 'xhigh',
       background: overrides.background ?? 'transparent',
       references: referencesOf(overrides),
+      maskPrimaryImageId: overrides.maskPrimaryImageId,
+      maskRefIds: overrides.maskRefIds,
+      maskMode: overrides.maskMode,
+      maskDoc: overrides.maskDoc,
       seed: null,
     },
     inputsSnapshot: overrides.inputsSnapshot,
     source: overrides.source,
-    outputs: [overrides.output ?? savedOutput()],
+    outputs: outputsOf(overrides),
     seedUsed: null,
     cost: {
       currency: 'USD',
       unit: 'token',
       estimatedUsd: estimatedUsdOf(overrides),
       actualUsd: actualUsdOf(overrides),
-      priceSource: 'mock',
+      priceSource: overrides.priceSource ?? 'mock',
       billed: true,
+      usage: overrides.usage,
     },
   }
 }
 
+export function imageItemsFor(overrides: ImageRecordOverrides = {}): ImageGridItem[] {
+  return imageItems(imageRecord(overrides))
+}
+
 export function imageItem(overrides: ImageRecordOverrides = {}): ImageGridItem {
-  return imageItems(imageRecord(overrides))[0] as ImageGridItem
+  return imageItemsFor(overrides)[0] as ImageGridItem
 }
 
 export function referenceSnapshot(name = 'cat.png'): NonNullable<ImageRecord['inputsSnapshot']> {

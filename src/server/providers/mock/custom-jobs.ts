@@ -4,14 +4,13 @@ import { randomUUID } from 'node:crypto'
 
 import { isNil } from 'lodash-es'
 
-import { MOCK_GENERATE_MS, MOCK_QUEUE_MS } from '@/core/constants'
 import type { UpaiJobKind, UpaiJobStatus, UpaiWaitingOn } from '@/core/protocol/upai'
+import type { DemoTimeline } from '@/core/schemas/demo-fixtures'
 
 import { globalState } from '../../global-state'
 import type { JobRef } from '../types'
 import { customMockFixtures } from './custom-fixtures'
-
-const SLOW_FACTOR = 10
+import { finishOf, percentAt, waitedMs } from './custom-job-timeline'
 
 interface CustomMockJob {
   id: string
@@ -21,6 +20,8 @@ interface CustomMockJob {
   prompt: string
   startedAt: number
   cancelledAt: number | null
+  fixture: string | null
+  timeline: DemoTimeline | null
 }
 
 export interface StartCustomMockJobParams {
@@ -29,6 +30,8 @@ export interface StartCustomMockJobParams {
   modelId: string
   prompt: string
   startedAt?: number
+  fixture?: string | null
+  timeline?: DemoTimeline | null
 }
 
 export interface StartedCustomMockJob {
@@ -46,39 +49,28 @@ export interface CustomMockJobSnapshot {
   urls: readonly string[] | null
   usageCost: number
   expiresAt: number | null
-}
-
-interface DeletedCustomMockResult {
-  jobId: string
-  kind: UpaiJobKind
+  fixture: string | null
 }
 
 const jobs = globalState<Map<string, CustomMockJob>>('customMockJobs', () => {
   return new Map()
 })
 
-const deletedResults = globalState<DeletedCustomMockResult[]>('customMockDeletedResults', () => {
-  return []
-})
-
-/** Called by the mock adapters so tests can assert the delete route. */
-export function recordCustomMockDelete(job: JobRef, kind: UpaiJobKind): void {
-  deletedResults.push({ jobId: job.jobId, kind })
-}
-
-export function deletedCustomMockResults(): readonly DeletedCustomMockResult[] {
-  return deletedResults
-}
-
-export function __resetCustomMockDeletesForTests(): void {
-  deletedResults.length = 0
-}
-
 export function startCustomMockJob(params: StartCustomMockJobParams): StartedCustomMockJob {
   const { instanceId, kind, modelId, prompt, startedAt = Date.now() } = params
   const jobId = randomUUID()
 
-  jobs.set(jobId, { id: jobId, instanceId, kind, modelId, prompt, startedAt, cancelledAt: null })
+  jobs.set(jobId, {
+    id: jobId,
+    instanceId,
+    kind,
+    modelId,
+    prompt,
+    startedAt,
+    cancelledAt: null,
+    fixture: params.fixture ?? null,
+    timeline: params.timeline ?? null,
+  })
 
   return { jobId, submittedAt: new Date(startedAt).toISOString() }
 }
@@ -96,22 +88,27 @@ export function cancelCustomMockJob(job: JobRef): void {
 export function customMockJobSnapshot(job: JobRef): CustomMockJobSnapshot {
   const stored = jobs.get(job.jobId) ?? restoredJob(job)
   const elapsed = Date.now() - stored.startedAt
+  const pendingMs = waitedMs(stored)
 
   if (!isNil(stored.cancelledAt)) {
-    return cancelledSnapshot(stored)
+    return withFixture(cancelledSnapshot(stored), stored)
   }
 
-  if (elapsed < MOCK_QUEUE_MS) {
-    return pendingSnapshot(stored)
+  if (elapsed < pendingMs) {
+    return withFixture(pendingSnapshot(stored), stored)
   }
 
-  const finish = finishMs(stored.prompt)
+  const finish = finishOf(stored)
 
   if (elapsed >= finish) {
-    return doneSnapshot(stored)
+    return withFixture(doneSnapshot(stored), stored)
   }
 
-  return runningSnapshot(elapsed, finish)
+  return withFixture(runningSnapshot({ job: stored, elapsed, finish }), stored)
+}
+
+function withFixture(snapshot: CustomMockJobSnapshot, job: CustomMockJob): CustomMockJobSnapshot {
+  return { ...snapshot, fixture: job.fixture }
 }
 
 function restoredJob(job: JobRef): CustomMockJob {
@@ -130,6 +127,8 @@ function restoredJob(job: JobRef): CustomMockJob {
     prompt: '',
     startedAt,
     cancelledAt: null,
+    fixture: null,
+    timeline: null,
   }
 }
 
@@ -150,11 +149,19 @@ function pendingSnapshot(job: CustomMockJob): CustomMockJobSnapshot {
     urls: null,
     usageCost: 0,
     expiresAt: null,
+    fixture: null,
   }
 }
 
-function runningSnapshot(elapsed: number, finish: number): CustomMockJobSnapshot {
-  const percent = percentAt(elapsed, finish)
+interface RunningSnapshotParams {
+  job: CustomMockJob
+  elapsed: number
+  finish: number
+}
+
+function runningSnapshot(params: RunningSnapshotParams): CustomMockJobSnapshot {
+  const { job, elapsed, finish } = params
+  const percent = percentAt({ job, elapsed, finish })
 
   return {
     status: 'in_progress',
@@ -166,6 +173,7 @@ function runningSnapshot(elapsed: number, finish: number): CustomMockJobSnapshot
     urls: null,
     usageCost: 0,
     expiresAt: null,
+    fixture: null,
   }
 }
 
@@ -183,6 +191,7 @@ function doneSnapshot(job: CustomMockJob): CustomMockJobSnapshot {
       urls: null,
       usageCost: 0,
       expiresAt: null,
+      fixture: null,
     }
   }
 
@@ -196,17 +205,18 @@ function doneSnapshot(job: CustomMockJob): CustomMockJobSnapshot {
     urls: completedUrls(job.id),
     usageCost: fixtures.jobs.completed.usage.cost,
     expiresAt: null,
+    fixture: null,
   }
 }
 
 function cancelledSnapshot(job: CustomMockJob): CustomMockJobSnapshot {
   const cancelElapsed = (job.cancelledAt ?? job.startedAt) - job.startedAt
-  const isQueued = cancelElapsed < MOCK_QUEUE_MS
+  const isQueued = cancelElapsed < waitedMs(job)
   let percent = 0
   let node: string | null = null
 
   if (!isQueued) {
-    percent = percentAt(cancelElapsed, finishMs(job.prompt))
+    percent = percentAt({ job, elapsed: cancelElapsed, finish: finishOf(job) })
     node = samplerNode()
   }
 
@@ -220,26 +230,8 @@ function cancelledSnapshot(job: CustomMockJob): CustomMockJobSnapshot {
     urls: null,
     usageCost: 0,
     expiresAt: null,
+    fixture: null,
   }
-}
-
-function finishMs(prompt: string): number {
-  if (prompt.includes('[fail]')) {
-    return MOCK_QUEUE_MS + Math.floor(MOCK_GENERATE_MS / 2)
-  }
-
-  if (prompt.includes('[slow]')) {
-    return MOCK_QUEUE_MS + MOCK_GENERATE_MS * SLOW_FACTOR
-  }
-
-  return MOCK_QUEUE_MS + MOCK_GENERATE_MS
-}
-
-function percentAt(elapsed: number, finish: number): number {
-  const span = Math.max(finish - MOCK_QUEUE_MS, 1)
-  const ratio = (elapsed - MOCK_QUEUE_MS) / span
-
-  return Math.min(99, Math.max(0, Math.floor(ratio * 99)))
 }
 
 function samplerNode(): string {

@@ -2,6 +2,11 @@ import { GUIDE_BASE, type ProviderDescriptor } from './types'
 
 export const OPENROUTER_CREDITS_URL = 'https://openrouter.ai/settings/credits'
 
+/**
+ * Shown while a request to OpenRouter fails at the network level.
+ */
+export const OPENROUTER_UNREACHABLE_REASON = 'OpenRouter is not reachable. Check your connection.'
+
 export const OPENROUTER_DESCRIPTOR = {
   id: 'openrouter',
   label: 'OpenRouter',

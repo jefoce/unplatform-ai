@@ -2,7 +2,6 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 
-import { REFERENCE_LIMIT_REACHED } from '@/features/generator/reference-rules'
 import { ReferencesBox } from '@/features/generator/references/ReferencesBox'
 import { useGeneratorStore } from '@/features/generator/store/store'
 import { closeMediaPicker, useMediaPickerStore } from '@/features/media-picker/picker/store'
@@ -48,10 +47,10 @@ describe('video reference picker cap', () => {
       favorite: false,
     })
 
-    expect(reason).toBe(REFERENCE_LIMIT_REACHED)
+    expect(reason).toBe('This model takes up to 10 references.')
 
     const uploadReason = request.mode.canAdd(upload('image-extra', 'image'))
 
-    expect(uploadReason).toBe(REFERENCE_LIMIT_REACHED)
+    expect(uploadReason).toBe('This model takes up to 10 references.')
   })
 })

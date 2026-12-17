@@ -73,6 +73,7 @@ const HealthSchema = z
     pid: z.number(),
     version: z.string().nullable(),
     desktop: z.boolean(),
+    demo: z.boolean(),
     ready: z.boolean(),
     generating: z.number(),
     customVideo: z.number(),
@@ -82,6 +83,7 @@ const HealthSchema = z
     uploading: z.number(),
     grace: z.number(),
     rssMb: z.number(),
+    childRssMb: z.number(),
   })
   .strict()
 

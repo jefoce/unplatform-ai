@@ -138,10 +138,14 @@ export function popoverSide(params: PopoverSideParams): 'top' | 'right' | 'botto
   return 'bottom'
 }
 
+/**
+ * Minimum width for the popover body. The measured content width fills the
+ * floor and the viewport clamp is applied in the layout effect.
+ */
 export function contentWidth(isBar: boolean): string {
   if (isBar) {
-    return 'w-96'
+    return 'min-w-96'
   }
 
-  return 'w-80'
+  return 'min-w-80'
 }

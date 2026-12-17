@@ -1,5 +1,5 @@
 export const PRESET_IDS =
-  /^(wan-3\.0|wan-3\.0-prime|seedance-2\.0|seedance-2\.5|gemini-2\.5-flash-image|gemini-3-pro-image|gemini-3\.1-flash-image|gemini-3\.1-flash-lite-image|gemini-nano-banana-2\.1|seedream-5-0-flash|seedream-5-0-lite|seedream-5-0-pro|gpt-image-2|gpt-image-2\.5-flare|gpt-image-2\.5-sunburst|flux-3-image-klein)$/
+  /^(wan-3\.0|wan-3\.0-prime|happywan|seedance-2\.0|seedance-2\.0-mini|seedance-2\.5|seedance-2\.5-flash|gemini-2\.5-flash-image|gemini-3-pro-image|gemini-3\.1-flash-image|gemini-3\.1-flash-lite-image|gemini-nano-banana-2\.1|gemini-nano-banana-3|minimax-h3|minimax-h3-image|flux-3-1-video|flux-3-1-image|flux-3-image-klein|gemini-omni-1\.2-flash|seedream-5-0-flash|seedream-5-0-lite|seedream-5-0-pro|seedream-5-5|gpt-image-2|gpt-image-2\.5-flare|gpt-image-2\.5-sunburst|gpt-image-2\.6-flare|gpt-image-2\.6-sunburst)$/
 
 export const restrict = (...groups) => ['error', ...groups.flat()]
 

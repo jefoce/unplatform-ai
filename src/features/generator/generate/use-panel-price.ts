@@ -20,6 +20,7 @@ interface PriceFields {
   price: number | null
   listPrice: number | null
   discount: number
+  isApproximate: boolean
 }
 
 /** Price-only body. Prompt and seed never reach the estimate key. */
@@ -32,13 +33,14 @@ function priceJson(draft: PriceDraft): string {
 /** Price fields for one quote, dropped when its key failed. */
 function priceFields(data: GenerationEstimate | undefined, isFailed: boolean): PriceFields {
   if (isFailed) {
-    return { price: null, listPrice: null, discount: 0 }
+    return { price: null, listPrice: null, discount: 0, isApproximate: false }
   }
 
   return {
     price: data?.estimatedUsd ?? null,
     listPrice: data?.listUsd ?? null,
     discount: data?.discount ?? 0,
+    isApproximate: data?.isApproximate ?? false,
   }
 }
 
@@ -69,7 +71,9 @@ export function usePanelPrice(isEnabled: boolean) {
     revalidateOnFocus: false,
     revalidateIfStale: false,
     keepPreviousData: true,
-    shouldRetryOnError: false,
+    // A failed quote leaves the submit gate on "Price unavailable" for good, so retry it.
+    shouldRetryOnError: true,
+    errorRetryCount: 2,
   })
 
   const isDebouncePending = json !== debouncedJson

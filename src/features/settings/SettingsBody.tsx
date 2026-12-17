@@ -11,9 +11,11 @@ import { formatBytes } from '@/lib/format'
 import { Button } from '@/ui/Button'
 
 import { CustomEndpointSection } from './CustomEndpointSection'
+import { EngineSection } from './EngineSection'
 import { KeyLimitHint } from './KeyLimitHint'
 import { SecretSection } from './SecretSection'
 import type { SettingsSection } from './settings-store'
+import { StorageSection } from './storage-section'
 import type { SettingsDraft } from './use-settings-draft'
 
 const STORAGE_DESCRIPTION = 'optional: needed for video/audio refs on some models'
@@ -52,7 +54,7 @@ export function SettingsBody(props: SettingsBodyProps) {
 
   if (!isEmpty(status?.loadError)) {
     return (
-      <div className="flex items-start justify-between gap-3 rounded-lg border border-danger/40 bg-danger/10 p-3">
+      <div className="flex items-start justify-between gap-3 rounded-control border border-danger/40 bg-danger/10 p-3">
         <p className="text-xs text-danger">{status?.loadError}</p>
         <Button size="sm" variant="outline" loading={isRetrying} onClick={draft.onRetry}>
           Retry
@@ -116,6 +118,10 @@ export function SettingsBody(props: SettingsBodyProps) {
           />
         )
       })}
+
+      <StorageSection sectionRef={sectionRefs.storage} />
+
+      <EngineSection sectionRef={sectionRefs.engine} />
 
       {appSection}
     </>

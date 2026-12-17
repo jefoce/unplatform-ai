@@ -65,7 +65,7 @@ function expectClosed(): Promise<void> {
 describe('single-choice pickers close on pick', () => {
   it('closes the duration popover after a quick chip', async () => {
     render(<DurationPopover />)
-    const dialog = open('5s')
+    const dialog = open('Duration 5s')
 
     fireEvent.click(within(dialog).getByRole('button', { name: '10s' }))
 
@@ -89,7 +89,7 @@ describe('single-choice pickers close on pick', () => {
     })
 
     render(<DurationPopover />)
-    const dialog = open('5s')
+    const dialog = open('Duration 5s')
     const thumb = within(dialog).getByRole('slider')
 
     Object.assign(thumb, {
@@ -110,7 +110,7 @@ describe('single-choice pickers close on pick', () => {
 
   it('closes the aspect ratio popover after a pick', async () => {
     render(<AspectRatioPopover />)
-    const dialog = open('16:9')
+    const dialog = open('Aspect ratio 16:9')
 
     fireEvent.click(within(dialog).getByRole('button', { name: '4:3' }))
 
@@ -120,7 +120,7 @@ describe('single-choice pickers close on pick', () => {
 
   it('closes the resolution popover after a pick', async () => {
     render(<ResolutionPopover />)
-    const dialog = open('1080p')
+    const dialog = open('Resolution 1080p')
 
     fireEvent.click(within(dialog).getByRole('button', { name: /^720p/ }))
 

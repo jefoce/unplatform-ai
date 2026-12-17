@@ -1,8 +1,13 @@
+/* eslint-disable max-lines -- upai/1 schemas stay in one module */
+
+import { isString } from 'lodash-es'
 import { z } from 'zod'
 
-import { isOneOf } from '../guards'
-
-/** upai/1 wire schemas. Source revision lives in docs/protocol/upai-1/SOURCE. */
+import { SEED_MAX } from '../constants'
+import { isOneOf, isRecord } from '../guards'
+import { UpaiCountSchema } from './upai-count'
+import { UpaiMasksSchema } from './upai-masks'
+import { UpaiJobOutputSchema, UpaiRestoreLabelSchema, UpaiToolOptionSchema } from './upai-tools'
 
 const UUID_V4_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/
 
@@ -35,7 +40,6 @@ export const UPAI_ERROR_CODES = [
 
 export type UpaiErrorCode = (typeof UPAI_ERROR_CODES)[number]
 
-/** Narrows a wire code to one this client knows. */
 export function isUpaiErrorCode(code: string): code is UpaiErrorCode {
   return isOneOf(UPAI_ERROR_CODES, code)
 }
@@ -107,11 +111,7 @@ export const UpaiReferenceLimitSchema = z
 
 export type UpaiReferenceLimit = z.infer<typeof UpaiReferenceLimitSchema>
 
-export const UpaiReferenceLimitsSchema = z
-  .object({
-    image: UpaiReferenceLimitSchema,
-  })
-  .loose()
+export const UpaiReferenceLimitsSchema = z.object({ image: UpaiReferenceLimitSchema }).loose()
 
 export type UpaiReferenceLimits = z.infer<typeof UpaiReferenceLimitsSchema>
 
@@ -147,10 +147,6 @@ export const UpaiSizeMapSchema = z.record(z.string(), z.record(z.string(), z.str
 
 export type UpaiSizeMap = z.infer<typeof UpaiSizeMapSchema>
 
-export const UpaiCountSchema = z.object({ max: z.number().int().min(0) }).loose()
-
-export type UpaiCount = z.infer<typeof UpaiCountSchema>
-
 export const UpaiCapabilitiesSchema = z
   .object({
     prompt: UpaiPromptSchema,
@@ -170,6 +166,9 @@ export const UpaiCapabilitiesSchema = z
     frame_rule: UpaiFrameRuleSchema.optional(),
     audio_output: z.boolean().optional(),
     count: UpaiCountSchema.optional(),
+    masks: UpaiMasksSchema.optional(),
+    tool_options: z.array(UpaiToolOptionSchema).optional(),
+    restore: UpaiRestoreLabelSchema.optional(),
   })
   .loose()
 
@@ -189,22 +188,86 @@ export const UpaiModelSchema = z
     name: z.string(),
     description: z.string(),
     kind: z.enum(UPAI_JOB_KINDS),
-    status: z.enum(UPAI_MODEL_STATUSES),
+    // A status this client does not know still reaches the UI, which shows it neutral.
+    status: z.string(),
     status_reason: z.string().nullable(),
     updated_at: z.string(),
     pricing: UpaiPricingSchema,
     capabilities: UpaiCapabilitiesSchema,
     workflow: UpaiWorkflowSchema.nullish(),
+    role: z.string().optional(), // Present only on tool models.
+    input_kind: z.string().optional(), // Present only on tool models.
+    output_kind: z.string().optional(), // Present only on tool models.
   })
   .loose()
 
 export type UpaiModel = z.infer<typeof UpaiModelSchema>
 
+export const UpaiSkippedModelSchema = z.object({ id: z.string(), reason: z.string() })
+
+export type UpaiSkippedModel = z.infer<typeof UpaiSkippedModelSchema>
+
+export interface ParsedUpaiModels {
+  models: readonly UpaiModel[]
+  skipped: readonly UpaiSkippedModel[]
+}
+
+function skippedModelId(entry: unknown): string {
+  if (!isRecord(entry) || !isString(entry.id)) {
+    return '(missing)'
+  }
+
+  return entry.id
+}
+
+function issuePathText(path: readonly PropertyKey[]): string {
+  if (path.length === 0) {
+    return '(root)'
+  }
+
+  return path.join('.')
+}
+
+/**
+ * Parses each model on its own and keeps the id and reason of a dropped entry.
+ */
+export function parseUpaiModelEntries(entries: readonly unknown[]): ParsedUpaiModels {
+  const models: UpaiModel[] = []
+  const skipped: UpaiSkippedModel[] = []
+
+  for (const entry of entries) {
+    const parsed = UpaiModelSchema.safeParse(entry)
+
+    if (parsed.success) {
+      models.push(parsed.data)
+      continue
+    }
+
+    const id = skippedModelId(entry)
+
+    const reason = parsed.error.issues
+      .map((issue) => {
+        return `${issuePathText(issue.path)}: ${issue.message}`
+      })
+      .join(', ')
+
+    skipped.push({ id, reason })
+  }
+
+  return { models, skipped }
+}
+
+// An entry malformed in any other field is dropped, so one bad model cannot hide the rest.
 export const UpaiModelListSchema = z
   .object({
-    data: z.array(UpaiModelSchema),
+    data: z.array(z.unknown()),
   })
   .loose()
+  .transform((list) => {
+    const { models, skipped } = parseUpaiModelEntries(list.data)
+
+    return { ...list, data: [...models], skipped }
+  })
 
 export type UpaiModelList = z.infer<typeof UpaiModelListSchema>
 
@@ -225,6 +288,8 @@ export const UpaiHealthSchema = z
     max_inline_bytes: z.number().int().min(0).optional(),
     disk_free_bytes: z.number().int().min(0).optional(),
     result_delete: z.boolean().optional(),
+    features: z.array(z.string()).optional(), // Absent on old packs.
+    feature_warnings: z.array(z.string()).default([]),
   })
   .loose()
 
@@ -251,14 +316,14 @@ export type UpaiJobUsage = z.infer<typeof UpaiJobUsageSchema>
 export const UpaiJobSchema = z
   .object({
     id: z.string().regex(UUID_V4_PATTERN),
-    // A future kind is ignored, no code branches on it.
     kind: z.string(),
     model: z.string(),
     // A future status stays pending, so a new value cannot fail or finish a job.
     status: z.enum(UPAI_JOB_STATUSES).catch('pending'),
     progress: UpaiJobProgressSchema.nullable(),
-    seed: z.number().int().min(0).max(2147483647).nullable(),
+    seed: z.number().int().min(0).max(SEED_MAX).nullable(),
     urls: z.array(z.url()).nullable(),
+    outputs: z.array(UpaiJobOutputSchema).optional(),
     error: z.string().nullable(),
     usage: UpaiJobUsageSchema,
     created_at: z.string(),
@@ -274,7 +339,6 @@ export const UpaiErrorDetailsSchema = z.record(z.string(), z.unknown())
 
 export type UpaiErrorDetails = z.infer<typeof UpaiErrorDetailsSchema>
 
-/** A future code still parses, so the raw text stays in the record. */
 export const UpaiErrorSchema = z
   .object({
     code: z.string(),

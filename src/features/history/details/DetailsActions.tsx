@@ -1,10 +1,12 @@
 'use client'
 
 import { isNil } from 'lodash-es'
-import { Trash2 } from 'lucide-react'
+import { Timer, Trash2 } from 'lucide-react'
 
 import type { FriendlyError } from '@/core/provider-errors/types'
+import type { EditVersion } from '@/core/schemas/edit-stack'
 import type { GenerationRecord } from '@/core/schemas/generation-record'
+import { ErrorDetailsPopover } from '@/features/shared/ErrorDetailsPopover'
 import { closeViewers } from '@/features/viewers/close-viewers'
 import { videoItem } from '@/lib/feed/output-items'
 import { formatDate } from '@/lib/format'
@@ -21,15 +23,30 @@ import {
   toggleFavorite,
 } from '../actions/record-actions'
 import { recordError } from '../actions/record-view'
-import { ErrorDetailsPopover } from '../status/ErrorDetailsPopover'
-import { totalTime } from './details-info'
+import {
+  detailsCreatedAt,
+  versionRunSource,
+  videoTimeDisplay,
+  type VideoTimeKind,
+} from './details-time'
 import { DetailsActionButtons } from './DetailsActionButtons'
+import { useVersionRun } from './use-version-run'
 
 interface DetailsActionsProps {
   record: GenerationRecord
+  version: EditVersion | null
   isActive: boolean
   now: number
   onDeleted?: () => void
+}
+
+/** Hover text for the finished run time and the live run clock. */
+function timeDisplayTitle(kind: VideoTimeKind): string {
+  if (kind === 'done') {
+    return 'Generation time'
+  }
+
+  return 'Generation time so far'
 }
 
 /** Friendly error for failed records, null for every other status. */
@@ -73,12 +90,14 @@ function useDetailsFooter(params: DetailsFooterParams) {
 
 /** Timestamps on the left, hover actions on the right, delete dialog for failed records. */
 export function DetailsActions(props: DetailsActionsProps) {
-  const { record, isActive, now } = props
+  const { record, version, isActive, now } = props
   const confirmDialog = useBoolean()
   const { friendly, handleDownload, handleFavorite, reuse } = useDetailsFooter(props)
 
   const isFailed = record.status === 'failed'
-  const timeNow = isActive ? now : undefined
+  const timeNow = isActive ? now : null
+  const run = useVersionRun(versionRunSource(record, version))
+  const timeDisplay = videoTimeDisplay({ record, version, now: timeNow, run })
 
   const handleDelete = async () => {
     await deleteRecord(record)
@@ -88,14 +107,23 @@ export function DetailsActions(props: DetailsActionsProps) {
     <>
       <div className="relative mt-auto h-6 shrink-0">
         <div className="flex h-6 items-center justify-between text-xs text-fg-2 transition-opacity duration-150 group-hover/card:pointer-events-none group-hover/card:opacity-0 group-has-focus-visible/card:pointer-events-none group-has-focus-visible/card:opacity-0 group-has-data-[state=open]/card:pointer-events-none group-has-data-[state=open]/card:opacity-0">
-          <span>{formatDate(record.createdAt)}</span>
-          <span className="tabular-nums">{totalTime(record, timeNow)}</span>
+          <span>{formatDate(detailsCreatedAt(record.createdAt, version))}</span>
+          {!isNil(timeDisplay) && (
+            <span
+              data-video-time={timeDisplay.kind}
+              className="inline-flex items-center gap-1 tabular-nums"
+              title={timeDisplayTitle(timeDisplay.kind)}
+            >
+              {timeDisplay.kind === 'done' && <Timer size={12} aria-hidden />}
+              {timeDisplay.text}
+            </span>
+          )}
         </div>
         <div className="pointer-events-none absolute inset-0 flex h-6 items-center gap-1.5 opacity-0 transition-opacity duration-150 group-hover/card:pointer-events-auto group-hover/card:opacity-100 group-has-focus-visible/card:pointer-events-auto group-has-focus-visible/card:opacity-100 group-has-data-[state=open]/card:pointer-events-auto group-has-data-[state=open]/card:opacity-100">
           <Button
             size="sm"
             variant="ghost"
-            className="h-5.5 rounded-md px-4 text-xxs font-semibold text-fg hover:bg-hover"
+            className="h-5.5 rounded-chip px-4 text-xxs font-semibold text-fg hover:bg-hover"
             onClick={reuse.run}
           >
             Reuse
@@ -103,7 +131,7 @@ export function DetailsActions(props: DetailsActionsProps) {
           {!isNil(friendly) && (
             <ErrorDetailsPopover
               error={friendly}
-              className="h-5.5 rounded-md px-4 text-xxs font-semibold text-fg"
+              className="h-5.5 rounded-chip px-4 text-xxs font-semibold text-fg"
             />
           )}
           <DetailsActionButtons
@@ -116,7 +144,7 @@ export function DetailsActions(props: DetailsActionsProps) {
               type="button"
               aria-label="Remove"
               onClick={confirmDialog.on}
-              className="ml-auto inline-flex h-6 w-7.5 items-center justify-center rounded-lg text-danger transition hover:bg-danger/10"
+              className="ml-auto inline-flex h-6 w-7.5 items-center justify-center rounded-control text-danger transition hover:bg-danger/10"
             >
               <Trash2 size={14} aria-hidden />
             </button>
@@ -126,7 +154,7 @@ export function DetailsActions(props: DetailsActionsProps) {
               item={videoItem(record)}
               onDeleted={props.onDeleted}
               variant="panel"
-              className="ml-auto h-6 w-7.5 rounded-lg border-0"
+              className="ml-auto h-6 w-7.5 rounded-control border-0"
             />
           )}
         </div>

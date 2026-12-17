@@ -4,7 +4,12 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-li
 import { isNil } from 'lodash-es'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { CATALOG_CHECKING_REASON, type CatalogEntry, type ModelCatalog } from '@/core/catalog'
+import {
+  CATALOG_CHECKING_REASON,
+  CATALOG_STALE_REASON,
+  type CatalogEntry,
+  type ModelCatalog,
+} from '@/core/catalog'
 import { IMAGE_PRESETS } from '@/core/presets/image'
 import type { ImagePreset } from '@/core/presets/image/types'
 import type { VideoPreset } from '@/core/presets/video/types'
@@ -12,6 +17,7 @@ import { ModelPicker } from '@/features/generator/model/ModelPicker'
 import { rememberPresetTitle } from '@/features/generator/model/preset-title'
 import { useGeneratorStore } from '@/features/generator/store/store'
 import { useImageGeneratorStore } from '@/features/image-generator/store'
+import { resetReuseSwaps } from '@/features/shared/reuse-swap'
 import { refreshCatalog, useCatalog } from '@/lib/api/catalog'
 
 import { getPreset } from '../src/core/presets'
@@ -25,6 +31,14 @@ vi.mock('@/lib/api/catalog', () => {
 
 const mockCatalog = vi.mocked(useCatalog)
 const mockRefresh = vi.mocked(refreshCatalog)
+
+const toastMock = vi.hoisted(() => {
+  return { info: vi.fn(), error: vi.fn() }
+})
+
+vi.mock('sonner', () => {
+  return { toast: toastMock }
+})
 
 class Observer {
   observe() {}
@@ -106,15 +120,24 @@ function entry(params: {
   }
 }
 
-function catalogOf(entries: CatalogEntry[]): ModelCatalog {
-  return { entries, fetchedAt: '2026-01-01T00:00:00.000Z' }
+function catalogOf(
+  entries: CatalogEntry[],
+  toolModelPresetIds: readonly string[] = [],
+  endpointNotices: ModelCatalog['endpointNotices'] = [],
+): ModelCatalog {
+  return {
+    entries,
+    fetchedAt: '2026-01-01T00:00:00.000Z',
+    toolModelPresetIds,
+    endpointNotices,
+  }
 }
 
 const AVAILABLE = entry({ preset: customPreset('custom.cu1.wan22', 'Wan 2.2 I2V') })
 
 const STALE = entry({
   preset: customPreset('custom.cu1.flux', 'Flux Dev'),
-  reason: 'Workflow changed in ComfyUI since the last save',
+  reason: CATALOG_STALE_REASON,
 })
 
 const UNREACHABLE = entry({
@@ -143,9 +166,13 @@ const INVALID = entry({
   reason: 'This workflow cannot run in ComfyUI.',
 })
 
-function useEntries(entries: CatalogEntry[]): void {
+function useEntries(
+  entries: CatalogEntry[],
+  toolModelPresetIds: readonly string[] = [],
+  endpointNotices: ModelCatalog['endpointNotices'] = [],
+): void {
   mockCatalog.mockReturnValue({
-    catalog: catalogOf(entries),
+    catalog: catalogOf(entries, toolModelPresetIds, endpointNotices),
     isLoading: false,
     isValidating: false,
   })
@@ -159,7 +186,10 @@ beforeEach(() => {
   })
 
   mockRefresh.mockReset()
-  mockRefresh.mockResolvedValue(undefined)
+  mockRefresh.mockResolvedValue(catalogOf([]))
+  toastMock.info.mockReset()
+  toastMock.error.mockReset()
+  resetReuseSwaps()
 
   useGeneratorStore.setState({
     presetId: 'wan-3.0',
@@ -228,6 +258,14 @@ describe('custom model picker', () => {
     expect(handleSelect).toHaveBeenCalledWith(STALE.presetId)
   })
 
+  it('shows the stale fix hint on the selected model card', () => {
+    useEntries([STALE])
+
+    render(<ModelPicker selectedId={STALE.presetId} />)
+
+    expect(screen.getByLabelText(CATALOG_STALE_REASON)).toBeTruthy()
+  })
+
   it('drops the stale warning when the same model turns ready', () => {
     const ready = entry({ preset: customPreset(STALE.presetId, 'Flux Dev') })
 
@@ -243,18 +281,38 @@ describe('custom model picker', () => {
     expect(within(screen.getByRole('dialog')).queryByLabelText(STALE.reason ?? '')).toBeNull()
   })
 
-  it('disables an unreachable row and hides a missing one', () => {
+  it('disables an unreachable row and keeps a missing row marked not served', () => {
     useEntries([AVAILABLE, UNREACHABLE, MISSING])
 
     render(<ModelPicker />)
     const dialog = openPicker()
 
     const unreachable = within(dialog).getByRole('button', { name: /SDXL Turbo/ })
+    const title = unreachable.querySelector('span.truncate')
+    const badge = unreachable.querySelector('[data-endpoint-badge]')
 
     expect((unreachable as HTMLButtonElement).disabled).toBe(true)
     expect(unreachable.textContent).toContain('(unreachable)')
-    expect(within(unreachable).getByText(UNREACHABLE.reason ?? '')).toBeTruthy()
-    expect(within(dialog).queryByText('Gone Workflow')).toBeNull()
+    expect(within(unreachable).queryByText(UNREACHABLE.reason ?? '')).toBeNull()
+    expect(title?.getAttribute('title')).toBe(UNREACHABLE.reason)
+    expect(badge?.closest('[data-model-icon]')).not.toBeNull()
+    expect(title?.closest('[data-model-icon]')).toBeNull()
+
+    const missing = within(dialog).getByRole('button', { name: /Gone Workflow/ })
+
+    expect((missing as HTMLButtonElement).disabled).toBe(true)
+    expect(missing.textContent).toContain('Not served right now')
+    expect(within(dialog).getByText(/Gone Workflow/)).toBeTruthy()
+  })
+
+  it('shows the connected empty endpoint hint in the picker', () => {
+    const message = 'Connected, but ComfyUI serves no models. Check the UPAI workflows in ComfyUI.'
+
+    useEntries([], [], [{ endpointId: 'cu1', badge: 'CU1', message }])
+
+    render(<ModelPicker />)
+
+    expect(within(openPicker()).getByText(message)).toBeTruthy()
   })
 
   it('disables a checking row without a reason line or note', () => {
@@ -287,7 +345,8 @@ describe('custom model picker', () => {
 
     expect((row as HTMLButtonElement).disabled).toBe(true)
     expect(row.textContent).toContain('(unreachable)')
-    expect(within(row).getByText(unreachable.reason ?? '')).toBeTruthy()
+    expect(within(row).queryByText(unreachable.reason ?? '')).toBeNull()
+    expect(row.querySelector('span.truncate')?.getAttribute('title')).toBe(unreachable.reason)
   })
 
   it('uses the endpoint perRun override and hides a local zero price', () => {
@@ -312,6 +371,26 @@ describe('custom model picker', () => {
     expect(screen.getByRole('button', { name: /Model/ }).textContent).toContain(
       '[CU1] Gone Workflow',
     )
+  })
+
+  it('replaces a stored tool model with the default model and toasts', async () => {
+    const toolId = 'custom.cu1.core-upscale-video'
+
+    useEntries([AVAILABLE], [toolId])
+
+    useGeneratorStore.setState({
+      presetId: toolId,
+      modelTitle: 'SeedVR2 7B',
+      modelBadge: 'CU1',
+    })
+
+    render(<ModelPicker />)
+
+    await waitFor(() => {
+      expect(useGeneratorStore.getState().presetId).toBe('wan-3.0')
+    })
+
+    expect(toastMock.info).toHaveBeenCalledTimes(1)
   })
 
   it('shows the saved title and badge while the catalog loads', () => {
@@ -438,6 +517,53 @@ describe('custom model picker', () => {
 
     expect(mockRefresh).toHaveBeenCalledTimes(2)
     expect(mockRefresh).toHaveBeenLastCalledWith({ isForce: true })
+  })
+
+  it('shows the refresh error when the endpoint is unreachable', async () => {
+    useEntries([AVAILABLE])
+
+    mockRefresh.mockResolvedValue({
+      ...catalogOf([]),
+      refreshError: 'ComfyUI is not reachable.',
+    })
+
+    render(<ModelPicker />)
+    openPicker()
+
+    const refresh = screen.getByRole('button', { name: 'Refresh models' })
+
+    await waitFor(() => {
+      expect((refresh as HTMLButtonElement).disabled).toBe(false)
+    })
+
+    fireEvent.click(refresh)
+
+    await waitFor(() => {
+      expect(toastMock.error).toHaveBeenCalledWith('ComfyUI is not reachable.')
+    })
+  })
+
+  it('marks the active video tool row as selected', () => {
+    useEntries([AVAILABLE])
+
+    render(<ModelPicker activeTool="upscale" onSelectTool={handleNoop} />)
+    fireEvent.click(screen.getByRole('button', { name: /Upscale/ }))
+    const dialog = screen.getByRole('dialog')
+    const tool = dialog.querySelector('[data-tool-picker-row="upscale"]')
+
+    expect(tool?.getAttribute('aria-pressed')).toBe('true')
+  })
+
+  it('marks the active image tool row as selected', () => {
+    useEntries([AVAILABLE])
+    useImageGeneratorStore.setState({ presetId: 'gemini-3.1-flash-image' })
+
+    render(<ModelPicker kind="image" activeTool="upscale" onSelectTool={handleNoop} />)
+    fireEvent.click(screen.getByRole('button', { name: /Upscale/ }))
+    const dialog = screen.getByRole('dialog')
+    const tool = dialog.querySelector('[data-tool-picker-row="upscale"]')
+
+    expect(tool?.getAttribute('aria-pressed')).toBe('true')
   })
 })
 

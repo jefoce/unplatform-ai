@@ -3,6 +3,7 @@ import { cleanup, render } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { HistoryModalMedia } from '@/features/history/list/HistoryModalMedia'
+import { useHistoryViewerStore } from '@/features/shared/history-viewer-store'
 
 import { imageItemsOf } from './helpers/image-history'
 import { required } from './helpers/required'
@@ -39,6 +40,7 @@ function ratioOf(width: number, height: number): string {
 }
 
 beforeEach(() => {
+  useHistoryViewerStore.getState().close()
   vi.stubGlobal('ResizeObserver', Observer)
   vi.stubGlobal('IntersectionObserver', Observer)
 })
@@ -58,9 +60,29 @@ describe('viewer image box', () => {
     const { box, image } = renderMedia(item)
 
     expect(box.style.aspectRatio).toBe(ratioOf(width, height))
-    expect(box.className).toContain('rounded-xl')
+    expect(box.className).toContain('rounded-card')
     expect(image.className).toContain('size-full')
     expect(image.className).toContain('object-cover')
     expect(image.getAttribute('alt')).toBe(item.prompt)
+  })
+})
+
+describe('viewer image preview thumb', () => {
+  it('fetches no second thumb when the viewer opened without a grid placeholder', () => {
+    useHistoryViewerStore.getState().navigate(OUTPUT_ID)
+
+    const { box } = renderMedia(base)
+
+    expect(box.querySelector('img[aria-hidden="true"]')).toBeNull()
+  })
+
+  it('paints the cached grid thumb when the tile passed one', () => {
+    useHistoryViewerStore.getState().open(OUTPUT_ID, '/api/thumbs/grid-640.webp')
+
+    const { box } = renderMedia(base)
+
+    expect(box.querySelector('img[aria-hidden="true"]')?.getAttribute('src')).toBe(
+      '/api/thumbs/grid-640.webp',
+    )
   })
 })

@@ -24,6 +24,8 @@ export const CustomEndpointLastHealthSchema = z
     authRequired: z.boolean(),
     maxUploadBytes: z.number().int().min(0).default(0),
     resultDelete: z.boolean().default(false),
+    features: z.array(z.string()).optional(),
+    featureWarnings: z.array(z.string()).optional(),
     checkedAt: z.string(),
   })
   .loose()
@@ -39,6 +41,7 @@ export const CustomEndpointSchema = z
     enabled: z.boolean().default(true),
     pricing: CustomEndpointPricingSchema.default({ mode: 'model', usd: 0 }),
     instanceId: z.string().nullable().default(null),
+    instanceReset: z.boolean().optional(),
     lastHealth: CustomEndpointLastHealthSchema.nullable().default(null),
   })
   .loose()

@@ -16,7 +16,7 @@ process.env.APP_TOKEN = 'c'.repeat(64)
 
 const { POST } = await import('@/app/api/generations/batch/route')
 
-const downloads = path.join(root, 'downloads')
+const videos = path.join(root, 'videos')
 
 function record(
   id: string,
@@ -60,8 +60,8 @@ function record(
 }
 
 async function write(record: GenerationRecord): Promise<void> {
-  await writeFile(path.join(downloads, `${record.id}.json`), JSON.stringify(record))
-  await writeFile(path.join(downloads, `${record.id}.mp4`), 'video')
+  await writeFile(path.join(videos, `${record.id}.json`), JSON.stringify(record))
+  await writeFile(path.join(videos, `${record.id}.mp4`), 'video')
 }
 
 const batchRequest = (body: unknown): Request => {
@@ -78,7 +78,7 @@ const batchRequest = (body: unknown): Request => {
 }
 
 beforeAll(async () => {
-  await mkdir(downloads, { recursive: true })
+  await mkdir(videos, { recursive: true })
 })
 
 describe('POST /api/generations/batch', () => {
@@ -98,7 +98,7 @@ describe('POST /api/generations/batch', () => {
     expect(response.status).toBe(200)
     expect(body.done).toEqual([first.id, second.id])
     expect(body.skipped).toEqual([])
-    const saved = JSON.parse(await readFile(path.join(downloads, `${first.id}.json`), 'utf8'))
+    const saved = JSON.parse(await readFile(path.join(videos, `${first.id}.json`), 'utf8'))
 
     expect(saved.favorite).toBe(true)
   })
@@ -119,8 +119,8 @@ describe('POST /api/generations/batch', () => {
 
     expect(body.done).toEqual([done.id])
     expect(body.skipped).toEqual([{ id: active.id, reason: 'active' }])
-    await expect(stat(path.join(downloads, `${done.id}.json`))).rejects.toThrow()
-    expect((await stat(path.join(downloads, `${active.id}.json`))).isFile()).toBe(true)
+    await expect(stat(path.join(videos, `${done.id}.json`))).rejects.toThrow()
+    expect((await stat(path.join(videos, `${active.id}.json`))).isFile()).toBe(true)
   })
 
   it('cancels and deletes a record still in grace', async () => {
@@ -134,7 +134,7 @@ describe('POST /api/generations/batch', () => {
     const body = (await response.json()) as { done: string[] }
 
     expect(body.done).toEqual([grace.id])
-    await expect(stat(path.join(downloads, `${grace.id}.json`))).rejects.toThrow()
+    await expect(stat(path.join(videos, `${grace.id}.json`))).rejects.toThrow()
   })
 
   it('rejects invalid ids', async () => {

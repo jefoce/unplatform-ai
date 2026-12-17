@@ -36,7 +36,7 @@
       "icons/icon.icns",
       "icons/icon.ico"
     ],
-    "externalBin": ["binaries/unplatform-ai-server", "binaries/ffmpeg"],
+    "externalBin": ["binaries/unplatform-ai-server", "binaries/unplatform-ai-ffmpeg"],
     "resources": {
       "resources/server-archive/": "",
       "resources/THIRD_PARTY_NOTICES.md": "THIRD_PARTY_NOTICES.md",

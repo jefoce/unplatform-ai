@@ -12,7 +12,7 @@ import { copyUnique } from '@/server/fs/export-files'
 import { errorResponse } from '@/server/http'
 import { getImage, imageOutputFile } from '@/server/repos/images'
 import { assertLocalRequest } from '@/server/request-guard'
-import { runExportBatch } from '@/server/services/export-batch'
+import { runExportBatch } from '@/server/services/export-service'
 
 const ExportRefSchema = ImageOutputRefSchema.extend({ outputId: z.uuid() })
 

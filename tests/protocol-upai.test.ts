@@ -5,7 +5,7 @@ import path from 'node:path'
 
 import { isNil, isString, omit } from 'lodash-es'
 import { describe, expect, it } from 'vitest'
-import type { ZodType } from 'zod'
+import type { ZodObject, ZodType } from 'zod'
 
 import { isRecord } from '../src/core/guards'
 import {
@@ -16,8 +16,6 @@ import {
   UPAI_WAITING_ON,
   type UpaiCapabilities,
   UpaiCapabilitiesSchema,
-  type UpaiCount,
-  UpaiCountSchema,
   type UpaiCreatedJob,
   UpaiCreatedJobSchema,
   type UpaiDuration,
@@ -72,10 +70,22 @@ import {
   type UpaiWorkflow,
   UpaiWorkflowSchema,
 } from '../src/core/protocol/upai'
+import { type UpaiCount, UpaiCountSchema } from '../src/core/protocol/upai-count'
+import { UpaiMasksSchema } from '../src/core/protocol/upai-masks'
+import {
+  type UpaiCreateJobRequest,
+  UpaiCreateJobRequestSchema,
+  type UpaiJobOutput,
+  UpaiJobOutputSchema,
+  UpaiRequestMaskSchema,
+  UpaiRestoreLabelSchema,
+  UpaiToolOptionSchema,
+} from '../src/core/protocol/upai-tools'
 
 type ProtocolTypes = readonly [
   UpaiCapabilities,
   UpaiCount,
+  UpaiCreateJobRequest,
   UpaiCreatedJob,
   UpaiDuration,
   UpaiError,
@@ -87,6 +97,7 @@ type ProtocolTypes = readonly [
   UpaiHealth,
   UpaiJob,
   UpaiJobKind,
+  UpaiJobOutput,
   UpaiJobProgress,
   UpaiJobStatus,
   UpaiJobUsage,
@@ -109,6 +120,8 @@ type ProtocolTypes = readonly [
 
 const CONTRACT_TYPES: ProtocolTypes | null = null
 
+const REFERENCE_LABELS_SCHEMA = UpaiPromptSchema.shape.reference_labels.unwrap().unwrap()
+
 const ROOT = path.join(process.cwd(), 'docs/protocol/upai-1')
 const FIXTURES = path.join(ROOT, 'fixtures')
 const SCHEMAS_DIR = path.join(ROOT, 'schema')
@@ -116,6 +129,7 @@ const DRAFT_2020_12 = 'https://json-schema.org/draft/2020-12/schema'
 const DEFS_PREFIX = '#/$defs/'
 
 const EXPECTED_SCHEMAS = [
+  'create-job-request.schema.json',
   'create-job.schema.json',
   'error.schema.json',
   'health.schema.json',
@@ -146,17 +160,47 @@ const EXPECTED_FIXTURES = [
   'error-unauthorized.json',
   'error-upload_not_found.json',
   'error-workflow_invalid.json',
+  'forward-job-unknown-kind.json',
+  'forward-job-unknown-waiting-on.json',
+  'forward-model-unknown-status.json',
+  'health-features-mask-tools.json',
+  'health-features-masks-v2.json',
+  'health-features-tools-v2.json',
+  'health-features.json',
   'health.json',
   'job-cancelled.json',
   'job-completed.json',
   'job-expired.json',
   'job-failed.json',
+  'job-image-outputs-mask.json',
   'job-in_progress.json',
+  'job-interpolate-output-fps.json',
   'job-pending.json',
   'models-image.json',
   'models-invalid.json',
+  'models-mask-areas.json',
+  'models-mask-tools-all.json',
+  'models-mask-tools-brush-eraser.json',
+  'models-mask-tools-segment-off.json',
+  'models-tool-options-on-generate.json',
+  'models-tool-options.json',
   'models-video.json',
+  'request-masks-areas-bad-ref-index.json',
+  'request-masks-areas-duplicate-index.json',
+  'request-masks-areas-image-index.json',
+  'request-masks-areas-prompt-too-long.json',
+  'request-masks-areas.json',
+  'request-masks-missing-image.json',
+  'request-masks-size-mismatch.json',
+  'request-masks.json',
+  'request-tool-options-bad-choice.json',
+  'request-tool-options-out-of-range.json',
+  'request-tool-options-unknown-name.json',
+  'request-tool-options.json',
   'sync-images.json',
+  'tools-models-clean-up.json',
+  'tools-models-new-roles.json',
+  'tools-models.json',
   'upload.json',
 ]
 
@@ -180,17 +224,47 @@ const FIXTURE_SCHEMAS: Record<string, ZodType> = {
   'error-unauthorized.json': UpaiErrorResponseSchema,
   'error-upload_not_found.json': UpaiErrorResponseSchema,
   'error-workflow_invalid.json': UpaiErrorResponseSchema,
+  'forward-job-unknown-kind.json': UpaiJobSchema,
+  'forward-job-unknown-waiting-on.json': UpaiJobSchema,
+  'forward-model-unknown-status.json': UpaiModelListSchema,
+  'health-features-mask-tools.json': UpaiHealthSchema,
+  'health-features-masks-v2.json': UpaiHealthSchema,
+  'health-features-tools-v2.json': UpaiHealthSchema,
+  'health-features.json': UpaiHealthSchema,
   'health.json': UpaiHealthSchema,
   'job-cancelled.json': UpaiJobSchema,
   'job-completed.json': UpaiJobSchema,
   'job-expired.json': UpaiJobSchema,
   'job-failed.json': UpaiJobSchema,
+  'job-image-outputs-mask.json': UpaiJobSchema,
   'job-in_progress.json': UpaiJobSchema,
+  'job-interpolate-output-fps.json': UpaiJobSchema,
   'job-pending.json': UpaiJobSchema,
   'models-image.json': UpaiModelListSchema,
   'models-invalid.json': UpaiModelListSchema,
+  'models-mask-areas.json': UpaiModelListSchema,
+  'models-mask-tools-all.json': UpaiModelListSchema,
+  'models-mask-tools-brush-eraser.json': UpaiModelListSchema,
+  'models-mask-tools-segment-off.json': UpaiModelListSchema,
+  'models-tool-options-on-generate.json': UpaiModelListSchema,
+  'models-tool-options.json': UpaiModelListSchema,
   'models-video.json': UpaiModelListSchema,
+  'request-masks-areas-bad-ref-index.json': UpaiCreateJobRequestSchema,
+  'request-masks-areas-duplicate-index.json': UpaiCreateJobRequestSchema,
+  'request-masks-areas-image-index.json': UpaiCreateJobRequestSchema,
+  'request-masks-areas-prompt-too-long.json': UpaiCreateJobRequestSchema,
+  'request-masks-areas.json': UpaiCreateJobRequestSchema,
+  'request-masks-missing-image.json': UpaiCreateJobRequestSchema,
+  'request-masks-size-mismatch.json': UpaiCreateJobRequestSchema,
+  'request-masks.json': UpaiCreateJobRequestSchema,
+  'request-tool-options-bad-choice.json': UpaiCreateJobRequestSchema,
+  'request-tool-options-out-of-range.json': UpaiCreateJobRequestSchema,
+  'request-tool-options-unknown-name.json': UpaiCreateJobRequestSchema,
+  'request-tool-options.json': UpaiCreateJobRequestSchema,
   'sync-images.json': UpaiSyncImagesSchema,
+  'tools-models-clean-up.json': UpaiModelListSchema,
+  'tools-models-new-roles.json': UpaiModelListSchema,
+  'tools-models.json': UpaiModelListSchema,
   'upload.json': UpaiUploadSchema,
 }
 
@@ -213,6 +287,7 @@ const ALL_SCHEMAS = [
   UpaiHealthSchema,
   UpaiJobProgressSchema,
   UpaiJobUsageSchema,
+  UpaiJobOutputSchema,
   UpaiJobSchema,
   UpaiErrorDetailsSchema,
   UpaiErrorSchema,
@@ -221,6 +296,7 @@ const ALL_SCHEMAS = [
   UpaiSyncImageSchema,
   UpaiSyncImagesSchema,
   UpaiCreatedJobSchema,
+  UpaiCreateJobRequestSchema,
 ] as const
 
 function readFixture(name: string): unknown {
@@ -246,6 +322,80 @@ const jsonFixtures = EXPECTED_FIXTURES.filter((name) => {
   return name.endsWith('.json')
 })
 
+interface OptionalSchemaNode {
+  key: string
+  optionalFields: readonly string[]
+}
+
+function optionalSchemaNodes(): OptionalSchemaNode[] {
+  const nodes: OptionalSchemaNode[] = []
+
+  for (const name of EXPECTED_SCHEMAS) {
+    const raw: unknown = JSON.parse(fs.readFileSync(path.join(SCHEMAS_DIR, name), 'utf8'))
+
+    walkSchemaNode(raw, name, '', nodes)
+  }
+
+  return nodes
+}
+
+function stringItems(value: unknown): string[] {
+  if (!Array.isArray(value)) {
+    return []
+  }
+
+  return value.filter((item): item is string => {
+    return isString(item)
+  })
+}
+
+function optionalFieldsOf(node: Record<string, unknown>): string[] {
+  if (!isRecord(node.properties)) {
+    return []
+  }
+
+  const required = stringItems(node.required)
+
+  return Object.keys(node.properties).filter((field) => {
+    return !required.includes(field)
+  })
+}
+
+function walkSchemaNode(
+  node: unknown,
+  file: string,
+  pointer: string,
+  out: OptionalSchemaNode[],
+): void {
+  if (!isRecord(node)) {
+    return
+  }
+
+  const optionalFields = optionalFieldsOf(node)
+
+  if (optionalFields.length > 0) {
+    const key = `${file}#${pointer === '' ? '/' : pointer}`
+
+    out.push({ key, optionalFields })
+  }
+
+  if (isRecord(node.properties)) {
+    for (const [field, prop] of Object.entries(node.properties)) {
+      walkSchemaNode(prop, file, `${pointer}/properties/${field}`, out)
+    }
+  }
+
+  if (isRecord(node.$defs)) {
+    for (const [field, def] of Object.entries(node.$defs)) {
+      walkSchemaNode(def, file, `${pointer}/$defs/${field}`, out)
+    }
+  }
+
+  if (node.items !== undefined) {
+    walkSchemaNode(node.items, file, `${pointer}/items`, out)
+  }
+}
+
 describe('upai/1 schemas', () => {
   it('keeps the vendored fixture list', () => {
     const onDisk = fs
@@ -267,10 +417,15 @@ describe('upai/1 schemas', () => {
   })
 
   it('parses every fixture with its schema', () => {
+    const invalidFixtures = new Set([
+      'request-masks-areas-bad-ref-index.json',
+      'request-masks-areas-prompt-too-long.json',
+    ])
+
     for (const [name, schema] of Object.entries(FIXTURE_SCHEMAS)) {
       const result = schema.safeParse(readFixture(name))
 
-      expect(result.success, name).toBe(true)
+      expect(result.success, name).toBe(!invalidFixtures.has(name))
     }
   })
 
@@ -278,7 +433,7 @@ describe('upai/1 schemas', () => {
     const source = fs.readFileSync(path.join(ROOT, 'SOURCE'), 'utf8')
 
     expect(source).toContain('repo: unplatform-ai-provider-node')
-    expect(source).toContain('commit: c47b0b35')
+    expect(source).toContain('commit: 3e88cb65d4d4308823dd9d0995f4cfcee49be34d')
   })
 })
 
@@ -311,6 +466,43 @@ describe('upai/1 json schemas', () => {
   })
 })
 
+describe('upai/1 request mask bounds', () => {
+  const VALID_MASK = {
+    index: 1,
+    url: 'upai-upload:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa',
+  }
+
+  it('accepts values at the spec bounds', () => {
+    const mask = UpaiRequestMaskSchema.safeParse({
+      ...VALID_MASK,
+      index: 8,
+      image_index: 4,
+      prompt: 'x'.repeat(500),
+      ref_index: 2,
+    })
+
+    expect(mask.success).toBe(true)
+  })
+
+  it('rejects values outside the spec bounds', () => {
+    const invalid = [
+      { index: 0 },
+      { index: 9 },
+      { image_index: 0 },
+      { image_index: 5 },
+      { prompt: '' },
+      { prompt: 'x'.repeat(501) },
+      { ref_index: 1 },
+    ]
+
+    for (const overrides of invalid) {
+      const result = UpaiRequestMaskSchema.safeParse({ ...VALID_MASK, ...overrides })
+
+      expect(result.success, JSON.stringify(overrides)).toBe(false)
+    }
+  })
+})
+
 describe('upai/1 optional fields', () => {
   it('keeps an unknown error code and its raw text', () => {
     const parsed = UpaiErrorSchema.parse({
@@ -338,6 +530,65 @@ describe('upai/1 optional fields', () => {
     ])
 
     expect(UpaiHealthSchema.safeParse(legacy).success).toBe(true)
+  })
+})
+
+describe('upai/1 spec contract', () => {
+  it('makes every spec optional field optional in the zod schemas', () => {
+    const schemaByNode: Record<string, ZodObject> = {
+      'create-job-request.schema.json#/': UpaiCreateJobRequestSchema,
+      'create-job-request.schema.json#/properties/masks/items': UpaiRequestMaskSchema,
+      'health.schema.json#/': UpaiHealthSchema,
+      'job.schema.json#/': UpaiJobSchema,
+      'job.schema.json#/properties/outputs/items': UpaiJobOutputSchema,
+      'job.schema.json#/$defs/progress': UpaiJobProgressSchema,
+      'models.schema.json#/$defs/capabilities': UpaiCapabilitiesSchema,
+      'models.schema.json#/$defs/masks': UpaiMasksSchema,
+      'models.schema.json#/$defs/model': UpaiModelSchema,
+      'models.schema.json#/$defs/prompt': UpaiPromptSchema,
+      'models.schema.json#/$defs/prompt/properties/reference_labels': REFERENCE_LABELS_SCHEMA,
+      'models.schema.json#/$defs/restore': UpaiRestoreLabelSchema,
+      'models.schema.json#/$defs/toolOption': UpaiToolOptionSchema,
+    }
+
+    const nodes = optionalSchemaNodes()
+    const seen: string[] = []
+
+    for (const node of nodes) {
+      const schema = schemaByNode[node.key]
+
+      if (schema === undefined) {
+        continue
+      }
+
+      seen.push(node.key)
+
+      for (const field of node.optionalFields) {
+        const fieldSchema = schema.shape[field]
+
+        expect(fieldSchema, `${node.key}.${field}`).toBeDefined()
+
+        expect(Boolean(fieldSchema?.safeParse(undefined).success), `${node.key}.${field}`).toBe(
+          true,
+        )
+      }
+    }
+
+    expect(seen.sort()).toEqual(
+      nodes
+        .map((node) => {
+          return node.key
+        })
+        .sort(),
+    )
+
+    expect(Object.keys(schemaByNode).sort()).toEqual(
+      nodes
+        .map((node) => {
+          return node.key
+        })
+        .sort(),
+    )
   })
 })
 
@@ -402,6 +653,12 @@ describe('upai/1 enums', () => {
         expect(UPAI_JOB_KINDS).toContain(model.kind)
       }
     }
+  })
+
+  it('passes an unknown model status through with its raw value', () => {
+    const list = UpaiModelListSchema.parse(readFixture('forward-model-unknown-status.json'))
+
+    expect(list.data[0]?.status).toBe('provisioning')
   })
 
   it('exports every schema', () => {

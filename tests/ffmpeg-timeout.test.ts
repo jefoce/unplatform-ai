@@ -30,10 +30,43 @@ describe('runFfmpeg', () => {
     const { runFfmpeg } = await import('@/server/media/ffmpeg')
     const started = Date.now()
 
-    await expect(runFfmpeg({ args: [], timeoutMs: 100 })).rejects.toThrow(
-      'ffmpeg timed out after 100 ms',
-    )
+    await expect(
+      runFfmpeg({ args: ['-i', 'in.mp4', '-y', 'out.mp4'], timeoutMs: 100 }),
+    ).rejects.toThrow('ffmpeg timed out after 100 ms')
 
     expect(Date.now() - started).toBeLessThan(5_000)
   })
+
+  it.skipIf(process.platform === 'win32')(
+    'passes the thread cap through the priority wrapper',
+    async () => {
+      const bin = path.join(dir, 'ffmpeg')
+      const argsFile = path.join(dir, 'args.json')
+
+      await fs.writeFile(
+        bin,
+        `#!/usr/bin/env node
+require('node:fs').writeFileSync(${JSON.stringify(argsFile)}, JSON.stringify(process.argv.slice(2)))
+`,
+        { mode: 0o755 },
+      )
+
+      vi.resetModules()
+      vi.stubEnv('FFMPEG_PATH', bin)
+
+      const { runFfmpeg } = await import('@/server/media/ffmpeg')
+
+      await runFfmpeg({ args: ['-i', 'in.mp4', '-y', 'out.mp4'], timeoutMs: 5_000 })
+
+      const args: string[] = JSON.parse(await fs.readFile(argsFile, 'utf8'))
+
+      expect(args).toContain('-threads')
+
+      expect(
+        args.filter((arg) => {
+          return arg === '4'
+        }).length,
+      ).toBeGreaterThanOrEqual(2)
+    },
+  )
 })

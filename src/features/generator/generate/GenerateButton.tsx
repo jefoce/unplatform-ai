@@ -2,30 +2,35 @@
 
 import { useId } from 'react'
 import { isNil } from 'lodash-es'
-import { Sparkles } from 'lucide-react'
 
-import { formatEstimate, formatUsd } from '@/core/pricing/format'
 import { cn } from '@/lib/cn'
-import { Price } from '@/ui/Price'
-import { Spinner } from '@/ui/Spinner'
+import { accentSurfaceClass } from '@/ui/accent-button'
 import { Tooltip } from '@/ui/Tooltip'
 
-import { generateSurfaceClass } from './generate-surface'
+import { buttonContent, isPriceBlocking, priceHint } from './generate-button-content'
 
 type GenerateButtonVariant = 'panel' | 'compact'
 
+/**
+ * Demo hook kind and whether this button runs a tool.
+ */
+interface DemoButtonState {
+  kind?: 'video' | 'image'
+  tool?: boolean
+}
+
 interface GenerateButtonProps {
   variant?: GenerateButtonVariant
+  demo?: DemoButtonState
   onGenerate: () => void
   isGenerating: boolean
   isPriceLoading: boolean
   disabled: boolean
   error?: string
   price: number | null
-  isPriceVisible?: boolean
   listPrice?: number | null
-  discount?: number
-  isApproximate?: boolean
+  isPriceVisible?: boolean
+  isPriceUnknown?: boolean
 }
 
 const WRAPPER_CLASSES: Record<GenerateButtonVariant, string> = {
@@ -33,138 +38,20 @@ const WRAPPER_CLASSES: Record<GenerateButtonVariant, string> = {
   compact: 'block shrink-0',
 }
 
+const TOOL_WRAPPER_CLASSES: Record<GenerateButtonVariant, string> = {
+  panel: 'flex w-full items-center gap-2',
+  compact: 'flex shrink-0 items-center gap-3 self-center',
+}
+
 const BUTTON_CLASSES: Record<GenerateButtonVariant, string> = {
-  panel: 'h-12 w-full gap-2 px-4 pb-0.5 text-base font-semibold disabled:pointer-events-none',
-  compact: 'h-20 w-30 flex-col gap-1',
+  panel:
+    'h-12 w-full gap-2 rounded-control px-4 text-base font-semibold disabled:pointer-events-none',
+  compact: '-mt-6 h-12.5 min-w-8 gap-1.5 rounded-control px-2.5 text-xs',
 }
 
-interface PriceTextParams {
-  usd: number | null
-  isApproximate: boolean
-}
-
-function priceText(params: PriceTextParams): string | null {
-  const { usd, isApproximate } = params
-
-  if (isNil(usd)) {
-    return null
-  }
-
-  const marker = isApproximate ? '~' : ''
-
-  return `${marker}${formatUsd(usd)}`
-}
-
-/** Why the price is unknown, or null when the button can price the run. */
-function priceHint(params: PriceHintParams): string | null {
-  const { isPriceLoading, price } = params
-
-  if (isPriceLoading) {
-    return 'Getting price'
-  }
-
-  if (isNil(price)) {
-    return 'Price unavailable'
-  }
-
-  return null
-}
-
-interface PriceHintParams {
-  isPriceLoading: boolean
-  price: number | null
-}
-
-interface PanelContentParams {
-  isBusy: boolean
-  isDisabled: boolean
-  price: number | null
-  isPriceVisible: boolean
-  listPrice: number | null
-  discount: number
-}
-
-/** Full-width action for the generator panel. */
-function panelContent(params: PanelContentParams) {
-  const { isBusy: isWorking, isDisabled, price, isPriceVisible, listPrice, discount } = params
-  const tone = isDisabled ? 'muted' : 'onAccent'
-  const isPriceShown = isPriceVisible && !isNil(price) && !isWorking
-  const format = isDisabled ? formatEstimate : formatUsd
-
-  return (
-    <>
-      Generate
-      {isWorking && <Spinner size={16} tone={tone} />}
-      {!isWorking && <Sparkles size={20} />}
-      {isPriceShown && (
-        <Price
-          current={price}
-          list={listPrice}
-          discount={discount}
-          format={format}
-          tone="onAccent"
-        />
-      )}
-    </>
-  )
-}
-
-interface CompactContentParams {
-  isBusy: boolean
-  isDisabled: boolean
-  price: number | null
-  isPriceVisible: boolean
-  isApproximate: boolean
-}
-
-/** Column action for the floating image prompt bar. */
-function compactContent(params: CompactContentParams) {
-  const { isBusy: isWorking, isDisabled, price, isPriceVisible, isApproximate } = params
-  const tone = isDisabled ? 'muted' : 'onAccent'
-  const label = priceText({ usd: price, isApproximate })
-  const isPriceShown = isPriceVisible && !isNil(label) && !isWorking
-
-  return (
-    <>
-      <span className="flex items-center gap-1.5 text-xs font-bold uppercase">
-        Generate
-        {isWorking && <Spinner size={12} tone={tone} />}
-      </span>
-      {isPriceShown && (
-        <span className="text-xs font-medium whitespace-nowrap tabular-nums">{label}</span>
-      )}
-    </>
-  )
-}
-
-interface ButtonContentParams {
-  isCompact: boolean
-  isBusy: boolean
-  isDisabled: boolean
-  price: number | null
-  isPriceVisible: boolean
-  listPrice: number | null
-  discount: number
-  isApproximate: boolean
-}
-
-function buttonContent(params: ButtonContentParams) {
-  const {
-    isCompact,
-    isBusy,
-    isDisabled,
-    price,
-    isPriceVisible,
-    listPrice,
-    discount,
-    isApproximate,
-  } = params
-
-  if (isCompact) {
-    return compactContent({ isBusy, isDisabled, price, isPriceVisible, isApproximate })
-  }
-
-  return panelContent({ isBusy, isDisabled, price, isPriceVisible, listPrice, discount })
+const TOOL_BUTTON_CLASSES: Record<GenerateButtonVariant, string> = {
+  panel: 'min-w-0 flex-1',
+  compact: '',
 }
 
 interface TooltipTextParams {
@@ -199,6 +86,28 @@ function busyValue(isWorking: boolean): boolean | undefined {
   return undefined
 }
 
+function toolBarPrimaryAttr(isTool: boolean): string | undefined {
+  if (isTool) {
+    return ''
+  }
+
+  return undefined
+}
+
+interface HintForToolParams {
+  isPriceLoading: boolean
+  price: number | null
+  isPriceUnknown: boolean
+}
+
+function hintForTool(isTool: boolean, params: HintForToolParams) {
+  if (isTool) {
+    return null
+  }
+
+  return priceHint(params)
+}
+
 function hintElement(text: string | null | undefined, hintId: string) {
   if (isNil(text)) {
     return null
@@ -211,24 +120,121 @@ function hintElement(text: string | null | undefined, hintId: string) {
   )
 }
 
-/** Primary generate action with price, validation tooltip and in-flight spinner. */
+function wrapperClassOf(isTool: boolean, variant: GenerateButtonVariant): string {
+  if (isTool) {
+    return TOOL_WRAPPER_CLASSES[variant]
+  }
+
+  return WRAPPER_CLASSES[variant]
+}
+
+function buttonClassOf(isTool: boolean, variant: GenerateButtonVariant): string {
+  if (!isTool) {
+    return ''
+  }
+
+  return TOOL_BUTTON_CLASSES[variant]
+}
+
+interface ContentParams {
+  buttonProps: GenerateButtonProps
+  variant: GenerateButtonVariant
+  isWorking: boolean
+  isBlocked: boolean
+  isPriceVisible: boolean
+}
+
+function contentOf(params: ContentParams) {
+  const { buttonProps, variant, isWorking, isBlocked, isPriceVisible } = params
+
+  return buttonContent({
+    isCompact: variant === 'compact',
+    isBusy: isWorking,
+    isBlocked,
+    price: buttonProps.price,
+    listPrice: buttonProps.listPrice ?? null,
+    isPriceVisible,
+    isPriceUnknown: buttonProps.isPriceUnknown ?? false,
+  })
+}
+
+interface ButtonDisabledParams {
+  isBlocked: boolean
+  isTool: boolean
+  isGenerating: boolean
+}
+
+function buttonDisabled(params: ButtonDisabledParams): boolean {
+  const { isBlocked, isTool, isGenerating } = params
+
+  if (isBlocked) {
+    return true
+  }
+
+  return !isTool && isGenerating
+}
+
+interface ButtonBlockedParams {
+  isDisabled: boolean
+  isTool: boolean
+  isGenerating: boolean
+  isPriceLoading: boolean
+  price: number | null
+  isPriceUnknown: boolean
+}
+
+function isButtonBlocked(params: ButtonBlockedParams): boolean {
+  const { isDisabled, isTool, isGenerating, isPriceLoading, price, isPriceUnknown } = params
+
+  if (isDisabled) {
+    return true
+  }
+
+  if (isTool) {
+    return false
+  }
+
+  if (isGenerating) {
+    return true
+  }
+
+  return isPriceBlocking({ isPriceLoading, price, isPriceUnknown })
+}
+
+/**
+ * Primary generate action with price, validation tooltip and in-flight spinner.
+ */
 export function GenerateButton(props: GenerateButtonProps) {
   const {
     variant = 'panel',
+    demo,
     isGenerating,
     isPriceLoading,
     disabled: isDisabled,
     error,
     price,
+    isPriceUnknown = false,
   } = props
 
+  const isTool = demo?.tool === true
   const isPriceVisible = props.isPriceVisible !== false
+  const toolBarPrimary = toolBarPrimaryAttr(isTool)
 
-  const hint = priceHint({ isPriceLoading, price })
+  const hint = hintForTool(isTool, { isPriceLoading, price, isPriceUnknown })
   const isWorking = isGenerating || isPriceLoading
-  const isBlocked = isDisabled || !isNil(hint)
+
+  const isBlocked = isButtonBlocked({
+    isDisabled,
+    isTool,
+    isGenerating,
+    isPriceLoading,
+    price,
+    isPriceUnknown,
+  })
+
   const errorId = useId()
   const hintId = useId()
+  const surfaceClass = accentSurfaceClass(isBlocked)
 
   const describedIds: string[] = []
 
@@ -241,29 +247,29 @@ export function GenerateButton(props: GenerateButtonProps) {
   }
 
   return (
-    <Tooltip content={tooltipText({ isDisabled, error, hint })}>
-      <span className={WRAPPER_CLASSES[variant]}>
+    <Tooltip content={tooltipText({ isDisabled, error, hint })} side="top">
+      <span className={wrapperClassOf(isTool, variant)} data-landmark="generate-action">
         <button
           type="button"
           onClick={props.onGenerate}
-          disabled={isBlocked || isGenerating}
+          disabled={buttonDisabled({ isBlocked, isTool, isGenerating })}
+          data-demo-generate={demo?.kind}
+          data-tool-bar-primary={toolBarPrimary}
           aria-busy={busyValue(isWorking)}
           aria-describedby={describedBy(describedIds)}
           className={cn(
-            'flex items-center justify-center rounded-xl transition-transform duration-200',
+            'flex items-center justify-center transition-transform duration-200',
             BUTTON_CLASSES[variant],
-            generateSurfaceClass(isBlocked),
+            buttonClassOf(isTool, variant),
+            surfaceClass,
           )}
         >
-          {buttonContent({
-            isCompact: variant === 'compact',
-            isBusy: isWorking,
-            isDisabled,
-            price,
+          {contentOf({
+            buttonProps: props,
+            variant,
+            isWorking,
+            isBlocked,
             isPriceVisible,
-            listPrice: props.listPrice ?? null,
-            discount: props.discount ?? 0,
-            isApproximate: props.isApproximate ?? false,
           })}
         </button>
         {hintElement(error, errorId)}

@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { presetTitleOf } from '@/features/generator/model/preset-title'
 import { regenerateItem } from '@/features/history/actions/regenerate-actions'
 import { useImageGeneratorStore } from '@/features/image-generator/store'
+import type * as ToolsModule from '@/lib/api/tools'
 
 import type { ImageRecord } from '../src/core/schemas/image-record'
 import { imageItems } from '../src/lib/feed/output-items'
@@ -34,6 +35,12 @@ vi.mock('@/lib/api/generations', () => {
 
 vi.mock('@/lib/image-feed-refresh', () => {
   return { refreshImages: mocks.refreshImages }
+})
+
+vi.mock('@/lib/api/tools', async (importOriginal) => {
+  const actual = await importOriginal<typeof ToolsModule>()
+
+  return { ...actual, availableTools: vi.fn().mockResolvedValue([]) }
 })
 
 vi.mock('@/lib/api/credits', () => {
@@ -137,7 +144,11 @@ describe('regenerateItem', () => {
     const item = required(imageItems(failedRecord())[0], 'failed image item')
     const pending = regenerateItem(item)
 
-    expect(mocks.createImage).toHaveBeenCalledWith(item.source.input)
+    expect(mocks.createImage).toHaveBeenCalledWith(
+      expect.objectContaining({ presetId: 'gpt-image-2.6-sunburst' }),
+      expect.any(String),
+    )
+
     expect(mocks.refreshImages).not.toHaveBeenCalled()
 
     required(resolveCreate, 'create resolver')(failedRecord())
@@ -158,7 +169,10 @@ describe('regenerateItem', () => {
 
     await regenerateItem(item)
 
-    expect(mocks.createImage).toHaveBeenCalledWith(expect.objectContaining({ seed: 123 }))
+    expect(mocks.createImage).toHaveBeenCalledWith(
+      expect.objectContaining({ seed: 123 }),
+      expect.any(String),
+    )
   })
 
   it('draws a new seed when it is unlocked', async () => {
@@ -169,16 +183,19 @@ describe('regenerateItem', () => {
 
     await regenerateItem(item)
 
-    expect(mocks.createImage).toHaveBeenCalledWith(expect.objectContaining({ seed: null }))
+    expect(mocks.createImage).toHaveBeenCalledWith(
+      expect.objectContaining({ seed: null }),
+      expect.any(String),
+    )
   })
 
-  it('loads the draft for a removed custom model and submits nothing', async () => {
+  it('falls back to the default model for a removed custom model and submits nothing', async () => {
     const item = required(imageItems(removedCustomRecord())[0], 'removed custom image item')
 
     await regenerateItem(item)
 
     expect(mocks.createImage).not.toHaveBeenCalled()
-    expect(useImageGeneratorStore.getState().presetId).toBe('custom.cu1.gone')
+    expect(useImageGeneratorStore.getState().presetId).toBe('gemini-nano-banana-2.1')
     expect(presetTitleOf('custom.cu1.gone')).toBe('Gone Workflow')
   })
 })

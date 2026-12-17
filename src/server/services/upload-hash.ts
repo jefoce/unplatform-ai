@@ -131,11 +131,24 @@ export function rememberUpload(params: UploadSizeParams): void {
   addSize({ sizes: getIndex().sizes, size, id })
 }
 
-/** Drops an id from its size bucket. */
+/**
+ * Drops an id from its size bucket.
+ */
 export function forgetUpload(params: UploadSizeParams): void {
   const { id, size } = params
 
   getIndex().sizes.get(size)?.delete(id)
+}
+
+/**
+ * Drops cached path digests for a removed upload.
+ */
+export function forgetUploadPathHashes(record: UploadItem): void {
+  pathHashes.delete(uploadPaths(record.id, record.ext).media)
+
+  if (isNonEmptyString(record.target)) {
+    pathHashes.delete(record.target)
+  }
 }
 
 /** Reuses the digest while the file's size and mtime stay the same. */

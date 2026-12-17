@@ -9,7 +9,7 @@ import { isNonEmptyString, isOneOf } from '@/core/guards'
 import { primaryBinding } from '@/core/presets/common/bindings'
 import type { ImageParam } from '@/core/presets/image/types'
 import { renderPromptForApi } from '@/core/prompt-tokens'
-import { IMAGE_OUTPUT_MEDIA_TYPES } from '@/core/schemas/image-record'
+import { IMAGE_OUTPUT_MEDIA_TYPES, type ImageCostUsage } from '@/core/schemas/image-record'
 import type { TestResult } from '@/core/types'
 
 import { BodyTooLargeError, readCappedBody } from '../../media/read-capped-body'
@@ -40,11 +40,23 @@ const RawItemSchema = z
   })
   .loose()
 
-const UsageSchema = z.object({ cost: z.number().nullish() }).loose()
+const UsageSchema = z
+  .object({
+    cost: z.number().nullish(),
+    prompt_tokens: z.number().nullish(),
+    completion_tokens: z.number().nullish(),
+    input_text_tokens: z.number().nullish(),
+    input_image_tokens: z.number().nullish(),
+    output_image_tokens: z.number().nullish(),
+    reasoning_tokens: z.number().nullish(),
+  })
+  .loose()
 
 const ImageResponseSchema = z
   .object({
     data: z.array(z.unknown()).min(1),
+    id: z.string().nullish(),
+    generation_id: z.string().nullish(),
     usage: UsageSchema.nullish(),
   })
   .loose()
@@ -57,6 +69,7 @@ interface OpenRouterImageBody {
   resolution?: string
   quality?: string
   background?: string
+  complexity?: string
   seed?: number
   input_references?: OpenRouterImagePart[]
 }
@@ -92,6 +105,28 @@ async function readImageBody(res: Response, capBytes: number): Promise<unknown> 
     }
 
     throw chargedUnknown(res.status, 'Invalid image response')
+  }
+}
+
+type ImageResponse = z.infer<typeof ImageResponseSchema>
+
+/**
+ * Maps the wire usage to the stored cost usage. Null when none was reported.
+ */
+function toImageUsage(data: ImageResponse): ImageCostUsage | null {
+  const usage = data.usage
+
+  if (isNil(usage)) {
+    return null
+  }
+
+  return {
+    generationId: data.generation_id ?? data.id ?? null,
+    inputTextTokens: usage.input_text_tokens ?? null,
+    inputImageTokens: usage.input_image_tokens ?? null,
+    outputImageTokens: usage.output_image_tokens ?? usage.completion_tokens ?? null,
+    reasoningTokens: usage.reasoning_tokens ?? null,
+    reportedCostUsd: usage.cost ?? null,
   }
 }
 
@@ -139,6 +174,7 @@ function candidateValues(params: ImageGenerateParams): Partial<Record<ImageParam
     resolution: input.resolution,
     quality: input.quality,
     background: input.background,
+    complexity: input.complexity ?? null,
     seed: input.seed,
     input_references: inputReferences,
   }
@@ -207,7 +243,11 @@ async function generate(params: ImageGenerateParams): Promise<ImageResult> {
       return { b64: item.data.b64_json, mediaType: item.data.media_type }
     })
 
-    return { items, costUsd: parsed.data.usage?.cost ?? null }
+    return {
+      items,
+      costUsd: parsed.data.usage?.cost ?? null,
+      usage: toImageUsage(parsed.data),
+    }
   } catch (error) {
     throw classifyOpenRouterError(error)
   }

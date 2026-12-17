@@ -6,6 +6,8 @@ import type { ReactNode } from 'react'
 
 import { cn } from '@/lib/cn'
 
+import { MENU_SURFACE_CLASSES } from './menu-surface'
+
 interface ModalProps {
   open: boolean
   onOpenChange: (open: boolean) => void
@@ -49,11 +51,13 @@ export function Modal(props: ModalProps) {
           />
         )}
         <DialogPrimitive.Content
+          aria-modal="true"
           aria-describedby={undefined}
           data-keep-panels={keepPanelsValue}
           className={cn(
             'fixed top-1/2 left-1/2 z-50 max-h-[85vh] w-[min(900px,90vw)] -translate-1/2',
-            'rounded-2xl border border-line-strong bg-surface shadow-[0_0_0_1px_var(--color-overlay),0_24px_60px_-20px_var(--color-backdrop)] outline-none',
+            'rounded-panel shadow-float outline-none',
+            MENU_SURFACE_CLASSES,
             className,
           )}
         >
@@ -63,7 +67,7 @@ export function Modal(props: ModalProps) {
               <button
                 type="button"
                 aria-label="Close"
-                className="absolute top-3 right-3 z-20 flex size-9 items-center justify-center rounded-full bg-black/60 text-fg backdrop-blur-sm transition hover:bg-black/80 focus-visible:bg-black/80 linux:bg-solid-overlay"
+                className="absolute top-3 right-3 z-20 flex size-9 items-center justify-center rounded-full glass-control text-fg transition-colors hover:[--glass-control-tint:var(--color-hover-strong)] focus-visible:[--glass-control-tint:var(--color-hover-strong)]"
               >
                 <X size={18} aria-hidden />
               </button>

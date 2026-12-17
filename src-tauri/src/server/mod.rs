@@ -16,7 +16,7 @@ use tauri::{AppHandle, Manager, Wry};
 use tauri_plugin_dialog::{DialogExt, MessageDialogKind};
 use tauri_plugin_shell::process::CommandChild;
 
-pub use boot::boot;
+pub use boot::{boot, show_main};
 pub(crate) use shutdown::stop_server;
 pub(crate) use shutdown::{
     clear_stop_flags, confirm_quit, pending_work, restart_sidecar, wait_sidecar_ready,
@@ -49,13 +49,6 @@ pub struct State {
 pub(crate) struct RuntimeInfo {
     pub(crate) port: u16,
     pub(crate) token: String,
-}
-
-pub fn show_main(app: &AppHandle<Wry>) {
-    if let Some(window) = app.get_webview_window("main") {
-        let _ = window.show();
-        let _ = window.set_focus();
-    }
 }
 
 /// Writes a panic message and location to desktop.log before the default hook runs.

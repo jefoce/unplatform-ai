@@ -15,8 +15,73 @@ const CHECKS = [
   ['internal state prefix', new RegExp(['_', '_', 'cf', '_'].join(''))],
   ['secrets bridge prefix', new RegExp(['@', '@', 'cf', '-'].join(''))],
 ]
+/**
+ * Binary extensions that never carry source text.
+ * Unknown binary formats are caught by the NUL sniff below.
+ */
+const BINARY_EXTENSIONS = new Set([
+  '.png',
+  '.jpg',
+  '.jpeg',
+  '.gif',
+  '.webp',
+  '.ico',
+  '.icns',
+  '.bmp',
+  '.avif',
+  '.tif',
+  '.tiff',
+  '.pdf',
+  '.woff',
+  '.woff2',
+  '.ttf',
+  '.otf',
+  '.eot',
+  '.mp3',
+  '.mp4',
+  '.m4a',
+  '.mov',
+  '.webm',
+  '.wav',
+  '.ogg',
+  '.flac',
+  '.aac',
+  '.zip',
+  '.gz',
+  '.tgz',
+  '.bz2',
+  '.xz',
+  '.zst',
+  '.tar',
+  '.7z',
+  '.dmg',
+  '.exe',
+  '.dll',
+  '.so',
+  '.dylib',
+  '.node',
+  '.wasm',
+  '.onnx',
+  '.bin',
+  '.dat',
+  '.db',
+  '.sqlite',
+  '.class',
+  '.o',
+  '.a',
+  '.lib',
+  '.pdb',
+  '.p12',
+  '.msi',
+  '.deb',
+  '.rpm',
+  '.appimage',
+])
+const BINARY_SNIFF_BYTES = 8 * 1024
 
-/** Repo-relative paths from the allowlist, comments and blanks skipped. */
+/**
+ * Repo-relative paths from the allowlist, comments and blanks skipped.
+ */
 async function readAllowlist() {
   const text = await fs.readFile(path.join(ROOT, ALLOWLIST), 'utf8')
   return new Set(
@@ -27,15 +92,29 @@ async function readAllowlist() {
   )
 }
 
-/** Every tracked path, NUL separated so spaces survive. */
+/**
+ * Every tracked path, NUL separated so spaces survive.
+ */
 function trackedFiles() {
   const output = execFileSync('git', ['ls-files', '-z'], { cwd: ROOT, encoding: 'utf8' })
   return output.split('\0').filter(Boolean)
 }
 
-/** Every line of a file that matches one of the checks. */
+/**
+ * Every line of a file that matches one of the checks.
+ */
 async function findMatches(file) {
-  const text = await fs.readFile(path.join(ROOT, file), 'utf8')
+  if (BINARY_EXTENSIONS.has(path.extname(file).toLowerCase())) {
+    return []
+  }
+
+  const buffer = await fs.readFile(path.join(ROOT, file))
+
+  if (buffer.subarray(0, BINARY_SNIFF_BYTES).includes(0)) {
+    return []
+  }
+
+  const text = buffer.toString('utf8')
   const matches = []
   text.split(/\r?\n/).forEach((line, index) => {
     for (const [label, regex] of CHECKS) {

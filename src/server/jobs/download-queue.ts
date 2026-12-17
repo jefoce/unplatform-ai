@@ -2,7 +2,7 @@ import 'server-only'
 
 import { isNil } from 'lodash-es'
 
-import { MAX_DOWNLOAD_RETRIES, SUBMIT_YIELD_MS } from '@/core/constants'
+import { MAX_DOWNLOAD_RETRIES, MAX_DOWNLOADS, SUBMIT_YIELD_MS } from '@/core/constants'
 import { COPY_EXPIRED_TEXT } from '@/core/provider-errors/app'
 import type { GenerationRecord } from '@/core/schemas/generation-record'
 
@@ -21,8 +21,6 @@ import { withLock } from '../sync/lock'
 import { deleteFinishedResult } from './delete-finished-result'
 import { download, DownloadIntegrityError, type DownloadTask } from './download-file'
 import { buildOutput } from './download-output'
-
-const MAX_DOWNLOADS = 2
 
 interface DownloadQueue {
   pending: Map<string, DownloadTask>
@@ -55,9 +53,19 @@ export function downloadQueueIds(): string[] {
   return [...downloads.active, ...downloads.pending.keys()]
 }
 
-/** Stops accepting downloads. Running ones finish. */
+/**
+ * Stops accepting downloads. Running ones finish.
+ */
 export function stopDownloads(): void {
   downloads.stopped = true
+}
+
+/**
+ * Forgets the retry and disk-full state of a deleted record.
+ */
+export function forgetDownload(id: string): void {
+  downloads.failures.delete(id)
+  downloads.diskFullAt.delete(id)
 }
 
 /** Waits until no download is running, or the timeout expires. */
@@ -83,6 +91,10 @@ export async function queueDownload(record: GenerationRecord, job: JobSnapshot):
 
   if (!isNil(fullAt) && Date.now() - fullAt < DISK_FULL_RETRY_MS) {
     return
+  }
+
+  if (!isNil(fullAt)) {
+    downloads.diskFullAt.delete(record.id)
   }
 
   let marked = record

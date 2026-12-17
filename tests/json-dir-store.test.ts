@@ -230,3 +230,16 @@ describe('jsonDirStore onChange', () => {
     expect(listener).toHaveBeenCalledTimes(2)
   })
 })
+
+describe('jsonDirStore get', () => {
+  it('serves a remembered record without reading the file again', async () => {
+    const store = openStore()
+    const id = randomUUID()
+
+    await store.remember({ id })
+    readControl.count = 0
+
+    expect(await store.get(id)).toEqual({ id })
+    expect(readControl.count).toBe(0)
+  })
+})

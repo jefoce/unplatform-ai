@@ -20,6 +20,7 @@ function credits(overrides: Partial<CreditsInfo>): CreditsInfo {
     localSpentUnknown: 0,
     source: 'key',
     fetchedAt: '2026-01-01T00:00:00.000Z',
+    isReachable: true,
     ...overrides,
   }
 }

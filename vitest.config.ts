@@ -7,7 +7,8 @@ export default defineConfig({
     environment: 'node',
     include: ['tests/**/*.test.{ts,tsx}'],
     setupFiles: ['./tests/setup/test-env.ts'],
-    testTimeout: process.env.CI ? 20_000 : 5_000,
+    // Native engine first loads exceed 5 s while 700+ files run isolated.
+    testTimeout: 20_000,
   },
   resolve: {
     alias: {

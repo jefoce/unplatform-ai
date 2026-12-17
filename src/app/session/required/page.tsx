@@ -7,7 +7,7 @@ export default function SessionRequiredPage() {
         <p className="text-sm text-fg-2">
           Open the link printed in the terminal where the server runs.
         </p>
-        <code className="rounded-lg border border-line bg-page-2 px-3 py-2 text-xs text-fg-2">
+        <code className="rounded-control border border-line bg-page-2 px-3 py-2 text-xs text-fg-2">
           {'[unplatform-ai] open http://127.0.0.1:<port>/session#t=<token>'}
         </code>
       </div>

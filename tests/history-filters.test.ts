@@ -176,7 +176,7 @@ describe('paginate', () => {
       }),
     ).toEqual(['g', 'f'])
 
-    expect(first.nextCursor).toBe(`${at(6)}|f`)
+    expect(first.nextCursor).toBe(`2|${at(6)}|f`)
 
     const second = paginate({ records: sorted, cursor: first.nextCursor, limit: 2 })
 
@@ -186,7 +186,7 @@ describe('paginate', () => {
       }),
     ).toEqual(['e', 'd'])
 
-    expect(second.nextCursor).toBe(`${at(4)}|d`)
+    expect(second.nextCursor).toBe(`4|${at(4)}|d`)
 
     const third = paginate({ records: sorted, cursor: second.nextCursor, limit: 2 })
 
@@ -196,7 +196,7 @@ describe('paginate', () => {
       }),
     ).toEqual(['c', 'b'])
 
-    expect(third.nextCursor).toBe(`${at(2)}|b`)
+    expect(third.nextCursor).toBe(`6|${at(2)}|b`)
 
     const last = paginate({ records: sorted, cursor: third.nextCursor, limit: 2 })
 
@@ -263,5 +263,29 @@ describe('countActive', () => {
   it('counts submitting, pending and in_progress records', () => {
     expect(countActive(records)).toBe(3)
     expect(countActive([])).toBe(0)
+  })
+})
+
+describe('applyFilters origin', () => {
+  it('filters tool-created records by origin', () => {
+    const mixed = [
+      record({
+        id: 'generated',
+        createdAt: at(1),
+      }),
+      record({
+        id: 'tool',
+        createdAt: at(2),
+        origin: { kind: 'tool', tool: 'upscale', options: {} },
+      }),
+    ]
+
+    expect(
+      applyFilters(mixed, { origin: 'tools' }).map((r) => {
+        return r.id
+      }),
+    ).toEqual(['tool'])
+
+    expect(applyFilters(mixed, { origin: 'all' })).toHaveLength(2)
   })
 })

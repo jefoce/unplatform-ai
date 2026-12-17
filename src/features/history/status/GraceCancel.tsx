@@ -42,7 +42,7 @@ export function GraceCancel(props: GraceCancelProps) {
         style={style}
         className={cn(
           PILL_CLASSES,
-          'ml-auto shrink-0 grace-fade text-fg transition-colors hover:bg-white/10 hover:opacity-100! focus-visible:opacity-100!',
+          'ml-auto shrink-0 grace-fade text-fg transition-colors hover:bg-hover-strong hover:opacity-100! focus-visible:opacity-100!',
         )}
       >
         <Ban size={16} className="shrink-0" aria-hidden />

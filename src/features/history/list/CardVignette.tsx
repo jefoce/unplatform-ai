@@ -8,9 +8,9 @@ const BASE_CLASSES =
 // A list row is wider and taller than a tile, so equal stops read as a hard ring.
 // The media gradient starts later, adds a mid stop and ends lighter.
 const GRADIENT_CLASSES = {
-  card: 'bg-[radial-gradient(ellipse_at_center,transparent_45%,rgba(0,0,0,0.55)_100%)]',
+  card: 'bg-[radial-gradient(ellipse_at_center,transparent_45%,var(--color-vignette)_100%)]',
   media:
-    'bg-[radial-gradient(ellipse_at_center,transparent_58%,rgba(0,0,0,0.18)_80%,rgba(0,0,0,0.42)_100%)]',
+    'bg-[radial-gradient(ellipse_at_center,transparent_58%,var(--color-vignette-soft)_80%,var(--color-vignette-mid)_100%)]',
 } satisfies Record<VignetteScope, string>
 
 const SCOPE_CLASSES = {

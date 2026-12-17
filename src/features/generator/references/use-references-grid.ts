@@ -28,18 +28,8 @@ export function useReferencesGrid(preset: VideoPreset) {
     return state.removeReference
   })
 
-  const {
-    activeId,
-    activeSize,
-    order,
-    sensors,
-    handleDragStart,
-    handleDragOver,
-    handleDragEnd,
-    handleDragCancel,
-  } = useReferencesDnd(references)
-
-  const planValues = useReferencePlan({ preset, order, references, uploadsById })
+  const reorder = useReferencesDnd(references)
+  const planValues = useReferencePlan({ preset, order: reorder.order, references, uploadsById })
 
   return {
     references,
@@ -47,14 +37,7 @@ export function useReferencesGrid(preset: VideoPreset) {
     insertMention,
     replaceReference,
     removeReference,
-    activeId,
-    activeSize,
-    order,
-    sensors,
-    handleDragStart,
-    handleDragOver,
-    handleDragEnd,
-    handleDragCancel,
+    reorder,
     ...planValues,
   }
 }

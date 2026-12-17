@@ -246,14 +246,15 @@ describe('failed image card', () => {
 
     const dialog = await screen.findByRole('dialog')
 
-    expect(within(dialog).getByText('Regenerate 1 image for ~$0.12?')).not.toBeNull()
+    expect(within(dialog).getByText('Regenerate 1 image for ~$0.125?')).not.toBeNull()
     expect(createImage).not.toHaveBeenCalled()
 
     fireEvent.click(within(dialog).getByRole('button', { name: 'Regenerate' }))
 
-    await waitFor(() => {
-      expect(createImage).toHaveBeenCalledWith(source.input)
-    })
+    expect(createImage).toHaveBeenCalledWith(
+      { ...source.input, presetId: 'gpt-image-2.6-sunburst', complexity: null },
+      expect.any(String),
+    )
   })
 })
 
@@ -307,7 +308,7 @@ describe('failed video card', () => {
     fireEvent.click(within(dialog).getByRole('button', { name: 'Regenerate' }))
 
     await waitFor(() => {
-      expect(createGeneration).toHaveBeenCalledWith(source.input)
+      expect(createGeneration).toHaveBeenCalledWith(source.input, expect.any(String))
     })
   })
 })

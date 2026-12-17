@@ -65,7 +65,13 @@ describe('openrouter image provider', () => {
     const fetchMock = vi.fn<typeof fetch>(async () => {
       return jsonResponse({
         data: [{ b64_json: 'AA==', media_type: 'image/png' }],
-        usage: { cost: 0.02 },
+        generation_id: 'gen-abc',
+        usage: {
+          cost: 0.02,
+          input_text_tokens: 10,
+          input_image_tokens: 1024,
+          output_image_tokens: 408,
+        },
       })
     })
 
@@ -76,6 +82,14 @@ describe('openrouter image provider', () => {
     expect(result).toEqual({
       items: [{ b64: 'AA==', mediaType: 'image/png' }],
       costUsd: 0.02,
+      usage: {
+        generationId: 'gen-abc',
+        inputTextTokens: 10,
+        inputImageTokens: 1024,
+        outputImageTokens: 408,
+        reasoningTokens: null,
+        reportedCostUsd: 0.02,
+      },
     })
 
     const [url, init] = fetchMock.mock.calls[0] ?? []

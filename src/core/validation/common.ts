@@ -1,9 +1,9 @@
 import type { UploadsById } from '../api/uploads'
 import type { ModelStatus } from '../catalog'
-import { KIND_PLURAL } from '../media/media-kinds'
 import type { VideoPreset } from '../presets/video/types'
 import { type RefSlot, slotLabel } from '../prompt-tokens'
 import type { GenerationInput } from '../schemas/generation-record'
+import { plural } from '../text'
 
 interface MissingSlotIssue {
   type: 'missing-slot'
@@ -47,11 +47,21 @@ export interface ValidateWithContextParams extends ValidateFramesParams {
   ctx: ValidationContext
 }
 
-/** Exact display text for a warning. */
+function attachedText(issue: MissingSlotIssue): string {
+  if (issue.slot.kind === 'audio') {
+    return `${String(issue.attached)} audio`
+  }
+
+  return plural(issue.attached, issue.slot.kind)
+}
+
+/**
+ * Exact display text for a warning.
+ */
 export function issueText(issue: ValidationIssue): string {
   if (issue.type === 'text') {
     return issue.text
   }
 
-  return `@${slotLabel(issue.slot)} is not attached (${issue.attached} ${KIND_PLURAL[issue.slot.kind]})`
+  return `@${slotLabel(issue.slot)} is not attached (${attachedText(issue)})`
 }

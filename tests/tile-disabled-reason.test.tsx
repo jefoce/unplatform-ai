@@ -7,6 +7,7 @@ import { useMediaPickerStore } from '@/features/media-picker/picker/store'
 import { MediaTile } from '@/features/media-picker/tiles/MediaTile'
 
 import type { GridItem } from '../src/core/feed/grid-item'
+import { required } from './helpers/required'
 import { upload } from './helpers/validation-fixtures'
 
 class Observer {
@@ -26,6 +27,10 @@ const ITEM: GridItem = {
   height: 1024,
   thumbSrc: '/api/thumbs/images/a.png',
   mediaSrc: '/api/media/images/a.png',
+  previewRef: 'images/a.png',
+  cover: null,
+  versionCount: 0,
+  hasAlpha: false,
   modelTitle: 'Fixture',
   prompt: 'a cat',
   costUsd: 0.01,
@@ -68,9 +73,10 @@ describe('disabled tile reason', () => {
     )
 
     const tile = screen.getByRole('button', { name: /Use Fixture generation/ })
+    const trigger = required(tile.closest<HTMLElement>('span[tabindex="0"]'), 'reason trigger')
 
-    expect(tile.getAttribute('aria-describedby')).not.toBeNull()
     expect(describedText(tile)).toBe('Reference limit reached')
+    expect(describedText(trigger)).toBe('Reference limit reached')
   })
 
   it('points a disabled upload tile at its reason', () => {
@@ -87,8 +93,22 @@ describe('disabled tile reason', () => {
     )
 
     const tile = screen.getByRole('button', { name: 'a.png' })
+    const trigger = required(tile.closest<HTMLElement>('span[tabindex="0"]'), 'reason trigger')
 
-    expect(tile.getAttribute('aria-describedby')).not.toBeNull()
     expect(describedText(tile)).toBe('Audio only')
+    expect(describedText(trigger)).toBe('Audio only')
+  })
+
+  it('gives a missing upload tile a reason on its select control', () => {
+    const item = upload('a', 'image')
+
+    render(<MediaTile item={item} mediaRef="uploads/a" missing onSelect={vi.fn()} />)
+
+    const tile = screen.getByRole('button', { name: 'a.png' })
+    const trigger = required(tile.closest<HTMLElement>('span[tabindex="0"]'), 'reason trigger')
+
+    expect(tile.hasAttribute('disabled')).toBe(true)
+    expect(describedText(tile)).toBe('File is missing')
+    expect(describedText(trigger)).toBe('File is missing')
   })
 })

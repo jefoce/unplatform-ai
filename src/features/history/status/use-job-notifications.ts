@@ -1,22 +1,26 @@
 'use client'
 
-import { useEffect, useRef } from 'react'
-import { countBy, isNil } from 'lodash-es'
+import { useEffect, useMemo, useRef } from 'react'
+import { isNil } from 'lodash-es'
 import { toast } from 'sonner'
-import { z } from 'zod'
 
 import { HISTORY_SCROLL_DELAY_MS } from '@/core/constants'
 import type { GridItemStatus } from '@/core/feed/grid-item'
-import { isNonEmptyString } from '@/core/guards'
 import { recordSource, sourceTitle } from '@/core/record-source'
 import type { GenerationRecord, JobStatus } from '@/core/schemas/generation-record'
-import type { ImageRecord, ImageRecordStatus } from '@/core/schemas/image-record'
+import { type ImageRecord, type ImageRecordStatus } from '@/core/schemas/image-record'
 import { canonicalPrompt } from '@/lib/feed/output-items'
 import { truncate } from '@/lib/format'
-import { readLocal, writeLocal } from '@/lib/local-store'
 import { getPlatform } from '@/lib/platform'
 
 import { useHistoryViewStore } from '../list/view-store'
+import {
+  activeIdsOf,
+  readActiveIds,
+  summaryChanges,
+  summaryText,
+  useActiveIdsPersistence,
+} from './job-summary'
 import { useCreditsAfterJob } from './use-credits-after-job'
 
 interface JobNotificationParams {
@@ -26,9 +30,6 @@ interface JobNotificationParams {
   isLoading: boolean
 }
 
-const LAST_SEEN_KEY = 'unplatform-ai:lastSeenAt'
-const LAST_SEEN_VALUE = z.string()
-const SUMMARY_STATUSES: JobStatus[] = ['completed', 'expired', 'failed']
 const IMAGE_READY_STATUSES: ImageRecordStatus[] = ['completed', 'partial']
 
 type NotificationKind = 'image' | 'video'
@@ -75,57 +76,9 @@ function scrollToRecord(id: string): void {
     ?.scrollIntoView({ behavior: 'smooth', block: 'center' })
 }
 
-function readLastSeen(): number | null {
-  const value = readLocal(LAST_SEEN_KEY, LAST_SEEN_VALUE).value
-
-  if (!isNonEmptyString(value)) {
-    return null
-  }
-
-  const at = Date.parse(value)
-
-  if (Number.isFinite(at)) {
-    return at
-  }
-
-  return null
-}
-
-const pluralVideos = (count: number): string => {
-  const word = count === 1 ? 'video' : 'videos'
-
-  return `${count} ${word}`
-}
-
-function summaryText(records: GenerationRecord[]): string {
-  const counts = countBy(records, 'status')
-  const completed = counts.completed ?? 0
-  const expired = counts.expired ?? 0
-  const failed = counts.failed ?? 0
-  const parts: string[] = []
-
-  if (completed > 0) {
-    const verb = completed === 1 ? 'is' : 'are'
-
-    parts.push(
-      `${pluralVideos(completed)} finished while the app was closed and ${verb} downloading.`,
-    )
-  }
-
-  if (expired > 0) {
-    const pronoun = expired === 1 ? 'it' : 'they'
-
-    parts.push(`${pluralVideos(expired)} expired before ${pronoun} could be downloaded.`)
-  }
-
-  if (failed > 0) {
-    parts.push(`${pluralVideos(failed)} failed while the app was closed.`)
-  }
-
-  return parts.join(' ')
-}
-
-/** Scrolls to history and applies its status bucket, ids are not a server filter. */
+/**
+ * Scrolls to history and applies its status bucket, ids are not a server filter.
+ */
 function showChanges(records: GenerationRecord[]): void {
   const store = useHistoryViewStore.getState()
 
@@ -224,13 +177,21 @@ function notifyImageChanges(before: Map<string, ImageRecordStatus>, records: Ima
   }
 }
 
-/** Toasts for status transitions, hidden-tab notifications and the tab title. */
+/**
+ * Toasts for status transitions, hidden-tab notifications and the tab title.
+ */
 export function useJobNotifications(params: JobNotificationParams): void {
   const { records, imageRecords, activeCount, isLoading } = params
   const previous = useRef<Map<string, JobStatus> | null>(null)
   const previousImages = useRef<Map<string, ImageRecordStatus> | null>(null)
   const baseTitle = useRef<string | null>(null)
   const summaryChecked = useRef(false)
+
+  const storedActiveIds = useMemo(() => {
+    return readActiveIds()
+  }, [])
+
+  useActiveIdsPersistence(activeIdsOf(records, imageRecords))
 
   useCreditsAfterJob({ records, imageRecords })
 
@@ -258,17 +219,7 @@ export function useJobNotifications(params: JobNotificationParams): void {
     }
 
     summaryChecked.current = true
-    const lastSeen = readLastSeen()
-
-    writeLocal(LAST_SEEN_KEY, new Date().toISOString())
-
-    if (isNil(lastSeen)) {
-      return
-    }
-
-    const changes = records.filter((record) => {
-      return SUMMARY_STATUSES.includes(record.status) && Date.parse(record.updatedAt) > lastSeen
-    })
+    const changes = summaryChanges(records, storedActiveIds)
 
     if (changes.length === 0) {
       return
@@ -283,7 +234,7 @@ export function useJobNotifications(params: JobNotificationParams): void {
         },
       },
     })
-  }, [isLoading, records])
+  }, [isLoading, records, storedActiveIds])
 
   useEffect(() => {
     const before = previousImages.current

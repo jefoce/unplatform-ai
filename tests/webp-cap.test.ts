@@ -231,7 +231,7 @@ describe('encodeWebpUnderCap with a fake sharp', () => {
   it('keeps quality 86 on a flat image and finishes with effort 6', async () => {
     const fake = createFakeSharp({
       sizeFor: () => {
-        return 1000
+        return 10_000
       },
     })
 
@@ -249,10 +249,26 @@ describe('encodeWebpUnderCap with a fake sharp', () => {
     expect(final?.quality).toBe(86)
   })
 
+  it('skips the slow second encode far under the cap', async () => {
+    const fake = createFakeSharp({
+      sizeFor: () => {
+        return 1000
+      },
+    })
+
+    const cappedModule = await loadCapped(fake.fake)
+
+    const capped = await cappedModule.encodeWebpUnderCap({ input: 'flat.png', width: 800 })
+
+    expect(capped.quality).toBe(86)
+    expect(capped.buffer.length).toBe(1000)
+    expect(fake.encodes).toHaveLength(1)
+  })
+
   it('falls back to the effort 4 buffer when effort 6 goes over the cap', async () => {
     const fake = createFakeSharp({
       sizeFor: (call) => {
-        return call.effort === 6 ? THUMB_MAX_BYTES + 1 : 1000
+        return call.effort === 6 ? THUMB_MAX_BYTES + 1 : 10_000
       },
     })
 
@@ -262,6 +278,6 @@ describe('encodeWebpUnderCap with a fake sharp', () => {
 
     expect(capped.quality).toBe(86)
     expect(capped.scaleSteps).toBe(0)
-    expect(capped.buffer.length).toBe(1000)
+    expect(capped.buffer.length).toBe(10_000)
   })
 })

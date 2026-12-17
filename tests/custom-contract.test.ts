@@ -261,7 +261,7 @@ describe('health and facets', () => {
     expect(HISTORY_FACET_KINDS).toEqual(['video', 'image'])
     expect(HISTORY_FACETS_PATH).toBe('/api/history/facets')
 
-    const model: ModelFacet = {
+    const row: ModelFacet = {
       presetId: 'wan-3.0',
       title: 'Wan 3.0',
       badge: null,
@@ -270,7 +270,7 @@ describe('health and facets', () => {
     }
 
     const kind: HistoryFacetKind = 'video'
-    const facets: HistoryFacets = { kind, models: [model], resolutions: [], aspects: [] }
+    const facets: HistoryFacets = { kind, models: [row], resolutions: [], aspects: [], origins: [] }
 
     expect(facets.models).toHaveLength(1)
   })

@@ -1,5 +1,4 @@
 // @vitest-environment jsdom
-import type { DragEndEvent } from '@dnd-kit/core'
 import { act, cleanup, renderHook } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 
@@ -7,6 +6,7 @@ import type { MediaKind } from '@/core/media/media-types'
 import { referenceSlots, type RefSlot } from '@/core/prompt-tokens'
 import { useReferencesDnd } from '@/features/generator/references/use-references-dnd'
 import { useGeneratorStore } from '@/features/generator/store/store'
+import type { ReferenceReorder } from '@/features/shared/references/reference-reorder'
 
 import { upload, uploadsOf } from './helpers/validation-fixtures'
 
@@ -22,34 +22,30 @@ function kindOf(id: string): MediaKind | undefined {
   return ALL[id]?.kind
 }
 
-function dragEvent(activeId: string, overId: string): DragEndEvent {
-  const active = {
-    id: activeId,
-    rect: { current: { initial: null, translated: null } },
-    data: { current: undefined },
-  }
-
-  const over = {
-    id: overId,
-    rect: { current: null },
-    data: { current: undefined },
-  }
-
-  return {
-    active,
-    over,
-    activatorEvent: new Event('pointerup'),
-    collisions: null,
-    delta: { x: 0, y: 0 },
-  } as unknown as DragEndEvent
-}
-
 function seed(order: string[]): void {
   useGeneratorStore.setState({ references: order, uploadsById: ALL })
 }
 
 function slotOf(order: string[], id: string): RefSlot | undefined {
   return referenceSlots(order, kindOf).slots.get(id)
+}
+
+interface HookResult {
+  current: ReferenceReorder
+}
+
+function reorder(hook: HookResult, activeId: string, overId: string): void {
+  act(() => {
+    hook.current.start(activeId)
+  })
+
+  act(() => {
+    hook.current.hover(activeId, overId)
+  })
+
+  act(() => {
+    hook.current.drop()
+  })
 }
 
 beforeEach(() => {
@@ -72,9 +68,7 @@ describe('reference drag order', () => {
       return useReferencesDnd(order)
     })
 
-    act(() => {
-      result.current.handleDragEnd(dragEvent(image1.id, audio2.id))
-    })
+    reorder(result, image1.id, audio2.id)
 
     const after = [image2.id, audio1.id, audio2.id, image1.id]
 
@@ -94,9 +88,7 @@ describe('reference drag order', () => {
       return useReferencesDnd(order)
     })
 
-    act(() => {
-      result.current.handleDragEnd(dragEvent(audio2.id, image1.id))
-    })
+    reorder(result, audio2.id, image1.id)
 
     const after = [audio2.id, image1.id, image2.id, audio1.id]
 
@@ -116,9 +108,7 @@ describe('reference drag order', () => {
       return useReferencesDnd(order)
     })
 
-    act(() => {
-      result.current.handleDragEnd(dragEvent(video.id, image2.id))
-    })
+    reorder(result, video.id, image2.id)
 
     const after = [image1.id, video.id, image2.id, audio1.id]
 
@@ -127,5 +117,75 @@ describe('reference drag order', () => {
     expect(slotOf(after, image1.id)).toEqual({ kind: 'image', n: 1 })
     expect(slotOf(after, image2.id)).toEqual({ kind: 'image', n: 2 })
     expect(slotOf(after, audio1.id)).toEqual({ kind: 'audio', n: 1 })
+  })
+
+  it('keeps the order when the drag is cancelled', () => {
+    const order = [image1.id, image2.id, audio1.id, audio2.id]
+
+    seed(order)
+
+    const { result } = renderHook(() => {
+      return useReferencesDnd(order)
+    })
+
+    act(() => {
+      result.current.start(image1.id)
+    })
+
+    act(() => {
+      result.current.hover(image1.id, audio2.id)
+    })
+
+    act(() => {
+      result.current.cancel()
+    })
+
+    expect(useGeneratorStore.getState().references).toEqual(order)
+  })
+})
+
+describe('reference keyboard order', () => {
+  it('moves a reference one step and reports its new index', () => {
+    const order = [image1.id, image2.id, audio1.id, audio2.id]
+
+    seed(order)
+
+    const { result } = renderHook(() => {
+      return useReferencesDnd(order)
+    })
+
+    let to = -2
+
+    act(() => {
+      to = result.current.moveBy(image1.id, 1)
+    })
+
+    expect(to).toBe(1)
+
+    expect(useGeneratorStore.getState().references).toEqual([
+      image2.id,
+      image1.id,
+      audio1.id,
+      audio2.id,
+    ])
+  })
+
+  it('clamps a step at the end and keeps the order', () => {
+    const order = [image1.id, image2.id]
+
+    seed(order)
+
+    const { result } = renderHook(() => {
+      return useReferencesDnd(order)
+    })
+
+    let to = -2
+
+    act(() => {
+      to = result.current.moveBy(image2.id, 1)
+    })
+
+    expect(to).toBe(1)
+    expect(useGeneratorStore.getState().references).toEqual(order)
   })
 })

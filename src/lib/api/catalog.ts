@@ -4,6 +4,7 @@ import { isNil } from 'lodash-es'
 import useSWR, { mutate } from 'swr'
 
 import type { CatalogEntry, ModelCatalog } from '@/core/catalog'
+import { isNonEmptyString } from '@/core/guards'
 import { setRuntimeVideoPresets } from '@/core/presets'
 import { isVideoPreset } from '@/core/presets/common/preset-kind'
 import { setRuntimeImagePresets } from '@/core/presets/image'
@@ -12,7 +13,7 @@ import type { VideoPreset } from '@/core/presets/video/types'
 import { fetcher } from '@/lib/fetcher'
 
 import { withQuery } from './query'
-import { MODELS_KEY } from './swr-keys'
+import { MODELS_KEY, TOOLS_AVAILABLE_PREFIX } from './swr-keys'
 
 interface RuntimeSplit {
   video: VideoPreset[]
@@ -90,8 +91,8 @@ interface RefreshCatalogParams {
   isForce?: boolean
 }
 
-/** Refetches the catalog, resolving once the new entries are registered. */
-export async function refreshCatalog(params: RefreshCatalogParams = {}): Promise<void> {
+/** Refetches the catalog and the tool availability, resolving once the entries are registered. */
+export async function refreshCatalog(params: RefreshCatalogParams = {}): Promise<ModelCatalog> {
   const { isForce = false } = params
   let force: number | null = null
 
@@ -104,4 +105,10 @@ export async function refreshCatalog(params: RefreshCatalogParams = {}): Promise
   registerCatalogPresets(catalog.entries)
 
   await mutate(MODELS_KEY, catalog, { revalidate: false })
+
+  await mutate((key) => {
+    return isNonEmptyString(key) && key.startsWith(TOOLS_AVAILABLE_PREFIX)
+  })
+
+  return catalog
 }

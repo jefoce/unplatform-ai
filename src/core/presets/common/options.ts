@@ -3,7 +3,13 @@ import { isNil } from 'lodash-es'
 import { IMAGE_REFERENCE_MAX_MB, IMAGE_REFERENCE_MAX_SIDE_PX } from '../../constants'
 import type { PricingConfig, SkuRule, TokenRule } from '../../pricing/types'
 import type { Dict } from '../../utility-types'
-import type { ImageAspectChoice, ImageBackground, ImageOption, ImageQuality } from '../image/types'
+import type {
+  ImageAspectChoice,
+  ImageBackground,
+  ImageComplexity,
+  ImageOption,
+  ImageQuality,
+} from '../image/types'
 
 export const IMAGE_PROMPT_MAX_CHARS = 5000
 
@@ -22,6 +28,12 @@ const BACKGROUND_LABELS = {
   opaque: 'Opaque',
   transparent: 'Transparent',
 } as const satisfies Record<ImageBackground, string>
+
+const COMPLEXITY_LABELS = {
+  low: 'Low',
+  medium: 'Medium',
+  high: 'High',
+} as const satisfies Record<ImageComplexity, string>
 
 export const imageResolutionOptions = <T extends string>(
   values: readonly T[],
@@ -47,12 +59,22 @@ export const imageBackgroundOptions = (
   })
 }
 
+export const imageComplexityOptions = (
+  values: readonly ImageComplexity[],
+): readonly ImageOption<ImageComplexity>[] => {
+  return values.map((value) => {
+    return { value, label: COMPLEXITY_LABELS[value] }
+  })
+}
+
 interface TokenPricingParams {
   outputUsd: number
   inputImageUsd?: number
   inputTextUsd?: number
 
-  /** Used only when no per-context rules are given. */
+  /**
+   * Used only when no per-context rules are given.
+   */
   outputTokens?: number
   outputTokenRules?: readonly [TokenRule, ...TokenRule[]]
   referenceTokens: number
@@ -98,13 +120,16 @@ export const tokenPricing = (params: TokenPricingParams): PricingConfig => {
 interface ImagePricingParams {
   skuRules: readonly SkuRule[]
   fallback: Dict<number>
+  isMaskPriceUnknown?: boolean
 }
 
-/** Rate per output image. Variants select the resolution line. */
+/**
+ * Rate per output image. Variants select the resolution line.
+ */
 export const imagePricing = (params: ImagePricingParams): PricingConfig => {
-  const { skuRules, fallback } = params
+  const { skuRules, fallback, isMaskPriceUnknown } = params
 
-  return { formula: 'perImage', skuRules, fallback }
+  return { formula: 'perImage', skuRules, fallback, isMaskPriceUnknown }
 }
 
 /** Aspect ratios every Gemini model can accept, plus the two narrower lists. */

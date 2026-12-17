@@ -2,12 +2,16 @@ import 'server-only'
 
 import { isNil } from 'lodash-es'
 
-import type { UpaiModel } from '@/core/protocol/upai'
+import { presetIdFor } from '@/core/presets/custom'
+import type { UpaiModel, UpaiSkippedModel } from '@/core/protocol/upai'
 import { type CustomEndpoint } from '@/core/schemas/custom-endpoint'
+import { isToolModel } from '@/core/tools/tool-types'
 
+import { isCustomEndpointMockMode } from '../config/mock-mode'
 import { readJson, removeFile, writeJsonAtomic } from '../fs/json-file'
 import { globalState } from '../global-state'
 import { getEndpointSync } from '../providers/custom/endpoint-source'
+import { customMockCatalogForInstance, customMockInstances } from '../providers/mock/custom-mock'
 import { endpointModelsFile, listEndpoints } from '../repos/endpoints'
 import { withLock } from '../sync/lock'
 import {
@@ -29,6 +33,7 @@ interface WriteEndpointModelsParams {
   endpointId: string
   kind: EndpointModelKind
   models: readonly UpaiModel[]
+  skipped?: readonly UpaiSkippedModel[]
 }
 
 const state = globalState<CacheState>('endpointModelCache', () => {
@@ -65,8 +70,62 @@ export async function readEndpointModels(endpointId: string): Promise<EndpointMo
   return presentCache(file)
 }
 
+/**
+ * Preset ids of every tool-role model.
+ * Reads every endpoint cache, enabled or not.
+ */
+export async function toolModelPresetIds(): Promise<Set<string>> {
+  const ids = new Set<string>()
+
+  // Mock models are synthesized, so they never reach the persisted cache.
+  if (isCustomEndpointMockMode()) {
+    for (const instance of customMockInstances()) {
+      const catalog = customMockCatalogForInstance(instance.id)
+      const modelIds = toolModelIds([...catalog.video, ...catalog.image])
+
+      for (const modelId of modelIds) {
+        ids.add(presetIdFor(instance.id, modelId))
+      }
+    }
+
+    return ids
+  }
+
+  const endpoints = (await listEndpoints()).filter((endpoint) => {
+    return isSafeEndpointId(endpoint.id)
+  })
+
+  const caches = await Promise.all(
+    endpoints.map((endpoint) => {
+      return readEndpointModels(endpoint.id)
+    }),
+  )
+
+  for (const [index, endpoint] of endpoints.entries()) {
+    const cache = caches[index]
+
+    if (isNil(cache)) {
+      continue
+    }
+
+    const modelIds = toolModelIds([...cache.video, ...cache.image])
+
+    for (const modelId of modelIds) {
+      ids.add(presetIdFor(endpoint.id, modelId))
+    }
+  }
+
+  return ids
+}
+
+function toolModelIds(models: readonly UpaiModel[]): string[] {
+  return models.filter(isToolModel).map((model) => {
+    return model.id
+  })
+}
+
 export async function writeEndpointModels(params: WriteEndpointModelsParams): Promise<void> {
-  const { endpointId, kind, models } = params
+  const { endpointId, kind, models, skipped = [] } = params
 
   if (!isSafeEndpointId(endpointId)) {
     throw new Error(`Invalid endpoint id: ${endpointId}`)
@@ -77,7 +136,12 @@ export async function writeEndpointModels(params: WriteEndpointModelsParams): Pr
       return
     }
 
-    const nextFile = nextCacheFile({ previous: await readCacheFile(endpointId), kind, models })
+    const nextFile = nextCacheFile({
+      previous: await readCacheFile(endpointId),
+      kind,
+      models,
+      skipped,
+    })
 
     await writeJsonAtomic({ file: endpointModelsFile(endpointId), data: nextFile })
     state.files.set(endpointId, nextFile)

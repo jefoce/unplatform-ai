@@ -1,0 +1,581 @@
+import { randomUUID } from 'node:crypto'
+import fs from 'node:fs/promises'
+import path from 'node:path'
+
+import {
+  fillMaskAreaText,
+  gotoTab,
+  openApp,
+  pickerTab,
+  resetLocal,
+  setPrompt,
+  waitPicker,
+} from '../lib/dom.mjs'
+import {
+  applyMaskEditor,
+  clickFirstGeneration,
+  openMaskPicker,
+  paintMaskStroke,
+} from '../lib/mask.mjs'
+import { seedImage } from '../lib/server.mjs'
+import { STORAGE_KEYS } from '../lib/storage-keys.mjs'
+
+const WAIT_MS = 30_000
+const TOOL_WAIT_MS = 60_000
+const POLL_MS = 250
+
+function sleep(ms) {
+  return new Promise((resolve) => {
+    setTimeout(resolve, ms)
+  })
+}
+
+/**
+ * Generate writes one uppercase line. The struck list price keeps the label
+ * size, the final price takes the label colour, and no estimate mark is shown.
+ */
+async function assertGeneratePrice(params) {
+  const { driver, label, expected, expectList = false } = params
+
+  await driver.waitFor(
+    `[...document.querySelectorAll('[data-landmark="generate-action"]')].some((node) => {
+      return node.getClientRects().length > 0 && node.closest('[inert]') === null &&
+        node.querySelector('[data-price-final]') !== null
+    })`,
+    WAIT_MS,
+    `${label} Generate price`,
+  )
+
+  const read = await driver.evaluate(`(() => {
+    const action = [...document.querySelectorAll('[data-landmark="generate-action"]')].find((node) => {
+      return node.getClientRects().length > 0 && node.closest('[inert]') === null
+    })
+    if (action === undefined) return null
+    const rect = (node) => {
+      const box = node.getBoundingClientRect()
+      return { top: box.top, bottom: box.bottom, left: box.left, height: box.height }
+    }
+    const block = action.querySelector('[data-price-block]')
+    const label = action.querySelector('[data-action-label]')
+    const final = action.querySelector('[data-price-final]')
+    const list = action.querySelector('[data-price-list]')
+    const styleOf = (node) => {
+      return node === null ? null : getComputedStyle(node)
+    }
+    return {
+      text: action.innerText.trim(),
+      isDisabled: action.querySelector('button')?.disabled === true,
+      list: [...action.querySelectorAll('[data-price-list]')].map((node) => node.textContent.trim()),
+      final: [...action.querySelectorAll('[data-price-final]')].map((node) => node.textContent.trim()),
+      block: block === null ? null : rect(block),
+      label: label === null ? null : rect(label),
+      finalRect: final === null ? null : rect(final),
+      listRect: list === null ? null : rect(list),
+      labelColor: styleOf(label)?.color ?? null,
+      finalColor: styleOf(final)?.color ?? null,
+      listColor: styleOf(list)?.color ?? null,
+      labelSize: styleOf(label)?.fontSize ?? null,
+      finalSize: styleOf(final)?.fontSize ?? null,
+      listSize: styleOf(list)?.fontSize ?? null,
+      labelTransform: styleOf(label)?.textTransform ?? null,
+    }
+  })()`)
+
+  if (read === null) {
+    throw new Error(`${label}: the Generate action is missing`)
+  }
+
+  if (read.block === null || read.label === null) {
+    throw new Error(`${label}: the Generate price block is missing ${JSON.stringify(read)}`)
+  }
+
+  if (read.labelTransform !== 'uppercase') {
+    throw new Error(`${label}: the Generate label is not uppercase ${JSON.stringify(read)}`)
+  }
+
+  if (read.labelSize === null || read.finalSize !== read.labelSize) {
+    throw new Error(`${label}: the final price size differs ${JSON.stringify(read)}`)
+  }
+
+  if (read.listSize !== null && read.listSize !== read.labelSize) {
+    throw new Error(`${label}: the struck price size differs ${JSON.stringify(read)}`)
+  }
+
+  if (read.isDisabled) {
+    if (read.labelColor === null || read.finalColor !== read.labelColor) {
+      throw new Error(`${label}: the disabled final price colour differs ${JSON.stringify(read)}`)
+    }
+
+    if (read.listColor !== null && read.listColor !== read.labelColor) {
+      throw new Error(`${label}: the disabled list price colour differs ${JSON.stringify(read)}`)
+    }
+  }
+
+  const blockCenter = (read.block.top + read.block.bottom) / 2
+  const labelCenter = (read.label.top + read.label.bottom) / 2
+
+  if (Math.abs(blockCenter - labelCenter) > 1) {
+    throw new Error(`${label}: the price line is off centre ${JSON.stringify(read)}`)
+  }
+
+  if (read.block.height > read.label.height + 1) {
+    throw new Error(`${label}: the price line wrapped ${JSON.stringify(read)}`)
+  }
+
+  if (read.listRect !== null && read.finalRect !== null) {
+    const listCenter = (read.listRect.top + read.listRect.bottom) / 2
+    const finalCenter = (read.finalRect.top + read.finalRect.bottom) / 2
+
+    if (Math.abs(listCenter - finalCenter) > 1) {
+      throw new Error(`${label}: the struck price is not on the final line ${JSON.stringify(read)}`)
+    }
+
+    if (read.listRect.left >= read.finalRect.left) {
+      throw new Error(`${label}: the struck price is not before the final ${JSON.stringify(read)}`)
+    }
+  }
+
+  if (read.final.length !== 1) {
+    throw new Error(`${label}: Generate needs one final price ${JSON.stringify(read)}`)
+  }
+
+  if (read.list.length > 1) {
+    throw new Error(`${label}: Generate kept several struck prices ${JSON.stringify(read)}`)
+  }
+
+  if (expectList && read.list.length !== 1) {
+    throw new Error(`${label}: Generate is missing the struck list price ${JSON.stringify(read)}`)
+  }
+
+  if (!expectList && read.list.length !== 0) {
+    throw new Error(
+      `${label}: Generate kept a struck price without a discount ${JSON.stringify(read)}`,
+    )
+  }
+
+  if (read.text.includes('≈')) {
+    throw new Error(`${label}: Generate kept an estimate mark ${JSON.stringify(read)}`)
+  }
+
+  if (expected !== undefined && !read.final[0].includes(expected)) {
+    throw new Error(`${label}: Generate read ${read.final[0]} not ${expected}`)
+  }
+}
+
+async function selectFlux31(driver) {
+  await driver.click('[data-image-prompt-bar] [data-model-chip]')
+  await driver.waitFor(
+    `window.__e2e.exists('[aria-label="Search models"]')`,
+    WAIT_MS,
+    'the image model picker',
+  )
+  await driver.waitFor(
+    `window.__e2e.all('button').some((node) => node.innerText.includes('FLUX 3.1 Image'))`,
+    WAIT_MS,
+    'the FLUX 3.1 Image model row',
+  )
+
+  const selected = await driver.evaluate(`(() => {
+    const button = window.__e2e.all('button').find((node) => node.innerText.includes('FLUX 3.1 Image'))
+    if (button === undefined) return false
+    button.click()
+    return true
+  })()`)
+
+  if (!selected) {
+    throw new Error('No FLUX 3.1 Image model row')
+  }
+
+  await driver.waitFor(
+    `!window.__e2e.exists('[aria-label="Search models"]')`,
+    WAIT_MS,
+    'the model picker to close',
+  )
+}
+
+async function select768(driver) {
+  await driver.evaluate(`(() => {
+    const chip = window.__e2e.all('button').find((node) => {
+      return (node.getAttribute('aria-label') ?? '').startsWith('Resolution:')
+    })
+    if (chip !== undefined) chip.click()
+  })()`)
+  await driver.waitFor(
+    `window.__e2e.all('[role="radio"]').some((node) => node.innerText.trim().startsWith('768'))`,
+    WAIT_MS,
+    'the 768 resolution option',
+  )
+
+  const selected = await driver.evaluate(`(() => {
+    const option = window.__e2e.all('[role="radio"]').find((node) => node.innerText.trim().startsWith('768'))
+    if (option === undefined) return false
+    option.click()
+    return true
+  })()`)
+
+  if (!selected) {
+    throw new Error('No 768 resolution option')
+  }
+}
+
+async function selectSunburst(driver) {
+  await driver.click('[data-image-prompt-bar] [data-model-chip]')
+  await driver.waitFor(
+    `window.__e2e.exists('[aria-label="Search models"]')`,
+    WAIT_MS,
+    'the image model picker',
+  )
+  await driver.waitFor(
+    `window.__e2e.all('button').some((node) => node.innerText.includes('Sunburst'))`,
+    WAIT_MS,
+    'the Sunburst model row',
+  )
+
+  const selected = await driver.evaluate(`(() => {
+    const button = window.__e2e.all('button').find((node) => node.innerText.includes('Sunburst'))
+    if (button === undefined) return false
+    button.click()
+    return true
+  })()`)
+
+  if (!selected) {
+    throw new Error('No Sunburst model row')
+  }
+
+  await driver.waitFor(
+    `!window.__e2e.exists('[aria-label="Search models"]')`,
+    WAIT_MS,
+    'the model picker to close',
+  )
+}
+
+async function selectOption(driver, label, optionText) {
+  await driver.evaluate(`(() => {
+    const chip = window.__e2e.all('button').find((node) => {
+      return (node.getAttribute('aria-label') ?? '').startsWith(${JSON.stringify(`${label}:`)})
+    })
+    if (chip !== undefined) chip.click()
+  })()`)
+  await driver.waitFor(
+    `window.__e2e.all('[role="radio"]').some((node) => node.innerText.trim().startsWith(${JSON.stringify(optionText)}))`,
+    WAIT_MS,
+    `the ${optionText} ${label} option`,
+  )
+
+  const selected = await driver.evaluate(`(() => {
+    const option = window.__e2e.all('[role="radio"]').find((node) => {
+      return node.innerText.trim().startsWith(${JSON.stringify(optionText)})
+    })
+    if (option === undefined) return false
+    option.click()
+    return true
+  })()`)
+
+  if (!selected) {
+    throw new Error(`No ${optionText} ${label} option`)
+  }
+}
+
+async function sunburstSubCentCase(context) {
+  const { driver } = context
+
+  await openApp(context)
+  await gotoTab(driver, 'Image')
+  await selectSunburst(driver)
+  await selectOption(driver, 'Quality', 'Low')
+  await selectOption(driver, 'Aspect', '1:1')
+
+  await driver.waitFor(
+    `(/\\$0\\.008(?!\\d)/).test(document.querySelector('[data-image-prompt-bar]')?.innerText ?? '')`,
+    WAIT_MS,
+    'the Sunburst Low 1:1 estimate at three decimals',
+  )
+
+  const text = await driver.evaluate(`document.querySelector('[data-image-prompt-bar]').innerText`)
+
+  if (text.includes('$0.00834')) {
+    throw new Error(`The Sunburst estimate kept five decimals: ${text}`)
+  }
+
+  await assertGeneratePrice({ driver, label: 'Sunburst bar', expected: '$0.008' })
+}
+
+async function flux31SubCentCase(context) {
+  const { driver } = context
+
+  await openApp(context)
+  await gotoTab(driver, 'Image')
+  await selectFlux31(driver)
+  await select768(driver)
+
+  await driver.waitFor(
+    `document.querySelector('[data-image-prompt-bar]')?.innerText.includes('$0.008') === true`,
+    WAIT_MS,
+    'the 768 sub-cent price on the image prompt bar',
+  )
+
+  const text = await driver.evaluate(`document.querySelector('[data-image-prompt-bar]').innerText`)
+
+  if (text.includes('$0.00 ')) {
+    throw new Error(`The 768 price rounded away: ${text}`)
+  }
+
+  await assertGeneratePrice({ driver, label: 'FLUX 3.1 bar', expected: '$0.008' })
+}
+
+async function videoPanelGenerateCase(context) {
+  const { driver } = context
+
+  await openApp(context)
+  await gotoTab(driver, 'Video')
+  await assertGeneratePrice({ driver, label: 'video panel', expectList: true })
+}
+
+/**
+ * Seeds a finished FLUX 3.1 mask run whose signature matches a mask without
+ * extra references at 1K.
+ */
+async function seedLearnedMaskRecord(server) {
+  const id = randomUUID()
+  const now = new Date().toISOString()
+  const record = {
+    id,
+    createdAt: now,
+    updatedAt: now,
+    status: 'completed',
+    provider: 'openrouter',
+    preset: {
+      id: 'flux-3-1-image',
+      title: 'FLUX 3.1 Image',
+      slug: 'black-forest-labs/flux-3-1-image',
+    },
+    input: {
+      presetId: 'flux-3-1-image',
+      prompt: 'seeded mask run',
+      count: 1,
+      aspectRatio: '1:1',
+      resolution: '1K',
+      quality: null,
+      background: null,
+      references: [],
+      seed: null,
+      maskPrimaryImageId: randomUUID(),
+      maskRefIds: [],
+    },
+    outputs: [],
+    seedUsed: null,
+    cost: {
+      currency: 'USD',
+      unit: 'image',
+      estimatedUsd: 0.01,
+      actualUsd: 0.015,
+      priceSource: 'fallback',
+      billed: true,
+    },
+  }
+  const dir = path.join(server.storageRoot, 'images')
+
+  await fs.mkdir(dir, { recursive: true })
+  await fs.writeFile(path.join(dir, `${id}.json`), JSON.stringify(record))
+  // The index caches the directory mtime, which coarse filesystems update once a second.
+  await server.restart()
+}
+
+async function fluxMaskLearnedPriceCase(context) {
+  const { server, driver } = context
+
+  await seedImage(server, `e2e mask source ${String(Date.now())}`)
+  await seedLearnedMaskRecord(server)
+  await openApp(context)
+  await resetLocal(driver, [STORAGE_KEYS.imageDraft])
+  await gotoTab(driver, 'Image')
+  await selectFlux31(driver)
+  await setPrompt(driver, 'replace the painted area')
+
+  await openMaskPicker(driver)
+  await waitPicker(driver)
+  await pickerTab(driver, 'Generations')
+  await driver.waitFor(
+    `window.__e2e.all('button[aria-label^="Use "]').length > 0`,
+    WAIT_MS,
+    'a generation tile for the mask primary',
+  )
+  await clickFirstGeneration(driver)
+  await driver.waitFor(
+    `window.__e2e.exists('[data-mask-reference-card]')`,
+    WAIT_MS,
+    'the mask reference card',
+  )
+  await driver.clickLabel('Open mask')
+  await driver.waitFor(`window.__e2e.exists('[data-mask-editor]')`, WAIT_MS, 'the mask editor')
+  await paintMaskStroke(driver)
+  await applyMaskEditor(driver)
+  await fillMaskAreaText(driver, 'replace with a lamp')
+
+  await driver.waitFor(
+    `document.querySelector('[data-image-prompt-bar]')?.innerText.includes('$0.015') === true`,
+    WAIT_MS,
+    'the learned mask price',
+  )
+  await assertGeneratePrice({ driver, label: 'FLUX 3.1 mask bar', expected: '$0.015' })
+  await driver.evaluate(
+    `document.querySelector('[data-image-prompt-bar] [data-model-chip]')?.focus()`,
+  )
+  await driver.waitFor(
+    `window.__e2e.all('[role="tooltip"]').some((node) => node.innerText.includes('Based on your last run'))`,
+    WAIT_MS,
+    'the learned price model card tooltip',
+  )
+}
+
+export const widths = [1440, 2560]
+
+export const globs = [
+  'src/core/pricing/**',
+  'src/features/image-generator/**',
+  'src/features/generator/generate/**',
+  'src/features/generator/panel/**',
+]
+
+async function waitTool(server, id) {
+  const deadline = Date.now() + TOOL_WAIT_MS
+
+  while (Date.now() < deadline) {
+    const record = await server.api(`/api/tools/${id}`)
+
+    if (record.status === 'completed') {
+      return record
+    }
+
+    if (record.status === 'failed' || record.status === 'cancelled') {
+      throw new Error(`The tool run ${id} ended ${record.status}`)
+    }
+
+    await sleep(POLL_MS)
+  }
+
+  throw new Error(`The tool run ${id} timed out`)
+}
+
+async function localUpscaleCardCase(context) {
+  const { server, driver } = context
+  const record = await seedImage(server, `e2e local upscale ${String(Date.now())}`)
+  const source = { recordKind: 'image', recordId: record.id }
+
+  const warm = await server.api('/api/tools', {
+    method: 'POST',
+    body: JSON.stringify({
+      role: 'remove_background',
+      engine: 'builtin',
+      source,
+      fromVersionId: null,
+      inputs: { edge: 'soft' },
+      origin: { kind: 'tool', tool: 'remove_background', options: {} },
+      destination: 'version',
+    }),
+  })
+
+  await waitTool(server, warm.id)
+
+  const before = await server.api(`/api/edits/${record.id}`)
+  const parent = before.versions[before.versions.length - 1]
+  const run = await server.api('/api/tools', {
+    method: 'POST',
+    body: JSON.stringify({
+      role: 'upscale',
+      engine: 'builtin',
+      source,
+      fromVersionId: parent.id,
+      inputs: { scale: 2 },
+      origin: { kind: 'tool', tool: 'upscale', options: {} },
+      destination: 'new-item',
+    }),
+  })
+
+  const finished = await waitTool(server, run.id)
+  const saved = await server.api(`/api/images/${finished.savedAs}`)
+  const outputId = saved.outputs[0]?.id
+
+  if (typeof outputId !== 'string') {
+    throw new Error('The local upscale saved no output')
+  }
+
+  await openApp(context)
+  await gotoTab(driver, 'Image')
+  await driver.waitFor(
+    `window.__e2e.exists('#history-item-${outputId}')`,
+    WAIT_MS,
+    'the saved upscale tile',
+  )
+
+  const opened = await driver.evaluate(`(() => {
+    const row = document.querySelector('#history-item-${outputId}')
+    const button = row?.querySelector('[role="button"][aria-label="Open image details"]')
+    if (button === undefined) return false
+    button.click()
+    return true
+  })()`)
+
+  if (!opened) {
+    throw new Error('The saved upscale tile has no open details control')
+  }
+
+  const cardPanel = `document.querySelector('[role="dialog"] [data-details-panel]')`
+
+  await driver.waitFor(
+    `${cardPanel}?.innerText.includes('Free') === true`,
+    WAIT_MS,
+    'the local upscale card to show Free',
+  )
+
+  const text = await driver.evaluate(`${cardPanel}.innerText`)
+
+  if (text.includes('Unknown') || text.includes('$0.00')) {
+    throw new Error(`The local upscale card read ${text}`)
+  }
+}
+
+async function imageDiscountedGenerateCase(context) {
+  const { driver } = context
+
+  await openApp(context)
+  await gotoTab(driver, 'Image')
+  await assertGeneratePrice({ driver, label: 'Image bar', expectList: true })
+}
+
+export const priceDisplayCases = [
+  {
+    name: 'pricing/klein-768-sub-cent',
+    run: flux31SubCentCase,
+    needsSeed: false,
+  },
+  {
+    name: 'pricing/sunburst-low-sub-cent',
+    run: sunburstSubCentCase,
+    needsSeed: false,
+  },
+  {
+    name: 'pricing/local-upscale-card',
+    run: localUpscaleCardCase,
+    needsSeed: false,
+    serverEnv: { OPENROUTER_MOCK: '1' },
+  },
+  {
+    name: 'pricing/image-discounted-generate',
+    run: imageDiscountedGenerateCase,
+    needsSeed: false,
+    serverEnv: { E2E_PRICE_DISCOUNT: '0.4' },
+  },
+  {
+    name: 'pricing/video-panel-generate',
+    run: videoPanelGenerateCase,
+    needsSeed: false,
+    serverEnv: { E2E_PRICE_DISCOUNT: '0.4' },
+  },
+  {
+    name: 'pricing/flux-mask-learned-price',
+    run: fluxMaskLearnedPriceCase,
+    needsSeed: false,
+    fresh: true,
+  },
+]

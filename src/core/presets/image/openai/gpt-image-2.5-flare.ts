@@ -14,6 +14,8 @@ export const GPT_IMAGE_25_FLARE: ImagePreset = {
   description: 'OpenAI image model with quality, background and up to 10 images per call.',
   qualities: OPENAI_QUALITIES_25,
   backgrounds: OPENAI_BACKGROUNDS_25,
+  deprecated: true,
+  replacedBy: 'gpt-image-2.6-flare',
   bindings: [
     {
       provider: 'openrouter',

@@ -1,0 +1,143 @@
+import { isNil, uniq } from 'lodash-es'
+import { z } from 'zod'
+
+import { versionsRemovedBy } from '@/core/edits/full-output'
+import { editDeleteRules, removeEditVersion } from '@/core/edits/version-delete'
+import { isNonEmptyString } from '@/core/guards'
+import type { EditStack, EditVersion } from '@/core/schemas/edit-stack'
+import { removeEditVersionFiles } from '@/server/edits/edit-files'
+import { syncRecordEditSummary } from '@/server/edits/record-summary'
+import { HttpError } from '@/server/errors'
+import { errorResponse, zodError } from '@/server/http'
+import { cancelToolsForSource } from '@/server/jobs/tool-queue'
+import { readEditStack, updateEditStack } from '@/server/repos/edit-stacks'
+import { assertLocalRequest } from '@/server/request-guard'
+import { discardAttachedImage } from '@/server/services/image-actions'
+
+export const dynamic = 'force-dynamic'
+
+const ParamsSchema = z.object({
+  'record-id': z.uuid(),
+  'version-id': z.uuid(),
+})
+
+const QuerySchema = z.object({
+  confirm: z.enum(['1', 'true']).optional(),
+})
+
+interface EditVersionRouteParams {
+  'record-id': string
+  'version-id': string
+}
+
+interface EditVersionRouteContext {
+  params: Promise<EditVersionRouteParams>
+}
+
+interface DeletableParams {
+  recordId: string
+  versionId: string
+  confirm: string | undefined
+}
+
+function assertDeletable(params: DeletableParams, stack: EditStack): void {
+  const { versionId, confirm } = params
+
+  const version = stack.versions.find((entry) => {
+    return entry.id === versionId
+  })
+
+  if (isNil(version)) {
+    throw new HttpError(404, 'Version not found')
+  }
+
+  const rules = editDeleteRules(stack, versionId)
+
+  if (!rules.canDelete) {
+    throw new HttpError(400, 'The original version cannot be deleted')
+  }
+
+  if (rules.requiresConfirm && isNil(confirm)) {
+    throw new HttpError(409, 'Version has children. Confirm to delete it.')
+  }
+}
+
+interface ClearRemovedParams {
+  recordId: string
+  removed: EditVersion[]
+  remaining: EditStack
+}
+
+async function clearRemovedVersions(params: ClearRemovedParams): Promise<void> {
+  const { recordId, removed, remaining } = params
+
+  for (const version of removed) {
+    await removeEditVersionFiles(recordId, version)
+  }
+
+  const keptGenerationIds = new Set(
+    remaining.versions
+      .map((entry) => {
+        return entry.generationId
+      })
+      .filter(isNonEmptyString),
+  )
+
+  const generationIds = uniq(
+    removed
+      .map((entry) => {
+        return entry.generationId
+      })
+      .filter(isNonEmptyString),
+  ).filter((generationId) => {
+    return !keptGenerationIds.has(generationId)
+  })
+
+  for (const generationId of generationIds) {
+    await discardAttachedImage(generationId)
+  }
+}
+
+export async function DELETE(request: Request, context: EditVersionRouteContext) {
+  try {
+    assertLocalRequest(request)
+    const params = ParamsSchema.safeParse(await context.params)
+
+    if (!params.success) {
+      return zodError(params.error)
+    }
+
+    const query = QuerySchema.safeParse(Object.fromEntries(new URL(request.url).searchParams))
+
+    if (!query.success) {
+      return zodError(query.error)
+    }
+
+    const { 'record-id': recordId, 'version-id': versionId } = params.data
+    const stack = await readEditStack(recordId)
+
+    if (isNil(stack)) {
+      throw new HttpError(404, 'Edit stack not found')
+    }
+
+    assertDeletable({ recordId, versionId, confirm: query.data.confirm }, stack)
+
+    const removed = versionsRemovedBy(stack.versions, versionId)
+
+    const next = await updateEditStack(recordId, (current) => {
+      return removeEditVersion(current, versionId)
+    })
+
+    if (isNil(next)) {
+      throw new HttpError(409, 'The stack changed. Reload and try again.')
+    }
+
+    await cancelToolsForSource({ recordId, versionId })
+    await clearRemovedVersions({ recordId, removed, remaining: next })
+    await syncRecordEditSummary(recordId)
+
+    return new Response(null, { status: 204 })
+  } catch (error) {
+    return errorResponse(error)
+  }
+}

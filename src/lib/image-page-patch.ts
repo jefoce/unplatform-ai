@@ -1,7 +1,7 @@
 import { isEqual, isNil } from 'lodash-es'
 
 import type { ImageListResult } from '@/core/api/image'
-import type { ImageRecord } from '@/core/schemas/image-record'
+import { type ImageRecord, isAttachedImage } from '@/core/schemas/image-record'
 
 import { favoriteChangedSince } from './favorite-epoch'
 import { isNewerRecord } from './newer-record'
@@ -81,11 +81,19 @@ export function patchImagePages(params: PatchImagePagesParams): ImageListResult[
   return pages.map((page, index) => {
     let isChanged = false
 
-    const items = page.items.map((item) => {
+    const items = page.items.flatMap((item) => {
       const next = byId.get(item.id)
 
       if (isNil(next)) {
-        return item
+        // Once nothing runs, a masked card the server dropped is finished. It
+        // would otherwise keep its Generating badge until a full reload.
+        if (index === 0 && polled.activeCount === 0 && isAttachedImage(item)) {
+          isChanged = true
+
+          return []
+        }
+
+        return [item]
       }
 
       const merged = mergeRecord({ local: item, polled: next, epoch })
@@ -94,7 +102,7 @@ export function patchImagePages(params: PatchImagePagesParams): ImageListResult[
         isChanged = true
       }
 
-      return merged
+      return [merged]
     })
 
     const activeCount = index === 0 ? polled.activeCount : page.activeCount

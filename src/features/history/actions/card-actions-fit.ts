@@ -1,5 +1,7 @@
 import { isNil } from 'lodash-es'
 
+import { CARD_COMPACT_HEIGHT } from '@/core/constants'
+
 import type { CardAction } from './card-action'
 
 const TOP_PX = 12
@@ -52,4 +54,13 @@ export function fitCompactActions(params: FitCompactActionsParams): CardAction[]
   }
 
   return kept.slice(0, 1)
+}
+
+/**
+ * Card shorter than CARD_COMPACT_HEIGHT uses the compact 24 px actions. Masonry, grid
+ * and list rows all decide from the rendered card height. An unmeasured card (0) is
+ * not compact.
+ */
+export function isCompactCardHeight(height: number | undefined): boolean {
+  return !isNil(height) && height > 0 && height < CARD_COMPACT_HEIGHT
 }

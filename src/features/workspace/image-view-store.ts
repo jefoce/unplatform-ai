@@ -3,6 +3,7 @@
 import { z } from 'zod'
 
 import { createViewStore } from '@/lib/create-view-store'
+import { STORAGE_KEYS } from '@/lib/storage-keys'
 
 export const IMAGE_VIEWS = ['grid', 'masonry'] as const
 
@@ -25,7 +26,7 @@ export function countImageFilters(filters: ImageFilters): number {
 }
 
 export const useImageViewStore = createViewStore<ImageFilters, ImageView>({
-  name: 'unplatform-ai:image-view',
+  name: STORAGE_KEYS.imageView,
   version: 1,
   views: IMAGE_VIEWS,
   initialView: 'masonry',

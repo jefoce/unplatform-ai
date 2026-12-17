@@ -60,7 +60,7 @@ describe('image API client', () => {
       seed: null,
     }
 
-    await createImage(input)
+    await createImage(input, 'test-key')
 
     expect(required(calls[0], 'call').url).toBe('/api/images')
     expect(required(calls[0], 'call').init?.method).toBe('POST')

@@ -25,6 +25,12 @@ export interface ResolutionDisplayParams {
   aspect: string
 }
 
+export interface ImageResolutionPixelsParams {
+  preset: ImagePreset
+  resolution: string
+  aspect: string
+}
+
 export interface ResolutionChoice extends ResolutionDisplay {
   value: string
 }
@@ -146,6 +152,31 @@ function customImageDisplay(params: CustomDisplayParams): ResolutionDisplay {
   }
 
   return { label: resolution, detail: `${short}px` }
+}
+
+/**
+ * Approximate pixel area of one image output size, null when the preset cannot size it.
+ */
+export function imageResolutionPixels(params: ImageResolutionPixelsParams): number | null {
+  const { preset, resolution, aspect } = params
+
+  if (preset.family === 'custom') {
+    const area = areaOf(preset.outputSizes?.[resolution]?.[aspect])
+
+    if (!Number.isFinite(area)) {
+      return null
+    }
+
+    return area
+  }
+
+  const side = Number.parseInt(IMAGE_RESOLUTION_DETAILS[resolution] ?? '', 10)
+
+  if (!Number.isFinite(side)) {
+    return null
+  }
+
+  return side * side
 }
 
 function customChoices(params: CustomChoicesParams): ResolutionChoice[] {

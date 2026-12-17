@@ -108,7 +108,7 @@ describe('applyImageOutputReference', () => {
     const isAdded = await applyImageOutputReference({ recordId: 'record', outputId: 'output' })
 
     expect(isAdded).toBe(false)
-    expect(mocks.error).toHaveBeenCalledWith('Reference limit reached')
+    expect(mocks.error).toHaveBeenCalledWith('This model takes up to 3 references.')
   })
 
   it('reports an error when the video draft refuses the reference', async () => {

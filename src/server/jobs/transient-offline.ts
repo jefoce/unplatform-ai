@@ -1,6 +1,6 @@
 import 'server-only'
 
-import { ACTIVE_STATUSES } from '@/core/types'
+import { isGenerationActiveStatus } from '@/core/types'
 
 import { updateGeneration } from '../repos/generations'
 import { shortErrorText } from '../services/endpoint-health-report'
@@ -12,7 +12,7 @@ export async function writeTransientOffline(id: string, error: unknown): Promise
   const text = `${OFFLINE_ERROR_PREFIX} ${shortErrorText(error)}`
 
   await updateGeneration(id, (latest) => {
-    if (!ACTIVE_STATUSES.includes(latest.status) || latest.error === text) {
+    if (!isGenerationActiveStatus(latest.status) || latest.error === text) {
       return null
     }
 

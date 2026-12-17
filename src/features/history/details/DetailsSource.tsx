@@ -33,7 +33,7 @@ export function DetailsSource(props: DetailsSourceProps) {
   const removed = removedSuffix(isRemoved)
 
   return (
-    <div className="space-y-0.5 text-xxs text-fg-2">
+    <div className="shrink-0 space-y-0.5 text-xxs text-fg-2">
       {!isNil(source.workflowName) && <p>Workflow: {source.workflowName}</p>}
       {!isNil(source.endpointLabel) && (
         <p>

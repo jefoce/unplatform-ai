@@ -8,6 +8,8 @@ import type {
   EndpointOverviewEntry,
   EndpointTestResult,
 } from '@/core/api/endpoints'
+import type { UpaiSkippedModel } from '@/core/protocol/upai'
+import { CUSTOM_EMPTY_MODELS_MESSAGE } from '@/core/providers/custom-messages'
 import {
   type CustomEndpointLastHealth,
   type CustomEndpointPricing,
@@ -23,9 +25,13 @@ export interface EndpointRowDraft {
   enabled: boolean
   pricing: CustomEndpointPricing
   instanceId: string | null
+  isInstanceReset: boolean
   lastHealth: CustomEndpointLastHealth | null
   videoCount: number
   imageCount: number
+  servesNoModels: boolean
+  featureWarnings: readonly string[]
+  skippedModels: readonly UpaiSkippedModel[]
   runningJobs: number
   status: EndpointHealthView
   tokenValue: string
@@ -45,9 +51,13 @@ export interface EndpointRowPatch {
   enabled?: boolean
   pricing?: CustomEndpointPricing
   instanceId?: string | null
+  isInstanceReset?: boolean
   lastHealth?: CustomEndpointLastHealth | null
   videoCount?: number
   imageCount?: number
+  servesNoModels?: boolean
+  featureWarnings?: readonly string[]
+  skippedModels?: readonly UpaiSkippedModel[]
   runningJobs?: number
   status?: EndpointHealthView
   tokenValue?: string
@@ -85,9 +95,13 @@ export function toRow(view: EndpointOverviewEntry): EndpointRowDraft {
     enabled: view.enabled,
     pricing: view.pricing,
     instanceId: view.instanceId,
+    isInstanceReset: view.isInstanceReset,
     lastHealth: view.lastHealth,
     videoCount: view.videoCount,
     imageCount: view.imageCount,
+    servesNoModels: view.servesNoModels,
+    featureWarnings: view.featureWarnings,
+    skippedModels: view.skippedModels,
     runningJobs: view.runningJobs,
     status: view.status,
     tokenValue: '',
@@ -113,6 +127,7 @@ export function toInput(row: EndpointRowDraft): EndpointInput {
     enabled: row.enabled,
     pricing: row.pricing,
     instanceId: row.instanceId,
+    isInstanceReset: row.isInstanceReset,
     lastHealth: row.lastHealth,
     token: tokenOf(row),
   }
@@ -244,10 +259,18 @@ export function isDraftValid(rows: EndpointRowDraft[]): boolean {
 
 export function videoSummary(row: EndpointRowDraft): string {
   if (isNil(row.lastHealth)) {
+    if (row.servesNoModels) {
+      return `${row.baseUrl} · ${CUSTOM_EMPTY_MODELS_MESSAGE}`
+    }
+
     return row.baseUrl
   }
 
   const protocol = `upai/${row.lastHealth.protocol}`
+
+  if (row.servesNoModels) {
+    return `${row.baseUrl} · ${protocol} · ${CUSTOM_EMPTY_MODELS_MESSAGE}`
+  }
 
   return `${row.baseUrl} · ${protocol} · ${row.videoCount} video, ${row.imageCount} image models`
 }

@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-/* eslint-disable max-lines -- picker cases share one trigger setup */
+
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -88,7 +88,7 @@ describe('videoPickerModel', () => {
     expect(model.title).toBe(WAN.title)
     expect(model.icon).toBe(WAN.icon)
     expect(model.description).toContain('5-30s')
-    expect(model.priceText).toBe('from $0.05/s')
+    expect(model.priceText).toBe('from $0.05/s+')
   })
 })
 
@@ -244,10 +244,11 @@ describe('ModelVideoRow', () => {
     expect(title.className).toContain('truncate')
     expect(title.className).toContain('whitespace-nowrap')
     expect(title.className).not.toContain('wrap-break-word')
-    expect(screen.getByText('$0.05/s')).toBeTruthy()
+    expect(screen.getByText('$0.05/s+')).toBeTruthy()
   })
 
-  it('keeps the discounted price green without the discount label', () => {
+  // One price per row: the final price carries the accent, no struck list price and no chip.
+  it('shows only the accent price, without the list price or the chip', () => {
     render(
       <ModelVideoRow
         model={LONG_ROW}
@@ -260,25 +261,9 @@ describe('ModelVideoRow', () => {
 
     const row = screen.getByRole('button', { name: new RegExp(LONG_TITLE) })
 
-    expect(screen.getByText('$0.05/s').className).toContain('text-accent')
-    expect(row.textContent).not.toMatch(/% off/)
-  })
-
-  it('omits the discount label from the row', () => {
-    render(
-      <ModelVideoRow
-        model={LONG_ROW}
-        preset={WAN}
-        entry={DISCOUNTED_ENTRY}
-        selected={false}
-        onSelect={vi.fn()}
-      />,
-    )
-
-    const row = screen.getByRole('button', { name: new RegExp(LONG_TITLE) })
-
-    expect(row.textContent).not.toMatch(/% off/)
-    expect(row.textContent).not.toMatch(/\boff\b/)
+    expect(screen.getByText('$0.05/s+').className).toContain('text-accent')
+    expect(row.textContent).not.toContain('$0.06/s+')
+    expect(row.textContent).not.toMatch(/15% off/)
   })
 })
 

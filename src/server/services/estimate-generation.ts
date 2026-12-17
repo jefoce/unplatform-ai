@@ -11,7 +11,11 @@ import type { ProviderBinding } from '@/core/presets/common/binding'
 import { activeBinding, primaryBinding } from '@/core/presets/common/bindings'
 import { endpointIdFromPresetId } from '@/core/presets/custom'
 import type { VideoPreset } from '@/core/presets/video/types'
-import { quoteWithFallback, type VideoQuoteContext } from '@/core/pricing/quote'
+import {
+  quoteWithFallback,
+  videoFormulaIsApproximate,
+  type VideoQuoteContext,
+} from '@/core/pricing/quote'
 import type { SkuTable } from '@/core/pricing/types'
 import { canonicalizePrompt, referenceSlots } from '@/core/prompt-tokens'
 import type { GenerationInput } from '@/core/schemas/generation-record'
@@ -159,6 +163,7 @@ export async function estimateGeneration(draft: GenerationDraft): Promise<Genera
       priceSource: 'unknown',
       discount: discountPct,
       referenceSeconds,
+      isApproximate: false,
     }
   }
 
@@ -175,6 +180,7 @@ export async function estimateGeneration(draft: GenerationDraft): Promise<Genera
     priceSource: estimate.source,
     discount: discountPct,
     referenceSeconds,
+    isApproximate: videoFormulaIsApproximate(resolved.pricing),
   }
 }
 

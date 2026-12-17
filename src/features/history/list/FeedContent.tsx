@@ -7,10 +7,10 @@ import type { HistoryItem } from '@/lib/feed/output-items'
 
 import { EmptyState } from './EmptyState'
 import { FeedRetry } from './FeedRetry'
+import { FeedSkeleton } from './FeedSkeleton'
 import { HistoryGrid } from './HistoryGrid'
 import { HistoryList } from './HistoryList'
 import { MasonryGrid } from './MasonryGrid'
-import { SkeletonRows } from './SkeletonRows'
 import type { HistoryView } from './view-store'
 
 export interface FeedContentProps {
@@ -21,7 +21,7 @@ export interface FeedContentProps {
   zoom: number
   emptyKind: RecordKind
   hasList: boolean
-  onOpen: (item: HistoryItem) => void
+  onOpen: (item: HistoryItem, placeholderSrc: string) => void
   onRetry: () => void
   onNearEnd: () => void
 }
@@ -62,7 +62,7 @@ export function FeedContent(props: FeedContentProps) {
 
   return (
     <>
-      {isInitialLoading && <SkeletonRows />}
+      {isInitialLoading && <FeedSkeleton view={view} zoom={zoom} kind={emptyKind} />}
       {isFirstPageError && <FeedRetry error={error} onRetry={props.onRetry} />}
       {isEmptyFeed && <EmptyState kind={emptyKind} />}
       {hasList && view === 'list' && <HistoryList items={items} />}

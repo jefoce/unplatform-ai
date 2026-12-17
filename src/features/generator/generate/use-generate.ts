@@ -15,6 +15,7 @@ import { requestNotifications } from '@/features/shared/request-notifications'
 import { refreshCredits } from '@/lib/api/credits'
 import { freshPresetReason } from '@/lib/api/endpoints-status'
 import { createGeneration } from '@/lib/api/generations'
+import { newIdempotencyKey } from '@/lib/api/idempotency'
 import { refreshHistoryFeeds } from '@/lib/history-feed-refresh'
 import { useAsyncAction } from '@/lib/use-async-action'
 
@@ -109,7 +110,7 @@ export function useGenerate(options: GenerateOptions = {}) {
       requestNotifications()
 
       const input = inputForSubmit(normalized.input)
-      const record = await createGeneration(input)
+      const record = await createGeneration(input, newIdempotencyKey())
 
       resultId.current = record.id
 

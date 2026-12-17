@@ -2,7 +2,6 @@ import type { Rule } from '../../../provider-errors/types'
 import { IMAGE_COMMON_ERRORS } from '../../common/image-errors'
 
 export const SEEDREAM_ERRORS: readonly Rule[] = [
-  ...IMAGE_COMMON_ERRORS,
   {
     match: /Input(?:Image|Video|Audio|Text)?SensitiveContentDetected|sensitive content/i,
     title: "Seedream's content check flagged this request.",
@@ -21,4 +20,5 @@ export const SEEDREAM_ERRORS: readonly Rule[] = [
     hint: 'Pick another resolution or ratio.',
     kind: 'input',
   },
+  ...IMAGE_COMMON_ERRORS,
 ]

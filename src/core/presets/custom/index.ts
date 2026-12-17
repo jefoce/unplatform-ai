@@ -26,3 +26,8 @@ export function endpointIdFromPresetId(presetId: string): string | null {
 export function customPresetPrefix(endpointId: string): string {
   return `${CUSTOM_PRESET_PREFIX}${endpointId}.`
 }
+
+/** Preset id for one model on an endpoint: "custom.<endpoint>.<model>". */
+export function presetIdFor(endpointId: string, modelId: string): string {
+  return `${customPresetPrefix(endpointId)}${modelId}`
+}

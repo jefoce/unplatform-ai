@@ -4,7 +4,6 @@ import { isEmpty } from 'lodash-es'
 
 import type { KindExtensions } from '@/core/media/media-kinds'
 import type { MediaKind } from '@/core/media/media-types'
-import type { RefSlot } from '@/core/prompt-tokens'
 import type { UploadItem } from '@/core/schemas/upload-item'
 import type { PreviewActions } from '@/features/preview/preview-store'
 
@@ -24,7 +23,7 @@ interface UploadsGridProps {
   max: number
   extensions?: KindExtensions
   actions: PreviewActions
-  slots?: Map<string, RefSlot>
+  selectionNumbers?: Map<string, number>
   isSelected: (item: UploadItem) => boolean
   disabledReason: (item: UploadItem) => string | undefined
   onUploaded: (items: UploadItem[]) => void
@@ -79,7 +78,7 @@ export function UploadsGrid(props: UploadsGridProps) {
               items={items}
               previewIndex={previewIndex}
               actions={actions}
-              slotNumber={props.slots?.get(item.id)?.n}
+              selectionNumber={props.selectionNumbers?.get(item.id)}
               isSelected={props.isSelected(item)}
               disabledReason={props.disabledReason(item)}
               onSelect={props.onSelect}
@@ -89,7 +88,9 @@ export function UploadsGrid(props: UploadsGridProps) {
         })}
         {isInitialLoading &&
           SKELETON.map((key) => {
-            return <div key={key} className="aspect-square animate-pulse rounded-lg bg-surface-2" />
+            return (
+              <div key={key} className="aspect-square animate-pulse rounded-control bg-surface-2" />
+            )
           })}
         {!isLoading && isEmptyList && (
           <p className="col-span-full py-8 text-center text-sm text-fg-2">No uploads yet</p>

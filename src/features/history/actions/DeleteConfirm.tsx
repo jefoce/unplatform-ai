@@ -67,11 +67,11 @@ export function DeleteConfirm(props: DeleteConfirmProps) {
         <h2 className="text-sm font-semibold text-fg">{title}</h2>
         <p className="mt-2 text-sm text-fg-2">{description}</p>
         <div className="mt-5 flex justify-end gap-2">
-          <Button size="sm" variant="ghost" onClick={handleCancel}>
+          <Button size="footer" variant="soft" onClick={handleCancel}>
             Cancel
           </Button>
           <Button
-            size="sm"
+            size="footer"
             variant={confirmVariant}
             loading={confirmation.isRunning}
             onClick={confirmation.run}

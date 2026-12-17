@@ -12,4 +12,13 @@ export const CUSTOM_QUOTA_MESSAGE = 'ComfyUI upload space is full'
 
 export const CUSTOM_MISSING_MESSAGE = 'This workflow is gone from ComfyUI.'
 
-export const CUSTOM_STALE_MESSAGE = 'Workflow changed in ComfyUI. Save it in ComfyUI, then refresh.'
+export const CUSTOM_NOT_SERVED_MESSAGE = 'Not served right now'
+
+export const CUSTOM_EMPTY_MODELS_MESSAGE =
+  'Connected, but ComfyUI serves no models. Check the UPAI workflows in ComfyUI.'
+
+export const CUSTOM_INSTANCE_RESET_MESSAGE =
+  'This ComfyUI was reinstalled or reset. Models will return after its workflows are exported again.'
+
+export const CUSTOM_STALE_MESSAGE =
+  'This workflow changed in ComfyUI. Open it in ComfyUI and save it to update.'

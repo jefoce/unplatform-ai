@@ -51,12 +51,36 @@ export interface CatalogEntry {
   preset?: VideoPreset | ImagePreset
 }
 
+export interface CatalogEndpointNotice {
+  endpointId: string
+  badge: string | null
+  message: string
+}
+
 export interface ModelCatalog {
   entries: readonly CatalogEntry[]
   fetchedAt: string
+
+  /**
+   * Custom preset ids that belong to tool engines only.
+   */
+  toolModelPresetIds: readonly string[]
+
+  /**
+   * Per-endpoint notices shown above the custom models in the picker.
+   */
+  endpointNotices: readonly CatalogEndpointNotice[]
+
+  /**
+   * Why a manual refresh could not reach an endpoint. Absent when it reached all.
+   */
+  refreshError?: string | null
 }
 
-/** Reason for an existing entry. Null when it is ready. */
+/**
+ * Reason for an existing entry.
+ * Null when it is ready.
+ */
 export function catalogEntryReason(entry: CatalogEntry): string | null {
   if (entry.status === 'unverified') {
     return entry.reason ?? CATALOG_UNREACHABLE_REASON
@@ -71,4 +95,16 @@ export function catalogEntryReason(entry: CatalogEntry): string | null {
   }
 
   return null
+}
+
+/**
+ * Reason that blocks a run.
+ * A stale export stays runnable, its warning stays in the row.
+ */
+export function catalogEntryBlocker(entry: CatalogEntry): string | null {
+  if (entry.status === 'available') {
+    return null
+  }
+
+  return catalogEntryReason(entry)
 }

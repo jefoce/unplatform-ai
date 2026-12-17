@@ -1,6 +1,7 @@
 import { isNil } from 'lodash-es'
 
 import type { UploadsById } from '@/core/api/uploads'
+import { FLATTEN_BACKGROUND } from '@/core/constants'
 import type { ReferencePlanImage } from '@/core/media/media-types'
 import { type RefSlot, slotLabel } from '@/core/prompt-tokens'
 import type { UploadItem } from '@/core/schemas/upload-item'
@@ -26,7 +27,7 @@ export function noteFor(params: NoteForParams): string | undefined {
     return size
   }
 
-  const background = image.flattened === '#ffffff' ? 'white' : 'dark'
+  const background = image.flattened === FLATTEN_BACKGROUND ? 'white' : 'dark'
 
   return `${size} \u00b7 Transparent, sent on ${background}`
 }

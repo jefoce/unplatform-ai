@@ -4,10 +4,13 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import type { GenerationRecord } from '../src/core/schemas/generation-record'
 import type { ImageRecord, ImageRecordStatus } from '../src/core/schemas/image-record'
+import { STORAGE_KEYS } from '../src/lib/storage-keys'
 import { storedRecord } from './helpers/stored-record'
 
 const toast = vi.hoisted(() => {
-  return { success: vi.fn(), error: vi.fn() }
+  const summary = vi.fn()
+
+  return Object.assign(summary, { success: vi.fn(), error: vi.fn() })
 })
 
 const notify = vi.hoisted(() => {
@@ -86,7 +89,9 @@ function renderNotifications(initialProps: NotificationProps) {
 
 beforeEach(() => {
   window.history.replaceState(null, '', '/?tab=image')
+  window.localStorage.clear()
   document.title = 'Unplatform AI'
+  toast.mockReset()
   toast.success.mockReset()
   toast.error.mockReset()
   notify.mockReset()
@@ -182,5 +187,83 @@ describe('job notifications away from the video tab', () => {
     notifyFailure({ kind: 'image', status: 'expired', description: 'a cat' })
 
     expect(toast.error).toHaveBeenCalledWith('Image expired', { description: 'a cat' })
+  })
+})
+
+function seedActiveIds(ids: string[]): void {
+  window.localStorage.setItem(STORAGE_KEYS.activeGenerations, JSON.stringify(ids))
+}
+
+describe('job summary after a restart', () => {
+  it('ignores a completed video that was edited after it finished', async () => {
+    seedActiveIds(['some-other-generation'])
+
+    renderNotifications({
+      records: [
+        storedRecord(VIDEO_ID, {
+          status: 'completed',
+          updatedAt: '2026-03-01T00:00:00.000Z',
+        }),
+      ],
+      imageRecords: [],
+      activeCount: 0,
+      isLoading: false,
+    })
+
+    await act(async () => {})
+
+    expect(toast).not.toHaveBeenCalled()
+  })
+
+  it('reports a stored active id that is now ready', async () => {
+    seedActiveIds([VIDEO_ID])
+
+    renderNotifications({
+      records: [video('completed')],
+      imageRecords: [],
+      activeCount: 0,
+      isLoading: false,
+    })
+
+    await act(async () => {})
+
+    expect(toast).toHaveBeenCalledWith(expect.stringContaining('is ready'), expect.anything())
+  })
+
+  it('says downloading only while a download is running', async () => {
+    seedActiveIds([VIDEO_ID])
+
+    renderNotifications({
+      records: [
+        storedRecord(VIDEO_ID, {
+          status: 'completed',
+          download: { startedAt: '2026-01-02T00:00:00.000Z' },
+        }),
+      ],
+      imageRecords: [],
+      activeCount: 0,
+      isLoading: false,
+    })
+
+    await act(async () => {})
+
+    expect(toast).toHaveBeenCalledWith(expect.stringContaining('downloading'), expect.anything())
+  })
+
+  it('stores the active ids on pagehide', async () => {
+    renderNotifications({
+      records: [video('in_progress')],
+      imageRecords: [],
+      activeCount: 1,
+      isLoading: false,
+    })
+
+    window.dispatchEvent(new Event('pagehide'))
+
+    const stored = JSON.parse(
+      window.localStorage.getItem(STORAGE_KEYS.activeGenerations) ?? '[]',
+    ) as unknown
+
+    expect(stored).toEqual([VIDEO_ID])
   })
 })

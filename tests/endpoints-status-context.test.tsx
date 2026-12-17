@@ -35,6 +35,10 @@ function endpoint(): EndpointOverviewEntry {
     status: 'ok',
     videoCount: 1,
     imageCount: 1,
+    servesNoModels: false,
+    featureWarnings: [],
+    skippedModels: [],
+    isInstanceReset: false,
     tokenHint: null,
     hasToken: false,
   }

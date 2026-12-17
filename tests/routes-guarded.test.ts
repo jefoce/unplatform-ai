@@ -25,15 +25,36 @@ function isAllowed(rel: string): boolean {
   })
 }
 
+const BODY_READERS = [
+  'readJsonBody(',
+  'request.json(',
+  'request.text(',
+  'request.formData(',
+  'request.arrayBuffer(',
+]
+
+function parsesBeforeGuard(file: string): boolean {
+  const text = readFileSync(file, 'utf8')
+  const guard = text.indexOf('assertLocalRequest(')
+
+  if (guard === -1) {
+    return true
+  }
+
+  return BODY_READERS.some((reader) => {
+    const index = text.indexOf(reader)
+
+    return index !== -1 && index < guard
+  })
+}
+
 describe('route guards', () => {
-  it('every API route calls assertLocalRequest', () => {
+  it('every API route guards before it parses the body', () => {
     const files = routeFiles(API_DIR)
 
     expect(files.length).toBeGreaterThan(0)
 
-    const unguarded = files.filter((file) => {
-      return !readFileSync(file, 'utf8').includes('assertLocalRequest(')
-    })
+    const unguarded = files.filter(parsesBeforeGuard)
 
     expect(unguarded).toEqual([])
   })

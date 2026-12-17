@@ -5,6 +5,7 @@ import { useState } from 'react'
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
+import type { UploadItem } from '@/core/schemas/upload-item'
 import { PromptField } from '@/features/generator/prompt/PromptField'
 import { ImageCountStepper } from '@/features/image-generator/ImageCountStepper'
 import { ImagePromptBar } from '@/features/image-generator/ImagePromptBar'
@@ -28,7 +29,12 @@ vi.hoisted(() => {
 const mocks = vi.hoisted(() => {
   return {
     submit: vi.fn(),
-    estimate: { usd: 0.02, isApproximate: true, isLoading: false },
+    estimate: {
+      usd: 0.02,
+      listPrice: null as number | null,
+      isApproximate: true,
+      isLoading: false,
+    },
     estimateEnabled: false,
     provider: { isKeyMissing: false, isReady: true, reason: null as string | null },
   }
@@ -92,6 +98,27 @@ function StepperHarness(props: StepperHarnessProps) {
   return <ImageCountStepper count={count} onChange={setCount} />
 }
 
+const APPLIED_REFERENCE: UploadItem = {
+  id: 'ref-1',
+  source: 'file',
+  kind: 'image',
+  mime: 'image/png',
+  ext: 'png',
+  originalName: 'ref.png',
+  sizeBytes: 1,
+  createdAt: '2026-01-01T00:00:00.000Z',
+}
+
+function runNextFrame(callback: FrameRequestCallback): number {
+  return window.setTimeout(() => {
+    callback(0)
+  }, 0)
+}
+
+function cancelNextFrame(id: number): void {
+  window.clearTimeout(id)
+}
+
 beforeEach(() => {
   vi.stubGlobal('ResizeObserver', Observer)
 
@@ -113,6 +140,7 @@ beforeEach(() => {
   })
 
   mocks.submit.mockReset()
+  mocks.estimate = { usd: 0.02, listPrice: null, isApproximate: true, isLoading: false }
   mocks.estimateEnabled = false
   mocks.provider = { isKeyMissing: false, isReady: true, reason: null }
 
@@ -211,7 +239,7 @@ describe('ImagePromptBar validation', () => {
 
     expect((button as HTMLButtonElement).disabled).toBe(true)
     expect(screen.queryByLabelText('1 prompt warnings')).toBeNull()
-    expect(within(button).getByText('~$0.02')).toBeTruthy()
+    expect(within(button).getByText('$0.02')).toBeTruthy()
     expect(mocks.estimateEnabled).toBe(true)
 
     fireEvent.focus(button)
@@ -260,11 +288,61 @@ describe('image prompt warnings', () => {
     expect(chip.className).toContain('pointer-events-auto')
     expect(wrapper.className).toContain('relative')
     expect(wrapper.contains(screen.getByRole('textbox', { name: 'Prompt' }))).toBe(true)
-    expect(controls.children).toHaveLength(2)
+    // Item A restores the liquid rim as the first child of the prompt controls.
+    expect(controls.children).toHaveLength(3)
+
+    expect(required(controls.children[0], 'liquid rim').matches('[data-liquid-generate]')).toBe(
+      true,
+    )
+
+    expect(required(controls.children[1], 'prompt wrapper')).toBe(wrapper)
+
+    expect(required(controls.children[2], 'prompt row')).toBe(
+      required(controls.querySelector('[data-landmark="prompt-row"]'), 'prompt row'),
+    )
   })
 })
 
 describe('ImagePromptBar price', () => {
+  it('keeps the final price alone without a discount', () => {
+    act(() => {
+      useImageGeneratorStore.setState({ prompt: 'a cat' })
+    })
+
+    render(<ImagePromptBar activeCount={0} />)
+
+    const button = screen.getByRole('button', { name: /Generate/ })
+    const final = required(button.querySelector('[data-price-final]'), 'final price')
+
+    expect(final.textContent).toBe('$0.02')
+    expect(button.querySelector('[data-price-list]')).toBeNull()
+
+    expect(
+      required(button.querySelector('[data-action-label]'), 'action label').className,
+    ).toContain('whitespace-nowrap')
+  })
+
+  it('shows the struck list with the final price at one size', () => {
+    mocks.estimate = { usd: 0.02, listPrice: 0.05, isApproximate: true, isLoading: false }
+
+    act(() => {
+      useImageGeneratorStore.setState({ prompt: 'a cat' })
+    })
+
+    render(<ImagePromptBar activeCount={0} />)
+
+    const button = screen.getByRole('button', { name: /Generate/ })
+
+    const final = required(button.querySelector('[data-price-final]'), 'final price')
+    const list = required(button.querySelector('[data-price-list]'), 'struck list price')
+
+    expect(final.textContent).toBe('$0.02')
+    expect(list.textContent).toBe('$0.05')
+    expect(list.textContent).not.toContain('≈')
+    expect(list.className).toContain('line-through')
+    expect(list.className).not.toContain('text-xxs')
+  })
+
   it('skips the estimate when a setting is invalid', () => {
     act(() => {
       useImageGeneratorStore.setState({ count: 99 })
@@ -326,5 +404,35 @@ describe('prompt submit key', () => {
     fireEvent.keyDown(editor, { key: 'Enter' })
 
     expect(handleSubmit).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('external prompt sync', () => {
+  it('commits an external prompt that lands during a stale onChange echo', async () => {
+    vi.stubGlobal('requestAnimationFrame', runNextFrame)
+
+    vi.stubGlobal('cancelAnimationFrame', cancelNextFrame)
+
+    render(<ImagePromptBar activeCount={0} />)
+
+    act(() => {
+      useImageGeneratorStore.setState({ prompt: 'Image 1 is the photo to edit.' })
+    })
+
+    await waitFor(() => {
+      expect(screen.getByRole('textbox', { name: 'Prompt' }).textContent).toContain('Image 1')
+    })
+
+    act(() => {
+      useImageGeneratorStore.setState({
+        prompt: 'Image 1 is the photo to edit.\nArea 1 (center): applied prompt',
+        references: ['ref-1'],
+        uploadsById: { 'ref-1': APPLIED_REFERENCE },
+      })
+    })
+
+    await waitFor(() => {
+      expect(screen.getByRole('textbox', { name: 'Prompt' }).textContent).toContain('Area 1')
+    })
   })
 })

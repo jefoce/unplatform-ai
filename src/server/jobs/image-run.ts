@@ -3,18 +3,24 @@ import 'server-only'
 import { isNil } from 'lodash-es'
 
 import { IMAGE_SUBMIT_PARALLEL, MAX_REQUEST_MB, REQUEST_RESERVE_MB } from '@/core/constants'
+import { maskReferenceIdsOf } from '@/core/mask/input-images'
+import type { ReferencePlan } from '@/core/media/media-types'
 import type { ImageRecord } from '@/core/schemas/image-record'
+import type { UploadItem } from '@/core/schemas/upload-item'
 import { graceDelayMs } from '@/core/submit-state'
+import type { Dict } from '@/core/utility-types'
 
+import type { EncodedImage } from '../media/image-cache'
 import { encodeImages } from '../media/image-data-url'
 import { missingPresetError, submitQueueKeyOf } from '../providers/custom/record-instance'
 import { getImage, saveImage } from '../repos/images'
 import { getUpload } from '../repos/uploads'
 import { secretsReady } from '../secrets'
-import { getMaxRunning } from '../services/endpoint-health'
+import { instanceLimiter } from '../services/instance-limiter'
 import { findImagePresetAny } from '../services/model-catalog'
 import { createLimiter, type Limiter } from '../sync/limiter'
 import { withLock } from '../sync/lock'
+import { type EncodedReference, prepareMaskImages } from '../tools/mask/prepare'
 import { type CallOutcome, plannedCalls, type PreparedImage, submitCall } from './image-calls'
 import { finishImage, saveOutcome } from './image-outputs'
 import { recoverFailedSaving } from './image-reconcile'
@@ -36,7 +42,7 @@ function limiterFor(record: ImageRecord): Limiter {
 
   const instanceKey = key.slice('custom:'.length)
 
-  return createLimiter(`imageSubmitCalls:${instanceKey}`, getMaxRunning(instanceKey))
+  return instanceLimiter(instanceKey)
 }
 
 /** Encodes references, then runs every planned call. Partial results are kept. */
@@ -70,6 +76,38 @@ export async function runImageSubmit(id: string, signal?: AbortSignal): Promise<
   return 'done'
 }
 
+async function uploadsFor(referenceIds: readonly string[]): Promise<UploadItem[]> {
+  const uploads = await Promise.all(
+    referenceIds.map((referenceId) => {
+      return getUpload(referenceId)
+    }),
+  )
+
+  if (
+    uploads.some((upload) => {
+      return isNil(upload)
+    })
+  ) {
+    throw new Error('A reference was removed before submit')
+  }
+
+  return uploads.filter((upload): upload is UploadItem => {
+    return !isNil(upload)
+  })
+}
+
+function encodedReferencesFor(plan: ReferencePlan, media: Dict<EncodedImage>): EncodedReference[] {
+  return plan.images.flatMap((image) => {
+    const encoded = media[image.id]
+
+    if (isNil(encoded)) {
+      return []
+    }
+
+    return [{ id: image.id, dataUrl: encoded.url }]
+  })
+}
+
 async function beginSending(id: string): Promise<PreparedImage | null> {
   return withLock(id, async () => {
     const record = await getImage(id)
@@ -84,23 +122,9 @@ async function beginSending(id: string): Promise<PreparedImage | null> {
       throw missingPresetError(record)
     }
 
-    const uploads = await Promise.all(
-      record.input.references.map((referenceId) => {
-        return getUpload(referenceId)
-      }),
-    )
+    const referenceIds = maskReferenceIdsOf(record.input, preset)
 
-    if (
-      uploads.some((upload) => {
-        return isNil(upload)
-      })
-    ) {
-      throw new Error('A reference was removed before submit')
-    }
-
-    const present = uploads.filter((upload) => {
-      return !isNil(upload)
-    })
+    const present = await uploadsFor(referenceIds)
 
     const { plan, media } = await encodeImages({
       uploads: present,
@@ -108,17 +132,17 @@ async function beginSending(id: string): Promise<PreparedImage | null> {
       budgetBytes: LIMIT_BYTES,
     })
 
-    const references = plan.images.flatMap((image) => {
-      const encoded = media[image.id]
+    const references = encodedReferencesFor(plan, media)
 
-      if (!encoded) {
-        return []
-      }
-
-      return [{ id: image.id, dataUrl: encoded.url }]
+    const prepared = await prepareMaskImages({
+      input: record.input,
+      preset,
+      referenceIds,
+      references,
     })
 
-    const hasReferences = record.input.references.length > 0
+    const hasReferences = referenceIds.length > 0
+
     let saved = record
 
     if (hasReferences) {
@@ -128,7 +152,7 @@ async function beginSending(id: string): Promise<PreparedImage | null> {
       })
     }
 
-    return { record: saved, preset, references }
+    return { record: saved, preset, references, masks: prepared.masks, prompt: prepared.prompt }
   })
 }
 

@@ -7,6 +7,7 @@ import { isNil, sum } from 'lodash-es'
 import { INTERRUPT_SENDING_TEXT } from '@/core/provider-errors/app'
 import type {
   ImageCost,
+  ImageCostUsage,
   ImageOutput,
   ImageRecord,
   ImageRecordStatus,
@@ -69,6 +70,69 @@ export function imageStatusFor(outputs: ImageOutput[]): ImageRecordStatus {
   return 'partial'
 }
 
+function sumKnown(values: readonly (number | null | undefined)[]): number | null {
+  const known = values.filter((value): value is number => {
+    return !isNil(value)
+  })
+
+  if (known.length === 0) {
+    return null
+  }
+
+  return sum(known)
+}
+
+/**
+ * Sums the reported usage across the calls that carry it.
+ */
+function usageFor(outcomes: readonly CallOutcome[]): ImageCostUsage | undefined {
+  const usages = outcomes
+    .map((outcome) => {
+      return outcome.usage
+    })
+    .filter((usage): usage is ImageCostUsage => {
+      return !isNil(usage)
+    })
+
+  if (usages.length === 0) {
+    return undefined
+  }
+
+  const generationId =
+    usages.find((usage) => {
+      return !isNil(usage.generationId)
+    })?.generationId ?? null
+
+  return {
+    generationId,
+    inputTextTokens: sumKnown(
+      usages.map((usage) => {
+        return usage.inputTextTokens
+      }),
+    ),
+    inputImageTokens: sumKnown(
+      usages.map((usage) => {
+        return usage.inputImageTokens
+      }),
+    ),
+    outputImageTokens: sumKnown(
+      usages.map((usage) => {
+        return usage.outputImageTokens
+      }),
+    ),
+    reasoningTokens: sumKnown(
+      usages.map((usage) => {
+        return usage.reasoningTokens
+      }),
+    ),
+    reportedCostUsd: sumKnown(
+      usages.map((usage) => {
+        return usage.reportedCostUsd
+      }),
+    ),
+  }
+}
+
 export function costFor(record: ImageRecord, outcomes: CallOutcome[]): ImageCost {
   const succeeded = outcomes.filter((outcome) => {
     return isNil(outcome.error)
@@ -110,7 +174,20 @@ export function costFor(record: ImageRecord, outcomes: CallOutcome[]): ImageCost
     isBilled = actualUsd > 0
   }
 
-  return { ...record.cost, actualUsd, billed: isBilled, mayHaveBeenCharged: isMaybeCharged }
+  const usage = usageFor(succeeded)
+
+  const cost: ImageCost = {
+    ...record.cost,
+    actualUsd,
+    billed: isBilled,
+    mayHaveBeenCharged: isMaybeCharged,
+  }
+
+  if (!isNil(usage)) {
+    cost.usage = usage
+  }
+
+  return cost
 }
 
 export function recordErrorStatus(outcomes: CallOutcome[]): number | undefined {
@@ -137,21 +214,24 @@ export function recordError(outcomes: CallOutcome[]): string | undefined {
   return failed?.error ?? undefined
 }
 
-/** Dev-only nudge when a run bills past 1.5 times its estimate. */
+/**
+ * Logs once when the actual price lands outside ten percent of the estimate.
+ * This is the calibration signal, not a user-facing warning.
+ */
 export function warnOverEstimate(record: ImageRecord): void {
-  if (process.env.NODE_ENV === 'production') {
-    return
-  }
-
   const { estimatedUsd, actualUsd } = record.cost
 
-  if (isNil(actualUsd) || estimatedUsd <= 0 || actualUsd <= estimatedUsd * 1.5) {
+  if (isNil(actualUsd) || isNil(estimatedUsd) || estimatedUsd <= 0) {
     return
   }
 
   const ratio = actualUsd / estimatedUsd
 
+  if (ratio >= 0.9 && ratio <= 1.1) {
+    return
+  }
+
   console.warn(
-    `[pricing] image actual ${ratio.toFixed(1)}x estimate: ${record.preset.id} est ${estimatedUsd} actual ${actualUsd}`,
+    `[pricing] image ${record.id} actual ${ratio.toFixed(2)}x estimate: ${record.preset.id} est ${estimatedUsd} actual ${actualUsd}`,
   )
 }

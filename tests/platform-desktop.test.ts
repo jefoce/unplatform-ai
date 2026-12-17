@@ -2,6 +2,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { HISTORY_BATCH_MAX } from '@/core/constants'
+import { WEBSITE_URL } from '@/features/updates/links'
 import { desktopPlatform } from '@/lib/platform/desktop'
 
 import { messageOf } from '../src/core/errors'
@@ -16,6 +17,7 @@ const mocks = vi.hoisted(() => {
     invoke: vi.fn(),
     open: vi.fn(),
     openPath: vi.fn(),
+    openUrl: vi.fn(),
     resolveResource: vi.fn(),
   }
 })
@@ -49,7 +51,7 @@ vi.mock('@tauri-apps/api/path', () => {
 })
 
 vi.mock('@tauri-apps/plugin-opener', () => {
-  return { openPath: mocks.openPath, openUrl: vi.fn() }
+  return { openPath: mocks.openPath, openUrl: mocks.openUrl }
 })
 
 vi.mock('@/lib/api/folders', () => {
@@ -101,6 +103,16 @@ describe('desktop bundled links', () => {
     })
 
     expect(String(logged?.[1].message)).toContain(path)
+  })
+})
+
+describe('desktop external links', () => {
+  it('opens the website in the system browser', async () => {
+    mocks.openUrl.mockResolvedValue(undefined)
+
+    await desktopPlatform.openExternal(WEBSITE_URL)
+
+    expect(mocks.openUrl).toHaveBeenCalledWith(WEBSITE_URL)
   })
 })
 

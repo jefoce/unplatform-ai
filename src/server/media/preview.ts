@@ -5,6 +5,7 @@ import fs from 'node:fs/promises'
 
 import { PREVIEW_MAX_WIDTH } from '@/core/constants'
 
+import { commitFile } from '../fs/atomic-file'
 import { probeMedia } from './ffmpeg'
 import { extractPosterFrame } from './poster-frame'
 import { encodeWebpUnderCap } from './webp-cap'
@@ -30,8 +31,16 @@ export async function makePreview(params: MakePreviewParams): Promise<string | u
     await extractPosterFrame({ videoPath: video, width, outPath: frame })
 
     const capped = await encodeWebpUnderCap({ input: frame, width })
+    const temp = `${out}.tmp-${randomUUID()}.webp`
 
-    await fs.writeFile(out, capped.buffer)
+    try {
+      await fs.writeFile(temp, capped.buffer)
+      await commitFile({ temp, target: out })
+    } catch (error) {
+      await fs.unlink(temp).catch(() => {})
+
+      throw error
+    }
 
     return `${id}.preview.webp`
   } catch (error) {

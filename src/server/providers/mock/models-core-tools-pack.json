@@ -1,0 +1,235 @@
+{
+  "data": [
+    {
+      "id": "core-upscale-image-7b",
+      "name": "SeedVR2 7B Image Upscale",
+      "description": "Upscales image 1 with SeedVR2 7B. No prompt.",
+      "kind": "image",
+      "role": "upscale",
+      "input_kind": "image",
+      "status": "ready",
+      "status_reason": null,
+      "updated_at": "2026-12-09T00:00:00Z",
+      "pricing": { "per_run_usd": 0 },
+      "capabilities": {
+        "prompt": { "required": false, "max_chars": 0 },
+        "negative_prompt": false,
+        "references": {
+          "image": { "max": 1, "required": 1 },
+          "video": { "max": 0, "required": 0 },
+          "audio": { "max": 0, "required": 0 }
+        },
+        "resolutions": ["2K", "4K"],
+        "default_resolution": "2K",
+        "aspect_ratios": ["1:1", "16:9", "9:16"],
+        "default_aspect_ratio": "1:1",
+        "sizes": {
+          "2K": { "16:9": "2560x1440", "1:1": "2048x2048", "9:16": "1440x2560" },
+          "4K": { "16:9": "3840x2160", "1:1": "2160x2160", "9:16": "2160x3840" }
+        },
+        "seed": false,
+        "reference_limits": {
+          "image": {
+            "max_bytes": 20971520,
+            "formats": ["png", "jpg", "jpeg", "webp"]
+          }
+        }
+      }
+    },
+    {
+      "id": "core-upscale-image-3b",
+      "name": "SeedVR2 3B Image Upscale",
+      "description": "Upscales image 1 with SeedVR2 3B. No prompt.",
+      "kind": "image",
+      "role": "upscale",
+      "input_kind": "image",
+      "status": "ready",
+      "status_reason": null,
+      "updated_at": "2026-12-09T00:00:00Z",
+      "pricing": { "per_run_usd": 0 },
+      "capabilities": {
+        "prompt": { "required": false, "max_chars": 0 },
+        "negative_prompt": false,
+        "references": {
+          "image": { "max": 1, "required": 1 },
+          "video": { "max": 0, "required": 0 },
+          "audio": { "max": 0, "required": 0 }
+        },
+        "resolutions": ["2K", "4K"],
+        "default_resolution": "2K",
+        "aspect_ratios": ["1:1", "16:9", "9:16"],
+        "default_aspect_ratio": "1:1",
+        "sizes": {
+          "2K": { "16:9": "2560x1440", "1:1": "2048x2048", "9:16": "1440x2560" },
+          "4K": { "16:9": "3840x2160", "1:1": "2160x2160", "9:16": "2160x3840" }
+        },
+        "seed": false,
+        "reference_limits": {
+          "image": {
+            "max_bytes": 20971520,
+            "formats": ["png", "jpg", "jpeg", "webp"]
+          }
+        }
+      }
+    },
+    {
+      "id": "core-upscale-video",
+      "name": "SeedVR2 Video Upscale",
+      "description": "Upscales video 1 with SeedVR2 3B. No prompt.",
+      "kind": "video",
+      "role": "upscale",
+      "input_kind": "video",
+      "status": "ready",
+      "status_reason": null,
+      "updated_at": "2026-12-09T00:00:00Z",
+      "pricing": { "per_run_usd": 0 },
+      "capabilities": {
+        "prompt": { "required": false, "max_chars": 0 },
+        "negative_prompt": false,
+        "references": {
+          "image": { "max": 0, "required": 0 },
+          "video": { "max": 1, "required": 1 },
+          "audio": { "max": 0, "required": 0 }
+        },
+        "resolutions": ["2K", "4K"],
+        "default_resolution": "2K",
+        "aspect_ratios": ["1:1", "16:9", "9:16"],
+        "default_aspect_ratio": "1:1",
+        "sizes": {
+          "2K": { "16:9": "2560x1440", "1:1": "2048x2048", "9:16": "1440x2560" },
+          "4K": { "16:9": "3840x2160", "1:1": "2160x2160", "9:16": "2160x3840" }
+        },
+        "seed": false,
+        "reference_limits": {
+          "image": {
+            "max_bytes": 20971520,
+            "formats": ["png", "jpg", "jpeg", "webp"]
+          }
+        },
+        "duration": { "min": 1, "max": 10, "default": 5, "step": 0.5 },
+        "fps": 48
+      }
+    },
+    {
+      "id": "core-restore",
+      "name": "SeedVR2 Detail Restore",
+      "description": "Restores detail in image 1 with SeedVR2 3B. No prompt.",
+      "kind": "image",
+      "role": "restore",
+      "input_kind": "image",
+      "status": "ready",
+      "status_reason": null,
+      "updated_at": "2026-12-09T00:00:00Z",
+      "pricing": { "per_run_usd": 0 },
+      "capabilities": {
+        "prompt": { "required": false, "max_chars": 0 },
+        "negative_prompt": false,
+        "references": {
+          "image": { "max": 1, "required": 1 },
+          "video": { "max": 0, "required": 0 },
+          "audio": { "max": 0, "required": 0 }
+        },
+        "resolutions": ["2K", "4K"],
+        "default_resolution": "2K",
+        "aspect_ratios": ["1:1", "16:9", "9:16"],
+        "default_aspect_ratio": "1:1",
+        "sizes": {
+          "2K": { "16:9": "2560x1440", "1:1": "2048x2048", "9:16": "1440x2560" },
+          "4K": { "16:9": "3840x2160", "1:1": "2160x2160", "9:16": "2160x3840" }
+        },
+        "seed": false,
+        "reference_limits": {
+          "image": {
+            "max_bytes": 20971520,
+            "formats": ["png", "jpg", "jpeg", "webp"]
+          }
+        }
+      }
+    },
+    {
+      "id": "core-remove-background",
+      "name": "BiRefNet HR Background Removal",
+      "description": "Removes the background from image 1 with BiRefNet HR. No prompt.",
+      "kind": "image",
+      "role": "remove_background",
+      "input_kind": "image",
+      "status": "ready",
+      "status_reason": null,
+      "updated_at": "2026-12-09T00:00:00Z",
+      "pricing": { "per_run_usd": 0 },
+      "capabilities": {
+        "prompt": { "required": false, "max_chars": 0 },
+        "negative_prompt": false,
+        "references": {
+          "image": { "max": 1, "required": 1 },
+          "video": { "max": 0, "required": 0 },
+          "audio": { "max": 0, "required": 0 }
+        },
+        "resolutions": ["2K", "4K"],
+        "default_resolution": "2K",
+        "aspect_ratios": ["1:1", "16:9", "9:16"],
+        "default_aspect_ratio": "1:1",
+        "sizes": {
+          "2K": { "16:9": "2560x1440", "1:1": "2048x2048", "9:16": "1440x2560" },
+          "4K": { "16:9": "3840x2160", "1:1": "2160x2160", "9:16": "2160x3840" }
+        },
+        "seed": false,
+        "reference_limits": {
+          "image": {
+            "max_bytes": 20971520,
+            "formats": ["png", "jpg", "jpeg", "webp"]
+          }
+        }
+      }
+    },
+    {
+      "id": "core-interpolate",
+      "name": "FILM Frame Interpolation",
+      "description": "Interpolates video with FILM at x2, x4 or slow mode. No prompt.",
+      "kind": "video",
+      "role": "interpolate",
+      "input_kind": "video",
+      "status": "ready",
+      "status_reason": null,
+      "updated_at": "2026-12-09T00:00:00Z",
+      "pricing": { "per_run_usd": 0 },
+      "capabilities": {
+        "prompt": { "required": false, "max_chars": 0 },
+        "negative_prompt": false,
+        "references": {
+          "image": { "max": 0, "required": 0 },
+          "video": { "max": 1, "required": 1 },
+          "audio": { "max": 0, "required": 0 }
+        },
+        "resolutions": ["2K", "4K"],
+        "default_resolution": "2K",
+        "aspect_ratios": ["1:1", "16:9", "9:16"],
+        "default_aspect_ratio": "1:1",
+        "sizes": {
+          "2K": { "16:9": "2560x1440", "1:1": "2048x2048", "9:16": "1440x2560" },
+          "4K": { "16:9": "3840x2160", "1:1": "2160x2160", "9:16": "2160x3840" }
+        },
+        "seed": false,
+        "reference_limits": {
+          "image": {
+            "max_bytes": 20971520,
+            "formats": ["png", "jpg", "jpeg", "webp"]
+          }
+        },
+        "duration": { "min": 1, "max": 10, "default": 5, "step": 0.5 },
+        "fps": 48,
+        "frame_rule": { "mod": 1, "add": 0 },
+        "audio_output": false,
+        "tool_options": [
+          {
+            "name": "mode",
+            "kind": "choice",
+            "label": "Mode",
+            "default": "x2",
+            "choices": ["x2", "x4", "slow"]
+          }
+        ]
+      }
+    }
+  ]
+}

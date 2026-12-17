@@ -6,11 +6,11 @@ import { isNonEmptyString } from '../../guards'
 import { MEDIA_KINDS, type MediaKind } from '../../media/media-types'
 import type { PricingConfig } from '../../pricing/types'
 import type { UpaiDuration, UpaiModel, UpaiReferenceLabels, UpaiSizeMap } from '../../protocol/upai'
+import { CUSTOM_STALE_MESSAGE } from '../../providers/custom-messages'
 import type { OutputSizes, SizeByAspect } from '../common/output-sizes'
-import { customPresetPrefix } from './index'
 import type { DurationResult, MappedDuration, OutputSizesParams, OutputSizesResult } from './types'
 
-export const CUSTOM_STALE_REASON = 'Workflow changed in ComfyUI since the last save'
+export const CUSTOM_STALE_REASON = CUSTOM_STALE_MESSAGE
 export const CUSTOM_INVALID_REASON = 'This workflow cannot run in ComfyUI.'
 
 const SIZE_PATTERN = /^(\d+)x(\d+)$/
@@ -303,8 +303,4 @@ export function customPricing(model: UpaiModel): PricingConfig {
     skuRules: [],
     fallback: { per_run: model.pricing.per_run_usd },
   }
-}
-
-export function presetIdFor(endpointId: string, modelId: string): string {
-  return `${customPresetPrefix(endpointId)}${modelId}`
 }

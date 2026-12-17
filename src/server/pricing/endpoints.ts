@@ -29,8 +29,12 @@ export async function resolveRunPricing(params: ResolveRunPricingParams): Promis
   }
 
   const endpoint = await getEndpoint(endpointId)
-  const modelUsd = pricing.fallback.per_run ?? 0
+  const modelUsd = pricing.fallback.per_run ?? null
   const perRun = customRunPriceFromUsd({ pricing: endpoint?.pricing ?? null, modelUsd, seconds })
+
+  if (isNil(perRun)) {
+    return pricing
+  }
 
   return { ...pricing, fallback: { ...pricing.fallback, per_run: perRun } }
 }

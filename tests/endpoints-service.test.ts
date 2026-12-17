@@ -13,6 +13,7 @@ import type * as EndpointHealthService from '@/server/services/endpoint-health'
 import type * as EndpointOverviewService from '@/server/services/endpoint-overview'
 import type * as EndpointSaveService from '@/server/services/endpoint-save'
 import type * as EndpointTestService from '@/server/services/endpoint-test'
+import type * as EndpointTestCacheService from '@/server/services/endpoint-test-cache'
 
 import { storedRecord } from './helpers/stored-record'
 
@@ -56,6 +57,7 @@ type SecretsModule = Awaited<SecretsPromise>
 
 let service: typeof EndpointSaveService
 let overviewService: typeof EndpointOverviewService
+let testCacheService: typeof EndpointTestCacheService
 let testService: typeof EndpointTestService
 let healthService: typeof EndpointHealthService
 let repo: typeof EndpointsRepo
@@ -69,6 +71,7 @@ beforeAll(async () => {
 
   service = await import('@/server/services/endpoint-save')
   overviewService = await import('@/server/services/endpoint-overview')
+  testCacheService = await import('@/server/services/endpoint-test-cache')
   testService = await import('@/server/services/endpoint-test')
   healthService = await import('@/server/services/endpoint-health')
   repo = await import('@/server/repos/endpoints')
@@ -80,7 +83,7 @@ beforeEach(async () => {
   await secrets.setSecrets({ CUSTOM_ENDPOINT_TOKENS: null })
 
   healthService.__resetEndpointHealthForTests()
-  testService.__resetEndpointTestsForTests()
+  testCacheService.__resetEndpointTestsForTests()
   testIndex += 1
 })
 
@@ -346,14 +349,14 @@ describe('running jobs', () => {
       preset: { id: `custom.${id}.wan`, title: 'Wan', slug: 'wan' },
     })
 
-    const downloads = path.join(ROOT, 'downloads')
+    const videos = path.join(ROOT, 'videos')
 
-    await fs.mkdir(downloads, { recursive: true })
-    await fs.writeFile(path.join(downloads, `${recordId}.json`), JSON.stringify(record))
+    await fs.mkdir(videos, { recursive: true })
+    await fs.writeFile(path.join(videos, `${recordId}.json`), JSON.stringify(record))
 
     const future = new Date(Date.now() + testIndex * 1000 + 5000)
 
-    await fs.utimes(downloads, future, future)
+    await fs.utimes(videos, future, future)
 
     const overview = await overviewService.getEndpointOverview()
 
@@ -394,9 +397,9 @@ describe('running jobs', () => {
       ],
     })
 
-    const downloads = path.join(ROOT, 'downloads')
+    const videos = path.join(ROOT, 'videos')
 
-    await fs.mkdir(downloads, { recursive: true })
+    await fs.mkdir(videos, { recursive: true })
 
     const write = async (id: string, endpointId: string, status: JobStatus): Promise<void> => {
       const record = storedRecord(id, {
@@ -404,7 +407,7 @@ describe('running jobs', () => {
         preset: { id: `custom.${endpointId}.wan`, title: 'Wan', slug: 'wan' },
       })
 
-      await fs.writeFile(path.join(downloads, `${id}.json`), JSON.stringify(record))
+      await fs.writeFile(path.join(videos, `${id}.json`), JSON.stringify(record))
     }
 
     await write('66666666-6666-4666-8666-666666666661', firstId, 'in_progress')
@@ -413,7 +416,7 @@ describe('running jobs', () => {
 
     const future = new Date(Date.now() + testIndex * 1000 + 5000)
 
-    await fs.utimes(downloads, future, future)
+    await fs.utimes(videos, future, future)
 
     const overview = await overviewService.getEndpointOverview()
 
@@ -518,7 +521,9 @@ describe('draft test cache', () => {
 
     await service.saveEndpoints({ endpoints: [endpoint('Studio')] })
 
-    expect(testService.lastTestFor({ baseUrl: endpoint('Studio').baseUrl, token: null })).toBeNull()
+    expect(
+      testCacheService.lastTestFor({ baseUrl: endpoint('Studio').baseUrl, token: null }),
+    ).toBeNull()
   })
 
   it('applies the last test before clearing the cache', async () => {
@@ -849,6 +854,122 @@ describe('endpoint test mapping', () => {
     await expect(testService.testEndpoint(params)).resolves.toMatchObject({
       ok: false,
       error: 'This server does not speak upai/1',
+    })
+  })
+})
+
+describe('endpoint instance reset', () => {
+  it('updates the saved instance id and marks the reset when a new instance answers', async () => {
+    const id = '99999999-9999-4999-8999-999999999995'
+    const oldInstance = '22222222-2222-4222-8222-222222222222'
+
+    const nextHealth = {
+      ...HEALTH,
+      instance_id: '33333333-3333-4333-8333-333333333333',
+      feature_warnings: ['running ComfyUI 0.39.2, supported 0.43.0 or newer'],
+    }
+
+    await repo.applyEndpoints({
+      entries: [
+        {
+          id,
+          label: 'Studio',
+          baseUrl: endpoint('Studio').baseUrl,
+          enabled: true,
+          pricing: { mode: 'model', usd: 0 },
+          instanceId: oldInstance,
+          lastHealth: null,
+        },
+      ],
+    })
+
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => {
+        return jsonResponse(nextHealth)
+      }),
+    )
+
+    await healthService.probeEnabledEndpoints()
+
+    const file = await repo.readEndpointFile()
+
+    expect(file.endpoints[0]?.instanceId).toBe(nextHealth.instance_id)
+    expect(file.endpoints[0]?.instanceReset).toBe(true)
+
+    const overview = await overviewService.getEndpointOverview()
+
+    expect(overview.endpoints[0]).toMatchObject({
+      instanceId: nextHealth.instance_id,
+      isInstanceReset: true,
+      featureWarnings: nextHealth.feature_warnings,
+    })
+  })
+})
+
+describe('endpoint test instance reset', () => {
+  it('includes feature warnings from health and reports an instance change on a saved endpoint', async () => {
+    const id = '99999999-9999-4999-8999-999999999996'
+    const oldInstance = '44444444-4444-4444-8444-444444444444'
+
+    const nextHealth = {
+      ...HEALTH,
+      instance_id: '55555555-5555-4555-8555-555555555555',
+      feature_warnings: ['running ComfyUI 0.39.2, supported 0.43.0 or newer'],
+    }
+
+    await repo.applyEndpoints({
+      entries: [
+        {
+          id,
+          label: 'Studio',
+          baseUrl: 'http://127.0.0.1:8188',
+          enabled: true,
+          pricing: { mode: 'model', usd: 0 },
+          instanceId: oldInstance,
+          lastHealth: null,
+        },
+      ],
+    })
+
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (input: string | URL | Request) => {
+        const url = String(input)
+
+        if (url.endsWith('/health')) {
+          return jsonResponse(nextHealth)
+        }
+
+        return jsonResponse({ data: [] })
+      }),
+    )
+
+    const result = await testService.testEndpoint({
+      baseUrl: 'http://127.0.0.1:8188',
+      endpointId: id,
+    })
+
+    expect(result.warnings).toEqual(
+      expect.arrayContaining([
+        'running ComfyUI 0.39.2, supported 0.43.0 or newer',
+        'This ComfyUI was reinstalled or reset. Models will return after its workflows are exported again.',
+      ]),
+    )
+
+    expect(result.lastHealth?.featureWarnings).toEqual(nextHealth.feature_warnings)
+
+    const file = await repo.readEndpointFile()
+
+    expect(file.endpoints[0]?.instanceId).toBe(nextHealth.instance_id)
+    expect(file.endpoints[0]?.instanceReset).toBe(true)
+
+    const overview = await overviewService.getEndpointOverview()
+
+    expect(overview.endpoints[0]).toMatchObject({
+      instanceId: nextHealth.instance_id,
+      isInstanceReset: true,
+      featureWarnings: nextHealth.feature_warnings,
     })
   })
 })

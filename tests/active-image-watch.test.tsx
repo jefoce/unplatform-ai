@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
+import { type ReactNode, StrictMode } from 'react'
 import { act, cleanup, render } from '@testing-library/react'
-import type { ReactNode } from 'react'
 import { SWRConfig } from 'swr'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -206,5 +206,94 @@ describe('active image watch away from the image tab', () => {
     await flush()
 
     expect(mocks.fetchImagePage).toHaveBeenCalledWith(expect.stringContaining(`ids=${IMAGE_ID}`))
+  })
+})
+
+describe('active image watch under StrictMode', () => {
+  it('toasts an image that finishes after the effects re-run', async () => {
+    const active = image('submitting')
+    const done = image('completed')
+
+    mocks.fetchActiveImages.mockResolvedValue(result([active]))
+
+    render(
+      <StrictMode>
+        <SwrWrapper>
+          <JobWatcher imageRecords={[active]}>
+            <span />
+          </JobWatcher>
+        </SwrWrapper>
+      </StrictMode>,
+    )
+
+    await flush()
+
+    act(() => {
+      setWorkspaceTab('video')
+    })
+
+    await flush()
+
+    mocks.fetchImagePage.mockResolvedValue(result([done]))
+    mocks.fetchActiveImages.mockResolvedValue(result([]))
+
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(HISTORY_POLL_MS)
+    })
+
+    await flush()
+
+    expect(toast.success).toHaveBeenCalledWith(
+      'Nano Banana',
+      expect.objectContaining({ description: 'a cat' }),
+    )
+  })
+})
+
+describe('cached empty active list', () => {
+  it('keeps polling while the active list stays empty and toasts on finish', async () => {
+    const active = image('submitting')
+    const done = image('completed')
+
+    mocks.fetchActiveImages.mockResolvedValue(result([]))
+    mocks.fetchImagePage.mockResolvedValue(result([]))
+
+    render(
+      <JobWatcher imageRecords={[active]}>
+        <span />
+      </JobWatcher>,
+      { wrapper: SwrWrapper },
+    )
+
+    await flush()
+
+    act(() => {
+      setWorkspaceTab('video')
+    })
+
+    await flush()
+
+    const before = mocks.fetchActiveImages.mock.calls.length
+
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(HISTORY_POLL_MS)
+    })
+
+    await flush()
+
+    expect(mocks.fetchActiveImages.mock.calls.length).toBeGreaterThan(before)
+
+    mocks.fetchImagePage.mockResolvedValue(result([done]))
+
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(HISTORY_POLL_MS)
+    })
+
+    await flush()
+
+    expect(toast.success).toHaveBeenCalledWith(
+      'Nano Banana',
+      expect.objectContaining({ description: 'a cat' }),
+    )
   })
 })

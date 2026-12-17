@@ -1,0 +1,26 @@
+{
+  "protocol": 1,
+  "server": "comfyui",
+  "server_version": "0.39.2",
+  "implementation": "unplatform-ai-provider-node",
+  "implementation_version": "0.2.0",
+  "auth_required": false,
+  "lan_allowed": true,
+  "max_upload_bytes": 104857600,
+  "upload_quota_bytes": 10737418240,
+  "instance_id": "00000000-0000-4000-8000-000000000000",
+  "max_running": 1,
+  "max_pending": 8,
+  "max_inline_bytes": 78642432,
+  "disk_free_bytes": 276773789696,
+  "result_delete": true,
+  "features": [
+    "tools.v1",
+    "masks.v1",
+    "outputs.v1",
+    "range.v1",
+    "masks.v2",
+    "tools.v2",
+    "mask_tools.v1"
+  ]
+}

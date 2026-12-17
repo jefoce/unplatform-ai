@@ -53,7 +53,7 @@ export function ReferenceThumbBody(props: ReferenceThumbBodyProps) {
     <div
       className={cn(
         'absolute inset-0 overflow-hidden rounded-[inherit]',
-        !isAudio && 'bg-surface-2 ring-1 ring-white/10 ring-inset',
+        !isAudio && 'bg-surface-2 ring-1 ring-line-strong ring-inset',
       )}
     >
       {!isNil(imageSrc) && (
@@ -62,14 +62,14 @@ export function ReferenceThumbBody(props: ReferenceThumbBodyProps) {
           alt={name}
           draggable={false}
           placeholder={brokenPlaceholder}
-          className="pointer-events-none absolute inset-0 size-full rounded-[inherit] bg-black/40 object-cover"
+          className="pointer-events-none absolute inset-0 size-full rounded-[inherit] bg-scrim/40 object-cover"
         />
       )}
 
       {!isNil(audioUpload) && <AudioReference upload={audioUpload} src={audioSrc} name={name} />}
 
       {!isNil(videoDuration) && (
-        <span className="pointer-events-none absolute bottom-1 left-1 rounded-sm bg-black/60 px-1 text-xxs font-medium text-fg tabular-nums">
+        <span className="pointer-events-none absolute bottom-1 left-1 rounded-chip bg-scrim/60 px-1 text-xxs font-medium text-fg tabular-nums">
           {formatSecondsExact(videoDuration)}
         </span>
       )}
@@ -87,7 +87,7 @@ export function ReferenceThumbBody(props: ReferenceThumbBodyProps) {
 
       {isPreviewShown && (
         <span className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center opacity-0 transition-opacity group-hover:opacity-100 pointer-coarse:opacity-100">
-          <span className="flex size-7 items-center justify-center rounded-full bg-black/60 text-fg backdrop-blur-sm linux:bg-solid-overlay">
+          <span className="flex size-7 items-center justify-center rounded-full bg-solid-overlay text-fg">
             <Maximize2 size={12} aria-hidden />
           </span>
         </span>

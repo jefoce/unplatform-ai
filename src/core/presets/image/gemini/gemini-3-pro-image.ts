@@ -13,6 +13,8 @@ export const GEMINI_3_PRO_IMAGE: ImagePreset = {
   id: 'gemini-3-pro-image',
   title: 'Nano Banana Pro',
   description: 'Gemini Pro image model with 1K to 4K output and up to 14 references.',
+  deprecated: true,
+  replacedBy: 'gemini-nano-banana-2.1',
   aspectRatios: GEMINI_RATIOS_STANDARD,
   resolutions: imageResolutionOptions(['1K', '2K', '4K']),
   defaultResolution: '1K',

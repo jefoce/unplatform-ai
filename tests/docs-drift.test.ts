@@ -36,6 +36,8 @@ const BUILD_ONLY = new Set([
   'TAURI_ENV_TARGET_TRIPLE',
   'TAURI_SIGNING_PRIVATE_KEY',
   'UPAI_BUILD_WORK_DIR',
+  'UPAI_EXTRACT_DIR',
+  'UPAI_STAGED_ARCHIVE',
   'CARGO_TARGET_DIR',
   'CARGO_HOME',
 ])
@@ -48,17 +50,33 @@ const INTERNAL = new Set([
   'USERPROFILE',
   'UPAI_REAL_HOME',
   'UPAI_PACK_ROOT',
+  'UPAI_PACK_REF',
   'VITEST_WORKER_ID',
   'NEXT_PUBLIC_APP_VERSION',
+  'NEXT_PUBLIC_E2E_FAST',
+  'NEXT_PUBLIC_E2E_BUILD',
+  'NEXT_PUBLIC_E2E_TIME_SCALE',
   'NEXT_RUNTIME',
   'NODE_ENV',
   'CHROME_PATH',
   'E2E_CHROME_MAJOR',
   'E2E_CDP_PORT',
+  'E2E_ENGINE_THREADS',
+  'E2E_FAST',
+  'E2E_TIME_SCALE',
   'E2E_KEEP_TMP',
+  'E2E_LOCK_DIR',
+  'E2E_RECORD',
+  'E2E_RESET_TIMING',
   'E2E_SKIP_BUILD',
   'E2E_TMPDIR',
+  'E2E_CLEAN_UP_APPLY_HOLD_MS',
+  'E2E_TOOL_FAIL',
+  'E2E_TOOL_FRAME_HOLD_MS',
+  'E2E_TOOL_RUN_HOLD_MS',
+  'TOOL_RETENTION_BENCH',
   'PATH',
+  'TMPDIR',
 ])
 
 const CapabilitySchema = z.object({
@@ -281,10 +299,16 @@ describe('0.5.0 documentation drift', () => {
     expect(architecture).not.toContain('| `version` | File format version')
     expect(decisions).not.toContain('holds `version`, `endpoints`')
 
-    expect(architecture).toContain('| `presetSnapshot` | Loose preset copy: id, title, family |')
+    expect(architecture).toMatch(
+      /\| `presetSnapshot`\s*\| Loose preset copy: id, title, family\s*\|/,
+    )
+
     expect(decisions).toContain('`presetSnapshot` stores only `id`, `title`, `family`')
 
-    expect(architecture).toContain('| `progress` | Percent, queue position and waiting reason |')
+    expect(architecture).toMatch(
+      /\| `progress`\s*\| Percent, queue position and waiting reason\s*\|/,
+    )
+
     expect(architecture).not.toMatch(/\| `progress` \|[^\n]*node/)
   })
 

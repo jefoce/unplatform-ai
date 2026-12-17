@@ -97,7 +97,12 @@ async function submit(params: SubmitJobParams): Promise<SubmittedJob> {
     )
 
     if (!parsed.success) {
-      throw new OpenRouterError({ message: 'Invalid submit response', status: res.status })
+      // A 2xx means the job may already be billed, so never retry it.
+      throw new OpenRouterError({
+        message: 'Invalid submit response',
+        status: res.status,
+        code: 'charged_unknown',
+      })
     }
 
     return toSubmitted(parsed.data)

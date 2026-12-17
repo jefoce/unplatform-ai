@@ -1,10 +1,12 @@
 import 'server-only'
 
+import { createHash } from 'node:crypto'
 import { openAsBlob } from 'node:fs'
 
 import { isNil } from 'lodash-es'
 
 import { FETCH_TIMEOUTS, MAX_JSON_BODY_BYTES } from '@/core/constants'
+import { isNonEmptyString } from '@/core/guards'
 import {
   type UpaiError,
   UpaiErrorResponseSchema,
@@ -47,6 +49,14 @@ interface PostUploadParams {
 interface SizeParams {
   size: number
   maxBytes: number
+}
+
+interface FileRefParams {
+  endpoint: CustomEndpoint
+  bytes: Buffer
+  mime: string
+  ext: string
+  signal: AbortSignal
 }
 
 /** Reads the endpoint by id. A removed or missing endpoint is its own error. */
@@ -118,6 +128,54 @@ export async function ensureUploadRef(params: EnsureRefParams): Promise<string> 
   }
 
   return postUpload({ endpoint, upload, signal })
+}
+
+export async function ensureFileRef(params: FileRefParams): Promise<string> {
+  const { endpoint, bytes, mime, ext, signal } = params
+  const sha256 = createHash('sha256').update(bytes).digest('hex')
+
+  checkUploadSize({ size: bytes.length, maxBytes: endpoint.lastHealth?.maxUploadBytes ?? 0 })
+
+  const head = await customRequest({
+    endpoint,
+    path: `/api/v1/uploads/${sha256}`,
+    init: { method: 'HEAD', headers: requestHeaders(false), signal },
+    timeoutMs: FETCH_TIMEOUTS.meta,
+  })
+
+  if (head.status === 200) {
+    return uploadRef(sha256)
+  }
+
+  if (head.status !== 404) {
+    throw await endpointError(head, endpoint)
+  }
+
+  const blob = new Blob([new Uint8Array(bytes)], { type: mime })
+  const hasExt = isNonEmptyString(ext)
+  const filename = hasExt ? `${sha256}.${ext}` : sha256
+  const form = new FormData()
+
+  form.append('file', blob, filename)
+
+  const res = await customRequest({
+    endpoint,
+    path: '/api/v1/uploads',
+    init: { method: 'POST', body: form, headers: requestHeaders(false), signal },
+    timeoutMs: FETCH_TIMEOUTS.submit,
+  })
+
+  if (res.status !== 201) {
+    throw await endpointError(res, endpoint)
+  }
+
+  const parsed = UpaiUploadSchema.safeParse(await readCustomJson(res))
+
+  if (!parsed.success) {
+    throw endpointProtocolError()
+  }
+
+  return parsed.data.ref
 }
 
 async function postUpload(params: PostUploadParams): Promise<string> {

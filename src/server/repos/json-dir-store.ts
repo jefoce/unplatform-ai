@@ -37,6 +37,7 @@ export interface JsonDirStore<T extends HasId> {
   read(id: string): Promise<T | null>
   remember(item: T): Promise<void>
   forget(id: string): Promise<void>
+  revision(): number
   onChange(listener: (change: JsonDirChange) => void): () => void
 }
 
@@ -187,8 +188,7 @@ export function jsonDirStore<T extends HasId>(params: JsonDirStoreParams<T>): Js
       return Array.from((await load({ state, dir, schema })).values())
     },
     async get(id) {
-      const map = state.loaded ? state.map : null
-      const cached = map?.get(id)
+      const cached = state.map.get(id)
 
       if (cached) {
         return cached
@@ -214,6 +214,9 @@ export function jsonDirStore<T extends HasId>(params: JsonDirStoreParams<T>): Js
       state.map.delete(id)
       await refreshMtime()
       notifyAll(state.listeners, { id, kind: 'forget' })
+    },
+    revision() {
+      return state.writeSeq
     },
     onChange(listener) {
       state.listeners.add(listener)

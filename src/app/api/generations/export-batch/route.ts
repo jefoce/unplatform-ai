@@ -8,7 +8,7 @@ import { copyUnique, videoSource } from '@/server/fs/export-files'
 import { errorResponse } from '@/server/http'
 import { getGeneration } from '@/server/repos/generations'
 import { assertLocalRequest } from '@/server/request-guard'
-import { runExportBatch } from '@/server/services/export-batch'
+import { runExportBatch } from '@/server/services/export-service'
 
 const BodySchema = z.object({
   ids: z.array(z.uuid()).min(1).max(HISTORY_BATCH_MAX),

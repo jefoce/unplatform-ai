@@ -56,7 +56,7 @@ export function PreviewAudioWave(props: PreviewAudioWaveProps) {
       aria-valuetext={`${formatClock(at)} / ${formatClock(total)}`}
       onClick={handleSeek}
       onKeyDown={handleKeyDown}
-      className="flex h-20 w-full cursor-pointer items-center gap-px rounded-sm"
+      className="flex h-20 w-full cursor-pointer items-center gap-px rounded-chip"
     >
       {bars.map((height, index) => {
         return (

@@ -14,7 +14,6 @@ function createVideo(seekBy: (delta: number) => void): VideoApi {
   return {
     paused: true,
     muted: false,
-    time: 0,
     duration: 10,
     fullscreen: false,
     togglePlay: () => {},

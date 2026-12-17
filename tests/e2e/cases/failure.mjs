@@ -67,9 +67,14 @@ async function failedProviderError(context) {
   )
 }
 
+export const widths = [1440]
+
+export const globs = ['src/features/history/**']
+
 export const failureCases = [
   {
     name: 'failure/translated-retry-delete',
     run: failedProviderError,
+    needsSeed: false,
   },
 ]

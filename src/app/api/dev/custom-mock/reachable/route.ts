@@ -9,11 +9,14 @@ export const dynamic = 'force-dynamic'
 
 const BodySchema = z.object({
   id: z.string().min(1),
-  isReachable: z.boolean().default(false),
+  isReachable: z.boolean().optional(),
   isChecking: z.boolean().default(false),
+  isEmpty: z.boolean().optional(),
 })
 
-/** Switches one demo endpoint between ready and unreachable. Dev and e2e only. */
+/**
+ * Switches one demo endpoint between ready and unreachable. Dev and e2e only.
+ */
 export async function POST(request: Request): Promise<Response> {
   try {
     assertLocalRequest(request)
@@ -28,9 +31,9 @@ export async function POST(request: Request): Promise<Response> {
       return zodError(body.error)
     }
 
-    const { id, isReachable, isChecking } = body.data
+    const { id, isReachable, isChecking, isEmpty } = body.data
 
-    setMockEndpointReachable({ id, isReachable, isChecking })
+    setMockEndpointReachable({ id, isReachable, isChecking, isEmpty })
 
     return new Response(null, { status: 204 })
   } catch (error) {

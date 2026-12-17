@@ -2,8 +2,29 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
+import type { EndpointTestResult as EndpointTestData } from '@/core/api/endpoints'
 import type { EndpointRowDraft } from '@/features/settings/endpoint-draft'
 import { EndpointRow } from '@/features/settings/EndpointRow'
+import { EndpointTestResult } from '@/features/settings/EndpointTestResult'
+
+const LAST_HEALTH = {
+  protocol: 1,
+  serverVersion: '0.39.2',
+  maxRunning: 1,
+  lanAllowed: true,
+  authRequired: false,
+  maxUploadBytes: 0,
+  resultDelete: false,
+  checkedAt: '2026-12-14T19:07:00.000Z',
+}
+
+const EMPTY_MODELS_MESSAGE =
+  'Connected, but ComfyUI serves no models. Check the UPAI workflows in ComfyUI.'
+
+const INSTANCE_RESET_MESSAGE =
+  'This ComfyUI was reinstalled or reset. Models will return after its workflows are exported again.'
+
+const FEATURE_WARNING = 'running ComfyUI 0.39.2, supported 0.43.0 or newer'
 
 afterEach(() => {
   cleanup()
@@ -22,6 +43,10 @@ function row(overrides: Partial<EndpointRowDraft> = {}): EndpointRowDraft {
     lastHealth: null,
     videoCount: 0,
     imageCount: 0,
+    servesNoModels: false,
+    featureWarnings: [],
+    skippedModels: [],
+    isInstanceReset: false,
     runningJobs: 0,
     status: 'unknown',
     tokenValue: '',
@@ -57,6 +82,96 @@ describe('endpoint row warnings', () => {
     renderRow(first, [first, second])
 
     expect(screen.getByText('Badge CU1 is already used')).toBeTruthy()
+  })
+
+  it('shows the empty models hint instead of zero counts', () => {
+    const target = row({
+      lastHealth: LAST_HEALTH,
+      status: 'ok',
+      videoCount: 0,
+      imageCount: 0,
+      servesNoModels: true,
+    })
+
+    renderRow(target)
+
+    expect(screen.getByText(new RegExp(EMPTY_MODELS_MESSAGE))).toBeTruthy()
+    expect(screen.queryByText(/0 video, 0 image models/)).toBeNull()
+  })
+
+  it('shows the health feature warnings and the instance reset under the endpoint', () => {
+    const target = row({
+      lastHealth: LAST_HEALTH,
+      status: 'ok',
+      featureWarnings: [FEATURE_WARNING],
+      isInstanceReset: true,
+    })
+
+    renderRow(target)
+
+    expect(screen.getByText(FEATURE_WARNING)).toBeTruthy()
+    expect(screen.getByText(INSTANCE_RESET_MESSAGE)).toBeTruthy()
+  })
+
+  it('shows skipped models under the endpoint with the reason on hover', () => {
+    const target = row({
+      lastHealth: LAST_HEALTH,
+      status: 'ok',
+      skippedModels: [{ id: 'bad-model', reason: 'kind: Invalid option' }],
+    })
+
+    renderRow(target)
+
+    const line = screen.getByText('1 model skipped')
+
+    expect(line.getAttribute('title')).toContain('bad-model: kind: Invalid option')
+  })
+})
+
+describe('endpoint test result', () => {
+  it('shows the empty models hint and health warnings for a connected empty endpoint', () => {
+    const test: EndpointTestData = {
+      ok: true,
+      error: null,
+      serverVersion: '0.39.2',
+      videoCount: 0,
+      imageCount: 0,
+      authRequired: false,
+      lanAllowed: true,
+      instanceId: '68a2f891-89db-4162-8292-b50bbe9863d1',
+      lastHealth: { ...LAST_HEALTH, featureWarnings: [FEATURE_WARNING] },
+      warnings: [FEATURE_WARNING, INSTANCE_RESET_MESSAGE],
+      skippedModels: [],
+    }
+
+    render(<EndpointTestResult test={test} />)
+
+    expect(screen.getByText(EMPTY_MODELS_MESSAGE)).toBeTruthy()
+    expect(screen.getByText(FEATURE_WARNING)).toBeTruthy()
+    expect(screen.getByText(INSTANCE_RESET_MESSAGE)).toBeTruthy()
+    expect(screen.queryByText(/0 video, 0 image models/)).toBeNull()
+  })
+
+  it('shows skipped models with their reasons', () => {
+    const test: EndpointTestData = {
+      ok: true,
+      error: null,
+      serverVersion: '0.39.2',
+      videoCount: 1,
+      imageCount: 0,
+      authRequired: false,
+      lanAllowed: true,
+      instanceId: '68a2f891-89db-4162-8292-b50bbe9863d1',
+      lastHealth: LAST_HEALTH,
+      warnings: [],
+      skippedModels: [{ id: 'bad-model', reason: 'kind: Invalid option' }],
+    }
+
+    render(<EndpointTestResult test={test} />)
+
+    expect(screen.getByText('1 model skipped').getAttribute('title')).toContain(
+      'bad-model: kind: Invalid option',
+    )
   })
 })
 

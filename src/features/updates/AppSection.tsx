@@ -12,6 +12,7 @@ import { Switch } from '@/ui/form/Switch'
 import { AboutSection } from './AboutSection'
 import { AppNotes } from './AppNotes'
 import { AppSectionHeader } from './AppSectionHeader'
+import { GlassSection } from './GlassSection'
 import { progressText } from './progress-text'
 import { type UpdateStatus, useUpdateStore } from './update-store'
 import { useAppUpdateActions } from './use-app-update-actions'
@@ -113,6 +114,7 @@ export function AppSection() {
     return (
       <section className="space-y-1">
         <AppSectionHeader version={version} />
+        <GlassSection />
         <AboutSection version={version} />
       </section>
     )
@@ -168,6 +170,8 @@ export function AppSection() {
         label="Check for updates automatically"
         onCheckedChange={setAutoCheck}
       />
+
+      <GlassSection />
 
       <AboutSection version={version} />
     </section>

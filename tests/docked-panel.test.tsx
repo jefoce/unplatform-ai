@@ -120,7 +120,7 @@ describe('DockedPanel wide branch', () => {
 
     expect(dialog.style.height).toBe('720px')
     expect(dialog.parentElement?.dataset.radixPopperContentWrapper).toBe('')
-    expect(dialog.className).toContain('backdrop-blur-xl')
+    expect(dialog.className).toContain('glass')
   })
 
   it('keeps a fixed height at a tall viewport regardless of the opener height', async () => {

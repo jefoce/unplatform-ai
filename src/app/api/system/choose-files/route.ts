@@ -5,6 +5,7 @@ import { MEDIA_KINDS } from '@/core/media/media-types'
 import { errorResponse, jsonResponse, zodError } from '@/server/http'
 import { folderForPath } from '@/server/repos/folders'
 import { assertLocalRequest, readJsonBody } from '@/server/request-guard'
+import { rememberNativePick } from '@/server/services/native-picks'
 import { createLinkUpload } from '@/server/services/uploads'
 import { getSystem } from '@/server/system'
 
@@ -31,6 +32,8 @@ export async function POST(request: Request) {
         const match = await folderForPath(absPath)
 
         if (isNil(match)) {
+          rememberNativePick(absPath)
+
           return createLinkUpload({ absPath })
         }
 

@@ -4,7 +4,13 @@ import { isNil } from 'lodash-es'
 import { z } from 'zod'
 
 import { CUSTOM_MISSING_KEEP_DAYS } from '@/core/constants'
-import { type UpaiModel, UpaiModelSchema } from '@/core/protocol/upai'
+import {
+  type UpaiModel,
+  UpaiModelSchema,
+  type UpaiSkippedModel,
+  UpaiSkippedModelSchema,
+} from '@/core/protocol/upai'
+import { generationModels } from '@/core/tools/generation-models'
 
 export type EndpointModelKind = 'video' | 'image'
 
@@ -17,6 +23,10 @@ export const EndpointModelCacheSchema = z
     video: z.array(UpaiModelSchema).default([]),
     image: z.array(UpaiModelSchema).default([]),
     missingSince: z.record(z.string(), z.string()).default({}),
+    servedVideo: z.number().int().min(0).optional(),
+    servedImage: z.number().int().min(0).optional(),
+    skippedVideo: z.array(UpaiSkippedModelSchema).default([]),
+    skippedImage: z.array(UpaiSkippedModelSchema).default([]),
   })
   .loose()
 
@@ -27,16 +37,77 @@ export interface EndpointModelCache {
   video: readonly UpaiModel[]
   image: readonly UpaiModel[]
   missingSince: Readonly<Record<string, string>>
+  servedVideo: number
+  servedImage: number
+  skipped: readonly UpaiSkippedModel[]
 }
 
 interface NextCacheFileParams {
   previous: EndpointModelCacheFile | null
   kind: EndpointModelKind
   models: readonly UpaiModel[]
+  skipped?: readonly UpaiSkippedModel[]
+}
+
+interface ServedCountParams {
+  previous: EndpointModelCacheFile | null
+  kind: EndpointModelKind
+  target: EndpointModelKind
+  models: readonly UpaiModel[]
+}
+
+function previousServedCount(
+  previous: EndpointModelCacheFile | null,
+  target: EndpointModelKind,
+): number {
+  if (target === 'video') {
+    return previous?.servedVideo ?? generationModels(previous?.video ?? []).length
+  }
+
+  return previous?.servedImage ?? generationModels(previous?.image ?? []).length
+}
+
+function servedCount(params: ServedCountParams): number {
+  const { previous, kind, target, models } = params
+
+  if (kind === target) {
+    return generationModels(models).length
+  }
+
+  return previousServedCount(previous, target)
+}
+
+interface NextSkippedParams {
+  previous: EndpointModelCacheFile | null
+  kind: EndpointModelKind
+  skipped: readonly UpaiSkippedModel[]
+}
+
+interface NextSkipped {
+  skippedVideo: UpaiSkippedModel[]
+  skippedImage: UpaiSkippedModel[]
+}
+
+function nextSkipped(params: NextSkippedParams): NextSkipped {
+  const { previous, kind, skipped } = params
+  let skippedVideo = [...(previous?.skippedVideo ?? [])]
+  let skippedImage = [...(previous?.skippedImage ?? [])]
+
+  if (kind === 'video') {
+    skippedVideo = [...skipped]
+  }
+
+  if (kind === 'image') {
+    skippedImage = [...skipped]
+  }
+
+  return { skippedVideo, skippedImage }
 }
 
 export function nextCacheFile(params: NextCacheFileParams): EndpointModelCacheFile {
   const { previous, kind, models } = params
+  const skipped = params.skipped ?? []
+  const nextSkippedModels = nextSkipped({ previous, kind, skipped })
   const now = new Date()
   const nowIso = now.toISOString()
   const cutoff = now.getTime() - keepMs()
@@ -52,11 +123,17 @@ export function nextCacheFile(params: NextCacheFileParams): EndpointModelCacheFi
     image = mergeKind({ kind, previous: image, models, missingSince, nowIso })
   }
 
+  const servedVideo = servedCount({ previous, kind, target: 'video', models })
+  const servedImage = servedCount({ previous, kind, target: 'image', models })
+
   return {
     fetchedAt: nowIso,
     video: pruneKind({ models: video, kind: 'video', missingSince, cutoff }),
     image: pruneKind({ models: image, kind: 'image', missingSince, cutoff }),
     missingSince,
+    servedVideo,
+    servedImage,
+    ...nextSkippedModels,
   }
 }
 
@@ -154,7 +231,17 @@ export function presentCache(file: EndpointModelCacheFile | null): EndpointModel
       cutoff,
     }),
     missingSince: presentMissing(file.missingSince, cutoff),
+    servedVideo: file.servedVideo ?? generationModels(file.video).length,
+    servedImage: file.servedImage ?? generationModels(file.image).length,
+    skipped: [...file.skippedVideo, ...file.skippedImage],
   }
+}
+
+/**
+ * True when the latest successful fetch had no generation models of either kind.
+ */
+export function servesNoModels(cache: EndpointModelCache): boolean {
+  return cache.servedVideo === 0 && cache.servedImage === 0
 }
 
 interface PresentModelsParams {

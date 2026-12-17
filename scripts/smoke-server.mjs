@@ -6,7 +6,9 @@ import net from 'node:net'
 import os from 'node:os'
 import path from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
-import { zstdDecompressSync } from 'node:zlib'
+
+import { runEngineStartCheck } from './lib/engine-start.mjs'
+import { unpackArchive } from './lib/server-archive.mjs'
 
 const ROOT = path.dirname(path.dirname(fileURLToPath(import.meta.url)))
 const TAURI_DIR = path.join(ROOT, 'src-tauri')
@@ -217,13 +219,10 @@ async function findApp() {
 /**
  * Extracts the zstd server archive of an app into `dir`.
  */
-async function extractServer(app, dir) {
+export async function extractServer(app, dir) {
   const archive = path.join(app, 'Contents', 'Resources', 'server.tar.zst')
-  const tarFile = path.join(dir, 'server.tar')
 
-  await fs.writeFile(tarFile, zstdDecompressSync(await fs.readFile(archive)))
-  execFileSync('/usr/bin/tar', ['-xf', tarFile, '-C', dir], { stdio: 'pipe' })
-  await fs.rm(tarFile, { force: true })
+  await unpackArchive(archive, dir)
 }
 
 /**
@@ -248,7 +247,7 @@ async function assertAppBundle(app, root) {
   return actual
 }
 
-function envFor(root, port, ffmpeg) {
+function envFor(root, port, ffmpeg, smokeFolder) {
   const env = { ...process.env }
   for (const name of Object.keys(env)) {
     if (name.startsWith('OPENROUTER_') || name.startsWith('R2_') || name === 'REMOTE_MOCK') {
@@ -262,6 +261,7 @@ function envFor(root, port, ffmpeg) {
     STORAGE_ROOT: root,
     FFMPEG_PATH: ffmpeg,
     OPENROUTER_MOCK: '1',
+    UNPLATFORM_SMOKE_FOLDER: smokeFolder,
     ...(process.platform === 'linux' ? { UPAI_SECRETS_BACKEND: 'file' } : {}),
     NODE_ENV: 'production',
   })
@@ -275,14 +275,16 @@ async function main() {
   const staged = process.env.SMOKE_STAGED === '1'
   let serverRoot = RESOURCES_DIR
   let serverBinary = path.join(BINARIES_DIR, `unplatform-ai-server-${triple}${exe}`)
-  let ffmpeg = path.join(BINARIES_DIR, `ffmpeg-${triple}${exe}`)
+  let ffmpeg = path.join(BINARIES_DIR, `unplatform-ai-ffmpeg-${triple}${exe}`)
   let appPath = null
   let extractRoot = null
 
   const root = await fs.mkdtemp(path.join(os.tmpdir(), 'upai-smoke-'))
+  const mediaDir = path.join(root, 'media')
   const logsDir = path.join(root, 'logs')
   const logFile = path.join(logsDir, 'server.log')
-  const fixture = path.join(root, 'fixture.png')
+  const fixture = path.join(mediaDir, 'fixture.png')
+  const outsideFixture = path.join(root, 'outside.png')
   let child
   let output = ''
   let cookie = ''
@@ -307,9 +309,20 @@ async function main() {
       await extractServer(appPath, extractRoot)
       serverRoot = extractRoot
       serverBinary = path.join(appPath, 'Contents', 'MacOS', `unplatform-ai-server${exe}`)
-      ffmpeg = path.join(appPath, 'Contents', 'MacOS', `ffmpeg${exe}`)
+      ffmpeg = path.join(appPath, 'Contents', 'MacOS', `unplatform-ai-ffmpeg${exe}`)
       buildId = await assertAppBundle(appPath, serverRoot)
     }
+
+    await fs.mkdir(mediaDir, { recursive: true })
+
+    const engineStart = await runEngineStartCheck(serverRoot)
+    if (engineStart.errors.length > 0) {
+      const details = engineStart.errors.map((error) => {
+        return `${error.tool}: ${error.stderr.trim() || 'no stderr'}`
+      })
+      throw new Error(`Engine children failed to start from the server:\n${details.join('\n')}`)
+    }
+    console.log(`[smoke] ${engineStart.rows.length} engine children started from an isolated copy`)
 
     execFileSync(
       ffmpeg,
@@ -319,12 +332,14 @@ async function main() {
       },
     )
 
+    await fs.copyFile(fixture, outsideFixture)
+
     const port = await freePort()
     const base = `http://127.0.0.1:${port}`
     await fs.mkdir(logsDir, { recursive: true })
     child = spawn(serverBinary, ['server.js'], {
       cwd: serverRoot,
-      env: envFor(root, port, ffmpeg),
+      env: envFor(root, port, ffmpeg, mediaDir),
       stdio: ['pipe', 'pipe', 'pipe'],
     })
     const bridgeValues = new Map()
@@ -467,6 +482,50 @@ async function main() {
       )
     }
 
+    const builtin = await api('/api/models/builtin')
+    const builtinType = builtin.headers.get('content-type') ?? ''
+    const builtinBody = await builtin.json().catch(() => null)
+    if (builtin.status !== 200 || !builtinType.includes('application/json')) {
+      throw new Error(`Builtin models did not answer JSON (${builtin.status} ${builtinType})`)
+    }
+    if (!Array.isArray(builtinBody)) {
+      throw new Error(`Builtin models body is not a list: ${JSON.stringify(builtinBody)}`)
+    }
+
+    const missingModel = await api('/api/models/does-not-exist/download', { method: 'POST' })
+    const missingType = missingModel.headers.get('content-type') ?? ''
+    const missingBody = await missingModel.json().catch(() => null)
+    if (missingType.includes('text/html')) {
+      throw new Error(`Model download answered HTML (${missingModel.status} ${missingType})`)
+    }
+    if (
+      missingModel.status !== 404 ||
+      !missingType.includes('application/json') ||
+      missingBody?.error !== 'Model not found'
+    ) {
+      throw new Error(
+        `Unknown model download answered ${missingModel.status}: ${JSON.stringify(missingBody)}`,
+      )
+    }
+
+    // A connected folder needs a native pick. The smoke server answers the picker with its folder.
+    const folder = await api('/api/system/choose-folder', {
+      method: 'POST',
+      body: JSON.stringify({}),
+    })
+    const connected = await folder.json()
+    if (folder.status !== 201 || !connected.id) {
+      throw new Error(`Folder connect failed (${folder.status}): ${JSON.stringify(connected)}`)
+    }
+
+    const refused = await api('/api/uploads/link', {
+      method: 'POST',
+      body: JSON.stringify({ absPath: outsideFixture }),
+    })
+    if (refused.status !== 403) {
+      throw new Error(`Link outside the connected folder returned ${refused.status}, expected 403`)
+    }
+
     const link = await api('/api/uploads/link', {
       method: 'POST',
       body: JSON.stringify({ absPath: fixture }),
@@ -512,7 +571,7 @@ async function main() {
       'Generation did not complete',
     )
 
-    const video = await api(`/api/media/downloads/${completed.id}.mp4`)
+    const video = await api(`/api/media/videos/${completed.id}.mp4`)
     const videoBytes = await video.arrayBuffer()
     if (video.status !== 200 || videoBytes.byteLength === 0) {
       throw new Error(
@@ -527,7 +586,7 @@ async function main() {
       )
     }
 
-    const thumb = await api(`/api/thumbs/downloads/${encodeURIComponent(preview)}?w=320`)
+    const thumb = await api(`/api/thumbs/videos/${encodeURIComponent(preview)}?w=320`)
     const thumbBytes = new Uint8Array(await thumb.arrayBuffer())
     const contentType = thumb.headers.get('content-type') ?? ''
     if (thumb.status !== 200 || thumbBytes.byteLength === 0) {
@@ -560,7 +619,7 @@ async function main() {
     console.log(`[smoke] source: ${appPath ?? path.relative(ROOT, serverRoot)}`)
     console.log(`[smoke] build id: ${buildId}`)
     console.log(
-      `[smoke] ${triple}: health, session, secrets, settings test, link, frames job, media, thumb, shutdown`,
+      `[smoke] ${triple}: health, session, secrets, settings test, models, folder, link, link refusal, frames job, media, thumb, shutdown`,
     )
   } catch (error) {
     if (lastRecord) console.error(`[smoke] last record: ${JSON.stringify(lastRecord)}`)

@@ -38,3 +38,5 @@ if [[ -n "$last" ]]; then
   [[ "$(printf '%s\n%s\n' "$last" "$v_pkg" | sort -V | tail -1)" == "$v_pkg" && "$last" != "$v_pkg" ]] || { echo "::error::$v_pkg is not greater than $last"; exit 1; }
 fi
 grep -q "^## $v_pkg" CHANGELOG.md || { echo "::error::CHANGELOG.md has no '## $v_pkg' section"; exit 1; }
+v_heading=${v_pkg//./\\.}
+grep -Eq "^## $v_heading - [0-9]{4}-[0-9]{2}-[0-9]{2}$" CHANGELOG.md || { echo "::error::CHANGELOG.md needs '## $v_pkg - YYYY-MM-DD' before a release"; exit 1; }

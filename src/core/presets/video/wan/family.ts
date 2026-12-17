@@ -1,6 +1,9 @@
+import { isNil } from 'lodash-es'
+
 import type { Dict } from '../../../utility-types'
 import { perSecondPricing } from '../../common/pricing'
-import type { VideoPreset } from '../types'
+import type { PresetReferenceLimits } from '../../common/reference-limits'
+import type { PresetDuration, PresetReferences, VideoPreset } from '../types'
 import { WAN_ERRORS } from './errors'
 
 const REFERENCES = {
@@ -63,12 +66,28 @@ interface WanPresetParams {
   title: string
   modelId: string
   fallback: Dict<number>
+  deprecated?: boolean
+  replacedBy?: string
+  references?: PresetReferences
+  referenceLimits?: PresetReferenceLimits
+  duration?: PresetDuration
 }
 
 export function wanPreset(params: WanPresetParams): VideoPreset {
+  const isDeprecated = params.deprecated === true
+  const preset = wanPresetBody(params)
+
+  if (!isDeprecated) {
+    return preset
+  }
+
+  return { ...preset, deprecated: true, replacedBy: params.replacedBy }
+}
+
+function wanPresetBody(params: WanPresetParams): VideoPreset {
   const { id, title, modelId, fallback } = params
 
-  return {
+  const preset: VideoPreset = {
     ...WAN_FAMILY,
     id,
     title,
@@ -86,4 +105,18 @@ export function wanPreset(params: WanPresetParams): VideoPreset {
       },
     ],
   }
+
+  if (!isNil(params.references)) {
+    preset.references = params.references
+  }
+
+  if (!isNil(params.referenceLimits)) {
+    preset.referenceLimits = params.referenceLimits
+  }
+
+  if (!isNil(params.duration)) {
+    preset.duration = params.duration
+  }
+
+  return preset
 }

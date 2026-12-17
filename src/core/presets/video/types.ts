@@ -5,7 +5,7 @@ import type { PresetIcon } from '../common/icon'
 import type { OutputSizes } from '../common/output-sizes'
 import type { PresetReferenceLimits } from '../common/reference-limits'
 
-export const RESOLUTIONS = ['480p', '720p', '768p', '1080p', '2K', '4K'] as const
+export const RESOLUTIONS = ['360p', '480p', '720p', '768p', '1080p', '2K', '4K'] as const
 export type Resolution = (typeof RESOLUTIONS)[number]
 
 export const ASPECT_RATIOS = [
@@ -25,11 +25,11 @@ export type AspectRatio = (typeof ASPECT_RATIOS)[number]
 /** Any aspect string a custom endpoint offers, plus the static list. */
 export type AspectChoice = string
 
-export const VIDEO_FAMILIES = ['wan', 'seedance', 'custom'] as const
+export const VIDEO_FAMILIES = ['wan', 'seedance', 'flux', 'gemini', 'minimax', 'custom'] as const
 
 export type VideoFamily = (typeof VIDEO_FAMILIES)[number]
 
-interface PresetDuration {
+export interface PresetDuration {
   min: number
   max: number
   default: number
@@ -49,7 +49,7 @@ interface PresetFrames {
   endRequired?: boolean
 }
 
-interface PresetReferences extends MediaKindCounts {
+export interface PresetReferences extends MediaKindCounts {
   videoTotalSec: number
   audioTotalSec: number
   videoMinSec?: number
@@ -91,4 +91,14 @@ export interface VideoPreset {
   outputSizes?: OutputSizes
   bindings: readonly [ProviderBinding, ...ProviderBinding[]]
   errors: readonly Rule[]
+
+  /**
+   * Hidden from the picker and from new defaults. History still resolves it.
+   */
+  deprecated?: boolean
+
+  /**
+   * Same-kind id that replaces a deprecated preset.
+   */
+  replacedBy?: string
 }

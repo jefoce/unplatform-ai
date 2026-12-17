@@ -4,8 +4,10 @@ import { uniq } from 'lodash-es'
 
 import type { EndpointTestResult } from '@/core/api/endpoints'
 import { mapCustomModel } from '@/core/presets/custom/from-capabilities'
-import type { UpaiHealth, UpaiModel } from '@/core/protocol/upai'
+import type { UpaiHealth, UpaiModel, UpaiSkippedModel } from '@/core/protocol/upai'
+import { CUSTOM_INSTANCE_RESET_MESSAGE } from '@/core/providers/custom-messages'
 import type { CustomEndpoint, CustomEndpointLastHealth } from '@/core/schemas/custom-endpoint'
+import { generationModels } from '@/core/tools/generation-models'
 
 interface WarningParams {
   endpointId: string | null
@@ -42,24 +44,43 @@ function mappingWarnings(params: WarningParams): string[] {
 }
 
 interface TestSucceededParams extends WarningParams {
+  skipped: readonly UpaiSkippedModel[]
   lastHealth: CustomEndpointLastHealth
+  isInstanceReset: boolean
 }
 
-/** Successful test result with health facts, counts and mapper warnings. */
+/**
+ * Successful test result with health facts, counts and mapper warnings.
+ */
 export function testSucceeded(params: TestSucceededParams): EndpointTestResult {
-  const { endpointId, baseUrl, health, video, image, lastHealth } = params
+  const { endpointId, baseUrl, health, video, image, skipped, lastHealth, isInstanceReset } = params
+  const generationVideo = generationModels(video)
+  const generationImage = generationModels(image)
+
+  const warnings = mappingWarnings({
+    endpointId,
+    baseUrl,
+    health,
+    video: generationVideo,
+    image: generationImage,
+  })
+
+  if (isInstanceReset) {
+    warnings.push(CUSTOM_INSTANCE_RESET_MESSAGE)
+  }
 
   return {
     ok: true,
     error: null,
     serverVersion: health.server_version,
-    videoCount: video.length,
-    imageCount: image.length,
+    videoCount: generationVideo.length,
+    imageCount: generationImage.length,
     authRequired: health.auth_required,
     lanAllowed: health.lan_allowed,
     instanceId: instanceIdOf(health.instance_id),
     lastHealth,
-    warnings: mappingWarnings({ endpointId, baseUrl, health, video, image }),
+    warnings: uniq([...warnings, ...health.feature_warnings]),
+    skippedModels: [...skipped],
   }
 }
 
@@ -84,5 +105,6 @@ export function testFailed(message: string): EndpointTestResult {
     instanceId: null,
     lastHealth: null,
     warnings: [],
+    skippedModels: [],
   }
 }

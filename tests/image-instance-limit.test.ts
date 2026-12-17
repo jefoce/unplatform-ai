@@ -12,6 +12,7 @@ import type { ImageGenerationInput, ImageRecord } from '../src/core/schemas/imag
 
 const ROOT = path.join(os.tmpdir(), `cf-image-instance-limit-${process.pid}-${Date.now()}`)
 const IMAGES = path.join(ROOT, 'images')
+const SUBMIT_WAIT_MS = 15_000 // Windows CI cold repo setup can exceed the 1 s default before the first submit starts
 const PREVIOUS_ROOT = process.env.STORAGE_ROOT
 
 process.env.STORAGE_ROOT = ROOT
@@ -261,9 +262,12 @@ describe('image submit limits', () => {
     const firstRun = runner.runImageSubmit(first)
     const secondRun = runner.runImageSubmit(second)
 
-    await vi.waitFor(() => {
-      expect(control.counters.started).toHaveLength(1)
-    })
+    await vi.waitFor(
+      () => {
+        expect(control.counters.started).toHaveLength(1)
+      },
+      { timeout: SUBMIT_WAIT_MS },
+    )
 
     control.release()
     await Promise.all([firstRun, secondRun])
@@ -281,9 +285,12 @@ describe('image submit limits', () => {
     const firstRun = runner.runImageSubmit(first)
     const secondRun = runner.runImageSubmit(second)
 
-    await vi.waitFor(() => {
-      expect(control.counters.started).toHaveLength(2)
-    })
+    await vi.waitFor(
+      () => {
+        expect(control.counters.started).toHaveLength(2)
+      },
+      { timeout: SUBMIT_WAIT_MS },
+    )
 
     control.release()
     await Promise.all([firstRun, secondRun])
@@ -300,9 +307,12 @@ describe('image submit limits', () => {
 
     const run = runner.runImageSubmit(id)
 
-    await vi.waitFor(() => {
-      expect(control.counters.started).toHaveLength(IMAGE_SUBMIT_PARALLEL)
-    })
+    await vi.waitFor(
+      () => {
+        expect(control.counters.started).toHaveLength(IMAGE_SUBMIT_PARALLEL)
+      },
+      { timeout: SUBMIT_WAIT_MS },
+    )
 
     control.release()
     await run

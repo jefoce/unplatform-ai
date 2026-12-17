@@ -65,6 +65,8 @@ export async function readJson<T>(file: string, schema: ZodType<T>): Promise<T |
   try {
     raw = JSON.parse(text)
   } catch {
+    await warnInvalid(file, `[unplatform-ai] unreadable json ${file}`)
+
     return null
   }
 

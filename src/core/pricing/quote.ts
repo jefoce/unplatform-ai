@@ -14,7 +14,7 @@ import {
   videoTokenCost,
   videoTokenRate,
 } from './formulas'
-import type { PriceUnit, PricingConfig, Quote, QuoteSource, SkuTable } from './types'
+import type { PriceQuote, PriceUnit, PricingConfig, Quote, QuoteSource, SkuTable } from './types'
 
 /** Settings that change a video price. */
 export interface PriceContext {
@@ -39,7 +39,21 @@ export interface ImagePriceInput {
   background: string | null
   references: readonly string[]
 
-  /** Prompt length, not text. Tokens are estimated at four characters each. */
+  /**
+   * Images the built request carries, masks included.
+   * Defaults to the references.
+   */
+  inputImages?: number
+
+  /**
+   * True when the request carries a mask, so a preset can refuse to price it.
+   */
+  hasMask?: boolean
+
+  /**
+   * Prompt length, not text.
+   * Tokens are estimated at four characters each.
+   */
   promptChars: number
 }
 
@@ -160,7 +174,11 @@ interface ImageCostParams {
 }
 
 function imageCost(params: ImageCostParams) {
-  const { pricing } = params
+  const { pricing, ctx } = params
+
+  if (pricing.isMaskPriceUnknown === true && ctx.hasMask === true) {
+    return null
+  }
 
   if (pricing.formula === 'perImage') {
     return perImageCost(params)
@@ -191,9 +209,17 @@ export function imageQuoteContext(preset: ImagePreset, input: ImagePriceInput): 
     resolution: input.resolution,
     quality: input.quality,
     background: input.background,
-    references: input.references.length,
+    references: input.inputImages ?? input.references.length,
+    hasMask: input.hasMask,
     promptChars: input.promptChars,
   }
+}
+
+/**
+ * Token pricing bills from estimated tokens, so its rate and total are estimates.
+ */
+export function videoFormulaIsApproximate(pricing: PricingConfig): boolean {
+  return pricing.formula === 'videoTokens'
 }
 
 interface PricePerSecParams {
@@ -217,7 +243,23 @@ export function pricePerSec(params: PricePerSecParams): number | null {
   return videoTokenRate(base)
 }
 
-/** Seconds the provider bills, honoring the preset floor. */
+/**
+ * Live per-second rate, then the preset fallback when the live SKU cannot price it.
+ * A live table that lacks the key leaves the label blank, so the fallback wins.
+ */
+export function pricePerSecWithFallback(params: PricePerSecParams): number | null {
+  const live = pricePerSec(params)
+
+  if (!isNil(live) || isNil(params.skus)) {
+    return live
+  }
+
+  return pricePerSec({ ...params, skus: undefined })
+}
+
+/**
+ * Seconds the provider bills, honoring the preset floor.
+ */
 export function billableSeconds(preset: VideoPreset, duration: number): number {
   return Math.max(primaryBinding(preset).pricing.minBillableSec ?? 0, duration)
 }
@@ -228,4 +270,43 @@ export function imageUnitOf(pricing: PricingConfig): PriceUnit {
   }
 
   return 'image'
+}
+
+/**
+ * Quote for a mask run whose extra images the SKU cannot price.
+ * The run stays allowed, so the amounts are null instead of a low guess.
+ */
+export function unknownMaskQuote(pricing: PricingConfig): PriceQuote {
+  return {
+    usd: null,
+    listUsd: null,
+    discount: 0,
+    perImageUsd: null,
+    unit: imageUnitOf(pricing),
+    isApproximate: true,
+    isLearned: false,
+  }
+}
+
+interface LearnedImageQuoteParams {
+  pricing: PricingConfig
+  actualUsd: number
+  count: number
+}
+
+/**
+ * Last actual run price reused as the estimate for the same request signature.
+ */
+export function learnedImageQuote(params: LearnedImageQuoteParams): PriceQuote {
+  const { pricing, actualUsd, count } = params
+
+  return {
+    usd: actualUsd,
+    listUsd: actualUsd,
+    discount: 0,
+    perImageUsd: actualUsd / Math.max(count, 1),
+    unit: imageUnitOf(pricing),
+    isApproximate: false,
+    isLearned: true,
+  }
 }

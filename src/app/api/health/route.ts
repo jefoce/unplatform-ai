@@ -2,6 +2,7 @@ import { isNil } from 'lodash-es'
 
 import { appVersion } from '@/core/app-version'
 import type { GenerationRecord } from '@/core/schemas/generation-record'
+import { isDemoMode } from '@/server/config/mock-mode'
 import { errorResponse, jsonResponse } from '@/server/http'
 import { downloadQueueIds } from '@/server/jobs/download-queue'
 import { imageSendingCount } from '@/server/jobs/image-submit-queue'
@@ -10,6 +11,7 @@ import { sendingCount } from '@/server/jobs/submit-queue'
 import { listGenerations } from '@/server/repos/generations'
 import { assertLocalRequest } from '@/server/request-guard'
 import { bootNonce, desktopMode, hasSession } from '@/server/session'
+import { modelPool } from '@/server/tools/onnx/model-pool'
 
 export const dynamic = 'force-dynamic'
 
@@ -57,6 +59,7 @@ export async function GET(request: Request) {
       version: appVersion(),
       bootNonce: bootNonce(),
       desktop: desktopMode(),
+      demo: isDemoMode(),
       ready: isBooted(),
       generating,
       customVideo,
@@ -75,6 +78,7 @@ export async function GET(request: Request) {
       ...body,
       pid: process.pid,
       rssMb: Math.round(process.memoryUsage().rss / 1048576),
+      childRssMb: modelPool.stats().childRssMb,
     })
   } catch (error) {
     return errorResponse(error)

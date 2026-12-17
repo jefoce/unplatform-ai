@@ -317,7 +317,7 @@ describe('validateInput reference slots and files', () => {
     })
 
     expect(result.ok).toBe(false)
-    expect(result.errors).toContain('@Image 2 is not attached (1 images)')
+    expect(result.errors).toContain('@Image 2 is not attached (1 image)')
     expect(result.warnings).toEqual([])
   })
 

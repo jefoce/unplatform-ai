@@ -6,7 +6,7 @@ import { MoreHorizontal } from 'lucide-react'
 import { Popover, PopoverContent, PopoverTrigger } from '@/ui/Popover'
 
 const MENU_ITEM_CLASSES =
-  'flex w-full items-center rounded-lg px-2 py-1.5 text-left text-xs text-fg hover:bg-hover'
+  'flex w-full items-center rounded-control px-2 py-1.5 text-left text-xs text-fg hover:bg-hover'
 
 interface EndpointMenuProps {
   isEnabled: boolean
@@ -43,7 +43,7 @@ export function EndpointMenu(props: EndpointMenuProps) {
         <button
           type="button"
           aria-label="Endpoint menu"
-          className="flex size-8 shrink-0 items-center justify-center rounded-lg text-fg-2 hover:bg-hover hover:text-fg"
+          className="flex size-8 shrink-0 items-center justify-center rounded-control text-fg-2 hover:bg-hover hover:text-fg"
         >
           <MoreHorizontal size={15} aria-hidden />
         </button>

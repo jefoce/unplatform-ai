@@ -68,8 +68,12 @@ async function cleanup(params: CleanupParams): Promise<void> {
     }
 
     await getImageProvider(instanceId).deleteResult?.(job)
-  } catch {
-    console.warn('[unplatform-ai] finished result cleanup failed')
+  } catch (error) {
+    console.warn('[unplatform-ai] finished result cleanup failed', {
+      instanceId,
+      jobId: job.jobId,
+      error,
+    })
   }
 }
 

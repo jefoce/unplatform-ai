@@ -12,6 +12,8 @@ export const GEMINI_31_FLASH_IMAGE: ImagePreset = {
   id: 'gemini-3.1-flash-image',
   title: 'Nano Banana 2',
   description: 'Gemini image model with 512 to 4K output and up to 14 references.',
+  deprecated: true,
+  replacedBy: 'gemini-nano-banana-2.1',
   resolutions: imageResolutionOptions(['512', '1K', '2K', '4K']),
   defaultResolution: '1K',
   params: [...GEMINI_FAMILY.params, 'resolution'],

@@ -12,6 +12,8 @@ export const GEMINI_31_FLASH_LITE: ImagePreset = {
   id: 'gemini-3.1-flash-lite-image',
   title: 'Nano Banana 2 Lite',
   description: 'Fast Gemini image model at 1K with up to 14 references.',
+  deprecated: true,
+  replacedBy: 'gemini-nano-banana-2.1',
   resolutions: imageResolutionOptions(['1K']),
   defaultResolution: '1K',
   params: [...GEMINI_FAMILY.params, 'resolution'],

@@ -10,9 +10,14 @@ export interface ModelFacet {
   lastAt: string
 }
 
+export const HISTORY_ORIGINS = ['tools'] as const
+
+export type HistoryOrigin = (typeof HISTORY_ORIGINS)[number]
+
 export interface HistoryFacets {
   kind: HistoryFacetKind
   models: ModelFacet[]
   resolutions: string[]
   aspects: string[]
+  origins: HistoryOrigin[]
 }

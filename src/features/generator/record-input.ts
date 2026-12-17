@@ -28,8 +28,11 @@ function captureRecordFrame(record: GenerationRecord): Promise<UploadItem> {
 }
 
 /** Links a finished video as a reference and shows the references tab. */
-export async function linkRecordReference(record: GenerationRecord): Promise<UploadItem> {
-  const upload = await linkGenerationFile({ generationId: record.id })
+export async function linkRecordReference(
+  record: GenerationRecord,
+  versionId?: string,
+): Promise<UploadItem> {
+  const upload = await linkGenerationFile({ generationId: record.id, versionId })
   const store = useGeneratorStore.getState()
 
   if (store.tab !== 'references') {
@@ -42,14 +45,17 @@ export async function linkRecordReference(record: GenerationRecord): Promise<Upl
 }
 
 /** Applies a record to the active tab, true when the store kept the input. */
-export async function applyRecordToGenerator(record: GenerationRecord): Promise<boolean> {
+export async function applyRecordToGenerator(
+  record: GenerationRecord,
+  versionId?: string,
+): Promise<boolean> {
   if (useGeneratorStore.getState().tab === 'frames') {
     const upload = await captureRecordFrame(record)
 
     return useGeneratorStore.getState().frames.start === upload.id
   }
 
-  const upload = await linkRecordReference(record)
+  const upload = await linkRecordReference(record, versionId)
 
   return useGeneratorStore.getState().references.includes(upload.id)
 }

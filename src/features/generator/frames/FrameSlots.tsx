@@ -39,11 +39,8 @@ export function FrameSlots() {
   }
 
   return (
-    <div
-      ref={containerRef}
-      className="rounded-panel border border-line p-1 shadow-[0_0_0_1px_rgba(255,255,255,0.02)]"
-    >
-      <div className="grid grid-cols-2 gap-1">
+    <div ref={containerRef} data-frame-slots className="concentric glass-control p-1">
+      <div className="grid grid-cols-2 gap-1 [--inset:0.25rem] [--r-outer:calc(var(--radius-panel)-0.5rem)]">
         <FrameSlot slot="start" />
         {preset.frames.end && (
           <FrameSlot

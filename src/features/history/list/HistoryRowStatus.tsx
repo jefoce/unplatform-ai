@@ -36,8 +36,16 @@ export function HistoryRowStatus(props: HistoryRowStatusProps) {
   let menu: ReactNode = null
 
   if (isCustomActiveRecord(record)) {
-    menu = <MoreMenu item={videoItem(record)} />
+    menu = <MoreMenu item={videoItem(record)} isCompact />
   }
 
-  return <StatusOverlay view={view} fill menu={menu} className={TILE_RADIUS.list.video} />
+  return (
+    <StatusOverlay
+      view={view}
+      recordId={record.id}
+      fill
+      menu={menu}
+      className={TILE_RADIUS.list.video}
+    />
+  )
 }

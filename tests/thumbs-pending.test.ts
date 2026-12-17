@@ -53,13 +53,18 @@ afterAll(async () => {
   await fs.rm(root, { recursive: true, force: true })
 })
 
-describe('GET /api/thumbs/[...ref] while the thumb is not ready', () => {
-  it('answers 503 with Retry-After, then succeeds on the retry', async () => {
-    const pending = await GET(thumbRequest(), context)
+describe('GET /api/thumbs/[...ref] when the source cannot be decoded', () => {
+  it('answers 500 instead of 503, then succeeds on the retry', async () => {
+    const errorLog = vi.spyOn(console, 'error').mockImplementation(() => {})
 
-    expect(pending.status).toBe(503)
-    expect(pending.headers.get('retry-after')).toBe('1')
-    expect(await pending.json()).toEqual({ error: 'Thumbnail not ready' })
+    const failed = await GET(thumbRequest(), context)
+
+    expect(failed.status).toBe(500)
+    expect(failed.headers.get('retry-after')).toBeNull()
+    expect(await failed.json()).toEqual({ error: 'Internal error' })
+    expect(errorLog).toHaveBeenCalled()
+
+    errorLog.mockRestore()
 
     await fs.copyFile(FIXTURE_PNG, state.sourcePath)
 

@@ -38,6 +38,12 @@ const confirm = vi.hoisted(() => {
   return vi.fn()
 })
 
+vi.mock('@/lib/api/tools', async () => {
+  const actual = await vi.importActual('@/lib/api/tools')
+
+  return { ...actual, listTools: vi.fn().mockResolvedValue([]) }
+})
+
 vi.mock('@/lib/fetcher', () => {
   return {
     apiPost,
@@ -96,7 +102,7 @@ describe('portal clicks', () => {
     setOrder(['a', 'b'])
     setSelection(['a'])
     apiDelete.mockResolvedValue(undefined)
-    render(<HistoryRow item={item('b')} />)
+    render(<HistoryRow item={item('b')} onMeasuredHeight={handleNoop} />)
 
     fireEvent.pointerDown(screen.getByRole('button', { name: 'More actions' }), {
       button: 0,
@@ -157,6 +163,30 @@ describe('tile menus', () => {
 
     expect(screen.getAllByRole('button', { name: 'More actions' })).toHaveLength(1)
   })
+
+  it('uses the compact menu trigger on a running custom list row', () => {
+    const custom = storedRecord('custom-row', {
+      provider: 'custom',
+      status: 'in_progress',
+      output: undefined,
+      source: {
+        kind: 'custom',
+        instanceId: 'ep-a',
+        badge: 'CU1',
+        presetTitle: 'Local Wan',
+        workflowName: null,
+        endpointLabel: 'Studio',
+        local: true,
+      },
+    })
+
+    const { container } = render(<HistoryRow item={itemOf(custom)} onMeasuredHeight={handleNoop} />)
+    const media = required(container.querySelector<HTMLElement>('[data-row-media]'), 'row media')
+    const menu = within(media).getByRole('button', { name: 'More actions' })
+
+    expect(menu.className).toContain('size-6')
+    expect(menu.className).not.toContain('size-9')
+  })
 })
 
 describe('prompt chips', () => {
@@ -176,11 +206,11 @@ describe('prompt chips', () => {
     ]
 
     for (const chip of chips) {
-      expect(chip.className).toContain('h-6')
+      expect(chip.className).toContain('h-[var(--control-sm)]')
       expect(chip.className).toContain('px-1.5')
       expect(chip.className).toContain('gap-1.5')
-      expect(chip.className).toContain('text-xs/4')
-      expect(chip.className).toContain('rounded-lg')
+      expect(chip.className).toContain('text-xs/7')
+      expect(chip.className).toContain('rounded-chip')
       expect(chip.className).toContain('font-medium')
     }
 
@@ -232,7 +262,10 @@ describe('cancel fade', () => {
 
 describe('liked list row', () => {
   it('pins the heart without the count pill or a lower stack', () => {
-    const { container } = render(<HistoryRow item={item('a', { favorite: true })} />)
+    const { container } = render(
+      <HistoryRow item={item('a', { favorite: true })} onMeasuredHeight={handleNoop} />,
+    )
+
     const row = required(container.firstElementChild, 'row')
     const media = required(row.firstElementChild, 'media') as HTMLElement
 

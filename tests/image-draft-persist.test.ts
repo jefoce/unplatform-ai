@@ -59,14 +59,27 @@ describe('image draft persistence', () => {
       DRAFT_KEY,
       JSON.stringify({
         state: {
-          presetId: 'gemini-2.5-flash-image',
+          presetId: 'flux-3-1-image',
           prompt: 'a fox',
           count: 1,
           aspectRatio: '1:1',
           resolution: '1K',
           quality: null,
           background: null,
-          references: ['one', 'two', 'three', 'four'],
+          references: [
+            'one',
+            'two',
+            'three',
+            'four',
+            'five',
+            'six',
+            'seven',
+            'eight',
+            'nine',
+            'ten',
+            'eleven',
+            'twelve',
+          ],
           seed: 42,
         },
         version: 1,
@@ -79,7 +92,19 @@ describe('image draft persistence', () => {
 
     const state = useImageGeneratorStore.getState()
 
-    expect(state.references).toEqual(['one', 'two', 'three'])
+    expect(state.references).toEqual([
+      'one',
+      'two',
+      'three',
+      'four',
+      'five',
+      'six',
+      'seven',
+      'eight',
+      'nine',
+      'ten',
+    ])
+
     expect(state.seed).toBeNull()
   })
 
@@ -95,6 +120,36 @@ describe('image draft persistence', () => {
     expect(state.prompt).toBe('')
     expect(state.count).toBe(1)
     expect(state.references).toEqual([])
+  })
+
+  it('moves a persisted deprecated selection to its successor', async () => {
+    window.localStorage.setItem(
+      DRAFT_KEY,
+      JSON.stringify({
+        state: {
+          presetId: 'gpt-image-2.5-flare',
+          prompt: 'a fox',
+          count: 1,
+          aspectRatio: '16:9',
+          resolution: null,
+          quality: 'xhigh',
+          background: 'transparent',
+          references: [],
+          seed: null,
+        },
+        version: 1,
+      }),
+    )
+
+    const { useImageGeneratorStore } = await import('@/features/image-generator/store')
+
+    await waitForRehydrate()
+
+    const state = useImageGeneratorStore.getState()
+
+    expect(state.presetId).toBe('gpt-image-2.6-flare')
+    expect(state.quality).toBe('xhigh')
+    expect(state.background).toBe('transparent')
   })
 
   it('keeps a custom preset before its catalog entry loads', async () => {

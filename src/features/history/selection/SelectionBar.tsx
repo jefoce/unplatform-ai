@@ -1,7 +1,7 @@
 'use client'
 
 import { useState } from 'react'
-import { isNil } from 'lodash-es'
+import { isEmpty, isNil } from 'lodash-es'
 
 import type { RecordKind } from '@/core/feed/grid-item'
 import { type HistoryItem, isImageItem } from '@/lib/feed/output-items'
@@ -15,36 +15,48 @@ import {
 } from './selection-actions'
 import { useSelectionStore } from './selection-store'
 import { SelectionToolbar } from './SelectionToolbar'
+import { useBatchTools } from './use-batch-tools'
 import { useSelectedItems } from './use-selected-items'
 import { useSelectionEscape } from './use-selection-escape'
 
 interface SelectionBarProps {
   items: HistoryItem[]
+  isFeedActive: boolean
 }
 
-/** Selection state and batch handlers for the floating toolbar. */
+function hasOnlyImages(items: HistoryItem[]): boolean {
+  if (isEmpty(items)) {
+    return false
+  }
+
+  return items.filter(isImageItem).length === items.length
+}
+
+/**
+ * Selection state and batch handlers for the floating toolbar.
+ */
 export function SelectionBar(props: SelectionBarProps) {
-  const { items } = props
+  const { items, isFeedActive } = props
 
   const ids = useSelectionStore((state) => {
     return state.ids
   })
 
-  const clearSelection = useSelectionStore((state) => {
-    return state.clear
-  })
-
   const [busy, setBusy] = useState<'delete' | 'download' | null>(null)
 
   const { selectedItems, byId } = useSelectedItems(items, ids)
+  const tools = useBatchTools(selectedItems)
   const isActive = ids.size > 0
 
-  useSelectionEscape(clearSelection)
+  useSelectionEscape(tools.close)
+
+  if (!isFeedActive) {
+    return null
+  }
 
   const stack = [...ids].slice(-3).reverse()
-  const isImageSelection = selectedItems.length > 0 && selectedItems.every(isImageItem)
+  const isImageSelection = hasOnlyImages(selectedItems)
   const kind: RecordKind = isImageSelection ? 'image' : 'video'
-
   const completedCount = selectedItems.filter(isDownloadable).length
 
   const handleDownload = async () => {
@@ -56,6 +68,7 @@ export function SelectionBar(props: SelectionBarProps) {
 
     try {
       await downloadSelected(selectedItems)
+      tools.close()
     } finally {
       setBusy(null)
     }
@@ -72,7 +85,7 @@ export function SelectionBar(props: SelectionBarProps) {
 
     try {
       await deleteSelected(selectedItems)
-      clearSelection()
+      tools.close()
     } catch (error) {
       toastError(error)
     } finally {
@@ -88,10 +101,16 @@ export function SelectionBar(props: SelectionBarProps) {
       stack={stack}
       byId={byId}
       completedCount={completedCount}
-      isBusy={!isNil(busy)}
+      isBusy={!isNil(busy) || tools.isRunning}
+      canReference={tools.canReference}
+      referenceReason={tools.referenceReason}
+      canUpscale={tools.canUpscale}
+      upscaleReason={tools.upscaleReason}
+      upscaleItems={tools.upscaleItems}
+      onReference={tools.onReference}
       onDownload={handleDownload}
       onDelete={handleDelete}
-      onClear={clearSelection}
+      onClear={tools.close}
     />
   )
 }

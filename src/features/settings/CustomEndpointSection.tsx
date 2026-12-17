@@ -106,7 +106,7 @@ export function CustomEndpointSection(props: CustomEndpointSectionProps) {
       </div>
       {draft.isLoading && <p className="text-xxs text-fg-2">Loading endpoints...</p>}
       {!draft.isLoading && draft.rows.length === 0 && (
-        <div className="space-y-1 rounded-lg border border-line p-3">
+        <div className="space-y-1 rounded-control border border-line p-3">
           <p className="text-xxs text-fg-2">
             Run local models from ComfyUI. Install the Unplatform AI node pack, then add its address
             here.
@@ -135,7 +135,7 @@ export function CustomEndpointSection(props: CustomEndpointSectionProps) {
             key={row.key}
             role="status"
             data-endpoint-removed=""
-            className="flex items-center justify-between gap-3 rounded-lg border border-line px-3 py-2"
+            className="flex items-center justify-between gap-3 rounded-control border border-line px-3 py-2"
           >
             <p className="text-xs text-fg-2">{removedText(row)}</p>
             <Button size="sm" variant="ghost" onClick={handleUndo}>

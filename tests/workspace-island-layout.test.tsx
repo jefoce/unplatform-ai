@@ -9,6 +9,22 @@ import { WorkspaceIsland } from '@/features/workspace/WorkspaceIsland'
 
 import { required } from './helpers/required'
 
+vi.mock('@/features/history/list/use-jobs', () => {
+  return {
+    useJobs: () => {
+      return []
+    },
+  }
+})
+
+vi.mock('@/features/models/use-model-download', () => {
+  return {
+    useModelDownload: () => {
+      return { models: [], cancel: vi.fn() }
+    },
+  }
+})
+
 vi.mock('@/features/generator/use-provider-ready', () => {
   return {
     useProviderReady: () => {
@@ -213,7 +229,7 @@ describe('island alignment', () => {
   it('centres the left row on the island centre and keeps the right centred', () => {
     const { header } = renderIsland()
 
-    const left = required(header.children[0], 'left surface')
+    const left = required(header.querySelector('[data-landmark="island-tabs"]'), 'left surface')
     const right = required(header.children[1], 'right surface')
 
     expect(left.className).toContain('items-center')
@@ -225,21 +241,33 @@ describe('island alignment', () => {
     expect(right.className).not.toContain('pt-3.5')
   })
 
-  it('insets the right surface so the last control sits 8 px inside the island edge', () => {
+  it('keeps the right group bare so only the control groups carry glass', () => {
     const { header } = renderIsland()
 
-    const right = required(header.children[1], 'right surface')
+    const right = required(header.children[1], 'right group')
 
-    expect(right.className).toContain('px-2')
-    expect(right.className).not.toContain('px-1.5')
-    expect(right.className).toContain('h-12')
+    expect(right.className).not.toContain('glass')
+    expect(right.className).not.toContain('border')
+    expect(right.className).not.toContain('shadow')
+    expect(right.className).not.toContain('px-2')
     expect(right.className).toContain('items-center')
     expect(right.className).toContain('gap-2')
     expect(header.className).toContain('justify-between')
 
-    const last = required(right.children[right.children.length - 1], 'filter')
+    const last = required(right.children[right.children.length - 1], 'jobs')
 
-    expect(last.textContent).toContain('Filter')
+    expect(last.querySelector('[data-jobs-trigger]')).not.toBeNull()
+  })
+})
+
+describe('jobs button placement', () => {
+  it('shows the jobs button right of the filter at the far end', () => {
+    renderIsland()
+
+    const jobs = required(document.querySelector('[data-jobs-trigger]'), 'jobs button')
+    const filter = screen.getByRole('button', { name: /Filter/ })
+
+    expect(filter.compareDocumentPosition(jobs) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
   })
 })
 

@@ -44,10 +44,17 @@ import {
   logOnline,
   shortHealthText,
 } from './endpoint-health-report'
+import { noteEndpointInstance } from './endpoint-instance'
 
 interface HealthEntry extends EndpointHealthState {
   maxRunning: number | null
   verified: boolean
+  featureWarnings: readonly string[]
+}
+
+export interface RecordHealthOkParams {
+  maxRunning?: number | null
+  featureWarnings?: readonly string[]
 }
 
 type HealthFailureSource = 'job' | 'catalog'
@@ -108,7 +115,10 @@ function now(): string {
 
 function recordHealthOutcome(endpointId: string, outcome: CustomHealthOutcome): void {
   if (outcome.state === 'ok') {
-    recordHealthOk(endpointId, outcome.maxRunning)
+    recordHealthOk(endpointId, {
+      maxRunning: outcome.maxRunning,
+      featureWarnings: outcome.featureWarnings,
+    })
 
     return
   }
@@ -129,8 +139,11 @@ export function registerEndpointHealthListener(): void {
   registerCustomHealthListener(recordHealthOutcome)
 }
 
-/** A successful poll resets the failure count and keeps the last known limit. */
-export function recordHealthOk(endpointId: string, maxRunning?: number | null): void {
+/**
+ * A successful poll resets the failure count and keeps the last known limit.
+ */
+export function recordHealthOk(endpointId: string, params: RecordHealthOkParams = {}): void {
+  const { maxRunning, featureWarnings } = params
   const previous = store.entries.get(endpointId)
 
   store.failures.delete(endpointId)
@@ -141,6 +154,7 @@ export function recordHealthOk(endpointId: string, maxRunning?: number | null): 
     message: null,
     maxRunning: maxRunning ?? previous?.maxRunning ?? null,
     verified: true,
+    featureWarnings: featureWarnings ?? previous?.featureWarnings ?? [],
   })
 
   if (!isNil(previous) && isOfflineHealthStatus(previous.state)) {
@@ -185,6 +199,7 @@ function isOffline(endpointId: string): boolean {
 function writeFailureEntry(params: WriteFailureEntryParams): void {
   const { endpointId, status, message, kind, maxRunning, isVerified, previousState } = params
   const entryMessage = message === '' ? null : message
+  const previous = store.entries.get(endpointId)
 
   store.entries.set(endpointId, {
     state: status,
@@ -192,6 +207,7 @@ function writeFailureEntry(params: WriteFailureEntryParams): void {
     message: entryMessage,
     maxRunning,
     verified: isVerified,
+    featureWarnings: previous?.featureWarnings ?? [],
   })
 
   if (isNil(previousState) || previousState === 'ok') {
@@ -282,7 +298,15 @@ export function setEndpointHealth(params: SetEndpointHealthParams): void {
     message,
     maxRunning: maxRunning ?? previous?.maxRunning ?? null,
     verified: isVerified,
+    featureWarnings: previous?.featureWarnings ?? [],
   })
+}
+
+/**
+ * Last feature warnings reported by the endpoint health probe.
+ */
+export function getEndpointFeatureWarnings(endpointId: string): readonly string[] {
+  return store.entries.get(endpointId)?.featureWarnings ?? []
 }
 
 export function forgetEndpointHealth(endpointId: string): void {
@@ -344,21 +368,6 @@ function hasFreshOkHealth(endpointId: string): boolean {
 }
 
 /**
- * A stale or offline endpoint gets one probe through the shared dedupe.
- */
-async function reprobeEndpoint(endpointId: string): Promise<void> {
-  registerEndpointHealthListener()
-
-  const endpoint = await getEndpoint(endpointId)
-
-  if (isNil(endpoint)) {
-    return
-  }
-
-  await runHealthProbe(endpoint)
-}
-
-/**
  * Waits up to `timeoutMs` only while the boot probe has no result yet.
  * A stale or offline state is reprobed once before the answer.
  */
@@ -380,7 +389,7 @@ export async function awaitEndpointUsable(
     return false
   }
 
-  await reprobeEndpoint(endpointId)
+  await checkEndpoint(endpointId)
 
   return isEndpointUsable(endpointId)
 }
@@ -473,6 +482,8 @@ export async function checkEndpoint(endpointId: string): Promise<TestResult> {
   if (!probe.ok) {
     return { ok: false, error: probe.error.storedMessage }
   }
+
+  await noteEndpointInstance({ endpointId, instanceId: probe.health.instance_id })
 
   return { ok: true, label: `${probe.health.server} ${probe.health.server_version}` }
 }

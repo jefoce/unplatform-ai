@@ -78,4 +78,19 @@ describe('FrameSlot preview chain', () => {
     expect(useGeneratorStore.getState().frames.end).toBe('next-end')
     expect(useGeneratorStore.getState().uploadsById['next-end']).toEqual(nextFrame)
   })
+
+  it('keeps a disabled slot focusable for its reason tooltip', () => {
+    const { container } = render(
+      <FrameSlot slot="end" disabled disabledReason="Add start frame first" />,
+    )
+
+    const trigger = container.querySelector('[data-frame-slot-trigger]')
+
+    if (trigger === null) {
+      throw new Error('frame slot trigger missing')
+    }
+
+    expect(trigger.getAttribute('tabindex')).toBe('0')
+    expect(trigger.getAttribute('aria-disabled')).toBe('true')
+  })
 })

@@ -31,7 +31,12 @@ function entry(overrides: Partial<CatalogEntry> = {}): CatalogEntry {
 }
 
 function catalog(entries: CatalogEntry[]): ModelCatalog {
-  return { entries, fetchedAt: '2026-01-01T00:00:00.000Z' }
+  return {
+    entries,
+    fetchedAt: '2026-01-01T00:00:00.000Z',
+    toolModelPresetIds: [],
+    endpointNotices: [],
+  }
 }
 
 function json(body: unknown): Response {
@@ -152,12 +157,16 @@ describe('fresh generate check', () => {
     expect(urls).not.toContain('/api/endpoints/test')
   })
 
-  it('returns the stale hint', async () => {
-    stubFetch({ catalog: catalog([entry({ reason: 'workflow changed' })]) })
+  it('keeps a stale workflow runnable but still checks the endpoint', async () => {
+    const fetchMock = stubFetch({ catalog: catalog([entry({ reason: 'workflow changed' })]) })
 
-    expect(await freshPresetReason(PRESET_ID)).toBe(
-      'Workflow changed in ComfyUI. Save it in ComfyUI, then refresh.',
-    )
+    expect(await freshPresetReason(PRESET_ID)).toBeNull()
+
+    const urls = fetchMock.mock.calls.map(([input]) => {
+      return String(input)
+    })
+
+    expect(urls).toContain('/api/endpoints/test')
   })
 
   it('reports a removed endpoint when the catalog has no entry', async () => {

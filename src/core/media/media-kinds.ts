@@ -10,12 +10,6 @@ export const KIND_TITLE: Record<MediaKind, string> = {
   audio: 'Audio',
 }
 
-export const KIND_PLURAL: Record<MediaKind, string> = {
-  image: 'images',
-  video: 'videos',
-  audio: 'audio',
-}
-
 export const kindFromTitle = (title: string): MediaKind | null => {
   return (
     MEDIA_KINDS.find((kind) => {
@@ -187,4 +181,14 @@ export function extWithDot(name: string): string {
   }
 
   return name.slice(dot).toLowerCase()
+}
+
+const ALPHA_IMAGE_EXTENSIONS: readonly string[] = ['.png', '.webp']
+
+/**
+ * True for an image file that can carry an alpha channel.
+ * Stored versions use their own `hasAlpha` and never need this guess.
+ */
+export function canCarryAlpha(name: string): boolean {
+  return kindFromName(name) === 'image' && ALPHA_IMAGE_EXTENSIONS.includes(extWithDot(name))
 }

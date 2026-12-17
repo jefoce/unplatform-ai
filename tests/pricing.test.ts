@@ -11,6 +11,7 @@ const wan = getPreset('wan-3.0')
 const prime = getPreset('wan-3.0-prime')
 const seedance = getPreset('seedance-2.0')
 const seedance25 = getPreset('seedance-2.5')
+const minimax = getPreset('minimax-h3')
 
 const ctx = (resolution: Resolution, overrides: Partial<PriceContext> = {}): PriceContext => {
   return {
@@ -126,6 +127,13 @@ describe('pricePerSec Seedance', () => {
     expect(
       pricePerSec({ preset: seedance25, ctx: ctx('720p', { hasVideoInput: true }) }),
     ).toBeCloseTo(0.13824, 6)
+  })
+})
+
+describe('pricePerSec MiniMax H3', () => {
+  it('charges the documented floor per second', () => {
+    expect(pricePerSec({ preset: minimax, ctx: ctx('720p') })).toBeCloseTo(0.13, 6)
+    expect(pricePerSec({ preset: minimax, ctx: ctx('1080p') })).toBeCloseTo(0.13, 6)
   })
 })
 

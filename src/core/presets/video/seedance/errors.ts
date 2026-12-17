@@ -1,5 +1,6 @@
 import { matchedSubject, settingTitle } from '../../../provider-errors/helpers'
 import type { Rule } from '../../../provider-errors/types'
+import { VIDEO_COMMON_ERRORS } from '../../common/video-errors'
 
 export const SEEDANCE_ERRORS: readonly Rule[] = [
   // Plain-text form seen in a real OpenRouter failure, no code included.
@@ -107,4 +108,5 @@ export const SEEDANCE_ERRORS: readonly Rule[] = [
     kind: 'provider',
     retry: true,
   },
+  ...VIDEO_COMMON_ERRORS,
 ]

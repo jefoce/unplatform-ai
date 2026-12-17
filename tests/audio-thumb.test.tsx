@@ -86,12 +86,12 @@ const AUDIO_FILE: FolderFile = {
 function folderTile() {
   return render(
     <FolderFileTile
+      folderId="f1"
       file={AUDIO_FILE}
       src="/thumb"
       audioSrc="/media/song"
       isBroken={false}
       isSelected={false}
-      isDisabled={false}
       isBusy={false}
       onSelect={vi.fn()}
       onExpand={vi.fn()}

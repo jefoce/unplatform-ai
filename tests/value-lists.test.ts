@@ -55,7 +55,7 @@ describe('shared value lists', () => {
         'cancelled',
         'expired',
       ],
-      PRICE_SOURCES: ['live', 'fallback', 'mock', 'unknown'],
+      PRICE_SOURCES: ['live', 'fallback', 'mock', 'local', 'unknown'],
       HISTORY_MODES: ['all', 'text', 'frames', 'references'],
       STATUS_FILTERS: ['all', 'done', 'active', 'failed'],
       AUDIO_FILTERS: ['any', 'on', 'off'],
@@ -63,7 +63,7 @@ describe('shared value lists', () => {
       SECRET_SOURCES: ['env', 'keychain', 'file'],
       RESOLVED_TRANSPORTS: ['base64', 'url', 'upload'],
       TRANSPORTS: ['base64', 'url', 'upload', 'auto'],
-      VIDEO_FAMILIES: ['wan', 'seedance', 'custom'],
+      VIDEO_FAMILIES: ['wan', 'seedance', 'flux', 'gemini', 'minimax', 'custom'],
       PRESET_ICONS: ['sparkles', 'audio-lines'],
       MODEL_STATUSES: ['available', 'unverified', 'missing', 'invalid', 'no_provider'],
       STATUS_HELP_KEYS: [

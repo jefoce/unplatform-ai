@@ -13,6 +13,27 @@ afterEach(() => {
   cleanup()
 })
 
+describe('image mask details', () => {
+  it('shows the mask area count', () => {
+    render(
+      <DetailsPanel
+        item={imageItem({
+          maskMode: {
+            transport: 'guide',
+            regions: [
+              { index: 1, maskId: 'mask-1', refIds: [] },
+              { index: 2, maskId: 'mask-2', refIds: [] },
+            ],
+          },
+        })}
+      />,
+    )
+
+    // The chip carries the area count added with the mask version reuse work.
+    expect(screen.getByText('Mask 2 areas')).toBeTruthy()
+  })
+})
+
 describe('image prompt details', () => {
   it('renders the prompt through the same block as video', () => {
     const prompt = 'a cat in [Image 1]'

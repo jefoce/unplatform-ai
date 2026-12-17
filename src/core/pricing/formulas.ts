@@ -109,13 +109,19 @@ interface PerRunParams {
   runs?: number
 }
 
-/** One flat price per provider run. A missing key prices at 0. */
-export function perRunCost(params: PerRunParams): FormulaResult {
+/**
+ * One flat price per provider run.
+ * Null when the table has no per_run key, so the caller can fall through.
+ */
+export function perRunCost(params: PerRunParams): FormulaResult | null {
   const { table, units, runs = 1 } = params
   const raw = table.per_run
-  const isFinitePrice = !isNil(raw) && Number.isFinite(raw)
-  const price = isFinitePrice ? raw : 0
-  const total = price * runs
+
+  if (isNil(raw) || !Number.isFinite(raw)) {
+    return null
+  }
+
+  const total = raw * runs
   const divisor = units > 0 ? units : 1
 
   return { perUnit: total / divisor, total, isApproximate: false, unit: 'run' }
@@ -239,7 +245,9 @@ export function perImageCost(params: ImageCostParams): FormulaResult | null {
   }
 }
 
-/** Output tokens plus reference and prompt tokens, all estimated from preset facts. */
+/**
+ * Output tokens plus reference and prompt tokens, all estimated from preset facts.
+ */
 export function imageTokenCost(params: ImageCostParams): FormulaResult | null {
   const { pricing, ctx, table, preset } = params
   const outputKey = outputKeyOf(params)
@@ -255,11 +263,18 @@ export function imageTokenCost(params: ImageCostParams): FormulaResult | null {
     return null
   }
 
+  const outputTokens = rule.tokens
   const referenceTokens = pricing.tokens?.reference ?? 0
-  const references = rateOf(table, 'input_image_base_token') * referenceTokens * ctx.references
-  const prompt = rateOf(table, 'input_text_base_token') * Math.ceil(ctx.promptChars / 4)
 
-  const total = rule.tokens * outputRate * ctx.count + (references + prompt) * ctx.calls
+  const inputTable = { ...pricing.fallback, ...table }
+
+  const referenceCost =
+    rateOf(inputTable, 'input_image_base_token') * referenceTokens * ctx.references +
+    rateOf(inputTable, 'input_image_base_image') * ctx.references
+
+  const prompt = rateOf(inputTable, 'input_text_base_token') * Math.ceil(ctx.promptChars / 4)
+
+  const total = outputTokens * outputRate * ctx.count + (referenceCost + prompt) * ctx.calls
 
   return {
     perUnit: total / ctx.count,

@@ -43,7 +43,7 @@ const { setFavorite } = await import('@/server/jobs/generation-actions')
 const { getGeneration } = await import('@/server/repos/generations')
 
 beforeAll(async () => {
-  await fs.mkdir(path.join(root, 'downloads'), { recursive: true })
+  await fs.mkdir(path.join(root, 'videos'), { recursive: true })
 })
 
 afterAll(async () => {
@@ -70,7 +70,7 @@ describe('favorite during a download', () => {
       }),
     )
 
-    await fs.writeFile(path.join(root, 'downloads', `${ID}.json`), JSON.stringify(value))
+    await fs.writeFile(path.join(root, 'videos', `${ID}.json`), JSON.stringify(value))
     await queueDownload(value, completedJob(value))
 
     await vi.waitFor(async () => {

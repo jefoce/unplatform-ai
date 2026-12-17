@@ -2,7 +2,7 @@ import 'server-only'
 
 import { POLL_INTERVAL_MS, POLL_PARALLEL } from '@/core/constants'
 import { isNonEmptyString } from '@/core/guards'
-import { ACTIVE_STATUSES } from '@/core/types'
+import { isGenerationActiveStatus } from '@/core/types'
 
 import { globalState } from '../global-state'
 import { sweepCompatFiles } from '../media/compat'
@@ -196,7 +196,7 @@ async function tick(): Promise<void> {
 export async function processById(id: string): Promise<void> {
   const record = await getGeneration(id)
 
-  if (!record || !ACTIVE_STATUSES.includes(record.status)) {
+  if (!record || !isGenerationActiveStatus(record.status)) {
     return
   }
 

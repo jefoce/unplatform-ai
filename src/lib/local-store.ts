@@ -40,7 +40,10 @@ export function readLocal<T>(key: string, schema: ZodType<T>): LocalRead<T> {
   }
 }
 
-/** Writes a JSON value. Quota and private-mode failures are ignored. */
+/**
+ * Writes a JSON value.
+ * Quota and private-mode failures are ignored.
+ */
 export function writeLocal(key: string, value: unknown): void {
   if (typeof window === 'undefined') {
     return
@@ -48,6 +51,29 @@ export function writeLocal(key: string, value: unknown): void {
 
   try {
     window.localStorage.setItem(key, JSON.stringify(value))
+  } catch {
+    // Storage can be unavailable or full.
+  }
+}
+
+/**
+ * Moves a raw stored value to a new key.
+ * Does nothing when the new key has a value or the old key is absent.
+ */
+export function moveLocal(from: string, to: string): void {
+  if (typeof window === 'undefined') {
+    return
+  }
+
+  try {
+    const value = window.localStorage.getItem(from)
+
+    if (isNil(value) || !isNil(window.localStorage.getItem(to))) {
+      return
+    }
+
+    window.localStorage.setItem(to, value)
+    window.localStorage.removeItem(from)
   } catch {
     // Storage can be unavailable or full.
   }

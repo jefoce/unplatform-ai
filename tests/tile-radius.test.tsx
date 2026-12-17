@@ -44,7 +44,7 @@ const CASES: readonly RadiusCase[] = [
     label: 'video grid',
     kind: 'video',
     view: 'grid',
-    radius: 'rounded-2xl',
+    radius: 'rounded-card',
   },
   {
     label: 'image grid',
@@ -97,8 +97,8 @@ afterEach(() => {
 describe('tile radius lookup', () => {
   it('is square in masonry and keyed by view then kind', () => {
     expect(TILE_RADIUS).toEqual({
-      list: { image: 'rounded-none', video: 'rounded-2xl' },
-      grid: { image: 'rounded-none', video: 'rounded-2xl' },
+      list: { image: 'rounded-none', video: 'rounded-card' },
+      grid: { image: 'rounded-none', video: 'rounded-card' },
       masonry: { image: 'rounded-none', video: 'rounded-none' },
     })
   })
@@ -158,6 +158,7 @@ describe('status overlay radius', () => {
         isCompleted={false}
         isMasonry={false}
         radius="rounded-none"
+        isSuspended={false}
       />,
     )
 

@@ -223,28 +223,44 @@ export function missingSlots(prompt: string, counts: MediaKindCounts): RefSlot[]
 
 const REFERENCE_LABEL_TOKEN = /\{(kind|Kind|n|i)\}/g
 
-/** API text: "@Image 1" -> preset.refLabel ("Image 1", "<{kind}_{n}>", ...). */
-export function renderPromptForApi(prompt: string, preset: VideoPreset | ImagePreset): string {
+export interface RefLabelParams {
+  template: string
+  kind: MediaKind
+  n: number
+}
+
+/**
+ * Fills a reference label template with the kind and the 1-based slot.
+ */
+export function renderRefLabel(params: RefLabelParams): string {
+  const { template, kind, n } = params
+
+  const values: Dict<string> = {
+    kind,
+    Kind: KIND_TITLE[kind],
+    n: String(n),
+    i: String(Math.max(0, n - 1)),
+  }
+
+  return template.replaceAll(REFERENCE_LABEL_TOKEN, (token) => {
+    return values[token.slice(1, -1)] ?? token
+  })
+}
+
+/**
+ * API text: "@Image 1" -> preset.refLabel ("Image 1", "<{kind}_{n}>", ...).
+ */ export function renderPromptForApi(prompt: string, preset: VideoPreset | ImagePreset): string {
   // eslint-disable-next-line @typescript-eslint/max-params -- fixed signature (String.replace)
-  return prompt.replaceAll(CANONICAL, (_whole, kind: string, rawNumber: string) => {
-    const n = Number(rawNumber)
+  return prompt.replaceAll(CANONICAL, (whole, kind: string, rawNumber: string) => {
     const mediaKind = KIND_WORD[kind.toLowerCase()]
-    let template = preset.refLabel
 
-    if (!isNil(mediaKind)) {
-      template = preset.refLabels?.[mediaKind] ?? preset.refLabel
+    if (isNil(mediaKind)) {
+      return whole
     }
 
-    const values: Dict<string> = {
-      kind: kind.toLowerCase(),
-      Kind: kind,
-      n: rawNumber,
-      i: String(Math.max(0, n - 1)),
-    }
+    const template = preset.refLabels?.[mediaKind] ?? preset.refLabel
 
-    return template.replaceAll(REFERENCE_LABEL_TOKEN, (token) => {
-      return values[token.slice(1, -1)] ?? token
-    })
+    return renderRefLabel({ template, kind: mediaKind, n: Number(rawNumber) })
   })
 }
 

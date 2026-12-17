@@ -12,8 +12,10 @@ import { flagUnfinishedImageCharges } from './jobs/image-reconcile'
 import { stopImageSubmits, waitForImageSendingDone } from './jobs/image-submit-queue'
 import { stopPoller } from './jobs/poller'
 import { stopSubmits, waitForSendingDone } from './jobs/submit-queue'
+import { stopToolQueue } from './jobs/tool-queue'
 import { stopAllFfmpeg } from './media/ffmpeg'
 import { cancelActiveCustomImageJobs } from './providers/custom/image-jobs'
+import { modelPool } from './tools/onnx/model-pool'
 
 let isShuttingDown = false
 
@@ -29,21 +31,25 @@ export async function shutdownServer(): Promise<void> {
   stopSubmits()
   stopImageSubmits()
 
-  await cancelActiveCustomImageJobs()
+  try {
+    await cancelActiveCustomImageJobs()
 
-  const [isImageDone] = await Promise.all([
-    waitForImageSendingDone(SHUTDOWN_IMAGE_WAIT_MS),
-    waitForSendingDone(SHUTDOWN_SEND_WAIT_MS),
-    waitForDownloadsDone(SHUTDOWN_DOWNLOAD_WAIT_MS),
-  ])
+    const [isImageDone] = await Promise.all([
+      waitForImageSendingDone(SHUTDOWN_IMAGE_WAIT_MS),
+      waitForSendingDone(SHUTDOWN_SEND_WAIT_MS),
+      waitForDownloadsDone(SHUTDOWN_DOWNLOAD_WAIT_MS),
+    ])
 
-  if (!isImageDone) {
-    await flagUnfinishedImageCharges()
+    if (!isImageDone) {
+      await flagUnfinishedImageCharges()
+    }
+  } finally {
+    stopToolQueue()
+    await modelPool.close()
+    stopAllFfmpeg()
+    releaseInstanceLock()
+    process.exit(0)
   }
-
-  stopAllFfmpeg()
-  releaseInstanceLock()
-  process.exit(0)
 }
 
 /** SIGINT and SIGTERM take the same path as the shutdown route. */

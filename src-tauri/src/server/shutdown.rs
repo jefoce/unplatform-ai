@@ -2,6 +2,7 @@
 use super::shutdown_waits::{DOWNLOAD_WAIT_MS, IMAGE_WAIT_MS};
 use super::{
     boot::{self, Health},
+    logs::append_log,
     shutdown_waits::WORK_WAIT_MS,
     supervisor::supervise,
     RuntimeInfo, State, SHUTDOWN_TIMEOUT,
@@ -25,6 +26,8 @@ const DOWNLOAD_WORK_WAIT: Duration = Duration::from_millis(DOWNLOAD_WAIT_MS);
 // Quitting waits for the slowest case, never less than the image waves.
 const WORK_WAIT: Duration = Duration::from_millis(WORK_WAIT_MS);
 const WORK_POLL: Duration = Duration::from_millis(250);
+// A skipped ExitRequested must not stall the quit. Only the consented quit keeps the work wait.
+const EXIT_WAIT: Duration = Duration::from_secs(5);
 
 #[derive(Default)]
 pub(crate) struct Pending {
@@ -136,28 +139,55 @@ pub fn emergency_cleanup(app: &AppHandle<Wry>) {
     state.shutting_down.store(true, Ordering::SeqCst);
 
     let runtime = state.runtime.lock().unwrap().clone();
-    let waiting = runtime
+    let health = runtime
         .as_ref()
-        .and_then(|runtime| boot::health(runtime.port))
-        .is_some_and(|health| health.sending + health.image_sending + health.downloading > 0);
+        .and_then(|runtime| boot::health(runtime.port));
 
     if let Some(runtime) = runtime {
         request_shutdown(&runtime, Duration::from_secs(2));
     }
 
-    let deadline = Instant::now()
-        + if waiting {
-            WORK_WAIT
-        } else {
-            Duration::from_millis(1200)
-        };
+    let deadline = Instant::now() + EXIT_WAIT;
     while state.child.lock().unwrap().is_some() && Instant::now() < deadline {
         thread::sleep(Duration::from_millis(50));
     }
 
     if let Some(child) = state.child.lock().unwrap().take() {
         let _ = child.kill();
+        if let Some(line) = still_running_line(health.as_ref()) {
+            append_log(line.as_bytes());
+        }
     };
+}
+
+/// Names the work a capped exit interrupted. None when nothing was left running.
+fn still_running_line(health: Option<&Health>) -> Option<String> {
+    let Some(health) = health else {
+        return Some("[unplatform-ai] exit wait ended with no health reply".to_string());
+    };
+    let groups = [
+        ("generating", health.generating),
+        ("custom video", health.custom_video),
+        ("downloading", health.downloading),
+        ("sending", health.sending),
+        ("image sending", health.image_sending),
+        ("uploading", health.uploading),
+        ("grace", health.grace),
+    ];
+    let parts: Vec<String> = groups
+        .into_iter()
+        .filter(|(_, count)| *count > 0)
+        .map(|(name, count)| format!("{name} {count}"))
+        .collect();
+
+    if parts.is_empty() {
+        return None;
+    }
+
+    Some(format!(
+        "[unplatform-ai] exit wait ended, still running: {}",
+        parts.join(", ")
+    ))
 }
 
 pub(crate) async fn pending_work(app: &AppHandle<Wry>) -> Pending {
@@ -360,7 +390,10 @@ async fn shutdown(app: &AppHandle<Wry>, wait_work: bool) {
 
 #[cfg(test)]
 mod tests {
-    use super::{guard_text, Pending, DOWNLOAD_WORK_WAIT, IMAGE_WORK_WAIT, WORK_WAIT};
+    use super::{
+        guard_text, still_running_line, Pending, DOWNLOAD_WORK_WAIT, EXIT_WAIT, IMAGE_WORK_WAIT,
+        WORK_WAIT,
+    };
     use crate::server::boot::Health;
     use serde_json::json;
 
@@ -520,5 +553,38 @@ mod tests {
             }),
             "Videos and images still in progress"
         );
+    }
+
+    #[test]
+    fn the_exit_wait_stays_below_the_consented_work_wait() {
+        assert_eq!(EXIT_WAIT.as_secs(), 5);
+        assert!(EXIT_WAIT < WORK_WAIT);
+    }
+
+    #[test]
+    fn names_the_work_a_capped_exit_left_running() {
+        let mut health = health_with_download();
+        health.sending = 2;
+
+        let line = still_running_line(Some(&health)).expect("line");
+
+        assert!(line.contains("sending 2"));
+        assert!(line.contains("downloading 1"));
+        assert!(!line.contains("generating"));
+    }
+
+    #[test]
+    fn says_nothing_when_the_exit_left_no_work() {
+        let mut health = health_with_download();
+        health.downloading = 0;
+
+        assert!(still_running_line(Some(&health)).is_none());
+    }
+
+    #[test]
+    fn falls_back_to_a_reply_line_without_health() {
+        let line = still_running_line(None).expect("line");
+
+        assert!(line.contains("no health reply"));
     }
 }

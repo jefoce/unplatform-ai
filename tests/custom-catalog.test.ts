@@ -21,13 +21,14 @@ import {
 import { CUSTOM_CATALOG_MIN_REFRESH_MS, MODEL_CATALOG_TTL_MS } from '../src/core/constants'
 import { isVideoPreset } from '../src/core/presets/common/preset-kind'
 import { CUSTOM_STALE_REASON } from '../src/core/presets/custom/shared'
-import { type UpaiModel, UpaiModelListSchema } from '../src/core/protocol/upai'
+import { UpaiHealthSchema, type UpaiModel, UpaiModelListSchema } from '../src/core/protocol/upai'
 import { CUSTOM_TOKEN_MESSAGE } from '../src/core/providers/custom-messages'
 import {
   type CustomEndpoint,
   type CustomEndpointPricing,
   CustomEndpointSchema,
 } from '../src/core/schemas/custom-endpoint'
+import pack from '../src/server/providers/mock/models-core-tools-pack.json'
 
 const ROOT = await fs.mkdtemp(path.join(os.tmpdir(), 'cf-custom-catalog-'))
 const DATA_DIR = path.join(ROOT, 'data')
@@ -117,7 +118,12 @@ const { catalogFromModels } = await import('@/server/services/model-catalog-cust
 
 const { GET } = await import('@/app/api/models/route')
 
+const { getEndpointOverview } = await import('@/server/services/endpoint-overview')
+
+const { testSucceeded } = await import('@/server/services/endpoint-test-result')
+
 const RouteBodySchema = z.object({
+  refreshError: z.string().nullable().optional(),
   entries: z.array(
     z
       .object({
@@ -133,6 +139,16 @@ const RouteBodySchema = z.object({
 const VIDEO_MODELS = UpaiModelListSchema.parse(videoFixture).data
 const IMAGE_MODELS = UpaiModelListSchema.parse(imageFixture).data
 const INVALID_MODELS = UpaiModelListSchema.parse(invalidFixture).data
+
+const PACK_MODELS = UpaiModelListSchema.parse(pack).data
+
+const PACK_VIDEO = PACK_MODELS.filter((model) => {
+  return model.kind === 'video'
+})
+
+const PACK_IMAGE = PACK_MODELS.filter((model) => {
+  return model.kind === 'image'
+})
 
 function modelAt(models: readonly UpaiModel[], index: number): UpaiModel {
   const model = models[index]
@@ -208,8 +224,8 @@ function mockModelFetch() {
 }
 
 interface ListFetchParams {
-  video?: readonly UpaiModel[]
-  image?: readonly UpaiModel[]
+  video?: readonly unknown[]
+  image?: readonly unknown[]
 }
 
 function mockListFetch(params: ListFetchParams) {
@@ -471,7 +487,7 @@ describe('custom catalog', () => {
     expect(entry.reason).toBe('node class KSampler is not installed')
   })
 
-  it('skips malformed model entries and keeps the rest of the list', async () => {
+  it('keeps a model with an unknown status and skips malformed entries', async () => {
     const first = modelAt(VIDEO_MODELS, 0)
     const second = modelAt(VIDEO_MODELS, 1)
     const endpoint = customEndpoint('cat-malformed', 'CUM')
@@ -500,8 +516,11 @@ describe('custom catalog', () => {
 
     const entries = customEntries((await getLoadedCatalog()).entries)
 
-    expect(idsOf(entries)).toEqual([first.id, second.id])
-    expect(warn).toHaveBeenCalledWith(expect.stringContaining('skipped 5 malformed models'))
+    expect(idsOf(entries)).toEqual([first.id, 'bad-status', second.id])
+
+    expect(warn).toHaveBeenCalledWith(
+      expect.stringMatching(/^\[upai\] skipped model bad-kind: kind: /),
+    )
 
     warn.mockRestore()
   })
@@ -527,6 +546,113 @@ describe('custom catalog', () => {
 
     expect(entry.status).toBe('missing')
     expect(entry.reason).toBe('This workflow is gone from ComfyUI.')
+  })
+
+  it('keeps the last good list missing and shows the empty hint when both lists go empty', async () => {
+    const first = modelAt(VIDEO_MODELS, 0)
+    const second = modelAt(VIDEO_MODELS, 1)
+    const image = modelAt(IMAGE_MODELS, 0)
+    const endpoint = customEndpoint('cat-empty', 'CUE')
+
+    await writeEndpoints([endpoint])
+    await writeEndpointModels({ endpointId: endpoint.id, kind: 'video', models: [first, second] })
+    await writeEndpointModels({ endpointId: endpoint.id, kind: 'image', models: [image] })
+    clearModelCatalog()
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+
+    mockListFetch({ video: [], image: [] })
+
+    const catalog = await ensureCustomCatalog({ isRefresh: true, isForce: true })
+
+    expect(warn).toHaveBeenCalledWith(
+      `[endpoint-models] ${endpoint.id} served 0 image and 0 video models (had 1 and 2)`,
+    )
+
+    warn.mockRestore()
+
+    const entries = customEntries(catalog.entries)
+
+    expect(entryFor(entries, first.id)).toMatchObject({
+      status: 'missing',
+      reason: 'This workflow is gone from ComfyUI.',
+    })
+
+    expect(entryFor(entries, image.id)).toMatchObject({
+      status: 'missing',
+      reason: 'This workflow is gone from ComfyUI.',
+    })
+
+    expect(catalog.endpointNotices).toEqual([
+      {
+        endpointId: endpoint.id,
+        badge: 'CUE',
+        message: 'Connected, but ComfyUI serves no models. Check the UPAI workflows in ComfyUI.',
+      },
+    ])
+
+    const cache = await readEndpointModels(endpoint.id)
+
+    expect(
+      cache?.video.map((item) => {
+        return item.id
+      }),
+    ).toEqual([first.id, second.id])
+
+    expect(
+      cache?.image.map((item) => {
+        return item.id
+      }),
+    ).toEqual([image.id])
+
+    const overview = await getEndpointOverview()
+
+    expect(overview.endpoints[0]?.servesNoModels).toBe(true)
+  })
+
+  it('drops the last good list once the missing grace period ends', async () => {
+    const video = modelAt(VIDEO_MODELS, 0)
+    const endpoint = customEndpoint('cat-empty-expiry', 'CUZ')
+
+    await writeEndpoints([endpoint])
+    vi.useFakeTimers()
+    vi.setSystemTime(new Date('2026-01-01T00:00:00Z'))
+    await writeEndpointModels({ endpointId: endpoint.id, kind: 'video', models: [video] })
+    clearModelCatalog()
+    mockListFetch({ video: [], image: [] })
+    await ensureCustomCatalog({ isRefresh: true, isForce: true })
+    vi.setSystemTime(new Date('2026-02-02T00:00:00Z'))
+    clearEndpointModelCache()
+
+    const cache = await readEndpointModels(endpoint.id)
+
+    expect(cache?.video).toEqual([])
+    expect(cache?.image).toEqual([])
+  })
+
+  it('reports skipped malformed models on the endpoint overview with their reasons', async () => {
+    const valid = modelAt(VIDEO_MODELS, 0)
+    const broken = { ...valid, id: 'bad-kind', kind: 'audio' }
+    const endpoint = customEndpoint('cat-skip-reason', 'CUS')
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+
+    await writeEndpoints([endpoint])
+    clearModelCatalog()
+    mockListFetch({ video: [valid, broken], image: [] })
+
+    await getLoadedCatalog()
+
+    expect(warn).toHaveBeenCalledWith(
+      expect.stringMatching(/^\[upai\] skipped model bad-kind: kind: /),
+    )
+
+    const overview = await getEndpointOverview()
+    const skipped = overview.endpoints[0]?.skippedModels ?? []
+
+    expect(skipped).toHaveLength(1)
+    expect(skipped[0]).toMatchObject({ id: 'bad-kind' })
+    expect(skipped[0]?.reason).toContain('kind: ')
+
+    warn.mockRestore()
   })
 
   it('marks entries unverified until the endpoint is verified', () => {
@@ -1088,6 +1214,7 @@ describe('GET /api/models', () => {
     })
 
     expect(entry?.status).toBe('unverified')
+    expect(body.refreshError).toBe(CATALOG_UNREACHABLE_REASON)
   })
 
   it('serves a fresh cache without a fetch when refresh is absent', async () => {
@@ -1268,5 +1395,84 @@ describe('catalog probe outcomes', () => {
         return entry.status === 'available'
       }),
     ).toBe(true)
+  })
+})
+
+describe('tool role models in settings and prices', () => {
+  it('keeps a cache saved before the filter out of the presets', async () => {
+    const endpoint = customEndpoint('cat-tools', 'CUT')
+
+    await writeEndpoints([endpoint])
+    await writeEndpointModels({ endpointId: endpoint.id, kind: 'video', models: PACK_VIDEO })
+    await writeEndpointModels({ endpointId: endpoint.id, kind: 'image', models: PACK_IMAGE })
+    clearModelCatalog()
+
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => {
+        throw new Error('offline')
+      }),
+    )
+
+    const catalog = await getLoadedCatalog()
+
+    expect(customEntries(catalog.entries)).toEqual([])
+
+    for (const model of PACK_MODELS) {
+      const presetId = `custom.${endpoint.id}.${model.id}`
+
+      expect(await findVideoPresetAny(presetId)).toBeNull()
+      expect(await findImagePresetAny(presetId)).toBeNull()
+    }
+  })
+
+  it('counts only generation models in the settings rows', async () => {
+    const video = modelAt(VIDEO_MODELS, 0)
+    const image = modelAt(IMAGE_MODELS, 0)
+    const endpoint = customEndpoint('cat-count', 'CUC')
+
+    await writeEndpoints([endpoint])
+
+    await writeEndpointModels({
+      endpointId: endpoint.id,
+      kind: 'video',
+      models: [video, ...PACK_VIDEO],
+    })
+
+    await writeEndpointModels({
+      endpointId: endpoint.id,
+      kind: 'image',
+      models: [image, ...PACK_IMAGE],
+    })
+
+    clearModelCatalog()
+
+    const overview = await getEndpointOverview()
+
+    expect(overview.endpoints[0]).toMatchObject({ videoCount: 1, imageCount: 1 })
+  })
+
+  it('counts only generation models in the endpoint test result', () => {
+    const health = UpaiHealthSchema.parse(healthFixture)
+    const endpoint = healthEndpoint('cat-test', 'CUE', 0)
+    const lastHealth = endpoint.lastHealth
+
+    if (isNil(lastHealth)) {
+      throw new Error('The test endpoint has no health')
+    }
+
+    const result = testSucceeded({
+      endpointId: endpoint.id,
+      baseUrl: endpoint.baseUrl,
+      health,
+      video: [modelAt(VIDEO_MODELS, 0), ...PACK_VIDEO],
+      image: [modelAt(IMAGE_MODELS, 0), ...PACK_IMAGE],
+      skipped: [],
+      lastHealth,
+      isInstanceReset: false,
+    })
+
+    expect(result.videoCount).toBe(1)
+    expect(result.imageCount).toBe(1)
   })
 })

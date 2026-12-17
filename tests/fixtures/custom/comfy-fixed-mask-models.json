@@ -1,0 +1,88 @@
+{
+  "data": [
+    {
+      "id": "qwen-2-1-upai.qwen-2-1-mask-areas",
+      "name": "Qwen 2.1 Mask Areas",
+      "description": "Edits image 1 inside painted areas, each area with its own prompt.",
+      "kind": "image",
+      "role": "generate",
+      "status": "ready",
+      "status_reason": null,
+      "updated_at": "2026-12-08T21:55:51Z",
+      "pricing": {
+        "per_run_usd": 0.0
+      },
+      "capabilities": {
+        "prompt": {
+          "required": true,
+          "max_chars": 2000,
+          "reference_labels": {
+            "video": "<image{n}>"
+          }
+        },
+        "negative_prompt": true,
+        "references": {
+          "image": {
+            "max": 1,
+            "required": 1
+          },
+          "video": {
+            "max": 0,
+            "required": 0
+          },
+          "audio": {
+            "max": 0,
+            "required": 0
+          }
+        },
+        "resolutions": [
+          "1K"
+        ],
+        "default_resolution": "1K",
+        "aspect_ratios": [
+          "1:1"
+        ],
+        "default_aspect_ratio": "1:1",
+        "sizes": {
+          "1K": {
+            "1:1": "1024x1024"
+          }
+        },
+        "seed": true,
+        "reference_limits": {
+          "image": {
+            "max_bytes": 20971520,
+            "formats": [
+              "png",
+              "jpg",
+              "jpeg",
+              "webp"
+            ]
+          }
+        },
+        "count": {
+          "max": 4
+        },
+        "masks": {
+          "max": 8,
+          "required": false,
+          "prompts": true,
+          "areas": true,
+          "max_prompt_chars": 500,
+          "tools": [
+            "brush",
+            "ellipse",
+            "rect",
+            "eraser",
+            "invert",
+            "refine"
+          ]
+        }
+      },
+      "workflow": {
+        "id": "qwen-2-1-upai",
+        "name": "qwen-2-1-upai"
+      }
+    }
+  ]
+}

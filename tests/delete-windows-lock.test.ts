@@ -10,7 +10,7 @@ import { storedRecord } from './helpers/stored-record'
 
 const ROOT = path.join(os.tmpdir(), `cf-delete-windows-lock-${process.pid}-${Date.now()}`)
 const IMAGES = path.join(ROOT, 'images')
-const DOWNLOADS = path.join(ROOT, 'downloads')
+const VIDEOS = path.join(ROOT, 'videos')
 const QUEUE = path.join(ROOT, 'data', 'cleanup-queue.json')
 const PREVIOUS_ROOT = process.env.STORAGE_ROOT
 const originalPlatform = process.platform
@@ -45,13 +45,13 @@ beforeAll(() => {
 beforeEach(async () => {
   await fs.rm(ROOT, { recursive: true, force: true })
   await fs.mkdir(IMAGES, { recursive: true })
-  await fs.mkdir(DOWNLOADS, { recursive: true })
+  await fs.mkdir(VIDEOS, { recursive: true })
 
   testIndex += 1
   const stamp = new Date(Date.now() + testIndex * 1000)
 
   await fs.utimes(IMAGES, stamp, stamp)
-  await fs.utimes(DOWNLOADS, stamp, stamp)
+  await fs.utimes(VIDEOS, stamp, stamp)
   await repo.listImages()
   await generations.listGenerations()
 })
@@ -241,7 +241,7 @@ describe('Windows delete lock', () => {
 
   it('queues a locked video on a generation delete', async () => {
     const id = randomUUID()
-    const video = path.join(DOWNLOADS, `${id}.mp4`)
+    const video = path.join(VIDEOS, `${id}.mp4`)
 
     await generations.saveGeneration(storedRecord(id))
     await fs.writeFile(video, 'video')

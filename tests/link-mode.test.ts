@@ -68,8 +68,8 @@ function errno(code: string): Error {
 async function writeOversizedPng(file: string): Promise<void> {
   const bytes = Buffer.from(await fs.readFile(PNG_FIXTURE))
 
-  bytes.writeUInt32BE(10_000, 16)
-  bytes.writeUInt32BE(6_000, 20)
+  bytes.writeUInt32BE(20_000, 16)
+  bytes.writeUInt32BE(20_000, 20)
   bytes.writeUInt32BE(crc32(bytes.subarray(12, 29)) >>> 0, 29)
 
   await fs.writeFile(file, bytes)

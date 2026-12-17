@@ -1,0 +1,46 @@
+'use client'
+
+import { toolEngineLine, toolModelIdOf, toolSettingChips } from '@/core/tools/tool-settings'
+import type { ToolRunView } from '@/features/tools/tool-run-types'
+
+interface EditStripRunSettingsProps {
+  run: ToolRunView
+}
+
+/**
+ * Settings line under a live version row.
+ * Null when the role has no settings to show.
+ */
+export function EditStripRunSettings(props: EditStripRunSettingsProps) {
+  const { run } = props
+
+  const line = toolEngineLine({
+    role: run.role,
+    engine: run.engine,
+    inputs: run.inputs,
+    modelId: run.binding?.modelId ?? toolModelIdOf(run.inputs),
+    endpointId: run.binding?.endpointId ?? null,
+  })
+
+  const labels = toolSettingChips({
+    role: run.role,
+    engine: run.engine,
+    inputs: run.inputs,
+    modelId: run.binding?.modelId ?? toolModelIdOf(run.inputs),
+    engineLabel: line.engine,
+    fps: null,
+    resultSize: null,
+  }).map((chip) => {
+    return chip.label
+  })
+
+  if (labels.length === 0) {
+    return null
+  }
+
+  return (
+    <p data-run-settings="" className="truncate text-xxs text-fg-3">
+      {labels.join(' · ')}
+    </p>
+  )
+}

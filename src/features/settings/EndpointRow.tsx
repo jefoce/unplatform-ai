@@ -1,12 +1,15 @@
 'use client'
 
 import type { EndpointHealthView } from '@/core/api/endpoints'
+import { CUSTOM_INSTANCE_RESET_MESSAGE } from '@/core/providers/custom-messages'
 import { cn } from '@/lib/cn'
+import { confirmAction } from '@/ui/confirm'
 import { EndpointBadge } from '@/ui/EndpointBadge'
 
 import { type EndpointRowDraft, type EndpointRowPatch, videoSummary } from './endpoint-draft'
 import { EndpointForm } from './EndpointForm'
 import { EndpointMenu } from './EndpointMenu'
+import { EndpointSkippedModels } from './EndpointSkippedModels'
 
 const STATUS_LABELS = {
   ok: 'Connected',
@@ -54,12 +57,22 @@ export function EndpointRow(props: EndpointRowProps) {
     props.onChange(row.key, { enabled: !row.enabled })
   }
 
-  const handleRemove = () => {
-    props.onChange(row.key, { isRemoved: true })
+  const handleRemove = (): void => {
+    void confirmAction({
+      title: 'Delete endpoint?',
+      message: 'Removes this endpoint when you save.',
+      confirmLabel: 'Delete',
+      cancelLabel: 'Cancel',
+      tone: 'danger',
+    }).then((isConfirmed) => {
+      if (isConfirmed) {
+        props.onChange(row.key, { isRemoved: true })
+      }
+    })
   }
 
   return (
-    <div data-endpoint-row="" className="rounded-xl border border-line">
+    <div data-endpoint-row="" className="rounded-control border border-line">
       <div className="flex items-center gap-3 px-3 py-2.5">
         <button
           type="button"
@@ -79,6 +92,17 @@ export function EndpointRow(props: EndpointRowProps) {
               </span>
             </span>
             <span className="block truncate text-xs text-fg-2">{summary}</span>
+            <EndpointSkippedModels skipped={row.skippedModels} />
+            {row.isInstanceReset && (
+              <span className="block text-xs text-amber">{CUSTOM_INSTANCE_RESET_MESSAGE}</span>
+            )}
+            {row.featureWarnings.map((warning) => {
+              return (
+                <span key={warning} className="block text-xs text-amber">
+                  {warning}
+                </span>
+              )
+            })}
           </span>
         </button>
         <EndpointMenu

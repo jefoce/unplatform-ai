@@ -1,5 +1,6 @@
-import { Download, Heart, RefreshCw } from 'lucide-react'
+import { Download, Heart, ImagePlus, RefreshCw } from 'lucide-react'
 
+import { addReferenceToActiveBar } from '@/features/generator/add-reference-to-active-bar'
 import type { VideoGridItem } from '@/lib/feed/output-items'
 
 import type { CardAction } from './card-action'
@@ -38,6 +39,10 @@ export function videoCardActions(item: VideoGridItem, isPinHeart = false): CardA
     void saveRecordVideo(item.source)
   }
 
+  const handleReference = () => {
+    void addReferenceToActiveBar(item)
+  }
+
   const favoriteLabel = item.favorite ? 'Liked' : 'Like'
 
   return [
@@ -54,6 +59,12 @@ export function videoCardActions(item: VideoGridItem, isPinHeart = false): CardA
       label: 'Download',
       icon: Download,
       onSelect: handleDownload,
+    },
+    {
+      key: 'reference',
+      label: 'Reference',
+      icon: ImagePlus,
+      onSelect: handleReference,
     },
   ]
 }

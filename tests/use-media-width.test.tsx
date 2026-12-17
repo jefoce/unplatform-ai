@@ -158,6 +158,23 @@ describe('useMediaWidth', () => {
     expect(pending).toHaveLength(0)
   })
 
+  it('takes the width the observer reports once a hidden node is shown', () => {
+    const { container } = render(<Probe />)
+
+    runFrames()
+
+    expect(probeWidth(container)).toBe('0')
+
+    act(() => {
+      WidthObserver.callback?.(
+        [{ contentRect: { width: 1432 } } as ResizeObserverEntry],
+        undefined as unknown as ResizeObserver,
+      )
+    })
+
+    expect(probeWidth(container)).toBe('1432')
+  })
+
   it('ignores a zero width from the resize observer', () => {
     rectWidth = 600
     const { container } = render(<Probe />)

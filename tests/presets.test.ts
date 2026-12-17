@@ -6,12 +6,23 @@ import { ASPECT_RATIOS, RESOLUTIONS } from '../src/core/presets/video/types'
 import { skuKey } from '../src/core/pricing/sku'
 
 describe('VIDEO_PRESETS', () => {
-  it('ships Wan and Seedance presets in order', () => {
+  it('ships Wan, Seedance, FLUX, Gemini Omni and MiniMax presets in order', () => {
     expect(
       VIDEO_PRESETS.map((preset) => {
         return preset.id
       }),
-    ).toEqual(['wan-3.0', 'wan-3.0-prime', 'seedance-2.0', 'seedance-2.5'])
+    ).toEqual([
+      'wan-3.0',
+      'wan-3.0-prime',
+      'happywan',
+      'seedance-2.0',
+      'seedance-2.0-mini',
+      'seedance-2.5',
+      'seedance-2.5-flash',
+      'flux-3-1-video',
+      'gemini-omni-1.2-flash',
+      'minimax-h3',
+    ])
 
     expect(DEFAULT_VIDEO_PRESET_ID).toBe('wan-3.0')
   })

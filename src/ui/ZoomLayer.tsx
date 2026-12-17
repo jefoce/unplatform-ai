@@ -1,17 +1,27 @@
 'use client'
 
-import { type DragEvent, type ReactNode, useState } from 'react'
+import { type DragEvent, type ReactNode } from 'react'
 
 import { cn } from '@/lib/cn'
 
+import { useViewerZoom } from './use-viewer-zoom'
 import { useZoomInput, useZoomRenderCount, useZoomView } from './use-zoom-layer'
 import { useZoomControls, useZoomPan } from './use-zoom-pan'
-import { FIT_ZOOM, type ZoomState } from './zoom-math'
 import { ZoomControls } from './ZoomControls'
 
 interface ZoomLayerProps {
   children: ReactNode
   resetKey: string
+
+  /**
+   * Shared slot for the zoom and pan, omitted for a throwaway layer.
+   */
+  stateKey?: string
+
+  /**
+   * Image width over height, used to decide when the pan resets.
+   */
+  aspect?: number
   maxScale?: number
 }
 
@@ -19,17 +29,13 @@ function handleDragStart(event: DragEvent<HTMLDivElement>) {
   event.preventDefault()
 }
 
-/** Optional zoom and pan for photo content, the rest of the stage stays put. */
+/**
+ * Optional zoom and pan for photo content, the rest of the stage stays put.
+ */
 export function ZoomLayer(props: ZoomLayerProps) {
-  const { children, resetKey, maxScale = 8 } = props
+  const { children, resetKey, stateKey, aspect, maxScale = 8 } = props
   const { layerRef, contentRef, view } = useZoomView(resetKey)
-  const [zoom, setZoom] = useState<ZoomState>(FIT_ZOOM)
-  const [lastResetKey, setLastResetKey] = useState(resetKey)
-
-  if (lastResetKey !== resetKey) {
-    setLastResetKey(resetKey)
-    setZoom(FIT_ZOOM)
-  }
+  const { zoom, setZoom } = useViewerZoom({ stateKey, resetKey, aspect, view })
 
   const pan = useZoomPan({ view, scale: zoom.scale, offset: zoom.offset, setZoom, contentRef })
 
@@ -38,13 +44,15 @@ export function ZoomLayer(props: ZoomLayerProps) {
 
   const controls = useZoomControls({ view, zoom, maxScale, setZoom })
 
+  const isZoomed = zoom.scale > 1
   const transform = `translate3d(${zoom.offset.x}px, ${zoom.offset.y}px, 0) scale(${zoom.scale})`
   const percent = `${Math.round(zoom.scale * 100)}%`
-  const willChange = zoom.scale > 1 ? 'transform' : undefined
+  const willChange = isZoomed ? 'transform' : undefined
 
   return (
     <div
       ref={layerRef}
+      data-zoom-layer=""
       onDoubleClick={controls.handleDoubleClick}
       onPointerDown={pan.handlePointerDown}
       onPointerMove={pan.handlePointerMove}
@@ -52,13 +60,16 @@ export function ZoomLayer(props: ZoomLayerProps) {
       onPointerCancel={pan.handlePointerCancel}
       onDragStart={handleDragStart}
       className={cn(
-        'group/zoom relative flex size-full touch-none items-center justify-center overflow-hidden rounded-xl select-none',
-        zoom.scale > 1 && !pan.isDragging && 'cursor-grab',
+        'group/zoom absolute inset-0 flex touch-none items-center justify-center overflow-hidden rounded-card',
+        isZoomed && !pan.isDragging && 'cursor-grab',
         pan.isDragging && 'cursor-grabbing',
       )}
     >
       <div
         ref={contentRef}
+        data-zoom-content=""
+        data-zoom-scale={zoom.scale}
+        data-zoom-offset={`${zoom.offset.x},${zoom.offset.y}`}
         style={{
           transform,
           transformOrigin: `${view.contentLeft}px ${view.contentTop}px`,

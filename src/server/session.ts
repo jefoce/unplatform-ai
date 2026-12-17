@@ -35,9 +35,10 @@ interface StoredSession {
 const envToken = process.env.APP_TOKEN?.trim() ?? ''
 const envSessionFile = process.env.APP_TOKEN_FILE?.trim() ?? ''
 const envDesktop = process.env.UPAI_DESKTOP === '1'
+const envDemoToken = process.env.DEMO_SESSION_TOKEN?.trim() ?? ''
 
 const state = globalState(
-  `session:${cacheKey([envToken, envSessionFile, String(envDesktop), STORAGE_ROOT])}`,
+  `session:${cacheKey([envToken, envSessionFile, String(envDesktop), envDemoToken, STORAGE_ROOT])}`,
   () => {
     return loadSession({ env: envToken, file: envSessionFile })
   },
@@ -108,8 +109,14 @@ function sessionToken(params: SessionTokenParams): string {
   return browserToken()
 }
 
-/** Browser token survives restarts, so an open tab keeps its cookie. */
+/**
+ * Browser token survives restarts, so an open tab keeps its cookie.
+ */
 function browserToken(): string {
+  if (isNonEmptyString(envDemoToken)) {
+    return envDemoToken
+  }
+
   const stored = readBrowserToken()
 
   if (isNonEmptyString(stored)) {

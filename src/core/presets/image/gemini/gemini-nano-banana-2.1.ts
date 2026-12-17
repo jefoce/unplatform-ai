@@ -23,11 +23,15 @@ export const GEMINI_NANO_BANANA_21: ImagePreset = {
     {
       provider: 'openrouter',
       modelId: 'google/gemini-nano-banana-2.1',
-      // $0.00003 per output token, live endpoints read 2026-10-29.
-      // Per-resolution output tokens come from the Google pricing page and
-      // real-key probes, see GEMINI_NANO_BANANA_OUTPUT_TOKEN_RULES.
+      // $0.00003 output, $0.000002 image input and $0.000001 text input per
+      // token. Output rate from live endpoints read 2026-10-29. Input rates and
+      // per-resolution output tokens come from the Google pricing page
+      // https://ai.google.dev/gemini-api/docs/pricing (read 2026-10-30), see
+      // GEMINI_NANO_BANANA_OUTPUT_TOKEN_RULES.
       pricing: tokenPricing({
         outputUsd: 0.00003,
+        inputImageUsd: 0.000002,
+        inputTextUsd: 0.000001,
         outputTokenRules: GEMINI_NANO_BANANA_OUTPUT_TOKEN_RULES,
         referenceTokens: 258,
       }),

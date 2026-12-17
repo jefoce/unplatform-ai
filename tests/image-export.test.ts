@@ -86,6 +86,26 @@ function record(): ImageRecord {
 }
 
 const item = record()
+const alphaId = randomUUID()
+const alphaOutputId = randomUUID()
+const baseAlphaOutput = required(item.outputs[0], 'image output')
+
+if (baseAlphaOutput.status !== 'saved') {
+  throw new Error('The fixture output must be saved')
+}
+
+const alphaItem: ImageRecord = {
+  ...item,
+  id: alphaId,
+  outputs: [
+    {
+      ...baseAlphaOutput,
+      id: alphaOutputId,
+      file: `${alphaId}-0.png`,
+      hasAlpha: true,
+    },
+  ],
+}
 
 const exportRequest = (body: unknown): Request => {
   return new Request(`http://127.0.0.1:3000/api/images/${id}/outputs/${outputId}/export`, {
@@ -106,11 +126,17 @@ const context = (recordId = id, imageOutputId = outputId) => {
 beforeAll(async () => {
   await mkdir(images, { recursive: true })
   await writeFile(path.join(images, `${id}.json`), JSON.stringify(item))
+  await writeFile(path.join(images, `${alphaId}.json`), JSON.stringify(alphaItem))
 
   const output = required(item.outputs[0], 'image output')
+  const alphaOutput = required(alphaItem.outputs[0], 'alpha image output')
 
   if (output.status === 'saved') {
     await writeFile(path.join(images, output.file), imageBytes)
+  }
+
+  if (alphaOutput.status === 'saved') {
+    await writeFile(path.join(images, alphaOutput.file), imageBytes)
   }
 })
 
@@ -140,6 +166,17 @@ describe('POST /api/images/[id]/outputs/[output-id]/export', () => {
     const response = await POST(exportRequest({ path: path.join(root, 'one.jpg') }), context())
 
     expect(response.status).toBe(400)
+  })
+
+  it('refuses JPEG when the output has alpha', async () => {
+    const target = path.join(root, 'alpha.jpg')
+
+    rememberExportPath(target)
+    const response = await POST(exportRequest({ path: target }), context(alphaId, alphaOutputId))
+    const body = (await response.json()) as { error: string }
+
+    expect(response.status).toBe(400)
+    expect(body.error).toContain('transparency')
   })
 
   it('rejects relative paths', async () => {

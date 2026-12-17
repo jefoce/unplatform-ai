@@ -59,8 +59,31 @@ export function jsonError(params: JsonErrorParams): Response {
   return jsonResponse({ error }, { status })
 }
 
-/** Maps known server errors to responses. Unknown errors are logged, never exposed. */
+/**
+ * Empty response for a request the client cancelled.
+ * Never logged.
+ */
+export function cancelledResponse(): Response {
+  return new Response(null, { status: 204 })
+}
+
+export function isAbortError(error: unknown): boolean {
+  if (error instanceof Error) {
+    return error.name === 'AbortError'
+  }
+
+  return error instanceof DOMException && error.name === 'AbortError'
+}
+
+/**
+ * Maps known server errors to responses.
+ * Unknown errors are logged, never exposed.
+ */
 export function errorResponse(error: unknown): Response {
+  if (isAbortError(error)) {
+    return cancelledResponse()
+  }
+
   if (error instanceof HttpError) {
     return jsonError({ status: error.status, error: error.message })
   }

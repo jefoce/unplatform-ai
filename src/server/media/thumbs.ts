@@ -4,14 +4,12 @@ import { createHash } from 'node:crypto'
 import fs from 'node:fs/promises'
 import path from 'node:path'
 
-import { clamp, sortBy, sumBy } from 'lodash-es'
+import { sortBy, sumBy } from 'lodash-es'
 
 import {
-  POSTER_WIDTHS,
   THUMB_ENCODER_VERSION,
   THUMB_TOUCH_MS,
   THUMB_UNUSED_DAYS,
-  THUMB_WIDTH,
   THUMBS_MAX_BYTES,
   THUMBS_TARGET_BYTES,
 } from '@/core/constants'
@@ -20,21 +18,16 @@ import type { MediaKind } from '@/core/media/media-types'
 import { HttpError } from '../errors'
 import { writeFileAtomic } from '../fs/atomic-file'
 import { isOwnedName, removeOwnedFile } from '../fs/json-file'
-import { tempSuffix, THUMBS_DIR } from '../paths'
+import { THUMBS_DIR } from '../paths'
 import { createLimiter } from '../sync/limiter'
-import { extractPosterFrame } from './poster-frame'
+import { posterFrameFor } from './poster-cache'
+import { posterWidthFor } from './poster-width'
+import { thumbCachePath } from './thumb-ref'
 import { encodeWebpUnderCap } from './webp-cap'
 
 export class ThumbUnavailableError extends HttpError {
   constructor() {
     super(404, 'Thumbnail unavailable')
-  }
-}
-
-/** The source exists but its thumb is still being made, or may be next request. */
-export class ThumbPendingError extends HttpError {
-  constructor() {
-    super(503, 'Thumbnail not ready')
   }
 }
 
@@ -53,7 +46,6 @@ export interface ThumbResult {
 
 // FIFO, so visible-first ordering is not implemented. Requests run in arrival order.
 const MAX_CONCURRENT = 2
-const MAX_WIDTH = Math.max(...POSTER_WIDTHS)
 const limiter = createLimiter('thumbQueue', MAX_CONCURRENT)
 const inFlight = new Map<string, Promise<ThumbResult>>()
 
@@ -76,14 +68,10 @@ export async function getThumbnail(input: ThumbInput): Promise<ThumbResult> {
     throw new ThumbUnavailableError()
   }
 
-  const requestedWidth = Math.round(input.width)
-
-  const isWidthInvalid = requestedWidth === 0 || Number.isNaN(requestedWidth)
-  const widthValue = isWidthInvalid ? THUMB_WIDTH : requestedWidth
-  const width = clamp(widthValue, 32, MAX_WIDTH)
+  const width = posterWidthFor(input.width)
 
   const hash = thumbCacheKey({ ref: input.ref, mtimeMs: input.mtimeMs, width })
-  const filePath = path.join(THUMBS_DIR, `${hash}.webp`)
+  const filePath = thumbCachePath({ dir: THUMBS_DIR, ref: input.ref, hash, ext: 'webp' })
 
   await fs.mkdir(THUMBS_DIR, { recursive: true })
 
@@ -106,7 +94,7 @@ export async function getThumbnail(input: ThumbInput): Promise<ThumbResult> {
     return shared
   }
 
-  const task = createThumb({ input, hash, width, filePath }).finally(() => {
+  const task = createThumb({ input, width, filePath }).finally(() => {
     inFlight.delete(hash)
   })
 
@@ -117,29 +105,24 @@ export async function getThumbnail(input: ThumbInput): Promise<ThumbResult> {
 
 interface CreateThumbParams {
   input: ThumbInput
-  hash: string
   width: number
   filePath: string
 }
 
 async function createThumb(params: CreateThumbParams): Promise<ThumbResult> {
-  const { input, hash, width, filePath } = params
+  const { input, width, filePath } = params
 
-  try {
-    const buffer = await limiter.run(() => {
-      if (input.kind === 'image') {
-        return renderImage(input.absolutePath, width)
-      }
+  const buffer = await limiter.run(() => {
+    if (input.kind === 'image') {
+      return renderImage(input.absolutePath, width)
+    }
 
-      return renderVideo({ absPath: input.absolutePath, hash, width })
-    })
+    return renderVideo({ input, width })
+  })
 
-    await writeFileAtomic(filePath, buffer)
+  await writeFileAtomic(filePath, buffer)
 
-    return { filePath, contentType: 'image/webp' }
-  } catch {
-    throw new ThumbPendingError()
-  }
+  return { filePath, contentType: 'image/webp' }
 }
 
 async function renderImage(absPath: string, width: number): Promise<Buffer> {
@@ -149,24 +132,22 @@ async function renderImage(absPath: string, width: number): Promise<Buffer> {
 }
 
 interface RenderVideoParams {
-  absPath: string
-  hash: string
+  input: ThumbInput
   width: number
 }
 
 async function renderVideo(params: RenderVideoParams): Promise<Buffer> {
-  const { absPath, hash, width } = params
-  const frame = path.join(THUMBS_DIR, `${hash}${tempSuffix()}.png`)
+  const { input, width } = params
 
-  try {
-    await extractPosterFrame({ videoPath: absPath, width, outPath: frame })
+  const frame = await posterFrameFor({
+    absolutePath: input.absolutePath,
+    ref: input.ref,
+    mtimeMs: input.mtimeMs,
+  })
 
-    const capped = await encodeWebpUnderCap({ input: frame, width })
+  const capped = await encodeWebpUnderCap({ input: frame, width })
 
-    return capped.buffer
-  } finally {
-    await fs.unlink(frame).catch(() => {})
-  }
+  return capped.buffer
 }
 
 interface SweepThumbsParams {

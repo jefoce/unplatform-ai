@@ -3,7 +3,12 @@ import { isNil, upperFirst } from 'lodash-es'
 import { IMAGE_COUNT_MAX, IMAGE_REFERENCE_MAX } from '../constants'
 import { isNonEmptyString } from '../guards'
 import type { MediaKindCounts } from '../media/media-types'
-import type { ImageAspectChoice, ImageOption, ImagePreset } from '../presets/image/types'
+import type {
+  ImageAspectChoice,
+  ImageComplexity,
+  ImageOption,
+  ImagePreset,
+} from '../presets/image/types'
 import { missingSlots } from '../prompt-tokens'
 import type { ImageGenerationInput } from '../schemas/image-record'
 import type { ValidationIssue } from './common'
@@ -58,7 +63,7 @@ const promptProblems = (preset: ImagePreset, prompt: string): PromptProblems => 
     return { errors: issue('Prompt is required'), warnings: [] }
   }
 
-  if (prompt.length > preset.promptMaxChars) {
+  if (preset.promptMaxChars > 0 && prompt.length > preset.promptMaxChars) {
     return { errors: [], warnings: issue('Prompt is too long') }
   }
 
@@ -89,6 +94,17 @@ const referenceCapProblems = (preset: ImagePreset, count: number): ValidationIss
   return issue('Too many references')
 }
 
+/**
+ * Image references in the draft, with the mask primary in the first slot.
+ */
+function imageReferenceCount(input: ImageGenerationInput): number {
+  if (isNil(input.maskPrimaryImageId)) {
+    return input.references.length
+  }
+
+  return input.references.length + 1
+}
+
 const referenceProblems = (preset: ImagePreset, count: number): ValidationIssue[] => {
   const required = preset.referencesRequired?.image ?? 0
 
@@ -99,6 +115,31 @@ const referenceProblems = (preset: ImagePreset, count: number): ValidationIssue[
   }
 
   return referenceCapProblems(preset, count)
+}
+
+const complexityProblems = (
+  preset: ImagePreset,
+  value: ImageComplexity | null,
+): ValidationIssue[] => {
+  if (isNil(value)) {
+    return []
+  }
+
+  const options = preset.complexities ?? null
+
+  if (isNil(options)) {
+    return issue('This model does not take a complexity')
+  }
+
+  const isSupported = options.some((option) => {
+    return option.value === value
+  })
+
+  if (!isSupported) {
+    return issue('Complexity is not supported by this model')
+  }
+
+  return []
 }
 
 const seedProblems = (preset: ImagePreset, seed: number | null): ValidationIssue[] => {
@@ -119,7 +160,7 @@ const seedProblems = (preset: ImagePreset, seed: number | null): ValidationIssue
 
 /** Image references are the only kind, so every slot is numbered by draft order. */
 const mentionProblems = (input: ImageGenerationInput): ValidationIssue[] => {
-  const counts: MediaKindCounts = { image: input.references.length, video: 0, audio: 0 }
+  const counts: MediaKindCounts = { image: imageReferenceCount(input), video: 0, audio: 0 }
 
   return missingSlots(input.prompt, counts).map((slot) => {
     return { type: 'missing-slot', slot, attached: counts[slot.kind] }
@@ -145,7 +186,8 @@ export function validateImageSettings(
       options: preset.backgrounds,
       value: input.background,
     }),
-    ...referenceProblems(preset, input.references.length),
+    ...complexityProblems(preset, input.complexity ?? null),
+    ...referenceProblems(preset, imageReferenceCount(input)),
     ...seedProblems(preset, input.seed),
   ]
 }

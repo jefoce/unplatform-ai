@@ -1,14 +1,10 @@
 import { Download, Heart, ImagePlus, RefreshCw, Trash2 } from 'lucide-react'
 
+import { addReferenceToActiveBar } from '@/features/generator/add-reference-to-active-bar'
 import type { ImageGridItem } from '@/lib/feed/output-items'
 
 import type { CardAction } from './card-action'
-import {
-  deleteImageItem,
-  favoriteImageItem,
-  referenceImageItem,
-  saveImageItem,
-} from './image-actions'
+import { deleteImageItem, favoriteImageItem, saveImageItem } from './image-actions'
 import { regenerateItem } from './regenerate-actions'
 import { imageRegenerateDescription } from './regenerate-confirm'
 
@@ -75,7 +71,7 @@ export function imageCardActions(item: ImageGridItem): CardAction[] {
       label: 'Reference',
       icon: ImagePlus,
       onSelect: () => {
-        void referenceImageItem(item)
+        void addReferenceToActiveBar(item)
       },
     },
   ]

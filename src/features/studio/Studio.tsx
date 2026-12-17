@@ -1,7 +1,9 @@
 'use client'
 
 import type { ReactNode } from 'react'
+import { SWRConfig } from 'swr'
 
+import { useMaskModelAvailability } from '@/features/generator/model/use-mask-availability'
 import { GeneratorPanel } from '@/features/generator/panel/GeneratorPanel'
 import { HistorySection } from '@/features/history/list/HistorySection'
 import { ImagePromptBar } from '@/features/image-generator/ImagePromptBar'
@@ -13,13 +15,20 @@ import { MediaPreviewModal } from '@/features/preview/MediaPreviewModal'
 import type { PreviewItem } from '@/features/preview/preview-store'
 import { SettingsModal } from '@/features/settings/SettingsModal'
 import { EndpointsStatusProvider } from '@/features/shared/endpoints-status-context'
+import { ServerReconnect } from '@/features/shared/ServerReconnect'
 import { useWorkspaceTab } from '@/features/shared/use-workspace-tab'
+import { MaskEditMode } from '@/features/tools/mask/edit-mode'
+import { hasActiveToolRun } from '@/features/tools/tool-run-status'
 import { AppSection } from '@/features/updates/AppSection'
 import { UpdateToast } from '@/features/updates/UpdateToast'
 import { useUpdateCheck } from '@/features/updates/use-update-check'
+import { WebsiteIntroToast } from '@/features/updates/WebsiteIntroToast'
 import { ViewerUseButton } from '@/features/viewers/ViewerUseButton'
 import { ImageWorkspace } from '@/features/workspace/ImageWorkspace'
 import { useImageWorkspaceItems } from '@/features/workspace/use-image-workspace-items'
+import { SWR_DEFAULTS } from '@/lib/swr-config'
+import { useGlassLevel } from '@/lib/use-glass-level'
+import { useGlassProbe } from '@/lib/use-glass-probe'
 import { usePointerBlur } from '@/lib/use-pointer-blur'
 
 import { JobWatcher } from './JobWatcher'
@@ -44,6 +53,9 @@ export function Studio() {
   const imageWorkspace = useImageWorkspaceItems()
 
   usePointerBlur()
+  useMaskModelAvailability()
+  useGlassLevel()
+  useGlassProbe({ hasActiveToolRun })
   useUpdateCheck()
 
   const { isDragging, hint } = useWindowFileInput({
@@ -53,35 +65,45 @@ export function Studio() {
   })
 
   const isImage = tab === 'image'
-  const layout = isImage ? IMAGE_LAYOUT : VIDEO_LAYOUT
 
   return (
-    <EndpointsStatusProvider>
-      <JobWatcher imageRecords={imageWorkspace.records}>
-        <main className={layout}>
-          {isImage && (
+    <SWRConfig value={SWR_DEFAULTS}>
+      <EndpointsStatusProvider>
+        <JobWatcher imageRecords={imageWorkspace.records}>
+          <main
+            className={VIDEO_LAYOUT}
+            hidden={isImage}
+            inert={isImage}
+            data-landmark="studio-main"
+          >
+            <aside className="flex max-h-full w-80 shrink-0 flex-col self-start overflow-hidden rounded-panel border border-line bg-page-2 [--inset:0.5rem] [--r-outer:var(--radius-panel)] max-compact:max-h-[min(720px,90vh)] max-compact:w-full">
+              <GeneratorPanel />
+            </aside>
+            <section className="flex h-full min-h-0 min-w-0 flex-1 flex-col overflow-hidden rounded-panel border border-line-strong bg-page">
+              <HistorySection />
+            </section>
+          </main>
+          <main
+            className={IMAGE_LAYOUT}
+            hidden={!isImage}
+            inert={!isImage}
+            data-landmark="studio-main"
+          >
             <ImageWorkspace
               {...imageWorkspace}
               promptBar={<ImagePromptBar activeCount={imageWorkspace.activeCount} />}
             />
-          )}
-          {!isImage && (
-            <>
-              <aside className="flex max-h-full w-80 shrink-0 flex-col self-start overflow-hidden rounded-panel border border-line bg-page-2 max-compact:max-h-[min(720px,90vh)] max-compact:w-full">
-                <GeneratorPanel />
-              </aside>
-              <section className="flex h-full min-h-0 min-w-0 flex-1 flex-col overflow-hidden rounded-panel border border-line-strong bg-page">
-                <HistorySection />
-              </section>
-            </>
-          )}
-        </main>
-        <WindowDropOverlay isDragging={isDragging} hint={hint} />
-        <MediaPicker />
-        <MediaPreviewModal toolbar={renderPreviewToolbar} />
-        <SettingsModal appSection={<AppSection />} />
-        <UpdateToast />
-      </JobWatcher>
-    </EndpointsStatusProvider>
+          </main>
+          <WindowDropOverlay isDragging={isDragging} hint={hint} />
+          <MediaPicker />
+          <MediaPreviewModal toolbar={renderPreviewToolbar} />
+          <MaskEditMode />
+          <SettingsModal appSection={<AppSection />} />
+          <UpdateToast />
+          <WebsiteIntroToast />
+          <ServerReconnect />
+        </JobWatcher>
+      </EndpointsStatusProvider>
+    </SWRConfig>
   )
 }

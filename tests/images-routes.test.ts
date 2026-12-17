@@ -58,7 +58,7 @@ vi.mock('@/server/services/model-catalog', async () => {
               },
             ]
 
-      return { entries, fetchedAt: '2026-01-01T00:00:00.000Z' }
+      return { entries, fetchedAt: '2026-01-01T00:00:00.000Z', toolModelPresetIds: [] }
     },
   }
 })
@@ -520,7 +520,7 @@ async function addCustomImagePreset(isPromptOptional: boolean): Promise<string> 
       {
         provider: 'custom',
         modelId: 'sdxl',
-        pricing: { formula: 'perRun', skuRules: [], fallback: { run: 0 } },
+        pricing: { formula: 'perRun', skuRules: [], fallback: { per_run: 0 } },
       },
     ],
   }
@@ -615,7 +615,7 @@ describe('GET and DELETE /api/images/[id]', () => {
 })
 
 describe('POST /api/images/[id]/outputs/[output-id]/frame', () => {
-  it('links a saved output that goes missing when the output is deleted', async () => {
+  it('links a saved output and removes the link when the record is deleted', async () => {
     const saved = await repo.saveImage(record({ status: 'saving' }))
 
     const output = await files.writeImageOutput({
@@ -657,7 +657,7 @@ describe('POST /api/images/[id]/outputs/[output-id]/frame', () => {
     const uploads = await import('@/server/repos/uploads')
     const upload = await uploads.getUpload(item.id)
 
-    expect(upload?.missing).toBe(true)
+    expect(upload).toBeNull()
   })
 
   it('returns 409 for a failed output', async () => {

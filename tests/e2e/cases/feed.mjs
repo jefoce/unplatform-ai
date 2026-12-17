@@ -1,3 +1,7 @@
+import fs from 'node:fs/promises'
+import os from 'node:os'
+import path from 'node:path'
+
 import {
   clickGenerate,
   gotoTab,
@@ -8,11 +12,13 @@ import {
   titleWithCount,
   waitTitle,
 } from '../lib/dom.mjs'
-import { seedImage, waitRecord } from '../lib/server.mjs'
+import { seedImage, seedVideo, waitRecord } from '../lib/server.mjs'
+import { STORAGE_KEYS } from '../lib/storage-keys.mjs'
 
 const INFINITE_RECORDS = 6
 const ZOOM_RECORDS = 2
 const IMAGES_PER_RECORD = 4
+const ROUNDTRIP_RECORDS = 40
 
 /** The app caps active image records at 4, so each batch waits before the next. */
 const IMAGE_BATCH = 4
@@ -48,9 +54,11 @@ async function seedImageRecords(server, prefix, count) {
   return records
 }
 
+const VISIBLE_TILES = `window.__e2e.all('[id^="history-item-"]').filter((node) => node.getClientRects().length > 0)`
+
 async function firstRowColumns(driver) {
   return driver.evaluate(`(() => {
-    const tiles = window.__e2e.all('[id^="history-item-"]')
+    const tiles = ${VISIBLE_TILES}
     if (tiles.length === 0) return 0
     const tops = tiles.map((node) => Math.round(node.getBoundingClientRect().top))
     const first = Math.min(...tops)
@@ -61,7 +69,7 @@ async function firstRowColumns(driver) {
 async function waitColumns(driver, columns) {
   await driver.waitFor(
     `(() => {
-      const tiles = window.__e2e.all('[id^="history-item-"]')
+      const tiles = ${VISIBLE_TILES}
       if (tiles.length === 0) return false
       const tops = tiles.map((node) => Math.round(node.getBoundingClientRect().top))
       const first = Math.min(...tops)
@@ -105,7 +113,7 @@ async function infiniteScrollEnd(context) {
   const oldest = sortNewestFirst(records).at(-1)
 
   await openApp(context)
-  await resetLocal(driver, ['unplatform-ai:image-view'])
+  await resetLocal(driver, [STORAGE_KEYS.imageView])
   await gotoTab(driver, 'Image')
   await setView(driver, 'Grid')
   await driver.waitFor(
@@ -123,7 +131,7 @@ async function gridZoomColumns(context) {
   await seedImageRecords(server, `e2e zoom ${suffix}`, ZOOM_RECORDS)
 
   await openApp(context)
-  await resetLocal(driver, ['unplatform-ai:image-view'])
+  await resetLocal(driver, [STORAGE_KEYS.imageView])
   await gotoTab(driver, 'Image')
   await setView(driver, 'Grid')
   await driver.waitFor(
@@ -133,7 +141,7 @@ async function gridZoomColumns(context) {
   )
   await waitColumns(driver, 3)
 
-  await driver.focus('[aria-label="Zoom"]')
+  await driver.focus('main[data-landmark="studio-main"]:not([hidden]) [aria-label="Zoom"]')
   await driver.pressKey('Home')
   await waitColumns(driver, 8)
 
@@ -247,7 +255,7 @@ async function trackCreatedIds(driver) {
 }
 
 async function submitVideoUntilDone(context) {
-  const { driver } = context
+  const { driver, server } = context
   const prompt = `e2e submit video ${String(Date.now())}`
 
   await openApp(context)
@@ -260,10 +268,13 @@ async function submitVideoUntilDone(context) {
   await driver.waitFor(`window.__e2eCreatedIds.length > 0`, 30_000, 'the created video record id')
   const id = await driver.evaluate(`window.__e2eCreatedIds[0]`)
 
-  await driver.waitFor(
-    `document.title === ${JSON.stringify(titleWithCount(1))}`,
-    30_000,
-    'the generating count in the title',
+  // The title count is a transient the throttled page can skip. Wait on the record itself.
+  await waitRecord(
+    server,
+    '/api/generations',
+    id,
+    (entry) => entry.status === 'completed',
+    'completed video',
   )
   await driver.waitFor(
     `window.__e2e.all('[role="button"]').some((node) => node.getAttribute('aria-label') === 'Open video details')`,
@@ -321,7 +332,7 @@ async function videoPosterAfterComplete(context) {
   )
 
   const focusBefore = await countFocusEvents(driver)
-  const selector = `#history-item-${record.id} img[src*="/api/thumbs/downloads/"]`
+  const selector = `#history-item-${record.id} img[src*="/api/thumbs/videos/"]`
 
   await driver.waitFor(
     `(() => {
@@ -337,40 +348,171 @@ async function videoPosterAfterComplete(context) {
   }
 }
 
+async function delay(ms) {
+  await new Promise((resolve) => {
+    setTimeout(resolve, ms)
+  })
+}
+
+/**
+ * The app caps concurrent video generations, so a rejected submit retries.
+ */
+async function seedOneVideo(server, prompt) {
+  for (let attempt = 0; attempt < 40; attempt += 1) {
+    try {
+      return await seedVideo(server, prompt, { resolution: '480p' })
+    } catch (error) {
+      if (!String(error.message).includes('videos already generating')) {
+        throw error
+      }
+
+      await delay(500)
+    }
+  }
+
+  throw new Error('video seeding kept hitting the concurrency cap')
+}
+
+async function seedVideoRecords(server, prefix, count) {
+  return Promise.all(
+    Array.from({ length: count }, (_, index) => {
+      return seedOneVideo(server, `${prefix} ${String(index)}`)
+    }),
+  )
+}
+
+const TILE_STATS = `(() => {
+  const tiles = window.__e2e.all('[id^="history-item-"]')
+  const height = window.innerHeight
+  let visible = 0
+  let black = 0
+  for (const tile of tiles) {
+    const rect = tile.getBoundingClientRect()
+    if (rect.width === 0 || rect.bottom <= 0 || rect.top >= height) continue
+    visible += 1
+    const image = tile.querySelector('img[src*="/api/thumbs/"]')
+    if (image === null || !image.complete || image.naturalWidth === 0) black += 1
+  }
+  return { visible, black }
+})()`
+
+async function videoTabRoundtripPosters(context) {
+  const { driver, server, width } = context
+  const prefix = `e2e roundtrip ${String(Date.now())}`
+
+  await seedVideoRecords(server, prefix, ROUNDTRIP_RECORDS)
+
+  await openApp(context)
+  await gotoTab(driver, 'Video')
+  await setView(driver, 'Grid')
+
+  await driver.waitFor(
+    `(() => { const stats = ${TILE_STATS}; return stats.visible > 0 && stats.black === 0 })()`,
+    120_000,
+    'the first video posters',
+  )
+
+  const thumbs = []
+  const off = driver.on('Network.requestWillBeSent', (params) => {
+    const url = params.request?.url ?? ''
+
+    if (url.includes('/api/thumbs/')) {
+      thumbs.push(url)
+    }
+  })
+
+  await gotoTab(driver, 'Image')
+  await driver.waitFor(
+    `document.querySelector('main[data-landmark="studio-main"]:not([hidden]) [data-image-prompt-bar]') !== null`,
+    15_000,
+    'the image workspace',
+  )
+
+  const beforeReturn = thumbs.length
+
+  await driver.evaluate(`window.__e2e.clickText('Video')`)
+  await driver.waitFor(
+    `(() => { const stats = ${TILE_STATS}; return stats.visible > 0 && stats.black === 0 })()`,
+    15_000,
+    'the posters after returning to video',
+  )
+
+  const returnRequests = thumbs.length - beforeReturn
+
+  off()
+
+  const stats = await driver.evaluate(TILE_STATS)
+
+  console.log(
+    `# roundtrip ${String(width)} visible=${String(stats.visible)} black=${String(stats.black)} thumbs=${String(returnRequests)}`,
+  )
+
+  const shot = await driver.captureScreenshot(`round9-tab-roundtrip-${String(width)}`)
+  const outDir = path.join(process.env.TMPDIR ?? os.tmpdir(), '0.6.0-round9')
+
+  await fs.mkdir(outDir, { recursive: true })
+  await fs.copyFile(shot, path.join(outDir, `return-frame-${String(width)}.png`))
+
+  if (stats.black > 0 || returnRequests > 0) {
+    throw new Error(
+      `Switch back left ${String(stats.black)} black tiles and ${String(returnRequests)} thumb requests`,
+    )
+  }
+}
+
+export const widths = [1440, 2560]
+
+export const globs = ['src/features/history/**', 'src/features/workspace/**']
+
 export const feedCases = [
   {
     name: 'feed/first-load',
     run: firstLoad,
+    needsSeed: false,
     fresh: true,
   },
   {
     name: 'feed/submit-image',
     run: submitImage,
+    needsSeed: false,
     fresh: true,
   },
   {
     name: 'feed/watch-image-on-video-tab',
     run: watchImageOnVideoTab,
+    needsSeed: false,
     fresh: true,
   },
   {
     name: 'feed/submit-video',
     run: submitVideo,
+    needsSeed: false,
     fresh: true,
   },
   {
     name: 'feed/video-poster-after-complete',
     run: videoPosterAfterComplete,
+    needsSeed: false,
     fresh: true,
   },
   {
     name: 'feed/infinite-scroll-end',
     run: infiniteScrollEnd,
+    needsSeed: false,
     fresh: true,
   },
   {
     name: 'feed/grid-zoom-columns',
     run: gridZoomColumns,
+    needsSeed: false,
     fresh: true,
+  },
+  {
+    name: 'feed/tab-roundtrip-posters',
+    run: videoTabRoundtripPosters,
+    needsSeed: false,
+    fresh: true,
+    // The case seeds before the app opens, so the cancel window is not observed.
+    serverEnv: { E2E_SUBMIT_GRACE_MS: '0' },
   },
 ]

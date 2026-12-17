@@ -11,6 +11,12 @@ import type { AspectRatio } from '../src/core/presets/video/types'
 import type { GenerationRecord } from '../src/core/schemas/generation-record'
 import { videoItem } from '../src/lib/feed/output-items'
 
+vi.mock('@/lib/api/tools', async () => {
+  const actual = await vi.importActual('@/lib/api/tools')
+
+  return { ...actual, listTools: vi.fn().mockResolvedValue([]) }
+})
+
 vi.mock('@/lib/fetcher', () => {
   return {
     apiPost: vi.fn(),
@@ -163,7 +169,7 @@ describe('field and history callers', () => {
     useGeneratorStore.setState({ aspectRatio: '9:16' })
     render(<AspectRatioPopover />)
 
-    expectRatioBox(screen.getByRole('button', { name: '9:16' }), '9:16')
+    expectRatioBox(screen.getByRole('button', { name: 'Aspect ratio 9:16' }), '9:16')
   })
 
   it('draws the lucide Ratio icon for an auto field', () => {
@@ -175,7 +181,7 @@ describe('field and history callers', () => {
 
     render(<AspectRatioPopover />)
 
-    const svg = screen.getByRole('button', { name: 'Auto' }).querySelector('svg')
+    const svg = screen.getByRole('button', { name: 'Aspect ratio Auto' }).querySelector('svg')
 
     expect(svg?.getAttribute('aria-hidden')).toBe('true')
     expect(svg?.getAttribute('width')).toBe('16')

@@ -13,7 +13,7 @@ import { useCredits } from '@/lib/api/credits'
 import type * as EndpointsStatusModule from '@/lib/api/endpoints-status'
 import { hasReadyEndpoint, useEndpointsStatus } from '@/lib/api/endpoints-status'
 
-import type { CatalogEntry } from '../src/core/catalog'
+import { CATALOG_STALE_REASON, type CatalogEntry, catalogEntryReason } from '../src/core/catalog'
 
 vi.mock('@/features/settings/use-secrets', () => {
   return { useSecrets: vi.fn() }
@@ -38,7 +38,7 @@ const mockCredits = vi.mocked(useCredits)
 const mockCatalog = vi.mocked(useCatalog)
 const mockEndpoints = vi.mocked(useEndpointsStatus)
 
-const STALE_REASON = 'Workflow changed in ComfyUI. Save it in ComfyUI, then refresh.'
+const STALE_REASON = CATALOG_STALE_REASON
 const KEY_REASON = 'Add your OpenRouter key in Settings.'
 
 function Wrapper(props: { children: ReactNode }) {
@@ -70,6 +70,10 @@ function endpoint(overrides: Partial<EndpointOverviewEntry> = {}): EndpointOverv
     status: 'ok',
     videoCount: 2,
     imageCount: 2,
+    servesNoModels: false,
+    featureWarnings: [],
+    skippedModels: [],
+    isInstanceReset: false,
     tokenHint: null,
     hasToken: false,
     ...overrides,
@@ -97,7 +101,12 @@ function customEntry(overrides: Partial<CatalogEntry> = {}): CatalogEntry {
 
 function setCatalog(entries: CatalogEntry[], isLoading = false): void {
   mockCatalog.mockReturnValue({
-    catalog: { entries, fetchedAt: '2026-01-01T00:00:00.000Z' },
+    catalog: {
+      entries,
+      fetchedAt: '2026-01-01T00:00:00.000Z',
+      toolModelPresetIds: [],
+      endpointNotices: [],
+    },
     isLoading,
     isValidating: false,
   })
@@ -209,30 +218,39 @@ describe('ready gate', () => {
     expect(result.current.reason).toBe(reason)
   })
 
-  it('reports a stale workflow with the Generate hint', () => {
+  it('runs a stale workflow and keeps its warning in the picker row', () => {
     mockEndpoints.mockReturnValue({ endpoints: [endpoint()], isLoading: false, error: null })
 
-    setCatalog([customEntry({ reason: 'Workflow changed in ComfyUI since the last save' })])
+    const entry = customEntry({ reason: STALE_REASON })
+
+    setCatalog([entry])
 
     const { result } = renderReady('custom.cu1.wan22', 'video')
 
-    expect(result.current.reason).toBe(STALE_REASON)
+    expect(result.current.isReady).toBe(true)
+    expect(result.current.reason).toBeNull()
+    expect(catalogEntryReason(entry)).toBe(STALE_REASON)
   })
 
-  it('clears the stale reason when the same model turns ready', () => {
+  it('keeps the stale row warning until the same model turns ready', () => {
     mockEndpoints.mockReturnValue({ endpoints: [endpoint()], isLoading: false, error: null })
 
-    setCatalog([customEntry({ reason: 'Workflow changed in ComfyUI since the last save' })])
+    const stale = customEntry({ reason: STALE_REASON })
+    const ready = customEntry()
+
+    setCatalog([stale])
 
     const { result, rerender } = renderReady('custom.cu1.wan22', 'video')
 
-    expect(result.current.reason).toBe(STALE_REASON)
+    expect(result.current.isReady).toBe(true)
+    expect(catalogEntryReason(stale)).toBe(STALE_REASON)
 
-    setCatalog([customEntry()])
+    setCatalog([ready])
     rerender()
 
     expect(result.current.isReady).toBe(true)
     expect(result.current.reason).toBeNull()
+    expect(catalogEntryReason(ready)).toBeNull()
   })
 
   it('reports a custom preset gone from the catalog and closes Generate', () => {
@@ -243,5 +261,21 @@ describe('ready gate', () => {
 
     expect(result.current.isReady).toBe(false)
     expect(result.current.reason).toBe('This workflow is gone from ComfyUI.')
+  })
+
+  it('reports a keychain read failure instead of a missing key', () => {
+    mockSecrets.mockReturnValue({
+      status: {
+        backend: 'keychain',
+        loading: false,
+        loadError: 'Keychain unavailable. Unlock it and retry.',
+        keys: { OPENROUTER_API_KEY: { set: false, source: null, hint: null } },
+      },
+    } as unknown as ReturnType<typeof useSecrets>)
+
+    const { result } = renderReady('wan-3.0', 'video')
+
+    expect(result.current.isReady).toBe(false)
+    expect(result.current.reason).toBe('Keychain unavailable. Unlock it and retry.')
   })
 })

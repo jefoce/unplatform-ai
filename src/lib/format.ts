@@ -36,7 +36,23 @@ export function formatSecondsExact(value: number): string {
   return `${seconds(value)}s`
 }
 
-/** m:ss for >= 60s, otherwise `6.8s` unless `shouldAlwaysClock` is set. */
+/**
+ * Remaining time on a running job, rounded up.
+ * Short "~45s" under a minute, "~3m" above.
+ */
+export function formatEtaShort(seconds: number): string {
+  const whole = Math.max(0, Math.ceil(seconds))
+
+  if (whole < 60) {
+    return `~${String(whole)}s`
+  }
+
+  return `~${String(Math.ceil(whole / 60))}m`
+}
+
+/**
+ * m:ss for >= 60s, otherwise `6.8s` unless `shouldAlwaysClock` is set.
+ */
 export function formatMediaDuration(seconds: number, shouldAlwaysClock = false): string {
   if (!shouldAlwaysClock && seconds < 60) {
     return formatSecondsShort(seconds)
@@ -57,7 +73,9 @@ export function formatClock(seconds: number): string {
 
 const BYTE_UNITS = ['B', 'KB', 'MB', 'GB', 'TB'] as const
 
-/** Binary byte size with one decimal above KB, e.g. "1.4 MB". */
+/**
+ * Binary byte size, one decimal above B, e.g. "1.4 MB" where MB means MiB.
+ */
 export function formatBytes(bytes: number): string {
   let value = Math.max(0, bytes)
   let unit = 0
@@ -72,6 +90,13 @@ export function formatBytes(bytes: number): string {
   if (unit === 0) {
     rounded = Math.round(value)
   } else {
+    rounded = Math.round(value * 10) / 10
+  }
+
+  // 1024 KB rounds up, so promote it to 1 MB instead of printing the smaller unit.
+  if (rounded >= 1024 && unit < BYTE_UNITS.length - 1) {
+    unit += 1
+    value /= 1024
     rounded = Math.round(value * 10) / 10
   }
 

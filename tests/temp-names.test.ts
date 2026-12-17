@@ -4,7 +4,7 @@ import path from 'node:path'
 import { describe, expect, it } from 'vitest'
 
 const TEMP_WRITERS = [
-  'src/server/media/thumbs.ts',
+  'src/server/media/poster-cache.ts',
   'src/server/media/compat.ts',
   'src/app/api/generations/[id]/frame/route.ts',
   'src/server/services/uploads.ts',

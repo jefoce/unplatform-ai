@@ -145,23 +145,29 @@ describe('documentation tables', () => {
       return line.startsWith('- ')
     })
 
-    const families = new Set(
-      [...VIDEO_PRESETS, ...IMAGE_PRESETS].map((preset) => {
-        const family = required(PRESET_FAMILIES[preset.title], `Family for ${preset.title}`)
+    const families = new Set<string>()
 
-        expect(family, preset.title).toBe(modelFamily(preset.title))
+    for (const preset of [...VIDEO_PRESETS, ...IMAGE_PRESETS].filter((preset) => {
+      return preset.deprecated !== true
+    })) {
+      const family = required(PRESET_FAMILIES[preset.title], `Family for ${preset.title}`)
 
-        return family
-      }),
-    )
+      expect(family, preset.title).toBe(modelFamily(preset.title))
 
-    const listed = new Set(
-      bullets.map((line) => {
-        const first = required(line.slice(2).split('/')[0], 'model bullet').trim()
+      families.add(family)
+    }
 
-        return modelFamily(first)
-      }),
-    )
+    const listed = new Set<string>()
+
+    for (const line of bullets) {
+      const base = modelFamily(required(line.slice(2).split('/')[0], 'model bullet').trim())
+
+      listed.add(base)
+
+      for (const variant of line.slice(2).split('/').slice(1)) {
+        listed.add(modelFamily(`${base} ${variant.trim()}`))
+      }
+    }
 
     expect(listed).toEqual(families)
   })
@@ -242,7 +248,7 @@ describe('storage and code maps', () => {
   it('lists every storage folder in the README', () => {
     const readme = fs.readFileSync(file('README.md'), 'utf8')
 
-    for (const folder of ['downloads', 'images', 'uploads', 'data', '.cache', 'runtime']) {
+    for (const folder of ['videos', 'images', 'uploads', 'data', '.cache', 'runtime']) {
       expect(readme, folder).toContain(`- \`${folder}\``)
     }
   })

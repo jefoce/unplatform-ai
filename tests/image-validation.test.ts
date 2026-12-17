@@ -134,4 +134,13 @@ describe('custom image requirements', () => {
       issue('This model needs 1 image reference'),
     ])
   })
+
+  it('counts the mask primary as the required image reference', () => {
+    const preset = {
+      ...imagePreset('gemini-3.1-flash-image'),
+      referencesRequired: { image: 1, video: 0, audio: 0 },
+    }
+
+    expect(validateImageInput(preset, base({ maskPrimaryImageId: 'mask-1' }))).toEqual([])
+  })
 })

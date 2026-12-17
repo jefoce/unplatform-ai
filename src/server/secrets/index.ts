@@ -103,7 +103,9 @@ async function load(): Promise<void> {
   }
 }
 
-/** Sync read from memory. Use this instead of reading process.env directly. */
+/**
+ * Sync read from memory. Use this instead of reading process.env directly.
+ */
 export function getSecret(name: SecretName): string | null {
   return state.values.get(name)?.value ?? null
 }

@@ -27,6 +27,7 @@ beforeEach(() => {
       ],
       resolutions: ['720p'],
       aspects: ['16:9'],
+      origins: [],
     },
   })
 })
@@ -56,5 +57,28 @@ describe('history filter facets', () => {
     render(<FilterChoices />)
 
     expect(screen.getByRole('button', { name: 'Wan 3.0' })).toBeTruthy()
+  })
+
+  it('shows the Tools origin choice only when a tool record exists', () => {
+    mockFacets.mockReturnValue({
+      isLoading: false,
+      facets: {
+        kind: 'video',
+        models: [],
+        resolutions: [],
+        aspects: [],
+        origins: ['tools'],
+      },
+    })
+
+    render(<FilterChoices />)
+
+    expect(screen.getByRole('button', { name: 'Tools' })).toBeTruthy()
+  })
+
+  it('hides the origin choice without tool records', () => {
+    render(<FilterChoices />)
+
+    expect(screen.queryByRole('button', { name: 'Tools' })).toBeNull()
   })
 })

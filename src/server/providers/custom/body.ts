@@ -3,9 +3,12 @@ import 'server-only'
 import { isNil } from 'lodash-es'
 
 import { primaryBinding } from '@/core/presets/common/bindings'
+import type { ImagePreset } from '@/core/presets/image/types'
+import type { VideoPreset } from '@/core/presets/video/types'
 import { renderPromptForApi } from '@/core/prompt-tokens'
 import type { Dict } from '@/core/utility-types'
 
+import type { MaskWire } from '../../tools/mask/upload'
 import type { ImageGenerateParams, ResolvedMedia, SubmitJobParams } from '../types'
 
 interface UpaiImageUrl {
@@ -33,7 +36,15 @@ interface UpaiAudioReference {
   audio_url: UpaiImageUrl
 }
 
-type UpaiReference = UpaiImageReference | UpaiVideoReference | UpaiAudioReference
+export type UpaiReference = UpaiImageReference | UpaiVideoReference | UpaiAudioReference
+
+export interface UpaiToolBody {
+  model: string
+  prompt: string
+  input_references?: UpaiReference[]
+  masks?: MaskWire[]
+  tool_options?: Record<string, string | number>
+}
 
 export interface UpaiVideoBody {
   model: string
@@ -54,6 +65,7 @@ export interface UpaiImageBody {
   aspect_ratio?: string
   seed?: number
   input_references?: UpaiImageReference[]
+  masks?: MaskWire[]
 }
 
 function mediaPayload(media: Readonly<Dict<ResolvedMedia>>, id: string): ResolvedMedia {
@@ -66,7 +78,7 @@ function mediaPayload(media: Readonly<Dict<ResolvedMedia>>, id: string): Resolve
   return payload
 }
 
-function referencePart(media: ResolvedMedia): UpaiReference {
+export function referencePart(media: ResolvedMedia): UpaiReference {
   const url = { url: media.url }
 
   if (media.kind === 'image') {
@@ -109,13 +121,24 @@ function referenceParts(params: SubmitJobParams): UpaiReference[] {
   })
 }
 
+/**
+ * Model prompt for the upai body, empty when the model takes no prompt.
+ */
+function promptForBody(preset: VideoPreset | ImagePreset, prompt: string): string {
+  if (preset.promptMaxChars === 0) {
+    return ''
+  }
+
+  return renderPromptForApi(prompt.trim(), preset)
+}
+
 /** Same slots and order as the OpenRouter body, minus the fields upai does not take. */
 export function buildVideoBody(params: SubmitJobParams): UpaiVideoBody {
   const { input, preset } = params
 
   const body: UpaiVideoBody = {
     model: primaryBinding(preset).modelId,
-    prompt: renderPromptForApi(input.prompt.trim(), preset),
+    prompt: promptForBody(preset, input.prompt),
     duration: input.duration,
     resolution: input.resolution,
   }
@@ -146,12 +169,12 @@ export function buildVideoBody(params: SubmitJobParams): UpaiVideoBody {
 }
 
 /** Only fields the mapped preset declares, matching the image route rules. */
-export function buildImageBody(params: ImageGenerateParams): UpaiImageBody {
+export function buildImageBody(params: ImageGenerateParams, masks?: MaskWire[]): UpaiImageBody {
   const { preset, input, references } = params
 
   const body: UpaiImageBody = {
     model: primaryBinding(preset).modelId,
-    prompt: renderPromptForApi(input.prompt.trim(), preset),
+    prompt: promptForBody(preset, input.prompt),
   }
 
   const aspectRatio = input.aspectRatio === 'auto' ? null : input.aspectRatio
@@ -175,6 +198,10 @@ export function buildImageBody(params: ImageGenerateParams): UpaiImageBody {
     body.input_references = references.map((reference) => {
       return { type: 'image_url', image_url: { url: reference.dataUrl } }
     })
+  }
+
+  if (!isNil(masks) && masks.length > 0) {
+    body.masks = masks
   }
 
   return body

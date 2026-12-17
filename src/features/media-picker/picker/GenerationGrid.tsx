@@ -106,7 +106,9 @@ export function GenerationGrid(props: GenerationGridProps) {
 
         {isInitialLoading &&
           SKELETON.map((key) => {
-            return <div key={key} className="aspect-square animate-pulse rounded-lg bg-surface-2" />
+            return (
+              <div key={key} className="aspect-square animate-pulse rounded-control bg-surface-2" />
+            )
           })}
 
         {props.hasMore === true && <div ref={sentinel} className="col-span-full h-1" />}

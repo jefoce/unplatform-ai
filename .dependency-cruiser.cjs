@@ -91,16 +91,30 @@ module.exports = {
       to: { path: '^src/features/(?!player/)' },
     },
     {
-      name: 'settings-is-leaf',
+      name: 'settings-uses-models',
       severity: 'error',
       from: { path: '^src/features/settings/' },
-      to: { path: '^src/features/(?!settings/)' },
+      to: { path: '^src/features/(?!settings/|models/)' },
+    },
+    {
+      name: 'models-is-leaf',
+      severity: 'error',
+      comment: 'The model manager imports lib, core and ui only.',
+      from: { path: '^src/features/models/' },
+      to: { path: '^src/features/(?!models/)' },
     },
     {
       name: 'updates-is-leaf',
       severity: 'error',
       from: { path: '^src/features/updates/' },
       to: { path: '^src/features/(?!updates/)' },
+    },
+    {
+      name: 'tools-direction',
+      severity: 'error',
+      comment: 'Tools use preview, shared and models only.',
+      from: { path: '^src/features/tools/' },
+      to: { path: '^src/features/(?!(tools|preview|shared|models|media-picker)/)' },
     },
     {
       name: 'preview-uses-player-only',
@@ -131,7 +145,7 @@ module.exports = {
       name: 'workspace-direction',
       severity: 'error',
       from: { path: '^src/features/workspace/' },
-      to: { path: '^src/features/(?!(workspace|generator|history|settings|shared)/)' },
+      to: { path: '^src/features/(?!(workspace|generator|history|settings|shared|tools)/)' },
     },
     {
       name: 'viewers-direction',
@@ -197,6 +211,14 @@ module.exports = {
       severity: 'error',
       from: { path: '^src/server/storage/' },
       to: { path: '^src/server/providers/' },
+    },
+    {
+      name: 'engine-modules-standalone',
+      severity: 'error',
+      comment:
+        'Engine .mjs modules ship alone in engines/, so they import only packages, builtins or peers.',
+      from: { path: '^src/server/tools/.*\\.mjs$' },
+      to: { path: '^src/', pathNot: '^src/server/tools/' },
     },
     {
       name: 'sync-is-a-primitive',

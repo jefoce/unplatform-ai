@@ -41,5 +41,7 @@ export const FLUX_FAMILY = {
   refLabel: 'image {n}',
   // Live supported_parameters read 2026-10-29.
   params: ['n', 'aspect_ratio', 'resolution', 'input_references'],
+  // No native mask field. A marked guide image carries the areas.
+  maskTransport: 'guide',
   errors: FLUX_ERRORS,
 } as const satisfies Partial<ImagePreset>
