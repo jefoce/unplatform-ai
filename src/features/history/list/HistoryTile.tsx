@@ -179,10 +179,11 @@ export function HistoryTile(props: HistoryTileProps) {
   const isVideo = isVideoItem(item)
   const isCompleted = item.status === 'completed'
   const isMasonry = variant === 'masonry'
-  const { zoom } = props
+  const { zoom, tileHeight: masonryHeight } = props
   const radius = TILE_RADIUS[variant][item.recordKind]
   const measuredWidth = useTileWidth({ item, variant, mediaWidth: props.mediaWidth, zoom })
-  const tileHeight = isMasonry ? props.tileHeight : gridTileHeight(measuredWidth)
+  const gridHeight = gridTileHeight(measuredWidth)
+  const tileHeight = isMasonry ? masonryHeight : gridHeight
   const isCompact = isCompactCardHeight(tileHeight)
   const compactAttr = compactAttrOf(isCompact)
   const devicePixelRatio = typeof window === 'undefined' ? 1 : window.devicePixelRatio
