@@ -18,7 +18,6 @@ import { asJobStatus } from '@/core/submit-state'
 import { generationModels } from '@/core/tools/generation-models'
 import type { TestResult } from '@/core/types'
 
-import { parseUpaiModelList } from './upai-model-list'
 import type {
   ContentRequest,
   EndpointSignal,
@@ -43,6 +42,7 @@ import {
   requestHeaders,
   requestJson,
 } from './http'
+import { parseUpaiModelList } from './upai-model-list'
 
 export function toJobSnapshot(job: UpaiJob): JobSnapshot {
   const error = job.status === 'failed' ? jobFailureError(job).storedMessage : job.error

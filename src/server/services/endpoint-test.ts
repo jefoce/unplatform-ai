@@ -16,6 +16,7 @@ import { generationModels } from '@/core/tools/generation-models'
 import { isCustomEndpointMockMode } from '../config/mock-mode'
 import { HttpError } from '../errors'
 import { getEndpointSync } from '../providers/custom/endpoint-source'
+import { logSkippedUpaiModels } from '../providers/custom/upai-model-list'
 import { resetCustomProviders } from '../providers/registry'
 import { normalizeBaseUrl } from '../repos/endpoints'
 import { secretsReady } from '../secrets'
@@ -34,7 +35,6 @@ import { lastHealthOf, mockTestResult } from './endpoint-test-mock'
 import { testFailed, testSucceeded } from './endpoint-test-result'
 import { isSavedEndpointUrl, resolveEndpointTestToken } from './endpoint-test-token'
 import { clearModelCatalog } from './model-catalog'
-import { logSkippedUpaiModels } from '../providers/custom/upai-model-list'
 
 interface SaveTestSuccessParams {
   key: string

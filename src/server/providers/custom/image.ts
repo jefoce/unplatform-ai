@@ -23,7 +23,6 @@ import { generationModels } from '@/core/tools/generation-models'
 import { TERMINAL_STATUSES, type TestResult } from '@/core/types'
 
 import { BodyTooLargeError, readCappedBody } from '../../media/read-capped-body'
-import { parseUpaiModelList } from './upai-model-list'
 import { maskWireFromPngs } from '../../tools/mask/upload'
 import { resolveUploadSource, type UploadSourceImage } from '../../tools/source'
 import type {
@@ -57,6 +56,7 @@ import {
 import { trackCustomImageJob, untrackCustomImageJob } from './image-jobs'
 import { cancelRemoteJobQuietly, pollRemoteJob } from './job-client'
 import { resolveCustomRunPrice } from './pricing'
+import { parseUpaiModelList } from './upai-model-list'
 
 const IMAGE_POLL_INTERVAL_MS = 1000
 

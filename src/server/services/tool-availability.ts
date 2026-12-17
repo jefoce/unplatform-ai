@@ -22,12 +22,12 @@ import { isModelInstalled } from '../models/store'
 import { getEndpointsSync } from '../providers/custom/endpoint-source'
 import { runHealthProbe } from '../providers/custom/health'
 import { requestHeaders, requestJson } from '../providers/custom/http'
+import { parseUpaiModelList } from '../providers/custom/upai-model-list'
 import { customMockCatalogForInstance } from '../providers/mock/custom-mock'
 import { customToolEntries, derivedToolEntries, hasToolFeature } from './custom-tool-availability'
 import { recordHealthFromError } from './endpoint-health'
 import { readEndpointModels } from './endpoint-model-cache'
 import type { EndpointModelCache } from './endpoint-model-file'
-import { parseUpaiModelList } from '../providers/custom/upai-model-list'
 
 const TOOL_MODELS_PATH = '/api/v1/tools/models'
 
