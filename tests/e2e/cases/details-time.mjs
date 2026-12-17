@@ -73,10 +73,8 @@ async function detailsTimeCase(context) {
 
   try {
     const version = await appendSmoothVersion(server, record.id)
-
-    if (typeof version.durationSec !== 'number') {
-      throw new Error(`The Smooth motion version has no duration: ${JSON.stringify(version)}`)
-    }
+    const run = await server.api(`/api/tools/${version.toolId}`)
+    const runSec = (Date.parse(run.updatedAt) - Date.parse(run.startedAt ?? run.createdAt)) / 1000
 
     await openApp(context)
     await gotoTab(driver, 'Video')
@@ -93,18 +91,19 @@ async function detailsTimeCase(context) {
       `[data-details-panel] [data-edit-version=${JSON.stringify(version.id)}] [data-version-open]`,
     )
     await driver.waitFor(
-      `window.__e2e.exists('[data-details-footer] [data-video-time="media"]')`,
+      `window.__e2e.exists('[data-details-footer] [data-video-time="done"]')`,
       WAIT_MS,
-      'the viewed media time',
+      'the viewed version run time',
     )
 
     const shown = await driver.evaluate(`(() => {
       const node = document.querySelector('[data-details-footer] [data-video-time]')
       return node === null ? null : { text: node.innerText.trim(), kind: node.getAttribute('data-video-time') }
     })()`)
-    const expected = mssOf(version.durationSec)
+    // The viewed tool version shows its own run time, not the clip length.
+    const expected = mssOf(runSec)
 
-    if (shown === null || shown.kind !== 'media' || shown.text !== expected) {
+    if (shown === null || shown.kind !== 'done' || shown.text !== expected) {
       throw new Error(`The details time is ${JSON.stringify(shown)}, expected ${expected}`)
     }
   } finally {

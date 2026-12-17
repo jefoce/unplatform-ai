@@ -1,7 +1,7 @@
 'use client'
 
 import { isNil } from 'lodash-es'
-import { Clock, Trash2 } from 'lucide-react'
+import { Timer, Trash2 } from 'lucide-react'
 
 import type { FriendlyError } from '@/core/provider-errors/types'
 import type { EditVersion } from '@/core/schemas/edit-stack'
@@ -23,8 +23,14 @@ import {
   toggleFavorite,
 } from '../actions/record-actions'
 import { recordError } from '../actions/record-view'
-import { detailsCreatedAt, videoTimeDisplay, type VideoTimeKind } from './details-time'
+import {
+  detailsCreatedAt,
+  versionRunSource,
+  videoTimeDisplay,
+  type VideoTimeKind,
+} from './details-time'
 import { DetailsActionButtons } from './DetailsActionButtons'
+import { useVersionRun } from './use-version-run'
 
 interface DetailsActionsProps {
   record: GenerationRecord
@@ -34,10 +40,10 @@ interface DetailsActionsProps {
   onDeleted?: () => void
 }
 
-/** Hover text that tells the clip length apart from the live run clock. */
+/** Hover text for the finished run time and the live run clock. */
 function timeDisplayTitle(kind: VideoTimeKind): string {
-  if (kind === 'media') {
-    return 'Video length'
+  if (kind === 'done') {
+    return 'Generation time'
   }
 
   return 'Generation time so far'
@@ -90,7 +96,8 @@ export function DetailsActions(props: DetailsActionsProps) {
 
   const isFailed = record.status === 'failed'
   const timeNow = isActive ? now : null
-  const timeDisplay = videoTimeDisplay({ record, version, now: timeNow })
+  const run = useVersionRun(versionRunSource(record, version))
+  const timeDisplay = videoTimeDisplay({ record, version, now: timeNow, run })
 
   const handleDelete = async () => {
     await deleteRecord(record)
@@ -107,7 +114,7 @@ export function DetailsActions(props: DetailsActionsProps) {
               className="inline-flex items-center gap-1 tabular-nums"
               title={timeDisplayTitle(timeDisplay.kind)}
             >
-              {timeDisplay.kind === 'media' && <Clock size={12} aria-hidden />}
+              {timeDisplay.kind === 'done' && <Timer size={12} aria-hidden />}
               {timeDisplay.text}
             </span>
           )}

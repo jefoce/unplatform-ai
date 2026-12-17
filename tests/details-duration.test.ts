@@ -2,7 +2,13 @@ import { isNil } from 'lodash-es'
 import { describe, expect, it } from 'vitest'
 
 import type { EditVersion } from '@/core/schemas/edit-stack'
-import { detailsCreatedAt, videoTimeDisplay } from '@/features/history/details/details-time'
+import {
+  detailsCreatedAt,
+  generationRunSeconds,
+  toolRunSeconds,
+  versionRunSource,
+  videoTimeDisplay,
+} from '@/features/history/details/details-time'
 import { formatClock } from '@/lib/format'
 
 import { storedRecord } from './helpers/stored-record'
@@ -35,75 +41,71 @@ const TOOL_META = {
   inputs: { mode: '2x' as const },
 }
 
+const RUN_DONE = {
+  status: 'completed' as const,
+  createdAt: '2026-12-16T12:24:52.000Z',
+  startedAt: '2026-12-16T12:24:52.000Z',
+  updatedAt: '2026-12-16T12:26:59.000Z',
+}
+
+const JOB = {
+  id: 'job-1',
+  submittedAt: '2026-12-15T16:04:20.000Z',
+  completedAt: '2026-12-15T16:06:16.000Z',
+}
+
 describe('details video time', () => {
   it('formats durations as m:ss', () => {
     expect(formatClock(16)).toBe('0:16')
     expect(formatClock(671.4)).toBe('11:11')
   })
 
-  it('shows the generation media length rather than the wall time', () => {
-    const record = storedRecord('gen-length', {
+  it('shows how long the original generation took, not the clip length', () => {
+    const record = storedRecord('gen-time', {
       createdAt: '2026-12-15T16:04:00.000Z',
       updatedAt: '2026-12-16T03:15:00.000Z',
-      output: {
-        video: 'gen.mp4',
-        preview: 'gen.preview.png',
-        width: 1280,
-        height: 704,
-        durationSec: 6,
-        bytes: 100,
-      },
+      job: JOB,
     })
 
     expect(videoTimeDisplay({ record, version: null, now: null })).toEqual({
-      kind: 'media',
-      text: '0:06',
+      kind: 'done',
+      text: '2:16',
     })
   })
 
-  it('shows the viewed tool version length', () => {
-    const record = storedRecord('tool-length', {
-      createdAt: '2026-12-15T16:04:00.000Z',
-      updatedAt: '2026-12-16T03:15:00.000Z',
-      tool: TOOL_META,
-    })
-
-    expect(videoTimeDisplay({ record, version: versionOf(16), now: null })).toEqual({
-      kind: 'media',
-      text: '0:16',
-    })
-  })
-
-  it('ignores a failed child run updated time for the viewed version', () => {
-    const record = storedRecord('tool-failed-child', {
+  it('ignores updatedAt moved by later tool runs', () => {
+    const record = storedRecord('gen-later-edit', {
       createdAt: '2026-12-15T16:04:00.000Z',
       updatedAt: '2026-12-16T14:26:00.000Z',
-      tool: TOOL_META,
+      job: JOB,
     })
 
-    // The failed child run leaves updatedAt hours after the viewed version.
-    expect(videoTimeDisplay({ record, version: versionOf(16), now: null })).toEqual({
-      kind: 'media',
-      text: '0:16',
+    expect(generationRunSeconds(record)).toBe(136)
+  })
+
+  it('shows the tool run time for a viewed tool version', () => {
+    const record = storedRecord('tool-version', { job: JOB })
+    const version = versionOf(16)
+
+    expect(versionRunSource(record, version)).toEqual({ kind: 'tool', toolId: 'tool-run' })
+    expect(videoTimeDisplay({ record, version, now: null, run: RUN_DONE })).toEqual({
+      kind: 'done',
+      text: '2:07',
     })
   })
 
-  it('shows no duration for a viewed version without a recorded length', () => {
-    const record = storedRecord('tool-version-no-length', {
-      createdAt: '2026-12-15T16:04:00.000Z',
-      updatedAt: '2026-12-16T03:15:00.000Z',
-      output: {
-        video: 'gen.mp4',
-        preview: 'gen.preview.png',
-        width: 1280,
-        height: 704,
-        durationSec: 6,
-        bytes: 100,
-      },
-      tool: TOOL_META,
-    })
+  it('reads a tool-made record original from the run that saved it', () => {
+    const record = storedRecord('tool-made', { tool: TOOL_META })
 
-    expect(videoTimeDisplay({ record, version: versionOf(), now: null })).toBeNull()
+    expect(versionRunSource(record, null)).toEqual({ kind: 'saved-tool', recordId: 'tool-made' })
+    expect(videoTimeDisplay({ record, version: null, now: null, run: RUN_DONE })?.text).toBe('2:07')
+  })
+
+  it('shows no time while the tool run is unknown or failed', () => {
+    const record = storedRecord('tool-unknown', { job: JOB })
+
+    expect(videoTimeDisplay({ record, version: versionOf(16), now: null })).toBeNull()
+    expect(toolRunSeconds({ ...RUN_DONE, status: 'failed' })).toBeNull()
   })
 
   it('labels a live run time as a run', () => {
