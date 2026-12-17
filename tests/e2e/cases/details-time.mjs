@@ -33,7 +33,16 @@ async function appendSmoothVersion(server, recordId) {
   const deadline = Date.now() + WAIT_MS
 
   while (Date.now() < deadline) {
-    const stack = await server.api(`/api/edits/${recordId}`)
+    let stack = null
+
+    try {
+      stack = await server.api(`/api/edits/${recordId}`)
+    } catch (error) {
+      if (!(error instanceof Error && error.message.includes(': 404 '))) {
+        throw error
+      }
+    }
+
     const versions = Array.isArray(stack?.versions) ? stack.versions : []
     const version = versions.find((entry) => {
       return entry.toolId === started.id && entry.status === 'completed'
