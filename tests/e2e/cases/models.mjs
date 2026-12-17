@@ -168,6 +168,8 @@ const UPDATE_MODEL = {
 const TOOL_UPDATE_MODEL = {
   id: 'realesr-anime6b',
   title: 'Real-ESRGAN Anime 6B',
+  // Tool engine rows show the tier label, not the built-in model title.
+  label: 'Anime',
 }
 
 async function seedOutdatedModel(server, model) {
@@ -236,7 +238,10 @@ async function modelsUpdateOutdated(context) {
   const toolRow = await driver.evaluate(`(() => {
     const row = window.__e2e
       .all('[role="radiogroup"][aria-label="Tool model"] [data-model-option]')
-      .find((node) => node.innerText.includes(${JSON.stringify(TOOL_UPDATE_MODEL.title)}))
+      .find((node) => {
+        const title = node.querySelector('[data-option-text] > span')
+        return title !== null && title.innerText.trim() === ${JSON.stringify(TOOL_UPDATE_MODEL.label)}
+      })
     if (row === undefined) return null
     const button = row.parentElement?.querySelector('[data-model-download]')
     return {
@@ -256,7 +261,10 @@ async function modelsUpdateOutdated(context) {
   const toolClicked = await driver.evaluate(`(() => {
     const row = window.__e2e
       .all('[role="radiogroup"][aria-label="Tool model"] [data-model-option]')
-      .find((node) => node.innerText.includes(${JSON.stringify(TOOL_UPDATE_MODEL.title)}))
+      .find((node) => {
+        const title = node.querySelector('[data-option-text] > span')
+        return title !== null && title.innerText.trim() === ${JSON.stringify(TOOL_UPDATE_MODEL.label)}
+      })
     const button = row?.parentElement?.querySelector('[data-model-download]')
     if (button === null || button === undefined) return false
     button.click()
