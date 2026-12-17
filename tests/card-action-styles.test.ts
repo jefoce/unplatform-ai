@@ -6,8 +6,9 @@ import {
 } from '@/features/history/actions/card-action-styles'
 
 describe('card action styles', () => {
-  it('uses one small round button size in every layout', () => {
-    expect(ROUND_BUTTON_CLASSES).toContain('size-6')
+  it('sizes the round button from the card, 24 px without a card size', () => {
+    expect(ROUND_BUTTON_CLASSES).toContain('size-[var(--card-action-size,1.5rem)]')
+    expect(ROUND_BUTTON_CLASSES).not.toContain('size-6')
     expect(ROUND_BUTTON_CLASSES).not.toContain('size-9')
   })
 

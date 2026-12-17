@@ -5,7 +5,7 @@ import { MoreHorizontal } from 'lucide-react'
 
 import { cn } from '@/lib/cn'
 
-import { ROUND_BUTTON_CLASSES } from './card-action-styles'
+import { CARD_ACTION_ICON_CLASSES, ROUND_BUTTON_CLASSES } from './card-action-styles'
 
 const MORE_BUTTON_CLASSES =
   'inline-flex size-9 items-center justify-center rounded-full glass-control [--glass-control-tint:var(--glass-tint)] text-fg transition-colors hover:[--glass-control-tint:var(--color-hover-strong)]'
@@ -34,7 +34,11 @@ export const MoreButton = forwardRef<HTMLButtonElement, MoreButtonProps>(
         className={cn(buttonClass, className)}
         {...rest}
       >
-        <MoreHorizontal size={size} aria-hidden />
+        <MoreHorizontal
+          size={size}
+          className={cn(isCompact && CARD_ACTION_ICON_CLASSES)}
+          aria-hidden
+        />
       </button>
     )
   },

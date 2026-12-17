@@ -15,6 +15,7 @@ import {
 } from '@/lib/feed/output-items'
 import { usePointerDrag } from '@/ui/use-pointer-drag'
 
+import { cardActionSizePx, cardActionSizeStyle } from '../actions/card-action-size'
 import { SelectionCheckbox } from '../selection/SelectionCheckbox'
 import { useSelectionItem } from '../selection/use-selection-item'
 import { canOpenItem } from './can-open'
@@ -198,10 +199,11 @@ export function HistoryTile(props: HistoryTileProps) {
   const cursorClass = tileCursorClass(isCompleted, isSelecting)
   const tabIndex = isDisabled ? -1 : 0
 
-  let tileStyle: CSSProperties | undefined
+  const actionSize = cardActionSizePx({ width: measuredWidth, isCompact })
+  let tileStyle: CSSProperties = cardActionSizeStyle(actionSize)
 
   if (!isMasonry) {
-    tileStyle = gridTileStyle(measuredWidth)
+    tileStyle = { ...gridTileStyle(measuredWidth), ...tileStyle }
   }
 
   return (

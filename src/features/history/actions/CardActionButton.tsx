@@ -7,6 +7,7 @@ import { cn } from '@/lib/cn'
 import type { CardAction } from './card-action'
 import {
   ACTIVE_BUTTON_CLASSES,
+  CARD_ACTION_ICON_CLASSES,
   HOVER_REVEAL_CLASSES,
   ROUND_BUTTON_CLASSES,
 } from './card-action-styles'
@@ -44,7 +45,7 @@ export function CardActionButton(props: CardActionButtonProps) {
     >
       <Icon
         size={CARD_ACTION_ICON_SIZE}
-        className={cn(action.isActive === true && 'fill-current')}
+        className={cn(CARD_ACTION_ICON_CLASSES, action.isActive === true && 'fill-current')}
         aria-hidden
       />
     </button>

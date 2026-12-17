@@ -438,6 +438,20 @@ function checkActionsInside(params) {
   }
 }
 
+/**
+ * Button size the card asks for through --card-action-size, or the 24 px default.
+ */
+async function expectedActionSize(driver, tileSelector) {
+  const value = await driver.evaluate(`(() => {
+    const tile = document.querySelector(${JSON.stringify(tileSelector)})
+    if (tile === null) return ''
+    return getComputedStyle(tile).getPropertyValue('--card-action-size').trim()
+  })()`)
+  const parsed = Number.parseFloat(String(value))
+
+  return Number.isFinite(parsed) ? parsed : COMPACT_BUTTON
+}
+
 async function layoutActionSizes(context) {
   const { driver, server, width, height } = context
   const query = `e2e card action layout ${String(width)} ${String(Date.now())}`
@@ -472,12 +486,15 @@ async function layoutActionSizes(context) {
         throw new Error(`No ${view} action buttons to measure`)
       }
 
+      // The tile hands its width-based size to the buttons. A list row sets none, so 24 px.
+      const expected = await expectedActionSize(driver, tileSelector)
+
       for (const button of measured.buttons) {
         const buttonHeight = button.bottom - button.top
 
-        if (!near(button.width, COMPACT_BUTTON) || !near(buttonHeight, COMPACT_BUTTON)) {
+        if (!near(button.width, expected) || !near(buttonHeight, expected)) {
           throw new Error(
-            `${view} action ${String(button.label)} is ${String(button.width)}x${String(buttonHeight)} != ${String(COMPACT_BUTTON)}`,
+            `${view} action ${String(button.label)} is ${String(button.width)}x${String(buttonHeight)} != ${String(expected)}`,
           )
         }
       }
@@ -496,17 +513,9 @@ async function layoutActionSizes(context) {
       )
     }
 
-    const first = visible[0]
-
-    for (const entry of visible.slice(1)) {
-      if (entry.sizes.join('|') !== first.sizes.join('|')) {
-        throw new Error(
-          `${entry.view} action sizes ${entry.sizes.join(', ')} differ from ${first.view} ${first.sizes.join(', ')}`,
-        )
-      }
+    for (const entry of visible) {
+      console.log(`# ${entry.view} action sizes ${entry.sizes.join(', ')}`)
     }
-
-    console.log(`# unified action sizes ${first.sizes.join(', ')}`)
   } finally {
     await server.api(`/api/videos/${video.id}`, { method: 'DELETE' }).catch(() => null)
     await resetLocal(driver, [STORAGE_KEYS.historyView]).catch(() => null)
