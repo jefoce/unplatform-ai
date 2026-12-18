@@ -222,7 +222,7 @@ describe('no silent fallback', () => {
 
     expect(estimate.priceSource).toBe('fallback')
     expect(estimate.isApproximate).toBe(true)
-    expect(required(estimate.estimatedUsd, 'usd')).toBeCloseTo(0.25, 6)
+    expect(required(estimate.estimatedUsd, 'usd')).toBeCloseTo(0.6, 6)
   })
 })
 

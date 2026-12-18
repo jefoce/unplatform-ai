@@ -11,12 +11,10 @@ import type { ProviderBinding } from '@/core/presets/common/binding'
 import { activeBinding, primaryBinding } from '@/core/presets/common/bindings'
 import { endpointIdFromPresetId } from '@/core/presets/custom'
 import type { VideoPreset } from '@/core/presets/video/types'
-import {
-  quoteWithFallback,
-  videoFormulaIsApproximate,
-  type VideoQuoteContext,
-} from '@/core/pricing/quote'
+import type { PriceLine } from '@/core/pricing/line-types'
+import { quoteVideoWithFallback, quoteWithFallback } from '@/core/pricing/quote'
 import type { SkuTable } from '@/core/pricing/types'
+import { type VideoPriceInput, videoQuoteContext } from '@/core/pricing/video-context'
 import { canonicalizePrompt, referenceSlots } from '@/core/prompt-tokens'
 import type { GenerationInput } from '@/core/schemas/generation-record'
 import { type PriceInput, validateInput } from '@/core/validation/video'
@@ -35,6 +33,92 @@ export interface GenerationDraft {
   preset: VideoPreset
   input: GenerationInput
   uploads: UploadsById
+}
+
+interface DraftPriceDataParams {
+  input: GenerationInput
+  uploads: UploadsById
+}
+
+interface DraftPriceData {
+  price: VideoPriceInput
+  referenceSeconds: number
+}
+
+interface LiveQuoteLinesParams {
+  live: LivePricing | null
+  isList: boolean
+}
+
+interface LiveQuoteLines {
+  lines?: readonly PriceLine[]
+  skus?: SkuTable
+}
+
+function draftPriceData(params: DraftPriceDataParams): DraftPriceData {
+  const { input, uploads } = params
+  let references: readonly string[] = []
+
+  if (input.tab === 'references') {
+    references = input.references
+  }
+
+  const { counts } = referenceSlots(references, (id) => {
+    return uploads[id]?.kind
+  })
+
+  const referenceSeconds = referenceVideoSeconds({ references, uploads })
+  let frameImages = 0
+
+  if (input.tab === 'frames') {
+    if (!isNil(input.frames.start)) {
+      frameImages += 1
+    }
+
+    if (!isNil(input.frames.end)) {
+      frameImages += 1
+    }
+  }
+
+  return {
+    referenceSeconds,
+    price: {
+      resolution: input.resolution,
+      aspect: input.aspectRatio,
+      quality: input.quality,
+      audio: input.audio,
+      duration: input.duration,
+      promptChars: input.prompt.length,
+      references: counts,
+      frameImages,
+      referenceSeconds,
+    },
+  }
+}
+
+function liveQuoteLines(params: LiveQuoteLinesParams): LiveQuoteLines {
+  const { live, isList } = params
+
+  if (isNil(live) || live.source !== 'live') {
+    return {}
+  }
+
+  let lines: readonly PriceLine[] | undefined
+  let skus: SkuTable
+
+  if (isList) {
+    lines = live.listLines
+    skus = live.listSkus
+  } else {
+    lines = live.lines
+    skus = live.skus
+  }
+
+  if (!isNil(lines)) {
+    return { lines }
+  }
+
+  return { skus }
 }
 
 interface EstimateSource {
@@ -128,35 +212,20 @@ export async function estimateGeneration(draft: GenerationDraft): Promise<Genera
   })
 
   const resolved = { ...binding, pricing }
+  const { price, referenceSeconds } = draftPriceData({ input, uploads })
+  const ctx = videoQuoteContext({ preset, input: price })
 
-  const hasVideoInput =
-    input.tab === 'references' &&
-    input.references.some((id) => {
-      return uploads[id]?.kind === 'video'
-    })
+  const result = quoteVideoWithFallback({
+    preset,
+    binding: resolved,
+    ctx,
+    ...liveQuoteLines({ live, isList: false }),
+  })
 
-  const referenceSeconds = referenceVideoSeconds({ references: input.references, uploads })
-
-  const ctx: VideoQuoteContext = {
-    kind: 'video',
-    resolution: input.resolution,
-    aspect: input.aspectRatio,
-    audio: input.audio,
-    hasVideoInput,
-    duration: input.duration,
-    referenceSeconds,
-  }
-
-  let skus: SkuTable | undefined
-
-  if (live?.source === 'live') {
-    skus = live.skus
-  }
-
-  const estimate = quoteWithFallback({ preset, binding: resolved, ctx, skus })
+  const estimate = result.quote
 
   if (isNil(estimate)) {
-    return {
+    const unknown: GenerationEstimate = {
       estimatedUsd: null,
       listUsd: null,
       pricePerSec: null,
@@ -165,12 +234,23 @@ export async function estimateGeneration(draft: GenerationDraft): Promise<Genera
       referenceSeconds,
       isApproximate: false,
     }
+
+    if (!isNil(result.reason)) {
+      unknown.reason = result.reason
+    }
+
+    return unknown
   }
 
   let list = null
 
   if (discountPct > 0) {
-    list = quoteWithFallback({ preset, binding: resolved, ctx, skus: live?.listSkus })
+    list = quoteWithFallback({
+      preset,
+      binding: resolved,
+      ctx,
+      ...liveQuoteLines({ live, isList: true }),
+    })
   }
 
   return {
@@ -180,7 +260,7 @@ export async function estimateGeneration(draft: GenerationDraft): Promise<Genera
     priceSource: estimate.source,
     discount: discountPct,
     referenceSeconds,
-    isApproximate: videoFormulaIsApproximate(resolved.pricing),
+    isApproximate: estimate.isApproximate,
   }
 }
 

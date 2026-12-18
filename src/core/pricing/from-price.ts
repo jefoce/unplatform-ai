@@ -4,14 +4,13 @@ import type { BindingBase } from '../presets/common/binding'
 import { primaryBinding } from '../presets/common/bindings'
 import type { ImagePreset } from '../presets/image/types'
 import type { VideoPreset } from '../presets/video/types'
+import type { PriceSource } from '../schemas/generation-record'
 import { formatStartPrice } from './format'
-import {
-  imageQuoteContext,
-  pricePerSecWithFallback,
-  quoteWithFallback,
-  videoFormulaIsApproximate,
-} from './quote'
-import type { SkuTable } from './types'
+import type { PriceLine } from './line-types'
+import { imageQuoteContext, quoteWithFallback } from './quote'
+import type { PricingConfig, SkuTable } from './types'
+import { videoQuoteContext } from './video-context'
+import { pricePerSecWithFallback, videoFormulaIsApproximate } from './video-rate'
 
 /**
  * Cheapest price a model can bill at, with its unit.
@@ -26,6 +25,8 @@ interface VideoFromPriceParams {
   kind: 'video'
   preset: VideoPreset
   skus?: SkuTable
+  lines?: readonly PriceLine[]
+  source?: PriceSource
 }
 
 interface ImageFromPriceParams {
@@ -64,25 +65,57 @@ function optionValues<T>(
   })
 }
 
+interface VideoApproximateParams {
+  pricing: PricingConfig
+  skus?: SkuTable
+  lines?: readonly PriceLine[]
+  source?: PriceSource
+}
+
+function isVideoFromPriceApproximate(params: VideoApproximateParams): boolean {
+  const { pricing, skus, lines, source } = params
+
+  if (videoFormulaIsApproximate(pricing)) {
+    return true
+  }
+
+  if (isNil(pricing.billing)) {
+    return false
+  }
+
+  return source === 'fallback' || (isNil(source) && isNil(skus) && isNil(lines))
+}
+
 function videoFromPrice(params: VideoFromPriceParams): FromPrice | null {
-  const { preset, skus } = params
+  const { preset, skus, lines, source } = params
   const binding = primaryBinding(preset)
 
-  const base = {
-    preset,
-    binding,
-    ctx: {
-      aspect: preset.defaultAspectRatio,
-      audio: preset.audio.default,
-      hasVideoInput: false,
-    },
+  const isApproximate = isVideoFromPriceApproximate({
+    pricing: binding.pricing,
     skus,
-  }
+    lines,
+    source,
+  })
 
   let best: number | null = null
 
   for (const resolution of preset.resolutions) {
-    const rate = pricePerSecWithFallback({ ...base, ctx: { ...base.ctx, resolution } })
+    const ctx = videoQuoteContext({
+      preset,
+      input: {
+        resolution,
+        aspect: preset.defaultAspectRatio,
+        quality: null,
+        audio: preset.audio.default,
+        duration: preset.duration.default,
+        promptChars: 0,
+        references: { image: 0, video: 0, audio: 0 },
+        frameImages: 0,
+        referenceSeconds: 0,
+      },
+    })
+
+    const rate = pricePerSecWithFallback({ preset, binding, ctx, skus, lines })
 
     if (!isNil(rate) && (isNil(best) || rate < best)) {
       best = rate
@@ -95,7 +128,7 @@ function videoFromPrice(params: VideoFromPriceParams): FromPrice | null {
 
   return {
     usd: best,
-    isApproximate: videoFormulaIsApproximate(binding.pricing),
+    isApproximate,
     isPerSecond: true,
   }
 }

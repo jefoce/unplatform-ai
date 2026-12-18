@@ -1,8 +1,21 @@
+import type { BillingModel } from '../../../pricing/types'
 import type { ReferenceLimits } from '../../common/reference-limits'
 import type { VideoFamily, VideoPreset } from '../types'
 import { SEEDANCE_ERRORS } from './errors'
 
 const SEEDANCE_FAMILY_ID: VideoFamily = 'seedance'
+
+export const SEEDANCE_BILLING = {
+  kind: 'videoTokens',
+  outputBillable: 'output',
+  outputUnit: 'token',
+  criteria: {
+    usesResolution: true,
+    usesQuality: false,
+    usesAudio: true,
+    usesVideoInput: true,
+  },
+} satisfies BillingModel
 
 /** Shared Seedance settings. A model file adds durations, sizes and pricing. */
 export const SEEDANCE_FAMILY = {

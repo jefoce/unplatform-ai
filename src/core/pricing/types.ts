@@ -1,4 +1,5 @@
 import type { Dict } from '../utility-types'
+import type { PriceLine } from './line-types'
 
 /** Billed unit of one provider price line. */
 export const PRICE_UNITS = ['image', 'token'] as const
@@ -37,10 +38,14 @@ export type QuoteSource = (typeof QUOTE_SOURCES)[number]
 
 export type SkuTable = Readonly<Dict<number>>
 
-/** Live and list SKU rates for one preset. */
+/**
+ * Live and list SKU rates for one preset.
+ */
 export interface PricingInfo {
   skus: Dict<number>
   listSkus: Dict<number>
+  lines?: readonly PriceLine[]
+  listLines?: readonly PriceLine[]
   discount: number
   source: 'live' | 'fallback' | 'mock'
   fetchedAt: string
@@ -77,11 +82,62 @@ interface TokenConfig {
   reference?: number
 }
 
-/** One serializable pricing rule per binding. */
+/**
+ * Which context criteria narrow the provider lines for a billing model.
+ */
+export interface BillingCriteria {
+  usesResolution: boolean
+  usesQuality: boolean
+  usesAudio: boolean
+  usesVideoInput: boolean
+}
+
+export interface BillingReferenceOutput {
+  billable: 'reference_output'
+  when: 'image_reference'
+}
+
+export interface BillingReferenceImage {
+  billable: 'reference_image'
+  unit: 'image'
+}
+
+export interface BillingInputVideo {
+  billable: 'input_video'
+  unit: 'second'
+}
+
+interface BillingModelBase {
+  outputBillable: 'output'
+  criteria: BillingCriteria
+  referenceOutput?: BillingReferenceOutput
+  referenceImages?: BillingReferenceImage
+  inputVideo?: BillingInputVideo
+}
+
+export interface PerSecondBillingModel extends BillingModelBase {
+  kind: 'perSecond'
+  outputUnit: 'second'
+}
+
+export interface VideoTokenBillingModel extends BillingModelBase {
+  kind: 'videoTokens'
+  outputUnit: 'token'
+}
+
+/**
+ * How a preset turns normalized provider lines into a price.
+ */
+export type BillingModel = PerSecondBillingModel | VideoTokenBillingModel
+
+/**
+ * One serializable pricing rule per binding.
+ */
 export interface PricingConfig {
   formula: PricingFormula
   skuRules: readonly SkuRule[]
   fallback: SkuTable
+  billing?: BillingModel
   tiers?: ResolutionTiers
   fps?: number
   tokens?: TokenConfig

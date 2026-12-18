@@ -1,10 +1,24 @@
 import { isNil } from 'lodash-es'
 
+import type { BillingModel } from '../../../pricing/types'
 import type { Dict } from '../../../utility-types'
 import { perSecondPricing } from '../../common/pricing'
 import type { PresetReferenceLimits } from '../../common/reference-limits'
 import type { PresetDuration, PresetReferences, VideoPreset } from '../types'
 import { WAN_ERRORS } from './errors'
+
+const WAN_BILLING = {
+  kind: 'perSecond',
+  outputBillable: 'output',
+  outputUnit: 'second',
+  criteria: {
+    usesResolution: true,
+    usesQuality: false,
+    usesAudio: false,
+    usesVideoInput: false,
+  },
+  inputVideo: { billable: 'input_video', unit: 'second' },
+} satisfies BillingModel
 
 const REFERENCES = {
   image: 10,
@@ -102,7 +116,10 @@ function wanPresetBody(params: WanPresetParams): VideoPreset {
         // Source: https://www.alibabacloud.com/help/en/model-studio/wan3-video-generation-api-reference
         // Real-key check 2026-10-23: 5 s 480p output plus a 2 s reference gave
         // estimate 0.2975 and actual usage.cost 0.2975. Factor stays 1.
-        pricing: perSecondPricing(fallback, { referenceVideoFactor: 1 }),
+        pricing: perSecondPricing(fallback, {
+          referenceVideoFactor: 1,
+          billing: WAN_BILLING,
+        }),
         transport: { image: 'base64', video: 'url', audio: 'url' },
       },
     ],

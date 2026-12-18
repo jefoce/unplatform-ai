@@ -8,9 +8,10 @@ import { getPreset } from '../src/core/presets'
 import { primaryBinding } from '../src/core/presets/common/bindings'
 import type { ImagePreset } from '../src/core/presets/image/types'
 import type { VideoPreset } from '../src/core/presets/video/types'
-import { quote, type VideoQuoteContext } from '../src/core/pricing/quote'
+import { quote } from '../src/core/pricing/quote'
 import type { PricingConfig } from '../src/core/pricing/types'
 import { imagePreset } from './helpers/image-presets'
+import { testVideoContext } from './helpers/video-context'
 
 const ROOT = path.join(os.tmpdir(), `cf-pricing-per-run-${process.pid}-${Date.now()}`)
 const DATA = path.join(ROOT, 'data')
@@ -81,16 +82,8 @@ function withImagePricing(pricing: PricingConfig): ImagePreset {
   }
 }
 
-function videoContext(duration = 5): VideoQuoteContext {
-  return {
-    kind: 'video',
-    resolution: '720p',
-    aspect: '16:9',
-    audio: true,
-    hasVideoInput: false,
-    duration,
-    referenceSeconds: 0,
-  }
+function videoContext(duration = 5) {
+  return testVideoContext({ preset: getPreset('wan-3.0'), duration })
 }
 
 async function writeEndpoints(mode: string, usd: number): Promise<void> {

@@ -5,6 +5,8 @@ import { isEmpty, isNil } from 'lodash-es'
 import { PRICING_LIVE_TTL_MS } from '@/core/constants'
 import { primaryBinding } from '@/core/presets/common/bindings'
 import type { VideoPreset } from '@/core/presets/video/types'
+import type { PriceLine } from '@/core/pricing/line-types'
+import { parseVideoPricingSkus } from '@/core/pricing/lines'
 import { type PricingInfo, type SkuTable } from '@/core/pricing/types'
 import type { Dict } from '@/core/utility-types'
 
@@ -58,6 +60,8 @@ async function loadPricing(
     value: {
       skus: live.skus,
       listSkus: live.listSkus,
+      lines: live.lines,
+      listLines: live.listLines,
       discount: live.discountPct,
       source: live.source,
       fetchedAt: new Date().toISOString(),
@@ -85,13 +89,23 @@ async function loadVideoPricing(params: LivePricingParams): Promise<LivePricing>
     return fallbackPricing(fallback)
   }
 
+  const listLines = parseVideoPricingSkus(listSkus).lines
   let skus = { ...listSkus }
+  let lines = listLines
 
   if (discount > 0) {
     skus = applyDiscount(listSkus, discount)
+    lines = discountLines(listLines, discount)
   }
 
-  return { skus, listSkus: { ...listSkus }, discountPct: discount, source: 'live' }
+  return {
+    skus,
+    listSkus: { ...listSkus },
+    lines,
+    listLines,
+    discountPct: discount,
+    source: 'live',
+  }
 }
 
 /** Endpoint lines collapse to one key. The highest rate wins, err high. */
@@ -192,7 +206,9 @@ async function fetchListSkus(params: ListSkusParams): Promise<Dict<number> | nul
   return null
 }
 
-/** Keeps six significant digits so sub-cent token rates keep their precision. */
+/**
+ * Keeps six significant digits so sub-cent token rates keep their precision.
+ */
 function applyDiscount(listSkus: SkuTable, discount: number): Dict<number> {
   const skus: Dict<number> = {}
 
@@ -201,6 +217,15 @@ function applyDiscount(listSkus: SkuTable, discount: number): Dict<number> {
   }
 
   return skus
+}
+
+function discountLines(lines: readonly PriceLine[], discount: number): PriceLine[] {
+  return lines.map((line) => {
+    return {
+      ...line,
+      rateUsd: Number((line.rateUsd * (1 - discount)).toPrecision(6)),
+    }
+  })
 }
 
 /** Converts every SKU value to a number, dropping non-finite entries. */

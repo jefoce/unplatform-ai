@@ -1,6 +1,11 @@
 import { videoTokenPricing } from '../../common/pricing'
 import type { VideoPreset } from '../types'
-import { SEEDANCE_FAMILY, SEEDANCE_UNKNOWN_LIMITS, seedanceImageLimits } from './family'
+import {
+  SEEDANCE_BILLING,
+  SEEDANCE_FAMILY,
+  SEEDANCE_UNKNOWN_LIMITS,
+  seedanceImageLimits,
+} from './family'
 
 // Faster Seedance 2.x tier. The model page lists "from $0.06726/second"
 // (https://openrouter.ai/bytedance/seedance-2.5-flash, read 2026-12-12). At
@@ -15,8 +20,9 @@ const PRICING = videoTokenPricing({
   fallback: {
     video_tokens: 0.000007,
     video_tokens_without_audio: 0.000007,
-    video_tokens_with_video_input: 0.0000042,
+    video_tokens_with_video_input: 0.0000043,
   },
+  billing: SEEDANCE_BILLING,
   referenceVideoFactor: 1,
 })
 

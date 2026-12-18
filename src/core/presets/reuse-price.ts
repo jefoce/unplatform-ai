@@ -2,9 +2,10 @@ import { isNil } from 'lodash-es'
 
 import { isOneOf } from '../guards'
 import { imageQuoteContext, quote } from '../pricing/quote'
+import { videoQuoteContext } from '../pricing/video-context'
 import { primaryBinding } from './common/bindings'
 import type { ImageBackground, ImageComplexity, ImagePreset, ImageQuality } from './image/types'
-import type { VideoPreset } from './video/types'
+import type { VideoPreset, VideoQuality } from './video/types'
 
 const REUSE_REASONS = ['same-price', 'price-changed', 'deprecated'] as const
 
@@ -27,6 +28,7 @@ export interface ReuseVideoOptions {
   resolution: string
   duration: number
   audio: boolean
+  quality?: VideoQuality | null
 }
 
 export interface ReuseReasonResult {
@@ -57,15 +59,20 @@ function videoEstimate(preset: VideoPreset, options: ReuseVideoOptions): number 
   const isAspectListed = isOneOf(preset.aspectRatios, options.aspectRatio)
   const aspect = isAspectListed ? options.aspectRatio : preset.defaultAspectRatio
 
-  const ctx = {
-    kind: 'video' as const,
-    duration: options.duration,
-    referenceSeconds: 0,
-    resolution: options.resolution,
-    aspect,
-    audio: options.audio,
-    hasVideoInput: false,
-  }
+  const ctx = videoQuoteContext({
+    preset,
+    input: {
+      resolution: options.resolution,
+      aspect,
+      quality: options.quality ?? null,
+      audio: options.audio,
+      duration: options.duration,
+      promptChars: 0,
+      references: { image: 0, video: 0, audio: 0 },
+      frameImages: 0,
+      referenceSeconds: 0,
+    },
+  })
 
   const result = quote({ preset, binding: primaryBinding(preset), ctx })
 

@@ -3,13 +3,9 @@ import { isEmpty, isNil, uniq } from 'lodash-es'
 import { messageOf } from '@/core/errors'
 import { primaryBinding } from '@/core/presets/common/bindings'
 import type { VideoPreset, VideoQuality } from '@/core/presets/video/types'
-import {
-  parseVideoPricingSkus,
-  type PriceLine,
-  quoteVideoLines,
-  type VideoLineContext,
-} from '@/core/pricing/lines'
+import { parseVideoPricingSkus, type PriceLine, quoteVideoLines } from '@/core/pricing/lines'
 import { quote as quoteFallback } from '@/core/pricing/quote'
+import { type VideoQuoteContext,videoQuoteContext } from '@/core/pricing/video-context'
 
 import { type CatalogSnapshot, type VideoCatalogModel } from './catalog-snapshot'
 import {
@@ -30,7 +26,7 @@ interface VideoRefCombo {
 
 interface FallbackDiffParams {
   preset: VideoPreset
-  ctx: VideoLineContext
+  ctx: VideoQuoteContext
   liveTotal: number
 }
 
@@ -67,7 +63,7 @@ function videoRefCombos(preset: VideoPreset): VideoRefCombo[] {
   return combos
 }
 
-function videoContexts(preset: VideoPreset): VideoLineContext[] {
+function videoContexts(preset: VideoPreset): VideoQuoteContext[] {
   const qualities: readonly (VideoQuality | null)[] = preset.qualities ?? [null]
 
   const durations = preset.duration.options ?? [
@@ -97,21 +93,28 @@ function videoContexts(preset: VideoPreset): VideoLineContext[] {
   })
 
   return withRefs.map((seed) => {
-    return {
-      kind: 'video',
-      resolution: seed.resolution,
-      aspect: seed.aspect,
-      quality: seed.quality,
-      audio: seed.audio,
-      hasVideoInput: seed.refs.hasVideoInput,
-      duration: seed.duration,
-      referenceSeconds: seed.refs.referenceSeconds,
-      referenceImages: seed.refs.referenceImages,
-    }
+    return videoQuoteContext({
+      preset,
+      input: {
+        resolution: seed.resolution,
+        aspect: seed.aspect,
+        quality: seed.quality,
+        audio: seed.audio,
+        duration: seed.duration,
+        promptChars: 0,
+        references: {
+          image: seed.refs.referenceImages,
+          video: seed.refs.hasVideoInput ? 1 : 0,
+          audio: 0,
+        },
+        frameImages: 0,
+        referenceSeconds: seed.refs.referenceSeconds,
+      },
+    })
   })
 }
 
-function describeContext(ctx: VideoLineContext): string {
+function describeContext(ctx: VideoQuoteContext): string {
   const quality = ctx.quality ?? 'auto'
 
   return `resolution=${ctx.resolution} aspect=${ctx.aspect} quality=${quality} audio=${String(ctx.audio)} duration=${String(ctx.duration)} refs=${String(ctx.referenceImages)} videoInput=${String(ctx.hasVideoInput)} referenceSeconds=${String(ctx.referenceSeconds)}`
@@ -119,13 +122,19 @@ function describeContext(ctx: VideoLineContext): string {
 
 function coverageViolation(
   preset: VideoPreset,
-  ctx: VideoLineContext,
+  ctx: VideoQuoteContext,
   lines: readonly PriceLine[],
 ): string | null {
   let reason: string | null = null
 
   try {
-    const result = quoteVideoLines({ preset, binding: primaryBinding(preset), ctx, lines })
+    const result = quoteVideoLines({
+      preset,
+      binding: primaryBinding(preset),
+      ctx,
+      lines,
+      source: 'live',
+    })
 
     if (isNil(result.quote) || !Number.isFinite(result.quote.total) || result.quote.total <= 0) {
       reason = result.reason ?? 'unresolved line'
@@ -229,7 +238,13 @@ export function videoPricingFallbackViolations(
   const list = createViolationList()
 
   for (const ctx of videoContexts(preset)) {
-    const live = quoteVideoLines({ preset, binding: primaryBinding(preset), ctx, lines })
+    const live = quoteVideoLines({
+      preset,
+      binding: primaryBinding(preset),
+      ctx,
+      lines,
+      source: 'live',
+    })
 
     if (isNil(live.quote)) {
       addViolation(

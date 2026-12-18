@@ -2,6 +2,7 @@ import 'server-only'
 
 import { isNil, mapValues } from 'lodash-es'
 
+import type { PriceLine } from '@/core/pricing/line-types'
 import type { SkuTable } from '@/core/pricing/types'
 import type { ProviderKindId } from '@/core/providers/types'
 
@@ -14,10 +15,14 @@ type PricingKind = (typeof PRICING_KINDS)[number]
 
 type LiveSource = 'live' | 'fallback'
 
-/** Effective and list rates for one binding. */
+/**
+ * Effective and list rates for one binding.
+ */
 export interface LivePricing {
   skus: SkuTable
   listSkus: SkuTable
+  lines?: readonly PriceLine[]
+  listLines?: readonly PriceLine[]
   discountPct: number
   source: LiveSource
 }

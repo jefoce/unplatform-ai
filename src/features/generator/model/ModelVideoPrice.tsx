@@ -23,7 +23,13 @@ function videoRowPrice(params: ModelVideoPriceProps) {
     return null
   }
 
-  return fromPrice({ kind: 'video', preset, skus: entry?.pricing?.skus })
+  return fromPrice({
+    kind: 'video',
+    preset,
+    skus: entry?.pricing?.skus,
+    lines: entry?.pricing?.lines,
+    source: entry?.pricing?.source,
+  })
 }
 
 /**

@@ -1,6 +1,11 @@
 import { videoTokenPricing } from '../../common/pricing'
 import type { VideoPreset } from '../types'
-import { SEEDANCE_FAMILY, SEEDANCE_UNKNOWN_LIMITS, seedanceImageLimits } from './family'
+import {
+  SEEDANCE_BILLING,
+  SEEDANCE_FAMILY,
+  SEEDANCE_UNKNOWN_LIMITS,
+  seedanceImageLimits,
+} from './family'
 
 const SIZES = {
   '480p': {
@@ -37,9 +42,12 @@ const PRICING = videoTokenPricing({
   ],
   fallback: {
     video_tokens: 0.0000107,
+    video_tokens_1080p: 0.0000117,
     video_tokens_without_audio: 0.0000107,
     video_tokens_with_video_input: 0.0000064,
+    video_tokens_1080p_with_video_input: 0.000007,
   },
+  billing: SEEDANCE_BILLING,
   // Token count uses input plus output seconds. video_tokens_with_video_input is a
   // lower per-token rate, not a replacement for the input tokens, so the factor stays 1.
   // Unverified with a real key. Source: https://docs.byteplus.com/en/docs/byteplus_las/video_gen_enhanced

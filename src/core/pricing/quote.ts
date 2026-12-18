@@ -4,31 +4,13 @@ import { planImageCalls } from '../plan-image-calls'
 import type { BindingBase, ProviderBinding } from '../presets/common/binding'
 import { primaryBinding } from '../presets/common/bindings'
 import type { ImageAspectChoice, ImagePreset, ImageQuality } from '../presets/image/types'
-import type { AspectChoice, VideoPreset } from '../presets/video/types'
-import {
-  imageTokenCost,
-  perImageCost,
-  perRunCost,
-  perSecondCost,
-  perSecondRate,
-  videoTokenCost,
-  videoTokenRate,
-} from './formulas'
+import type { VideoPreset } from '../presets/video/types'
+import { imageTokenCost, perImageCost, perRunCost, perSecondCost, videoTokenCost } from './formulas'
+import type { PriceLine } from './line-types'
+import { parseVideoPricingSkus } from './lines'
 import type { PriceQuote, PriceUnit, PricingConfig, Quote, QuoteSource, SkuTable } from './types'
-
-/** Settings that change a video price. */
-export interface PriceContext {
-  resolution: string
-  aspect: AspectChoice
-  audio: boolean
-  hasVideoInput: boolean
-}
-
-export interface VideoQuoteContext extends PriceContext {
-  kind: 'video'
-  duration: number
-  referenceSeconds: number
-}
+import { type LineQuoteResult, quoteVideoLinesInternal } from './video-calculator'
+import type { VideoQuoteContext } from './video-context'
 
 /** The image estimate only needs the settings that change the billed amount. */
 export interface ImagePriceInput {
@@ -68,6 +50,7 @@ interface VideoQuoteParams {
   binding: ProviderBinding
   ctx: VideoQuoteContext
   skus?: SkuTable
+  lines?: readonly PriceLine[]
 }
 
 interface ImageQuoteParams {
@@ -89,12 +72,46 @@ function isVideoQuote(params: VideoQuoteParams | ImageQuoteParams): params is Vi
   return params.ctx.kind === 'video'
 }
 
-/** One quote for either kind. The binding decides the provider and the formula. */
+interface VideoLineSource {
+  lines: readonly PriceLine[]
+  source: QuoteSource
+}
+
+function videoLineSource(params: VideoQuoteParams): VideoLineSource {
+  if (!isNil(params.lines)) {
+    return { lines: params.lines, source: 'live' }
+  }
+
+  if (!isNil(params.skus)) {
+    return { lines: parseVideoPricingSkus(params.skus).lines, source: 'live' }
+  }
+
+  return {
+    lines: parseVideoPricingSkus(params.binding.pricing.fallback).lines,
+    source: 'fallback',
+  }
+}
+
+/**
+ * One quote for either kind. The binding decides the provider and the formula.
+ */
 export function quote(params: VideoQuoteParams | ImageQuoteParams): Quote | null {
   const table = params.skus ?? params.binding.pricing.fallback
   const source = sourceOf(params.skus)
 
   if (isVideoQuote(params)) {
+    if (!isNil(params.binding.pricing.billing)) {
+      const input = videoLineSource(params)
+
+      return quoteVideoLinesInternal({
+        preset: params.preset,
+        binding: params.binding,
+        ctx: params.ctx,
+        lines: input.lines,
+        source: input.source,
+      }).quote
+    }
+
     const result = videoCost({
       preset: params.preset,
       pricing: params.binding.pricing,
@@ -127,7 +144,10 @@ function isPriced(result: Quote | null): result is Quote {
   return !isNil(result) && result.total > 0
 }
 
-/** Live quote, or the preset fallback when the table cannot price the input. */
+/**
+ * Live quote, or the preset fallback when the table cannot price the input.
+ * Live lines never fall back: a missing line stays unknown.
+ */
 export function quoteWithFallback(params: VideoQuoteParams | ImageQuoteParams): Quote | null {
   const live = quote(params)
 
@@ -135,7 +155,47 @@ export function quoteWithFallback(params: VideoQuoteParams | ImageQuoteParams): 
     return live
   }
 
+  if (isVideoQuote(params)) {
+    if (!isNil(params.binding.pricing.billing) && !isNil(params.lines)) {
+      return null
+    }
+
+    return quote({ ...params, skus: undefined, lines: undefined })
+  }
+
   return quote({ ...params, skus: undefined })
+}
+
+export function quoteVideoWithFallback(params: VideoQuoteParams): LineQuoteResult {
+  const billing = params.binding.pricing.billing
+
+  if (isNil(billing)) {
+    return { quote: quoteWithFallback(params), reason: null }
+  }
+
+  const input = videoLineSource(params)
+
+  const result = quoteVideoLinesInternal({
+    preset: params.preset,
+    binding: params.binding,
+    ctx: params.ctx,
+    lines: input.lines,
+    source: input.source,
+  })
+
+  if (!isNil(result.quote) || !isNil(params.lines) || input.source === 'fallback') {
+    return result
+  }
+
+  const fallbackLines = parseVideoPricingSkus(params.binding.pricing.fallback).lines
+
+  return quoteVideoLinesInternal({
+    preset: params.preset,
+    binding: params.binding,
+    ctx: params.ctx,
+    lines: fallbackLines,
+    source: 'fallback',
+  })
 }
 
 interface VideoCostParams {
@@ -213,48 +273,6 @@ export function imageQuoteContext(preset: ImagePreset, input: ImagePriceInput): 
     hasMask: input.hasMask,
     promptChars: input.promptChars,
   }
-}
-
-/**
- * Token pricing bills from estimated tokens, so its rate and total are estimates.
- */
-export function videoFormulaIsApproximate(pricing: PricingConfig): boolean {
-  return pricing.formula === 'videoTokens'
-}
-
-interface PricePerSecParams {
-  preset: VideoPreset
-  ctx: PriceContext
-  binding?: ProviderBinding
-  skus?: SkuTable
-}
-
-/** Per-second rate in USD, or null when the SKU is missing. */
-export function pricePerSec(params: PricePerSecParams): number | null {
-  const { preset, ctx, skus } = params
-  const binding = params.binding ?? primaryBinding(preset)
-  const table = skus ?? binding.pricing.fallback
-  const base = { preset, pricing: binding.pricing, ctx, table }
-
-  if (binding.pricing.formula === 'perSecond') {
-    return perSecondRate(base)
-  }
-
-  return videoTokenRate(base)
-}
-
-/**
- * Live per-second rate, then the preset fallback when the live SKU cannot price it.
- * A live table that lacks the key leaves the label blank, so the fallback wins.
- */
-export function pricePerSecWithFallback(params: PricePerSecParams): number | null {
-  const live = pricePerSec(params)
-
-  if (!isNil(live) || isNil(params.skus)) {
-    return live
-  }
-
-  return pricePerSec({ ...params, skus: undefined })
 }
 
 /**

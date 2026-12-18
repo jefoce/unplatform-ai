@@ -131,7 +131,7 @@ describe('unpriceable video estimate', () => {
     const preset = unpriceablePreset()
     const estimate = await estimateGeneration({ preset, input: inputFor(preset), uploads: {} })
 
-    expect(estimate).toEqual(mocks.unknown)
+    expect(estimate).toEqual({ ...mocks.unknown, reason: expect.any(String) })
   })
 
   it('refuses a submit with 409 and writes no record', async () => {

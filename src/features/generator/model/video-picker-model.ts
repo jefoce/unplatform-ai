@@ -17,7 +17,15 @@ function description(preset: VideoPreset): string {
 }
 
 function priceText(preset: VideoPreset, entry: CatalogEntry | null): string {
-  return fromPriceText(fromPrice({ kind: 'video', preset, skus: entry?.pricing?.skus }))
+  return fromPriceText(
+    fromPrice({
+      kind: 'video',
+      preset,
+      skus: entry?.pricing?.skus,
+      lines: entry?.pricing?.lines,
+      source: entry?.pricing?.source,
+    }),
+  )
 }
 
 /**

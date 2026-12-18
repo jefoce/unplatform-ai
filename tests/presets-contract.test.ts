@@ -5,6 +5,7 @@ import { aspectAllowed } from '../src/core/media/output-size'
 import { minDuration, VIDEO_PRESETS } from '../src/core/presets'
 import { primaryBinding } from '../src/core/presets/common/bindings'
 import type { VideoPreset } from '../src/core/presets/video/types'
+import { parseVideoPricingSkus } from '../src/core/pricing/lines'
 import { skuKey } from '../src/core/pricing/sku'
 
 /** Every key the preset can produce for its allowed inputs. */
@@ -70,10 +71,35 @@ describe('preset contract', () => {
     }
   })
 
-  it('has a fallback for every SKU key pricing can return', () => {
+  it('has a parsed fallback line table for every billed video preset', () => {
     for (const preset of VIDEO_PRESETS) {
+      const pricing = primaryBinding(preset).pricing
+
+      expect(pricing.billing, preset.id).toBeDefined()
+
+      if (!pricing.billing) {
+        continue
+      }
+
+      const parsed = parseVideoPricingSkus(pricing.fallback)
+
+      expect(parsed.unknownKeys, preset.id).toEqual([])
+      expect(parsed.lines.length, preset.id).toBeGreaterThan(0)
+    }
+  })
+})
+
+describe('billing preset contract', () => {
+  it('has a legacy fallback for every legacy SKU key', () => {
+    for (const preset of VIDEO_PRESETS) {
+      const pricing = primaryBinding(preset).pricing
+
+      if (pricing.billing) {
+        continue
+      }
+
       for (const key of pricingKeys(preset)) {
-        expect(primaryBinding(preset).pricing.fallback[key], `${preset.id} ${key}`).toBeDefined()
+        expect(pricing.fallback[key], `${preset.id} ${key}`).toBeDefined()
       }
     }
   })

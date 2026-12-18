@@ -5,24 +5,30 @@ import { loadLivePricing, registerLivePricing } from '@/server/pricing/live'
 import { VIDEO_PRESETS } from '../src/core/presets'
 import { primaryBinding } from '../src/core/presets/common/bindings'
 import { IMAGE_PRESETS } from '../src/core/presets/image'
+import type { VideoPreset } from '../src/core/presets/video/types'
 import {
   type ImagePriceInput,
   imageQuoteContext,
   quote,
   quoteWithFallback,
-  type VideoQuoteContext,
 } from '../src/core/pricing/quote'
+import { type VideoQuoteContext,videoQuoteContext } from '../src/core/pricing/video-context'
 
-function videoContext(): VideoQuoteContext {
-  return {
-    kind: 'video',
-    resolution: '720p',
-    aspect: '16:9',
-    audio: true,
-    hasVideoInput: false,
-    duration: 5,
-    referenceSeconds: 0,
-  }
+function videoContext(preset: VideoPreset): VideoQuoteContext {
+  return videoQuoteContext({
+    preset,
+    input: {
+      resolution: '720p',
+      aspect: '16:9',
+      quality: null,
+      audio: true,
+      duration: 5,
+      promptChars: 0,
+      references: { image: 0, video: 0, audio: 0 },
+      frameImages: 0,
+      referenceSeconds: 0,
+    },
+  })
 }
 
 function imageInput(presetId: string): ImagePriceInput {
@@ -51,7 +57,7 @@ describe('quote matrix', () => {
       const result = quote({
         preset,
         binding: primaryBinding(preset),
-        ctx: videoContext(),
+        ctx: videoContext(preset),
       })
 
       expect(result, preset.id).not.toBeNull()
@@ -81,7 +87,7 @@ describe('quote matrix', () => {
     const result = quote({
       preset,
       binding: primaryBinding(preset),
-      ctx: videoContext(),
+      ctx: videoContext(preset),
       skus: { duration_seconds_720p: 0.5 },
     })
 
@@ -118,7 +124,7 @@ describe('provider adapter', () => {
     const result = quote({
       preset,
       binding,
-      ctx: videoContext(),
+      ctx: videoContext(preset),
       skus: live.skus,
     })
 
@@ -149,7 +155,7 @@ describe('fallback quote', () => {
     const result = quoteWithFallback({
       preset,
       binding: primaryBinding(preset),
-      ctx: videoContext(),
+      ctx: videoContext(preset),
       skus: {},
     })
 
@@ -163,7 +169,7 @@ describe('fallback quote', () => {
     const result = quoteWithFallback({
       preset,
       binding: primaryBinding(preset),
-      ctx: videoContext(),
+      ctx: videoContext(preset),
       skus: { duration_seconds_720p: 0.5 },
     })
 
