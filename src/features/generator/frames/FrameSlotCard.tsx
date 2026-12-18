@@ -36,12 +36,29 @@ function disabledTitle(isDisabled: boolean, reason?: string): string | undefined
   return reason
 }
 
+function visibleFrameUpload(upload: UploadItem | undefined, isBroken: boolean): UploadItem | null {
+  if (isBroken || isNil(upload)) {
+    return null
+  }
+
+  return upload
+}
+
+function removeButtonPosition(isBroken: boolean): string {
+  if (isBroken) {
+    return 'top-1 right-1 flex'
+  }
+
+  return '-top-1.5 -right-1.5 hidden group-hover:flex pointer-coarse:flex'
+}
+
 /**
  * Visual frame slot with preview, replace and remove controls.
  */
 export function FrameSlotCard(props: FrameSlotCardProps) {
   const { label, upload, hasFrame, isBroken, isPreviewable, isDisabled } = props
   const previewLabel = isPreviewable ? `Preview ${label.toLowerCase()}` : label
+  const frameUpload = visibleFrameUpload(upload, isBroken)
 
   return (
     <div
@@ -61,9 +78,9 @@ export function FrameSlotCard(props: FrameSlotCardProps) {
           className="absolute inset-0 z-0 size-full cursor-pointer disabled:cursor-not-allowed"
         />
 
-        {!isNil(upload) && (
+        {!isNil(frameUpload) && (
           <RetryImage
-            src={thumbUrl({ ref: `uploads/${upload.id}`, w: 640 })}
+            src={thumbUrl({ ref: `uploads/${frameUpload.id}`, w: 640 })}
             alt={label}
             placeholder={
               <span className="pointer-events-none absolute inset-0 flex items-center justify-center text-fg-2">
@@ -84,7 +101,7 @@ export function FrameSlotCard(props: FrameSlotCardProps) {
           </span>
         )}
 
-        <LinkedVersionChip upload={upload} onReplace={props.onVersionReplace} />
+        {!isBroken && <LinkedVersionChip upload={upload} onReplace={props.onVersionReplace} />}
 
         {!hasFrame && (
           <>
@@ -110,9 +127,8 @@ export function FrameSlotCard(props: FrameSlotCardProps) {
           onClick={props.onRemove}
           aria-label={`Remove ${label.toLowerCase()}`}
           className={cn(
-            'absolute -top-1.5 -right-1.5 z-20 size-6 items-center justify-center rounded-full bg-solid-overlay text-fg hover:bg-stage',
-            isBroken && 'flex',
-            !isBroken && 'hidden group-hover:flex pointer-coarse:flex',
+            'absolute z-20 size-6 items-center justify-center rounded-full bg-solid-overlay text-fg hover:bg-stage',
+            removeButtonPosition(isBroken),
           )}
         >
           <X size={12} aria-hidden />

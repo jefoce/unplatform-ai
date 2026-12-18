@@ -2,7 +2,6 @@
 
 import { isNil } from 'lodash-es'
 import { Maximize2 } from 'lucide-react'
-import type { ReactNode } from 'react'
 
 import type { UploadItem } from '@/core/schemas/upload-item'
 import { cn } from '@/lib/cn'
@@ -33,25 +32,50 @@ interface ReferenceThumbBodyProps {
   onRemove?: () => void
 }
 
-/** Inner tile art for a reference: image, audio, badge, broken and preview states. */
-export function ReferenceThumbBody(props: ReferenceThumbBodyProps) {
-  const {
-    media: { audioSrc, imageSrc, videoDuration },
-    audioUpload,
-    name,
-    previewLabel,
-    isAudio,
-    isBroken,
-    isMissing,
-    isOpenable,
-    isPreviewShown,
-  } = props
+interface VisibleMedia {
+  audioSrc: string
+  audioUpload?: UploadItem
+  imageSrc: string | null
+  videoDuration: number | null
+}
 
-  let brokenPlaceholder: ReactNode
+interface VisibleMediaParams {
+  isBroken: boolean
+  media: ReferenceThumbMedia
+  audioUpload?: UploadItem
+}
 
-  if (!isMissing) {
-    brokenPlaceholder = <ReferenceBrokenOverlay isMissing={isMissing} />
+function visibleMedia(params: VisibleMediaParams): VisibleMedia {
+  const { isBroken, media, audioUpload } = params
+
+  if (isBroken) {
+    return {
+      audioSrc: media.audioSrc,
+      audioUpload: undefined,
+      imageSrc: null,
+      videoDuration: null,
+    }
   }
+
+  return {
+    audioSrc: media.audioSrc,
+    audioUpload,
+    imageSrc: media.imageSrc,
+    videoDuration: media.videoDuration,
+  }
+}
+
+/**
+ * Inner tile art for a reference: image, audio, badge, broken and preview states.
+ */
+export function ReferenceThumbBody(props: ReferenceThumbBodyProps) {
+  const { name, previewLabel, isAudio, isBroken, isMissing, isOpenable, isPreviewShown } = props
+
+  const { audioSrc, audioUpload, imageSrc, videoDuration } = visibleMedia({
+    isBroken,
+    media: props.media,
+    audioUpload: props.audioUpload,
+  })
 
   return (
     <div
@@ -65,7 +89,6 @@ export function ReferenceThumbBody(props: ReferenceThumbBodyProps) {
           src={imageSrc}
           alt={name}
           draggable={false}
-          placeholder={brokenPlaceholder}
           className="pointer-events-none absolute inset-0 size-full rounded-[inherit] bg-scrim/40 object-cover"
         />
       )}

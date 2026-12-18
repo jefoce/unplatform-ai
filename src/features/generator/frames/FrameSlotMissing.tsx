@@ -1,6 +1,5 @@
 'use client'
 
-import { AlertTriangle } from 'lucide-react'
 import type { MouseEvent } from 'react'
 
 interface FrameSlotMissingProps {
@@ -20,14 +19,18 @@ export function FrameSlotMissing(props: FrameSlotMissingProps) {
   }
 
   return (
-    <span className="pointer-events-none absolute inset-0 z-10 flex flex-col items-center justify-center gap-1 bg-danger/15 text-xs font-medium text-danger">
-      <AlertTriangle size={20} aria-hidden />
-      File missing
+    <span
+      data-broken-overlay
+      className="pointer-events-none absolute inset-0 z-10 flex flex-col items-center justify-center gap-1 bg-danger/15 px-2 text-center text-xs font-medium text-danger"
+    >
+      <span data-broken-title className="whitespace-nowrap">
+        File missing
+      </span>
       <button
         type="button"
         onClick={handleRelink}
         aria-label={`Relink ${label.toLowerCase()}`}
-        className="pointer-events-auto relative z-20 rounded-chip bg-solid-overlay px-2 py-0.5 text-3xs/tight text-fg hover:bg-stage"
+        className="pointer-events-auto relative z-20 rounded-chip bg-solid-overlay px-2 py-1 text-xxs/tight text-fg hover:bg-stage"
       >
         Relink
       </button>

@@ -10,7 +10,10 @@ import { ResolutionPopover } from '../options/ResolutionPopover'
  */
 export function SettingsRow() {
   return (
-    <div data-settings-row className="mt-2 flex gap-2">
+    <div
+      data-settings-row
+      className="mt-2 flex gap-2 [&:has(>button:nth-child(4))]:grid [&:has(>button:nth-child(4))]:grid-cols-2"
+    >
       <DurationPopover />
       <AspectRatioPopover />
       <ResolutionPopover />

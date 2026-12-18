@@ -20,28 +20,30 @@ export function ReferenceBrokenOverlay(props: ReferenceBrokenOverlayProps) {
   const title = isMissing ? 'File missing' : 'File deleted'
   const Icon = isMissing ? Link2Off : FileX
   const hasActions = !isNil(props.onRelink) || !isNil(props.onRemove)
-  const iconSize = hasActions ? 14 : 20
 
   return (
     <span
       aria-label={title}
+      data-broken-overlay
       className={cn(
-        'absolute inset-0 flex flex-col items-center justify-center gap-1 p-1',
+        'absolute inset-0 flex flex-col items-center justify-center',
         isMissing && 'bg-danger/15 text-danger',
         !isMissing && 'bg-page-2 text-fg-2',
         !hasActions && 'pointer-events-none',
       )}
     >
-      <Icon size={iconSize} aria-hidden />
+      {!hasActions && <Icon size={20} aria-hidden />}
       {hasActions && (
-        <>
-          <span className="text-3xs/tight font-medium">{title}</span>
+        <span className="flex w-full flex-col items-center gap-0.5 px-0.5">
+          <span data-broken-title className="text-xxs/tight font-medium whitespace-nowrap">
+            {title}
+          </span>
           <ReferenceBrokenActions
             label={label}
             onRelink={props.onRelink}
             onRemove={props.onRemove}
           />
-        </>
+        </span>
       )}
     </span>
   )

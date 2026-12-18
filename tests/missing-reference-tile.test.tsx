@@ -30,6 +30,8 @@ describe('missing reference tiles', () => {
     render(<ReferenceThumb upload={gone} label="Image 1" onRelink={onRelink} onRemove={onRemove} />)
 
     expect(screen.getByText('File missing')).toBeDefined()
+    expect(document.querySelector('img')).toBeNull()
+    expect(document.querySelector('[data-broken-overlay] [data-broken-title]')).not.toBeNull()
 
     fireEvent.click(screen.getByRole('button', { name: /Relink/ }))
     expect(onRelink).toHaveBeenCalledTimes(1)
@@ -55,6 +57,8 @@ describe('missing reference tiles', () => {
     )
 
     expect(screen.getByText('File missing')).toBeDefined()
+    expect(document.querySelector('img')).toBeNull()
+    expect(screen.getByRole('button', { name: 'Remove start frame' })).toBeDefined()
     fireEvent.click(screen.getByRole('button', { name: /Relink/ }))
     expect(onPress).toHaveBeenCalledTimes(1)
   })

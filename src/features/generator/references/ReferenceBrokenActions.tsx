@@ -5,7 +5,7 @@ import { isNil } from 'lodash-es'
 import { isNonEmptyString } from '@/core/guards'
 
 const ACTION_CLASSES =
-  'rounded-chip bg-solid-overlay px-1.5 py-0.5 text-3xs/tight text-fg hover:bg-stage'
+  'flex w-full items-center justify-center rounded-chip bg-solid-overlay px-1.5 py-1 text-xxs/tight text-fg hover:bg-stage'
 
 interface ReferenceBrokenActionsProps {
   label?: string
@@ -30,7 +30,7 @@ export function ReferenceBrokenActions(props: ReferenceBrokenActionsProps) {
   const hasRemove = !isNil(props.onRemove)
 
   return (
-    <span className="flex items-center gap-1">
+    <span className="flex w-full flex-col gap-0.5">
       {hasRelink && (
         <button
           type="button"
