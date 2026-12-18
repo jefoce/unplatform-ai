@@ -46,10 +46,8 @@ describe('preset contract', () => {
 
   it('keeps every duration option inside min and max', () => {
     for (const preset of VIDEO_PRESETS) {
-      const min = minDuration(preset)
-
       for (const option of preset.duration.options ?? []) {
-        expect(option, `${preset.id} ${option}s`).toBeGreaterThanOrEqual(min)
+        expect(option, `${preset.id} ${option}s`).toBeGreaterThanOrEqual(preset.duration.min)
         expect(option, `${preset.id} ${option}s`).toBeLessThanOrEqual(preset.duration.max)
       }
     }

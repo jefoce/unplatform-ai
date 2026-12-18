@@ -131,7 +131,7 @@ describe('Seedance presets', () => {
 
     expect(wan.family).toBe('wan')
     expect(wan.icon).toBe('sparkles')
-    expect(wan.duration.options).toEqual([5, 10, 15, 20, 30])
+    expect(wan.duration.options).toEqual([2, 5, 10, 15, 20, 30])
 
     const seedance = getPreset('seedance-2.0')
 

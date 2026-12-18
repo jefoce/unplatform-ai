@@ -73,7 +73,7 @@ describe('normalizeForPreset format', () => {
 
   it('resets unsupported resolution and aspect ratio', () => {
     const result = normalizeForPreset({
-      input: input({ resolution: '4K', aspectRatio: '21:9' }),
+      input: input({ resolution: '4K', aspectRatio: '9:21' }),
       preset: wan,
     })
 
