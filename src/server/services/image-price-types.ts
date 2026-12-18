@@ -1,3 +1,5 @@
+import 'server-only'
+
 import type { PriceQuote } from '@/core/pricing/types'
 import type { ImageCost } from '@/core/schemas/image-record'
 

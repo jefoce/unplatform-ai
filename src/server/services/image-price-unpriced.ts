@@ -1,3 +1,5 @@
+import 'server-only'
+
 import { imageUnitOf } from '@/core/pricing/quote'
 import type { PricingConfig } from '@/core/pricing/types'
 

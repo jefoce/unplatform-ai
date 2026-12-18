@@ -1,3 +1,5 @@
+import 'server-only'
+
 import type { ToolRecord } from '@/core/schemas/tool-record'
 
 export type ToolOutcome = 'done' | 'requeue'
