@@ -1,3 +1,4 @@
+import { PRICING_VERSION } from '@/core/constants'
 import { primaryBinding } from '@/core/presets/common/bindings'
 import type { ImagePreset } from '@/core/presets/image/types'
 import type { VideoPreset } from '@/core/presets/video/types'
@@ -104,6 +105,7 @@ export function learnedFluxRecord(preset: ImagePreset, input: ImageGenerationInp
       actualUsd: 0.03375,
       priceSource: 'live',
       billed: true,
+      pricingVersion: PRICING_VERSION,
     },
   })
 }

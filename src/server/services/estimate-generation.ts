@@ -11,23 +11,23 @@ import type { ProviderBinding } from '@/core/presets/common/binding'
 import { activeBinding, primaryBinding } from '@/core/presets/common/bindings'
 import { endpointIdFromPresetId } from '@/core/presets/custom'
 import type { VideoPreset } from '@/core/presets/video/types'
-import { calibrationScaleOf, lastVideoCalibrationRatio } from '@/core/pricing/calibration'
+import { lastVideoCalibrationActual, learnedQuoteUsd } from '@/core/pricing/calibration'
 import type { PriceLine } from '@/core/pricing/line-types'
 import { quoteWithFallback } from '@/core/pricing/quote'
 import { quoteVideoWithFallback } from '@/core/pricing/quote-fallback'
-import type { SkuTable } from '@/core/pricing/types'
+import type { Quote, SkuTable } from '@/core/pricing/types'
 import { type VideoPriceInput, videoQuoteContext } from '@/core/pricing/video-context'
 import { canonicalizePrompt, referenceSlots } from '@/core/prompt-tokens'
 import type { GenerationInput } from '@/core/schemas/generation-record'
 import { type PriceInput, validateInput, validateSettings } from '@/core/validation/video'
 
-import { isMockMode } from '../config/mock-mode'
 import { ValidationError } from '../errors'
 import { resolveRunPricing } from '../pricing/endpoints'
 import { type LivePricing, loadLivePricing } from '../pricing/live'
 import { getVideoProvider } from '../providers/registry'
 import { getActiveCount, listGenerations } from '../repos/generations'
 import { getObjectStore } from '../storage/registry'
+import { videoEstimateResult } from './estimate-result'
 import { findVideoPresetAny, getModelCatalog } from './model-catalog'
 import { loadUploads } from './uploads'
 
@@ -245,7 +245,7 @@ export async function estimateGeneration(draft: GenerationDraft): Promise<Genera
     return unknown
   }
 
-  let list = null
+  let list: Quote | null = null
 
   if (discountPct > 0) {
     list = quoteWithFallback({
@@ -256,8 +256,9 @@ export async function estimateGeneration(draft: GenerationDraft): Promise<Genera
     })
   }
 
-  const scale = calibrationScaleOf(
-    lastVideoCalibrationRatio({
+  const learnedUsd = learnedQuoteUsd(
+    estimate.total,
+    lastVideoCalibrationActual({
       preset,
       input,
       references: price.references,
@@ -267,16 +268,14 @@ export async function estimateGeneration(draft: GenerationDraft): Promise<Genera
     }),
   )
 
-  return {
-    estimatedUsd: estimate.total * scale,
-    listUsd: (list?.total ?? estimate.total) * scale,
-    pricePerSec: estimate.perUnit * scale,
-    priceSource: estimate.source,
-    discount: discountPct,
+  return videoEstimateResult({
+    estimate,
+    list,
+    learnedUsd,
+    duration: input.duration,
+    discountPct,
     referenceSeconds,
-    isApproximate: estimate.isApproximate && !isMockMode(),
-    isLearned: scale !== 1,
-  }
+  })
 }
 
 /** Live pricing for the active binding. Custom endpoints never fetch live rates. */

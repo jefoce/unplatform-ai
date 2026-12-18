@@ -73,6 +73,7 @@ function record(id: string, outputId: string, prompt = 'A cat'): ImageRecord {
     ],
     seedUsed: 1,
     cost: {
+      pricingVersion: 0,
       currency: 'USD',
       unit: 'image',
       estimatedUsd: 0,

@@ -21,6 +21,7 @@ export interface ImagePriceSignature {
   background: string | null
   count: number
   inputImages: number
+  references: number
   promptChars: number
 }
 
@@ -80,14 +81,12 @@ export function imagePriceSignature(params: ImagePriceSignatureParams): ImagePri
     background: input.background ?? preset.defaultBackground ?? null,
     count: input.count,
     inputImages: maskInputImageCount({ preset, input }),
+    references: input.references.length,
     promptChars: renderPromptForApi(input.prompt.trim(), preset).length,
   }
 }
 
-export function isSameImagePriceSignature(
-  left: ImagePriceSignature,
-  right: ImagePriceSignature,
-): boolean {
+export function isSameImageRecipe(left: ImagePriceSignature, right: ImagePriceSignature): boolean {
   return (
     left.modelId === right.modelId &&
     left.mode === right.mode &&
@@ -95,10 +94,14 @@ export function isSameImagePriceSignature(
     left.aspectRatio === right.aspectRatio &&
     left.quality === right.quality &&
     left.background === right.background &&
-    left.count === right.count &&
     left.inputImages === right.inputImages &&
+    left.references === right.references &&
     left.promptChars === right.promptChars
   )
+}
+
+function isSameImagePriceSignature(left: ImagePriceSignature, right: ImagePriceSignature): boolean {
+  return isSameImageRecipe(left, right) && left.count === right.count
 }
 
 function hasActualPrice(record: ImageRecord): boolean {

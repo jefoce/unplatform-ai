@@ -111,6 +111,7 @@ function generationRecord(
     seedUsed: null,
     favorite: false,
     cost: {
+      pricingVersion: 0,
       currency: 'USD',
       pricePerSec: null,
       priceSource: 'mock',

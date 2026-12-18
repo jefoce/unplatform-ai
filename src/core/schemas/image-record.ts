@@ -209,6 +209,11 @@ const ImageCostSchema = z.object({
   isApproximate: z.boolean().optional(),
 
   /**
+   * Pricing formula version that wrote this cost. Old records read 0.
+   */
+  pricingVersion: z.number().default(0),
+
+  /**
    * True when an uncertain call may have reached the provider.
    */
   mayHaveBeenCharged: z.boolean().optional(),

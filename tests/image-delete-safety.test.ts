@@ -112,6 +112,7 @@ function record(id: string): ImageRecord {
     outputs: [],
     seedUsed: null,
     cost: {
+      pricingVersion: 0,
       currency: 'USD',
       unit: 'image',
       estimatedUsd: 0,

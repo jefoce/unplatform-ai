@@ -8,7 +8,7 @@ import sharp from 'sharp'
 import { afterAll, afterEach, describe, expect, it, vi } from 'vitest'
 
 import type { EditStack, EditVersion } from '../src/core/schemas/edit-stack'
-import type { ImageRecord } from '../src/core/schemas/image-record'
+import { type ImageRecord, ImageRecordSchema } from '../src/core/schemas/image-record'
 import type { ToolRecord } from '../src/core/schemas/tool-record'
 import {
   RESTORE_COLOR_EXISTS_MESSAGE,
@@ -39,7 +39,7 @@ afterEach(() => {
 function imageRecord(id: string): ImageRecord {
   const now = '2026-01-01T00:00:00.000Z'
 
-  return {
+  return ImageRecordSchema.parse({
     id,
     createdAt: now,
     updatedAt: now,
@@ -67,7 +67,7 @@ function imageRecord(id: string): ImageRecord {
       priceSource: 'unknown',
       billed: false,
     },
-  }
+  })
 }
 
 function version(params: {

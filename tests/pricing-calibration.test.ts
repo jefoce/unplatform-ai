@@ -1,11 +1,12 @@
 import { describe, expect, it } from 'vitest'
 
+import { PRICING_VERSION } from '@/core/constants'
 import { getPreset } from '@/core/presets'
 import {
-  calibrationScaleOf,
   costRatioOf,
-  lastImageCalibrationRatio,
-  lastVideoCalibrationRatio,
+  lastImageCalibrationActual,
+  lastVideoCalibrationActual,
+  shouldUseLearnedPrice,
 } from '@/core/pricing/calibration'
 import type { GenerationInput, GenerationRecord } from '@/core/schemas/generation-record'
 import type { ImageGenerationInput } from '@/core/schemas/image-record'
@@ -35,6 +36,7 @@ interface FluxRecordParams {
   createdAt?: string
   estimatedUsd?: number
   actualUsd?: number
+  pricingVersion?: number
   input?: Partial<ImageGenerationInput>
 }
 
@@ -44,6 +46,7 @@ function fluxRecord(params: FluxRecordParams) {
     createdAt = '2026-12-18T04:00:00.000Z',
     estimatedUsd = 0.02,
     actualUsd = 0.03,
+    pricingVersion = PRICING_VERSION,
   } = params
 
   const preset = imagePreset('flux-3-1-image')
@@ -66,6 +69,7 @@ function fluxRecord(params: FluxRecordParams) {
       actualUsd,
       priceSource: 'live',
       billed: true,
+      pricingVersion,
     },
   })
 }
@@ -94,6 +98,7 @@ interface VideoRecordParams {
   actualUsd?: number
   input?: Partial<GenerationInput>
   referenceSeconds?: number
+  pricingVersion?: number
 }
 
 function videoRecord(params: VideoRecordParams): GenerationRecord {
@@ -102,6 +107,7 @@ function videoRecord(params: VideoRecordParams): GenerationRecord {
     createdAt = '2026-12-18T04:00:00.000Z',
     estimatedUsd = 0.5,
     actualUsd = 0.75,
+    pricingVersion = PRICING_VERSION,
   } = params
 
   const base = record(id)
@@ -122,18 +128,19 @@ function videoRecord(params: VideoRecordParams): GenerationRecord {
       estimatedUsd,
       actualUsd,
       referenceSeconds: params.referenceSeconds ?? 0,
+      pricingVersion,
     },
   }
 }
 
-describe('calibration ratio', () => {
-  it('applies ratios outside ten percent and ignores ratios inside', () => {
-    expect(calibrationScaleOf(1.5)).toBe(1.5)
-    expect(calibrationScaleOf(0.85)).toBe(0.85)
-    expect(calibrationScaleOf(0.9)).toBe(1)
-    expect(calibrationScaleOf(1.1)).toBe(1)
-    expect(calibrationScaleOf(0.95)).toBe(1)
-    expect(calibrationScaleOf(null)).toBe(1)
+describe('learned price threshold', () => {
+  it('uses the learned price only beyond ten percent from the formula', () => {
+    expect(shouldUseLearnedPrice(1.1, 1)).toBe(false)
+    expect(shouldUseLearnedPrice(0.9, 1)).toBe(false)
+    expect(shouldUseLearnedPrice(1.11, 1)).toBe(true)
+    expect(shouldUseLearnedPrice(0.89, 1)).toBe(true)
+    expect(shouldUseLearnedPrice(0.5, null)).toBe(false)
+    expect(shouldUseLearnedPrice(0.5, 0)).toBe(false)
   })
 
   it('computes cost ratios only from positive finite estimates and actuals', () => {
@@ -163,7 +170,7 @@ describe('image calibration lookup', () => {
       }),
     ]
 
-    expect(lastImageCalibrationRatio({ preset, input: wanted, records })).toBeCloseTo(1.7)
+    expect(lastImageCalibrationActual({ preset, input: wanted, records })).toBeCloseTo(0.034)
   })
 
   it('includes every price criterion in the signature', () => {
@@ -174,7 +181,6 @@ describe('image calibration lookup', () => {
       fluxRecord({ id: '00000000-0000-4000-8000-000000000311', input: { aspectRatio: '16:9' } }),
       fluxRecord({ id: '00000000-0000-4000-8000-000000000312', input: { quality: 'low' } }),
       fluxRecord({ id: '00000000-0000-4000-8000-000000000313', input: { background: 'opaque' } }),
-      fluxRecord({ id: '00000000-0000-4000-8000-000000000314', input: { count: 2 } }),
       fluxRecord({
         id: '00000000-0000-4000-8000-000000000315',
         input: { prompt: 'a longer prompt' },
@@ -183,7 +189,7 @@ describe('image calibration lookup', () => {
       fluxRecord({ id: '00000000-0000-4000-8000-000000000317', input: { resolution: '2K' } }),
     ]
 
-    expect(lastImageCalibrationRatio({ preset, input: wanted, records })).toBeNull()
+    expect(lastImageCalibrationActual({ preset, input: wanted, records })).toBeNull()
   })
 })
 
@@ -208,7 +214,7 @@ describe('video calibration lookup', () => {
     ]
 
     expect(
-      lastVideoCalibrationRatio({
+      lastVideoCalibrationActual({
         preset,
         input: videoInput(),
         references,
@@ -216,7 +222,7 @@ describe('video calibration lookup', () => {
         referenceSeconds: 0,
         records,
       }),
-    ).toBeCloseTo(1.2)
+    ).toBeCloseTo(0.6)
   })
 
   it('includes every price criterion in the signature and labels learned hints', () => {
@@ -239,7 +245,7 @@ describe('video calibration lookup', () => {
     ]
 
     expect(
-      lastVideoCalibrationRatio({
+      lastVideoCalibrationActual({
         preset,
         input: videoInput(),
         references,

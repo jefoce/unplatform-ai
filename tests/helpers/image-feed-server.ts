@@ -70,6 +70,7 @@ export function feedRecord(
     outputs: status === 'submitting' ? [] : [savedOutput(`${id}-out`, isFavorite)],
     seedUsed: null,
     cost: {
+      pricingVersion: 0,
       currency: 'USD',
       unit: 'image',
       estimatedUsd: 0,

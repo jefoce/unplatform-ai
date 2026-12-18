@@ -102,6 +102,7 @@ function imageRecord(overrides: ImageRecordOverrides = {}): ImageRecord {
     outputs: outputsOf(overrides),
     seedUsed: null,
     cost: {
+      pricingVersion: 0,
       currency: 'USD',
       unit: 'token',
       estimatedUsd: estimatedUsdOf(overrides),

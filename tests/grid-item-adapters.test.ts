@@ -54,6 +54,7 @@ function imageRecord(overrides: Partial<ImageRecord> = {}): ImageRecord {
     outputs: [savedOutput(OUTPUT_A, 0, true), savedOutput(OUTPUT_B, 1, false)],
     seedUsed: null,
     cost: {
+      pricingVersion: 0,
       currency: 'USD',
       unit: 'image',
       estimatedUsd: 0.02,

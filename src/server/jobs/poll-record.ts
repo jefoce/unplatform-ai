@@ -2,7 +2,7 @@ import 'server-only'
 
 import { isNil } from 'lodash-es'
 
-import { CUSTOM_VIDEO_MAX_WAIT_MS } from '@/core/constants'
+import { CUSTOM_VIDEO_MAX_WAIT_MS, PRICING_VERSION } from '@/core/constants'
 import { isNonEmptyString } from '@/core/guards'
 import type { GenerationRecord, JobStatus, RecordJob } from '@/core/schemas/generation-record'
 import { isGenerationActiveStatus, TERMINAL_STATUSES } from '@/core/types'
@@ -218,7 +218,12 @@ async function finishFinal(params: FinishFinalParams): Promise<void> {
 
         costed = {
           ...next,
-          cost: { ...next.cost, actualUsd: actual, billed: isBilled },
+          cost: {
+            ...next.cost,
+            actualUsd: actual,
+            billed: isBilled,
+            pricingVersion: PRICING_VERSION,
+          },
         }
       }
 
@@ -273,7 +278,12 @@ function finalizeCost(record: GenerationRecord, job: JobSnapshot): GenerationRec
 
   return {
     ...record,
-    cost: { ...record.cost, actualUsd: actual, billed: isBilled },
+    cost: {
+      ...record.cost,
+      actualUsd: actual,
+      billed: isBilled,
+      pricingVersion: PRICING_VERSION,
+    },
   }
 }
 

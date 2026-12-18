@@ -144,6 +144,7 @@ function record(id: string, status: ImageRecord['status'] = 'completed'): ImageR
     outputs: [],
     seedUsed: null,
     cost: {
+      pricingVersion: 0,
       currency: 'USD',
       unit: 'image',
       estimatedUsd: 0,

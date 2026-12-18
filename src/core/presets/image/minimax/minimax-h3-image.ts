@@ -22,9 +22,9 @@ const MINIMAX_IMAGE_BILLING = {
   inputImage: {
     billable: 'input_image',
     unit: 'token',
-    tokens: 6667,
+    tokens: 4987,
     isOptional: false,
-    approximateReason: 'MiniMax H3 Image reference tokens are an estimated 6667 per image',
+    approximateReason: 'MiniMax H3 Image reference tokens are an estimated 4987 per image',
   },
 } satisfies ImageBillingModel
 
@@ -68,18 +68,19 @@ export const MINIMAX_H3_IMAGE: ImagePreset = {
     {
       provider: 'openrouter',
       modelId: 'minimax/minimax-h3-image',
-      // $0.00003 per output token, $0.000001 image input, the live SKU.
-      // A mask run sends a source and a padded guide. Record db3ef04e on
-      // 2026-12-14 billed 0.0386 for 1120 output tokens plus two input images
-      // (its usage counter reports 4096 tokens). Each input image is about
-      // 2500 tokens, not the old flat 258.
+      // $0.0000038 per output token, $0.0000015 per image token and
+      // $0.0000023 per text token, the live SKU.
+      // Fit of four real charges: 1K 1:1 plain 0.0244, 2K 1:1 plain
+      // 0.0222, 1K 1:1 +1 ref 0.0346, 2K 9:16 +2 refs 0.03825.
+      // Fixed 4096 output and 3913 text tokens. Least squares on the two
+      // reference charges gives 4987 reference tokens (~0.00748 each).
       // Source: openrouter.ai model page, retrieved 2026-12-12 (live blocked in sandbox).
       pricing: tokenPricing({
         outputUsd: 0.0000038,
         inputImageUsd: 0.0000015,
         inputTextUsd: 0.0000023,
         outputTokenRules: [{ when: {}, tokens: 4096 }],
-        referenceTokens: 6667,
+        referenceTokens: 4987,
         billing: MINIMAX_IMAGE_BILLING,
       }),
     },

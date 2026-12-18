@@ -23,6 +23,7 @@ export interface ImageAuditRow {
   resolution: string | null
   quality: ImageQuality | null
   references: readonly string[]
+  aspectRatio?: string
 }
 
 export const IMAGE_AUDIT_ROWS: readonly ImageAuditRow[] = [
@@ -99,6 +100,16 @@ export const IMAGE_AUDIT_ROWS: readonly ImageAuditRow[] = [
     references: ['ref-1'],
   },
   {
+    name: 'MiniMax H3 Image 2K 9:16 +2 refs',
+    presetId: 'minimax-h3-image',
+    charge: 0.03825,
+    isAnchor: true,
+    resolution: '2K',
+    quality: null,
+    references: ['ref-1', 'ref-2'],
+    aspectRatio: '9:16',
+  },
+  {
     name: 'GPT Image 2.6 Flare low 1:1',
     presetId: 'gpt-image-2.6-flare',
     charge: 0.0256,
@@ -132,6 +143,7 @@ export interface ImageInputParams {
   resolution: string | null
   quality: ImageQuality | null
   references?: readonly string[]
+  aspectRatio?: string
 }
 
 export function imageGenerationInput(params: ImageInputParams): ImageGenerationInput {
@@ -141,7 +153,7 @@ export function imageGenerationInput(params: ImageInputParams): ImageGenerationI
     presetId: params.presetId,
     prompt: PROMPT_TEXT,
     count: 1,
-    aspectRatio: '1:1',
+    aspectRatio: params.aspectRatio ?? '1:1',
     resolution: params.resolution,
     quality: params.quality,
     background: null,
@@ -156,6 +168,7 @@ export function auditImageInput(row: ImageAuditRow): ImageGenerationInput {
     resolution: row.resolution,
     quality: row.quality,
     references: row.references,
+    aspectRatio: row.aspectRatio,
   })
 }
 

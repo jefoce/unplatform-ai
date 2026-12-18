@@ -9,6 +9,7 @@ import { CATALOG_UNREACHABLE_REASON } from '@/core/catalog'
 import {
   MAX_ACTIVE_JOBS,
   MAX_REQUEST_MB,
+  PRICING_VERSION,
   REQUEST_RESERVE_MB,
   SEED_MAX,
   SUBMIT_GRACE_MS,
@@ -90,6 +91,7 @@ export async function createGeneration(raw: GenerationInput): Promise<Generation
     referenceSeconds: price.referenceSeconds,
     isByok: null,
     billed: null,
+    pricingVersion: PRICING_VERSION,
   }
 
   const record: GenerationRecord = {

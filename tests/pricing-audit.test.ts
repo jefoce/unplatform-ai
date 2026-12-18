@@ -227,7 +227,7 @@ describe('no silent fallback', () => {
 })
 
 describe('calibration', () => {
-  it('applies a 1.5x learned ratio with the "Based on your last run" label', async () => {
+  it('uses a far actual charge as the learned total with the "Based on your last run" label', async () => {
     const preset = imagePreset('flux-3-1-image')
 
     const input = imageGenerationInput({
@@ -241,6 +241,7 @@ describe('calibration', () => {
     const price = await priceImage({ preset, input, promptChars: PROMPT_CHARS })
 
     expect(required(price.quote.usd, 'usd')).toBeCloseTo(0.03375, 6)
+    expect(price.quote.listUsd).toBeCloseTo(0.03375, 6)
     expect(price.quote.isLearned).toBe(true)
   })
 })

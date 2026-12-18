@@ -529,6 +529,13 @@ export const PRICE_DEBOUNCE_MS = 500
 export const PRICING_FALLBACK_TTL_MS = 5 * 60_000
 export const PRICING_LIVE_TTL_MS = 3_600_000
 
+/**
+ * Version of the pricing formula that wrote a stored cost.
+ * Version 1 is the line-based engine. Bump when a formula changes so
+ * calibration ignores actual charges from older formulas.
+ */
+export const PRICING_VERSION = 1
+
 /** Model catalog cache lifetime. Settings saves clear it. */
 export const MODEL_CATALOG_TTL_MS = 60_000
 

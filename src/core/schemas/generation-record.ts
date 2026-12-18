@@ -146,7 +146,14 @@ const GenerationCostSchema = z.object({
   estimatedUsd: z.number().nullable(),
   actualUsd: z.number().nullable(),
 
-  /** Reference video seconds billed with this run. Missing on old records. */
+  /**
+   * Pricing formula version that wrote this cost. Old records read 0.
+   */
+  pricingVersion: z.number().default(0),
+
+  /**
+   * Reference video seconds billed with this run. Missing on old records.
+   */
   referenceSeconds: z.number().optional(),
   isByok: z.boolean().nullable(),
   billed: z.boolean().nullable(),

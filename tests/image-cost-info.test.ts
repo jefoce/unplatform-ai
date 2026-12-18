@@ -54,6 +54,7 @@ function record(overrides: RecordOverrides = {}): ImageRecord {
     }),
     seedUsed: null,
     cost: {
+      pricingVersion: 0,
       currency: 'USD',
       unit: 'token',
       estimatedUsd: 0.2,

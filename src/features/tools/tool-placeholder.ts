@@ -3,6 +3,7 @@
 import { isEmpty, isNil } from 'lodash-es'
 
 import type { ToolCreateBody } from '@/core/api/tools'
+import { PRICING_VERSION } from '@/core/constants'
 import type { RecordKind, ToolItemView } from '@/core/feed/grid-item'
 import { applyFilters } from '@/core/feed/history-filters'
 import { isOneOf } from '@/core/guards'
@@ -123,7 +124,6 @@ function toolPlaceholderView(run: ToolPlaceholderRun): ToolItemView {
 
 function imagePlaceholderRecord(run: ToolPlaceholderRun, label: string): ImageRecord {
   const now = new Date().toISOString()
-  const priceSource = newToolPriceSource(run.body.engine, null)
   const estimatedUsd = run.body.engine === 'builtin' ? 0 : null
 
   return {
@@ -152,15 +152,15 @@ function imagePlaceholderRecord(run: ToolPlaceholderRun, label: string): ImageRe
       unit: 'image',
       estimatedUsd,
       actualUsd: null,
-      priceSource,
+      priceSource: newToolPriceSource(run.body.engine, null),
       billed: null,
+      pricingVersion: PRICING_VERSION,
     },
   }
 }
 
 function videoPlaceholderRecord(run: ToolPlaceholderRun, label: string): GenerationRecord {
   const now = new Date().toISOString()
-  const priceSource = newToolPriceSource(run.body.engine, null)
   const estimatedUsd = run.body.engine === 'builtin' ? 0 : null
   const startFrame = run.tab === 'frames' ? run.uploadId : null
   const references: string[] = []
@@ -196,11 +196,12 @@ function videoPlaceholderRecord(run: ToolPlaceholderRun, label: string): Generat
     cost: {
       currency: 'USD',
       pricePerSec: 0,
-      priceSource,
+      priceSource: newToolPriceSource(run.body.engine, null),
       estimatedUsd,
       actualUsd: null,
       isByok: null,
       billed: null,
+      pricingVersion: PRICING_VERSION,
     },
   }
 }

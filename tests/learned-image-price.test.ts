@@ -82,6 +82,7 @@ function fluxRecord(params: FluxRecordParams): ImageRecord {
       actualUsd,
       priceSource: 'fallback',
       billed: true,
+      pricingVersion: 0,
     },
   })
 }
@@ -116,14 +117,14 @@ afterAll(async () => {
 })
 
 describe('learned image price', () => {
-  it('keeps the SKU formula when the latest ratio is within ten percent', async () => {
+  it('ignores a record without a current pricing version', async () => {
     const preset: ImagePreset = imagePreset('flux-3-1-image')
 
     await seedRecord(
       fluxRecord({
         id: '00000000-0000-4000-8000-000000000201',
         createdAt: '2026-12-13T10:00:00.000Z',
-        actualUsd: 0.01,
+        actualUsd: 0.03375,
       }),
     )
 

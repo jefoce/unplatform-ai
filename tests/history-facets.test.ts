@@ -126,6 +126,7 @@ function videoRecord(params: VideoParams): GenerationRecord {
     seedUsed: null,
     favorite: false,
     cost: {
+      pricingVersion: 0,
       currency: 'USD',
       pricePerSec: 0,
       priceSource: 'fallback',
@@ -180,6 +181,7 @@ function imageRecord(params: ImageParams): ImageRecord {
     outputs: [],
     seedUsed: null,
     cost: {
+      pricingVersion: 0,
       currency: 'USD',
       unit: 'image',
       estimatedUsd: 0,

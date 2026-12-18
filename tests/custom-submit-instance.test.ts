@@ -94,6 +94,7 @@ function record(instanceId: string): GenerationRecord {
     seedUsed: 1,
     favorite: false,
     cost: {
+      pricingVersion: 0,
       currency: 'USD',
       pricePerSec: 0,
       priceSource: 'fallback',

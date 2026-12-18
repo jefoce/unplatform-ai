@@ -205,6 +205,7 @@ function record(): ImageRecord {
     outputs: [{ id: randomUUID(), index: 0, status: 'pending' }],
     seedUsed: null,
     cost: {
+      pricingVersion: 0,
       currency: 'USD',
       unit: 'image',
       estimatedUsd: 0,

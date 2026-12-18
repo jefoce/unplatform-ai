@@ -62,6 +62,7 @@ function seedRecord(params: { recordId: string; outputId: string; file: string }
     ],
     seedUsed: null,
     cost: {
+      pricingVersion: 0,
       currency: 'USD',
       unit: 'image',
       estimatedUsd: 0,

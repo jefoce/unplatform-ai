@@ -7,7 +7,7 @@ import type { BindingBase } from '@/core/presets/common/binding'
 import { primaryBinding } from '@/core/presets/common/bindings'
 import { endpointIdFromPresetId, isCustomPresetId } from '@/core/presets/custom'
 import type { ImagePreset } from '@/core/presets/image/types'
-import { calibrationScaleOf, lastImageCalibrationRatio } from '@/core/pricing/calibration'
+import { lastImageCalibrationActual, learnedQuoteUsd } from '@/core/pricing/calibration'
 import { imagePriceContext } from '@/core/pricing/image-context'
 import { lastActualImagePrice } from '@/core/pricing/learned'
 import type { PriceLine } from '@/core/pricing/line-types'
@@ -180,21 +180,39 @@ function pricedImage(params: PricedImageParams): ImagePrice {
     }).quote
   }
 
-  const scale = calibrationScaleOf(lastImageCalibrationRatio({ preset, input, records }))
-  const total = quote.total * scale
-  const listTotal = (list?.total ?? quote.total) * scale
+  const learnedUsd = learnedQuoteUsd(
+    quote.total,
+    lastImageCalibrationActual({ preset, input, records }),
+  )
+
+  if (!isNil(learnedUsd)) {
+    return {
+      estimatedUsd: learnedUsd,
+      priceSource: quote.source,
+      quote: {
+        usd: learnedUsd,
+        listUsd: learnedUsd,
+        discount: 0,
+        perImageUsd: learnedUsd / Math.max(input.count, 1),
+        unit: imageUnitOf(pricing),
+        isApproximate: false,
+        isLearned: true,
+        reason: quote.reason ?? reason,
+      },
+    }
+  }
 
   return {
-    estimatedUsd: total,
+    estimatedUsd: quote.total,
     priceSource: quote.source,
     quote: {
-      usd: total,
-      listUsd: listTotal,
+      usd: quote.total,
+      listUsd: list?.total ?? quote.total,
       discount,
-      perImageUsd: quote.perUnit * scale,
+      perImageUsd: quote.perUnit,
       unit: imageUnitOf(pricing),
       isApproximate: quote.isApproximate && !isMockMode(),
-      isLearned: scale !== 1,
+      isLearned: false,
       reason: quote.reason ?? reason,
     },
   }

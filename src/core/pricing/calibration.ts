@@ -1,5 +1,6 @@
 import { isEqual, isNil } from 'lodash-es'
 
+import { PRICING_VERSION } from '../constants'
 import type { MediaKindCounts } from '../media/media-types'
 import type { ImagePreset } from '../presets/image/types'
 import type { VideoPreset, VideoQuality } from '../presets/video/types'
@@ -11,10 +12,10 @@ import {
   isImageActiveStatus,
 } from '../schemas/image-record'
 import { isGenerationActiveStatus } from '../types'
-import { imagePriceSignature, isSameImagePriceSignature } from './learned'
+import { type ImagePriceSignature, imagePriceSignature, isSameImageRecipe } from './learned'
 
-const MIN_NORMAL_RATIO = 0.9
-const MAX_NORMAL_RATIO = 1.1
+const LEARNED_RELATIVE_THRESHOLD = 0.1
+const RELATIVE_EPSILON = 1e-9
 
 export interface CostLike {
   estimatedUsd: number | null
@@ -39,16 +40,43 @@ export function costRatioOf(cost: CostLike): number | null {
   return actualUsd / estimatedUsd
 }
 
-export function calibrationScaleOf(ratio: number | null): number {
-  if (isNil(ratio) || !Number.isFinite(ratio)) {
-    return 1
+function actualUsdOf(cost: CostLike): number | null {
+  const { actualUsd } = cost
+
+  if (isNil(actualUsd) || !Number.isFinite(actualUsd) || actualUsd <= 0) {
+    return null
   }
 
-  if (ratio >= MIN_NORMAL_RATIO && ratio <= MAX_NORMAL_RATIO) {
-    return 1
+  return actualUsd
+}
+
+/**
+ * Learned total to show when the formula is more than ten percent away.
+ */
+export function learnedQuoteUsd(formulaUsd: number, learnedUsd: number | null): number | null {
+  if (isNil(learnedUsd) || !shouldUseLearnedPrice(formulaUsd, learnedUsd)) {
+    return null
   }
 
-  return ratio
+  return learnedUsd
+}
+
+/**
+ * True when the formula quote is more than ten percent from the actual charge.
+ * Exactly ten percent keeps the formula quote.
+ */
+export function shouldUseLearnedPrice(formulaUsd: number, learnedUsd: number | null): boolean {
+  if (isNil(learnedUsd) || !Number.isFinite(learnedUsd) || learnedUsd <= 0) {
+    return false
+  }
+
+  if (!Number.isFinite(formulaUsd)) {
+    return false
+  }
+
+  const difference = Math.abs(formulaUsd - learnedUsd)
+
+  return difference > learnedUsd * LEARNED_RELATIVE_THRESHOLD + learnedUsd * RELATIVE_EPSILON
 }
 
 interface ImageCalibrationParams {
@@ -57,24 +85,60 @@ interface ImageCalibrationParams {
   records: readonly ImageRecord[]
 }
 
-export function lastImageCalibrationRatio(params: ImageCalibrationParams): number | null {
+interface ImageCalibrationCandidate {
+  actualUsd: number
+  count: number
+  createdAt: string
+}
+
+interface ImageCalibrationCandidateParams {
+  preset: ImagePreset
+  wanted: ImagePriceSignature
+  record: ImageRecord
+}
+
+function imageCalibrationCandidate(
+  params: ImageCalibrationCandidateParams,
+): ImageCalibrationCandidate | null {
+  const { preset, wanted, record } = params
+
+  if (
+    isImageActiveStatus(record.status) ||
+    record.preset.id !== preset.id ||
+    record.cost.pricingVersion !== PRICING_VERSION
+  ) {
+    return null
+  }
+
+  const actualUsd = actualUsdOf(record.cost)
+
+  if (isNil(actualUsd)) {
+    return null
+  }
+
+  const signature = imagePriceSignature({ preset, input: record.input })
+
+  if (!isSameImageRecipe(wanted, signature) || signature.count <= 0) {
+    return null
+  }
+
+  return { actualUsd, count: signature.count, createdAt: record.createdAt }
+}
+
+export function lastImageCalibrationActual(params: ImageCalibrationParams): number | null {
   const { preset, input, records } = params
   const wanted = imagePriceSignature({ preset, input })
-  let latest: ImageRecord | null = null
+  let latest: ImageCalibrationCandidate | null = null
 
   for (const record of records) {
-    if (isImageActiveStatus(record.status) || record.preset.id !== preset.id) {
+    const candidate = imageCalibrationCandidate({ preset, wanted, record })
+
+    if (isNil(candidate)) {
       continue
     }
 
-    const signature = imagePriceSignature({ preset, input: record.input })
-
-    if (!isSameImagePriceSignature(wanted, signature) || isNil(costRatioOf(record.cost))) {
-      continue
-    }
-
-    if (isNil(latest) || record.createdAt > latest.createdAt) {
-      latest = record
+    if (isNil(latest) || candidate.createdAt > latest.createdAt) {
+      latest = candidate
     }
   }
 
@@ -82,7 +146,7 @@ export function lastImageCalibrationRatio(params: ImageCalibrationParams): numbe
     return null
   }
 
-  return costRatioOf(latest.cost)
+  return (latest.actualUsd * wanted.count) / latest.count
 }
 
 interface VideoPriceSignature {
@@ -169,13 +233,24 @@ interface VideoCalibrationParams extends VideoPriceSignatureParams {
   records: readonly GenerationRecord[]
 }
 
-export function lastVideoCalibrationRatio(params: VideoCalibrationParams): number | null {
+export function lastVideoCalibrationActual(params: VideoCalibrationParams): number | null {
   const { preset, input, references, frameImages, referenceSeconds, records } = params
   const wanted = videoPriceSignature({ preset, input, references, frameImages, referenceSeconds })
-  let latest: GenerationRecord | null = null
+  let latest: number | null = null
+  let latestAt = ''
 
   for (const record of records) {
-    if (isGenerationActiveStatus(record.status) || record.preset.id !== preset.id) {
+    if (
+      isGenerationActiveStatus(record.status) ||
+      record.preset.id !== preset.id ||
+      record.cost.pricingVersion !== PRICING_VERSION
+    ) {
+      continue
+    }
+
+    const actualUsd = actualUsdOf(record.cost)
+
+    if (isNil(actualUsd)) {
       continue
     }
 
@@ -187,18 +262,15 @@ export function lastVideoCalibrationRatio(params: VideoCalibrationParams): numbe
       referenceSeconds: record.cost.referenceSeconds ?? 0,
     })
 
-    if (!isEqual(wanted, signature) || isNil(costRatioOf(record.cost))) {
+    if (!isEqual(wanted, signature)) {
       continue
     }
 
-    if (isNil(latest) || record.createdAt > latest.createdAt) {
-      latest = record
+    if (isNil(latest) || record.createdAt > latestAt) {
+      latest = actualUsd
+      latestAt = record.createdAt
     }
   }
 
-  if (isNil(latest)) {
-    return null
-  }
-
-  return costRatioOf(latest.cost)
+  return latest
 }

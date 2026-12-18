@@ -82,6 +82,7 @@ function failedRecord(): ImageRecord {
     outputs: [{ id: OUTPUT_ID, index: 0, status: 'failed', error: 'No' }],
     seedUsed: 123,
     cost: {
+      pricingVersion: 0,
       currency: 'USD',
       unit: 'token',
       estimatedUsd: 0.2,

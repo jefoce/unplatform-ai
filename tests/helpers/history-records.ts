@@ -40,6 +40,7 @@ export function record(options: RecordOptions): GenerationRecord {
     origin: options.origin,
     edits: options.edits,
     cost: {
+      pricingVersion: 0,
       currency: 'USD',
       pricePerSec: 0.2,
       priceSource: 'fallback',

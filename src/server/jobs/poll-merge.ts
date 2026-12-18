@@ -2,6 +2,7 @@ import 'server-only'
 
 import { isNil } from 'lodash-es'
 
+import { PRICING_VERSION } from '@/core/constants'
 import { isNonEmptyString } from '@/core/guards'
 import type { GenerationRecord, JobStatus, RecordProgress } from '@/core/schemas/generation-record'
 import { isGenerationActiveStatus } from '@/core/types'
@@ -91,6 +92,7 @@ function applyUsageCost(params: ApplyUsageCostParams): GenerationRecord {
       actualUsd: actual,
       isByok: usage.isByok ?? null,
       billed: isBilled,
+      pricingVersion: PRICING_VERSION,
     },
   }
 }

@@ -4,6 +4,7 @@ import { randomUUID } from 'node:crypto'
 
 import { isNil, sum } from 'lodash-es'
 
+import { PRICING_VERSION } from '@/core/constants'
 import { INTERRUPT_SENDING_TEXT } from '@/core/provider-errors/app'
 import type {
   ImageCost,
@@ -182,6 +183,7 @@ export function costFor(record: ImageRecord, outcomes: CallOutcome[]): ImageCost
     actualUsd,
     billed: isBilled,
     mayHaveBeenCharged: isMaybeCharged,
+    pricingVersion: PRICING_VERSION,
   }
 
   if (!isNil(usage)) {

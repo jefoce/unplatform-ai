@@ -6,7 +6,7 @@ import path from 'node:path'
 import sharp from 'sharp'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
-import type { ImageRecord } from '@/core/schemas/image-record'
+import { type ImageRecord, ImageRecordSchema } from '@/core/schemas/image-record'
 import type { ToolRecord } from '@/core/schemas/tool-record'
 import { modelMissingError } from '@/core/tools/tool-types'
 import type * as RunLocalModule from '@/server/jobs/tool-run-local'
@@ -53,7 +53,7 @@ function imageRecord(params: ImageRecordParams): ImageRecord {
   const { recordId, outputId, file, width, height } = params
   const now = new Date().toISOString()
 
-  return {
+  return ImageRecordSchema.parse({
     id: recordId,
     createdAt: now,
     updatedAt: now,
@@ -95,7 +95,7 @@ function imageRecord(params: ImageRecordParams): ImageRecord {
       priceSource: 'mock',
       billed: true,
     },
-  }
+  })
 }
 
 function toolRecord(params: ToolRecordParams): ToolRecord {

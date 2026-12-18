@@ -5,7 +5,7 @@ import { randomInt, randomUUID } from 'node:crypto'
 import { isNil } from 'lodash-es'
 
 import { CATALOG_UNREACHABLE_REASON } from '@/core/catalog'
-import { SEED_MAX, SUBMIT_GRACE_MS } from '@/core/constants'
+import { PRICING_VERSION, SEED_MAX, SUBMIT_GRACE_MS } from '@/core/constants'
 import { isNonEmptyString } from '@/core/guards'
 import { maskTransportOf } from '@/core/mask/input-images'
 import { primaryBinding } from '@/core/presets/common/bindings'
@@ -154,6 +154,7 @@ export async function createImage(params: CreateImageParams): Promise<ImageRecor
     isApproximate: price.quote.isApproximate,
     actualUsd: null,
     billed: null,
+    pricingVersion: PRICING_VERSION,
   }
 
   setPerImageUsd(cost, price.quote.perImageUsd)

@@ -6,6 +6,7 @@ import path from 'node:path'
 
 import { isNil } from 'lodash-es'
 
+import { PRICING_VERSION } from '@/core/constants'
 import { displayNameOf, isRawId } from '@/core/record-source'
 import type { EditVersion } from '@/core/schemas/edit-stack'
 import type { GenerationRecord } from '@/core/schemas/generation-record'
@@ -39,6 +40,7 @@ export const ZERO_IMAGE_COST = {
   actualUsd: 0,
   priceSource: 'local',
   billed: false,
+  pricingVersion: PRICING_VERSION,
 } as const
 
 export const ZERO_GENERATION_COST = {
@@ -49,6 +51,7 @@ export const ZERO_GENERATION_COST = {
   actualUsd: 0,
   isByok: null,
   billed: false,
+  pricingVersion: PRICING_VERSION,
 } as const
 
 /**

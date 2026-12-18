@@ -112,6 +112,7 @@ function videoGenerationRecord(recordId: string): GenerationRecord {
     seedUsed: null,
     favorite: false,
     cost: {
+      pricingVersion: 0,
       currency: 'USD',
       pricePerSec: null,
       priceSource: 'mock',
