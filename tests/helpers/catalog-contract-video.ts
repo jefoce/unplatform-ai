@@ -3,6 +3,7 @@ import { isEmpty, isEqual, isNil, uniq } from 'lodash-es'
 import { primaryBinding } from '@/core/presets/common/bindings'
 import type { VideoPreset } from '@/core/presets/video/types'
 
+import { VIDEO_PRICING_CHECKS } from './catalog-contract-pricing-video'
 import {
   type CatalogSnapshot,
   diffLists,
@@ -318,4 +319,5 @@ export const VIDEO_CONTRACT_CHECKS: readonly VideoContractCheck[] = [
   { name: 'quality', run: videoQualityViolations },
   { name: 'defaults', run: videoDefaultViolations },
   { name: 'requestBody', run: videoRequestBodyRow },
+  ...VIDEO_PRICING_CHECKS,
 ]

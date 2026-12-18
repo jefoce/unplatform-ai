@@ -127,4 +127,9 @@ export interface PriceQuote {
   isLearned: boolean
   unit: PriceUnit
   perImageUsd: number | null
+
+  /**
+   * Why an approximate or unknown quote cannot be exact.
+   */
+  reason?: string | null
 }

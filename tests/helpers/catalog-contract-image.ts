@@ -3,6 +3,7 @@ import { isEmpty, isEqual, isNil } from 'lodash-es'
 import { primaryBinding } from '@/core/presets/common/bindings'
 import type { ImagePreset } from '@/core/presets/image/types'
 
+import { IMAGE_PRICING_CHECKS } from './catalog-contract-pricing-image'
 import { collectImageBodyKeys, optionValues } from './catalog-image-body'
 import {
   type CatalogSnapshot,
@@ -322,4 +323,5 @@ export const IMAGE_CONTRACT_CHECKS: readonly ImageContractCheck[] = [
   { name: 'defaults', run: imageDefaultViolations },
   { name: 'outputParams', run: imageOutputParameterViolations },
   { name: 'params/requestBody', run: imageParamsBodyViolations },
+  ...IMAGE_PRICING_CHECKS,
 ]
