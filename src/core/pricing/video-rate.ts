@@ -6,7 +6,7 @@ import type { VideoPreset } from '../presets/video/types'
 import { perSecondRate, videoTokenRate } from './formulas'
 import type { PriceLine } from './line-types'
 import { parseVideoPricingSkus } from './lines'
-import { isVideoBillingModel, type PricingConfig, type SkuTable } from './types'
+import { hasBilling, isVideoBillingModel, type PricingConfig, type SkuTable } from './types'
 import { videoRateFromLinesInternal } from './video-calculator'
 import type { VideoQuoteContext } from './video-context'
 
@@ -25,13 +25,15 @@ export function pricePerSec(params: PricePerSecParams): number | null {
   const { preset, ctx, skus, lines } = params
   const binding = params.binding ?? primaryBinding(preset)
 
-  if (!isNil(binding.pricing.billing) && isVideoBillingModel(binding.pricing.billing)) {
+  const pricing = binding.pricing
+
+  if (hasBilling(pricing) && isVideoBillingModel(pricing.billing)) {
     let sourceLines: readonly PriceLine[]
 
     if (!isNil(lines)) {
       sourceLines = lines
     } else if (isNil(skus)) {
-      sourceLines = parseVideoPricingSkus(binding.pricing.fallback).lines
+      sourceLines = parseVideoPricingSkus(pricing.fallback).lines
     } else {
       sourceLines = parseVideoPricingSkus(skus).lines
     }
@@ -39,10 +41,14 @@ export function pricePerSec(params: PricePerSecParams): number | null {
     return videoRateFromLinesInternal({ preset, binding, ctx, lines: sourceLines }).rate
   }
 
-  const table = skus ?? binding.pricing.fallback
-  const base = { preset, pricing: binding.pricing, ctx, table }
+  if (hasBilling(pricing)) {
+    return null
+  }
 
-  if (binding.pricing.formula === 'perSecond') {
+  const table = skus ?? pricing.fallback
+  const base = { preset, pricing, ctx, table }
+
+  if (pricing.formula === 'perSecond') {
     return perSecondRate(base)
   }
 
@@ -53,8 +59,8 @@ export function pricePerSec(params: PricePerSecParams): number | null {
  * Token pricing bills from estimated tokens, so its rate and total are estimates.
  */
 export function videoFormulaIsApproximate(pricing: PricingConfig): boolean {
-  if (!isNil(pricing.billing) && isVideoBillingModel(pricing.billing)) {
-    return pricing.billing.kind === 'videoTokens'
+  if (hasBilling(pricing)) {
+    return isVideoBillingModel(pricing.billing) && pricing.billing.kind === 'videoTokens'
   }
 
   return pricing.formula === 'videoTokens'

@@ -24,7 +24,6 @@ export const SEEDREAM_5_FLASH: ImagePreset = {
       // Source: https://openrouter.ai/bytedance-seed/seedream-5-0-flash (read
       // 2026-10-30) and live /api/v1/images/models and /endpoints.
       pricing: imagePricing({
-        skuRules: [{ when: {}, key: 'output_image_base_image' }],
         fallback: {
           output_image_base_image: 0.018,
           input_image_base_image: 0,

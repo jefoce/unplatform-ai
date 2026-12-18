@@ -1,3 +1,5 @@
+import { isNil } from 'lodash-es'
+
 import type { Dict } from '../utility-types'
 import type { PriceLine } from './line-types'
 
@@ -211,14 +213,8 @@ export function isVideoBillingModel(billing: BillingModel): billing is VideoBill
   return billing.kind === 'perSecond' || billing.kind === 'videoTokens'
 }
 
-/**
- * One serializable pricing rule per binding.
- */
-export interface PricingConfig {
-  formula: PricingFormula
-  skuRules: readonly SkuRule[]
+interface PricingConfigBase {
   fallback: SkuTable
-  billing?: BillingModel
   tiers?: ResolutionTiers
   fps?: number
   tokens?: TokenConfig
@@ -230,6 +226,36 @@ export interface PricingConfig {
    * shows unknown instead of a low number.
    */
   isMaskPriceUnknown?: boolean
+}
+
+/**
+ * Billed pricing for shipped models. The billing model is authoritative.
+ */
+export interface BilledPricingConfig extends PricingConfigBase {
+  billing: BillingModel
+  formula?: never
+  skuRules?: never
+}
+
+/**
+ * Legacy pricing for custom, tool and local models without a billing model.
+ */
+export interface LegacyPricingConfig extends PricingConfigBase {
+  billing?: never
+  formula: PricingFormula
+  skuRules: readonly SkuRule[]
+}
+
+/**
+ * One serializable pricing rule per binding.
+ */
+export type PricingConfig = BilledPricingConfig | LegacyPricingConfig
+
+/**
+ * True when the pricing carries the authoritative billing model.
+ */
+export function hasBilling(pricing: PricingConfig): pricing is BilledPricingConfig {
+  return !isNil(pricing.billing)
 }
 
 export interface SkuContext {

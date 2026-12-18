@@ -8,7 +8,6 @@ import { z } from 'zod'
 import { VIDEO_PRESETS } from '../src/core/presets'
 import { primaryBinding } from '../src/core/presets/common/bindings'
 import type { VideoPreset } from '../src/core/presets/video/types'
-import { skuKey } from '../src/core/pricing/sku'
 
 const DIR =
   process.env.SAVED_CATALOG_DIR ?? path.join(process.cwd(), 'tests/fixtures/openrouter/catalog')
@@ -114,18 +113,8 @@ function compareSkus(preset: VideoPreset, model: SavedModel): void {
 
   const pricing = primaryBinding(preset).pricing
 
-  for (const resolution of preset.resolutions) {
-    for (const hasAudio of [true, false]) {
-      for (const hasVideoInput of [true, false]) {
-        const key = skuKey(pricing, { resolution, audio: hasAudio, hasVideoInput })
-
-        expect(key, `${preset.id} pricing_skus key`).not.toBe('')
-
-        expect(Object.hasOwn(model.pricing_skus, key), `${preset.id} pricing_skus.${key}`).toBe(
-          true,
-        )
-      }
-    }
+  for (const key of Object.keys(pricing.fallback)) {
+    expect(Object.hasOwn(model.pricing_skus, key), `${preset.id} pricing_skus.${key}`).toBe(true)
   }
 }
 

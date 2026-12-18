@@ -35,13 +35,6 @@ export const FLUX_3_KLEIN: ImagePreset = {
       // $0.008 at 768, $0.009 at 1K, $0.011 at 1.5K, $0.014 at 2K, $0.036 at
       // 4K. Source: live /api/v1/images/models and /endpoints, 2026-10-29.
       pricing: imagePricing({
-        skuRules: [
-          { when: { resolution: '768' }, key: 'output_image_768_image' },
-          { when: { resolution: '1K' }, key: 'output_image_1k_image' },
-          { when: { resolution: '1.5K' }, key: 'output_image_1.5k_image' },
-          { when: { resolution: '2K' }, key: 'output_image_2k_image' },
-          { when: { resolution: '4K' }, key: 'output_image_4k_image' },
-        ],
         billing: FLUX_KLEIN_BILLING,
         fallback: {
           output_image_768_image: 0.008,

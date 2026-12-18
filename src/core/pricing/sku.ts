@@ -1,6 +1,6 @@
 import { isNil } from 'lodash-es'
 
-import type { PricingConfig, SkuCondition, SkuContext, SkuRule } from './types'
+import type { LegacyPricingConfig, SkuCondition, SkuContext, SkuRule } from './types'
 
 interface MatchParams {
   condition: SkuCondition
@@ -31,7 +31,10 @@ export function matchesCondition(params: MatchParams): boolean {
   )
 }
 
-function tierOf(pricing: Pick<PricingConfig, 'tiers'>, resolution: string | undefined): string {
+function tierOf(
+  pricing: Pick<LegacyPricingConfig, 'tiers'>,
+  resolution: string | undefined,
+): string {
   if (isNil(resolution) || isNil(pricing.tiers)) {
     return ''
   }
@@ -57,7 +60,7 @@ function ruleKey(params: RuleKeyParams): string {
 
 /** Key of the first matching rule, or an empty key when none match. */
 export function skuKey(
-  pricing: Pick<PricingConfig, 'skuRules' | 'tiers'>,
+  pricing: Pick<LegacyPricingConfig, 'skuRules' | 'tiers'>,
   ctx: SkuContext,
 ): string {
   const tier = tierOf(pricing, ctx.resolution)

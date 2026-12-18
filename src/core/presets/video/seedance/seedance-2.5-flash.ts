@@ -12,11 +12,6 @@ import {
 // 480p and 24 fps that is 0.06725 / 9607.5 tokens = 0.000007 per token. Live
 // SKU data replaces the fallback once the catalog reads.
 const PRICING = videoTokenPricing({
-  skuRules: [
-    { when: { hasVideoInput: true }, key: 'video_tokens_with_video_input' },
-    { when: { audio: true }, key: 'video_tokens' },
-    { when: {}, key: 'video_tokens_without_audio' },
-  ],
   fallback: {
     video_tokens: 0.000007,
     video_tokens_without_audio: 0.000007,

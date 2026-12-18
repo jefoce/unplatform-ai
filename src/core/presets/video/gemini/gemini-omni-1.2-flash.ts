@@ -19,11 +19,6 @@ const GEMINI_BILLING = {
 } satisfies BillingModel
 
 const PRICING = videoTokenPricing({
-  skuRules: [
-    { when: { hasVideoInput: true }, key: 'video_tokens_with_video_input' },
-    { when: { audio: true }, key: 'video_tokens' },
-    { when: {}, key: 'video_tokens_without_audio' },
-  ],
   fallback: {
     duration_seconds_with_audio: 0.104256,
     duration_seconds_with_audio_360p: 0.023172,

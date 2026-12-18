@@ -22,11 +22,6 @@ export const SEEDREAM_55: ImagePreset = {
       // Snapshot 2026-12-18: 1K base $0.02, 1.5K high $0.035, 2K ultra $0.079,
       // input image $0.008.
       pricing: imagePricing({
-        skuRules: [
-          { when: { resolution: '2K' }, key: 'output_image_ultra_high_resolution_image' },
-          { when: { resolution: '1.5K' }, key: 'output_image_high_resolution_image' },
-          { when: {}, key: 'output_image_base_image' },
-        ],
         fallback: {
           output_image_base_image: 0.02,
           output_image_high_resolution_image: 0.035,

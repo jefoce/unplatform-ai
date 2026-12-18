@@ -44,12 +44,6 @@ const SIZES = {
 } as const
 
 const PRICING = videoTokenPricing({
-  skuRules: [
-    { when: { hasVideoInput: true }, key: 'video_tokens{tier}_with_video_input' },
-    { when: { hasTier: true }, key: 'video_tokens{tier}' },
-    { when: { audio: true }, key: 'video_tokens' },
-    { when: {}, key: 'video_tokens_without_audio' },
-  ],
   tiers: { '1080p': '_1080p', '4K': '_4k' },
   billing: SEEDANCE_BILLING,
   fallback: {

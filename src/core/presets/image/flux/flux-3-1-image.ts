@@ -37,20 +37,6 @@ export const FLUX_31_IMAGE: ImagePreset = {
       pricing: imagePricing({
         isMaskPriceUnknown: true,
         billing: FLUX_31_BILLING,
-        skuRules: [
-          { when: { resolution: '1K', quality: 'high' }, key: 'output_image_high_1k_image' },
-          { when: { resolution: '1K', quality: 'low' }, key: 'output_image_low_1k_image' },
-          { when: { resolution: '1.5K', quality: 'high' }, key: 'output_image_high_1.5k_image' },
-          { when: { resolution: '1.5K', quality: 'low' }, key: 'output_image_low_1.5k_image' },
-          { when: { resolution: '2K', quality: 'high' }, key: 'output_image_high_2k_image' },
-          { when: { resolution: '2K', quality: 'low' }, key: 'output_image_low_2k_image' },
-          { when: { resolution: '2.5K', quality: 'high' }, key: 'output_image_high_2.5k_image' },
-          { when: { resolution: '2.5K', quality: 'low' }, key: 'output_image_low_2.5k_image' },
-          { when: { resolution: '3.5K', quality: 'high' }, key: 'output_image_high_3.5k_image' },
-          { when: { resolution: '3.5K', quality: 'low' }, key: 'output_image_low_3.5k_image' },
-          { when: { resolution: '4K', quality: 'high' }, key: 'output_image_high_4k_image' },
-          { when: { resolution: '4K', quality: 'low' }, key: 'output_image_low_4k_image' },
-        ],
         fallback: {
           output_image_low_1k_image: 0.01125,
           'output_image_low_1.5k_image': 0.018,

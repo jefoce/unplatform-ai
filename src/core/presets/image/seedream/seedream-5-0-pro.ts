@@ -24,10 +24,6 @@ export const SEEDREAM_5_PRO: ImagePreset = {
       // /api/v1/images/models/bytedance-seed/seedream-5-0-pro/endpoints,
       // read 2026-10-30.
       pricing: imagePricing({
-        skuRules: [
-          { when: { resolution: '2K' }, key: 'output_image_high_resolution_image' },
-          { when: {}, key: 'output_image_base_image' },
-        ],
         fallback: {
           output_image_base_image: 0.045,
           output_image_high_resolution_image: 0.09,

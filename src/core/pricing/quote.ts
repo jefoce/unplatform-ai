@@ -10,7 +10,9 @@ import { quoteImageLinesInternal } from './image-calculator'
 import type { PriceLine } from './line-types'
 import { imageLineSource, videoLineSource } from './quote-lines'
 import {
+  hasBilling,
   isVideoBillingModel,
+  type LegacyPricingConfig,
   type PriceQuote,
   type PriceUnit,
   type PricingConfig,
@@ -89,24 +91,28 @@ export function quote(params: VideoQuoteParams | ImageQuoteParams): Quote | null
   const table = params.skus ?? params.binding.pricing.fallback
   const source = sourceOf(params.skus)
 
+  const pricing = params.binding.pricing
+
   if (isVideoQuote(params)) {
-    const billing = params.binding.pricing.billing
+    if (hasBilling(pricing)) {
+      if (isVideoBillingModel(pricing.billing)) {
+        const input = videoLineSource(params)
 
-    if (!isNil(billing) && isVideoBillingModel(billing)) {
-      const input = videoLineSource(params)
+        return quoteVideoLinesInternal({
+          preset: params.preset,
+          binding: params.binding,
+          ctx: params.ctx,
+          lines: input.lines,
+          source: input.source,
+        }).quote
+      }
 
-      return quoteVideoLinesInternal({
-        preset: params.preset,
-        binding: params.binding,
-        ctx: params.ctx,
-        lines: input.lines,
-        source: input.source,
-      }).quote
+      return null
     }
 
     const result = videoCost({
       preset: params.preset,
-      pricing: params.binding.pricing,
+      pricing,
       ctx: params.ctx,
       table,
     })
@@ -118,7 +124,7 @@ export function quote(params: VideoQuoteParams | ImageQuoteParams): Quote | null
     return { ...result, source }
   }
 
-  if (!isNil(params.binding.pricing.billing)) {
+  if (hasBilling(pricing)) {
     const input = imageLineSource(params)
 
     return quoteImageLinesInternal({
@@ -132,7 +138,7 @@ export function quote(params: VideoQuoteParams | ImageQuoteParams): Quote | null
 
   const result = imageCost({
     preset: params.preset,
-    pricing: params.binding.pricing,
+    pricing,
     ctx: params.ctx,
     table,
   })
@@ -160,14 +166,14 @@ export function quoteWithFallback(params: VideoQuoteParams | ImageQuoteParams): 
   }
 
   if (isVideoQuote(params)) {
-    if (!isNil(params.binding.pricing.billing) && !isNil(params.lines)) {
+    if (hasBilling(params.binding.pricing) && !isNil(params.lines)) {
       return null
     }
 
     return quote({ ...params, skus: undefined, lines: undefined })
   }
 
-  if (!isNil(params.binding.pricing.billing) && !isNil(params.lines)) {
+  if (hasBilling(params.binding.pricing) && !isNil(params.lines)) {
     return null
   }
 
@@ -176,7 +182,7 @@ export function quoteWithFallback(params: VideoQuoteParams | ImageQuoteParams): 
 
 interface VideoCostParams {
   preset: VideoPreset
-  pricing: PricingConfig
+  pricing: LegacyPricingConfig
   ctx: VideoQuoteContext
   table: SkuTable
 }
@@ -204,7 +210,7 @@ function videoCost(params: VideoCostParams) {
 
 interface ImageCostParams {
   preset: ImagePreset
-  pricing: PricingConfig
+  pricing: LegacyPricingConfig
   ctx: ImageQuoteContext
   table: SkuTable
 }
@@ -259,6 +265,14 @@ export function billableSeconds(preset: VideoPreset, duration: number): number {
 }
 
 export function imageUnitOf(pricing: PricingConfig): PriceUnit {
+  if (hasBilling(pricing)) {
+    if (!isVideoBillingModel(pricing.billing) && pricing.billing.kind === 'imageTokens') {
+      return 'token'
+    }
+
+    return 'image'
+  }
+
   if (pricing.formula === 'imageTokens') {
     return 'token'
   }
