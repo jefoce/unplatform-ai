@@ -89,6 +89,10 @@ const EXPECTED: Dict<Dict<string>> = {
     '720p|true|false': 'video_tokens',
     '720p|false|true': 'video_tokens_with_video_input',
     '720p|false|false': 'video_tokens_without_audio',
+    '1080p|true|true': 'video_tokens_with_video_input',
+    '1080p|true|false': 'video_tokens',
+    '1080p|false|true': 'video_tokens_with_video_input',
+    '1080p|false|false': 'video_tokens_without_audio',
   },
   'seedance-2.5-flash': {
     '480p|true|true': 'video_tokens_with_video_input',
