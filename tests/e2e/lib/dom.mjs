@@ -339,12 +339,25 @@ export async function countLabel(driver, label) {
   return driver.evaluate(`window.__e2e.all('[aria-label=${JSON.stringify(label)}]').length`)
 }
 
-/** Waits for the picker surface opened by the prompt bar. */
+/**
+ * Waits for the picker surface opened by the prompt bar.
+ */
 export async function waitPicker(driver) {
   await driver.waitFor(
     `window.__e2e.exists('[aria-label="Close picker"]')`,
     15_000,
     'the media picker',
+  )
+}
+
+/**
+ * Waits until Sonner removes every toast so proof captures stay clean.
+ */
+export async function waitForToastsToClear(driver) {
+  await driver.waitFor(
+    `document.querySelectorAll('[data-sonner-toast]').length === 0`,
+    15_000,
+    'the toasts to clear',
   )
 }
 

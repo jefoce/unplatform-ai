@@ -6,6 +6,7 @@ import {
   resetLocal,
   setPrompt,
   setView,
+  waitForToastsToClear,
 } from '../lib/dom.mjs'
 import { seedImage } from '../lib/server.mjs'
 import { STORAGE_KEYS } from '../lib/storage-keys.mjs'
@@ -22,6 +23,7 @@ function assert(condition, message) {
 async function captureDpr2(context, driver, name) {
   await driver.setViewport(context.width, context.height, 2)
   await driver.waitFor('window.devicePixelRatio === 2', 10_000, `the DPR 2 viewport for ${name}`)
+  await waitForToastsToClear(driver)
   const shot = await driver.captureScreenshot(`${name}-${String(context.width)}`)
 
   console.log(`# proof ${shot}`)

@@ -1,4 +1,4 @@
-import { gotoTab, openApp } from '../lib/dom.mjs'
+import { gotoTab, openApp, waitForToastsToClear } from '../lib/dom.mjs'
 
 const WAIT_MS = 30_000
 
@@ -17,8 +17,153 @@ export const globs = [
 async function captureDpr2(context, driver, name) {
   await driver.setViewport(context.width, context.height, 2)
   await driver.waitFor('window.devicePixelRatio === 2', 10_000, `the DPR 2 viewport for ${name}`)
+  await waitForToastsToClear(driver)
   console.log(`# screenshot ${await driver.captureScreenshot(`${name}-${String(context.width)}`)}`)
   await driver.setViewport(context.width, context.height, 1)
+}
+
+async function scrollPopoverToEnd(driver, marker) {
+  const reading = await driver.evaluate(`(() => {
+    const wrappers = [...document.querySelectorAll('[data-radix-popper-content-wrapper]')]
+      .filter((wrapper) => {
+        return wrapper.getClientRects().length > 0 &&
+          wrapper.querySelector('button') !== null &&
+          wrapper.innerText.includes(${JSON.stringify(marker)})
+      })
+    const wrapper = wrappers[wrappers.length - 1]
+    if (wrapper === undefined) return { isScrolled: false }
+    const content = wrapper.firstElementChild ?? wrapper
+    const scrollables = [content, ...content.querySelectorAll('*')].filter((node) => {
+      const style = getComputedStyle(node)
+      return /(auto|scroll)/u.test(style.overflowY) && node.scrollHeight > node.clientHeight + 1
+    })
+    let scrollTop = 0
+    for (const node of scrollables) {
+      node.scrollTop = node.scrollHeight
+      scrollTop = Math.max(scrollTop, node.scrollTop)
+    }
+    return { isScrolled: scrollTop > 0, scrollTop }
+  })()`)
+
+  if (!reading.isScrolled) {
+    throw new Error(`the popover containing ${JSON.stringify(marker)} did not scroll`)
+  }
+}
+
+async function waitForOptionInPopoverViewport(driver, marker, option) {
+  await driver.waitFor(
+    `(() => {
+      const wrappers = [...document.querySelectorAll('[data-radix-popper-content-wrapper]')]
+        .filter((wrapper) => {
+          return wrapper.getClientRects().length > 0 &&
+            wrapper.querySelector('button') !== null &&
+            wrapper.innerText.includes(${JSON.stringify(marker)})
+        })
+      const wrapper = wrappers[wrappers.length - 1]
+      if (wrapper === undefined) return false
+      const content = wrapper.firstElementChild ?? wrapper
+      const box = content.getBoundingClientRect()
+      const button = [...content.querySelectorAll('button')].find((node) => {
+        return node.innerText.trim() === ${JSON.stringify(option)}
+      })
+      if (button === undefined) return false
+      const rect = button.getBoundingClientRect()
+      const insideBox = rect.left >= box.left - 0.5 && rect.right <= box.right + 0.5 &&
+        rect.top >= box.top - 0.5 && rect.bottom <= box.bottom + 0.5
+      const insideViewport = rect.left >= 0 && rect.top >= 0 &&
+        rect.right <= innerWidth && rect.bottom <= innerHeight &&
+        box.left >= -0.5 && box.top >= -0.5 &&
+        box.right <= innerWidth + 0.5 && box.bottom <= innerHeight + 0.5
+      return insideBox && insideViewport && rect.width > 0 && rect.height > 0
+    })()`,
+    WAIT_MS,
+    `the ${option} option inside the ${marker} popover viewport`,
+  )
+}
+
+function assertPopoverInViewport(label, info) {
+  const { box, viewport } = info
+
+  if (
+    box.left < -0.5 ||
+    box.top < -0.5 ||
+    box.right > viewport.width + 0.5 ||
+    box.bottom > viewport.height + 0.5
+  ) {
+    throw new Error(`${label}: the popover is outside the viewport ${JSON.stringify(info)}`)
+  }
+}
+
+async function assertSelectedControlText(driver, selector, expected, label) {
+  const reading = await driver.evaluate(`(() => {
+    const button = document.querySelector(${JSON.stringify(selector)})
+    if (button === null) return null
+    const box = button.getBoundingClientRect()
+    const textNodes = [...button.childNodes].filter((node) => {
+      return node.nodeType === Node.TEXT_NODE && (node.textContent ?? '').trim() !== ''
+    })
+    const rects = textNodes.map((node) => {
+      const range = document.createRange()
+      range.selectNodeContents(node)
+      const rect = range.getBoundingClientRect()
+      return { left: rect.left, right: rect.right, top: rect.top, bottom: rect.bottom }
+    })
+    const text = textNodes.map((node) => node.textContent ?? '').join('').trim()
+    const textRect = rects.length === 0 ? null : {
+      left: Math.min(...rects.map((rect) => rect.left)),
+      right: Math.max(...rects.map((rect) => rect.right)),
+      top: Math.min(...rects.map((rect) => rect.top)),
+      bottom: Math.max(...rects.map((rect) => rect.bottom)),
+    }
+    const chevron = button.querySelector('svg')
+    const chevronRect = chevron === null ? null : (() => {
+      const rect = chevron.getBoundingClientRect()
+      return { left: rect.left, right: rect.right, top: rect.top, bottom: rect.bottom }
+    })()
+    return {
+      text,
+      clientWidth: button.clientWidth,
+      scrollWidth: button.scrollWidth,
+      box: { left: box.left, right: box.right, top: box.top, bottom: box.bottom },
+      textRect,
+      chevronRect,
+    }
+  })()`)
+
+  if (reading === null) {
+    throw new Error(`${label}: the control is missing`)
+  }
+
+  if (reading.text !== expected) {
+    throw new Error(
+      `${label}: expected ${JSON.stringify(expected)} on the control, saw ${JSON.stringify(reading.text)}`,
+    )
+  }
+
+  if (reading.scrollWidth > reading.clientWidth + 0.5) {
+    throw new Error(`${label}: the control clips its text ${JSON.stringify(reading)}`)
+  }
+
+  if (reading.textRect === null || reading.textRect.right <= reading.textRect.left) {
+    throw new Error(`${label}: the selected value text is not visible ${JSON.stringify(reading)}`)
+  }
+
+  const insideBox = (rect) => {
+    return (
+      rect.left >= reading.box.left &&
+      rect.right <= reading.box.right &&
+      rect.top >= reading.box.top &&
+      rect.bottom <= reading.box.bottom
+    )
+  }
+
+  if (!insideBox(reading.textRect)) {
+    throw new Error(`${label}: the text falls outside the control ${JSON.stringify(reading)}`)
+  }
+
+  if (reading.chevronRect !== null && !insideBox(reading.chevronRect)) {
+    throw new Error(`${label}: the chevron falls outside the control ${JSON.stringify(reading)}`)
+  }
 }
 
 async function clickAriaPrefix(driver, prefix) {
@@ -145,6 +290,9 @@ async function assertPopover(context, params) {
     expectScrollable = false,
     slider = null,
     isPrefix = false,
+    isScrollToEnd = false,
+    endOptions = [],
+    endName = null,
   } = params
 
   await clickAriaPrefix(driver, triggerPrefix)
@@ -156,16 +304,7 @@ async function assertPopover(context, params) {
     throw new Error(`${label}: the popover was not found`)
   }
 
-  const { box, viewport } = info
-
-  if (
-    box.left < -0.5 ||
-    box.top < -0.5 ||
-    box.right > viewport.width + 0.5 ||
-    box.bottom > viewport.height + 0.5
-  ) {
-    throw new Error(`${label}: the popover is outside the viewport ${JSON.stringify(info)}`)
-  }
+  assertPopoverInViewport(label, info)
 
   const optionTexts = info.texts
 
@@ -216,6 +355,28 @@ async function assertPopover(context, params) {
   }
 
   await captureDpr2(context, driver, name)
+
+  if (isScrollToEnd) {
+    if (endName === null) {
+      throw new Error(`${label}: the scroll end proof name is missing`)
+    }
+
+    await scrollPopoverToEnd(driver, marker)
+
+    for (const option of endOptions) {
+      await waitForOptionInPopoverViewport(driver, marker, option)
+    }
+
+    const endInfo = await readPopover(driver, marker)
+
+    if (endInfo.missing === true) {
+      throw new Error(`${label}: the popover closed while scrolling`)
+    }
+
+    assertPopoverInViewport(`${label} scrolled`, endInfo)
+    await captureDpr2(context, driver, endName)
+  }
+
   await closePopover(driver, triggerPrefix, marker)
 }
 
@@ -311,8 +472,15 @@ async function checkFluxVideo(context) {
   )
 
   if (!qualityLabel.includes('Quality: High')) {
-    throw new Error(`${label}: quality should default to High, saw ${JSON.stringify(qualityLabel)}`)
+    throw new Error(`${label}: the quality trigger shows ${JSON.stringify(qualityLabel)}`)
   }
+
+  await assertSelectedControlText(
+    driver,
+    '[data-settings-row] button[aria-label^="Quality:"]',
+    'Quality: High',
+    `${label} quality control`,
+  )
 
   await assertPopover(context, {
     driver,
@@ -418,6 +586,13 @@ async function checkMinimaxVideo(context) {
   const { driver } = context
 
   await selectVideoModel(context, 'minimax-h3')
+  await waitForToastsToClear(driver)
+  await assertSelectedControlText(
+    driver,
+    '[data-settings-row] button[aria-label^="Resolution "]',
+    '2K',
+    'minimax-h3 resolution control',
+  )
   await assertPopover(context, {
     driver,
     name: 'r51-video-minimax-h3-resolution',
@@ -490,6 +665,9 @@ async function checkGptImage26(context, id) {
     optionCount: 15,
     expectVisible: false,
     expectScrollable: true,
+    isScrollToEnd: true,
+    endOptions: ['3:1', '1:3'],
+    endName: `r51-image-${id}-aspect-end`,
   })
 }
 
@@ -550,6 +728,9 @@ async function checkMinimaxImage(context) {
     optionCount: 24,
     expectVisible: false,
     expectScrollable: true,
+    isScrollToEnd: true,
+    endOptions: ['Auto'],
+    endName: `r51-image-${id}-aspect-end`,
   })
 }
 

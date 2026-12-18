@@ -1,4 +1,4 @@
-import { clickLabelPrefix, openApp, resetLocal } from '../lib/dom.mjs'
+import { clickLabelPrefix, openApp, resetLocal, waitForToastsToClear } from '../lib/dom.mjs'
 import { STORAGE_KEYS } from '../lib/storage-keys.mjs'
 
 const WAIT_MS = 15_000
@@ -45,6 +45,7 @@ function engineTriggerExpression() {
 async function captureDpr2(context, driver, name) {
   await driver.setViewport(context.width, context.height, 2)
   await driver.waitFor('window.devicePixelRatio === 2', 10_000, `the DPR 2 viewport for ${name}`)
+  await waitForToastsToClear(driver)
   console.log(`# screenshot ${await driver.captureScreenshot(`${name}-${String(context.width)}`)}`)
   await driver.setViewport(context.width, context.height, 1)
 }
