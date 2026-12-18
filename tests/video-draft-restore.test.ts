@@ -52,10 +52,8 @@ describe('video draft restore notes', () => {
     const state = useGeneratorStore.getState()
 
     expect(state.audio).toBe(true)
-    expect(state.quality).toBeNull()
+    expect(state.quality).toBe('low')
 
-    expect(mocks.toast).toHaveBeenCalledWith(
-      'Audio is always on for FLUX 3.1 Video · Quality not supported by FLUX 3.1 Video',
-    )
+    expect(mocks.toast).toHaveBeenCalledWith('Audio is always on for FLUX 3.1 Video')
   })
 })
