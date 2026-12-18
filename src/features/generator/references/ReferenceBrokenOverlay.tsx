@@ -26,7 +26,7 @@ export function ReferenceBrokenOverlay(props: ReferenceBrokenOverlayProps) {
       aria-label={title}
       data-broken-overlay
       className={cn(
-        'absolute inset-0 flex flex-col items-center justify-center',
+        'absolute inset-0 flex flex-col items-center justify-center p-1',
         isMissing && 'bg-danger/15 text-danger',
         !isMissing && 'bg-page-2 text-fg-2',
         !hasActions && 'pointer-events-none',
@@ -34,8 +34,11 @@ export function ReferenceBrokenOverlay(props: ReferenceBrokenOverlayProps) {
     >
       {!hasActions && <Icon size={20} aria-hidden />}
       {hasActions && (
-        <span className="flex w-full flex-col items-center gap-0.5 px-0.5">
-          <span data-broken-title className="text-xxs/tight font-medium whitespace-nowrap">
+        <span className="flex w-full flex-col items-center gap-0.5">
+          <span
+            data-broken-title
+            className="text-xxs leading-none font-medium tracking-tighter whitespace-nowrap"
+          >
             {title}
           </span>
           <ReferenceBrokenActions

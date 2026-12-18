@@ -5,7 +5,7 @@ import { isNil } from 'lodash-es'
 import { isNonEmptyString } from '@/core/guards'
 
 const ACTION_CLASSES =
-  'flex w-full items-center justify-center rounded-chip bg-solid-overlay px-1.5 py-1 text-xxs/tight text-fg hover:bg-stage'
+  'flex w-full items-center justify-center rounded-chip bg-solid-overlay px-1.5 py-1 text-xxs leading-none text-fg hover:bg-stage'
 
 interface ReferenceBrokenActionsProps {
   label?: string

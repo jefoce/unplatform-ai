@@ -44,14 +44,6 @@ function visibleFrameUpload(upload: UploadItem | undefined, isBroken: boolean): 
   return upload
 }
 
-function removeButtonPosition(isBroken: boolean): string {
-  if (isBroken) {
-    return 'top-1 right-1 flex'
-  }
-
-  return '-top-1.5 -right-1.5 hidden group-hover:flex pointer-coarse:flex'
-}
-
 /**
  * Visual frame slot with preview, replace and remove controls.
  */
@@ -91,7 +83,9 @@ export function FrameSlotCard(props: FrameSlotCardProps) {
           />
         )}
 
-        {isBroken && <FrameSlotMissing label={label} onPress={props.onPress} />}
+        {isBroken && (
+          <FrameSlotMissing label={label} onPress={props.onPress} onRemove={props.onRemove} />
+        )}
 
         {isPreviewable && (
           <span className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center opacity-0 transition-opacity group-hover:opacity-100 pointer-coarse:opacity-100">
@@ -121,15 +115,12 @@ export function FrameSlotCard(props: FrameSlotCardProps) {
         )}
       </div>
 
-      {hasFrame && (
+      {hasFrame && !isBroken && (
         <button
           type="button"
           onClick={props.onRemove}
           aria-label={`Remove ${label.toLowerCase()}`}
-          className={cn(
-            'absolute z-20 size-6 items-center justify-center rounded-full bg-solid-overlay text-fg hover:bg-stage',
-            removeButtonPosition(isBroken),
-          )}
+          className="absolute -top-1.5 -right-1.5 z-20 hidden size-6 items-center justify-center rounded-full bg-solid-overlay text-fg group-hover:flex hover:bg-stage pointer-coarse:flex"
         >
           <X size={12} aria-hidden />
         </button>
