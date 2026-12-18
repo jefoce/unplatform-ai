@@ -19,6 +19,7 @@ import { uploadIdsForSourceRecord } from '../repos/upload-record'
 import { withLock } from '../sync/lock'
 import { forgetDownload, isDownloadQueued, queueDownload } from './download-queue'
 import { deleteRecordCascade, videoMediaRefs } from './record-cascade'
+import { assertNoPendingJobUsesRecord } from './record-delete-guard'
 import { cancelScheduledSubmit } from './submit-queue'
 import { cancelToolsForSource } from './tool-queue'
 
@@ -69,6 +70,8 @@ export function deleteGeneration(id: string): Promise<DeleteResult> {
     if (isGenerationActiveStatus(record.status) && !canCancelInGrace(record)) {
       return 'active'
     }
+
+    await assertNoPendingJobUsesRecord({ recordId: id })
 
     if (canCancelInGrace(record)) {
       cancelScheduledSubmit(id)

@@ -13,6 +13,7 @@ import type { UploadItem } from '@/core/schemas/upload-item'
 import { UploadError } from '../errors'
 import { commitFile } from '../fs/atomic-file'
 import { removeFile, removeOwnedFile, writeJsonAtomic } from '../fs/json-file'
+import { isIdLinkedUpload, resolveUploadFilePath } from '../fs/upload-link-file'
 import { uploadPaths, UPLOADS_DIR } from '../paths'
 import { forgetUpload, getUploadRecord, listUploadRecords, rememberUpload } from './upload-record'
 
@@ -212,11 +213,21 @@ async function pathExists(file: string): Promise<boolean> {
   )
 }
 
-/** A link symlink is only as alive as its target. Every other upload uses its media path. */
+/**
+ * A path link symlink is only as alive as its target.
+ * App-owned links resolve by id instead.
+ */
 export async function uploadExists(item: UploadItem): Promise<boolean> {
   const mode = item.linkMode ?? 'symlink'
+  const media = uploadPaths(item.id, item.ext).media
 
-  let check = uploadPaths(item.id, item.ext).media
+  if (isIdLinkedUpload(item)) {
+    const resolved = await resolveUploadFilePath(item)
+
+    return !isNil(resolved) && pathExists(resolved)
+  }
+
+  let check = media
 
   if (item.source === 'link' && isNonEmptyString(item.target) && mode === 'symlink') {
     check = item.target

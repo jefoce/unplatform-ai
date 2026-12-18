@@ -36,7 +36,7 @@ import {
 } from './upload-hash'
 import { isUploadBusy } from './upload-in-use'
 import { assertSupported, probe } from './upload-probe'
-import { findLinkedUpload, resolveUploadTarget } from './upload-target'
+import { findLinkedUpload, isLinkIdentityChanged, resolveUploadTarget } from './upload-target'
 
 interface CreateFileUploadParams {
   bytes: Uint8Array
@@ -49,6 +49,7 @@ interface LinkUploadParams {
   relPath?: string
   sourceRecordId?: string
   refVersionId?: string | null
+  sourceOutputId?: string
 }
 
 /** Reuses an upload with the same bytes, otherwise probes and stores them. */
@@ -84,7 +85,30 @@ export async function createFileUpload(params: CreateFileUploadParams): Promise<
   })
 }
 
-/** Links a disk file, falling back to hard link then copy, or reuses an existing link. */
+async function reuseLinkUpload(
+  existing: UploadItem,
+  params: LinkUploadParams,
+): Promise<UploadItem> {
+  if (!isLinkIdentityChanged(existing, params)) {
+    return { ...existing, missing: false }
+  }
+
+  const linked: UploadItem = {
+    ...existing,
+    sourceRecordId: params.sourceRecordId,
+    refVersionId: params.refVersionId ?? null,
+    sourceOutputId: params.sourceOutputId,
+  }
+
+  await writeJsonAtomic({ file: uploadPaths(existing.id, existing.ext).json, data: linked })
+  await rememberUpload(linked)
+
+  return { ...linked, missing: false }
+}
+
+/**
+ * Links a disk file, falling back to hard link then copy, or reuses an existing link.
+ */
 export async function createLinkUpload(params: LinkUploadParams): Promise<UploadItem> {
   const requested = await resolveUploadTarget(params)
 
@@ -109,22 +133,10 @@ export async function createLinkUpload(params: LinkUploadParams): Promise<Upload
   }
 
   const target = requested.real
-  const existing = await findLinkedUpload(target)
+  const existing = await findLinkedUpload(target, params)
 
   if (existing) {
-    if (isNil(existing.sourceRecordId) && isNonEmptyString(params.sourceRecordId)) {
-      const linked: UploadItem = {
-        ...existing,
-        sourceRecordId: params.sourceRecordId,
-        refVersionId: params.refVersionId ?? null,
-      }
-
-      await writeJsonAtomic({ file: uploadPaths(existing.id, existing.ext).json, data: linked })
-
-      return { ...linked, missing: false }
-    }
-
-    return { ...existing, missing: false }
+    return reuseLinkUpload(existing, params)
   }
 
   const size = stats.size
@@ -132,7 +144,14 @@ export async function createLinkUpload(params: LinkUploadParams): Promise<Upload
   return runWithHashLock(size, async () => {
     if (await hasSizeCandidate(size)) {
       const sha256 = await hashPathCached(target)
-      const match = await matchByHash({ sha256, size })
+
+      const match = await matchByHash({
+        sha256,
+        size,
+        sourceRecordId: params.sourceRecordId,
+        refVersionId: params.refVersionId,
+        sourceOutputId: params.sourceOutputId,
+      })
 
       if (match) {
         return match
@@ -161,6 +180,10 @@ export async function createLinkUpload(params: LinkUploadParams): Promise<Upload
     if (isNonEmptyString(params.sourceRecordId)) {
       item.sourceRecordId = params.sourceRecordId
       item.refVersionId = params.refVersionId ?? null
+
+      if (isNonEmptyString(params.sourceOutputId)) {
+        item.sourceOutputId = params.sourceOutputId
+      }
     }
 
     try {
@@ -230,7 +253,10 @@ export async function createGenerationLinkUpload(
   })
 }
 
-/** Unlinks the media path and json only. A link's target is never touched. */
+/**
+ * Unlinks the media path and json only.
+ * A link's target is never touched.
+ */
 export async function removeUpload(id: string): Promise<void> {
   if (!isUuid(id)) {
     return

@@ -9,6 +9,7 @@ import { removeEditVersionFiles } from '@/server/edits/edit-files'
 import { syncRecordEditSummary } from '@/server/edits/record-summary'
 import { HttpError } from '@/server/errors'
 import { errorResponse, zodError } from '@/server/http'
+import { assertNoPendingJobUsesRecord } from '@/server/jobs/record-delete-guard'
 import { cancelToolsForSource } from '@/server/jobs/tool-queue'
 import { readEditStack, updateEditStack } from '@/server/repos/edit-stacks'
 import { assertLocalRequest } from '@/server/request-guard'
@@ -123,6 +124,10 @@ export async function DELETE(request: Request, context: EditVersionRouteContext)
     assertDeletable({ recordId, versionId, confirm: query.data.confirm }, stack)
 
     const removed = versionsRemovedBy(stack.versions, versionId)
+
+    for (const version of removed) {
+      await assertNoPendingJobUsesRecord({ recordId, versionId: version.id })
+    }
 
     const next = await updateEditStack(recordId, (current) => {
       return removeEditVersion(current, versionId)

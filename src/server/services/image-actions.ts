@@ -7,6 +7,7 @@ import { type ImageOutput, type ImageRecord, isImageActive } from '@/core/schema
 
 import { cancelScheduledImageSubmit } from '../jobs/image-submit-queue'
 import { deleteRecordCascade, imageMediaRefs } from '../jobs/record-cascade'
+import { assertNoPendingJobUsesRecord } from '../jobs/record-delete-guard'
 import { cancelToolsForSource } from '../jobs/tool-queue'
 import { removeThumbsForRefs } from '../media/thumb-cleanup'
 import {
@@ -90,6 +91,8 @@ export async function deleteOutput(params: DeleteOutputParams): Promise<DeleteOu
       return 'not_found'
     }
 
+    await assertNoPendingJobUsesRecord({ recordId, outputId })
+
     const outputs = record.outputs.filter((item) => {
       return item.id !== outputId
     })
@@ -163,6 +166,8 @@ export async function deleteImage(id: string): Promise<DeleteImageResult> {
     if (isImageActive(record)) {
       return 'active'
     }
+
+    await assertNoPendingJobUsesRecord({ recordId: id })
 
     const attached = await attachedImagesOf(id)
 

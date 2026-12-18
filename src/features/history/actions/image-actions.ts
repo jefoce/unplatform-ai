@@ -36,6 +36,7 @@ import { platform } from '@/lib/platform'
 
 import { imageSaveRefs } from '../selection/selection-actions'
 import { type ReuseSwapNotice, showApplyNotice } from './apply-notice'
+import { pinDraftLinksForDelete } from './pin-draft-links'
 import { openToolForModel } from './reuse-tool-model'
 
 const inFlightFavorites = new Map<string, boolean>()
@@ -109,6 +110,8 @@ export async function saveImageItem(item: ImageGridItem): Promise<void> {
 
 /** Deletes one output, or the whole record when it failed before saving. */
 export async function deleteImageItem(item: ImageGridItem): Promise<void> {
+  await pinDraftLinksForDelete({ recordId: item.recordId })
+
   if (isNil(item.output)) {
     await deleteImageRecord(item.recordId)
   } else {

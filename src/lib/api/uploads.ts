@@ -137,6 +137,10 @@ export function linkAbsPath(absPath: string): Promise<UploadItem> {
   return apiPost<UploadItem>('/api/uploads/link', { absPath })
 }
 
+export function pinUpload(id: string): Promise<UploadItem> {
+  return apiPost<UploadItem>(`/api/uploads/${encodeURIComponent(id)}/pin`, {})
+}
+
 export function deleteUpload(id: string): Promise<void> {
   return apiDelete<void>(`/api/uploads/${encodeURIComponent(id)}`)
 }

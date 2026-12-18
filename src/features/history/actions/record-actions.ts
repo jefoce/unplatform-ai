@@ -36,6 +36,7 @@ import { createKeyedQueue } from '@/lib/keyed-queue'
 import { toastError } from '@/lib/notify'
 import { platform } from '@/lib/platform'
 
+import { pinDraftLinksForDelete } from './pin-draft-links'
 import { openToolForModel } from './reuse-tool-model'
 
 const inFlightFavorites = new Map<string, boolean>()
@@ -43,6 +44,7 @@ const favoriteQueue = createKeyedQueue()
 
 /** Deletes one record and refreshes every history page. */
 export async function deleteRecord(record: GenerationRecord): Promise<void> {
+  await pinDraftLinksForDelete({ recordId: record.id })
   await deleteGeneration(record.id)
   dropDeletedMaskLinks({ recordId: record.id })
   await refreshHistoryFeeds()

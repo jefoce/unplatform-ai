@@ -7,6 +7,7 @@ import { isEmpty, isNil } from 'lodash-es'
 import { isNonEmptyString } from '@/core/guards'
 import type { UploadItem } from '@/core/schemas/upload-item'
 
+import { resolveUploadFilePath } from '../fs/upload-link-file'
 import { globalState } from '../global-state'
 import { uploadPaths, UPLOADS_DIR } from '../paths'
 import { listUploadRecords, loadUploadRecord, updateUpload } from '../repos/upload-record'
@@ -28,6 +29,9 @@ interface PathHashEntry {
 interface MatchByHashParams {
   sha256: string
   size: number
+  sourceRecordId?: string
+  refVersionId?: string | null
+  sourceOutputId?: string
 }
 
 interface UploadSizeParams {
@@ -108,13 +112,21 @@ export async function matchByHash(params: MatchByHashParams): Promise<UploadItem
   for (const id of ids) {
     const record = await loadUploadRecord(id)
 
-    if (isNil(record) || !(await uploadExists(record))) {
-      ids.delete(id)
-
+    if (
+      isNil(record) ||
+      !(await uploadExists(record)) ||
+      (isNonEmptyString(params.sourceRecordId) && conflictsWithSource(record, params))
+    ) {
       continue
     }
 
     const candidate = await digestOf(record)
+
+    if (isNil(candidate)) {
+      ids.delete(id)
+
+      continue
+    }
 
     if (candidate.sha256 === sha256) {
       return { ...candidate.item, missing: false }
@@ -122,6 +134,18 @@ export async function matchByHash(params: MatchByHashParams): Promise<UploadItem
   }
 
   return null
+}
+
+function conflictsWithSource(record: UploadItem, params: MatchByHashParams): boolean {
+  if (!isNonEmptyString(record.sourceRecordId)) {
+    return false
+  }
+
+  return (
+    record.sourceRecordId !== params.sourceRecordId ||
+    (record.refVersionId ?? null) !== (params.refVersionId ?? null) ||
+    (record.sourceOutputId ?? null) !== (params.sourceOutputId ?? null)
+  )
 }
 
 /** Adds an id to its size bucket. The digest lives on the record. */
@@ -176,27 +200,22 @@ export function runWithHashLock<T>(size: number, task: () => Promise<T>): Promis
   return withLock(`uploadSize:${size}`, task)
 }
 
-async function digestOf(record: UploadItem): Promise<DigestEntry> {
+async function digestOf(record: UploadItem): Promise<DigestEntry | null> {
   if (isNonEmptyString(record.sha256)) {
     return { item: record, sha256: record.sha256 }
   }
 
-  const sha256 = await hashPathCached(mediaPathOf(record))
+  const file = await resolveUploadFilePath(record)
+
+  if (isNil(file)) {
+    return null
+  }
+
+  const sha256 = await hashPathCached(file)
 
   const saved = await updateUpload(record.id, (current) => {
     return { ...current, sha256 }
   })
 
   return { item: saved ?? { ...record, sha256 }, sha256 }
-}
-
-/** Follows a symlink target. Hard links and copies live in the media path. */
-function mediaPathOf(record: UploadItem): string {
-  const mode = record.linkMode ?? 'symlink'
-
-  if (record.source === 'link' && isNonEmptyString(record.target) && mode === 'symlink') {
-    return record.target
-  }
-
-  return uploadPaths(record.id, record.ext).media
 }

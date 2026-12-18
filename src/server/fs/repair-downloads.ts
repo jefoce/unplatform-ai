@@ -7,7 +7,8 @@ import path from 'node:path'
 import { isNil, isString } from 'lodash-es'
 
 import { EDIT_STACK_FILE_NAME } from '@/core/edits/edit-stack-types'
-import { isRecord } from '@/core/guards'
+import { isNonEmptyString, isRecord } from '@/core/guards'
+import { UploadItemSchema } from '@/core/schemas/upload-item'
 
 import {
   EDITS_DIR,
@@ -20,6 +21,7 @@ import {
 } from '../paths'
 import { renameOrKeepExisting } from './atomic-file'
 import { listJsonFileNames, writeJsonAtomic } from './json-file'
+import { resolveLinkedUploadFile } from './upload-link-file'
 
 interface DownloadsRepairResult {
   uploads: number
@@ -60,7 +62,7 @@ async function repairUploads(): Promise<number> {
       continue
     }
 
-    const target = rewriteLegacyPath(raw.target)
+    const target = await repairedUploadTarget(raw)
 
     if (!(await exists(target))) {
       continue
@@ -70,9 +72,9 @@ async function repairUploads(): Promise<number> {
       await repointUploadSymlink({ id: name.slice(0, -'.json'.length), ext: raw.ext, target })
     }
 
-    const rewritten = rewriteValue(raw)
+    const rewritten = rewriteValue({ ...raw, target })
 
-    if (rewritten.changed === 0) {
+    if (rewritten.changed === 0 && target === raw.target) {
       continue
     }
 
@@ -81,6 +83,28 @@ async function repairUploads(): Promise<number> {
   }
 
   return repaired
+}
+
+/**
+ * Prefers the dedicated file behind an app-owned upload id.
+ * Falls back to the videos path that replaces the legacy downloads folder.
+ */
+async function repairedUploadTarget(raw: Record<string, unknown>): Promise<string> {
+  const parsed = UploadItemSchema.safeParse(raw)
+
+  if (
+    parsed.success &&
+    parsed.data.source === 'link' &&
+    isNonEmptyString(parsed.data.sourceRecordId)
+  ) {
+    const resolved = await resolveLinkedUploadFile(parsed.data)
+
+    if (!isNil(resolved) && (await exists(resolved))) {
+      return resolved
+    }
+  }
+
+  return rewriteLegacyPath(String(raw.target))
 }
 
 interface RepointUploadParams {

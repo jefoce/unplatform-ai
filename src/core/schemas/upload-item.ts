@@ -33,6 +33,7 @@ export const UploadItemSchema = z.object({
   linkMode: LinkModeSchema.optional(),
   sourceRecordId: z.string().optional(),
   refVersionId: z.string().nullable().optional(),
+  sourceOutputId: z.string().optional(),
   sizeBytes: z.number(),
   sha256: z.string().optional(),
   width: z.number().optional(),
