@@ -199,7 +199,7 @@ submitting/grace -> submitting/uploading -> submitting/sending
 
 `completed` is saved only after the mp4 exists. Download failures return the record to `in_progress` and retry up to `MAX_DOWNLOAD_RETRIES`.
 
-The Generate, image and tool create routes accept an `Idempotency-Key` header. The server keeps a 10 minute in-memory map of seen keys (`src/server/services/idempotency.ts`), so a repeated POST with the same key returns 409 instead of billing twice. The map is lost on restart, so a retry after a restart is a new paid run. The client sends one key per click, and every submit path ignores a second click while its request is in flight.
+The Generate, image and tool create routes accept an `Idempotency-Key` header. The server keeps a 10 minute in-memory map of seen keys (`src/server/services/idempotency.ts`), so a repeated POST with the same key never bills twice. A repeated Generate or image submit returns 409; a repeated tool create returns the same run. The map is lost on restart, so a retry after a restart is a new paid run. The client sends one key per click, and every submit path ignores a second click while its request is in flight.
 
 For a custom endpoint, once a finished video or image result is safely saved, the app deletes it from ComfyUI. This runs only when the endpoint health reports `result_delete`, and it is best effort: a failed delete is logged once and never changes the record.
 

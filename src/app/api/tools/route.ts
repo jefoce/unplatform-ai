@@ -114,6 +114,7 @@ export async function POST(request: Request) {
 
     const saved = await withIdempotency({
       key: idempotencyKeyOf(request),
+      isReplay: true,
       run: async () => {
         const now = new Date().toISOString()
 

@@ -1,8 +1,9 @@
 import 'server-only'
 
-import { FETCH_TIMEOUTS } from '@/core/constants'
+import { CUSTOM_VIDEO_DOWNLOAD_MAX_BYTES, FETCH_TIMEOUTS } from '@/core/constants'
 import type { CustomEndpoint } from '@/core/schemas/custom-endpoint'
 
+import { readCappedBody } from '../../media/read-capped-body'
 import { customRequest, providerErrorFromResponse, requestHeaders } from './http'
 
 export interface CustomResultParams {
@@ -43,5 +44,5 @@ export async function fetchCustomResultBuffer(params: CustomResultParams): Promi
     throw await providerErrorFromResponse(res)
   }
 
-  return Buffer.from(await res.arrayBuffer())
+  return readCappedBody(res, CUSTOM_VIDEO_DOWNLOAD_MAX_BYTES)
 }
