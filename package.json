@@ -16,6 +16,7 @@
     "e2e:perf": "node tests/e2e/run.mjs --suite=perf",
     "e2e:real-upscale": "node scripts/e2e-real-upscale.mjs",
     "test": "vitest run",
+    "catalog:snapshot": "node scripts/catalog-snapshot.mjs",
     "engines:smoke": "node --expose-gc scripts/engines-smoke.mjs",
     "perf:idle": "node scripts/perf-idle.mjs",
     "perf:mask-drag": "node scripts/perf-mask-drag.mjs",
