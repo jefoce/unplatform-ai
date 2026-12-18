@@ -252,9 +252,14 @@ function checkRefDurations(params: CheckRefDurationsParams): void {
   }
 }
 
-export function validateReferences(params: ValidateWithContextParams): RuleResult {
+export interface ReferencesValidationResult extends RuleResult {
+  mentions: string[]
+}
+
+export function validateReferences(params: ValidateWithContextParams): ReferencesValidationResult {
   const { input, uploads, preset, ctx } = params
   const errors: string[] = []
+  const mentions: string[] = []
 
   if (input.tab !== 'references') {
     checkReferenceCounts({
@@ -263,7 +268,7 @@ export function validateReferences(params: ValidateWithContextParams): RuleResul
       errors,
     })
 
-    return { errors, warnings: [] }
+    return { errors, warnings: [], mentions }
   }
 
   if (
@@ -273,7 +278,7 @@ export function validateReferences(params: ValidateWithContextParams): RuleResul
   ) {
     errors.push(`References are not supported by ${preset.title}`)
 
-    return { errors, warnings: [] }
+    return { errors, warnings: [], mentions }
   }
 
   const attached = collectReferences({ input, uploads, preset, errors })
@@ -301,8 +306,11 @@ export function validateReferences(params: ValidateWithContextParams): RuleResul
   checkMaxInputPlusOutput({ input, uploads, preset, videos, videoTotal, errors })
 
   for (const slot of missingSlots(input.prompt, counts)) {
-    errors.push(issueText({ type: 'missing-slot', slot, attached: counts[slot.kind] }))
+    const text = issueText({ type: 'missing-slot', slot, attached: counts[slot.kind] })
+
+    errors.push(text)
+    mentions.push(text)
   }
 
-  return { errors, warnings: [] }
+  return { errors, warnings: [], mentions }
 }

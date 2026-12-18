@@ -18,6 +18,21 @@ interface TextIssue {
 
 export type ValidationIssue = MissingSlotIssue | TextIssue
 
+export interface ImageValidationReasons {
+  reference: string | null
+  settings: string | null
+  prompt: string | null
+  references: string | null
+  mentions: string | null
+}
+
+export interface ImageDraftDetails {
+  settingsIssues: ValidationIssue[]
+  issues: ValidationIssue[]
+  warnings: ValidationIssue[]
+  reasons: ImageValidationReasons
+}
+
 export interface ValidationResult {
   ok: boolean
   errors: string[]

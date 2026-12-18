@@ -12,7 +12,7 @@ import type {
 } from '../presets/image/types'
 import { missingSlots } from '../prompt-tokens'
 import type { ImageGenerationInput } from '../schemas/image-record'
-import type { ValidationIssue } from './common'
+import { type ImageDraftDetails, issueText, type ValidationIssue } from './common'
 import { missingReferenceText } from './references'
 
 interface ControlCheckParams<T extends string> {
@@ -190,16 +190,8 @@ interface ImageValidationParams {
   uploads?: UploadsById
 }
 
-function settingsIssuesOf(params: ImageValidationParams): ValidationIssue[] {
-  const { preset, input, uploads } = params
-  let missing: ValidationIssue[] = []
-
-  if (!isNil(uploads)) {
-    missing = missingReferenceProblems(input, uploads)
-  }
-
+function controlProblemsOf(preset: ImagePreset, input: ImageGenerationInput): ValidationIssue[] {
   return [
-    ...missing,
     ...countProblems(input.count),
     ...aspectProblems(preset, input.aspectRatio),
     ...checkControl({
@@ -214,6 +206,20 @@ function settingsIssuesOf(params: ImageValidationParams): ValidationIssue[] {
       value: input.background,
     }),
     ...complexityProblems(preset, input.complexity ?? null),
+  ]
+}
+
+function settingsIssuesOf(params: ImageValidationParams): ValidationIssue[] {
+  const { preset, input, uploads } = params
+  let missing: ValidationIssue[] = []
+
+  if (!isNil(uploads)) {
+    missing = missingReferenceProblems(input, uploads)
+  }
+
+  return [
+    ...missing,
+    ...controlProblemsOf(preset, input),
     ...referenceProblems(preset, imageReferenceCount(input)),
     ...seedProblems(preset, input.seed),
   ]
@@ -267,6 +273,51 @@ export function validateImageInput(
   input: ImageGenerationInput,
 ): ValidationIssue[] {
   return inputIssuesOf({ preset, input })
+}
+
+function reasonText(issue: ValidationIssue | undefined): string | null {
+  if (isNil(issue)) {
+    return null
+  }
+
+  return issueText(issue)
+}
+
+/**
+ * Draft issues, warnings and the first reason of each blocking kind.
+ */
+export function validateImageDraftDetails(params: ImageValidationParams): ImageDraftDetails {
+  const { preset, input, uploads } = params
+  let missing: ValidationIssue[] = []
+
+  if (!isNil(uploads)) {
+    missing = missingReferenceProblems(input, uploads)
+  }
+
+  const controls = controlProblemsOf(preset, input)
+  const referenceIssues = referenceProblems(preset, imageReferenceCount(input))
+  const seeds = seedProblems(preset, input.seed)
+  const settingsIssues = [...missing, ...controls, ...referenceIssues, ...seeds]
+  const prompt = promptProblems(preset, input.prompt)
+  const promptIssues = [...prompt.errors, ...prompt.warnings]
+  const mentions = mentionProblems(input)
+
+  return {
+    settingsIssues,
+    issues: [...settingsIssues, ...promptIssues],
+    warnings: [
+      ...prompt.warnings,
+      ...referenceCapProblems(preset, input.references.length),
+      ...mentions,
+    ],
+    reasons: {
+      reference: reasonText(missing[0]),
+      settings: reasonText(controls[0] ?? seeds[0]),
+      prompt: reasonText(promptIssues[0]),
+      references: reasonText(referenceIssues[0]),
+      mentions: reasonText(mentions[0]),
+    },
+  }
 }
 
 /**

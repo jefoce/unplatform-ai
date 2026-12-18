@@ -5,7 +5,7 @@ import { isEmpty } from 'lodash-es'
 import { useShallow } from 'zustand/react/shallow'
 
 import { getPreset } from '@/core/presets'
-import { validateInput, validateSettings } from '@/core/validation/video'
+import { validateInputDetails, validateSettings } from '@/core/validation/video'
 import { useSecrets } from '@/features/settings/use-secrets'
 import { useModelEntry } from '@/lib/api/catalog'
 import { useRemoteStatus } from '@/lib/api/remote'
@@ -59,9 +59,11 @@ export function usePanelDraft() {
     return { activeCount, remoteConfigured: isRemoteConfigured, modelStatus, modelReason }
   }, [activeCount, isRemoteConfigured, modelStatus, modelReason])
 
-  const validation = useMemo(() => {
-    return validateInput({ input, uploads: uploadsById, preset, ctx })
+  const details = useMemo(() => {
+    return validateInputDetails({ input, uploads: uploadsById, preset, ctx })
   }, [input, uploadsById, preset, ctx])
+
+  const validation = details.validation
 
   const settingsValidation = useMemo(() => {
     return validateSettings({ input, uploads: uploadsById, preset, ctx })
@@ -70,6 +72,14 @@ export function usePanelDraft() {
   return {
     validation,
     settingsValidation,
+    providerError: details.reasons.provider,
+    referenceError: details.reasons.reference,
+    settingsError: details.reasons.settings,
+    promptError: details.reasons.prompt,
+    framesError: details.reasons.frames,
+    referencesError: details.reasons.references,
+    mentionsError: details.reasons.mentions,
+    limitError: details.reasons.limit,
     isKeyMissing,
     isSecretsFailed,
     provider,

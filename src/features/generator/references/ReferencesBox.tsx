@@ -16,13 +16,14 @@ import {
   type PickerOutputCandidate,
   useMediaPickerStore,
 } from '@/features/media-picker/picker/store'
+import { acceptsReferenceDrop } from '@/features/shared/drop-reference'
 import { useUploadsById } from '@/features/shared/use-uploads-by-id'
 import { usePointerDropTarget } from '@/ui/use-pointer-drag'
 
 import { applyPickerOutput } from '../media-actions'
 import { referenceBlockReason, referenceRoom } from '../reference-rules'
 import { useGeneratorStore } from '../store/store'
-import { acceptsReferenceDrop, dropReference } from './drop-reference'
+import { dropReference } from './drop-reference'
 import { ReferencesEmpty } from './ReferencesEmpty'
 import { ReferencesGrid } from './ReferencesGrid'
 

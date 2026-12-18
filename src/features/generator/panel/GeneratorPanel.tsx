@@ -5,8 +5,10 @@ import { compact, isNil, noop } from 'lodash-es'
 import { useShallow } from 'zustand/react/shallow'
 
 import { isPriceVisibleFor } from '@/core/pricing/visibility'
+import type { FriendlyError } from '@/core/provider-errors/types'
 import { TOOL_CATALOG } from '@/core/tools/tool-catalog'
 import type { ToolKind } from '@/core/tools/tool-kind'
+import { resolveSubmitError } from '@/core/validation/submit-error'
 import { registerPickerAnchor } from '@/features/media-picker/picker/anchors'
 import { ErrorIndicator } from '@/features/shared/ErrorIndicator'
 import { useUploadsRefresh } from '@/lib/use-uploads-refresh'
@@ -15,13 +17,13 @@ import { FrameSlots } from '../frames/FrameSlots'
 import { GenerateButton } from '../generate/GenerateButton'
 import { useGenerate } from '../generate/use-generate'
 import { usePanelPrice } from '../generate/use-panel-price'
-import { useSubmitGate } from '../generate/use-submit-gate'
+import { priceReasonOf, useSubmitGate } from '../generate/use-submit-gate'
 import { useToolRunState } from '../generate/use-tool-run-state'
 import { ModelPicker } from '../model/ModelPicker'
 import { ReferencesBox } from '../references/ReferencesBox'
 import { useGeneratorStore } from '../store/store'
 import { ModeTabs } from './ModeTabs'
-import { errorTextForButton, panelError } from './panel-error'
+import { errorTextForButton } from './panel-error'
 import { PanelHeader } from './PanelHeader'
 import { PanelPrompt } from './PanelPrompt'
 import { SettingsRow } from './SettingsRow'
@@ -61,6 +63,30 @@ function toolRunLabel(toolKind: ToolKind | null): string {
 
 function isPanelReady(draft: PanelDraft): boolean {
   return draft.validation.ok && draft.provider.isReady && !draft.isSecretsFailed
+}
+
+interface PanelSubmitErrorParams {
+  draft: PanelDraft
+  gateReason: string | null
+  submitError: FriendlyError | null
+}
+
+function panelSubmitError(params: PanelSubmitErrorParams) {
+  const { draft, gateReason, submitError } = params
+
+  return resolveSubmitError({
+    provider: draft.provider.reason ?? draft.providerError,
+    reference: draft.referenceError,
+    settings: draft.settingsError,
+    prompt: draft.promptError,
+    frames: draft.framesError,
+    references: draft.referencesError,
+    mentions: draft.mentionsError,
+    mask: null,
+    limit: draft.limitError,
+    price: priceReasonOf(gateReason),
+    submit: submitError,
+  })
 }
 
 /** Left generate panel: tabs, prompt, settings, warnings, generate. */
@@ -109,10 +135,9 @@ export function GeneratorPanel() {
     canSubmit: gate.canSubmit,
   })
 
-  const error = panelError({
-    validationError: draft.validation.errors[0],
-    providerReason: draft.provider.reason,
-    priceReason: gate.reason,
+  const error = panelSubmitError({
+    draft,
+    gateReason: gate.reason,
     submitError,
   })
 

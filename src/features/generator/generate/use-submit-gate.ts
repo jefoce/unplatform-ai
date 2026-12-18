@@ -26,6 +26,14 @@ export function isPriceReason(reason: string | null): boolean {
   return reason === PRICE_LOADING_REASON || reason === PRICE_UNAVAILABLE_REASON
 }
 
+export function priceReasonOf(reason: string | null): string | null {
+  if (!isPriceReason(reason)) {
+    return null
+  }
+
+  return reason
+}
+
 function gateReason(params: SubmitGateParams): string | null {
   const { isValid, isReady, isAtLimit, isPriceLoading, price, isPriceUnknown, limitMessage } =
     params

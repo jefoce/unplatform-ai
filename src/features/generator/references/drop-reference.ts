@@ -11,13 +11,6 @@ import { linkRecordReference } from '../record-input'
 import { useGeneratorStore } from '../store/store'
 
 /**
- * Accepts a history record or a picker tile.
- */
-export function acceptsReferenceDrop(payload: unknown): boolean {
-  return isHistoryRecordDrag(payload) || isMediaDragPayload(payload)
-}
-
-/**
  * Adds a dropped history record or picker tile as a reference.
  */
 export function dropReference(payload: unknown): void {

@@ -6,14 +6,10 @@ import { useShallow } from 'zustand/react/shallow'
 
 import { IMAGE_MAX_ACTIVE } from '@/core/constants'
 import { isPriceVisibleFor } from '@/core/pricing/visibility'
-import type { FriendlyError } from '@/core/provider-errors/types'
-import {
-  imageWarnings,
-  validateImageDraftSettings,
-  validateImagePrompt,
-} from '@/core/validation/image'
+import { validateImageDraftDetails } from '@/core/validation/image'
+import { resolveSubmitError } from '@/core/validation/submit-error'
 import { GenerateButton } from '@/features/generator/generate/GenerateButton'
-import { isPriceReason, useSubmitGate } from '@/features/generator/generate/use-submit-gate'
+import { priceReasonOf, useSubmitGate } from '@/features/generator/generate/use-submit-gate'
 import { useProviderReady } from '@/features/generator/use-provider-ready'
 import { registerPickerAnchor } from '@/features/media-picker/picker/anchors'
 import { ErrorIndicator } from '@/features/shared/ErrorIndicator'
@@ -26,7 +22,6 @@ import {
   maskBlockReason,
   maskCountBlock,
   maskReferenceIds,
-  promptError,
 } from './image-prompt-bar-rules'
 import { ImagePromptControls } from './ImagePromptControls'
 import { ImageReferences } from './ImageReferences'
@@ -42,30 +37,6 @@ import { useMaskPrimaryRequest } from './use-mask-primary-request'
 
 interface GenerateImagePromptBarProps {
   activeCount: number
-}
-
-interface PromptBarErrorParams {
-  promptReason?: string
-  gateReason: string | null
-  submissionError: FriendlyError | null | undefined
-}
-
-function promptBarError(params: PromptBarErrorParams): ErrorIndicatorMessage | undefined {
-  const { promptReason, gateReason, submissionError } = params
-
-  if (!isNil(promptReason)) {
-    return promptReason
-  }
-
-  if (!isNil(gateReason) && isPriceReason(gateReason)) {
-    return gateReason
-  }
-
-  if (!isNil(submissionError)) {
-    return submissionError
-  }
-
-  return undefined
 }
 
 function buttonErrorOf(error: ErrorIndicatorMessage | undefined): string | undefined {
@@ -137,15 +108,8 @@ export function GenerateImagePromptBar(props: GenerateImagePromptBarProps) {
   const preset = currentImagePreset(draft.presetId)
   const input = { ...draft }
 
-  const settingsIssues = validateImageDraftSettings({ preset, input, uploads: uploadsById })
-  const issues = [...settingsIssues, ...validateImagePrompt(preset, input.prompt)]
-  const warnings = imageWarnings(preset, input)
-
-  const blocking = issues.filter((issue) => {
-    return !warnings.some((warning) => {
-      return warning.type === 'text' && issue.type === 'text' && warning.text === issue.text
-    })
-  })
+  const details = validateImageDraftDetails({ preset, input, uploads: uploadsById })
+  const { issues, settingsIssues, warnings } = details
 
   const provider = useProviderReady(draft.presetId, 'image')
   const entry = useModelEntry(draft.presetId)
@@ -174,16 +138,7 @@ export function GenerateImagePromptBar(props: GenerateImagePromptBarProps) {
 
   const isDisabled = isBlocked
   const isSettingsValid = settingsIssues.length === 0
-  const [first] = blocking.length > 0 ? blocking : warnings
   const limitMessage = `${IMAGE_MAX_ACTIVE} images already generating. Wait for one to finish.`
-
-  const promptReason = promptError({
-    providerReason: provider.reason,
-    issue: first,
-    isAtLimit,
-    limitMessage,
-    countBlock: maskBlock,
-  })
 
   const estimate = useImageEstimate(isSettingsValid && !provider.isEndpointChecking)
   const isPriceVisible = isPriceVisibleFor(entry, estimate.usd)
@@ -200,11 +155,20 @@ export function GenerateImagePromptBar(props: GenerateImagePromptBarProps) {
   })
 
   const submission = useImageSubmit({ canSubmit: gate.canSubmit })
+  const limitReason = isAtLimit ? limitMessage : null
 
-  const error = promptBarError({
-    promptReason,
-    gateReason: gate.reason,
-    submissionError: submission.error,
+  const error = resolveSubmitError({
+    provider: provider.reason,
+    reference: details.reasons.reference,
+    settings: details.reasons.settings,
+    prompt: details.reasons.prompt,
+    frames: null,
+    references: details.reasons.references,
+    mentions: details.reasons.mentions,
+    mask: maskBlock,
+    limit: limitReason,
+    price: priceReasonOf(gate.reason),
+    submit: submission.error,
   })
 
   const buttonError = buttonErrorOf(error)

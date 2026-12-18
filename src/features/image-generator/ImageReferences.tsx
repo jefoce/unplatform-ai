@@ -5,11 +5,11 @@ import { isNil } from 'lodash-es'
 
 import type { UploadsById } from '@/core/api/uploads'
 import type { MaskArea } from '@/core/mask/areas'
-import { isMediaDragPayload } from '@/core/media/drag-payload'
 import { canCarryAlpha } from '@/core/media/media-kinds'
 import type { UploadItem } from '@/core/schemas/upload-item'
 import { MaskLinkedRefs } from '@/features/generator/references/MaskLinkedRefs'
 import { MaskReferenceCard } from '@/features/generator/references/MaskReferenceCard'
+import { acceptsReferenceDrop } from '@/features/shared/drop-reference'
 import {
   type MaskEditorOpenRequest,
   type MaskEditorRef,
@@ -206,7 +206,7 @@ export function ImageReferences(props: ImageReferencesProps) {
 
   usePointerDropTarget({
     ref: rowRef,
-    accepts: isMediaDragPayload,
+    accepts: acceptsReferenceDrop,
     onDrop: dropImageReference,
   })
 
