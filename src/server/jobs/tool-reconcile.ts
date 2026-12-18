@@ -6,7 +6,7 @@ import path from 'node:path'
 import { isNil, last } from 'lodash-es'
 
 import { isOneOf } from '@/core/guards'
-import { isRecordSource, type ToolRecord, type ToolRecordOutput } from '@/core/schemas/tool-record'
+import { isRecordSource, type ToolRecord } from '@/core/schemas/tool-record'
 import { TOOL_APP_CLOSED_REASON, TOOL_STOPPED_MESSAGE } from '@/core/tools/tool-types'
 
 import { removeEditVersionFiles } from '../edits/edit-files'
@@ -16,11 +16,10 @@ import { deleteEditStack, readEditStack, saveEditStack } from '../repos/edit-sta
 import { getTool, listTools, updateTool } from '../repos/tools'
 import { withLock } from '../sync/lock'
 import { toolRunId } from '../tools/common'
-import { createToolItem } from './tool-new-item'
 import { isRemoteToolOutput, resolveToolOutputFile } from './tool-output-files'
 import { startTool } from './tool-queue'
-import { writeRemoteRunVersion } from './tool-remote-version'
 import { runScratchDirPath, runTempDirPath } from './tool-run-outputs'
+import { completeRunVersionSaving, completeToolItemSaving } from './tool-saving'
 
 export type ToolRestartAction = 'start' | 'cancel' | 'resume' | 'recheck' | 'fail' | 'none'
 
@@ -207,34 +206,13 @@ export async function completeSaving(id: string): Promise<void> {
     return
   }
 
-  const item = await createToolItem(record)
-  let versionOutputs: ToolRecordOutput[] | null = null
+  if (record.destination === 'new-item') {
+    await completeToolItemSaving({ id, record })
 
-  if (isNil(item)) {
-    versionOutputs = await writeRemoteRunVersion({ record })
+    return
   }
 
-  await updateTool(id, (current) => {
-    if (current.status !== 'saving') {
-      return null
-    }
-
-    let outputs = current.outputs
-
-    if (!isNil(item)) {
-      outputs = [item.output]
-    } else if (!isNil(versionOutputs)) {
-      outputs = versionOutputs
-    }
-
-    return {
-      ...current,
-      status: 'completed',
-      progress: 100,
-      savedAs: item?.recordId ?? current.savedAs,
-      outputs,
-    }
-  })
+  await completeRunVersionSaving({ id, record })
 }
 
 /**
