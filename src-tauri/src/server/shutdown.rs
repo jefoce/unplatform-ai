@@ -38,6 +38,7 @@ pub(crate) struct Pending {
     image_sending: u32,
     uploading: u32,
     grace: u32,
+    tools: u32,
 }
 
 impl Pending {
@@ -53,6 +54,7 @@ impl Pending {
             image_sending: health.image_sending,
             uploading: health.uploading,
             grace: health.grace,
+            tools: health.tools,
         }
     }
 
@@ -64,11 +66,12 @@ impl Pending {
             + self.image_sending
             + self.uploading
             + self.grace
+            + self.tools
             > 0
     }
 
     pub(crate) fn needs_wait(&self) -> bool {
-        self.sending + self.image_sending + self.downloading > 0
+        self.sending + self.image_sending + self.downloading + self.tools > 0
     }
 
     /// A confirmed quit waits only for sends. Downloads resume next launch.
@@ -89,10 +92,19 @@ impl Pending {
 
 /// Dialog title that names the kinds still running.
 fn quit_title(pending: &Pending) -> &'static str {
-    match (pending.has_videos(), pending.image_sending > 0) {
-        (true, true) => "Videos and images still in progress",
-        (false, true) => "Images still in progress",
-        _ => "Videos still in progress",
+    match (
+        pending.has_videos(),
+        pending.image_sending > 0,
+        pending.tools > 0,
+    ) {
+        (true, true, true) => "Videos, images and tools still in progress",
+        (true, true, false) => "Videos and images still in progress",
+        (true, false, true) => "Videos and tools still in progress",
+        (true, false, false) => "Videos still in progress",
+        (false, true, true) => "Images and tools still in progress",
+        (false, true, false) => "Images still in progress",
+        (false, false, true) => "Tools still in progress",
+        (false, false, false) => "Videos still in progress",
     }
 }
 
@@ -173,6 +185,7 @@ fn still_running_line(health: Option<&Health>) -> Option<String> {
         ("image sending", health.image_sending),
         ("uploading", health.uploading),
         ("grace", health.grace),
+        ("tools", health.tools),
     ];
     let parts: Vec<String> = groups
         .into_iter()
@@ -250,6 +263,11 @@ fn guard_text(pending: &Pending) -> String {
             pending.image_sending,
             "1 image request is still generating. If you quit now, it may be charged and lost.",
             "{} image requests are still generating. If you quit now, they may be charged and lost.",
+        ),
+        group(
+            pending.tools,
+            "1 tool is still running. Quitting cancels it before the app exits.",
+            "{} tools are still running. Quitting cancels them before the app exits.",
         ),
         group(
             pending.uploading,
@@ -411,6 +429,27 @@ mod tests {
             "imageSending": 1,
             "uploading": 0,
             "grace": 0,
+            "tools": 0,
+            "rssMb": 120
+        });
+        serde_json::from_value(fixture).expect("parse health")
+    }
+
+    fn health_with_tool() -> Health {
+        let fixture = json!({
+            "app": "unplatform-ai",
+            "pid": 4242,
+            "version": "0.4.0",
+            "desktop": true,
+            "ready": true,
+            "generating": 0,
+            "customVideo": 0,
+            "downloading": 0,
+            "sending": 0,
+            "imageSending": 0,
+            "uploading": 0,
+            "grace": 0,
+            "tools": 1,
             "rssMb": 120
         });
         serde_json::from_value(fixture).expect("parse health")
@@ -459,6 +498,59 @@ mod tests {
     fn download_only_does_not_need_a_send_wait() {
         let pending = Pending::from_health(Some(health_with_download()));
         assert!(!pending.needs_send_wait());
+    }
+
+    #[test]
+    fn old_health_without_tools_defaults_to_zero() {
+        let fixture = json!({
+            "app": "unplatform-ai",
+            "ready": true
+        });
+        let health: Health = serde_json::from_value(fixture).expect("parse old health");
+        assert_eq!(health.tools, 0);
+    }
+
+    #[test]
+    fn tools_keep_the_quit_guard_and_name_tools() {
+        let pending = Pending::from_health(Some(health_with_tool()));
+
+        assert!(pending.busy());
+        assert!(pending.needs_wait());
+        assert!(!pending.needs_send_wait());
+
+        let one = guard_text(&Pending {
+            tools: 1,
+            ..Pending::default()
+        });
+        assert!(one.contains("1 tool is still running"));
+
+        let many = guard_text(&Pending {
+            tools: 2,
+            ..Pending::default()
+        });
+        assert!(many.contains("2 tools are still running"));
+
+        assert_eq!(
+            super::quit_title(&Pending {
+                tools: 1,
+                ..Pending::default()
+            }),
+            "Tools still in progress"
+        );
+        assert_eq!(
+            super::quit_title(&Pending {
+                generating: 1,
+                tools: 1,
+                ..Pending::default()
+            }),
+            "Videos and tools still in progress"
+        );
+
+        let mut health = health_with_download();
+        health.downloading = 0;
+        health.tools = 1;
+        let line = still_running_line(Some(&health)).expect("line");
+        assert!(line.contains("tools 1"));
     }
 
     #[test]

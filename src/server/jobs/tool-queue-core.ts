@@ -244,6 +244,7 @@ async function cancelToolRun(params: CancelToolRunParams): Promise<ToolCancelOut
   const reason = cancelOptions.reason ?? TOOL_USER_REASON
   const timeoutMs = cancelOptions.timeoutMs ?? TOOL_CANCEL_WAIT_MS
   const initial = await context.options.load(id)
+  const deadline = Date.now() + timeoutMs
 
   if (isNil(initial)) {
     return 'not_found'
@@ -257,6 +258,12 @@ async function cancelToolRun(params: CancelToolRunParams): Promise<ToolCancelOut
   }
 
   if (!blocksToolDeletion(initial.status)) {
+    const handle = context.state.runs.get(id)
+
+    if (!isNil(handle)) {
+      await waitWithin(handle.settled, deadline)
+    }
+
     await dropWaitingTool(id)
 
     return 'not_active'

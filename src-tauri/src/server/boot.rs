@@ -72,6 +72,8 @@ pub(crate) struct Health {
     pub(crate) uploading: u32,
     #[serde(default)]
     pub(crate) grace: u32,
+    #[serde(default)]
+    pub(crate) tools: u32,
 }
 
 /// Starts the sidecar, waits for readiness, then opens the session URL.

@@ -5,6 +5,7 @@ import { isNil } from 'lodash-es'
 import { isRecordSource, type ToolRecord } from '@/core/schemas/tool-record'
 import {
   blocksToolDeletion,
+  TOOL_APP_CLOSED_REASON,
   TOOL_CANCEL_UNCONFIRMED_MESSAGE,
   TOOL_SOURCE_DELETED_REASON,
 } from '@/core/tools/tool-types'
@@ -53,6 +54,27 @@ export function cancelTool(id: string, reason?: string): Promise<ToolCancelOutco
  */
 export function stopToolQueue(): void {
   queue.stop()
+}
+
+/**
+ * Stops new tool work, cancels active runs with the app-closed reason and
+ * bounded-waits for provider acknowledgement and settlement. Leftovers stay
+ * cancel_unconfirmed so the record is never dropped while a run may continue.
+ */
+export async function shutdownToolQueue(): Promise<void> {
+  queue.stop()
+
+  const records = await listTools()
+
+  const targets = records.filter((record) => {
+    return blocksToolDeletion(record.status) || queue.isOwned(record.id)
+  })
+
+  await Promise.all(
+    targets.map((record) => {
+      return queue.cancel(record.id, { reason: TOOL_APP_CLOSED_REASON })
+    }),
+  )
 }
 
 export function isToolOwned(id: string): boolean {
