@@ -31,6 +31,11 @@ export function aspectLabel(value: string): string {
     return value
   }
 
+  // Preset ratios such as 21:9 and 9:21 keep their canonical names.
+  if (width <= 32 && height <= 32) {
+    return value
+  }
+
   const divisor = greatestCommonDivisor(width, height)
 
   return `${String(width / divisor)}:${String(height / divisor)}`
