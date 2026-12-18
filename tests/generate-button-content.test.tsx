@@ -84,6 +84,22 @@ describe('price formatting', () => {
     expect(screen.queryByText(/≈/u)).toBeNull()
   })
 
+  it('uses the estimate mark when the quote is approximate', () => {
+    render(
+      buttonContent({
+        isCompact: false,
+        isBusy: false,
+        isBlocked: false,
+        price: 1.5,
+        listPrice: null,
+        isPriceVisible: true,
+        isApproximate: true,
+      }),
+    )
+
+    expect(screen.getByText('≈ $1.50')).toBeTruthy()
+  })
+
   it('keeps one final price beside the struck list', () => {
     render(
       buttonContent({

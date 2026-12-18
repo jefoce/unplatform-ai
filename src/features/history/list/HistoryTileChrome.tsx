@@ -3,6 +3,7 @@
 import { isNil } from 'lodash-es'
 
 import { isOneOf } from '@/core/guards'
+import type { PricingInfo } from '@/core/pricing/types'
 import { TERMINAL_STATUSES } from '@/core/types'
 import { useHistoryVersionStore } from '@/features/shared/history-version-store'
 import {
@@ -10,6 +11,7 @@ import {
   selectedToolRunFor,
   useToolRunTick,
 } from '@/features/tools/tool-run-status'
+import { useModelEntry } from '@/lib/api/catalog'
 import { type HistoryItem, isVideoItem } from '@/lib/feed/output-items'
 
 import type { CardAction } from '../actions/card-action'
@@ -39,20 +41,24 @@ const isTerminal = (item: HistoryItem, isCompleted: boolean): boolean => {
   return item.status !== 'submitting' && item.status !== 'saving'
 }
 
-function actionList(item: HistoryItem, isTerminalItem: boolean): CardAction[] {
-  if (isTerminalItem) {
-    return tileActions(item)
-  }
-
-  return []
+interface TileActionParams {
+  item: HistoryItem
+  isTerminalItem: boolean
+  pricing: PricingInfo | null
 }
 
-function tileActions(item: HistoryItem) {
-  if (isVideoItem(item)) {
-    return videoCardActions(item)
+function actionList(params: TileActionParams): CardAction[] {
+  const { item, isTerminalItem, pricing } = params
+
+  if (!isTerminalItem) {
+    return []
   }
 
-  return imageCardActions(item)
+  if (isVideoItem(item)) {
+    return videoCardActions(item, { pricing })
+  }
+
+  return imageCardActions(item, pricing)
 }
 
 interface HistoryTileChromeProps {
@@ -69,6 +75,8 @@ export function HistoryTileChrome(props: HistoryTileChromeProps) {
 
   useToolRunTick()
 
+  const entry = useModelEntry(item.source.input.presetId)
+
   const viewed = useHistoryVersionStore((state) => {
     return state.viewed
   })
@@ -80,7 +88,7 @@ export function HistoryTileChrome(props: HistoryTileChromeProps) {
   const run = activeToolRunFor(item.recordId)
   const selectedRun = selectedToolRunFor(item.recordId, viewed)
   const isTerminalItem = isTerminal(item, isCompleted)
-  const actions = actionList(item, isTerminalItem)
+  const actions = actionList({ item, isTerminalItem, pricing: entry?.pricing ?? null })
   let shownActions = actions
 
   if (isCompact && !isNil(tileHeight)) {

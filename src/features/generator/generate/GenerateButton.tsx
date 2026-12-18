@@ -32,6 +32,7 @@ interface GenerateButtonProps {
   isPriceVisible?: boolean
   isPriceUnknown?: boolean
   isLearned?: boolean
+  isApproximate?: boolean
 }
 
 const WRAPPER_CLASSES: Record<GenerateButtonVariant, string> = {
@@ -157,6 +158,7 @@ function contentOf(params: ContentParams) {
     listPrice: buttonProps.listPrice ?? null,
     isPriceVisible,
     isPriceUnknown: buttonProps.isPriceUnknown ?? false,
+    isApproximate: buttonProps.isApproximate === true || buttonProps.isLearned === true,
   })
 }
 

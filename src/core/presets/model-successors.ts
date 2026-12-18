@@ -1,6 +1,7 @@
 import { clamp, isNil } from 'lodash-es'
 
 import { isOneOf } from '../guards'
+import type { PricingInfo } from '../pricing/types'
 import { DEFAULT_IMAGE_PRESET_ID, findImagePreset, IMAGE_PRESETS } from './image'
 import type { ImageOption, ImagePreset } from './image/types'
 import { DEFAULT_VIDEO_PRESET_ID, findPreset, minDuration, VIDEO_PRESETS } from './index'
@@ -28,6 +29,7 @@ export interface ReuseImageResult {
   changes: string[]
   reason: ReuseReason | null
   priceUsd: number | null
+  isApproximate?: boolean
 }
 
 export interface ReuseVideoResult {
@@ -37,6 +39,7 @@ export interface ReuseVideoResult {
   changes: string[]
   reason: ReuseReason | null
   priceUsd: number | null
+  isApproximate?: boolean
 }
 
 export type ReuseModelResult = ReuseImageResult | ReuseVideoResult
@@ -57,12 +60,14 @@ interface ImageResolveParams {
   kind: 'image'
   modelId: string
   options: ReuseImageOptions
+  pricing?: PricingInfo | null
 }
 
 interface VideoResolveParams {
   kind: 'video'
   modelId: string
   options: ReuseVideoOptions
+  pricing?: PricingInfo | null
 }
 
 /**
@@ -272,6 +277,7 @@ export function resolveReuseModel(
         to: preset,
         input: params.options,
         resolved: resolved.options,
+        pricing: params.pricing,
       }),
     }
   }
@@ -293,6 +299,7 @@ export function resolveReuseModel(
       to: preset,
       input: params.options,
       resolved: resolved.options,
+      pricing: params.pricing,
     }),
   }
 }

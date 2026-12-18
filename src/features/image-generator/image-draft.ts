@@ -163,12 +163,15 @@ export function normalizedImageDraft(state: ImageDraftValues): Partial<ImageDraf
     return {}
   }
 
-  const resolved = resolveImageReuse(state.presetId, {
-    aspectRatio: state.aspectRatio,
-    resolution: state.resolution,
-    quality: state.quality,
-    background: state.background,
-    complexity: state.complexity ?? null,
+  const resolved = resolveImageReuse({
+    modelId: state.presetId,
+    options: {
+      aspectRatio: state.aspectRatio,
+      resolution: state.resolution,
+      quality: state.quality,
+      background: state.background,
+      complexity: state.complexity ?? null,
+    },
   })
 
   const next = imageDraftForPreset(state, currentImagePreset(resolved.presetId))

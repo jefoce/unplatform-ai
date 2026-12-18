@@ -1,5 +1,6 @@
 'use client'
 
+import { useModelEntry } from '@/lib/api/catalog'
 import type { VideoGridItem } from '@/lib/feed/output-items'
 
 import { HOVER_REVEAL_CLASSES } from '../actions/card-action-styles'
@@ -18,8 +19,9 @@ interface HistoryRowActionsProps {
 /** Pinned heart, download and record menu for one list row, compact on a short row. */
 export function HistoryRowActions(props: HistoryRowActionsProps) {
   const { item, height } = props
+  const entry = useModelEntry(item.source.input.presetId)
   const isCompact = isCompactCardHeight(height)
-  let actions = videoCardActions(item, true)
+  let actions = videoCardActions(item, { isPinHeart: true, pricing: entry?.pricing ?? null })
 
   if (isCompact) {
     actions = fitCompactActions({ actions, height })

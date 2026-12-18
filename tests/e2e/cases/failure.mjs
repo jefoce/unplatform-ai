@@ -46,7 +46,7 @@ async function failedProviderError(context) {
   await driver.waitFor(`window.__e2e.exists('[role="dialog"]')`, 10_000, 'the regenerate confirm')
   const description = await driver.evaluate(`document.querySelector('[role="dialog"]').innerText`)
 
-  if (!description.includes('Regenerate 1 image for ~$')) {
+  if (!description.includes('Regenerate 1 image for ≈ $')) {
     throw new Error(`Regenerate confirm has no price: ${description}`)
   }
 

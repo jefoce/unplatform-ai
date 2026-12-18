@@ -39,6 +39,21 @@ describe('fromPrice', () => {
     expect(fromPriceText(price)).toMatch(/^from \$/u)
   })
 
+
+  it('marks image rows approximate without a live source and exact for live lines', () => {
+    const preset = imagePreset('seedream-5-0-flash')
+    const skus = { output_image_base_image: 0.018, input_image_base_image: 0 }
+    const fallback = fromPrice({ kind: 'image', preset, skus })
+
+    expect(fallback?.isApproximate).toBe(true)
+    expect(fromPriceText(fallback)).toMatch(/^from ≈ \$/u)
+
+    const live = fromPrice({ kind: 'image', preset, skus, source: 'live' })
+
+    expect(live?.isApproximate).toBe(false)
+    expect(fromPriceText(live)).toMatch(/^from \$/u)
+  })
+
   it('derives the discount from list and current quote values', () => {
     const preset = required(findPreset('wan-3.0'), 'wan-3.0')
 

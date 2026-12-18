@@ -1,6 +1,7 @@
 import { isNil } from 'lodash-es'
 
 import { IMAGE_REFERENCE_MAX } from '../constants'
+import type { PricingInfo } from '../pricing/types'
 import type { GenerationInput } from '../schemas/generation-record'
 import type { ImageGenerationInput } from '../schemas/image-record'
 import { findImagePreset } from './image'
@@ -56,29 +57,49 @@ function imageExtra(params: ImageExtraParams): ImageExtra {
   return { references: nextReferences, notes }
 }
 
+interface ResolveImageReuseParams {
+  modelId: string
+  options: ReuseImageOptions
+  pricing?: PricingInfo | null
+}
+
 /**
  * Resolves a deprecated image id and maps its options onto the target preset.
  */
-export function resolveImageReuse(modelId: string, options: ReuseImageOptions): ReuseImageResult {
-  return resolveReuseModel({ kind: 'image', modelId, options })
+export function resolveImageReuse(params: ResolveImageReuseParams): ReuseImageResult {
+  const { modelId, options, pricing } = params
+
+  return resolveReuseModel({ kind: 'image', modelId, options, pricing })
 }
 
 /**
  * Resolves the model a reuse should load and maps its options back onto the input.
  */
-export function reuseInputFor(input: GenerationInput): ReuseVideoInputResult
-export function reuseInputFor(input: ImageGenerationInput): ReuseImageInputResult
+export function reuseInputFor(
+  input: GenerationInput,
+  pricing?: PricingInfo | null,
+): ReuseVideoInputResult
+
+export function reuseInputFor(
+  input: ImageGenerationInput,
+  pricing?: PricingInfo | null,
+): ReuseImageInputResult
 
 export function reuseInputFor(
   input: GenerationInput | ImageGenerationInput,
+  pricing?: PricingInfo | null,
 ): ReuseVideoInputResult | ReuseImageInputResult {
   if (isImageInput(input)) {
-    const result = resolveImageReuse(input.presetId, {
-      aspectRatio: input.aspectRatio,
-      resolution: input.resolution,
-      quality: input.quality,
-      background: input.background,
-      complexity: input.complexity ?? null,
+    const result = resolveImageReuse({
+      modelId: input.presetId,
+      pricing,
+      options: {
+        aspectRatio: input.aspectRatio,
+        resolution: input.resolution,
+        quality: input.quality,
+        background: input.background,
+        complexity: input.complexity ?? null,
+      },
     })
 
     const extra = imageExtra({
@@ -106,6 +127,7 @@ export function reuseInputFor(
   const result = resolveReuseModel({
     kind: 'video',
     modelId: input.presetId,
+    pricing,
     options: {
       aspectRatio: input.aspectRatio,
       resolution: input.resolution,

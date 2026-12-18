@@ -106,6 +106,7 @@ export function GeneratorPanel() {
   const {
     price,
     listPrice,
+    isApproximate,
     isLearned,
     isLoading: isPriceLoading,
   } = usePanelPrice(
@@ -255,6 +256,7 @@ export function GeneratorPanel() {
           price={price}
           listPrice={listPrice}
           isPriceVisible={isPriceVisible}
+          isApproximate={isApproximate}
           isLearned={isLearned}
         />
       </div>

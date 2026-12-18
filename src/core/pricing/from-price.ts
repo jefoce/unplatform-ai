@@ -248,7 +248,7 @@ function imageFromPrice(params: ImageFromPriceParams): FromPrice | null {
     return null
   }
 
-  const isApproximate = source === 'fallback' || (source === 'live' && cheapest.isApproximate)
+  const isApproximate = isNil(source) || source === 'fallback' || cheapest.isApproximate
 
   return {
     usd: cheapest.usd,

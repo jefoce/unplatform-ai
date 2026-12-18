@@ -202,6 +202,8 @@ export function GenerateImagePromptBar(props: GenerateImagePromptBarProps) {
                   listPrice={estimate.listPrice}
                   isPriceVisible={isPriceVisible}
                   isPriceUnknown={estimate.isPriceUnknown}
+                  isApproximate={estimate.isApproximate}
+                  isLearned={estimate.isLearned}
                 />
               }
             />

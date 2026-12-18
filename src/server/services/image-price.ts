@@ -22,6 +22,7 @@ import type { PricingConfig, Quote, SkuTable } from '@/core/pricing/types'
 import type { CustomEndpoint } from '@/core/schemas/custom-endpoint'
 import type { ImageGenerationInput, ImageRecord } from '@/core/schemas/image-record'
 
+import { isMockMode } from '../config/mock-mode'
 import { HttpError } from '../errors'
 import { resolveRunPricing } from '../pricing/endpoints'
 import { type LivePricing, loadLivePricing } from '../pricing/live'
@@ -192,7 +193,7 @@ function pricedImage(params: PricedImageParams): ImagePrice {
       discount,
       perImageUsd: quote.perUnit * scale,
       unit: imageUnitOf(pricing),
-      isApproximate: quote.isApproximate,
+      isApproximate: quote.isApproximate && !isMockMode(),
       isLearned: scale !== 1,
       reason: quote.reason ?? reason,
     },

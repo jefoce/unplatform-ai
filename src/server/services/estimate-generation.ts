@@ -22,6 +22,7 @@ import type { GenerationInput } from '@/core/schemas/generation-record'
 import { type PriceInput, validateInput } from '@/core/validation/video'
 import { validateAspect } from '@/core/validation/video-rules'
 
+import { isMockMode } from '../config/mock-mode'
 import { ValidationError } from '../errors'
 import { resolveRunPricing } from '../pricing/endpoints'
 import { type LivePricing, loadLivePricing } from '../pricing/live'
@@ -272,7 +273,7 @@ export async function estimateGeneration(draft: GenerationDraft): Promise<Genera
     priceSource: estimate.source,
     discount: discountPct,
     referenceSeconds,
-    isApproximate: estimate.isApproximate,
+    isApproximate: estimate.isApproximate && !isMockMode(),
     isLearned: scale !== 1,
   }
 }

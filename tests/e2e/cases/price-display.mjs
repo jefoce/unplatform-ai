@@ -35,7 +35,7 @@ function sleep(ms) {
  * size, the final price takes the label colour, and no estimate mark is shown.
  */
 async function assertGeneratePrice(params) {
-  const { driver, label, expected, expectList = false } = params
+  const { driver, label, expected, expectList = false, expectEstimate = false } = params
 
   await driver.waitFor(
     `[...document.querySelectorAll('[data-landmark="generate-action"]')].some((node) => {
@@ -153,8 +153,12 @@ async function assertGeneratePrice(params) {
     )
   }
 
-  if (read.text.includes('≈')) {
+  if (!expectEstimate && read.text.includes('≈')) {
     throw new Error(`${label}: Generate kept an estimate mark ${JSON.stringify(read)}`)
+  }
+
+  if (expectEstimate && !read.text.includes('≈')) {
+    throw new Error(`${label}: Generate is missing the estimate mark ${JSON.stringify(read)}`)
   }
 
   if (expected !== undefined && !read.final[0].includes(expected)) {
@@ -417,7 +421,12 @@ async function fluxMaskLearnedPriceCase(context) {
     WAIT_MS,
     'the learned mask price',
   )
-  await assertGeneratePrice({ driver, label: 'FLUX 3.1 mask bar', expected: '$0.015' })
+  await assertGeneratePrice({
+    driver,
+    label: 'FLUX 3.1 mask bar',
+    expected: '≈ $0.015',
+    expectEstimate: true,
+  })
   await driver.evaluate(
     `document.querySelector('[data-image-prompt-bar] [data-model-chip]')?.focus()`,
   )

@@ -3,9 +3,11 @@ import { isNil } from 'lodash-es'
 import { findPreset } from '@/core/presets'
 import { primaryBinding } from '@/core/presets/common/bindings'
 import { findImagePreset } from '@/core/presets/image'
-import { formatUsd } from '@/core/pricing/format'
+import { formatEstimate, formatUsd } from '@/core/pricing/format'
 import { imagePriceContext } from '@/core/pricing/image-context'
+import { liveQuoteInput } from '@/core/pricing/live-pricing'
 import { quote } from '@/core/pricing/quote'
+import type { PricingInfo } from '@/core/pricing/types'
 import { videoQuoteContext } from '@/core/pricing/video-context'
 import { showPrice } from '@/core/pricing/visibility'
 import { referenceSlots } from '@/core/prompt-tokens'
@@ -22,21 +24,30 @@ function imageCountText(count: number): string {
   return `${count} images`
 }
 
-/** Fresh fallback quote for an image input, so a failed run prices the new one. */
-function imageQuoteUsd(record: ImageRecord): number | null {
+interface QuoteResult {
+  usd: number | null
+  isApproximate: boolean
+}
+
+/** Fresh quote for an image input, using live catalog lines when available. */
+function imageQuoteUsd(record: ImageRecord, pricing?: PricingInfo | null): QuoteResult {
   const preset = findImagePreset(record.input.presetId)
 
   if (isNil(preset)) {
-    return record.cost.estimatedUsd
+    return { usd: record.cost.estimatedUsd, isApproximate: true }
   }
 
   const binding = primaryBinding(preset)
 
   const ctx = imagePriceContext({ preset, input: record.input })
 
-  const result = quote({ preset, binding, ctx })
+  const live = liveQuoteInput(pricing)
+  const result = quote({ preset, binding, ctx, skus: live.skus, lines: live.lines })
 
-  return result?.total ?? record.cost.estimatedUsd
+  return {
+    usd: result?.total ?? record.cost.estimatedUsd,
+    isApproximate: result?.isApproximate ?? !live.isLive,
+  }
 }
 
 function frameImageCount(record: GenerationRecord): number {
@@ -68,13 +79,13 @@ function referenceCounts(record: GenerationRecord) {
 }
 
 /**
- * Fresh fallback quote for a video input, ignoring the stored actual cost.
+ * Fresh quote for a video input, ignoring the stored actual cost.
  */
-function videoQuoteUsd(record: GenerationRecord): number | null {
+function videoQuoteUsd(record: GenerationRecord, pricing?: PricingInfo | null): QuoteResult {
   const preset = findPreset(record.input.presetId)
 
   if (isNil(preset)) {
-    return record.cost.estimatedUsd
+    return { usd: record.cost.estimatedUsd, isApproximate: true }
   }
 
   const referenceSeconds = record.cost.referenceSeconds ?? 0
@@ -94,41 +105,73 @@ function videoQuoteUsd(record: GenerationRecord): number | null {
     },
   })
 
-  const result = quote({ preset, binding: primaryBinding(preset), ctx })
+  const live = liveQuoteInput(pricing)
 
-  return result?.total ?? record.cost.estimatedUsd
+  const result = quote({
+    preset,
+    binding: primaryBinding(preset),
+    ctx,
+    skus: live.skus,
+    lines: live.lines,
+  })
+
+  return {
+    usd: result?.total ?? record.cost.estimatedUsd,
+    isApproximate: result?.isApproximate ?? !live.isLive,
+  }
 }
 
-/** ` for ~$x`, empty when a local run was estimated at zero. Custom runs use the stored estimate. */
-function priceSuffix<T extends GenerationRecord | ImageRecord>(
-  record: T,
-  quoteUsd: (record: T) => number | null,
-): string {
+interface PriceSuffixParams<T> {
+  record: T
+  quoteUsd: (record: T, pricing?: PricingInfo | null) => QuoteResult
+  pricing?: PricingInfo | null
+}
+
+/**
+ * Approximate suffix for estimates, exact suffix for measured live quotes.
+ * Empty when a local run was estimated at zero. Custom runs use the stored estimate.
+ */
+function priceSuffix<T extends GenerationRecord | ImageRecord>(params: PriceSuffixParams<T>): string {
+  const { record, quoteUsd, pricing } = params
   const source = recordSource(record)
   let usd = record.cost.estimatedUsd
+  let isApproximate = true
 
   if (source.kind !== 'custom') {
-    usd = quoteUsd(record)
+    const quoted = quoteUsd(record, pricing)
+
+    usd = quoted.usd
+    isApproximate = quoted.isApproximate
   }
 
   if (isNil(usd) || !showPrice(source, usd)) {
     return ''
   }
 
-  return ` for ~${formatUsd(usd)}`
+  if (isApproximate) {
+    return ` for ${formatEstimate(usd)}`
+  }
+
+  return ` for ${formatUsd(usd)}`
 }
 
 /** Confirm copy for an image resubmit, priced from its input or its stored custom estimate. */
-export function imageRegenerateDescription(item: ImageGridItem): string {
+export function imageRegenerateDescription(
+  item: ImageGridItem,
+  pricing?: PricingInfo | null,
+): string {
   const { input } = item.source
-  const suffix = priceSuffix(item.source, imageQuoteUsd)
+  const suffix = priceSuffix({ record: item.source, quoteUsd: imageQuoteUsd, pricing })
 
   return `Regenerate ${imageCountText(input.count)}${suffix}?`
 }
 
 /** Confirm copy for a video resubmit, priced from its input or its stored custom estimate. */
-export function videoRegenerateDescription(record: GenerationRecord): string {
-  const suffix = priceSuffix(record, videoQuoteUsd)
+export function videoRegenerateDescription(
+  record: GenerationRecord,
+  pricing?: PricingInfo | null,
+): string {
+  const suffix = priceSuffix({ record, quoteUsd: videoQuoteUsd, pricing })
 
   return `Regenerate this video${suffix}?`
 }

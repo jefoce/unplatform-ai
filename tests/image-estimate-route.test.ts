@@ -56,7 +56,7 @@ const FLUX_MASK_BODY = {
   count: 1,
   aspectRatio: '1:1',
   resolution: '1K',
-  quality: null,
+  quality: 'high',
   background: null,
   references: [],
   seed: null,

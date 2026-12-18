@@ -1,7 +1,9 @@
 import { isNil } from 'lodash-es'
 
 import { isOneOf } from '../guards'
+import { liveQuoteInput } from '../pricing/live-pricing'
 import { imageQuoteContext, quote } from '../pricing/quote'
+import type { PricingInfo } from '../pricing/types'
 import { videoQuoteContext } from '../pricing/video-context'
 import { primaryBinding } from './common/bindings'
 import type { ImageBackground, ImageComplexity, ImagePreset, ImageQuality } from './image/types'
@@ -34,9 +36,22 @@ export interface ReuseVideoOptions {
 export interface ReuseReasonResult {
   reason: ReuseReason | null
   priceUsd: number | null
+  isApproximate?: boolean
 }
 
-function imageEstimate(preset: ImagePreset, options: ReuseImageOptions): number | null {
+interface PriceEstimate {
+  usd: number | null
+  isApproximate: boolean
+}
+
+interface ImageEstimateParams {
+  preset: ImagePreset
+  options: ReuseImageOptions
+  pricing?: PricingInfo | null
+}
+
+function imageEstimate(params: ImageEstimateParams): PriceEstimate {
+  const { preset, options, pricing } = params
   const isAspectListed = isOneOf(preset.aspectRatios, options.aspectRatio)
   const aspectRatio = isAspectListed ? options.aspectRatio : preset.defaultAspectRatio
 
@@ -50,12 +65,27 @@ function imageEstimate(preset: ImagePreset, options: ReuseImageOptions): number 
     promptChars: 0,
   })
 
-  const result = quote({ preset, binding: primaryBinding(preset), ctx })
+  const live = liveQuoteInput(pricing)
 
-  return result?.total ?? null
+  const result = quote({
+    preset,
+    binding: primaryBinding(preset),
+    ctx,
+    skus: live.skus,
+    lines: live.lines,
+  })
+
+  return { usd: result?.total ?? null, isApproximate: result?.isApproximate ?? !live.isLive }
 }
 
-function videoEstimate(preset: VideoPreset, options: ReuseVideoOptions): number | null {
+interface VideoEstimateParams {
+  preset: VideoPreset
+  options: ReuseVideoOptions
+  pricing?: PricingInfo | null
+}
+
+function videoEstimate(params: VideoEstimateParams): PriceEstimate {
+  const { preset, options, pricing } = params
   const isAspectListed = isOneOf(preset.aspectRatios, options.aspectRatio)
   const aspect = isAspectListed ? options.aspectRatio : preset.defaultAspectRatio
 
@@ -74,9 +104,17 @@ function videoEstimate(preset: VideoPreset, options: ReuseVideoOptions): number 
     },
   })
 
-  const result = quote({ preset, binding: primaryBinding(preset), ctx })
+  const live = liveQuoteInput(pricing)
 
-  return result?.total ?? null
+  const result = quote({
+    preset,
+    binding: primaryBinding(preset),
+    ctx,
+    skus: live.skus,
+    lines: live.lines,
+  })
+
+  return { usd: result?.total ?? null, isApproximate: result?.isApproximate ?? !live.isLive }
 }
 
 export function reusePriceReason(
@@ -101,6 +139,7 @@ interface ImageReasonParams {
   to: ImagePreset
   input: ReuseImageOptions
   resolved: ReuseImageOptions
+  pricing?: PricingInfo | null
 }
 
 /**
@@ -108,13 +147,16 @@ interface ImageReasonParams {
  * `deprecated` means at least one side has no price.
  */
 export function imageReuseReason(params: ImageReasonParams): ReuseReasonResult {
-  const { from, to, input, resolved } = params
+  const { from, to, input, resolved, pricing } = params
 
   if (isNil(from) || from.deprecated !== true) {
     return { reason: null, priceUsd: null }
   }
 
-  return reusePriceReason(imageEstimate(from, input), imageEstimate(to, resolved))
+  const previous = imageEstimate({ preset: from, options: input })
+  const next = imageEstimate({ preset: to, options: resolved, pricing })
+
+  return { ...reusePriceReason(previous.usd, next.usd), isApproximate: next.isApproximate }
 }
 
 interface VideoReasonParams {
@@ -122,6 +164,7 @@ interface VideoReasonParams {
   to: VideoPreset
   input: ReuseVideoOptions
   resolved: ReuseVideoOptions
+  pricing?: PricingInfo | null
 }
 
 /**
@@ -129,11 +172,14 @@ interface VideoReasonParams {
  * `deprecated` means at least one side has no price.
  */
 export function videoReuseReason(params: VideoReasonParams): ReuseReasonResult {
-  const { from, to, input, resolved } = params
+  const { from, to, input, resolved, pricing } = params
 
   if (isNil(from) || from.deprecated !== true) {
     return { reason: null, priceUsd: null }
   }
 
-  return reusePriceReason(videoEstimate(from, input), videoEstimate(to, resolved))
+  const previous = videoEstimate({ preset: from, options: input })
+  const next = videoEstimate({ preset: to, options: resolved, pricing })
+
+  return { ...reusePriceReason(previous.usd, next.usd), isApproximate: next.isApproximate }
 }
