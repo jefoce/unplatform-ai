@@ -83,18 +83,18 @@ describe('validateImageInput preset gaps', () => {
   })
 
   it('rejects every control a model does not expose', () => {
-    const gpt = imagePreset('gpt-image-2')
+    const seedream = imagePreset('seedream-5-0-lite')
 
-    const valid = base({ resolution: null, quality: 'auto', background: null })
+    const valid = base({ resolution: '2K', quality: null, background: null })
 
-    expect(validateImageInput(gpt, valid)).toEqual([])
+    expect(validateImageInput(seedream, valid)).toEqual([])
 
-    expect(validateImageInput(gpt, { ...valid, background: 'auto' })).toEqual([
+    expect(validateImageInput(seedream, { ...valid, background: 'auto' })).toEqual([
       issue('This model does not take a background'),
     ])
 
-    expect(validateImageInput(gpt, { ...valid, quality: 'xhigh' })).toEqual([
-      issue('Quality is not supported by this model'),
+    expect(validateImageInput(seedream, { ...valid, quality: 'high' })).toEqual([
+      issue('This model does not take a quality'),
     ])
   })
 

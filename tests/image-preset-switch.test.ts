@@ -126,13 +126,13 @@ describe('image preset switch', () => {
       background: 'transparent',
     })
 
-    useImageGeneratorStore.getState().setPreset(GPT_IMAGE_2.id)
+    useImageGeneratorStore.getState().setPreset(SEEDREAM_5_LITE.id)
 
     const state = useImageGeneratorStore.getState()
 
-    expect(state.quality).toBe(GPT_IMAGE_2.defaultQuality)
-    expect(state.background).toBe(GPT_IMAGE_2.defaultBackground)
-    expect(mocks.toast).toHaveBeenCalledWith('Quality set to auto · Background removed')
+    expect(state.quality).toBe(SEEDREAM_5_LITE.defaultQuality)
+    expect(state.background).toBe(SEEDREAM_5_LITE.defaultBackground)
+    expect(mocks.toast).toHaveBeenCalledWith('Quality removed · Background removed')
   })
 
   it('keeps the prompt, clamps the count and drops the seed for a preset without seed', () => {

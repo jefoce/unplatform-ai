@@ -19,6 +19,12 @@ const OPENAI_RATIOS: readonly ImageAspectChoice[] = [
   '9:16',
   '21:9',
   'auto',
+  '4:5',
+  '5:4',
+  '2:1',
+  '1:2',
+  '3:1',
+  '1:3',
 ]
 
 export const OPENAI_QUALITIES_25 = imageQualityOptions([
@@ -33,6 +39,8 @@ export const OPENAI_QUALITIES_25 = imageQualityOptions([
 export const OPENAI_QUALITIES_2 = imageQualityOptions(['auto', 'low', 'medium', 'high'])
 
 export const OPENAI_BACKGROUNDS_25 = imageBackgroundOptions(['auto', 'transparent', 'opaque'])
+
+export const OPENAI_BACKGROUNDS_2 = imageBackgroundOptions(['auto', 'opaque'])
 
 /**
  * GPT Image 2 output tokens by quality and aspect. Square low is measured:

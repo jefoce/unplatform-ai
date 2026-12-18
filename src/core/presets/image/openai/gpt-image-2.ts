@@ -1,6 +1,11 @@
 import { tokenPricing } from '../../common/options'
 import type { ImagePreset } from '../types'
-import { GPT_IMAGE_2_OUTPUT_TOKEN_RULES, OPENAI_FAMILY, OPENAI_QUALITIES_2 } from './family'
+import {
+  GPT_IMAGE_2_OUTPUT_TOKEN_RULES,
+  OPENAI_BACKGROUNDS_2,
+  OPENAI_FAMILY,
+  OPENAI_QUALITIES_2,
+} from './family'
 
 export const GPT_IMAGE_2: ImagePreset = {
   ...OPENAI_FAMILY,
@@ -10,10 +15,8 @@ export const GPT_IMAGE_2: ImagePreset = {
   deprecated: true,
   replacedBy: 'gpt-image-2.6-sunburst',
   qualities: OPENAI_QUALITIES_2,
-  // The provider default applies, so background is not exposed or sent.
-  backgrounds: null,
-  defaultBackground: null,
-  params: ['n', 'aspect_ratio', 'quality', 'input_references'],
+  backgrounds: OPENAI_BACKGROUNDS_2,
+  params: ['n', 'aspect_ratio', 'quality', 'background', 'input_references'],
   bindings: [
     {
       provider: 'openrouter',
