@@ -345,6 +345,7 @@ async function blurBarPreviewCase(context) {
   const first = await seedImage(server, `e2e blur bar first ${String(Date.now())}`)
   const second = await seedImage(server, `e2e blur bar second ${String(Date.now())}`, {
     presetId: 'seedream-5-0-flash',
+    background: 'auto',
   })
   const firstOutput = first.outputs.find((entry) => {
     return entry.status === 'saved'

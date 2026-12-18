@@ -143,14 +143,20 @@ async function reuseNanoBanana(context) {
  */
 async function newVideoFamilies(context) {
   const { server } = context
-  const presets = ['flux-3-1-video', 'happywan', 'gemini-omni-1.2-flash', 'minimax-h3']
+  const presets = [
+    { presetId: 'flux-3-1-video', quality: 'high', resolution: '720p' },
+    { presetId: 'happywan', quality: null, resolution: '720p' },
+    { presetId: 'gemini-omni-1.2-flash', quality: null, resolution: '720p' },
+    { presetId: 'minimax-h3', quality: null, resolution: '2K' },
+  ]
   const created = []
 
   try {
-    for (const presetId of presets) {
+    for (const { presetId, quality, resolution } of presets) {
       const record = await seedVideo(server, `e2e ${presetId} ${String(Date.now())}`, {
         presetId,
-        resolution: '720p',
+        quality,
+        resolution,
         duration: 5,
       })
 

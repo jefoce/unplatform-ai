@@ -21,7 +21,7 @@ import {
   selectMaskToolsImageModel,
   waitForMaskedRun,
 } from '../lib/mask.mjs'
-import { readImagePage, seedImage } from '../lib/server.mjs'
+import { readImagePage, seedImage, waitRecord } from '../lib/server.mjs'
 import { STORAGE_KEYS } from '../lib/storage-keys.mjs'
 
 const WAIT_MS = 30_000
@@ -1580,6 +1580,16 @@ async function maskUseFromToolCase(context) {
     if ((await historyCardCount(driver)) !== cardsBefore) {
       throw new Error('The mask run added a History card')
     }
+
+    await waitRecord(
+      server,
+      '/api/images',
+      run.id,
+      (record) => {
+        return record.status === 'completed'
+      },
+      'completed mask run',
+    )
 
     console.log(`use mask from tool mode ${String(context.width)}: the run stayed on the source`)
   } finally {

@@ -76,9 +76,9 @@ async function selectImagePreset(driver, title) {
     'the image model picker to close',
   )
   await driver.waitFor(
-    `window.__e2e.all('[data-image-controls] button').some((node) => node.innerText.trim() === 'Random')`,
+    `window.__e2e.all('[data-image-controls] button').some((node) => (node.getAttribute('aria-label') ?? '').startsWith('Background'))`,
     10_000,
-    'the Random seed control',
+    'the Background control',
   )
 }
 
@@ -328,14 +328,8 @@ async function imageBarControls(context) {
   const names = controls.map((control) => {
     return control.name
   })
-  const expected = [
-    'Mask',
-    'Add references',
-    'Clear prompt and inputs',
-    'Seedream 5 Flash',
-    'Random',
-  ]
-  const prefixes = ['Aspect', 'Resolution']
+  const expected = ['Mask', 'Add references', 'Clear prompt and inputs', 'Seedream 5 Flash']
+  const prefixes = ['Aspect', 'Resolution', 'Background']
 
   for (const label of expected) {
     if (!names.includes(label)) {
