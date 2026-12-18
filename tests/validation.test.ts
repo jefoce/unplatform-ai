@@ -301,7 +301,7 @@ describe('validateInput frames', () => {
       preset,
     })
 
-    expect(result.errors).toContain('Start frame file not found')
+    expect(result.errors).toContain('Start frame is missing. Relink or remove it.')
   })
 
   it('rejects a non-image frame', () => {
@@ -321,7 +321,7 @@ describe('validateInput frames', () => {
       preset,
     })
 
-    expect(result.errors).toContain('File missing: lost.png')
+    expect(result.errors).toContain('Start frame is missing. Relink or remove it.')
   })
 
   it('allows slot tokens in frames mode as plain text', () => {

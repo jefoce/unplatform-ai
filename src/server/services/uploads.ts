@@ -4,7 +4,7 @@ import { createHash, randomUUID } from 'node:crypto'
 import fs from 'node:fs/promises'
 import path from 'node:path'
 
-import { isNil } from 'lodash-es'
+import { isNil, uniq } from 'lodash-es'
 
 import { type UploadsById } from '@/core/api/uploads'
 import { isNonEmptyString } from '@/core/guards'
@@ -178,10 +178,12 @@ export async function createLinkUpload(params: LinkUploadParams): Promise<Upload
   })
 }
 
-/** Loads only uploads referenced by the normalized input. */
-export async function loadUploads(input: GenerationInput): Promise<UploadsById> {
+/**
+ * Loads the uploads for an explicit id list, skipping ids that no longer exist.
+ */
+export async function loadUploadsByIds(ids: readonly string[]): Promise<UploadsById> {
   const items = await Promise.all(
-    inputIds(input).map((id) => {
+    uniq(ids).map((id) => {
       return getUpload(id)
     }),
   )
@@ -195,6 +197,13 @@ export async function loadUploads(input: GenerationInput): Promise<UploadsById> 
         return [item.id, item]
       }),
   )
+}
+
+/**
+ * Loads only uploads referenced by the normalized input.
+ */
+export async function loadUploads(input: GenerationInput): Promise<UploadsById> {
+  return loadUploadsByIds(inputIds(input))
 }
 
 /** Symlinks a completed generation's mp4 as a video reference. */

@@ -28,8 +28,26 @@ interface SortableReferenceProps {
   isRemoveDisabled?: boolean
   removeHint?: string
   onOpenPreview?: () => void
+  onRelink?: () => void
   onRemove: () => void
   onVersionReplace?: (upload: UploadItem) => void
+}
+
+interface SortableClassParams {
+  isAudio: boolean
+  isDragging: boolean
+  className?: string
+}
+
+function sortableClass(params: SortableClassParams): string {
+  const { isAudio, isDragging, className } = params
+
+  return cn(
+    isAudio && 'col-span-2 aspect-[2.12/1]',
+    !isAudio && 'aspect-square',
+    className,
+    isDragging && 'rounded-control opacity-30 outline-1 outline-accent/60',
+  )
 }
 
 interface ReorderKeyParams {
@@ -184,12 +202,7 @@ export function SortableReference(props: SortableReferenceProps) {
       onPointerDown={handlePointerDown}
       onKeyDown={keyDownHandler}
       tabIndex={tabIndex}
-      className={cn(
-        isAudio && 'col-span-2 aspect-[2.12/1]',
-        !isAudio && 'aspect-square',
-        props.className,
-        isDragging && 'rounded-control opacity-30 outline-1 outline-accent/60',
-      )}
+      className={sortableClass({ isAudio, isDragging, className: props.className })}
       data-reference-id={id}
       data-reference-kind={upload?.kind}
       data-reference-dragging={draggingMarker}
@@ -202,6 +215,7 @@ export function SortableReference(props: SortableReferenceProps) {
         isRemoveDisabled={props.isRemoveDisabled}
         removeHint={props.removeHint}
         onOpenPreview={props.onOpenPreview}
+        onRelink={props.onRelink}
         onRemove={props.onRemove}
         onVersionReplace={props.onVersionReplace}
       />

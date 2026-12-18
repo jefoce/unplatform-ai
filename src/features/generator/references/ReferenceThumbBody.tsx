@@ -25,6 +25,8 @@ interface ReferenceThumbBodyProps {
   isOpenable: boolean
   isPreviewShown: boolean
   onOpenPreview?: () => void
+  onRelink?: () => void
+  onRemove?: () => void
 }
 
 /** Inner tile art for a reference: image, audio, badge, broken and preview states. */
@@ -74,7 +76,14 @@ export function ReferenceThumbBody(props: ReferenceThumbBodyProps) {
         </span>
       )}
 
-      {isBroken && <ReferenceBrokenOverlay isMissing={isMissing} />}
+      {isBroken && (
+        <ReferenceBrokenOverlay
+          isMissing={isMissing}
+          label={previewLabel}
+          onRelink={props.onRelink}
+          onRemove={props.onRemove}
+        />
+      )}
 
       {isOpenable && (
         <button

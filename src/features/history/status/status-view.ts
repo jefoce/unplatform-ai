@@ -23,6 +23,7 @@ import type { ToolRunView } from '@/features/tools/tool-run-types'
 import { type ImageGridItem } from '@/lib/feed/output-items'
 import { formatEtaShort } from '@/lib/format'
 
+import { reuseImagePrompt } from '../actions/image-actions'
 import { rerunRecord, retryDownload } from '../actions/record-actions'
 import { recordError } from '../actions/record-view'
 import {
@@ -244,6 +245,9 @@ export function imageStatusView(item: ImageGridItem, onCancel?: () => void): Sta
     line: friendly?.hint ?? null,
     graceNotBefore,
     onCancel,
+    onRerun: () => {
+      void reuseImagePrompt(item)
+    },
     progressPercent: progress.percent,
     progressPhase: progress.phase,
     isLive: isImageLive(item.status),

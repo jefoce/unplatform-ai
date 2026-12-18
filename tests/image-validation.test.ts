@@ -2,13 +2,15 @@ import { describe, expect, it } from 'vitest'
 
 import { SEED_MAX } from '../src/core/constants'
 import { type ImageGenerationInput, ImageInputSchema } from '../src/core/schemas/image-record'
-import type { ValidationIssue } from '../src/core/validation/common'
+import { issueText, type ValidationIssue } from '../src/core/validation/common'
 import {
+  validateImageDraft,
   validateImageInput,
   validateImagePrompt,
   validateImageSettings,
 } from '../src/core/validation/image'
 import { imagePreset } from './helpers/image-presets'
+import { upload, uploadsOf } from './helpers/validation-fixtures'
 
 const issue = (text: string): ValidationIssue => {
   return { type: 'text', text }
@@ -142,5 +144,38 @@ describe('custom image requirements', () => {
     }
 
     expect(validateImageInput(preset, base({ maskPrimaryImageId: 'mask-1' }))).toEqual([])
+  })
+})
+
+describe('image missing references', () => {
+  it('names a missing reference at its input position', () => {
+    const preset = imagePreset('gemini-3.1-flash-image')
+
+    const deleted = validateImageDraft({
+      preset,
+      input: base({ references: ['gone'] }),
+      uploads: uploadsOf(upload('gone', 'image', { missing: true })),
+    })
+
+    const absent = validateImageDraft({
+      preset,
+      input: base({ references: ['absent'] }),
+      uploads: {},
+    })
+
+    expect(deleted.map(issueText)).toContain('Reference 1 is missing. Relink or remove it.')
+    expect(absent.map(issueText)).toContain('Reference 1 is missing. Relink or remove it.')
+  })
+
+  it('uses the video phrasing for the second reference', () => {
+    const preset = imagePreset('gemini-3.1-flash-image')
+
+    const issues = validateImageDraft({
+      preset,
+      input: base({ references: ['ok', 'gone'] }),
+      uploads: uploadsOf(upload('ok', 'image'), upload('gone', 'image', { missing: true })),
+    })
+
+    expect(issues.map(issueText)).toContain('Reference 2 is missing. Relink or remove it.')
   })
 })

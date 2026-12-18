@@ -1,7 +1,7 @@
 'use client'
 
 import { isNil } from 'lodash-es'
-import { AlertTriangle, Image as ImageIcon, Maximize2, X } from 'lucide-react'
+import { Image as ImageIcon, Maximize2, X } from 'lucide-react'
 import type { MouseEvent } from 'react'
 
 import type { UploadItem } from '@/core/schemas/upload-item'
@@ -9,6 +9,8 @@ import { LinkedVersionChip } from '@/features/media-picker/references/LinkedVers
 import { thumbUrl } from '@/lib/api/media-urls'
 import { cn } from '@/lib/cn'
 import { RetryImage } from '@/ui/RetryImage'
+
+import { FrameSlotMissing } from './FrameSlotMissing'
 
 interface FrameSlotCardProps {
   label: string
@@ -72,12 +74,7 @@ export function FrameSlotCard(props: FrameSlotCardProps) {
           />
         )}
 
-        {isBroken && (
-          <span className="pointer-events-none absolute inset-0 z-10 flex flex-col items-center justify-center gap-1 bg-danger/15 text-xs font-medium text-danger">
-            <AlertTriangle size={20} aria-hidden />
-            File missing
-          </span>
-        )}
+        {isBroken && <FrameSlotMissing label={label} onPress={props.onPress} />}
 
         {isPreviewable && (
           <span className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center opacity-0 transition-opacity group-hover:opacity-100 pointer-coarse:opacity-100">

@@ -23,6 +23,7 @@ interface ReferenceThumbProps {
   isRemoveDisabled?: boolean
   removeHint?: string
   onOpenPreview?: () => void
+  onRelink?: () => void
   onRemove: () => void
   onVersionReplace?: (upload: UploadItem) => void
 }
@@ -273,19 +274,23 @@ export function ReferenceThumb(props: ReferenceThumbProps) {
           isOpenable={isOpenable}
           isPreviewShown={isPreviewShown}
           onOpenPreview={props.onOpenPreview}
-        />
-
-        <ReferenceRemoveButton
-          label={previewLabel}
-          audioSrc={audioSrc}
-          isAudio={isAudio}
-          overlayClass={overlayClass}
-          isDisabled={props.isRemoveDisabled}
-          disabledHint={props.removeHint}
+          onRelink={props.onRelink}
           onRemove={props.onRemove}
         />
 
-        {!isNil(upload) && !isNil(props.onVersionReplace) && (
+        {!isBroken && (
+          <ReferenceRemoveButton
+            label={previewLabel}
+            audioSrc={audioSrc}
+            isAudio={isAudio}
+            overlayClass={overlayClass}
+            isDisabled={props.isRemoveDisabled}
+            disabledHint={props.removeHint}
+            onRemove={props.onRemove}
+          />
+        )}
+
+        {!isBroken && !isNil(upload) && !isNil(props.onVersionReplace) && (
           <LinkedVersionChip upload={upload} onReplace={props.onVersionReplace} />
         )}
       </div>

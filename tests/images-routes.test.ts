@@ -365,6 +365,25 @@ describe('GET /api/images', () => {
   })
 })
 
+describe('POST /api/images missing reference', () => {
+  it('rejects before creating a record with the named reason', async () => {
+    const before = await repo.listImages()
+
+    const response = await listRoute.POST(
+      request('POST', 'http://127.0.0.1:3000/api/images', {
+        ...submitBody,
+        references: ['00000000-0000-4000-8000-000000000099'],
+      }),
+    )
+
+    const body = (await response.json()) as { error: string }
+
+    expect(response.status).toBe(400)
+    expect(body.error).toBe('Reference 1 is missing. Relink or remove it.')
+    expect(await repo.listImages()).toHaveLength(before.length)
+  })
+})
+
 describe('POST /api/images', () => {
   it('returns 400 before creating a record when the key is missing', async () => {
     getSecret.mockReturnValue(null)

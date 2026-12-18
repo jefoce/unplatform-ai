@@ -7,7 +7,7 @@ import { aspectAllowed } from '../media/output-size'
 import { primaryBinding } from '../presets/common/bindings'
 import type { VideoPreset } from '../presets/video/types'
 import type { GenerationInput } from '../schemas/generation-record'
-import { type UploadItem } from '../schemas/upload-item'
+import type { UploadItem } from '../schemas/upload-item'
 import { resolveTransport } from '../transport'
 import type {
   RuleResult,
@@ -17,6 +17,7 @@ import type {
   ValidationIssue,
 } from './common'
 import { checkReferenceLimits } from './media'
+import { missingFrameText } from './references'
 
 const byteLimit = MAX_INLINE_MEDIA_MB * 1024 * 1024
 
@@ -252,14 +253,12 @@ function checkUpload(params: CheckUploadParams): UploadItem | null {
 
   const upload = uploads[id]
 
-  if (isNil(upload)) {
-    errors.push(`${role} file not found`)
-
-    return null
+  if (isNil(upload) || upload.missing === true) {
+    errors.push(missingFrameText(role))
   }
 
-  if (upload.missing === true) {
-    errors.push(`File missing: ${upload.originalName}`)
+  if (isNil(upload)) {
+    return null
   }
 
   return upload

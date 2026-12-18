@@ -328,7 +328,7 @@ describe('validateInput reference slots and files', () => {
       preset,
     })
 
-    expect(result.errors).toContain('Reference file not found')
+    expect(result.errors).toContain('Reference 1 is missing. Relink or remove it.')
   })
 
   it('rejects a missing referenced file', () => {
@@ -338,6 +338,16 @@ describe('validateInput reference slots and files', () => {
       preset,
     })
 
-    expect(result.errors).toContain('File missing: gone.png')
+    expect(result.errors).toContain('Reference 1 is missing. Relink or remove it.')
+  })
+
+  it('numbers a missing reference by its input position', () => {
+    const result = validateInput({
+      input: input({ references: ['ok', 'gone'] }),
+      uploads: uploadsOf(upload('ok', 'image'), upload('gone', 'image', { missing: true })),
+      preset,
+    })
+
+    expect(result.errors).toContain('Reference 2 is missing. Relink or remove it.')
   })
 })

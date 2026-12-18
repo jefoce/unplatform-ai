@@ -8,18 +8,20 @@ import { isPriceVisibleFor } from '@/core/pricing/visibility'
 import { TOOL_CATALOG } from '@/core/tools/tool-catalog'
 import type { ToolKind } from '@/core/tools/tool-kind'
 import { registerPickerAnchor } from '@/features/media-picker/picker/anchors'
+import { ErrorIndicator } from '@/features/shared/ErrorIndicator'
 import { useUploadsRefresh } from '@/lib/use-uploads-refresh'
 
 import { FrameSlots } from '../frames/FrameSlots'
 import { GenerateButton } from '../generate/GenerateButton'
 import { useGenerate } from '../generate/use-generate'
 import { usePanelPrice } from '../generate/use-panel-price'
-import { isPriceReason, useSubmitGate } from '../generate/use-submit-gate'
+import { useSubmitGate } from '../generate/use-submit-gate'
 import { useToolRunState } from '../generate/use-tool-run-state'
 import { ModelPicker } from '../model/ModelPicker'
 import { ReferencesBox } from '../references/ReferencesBox'
 import { useGeneratorStore } from '../store/store'
 import { ModeTabs } from './ModeTabs'
+import { errorTextForButton, panelError } from './panel-error'
 import { PanelHeader } from './PanelHeader'
 import { PanelPrompt } from './PanelPrompt'
 import { SettingsRow } from './SettingsRow'
@@ -46,31 +48,6 @@ const getUnmounted = () => {
  * Content height, capped by the history column so nothing is cut off.
  */
 const PANEL_CLASSES = 'flex max-h-full min-h-0 flex-col overflow-hidden rounded-panel'
-
-interface PanelErrorParams {
-  validationError?: string
-  providerReason: string | null
-  priceReason: string | null
-}
-
-/** Provider reason first: unreachable, missing, stale, then validation and price. */
-function panelError(params: PanelErrorParams): string | undefined {
-  const { validationError, providerReason, priceReason } = params
-
-  if (!isNil(providerReason)) {
-    return providerReason
-  }
-
-  if (!isNil(validationError)) {
-    return validationError
-  }
-
-  if (isPriceReason(priceReason)) {
-    return priceReason ?? undefined
-  }
-
-  return undefined
-}
 
 type PanelDraft = ReturnType<typeof usePanelDraft>
 
@@ -124,13 +101,22 @@ export function GeneratorPanel() {
   const isPriceVisible = isPriceVisibleFor(draft.entry, price)
   const learnedHint = isLearned ? 'Based on your last run' : null
 
+  const {
+    generate,
+    isGenerating,
+    error: submitError,
+  } = useGenerate({
+    canSubmit: gate.canSubmit,
+  })
+
   const error = panelError({
     validationError: draft.validation.errors[0],
     providerReason: draft.provider.reason,
     priceReason: gate.reason,
+    submitError,
   })
 
-  const { generate, isGenerating } = useGenerate({ canSubmit: gate.canSubmit })
+  const buttonError = errorTextForButton(error)
 
   const toolRun = useToolRunState({
     toolKind,
@@ -156,6 +142,7 @@ export function GeneratorPanel() {
   const isUploadsLoading = useUploadsRefresh({
     ids: compact([frames.start, frames.end, ...references]),
     upsert: upsertUploads,
+    revalidateKey: presetId,
   })
 
   const handleSubmit = useCallback((): void => {
@@ -246,13 +233,18 @@ export function GeneratorPanel() {
         <SettingsRow />
       </div>
       <div className="px-2 py-3" data-generate-footer="">
+        {!isNil(error) && (
+          <div className="mb-2 flex justify-end">
+            <ErrorIndicator messages={[error]} className="ml-0 shrink-0" />
+          </div>
+        )}
         <GenerateButton
           demo={{ kind: 'video' }}
           onGenerate={handleSubmit}
           isGenerating={isGenerating}
           isPriceLoading={isPriceLoading}
           disabled={!isReady}
-          error={error}
+          error={buttonError}
           price={price}
           listPrice={listPrice}
           isPriceVisible={isPriceVisible}

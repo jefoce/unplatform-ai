@@ -1,5 +1,6 @@
 import { isNil, upperFirst } from 'lodash-es'
 
+import type { UploadsById } from '../api/uploads'
 import { IMAGE_COUNT_MAX, IMAGE_REFERENCE_MAX } from '../constants'
 import { isNonEmptyString } from '../guards'
 import type { MediaKindCounts } from '../media/media-types'
@@ -12,6 +13,7 @@ import type {
 import { missingSlots } from '../prompt-tokens'
 import type { ImageGenerationInput } from '../schemas/image-record'
 import type { ValidationIssue } from './common'
+import { missingReferenceText } from './references'
 
 interface ControlCheckParams<T extends string> {
   label: string
@@ -105,6 +107,21 @@ function imageReferenceCount(input: ImageGenerationInput): number {
   return input.references.length + 1
 }
 
+const missingReferenceProblems = (
+  input: ImageGenerationInput,
+  uploads: UploadsById,
+): ValidationIssue[] => {
+  return input.references.flatMap((id, index) => {
+    const upload = uploads[id]
+
+    if (isNil(upload) || upload.missing === true) {
+      return issue(missingReferenceText(index))
+    }
+
+    return []
+  })
+}
+
 const referenceProblems = (preset: ImagePreset, count: number): ValidationIssue[] => {
   const required = preset.referencesRequired?.image ?? 0
 
@@ -167,12 +184,22 @@ const mentionProblems = (input: ImageGenerationInput): ValidationIssue[] => {
   })
 }
 
-/** Everything except the prompt. The estimate runs while these pass. */
-export function validateImageSettings(
-  preset: ImagePreset,
-  input: ImageGenerationInput,
-): ValidationIssue[] {
+interface ImageValidationParams {
+  preset: ImagePreset
+  input: ImageGenerationInput
+  uploads?: UploadsById
+}
+
+function settingsIssuesOf(params: ImageValidationParams): ValidationIssue[] {
+  const { preset, input, uploads } = params
+  let missing: ValidationIssue[] = []
+
+  if (!isNil(uploads)) {
+    missing = missingReferenceProblems(input, uploads)
+  }
+
   return [
+    ...missing,
     ...countProblems(input.count),
     ...aspectProblems(preset, input.aspectRatio),
     ...checkControl({
@@ -192,6 +219,23 @@ export function validateImageSettings(
   ]
 }
 
+/**
+ * Everything except the prompt. The estimate runs while these pass.
+ */
+export function validateImageSettings(
+  preset: ImagePreset,
+  input: ImageGenerationInput,
+): ValidationIssue[] {
+  return settingsIssuesOf({ preset, input })
+}
+
+/**
+ * Image settings plus missing reference checks against the loaded uploads.
+ */
+export function validateImageDraftSettings(params: ImageValidationParams): ValidationIssue[] {
+  return settingsIssuesOf(params)
+}
+
 /** Prompt-only issues, so an empty prompt does not block the estimate. */
 export function validateImagePrompt(preset: ImagePreset, prompt: string): ValidationIssue[] {
   const problems = promptProblems(preset, prompt)
@@ -207,14 +251,27 @@ export function imageWarnings(preset: ImagePreset, input: ImageGenerationInput):
   return [...problems.warnings, ...tooMany, ...mentionProblems(input)]
 }
 
-/** Returns validation issues, empty when the input is valid for the preset. */
+function inputIssuesOf(params: ImageValidationParams): ValidationIssue[] {
+  return [
+    ...settingsIssuesOf(params),
+    ...validateImagePrompt(params.preset, params.input.prompt),
+    ...mentionProblems(params.input),
+  ]
+}
+
+/**
+ * Returns validation issues, empty when the input is valid for the preset.
+ */
 export function validateImageInput(
   preset: ImagePreset,
   input: ImageGenerationInput,
 ): ValidationIssue[] {
-  return [
-    ...validateImageSettings(preset, input),
-    ...validateImagePrompt(preset, input.prompt),
-    ...mentionProblems(input),
-  ]
+  return inputIssuesOf({ preset, input })
+}
+
+/**
+ * Full image validation against the uploads already loaded for the draft.
+ */
+export function validateImageDraft(params: ImageValidationParams): ValidationIssue[] {
+  return inputIssuesOf(params)
 }

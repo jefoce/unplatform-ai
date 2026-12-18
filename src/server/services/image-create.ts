@@ -19,6 +19,7 @@ import type {
 } from '@/core/schemas/image-record'
 import { PresetSnapshotSchema } from '@/core/schemas/preset-snapshot'
 import type { UploadItem } from '@/core/schemas/upload-item'
+import { missingReferenceText } from '@/core/validation/references'
 
 import { HttpError } from '../errors'
 import { startImageSubmit } from '../jobs/image-submit-queue'
@@ -45,12 +46,12 @@ async function referenceUploads(input: ImageGenerationInput): Promise<UploadItem
     }),
   )
 
-  const isMissing = uploads.some((upload) => {
-    return isNil(upload)
+  const missingIndex = uploads.findIndex((upload) => {
+    return isNil(upload) || upload.missing === true
   })
 
-  if (isMissing) {
-    throw new HttpError(400, 'A reference was not found')
+  if (missingIndex >= 0) {
+    throw new HttpError(400, missingReferenceText(missingIndex))
   }
 
   const isNotImage = uploads.some((upload) => {

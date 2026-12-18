@@ -1,6 +1,6 @@
 import 'server-only'
 
-import { isEmpty, isNil } from 'lodash-es'
+import { isNil } from 'lodash-es'
 
 import type { UploadsById } from '@/core/api/uploads'
 import type { GenerationEstimate } from '@/core/api/video'
@@ -19,8 +19,7 @@ import type { SkuTable } from '@/core/pricing/types'
 import { type VideoPriceInput, videoQuoteContext } from '@/core/pricing/video-context'
 import { canonicalizePrompt, referenceSlots } from '@/core/prompt-tokens'
 import type { GenerationInput } from '@/core/schemas/generation-record'
-import { type PriceInput, validateInput } from '@/core/validation/video'
-import { validateAspect } from '@/core/validation/video-rules'
+import { type PriceInput, validateInput, validateSettings } from '@/core/validation/video'
 
 import { isMockMode } from '../config/mock-mode'
 import { ValidationError } from '../errors'
@@ -161,7 +160,10 @@ export async function loadDraft(raw: GenerationInput): Promise<GenerationDraft> 
   return { preset, input, uploads }
 }
 
-/** Uploads for a price-only draft. Only aspect is validated, so the price can show early. */
+/**
+ * Uploads for a price-only draft. References are validated, prompt and seed
+ * are skipped so the price can show early.
+ */
 export async function loadPriceDraft(raw: PriceInput): Promise<GenerationDraft> {
   const preset = await findVideoPresetAny(raw.presetId)
 
@@ -171,13 +173,12 @@ export async function loadPriceDraft(raw: PriceInput): Promise<GenerationDraft> 
 
   await loadCatalogEntry(preset.id)
   const input = inputForSubmit({ ...raw, prompt: '', seed: null })
-  const aspect = validateAspect(input, preset)
-
-  if (!isEmpty(aspect.errors)) {
-    throw new ValidationError(aspect.errors)
-  }
-
   const uploads = await loadUploads(input)
+  const validation = validateSettings({ input, uploads, preset })
+
+  if (!validation.ok) {
+    throw new ValidationError(validation.errors)
+  }
 
   return { preset, input, uploads }
 }

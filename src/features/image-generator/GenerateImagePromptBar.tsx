@@ -1,17 +1,25 @@
 'use client'
 
 import { useEffect, useRef } from 'react'
-import { isNil } from 'lodash-es'
+import { isNil, isString } from 'lodash-es'
 import { useShallow } from 'zustand/react/shallow'
 
 import { IMAGE_MAX_ACTIVE } from '@/core/constants'
 import { isPriceVisibleFor } from '@/core/pricing/visibility'
-import { imageWarnings, validateImagePrompt, validateImageSettings } from '@/core/validation/image'
+import type { FriendlyError } from '@/core/provider-errors/types'
+import {
+  imageWarnings,
+  validateImageDraftSettings,
+  validateImagePrompt,
+} from '@/core/validation/image'
 import { GenerateButton } from '@/features/generator/generate/GenerateButton'
 import { isPriceReason, useSubmitGate } from '@/features/generator/generate/use-submit-gate'
 import { useProviderReady } from '@/features/generator/use-provider-ready'
 import { registerPickerAnchor } from '@/features/media-picker/picker/anchors'
+import { ErrorIndicator } from '@/features/shared/ErrorIndicator'
+import type { ErrorIndicatorMessage } from '@/features/shared/ErrorIndicatorRow'
 import { useModelEntry } from '@/lib/api/catalog'
+import { errorTextOf } from '@/lib/submit-error'
 
 import {
   isMaskBlocked,
@@ -34,6 +42,42 @@ import { useMaskPrimaryRequest } from './use-mask-primary-request'
 
 interface GenerateImagePromptBarProps {
   activeCount: number
+}
+
+interface PromptBarErrorParams {
+  promptReason?: string
+  gateReason: string | null
+  submissionError: FriendlyError | null | undefined
+}
+
+function promptBarError(params: PromptBarErrorParams): ErrorIndicatorMessage | undefined {
+  const { promptReason, gateReason, submissionError } = params
+
+  if (!isNil(promptReason)) {
+    return promptReason
+  }
+
+  if (!isNil(gateReason) && isPriceReason(gateReason)) {
+    return gateReason
+  }
+
+  if (!isNil(submissionError)) {
+    return submissionError
+  }
+
+  return undefined
+}
+
+function buttonErrorOf(error: ErrorIndicatorMessage | undefined): string | undefined {
+  if (isNil(error)) {
+    return undefined
+  }
+
+  if (isString(error)) {
+    return error
+  }
+
+  return errorTextOf(error)
 }
 
 /**
@@ -84,12 +128,16 @@ export function GenerateImagePromptBar(props: GenerateImagePromptBarProps) {
     maskRefIds,
   })
 
-  const isUploadsLoading = useImageUploadsRefresh(referenceIds)
+  const uploadsById = useImageGeneratorStore((state) => {
+    return state.uploadsById
+  })
+
+  const isUploadsLoading = useImageUploadsRefresh(referenceIds, draft.presetId)
 
   const preset = currentImagePreset(draft.presetId)
   const input = { ...draft }
 
-  const settingsIssues = validateImageSettings(preset, input)
+  const settingsIssues = validateImageDraftSettings({ preset, input, uploads: uploadsById })
   const issues = [...settingsIssues, ...validateImagePrompt(preset, input.prompt)]
   const warnings = imageWarnings(preset, input)
 
@@ -151,13 +199,15 @@ export function GenerateImagePromptBar(props: GenerateImagePromptBarProps) {
     limitMessage,
   })
 
-  let error = promptReason
-
-  if (isNil(error) && isPriceReason(gate.reason)) {
-    error = gate.reason ?? undefined
-  }
-
   const submission = useImageSubmit({ canSubmit: gate.canSubmit })
+
+  const error = promptBarError({
+    promptReason,
+    gateReason: gate.reason,
+    submissionError: submission.error,
+  })
+
+  const buttonError = buttonErrorOf(error)
 
   const handleGenerate = (): void => {
     if (gate.canSubmit) {
@@ -190,21 +240,24 @@ export function GenerateImagePromptBar(props: GenerateImagePromptBarProps) {
               priceHint={priceHint}
               quote={{ usd: estimate.usd, listUsd: estimate.listPrice }}
               generate={
-                <GenerateButton
-                  variant="compact"
-                  demo={{ kind: 'image' }}
-                  onGenerate={handleGenerate}
-                  isGenerating={submission.isSubmitting}
-                  isPriceLoading={estimate.isLoading}
-                  disabled={isDisabled}
-                  error={error}
-                  price={estimate.usd}
-                  listPrice={estimate.listPrice}
-                  isPriceVisible={isPriceVisible}
-                  isPriceUnknown={estimate.isPriceUnknown}
-                  isApproximate={estimate.isApproximate}
-                  isLearned={estimate.isLearned}
-                />
+                <div className="flex shrink-0 items-center gap-2">
+                  {!isNil(error) && <ErrorIndicator messages={[error]} className="ml-0" />}
+                  <GenerateButton
+                    variant="compact"
+                    demo={{ kind: 'image' }}
+                    onGenerate={handleGenerate}
+                    isGenerating={submission.isSubmitting}
+                    isPriceLoading={estimate.isLoading}
+                    disabled={isDisabled}
+                    error={buttonError}
+                    price={estimate.usd}
+                    listPrice={estimate.listPrice}
+                    isPriceVisible={isPriceVisible}
+                    isPriceUnknown={estimate.isPriceUnknown}
+                    isApproximate={estimate.isApproximate}
+                    isLearned={estimate.isLearned}
+                  />
+                </div>
               }
             />
           </div>

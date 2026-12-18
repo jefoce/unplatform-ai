@@ -18,6 +18,7 @@ import {
   type ValidationContext,
 } from './common'
 import { checkReferenceLimits, seconds } from './media'
+import { missingReferenceText } from './references'
 
 const REMOTE_REF_KINDS: readonly MediaKind[] = ['video', 'audio']
 
@@ -39,18 +40,18 @@ const collectReferences = (params: CollectReferencesParams): UploadItem[] => {
   const { input, uploads, preset, errors } = params
   const attached: UploadItem[] = []
 
-  for (const id of input.references) {
+  for (const [index, id] of input.references.entries()) {
     const upload = uploads[id]
 
     if (isNil(upload)) {
-      errors.push('Reference file not found')
+      errors.push(missingReferenceText(index))
       continue
     }
 
     attached.push(upload)
 
     if (upload.missing === true) {
-      errors.push(`File missing: ${upload.originalName}`)
+      errors.push(missingReferenceText(index))
       continue
     }
 

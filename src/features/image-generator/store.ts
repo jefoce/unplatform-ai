@@ -35,7 +35,7 @@ import { createMaskActions } from './store-mask-actions'
 import { createPromptAction } from './store-prompt'
 import { clampReferences } from './store-references'
 
-interface ImageGeneratorState extends ImageDraft, MaskActions {
+export interface ImageGeneratorState extends ImageDraft, MaskActions {
   masks: string[]
   maskSavedPrompt: string | null
   uploadsById: UploadsById
