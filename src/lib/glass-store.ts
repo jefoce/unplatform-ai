@@ -6,7 +6,7 @@ import { create } from 'zustand'
 import { createJSONStorage, persist } from 'zustand/middleware'
 
 import { GLASS_LEVELS, type GlassLevel, levelsForOs } from '@/core/glass'
-import { moveLocal } from '@/lib/local-store'
+import { moveLocal, readLocalString, removeLocalString, writeLocalString } from '@/lib/local-store'
 import { LEGACY_STORAGE_KEYS, STORAGE_KEYS } from '@/lib/storage-keys'
 
 export const DEFAULT_GLASS_LEVEL: GlassLevel = 'full'
@@ -41,19 +41,15 @@ const glassStorage = createJSONStorage<PersistedGlass>(() => {
   }
 
   return {
-    getItem: (name) => {
-      return window.localStorage.getItem(name)
-    },
+    getItem: readLocalString,
     setItem: (name, value) => {
       if (isPreviewSet) {
         return
       }
 
-      window.localStorage.setItem(name, value)
+      writeLocalString(name, value)
     },
-    removeItem: (name) => {
-      window.localStorage.removeItem(name)
-    },
+    removeItem: removeLocalString,
   }
 })
 
