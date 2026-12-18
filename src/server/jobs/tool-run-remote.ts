@@ -143,6 +143,7 @@ async function submitJob(params: ToolJobParams): Promise<string> {
         body: JSON.stringify(body),
       },
       timeoutMs: FETCH_TIMEOUTS.submit,
+      phase: 'after_submit',
     })
   })
 

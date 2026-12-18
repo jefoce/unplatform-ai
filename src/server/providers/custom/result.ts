@@ -3,7 +3,7 @@ import 'server-only'
 import { FETCH_TIMEOUTS } from '@/core/constants'
 import type { CustomEndpoint } from '@/core/schemas/custom-endpoint'
 
-import { customRequest, requestHeaders } from './http'
+import { customRequest, providerErrorFromResponse, requestHeaders } from './http'
 
 export interface CustomResultParams {
   endpoint: CustomEndpoint
@@ -36,10 +36,11 @@ export async function fetchCustomResultBuffer(params: CustomResultParams): Promi
     path: `${pathname}${target.search}`,
     init: { headers: requestHeaders(false), signal },
     timeoutMs: FETCH_TIMEOUTS.content,
+    phase: 'after_submit',
   })
 
   if (!res.ok) {
-    throw new Error(`Tool result download failed (${res.status})`)
+    throw await providerErrorFromResponse(res)
   }
 
   return Buffer.from(await res.arrayBuffer())

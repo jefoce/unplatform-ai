@@ -32,6 +32,7 @@ async function readJob(params: PollParams): Promise<UpaiJob> {
     path: paths.read(jobId),
     init: { headers: requestHeaders(false), signal },
     timeoutMs: FETCH_TIMEOUTS.poll,
+    phase: 'after_submit',
   })
 
   const parsed = UpaiJobSchema.safeParse(payload)

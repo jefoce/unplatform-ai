@@ -3,10 +3,6 @@ import 'server-only'
 import { CUSTOM_PROTOCOL_MESSAGE } from '@/core/providers/custom-messages'
 
 import { customError, upaiMessage } from '../providers/custom/errors'
-import {
-  endpointResponseError as mapResponseError,
-  type ResponseErrorParams,
-} from '../providers/custom/http'
 import type { ProviderError } from '../providers/provider-error'
 
 interface SizeErrorParams {
@@ -48,8 +44,4 @@ export function errorTextOf(error: ProviderError): string {
   }
 
   return `${error.storedMessage}: ${error.message}`
-}
-
-export function endpointResponseError(params: ResponseErrorParams): ProviderError {
-  return mapResponseError(params)
 }

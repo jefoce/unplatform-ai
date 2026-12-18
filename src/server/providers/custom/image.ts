@@ -106,6 +106,7 @@ async function readImageJob(params: ImageJobParams): Promise<UpaiJob> {
     path: jobPath(params),
     init: { headers: requestHeaders(false), cache: 'no-store' },
     timeoutMs: FETCH_TIMEOUTS.poll,
+    phase: 'after_submit',
   })
 
   const parsed = UpaiJobSchema.safeParse(payload)
@@ -172,6 +173,7 @@ async function fetchItem(params: ImageItemsParams, index: number): Promise<Image
       path: jobPath({ endpoint: params.endpoint, jobId: params.job.id }, `/content?index=${index}`),
       init: { headers: requestHeaders(false), cache: 'no-store' },
       timeoutMs: FETCH_TIMEOUTS.content,
+      phase: 'after_submit',
     })
 
     if (!res.ok) {
@@ -244,6 +246,7 @@ async function generate(
       body: JSON.stringify(buildImageBody(params, masks)),
     },
     timeoutMs: FETCH_TIMEOUTS.submit,
+    phase: 'after_submit',
   })
 
   const parsed = UpaiCreatedJobSchema.safeParse(payload)

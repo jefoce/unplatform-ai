@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
+import { networkError } from '@/server/providers/custom/errors'
 import { ProviderError, type ProviderErrorKind } from '@/server/providers/provider-error'
 
 import { INTERRUPT_SENDING_TEXT } from '../src/core/provider-errors/app'
@@ -92,6 +93,21 @@ describe('runSubmit uncertain failure', () => {
     submitVideo.mockRejectedValueOnce(providerError({ kind: 'charged_unknown', status: 0 }))
 
     await runSubmit(control.current.id)
+
+    expect(control.current?.status).toBe('failed')
+    expect(control.current?.error).toBe(INTERRUPT_SENDING_TEXT)
+  })
+
+  it('stores the interrupt text for a custom post-submit timeout while sending', async () => {
+    const record = makeRecord()
+    const timeout = new Error('slow')
+
+    timeout.name = 'TimeoutError'
+    record.provider = 'custom'
+    control.current = record
+    submitVideo.mockRejectedValueOnce(networkError(timeout, 'after_submit'))
+
+    await runSubmit(record.id)
 
     expect(control.current?.status).toBe('failed')
     expect(control.current?.error).toBe(INTERRUPT_SENDING_TEXT)

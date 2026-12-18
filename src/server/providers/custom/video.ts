@@ -158,6 +158,7 @@ async function submitJob(params: SubmitParams): Promise<SubmittedJob> {
       body: JSON.stringify(buildVideoBody(submit)),
     },
     timeoutMs: FETCH_TIMEOUTS.submit,
+    phase: 'after_submit',
   })
 
   const parsed = UpaiCreatedJobSchema.safeParse(payload)
@@ -177,6 +178,7 @@ async function readJob(params: JobPathParams): Promise<JobSnapshot> {
     path: videoPath(params),
     init: { headers: requestHeaders(false), cache: 'no-store' },
     timeoutMs: FETCH_TIMEOUTS.poll,
+    phase: 'after_submit',
   })
 
   const parsed = UpaiJobSchema.safeParse(payload)
@@ -220,6 +222,7 @@ async function fetchContent(params: ContentParams): Promise<Response> {
     path: `${videoPath({ endpoint, job: request.job })}/content?index=${request.index}`,
     init: { headers: requestHeaders(false), cache: 'no-store' },
     timeoutMs: FETCH_TIMEOUTS.content,
+    phase: 'after_submit',
   })
 
   if (!res.ok) {

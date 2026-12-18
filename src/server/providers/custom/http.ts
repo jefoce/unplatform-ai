@@ -2,19 +2,25 @@ import 'server-only'
 
 import { isNil } from 'lodash-es'
 
-import { FETCH_TIMEOUTS, MAX_JSON_BODY_BYTES } from '@/core/constants'
+import { FETCH_TIMEOUTS } from '@/core/constants'
 import { isNonEmptyString } from '@/core/guards'
 import { type UpaiError, UpaiErrorResponseSchema } from '@/core/protocol/upai'
 import { CUSTOM_FORBIDDEN_MESSAGE, CUSTOM_QUOTA_MESSAGE } from '@/core/providers/custom-messages'
 import type { CustomEndpoint } from '@/core/schemas/custom-endpoint'
 import type { Dict } from '@/core/utility-types'
 
-import { BodyTooLargeError, readCappedBody } from '../../media/read-capped-body'
 import { secretsReady } from '../../secrets'
 import type { ProviderError, ProviderErrorKind } from '../provider-error'
 import { assertMockOnly } from '../real-provider-guard'
 import { getEndpointToken } from './endpoint-source'
-import { customError, networkError, normalizeUpaiError, protocolError } from './errors'
+import {
+  customError,
+  type CustomRequestPhase,
+  networkError,
+  normalizeUpaiError,
+  protocolError,
+} from './errors'
+import { readCustomJson } from './read-custom-json'
 
 const STATUS_CODES: Readonly<Partial<Record<number, string>>> = {
   400: 'invalid_request',
@@ -22,6 +28,7 @@ const STATUS_CODES: Readonly<Partial<Record<number, string>>> = {
   403: 'forbidden',
   404: 'not_found',
   405: 'method_not_allowed',
+  408: 'timeout',
   413: 'too_large',
   422: 'workflow_invalid',
   429: 'queue_full',
@@ -31,22 +38,28 @@ const STATUS_CODES: Readonly<Partial<Record<number, string>>> = {
   504: 'timeout',
 }
 
-/** Local endpoints never bill an unknown amount, so a timeout stays a plain server error. */
+const STATUS_KINDS: Readonly<Partial<Record<number, ProviderErrorKind>>> = {
+  400: 'input',
+  401: 'auth',
+  403: 'auth',
+  404: 'not_found',
+  405: 'input',
+  408: 'timeout',
+  413: 'input',
+  422: 'input',
+  429: 'rate_limit',
+  504: 'timeout',
+}
+
+/**
+ * A timeout response after a submit may have billed the job, so it keeps
+ * the timeout kind that jobs treat as uncertain.
+ */
 function kindForStatus(status: number): ProviderErrorKind {
-  if (status === 401 || status === 403) {
-    return 'auth'
-  }
+  const kind = STATUS_KINDS[status]
 
-  if (status === 404) {
-    return 'not_found'
-  }
-
-  if (status === 429) {
-    return 'rate_limit'
-  }
-
-  if (status === 400 || status === 413 || status === 422 || status === 405) {
-    return 'input'
+  if (!isNil(kind)) {
+    return kind
   }
 
   if (status >= 500) {
@@ -130,9 +143,11 @@ export function endpointResponseError(params: ResponseErrorParams): ProviderErro
 
   if (!isNil(error)) {
     const normalized = normalizeUpaiError(error)
+    const statusKind = kindForStatus(status)
+    const kind = normalized.code === 'timeout' ? 'timeout' : statusKind
 
     return customError({
-      kind: kindForStatus(status),
+      kind,
       status,
       code: normalized.code,
       message: normalized.message,
@@ -184,11 +199,14 @@ export interface CustomRequestParams {
   path: string
   init: RequestInit
   timeoutMs: number
+  phase?: CustomRequestPhase
 }
 
-/** Pinned to the endpoint origin, never follows a redirect. */
+/**
+ * Pinned to the endpoint origin, never follows a redirect.
+ */
 export async function customRequest(params: CustomRequestParams): Promise<Response> {
-  const { endpoint, path, init, timeoutMs } = params
+  const { endpoint, path, init, timeoutMs, phase = 'before_submit' } = params
 
   await secretsReady()
 
@@ -225,7 +243,7 @@ export async function customRequest(params: CustomRequestParams): Promise<Respon
       signal,
     })
   } catch (error) {
-    throw networkError(error)
+    throw networkError(error, phase)
   }
 
   if (res.status >= 300 && res.status < 400) {
@@ -237,32 +255,6 @@ export async function customRequest(params: CustomRequestParams): Promise<Respon
   }
 
   return res
-}
-
-/** Reads a custom JSON body under the byte cap. Null on a parse failure. */
-export async function readCustomJson(
-  res: Response,
-  maxBytes: number = MAX_JSON_BODY_BYTES,
-): Promise<unknown> {
-  const declared = res.headers.get('content-length')
-
-  if (!isNil(declared) && Number(declared) > maxBytes) {
-    await res.body?.cancel()
-
-    throw protocolError('Response body is larger than the limit')
-  }
-
-  try {
-    const body = await readCappedBody(res, maxBytes)
-
-    return JSON.parse(body.toString('utf8')) as unknown
-  } catch (error) {
-    if (error instanceof BodyTooLargeError) {
-      throw protocolError('Response body is larger than the limit')
-    }
-
-    return null
-  }
 }
 
 /**
