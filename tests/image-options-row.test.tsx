@@ -21,6 +21,7 @@ const RESOLUTION_DETAILS = {
   '2.5K': '2560px',
   '3.5K': '3584px',
   '4K': '4096px',
+  '8K': '8192px',
 } as const
 
 const PRESET: ImagePreset = {

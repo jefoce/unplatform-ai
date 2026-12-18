@@ -7,7 +7,18 @@ import type { PresetIcon } from '../common/icon'
 import type { OutputSizes } from '../common/output-sizes'
 import type { PresetReferenceLimits } from '../common/reference-limits'
 
-export const IMAGE_RESOLUTIONS = ['512', '768', '1K', '1.5K', '2K', '2.5K', '3.5K', '4K'] as const
+export const IMAGE_RESOLUTIONS = [
+  '512',
+  '768',
+  '1K',
+  '1.5K',
+  '2K',
+  '2.5K',
+  '3.5K',
+  '4K',
+  '8K',
+] as const
+
 export type ImageResolution = (typeof IMAGE_RESOLUTIONS)[number]
 
 export const IMAGE_ASPECT_RATIOS = [

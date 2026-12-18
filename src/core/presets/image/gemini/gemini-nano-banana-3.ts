@@ -1,6 +1,7 @@
 import {
   IMAGE_PROMPT_MAX_CHARS,
   IMAGE_REFERENCE_LIMITS,
+  imageBackgroundOptions,
   imageResolutionOptions,
   tokenPricing,
 } from '../../common/options'
@@ -11,10 +12,12 @@ export const GEMINI_NANO_BANANA_3: ImagePreset = {
   ...GEMINI_FAMILY,
   id: 'gemini-nano-banana-3',
   title: 'Nano Banana 3',
-  description: 'Gemini image model with 1K to 4K output and up to 14 references.',
-  resolutions: imageResolutionOptions(['1K', '2K', '4K']),
+  description: 'Gemini image model with 1K to 8K output and up to 14 references.',
+  resolutions: imageResolutionOptions(['1K', '2K', '4K', '8K']),
   defaultResolution: '1K',
-  params: [...GEMINI_FAMILY.params, 'resolution'],
+  backgrounds: imageBackgroundOptions(['auto', 'transparent', 'opaque']),
+  defaultBackground: 'auto',
+  params: [...GEMINI_FAMILY.params, 'resolution', 'background'],
   maxN: 1,
   referenceMax: 14,
   referenceLimits: IMAGE_REFERENCE_LIMITS,
