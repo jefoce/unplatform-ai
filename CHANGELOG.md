@@ -1,5 +1,7 @@
 # Changelog
 
+## 0.6.1 - unreleased
+
 ## 0.6.0 - 2026-12-16
 
 Local image and video tools, a version stack for every edit, mask editing with any model, and many new models.
