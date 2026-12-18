@@ -1,6 +1,6 @@
 import { isNil } from 'lodash-es'
 
-import { formatUsd } from '../pricing/format'
+import { formatEstimate, formatUsd } from '../pricing/format'
 import { findImagePreset } from './image'
 import { findPreset } from './index'
 import type { ReuseModelResult } from './model-successors'
@@ -33,7 +33,13 @@ function swapText(result: ReuseModelResult, fromId: string): string {
   }
 
   if (reason === 'price-changed' && !isNil(result.priceUsd)) {
-    return `${previous} was replaced by ${next}. The price changed to ~${formatUsd(result.priceUsd)}.`
+    let priceText = formatEstimate(result.priceUsd)
+
+    if (result.isApproximate === false) {
+      priceText = formatUsd(result.priceUsd)
+    }
+
+    return `${previous} was replaced by ${next}. The price changed to ${priceText}.`
   }
 
   return `${previous} is no longer offered. Switched to ${next}.`
@@ -51,8 +57,14 @@ export function modelSwitchNotice(title: string): string {
  * Returns null when the model did not change.
  */
 export function reuseModelNotice(result: ReuseModelResult, fromId: string): string | null {
-  if (result.presetId === fromId || !isDeprecatedPreset(result.kind, fromId)) {
-    return null
+  const isSwapped = result.presetId !== fromId && isDeprecatedPreset(result.kind, fromId)
+
+  if (!isSwapped) {
+    if (result.changes.length === 0) {
+      return null
+    }
+
+    return `${result.changes.join('. ')}.`
   }
 
   const base = swapText(result, fromId)

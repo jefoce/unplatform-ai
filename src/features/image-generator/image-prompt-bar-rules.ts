@@ -5,17 +5,8 @@ import { maskTransportForPreset } from '@/core/mask/images'
 import { MASK_AREA_PLACEHOLDER } from '@/core/mask/prompt'
 import type { MaskTransport } from '@/core/mask/transport'
 import type { ImagePreset } from '@/core/presets/image/types'
-import { issueText, type ValidationIssue } from '@/core/validation/common'
 
 import { imageCountBlockReason } from './preset'
-
-interface PromptErrorParams {
-  providerReason: string | null
-  issue: ValidationIssue | undefined
-  isAtLimit: boolean
-  limitMessage: string
-  countBlock: string | null
-}
 
 interface MaskCountBlockParams {
   preset: ImagePreset
@@ -119,32 +110,6 @@ export function isMaskBlocked(params: MaskBlockedParams): boolean {
   }
 
   return !isNil(countBlock)
-}
-
-function issueMessage(issue?: ValidationIssue): string | undefined {
-  if (isNil(issue)) {
-    return undefined
-  }
-
-  return issueText(issue)
-}
-
-export function promptError(params: PromptErrorParams): string | undefined {
-  const { providerReason, issue, isAtLimit, limitMessage, countBlock } = params
-
-  if (!isNil(providerReason)) {
-    return providerReason
-  }
-
-  if (!isNil(countBlock)) {
-    return countBlock
-  }
-
-  if (isAtLimit) {
-    return limitMessage
-  }
-
-  return issueMessage(issue)
 }
 
 interface MaskReferenceIdsParams {

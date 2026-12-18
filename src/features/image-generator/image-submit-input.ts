@@ -3,7 +3,12 @@ import { isNil } from 'lodash-es'
 import type { ImageSubmitBody } from '@/core/api/image'
 import type { MaskDoc } from '@/core/mask/areas'
 import { findImagePreset } from '@/core/presets/image'
-import type { ImagePreset } from '@/core/presets/image/types'
+import type {
+  ImageBackground,
+  ImageComplexity,
+  ImagePreset,
+  ImageQuality,
+} from '@/core/presets/image/types'
 import type { ImageGenerationInput, ImageMaskMode } from '@/core/schemas/image-record'
 
 import { hasMaskDraft, maskModeFromDoc, maskRefIdsOf } from './mask-doc'
@@ -53,6 +58,36 @@ function maskSourceRecordIdOf(state: MaskInputState): string | undefined {
   return state.uploadsById?.[state.maskPrimaryImageId]?.sourceRecordId
 }
 
+function submitQuality(state: MaskInputState): Exclude<ImageQuality, 'unknown'> | null {
+  const value = state.quality
+
+  if (value === 'unknown') {
+    return null
+  }
+
+  return value
+}
+
+function submitBackground(state: MaskInputState): Exclude<ImageBackground, 'unknown'> | null {
+  const value = state.background
+
+  if (value === 'unknown') {
+    return null
+  }
+
+  return value
+}
+
+function submitComplexity(state: MaskInputState): Exclude<ImageComplexity, 'unknown'> | null {
+  const value = state.complexity
+
+  if (isNil(value) || value === 'unknown') {
+    return null
+  }
+
+  return value
+}
+
 /**
  * Picks only the input fields, never the store's uploads or action functions.
  */
@@ -66,9 +101,9 @@ export function imageInputFromState(state: MaskInputState): ImageSubmitBody {
     count: state.count,
     aspectRatio: state.aspectRatio,
     resolution: state.resolution,
-    quality: state.quality,
-    background: state.background,
-    complexity: state.complexity ?? null,
+    quality: submitQuality(state),
+    background: submitBackground(state),
+    complexity: submitComplexity(state),
     references: [...state.references],
     seed: state.seed,
   }

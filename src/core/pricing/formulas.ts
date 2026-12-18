@@ -5,7 +5,7 @@ import { outputSize } from '../media/output-size'
 import type { ImageAspectChoice, ImagePreset, ImageQuality } from '../presets/image/types'
 import type { AspectChoice, VideoPreset } from '../presets/video/types'
 import { matchesCondition, skuKey } from './sku'
-import type { AspectBucket, FormulaResult, PricingConfig, SkuTable, TokenRule } from './types'
+import type { AspectBucket, FormulaResult, LegacyPricingConfig, SkuTable, TokenRule } from './types'
 
 interface VideoFormulaContext {
   resolution: string
@@ -16,7 +16,7 @@ interface VideoFormulaContext {
 
 interface VideoRateParams {
   preset: VideoPreset
-  pricing: PricingConfig
+  pricing: LegacyPricingConfig
   ctx: VideoFormulaContext
   table: SkuTable
 }
@@ -66,7 +66,7 @@ interface VideoCostContext extends VideoFormulaContext {
 
 interface VideoCostParams {
   preset: VideoPreset
-  pricing: PricingConfig
+  pricing: LegacyPricingConfig
   ctx: VideoCostContext
   table: SkuTable
 }
@@ -139,7 +139,7 @@ interface ImageFormulaContext {
 
 interface ImageCostParams {
   preset: ImagePreset
-  pricing: PricingConfig
+  pricing: LegacyPricingConfig
   ctx: ImageFormulaContext
   table: SkuTable
 }
@@ -178,7 +178,7 @@ function resolvedAspectOf(preset: ImagePreset, choice: ImageAspectChoice): strin
 }
 
 interface TokenRuleParams {
-  pricing: PricingConfig
+  pricing: LegacyPricingConfig
   ctx: ImageFormulaContext
   preset: ImagePreset
 }

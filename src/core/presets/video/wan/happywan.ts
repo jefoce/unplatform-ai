@@ -7,10 +7,13 @@ export const HAPPYWAN = wanPreset({
   id: 'happywan',
   title: 'Happy Wan',
   modelId: 'alibaba/happywan',
-  duration: { min: 2, max: 45, default: 5, options: [5, 10, 15, 20, 30, 45] },
+  duration: { min: 2, max: 45, default: 5, options: [2, 5, 10, 15, 20, 30, 45] },
   fallback: {
-    duration_seconds_480p: 0.06,
-    duration_seconds_720p: 0.12,
-    duration_seconds_1080p: 0.24,
+    duration_seconds_480p: 0.05,
+    duration_seconds_720p: 0.1,
+    duration_seconds_1080p: 0.2,
+    input_video_seconds_480p: 0.05,
+    input_video_seconds_720p: 0.1,
+    input_video_seconds_1080p: 0.2,
   },
 })

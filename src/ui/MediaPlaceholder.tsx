@@ -9,6 +9,7 @@ const PLACEHOLDER_ICONS = {
   image: ImageIcon,
   video: Video,
   audio: Music,
+  unknown: ImageIcon,
 }
 
 interface MediaPlaceholderProps {

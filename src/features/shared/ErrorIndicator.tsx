@@ -1,5 +1,6 @@
 'use client'
 
+import { isString } from 'lodash-es'
 import { TriangleAlert } from 'lucide-react'
 
 import { isNonEmptyString } from '@/core/guards'
@@ -8,12 +9,28 @@ import { Chip, type ChipSize } from '@/ui/Chip'
 import { Popover, PopoverContent, PopoverTrigger } from '@/ui/Popover'
 import { WARNING_SURFACE_CLASSES } from '@/ui/warning-surface'
 
-import { ErrorIndicatorRow } from './ErrorIndicatorRow'
+import { type ErrorIndicatorMessage, ErrorIndicatorRow } from './ErrorIndicatorRow'
 
 interface ErrorIndicatorProps {
-  messages: readonly string[]
+  messages: readonly ErrorIndicatorMessage[]
   className?: string
   size?: ChipSize
+}
+
+function messageKey(message: ErrorIndicatorMessage, index: number): string {
+  if (isString(message)) {
+    return `${message}-${String(index)}`
+  }
+
+  return `${message.raw}-${String(index)}`
+}
+
+function isShown(message: ErrorIndicatorMessage): boolean {
+  if (isString(message)) {
+    return isNonEmptyString(message)
+  }
+
+  return isNonEmptyString(message.title) || isNonEmptyString(message.hint)
 }
 
 /**
@@ -22,7 +39,7 @@ interface ErrorIndicatorProps {
  */
 export function ErrorIndicator(props: ErrorIndicatorProps) {
   const { size = 'sm' } = props
-  const errors = props.messages.filter(isNonEmptyString)
+  const errors = props.messages.filter(isShown)
 
   if (errors.length === 0) {
     return null
@@ -44,7 +61,7 @@ export function ErrorIndicator(props: ErrorIndicatorProps) {
       </PopoverTrigger>
       <PopoverContent align="end" className={cn('w-80 space-y-0.5 p-1', WARNING_SURFACE_CLASSES)}>
         {errors.map((message, index) => {
-          return <ErrorIndicatorRow key={`${message}-${String(index)}`} message={message} />
+          return <ErrorIndicatorRow key={messageKey(message, index)} message={message} />
         })}
       </PopoverContent>
     </Popover>

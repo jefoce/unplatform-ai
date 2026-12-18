@@ -7,6 +7,7 @@ import type {
   RecordProgress,
   RecordSubmit,
 } from './schemas/generation-record'
+import { UNKNOWN_STATUS_HELP } from './status-help-unknown'
 
 export const STATUS_HELP_KEYS = [
   'processing',
@@ -25,6 +26,11 @@ export const STATUS_HELP_KEYS = [
 ] as const
 
 export type StatusHelpKey = (typeof STATUS_HELP_KEYS)[number]
+
+/**
+ * Key used when a stored record carries an enum this version does not know.
+ */
+export type StatusKey = StatusHelpKey | 'unknown'
 
 export interface StatusHelp {
   label: string
@@ -143,13 +149,18 @@ const CUSTOM_HELP_OVERRIDES: Partial<Record<StatusHelpKey, Partial<StatusHelp>>>
 }
 
 export interface StatusHelpParams {
-  key: StatusHelpKey
+  key: StatusKey
   provider: ProviderKindId
 }
 
 /** Status help with the provider wording applied. */
 export function statusHelpFor(params: StatusHelpParams): StatusHelp {
   const { key, provider } = params
+
+  if (key === 'unknown') {
+    return UNKNOWN_STATUS_HELP
+  }
+
   const help = STATUS_HELP[key]
 
   if (provider !== 'custom') {
@@ -186,9 +197,13 @@ const IMAGE_HELP_OVERRIDES: Partial<Record<StatusHelpKey, Partial<StatusHelp>>> 
 
 /** One status help entry with image wording. */
 export function imageStatusHelp(
-  key: StatusHelpKey,
+  key: StatusKey,
   provider: ProviderKindId = 'openrouter',
 ): StatusHelp {
+  if (key === 'unknown') {
+    return UNKNOWN_STATUS_HELP
+  }
+
   const help = statusHelpFor({ key, provider })
   const isCustomUploading = key === 'uploading' && provider === 'custom'
 
@@ -205,7 +220,7 @@ export function imageStatusHelp(
   return { ...help, ...overrides }
 }
 
-const STATUS_KEYS: Record<JobStatus, StatusHelpKey> = {
+const STATUS_KEYS: Record<JobStatus, StatusKey> = {
   submitting: 'processing',
   pending: 'pending',
   in_progress: 'generating',
@@ -213,6 +228,7 @@ const STATUS_KEYS: Record<JobStatus, StatusHelpKey> = {
   failed: 'failed',
   cancelled: 'cancelled',
   expired: 'expired',
+  unknown: 'unknown',
 }
 
 interface StatusHelpRecord {
@@ -224,7 +240,7 @@ interface StatusHelpRecord {
 }
 
 /** Waiting keys for a custom job that has not started on the model yet. */
-function waitingKey(record: StatusHelpRecord): StatusHelpKey | null {
+function waitingKey(record: StatusHelpRecord): StatusKey | null {
   const waitingOn = record.progress?.waitingOn
 
   if (waitingOn === 'comfyui_busy') {
@@ -238,7 +254,7 @@ function waitingKey(record: StatusHelpRecord): StatusHelpKey | null {
   return null
 }
 
-function activeKey(record: StatusHelpRecord, status: JobStatus): StatusHelpKey {
+function activeKey(record: StatusHelpRecord, status: JobStatus): StatusKey {
   const waiting = waitingKey(record)
 
   if (!isNil(waiting)) {
@@ -253,7 +269,7 @@ function activeKey(record: StatusHelpRecord, status: JobStatus): StatusHelpKey {
 }
 
 /** Current visual state, including submit stages, waiting states and the download. */
-export function statusHelpKey(record: StatusHelpRecord): StatusHelpKey {
+export function statusHelpKey(record: StatusHelpRecord): StatusKey {
   if (record.download) {
     return 'downloading'
   }

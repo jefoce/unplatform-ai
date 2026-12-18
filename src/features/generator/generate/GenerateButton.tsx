@@ -19,6 +19,13 @@ interface DemoButtonState {
   tool?: boolean
 }
 
+interface GenerateButtonPriceFlags {
+  isVisible?: boolean
+  isUnknown?: boolean
+  isLearned?: boolean
+  isApproximate?: boolean
+}
+
 interface GenerateButtonProps {
   variant?: GenerateButtonVariant
   demo?: DemoButtonState
@@ -29,8 +36,7 @@ interface GenerateButtonProps {
   error?: string
   price: number | null
   listPrice?: number | null
-  isPriceVisible?: boolean
-  isPriceUnknown?: boolean
+  priceFlags?: GenerateButtonPriceFlags
 }
 
 const WRAPPER_CLASSES: Record<GenerateButtonVariant, string> = {
@@ -98,6 +104,7 @@ interface HintForToolParams {
   isPriceLoading: boolean
   price: number | null
   isPriceUnknown: boolean
+  isLearned: boolean
 }
 
 function hintForTool(isTool: boolean, params: HintForToolParams) {
@@ -144,8 +151,27 @@ interface ContentParams {
   isPriceVisible: boolean
 }
 
+interface ResolvedPriceFlags {
+  isPriceVisible: boolean
+  isPriceUnknown: boolean
+  isLearned: boolean
+  isApproximate: boolean
+}
+
+function resolvedPriceFlags(flags: GenerateButtonPriceFlags | undefined): ResolvedPriceFlags {
+  const isLearned = flags?.isLearned ?? false
+
+  return {
+    isPriceVisible: flags?.isVisible !== false,
+    isPriceUnknown: flags?.isUnknown ?? false,
+    isLearned,
+    isApproximate: flags?.isApproximate === true || isLearned,
+  }
+}
+
 function contentOf(params: ContentParams) {
   const { buttonProps, variant, isWorking, isBlocked, isPriceVisible } = params
+  const flags = resolvedPriceFlags(buttonProps.priceFlags)
 
   return buttonContent({
     isCompact: variant === 'compact',
@@ -154,7 +180,8 @@ function contentOf(params: ContentParams) {
     price: buttonProps.price,
     listPrice: buttonProps.listPrice ?? null,
     isPriceVisible,
-    isPriceUnknown: buttonProps.isPriceUnknown ?? false,
+    isPriceUnknown: flags.isPriceUnknown,
+    isApproximate: flags.isApproximate,
   })
 }
 
@@ -213,14 +240,14 @@ export function GenerateButton(props: GenerateButtonProps) {
     disabled: isDisabled,
     error,
     price,
-    isPriceUnknown = false,
+    priceFlags,
   } = props
 
   const isTool = demo?.tool === true
-  const isPriceVisible = props.isPriceVisible !== false
+  const { isPriceVisible, isPriceUnknown, isLearned } = resolvedPriceFlags(priceFlags)
   const toolBarPrimary = toolBarPrimaryAttr(isTool)
 
-  const hint = hintForTool(isTool, { isPriceLoading, price, isPriceUnknown })
+  const hint = hintForTool(isTool, { isPriceLoading, price, isPriceUnknown, isLearned })
   const isWorking = isGenerating || isPriceLoading
 
   const isBlocked = isButtonBlocked({

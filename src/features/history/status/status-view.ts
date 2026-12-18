@@ -14,8 +14,8 @@ import {
   STATUS_HELP,
   type StatusHelp,
   statusHelpFor,
-  type StatusHelpKey,
   statusHelpKey,
+  type StatusKey,
 } from '@/core/status-help'
 import { toolFriendlyError } from '@/core/tools/tool-errors'
 import { isGenerationActiveStatus } from '@/core/types'
@@ -23,6 +23,7 @@ import type { ToolRunView } from '@/features/tools/tool-run-types'
 import { type ImageGridItem } from '@/lib/feed/output-items'
 import { formatEtaShort } from '@/lib/format'
 
+import { reuseImagePrompt } from '../actions/image-actions'
 import { rerunRecord, retryDownload } from '../actions/record-actions'
 import { recordError } from '../actions/record-view'
 import {
@@ -73,7 +74,7 @@ export interface StatusView {
   retryLabel?: string
 }
 
-const IMAGE_HELP_KEYS: Record<GridItemStatus, StatusHelpKey> = {
+const IMAGE_HELP_KEYS: Record<GridItemStatus, StatusKey> = {
   pending: 'pending',
   in_progress: 'generating',
   completed: 'completed',
@@ -83,6 +84,7 @@ const IMAGE_HELP_KEYS: Record<GridItemStatus, StatusHelpKey> = {
   failed: 'failed',
   cancelled: 'cancelled',
   expired: 'expired',
+  unknown: 'unknown',
 }
 
 const IMAGE_RED_STATUSES: readonly GridItemStatus[] = ['partial', 'failed', 'cancelled', 'expired']
@@ -100,7 +102,7 @@ function imageTone(status: GridItemStatus): Tone {
   return 'gray'
 }
 
-function imageHelpKey(item: ImageGridItem): StatusHelpKey {
+function imageHelpKey(item: ImageGridItem): StatusKey {
   const stage = item.source.submit?.stage
 
   if (stage === 'uploading' || stage === 'sending') {
@@ -244,6 +246,9 @@ export function imageStatusView(item: ImageGridItem, onCancel?: () => void): Sta
     line: friendly?.hint ?? null,
     graceNotBefore,
     onCancel,
+    onRerun: () => {
+      void reuseImagePrompt(item)
+    },
     progressPercent: progress.percent,
     progressPhase: progress.phase,
     isLive: isImageLive(item.status),

@@ -13,6 +13,7 @@ import type {
   ImageRecordStatus,
 } from '@/core/schemas/image-record'
 
+import { logFinishedRunCost } from './cost-log'
 import type { CallOutcome } from './image-calls'
 
 /** Planned id written at submit time, or a fresh one for legacy records. */
@@ -228,6 +229,13 @@ export function warnOverEstimate(record: ImageRecord): void {
   const ratio = actualUsd / estimatedUsd
 
   if (ratio >= 0.9 && ratio <= 1.1) {
+    logFinishedRunCost({
+      kind: 'image',
+      id: record.id,
+      presetId: record.preset.id,
+      cost: record.cost,
+    })
+
     return
   }
 

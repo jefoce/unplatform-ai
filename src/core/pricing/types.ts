@@ -1,4 +1,7 @@
+import { isNil } from 'lodash-es'
+
 import type { Dict } from '../utility-types'
+import type { PriceLine } from './line-types'
 
 /** Billed unit of one provider price line. */
 export const PRICE_UNITS = ['image', 'token'] as const
@@ -37,10 +40,14 @@ export type QuoteSource = (typeof QUOTE_SOURCES)[number]
 
 export type SkuTable = Readonly<Dict<number>>
 
-/** Live and list SKU rates for one preset. */
+/**
+ * Live and list SKU rates for one preset.
+ */
 export interface PricingInfo {
   skus: Dict<number>
   listSkus: Dict<number>
+  lines?: readonly PriceLine[]
+  listLines?: readonly PriceLine[]
   discount: number
   source: 'live' | 'fallback' | 'mock'
   fetchedAt: string
@@ -77,10 +84,136 @@ interface TokenConfig {
   reference?: number
 }
 
-/** One serializable pricing rule per binding. */
-export interface PricingConfig {
-  formula: PricingFormula
-  skuRules: readonly SkuRule[]
+/**
+ * Which context criteria narrow the provider lines for a billing model.
+ */
+export interface BillingCriteria {
+  usesResolution: boolean
+  usesQuality: boolean
+  usesAudio: boolean
+  usesVideoInput: boolean
+}
+
+interface BillingReferenceOutput {
+  billable: 'reference_output'
+  when: 'image_reference'
+}
+
+interface BillingReferenceImage {
+  billable: 'reference_image'
+  unit: 'image'
+}
+
+interface BillingInputVideo {
+  billable: 'input_video'
+  unit: 'second'
+}
+
+interface BillingModelBase {
+  outputBillable: 'output'
+  criteria: BillingCriteria
+  referenceOutput?: BillingReferenceOutput
+  referenceImages?: BillingReferenceImage
+  inputVideo?: BillingInputVideo
+}
+
+export interface PerSecondBillingModel extends BillingModelBase {
+  kind: 'perSecond'
+  outputUnit: 'second'
+}
+
+interface VideoTokenBillingModel extends BillingModelBase {
+  kind: 'videoTokens'
+  outputUnit: 'token'
+}
+
+/**
+ * How a preset turns normalized provider lines into a price.
+ */
+export type VideoBillingModel = PerSecondBillingModel | VideoTokenBillingModel
+
+export interface ImageTokenRulePlan {
+  kind: 'rules'
+  rules: readonly TokenRule[]
+  approximateReason: string | null
+}
+
+export interface ImageTokenMeasuredPlan {
+  kind: 'measured'
+  squareTokens: Readonly<Record<string, number>>
+  fallbackRules: readonly TokenRule[]
+  scaleReason: string
+  fallbackReason: string
+}
+
+interface ImageTokenConstantPlan {
+  kind: 'constant'
+  tokens: number
+  approximateReason: string | null
+}
+
+export interface ImageTokenAnchorPlan {
+  kind: 'anchors'
+  exact: Readonly<Record<string, number>>
+  scaled: Readonly<Record<string, number>>
+  approximateReason: string
+}
+
+export type ImageOutputTokenPlan =
+  ImageTokenRulePlan | ImageTokenMeasuredPlan | ImageTokenConstantPlan | ImageTokenAnchorPlan
+
+export interface ImageTextBilling {
+  billable: 'input_text'
+  unit: 'token'
+  fixedTokens?: number
+  isOptional: boolean
+  approximateReason: string | null
+}
+
+export interface ImageReferenceTokenBilling {
+  billable: 'input_image'
+  unit: 'token'
+  tokens: number
+  isOptional: boolean
+  approximateReason: string | null
+}
+
+export interface ImageReferenceImageBilling {
+  billable: 'input_image'
+  unit: 'image'
+  isOptional: boolean
+}
+
+export interface ImagePerImageBillingModel {
+  kind: 'imagePerImage'
+  outputBillable: 'output'
+  outputUnit: 'image'
+  criteria: BillingCriteria
+  qualityByResolution: Readonly<Record<string, string>>
+  referenceImages: ImageReferenceImageBilling | null
+}
+
+export interface ImageTokenBillingModel {
+  kind: 'imageTokens'
+  outputBillable: 'output'
+  outputUnit: 'token'
+  outputTokens: ImageOutputTokenPlan
+  inputText: ImageTextBilling | null
+  inputImage: ImageReferenceTokenBilling | null
+}
+
+export type ImageBillingModel = ImagePerImageBillingModel | ImageTokenBillingModel
+
+export type BillingModel = VideoBillingModel | ImageBillingModel
+
+/**
+ * True when the billing model belongs to a video preset.
+ */
+export function isVideoBillingModel(billing: BillingModel): billing is VideoBillingModel {
+  return billing.kind === 'perSecond' || billing.kind === 'videoTokens'
+}
+
+interface PricingConfigBase {
   fallback: SkuTable
   tiers?: ResolutionTiers
   fps?: number
@@ -93,6 +226,36 @@ export interface PricingConfig {
    * shows unknown instead of a low number.
    */
   isMaskPriceUnknown?: boolean
+}
+
+/**
+ * Billed pricing for shipped models. The billing model is authoritative.
+ */
+export interface BilledPricingConfig extends PricingConfigBase {
+  billing: BillingModel
+  formula?: never
+  skuRules?: never
+}
+
+/**
+ * Legacy pricing for custom, tool and local models without a billing model.
+ */
+export interface LegacyPricingConfig extends PricingConfigBase {
+  billing?: never
+  formula: PricingFormula
+  skuRules: readonly SkuRule[]
+}
+
+/**
+ * One serializable pricing rule per binding.
+ */
+export type PricingConfig = BilledPricingConfig | LegacyPricingConfig
+
+/**
+ * True when the pricing carries the authoritative billing model.
+ */
+export function hasBilling(pricing: PricingConfig): pricing is BilledPricingConfig {
+  return !isNil(pricing.billing)
 }
 
 export interface SkuContext {
@@ -112,6 +275,11 @@ export interface FormulaResult {
 
 export interface Quote extends FormulaResult {
   source: QuoteSource
+
+  /**
+   * Why an approximate quote cannot be exact.
+   */
+  reason?: string | null
 }
 
 /**
@@ -127,4 +295,9 @@ export interface PriceQuote {
   isLearned: boolean
   unit: PriceUnit
   perImageUsd: number | null
+
+  /**
+   * Why an approximate or unknown quote cannot be exact.
+   */
+  reason?: string | null
 }

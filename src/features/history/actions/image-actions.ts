@@ -8,7 +8,7 @@ import { isCustomPresetId } from '@/core/presets/custom'
 import { reuseInputFor } from '@/core/presets/reuse-input'
 import { reuseModelNotice } from '@/core/presets/reuse-notice'
 import { snapshotTitle } from '@/core/record-source'
-import type { ImageGenerationInput } from '@/core/schemas/image-record'
+import { type ImageGenerationInput, knownImageMaskMode } from '@/core/schemas/image-record'
 import type { UploadItem } from '@/core/schemas/upload-item'
 import { rememberPresetTitle } from '@/features/generator/model/preset-title'
 import { dropDeletedMaskLinks } from '@/features/image-generator/drop-deleted-links'
@@ -36,6 +36,7 @@ import { platform } from '@/lib/platform'
 
 import { imageSaveRefs } from '../selection/selection-actions'
 import { type ReuseSwapNotice, showApplyNotice } from './apply-notice'
+import { pinDraftLinksForDelete } from './pin-draft-links'
 import { openToolForModel } from './reuse-tool-model'
 
 const inFlightFavorites = new Map<string, boolean>()
@@ -109,6 +110,8 @@ export async function saveImageItem(item: ImageGridItem): Promise<void> {
 
 /** Deletes one output, or the whole record when it failed before saving. */
 export async function deleteImageItem(item: ImageGridItem): Promise<void> {
+  await pinDraftLinksForDelete({ recordId: item.recordId })
+
   if (isNil(item.output)) {
     await deleteImageRecord(item.recordId)
   } else {
@@ -179,7 +182,7 @@ function restoreMaskState(params: RestoreMaskStateParams): void {
     prompt: input.prompt,
     masks: input.masks ?? [],
     uploads,
-    maskMode: input.maskMode,
+    maskMode: knownImageMaskMode(input.maskMode),
   })
 }
 

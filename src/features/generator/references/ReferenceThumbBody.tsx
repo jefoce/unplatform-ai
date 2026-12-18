@@ -2,7 +2,6 @@
 
 import { isNil } from 'lodash-es'
 import { Maximize2 } from 'lucide-react'
-import type { ReactNode } from 'react'
 
 import type { UploadItem } from '@/core/schemas/upload-item'
 import { cn } from '@/lib/cn'
@@ -12,42 +11,71 @@ import { RetryImage } from '@/ui/RetryImage'
 import { AudioReference } from './AudioReference'
 import { ReferenceBrokenOverlay } from './ReferenceBrokenOverlay'
 
-interface ReferenceThumbBodyProps {
-  imageSrc: string | null
-  audioUpload?: UploadItem
+export interface ReferenceThumbMedia {
   audioSrc: string
+  imageSrc: string | null
+  videoDuration: number | null
+}
+
+interface ReferenceThumbBodyProps {
+  media: ReferenceThumbMedia
+  audioUpload?: UploadItem
   name: string
   previewLabel: string
-  videoDuration: number | null
   isAudio: boolean
   isBroken: boolean
   isMissing: boolean
   isOpenable: boolean
   isPreviewShown: boolean
   onOpenPreview?: () => void
+  onRelink?: () => void
+  onRemove?: () => void
 }
 
-/** Inner tile art for a reference: image, audio, badge, broken and preview states. */
-export function ReferenceThumbBody(props: ReferenceThumbBodyProps) {
-  const {
-    imageSrc,
-    audioUpload,
-    audioSrc,
-    name,
-    previewLabel,
-    videoDuration,
-    isAudio,
-    isBroken,
-    isMissing,
-    isOpenable,
-    isPreviewShown,
-  } = props
+interface VisibleMedia {
+  audioSrc: string
+  audioUpload?: UploadItem
+  imageSrc: string | null
+  videoDuration: number | null
+}
 
-  let brokenPlaceholder: ReactNode
+interface VisibleMediaParams {
+  isBroken: boolean
+  media: ReferenceThumbMedia
+  audioUpload?: UploadItem
+}
 
-  if (!isMissing) {
-    brokenPlaceholder = <ReferenceBrokenOverlay isMissing={isMissing} />
+function visibleMedia(params: VisibleMediaParams): VisibleMedia {
+  const { isBroken, media, audioUpload } = params
+
+  if (isBroken) {
+    return {
+      audioSrc: media.audioSrc,
+      audioUpload: undefined,
+      imageSrc: null,
+      videoDuration: null,
+    }
   }
+
+  return {
+    audioSrc: media.audioSrc,
+    audioUpload,
+    imageSrc: media.imageSrc,
+    videoDuration: media.videoDuration,
+  }
+}
+
+/**
+ * Inner tile art for a reference: image, audio, badge, broken and preview states.
+ */
+export function ReferenceThumbBody(props: ReferenceThumbBodyProps) {
+  const { name, previewLabel, isAudio, isBroken, isMissing, isOpenable, isPreviewShown } = props
+
+  const { audioSrc, audioUpload, imageSrc, videoDuration } = visibleMedia({
+    isBroken,
+    media: props.media,
+    audioUpload: props.audioUpload,
+  })
 
   return (
     <div
@@ -61,7 +89,6 @@ export function ReferenceThumbBody(props: ReferenceThumbBodyProps) {
           src={imageSrc}
           alt={name}
           draggable={false}
-          placeholder={brokenPlaceholder}
           className="pointer-events-none absolute inset-0 size-full rounded-[inherit] bg-scrim/40 object-cover"
         />
       )}
@@ -74,7 +101,14 @@ export function ReferenceThumbBody(props: ReferenceThumbBodyProps) {
         </span>
       )}
 
-      {isBroken && <ReferenceBrokenOverlay isMissing={isMissing} />}
+      {isBroken && (
+        <ReferenceBrokenOverlay
+          isMissing={isMissing}
+          label={previewLabel}
+          onRelink={props.onRelink}
+          onRemove={props.onRemove}
+        />
+      )}
 
       {isOpenable && (
         <button

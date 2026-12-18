@@ -23,6 +23,7 @@ import {
   clampImageCount,
   imageDefaults,
   imageDraftForPreset,
+  imageOptionChangeNotes,
   migrateImageDraft,
   normalizedImageDraft,
 } from './image-draft'
@@ -34,7 +35,7 @@ import { createMaskActions } from './store-mask-actions'
 import { createPromptAction } from './store-prompt'
 import { clampReferences } from './store-references'
 
-interface ImageGeneratorState extends ImageDraft, MaskActions {
+export interface ImageGeneratorState extends ImageDraft, MaskActions {
   masks: string[]
   maskSavedPrompt: string | null
   uploadsById: UploadsById
@@ -122,6 +123,12 @@ export const useImageGeneratorStore = createDraftStore<ImageGeneratorState, Imag
 
         if (draft.references.length < previous.references.length) {
           toast(`Kept the first ${draft.references.length} references`)
+        }
+
+        const changedNotes = imageOptionChangeNotes(previous, draft)
+
+        if (changedNotes.length > 0) {
+          toast(changedNotes.join(' · '))
         }
       },
       rememberModel: (params) => {

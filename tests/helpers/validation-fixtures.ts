@@ -8,7 +8,7 @@ import type { GenerationInput } from '../../src/core/schemas/generation-record'
 export const preset = getPreset('wan-3.0')
 export const MB = 1024 * 1024
 
-const EXT_BY_KIND = { image: '.png', video: '.mp4', audio: '.mp3' } satisfies Record<
+const EXT_BY_KIND = { image: '.png', video: '.mp4', audio: '.mp3', unknown: '' } satisfies Record<
   MediaKind,
   string
 >
@@ -17,6 +17,7 @@ const MIME_BY_KIND = {
   image: 'image/png',
   video: 'video/mp4',
   audio: 'audio/mpeg',
+  unknown: 'application/octet-stream',
 } satisfies Record<MediaKind, string>
 
 export function upload(
@@ -49,6 +50,7 @@ export function input(overrides: Partial<GenerationInput> = {}): GenerationInput
     duration: 5,
     aspectRatio: '16:9',
     resolution: '1080p',
+    quality: null,
     frames: { start: null, end: null },
     references: [],
     seed: null,

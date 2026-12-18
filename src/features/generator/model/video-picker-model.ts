@@ -1,3 +1,5 @@
+import { isNil } from 'lodash-es'
+
 import type { CatalogEntry } from '@/core/catalog'
 import type { PickerModel } from '@/core/feed/picker-model'
 import type { VideoPreset } from '@/core/presets/video/types'
@@ -17,7 +19,23 @@ function description(preset: VideoPreset): string {
 }
 
 function priceText(preset: VideoPreset, entry: CatalogEntry | null): string {
-  return fromPriceText(fromPrice({ kind: 'video', preset, skus: entry?.pricing?.skus }))
+  const pricing = entry?.pricing ?? null
+
+  if (isNil(pricing)) {
+    return fromPriceText(fromPrice({ kind: 'video', preset }))
+  }
+
+  return fromPriceText(
+    fromPrice({
+      kind: 'video',
+      preset,
+      skus: pricing.skus,
+      listSkus: pricing.listSkus,
+      lines: pricing.lines,
+      listLines: pricing.listLines,
+      source: pricing.source,
+    }),
+  )
 }
 
 /**

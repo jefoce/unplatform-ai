@@ -18,6 +18,8 @@ const TOOL_STATUS_TEXT = {
   completed: 'Completed',
   failed: 'Failed',
   cancelled: 'Cancelled',
+  cancel_unconfirmed: 'Cancel not confirmed',
+  unknown: 'Unknown',
 } satisfies Record<ToolStatus, string>
 
 const IMAGE_STATUS_TEXT = {
@@ -27,6 +29,7 @@ const IMAGE_STATUS_TEXT = {
   partial: 'Failed',
   failed: 'Failed',
   cancelled: 'Cancelled',
+  unknown: 'Unknown',
 } satisfies Record<ImageRecordStatus, string>
 
 export function videoGroup(status: JobStatus): JobGroup | null {
@@ -71,6 +74,10 @@ export function videoStatusText(record: GenerationRecord): string {
 
   if (key === 'queued_n') {
     return 'In queue'
+  }
+
+  if (key === 'unknown') {
+    return 'Unknown'
   }
 
   return STATUS_HELP[key].label

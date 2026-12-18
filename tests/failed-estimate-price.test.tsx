@@ -230,7 +230,7 @@ beforeEach(() => {
   useGeneratorStore.setState({
     presetId: 'wan-3.0',
     tab: 'frames',
-    prompts: { frames: 'a cat', references: '' },
+    prompts: { frames: 'a cat', references: '', unknown: '' },
     duration: 5,
     resolution: '1080p',
     aspectRatio: '16:9',
@@ -304,7 +304,7 @@ describe('image bar after a failed estimate', () => {
 
     await waitFor(
       () => {
-        expect(within(button).getByText('$0.02')).toBeTruthy()
+        expect(within(button).getByText('≈ $0.02')).toBeTruthy()
       },
       { timeout: 3000 },
     )
@@ -323,7 +323,7 @@ describe('image bar after a failed estimate', () => {
     )
 
     expect(button.disabled).toBe(true)
-    expect(within(button).queryByText('$0.02')).toBeNull()
+    expect(within(button).queryByText('≈ $0.02')).toBeNull()
 
     const editor = screen.getByRole('textbox', { name: 'Prompt' })
 

@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'react'
 import { isEmpty, isNil } from 'lodash-es'
 
 import { messageOf } from '@/core/errors'
-import type { ToolSource } from '@/core/schemas/tool-record'
+import { type ToolSource, toolSourceForCreate } from '@/core/schemas/tool-record'
 import type { MaskPrompt } from '@/core/tools/mask/masks'
 import type { SegmentToolInput } from '@/core/tools/tool-inputs'
 import {
@@ -119,7 +119,7 @@ export function useSegmentRun(params: UseSegmentRunParams): SegmentRunState {
         return
       }
 
-      const result = await segmentTool({ source, inputs })
+      const result = await segmentTool({ source: toolSourceForCreate(source), inputs })
       const mask = await loadMaskBytes({ src: result.mask, width, height })
 
       if (isSameArea(areaId, activeAreaIdRef.current)) {

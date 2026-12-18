@@ -9,6 +9,7 @@ import {
   pickerTab,
   resetLocal,
   setPrompt,
+  waitForToastsToClear,
   waitPicker,
 } from '../lib/dom.mjs'
 import {
@@ -30,12 +31,91 @@ function sleep(ms) {
   })
 }
 
+async function captureDpr2(context, driver, name) {
+  await driver.setViewport(context.width, context.height, 2)
+  await driver.waitFor('window.devicePixelRatio === 2', 10_000, `the DPR 2 viewport for ${name}`)
+  await driver.send('Input.dispatchMouseEvent', {
+    type: 'mouseMoved',
+    x: Math.round(context.width / 2),
+    y: Math.round(context.height / 2),
+  })
+  await driver.evaluate(
+    `document.activeElement instanceof HTMLElement && document.activeElement.blur()`,
+  )
+  await driver.waitFor(
+    `window.__e2e.all('[role="tooltip"]').length === 0`,
+    WAIT_MS,
+    `the tooltip to hide before ${name}`,
+  )
+  await waitForToastsToClear(driver)
+  console.log(`# screenshot ${await driver.captureScreenshot(`${name}-${String(context.width)}`)}`)
+  await driver.setViewport(context.width, context.height, 1)
+}
+
+function parseUsd(text) {
+  const match = text.match(/\$([0-9]+(?:\.[0-9]+)?)/u)
+  if (match === null) return null
+  return Number(match[1])
+}
+
+async function assertTriggerDiscount(params) {
+  const { driver, selector, label } = params
+  const text = await driver.evaluate(
+    `document.querySelector(${JSON.stringify(selector)})?.innerText ?? ''`,
+  )
+
+  if (!text.includes('40% off')) {
+    throw new Error(`${label}: model trigger missing 40% off chip, read ${JSON.stringify(text)}`)
+  }
+}
+
+async function assertNoTriggerDiscount(params) {
+  const { driver, selector, label } = params
+  const text = await driver.evaluate(
+    `document.querySelector(${JSON.stringify(selector)})?.innerText ?? ''`,
+  )
+
+  if (text.includes('% off')) {
+    throw new Error(`${label}: model trigger kept a discount chip, read ${JSON.stringify(text)}`)
+  }
+}
+
+async function assertStrikeMatchesChip(driver, label) {
+  const read = await driver.evaluate(`(() => {
+    const action = [...document.querySelectorAll('[data-landmark="generate-action"]')].find((node) => {
+      return node.getClientRects().length > 0 && node.closest('[inert]') === null
+    })
+    if (action === undefined) return null
+    return {
+      final: [...action.querySelectorAll('[data-price-final]')].map((node) => node.textContent.trim()),
+      list: [...action.querySelectorAll('[data-price-list]')].map((node) => node.textContent.trim()),
+    }
+  })()`)
+
+  if (read === null || read.final.length !== 1 || read.list.length !== 1) {
+    throw new Error(`${label}: expected one final and one struck price ${JSON.stringify(read)}`)
+  }
+
+  const final = parseUsd(read.final[0])
+  const list = parseUsd(read.list[0])
+
+  if (final === null || list === null || list <= 0) {
+    throw new Error(`${label}: cannot parse final/list ${JSON.stringify(read)}`)
+  }
+
+  const pct = Math.round((1 - final / list) * 100)
+
+  if (Math.abs(pct - 40) > 1) {
+    throw new Error(`${label}: struck prices yield ${String(pct)}% off ${JSON.stringify(read)}`)
+  }
+}
+
 /**
  * Generate writes one uppercase line. The struck list price keeps the label
  * size, the final price takes the label colour, and no estimate mark is shown.
  */
 async function assertGeneratePrice(params) {
-  const { driver, label, expected, expectList = false } = params
+  const { driver, label, expected, expectList = false, expectEstimate = false } = params
 
   await driver.waitFor(
     `[...document.querySelectorAll('[data-landmark="generate-action"]')].some((node) => {
@@ -153,8 +233,12 @@ async function assertGeneratePrice(params) {
     )
   }
 
-  if (read.text.includes('≈')) {
+  if (!expectEstimate && read.text.includes('≈')) {
     throw new Error(`${label}: Generate kept an estimate mark ${JSON.stringify(read)}`)
+  }
+
+  if (expectEstimate && !read.text.includes('≈')) {
+    throw new Error(`${label}: Generate is missing the estimate mark ${JSON.stringify(read)}`)
   }
 
   if (expected !== undefined && !read.final[0].includes(expected)) {
@@ -191,31 +275,6 @@ async function selectFlux31(driver) {
     WAIT_MS,
     'the model picker to close',
   )
-}
-
-async function select768(driver) {
-  await driver.evaluate(`(() => {
-    const chip = window.__e2e.all('button').find((node) => {
-      return (node.getAttribute('aria-label') ?? '').startsWith('Resolution:')
-    })
-    if (chip !== undefined) chip.click()
-  })()`)
-  await driver.waitFor(
-    `window.__e2e.all('[role="radio"]').some((node) => node.innerText.trim().startsWith('768'))`,
-    WAIT_MS,
-    'the 768 resolution option',
-  )
-
-  const selected = await driver.evaluate(`(() => {
-    const option = window.__e2e.all('[role="radio"]').find((node) => node.innerText.trim().startsWith('768'))
-    if (option === undefined) return false
-    option.click()
-    return true
-  })()`)
-
-  if (!selected) {
-    throw new Error('No 768 resolution option')
-  }
 }
 
 async function selectSunburst(driver) {
@@ -276,7 +335,7 @@ async function selectOption(driver, label, optionText) {
   }
 }
 
-async function sunburstSubCentCase(context) {
+async function sunburstLowPriceCase(context) {
   const { driver } = context
 
   await openApp(context)
@@ -286,41 +345,44 @@ async function sunburstSubCentCase(context) {
   await selectOption(driver, 'Aspect', '1:1')
 
   await driver.waitFor(
-    `(/\\$0\\.008(?!\\d)/).test(document.querySelector('[data-image-prompt-bar]')?.innerText ?? '')`,
+    `(/\\$0\\.025(?!\\d)/).test(document.querySelector('[data-image-prompt-bar]')?.innerText ?? '')`,
     WAIT_MS,
     'the Sunburst Low 1:1 estimate at three decimals',
   )
 
   const text = await driver.evaluate(`document.querySelector('[data-image-prompt-bar]').innerText`)
 
-  if (text.includes('$0.00834')) {
-    throw new Error(`The Sunburst estimate kept five decimals: ${text}`)
+  if (text.includes('$0.02472') || text.includes('$0.0257')) {
+    throw new Error(`The Sunburst estimate kept more than three decimals: ${text}`)
   }
 
-  await assertGeneratePrice({ driver, label: 'Sunburst bar', expected: '$0.008' })
+  await assertGeneratePrice({ driver, label: 'Sunburst bar', expected: '$0.025' })
+  await captureDpr2(context, driver, 'r51-price-sunburst-low-1-1')
 }
 
-async function flux31SubCentCase(context) {
+async function flux31LowPriceCase(context) {
   const { driver } = context
 
   await openApp(context)
   await gotoTab(driver, 'Image')
   await selectFlux31(driver)
-  await select768(driver)
+  await selectOption(driver, 'Quality', 'Low')
+  await selectOption(driver, 'Resolution', '1K')
 
   await driver.waitFor(
-    `document.querySelector('[data-image-prompt-bar]')?.innerText.includes('$0.008') === true`,
+    `document.querySelector('[data-image-prompt-bar]')?.innerText.includes('$0.011') === true`,
     WAIT_MS,
-    'the 768 sub-cent price on the image prompt bar',
+    'the FLUX 3.1 Low 1K price on the image prompt bar',
   )
 
   const text = await driver.evaluate(`document.querySelector('[data-image-prompt-bar]').innerText`)
 
-  if (text.includes('$0.00 ')) {
-    throw new Error(`The 768 price rounded away: ${text}`)
+  if (text.includes('$0.01125')) {
+    throw new Error(`The FLUX 3.1 price kept raw rate digits: ${text}`)
   }
 
-  await assertGeneratePrice({ driver, label: 'FLUX 3.1 bar', expected: '$0.008' })
+  await assertGeneratePrice({ driver, label: 'FLUX 3.1 low 1K bar', expected: '$0.011' })
+  await captureDpr2(context, driver, 'r51-price-flux-31-low-1k')
 }
 
 async function videoPanelGenerateCase(context) {
@@ -329,6 +391,27 @@ async function videoPanelGenerateCase(context) {
   await openApp(context)
   await gotoTab(driver, 'Video')
   await assertGeneratePrice({ driver, label: 'video panel', expectList: true })
+  await assertTriggerDiscount({
+    driver,
+    selector: '[data-generator-panel] [data-model-chip]',
+    label: 'video panel',
+  })
+  await assertStrikeMatchesChip(driver, 'video panel')
+  await captureDpr2(context, driver, 'r51-price-video-panel-discounted')
+}
+
+async function videoPanelNoDiscountCase(context) {
+  const { driver } = context
+
+  await openApp(context)
+  await gotoTab(driver, 'Video')
+  await assertGeneratePrice({ driver, label: 'video panel no discount' })
+  await assertNoTriggerDiscount({
+    driver,
+    selector: '[data-generator-panel] [data-model-chip]',
+    label: 'video panel no discount',
+  })
+  await captureDpr2(context, driver, 'r51-price-video-panel-no-discount')
 }
 
 /**
@@ -417,7 +500,12 @@ async function fluxMaskLearnedPriceCase(context) {
     WAIT_MS,
     'the learned mask price',
   )
-  await assertGeneratePrice({ driver, label: 'FLUX 3.1 mask bar', expected: '$0.015' })
+  await assertGeneratePrice({
+    driver,
+    label: 'FLUX 3.1 mask bar',
+    expected: '≈ $0.015',
+    expectEstimate: true,
+  })
   await driver.evaluate(
     `document.querySelector('[data-image-prompt-bar] [data-model-chip]')?.focus()`,
   )
@@ -541,17 +629,38 @@ async function imageDiscountedGenerateCase(context) {
   await openApp(context)
   await gotoTab(driver, 'Image')
   await assertGeneratePrice({ driver, label: 'Image bar', expectList: true })
+  await assertTriggerDiscount({
+    driver,
+    selector: '[data-image-prompt-bar] [data-model-chip]',
+    label: 'Image bar',
+  })
+  await assertStrikeMatchesChip(driver, 'Image bar')
+  await captureDpr2(context, driver, 'r51-price-image-discounted-generate')
+}
+
+async function imageBarNoDiscountCase(context) {
+  const { driver } = context
+
+  await openApp(context)
+  await gotoTab(driver, 'Image')
+  await assertGeneratePrice({ driver, label: 'Image bar no discount' })
+  await assertNoTriggerDiscount({
+    driver,
+    selector: '[data-image-prompt-bar] [data-model-chip]',
+    label: 'Image bar no discount',
+  })
+  await captureDpr2(context, driver, 'r51-price-image-no-discount')
 }
 
 export const priceDisplayCases = [
   {
-    name: 'pricing/klein-768-sub-cent',
-    run: flux31SubCentCase,
+    name: 'pricing/flux-31-low-1k-price',
+    run: flux31LowPriceCase,
     needsSeed: false,
   },
   {
-    name: 'pricing/sunburst-low-sub-cent',
-    run: sunburstSubCentCase,
+    name: 'pricing/sunburst-low-1-1-price',
+    run: sunburstLowPriceCase,
     needsSeed: false,
   },
   {
@@ -567,10 +676,20 @@ export const priceDisplayCases = [
     serverEnv: { E2E_PRICE_DISCOUNT: '0.4' },
   },
   {
+    name: 'pricing/image-bar-no-discount',
+    run: imageBarNoDiscountCase,
+    needsSeed: false,
+  },
+  {
     name: 'pricing/video-panel-generate',
     run: videoPanelGenerateCase,
     needsSeed: false,
     serverEnv: { E2E_PRICE_DISCOUNT: '0.4' },
+  },
+  {
+    name: 'pricing/video-panel-no-discount',
+    run: videoPanelNoDiscountCase,
+    needsSeed: false,
   },
   {
     name: 'pricing/flux-mask-learned-price',

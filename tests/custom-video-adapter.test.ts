@@ -61,6 +61,7 @@ const INPUT: GenerationInput = {
   duration: 5,
   aspectRatio: '16:9',
   resolution: '720p',
+  quality: null,
   frames: { start: 'start', end: 'end' },
   references: [],
   seed: 42,

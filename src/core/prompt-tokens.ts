@@ -67,7 +67,7 @@ export function referenceSlots(
   for (const id of ids) {
     const kind = kindOf(id)
 
-    if (isNil(kind)) {
+    if (isNil(kind) || kind === 'unknown') {
       continue
     }
 
@@ -159,7 +159,7 @@ function looseSlot(match: RegExpExecArray, counts: MediaKindCounts): RefSlot | n
   const kind = KIND_WORD[parsed.word.toLowerCase()]
   const n = Number(parsed.rawNumber)
 
-  if (isNil(kind) || n < 1 || n > 99) {
+  if (isNil(kind) || kind === 'unknown' || n < 1 || n > 99) {
     return null
   }
 
@@ -217,7 +217,9 @@ export function promptSlots(prompt: string): RefSlot[] {
 /** Slots mentioned but not attached. */
 export function missingSlots(prompt: string, counts: MediaKindCounts): RefSlot[] {
   return promptSlots(prompt).filter((slot) => {
-    return slot.n > counts[slot.kind]
+    const attached = slot.kind === 'unknown' ? 0 : counts[slot.kind]
+
+    return slot.n > attached
   })
 }
 

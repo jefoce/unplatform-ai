@@ -279,6 +279,7 @@ async function runShortFixture(context) {
       count: 3,
       resolution: null,
       quality: 'auto',
+      background: 'auto',
     }),
   })
 

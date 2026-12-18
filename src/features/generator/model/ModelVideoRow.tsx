@@ -1,5 +1,6 @@
 'use client'
 
+import { useId } from 'react'
 import { isNil } from 'lodash-es'
 import { Clock, Monitor, Volume2 } from 'lucide-react'
 
@@ -27,6 +28,9 @@ export function ModelVideoRow(props: ModelVideoRowProps) {
   const reason = entry?.reason ?? null
   const isBlocked = isBlockedEntry(entry)
   const badges = videoBadgeText(preset, preset.defaultAspectRatio)
+  const reasonId = useId()
+  const hasReason = isBlocked && !isNil(reason)
+  const describedBy = hasReason ? reasonId : undefined
 
   const handleSelect = (): void => {
     if (isBlocked) {
@@ -42,6 +46,8 @@ export function ModelVideoRow(props: ModelVideoRowProps) {
       data-demo-model={model.id}
       onClick={handleSelect}
       disabled={isBlocked}
+      aria-pressed={isSelected}
+      aria-describedby={describedBy}
       className={cn(MODEL_ROW_CLASSES, modelRowStateClasses(isSelected, isBlocked))}
     >
       <ModelRowIcon>{iconFor(model)}</ModelRowIcon>
@@ -56,8 +62,10 @@ export function ModelVideoRow(props: ModelVideoRowProps) {
           </span>
           <ModelVideoPrice preset={preset} entry={entry} />
         </span>
-        {isBlocked && !isNil(reason) && (
-          <span className="mt-1 block text-xs text-fg-2">{reason}</span>
+        {hasReason && (
+          <span id={reasonId} className="mt-1 block text-xs text-fg-2">
+            {reason}
+          </span>
         )}
         <span className="mt-1 flex flex-wrap gap-1">
           <ModelBadge icon={Monitor} text={badges.resolutionText} />

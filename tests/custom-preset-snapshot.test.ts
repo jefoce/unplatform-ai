@@ -140,6 +140,7 @@ function videoInput(): GenerationInput {
     duration: VIDEO_PRESET.duration.default,
     aspectRatio: VIDEO_PRESET.defaultAspectRatio,
     resolution: VIDEO_PRESET.defaultResolution,
+    quality: null,
     frames: { start: null, end: null },
     references: [],
     seed: null,

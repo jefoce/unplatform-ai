@@ -14,6 +14,7 @@ import { getVideoProvider } from '../providers/registry'
 import type { JobSnapshot } from '../providers/types'
 import { updateGeneration } from '../repos/generations'
 import { recordHealthFromError, recordHealthOk } from '../services/endpoint-health'
+import { logFinishedRunCost } from './cost-log'
 import { errorTextOf } from './custom-endpoint-errors'
 import { queueDownload } from './download-queue'
 import { mergeJob } from './poll-merge'
@@ -229,6 +230,15 @@ async function finishFinal(params: FinishFinalParams): Promise<void> {
 
     return { ...finalizeCost(next, job), error: job.error ?? fallback }
   })
+
+  if (!isNil(saved)) {
+    logFinishedRunCost({
+      kind: 'video',
+      id: saved.id,
+      presetId: saved.preset.id,
+      cost: saved.cost,
+    })
+  }
 
   if (!isNil(saved) && status === 'completed') {
     await queueDownload(saved, job)

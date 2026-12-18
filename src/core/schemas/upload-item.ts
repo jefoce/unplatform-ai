@@ -1,15 +1,22 @@
 import { z } from 'zod'
 
 import { MEDIA_KINDS } from '../media/media-types'
+import { storedEnum } from './stored-enum'
 
-/** Media kind shared by uploads and record snapshots. */
-export const MediaKindSchema = z.enum(MEDIA_KINDS)
+/**
+ * Media kind shared by uploads and record snapshots.
+ */
+export const MediaKindSchema = storedEnum(MEDIA_KINDS)
 
-export const UploadSourceSchema = z.enum(['file', 'link'])
+const UPLOAD_SOURCES = ['file', 'link'] as const
 
-const LinkModeSchema = z.enum(['symlink', 'hardlink', 'copy'])
+export const UploadSourceSchema = storedEnum(UPLOAD_SOURCES)
 
-export type LinkMode = z.infer<typeof LinkModeSchema>
+const LINK_MODES = ['symlink', 'hardlink', 'copy'] as const
+
+const StoredLinkModeSchema = storedEnum(LINK_MODES)
+
+export type LinkMode = (typeof LINK_MODES)[number]
 
 const UploadRemoteSchema = z.object({
   key: z.string(),
@@ -30,9 +37,10 @@ export const UploadItemSchema = z.object({
   ext: z.string(),
   originalName: z.string(),
   target: z.string().optional(),
-  linkMode: LinkModeSchema.optional(),
+  linkMode: StoredLinkModeSchema.optional(),
   sourceRecordId: z.string().optional(),
   refVersionId: z.string().nullable().optional(),
+  sourceOutputId: z.string().optional(),
   sizeBytes: z.number(),
   sha256: z.string().optional(),
   width: z.number().optional(),

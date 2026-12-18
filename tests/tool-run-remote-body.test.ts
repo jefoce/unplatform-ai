@@ -206,4 +206,16 @@ describe('custom tool submit body', () => {
 
     expect(mocks.requestJson.mock.calls[0]?.[0].path).toBe('/api/v1/videos')
   })
+
+  it('marks the remote tool submit request as after_submit', async () => {
+    const record = toolRecord('upscale')
+
+    current = record
+
+    mocks.loadTool.mockResolvedValue(record)
+
+    await runRemoteTool(record.id, new AbortController().signal)
+
+    expect(mocks.requestJson.mock.calls[0]?.[0].phase).toBe('after_submit')
+  })
 })

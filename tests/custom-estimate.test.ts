@@ -125,13 +125,21 @@ vi.mock('@/server/secrets', () => {
 })
 
 vi.mock('@/server/services/uploads', () => {
-  return { loadUploads }
+  return {
+    loadUploads,
+    loadUploadsByIds: async () => {
+      return {}
+    },
+  }
 })
 
 vi.mock('@/server/repos/generations', () => {
   return {
     getActiveCount: async () => {
       return 0
+    },
+    listGenerations: async () => {
+      return []
     },
   }
 })
@@ -249,6 +257,7 @@ function videoInput(preset: VideoPreset): GenerationInput {
     duration: preset.duration.default,
     aspectRatio: preset.defaultAspectRatio,
     resolution: preset.defaultResolution,
+    quality: null,
     frames: { start: null, end: null },
     references: [],
     seed: null,
@@ -263,6 +272,7 @@ function priceInput(preset: VideoPreset): PriceInput {
     duration: preset.duration.default,
     aspectRatio: preset.defaultAspectRatio,
     resolution: preset.defaultResolution,
+    quality: null,
     frames: { start: null, end: null },
     references: [],
   }

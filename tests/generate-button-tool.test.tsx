@@ -60,7 +60,7 @@ describe('tool GenerateButton', () => {
         isPriceLoading={false}
         disabled={false}
         price={0.05}
-        isPriceVisible
+        priceFlags={{ isVisible: true }}
         demo={{ tool: true }}
       />,
     )

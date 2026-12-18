@@ -93,7 +93,7 @@ beforeEach(() => {
     aspectRatio: '1:1',
     resolution: '1K',
     quality: null,
-    background: null,
+    background: PRESET.defaultBackground,
     maskPrimaryImageId: null,
   })
 
@@ -114,6 +114,7 @@ describe('image bar controls', () => {
         warnings={[]}
         generate={null}
         priceHint={null}
+        quote={null}
       />,
     )
 
@@ -126,7 +127,8 @@ describe('image bar controls', () => {
     expect(controls.length).toBe(8)
     expect(screen.getByRole('button', { name: 'Mask' })).toBe(controls[0])
     expect(screen.getByRole('button', { name: 'Add references' })).toBe(controls[1])
-    expect(controls).toContain(screen.getByRole('button', { name: 'Random' }))
+    expect(controls).toContain(screen.getByRole('button', { name: /^Background:/ }))
+    expect(screen.queryByRole('button', { name: 'Random' })).toBeNull()
 
     for (const control of controls) {
       expect(control.className).toMatch(/\b(?:h|size)-8\b/)
@@ -146,6 +148,7 @@ describe('image bar controls', () => {
         warnings={[]}
         generate={null}
         priceHint={null}
+        quote={null}
       />,
     )
 
@@ -162,6 +165,7 @@ describe('image bar controls', () => {
         warnings={[]}
         generate={null}
         priceHint={null}
+        quote={null}
       />,
     )
 
@@ -182,6 +186,7 @@ describe('mask mode buttons', () => {
         warnings={[]}
         generate={null}
         priceHint={null}
+        quote={null}
       />,
     )
 
@@ -221,6 +226,7 @@ describe('mask mode buttons', () => {
         warnings={[]}
         generate={null}
         priceHint={null}
+        quote={null}
       />,
     )
 

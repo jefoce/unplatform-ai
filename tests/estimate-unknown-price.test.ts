@@ -23,6 +23,7 @@ const mocks = vi.hoisted(() => {
     discount: 0,
     referenceSeconds: 0,
     isApproximate: false,
+    isLearned: false,
   }
 
   return { isUnknown: false, unknown }
@@ -104,6 +105,7 @@ function inputFor(preset: VideoPreset): GenerationInput {
     duration: 5,
     aspectRatio: '16:9',
     resolution: '1080p',
+    quality: null,
     frames: { start: null, end: null },
     references: [],
     seed: null,
@@ -130,7 +132,7 @@ describe('unpriceable video estimate', () => {
     const preset = unpriceablePreset()
     const estimate = await estimateGeneration({ preset, input: inputFor(preset), uploads: {} })
 
-    expect(estimate).toEqual(mocks.unknown)
+    expect(estimate).toEqual({ ...mocks.unknown, reason: expect.any(String) })
   })
 
   it('refuses a submit with 409 and writes no record', async () => {

@@ -80,7 +80,7 @@ interface UploadedFixture {
 }
 
 interface RoleCase {
-  role: ToolRole
+  role: Exclude<ToolRole, 'unknown'>
   inputs: ToolRecord['inputs']
 }
 
@@ -292,6 +292,7 @@ describe('upload sources become new items', () => {
 describe('missing uploads', () => {
   it.each(MISSING_ROLES)('$role fails before compute', async (item) => {
     const record = await uploadTool(item, randomUUID())
+
     const runner = registry.LOCAL_TOOL_RUNNERS[item.role]
 
     await tools.saveTool(record)

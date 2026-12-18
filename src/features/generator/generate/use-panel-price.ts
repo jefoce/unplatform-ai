@@ -21,6 +21,7 @@ interface PriceFields {
   listPrice: number | null
   discount: number
   isApproximate: boolean
+  isLearned: boolean
 }
 
 /** Price-only body. Prompt and seed never reach the estimate key. */
@@ -32,15 +33,16 @@ function priceJson(draft: PriceDraft): string {
 
 /** Price fields for one quote, dropped when its key failed. */
 function priceFields(data: GenerationEstimate | undefined, isFailed: boolean): PriceFields {
-  if (isFailed) {
-    return { price: null, listPrice: null, discount: 0, isApproximate: false }
+  if (isFailed || isNil(data)) {
+    return { price: null, listPrice: null, discount: 0, isApproximate: false, isLearned: false }
   }
 
   return {
-    price: data?.estimatedUsd ?? null,
-    listPrice: data?.listUsd ?? null,
-    discount: data?.discount ?? 0,
-    isApproximate: data?.isApproximate ?? false,
+    price: data.estimatedUsd,
+    listPrice: data.listUsd,
+    discount: data.discount,
+    isApproximate: data.isApproximate,
+    isLearned: data.isLearned,
   }
 }
 
@@ -55,6 +57,7 @@ export function usePanelPrice(isEnabled: boolean) {
         duration: state.duration,
         aspectRatio: state.aspectRatio,
         resolution: state.resolution,
+        quality: state.quality,
         frames: state.frames,
         references: state.references,
       }

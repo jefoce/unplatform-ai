@@ -116,7 +116,7 @@ export interface VideoProvider {
   isConfigured(): boolean
   submit(params: SubmitJobParams): Promise<SubmittedJob>
   getJob(job: JobRef): Promise<JobSnapshot>
-  cancel?(job: JobRef): Promise<void>
+  cancel?(job: JobRef): Promise<boolean | void>
   deleteResult?(job: JobRef): Promise<void>
   fetchContent(request: ContentRequest): Promise<Response>
   getAccount(params?: AccountLookupParams): Promise<ProviderAccount>
@@ -191,7 +191,7 @@ export interface ImageProvider {
   readonly id: ProviderKindId
   isConfigured(): boolean
   generate(params: ImageGenerateParams): Promise<ImageResult>
-  cancel?(job: JobRef): Promise<void>
+  cancel?(job: JobRef): Promise<boolean | void>
   deleteResult?(job: JobRef): Promise<void>
   listModels(): Promise<ProviderImageModelList>
   listEndpoints(modelId: string): Promise<EndpointSignal>

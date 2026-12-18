@@ -105,6 +105,49 @@ function finiteActual(actualUsd: number | null): number | null {
 }
 
 /**
+ * Estimate and charge together when they differ by more than five percent.
+ */
+function chargedPairNote(actualUsd: number | null, estimatedUsd: number | null): string | null {
+  if (
+    isNil(actualUsd) ||
+    isNil(estimatedUsd) ||
+    !Number.isFinite(actualUsd) ||
+    !Number.isFinite(estimatedUsd) ||
+    actualUsd <= 0
+  ) {
+    return null
+  }
+
+  const scale = Math.max(actualUsd, estimatedUsd)
+
+  if (scale <= 0 || Math.abs(actualUsd - estimatedUsd) / scale <= 0.05) {
+    return null
+  }
+
+  return `Estimated ${formatUsd(estimatedUsd)} · Charged ${formatUsd(actualUsd)}`
+}
+
+interface CompletedCostParams {
+  actual: CostInfo
+  estimatedUsd: number | null
+  pairNote: string | null
+  pricePerSec: number | null
+}
+
+function completedCost(params: CompletedCostParams): CostInfo {
+  const { actual, estimatedUsd, pairNote, pricePerSec } = params
+
+  if (isNil(estimatedUsd) || isNil(pricePerSec)) {
+    return { ...actual, note: pairNote ?? actual.note }
+  }
+
+  return {
+    text: actual.text,
+    note: pairNote ?? `${formatEstimate(estimatedUsd)} / ${formatRate(pricePerSec)}`,
+  }
+}
+
+/**
  * Cost text and its estimate or rate note for one record.
  */
 export function costInfo(record: GenerationRecord): CostInfo {
@@ -137,18 +180,13 @@ export function costInfo(record: GenerationRecord): CostInfo {
     }
   }
 
+  const pairNote = chargedPairNote(actualUsd, estimatedUsd)
+
   if (isNil(actualUsd) || record.status !== 'completed' || actualUsd === 0) {
-    return actual
+    return { ...actual, note: pairNote ?? actual.note }
   }
 
-  if (isNil(estimatedUsd) || isNil(pricePerSec)) {
-    return actual
-  }
-
-  return {
-    text: actual.text,
-    note: `${formatEstimate(estimatedUsd)} / ${formatRate(pricePerSec)}`,
-  }
+  return completedCost({ actual, estimatedUsd, pairNote, pricePerSec })
 }
 
 /** Appends the charge warning when an uncertain call may have billed. */
@@ -185,7 +223,9 @@ function reportedImageCost(item: ImageGridItem, suffix: string): CostInfo | null
     return null
   }
 
-  return { text: result.text, note: chargeNote(item.source, result.note) }
+  const pairNote = chargedPairNote(item.source.cost.actualUsd, item.source.cost.estimatedUsd)
+
+  return { text: result.text, note: chargeNote(item.source, pairNote ?? result.note) }
 }
 
 /**

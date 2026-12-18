@@ -1,9 +1,11 @@
 import { isNil, isPlainObject, uniq } from 'lodash-es'
 import { z } from 'zod'
 
+import { storedEnum } from '../schemas/stored-enum'
+
 export const MASK_AREA_SHAPES = ['rect', 'brush'] as const
 
-export type MaskAreaShape = (typeof MASK_AREA_SHAPES)[number]
+export type MaskAreaShape = (typeof MASK_AREA_SHAPES)[number] | 'unknown'
 
 export const MASK_DRAFT_SCHEMA_VERSION = 2
 
@@ -54,7 +56,7 @@ export const MaskAreaRectSchema = z
 export const MaskAreaSchema = z
   .object({
     id: z.string().min(1),
-    shape: z.enum(MASK_AREA_SHAPES),
+    shape: storedEnum(MASK_AREA_SHAPES),
     rect: MaskAreaRectSchema.nullable(),
     maskFile: z.string().min(1).nullable(),
     refId: z.string().min(1).nullable(),

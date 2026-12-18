@@ -22,7 +22,9 @@ interface DeleteConfirmProps {
   onDeleted?: () => void
 }
 
-/** Shared alert dialog for deletes and paid resubmits. */
+/**
+ * Shared alert dialog for deletes and paid resubmits.
+ */
 export function DeleteConfirm(props: DeleteConfirmProps) {
   const {
     open: isOpen,
@@ -46,7 +48,7 @@ export function DeleteConfirm(props: DeleteConfirmProps) {
       props.onDeleted?.()
     } catch (error) {
       if (error instanceof ApiError && error.status === 409) {
-        toast.error('Cannot delete while generating')
+        toast.error(error.message)
 
         return
       }

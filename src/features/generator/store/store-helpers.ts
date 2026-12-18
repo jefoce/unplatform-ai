@@ -97,11 +97,13 @@ export function kindCounts(
   ids: readonly string[],
   uploads: UploadsById,
 ): Record<MediaKind, number> {
-  const counts: Record<MediaKind, number> = { image: 0, video: 0, audio: 0 }
+  const counts: Record<MediaKind, number> = { image: 0, video: 0, audio: 0, unknown: 0 }
 
   for (const id of ids) {
-    if (!isNil(uploads[id])) {
-      counts[uploads[id].kind] += 1
+    const upload = uploads[id]
+
+    if (!isNil(upload)) {
+      counts[upload.kind] += 1
     }
   }
 

@@ -100,14 +100,42 @@ function luma(color) {
   return 0.299 * color.r + 0.587 * color.g + 0.114 * color.b
 }
 
-// Samples the neutral surface beside the button, the field the button sits on.
-function fieldSampleBox(rect) {
+// Samples the neutral surface beside the button, past any inline error chip.
+function fieldSampleBox(rect, anchorLeft) {
   return {
-    left: Math.max(0, rect.left - 28),
+    left: Math.max(0, anchorLeft - 28),
     top: rect.top + rect.height * 0.3,
     width: 16,
     height: Math.max(6, rect.height * 0.4),
   }
+}
+
+/**
+ * Left edge of the field sample box, stepping left of an inline error chip beside the button.
+ */
+async function fieldAnchorLeft(driver, button, buttonRect) {
+  const left = await driver.evaluate(`(() => {
+    const node = [...document.querySelectorAll(${JSON.stringify(button)})].find((entry) => entry.getClientRects().length > 0)
+    if (node === undefined) return null
+    const rect = node.getBoundingClientRect()
+    const chips = window.__e2e
+      .all('[data-error-indicator]')
+      .map((chip) => chip.getBoundingClientRect())
+      .filter((chip) => {
+        return (
+          chip.width > 0 &&
+          chip.height > 0 &&
+          chip.left < rect.left &&
+          rect.left - chip.left < 100 &&
+          chip.bottom > rect.top &&
+          chip.top < rect.bottom
+        )
+      })
+    if (chips.length === 0) return null
+    return Math.min(...chips.map((chip) => chip.left))
+  })()`)
+
+  return left ?? buttonRect.left
 }
 
 function chroma(color) {
@@ -197,8 +225,9 @@ async function checkPalette(params) {
 
   const buttonRect = await rectOf(driver, button)
   const file = await driver.captureScreenshot(`p16-${name}`)
+  const anchorLeft = await fieldAnchorLeft(driver, button, buttonRect)
   const fill = await sampleColor(file, buttonRect)
-  const fieldColor = await sampleColor(file, fieldSampleBox(buttonRect))
+  const fieldColor = await sampleColor(file, fieldSampleBox(buttonRect, anchorLeft))
   const fillLuma = luma(fill)
   const fieldLuma = luma(fieldColor)
 

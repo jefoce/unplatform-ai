@@ -70,6 +70,10 @@ const MODEL_ROLE_BY_TOOL_ROLE: Partial<Record<ToolRole, ToolModelRole>> = {
  * Null for roles without a built-in pack.
  */
 export function defaultModelIdForToolRole(role: ToolRole): string | null {
+  if (role === 'unknown') {
+    return null
+  }
+
   const modelRole = MODEL_ROLE_BY_TOOL_ROLE[role]
 
   if (isNil(modelRole) || !isOneOf(TOOL_MODEL_ROLES, modelRole)) {
@@ -125,4 +129,5 @@ export interface StorageScan {
   edits: StorageSection
   caches: StorageSection
   cacheEntries: StorageCacheEntry[]
+  unreadableRecords: number
 }

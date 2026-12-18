@@ -12,3 +12,5 @@ export const EngineDeviceSettingSchema = z.object({
  * `deviceId` selects one GPU on a multi-device host.
  */
 export type EngineDeviceSetting = z.infer<typeof EngineDeviceSettingSchema>
+
+export const DEFAULT_ENGINE_DEVICE: EngineDeviceSetting = { device: 'auto' }

@@ -133,7 +133,7 @@ beforeEach(() => {
   useGeneratorStore.setState({
     presetId: 'wan-3.0',
     tab: 'frames',
-    prompts: { frames: 'a cat', references: '' },
+    prompts: { frames: 'a cat', references: '', unknown: '' },
     duration: 5,
     resolution: '1080p',
     aspectRatio: '16:9',

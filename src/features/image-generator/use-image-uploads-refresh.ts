@@ -4,19 +4,18 @@ import { useUploadsRefresh } from '@/lib/use-uploads-refresh'
 
 import { useImageGeneratorStore } from './store'
 
-/** Refreshes image reference uploads and drops ones the server no longer has. */
-export function useImageUploadsRefresh(references: string[]): boolean {
+/**
+ * Refreshes image reference uploads. Missing ones stay attached so their
+ * tiles can offer Relink and Remove.
+ */
+export function useImageUploadsRefresh(references: string[], presetId: string): boolean {
   const upsertUploads = useImageGeneratorStore((state) => {
     return state.upsertUploads
-  })
-
-  const dropMissingReferences = useImageGeneratorStore((state) => {
-    return state.dropMissingReferences
   })
 
   return useUploadsRefresh({
     ids: references,
     upsert: upsertUploads,
-    onMissing: dropMissingReferences,
+    revalidateKey: presetId,
   })
 }

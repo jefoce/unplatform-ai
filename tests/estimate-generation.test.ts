@@ -14,6 +14,7 @@ const priceInput = {
   duration: 5,
   aspectRatio: '16:9',
   resolution: '1080p',
+  quality: null,
   frames: { start: null, end: null },
   references: [],
 } satisfies PriceInput
@@ -49,5 +50,18 @@ describe('buildPriceInputSchema', () => {
     const parsed = buildPriceInputSchema(preset).safeParse({ ...priceInput, references })
 
     expect(parsed.success).toBe(false)
+  })
+
+  it('validates quality against the preset qualities', () => {
+    const qualityPreset = {
+      ...preset,
+      qualities: ['low', 'high'] as const,
+      defaultQuality: 'high' as const,
+    }
+
+    const schema = buildPriceInputSchema(qualityPreset)
+
+    expect(schema.safeParse({ ...priceInput, quality: 'low' }).success).toBe(true)
+    expect(schema.safeParse({ ...priceInput, quality: null }).success).toBe(false)
   })
 })

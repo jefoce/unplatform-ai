@@ -1,6 +1,6 @@
 'use client'
 
-import { compact, isNil, uniq } from 'lodash-es'
+import { compact, isEmpty, isNil, uniq } from 'lodash-es'
 import { toast } from 'sonner'
 
 import { extWithDot } from '@/core/media/media-kinds'
@@ -36,6 +36,7 @@ import { createKeyedQueue } from '@/lib/keyed-queue'
 import { toastError } from '@/lib/notify'
 import { platform } from '@/lib/platform'
 
+import { pinDraftLinksForDelete } from './pin-draft-links'
 import { openToolForModel } from './reuse-tool-model'
 
 const inFlightFavorites = new Map<string, boolean>()
@@ -43,6 +44,7 @@ const favoriteQueue = createKeyedQueue()
 
 /** Deletes one record and refreshes every history page. */
 export async function deleteRecord(record: GenerationRecord): Promise<void> {
+  await pinDraftLinksForDelete({ recordId: record.id })
   await deleteGeneration(record.id)
   dropDeletedMaskLinks({ recordId: record.id })
   await refreshHistoryFeeds()
@@ -155,6 +157,20 @@ function ghostUploads(params: GhostUploadsParams): UploadItem[] {
     })
 }
 
+function joinNotice(notice: string | null, notes: string[]): string | null {
+  if (isEmpty(notes)) {
+    return notice
+  }
+
+  const text = `${notes.join('. ')}.`
+
+  if (isNil(notice)) {
+    return text
+  }
+
+  return `${notice} ${text}`
+}
+
 /**
  * Copies a record input into the generator, reusing the seed actually sent.
  */
@@ -187,7 +203,7 @@ export async function rerunRecord(record: GenerationRecord, presetId?: string): 
 
     rememberPresetTitle(record.input.presetId, snapshotTitle(record))
 
-    useGeneratorStore.getState().loadInput(
+    const notes = useGeneratorStore.getState().loadInput(
       {
         ...reused.input,
         seed: record.seedUsed,
@@ -195,12 +211,14 @@ export async function rerunRecord(record: GenerationRecord, presetId?: string): 
       [...uploads, ...ghosts],
     )
 
-    if (isNil(notice)) {
+    const message = joinNotice(notice, notes)
+
+    if (isNil(message)) {
       toast.success('Settings loaded')
     } else {
       showReuseSwap({
         draftKey: 'video',
-        message: notice,
+        message,
         presetId: reused.result.presetId,
         onUndo: () => {
           useGeneratorStore.getState().loadInput(

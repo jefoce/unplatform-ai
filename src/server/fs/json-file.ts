@@ -56,7 +56,16 @@ export async function readJson<T>(file: string, schema: ZodType<T>): Promise<T |
       },
       { codes: READ_RETRY_CODES, delays: READ_RETRY_DELAYS },
     )
-  } catch {
+  } catch (error) {
+    const code = (error as NodeJS.ErrnoException).code
+
+    if (code !== 'ENOENT') {
+      await warnInvalid(
+        file,
+        `[unplatform-ai] unreadable json ${file}: read failed (${code ?? 'error'})`,
+      )
+    }
+
     return null
   }
 
@@ -65,7 +74,7 @@ export async function readJson<T>(file: string, schema: ZodType<T>): Promise<T |
   try {
     raw = JSON.parse(text)
   } catch {
-    await warnInvalid(file, `[unplatform-ai] unreadable json ${file}`)
+    await warnInvalid(file, `[unplatform-ai] skipping invalid json ${file}: malformed JSON`)
 
     return null
   }
@@ -78,10 +87,16 @@ export async function readJson<T>(file: string, schema: ZodType<T>): Promise<T |
 
   const first = parsed.error.issues[0]
 
-  await warnInvalid(
-    file,
-    `[unplatform-ai] skipping invalid json ${file}: ${first?.message ?? 'invalid'}`,
-  )
+  if (isNil(first)) {
+    await warnInvalid(file, `[unplatform-ai] skipping invalid json ${file}: invalid`)
+
+    return null
+  }
+
+  const field = first.path.join('.')
+  const reason = field.length > 0 ? `${field}: ${first.message}` : first.message
+
+  await warnInvalid(file, `[unplatform-ai] skipping invalid json ${file}: ${reason}`)
 
   return null
 }

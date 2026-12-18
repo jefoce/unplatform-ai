@@ -12,6 +12,7 @@ import { useCatalog } from '@/lib/api/catalog'
 import { useBoolean } from '@/lib/use-boolean'
 import { useMediaQuery } from '@/lib/use-media-query'
 import { Popover } from '@/ui/Popover'
+import type { QuotePriceValues } from '@/ui/Price'
 
 import type { RememberModelParams } from '../store/store-state'
 import { ModelPickerContent } from './ModelPickerContent'
@@ -112,6 +113,7 @@ interface ModelPickerProps {
   kind?: PickerKind
   priceHint?: string | null
   toolError?: string | null
+  quote?: QuotePriceValues | null
 }
 
 /**
@@ -222,10 +224,11 @@ export function ModelPicker(props: ModelPickerProps) {
     modelMenu.off()
   }
 
-  let discount = entry?.pricing?.discount ?? 0
+  const isToolRow = !isNil(activeRow) || !isNil(current.toolKind)
+  let quote: QuotePriceValues | null = props.quote ?? null
 
-  if (!isNil(activeRow)) {
-    discount = 0
+  if (isToolRow) {
+    quote = null
   }
 
   const picker = (
@@ -233,7 +236,7 @@ export function ModelPicker(props: ModelPickerProps) {
       <ModelPickerTrigger
         model={current}
         title={triggerTitle(current, isCatalogLoading)}
-        discount={discount}
+        quote={quote}
         kind={kind}
         variant={props.variant}
         priceHint={props.priceHint}

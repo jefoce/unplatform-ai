@@ -70,6 +70,7 @@ function videoInput(
     duration: preset.duration.default,
     aspectRatio: preset.defaultAspectRatio,
     resolution: preset.defaultResolution,
+    quality: null,
     frames: { start: null, end: null },
     references: ['img', 'vid', 'aud'],
     seed: null,
@@ -148,7 +149,7 @@ describe('video prompt contract', () => {
     }
   })
 
-  it('sends start and end frames first and last for every video preset', () => {
+  it('sends the supported start and end frames for every video preset', () => {
     for (const preset of VIDEO_PRESETS) {
       const body = buildRequestBody({
         input: videoInput(preset, {
@@ -161,19 +162,23 @@ describe('video prompt contract', () => {
         media: VIDEO_MEDIA,
       })
 
-      expect(body.frame_images, preset.id).toEqual([
+      const expected = [
         {
           type: 'image_url',
           image_url: { url: 'data:image/png;base64,START' },
           frame_type: 'first_frame',
         },
-        {
+      ]
+
+      if (preset.frames.end) {
+        expected.push({
           type: 'image_url',
           image_url: { url: 'data:image/png;base64,END' },
           frame_type: 'last_frame',
-        },
-      ])
+        })
+      }
 
+      expect(body.frame_images, preset.id).toEqual(expected)
       expect(body.input_references, preset.id).toBeUndefined()
     }
   })

@@ -4,6 +4,7 @@ import { z } from 'zod'
 import { syncRecordEditSummary } from '@/server/edits/record-summary'
 import { HttpError } from '@/server/errors'
 import { errorResponse, jsonResponse, zodError } from '@/server/http'
+import { assertNoPendingJobUsesRecord } from '@/server/jobs/record-delete-guard'
 import { deleteEditStack, readEditStack } from '@/server/repos/edit-stacks'
 import { assertLocalRequest } from '@/server/request-guard'
 import { delayEditStack } from '@/server/services/edit-stack-delay'
@@ -56,6 +57,7 @@ export async function DELETE(request: Request, context: EditStackRouteContext) {
 
     const { 'record-id': recordId } = params.data
 
+    await assertNoPendingJobUsesRecord({ recordId })
     await deleteEditStack(recordId)
     await syncRecordEditSummary(recordId)
 

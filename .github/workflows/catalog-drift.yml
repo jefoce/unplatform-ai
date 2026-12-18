@@ -9,6 +9,7 @@ on:
 
 permissions:
   contents: read
+  issues: write
 
 jobs:
   live-catalog:
@@ -19,5 +20,29 @@ jobs:
         with:
           persist-credentials: false
       - uses: ./.github/actions/setup-pnpm
-      - run: LIVE_CATALOG=1 WRITE_IMAGE_PRICE_FIXTURE=1 pnpm vitest run tests/catalog-live.test.ts
-      - run: git diff --exit-code tests/fixtures/image-live-prices.json
+      - name: Run live catalog tests
+        run: LIVE_CATALOG=1 WRITE_IMAGE_PRICE_FIXTURE=1 pnpm vitest run tests/catalog-live.test.ts 2>&1 | tee "$RUNNER_TEMP/catalog-live.log"
+      - name: Check image price fixture
+        run: git diff --exit-code tests/fixtures/image-live-prices.json
+      - name: Report catalog drift
+        if: failure()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          issue="$(gh issue list --state open --search 'Catalog drift detected in:title' --limit 100 --json number,title --jq '.[] | select(.title == "Catalog drift detected") | .number' | head -n 1)"
+          summary=""
+          if [ -f "$RUNNER_TEMP/catalog-live.log" ]; then
+            summary="$(grep -E 'FAIL|Error|AssertionError' "$RUNNER_TEMP/catalog-live.log" | tail -n 30 || true)"
+          fi
+          run_url="${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}"
+          body_file="$RUNNER_TEMP/catalog-drift-issue.md"
+          printf 'Catalog drift workflow failed: %s\n' "$run_url" > "$body_file"
+          if [ -n "$summary" ]; then
+            printf '\nFailing test summary:\n%s\n' "$summary" >> "$body_file"
+          fi
+          if [ -n "$issue" ]; then
+            gh issue comment "$issue" --body-file "$body_file"
+          else
+            gh issue create --title "Catalog drift detected" --body-file "$body_file"
+          fi

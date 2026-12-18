@@ -94,6 +94,7 @@ function videoRecord(): GenerationRecord {
       duration: 4,
       aspectRatio: '16:9',
       resolution: '720p',
+      quality: null,
       frames: { start: null, end: null },
       references: [],
       seed: null,

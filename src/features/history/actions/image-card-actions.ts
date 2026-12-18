@@ -1,5 +1,6 @@
 import { Download, Heart, ImagePlus, RefreshCw, Trash2 } from 'lucide-react'
 
+import type { PricingInfo } from '@/core/pricing/types'
 import { addReferenceToActiveBar } from '@/features/generator/add-reference-to-active-bar'
 import type { ImageGridItem } from '@/lib/feed/output-items'
 
@@ -9,7 +10,7 @@ import { regenerateItem } from './regenerate-actions'
 import { imageRegenerateDescription } from './regenerate-confirm'
 
 /** Heart and reference for a saved image, regenerate for a failed output. */
-export function imageCardActions(item: ImageGridItem): CardAction[] {
+export function imageCardActions(item: ImageGridItem, pricing?: PricingInfo | null): CardAction[] {
   const isSaved = item.output?.status === 'saved'
 
   if (!isSaved) {
@@ -21,7 +22,7 @@ export function imageCardActions(item: ImageGridItem): CardAction[] {
         confirm: {
           label: 'Regenerate image',
           title: 'Regenerate?',
-          description: imageRegenerateDescription(item),
+          description: imageRegenerateDescription(item, pricing),
           confirmLabel: 'Regenerate',
           isDanger: false,
           successMessage: null,

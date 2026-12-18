@@ -13,7 +13,7 @@ import { STORAGE_KEYS } from '@/lib/storage-keys'
 beforeEach(() => {
   window.localStorage.clear()
   document.documentElement.dataset.os = 'other'
-  useGlassStore.setState({ level: DEFAULT_GLASS_LEVEL, isFallback: false })
+  useGlassStore.setState({ level: DEFAULT_GLASS_LEVEL, previewLevel: null, isFallback: false })
 })
 
 describe('glass fallback state', () => {
@@ -47,5 +47,43 @@ describe('glass fallback state', () => {
     useGlassStore.getState().setLevel('full')
 
     expect(useGlassStore.getState().isFallback).toBe(false)
+  })
+})
+
+describe('glass preview', () => {
+  it('shows the preview without persisting it', () => {
+    useGlassStore.getState().setLevel('off')
+    useGlassStore.getState().setPreviewLevel('light')
+
+    expect(useGlassStore.getState().level).toBe('off')
+    expect(selectGlassLevel(useGlassStore.getState())).toBe('light')
+
+    const stored = JSON.parse(window.localStorage.getItem(STORAGE_KEYS.glassLevel) ?? '{}')
+
+    expect(stored.state).toEqual({ level: 'off' })
+  })
+
+  it('leaves the saved value untouched when clearing the preview', () => {
+    useGlassStore.getState().setLevel('off')
+    useGlassStore.getState().setPreviewLevel('light')
+    useGlassStore.getState().setPreviewLevel(null)
+
+    expect(useGlassStore.getState().level).toBe('off')
+
+    const stored = JSON.parse(window.localStorage.getItem(STORAGE_KEYS.glassLevel) ?? '{}')
+
+    expect(stored.state).toEqual({ level: 'off' })
+  })
+
+  it('clears the preview when rehydrated', async () => {
+    useGlassStore.getState().setLevel('off')
+    vi.resetModules()
+    const fresh = await import('@/lib/glass-store')
+
+    fresh.useGlassStore.setState({ previewLevel: 'light' })
+    await fresh.useGlassStore.persist.rehydrate()
+
+    expect(fresh.useGlassStore.getState().previewLevel).toBeNull()
+    expect(fresh.useGlassStore.getState().level).toBe('off')
   })
 })

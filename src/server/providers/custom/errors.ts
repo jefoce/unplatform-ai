@@ -15,6 +15,11 @@ interface CustomErrorParams {
   message: string
 }
 
+/**
+ * Whether the request started before any job was submitted or after it.
+ */
+export type CustomRequestPhase = 'before_submit' | 'after_submit'
+
 export function upaiMessage(code: string, message: string): string {
   return `upai:${code}: ${message}`
 }
@@ -74,9 +79,16 @@ export function healthStateOf(error: ProviderError): EndpointHealthStatus {
   return 'unreachable'
 }
 
-export function networkError(error: unknown): ProviderError {
+export function networkError(
+  error: unknown,
+  phase: CustomRequestPhase = 'before_submit',
+): ProviderError {
   const isTimeout =
     error instanceof Error && (error.name === 'TimeoutError' || error.name === 'AbortError')
+
+  if (isTimeout && phase === 'after_submit') {
+    return timeoutError('Request timed out')
+  }
 
   let code = 'comfy_unavailable'
   let detail = 'Endpoint unreachable'
@@ -153,11 +165,11 @@ export function errorDetail(error: unknown): string {
   return 'Image fetch failed'
 }
 
-export function timeoutError(): ProviderError {
+export function timeoutError(detail = 'Image job did not finish'): ProviderError {
   return customError({
-    kind: 'server',
+    kind: 'timeout',
     status: 0,
     code: 'timeout',
-    message: 'upai:timeout: Image job did not finish',
+    message: `upai:timeout: ${detail}`,
   })
 }

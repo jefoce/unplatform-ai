@@ -4,6 +4,7 @@ import { type RefObject, useCallback, useEffect, useLayoutEffect, useRef, useSta
 import { isNil } from 'lodash-es'
 
 import { messageOf } from '@/core/errors'
+import { toolSourceForCreate } from '@/core/schemas/tool-record'
 import type { CleanUpEngineId } from '@/core/tools/clean-up'
 import {
   type ModelMissingBody,
@@ -170,7 +171,7 @@ export function useCleanUpPreviewRun(params: UseCleanUpPreviewRunParams): CleanU
 
         const response = await previewCleanUp(
           {
-            source,
+            source: toolSourceForCreate(source),
             base: request.base ?? undefined,
             maskId,
             engine: currentEngine,

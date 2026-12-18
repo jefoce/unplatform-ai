@@ -11,9 +11,11 @@ import {
   resolutionHeight,
   videoResolutionChoices,
 } from '@/core/presets/common/display'
-import type { VideoPreset } from '@/core/presets/video/types'
-import { pricePerSecWithFallback } from '@/core/pricing/quote'
+import type { VideoPreset, VideoQuality } from '@/core/presets/video/types'
+import type { PriceLine } from '@/core/pricing/line-types'
 import type { PricingInfo } from '@/core/pricing/types'
+import { videoQuoteContext } from '@/core/pricing/video-context'
+import { pricePerSecWithFallback } from '@/core/pricing/video-rate'
 import { isPriceVisibleFor } from '@/core/pricing/visibility'
 import type { Dict } from '@/core/utility-types'
 import { useModelEntry } from '@/lib/api/catalog'
@@ -28,10 +30,13 @@ interface ChoiceRateParams {
   preset: VideoPreset
   resolution: string
   aspect: string
+  quality: VideoQuality | null
   isAudio: boolean
   hasVideoInput: boolean
   skus: Dict<number> | undefined
   listSkus: Dict<number> | undefined
+  lines: readonly PriceLine[] | undefined
+  listLines: readonly PriceLine[] | undefined
   discount: number
 }
 
@@ -41,13 +46,42 @@ interface ChoiceRate {
 }
 
 function choiceRate(params: ChoiceRateParams): ChoiceRate {
-  const { preset, resolution, aspect, isAudio, hasVideoInput, skus, listSkus, discount } = params
-  const ctx = { resolution, aspect, audio: isAudio, hasVideoInput }
-  const rate = pricePerSecWithFallback({ preset, ctx, skus })
+  const {
+    preset,
+    resolution,
+    aspect,
+    quality,
+    isAudio,
+    hasVideoInput,
+    skus,
+    listSkus,
+    lines,
+    listLines,
+    discount,
+  } = params
+
+  const videoReferences = hasVideoInput ? 1 : 0
+
+  const ctx = videoQuoteContext({
+    preset,
+    input: {
+      resolution,
+      aspect,
+      quality,
+      audio: isAudio,
+      duration: preset.duration.default,
+      promptChars: 0,
+      references: { image: 0, video: videoReferences, audio: 0 },
+      frameImages: 0,
+      referenceSeconds: 0,
+    },
+  })
+
+  const rate = pricePerSecWithFallback({ preset, ctx, skus, lines })
   let listRate: number | null = null
 
   if (discount > 0) {
-    listRate = pricePerSecWithFallback({ preset, ctx, skus: listSkus })
+    listRate = pricePerSecWithFallback({ preset, ctx, skus: listSkus, lines: listLines })
   }
 
   return { rate, listRate }
@@ -89,6 +123,10 @@ export function ResolutionPopover() {
     return state.aspectRatio
   })
 
+  const quality = useGeneratorStore((state) => {
+    return state.quality
+  })
+
   const hasVideoInput = useGeneratorStore(hasVideoReference)
 
   const preset = getPreset(
@@ -99,7 +137,6 @@ export function ResolutionPopover() {
 
   const entry = useModelEntry(preset.id)
   const pricing = entry?.pricing
-  const discount = pricing?.discount ?? 0
   const selected = resolutionDisplay(preset, { resolution, aspect })
   const compact = resolutionHeight(preset, { resolution, aspect })
   const choices = videoResolutionChoices(preset, aspect)
@@ -124,11 +161,14 @@ export function ResolutionPopover() {
             preset,
             resolution: choice.value,
             aspect,
+            quality,
             isAudio,
             hasVideoInput,
             skus: pricing?.skus,
             listSkus: pricing?.listSkus,
-            discount,
+            lines: pricing?.lines,
+            listLines: pricing?.listLines,
+            discount: pricing?.discount ?? 0,
           })
 
           return (
@@ -140,7 +180,7 @@ export function ResolutionPopover() {
               isSelected={choice.value === resolution}
               rate={rate}
               listRate={listRate}
-              discount={discount}
+              discount={pricing?.discount ?? 0}
               isRateShown={isRateShown}
               onSelect={setResolution}
             />

@@ -199,7 +199,7 @@ submitting/grace -> submitting/uploading -> submitting/sending
 
 `completed` is saved only after the mp4 exists. Download failures return the record to `in_progress` and retry up to `MAX_DOWNLOAD_RETRIES`.
 
-The Generate, image and tool create routes accept an `Idempotency-Key` header. The server keeps a 10 minute in-memory map of seen keys (`src/server/services/idempotency.ts`), so a repeated POST with the same key returns 409 instead of billing twice. The map is lost on restart, so a retry after a restart is a new paid run. The client sends one key per click, and every submit path ignores a second click while its request is in flight.
+The Generate, image and tool create routes accept an `Idempotency-Key` header. The server keeps a 10 minute in-memory map of seen keys (`src/server/services/idempotency.ts`), so a repeated POST with the same key never bills twice. A repeated Generate or image submit returns 409; a repeated tool create returns the same run. The map is lost on restart, so a retry after a restart is a new paid run. The client sends one key per click, and every submit path ignores a second click while its request is in flight.
 
 For a custom endpoint, once a finished video or image result is safely saved, the app deletes it from ComfyUI. This runs only when the endpoint health reports `result_delete`, and it is best effort: a failed delete is logged once and never changes the record.
 
@@ -253,11 +253,11 @@ Custom video and audio references use `upload`: the app hashes the file, asks th
 | Happy Wan             | 2-45 s   | 480p, 720p, 1080p     | 10 / 5 / 5                           | video, audio |
 | Seedance 2.0          | 4-15 s   | 480p, 720p, 1080p, 4K | 9 / 3 / 3                            | video        |
 | Seedance 2.0 Mini     | 4-15 s   | 480p, 720p            | 30 / 10 / 10                         | video        |
-| Seedance 2.5          | 4-30 s   | 480p, 720p            | 30 / 10 / 10                         | video        |
+| Seedance 2.5          | 4-30 s   | 480p, 720p, 1080p     | 30 / 10 / 10                         | video        |
 | Seedance 2.5 Flash    | 4-30 s   | 480p, 720p            | 30 / 10 / 10                         | video        |
 | FLUX 3.1 Video        | 5-20 s   | 720p, 1080p, 2K, 4K   | 10 / 5 / 5                           | video, audio |
-| Gemini Omni 1.2 Flash | 2-15 s   | 360p, 480p, 720p, 1080p, 2K, 4K | 10 / 5 / 5                  | video, audio |
-| MiniMax H3            | 2-30 s   | 720p, 1080p           | 10 / 5 / 5                           | video, audio |
+| Gemini Omni 1.2 Flash | 3-15 s   | 360p, 720p, 1080p, 4K | 10 / 5 / 0                           | video        |
+| MiniMax H3            | 5-15 s   | 2K                    | 10 / 5 / 5                           | video, audio |
 
 Image presets live under `src/core/presets/image`, one file per family and one file per model. They define resolutions or a fixed size, aspect ratios, quality and background controls, reference limits, seed support and pricing. `IMAGE_PRESETS` in `image/index.ts` is the picker order and the source of the image model table in the README.
 
@@ -509,6 +509,7 @@ Levels are `full`, `light` and `off`. The stored default is `full`. Linux offers
 | `THUMB_WIDTH`                     | 320                                                  | Thumbnail width                                                                |
 | `TOOL_LOCAL_PARALLEL`             | 1                                                    | Built-in tool jobs that run at once                                            |
 | `TOOL_MEMORY_BUDGET_BYTES`        | 1073741824                                           | Most bytes one tool step may hold in memory before it spills to disk           |
+| `TOOL_CANCEL_WAIT_MS`             | 10000                                                  | Longest a delete waits for a tool cancel acknowledgement and settlement     |
 | `TOOL_RUN_POLL_MS`                | 750                                                  | Progress poll interval for one running tool                                    |
 | `TOOL_OUTPUT_MIN_BYTES.image`     | 16                                                   | Smallest image file a tool run may store                                       |
 | `TOOL_OUTPUT_MIN_BYTES.video`     | 1024                                                 | Smallest video file a tool run may store                                       |

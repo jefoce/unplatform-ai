@@ -4,6 +4,7 @@ import { buildRequestBody } from '@/server/providers/openrouter/body'
 import type { ResolvedMedia } from '@/server/providers/types'
 
 import { getPreset } from '../src/core/presets'
+import type { VideoPreset } from '../src/core/presets/video/types'
 import type { GenerationInput } from '../src/core/schemas/generation-record'
 import type { Dict } from '../src/core/utility-types'
 
@@ -26,6 +27,7 @@ function input(overrides: Partial<GenerationInput> = {}): GenerationInput {
     duration: 5,
     aspectRatio: '16:9',
     resolution: '1080p',
+    quality: null,
     frames: { start: null, end: null },
     references: [],
     seed: null,
@@ -160,7 +162,7 @@ describe('buildRequestBody limits', () => {
   })
 
   it('omits generate_audio when the preset does not support it', () => {
-    const silent = { ...preset, audio: { supported: false, default: false } }
+    const silent = { ...preset, audio: { supported: false, default: false, canDisable: false } }
 
     const body = buildRequestBody({
       input: input({ audio: true }),
@@ -173,6 +175,7 @@ describe('buildRequestBody limits', () => {
 
   it('omits seed when the preset has no seed control', () => {
     const noSeed = { ...preset, seed: false }
+
     const body = buildRequestBody({ input: input({ seed: 42 }), preset: noSeed, media })
 
     expect(body.seed).toBeUndefined()
@@ -204,6 +207,65 @@ describe('buildRequestBody limits', () => {
     })
 
     expect(body.frame_images).toBeUndefined()
+  })
+})
+
+describe('buildRequestBody audio and quality', () => {
+  it('omits generate_audio when the preset cannot disable audio', () => {
+    const flux = getPreset('flux-3-1-video')
+
+    const body = buildRequestBody({
+      input: input({ presetId: flux.id, audio: true }),
+      preset: flux,
+      media,
+    })
+
+    expect(body.generate_audio).toBeUndefined()
+  })
+
+  it('sends generate_audio when the preset can disable audio', () => {
+    const body = buildRequestBody({ input: input({ audio: false }), preset, media })
+
+    expect(body.generate_audio).toBe(false)
+  })
+
+  it('sends quality when the preset lists qualities and the input has one', () => {
+    const qualityPreset: VideoPreset = {
+      ...getPreset('flux-3-1-video'),
+      qualities: ['low', 'high'],
+      defaultQuality: 'high',
+    }
+
+    const body = buildRequestBody({
+      input: input({ presetId: qualityPreset.id, quality: 'low' }),
+      preset: qualityPreset,
+      media,
+    })
+
+    expect(body.quality).toBe('low')
+  })
+
+  it('omits quality when the input has none or the preset has no quality control', () => {
+    const qualityPreset: VideoPreset = {
+      ...getPreset('flux-3-1-video'),
+      qualities: ['low', 'high'],
+      defaultQuality: 'high',
+    }
+
+    const noQuality = buildRequestBody({
+      input: input({ presetId: qualityPreset.id, quality: null }),
+      preset: qualityPreset,
+      media,
+    })
+
+    const unsupported = buildRequestBody({
+      input: input({ quality: 'low' }),
+      preset,
+      media,
+    })
+
+    expect(noQuality.quality).toBeUndefined()
+    expect(unsupported.quality).toBeUndefined()
   })
 })
 

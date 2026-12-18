@@ -13,6 +13,28 @@ import { resolveInside, resolveRealInside, SafePathError } from '../fs/safe-path
 import { getFolder } from '../repos/folders'
 import { listUploadRecords } from '../repos/upload-record'
 
+interface LinkIdentity {
+  sourceRecordId?: string
+  refVersionId?: string | null
+  sourceOutputId?: string
+}
+
+export function isLinkIdentityChanged(existing: UploadItem, source: LinkIdentity): boolean {
+  return isNonEmptyString(source.sourceRecordId) && !sameSource(existing, source)
+}
+
+function sameSource(a: UploadItem, b: LinkIdentity): boolean {
+  if (a.sourceRecordId !== b.sourceRecordId) {
+    return false
+  }
+
+  if ((a.refVersionId ?? null) !== (b.refVersionId ?? null)) {
+    return false
+  }
+
+  return (a.sourceOutputId ?? null) === (b.sourceOutputId ?? null)
+}
+
 interface ResolveUploadTargetParams {
   absPath: string
   folderId?: string
@@ -52,19 +74,31 @@ export async function resolveUploadTarget(
   }
 }
 
-/** Existing upload linked to this real target, matched from one record pass. */
-export async function findLinkedUpload(target: string): Promise<UploadItem | null> {
-  const byTarget = new Map<string, UploadItem>()
+/**
+ * Existing upload linked to this real target, or to the same record version.
+ * Matched from one record pass.
+ */
+export async function findLinkedUpload(
+  target: string,
+  source: LinkIdentity = {},
+): Promise<UploadItem | null> {
+  const records = await listUploadRecords()
 
-  for (const record of await listUploadRecords()) {
-    if (record.source !== 'link' || !isNonEmptyString(record.target)) {
-      continue
+  for (const record of records) {
+    if (record.source === 'link' && record.target === target) {
+      return record
     }
-
-    byTarget.set(record.target, record)
   }
 
-  return byTarget.get(target) ?? null
+  if (!isNonEmptyString(source.sourceRecordId)) {
+    return null
+  }
+
+  return (
+    records.find((record) => {
+      return record.source === 'link' && sameSource(record, source)
+    }) ?? null
+  )
 }
 
 function inside(root: string, rel: string): string {

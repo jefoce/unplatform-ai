@@ -8,7 +8,6 @@ import { canTakeMask } from '@/core/mask/images'
 import { isCustomPresetId } from '@/core/presets/custom'
 import { findImagePreset } from '@/core/presets/image'
 import type {
-  ImageAspectChoice,
   ImageBackground,
   ImageComplexity,
   ImageOption,
@@ -16,24 +15,11 @@ import type {
   ImageQuality,
 } from '@/core/presets/image/types'
 import { resolveImageReuse } from '@/core/presets/reuse-input'
-import type { ImageGenerationInput, ImageMaskMode } from '@/core/schemas/image-record'
+import type { ImageMaskMode, StoredImageMaskMode } from '@/core/schemas/image-record'
 
+import type { ImageDefaults, ImageDraftValues } from './image-draft-types'
 import { hasMaskDraft, maskModeFromDoc } from './mask-doc'
 import { currentImagePreset, imageReferenceMax } from './preset'
-
-export interface ImageDefaults {
-  count: number
-  aspectRatio: ImageAspectChoice
-  resolution: string | null
-  quality: ImageQuality | null
-  background: ImageBackground | null
-  complexity: ImageComplexity | null
-  seed: number | null
-}
-
-export interface ImageDraftValues extends ImageGenerationInput {
-  maskDoc: MaskDoc | null
-}
 
 interface KeepOptionParams<T extends string> {
   options: readonly ImageOption<T>[] | null
@@ -82,13 +68,75 @@ export function imageDefaults(preset: ImagePreset): ImageDefaults {
  */
 function maskModeOf(
   isCapable: boolean,
-  maskMode: ImageMaskMode | undefined,
+  maskMode: StoredImageMaskMode | undefined,
 ): ImageMaskMode | undefined {
-  if (!isCapable) {
+  if (!isCapable || isNil(maskMode) || maskMode.transport === 'unknown') {
     return undefined
   }
 
-  return maskMode
+  return { ...maskMode, transport: maskMode.transport }
+}
+
+interface ImageOptionFields {
+  aspectRatio: string
+  resolution: string | null
+  seed: number | null
+  complexity?: ImageComplexity | null
+  quality: ImageQuality | null
+  background: ImageBackground | null
+}
+
+interface ValueNoteParams {
+  label: string
+  before: string | number | null | undefined
+  after: string | number | null | undefined
+}
+
+function valueNote(params: ValueNoteParams): string | null {
+  const { label, before, after } = params
+
+  if (isNil(before) || before === after) {
+    return null
+  }
+
+  if (isNil(after)) {
+    return `${label} removed`
+  }
+
+  return `${label} set to ${after}`
+}
+
+/**
+ * Notes for option values that a preset changed or removed.
+ */
+export function imageOptionChangeNotes(
+  before: ImageOptionFields,
+  after: ImageOptionFields,
+): string[] {
+  const notes: string[] = []
+
+  if (!isNil(before.resolution) && before.resolution !== after.resolution) {
+    notes.push(`Resolution set to ${after.resolution ?? 'none'}`)
+  }
+
+  if (before.aspectRatio !== after.aspectRatio) {
+    notes.push(`Aspect set to ${after.aspectRatio}`)
+  }
+
+  const candidates = [
+    valueNote({ label: 'Seed', before: before.seed, after: after.seed }),
+    valueNote({ label: 'Complexity', before: before.complexity, after: after.complexity }),
+    valueNote({ label: 'Quality', before: before.quality, after: after.quality }),
+    valueNote({ label: 'Background', before: before.background, after: after.background }),
+  ]
+
+  for (const note of candidates) {
+    if (!isNil(note)) {
+      notes.push(note)
+    }
+  }
+
+  return notes
 }
 
 /**
@@ -101,18 +149,33 @@ export function normalizedImageDraft(state: ImageDraftValues): Partial<ImageDraf
     return {}
   }
 
-  const resolved = resolveImageReuse(state.presetId, {
-    aspectRatio: state.aspectRatio,
-    resolution: state.resolution,
-    quality: state.quality,
-    background: state.background,
-    complexity: state.complexity ?? null,
+  const resolved = resolveImageReuse({
+    modelId: state.presetId,
+    options: {
+      aspectRatio: state.aspectRatio,
+      resolution: state.resolution,
+      quality: state.quality,
+      background: state.background,
+      complexity: state.complexity ?? null,
+    },
   })
 
   const next = imageDraftForPreset(state, currentImagePreset(resolved.presetId))
+  const notes = imageOptionChangeNotes(state, next)
 
   if (!isNil(next.maskPrimaryImageId) && state.references.length > 0) {
-    toast('References were removed from the mask draft.')
+    notes.push('References were removed from the mask draft.')
+  }
+
+  if (isNil(next.maskPrimaryImageId) && next.references.length < state.references.length) {
+    const removed = state.references.length - next.references.length
+    const suffix = removed === 1 ? '' : 's'
+
+    notes.push(`Removed ${removed} image reference${suffix}`)
+  }
+
+  if (notes.length > 0) {
+    toast(notes.join(' · '))
   }
 
   return next

@@ -24,6 +24,7 @@ const counts = (image = 0, video = 0, audio = 0): Record<MediaKind, number> => {
     image,
     video,
     audio,
+    unknown: 0,
   }
 }
 

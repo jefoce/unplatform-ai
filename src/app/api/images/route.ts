@@ -7,7 +7,7 @@ import { isNonEmptyString } from '@/core/guards'
 import { primaryBinding } from '@/core/presets/common/bindings'
 import { type ImageRecord, isImageActive } from '@/core/schemas/image-record'
 import { issueText } from '@/core/validation/common'
-import { validateImageInput } from '@/core/validation/image'
+import { validateImageDraft } from '@/core/validation/image'
 import { validateMaskInput } from '@/core/validation/mask'
 import { isMockMode } from '@/server/config/mock-mode'
 import { HttpError } from '@/server/errors'
@@ -20,6 +20,7 @@ import { idempotencyKeyOf, withIdempotency } from '@/server/services/idempotency
 import { createImage } from '@/server/services/image-create'
 import { priceImage } from '@/server/services/image-price'
 import { findImagePresetAny } from '@/server/services/model-catalog'
+import { loadUploadsByIds } from '@/server/services/uploads'
 import { withLock } from '@/server/sync/lock'
 
 export const dynamic = 'force-dynamic'
@@ -131,7 +132,8 @@ export async function POST(request: Request) {
       return jsonError({ status: 400, error: 'Unknown model' })
     }
 
-    const problems = validateImageInput(preset, body.data)
+    const uploads = await loadUploadsByIds(body.data.references)
+    const problems = validateImageDraft({ preset, input: body.data, uploads })
 
     if (problems.length > 0) {
       const messages = problems.map(issueText)

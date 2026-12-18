@@ -227,6 +227,8 @@ async function imagePricing(preset: ImagePreset): Promise<PricingInfo> {
   return {
     skus: live.skus,
     listSkus: live.listSkus,
+    lines: live.lines,
+    listLines: live.listLines,
     discount: live.discountPct,
     source: live.source,
     fetchedAt: new Date().toISOString(),

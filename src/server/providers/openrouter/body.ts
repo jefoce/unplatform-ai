@@ -6,7 +6,7 @@ import { isNonEmptyString } from '@/core/guards'
 import type { MediaKind } from '@/core/media/media-types'
 import type { ProviderBinding } from '@/core/presets/common/binding'
 import { activeBinding } from '@/core/presets/common/bindings'
-import type { VideoPreset } from '@/core/presets/video/types'
+import type { VideoPreset, VideoQuality } from '@/core/presets/video/types'
 import { renderPromptForApi } from '@/core/prompt-tokens'
 import type { GenerationInput } from '@/core/schemas/generation-record'
 import type { Dict } from '@/core/utility-types'
@@ -48,6 +48,7 @@ interface OpenRouterVideoBody {
   model: string
   duration: number
   resolution: string
+  quality?: VideoQuality
   generate_audio?: boolean
   prompt?: string
   seed?: number
@@ -88,11 +89,21 @@ interface BuildRequestBodyParams {
 const audioFields = (params: BuildRequestBodyParams): Partial<OpenRouterVideoBody> => {
   const { input, preset } = params
 
-  if (!preset.audio.supported) {
+  if (!preset.audio.supported || !preset.audio.canDisable) {
     return {}
   }
 
   return { generate_audio: input.audio }
+}
+
+const qualityFields = (params: BuildRequestBodyParams): Partial<OpenRouterVideoBody> => {
+  const { input, preset } = params
+
+  if (isNil(preset.qualities) || isNil(input.quality)) {
+    return {}
+  }
+
+  return { quality: input.quality }
 }
 
 const promptFields = (params: BuildRequestBodyParams): Partial<OpenRouterVideoBody> => {
@@ -189,6 +200,7 @@ export function buildRequestBody(params: BuildRequestBodyParams): OpenRouterVide
     model: binding.modelId,
     duration: input.duration,
     resolution: input.resolution,
+    ...qualityFields(params),
     ...audioFields(params),
     ...promptFields(params),
     ...seedFields(params),

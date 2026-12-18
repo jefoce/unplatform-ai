@@ -1,24 +1,27 @@
 'use client'
 
 import { useEffect, useRef } from 'react'
-import { isNil } from 'lodash-es'
+import { isNil, isString } from 'lodash-es'
 import { useShallow } from 'zustand/react/shallow'
 
 import { IMAGE_MAX_ACTIVE } from '@/core/constants'
 import { isPriceVisibleFor } from '@/core/pricing/visibility'
-import { imageWarnings, validateImagePrompt, validateImageSettings } from '@/core/validation/image'
+import { validateImageDraftDetails } from '@/core/validation/image'
+import { resolveSubmitError } from '@/core/validation/submit-error'
 import { GenerateButton } from '@/features/generator/generate/GenerateButton'
-import { isPriceReason, useSubmitGate } from '@/features/generator/generate/use-submit-gate'
+import { priceReasonOf, useSubmitGate } from '@/features/generator/generate/use-submit-gate'
 import { useProviderReady } from '@/features/generator/use-provider-ready'
 import { registerPickerAnchor } from '@/features/media-picker/picker/anchors'
+import { ErrorIndicator } from '@/features/shared/ErrorIndicator'
+import type { ErrorIndicatorMessage } from '@/features/shared/ErrorIndicatorRow'
 import { useModelEntry } from '@/lib/api/catalog'
+import { errorTextOf } from '@/lib/submit-error'
 
 import {
   isMaskBlocked,
   maskBlockReason,
   maskCountBlock,
   maskReferenceIds,
-  promptError,
 } from './image-prompt-bar-rules'
 import { ImagePromptControls } from './ImagePromptControls'
 import { ImageReferences } from './ImageReferences'
@@ -34,6 +37,18 @@ import { useMaskPrimaryRequest } from './use-mask-primary-request'
 
 interface GenerateImagePromptBarProps {
   activeCount: number
+}
+
+function buttonErrorOf(error: ErrorIndicatorMessage | undefined): string | undefined {
+  if (isNil(error)) {
+    return undefined
+  }
+
+  if (isString(error)) {
+    return error
+  }
+
+  return errorTextOf(error)
 }
 
 /**
@@ -84,20 +99,17 @@ export function GenerateImagePromptBar(props: GenerateImagePromptBarProps) {
     maskRefIds,
   })
 
-  const isUploadsLoading = useImageUploadsRefresh(referenceIds)
+  const uploadsById = useImageGeneratorStore((state) => {
+    return state.uploadsById
+  })
+
+  const isUploadsLoading = useImageUploadsRefresh(referenceIds, draft.presetId)
 
   const preset = currentImagePreset(draft.presetId)
   const input = { ...draft }
 
-  const settingsIssues = validateImageSettings(preset, input)
-  const issues = [...settingsIssues, ...validateImagePrompt(preset, input.prompt)]
-  const warnings = imageWarnings(preset, input)
-
-  const blocking = issues.filter((issue) => {
-    return !warnings.some((warning) => {
-      return warning.type === 'text' && issue.type === 'text' && warning.text === issue.text
-    })
-  })
+  const details = validateImageDraftDetails({ preset, input, uploads: uploadsById })
+  const { issues, settingsIssues, warnings } = details
 
   const provider = useProviderReady(draft.presetId, 'image')
   const entry = useModelEntry(draft.presetId)
@@ -126,16 +138,7 @@ export function GenerateImagePromptBar(props: GenerateImagePromptBarProps) {
 
   const isDisabled = isBlocked
   const isSettingsValid = settingsIssues.length === 0
-  const [first] = blocking.length > 0 ? blocking : warnings
   const limitMessage = `${IMAGE_MAX_ACTIVE} images already generating. Wait for one to finish.`
-
-  const promptReason = promptError({
-    providerReason: provider.reason,
-    issue: first,
-    isAtLimit,
-    limitMessage,
-    countBlock: maskBlock,
-  })
 
   const estimate = useImageEstimate(isSettingsValid && !provider.isEndpointChecking)
   const isPriceVisible = isPriceVisibleFor(entry, estimate.usd)
@@ -151,13 +154,24 @@ export function GenerateImagePromptBar(props: GenerateImagePromptBarProps) {
     limitMessage,
   })
 
-  let error = promptReason
-
-  if (isNil(error) && isPriceReason(gate.reason)) {
-    error = gate.reason ?? undefined
-  }
-
   const submission = useImageSubmit({ canSubmit: gate.canSubmit })
+  const limitReason = isAtLimit ? limitMessage : null
+
+  const error = resolveSubmitError({
+    provider: provider.reason,
+    reference: details.reasons.reference,
+    settings: details.reasons.settings,
+    prompt: details.reasons.prompt,
+    frames: null,
+    references: details.reasons.references,
+    mentions: details.reasons.mentions,
+    mask: maskBlock,
+    limit: limitReason,
+    price: priceReasonOf(gate.reason),
+    submit: submission.error,
+  })
+
+  const buttonError = buttonErrorOf(error)
 
   const handleGenerate = (): void => {
     if (gate.canSubmit) {
@@ -188,20 +202,28 @@ export function GenerateImagePromptBar(props: GenerateImagePromptBarProps) {
               onSubmit={handleGenerate}
               warnings={warnings}
               priceHint={priceHint}
+              quote={{ usd: estimate.usd, listUsd: estimate.listPrice }}
               generate={
-                <GenerateButton
-                  variant="compact"
-                  demo={{ kind: 'image' }}
-                  onGenerate={handleGenerate}
-                  isGenerating={submission.isSubmitting}
-                  isPriceLoading={estimate.isLoading}
-                  disabled={isDisabled}
-                  error={error}
-                  price={estimate.usd}
-                  listPrice={estimate.listPrice}
-                  isPriceVisible={isPriceVisible}
-                  isPriceUnknown={estimate.isPriceUnknown}
-                />
+                <div className="flex shrink-0 items-center gap-2">
+                  {!isNil(error) && <ErrorIndicator messages={[error]} className="ml-0" />}
+                  <GenerateButton
+                    variant="compact"
+                    demo={{ kind: 'image' }}
+                    onGenerate={handleGenerate}
+                    isGenerating={submission.isSubmitting}
+                    isPriceLoading={estimate.isLoading}
+                    disabled={isDisabled}
+                    error={buttonError}
+                    price={estimate.usd}
+                    listPrice={estimate.listPrice}
+                    priceFlags={{
+                      isVisible: isPriceVisible,
+                      isUnknown: estimate.isPriceUnknown,
+                      isApproximate: estimate.isApproximate,
+                      isLearned: estimate.isLearned,
+                    }}
+                  />
+                </div>
               }
             />
           </div>

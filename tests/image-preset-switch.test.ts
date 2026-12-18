@@ -84,6 +84,10 @@ describe('image preset switch', () => {
     expect(useImageGeneratorStore.getState().aspectRatio).toBe(
       GEMINI_25_FLASH_IMAGE.defaultAspectRatio,
     )
+
+    expect(mocks.toast).toHaveBeenCalledWith(
+      `Resolution set to none · Aspect set to ${GEMINI_25_FLASH_IMAGE.defaultAspectRatio}`,
+    )
   })
 
   it('falls back to the default when the new preset does not list the resolution', () => {
@@ -92,6 +96,10 @@ describe('image preset switch', () => {
 
     expect(useImageGeneratorStore.getState().resolution).toBe(
       GEMINI_31_FLASH_LITE.defaultResolution,
+    )
+
+    expect(mocks.toast).toHaveBeenCalledWith(
+      `Resolution set to ${GEMINI_31_FLASH_LITE.defaultResolution}`,
     )
   })
 
@@ -108,7 +116,9 @@ describe('image preset switch', () => {
 
     expect(useImageGeneratorStore.getState().resolution).toBeNull()
   })
+})
 
+describe('image preset switch quality and background notes', () => {
   it('keeps quality and background when the new preset lists them', () => {
     resetDraft({ presetId: GPT_IMAGE_2.id, quality: 'high', background: 'opaque' })
     useImageGeneratorStore.getState().setPreset(GPT_IMAGE_25_FLARE.id)
@@ -126,14 +136,20 @@ describe('image preset switch', () => {
       background: 'transparent',
     })
 
-    useImageGeneratorStore.getState().setPreset(GPT_IMAGE_2.id)
+    useImageGeneratorStore.getState().setPreset(SEEDREAM_5_LITE.id)
 
     const state = useImageGeneratorStore.getState()
 
-    expect(state.quality).toBe(GPT_IMAGE_2.defaultQuality)
-    expect(state.background).toBe(GPT_IMAGE_2.defaultBackground)
-  })
+    expect(state.quality).toBe(SEEDREAM_5_LITE.defaultQuality)
+    expect(state.background).toBe(SEEDREAM_5_LITE.defaultBackground)
 
+    expect(mocks.toast).toHaveBeenCalledWith(
+      'Resolution set to 2K · Quality removed · Background removed',
+    )
+  })
+})
+
+describe('image preset switch seed and complexity notes', () => {
   it('keeps the prompt, clamps the count and drops the seed for a preset without seed', () => {
     resetDraft({ prompt: 'A dog', count: IMAGE_COUNT_MAX + 5, seed: 42 })
     useImageGeneratorStore.getState().setPreset(GEMINI_25_FLASH_IMAGE.id)
@@ -143,6 +159,15 @@ describe('image preset switch', () => {
     expect(state.prompt).toBe('A dog')
     expect(state.count).toBe(IMAGE_COUNT_MAX)
     expect(state.seed).toBeNull()
+    expect(mocks.toast).toHaveBeenCalledWith('Resolution set to none · Seed removed')
+  })
+
+  it('notes a removed complexity on preset switch', () => {
+    resetDraft({ complexity: 'high' })
+    useImageGeneratorStore.getState().setPreset(SEEDREAM_5_LITE.id)
+
+    expect(useImageGeneratorStore.getState().complexity).toBeNull()
+    expect(mocks.toast).toHaveBeenCalledWith('Resolution set to 2K · Complexity removed')
   })
 
   it('keeps the seed when the new preset supports it', () => {

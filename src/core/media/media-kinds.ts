@@ -8,6 +8,7 @@ export const KIND_TITLE: Record<MediaKind, string> = {
   image: 'Image',
   video: 'Video',
   audio: 'Audio',
+  unknown: 'Unknown',
 }
 
 export const kindFromTitle = (title: string): MediaKind | null => {
@@ -24,6 +25,7 @@ const EXTENSIONS: Record<MediaKind, readonly string[]> = {
   image: ['jpg', 'jpeg', 'png', 'webp'],
   video: ['mp4', 'mov', 'webm'],
   audio: ['mp3', 'wav', 'm4a', 'aac', 'ogg'],
+  unknown: [],
 }
 
 const MIME_TYPES: Dict<string> = {

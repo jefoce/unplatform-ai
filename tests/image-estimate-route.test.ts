@@ -56,7 +56,7 @@ const FLUX_MASK_BODY = {
   count: 1,
   aspectRatio: '1:1',
   resolution: '1K',
-  quality: null,
+  quality: 'high',
   background: null,
   references: [],
   seed: null,
@@ -70,6 +70,17 @@ const FLUX_MASK_BODY = {
 }
 
 describe('image estimate route', () => {
+  it('rejects a missing reference with its named reason before pricing', async () => {
+    const response = await POST(
+      request({ ...BODY, references: ['00000000-0000-4000-8000-000000000099'] }),
+    )
+
+    const body = (await response.json()) as { error: string }
+
+    expect(response.status).toBe(400)
+    expect(body.error).toBe('Reference 1 is missing. Relink or remove it.')
+  })
+
   it('returns the price for a valid draft', async () => {
     const response = await POST(request(BODY))
 
@@ -129,7 +140,7 @@ describe('image estimate route', () => {
   })
 
   it('clamps prompt chars to the preset limit in the quote', async () => {
-    vi.spyOn(imageValidation, 'validateImageInput').mockReturnValue([])
+    vi.spyOn(imageValidation, 'validateImageDraft').mockReturnValue([])
 
     const preset = imagePreset('gpt-image-2')
 

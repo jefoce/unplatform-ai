@@ -1,9 +1,10 @@
 import 'server-only'
 
-import { FETCH_TIMEOUTS } from '@/core/constants'
+import { CUSTOM_VIDEO_DOWNLOAD_MAX_BYTES, FETCH_TIMEOUTS } from '@/core/constants'
 import type { CustomEndpoint } from '@/core/schemas/custom-endpoint'
 
-import { customRequest, requestHeaders } from './http'
+import { readCappedBody } from '../../media/read-capped-body'
+import { customRequest, providerErrorFromResponse, requestHeaders } from './http'
 
 export interface CustomResultParams {
   endpoint: CustomEndpoint
@@ -36,11 +37,12 @@ export async function fetchCustomResultBuffer(params: CustomResultParams): Promi
     path: `${pathname}${target.search}`,
     init: { headers: requestHeaders(false), signal },
     timeoutMs: FETCH_TIMEOUTS.content,
+    phase: 'after_submit',
   })
 
   if (!res.ok) {
-    throw new Error(`Tool result download failed (${res.status})`)
+    throw await providerErrorFromResponse(res)
   }
 
-  return Buffer.from(await res.arrayBuffer())
+  return readCappedBody(res, CUSTOM_VIDEO_DOWNLOAD_MAX_BYTES)
 }

@@ -9,6 +9,7 @@ import { imageSendingCount } from '@/server/jobs/image-submit-queue'
 import { isBooted } from '@/server/jobs/poller'
 import { sendingCount } from '@/server/jobs/submit-queue'
 import { listGenerations } from '@/server/repos/generations'
+import { listActiveTools } from '@/server/repos/tools'
 import { assertLocalRequest } from '@/server/request-guard'
 import { bootNonce, desktopMode, hasSession } from '@/server/session'
 import { modelPool } from '@/server/tools/onnx/model-pool'
@@ -23,6 +24,7 @@ export async function GET(request: Request) {
   try {
     assertLocalRequest(request, { session: false })
     const records = await listGenerations()
+    const tools = (await listActiveTools()).length
 
     const grace = records.filter((record) => {
       return record.status === 'submitting' && record.submit?.stage === 'grace'
@@ -68,6 +70,7 @@ export async function GET(request: Request) {
       imageSending: imageSendingCount(),
       uploading,
       grace,
+      tools,
     }
 
     if (!hasSession(request)) {

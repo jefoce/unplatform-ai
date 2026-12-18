@@ -34,7 +34,10 @@ const SHORT_SIDE: Record<ImageResolution, number> = {
   '1K': 1024,
   '1.5K': 1536,
   '2K': 2048,
+  '2.5K': 2560,
+  '3.5K': 3584,
   '4K': 4096,
+  '8K': 8192,
 }
 
 const DEFAULT_SHORT_SIDE = 1024

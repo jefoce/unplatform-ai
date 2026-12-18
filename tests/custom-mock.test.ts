@@ -75,6 +75,7 @@ function videoInput(prompt: string): GenerationInput {
     duration: 5,
     aspectRatio: '16:9',
     resolution: '720p',
+    quality: null,
     frames: { start: null, end: null },
     references: [],
     seed: null,
@@ -174,6 +175,7 @@ describe('custom mock fixtures', () => {
       image: '<{kind}_{n}>',
       video: '<{kind}_{n}>',
       audio: '<{kind}_{n}>',
+      unknown: '<{kind}_{n}>',
     })
   })
 
@@ -196,6 +198,7 @@ describe('custom mock fixtures', () => {
       image: '<Picture {n}>',
       video: '<Video {n}>',
       audio: '<Audio {n}>',
+      unknown: '<{kind}_{n}>',
     })
   })
 

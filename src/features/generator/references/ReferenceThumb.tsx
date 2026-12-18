@@ -10,7 +10,12 @@ import { cn } from '@/lib/cn'
 import { Tooltip } from '@/ui/Tooltip'
 
 import { ReferenceRemoveButton } from './ReferenceRemoveButton'
-import { ReferenceThumbBody } from './ReferenceThumbBody'
+import { ReferenceThumbBody, type ReferenceThumbMedia } from './ReferenceThumbBody'
+
+interface ReferenceThumbRemove {
+  isDisabled?: boolean
+  hint?: string
+}
 
 interface ReferenceThumbProps {
   upload?: UploadItem
@@ -20,9 +25,9 @@ interface ReferenceThumbProps {
   note?: string
   compact?: boolean
   isUploadsLoading?: boolean
-  isRemoveDisabled?: boolean
-  removeHint?: string
+  remove?: ReferenceThumbRemove
   onOpenPreview?: () => void
+  onRelink?: () => void
   onRemove: () => void
   onVersionReplace?: (upload: UploadItem) => void
 }
@@ -59,12 +64,6 @@ interface ThumbMediaParams {
   upload?: UploadItem
   isAudio: boolean
   isVideo: boolean
-}
-
-interface ThumbMedia {
-  audioSrc: string
-  imageSrc: string | null
-  videoDuration: number | null
 }
 
 interface ThumbTextParams {
@@ -156,7 +155,7 @@ function thumbOverlay(params: ThumbOverlayParams): string {
   return 'hidden group-hover:flex'
 }
 
-function thumbMedia(params: ThumbMediaParams): ThumbMedia {
+function thumbMedia(params: ThumbMediaParams): ReferenceThumbMedia {
   const { upload, isAudio, isVideo } = params
   let audioSrc = ''
 
@@ -211,6 +210,12 @@ function thumbText(params: ThumbTextParams): ThumbText {
 /**
  * One reference tile with preview and remove. Sorting lives in the wrapper.
  */
+function resolvedReferenceRemove(props: ReferenceThumbProps): ReferenceThumbRemove {
+  const { remove } = props
+
+  return { isDisabled: remove?.isDisabled, hint: remove?.hint }
+}
+
 export function ReferenceThumb(props: ReferenceThumbProps) {
   const {
     upload,
@@ -222,6 +227,8 @@ export function ReferenceThumb(props: ReferenceThumbProps) {
     isUploadsLoading,
   } = props
 
+  const remove = resolvedReferenceRemove(props)
+
   const { isPending, isMissing, isBroken, isAudio, isVideo, isOpenable } = thumbState({
     upload,
     isMarkedMissing,
@@ -229,7 +236,7 @@ export function ReferenceThumb(props: ReferenceThumbProps) {
     hasPreview: !isNil(props.onOpenPreview),
   })
 
-  const { audioSrc, imageSrc, videoDuration } = thumbMedia({ upload, isAudio, isVideo })
+  const media = thumbMedia({ upload, isAudio, isVideo })
 
   const { name, previewLabel, content, overlayClass, tileClass, isPreviewShown } = thumbText({
     upload,
@@ -261,31 +268,33 @@ export function ReferenceThumb(props: ReferenceThumbProps) {
     <Tooltip content={content}>
       <div className={tileClass} data-keep-panels>
         <ReferenceThumbBody
-          imageSrc={imageSrc}
+          media={media}
           audioUpload={audioUpload}
-          audioSrc={audioSrc}
           name={name}
           previewLabel={previewLabel}
-          videoDuration={videoDuration}
           isAudio={isAudio}
           isBroken={isBroken}
           isMissing={isMissing}
           isOpenable={isOpenable}
           isPreviewShown={isPreviewShown}
           onOpenPreview={props.onOpenPreview}
-        />
-
-        <ReferenceRemoveButton
-          label={previewLabel}
-          audioSrc={audioSrc}
-          isAudio={isAudio}
-          overlayClass={overlayClass}
-          isDisabled={props.isRemoveDisabled}
-          disabledHint={props.removeHint}
+          onRelink={props.onRelink}
           onRemove={props.onRemove}
         />
 
-        {!isNil(upload) && !isNil(props.onVersionReplace) && (
+        {!isBroken && (
+          <ReferenceRemoveButton
+            label={previewLabel}
+            audioSrc={media.audioSrc}
+            isAudio={isAudio}
+            overlayClass={overlayClass}
+            isDisabled={remove.isDisabled}
+            disabledHint={remove.hint}
+            onRemove={props.onRemove}
+          />
+        )}
+
+        {!isBroken && !isNil(upload) && !isNil(props.onVersionReplace) && (
           <LinkedVersionChip upload={upload} onReplace={props.onVersionReplace} />
         )}
       </div>

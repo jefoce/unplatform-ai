@@ -4,7 +4,7 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-li
 import { SWRConfig } from 'swr'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
-import type { ModelInstallView } from '@/core/models/model-types'
+import type { ModelInstallView, StorageScan } from '@/core/models/model-types'
 import { DownloadDialog } from '@/features/models/download-dialog'
 import { StorageSection } from '@/features/settings/storage-section'
 import type * as ModelsApi from '@/lib/api/models'
@@ -66,7 +66,7 @@ function makeModel(overrides: Partial<ModelInstallView> = {}): ModelInstallView 
   }
 }
 
-function renderStorage(models: ModelInstallView[]) {
+function renderStorage(models: ModelInstallView[], scan: Partial<StorageScan> = {}) {
   mocks.list.mockResolvedValue(models)
 
   mocks.scan.mockResolvedValue({
@@ -74,6 +74,8 @@ function renderStorage(models: ModelInstallView[]) {
     edits: { files: 0, bytes: 0 },
     caches: { files: 0, bytes: 0 },
     cacheEntries: [],
+    unreadableRecords: 0,
+    ...scan,
   })
 
   return render(
@@ -186,6 +188,23 @@ describe('storage summary', () => {
     await waitFor(() => {
       expect(document.querySelectorAll('[data-storage-cell]').length).toBe(4)
     })
+  })
+
+  it('shows how many records could not be read', async () => {
+    mocks.remote.mockReturnValue({ configured: false, mock: false, storedBytes: 0 })
+    renderStorage([makeModel()], { unreadableRecords: 2 })
+
+    expect(await screen.findByText('2 records could not be read')).toBeTruthy()
+  })
+
+  it('hides the unreadable record count when none failed', async () => {
+    mocks.remote.mockReturnValue({ configured: false, mock: false, storedBytes: 0 })
+    renderStorage([makeModel()], { unreadableRecords: 0 })
+
+    await screen.findByText('Models')
+
+    expect(screen.queryByText('0 records could not be read')).toBeNull()
+    expect(screen.queryByText(/records could not be read/)).toBeNull()
   })
 })
 

@@ -1,5 +1,6 @@
 import { isNil, upperFirst } from 'lodash-es'
 
+import type { UploadsById } from '../api/uploads'
 import { IMAGE_COUNT_MAX, IMAGE_REFERENCE_MAX } from '../constants'
 import { isNonEmptyString } from '../guards'
 import type { MediaKindCounts } from '../media/media-types'
@@ -11,7 +12,8 @@ import type {
 } from '../presets/image/types'
 import { missingSlots } from '../prompt-tokens'
 import type { ImageGenerationInput } from '../schemas/image-record'
-import type { ValidationIssue } from './common'
+import { type ImageDraftDetails, issueText, type ValidationIssue } from './common'
+import { missingReferenceText } from './references'
 
 interface ControlCheckParams<T extends string> {
   label: string
@@ -105,6 +107,21 @@ function imageReferenceCount(input: ImageGenerationInput): number {
   return input.references.length + 1
 }
 
+const missingReferenceProblems = (
+  input: ImageGenerationInput,
+  uploads: UploadsById,
+): ValidationIssue[] => {
+  return input.references.flatMap((id, index) => {
+    const upload = uploads[id]
+
+    if (isNil(upload) || upload.missing === true) {
+      return issue(missingReferenceText(index))
+    }
+
+    return []
+  })
+}
+
 const referenceProblems = (preset: ImagePreset, count: number): ValidationIssue[] => {
   const required = preset.referencesRequired?.image ?? 0
 
@@ -163,15 +180,19 @@ const mentionProblems = (input: ImageGenerationInput): ValidationIssue[] => {
   const counts: MediaKindCounts = { image: imageReferenceCount(input), video: 0, audio: 0 }
 
   return missingSlots(input.prompt, counts).map((slot) => {
-    return { type: 'missing-slot', slot, attached: counts[slot.kind] }
+    const attached = slot.kind === 'unknown' ? 0 : counts[slot.kind]
+
+    return { type: 'missing-slot', slot, attached }
   })
 }
 
-/** Everything except the prompt. The estimate runs while these pass. */
-export function validateImageSettings(
-  preset: ImagePreset,
-  input: ImageGenerationInput,
-): ValidationIssue[] {
+interface ImageValidationParams {
+  preset: ImagePreset
+  input: ImageGenerationInput
+  uploads?: UploadsById
+}
+
+function controlProblemsOf(preset: ImagePreset, input: ImageGenerationInput): ValidationIssue[] {
   return [
     ...countProblems(input.count),
     ...aspectProblems(preset, input.aspectRatio),
@@ -187,9 +208,40 @@ export function validateImageSettings(
       value: input.background,
     }),
     ...complexityProblems(preset, input.complexity ?? null),
+  ]
+}
+
+function settingsIssuesOf(params: ImageValidationParams): ValidationIssue[] {
+  const { preset, input, uploads } = params
+  let missing: ValidationIssue[] = []
+
+  if (!isNil(uploads)) {
+    missing = missingReferenceProblems(input, uploads)
+  }
+
+  return [
+    ...missing,
+    ...controlProblemsOf(preset, input),
     ...referenceProblems(preset, imageReferenceCount(input)),
     ...seedProblems(preset, input.seed),
   ]
+}
+
+/**
+ * Everything except the prompt. The estimate runs while these pass.
+ */
+export function validateImageSettings(
+  preset: ImagePreset,
+  input: ImageGenerationInput,
+): ValidationIssue[] {
+  return settingsIssuesOf({ preset, input })
+}
+
+/**
+ * Image settings plus missing reference checks against the loaded uploads.
+ */
+export function validateImageDraftSettings(params: ImageValidationParams): ValidationIssue[] {
+  return settingsIssuesOf(params)
 }
 
 /** Prompt-only issues, so an empty prompt does not block the estimate. */
@@ -207,14 +259,72 @@ export function imageWarnings(preset: ImagePreset, input: ImageGenerationInput):
   return [...problems.warnings, ...tooMany, ...mentionProblems(input)]
 }
 
-/** Returns validation issues, empty when the input is valid for the preset. */
+function inputIssuesOf(params: ImageValidationParams): ValidationIssue[] {
+  return [
+    ...settingsIssuesOf(params),
+    ...validateImagePrompt(params.preset, params.input.prompt),
+    ...mentionProblems(params.input),
+  ]
+}
+
+/**
+ * Returns validation issues, empty when the input is valid for the preset.
+ */
 export function validateImageInput(
   preset: ImagePreset,
   input: ImageGenerationInput,
 ): ValidationIssue[] {
-  return [
-    ...validateImageSettings(preset, input),
-    ...validateImagePrompt(preset, input.prompt),
-    ...mentionProblems(input),
-  ]
+  return inputIssuesOf({ preset, input })
+}
+
+function reasonText(issue: ValidationIssue | undefined): string | null {
+  if (isNil(issue)) {
+    return null
+  }
+
+  return issueText(issue)
+}
+
+/**
+ * Draft issues, warnings and the first reason of each blocking kind.
+ */
+export function validateImageDraftDetails(params: ImageValidationParams): ImageDraftDetails {
+  const { preset, input, uploads } = params
+  let missing: ValidationIssue[] = []
+
+  if (!isNil(uploads)) {
+    missing = missingReferenceProblems(input, uploads)
+  }
+
+  const controls = controlProblemsOf(preset, input)
+  const referenceIssues = referenceProblems(preset, imageReferenceCount(input))
+  const seeds = seedProblems(preset, input.seed)
+  const settingsIssues = [...missing, ...controls, ...referenceIssues, ...seeds]
+  const prompt = promptProblems(preset, input.prompt)
+  const promptIssues = [...prompt.errors, ...prompt.warnings]
+  const mentions = mentionProblems(input)
+
+  return {
+    settingsIssues,
+    issues: [...settingsIssues, ...promptIssues],
+    warnings: [
+      ...prompt.warnings,
+      ...referenceCapProblems(preset, input.references.length),
+      ...mentions,
+    ],
+    reasons: {
+      reference: reasonText(missing[0]),
+      settings: reasonText(controls[0] ?? seeds[0]),
+      prompt: reasonText(promptIssues[0]),
+      references: reasonText(referenceIssues[0]),
+      mentions: reasonText(mentions[0]),
+    },
+  }
+}
+
+/**
+ * Full image validation against the uploads already loaded for the draft.
+ */
+export function validateImageDraft(params: ImageValidationParams): ValidationIssue[] {
+  return inputIssuesOf(params)
 }

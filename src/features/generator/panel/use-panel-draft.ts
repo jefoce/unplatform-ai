@@ -5,8 +5,7 @@ import { isEmpty } from 'lodash-es'
 import { useShallow } from 'zustand/react/shallow'
 
 import { getPreset } from '@/core/presets'
-import type { GenerationInput } from '@/core/schemas/generation-record'
-import { validateInput, validateSettings } from '@/core/validation/video'
+import { validateInputDetails, validateSettings } from '@/core/validation/video'
 import { useSecrets } from '@/features/settings/use-secrets'
 import { useModelEntry } from '@/lib/api/catalog'
 import { useRemoteStatus } from '@/lib/api/remote'
@@ -16,18 +15,7 @@ import { useProviderReady } from '../use-provider-ready'
 
 /** Draft input and validation for the active preset. */
 export function usePanelDraft() {
-  const {
-    presetId,
-    tab,
-    prompt,
-    audio: isAudio,
-    duration,
-    aspectRatio,
-    resolution,
-    frames,
-    references,
-    seed,
-  } = useGeneratorStore(
+  const input = useGeneratorStore(
     useShallow((state) => {
       return {
         presetId: state.presetId,
@@ -37,6 +25,7 @@ export function usePanelDraft() {
         duration: state.duration,
         aspectRatio: state.aspectRatio,
         resolution: state.resolution,
+        quality: state.quality,
         frames: state.frames,
         references: state.references,
         seed: state.seed,
@@ -56,38 +45,25 @@ export function usePanelDraft() {
     return state.activeCount
   })
 
-  const preset = getPreset(presetId)
+  const preset = getPreset(input.presetId)
   const isRemoteConfigured = useRemoteStatus()
-  const entry = useModelEntry(presetId)
+  const entry = useModelEntry(input.presetId)
   const modelStatus = entry?.status ?? 'unverified'
   const modelReason = entry?.reason ?? null
   const { status: secrets } = useSecrets()
-  const provider = useProviderReady(presetId, 'video')
+  const provider = useProviderReady(input.presetId, 'video')
   const isKeyMissing = provider.isKeyMissing
   const isSecretsFailed = !isEmpty(secrets?.loadError)
-
-  const input = useMemo<GenerationInput>(() => {
-    return {
-      presetId,
-      tab,
-      prompt,
-      audio: isAudio,
-      duration,
-      aspectRatio,
-      resolution,
-      frames,
-      references,
-      seed,
-    }
-  }, [presetId, tab, prompt, isAudio, duration, aspectRatio, resolution, frames, references, seed])
 
   const ctx = useMemo(() => {
     return { activeCount, remoteConfigured: isRemoteConfigured, modelStatus, modelReason }
   }, [activeCount, isRemoteConfigured, modelStatus, modelReason])
 
-  const validation = useMemo(() => {
-    return validateInput({ input, uploads: uploadsById, preset, ctx })
+  const details = useMemo(() => {
+    return validateInputDetails({ input, uploads: uploadsById, preset, ctx })
   }, [input, uploadsById, preset, ctx])
+
+  const validation = details.validation
 
   const settingsValidation = useMemo(() => {
     return validateSettings({ input, uploads: uploadsById, preset, ctx })
@@ -96,11 +72,19 @@ export function usePanelDraft() {
   return {
     validation,
     settingsValidation,
+    providerError: details.reasons.provider,
+    referenceError: details.reasons.reference,
+    settingsError: details.reasons.settings,
+    promptError: details.reasons.prompt,
+    framesError: details.reasons.frames,
+    referencesError: details.reasons.references,
+    mentionsError: details.reasons.mentions,
+    limitError: details.reasons.limit,
     isKeyMissing,
     isSecretsFailed,
     provider,
     entry,
-    prompt,
+    prompt: input.prompt,
     setPrompt,
   }
 }

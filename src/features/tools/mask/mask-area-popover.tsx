@@ -21,6 +21,7 @@ interface MaskAreaPopoverProps {
 const SHAPE_LABELS: Record<MaskAreaShape, string> = {
   rect: 'Rectangle',
   brush: 'Brushed',
+  unknown: 'Unknown',
 }
 
 /**

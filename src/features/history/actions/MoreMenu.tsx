@@ -4,6 +4,8 @@ import { useState } from 'react'
 import { isNil } from 'lodash-es'
 import { DropdownMenu as DropdownMenuPrimitive } from 'radix-ui'
 
+import type { PricingInfo } from '@/core/pricing/types'
+import { useModelEntry } from '@/lib/api/catalog'
 import {
   type HistoryItem,
   type ImageGridItem,
@@ -53,13 +55,21 @@ interface DeleteCopy {
   description: string
 }
 
-function regenerateDescription(video: VideoGridItem | null, image: ImageGridItem | null): string {
+interface RegenerateDescriptionParams {
+  video: VideoGridItem | null
+  image: ImageGridItem | null
+  pricing: PricingInfo | null
+}
+
+function regenerateDescription(params: RegenerateDescriptionParams): string {
+  const { video, image, pricing } = params
+
   if (video) {
-    return videoRegenerateDescription(video.source)
+    return videoRegenerateDescription(video.source, pricing)
   }
 
   if (image) {
-    return imageRegenerateDescription(image)
+    return imageRegenerateDescription(image, pricing)
   }
 
   return ''
@@ -101,6 +111,7 @@ export function MoreMenu(props: MoreMenuProps) {
   const confirmDialog = useBoolean()
   const regenerateDialog = useBoolean()
   const isVideo = isVideoItem(item)
+  const entry = useModelEntry(item.source.input.presetId)
   const video = isVideo ? item : null
   const image = isVideo ? null : item
   const isCompleted = video ? video.status === 'completed' : image?.output?.status === 'saved'
@@ -145,7 +156,7 @@ export function MoreMenu(props: MoreMenuProps) {
   const triggerLook = triggerLookOf(isCompact)
 
   const copy = deleteCopy(!isNil(video))
-  const description = regenerateDescription(video, image)
+  const description = regenerateDescription({ video, image, pricing: entry?.pricing ?? null })
 
   return (
     <>

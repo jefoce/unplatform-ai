@@ -51,6 +51,7 @@ const VIDEO_INPUT: GenerationInput = {
   duration: 5,
   aspectRatio: WAN_30.defaultAspectRatio,
   resolution: WAN_30.defaultResolution,
+  quality: null,
   frames: { start: null, end: null },
   references: [],
   seed: null,

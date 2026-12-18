@@ -1,7 +1,7 @@
 'use client'
 
 import { isNil } from 'lodash-es'
-import { AlertTriangle, Image as ImageIcon, Maximize2, X } from 'lucide-react'
+import { Image as ImageIcon, Maximize2, X } from 'lucide-react'
 import type { MouseEvent } from 'react'
 
 import type { UploadItem } from '@/core/schemas/upload-item'
@@ -9,6 +9,8 @@ import { LinkedVersionChip } from '@/features/media-picker/references/LinkedVers
 import { thumbUrl } from '@/lib/api/media-urls'
 import { cn } from '@/lib/cn'
 import { RetryImage } from '@/ui/RetryImage'
+
+import { FrameSlotMissing } from './FrameSlotMissing'
 
 interface FrameSlotCardProps {
   label: string
@@ -34,12 +36,21 @@ function disabledTitle(isDisabled: boolean, reason?: string): string | undefined
   return reason
 }
 
+function visibleFrameUpload(upload: UploadItem | undefined, isBroken: boolean): UploadItem | null {
+  if (isBroken || isNil(upload)) {
+    return null
+  }
+
+  return upload
+}
+
 /**
  * Visual frame slot with preview, replace and remove controls.
  */
 export function FrameSlotCard(props: FrameSlotCardProps) {
   const { label, upload, hasFrame, isBroken, isPreviewable, isDisabled } = props
   const previewLabel = isPreviewable ? `Preview ${label.toLowerCase()}` : label
+  const frameUpload = visibleFrameUpload(upload, isBroken)
 
   return (
     <div
@@ -59,9 +70,9 @@ export function FrameSlotCard(props: FrameSlotCardProps) {
           className="absolute inset-0 z-0 size-full cursor-pointer disabled:cursor-not-allowed"
         />
 
-        {!isNil(upload) && (
+        {!isNil(frameUpload) && (
           <RetryImage
-            src={thumbUrl({ ref: `uploads/${upload.id}`, w: 640 })}
+            src={thumbUrl({ ref: `uploads/${frameUpload.id}`, w: 640 })}
             alt={label}
             placeholder={
               <span className="pointer-events-none absolute inset-0 flex items-center justify-center text-fg-2">
@@ -73,10 +84,7 @@ export function FrameSlotCard(props: FrameSlotCardProps) {
         )}
 
         {isBroken && (
-          <span className="pointer-events-none absolute inset-0 z-10 flex flex-col items-center justify-center gap-1 bg-danger/15 text-xs font-medium text-danger">
-            <AlertTriangle size={20} aria-hidden />
-            File missing
-          </span>
+          <FrameSlotMissing label={label} onPress={props.onPress} onRemove={props.onRemove} />
         )}
 
         {isPreviewable && (
@@ -87,7 +95,7 @@ export function FrameSlotCard(props: FrameSlotCardProps) {
           </span>
         )}
 
-        <LinkedVersionChip upload={upload} onReplace={props.onVersionReplace} />
+        {!isBroken && <LinkedVersionChip upload={upload} onReplace={props.onVersionReplace} />}
 
         {!hasFrame && (
           <>
@@ -107,16 +115,12 @@ export function FrameSlotCard(props: FrameSlotCardProps) {
         )}
       </div>
 
-      {hasFrame && (
+      {hasFrame && !isBroken && (
         <button
           type="button"
           onClick={props.onRemove}
           aria-label={`Remove ${label.toLowerCase()}`}
-          className={cn(
-            'absolute -top-1.5 -right-1.5 z-20 size-6 items-center justify-center rounded-full bg-solid-overlay text-fg hover:bg-stage',
-            isBroken && 'flex',
-            !isBroken && 'hidden group-hover:flex pointer-coarse:flex',
-          )}
+          className="absolute -top-1.5 -right-1.5 z-20 hidden size-6 items-center justify-center rounded-full bg-solid-overlay text-fg group-hover:flex hover:bg-stage pointer-coarse:flex"
         >
           <X size={12} aria-hidden />
         </button>

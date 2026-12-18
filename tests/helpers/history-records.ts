@@ -60,6 +60,7 @@ function inputFor(options: RecordOptions): GenerationRecord['input'] {
     duration: 5,
     aspectRatio: options.aspect ?? '16:9',
     resolution: options.resolution ?? '1080p',
+    quality: null,
     frames: options.frames ?? { start: null, end: null },
     references: options.references ?? [],
     seed: null,

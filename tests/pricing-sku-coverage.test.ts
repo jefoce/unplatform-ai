@@ -4,11 +4,13 @@ import { describe, expect, it } from 'vitest'
 import { isOneOf } from '@/core/guards'
 import { VIDEO_PRESETS } from '@/core/presets'
 import { findImagePreset } from '@/core/presets/image'
-import type { Resolution, VideoPreset } from '@/core/presets/video/types'
+import type { Resolution } from '@/core/presets/video/types'
 import { imagePriceContext } from '@/core/pricing/image-context'
-import { quote, type VideoQuoteContext } from '@/core/pricing/quote'
+import { quote } from '@/core/pricing/quote'
 import type { SkuTable } from '@/core/pricing/types'
 import type { ImageGenerationInput } from '@/core/schemas/image-record'
+
+import { testVideoTotal } from './helpers/video-context'
 
 const LISTED_VIDEO_IDS = [
   'gemini-omni-1.2-flash',
@@ -64,22 +66,6 @@ function imageQuote(presetId: string, refs: number): number | null {
   return result?.total ?? null
 }
 
-function videoQuote(preset: VideoPreset, referenceSeconds: number): number | null {
-  const ctx: VideoQuoteContext = {
-    kind: 'video',
-    resolution: preset.defaultResolution,
-    aspect: preset.defaultAspectRatio,
-    audio: false,
-    hasVideoInput: false,
-    duration: preset.duration.default,
-    referenceSeconds,
-  }
-
-  const result = quote({ preset, binding: preset.bindings[0], ctx })
-
-  return result?.total ?? null
-}
-
 interface ImageTotalParams {
   presetId: string
   refs: number
@@ -126,19 +112,13 @@ function videoTotalAtDuration(
     throw new Error(`Missing video preset ${presetId}`)
   }
 
-  const ctx: VideoQuoteContext = {
-    kind: 'video',
+  return testVideoTotal({
+    preset,
     resolution,
     aspect: preset.defaultAspectRatio,
     audio: false,
-    hasVideoInput: false,
     duration,
-    referenceSeconds: 0,
-  }
-
-  const result = quote({ preset, binding: preset.bindings[0], ctx })
-
-  return result?.total ?? null
+  })
 }
 
 describe('every listed image SKU prices', () => {
@@ -180,7 +160,7 @@ describe('every listed video SKU prices', () => {
       throw new Error(`Missing video preset ${presetId}`)
     }
 
-    expect(videoQuote(preset, 0)).not.toBeNull()
+    expect(testVideoTotal({ preset, referenceSeconds: 0 })).not.toBeNull()
   })
 
   it.each(
@@ -197,15 +177,19 @@ describe('every listed video SKU prices', () => {
     }
 
     const factor = preset.bindings[0].pricing.referenceVideoFactor ?? 0
-    const plain = videoQuote(preset, 0)
-    const withRef = videoQuote(preset, 2)
+    const plain = testVideoTotal({ preset, referenceSeconds: 0 })
+    const withRef = testVideoTotal({ preset, referenceSeconds: 2 })
 
     if (isNil(plain) || isNil(withRef)) {
       throw new Error(`Missing video quote for ${presetId}`)
     }
 
     if (factor > 0) {
-      expect(withRef).toBeGreaterThan(plain)
+      if (preset.bindings[0].pricing.billing?.kind === 'videoTokens') {
+        expect(withRef, `${presetId} reference seconds use video input pricing`).not.toBe(plain)
+      } else {
+        expect(withRef).toBeGreaterThan(plain)
+      }
     } else {
       expect(withRef).toBe(plain)
     }
@@ -235,7 +219,7 @@ interface ImageTokenRow {
   refs: number
   promptChars: number
   skus?: SkuTable
-  expected: number
+  expected: number | null
 }
 
 describe('image token input price table', () => {
@@ -251,44 +235,50 @@ describe('image token input price table', () => {
       refs: 2,
       promptChars: 0,
       skus: liveSkus,
-      expected: 0.035664,
+      expected: 0.039872,
     },
     {
       name: 'bills prompt with live text rates',
       refs: 0,
       promptChars: 40,
       skus: liveSkus,
-      expected: 0.03362,
+      expected: 0.0317,
     },
     {
       name: 'bills refs from the preset fallback',
       refs: 2,
       promptChars: 0,
-      expected: 0.034632,
+      expected: 0.048064,
     },
     {
       name: 'bills prompt from the preset fallback',
       refs: 0,
       promptChars: 40,
-      expected: 0.03361,
+      expected: 0.03173,
     },
     {
-      name: 'bills refs and prompt when live omits input rates',
+      name: 'returns unknown when live omits required input rates',
       refs: 2,
       promptChars: 40,
       skus: { output_image_base_token: 0.00003 },
-      expected: 0.034642,
+      expected: null,
     },
   ]
 
   for (const row of rows) {
     it(row.name, () => {
       const actual = imageTotalWithRates({
-        presetId: 'gemini-nano-banana-2.1',
+        presetId: 'gpt-image-2.5-flare',
         refs: row.refs,
         promptChars: row.promptChars,
         skus: row.skus,
       })
+
+      if (isNil(row.expected)) {
+        expect(actual).toBeNull()
+
+        return
+      }
 
       expect(actual).toBeCloseTo(row.expected, 8)
     })

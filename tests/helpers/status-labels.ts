@@ -19,7 +19,13 @@ function stageChanges(labels: string[]): string[] {
 export function videoLabels(records: GenerationRecord[]): string[] {
   return stageChanges(
     records.map((record) => {
-      return STATUS_HELP[statusHelpKey(record)].label
+      const key = statusHelpKey(record)
+
+      if (key === 'unknown') {
+        return 'Unknown'
+      }
+
+      return STATUS_HELP[key].label
     }),
   )
 }
@@ -65,6 +71,7 @@ export function videoRecord(references: string[]): GenerationRecord {
       duration: 4,
       aspectRatio: '16:9',
       resolution: '720p',
+      quality: null,
       frames: { start: null, end: null },
       references,
       seed: null,

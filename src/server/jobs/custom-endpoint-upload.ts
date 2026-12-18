@@ -5,28 +5,18 @@ import { openAsBlob } from 'node:fs'
 
 import { isNil } from 'lodash-es'
 
-import { FETCH_TIMEOUTS, MAX_JSON_BODY_BYTES } from '@/core/constants'
+import { FETCH_TIMEOUTS } from '@/core/constants'
 import { isNonEmptyString } from '@/core/guards'
-import {
-  type UpaiError,
-  UpaiErrorResponseSchema,
-  type UpaiHealth,
-  UpaiHealthSchema,
-  UpaiUploadSchema,
-} from '@/core/protocol/upai'
+import { type UpaiHealth, UpaiHealthSchema, UpaiUploadSchema } from '@/core/protocol/upai'
 import type { CustomEndpoint } from '@/core/schemas/custom-endpoint'
 import type { UploadItem } from '@/core/schemas/upload-item'
 
-import { readCappedBody } from '../media/read-capped-body'
 import { uploadPaths } from '../paths'
 import { getEndpoint, getEndpointToken } from '../providers/custom/endpoint-source'
 import { endpointRemovedError } from '../providers/custom/errors'
-import { customRequest, readCustomJson, requestHeaders } from '../providers/custom/http'
-import {
-  endpointProtocolError,
-  endpointResponseError,
-  endpointSizeError,
-} from './custom-endpoint-errors'
+import { customRequest, providerErrorFromResponse, requestHeaders } from '../providers/custom/http'
+import { readCustomJson } from '../providers/custom/read-custom-json'
+import { endpointProtocolError, endpointSizeError } from './custom-endpoint-errors'
 
 interface HealthParams {
   endpoint: CustomEndpoint
@@ -85,7 +75,7 @@ export async function loadEndpointHealth(params: HealthParams): Promise<UpaiHeal
   })
 
   if (!res.ok) {
-    throw await endpointError(res, endpoint)
+    throw await providerErrorFromResponse(res, isNil(getEndpointToken(endpoint.id)))
   }
 
   const payload = await readCustomJson(res)
@@ -124,7 +114,7 @@ export async function ensureUploadRef(params: EnsureRefParams): Promise<string> 
   }
 
   if (res.status !== 404) {
-    throw await endpointError(res, endpoint)
+    throw await providerErrorFromResponse(res, isNil(getEndpointToken(endpoint.id)))
   }
 
   return postUpload({ endpoint, upload, signal })
@@ -148,7 +138,7 @@ export async function ensureFileRef(params: FileRefParams): Promise<string> {
   }
 
   if (head.status !== 404) {
-    throw await endpointError(head, endpoint)
+    throw await providerErrorFromResponse(head, isNil(getEndpointToken(endpoint.id)))
   }
 
   const blob = new Blob([new Uint8Array(bytes)], { type: mime })
@@ -166,7 +156,7 @@ export async function ensureFileRef(params: FileRefParams): Promise<string> {
   })
 
   if (res.status !== 201) {
-    throw await endpointError(res, endpoint)
+    throw await providerErrorFromResponse(res, isNil(getEndpointToken(endpoint.id)))
   }
 
   const parsed = UpaiUploadSchema.safeParse(await readCustomJson(res))
@@ -195,7 +185,7 @@ async function postUpload(params: PostUploadParams): Promise<string> {
   })
 
   if (res.status !== 201) {
-    throw await endpointError(res, endpoint)
+    throw await providerErrorFromResponse(res, isNil(getEndpointToken(endpoint.id)))
   }
 
   const payload = await readCustomJson(res)
@@ -211,27 +201,4 @@ async function postUpload(params: PostUploadParams): Promise<string> {
 
 export function uploadRef(sha256: string): string {
   return `upai-upload:${sha256}`
-}
-
-async function endpointError(res: Response, endpoint: CustomEndpoint): Promise<Error> {
-  const payload = await readCappedBody(res, MAX_JSON_BODY_BYTES)
-    .then((body) => {
-      return JSON.parse(body.toString('utf8')) as unknown
-    })
-    .catch(() => {
-      return null
-    })
-
-  const parsed = UpaiErrorResponseSchema.safeParse(payload)
-  let error: UpaiError | null = null
-
-  if (parsed.success) {
-    error = parsed.data.error
-  }
-
-  return endpointResponseError({
-    status: res.status,
-    error,
-    isMissingToken: isNil(getEndpointToken(endpoint.id)),
-  })
 }

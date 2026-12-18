@@ -16,6 +16,7 @@ interface UpdateState {
   error: string | null
   isDismissed: boolean
   lastCheck: string | null
+  autoCheckDraft: boolean | null
   setAppInfo: (info: AppInfo) => void
   startCheck: () => void
   applyCheckResult: (update: AppUpdate | null) => void
@@ -25,6 +26,7 @@ interface UpdateState {
   setProgress: (progress: UpdateProgress) => void
   dismiss: () => void
   setAutoCheckValue: (isOn: boolean) => void
+  setAutoCheckDraft: (isOn: boolean | null) => void
 }
 
 /** Update notice state shared by the shell, the toast and Settings. Session only. */
@@ -37,6 +39,7 @@ export const useUpdateStore = create<UpdateState>((set, get) => {
     error: null,
     isDismissed: false,
     lastCheck: null,
+    autoCheckDraft: null,
 
     setAppInfo: (info) => {
       set({ appInfo: info, lastCheck: info.lastCheck })
@@ -89,6 +92,10 @@ export const useUpdateStore = create<UpdateState>((set, get) => {
       }
 
       set({ appInfo: { ...appInfo, autoCheck: isOn } })
+    },
+
+    setAutoCheckDraft: (isOn) => {
+      set({ autoCheckDraft: isOn })
     },
   }
 })

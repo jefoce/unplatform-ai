@@ -18,12 +18,12 @@ import {
   FOLDERS_FILE,
   IMAGES_DIR,
   LEGACY_DOWNLOADS_DIR,
-  uploadPaths,
   UPLOADS_DIR,
   VIDEOS_DIR,
 } from '../paths'
 import { isOwnedName, readJson } from './json-file'
 import { resolveInside, resolveRealInside, SafePathError } from './safe-path'
+import { resolveUploadFilePath } from './upload-link-file'
 
 class MediaRefError extends HttpError {}
 
@@ -140,15 +140,19 @@ async function resolveUpload(rest: string[], ref: string): Promise<ResolvedMedia
     throw new MediaRefError(400, `Unsupported media type: ${item.ext}`)
   }
 
-  const { media } = uploadPaths(id, item.ext)
+  const file = await resolveUploadFilePath(item)
+
+  if (isNil(file)) {
+    throw new MediaRefError(404, `Upload file missing: ${id}`)
+  }
 
   try {
-    await fs.stat(media)
+    await fs.stat(file)
   } catch {
     throw new MediaRefError(404, `Upload file missing: ${id}`)
   }
 
-  return { absolutePath: media, kind, ref }
+  return { absolutePath: file, kind, ref }
 }
 
 async function resolveFolder(rest: string[], ref: string): Promise<ResolvedMediaRef> {

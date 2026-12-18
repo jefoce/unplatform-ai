@@ -85,10 +85,10 @@ describe('image live prices', () => {
     expect(fallback?.input_text_base_token).toBe(0.000001)
   })
 
-  it('keeps the highest endpoint rate for gemini-3.1-flash-image', () => {
+  it('keeps the snapshot endpoint rate for gemini-3.1-flash-image', () => {
     const live = liveFor('google/gemini-3.1-flash-image')
 
-    expect(live.output_image_base_token).toBe(0.000066)
+    expect(live.output_image_base_token).toBe(0.00006)
   })
 
   it('maps high_resolution to 2K only on the Seedream Pro models', () => {

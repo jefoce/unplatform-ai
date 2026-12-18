@@ -117,7 +117,7 @@ const MINIMAL_RECORD = {
     aspectRatio: '1:1',
     resolution: '1K',
     quality: null,
-    background: null,
+    background: 'auto',
     references: [],
     seed: null,
   },

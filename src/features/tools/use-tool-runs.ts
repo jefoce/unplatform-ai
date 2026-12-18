@@ -4,12 +4,16 @@ import { useState } from 'react'
 import { isEmpty, isNil } from 'lodash-es'
 
 import type { ToolCreateBody } from '@/core/api/tools'
-import type { ToolRecord } from '@/core/schemas/tool-record'
+import {
+  toolBindingForCreate,
+  type ToolRecord,
+  toolSourceForCreate,
+} from '@/core/schemas/tool-record'
 import type { DepthMapToolInputs } from '@/core/tools/depth-map'
 import type { RESTORE_KINDS } from '@/core/tools/restore'
 import type { SMOOTH_MOTION_MODES } from '@/core/tools/smooth-motion'
 import { toolKindForRole } from '@/core/tools/tool-catalog'
-import type { ToolInputs } from '@/core/tools/tool-inputs'
+import { type ToolInputs, ToolInputsSchema } from '@/core/tools/tool-inputs'
 import { buildToolOptions } from '@/core/tools/tool-option-request'
 import type { ToolOptionValue } from '@/core/tools/tool-option-spec-types'
 import type { ToolAvailabilityEntry, ToolRole } from '@/core/tools/tool-types'
@@ -103,19 +107,29 @@ interface RunBodyForParams {
 function runBodyFor(params: RunBodyForParams): ToolCreateBody {
   const { item, versionId, body } = params
   const { role, inputs, source, toolOptions } = body
-  const engine = source?.engine ?? 'builtin'
+  const engine = source?.engine === 'custom' ? 'custom' : 'builtin'
   const binding = bindingOf(source)
+
+  if (role === 'unknown') {
+    throw new Error('Unsupported tool role')
+  }
+
+  const parsed = ToolInputsSchema.safeParse(inputs)
+
+  if (!parsed.success) {
+    throw new Error('Unsupported tool inputs')
+  }
 
   const request: ToolCreateBody = {
     role,
     engine,
-    source: recordSource(item),
+    source: toolSourceForCreate(recordSource(item)),
     fromVersionId: versionId,
-    inputs,
+    inputs: parsed.data,
   }
 
   if (!isNil(binding)) {
-    request.binding = binding
+    request.binding = toolBindingForCreate(binding)
   }
 
   if (!isEmpty(toolOptions)) {

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import { DEFAULT_IMAGE_PRESET_ID, findImagePreset, IMAGE_PRESETS } from '../src/core/presets/image'
 import type { ImageOption, ImagePreset } from '../src/core/presets/image/types'
-import type { PricingConfig } from '../src/core/pricing/types'
+import { hasBilling, isVideoBillingModel, type PricingConfig } from '../src/core/pricing/types'
 import { imagePreset } from './helpers/image-presets'
 
 const isInSet = <T extends string>(
@@ -29,8 +29,14 @@ const labelOf = <T extends string>(
 
 const tokenRule = (preset: ImagePreset): PricingConfig | null => {
   for (const binding of preset.bindings) {
-    if (binding.pricing.formula === 'imageTokens') {
-      return binding.pricing
+    const pricing = binding.pricing
+
+    if (
+      hasBilling(pricing) &&
+      !isVideoBillingModel(pricing.billing) &&
+      pricing.billing.kind === 'imageTokens'
+    ) {
+      return pricing
     }
   }
 
@@ -128,18 +134,16 @@ describe('image preset options and pricing', () => {
     const flux = imagePreset('flux-3-image-klein')
     const pricing = flux.bindings[0].pricing
 
-    expect(pricing.formula).toBe('perImage')
-
     expect(
-      pricing.skuRules.map((rule) => {
-        return rule.key
-      }),
-    ).toEqual([
-      'output_image_768_image',
-      'output_image_1k_image',
+      hasBilling(pricing) && !isVideoBillingModel(pricing.billing) ? pricing.billing.kind : null,
+    ).toBe('imagePerImage')
+
+    expect(Object.keys(pricing.fallback).sort()).toEqual([
       'output_image_1.5k_image',
+      'output_image_1k_image',
       'output_image_2k_image',
       'output_image_4k_image',
+      'output_image_768_image',
     ])
 
     const seedream = imagePreset('seedream-5-0-pro')

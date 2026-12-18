@@ -156,22 +156,19 @@ describe('image references after reload', () => {
     expect(fetchMock).toHaveBeenCalled()
   })
 
-  it('drops a reference the server no longer has and toasts', async () => {
+  it('keeps a deleted reference visible with relink and remove instead of dropping it', async () => {
     serverUploads = [first]
 
     render(<ImagePromptBar activeCount={0} />)
 
     await waitFor(() => {
-      expect(useImageGeneratorStore.getState().references).toEqual([first.id])
+      expect(useImageGeneratorStore.getState().references).toEqual([first.id, second.id])
     })
 
     expect(await screen.findByAltText(first.originalName)).toBeTruthy()
-
-    const removeButtons = document.querySelectorAll(
-      '[data-image-references] [aria-label^="Remove "]',
-    )
-
-    expect(removeButtons).toHaveLength(1)
-    expect(toastMock.toast).toHaveBeenCalledWith('Reference removed')
+    expect(await screen.findByText('File deleted')).toBeTruthy()
+    expect(screen.getByRole('button', { name: /Relink/ })).toBeDefined()
+    expect(screen.getByText('Remove')).toBeDefined()
+    expect(toastMock.toast).not.toHaveBeenCalledWith('Reference removed')
   })
 })

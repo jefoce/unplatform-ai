@@ -19,6 +19,7 @@ import type {
 } from '@/core/schemas/image-record'
 import { PresetSnapshotSchema } from '@/core/schemas/preset-snapshot'
 import type { UploadItem } from '@/core/schemas/upload-item'
+import { missingReferenceText } from '@/core/validation/references'
 
 import { HttpError } from '../errors'
 import { startImageSubmit } from '../jobs/image-submit-queue'
@@ -26,7 +27,8 @@ import { customRecordSource } from '../providers/custom/record-source'
 import { saveImage } from '../repos/images'
 import { getUpload } from '../repos/uploads'
 import { awaitEndpointUsable, endpointBlockReason } from './endpoint-health'
-import { customEndpointOrNull, customImagePrice, type ImagePrice } from './image-price'
+import { customEndpointOrNull, customImagePrice } from './image-price'
+import type { ImagePrice } from './image-price-types'
 import { linkedVersionOf } from './linked-version'
 import { maskFrameOf, recordInputFor } from './mask-frame'
 import { uploadsSnapshot } from './upload-snapshot'
@@ -44,12 +46,12 @@ async function referenceUploads(input: ImageGenerationInput): Promise<UploadItem
     }),
   )
 
-  const isMissing = uploads.some((upload) => {
-    return isNil(upload)
+  const missingIndex = uploads.findIndex((upload) => {
+    return isNil(upload) || upload.missing === true
   })
 
-  if (isMissing) {
-    throw new HttpError(400, 'A reference was not found')
+  if (missingIndex >= 0) {
+    throw new HttpError(400, missingReferenceText(missingIndex))
   }
 
   const isNotImage = uploads.some((upload) => {

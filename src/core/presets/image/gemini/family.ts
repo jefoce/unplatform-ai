@@ -1,4 +1,10 @@
-import type { TokenRule } from '../../../pricing/types'
+import type {
+  ImageBillingModel,
+  ImageOutputTokenPlan,
+  ImageReferenceTokenBilling,
+  ImageTextBilling,
+  TokenRule,
+} from '../../../pricing/types'
 import { GEMINI_RATIOS_WIDE } from '../../common/options'
 import type { ImagePreset } from '../types'
 import { GEMINI_ERRORS } from './errors'
@@ -38,7 +44,28 @@ export const GEMINI_NANO_BANANA_OUTPUT_TOKEN_RULES = [
   { when: {}, tokens: 1120 },
 ] as const satisfies readonly [TokenRule, ...TokenRule[]]
 
-/** Shared Gemini settings. A model file adds identity, limits and pricing. */
+interface GeminiBillingParams {
+  outputTokens: ImageOutputTokenPlan
+  inputImage: ImageReferenceTokenBilling | null
+  inputText: ImageTextBilling | null
+}
+
+export function geminiBilling(params: GeminiBillingParams): ImageBillingModel {
+  const { outputTokens, inputImage, inputText } = params
+
+  return {
+    kind: 'imageTokens',
+    outputBillable: 'output',
+    outputUnit: 'token',
+    outputTokens,
+    inputText,
+    inputImage,
+  }
+}
+
+/**
+ * Shared Gemini settings. A model file adds identity, limits and pricing.
+ */
 export const GEMINI_FAMILY = {
   family: 'gemini',
   icon: 'sparkles',

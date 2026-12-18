@@ -48,4 +48,10 @@ describe('inputForSubmit', () => {
       seed: 7,
     })
   })
+
+  it('keeps quality', () => {
+    const result = inputForSubmit(input({ quality: 'high' }))
+
+    expect(result.quality).toBe('high')
+  })
 })

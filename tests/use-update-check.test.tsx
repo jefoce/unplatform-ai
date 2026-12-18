@@ -3,9 +3,9 @@ import { act, cleanup, render, renderHook } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { checkForUpdate } from '@/features/updates/check-update'
-import { useUpdateStore } from '@/features/updates/update-store'
 import { UpdateToast } from '@/features/updates/UpdateToast'
 import { useUpdateCheck } from '@/features/updates/use-update-check'
+import { useUpdateStore } from '@/lib/update-store'
 
 import { UPDATE_CHECK_DELAY_MS, UPDATE_CHECK_INTERVAL_MS } from '../src/core/constants'
 

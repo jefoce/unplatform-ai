@@ -1,12 +1,21 @@
 import { isNil } from 'lodash-es'
 
-/** "15% off" for a fractional discount, null below one percent. */
+import { discountFraction } from '@/core/pricing/format'
+
+/**
+ * "15% off" for a fractional discount, null below one percent.
+ */
 export function discountLabel(discount: number): string | null {
   if (discount < 0.01) {
     return null
   }
 
   return `${Math.round(discount * 100)}% off`
+}
+
+export interface QuotePriceValues {
+  usd: number | null
+  listUsd: number | null
 }
 
 type PriceTone = 'default' | 'onAccent'
@@ -42,27 +51,30 @@ interface PriceProps {
   showDiscountLabel?: boolean
 }
 
-/** Struck list price, effective price and percent off, shared by every price display. */
+/**
+ * Struck list price, effective price and percent off, shared by every price display.
+ */
 export function Price(props: PriceProps) {
   const {
     current,
     list,
-    discount = 0,
     format,
     tone = 'default',
     showDiscountLabel: shouldShowDiscountLabel = false,
   } = props
 
   const classes = TONE_CLASSES[tone]
-  const isDiscounted = discount > 0
+  const fraction = discountFraction(current, list)
+  const isDiscounted = fraction > 0
   const currentClass = isDiscounted ? classes.current : classes.currentFlat
-  const label = discountLabel(discount)
+  const label = discountLabel(fraction)
+  const hasList = !isNil(list) && list > current
 
   return (
     <span className="inline-flex items-baseline gap-1 whitespace-nowrap tabular-nums">
-      {!isNil(list) && list !== current && <span className={classes.list}>{format(list)}</span>}
+      {hasList && <span className={classes.list}>{format(list)}</span>}
       <span className={currentClass}>{format(current)}</span>
-      {shouldShowDiscountLabel && !isNil(label) && (
+      {shouldShowDiscountLabel && hasList && !isNil(label) && (
         <span className={classes.discount}>{label}</span>
       )}
     </span>

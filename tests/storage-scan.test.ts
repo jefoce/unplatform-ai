@@ -1,9 +1,10 @@
+import { randomUUID } from 'node:crypto'
 import fs from 'node:fs/promises'
 import os from 'node:os'
 import path from 'node:path'
 
 import { isNil } from 'lodash-es'
-import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 
 import type * as ScanModule from '@/server/services/storage-scan'
 
@@ -94,6 +95,7 @@ describe('storage scan', () => {
     expect(result.edits).toEqual({ files: 0, bytes: 0 })
     expect(result.caches).toEqual({ files: 0, bytes: 0 })
     expect(result.cacheEntries).toEqual([])
+    expect(result.unreadableRecords).toBe(0)
   })
 
   it('scans the UNPLATFORM_MODELS_DIR override', async () => {
@@ -114,6 +116,42 @@ describe('storage scan', () => {
       } else {
         process.env.UNPLATFORM_MODELS_DIR = previous
       }
+    }
+  })
+})
+
+describe('unreadable records', () => {
+  it('counts unreadable records and leaves their files in place', async () => {
+    const videoFile = await putFile(`videos/${randomUUID()}.json`, '{"broken"')
+    const imageFile = await putFile(`images/${randomUUID()}.json`, JSON.stringify({}))
+    const toolFile = await putFile(`tools/${randomUUID()}.json`, '{"broken"')
+    const uploadFile = await putFile(`uploads/${randomUUID()}.json`, '{"broken"')
+    const editFile = await putFile(`edits/${randomUUID()}/stack.json`, JSON.stringify({}))
+
+    const validUpload = await fs.readFile(
+      path.join(process.cwd(), 'tests/fixtures/uploads/item.json'),
+      'utf8',
+    )
+
+    const validFile = await putFile(
+      'uploads/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa.json',
+      validUpload,
+    )
+
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+
+    try {
+      const result = await scan.scanStorage()
+
+      expect(result.unreadableRecords).toBe(5)
+      expect(await fs.readFile(videoFile, 'utf8')).toBe('{"broken"')
+      expect(await fs.readFile(imageFile, 'utf8')).toBe('{}')
+      expect(await fs.readFile(toolFile, 'utf8')).toBe('{"broken"')
+      expect(await fs.readFile(uploadFile, 'utf8')).toBe('{"broken"')
+      expect(await fs.readFile(editFile, 'utf8')).toBe('{}')
+      expect(await fs.readFile(validFile, 'utf8')).toBe(validUpload)
+    } finally {
+      warn.mockRestore()
     }
   })
 })

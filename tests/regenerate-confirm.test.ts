@@ -6,7 +6,10 @@ import {
 } from '@/features/history/actions/regenerate-confirm'
 import { priceImage } from '@/server/services/image-price'
 
+import { findPreset } from '../src/core/presets'
+import { primaryBinding } from '../src/core/presets/common/bindings'
 import { formatUsd } from '../src/core/pricing/format'
+import type { PricingInfo } from '../src/core/pricing/types'
 import type { GenerationRecord } from '../src/core/schemas/generation-record'
 import type { RecordSource } from '../src/core/schemas/record-source'
 import { imageItem, REFERENCE_ID } from './helpers/image-details-fixture'
@@ -61,6 +64,7 @@ function record(params: RecordParams): GenerationRecord {
       duration: 5,
       aspectRatio: '16:9',
       resolution,
+      quality: null,
       frames: { start: null, end: null },
       references: ['3f2504e0-4f89-41d3-9a0c-0305e82c3302'],
       seed: null,
@@ -99,7 +103,7 @@ describe('video regenerate quote', () => {
       }),
     )
 
-    expect(text).toBe('Regenerate this video for ~$3.00?')
+    expect(text).toBe('Regenerate this video for ≈ $3.00?')
   })
 
   it('bills the persisted Seedance reference seconds', () => {
@@ -112,7 +116,29 @@ describe('video regenerate quote', () => {
       }),
     )
 
-    expect(text).toBe('Regenerate this video for ~$0.743?')
+    expect(text).toBe('Regenerate this video for ≈ $0.743?')
+  })
+
+  it('uses live catalog lines when the catalog entry is live', () => {
+    const source = record({
+      presetId: 'wan-3.0',
+      presetTitle: 'Wan 3.0',
+      resolution: '1080p',
+      referenceSeconds: 10,
+    })
+
+    const preset = required(findPreset('wan-3.0'), 'wan-3.0')
+    const skus = primaryBinding(preset).pricing.fallback
+
+    const pricing: PricingInfo = {
+      skus,
+      listSkus: skus,
+      discount: 0,
+      source: 'live',
+      fetchedAt: '2026-12-18T00:00:00.000Z',
+    }
+
+    expect(videoRegenerateDescription(source, pricing)).toBe('Regenerate this video for $3.00?')
   })
 
   it('falls back to zero seconds on a record from before the field existed', () => {
@@ -123,7 +149,7 @@ describe('video regenerate quote', () => {
       referenceSeconds: 0,
     })
 
-    expect(videoRegenerateDescription(source)).toBe('Regenerate this video for ~$1.00?')
+    expect(videoRegenerateDescription(source)).toBe('Regenerate this video for ≈ $1.00?')
   })
 })
 
@@ -141,7 +167,7 @@ describe('custom regenerate estimate', () => {
       }),
     )
 
-    expect(text).toBe('Regenerate this video for ~$2.50?')
+    expect(text).toBe('Regenerate this video for ≈ $2.50?')
   })
 
   it('shows the stored per-second total estimate', () => {
@@ -157,7 +183,7 @@ describe('custom regenerate estimate', () => {
       }),
     )
 
-    expect(text).toBe('Regenerate this video for ~$0.40?')
+    expect(text).toBe('Regenerate this video for ≈ $0.40?')
   })
 
   it('hides the price for a free local run', () => {
@@ -186,7 +212,7 @@ describe('custom regenerate estimate', () => {
       }),
     )
 
-    expect(text).toBe('Regenerate this video for ~$3.00?')
+    expect(text).toBe('Regenerate this video for ≈ $3.00?')
   })
 
   it('shows the stored estimate for an image record', () => {
@@ -195,7 +221,7 @@ describe('custom regenerate estimate', () => {
       estimatedUsd: 2.5,
     })
 
-    expect(imageRegenerateDescription(item)).toBe('Regenerate 1 image for ~$2.50?')
+    expect(imageRegenerateDescription(item)).toBe('Regenerate 1 image for ≈ $2.50?')
   })
 
   it('hides the price for a free local image run', () => {
@@ -209,7 +235,7 @@ describe('custom regenerate estimate', () => {
 })
 
 function expectedRegenerate(item: ReturnType<typeof imageItem>, total: number): string {
-  return `Regenerate ${String(item.source.input.count)} image for ~${formatUsd(total)}?`
+  return `Regenerate ${String(item.source.input.count)} image for ≈ ${formatUsd(total)}?`
 }
 
 describe('image regenerate quote matches priceImage', () => {

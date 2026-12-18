@@ -2,7 +2,8 @@ import { isNil } from 'lodash-es'
 
 import { maskInputImageCount } from '../mask/input-images'
 import { imageResolutionPixels } from '../presets/common/display'
-import type { ImagePreset } from '../presets/image/types'
+import type { ImagePreset, ImageQuality } from '../presets/image/types'
+import { renderPromptForApi } from '../prompt-tokens'
 import {
   type ImageGenerationInput,
   type ImageRecord,
@@ -11,12 +12,16 @@ import {
 
 type PriceMode = 'mask' | 'plain'
 
-interface ImagePriceSignature {
+export interface ImagePriceSignature {
   modelId: string
   mode: PriceMode
   size: string | null
+  aspectRatio: string
+  quality: ImageQuality | null
+  background: string | null
   count: number
   inputImages: number
+  promptChars: number
 }
 
 interface ImagePriceSignatureParams {
@@ -63,25 +68,36 @@ function priceModeOf(input: ImageGenerationInput): PriceMode {
 /**
  * Request dimensions that make two image runs comparable for a learned price.
  */
-function imagePriceSignature(params: ImagePriceSignatureParams): ImagePriceSignature {
+export function imagePriceSignature(params: ImagePriceSignatureParams): ImagePriceSignature {
   const { preset, input } = params
 
   return {
     modelId: preset.id,
     mode: priceModeOf(input),
     size: input.resolution,
+    aspectRatio: input.aspectRatio,
+    quality: input.quality ?? preset.defaultQuality ?? null,
+    background: input.background ?? preset.defaultBackground ?? null,
     count: input.count,
     inputImages: maskInputImageCount({ preset, input }),
+    promptChars: renderPromptForApi(input.prompt.trim(), preset).length,
   }
 }
 
-function isSameSignature(left: ImagePriceSignature, right: ImagePriceSignature): boolean {
+export function isSameImagePriceSignature(
+  left: ImagePriceSignature,
+  right: ImagePriceSignature,
+): boolean {
   return (
     left.modelId === right.modelId &&
     left.mode === right.mode &&
     left.size === right.size &&
+    left.aspectRatio === right.aspectRatio &&
+    left.quality === right.quality &&
+    left.background === right.background &&
     left.count === right.count &&
-    left.inputImages === right.inputImages
+    left.inputImages === right.inputImages &&
+    left.promptChars === right.promptChars
   )
 }
 
@@ -205,7 +221,7 @@ export function lastActualImagePrice(params: LastActualImagePriceParams): number
 
   const exact = latestCandidate(
     candidates.filter((candidate) => {
-      return isSameSignature(wanted, candidate.signature)
+      return isSameImagePriceSignature(wanted, candidate.signature)
     }),
   )
 

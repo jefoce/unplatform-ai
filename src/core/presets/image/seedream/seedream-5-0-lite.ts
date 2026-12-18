@@ -1,6 +1,6 @@
 import { imagePricing, imageResolutionOptions } from '../../common/options'
 import type { ImagePreset } from '../types'
-import { SEEDREAM_FAMILY } from './family'
+import { SEEDREAM_FAMILY, seedreamBilling } from './family'
 
 export const SEEDREAM_5_LITE: ImagePreset = {
   ...SEEDREAM_FAMILY,
@@ -20,8 +20,11 @@ export const SEEDREAM_5_LITE: ImagePreset = {
       // Source: https://openrouter.ai/bytedance-seed/seedream-5-0-lite (read
       // 2026-10-30) and live /api/v1/images/models and /endpoints.
       pricing: imagePricing({
-        skuRules: [{ when: {}, key: 'output_image_base_image' }],
-        fallback: { output_image_base_image: 0.035 },
+        fallback: {
+          output_image_base_image: 0.035,
+          input_image_base_image: 0,
+        },
+        billing: seedreamBilling({ qualityByResolution: {} }),
       }),
     },
   ],

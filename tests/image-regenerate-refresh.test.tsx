@@ -1,9 +1,11 @@
 // @vitest-environment jsdom
+import { toast } from 'sonner'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { presetTitleOf } from '@/features/generator/model/preset-title'
 import { regenerateItem } from '@/features/history/actions/regenerate-actions'
 import { useImageGeneratorStore } from '@/features/image-generator/store'
+import { resetReuseSwaps } from '@/features/shared/reuse-swap'
 import type * as ToolsModule from '@/lib/api/tools'
 
 import type { ImageRecord } from '../src/core/schemas/image-record'
@@ -56,7 +58,7 @@ vi.mock('@/lib/notify', () => {
 })
 
 vi.mock('sonner', () => {
-  return { toast: { success: vi.fn(), error: vi.fn() } }
+  return { toast: { success: vi.fn(), error: vi.fn(), info: vi.fn() } }
 })
 
 vi.mock('@/features/generator/media-actions', () => {
@@ -105,6 +107,7 @@ function failedRecord(): ImageRecord {
 }
 
 beforeEach(() => {
+  resetReuseSwaps()
   mocks.createImage.mockReset()
   mocks.fetchUploadsByIds.mockReset()
   mocks.refreshImages.mockReset()
@@ -197,5 +200,52 @@ describe('regenerateItem', () => {
     expect(mocks.createImage).not.toHaveBeenCalled()
     expect(useImageGeneratorStore.getState().presetId).toBe('gemini-nano-banana-2.1')
     expect(presetTitleOf('custom.cu1.gone')).toBe('Gone Workflow')
+  })
+})
+
+describe('regenerateItem normalization notes', () => {
+  it('shows normalization notes when regenerate removes record options and references', async () => {
+    mocks.createImage.mockResolvedValue(failedRecord())
+    mocks.refreshImages.mockResolvedValue(undefined)
+
+    const base = failedRecord()
+
+    const references = Array.from({ length: 16 }, (_, index) => {
+      return `ref-${index}`
+    })
+
+    const record: ImageRecord = {
+      ...base,
+      preset: { ...base.preset, id: 'gemini-nano-banana-2.1', title: 'Gemini Nano Banana 2.1' },
+      input: {
+        ...base.input,
+        presetId: 'gemini-nano-banana-2.1',
+        aspectRatio: 'auto',
+        resolution: '512',
+        quality: 'high',
+        background: 'transparent',
+        references,
+        seed: null,
+      },
+    }
+
+    const item = required(imageItems(record)[0], 'normalized image item')
+
+    await regenerateItem(item)
+
+    expect(mocks.createImage).toHaveBeenCalledWith(
+      expect.objectContaining({ quality: null, background: null, seed: null }),
+      expect.any(String),
+    )
+
+    const [body] = mocks.createImage.mock.calls[0] ?? []
+
+    expect(body?.references).toHaveLength(14)
+
+    const message = String(vi.mocked(toast.info).mock.calls.at(-1)?.[0] ?? '')
+
+    expect(message).toContain('Quality removed')
+    expect(message).toContain('Background removed')
+    expect(message).toContain('Removed 2 image references')
   })
 })

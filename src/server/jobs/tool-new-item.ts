@@ -1,7 +1,6 @@
 import 'server-only'
 
 import { randomUUID } from 'node:crypto'
-import fs from 'node:fs/promises'
 import path from 'node:path'
 
 import { isNil } from 'lodash-es'
@@ -22,6 +21,7 @@ import type { SourceVideo } from '../tools/video/source'
 import { type NewItem, originalVersion, type SourceVersionResult } from './tool-item-build'
 import { buildImage } from './tool-item-image'
 import { buildGeneration } from './tool-item-video'
+import { existingNewItem } from './tool-new-existing'
 import { uploadVersions } from './tool-new-upload'
 import { downloadToolOutput } from './tool-output-download'
 
@@ -60,7 +60,11 @@ async function removeVersion(params: RemoveVersionParams): Promise<void> {
   await saveEditStack({ recordId, coverId, versions: kept })
 }
 
-async function sourceVersion(params: SourceVersionParams): Promise<SourceVersionResult | null> {
+/**
+ * Reads the source version still attached to its record without removing it.
+ * The destination record must exist before cleanup drops it.
+ */
+async function readSourceVersion(params: SourceVersionParams): Promise<SourceVersionResult | null> {
   const { record } = params
 
   if (!isRecordSource(record.source)) {
@@ -68,7 +72,7 @@ async function sourceVersion(params: SourceVersionParams): Promise<SourceVersion
   }
 
   const sourceRecordId = record.source.recordId
-  const kind = record.source.recordKind
+  const kind = record.source.recordKind === 'video' ? 'video' : 'image'
 
   return withLock(sourceRecordId, async () => {
     const stack = await readEditStack(sourceRecordId)
@@ -89,7 +93,6 @@ async function sourceVersion(params: SourceVersionParams): Promise<SourceVersion
       return version.id === result.parentId
     })
 
-    await removeVersion({ recordId: sourceRecordId, stack, version: result })
     let parentNumber: number | null = null
 
     if (!isNil(parent)) {
@@ -137,7 +140,7 @@ async function remoteVersion(params: RemoteVersionParams): Promise<SourceVersion
   }
 
   const sourceRecordId = record.source.recordId
-  const sourceKind = record.source.recordKind
+  const sourceKind = record.source.recordKind === 'video' ? 'video' : 'image'
   const fromVersionId = record.fromVersionId ?? null
   let source: SourceImage | SourceVideo
 
@@ -202,19 +205,74 @@ async function remoteVersions(params: RemoteVersionsParams): Promise<SourceVersi
   })
 }
 
-interface RemoveTempParams {
-  file: string | undefined
+/**
+ * Saves a destination image or generation record without touching the source version.
+ * A retry detects the record and stack already written under the tool id.
+ */
+export async function buildToolItem(record: ToolRecord): Promise<NewItem | null> {
+  if (record.destination !== 'new-item') {
+    return null
+  }
+
+  const existing = await existingNewItem(record)
+
+  if (!isNil(existing)) {
+    return existing
+  }
+
+  const local = await readSourceVersion({ record })
+  const versions = local ?? (await remoteVersions({ record })) ?? (await uploadVersions(record))
+
+  if (isNil(versions)) {
+    return null
+  }
+
+  if (versions.kind === 'image') {
+    return buildImage({ record, versions })
+  }
+
+  return buildGeneration({ record, versions })
 }
 
-async function removeTemp(params: RemoveTempParams): Promise<void> {
-  const { file } = params
-
-  if (isNil(file)) {
+/**
+ * Removes the source result version and run temp files.
+ * Safe to repeat after a crash because a missing source version is a no-op.
+ */
+export async function cleanupToolItem(record: ToolRecord): Promise<void> {
+  if (record.destination !== 'new-item') {
     return
   }
 
-  await fs.unlink(file).catch(() => {})
-  await fs.rmdir(path.dirname(file)).catch(() => {})
+  if (isRecordSource(record.source)) {
+    const sourceRecordId = record.source.recordId
+
+    const result = await withLock(sourceRecordId, async () => {
+      const stack = await readEditStack(sourceRecordId)
+
+      if (isNil(stack)) {
+        return null
+      }
+
+      const target = stack.versions.find((version) => {
+        return version.toolId === record.id
+      })
+
+      if (isNil(target)) {
+        return null
+      }
+
+      await removeVersion({ recordId: sourceRecordId, stack, version: target })
+
+      return target
+    })
+
+    if (!isNil(result)) {
+      await removeEditVersionFiles(sourceRecordId, result)
+      await syncRecordEditSummary(sourceRecordId)
+    }
+  }
+
+  await removeTempDir(path.join(STORAGE_TMP_DIR, record.id))
 }
 
 /**
@@ -222,38 +280,13 @@ async function removeTemp(params: RemoveTempParams): Promise<void> {
  * Returns null when the run keeps appending to its source record.
  */
 export async function createToolItem(record: ToolRecord): Promise<NewItem | null> {
-  if (record.destination !== 'new-item') {
+  const item = await buildToolItem(record)
+
+  if (isNil(item)) {
     return null
   }
 
-  if (!isNil(record.savedAs)) {
-    return null
-  }
-
-  const local = await sourceVersion({ record })
-  const isRemote = isNil(local)
-  const versions = local ?? (await remoteVersions({ record })) ?? (await uploadVersions(record))
-
-  if (isNil(versions)) {
-    return null
-  }
-
-  let item: NewItem
-
-  if (versions.kind === 'image') {
-    item = await buildImage({ record, versions })
-  } else {
-    item = await buildGeneration({ record, versions })
-  }
-
-  if (isRemote) {
-    await removeTemp({ file: versions.resultPath })
-  } else if (isNil(versions.sourceRecordId)) {
-    await removeTempDir(path.join(STORAGE_TMP_DIR, record.id))
-  } else {
-    await removeEditVersionFiles(versions.sourceRecordId, versions.result)
-    await syncRecordEditSummary(versions.sourceRecordId)
-  }
+  await cleanupToolItem(record)
 
   return item
 }

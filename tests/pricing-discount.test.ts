@@ -8,7 +8,8 @@ import { discountLabel } from '@/ui/Price'
 
 import { getPreset } from '../src/core/presets'
 import { primaryBinding } from '../src/core/presets/common/bindings'
-import { pricePerSec } from '../src/core/pricing/quote'
+import { videoQuoteContext } from '../src/core/pricing/video-context'
+import { pricePerSec } from '../src/core/pricing/video-rate'
 import type { Dict } from '../src/core/utility-types'
 
 registerOpenRouterPricing()
@@ -186,12 +187,20 @@ describe('Wan discounted prices', () => {
     ] as const
 
     for (const row of rows) {
-      const ctx = {
-        resolution: row.resolution,
-        aspect: '16:9',
-        audio: true,
-        hasVideoInput: false,
-      } as const
+      const ctx = videoQuoteContext({
+        preset,
+        input: {
+          resolution: row.resolution,
+          aspect: '16:9',
+          quality: null,
+          audio: true,
+          duration: preset.duration.default,
+          promptChars: 0,
+          references: { image: 0, video: 0, audio: 0 },
+          frameImages: 0,
+          referenceSeconds: 0,
+        },
+      })
 
       expect(pricePerSec({ preset, ctx, skus: info.listSkus })).toBeCloseTo(row.listRate, 12)
       expect(pricePerSec({ preset, ctx, skus: info.skus })).toBeCloseTo(row.listRate * 0.85, 12)
@@ -223,6 +232,8 @@ describe('getPricing discounts', () => {
     expect(Object.keys(info).sort()).toEqual([
       'discount',
       'fetchedAt',
+      'lines',
+      'listLines',
       'listSkus',
       'skus',
       'source',

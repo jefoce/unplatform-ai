@@ -31,6 +31,7 @@ import type { SourceVideo } from '../tools/video/source'
 import { toolOutputRef } from './tool-output-files'
 import { assertImageBytes, isBytesOutput, writeMaskBytes } from './tool-run-bytes'
 import { runTempDirPath, writeRunTempFile } from './tool-run-outputs'
+import { existingRunOutput } from './tool-run-version'
 
 function isSourceVideo(source: SourceImage | SourceVideo): source is SourceVideo {
   return 'durationSec' in source
@@ -213,6 +214,18 @@ async function saveRecordOutput(params: SaveRecordOutputParams): Promise<SavedRe
   return { name, file, masks }
 }
 
+function runDurationSec(output: ToolOutput, source: SourceImage | SourceVideo): number | undefined {
+  if (!isNil(output.durationSec)) {
+    return output.durationSec
+  }
+
+  if (isSourceVideo(source)) {
+    return source.durationSec
+  }
+
+  return undefined
+}
+
 /**
  * Stores the result of one local run as one edit version under its lock.
  */
@@ -225,6 +238,12 @@ export async function writeRunOutputs(params: WriteRunOutputsParams): Promise<To
   }
 
   signal.throwIfAborted()
+
+  const existing = await existingRunOutput(record)
+
+  if (!isNil(existing)) {
+    return existing
+  }
 
   const output = await checkRunOutput(raw)
 
@@ -244,11 +263,7 @@ export async function writeRunOutputs(params: WriteRunOutputsParams): Promise<To
 
   const width = output.width ?? source.width
   const height = output.height ?? source.height
-  let durationSec = output.durationSec
-
-  if (isNil(durationSec) && isSourceVideo(source)) {
-    durationSec = source.durationSec
-  }
+  const durationSec = runDurationSec(output, source)
 
   const version: EditVersion = {
     id: versionId,

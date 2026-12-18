@@ -116,6 +116,7 @@ function videoRecord(params: VideoParams): GenerationRecord {
       duration: 5,
       aspectRatio,
       resolution,
+      quality: null,
       frames: { start: null, end: null },
       references: [],
       seed: null,

@@ -10,6 +10,7 @@ import type { GenerationRecord } from '@/core/schemas/generation-record'
 import { graceDelayMs, inputIds, transportsFor, withTransports } from '@/core/submit-state'
 import type { ResolvedTransport } from '@/core/transport'
 import type { Dict } from '@/core/utility-types'
+import { missingInputText } from '@/core/validation/references'
 
 import { missingPresetError } from '../providers/custom/record-instance'
 import { ProviderError, providerStatusOf } from '../providers/provider-error'
@@ -108,20 +109,10 @@ async function uploadAndSend(params: Prepared, signal?: AbortSignal): Promise<vo
 
   throwIfStopped(signal)
 
-  if (
-    inputIds(record.input).some((id) => {
-      return isNil(uploads[id])
-    })
-  ) {
-    throw new Error('Input file was removed before submit')
-  }
+  const missingText = missingInputText({ input: record.input, uploads })
 
-  const gone = Object.values(uploads).find((upload) => {
-    return upload.missing === true
-  })
-
-  if (gone) {
-    throw new Error(`File missing: ${gone.originalName}`)
+  if (!isNil(missingText)) {
+    throw new Error(missingText)
   }
 
   const preset = await findVideoPresetAny(record.input.presetId)

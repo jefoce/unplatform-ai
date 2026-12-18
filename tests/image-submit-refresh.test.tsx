@@ -8,6 +8,7 @@ import { useImageGeneratorStore } from '@/features/image-generator/store'
 import { useImageSubmit } from '@/features/image-generator/use-image-submit'
 
 import { SEEDREAM_5_FLASH } from '../src/core/presets/image/seedream/seedream-5-0-flash'
+import { upload } from './helpers/validation-fixtures'
 
 const noopResolve = () => {}
 
@@ -101,7 +102,11 @@ describe('useImageSubmit', () => {
       })
     })
 
-    useImageGeneratorStore.setState({ prompt: 'a cat', references: ['ref-1'], uploadsById: {} })
+    useImageGeneratorStore.setState({
+      prompt: 'a cat',
+      references: ['ref-1'],
+      uploadsById: { 'ref-1': upload('ref-1', 'image') },
+    })
 
     const { result } = renderHook(() => {
       return useImageSubmit({ canSubmit: true })

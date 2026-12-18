@@ -1,8 +1,16 @@
 import { VIDEO_REFERENCE_LIMITS, VIDEO_REFERENCES } from '../../common/video-limits'
-import type { VideoFamily, VideoPreset } from '../types'
+import type { PresetReferences, VideoFamily, VideoPreset } from '../types'
 import { GEMINI_VIDEO_ERRORS } from './errors'
 
 const GEMINI_VIDEO_FAMILY_ID: VideoFamily = 'gemini'
+
+/**
+ * Live catalog input modalities are text, image and video, with no audio.
+ */
+const GEMINI_VIDEO_REFERENCES = {
+  ...VIDEO_REFERENCES,
+  audio: 0,
+} as const satisfies PresetReferences
 
 /**
  * Shared Gemini video settings. A model file adds durations, sizes and pricing.
@@ -12,10 +20,12 @@ export const GEMINI_VIDEO_FAMILY = {
   icon: 'sparkles',
   autoAspectWithFrames: false,
   promptOptional: false,
-  audio: { supported: true, default: true },
+  qualities: null,
+  defaultQuality: null,
+  audio: { supported: true, default: true, canDisable: false },
   frames: { start: true, end: true },
   maxInputPlusOutputSec: null,
-  references: VIDEO_REFERENCES,
+  references: GEMINI_VIDEO_REFERENCES,
   referenceLimits: VIDEO_REFERENCE_LIMITS,
   promptMaxChars: 5000,
   seed: true,

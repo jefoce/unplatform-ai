@@ -6,7 +6,7 @@ import {
   tokenPricing,
 } from '../../common/options'
 import type { ImagePreset } from '../types'
-import { GEMINI_3_PRO_OUTPUT_TOKEN_RULES, GEMINI_FAMILY } from './family'
+import { GEMINI_3_PRO_OUTPUT_TOKEN_RULES, GEMINI_FAMILY, geminiBilling } from './family'
 
 export const GEMINI_3_PRO_IMAGE: ImagePreset = {
   ...GEMINI_FAMILY,
@@ -34,6 +34,22 @@ export const GEMINI_3_PRO_IMAGE: ImagePreset = {
         inputImageUsd: 0.000002,
         outputTokenRules: GEMINI_3_PRO_OUTPUT_TOKEN_RULES,
         referenceTokens: 258,
+        billing: geminiBilling({
+          outputTokens: {
+            kind: 'rules',
+            rules: GEMINI_3_PRO_OUTPUT_TOKEN_RULES,
+            approximateReason:
+              'Gemini 3 Pro output token counts are estimates from the pricing page',
+          },
+          inputImage: {
+            billable: 'input_image',
+            unit: 'token',
+            tokens: 258,
+            isOptional: false,
+            approximateReason: 'Gemini reference token count is an estimated 258 tokens per image',
+          },
+          inputText: null,
+        }),
       }),
     },
   ],

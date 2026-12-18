@@ -3,7 +3,13 @@ import { clamp, isEmpty, isNil, pick } from 'lodash-es'
 import type { ToolCreateBody } from '@/core/api/tools'
 import type { MediaKind } from '@/core/media/media-types'
 import type { GeneratorTab } from '@/core/schemas/generation-record'
-import { isRecordSource, type ToolBinding, type ToolSource } from '@/core/schemas/tool-record'
+import {
+  isRecordSource,
+  type ToolBinding,
+  toolBindingForCreate,
+  type ToolSource,
+  toolSourceForCreate,
+} from '@/core/schemas/tool-record'
 import { TOOL_CATALOG, type ToolCatalogEntry } from '@/core/tools/tool-catalog'
 import { type ToolInputs, ToolInputSchemaByRole, ToolInputsSchema } from '@/core/tools/tool-inputs'
 import type { ToolKind } from '@/core/tools/tool-kind'
@@ -188,18 +194,30 @@ export function toolBarRunBody(params: ToolBarRunParams): ToolCreateBody {
     options.tab = tab
   }
 
+  const role = roleFor(kind, media)
+
+  if (role === 'unknown') {
+    throw new Error(`Unsupported tool role for ${kind}`)
+  }
+
+  const parsedInputs = ToolInputsSchema.safeParse(inputs)
+
+  if (!parsedInputs.success) {
+    throw new Error(`Unsupported tool inputs for ${kind}`)
+  }
+
   const body: ToolCreateBody = {
-    role: roleFor(kind, media),
+    role,
     engine,
-    source,
+    source: toolSourceForCreate(source),
     fromVersionId,
-    inputs,
+    inputs: parsedInputs.data,
     origin: { kind: 'tool', tool: kind, options },
     destination,
   }
 
   if (!isNil(binding)) {
-    body.binding = binding
+    body.binding = toolBindingForCreate(binding)
   }
 
   if (!isNil(toolOptions) && !isEmpty(toolOptions)) {

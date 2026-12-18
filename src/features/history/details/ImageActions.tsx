@@ -1,6 +1,7 @@
 'use client'
 
 import type { EditVersion } from '@/core/schemas/edit-stack'
+import { useModelEntry } from '@/lib/api/catalog'
 import type { ImageGridItem } from '@/lib/feed/output-items'
 import { formatDate } from '@/lib/format'
 import { Button } from '@/ui/Button'
@@ -23,7 +24,8 @@ interface ImageActionsProps {
  */
 export function ImageActions(props: ImageActionsProps) {
   const { item } = props
-  const actions = imageCardActions(item)
+  const entry = useModelEntry(item.source.input.presetId)
+  const actions = imageCardActions(item, entry?.pricing ?? null)
   const { handleSelect, confirmDialog } = useCardActions(props.onDeleted)
 
   const handleReuse = () => {

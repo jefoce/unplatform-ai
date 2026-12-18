@@ -134,7 +134,7 @@ vi.mock('@/ui/confirm', () => {
 })
 
 vi.mock('sonner', () => {
-  return { toast: { success: vi.fn(), error: vi.fn(), info: vi.fn() } }
+  return { toast: Object.assign(vi.fn(), { success: vi.fn(), error: vi.fn(), info: vi.fn() }) }
 })
 
 class ResizeObserverStub {

@@ -11,7 +11,12 @@ import {
 } from '../constants'
 import type { ImagePreset } from '../presets/image/types'
 import { renderPromptForApi } from '../prompt-tokens'
-import { ImageInputSchema, type ImageRecord } from '../schemas/image-record'
+import {
+  type ImageGenerationInput,
+  ImageInputSchema,
+  type ImageRecord,
+  knownImageInput,
+} from '../schemas/image-record'
 
 export const MaskPngDataUrlSchema = z
   .string()
@@ -86,10 +91,11 @@ export type ImageEstimateBody = z.infer<typeof ImageEstimateSchema>
  * Mask refs and regions ride along so the estimate counts the images sent.
  */
 export function imageEstimateBody(
-  input: ImageSubmitBody,
+  input: ImageGenerationInput,
   preset: ImagePreset | null,
 ): ImageEstimateBody {
-  const prompt = input.prompt.trim()
+  const safeInput = knownImageInput(input)
+  const prompt = safeInput.prompt.trim()
   let promptChars = prompt.length
 
   if (!isNil(preset)) {
@@ -97,7 +103,7 @@ export function imageEstimateBody(
   }
 
   return {
-    ...omit(input, ['prompt', 'seed', 'complexity', 'masks', 'maskSourceRecordId']),
+    ...omit(safeInput, ['prompt', 'seed', 'complexity', 'masks', 'maskSourceRecordId']),
     promptChars,
   }
 }

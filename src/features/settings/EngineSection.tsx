@@ -4,14 +4,12 @@ import { type RefObject } from 'react'
 import { isNil } from 'lodash-es'
 import useSWR from 'swr'
 
-import type { EngineDeviceSetting } from '@/core/settings/engine-device'
-import { fetchEngineDevice, saveEngineDevice } from '@/lib/api/settings'
-import { ENGINE_DEVICE_KEY, SYSTEM_CAPABILITIES_KEY } from '@/lib/api/swr-keys'
+import { DEFAULT_ENGINE_DEVICE, type EngineDeviceSetting } from '@/core/settings/engine-device'
+import { SYSTEM_CAPABILITIES_KEY } from '@/lib/api/swr-keys'
 import { fetchSystemCapabilities } from '@/lib/api/system'
-import { toastError } from '@/lib/notify'
 import { OptionPopover } from '@/ui/OptionPopover'
 
-const DEFAULT_SETTING: EngineDeviceSetting = { device: 'auto' }
+import type { SettingsDraft } from './use-settings-draft'
 
 interface DeviceOption {
   id: string
@@ -19,7 +17,7 @@ interface DeviceOption {
   setting: EngineDeviceSetting
 }
 
-const AUTO_OPTION: DeviceOption = { id: 'auto', label: 'Auto', setting: { device: 'auto' } }
+const AUTO_OPTION: DeviceOption = { id: 'auto', label: 'Auto', setting: DEFAULT_ENGINE_DEVICE }
 const CPU_OPTION: DeviceOption = { id: 'cpu', label: 'CPU', setting: { device: 'cpu' } }
 
 /**
@@ -48,19 +46,17 @@ function deviceOptions(platform: string | undefined): DeviceOption[] {
 
 interface EngineSectionProps {
   sectionRef: RefObject<HTMLElement | null>
+  draft: SettingsDraft
 }
 
 /**
  * Engine device picker inside the settings modal.
  */
 export function EngineSection(props: EngineSectionProps) {
-  const { sectionRef } = props
+  const { sectionRef, draft } = props
+  const setting = draft.engine.value
 
   const { data } = useSWR(SYSTEM_CAPABILITIES_KEY, fetchSystemCapabilities, {
-    revalidateOnFocus: false,
-  })
-
-  const { data: setting = DEFAULT_SETTING, mutate } = useSWR(ENGINE_DEVICE_KEY, fetchEngineDevice, {
     revalidateOnFocus: false,
   })
 
@@ -92,12 +88,7 @@ export function EngineSection(props: EngineSectionProps) {
       return
     }
 
-    void mutate(next.setting, { revalidate: false })
-
-    saveEngineDevice(next.setting).catch((error: unknown) => {
-      toastError(error)
-      void mutate()
-    })
+    draft.engine.onChange(next.setting)
   }
 
   return (

@@ -28,6 +28,7 @@ const draft = (presetId: string, duration: number, references: string[] = []): G
     duration,
     aspectRatio: '16:9',
     resolution: '1080p',
+    quality: null,
     frames: { start: null, end: null },
     references,
     seed: null,
@@ -70,9 +71,9 @@ describe('billableSeconds', () => {
   })
 
   it('bills MiniMax H3 at the requested duration', () => {
-    expect(billableSeconds(minimax, 2)).toBe(2)
-    expect(billableSeconds(minimax, 4)).toBe(4)
+    expect(billableSeconds(minimax, 5)).toBe(5)
     expect(billableSeconds(minimax, 10)).toBe(10)
+    expect(billableSeconds(minimax, 15)).toBe(15)
   })
 })
 
@@ -87,8 +88,8 @@ describe('minDuration', () => {
     expect(minDuration(seedance25)).toBe(4)
   })
 
-  it('keeps MiniMax H3 at its 2 second minimum', () => {
-    expect(minDuration(minimax)).toBe(2)
+  it('keeps MiniMax H3 at its 5 second minimum', () => {
+    expect(minDuration(minimax)).toBe(5)
   })
 })
 

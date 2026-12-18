@@ -152,7 +152,7 @@ beforeEach(() => {
   mocks.maskWireFor.mockResolvedValue([])
   mocks.sourceReferenceFor.mockResolvedValue(SOURCE)
   mocks.pollRemoteJob.mockResolvedValue(completedJob)
-  mocks.cancelRemoteJobQuietly.mockResolvedValue(undefined)
+  mocks.cancelRemoteJobQuietly.mockResolvedValue(true)
 
   mocks.requestJson.mockResolvedValue({
     id: completedJob.id,

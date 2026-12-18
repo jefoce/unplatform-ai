@@ -54,7 +54,9 @@ vi.mock('@/ui/confirm', () => {
 })
 
 vi.mock('sonner', () => {
-  return { toast: { success: vi.fn(), error: vi.fn(), info: vi.fn() } }
+  return {
+    toast: Object.assign(vi.fn(), { success: vi.fn(), error: vi.fn(), info: vi.fn() }),
+  }
 })
 
 const PNG = 'data:image/png;base64,AAAA'

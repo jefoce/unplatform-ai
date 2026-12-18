@@ -43,7 +43,50 @@ const SEEDREAM_RATIOS = [
   'auto',
 ]
 
-const GPT_RATIOS = ['1:1', '3:2', '2:3', '4:3', '3:4', '16:9', '9:16', '21:9', 'auto']
+const GPT_RATIOS = [
+  '1:1',
+  '3:2',
+  '2:3',
+  '4:3',
+  '3:4',
+  '16:9',
+  '9:16',
+  '21:9',
+  'auto',
+  '4:5',
+  '5:4',
+  '2:1',
+  '1:2',
+  '3:1',
+  '1:3',
+]
+
+const MINIMAX_RATIOS = [
+  '1:1',
+  '1:2',
+  '1:3',
+  '2:1',
+  '2:3',
+  '3:1',
+  '2.35:1',
+  '3:2',
+  '3:4',
+  '4:3',
+  '4:5',
+  '5:2',
+  '5:4',
+  '5:7',
+  '7:5',
+  '9:16',
+  '16:9',
+  '9:19.5',
+  '19.5:9',
+  '9:20',
+  '20:9',
+  '9:21',
+  '21:9',
+  'auto',
+]
 
 const FLUX_RATIOS = [
   '21:9',
@@ -138,11 +181,12 @@ const MODELS: LiveSpec[] = [
   },
   {
     id: 'bytedance-seed/seedream-5-0-flash',
-    resolutions: ['1K', '2K'],
+    resolutions: ['1K', '1.5K', '2K'],
     aspectRatios: SEEDREAM_RATIOS,
+    backgrounds: ['auto', 'transparent', 'opaque'],
     maxN: 1,
     referenceMax: 14,
-    seed: true,
+    seed: false,
   },
   {
     id: 'bytedance-seed/seedream-5-0-lite',
@@ -154,40 +198,44 @@ const MODELS: LiveSpec[] = [
   },
   {
     id: 'bytedance-seed/seedream-5-0-pro',
-    resolutions: ['1K', '2K'],
+    resolutions: ['1K', '1.5K', '2K'],
     aspectRatios: SEEDREAM_RATIOS,
+    backgrounds: ['auto', 'transparent', 'opaque'],
     maxN: 1,
     referenceMax: 14,
     seed: true,
   },
   {
     id: 'google/gemini-nano-banana-3',
-    resolutions: ['1K', '2K', '4K'],
+    resolutions: ['1K', '2K', '4K', '8K'],
     aspectRatios: GEMINI_WIDE,
+    backgrounds: ['auto', 'transparent', 'opaque'],
     maxN: 1,
     referenceMax: 14,
     seed: false,
   },
   {
     id: 'minimax/minimax-h3-image',
-    resolutions: ['1K', '2K'],
-    aspectRatios: GEMINI_WIDE,
-    maxN: 1,
-    referenceMax: 9,
+    resolutions: ['1K', '2K', '4K'],
+    aspectRatios: MINIMAX_RATIOS,
+    maxN: 10,
+    referenceMax: 16,
     seed: false,
   },
   {
     id: 'bytedance-seed/seedream-5-5',
-    resolutions: ['1K', '2K'],
+    resolutions: ['1K', '1.5K', '2K'],
     aspectRatios: SEEDREAM_RATIOS,
+    backgrounds: ['auto', 'transparent', 'opaque'],
     maxN: 1,
-    referenceMax: 14,
-    seed: true,
+    referenceMax: 10,
+    seed: false,
   },
   {
     id: 'black-forest-labs/flux-3-1-image',
-    resolutions: ['768', '1K', '1.5K', '2K', '4K'],
+    resolutions: ['1K', '1.5K', '2K', '2.5K', '3.5K', '4K'],
     aspectRatios: FLUX_RATIOS,
+    qualities: ['low', 'high'],
     maxN: 1,
     referenceMax: 10,
     seed: false,
@@ -256,10 +304,8 @@ function endpointEntries(spec: LiveSpec): unknown[] {
   const pricing = [{ billable: 'output_image', unit: 'image', cost_usd: 0.01, variant: null }]
 
   if (spec.id === 'google/gemini-3-pro-image') {
-    const narrow = { ...spec, resolutions: ['1K', '2K'] }
-
     return [
-      { name: 'vertex', supported_parameters: params(narrow), pricing },
+      { name: 'vertex', supported_parameters: params(spec), pricing },
       { name: 'google', supported_parameters: params(spec), pricing },
     ]
   }

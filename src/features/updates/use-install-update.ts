@@ -5,10 +5,10 @@ import { toast } from 'sonner'
 
 import { messageOf } from '@/core/errors'
 import { platform } from '@/lib/platform'
+import { useUpdateStore } from '@/lib/update-store'
 import { type AsyncAction, useAsyncAction } from '@/lib/use-async-action'
 
 import { progressText } from './progress-text'
-import { useUpdateStore } from './update-store'
 
 const PROGRESS_TOAST_ID = 'update-progress'
 

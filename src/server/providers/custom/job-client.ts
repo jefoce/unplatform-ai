@@ -9,7 +9,7 @@ import { isOneOf } from '@/core/guards'
 import type { CustomEndpoint } from '@/core/schemas/custom-endpoint'
 
 import { ProviderError } from '../provider-error'
-import { customRequest, providerErrorFromResponse, requestHeaders } from './http'
+import { customRequest, requestHeaders } from './http'
 
 const RETRYABLE_JOB_KINDS = ['timeout', 'rate_limit', 'server'] as const
 
@@ -24,30 +24,30 @@ function isRetryableJobError(error: unknown): boolean {
 export interface CancelRemoteJobParams {
   endpoint: CustomEndpoint
   path: string
+  timeoutMs?: number
 }
 
 /**
  * Best-effort cancel of one remote job. Never throws.
+ * True only after the provider answers with a 2xx cancel response.
  */
-export async function cancelRemoteJobQuietly(params: CancelRemoteJobParams): Promise<void> {
-  const { endpoint, path } = params
+export async function cancelRemoteJobQuietly(params: CancelRemoteJobParams): Promise<boolean> {
+  const { endpoint, path: requestPath, timeoutMs } = params
 
-  await customRequest({
-    endpoint,
-    path,
-    init: { method: 'POST', headers: requestHeaders(false) },
-    timeoutMs: FETCH_TIMEOUTS.poll,
-  })
-    .then(async (res) => {
-      if (!res.ok) {
-        throw await providerErrorFromResponse(res)
-      }
+  try {
+    const res = await customRequest({
+      endpoint,
+      path: requestPath,
+      init: { method: 'POST', headers: requestHeaders(false) },
+      timeoutMs: timeoutMs ?? FETCH_TIMEOUTS.poll,
+    })
 
-      return null
-    })
-    .catch(() => {
-      return null
-    })
+    await res.body?.cancel().catch(() => {})
+
+    return res.ok
+  } catch {
+    return false
+  }
 }
 
 export interface PollRemoteJobParams<T> {

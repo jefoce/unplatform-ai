@@ -4,19 +4,9 @@ import { MEDIA_KINDS } from '../src/core/media/media-types'
 import { aspectAllowed } from '../src/core/media/output-size'
 import { minDuration, VIDEO_PRESETS } from '../src/core/presets'
 import { primaryBinding } from '../src/core/presets/common/bindings'
+import { IMAGE_PRESETS } from '../src/core/presets/image'
 import type { VideoPreset } from '../src/core/presets/video/types'
-import { skuKey } from '../src/core/pricing/sku'
-
-/** Every key the preset can produce for its allowed inputs. */
-function pricingKeys(preset: VideoPreset): string[] {
-  return preset.resolutions.flatMap((resolution) => {
-    return [true, false].flatMap((isAudio) => {
-      return [true, false].map((hasVideoInput) => {
-        return skuKey(primaryBinding(preset).pricing, { resolution, audio: isAudio, hasVideoInput })
-      })
-    })
-  })
-}
+import { parseImagePricingSkus, parseVideoPricingSkus } from '../src/core/pricing/lines'
 
 /** Per-family expectations the contract pins. Custom presets arrive with the adapters. */
 const FAMILY_CONTRACT: Partial<Record<VideoPreset['family'], { idPrefix: string; icon: string }>> =
@@ -46,10 +36,8 @@ describe('preset contract', () => {
 
   it('keeps every duration option inside min and max', () => {
     for (const preset of VIDEO_PRESETS) {
-      const min = minDuration(preset)
-
       for (const option of preset.duration.options ?? []) {
-        expect(option, `${preset.id} ${option}s`).toBeGreaterThanOrEqual(min)
+        expect(option, `${preset.id} ${option}s`).toBeGreaterThanOrEqual(preset.duration.min)
         expect(option, `${preset.id} ${option}s`).toBeLessThanOrEqual(preset.duration.max)
       }
     }
@@ -72,11 +60,41 @@ describe('preset contract', () => {
     }
   })
 
-  it('has a fallback for every SKU key pricing can return', () => {
+  it('has a parsed fallback line table for every billed video preset', () => {
     for (const preset of VIDEO_PRESETS) {
-      for (const key of pricingKeys(preset)) {
-        expect(primaryBinding(preset).pricing.fallback[key], `${preset.id} ${key}`).toBeDefined()
-      }
+      const pricing = primaryBinding(preset).pricing
+
+      expect(pricing.billing, preset.id).toBeDefined()
+
+      const parsed = parseVideoPricingSkus(pricing.fallback)
+
+      expect(parsed.unknownKeys, preset.id).toEqual([])
+      expect(parsed.lines.length, preset.id).toBeGreaterThan(0)
+    }
+  })
+
+  it('has a parsed fallback line table for every billed image preset', () => {
+    for (const preset of IMAGE_PRESETS) {
+      const pricing = primaryBinding(preset).pricing
+
+      expect(pricing.billing, preset.id).toBeDefined()
+
+      const parsed = parseImagePricingSkus(pricing.fallback)
+
+      expect(parsed.unknownKeys, preset.id).toEqual([])
+      expect(parsed.lines.length, preset.id).toBeGreaterThan(0)
+    }
+  })
+})
+
+describe('billing preset contract', () => {
+  it('uses only billing models on shipped presets', () => {
+    for (const preset of [...VIDEO_PRESETS, ...IMAGE_PRESETS]) {
+      const pricing = primaryBinding(preset).pricing
+
+      expect(pricing.billing, preset.id).toBeDefined()
+      expect(pricing.formula, preset.id).toBeUndefined()
+      expect(pricing.skuRules, preset.id).toBeUndefined()
     }
   })
 

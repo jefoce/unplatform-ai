@@ -16,13 +16,8 @@ import { ProviderError } from '../provider-error'
 import { getEndpointToken } from './endpoint-source'
 import { healthStateOf, protocolError } from './errors'
 import { type CustomHealthOutcome, emitCustomHealth } from './health-events'
-import {
-  customRequest,
-  endpointOrigin,
-  providerErrorFromResponse,
-  readCustomJson,
-  requestHeaders,
-} from './http'
+import { customRequest, endpointOrigin, providerErrorFromResponse, requestHeaders } from './http'
+import { readCustomJson } from './read-custom-json'
 
 interface HealthProbeOk {
   ok: true

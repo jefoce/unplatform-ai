@@ -9,6 +9,7 @@ interface PriceHintParams {
   isPriceLoading: boolean
   price: number | null
   isPriceUnknown?: boolean
+  isLearned?: boolean
 }
 
 interface PriceBlockingParams {
@@ -21,7 +22,7 @@ interface PriceBlockingParams {
  * Why the price is unknown, or null when the button can price the run.
  */
 export function priceHint(params: PriceHintParams): string | null {
-  const { isPriceLoading, price, isPriceUnknown } = params
+  const { isPriceLoading, price, isPriceUnknown, isLearned } = params
 
   if (isPriceLoading) {
     return 'Getting price'
@@ -33,6 +34,10 @@ export function priceHint(params: PriceHintParams): string | null {
 
   if (isNil(price)) {
     return 'Price unavailable'
+  }
+
+  if (isLearned === true) {
+    return 'Based on your last run'
   }
 
   return null
@@ -63,13 +68,22 @@ interface PanelContentParams {
   listPrice: number | null
   isPriceVisible: boolean
   isPriceUnknown?: boolean
+  isApproximate?: boolean
 }
 
 /**
  * Full-width action for the generator panel.
  */
 function panelContent(params: PanelContentParams) {
-  const { isBusy: isWorking, isBlocked, price, listPrice, isPriceVisible, isPriceUnknown } = params
+  const {
+    isBusy: isWorking,
+    isBlocked,
+    price,
+    listPrice,
+    isPriceVisible,
+    isPriceUnknown,
+    isApproximate,
+  } = params
 
   const tone = isBlocked ? 'disabled' : 'onAccent'
   const isPriceShown = isPriceVisible && (!isNil(price) || isPriceUnknown === true) && !isWorking
@@ -84,7 +98,14 @@ function panelContent(params: PanelContentParams) {
           spinnerTone={tone}
         />
       )}
-      {isPriceShown && <GeneratePriceBlock price={price} listPrice={listPrice} isCompact={false} />}
+      {isPriceShown && (
+        <GeneratePriceBlock
+          price={price}
+          listPrice={listPrice}
+          isCompact={false}
+          isApproximate={isApproximate}
+        />
+      )}
     </>
   )
 }
@@ -96,13 +117,22 @@ interface CompactContentParams {
   listPrice: number | null
   isPriceVisible: boolean
   isPriceUnknown?: boolean
+  isApproximate?: boolean
 }
 
 /**
  * Column action for the floating image prompt bar.
  */
 function compactContent(params: CompactContentParams) {
-  const { isBusy: isWorking, isBlocked, price, listPrice, isPriceVisible, isPriceUnknown } = params
+  const {
+    isBusy: isWorking,
+    isBlocked,
+    price,
+    listPrice,
+    isPriceVisible,
+    isPriceUnknown,
+    isApproximate,
+  } = params
 
   const tone = isBlocked ? 'disabled' : 'onAccent'
   const isPriceShown = isPriceVisible && (!isNil(price) || isPriceUnknown === true) && !isWorking
@@ -118,7 +148,14 @@ function compactContent(params: CompactContentParams) {
           />
         )}
       </GenerateActionLabel>
-      {isPriceShown && <GeneratePriceBlock price={price} listPrice={listPrice} isCompact />}
+      {isPriceShown && (
+        <GeneratePriceBlock
+          price={price}
+          listPrice={listPrice}
+          isCompact
+          isApproximate={isApproximate}
+        />
+      )}
     </>
   )
 }
@@ -131,10 +168,20 @@ interface ButtonContentParams {
   listPrice: number | null
   isPriceVisible: boolean
   isPriceUnknown?: boolean
+  isApproximate?: boolean
 }
 
 export function buttonContent(params: ButtonContentParams) {
-  const { isCompact, isBusy, isBlocked, price, listPrice, isPriceVisible, isPriceUnknown } = params
+  const {
+    isCompact,
+    isBusy,
+    isBlocked,
+    price,
+    listPrice,
+    isPriceVisible,
+    isPriceUnknown,
+    isApproximate,
+  } = params
 
   if (isCompact) {
     return compactContent({
@@ -144,6 +191,7 @@ export function buttonContent(params: ButtonContentParams) {
       listPrice,
       isPriceVisible,
       isPriceUnknown,
+      isApproximate,
     })
   }
 
@@ -154,5 +202,6 @@ export function buttonContent(params: ButtonContentParams) {
     listPrice,
     isPriceVisible,
     isPriceUnknown,
+    isApproximate,
   })
 }

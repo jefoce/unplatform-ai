@@ -31,7 +31,9 @@ vi.mock('@/features/generator/media-actions', () => {
 })
 
 vi.mock('sonner', () => {
-  return { toast: { success: vi.fn(), error: vi.fn(), info: vi.fn() } }
+  return {
+    toast: Object.assign(vi.fn(), { success: vi.fn(), error: vi.fn(), info: vi.fn() }),
+  }
 })
 
 beforeEach(() => {
@@ -122,5 +124,47 @@ describe('reuseImagePrompt', () => {
         action: expect.objectContaining({ label: 'Undo' }),
       }),
     )
+  })
+})
+
+describe('reuseImagePrompt normalization notes', () => {
+  it('shows normalization notes for a removed record option and trims references', async () => {
+    const references = Array.from({ length: 16 }, (_, index) => {
+      return upload(`reuse-ref-${index}`, 'image')
+    })
+
+    mocks.fetchUploadsByIds.mockResolvedValue(references)
+
+    const base = required(imageItemsOf(['reuse-old'])[0], 'image item')
+
+    const source = {
+      ...base.source,
+      input: {
+        ...base.source.input,
+        presetId: 'gemini-nano-banana-2.1',
+        aspectRatio: 'auto',
+        resolution: '512',
+        quality: 'high' as const,
+        background: 'transparent' as const,
+        references: references.map((item) => {
+          return item.id
+        }),
+        seed: null,
+      },
+    }
+
+    await reuseImagePrompt({ ...base, source })
+
+    const state = useImageGeneratorStore.getState()
+
+    expect(state.quality).toBeNull()
+    expect(state.background).toBeNull()
+    expect(state.references).toHaveLength(14)
+
+    const message = String(vi.mocked(toast.info).mock.calls.at(-1)?.[0] ?? '')
+
+    expect(message).toContain('Quality removed')
+    expect(message).toContain('Background removed')
+    expect(message).toContain('Removed 2 image references')
   })
 })

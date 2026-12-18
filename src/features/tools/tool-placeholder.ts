@@ -162,15 +162,11 @@ function videoPlaceholderRecord(run: ToolPlaceholderRun, label: string): Generat
   const now = new Date().toISOString()
   const priceSource = newToolPriceSource(run.body.engine, null)
   const estimatedUsd = run.body.engine === 'builtin' ? 0 : null
-  let startFrame: string | null = null
-  let references: string[] = []
-
-  if (run.tab === 'frames') {
-    startFrame = run.uploadId
-  }
+  const startFrame = run.tab === 'frames' ? run.uploadId : null
+  const references: string[] = []
 
   if (run.tab === 'references') {
-    references = [run.uploadId]
+    references.push(run.uploadId)
   }
 
   return {
@@ -187,6 +183,7 @@ function videoPlaceholderRecord(run: ToolPlaceholderRun, label: string): Generat
       duration: 0,
       aspectRatio: '16:9',
       resolution: '',
+      quality: null,
       frames: { start: startFrame, end: null },
       references,
       seed: null,

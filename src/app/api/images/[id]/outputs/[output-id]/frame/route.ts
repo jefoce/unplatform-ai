@@ -87,6 +87,7 @@ export async function POST(request: Request, { params }: FrameRouteContext) {
         absPath: file,
         sourceRecordId: id,
         refVersionId: source.parentVersionId,
+        sourceOutputId: outputId,
       })
 
       return jsonResponse(item, { status: 201 })
