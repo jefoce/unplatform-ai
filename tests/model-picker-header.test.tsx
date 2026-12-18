@@ -56,6 +56,26 @@ describe('ModelPicker panel card', () => {
     expect(card.querySelector('.line-through')).toBeNull()
   })
 
+  it('shows the discount chip in the image bar without a struck list rate', () => {
+    render(
+      <Popover>
+        <ModelPickerTrigger
+          model={WAN_ROW}
+          title={WAN.title}
+          quote={{ usd: 0.85, listUsd: 1 }}
+          kind="image"
+          variant="bar"
+        />
+      </Popover>,
+    )
+
+    const label = screen.getByText('15% off')
+    const chip = label.closest('button')
+
+    expect(label.className).toContain('text-accent')
+    expect(chip?.querySelector('.line-through')).toBeNull()
+  })
+
   it('hides the chip when the quote has no discount', () => {
     render(
       <Popover>

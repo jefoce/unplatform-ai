@@ -76,6 +76,20 @@ function panelButtonClass(error: string | null): string {
   return `${PANEL_TRIGGER_CLASSES} pb-10`
 }
 
+interface DiscountChipProps {
+  label: string | null
+}
+
+function DiscountChip(props: DiscountChipProps) {
+  const { label } = props
+
+  if (isNil(label)) {
+    return null
+  }
+
+  return <span className="text-xxs text-accent">{label}</span>
+}
+
 /**
  * Button that opens the model picker, with the custom endpoint badge.
  */
@@ -117,6 +131,7 @@ export function ModelPickerTrigger(props: ModelPickerTriggerProps) {
         >
           {icon}
           <span className="whitespace-nowrap">{title}</span>
+          <DiscountChip label={label} />
           {isWarning(model) && warning}
           <ChevronRight size={12} className="shrink-0 text-fg-2" aria-hidden />
         </Chip>
@@ -143,7 +158,7 @@ export function ModelPickerTrigger(props: ModelPickerTriggerProps) {
           <span className="flex flex-col">
             <span className="flex items-center gap-2 text-xs text-fg-2">
               {kindLabel}
-              {!isNil(label) && <span className="text-xxs text-accent">{label}</span>}
+              <DiscountChip label={label} />
             </span>
             <span className="flex items-center gap-1.5 text-sm font-medium">
               {iconFor(model, 14)}
