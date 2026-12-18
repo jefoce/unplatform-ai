@@ -258,31 +258,6 @@ async function selectFlux31(driver) {
   )
 }
 
-async function select768(driver) {
-  await driver.evaluate(`(() => {
-    const chip = window.__e2e.all('button').find((node) => {
-      return (node.getAttribute('aria-label') ?? '').startsWith('Resolution:')
-    })
-    if (chip !== undefined) chip.click()
-  })()`)
-  await driver.waitFor(
-    `window.__e2e.all('[role="radio"]').some((node) => node.innerText.trim().startsWith('768'))`,
-    WAIT_MS,
-    'the 768 resolution option',
-  )
-
-  const selected = await driver.evaluate(`(() => {
-    const option = window.__e2e.all('[role="radio"]').find((node) => node.innerText.trim().startsWith('768'))
-    if (option === undefined) return false
-    option.click()
-    return true
-  })()`)
-
-  if (!selected) {
-    throw new Error('No 768 resolution option')
-  }
-}
-
 async function selectSunburst(driver) {
   await driver.click('[data-image-prompt-bar] [data-model-chip]')
   await driver.waitFor(
@@ -341,7 +316,7 @@ async function selectOption(driver, label, optionText) {
   }
 }
 
-async function sunburstSubCentCase(context) {
+async function sunburstLowPriceCase(context) {
   const { driver } = context
 
   await openApp(context)
@@ -351,41 +326,44 @@ async function sunburstSubCentCase(context) {
   await selectOption(driver, 'Aspect', '1:1')
 
   await driver.waitFor(
-    `(/\\$0\\.008(?!\\d)/).test(document.querySelector('[data-image-prompt-bar]')?.innerText ?? '')`,
+    `(/\\$0\\.025(?!\\d)/).test(document.querySelector('[data-image-prompt-bar]')?.innerText ?? '')`,
     WAIT_MS,
     'the Sunburst Low 1:1 estimate at three decimals',
   )
 
   const text = await driver.evaluate(`document.querySelector('[data-image-prompt-bar]').innerText`)
 
-  if (text.includes('$0.00834')) {
-    throw new Error(`The Sunburst estimate kept five decimals: ${text}`)
+  if (text.includes('$0.02472') || text.includes('$0.0257')) {
+    throw new Error(`The Sunburst estimate kept more than three decimals: ${text}`)
   }
 
-  await assertGeneratePrice({ driver, label: 'Sunburst bar', expected: '$0.008' })
+  await assertGeneratePrice({ driver, label: 'Sunburst bar', expected: '$0.025' })
+  await captureDpr2(context, driver, 'r51-price-sunburst-low-1-1')
 }
 
-async function flux31SubCentCase(context) {
+async function flux31LowPriceCase(context) {
   const { driver } = context
 
   await openApp(context)
   await gotoTab(driver, 'Image')
   await selectFlux31(driver)
-  await select768(driver)
+  await selectOption(driver, 'Quality', 'Low')
+  await selectOption(driver, 'Resolution', '1K')
 
   await driver.waitFor(
-    `document.querySelector('[data-image-prompt-bar]')?.innerText.includes('$0.008') === true`,
+    `document.querySelector('[data-image-prompt-bar]')?.innerText.includes('$0.011') === true`,
     WAIT_MS,
-    'the 768 sub-cent price on the image prompt bar',
+    'the FLUX 3.1 Low 1K price on the image prompt bar',
   )
 
   const text = await driver.evaluate(`document.querySelector('[data-image-prompt-bar]').innerText`)
 
-  if (text.includes('$0.00 ')) {
-    throw new Error(`The 768 price rounded away: ${text}`)
+  if (text.includes('$0.01125')) {
+    throw new Error(`The FLUX 3.1 price kept raw rate digits: ${text}`)
   }
 
-  await assertGeneratePrice({ driver, label: 'FLUX 3.1 bar', expected: '$0.008' })
+  await assertGeneratePrice({ driver, label: 'FLUX 3.1 low 1K bar', expected: '$0.011' })
+  await captureDpr2(context, driver, 'r51-price-flux-31-low-1k')
 }
 
 async function videoPanelGenerateCase(context) {
@@ -657,13 +635,13 @@ async function imageBarNoDiscountCase(context) {
 
 export const priceDisplayCases = [
   {
-    name: 'pricing/klein-768-sub-cent',
-    run: flux31SubCentCase,
+    name: 'pricing/flux-31-low-1k-price',
+    run: flux31LowPriceCase,
     needsSeed: false,
   },
   {
-    name: 'pricing/sunburst-low-sub-cent',
-    run: sunburstSubCentCase,
+    name: 'pricing/sunburst-low-1-1-price',
+    run: sunburstLowPriceCase,
     needsSeed: false,
   },
   {
