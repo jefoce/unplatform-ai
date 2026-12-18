@@ -31,8 +31,7 @@ describe('video reference preview', () => {
       <ReferenceItem
         id={linked.id}
         upload={linked}
-        previewUploads={[linked]}
-        slots={new Map()}
+        preview={{ previewUploads: [linked], slots: new Map() }}
         onSelectSlot={noop}
         onReplace={noop}
         onRemove={noop}

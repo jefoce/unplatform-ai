@@ -216,10 +216,12 @@ export function GenerateImagePromptBar(props: GenerateImagePromptBarProps) {
                     error={buttonError}
                     price={estimate.usd}
                     listPrice={estimate.listPrice}
-                    isPriceVisible={isPriceVisible}
-                    isPriceUnknown={estimate.isPriceUnknown}
-                    isApproximate={estimate.isApproximate}
-                    isLearned={estimate.isLearned}
+                    priceFlags={{
+                      isVisible: isPriceVisible,
+                      isUnknown: estimate.isPriceUnknown,
+                      isApproximate: estimate.isApproximate,
+                      isLearned: estimate.isLearned,
+                    }}
                   />
                 </div>
               }

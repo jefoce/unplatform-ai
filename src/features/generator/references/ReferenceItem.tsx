@@ -14,6 +14,16 @@ import { openUploadVersion } from '@/features/shared/open-record-at-version'
 import { ReferenceThumb } from './ReferenceThumb'
 import { SortableReference } from './SortableReference'
 
+interface ReferencePreviewOptions {
+  previewUploads: UploadItem[]
+  slots: Map<string, RefSlot>
+}
+
+interface ReferenceReplaceOptions {
+  extensions?: KindExtensions
+  relinkKinds?: MediaKind[]
+}
+
 interface ReferenceItemProps {
   id: string
   upload?: UploadItem
@@ -21,10 +31,8 @@ interface ReferenceItemProps {
   note?: string
   isLifted?: boolean
   isUploadsLoading?: boolean
-  previewUploads: UploadItem[]
-  slots: Map<string, RefSlot>
-  extensions?: KindExtensions
-  relinkKinds?: MediaKind[]
+  preview: ReferencePreviewOptions
+  replace?: ReferenceReplaceOptions
   onSelectSlot: (slot: RefSlot) => void
   onReplace: (id: string, upload: UploadItem) => void
   onRemove: (id: string) => void
@@ -92,8 +100,10 @@ function replaceReferenceWith(params: ReplaceReferenceParams): void {
 }
 
 function relinkKindsOf(props: ReferenceItemProps): MediaKind[] {
-  if (!isNil(props.relinkKinds)) {
-    return props.relinkKinds
+  const kinds = props.replace?.relinkKinds
+
+  if (!isNil(kinds)) {
+    return kinds
   }
 
   if (isNil(props.upload)) {
@@ -119,7 +129,9 @@ function previewHandlerOf(upload: UploadItem | undefined, onPreview: () => void)
 }
 
 function referenceHandlersOf(props: ReferenceItemProps): ReferenceHandlers {
-  const { id, upload, previewUploads, slots, extensions } = props
+  const { id, upload, preview, replace } = props
+  const { previewUploads, slots } = preview
+  const extensions = replace?.extensions
 
   const handleInsert = (item: UploadItem): void => {
     const slot = slots.get(item.id)

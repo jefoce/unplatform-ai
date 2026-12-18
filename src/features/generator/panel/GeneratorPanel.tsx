@@ -272,9 +272,7 @@ export function GeneratorPanel() {
           error={buttonError}
           price={price}
           listPrice={listPrice}
-          isPriceVisible={isPriceVisible}
-          isApproximate={isApproximate}
-          isLearned={isLearned}
+          priceFlags={{ isVisible: isPriceVisible, isApproximate, isLearned }}
         />
       </div>
     </div>

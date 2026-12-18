@@ -212,8 +212,7 @@ export function SortableReference(props: SortableReferenceProps) {
         label={label}
         note={note}
         isUploadsLoading={props.isUploadsLoading}
-        isRemoveDisabled={props.isRemoveDisabled}
-        removeHint={props.removeHint}
+        remove={{ isDisabled: props.isRemoveDisabled, hint: props.removeHint }}
         onOpenPreview={props.onOpenPreview}
         onRelink={props.onRelink}
         onRemove={props.onRemove}

@@ -12,13 +12,17 @@ import { RetryImage } from '@/ui/RetryImage'
 import { AudioReference } from './AudioReference'
 import { ReferenceBrokenOverlay } from './ReferenceBrokenOverlay'
 
-interface ReferenceThumbBodyProps {
-  imageSrc: string | null
-  audioUpload?: UploadItem
+export interface ReferenceThumbMedia {
   audioSrc: string
+  imageSrc: string | null
+  videoDuration: number | null
+}
+
+interface ReferenceThumbBodyProps {
+  media: ReferenceThumbMedia
+  audioUpload?: UploadItem
   name: string
   previewLabel: string
-  videoDuration: number | null
   isAudio: boolean
   isBroken: boolean
   isMissing: boolean
@@ -32,12 +36,10 @@ interface ReferenceThumbBodyProps {
 /** Inner tile art for a reference: image, audio, badge, broken and preview states. */
 export function ReferenceThumbBody(props: ReferenceThumbBodyProps) {
   const {
-    imageSrc,
+    media: { audioSrc, imageSrc, videoDuration },
     audioUpload,
-    audioSrc,
     name,
     previewLabel,
-    videoDuration,
     isAudio,
     isBroken,
     isMissing,

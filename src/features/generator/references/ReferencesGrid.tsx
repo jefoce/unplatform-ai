@@ -51,10 +51,8 @@ export function ReferencesGrid(props: ReferencesGridProps) {
         label={labelFor(grid.slots, id)}
         note={noteFor({ id, planned: grid.planned })}
         isUploadsLoading={isUploadsLoading}
-        previewUploads={grid.previewUploads}
-        slots={grid.slots}
-        extensions={extensions}
-        relinkKinds={relinkKinds}
+        preview={{ previewUploads: grid.previewUploads, slots: grid.slots }}
+        replace={{ extensions, relinkKinds }}
         onSelectSlot={grid.insertMention}
         onReplace={grid.replaceReference}
         onRemove={grid.removeReference}
