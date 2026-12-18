@@ -7,6 +7,7 @@ import type { BindingBase } from '@/core/presets/common/binding'
 import { primaryBinding } from '@/core/presets/common/bindings'
 import { endpointIdFromPresetId, isCustomPresetId } from '@/core/presets/custom'
 import type { ImagePreset } from '@/core/presets/image/types'
+import { calibrationScaleOf, lastImageCalibrationRatio } from '@/core/pricing/calibration'
 import { imagePriceContext } from '@/core/pricing/image-context'
 import { lastActualImagePrice } from '@/core/pricing/learned'
 import type { PriceLine } from '@/core/pricing/line-types'
@@ -17,9 +18,9 @@ import {
   unknownMaskQuote,
 } from '@/core/pricing/quote'
 import { quoteImageWithFallback } from '@/core/pricing/quote-fallback'
-import type { PriceQuote, PricingConfig, Quote, SkuTable } from '@/core/pricing/types'
+import type { PricingConfig, Quote, SkuTable } from '@/core/pricing/types'
 import type { CustomEndpoint } from '@/core/schemas/custom-endpoint'
-import type { ImageCost, ImageGenerationInput } from '@/core/schemas/image-record'
+import type { ImageGenerationInput, ImageRecord } from '@/core/schemas/image-record'
 
 import { HttpError } from '../errors'
 import { resolveRunPricing } from '../pricing/endpoints'
@@ -27,6 +28,8 @@ import { type LivePricing, loadLivePricing } from '../pricing/live'
 import { getEndpoint } from '../providers/custom/endpoint-source'
 import { resolveCustomRunPrice } from '../providers/custom/pricing'
 import { listImages } from '../repos/images'
+import type { ImagePrice } from './image-price-types'
+import { unknownLinePrice } from './image-price-unpriced'
 
 interface ImagePriceParams {
   preset: ImagePreset
@@ -34,38 +37,9 @@ interface ImagePriceParams {
   promptChars?: number
 }
 
-export interface ImagePrice extends Pick<ImageCost, 'priceSource'> {
-  estimatedUsd: number | null
-  quote: PriceQuote
-}
-
 interface MaskUnknownPriceParams {
   pricing: PricingConfig
   hasMask: boolean
-}
-
-interface UnknownLinePriceParams {
-  pricing: PricingConfig
-  reason: string
-}
-
-function unknownLinePrice(params: UnknownLinePriceParams): ImagePrice {
-  const { pricing, reason } = params
-
-  return {
-    estimatedUsd: null,
-    priceSource: 'unknown',
-    quote: {
-      usd: null,
-      listUsd: null,
-      discount: 0,
-      perImageUsd: null,
-      unit: imageUnitOf(pricing),
-      isApproximate: false,
-      isLearned: false,
-      reason,
-    },
-  }
 }
 
 /**
@@ -87,11 +61,11 @@ interface UnpricedImagePriceParams {
   input: ImageGenerationInput
   pricing: PricingConfig
   hasMask: boolean
+  records: readonly ImageRecord[]
 }
 
-async function unpricedImagePrice(params: UnpricedImagePriceParams): Promise<ImagePrice> {
-  const { preset, input, pricing, hasMask } = params
-  const records = await listImages()
+function unpricedImagePrice(params: UnpricedImagePriceParams): ImagePrice {
+  const { preset, input, pricing, hasMask, records } = params
   const actualUsd = lastActualImagePrice({ preset, input, records })
 
   if (isNil(actualUsd)) {
@@ -151,10 +125,11 @@ interface MissingImagePriceParams {
   ctx: ImageQuoteContext
   fields: LiveImageFields
   reason: string | null
+  records: readonly ImageRecord[]
 }
 
-async function missingImagePrice(params: MissingImagePriceParams): Promise<ImagePrice> {
-  const { preset, input, pricing, ctx, fields, reason } = params
+function missingImagePrice(params: MissingImagePriceParams): ImagePrice {
+  const { preset, input, pricing, ctx, fields, reason, records } = params
 
   if (
     (pricing.isMaskPriceUnknown !== true || ctx.hasMask !== true) &&
@@ -173,21 +148,24 @@ async function missingImagePrice(params: MissingImagePriceParams): Promise<Image
     input,
     pricing,
     hasMask: ctx.hasMask === true,
+    records,
   })
 }
 
 interface PricedImageParams {
   preset: ImagePreset
+  input: ImageGenerationInput
   pricing: PricingConfig
   binding: BindingBase
   ctx: ImageQuoteContext
   fields: LiveImageFields
   quote: Quote
   reason: string | null
+  records: readonly ImageRecord[]
 }
 
 function pricedImage(params: PricedImageParams): ImagePrice {
-  const { preset, pricing, binding, ctx, fields, quote, reason } = params
+  const { preset, input, pricing, binding, ctx, fields, quote, reason, records } = params
   const discount = fields.live?.discountPct ?? 0
   let list: Quote | null = null
 
@@ -201,17 +179,21 @@ function pricedImage(params: PricedImageParams): ImagePrice {
     }).quote
   }
 
+  const scale = calibrationScaleOf(lastImageCalibrationRatio({ preset, input, records }))
+  const total = quote.total * scale
+  const listTotal = (list?.total ?? quote.total) * scale
+
   return {
-    estimatedUsd: quote.total,
+    estimatedUsd: total,
     priceSource: quote.source,
     quote: {
-      usd: quote.total,
-      listUsd: list?.total ?? quote.total,
+      usd: total,
+      listUsd: listTotal,
       discount,
-      perImageUsd: quote.perUnit,
+      perImageUsd: quote.perUnit * scale,
       unit: imageUnitOf(pricing),
       isApproximate: quote.isApproximate,
-      isLearned: false,
+      isLearned: scale !== 1,
       reason: quote.reason ?? reason,
     },
   }
@@ -242,6 +224,8 @@ export async function priceImage(params: ImagePriceParams): Promise<ImagePrice> 
     skus: fields.skus,
   })
 
+  const records = await listImages()
+
   if (isNil(result.quote)) {
     return missingImagePrice({
       preset,
@@ -250,17 +234,20 @@ export async function priceImage(params: ImagePriceParams): Promise<ImagePrice> 
       ctx,
       fields,
       reason: result.reason,
+      records,
     })
   }
 
   return pricedImage({
     preset,
+    input,
     pricing,
     binding: resolved,
     ctx,
     fields,
     quote: result.quote,
     reason: result.reason,
+    records,
   })
 }
 

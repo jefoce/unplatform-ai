@@ -8,7 +8,7 @@ import type { GenerationInput } from '@/core/schemas/generation-record'
 import type { ImageGenerationInput } from '@/core/schemas/image-record'
 import type { UploadItem } from '@/core/schemas/upload-item'
 import type { GenerationDraft } from '@/server/services/estimate-generation'
-import type { ImagePrice } from '@/server/services/image-price'
+import type { ImagePrice } from '@/server/services/image-price-types'
 
 import { required } from './required'
 

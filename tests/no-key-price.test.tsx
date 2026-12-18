@@ -310,6 +310,7 @@ describe('Generate button without a key', () => {
       discount: 0.15,
       referenceSeconds: 0,
       isApproximate: false,
+      isLearned: false,
     }
 
     mockUseModelEntry.mockReturnValue(catalogEntry('missing'))
@@ -345,6 +346,7 @@ describe('Generate button without a key', () => {
       discount: 0.15,
       referenceSeconds: 0,
       isApproximate: false,
+      isLearned: false,
     }
 
     mocks.draft.validation = { ok: true, errors: [], warnings: [] }

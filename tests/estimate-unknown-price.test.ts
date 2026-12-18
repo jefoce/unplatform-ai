@@ -23,6 +23,7 @@ const mocks = vi.hoisted(() => {
     discount: 0,
     referenceSeconds: 0,
     isApproximate: false,
+    isLearned: false,
   }
 
   return { isUnknown: false, unknown }

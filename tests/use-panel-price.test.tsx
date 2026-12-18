@@ -27,6 +27,7 @@ const estimate: GenerationEstimate = {
   discount: 0.25,
   referenceSeconds: 0,
   isApproximate: false,
+  isLearned: false,
 }
 
 const createCache = () => {

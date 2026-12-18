@@ -116,20 +116,20 @@ afterAll(async () => {
 })
 
 describe('learned image price', () => {
-  it('keeps the SKU formula when it covers the request', async () => {
+  it('keeps the SKU formula when the latest ratio is within ten percent', async () => {
     const preset: ImagePreset = imagePreset('flux-3-1-image')
 
     await seedRecord(
       fluxRecord({
         id: '00000000-0000-4000-8000-000000000201',
         createdAt: '2026-12-13T10:00:00.000Z',
-        actualUsd: 0.02,
+        actualUsd: 0.01,
       }),
     )
 
     const price = await priceImage({ preset, input: fluxInput() })
 
-    expect(price.quote.usd).toBeCloseTo(0.01)
+    expect(price.quote.usd).toBeCloseTo(0.0225)
     expect(price.quote.isLearned).toBe(false)
   })
 

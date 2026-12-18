@@ -11,6 +11,7 @@ import type { ProviderBinding } from '@/core/presets/common/binding'
 import { activeBinding, primaryBinding } from '@/core/presets/common/bindings'
 import { endpointIdFromPresetId } from '@/core/presets/custom'
 import type { VideoPreset } from '@/core/presets/video/types'
+import { calibrationScaleOf, lastVideoCalibrationRatio } from '@/core/pricing/calibration'
 import type { PriceLine } from '@/core/pricing/line-types'
 import { quoteWithFallback } from '@/core/pricing/quote'
 import { quoteVideoWithFallback } from '@/core/pricing/quote-fallback'
@@ -25,7 +26,7 @@ import { ValidationError } from '../errors'
 import { resolveRunPricing } from '../pricing/endpoints'
 import { type LivePricing, loadLivePricing } from '../pricing/live'
 import { getVideoProvider } from '../providers/registry'
-import { getActiveCount } from '../repos/generations'
+import { getActiveCount, listGenerations } from '../repos/generations'
 import { getObjectStore } from '../storage/registry'
 import { findVideoPresetAny, getModelCatalog } from './model-catalog'
 import { loadUploads } from './uploads'
@@ -204,7 +205,7 @@ export async function estimateGeneration(draft: GenerationDraft): Promise<Genera
   const { preset, input, uploads } = draft
 
   const { binding, live } = await estimateSource(preset)
-  const discountPct = discountOf(live)
+  const discountPct = live?.discountPct ?? 0
 
   const pricing = await resolveRunPricing({
     presetId: preset.id,
@@ -224,6 +225,7 @@ export async function estimateGeneration(draft: GenerationDraft): Promise<Genera
   })
 
   const estimate = result.quote
+  const records = await listGenerations()
 
   if (isNil(estimate)) {
     const unknown: GenerationEstimate = {
@@ -234,10 +236,8 @@ export async function estimateGeneration(draft: GenerationDraft): Promise<Genera
       discount: discountPct,
       referenceSeconds,
       isApproximate: false,
-    }
-
-    if (!isNil(result.reason)) {
-      unknown.reason = result.reason
+      isLearned: false,
+      reason: result.reason,
     }
 
     return unknown
@@ -254,14 +254,26 @@ export async function estimateGeneration(draft: GenerationDraft): Promise<Genera
     })
   }
 
+  const scale = calibrationScaleOf(
+    lastVideoCalibrationRatio({
+      preset,
+      input,
+      references: price.references,
+      frameImages: price.frameImages,
+      referenceSeconds,
+      records,
+    }),
+  )
+
   return {
-    estimatedUsd: estimate.total,
-    listUsd: list?.total ?? estimate.total,
-    pricePerSec: estimate.perUnit,
+    estimatedUsd: estimate.total * scale,
+    listUsd: (list?.total ?? estimate.total) * scale,
+    pricePerSec: estimate.perUnit * scale,
     priceSource: estimate.source,
     discount: discountPct,
     referenceSeconds,
     isApproximate: estimate.isApproximate,
+    isLearned: scale !== 1,
   }
 }
 
@@ -284,10 +296,6 @@ async function estimateSource(preset: VideoPreset): Promise<EstimateSource> {
   })
 
   return { binding, live }
-}
-
-function discountOf(live: LivePricing | null): number {
-  return live?.discountPct ?? 0
 }
 
 /** Canonical prompt slots from reference order. */

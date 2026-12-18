@@ -31,6 +31,7 @@ interface GenerateButtonProps {
   listPrice?: number | null
   isPriceVisible?: boolean
   isPriceUnknown?: boolean
+  isLearned?: boolean
 }
 
 const WRAPPER_CLASSES: Record<GenerateButtonVariant, string> = {
@@ -98,6 +99,7 @@ interface HintForToolParams {
   isPriceLoading: boolean
   price: number | null
   isPriceUnknown: boolean
+  isLearned: boolean
 }
 
 function hintForTool(isTool: boolean, params: HintForToolParams) {
@@ -214,13 +216,14 @@ export function GenerateButton(props: GenerateButtonProps) {
     error,
     price,
     isPriceUnknown = false,
+    isLearned = false,
   } = props
 
   const isTool = demo?.tool === true
   const isPriceVisible = props.isPriceVisible !== false
   const toolBarPrimary = toolBarPrimaryAttr(isTool)
 
-  const hint = hintForTool(isTool, { isPriceLoading, price, isPriceUnknown })
+  const hint = hintForTool(isTool, { isPriceLoading, price, isPriceUnknown, isLearned })
   const isWorking = isGenerating || isPriceLoading
 
   const isBlocked = isButtonBlocked({

@@ -106,6 +106,7 @@ export function GeneratorPanel() {
   const {
     price,
     listPrice,
+    isLearned,
     isLoading: isPriceLoading,
   } = usePanelPrice(
     draft.settingsValidation.ok && !draft.isSecretsFailed && !draft.provider.isEndpointChecking,
@@ -120,6 +121,7 @@ export function GeneratorPanel() {
   })
 
   const isPriceVisible = isPriceVisibleFor(draft.entry, price)
+  const learnedHint = isLearned ? 'Based on your last run' : null
 
   const error = panelError({
     validationError: draft.validation.errors[0],
@@ -235,7 +237,7 @@ export function GeneratorPanel() {
           onSubmit={handleSubmit}
           warnings={draft.validation.warnings}
         />
-        <ModelPicker onSelectTool={enterVideoTool} />
+        <ModelPicker priceHint={learnedHint} onSelectTool={enterVideoTool} />
         <SettingsRow />
       </div>
       <div className="px-2 py-3" data-generate-footer="">
@@ -249,6 +251,7 @@ export function GeneratorPanel() {
           price={price}
           listPrice={listPrice}
           isPriceVisible={isPriceVisible}
+          isLearned={isLearned}
         />
       </div>
     </div>

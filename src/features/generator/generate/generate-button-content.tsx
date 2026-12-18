@@ -9,6 +9,7 @@ interface PriceHintParams {
   isPriceLoading: boolean
   price: number | null
   isPriceUnknown?: boolean
+  isLearned?: boolean
 }
 
 interface PriceBlockingParams {
@@ -21,7 +22,7 @@ interface PriceBlockingParams {
  * Why the price is unknown, or null when the button can price the run.
  */
 export function priceHint(params: PriceHintParams): string | null {
-  const { isPriceLoading, price, isPriceUnknown } = params
+  const { isPriceLoading, price, isPriceUnknown, isLearned } = params
 
   if (isPriceLoading) {
     return 'Getting price'
@@ -33,6 +34,10 @@ export function priceHint(params: PriceHintParams): string | null {
 
   if (isNil(price)) {
     return 'Price unavailable'
+  }
+
+  if (isLearned === true) {
+    return 'Based on your last run'
   }
 
   return null

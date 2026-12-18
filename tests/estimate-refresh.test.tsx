@@ -114,6 +114,7 @@ describe('estimate refresh after a settings save', () => {
       discount: 0,
       referenceSeconds: 0,
       isApproximate: false,
+      isLearned: false,
     }
 
     mocks.fetchEstimate.mockRejectedValueOnce(new Error('no key'))
