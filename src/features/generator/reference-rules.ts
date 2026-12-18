@@ -69,9 +69,36 @@ interface AddBlockReasonParams {
 export function addBlockReason(params: AddBlockReasonParams): string | null {
   const { kind, room, preset } = params
 
+  if (kind === 'unknown') {
+    return null
+  }
+
   return referenceBlockReason({
     kind,
     max: preset.references[kind],
     room: room[kind],
+  })
+}
+
+interface UploadBlockReasonParams {
+  kind: MediaKind
+  room: MediaKindCounts
+  preset: VideoPreset
+  isAttached: boolean
+}
+
+/** Why one upload cannot be added, null for unknown kinds or when it has room. */
+export function uploadBlockReason(params: UploadBlockReasonParams): string | null {
+  const { kind, room, preset, isAttached } = params
+
+  if (kind === 'unknown') {
+    return null
+  }
+
+  return referenceBlockReason({
+    kind,
+    max: preset.references[kind],
+    room: room[kind],
+    isAttached,
   })
 }

@@ -30,12 +30,15 @@ export function createReferenceActions(set: GeneratorSetState): ReferenceActions
             continue
           }
 
-          if (counts[item.kind] >= preset.references[item.kind]) {
+          if (item.kind !== 'unknown' && counts[item.kind] >= preset.references[item.kind]) {
             continue
           }
 
           references.push(item.id)
-          counts[item.kind] += 1
+
+          if (item.kind !== 'unknown') {
+            counts[item.kind] += 1
+          }
         }
 
         const duration = clampReferenceDuration({

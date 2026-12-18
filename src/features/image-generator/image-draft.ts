@@ -8,7 +8,6 @@ import { canTakeMask } from '@/core/mask/images'
 import { isCustomPresetId } from '@/core/presets/custom'
 import { findImagePreset } from '@/core/presets/image'
 import type {
-  ImageAspectChoice,
   ImageBackground,
   ImageComplexity,
   ImageOption,
@@ -16,24 +15,11 @@ import type {
   ImageQuality,
 } from '@/core/presets/image/types'
 import { resolveImageReuse } from '@/core/presets/reuse-input'
-import type { ImageGenerationInput, ImageMaskMode } from '@/core/schemas/image-record'
+import type { ImageMaskMode, StoredImageMaskMode } from '@/core/schemas/image-record'
 
+import type { ImageDefaults, ImageDraftValues } from './image-draft-types'
 import { hasMaskDraft, maskModeFromDoc } from './mask-doc'
 import { currentImagePreset, imageReferenceMax } from './preset'
-
-export interface ImageDefaults {
-  count: number
-  aspectRatio: ImageAspectChoice
-  resolution: string | null
-  quality: ImageQuality | null
-  background: ImageBackground | null
-  complexity: ImageComplexity | null
-  seed: number | null
-}
-
-export interface ImageDraftValues extends ImageGenerationInput {
-  maskDoc: MaskDoc | null
-}
 
 interface KeepOptionParams<T extends string> {
   options: readonly ImageOption<T>[] | null
@@ -82,13 +68,13 @@ export function imageDefaults(preset: ImagePreset): ImageDefaults {
  */
 function maskModeOf(
   isCapable: boolean,
-  maskMode: ImageMaskMode | undefined,
+  maskMode: StoredImageMaskMode | undefined,
 ): ImageMaskMode | undefined {
-  if (!isCapable) {
+  if (!isCapable || isNil(maskMode) || maskMode.transport === 'unknown') {
     return undefined
   }
 
-  return maskMode
+  return { ...maskMode, transport: maskMode.transport }
 }
 
 interface ImageOptionFields {
@@ -181,10 +167,7 @@ export function normalizedImageDraft(state: ImageDraftValues): Partial<ImageDraf
     notes.push('References were removed from the mask draft.')
   }
 
-  if (
-    isNil(next.maskPrimaryImageId) &&
-    next.references.length < state.references.length
-  ) {
+  if (isNil(next.maskPrimaryImageId) && next.references.length < state.references.length) {
     const removed = state.references.length - next.references.length
     const suffix = removed === 1 ? '' : 's'
 

@@ -21,18 +21,21 @@ const QUALITY_LABELS = {
   high: 'High',
   xhigh: 'Extra High',
   max: 'Max',
+  unknown: 'Unknown',
 } as const satisfies Record<ImageQuality, string>
 
 const BACKGROUND_LABELS = {
   auto: 'Auto',
   opaque: 'Opaque',
   transparent: 'Transparent',
+  unknown: 'Unknown',
 } as const satisfies Record<ImageBackground, string>
 
 const COMPLEXITY_LABELS = {
   low: 'Low',
   medium: 'Medium',
   high: 'High',
+  unknown: 'Unknown',
 } as const satisfies Record<ImageComplexity, string>
 
 export const imageResolutionOptions = <T extends string>(

@@ -3,7 +3,7 @@
 import { useRef, useState } from 'react'
 import { isNil } from 'lodash-es'
 
-import type { ToolRecord } from '@/core/schemas/tool-record'
+import { type ToolRecord, toolSourceForCreate } from '@/core/schemas/tool-record'
 import { combineMasks } from '@/core/tools/mask/masks'
 import type { ToolAvailabilityEntry } from '@/core/tools/tool-types'
 import { useHistoryVersionStore } from '@/features/shared/history-version-store'
@@ -65,7 +65,7 @@ async function runBuiltin(params: RunBuiltinParams): Promise<ToolRecord | null> 
   const started = await startToolRun({
     role: 'clean_up',
     engine: 'builtin',
-    source,
+    source: toolSourceForCreate(source),
     fromVersionId: target.versionId,
     inputs: { engine, maskId },
     destination: target.destination,
@@ -105,7 +105,7 @@ async function runCustom(params: RunCustomParams): Promise<ToolRecord | null> {
   const record = await startToolRun({
     role: 'inpaint',
     engine: 'custom',
-    source,
+    source: toolSourceForCreate(source),
     fromVersionId: target.versionId,
     inputs: { prompt: CLEAN_UP_PROMPT },
     masks: [maskId],

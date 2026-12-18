@@ -3,12 +3,13 @@ import { z } from 'zod'
 
 import { MASK_FEATHER_MAX_PX, MASK_GROW_MAX_PX } from '../constants'
 import { ModelIdSchema } from '../models/model-schema'
+import { storedEnum } from '../schemas/stored-enum'
 import { BlurFocusSchema, BlurStrengthSchema } from './blur-background'
-import { CleanUpEngineSchema } from './clean-up'
-import { DepthMapToolInputSchema } from './depth-map'
-import { RestoreKindSchema } from './restore'
-import { SmoothMotionModeSchema } from './smooth-motion'
-import type { ToolRole } from './tool-types'
+import { CleanUpEngineSchema, StoredCleanUpEngineSchema } from './clean-up'
+import { DepthMapToolInputSchema, StoredDepthMapToolInputSchema } from './depth-map'
+import { RestoreKindSchema, StoredRestoreKindSchema } from './restore'
+import { SmoothMotionModeSchema, StoredSmoothMotionModeSchema } from './smooth-motion'
+import type { TOOL_ROLES } from './tool-types'
 
 const TOOL_EDGE_MODES = ['soft', 'hard'] as const
 const TOOL_POINT_LABELS = [0, 1] as const
@@ -49,6 +50,10 @@ export const RemoveBackgroundToolInputSchema = z
     modelId: ModelIdSchema.optional(),
   })
   .strict()
+
+const StoredRemoveBackgroundToolInputSchema = RemoveBackgroundToolInputSchema.extend({
+  edge: storedEnum(TOOL_EDGE_MODES),
+})
 
 export type RemoveBackgroundToolInput = z.infer<typeof RemoveBackgroundToolInputSchema>
 
@@ -100,6 +105,20 @@ export const CleanUpToolInputSchema = z
     { message: 'A mask is required', path: ['mask'] },
   )
 
+const StoredCleanUpToolInputSchema = z
+  .object({
+    engine: StoredCleanUpEngineSchema,
+    maskId: z.uuid().optional(),
+    mask: z.string().min(1).optional(),
+  })
+  .strict()
+  .refine(
+    (inputs) => {
+      return !isNil(inputs.maskId) || !isNil(inputs.mask)
+    },
+    { message: 'A mask is required', path: ['mask'] },
+  )
+
 export type CleanUpToolInput = z.infer<typeof CleanUpToolInputSchema>
 
 export const RestoreToolInputSchema = z
@@ -107,6 +126,10 @@ export const RestoreToolInputSchema = z
     kind: RestoreKindSchema,
   })
   .strict()
+
+const StoredRestoreToolInputSchema = RestoreToolInputSchema.extend({
+  kind: StoredRestoreKindSchema,
+})
 
 export const BlurBackgroundToolInputSchema = z
   .object({
@@ -121,6 +144,10 @@ export const SmoothMotionToolInputSchema = z
   })
   .strict()
 
+const StoredSmoothMotionToolInputSchema = SmoothMotionToolInputSchema.extend({
+  mode: StoredSmoothMotionModeSchema,
+})
+
 export const ToolInputsSchema = z.union([
   UpscaleToolInputSchema,
   RemoveBackgroundToolInputSchema,
@@ -134,7 +161,20 @@ export const ToolInputsSchema = z.union([
   DepthMapToolInputSchema,
 ])
 
-export type ToolInputs = z.infer<typeof ToolInputsSchema>
+export const StoredToolInputsSchema = z.union([
+  UpscaleToolInputSchema,
+  StoredRemoveBackgroundToolInputSchema,
+  SegmentToolInputSchema,
+  MaskApplyToolInputSchema,
+  InpaintToolInputSchema,
+  StoredCleanUpToolInputSchema,
+  StoredRestoreToolInputSchema,
+  BlurBackgroundToolInputSchema,
+  StoredSmoothMotionToolInputSchema,
+  StoredDepthMapToolInputSchema,
+])
+
+export type ToolInputs = z.infer<typeof StoredToolInputsSchema>
 
 /**
  * Input schema for one role. Every object is strict, so a mask on an
@@ -155,4 +195,4 @@ export const ToolInputSchemaByRole = {
   smooth_motion: SmoothMotionToolInputSchema,
   depth_map: DepthMapToolInputSchema,
   depth_map_video: DepthMapToolInputSchema,
-} satisfies Record<ToolRole, z.ZodType>
+} satisfies Record<(typeof TOOL_ROLES)[number], z.ZodType>

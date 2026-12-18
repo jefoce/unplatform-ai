@@ -29,6 +29,11 @@ function toolModeStore(kind: MediaKind) {
  */
 export async function openToolForModel(params: OpenToolForModelParams): Promise<boolean> {
   const { presetId, kind } = params
+
+  if (kind === 'unknown') {
+    return false
+  }
+
   const entries = await availableTools({ kind })
 
   const entry = entries.find((candidate) => {

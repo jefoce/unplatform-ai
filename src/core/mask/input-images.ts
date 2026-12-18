@@ -15,21 +15,24 @@ interface MaskTransportOfParams {
  */
 export function maskTransportOf(params: MaskTransportOfParams): MaskTransport {
   const { preset, input } = params
+  const stored = input.maskMode?.transport
+
+  if (!isNil(stored) && stored !== 'unknown') {
+    return stored
+  }
+
   const { maskMax, maskPrompts: hasMaskPrompts, maskTransport } = preset
   const areaCount = input.maskMode?.regions.length ?? 0
 
-  return (
-    input.maskMode?.transport ??
-    maskTransportFor({
-      maskMax,
-      maskPrompts: hasMaskPrompts,
-      apiTransport: maskTransport,
-      // The upai 1 protocol has no per-area flag. Our mask wire carries the
-      // prompt per mask, so a model that declares mask prompts speaks it.
-      hasMasksV2Feature: hasMaskPrompts,
-      areaCount,
-    })
-  )
+  return maskTransportFor({
+    maskMax,
+    maskPrompts: hasMaskPrompts,
+    apiTransport: maskTransport,
+    // The upai 1 protocol has no per-area flag. Our mask wire carries the
+    // prompt per mask, so a model that declares mask prompts speaks it.
+    hasMasksV2Feature: hasMaskPrompts,
+    areaCount,
+  })
 }
 
 export function maskReferenceIdsOf(input: ImageGenerationInput, preset: ImagePreset): string[] {

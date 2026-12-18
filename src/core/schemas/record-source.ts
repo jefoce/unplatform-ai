@@ -1,9 +1,10 @@
 import { z } from 'zod'
 
 import { PROVIDER_KIND_IDS } from '../providers/types'
+import { storedEnum } from './stored-enum'
 
 export const RecordSourceSchema = z.object({
-  kind: z.enum(PROVIDER_KIND_IDS),
+  kind: storedEnum(PROVIDER_KIND_IDS),
   instanceId: z.string(),
   badge: z.string().nullable(),
   presetTitle: z.string(),

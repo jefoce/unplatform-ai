@@ -3,6 +3,7 @@
 import { type ReactNode, type RefObject } from 'react'
 import { isNil } from 'lodash-es'
 
+import { isOneOf } from '@/core/guards'
 import type { ProviderDescriptor, StorageProviderDescriptor } from '@/core/providers/types'
 import type { SecretName } from '@/core/secret-names'
 import type { SecretKeyStatus } from '@/core/types'
@@ -10,7 +11,7 @@ import { Button } from '@/ui/Button'
 
 import { ProviderLinkButton } from './ProviderLinkButton'
 import { SecretFields } from './SecretFields'
-import type { SettingsSection } from './settings-store'
+import { SETTINGS_SECTION_IDS, type SettingsSection } from './settings-store'
 import { TestMessageLine } from './TestMessageLine'
 import type { TestMessage } from './use-secrets'
 import type { SecretChange } from './use-settings-draft'
@@ -48,6 +49,10 @@ export function SecretSection(props: SecretSectionProps) {
   } = props
 
   const handleTest = () => {
+    if (!isOneOf(SETTINGS_SECTION_IDS, descriptor.id)) {
+      return
+    }
+
     props.onTest(descriptor.id)
   }
 

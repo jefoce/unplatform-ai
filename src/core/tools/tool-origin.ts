@@ -1,5 +1,6 @@
 import { z } from 'zod'
 
+import { storedEnum } from '../schemas/stored-enum'
 import { TOOL_KINDS } from './tool-kind'
 
 export const TOOL_DESTINATIONS = ['version', 'new-item'] as const
@@ -11,6 +12,6 @@ export type ToolDestination = (typeof TOOL_DESTINATIONS)[number]
  */
 export const ToolOriginSchema = z.object({
   kind: z.literal('tool'),
-  tool: z.enum(TOOL_KINDS),
+  tool: storedEnum(TOOL_KINDS),
   options: z.record(z.string(), z.union([z.string(), z.number()])),
 })

@@ -5,6 +5,7 @@ import { isEmpty } from 'lodash-es'
 
 import { REMOTE_MAX_GB } from '@/core/constants'
 import { PROVIDERS, STORAGE_PROVIDERS } from '@/core/providers/registry'
+import type { ProviderKindId } from '@/core/providers/types'
 import type { CreditsInfo, SecretStatus } from '@/core/types'
 import { type RemoteStatus, useRemoteStatusData } from '@/lib/api/remote'
 import { formatBytes } from '@/lib/format'
@@ -27,6 +28,18 @@ interface SettingsBodyProps {
   sectionRefs: Record<SettingsSection, RefObject<HTMLElement | null>>
   appSection: ReactNode
 }
+
+function sectionOfProvider(id: ProviderKindId): SettingsSection {
+  if (id === 'unknown') {
+    return 'openrouter'
+  }
+
+  return id
+}
+
+const PROVIDER_SECTIONS = PROVIDERS.map((descriptor) => {
+  return { descriptor, section: sectionOfProvider(descriptor.id) }
+})
 
 function storedNote(remote: RemoteStatus | undefined): string | undefined {
   if (remote?.configured !== true) {
@@ -73,19 +86,19 @@ export function SettingsBody(props: SettingsBodyProps) {
 
   return (
     <>
-      {PROVIDERS.map((descriptor) => {
+      {PROVIDER_SECTIONS.map((entry) => {
         return (
           <SecretSection
-            key={descriptor.id}
-            sectionRef={sectionRefs[descriptor.id]}
-            descriptor={descriptor}
+            key={entry.descriptor.id}
+            sectionRef={sectionRefs[entry.section]}
+            descriptor={entry.descriptor}
             keys={status.keys}
             values={edits}
             onChange={handleFieldChange}
-            ready={ready[descriptor.id]}
-            testing={testing === descriptor.id}
-            result={results[descriptor.id]}
-            hint={descriptor.id === 'openrouter' && <KeyLimitHint credits={credits} />}
+            ready={ready[entry.section]}
+            testing={testing === entry.section}
+            result={results[entry.section]}
+            hint={entry.descriptor.id === 'openrouter' && <KeyLimitHint credits={credits} />}
             onTest={handleTest}
           />
         )

@@ -50,6 +50,7 @@ export function mapReferenceLabels(params: MapReferenceLabelsParams): MappedRefe
     image: refLabel,
     video: refLabel,
     audio: refLabel,
+    unknown: refLabel,
   }
 
   if (!isNil(base.warning)) {

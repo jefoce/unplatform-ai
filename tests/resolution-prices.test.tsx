@@ -101,7 +101,7 @@ beforeEach(() => {
   useGeneratorStore.setState({
     presetId: 'wan-3.0',
     tab: 'frames',
-    prompts: { frames: '', references: '' },
+    prompts: { frames: '', references: '', unknown: '' },
     audio: true,
     duration: 5,
     aspectRatio: '16:9',

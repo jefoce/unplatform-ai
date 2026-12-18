@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import type { ToolCreateBody } from '@/core/api/tools'
 import type { ToolRecord } from '@/core/schemas/tool-record'
-import type { ToolInputs } from '@/core/tools/tool-inputs'
+import { type ToolInputs, ToolInputsSchema } from '@/core/tools/tool-inputs'
 import type { ToolStatus } from '@/core/tools/tool-types'
 import { activeRunRecordOf } from '@/features/tools/tool-run-guard'
 import type { ToolRunEntry, ToolRunMeta } from '@/features/tools/tool-run-types'
@@ -15,7 +15,7 @@ function body(inputs: ToolInputs): ToolCreateBody {
     engine: 'builtin',
     source: SOURCE,
     fromVersionId: 'version-one',
-    inputs,
+    inputs: ToolInputsSchema.parse(inputs),
   }
 }
 

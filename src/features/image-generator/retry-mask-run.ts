@@ -1,5 +1,6 @@
 'use client'
 
+import { knownImageInput } from '@/core/schemas/image-record'
 import { newIdempotencyKey } from '@/lib/api/idempotency'
 import { createImage, deleteImageRecord, getImage } from '@/lib/api/images'
 import { refreshImages } from '@/lib/image-feed-refresh'
@@ -15,7 +16,7 @@ async function retryMaskRun(recordId: string): Promise<void> {
 
   useMaskRunStore.getState().remove(recordId)
 
-  const created = await createImage(failed.input, newIdempotencyKey())
+  const created = await createImage(knownImageInput(failed.input), newIdempotencyKey())
 
   watchMaskRun(created)
   await refreshImages()

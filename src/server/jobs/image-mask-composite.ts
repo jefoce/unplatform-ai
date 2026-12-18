@@ -5,6 +5,7 @@ import path from 'node:path'
 import { isNil } from 'lodash-es'
 
 import { isNonEmptyString } from '@/core/guards'
+import { knownMaskFrame } from '@/core/mask/frame'
 import type { ImageRecord, MaskDebug } from '@/core/schemas/image-record'
 import { validateMaskInput } from '@/core/validation/mask'
 
@@ -74,7 +75,7 @@ export async function compositeFor(params: CompositeForParams): Promise<Buffer> 
     masks,
     featherPx,
     isGuide: record.input.maskMode?.transport === 'guide',
-    frame: record.input.maskFrame,
+    frame: knownMaskFrame(record.input.maskFrame),
     aspect: record.input.aspectRatio,
     guard: true,
     onMaskDebug,
@@ -182,7 +183,7 @@ async function recordAlignmentFailure(params: AlignmentFailureParams): Promise<v
     generationId: record.id,
     sourceVersionId: sourceVersionIdOf(record),
     fullOutput: bytes,
-    frame: record.input.maskFrame,
+    frame: knownMaskFrame(record.input.maskFrame),
     width: source.width,
     height: source.height,
     error: MASK_FRAMING_MESSAGE,
@@ -292,7 +293,7 @@ export async function maskComposite(
       masks: masks.map((mask) => {
         return mask.png
       }),
-      frame: record.input.maskFrame,
+      frame: knownMaskFrame(record.input.maskFrame),
       width: source.width,
       height: source.height,
     })

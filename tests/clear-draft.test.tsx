@@ -109,7 +109,7 @@ describe('video draft clearing', () => {
   it('clears the frames prompt and slots, keeps the settings, and undoes', () => {
     useGeneratorStore.setState({
       tab: 'frames',
-      prompts: { frames: 'frames prompt', references: 'references prompt' },
+      prompts: { frames: 'frames prompt', references: 'references prompt', unknown: '' },
       frames: { start: 'start-1', end: 'end-1' },
       references: ['keep-ref'],
       uploadsById: uploadsOf(upload('start-1', 'image'), upload('end-1', 'image')),
@@ -159,7 +159,7 @@ describe('video draft clearing', () => {
   it('clears the references prompt and ids, keeps the settings, and undoes', () => {
     useGeneratorStore.setState({
       tab: 'references',
-      prompts: { frames: 'frames prompt', references: 'references prompt' },
+      prompts: { frames: 'frames prompt', references: 'references prompt', unknown: '' },
       frames: { start: 'start-1', end: 'end-1' },
       references: ['ref-1'],
       uploadsById: uploadsOf(upload('ref-1', 'image')),
@@ -226,7 +226,7 @@ describe('video draft clearing', () => {
   it('keeps the prompt and inputs after a submit in both tabs', async () => {
     useGeneratorStore.setState({
       tab: 'frames',
-      prompts: { frames: 'frames prompt', references: 'references prompt' },
+      prompts: { frames: 'frames prompt', references: 'references prompt', unknown: '' },
       frames: { start: 'start-1', end: 'end-1' },
       references: ['ref-1'],
     })

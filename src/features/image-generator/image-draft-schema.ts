@@ -2,9 +2,9 @@ import { z } from 'zod'
 
 import { type MaskDoc, MaskDocSchema } from '@/core/mask/areas'
 import { PRESET_ICONS } from '@/core/presets/common/icon'
-import { ImageInputSchema } from '@/core/schemas/image-record'
+import { StoredImageInputSchema } from '@/core/schemas/image-record'
 
-export const ImageDraftSchema = ImageInputSchema.omit({ maskRefIds: true }).extend({
+export const ImageDraftSchema = StoredImageInputSchema.omit({ maskRefIds: true }).extend({
   maskPrimaryImageId: z.string().nullable().default(null),
   maskDoc: MaskDocSchema.nullable().default(null),
   modelTitle: z.string().nullable().default(null),

@@ -3,7 +3,7 @@ import { isNil, sumBy } from 'lodash-es'
 import type { UploadsById } from '../api/uploads'
 import { maxDurationFor } from '../duration-limits'
 import { KIND_TITLE } from '../media/media-kinds'
-import { MEDIA_KINDS, type MediaKind, type MediaKindCounts } from '../media/media-types'
+import { MEDIA_KINDS, type MediaKindCounts } from '../media/media-types'
 import { primaryBinding } from '../presets/common/bindings'
 import type { VideoPreset } from '../presets/video/types'
 import { missingSlots, referenceSlots } from '../prompt-tokens'
@@ -20,7 +20,7 @@ import {
 import { checkReferenceLimits, seconds } from './media'
 import { missingReferenceText } from './references'
 
-const REMOTE_REF_KINDS: readonly MediaKind[] = ['video', 'audio']
+const REMOTE_REF_KINDS = ['video', 'audio'] as const
 
 interface CheckRefDurationsParams {
   kind: 'video' | 'audio'
@@ -306,7 +306,8 @@ export function validateReferences(params: ValidateWithContextParams): Reference
   checkMaxInputPlusOutput({ input, uploads, preset, videos, videoTotal, errors })
 
   for (const slot of missingSlots(input.prompt, counts)) {
-    const text = issueText({ type: 'missing-slot', slot, attached: counts[slot.kind] })
+    const attached = slot.kind === 'unknown' ? 0 : counts[slot.kind]
+    const text = issueText({ type: 'missing-slot', slot, attached })
 
     errors.push(text)
     mentions.push(text)

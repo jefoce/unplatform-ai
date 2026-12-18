@@ -1,9 +1,13 @@
 import { isNil } from 'lodash-es'
 import { z } from 'zod'
 
+import { storedEnum } from '../schemas/stored-enum'
+
 export const RESTORE_KINDS = ['faces', 'denoise', 'colorize'] as const
 
 export const RestoreKindSchema = z.enum(RESTORE_KINDS)
+
+export const StoredRestoreKindSchema = storedEnum(RESTORE_KINDS)
 
 export type RestoreKind = (typeof RESTORE_KINDS)[number]
 
@@ -76,7 +80,11 @@ function restoreKindForModels(modelIds: readonly string[]): RestoreKind | null {
 /**
  * Plain label of one Restore option.
  */
-export function restoreKindLabel(kind: RestoreKind): string {
+export function restoreKindLabel(kind: RestoreKind | 'unknown'): string {
+  if (kind === 'unknown') {
+    return 'Unknown'
+  }
+
   return RESTORE_TITLES[kind]
 }
 

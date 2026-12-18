@@ -39,6 +39,10 @@ export function toolLabelForRole(role: ToolRole): string {
   const kind = toolKindForRole(role)
 
   if (isNil(kind)) {
+    if (role === 'unknown') {
+      return 'Tool'
+    }
+
     return role
   }
 

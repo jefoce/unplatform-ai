@@ -82,7 +82,7 @@ beforeEach(() => {
   mocks.createGeneration.mockResolvedValue(record('generated'))
   mocks.createImage.mockResolvedValue({})
   useGeneratorStore.getState().reset()
-  useGeneratorStore.setState({ prompts: { frames: 'a cat', references: '' } })
+  useGeneratorStore.setState({ prompts: { frames: 'a cat', references: '', unknown: '' } })
   useImageGeneratorStore.setState({ prompt: 'a cat' })
 })
 

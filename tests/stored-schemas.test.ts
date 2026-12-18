@@ -47,27 +47,39 @@ describe('stored schemas', () => {
     }
   })
 
-  it('parses an upload item', async () => {
-    expect(UploadItemSchema.safeParse(await loadJson('uploads/item.json')).success).toBe(true)
-  })
-
-  it('parses the folders file', async () => {
-    expect(FoldersFileSchema.safeParse(await loadJson('folders/folders.json')).success).toBe(true)
-  })
-
-  it('rejects a record with an unknown status', async () => {
+  it('keeps a future generation status as unknown', async () => {
     const raw = await loadJson('records/completed.json')
 
     if (!isRecord(raw)) {
       throw new Error('completed fixture must be an object')
     }
 
-    const parsed = GenerationRecordSchema.safeParse({ ...raw, status: 'paused' })
+    const parsed = GenerationRecordSchema.parse({ ...raw, status: 'paused' })
+
+    expect(parsed.status).toBe('unknown')
+  })
+
+  it('still rejects a non-string stored status', async () => {
+    const raw = await loadJson('records/completed.json')
+
+    if (!isRecord(raw)) {
+      throw new Error('completed fixture must be an object')
+    }
+
+    const parsed = GenerationRecordSchema.safeParse({ ...raw, status: 42 })
 
     expect(parsed.success).toBe(false)
 
     if (!parsed.success) {
       expect(parsed.error.issues[0]?.path).toEqual(['status'])
     }
+  })
+
+  it('parses an upload item', async () => {
+    expect(UploadItemSchema.safeParse(await loadJson('uploads/item.json')).success).toBe(true)
+  })
+
+  it('parses the folders file', async () => {
+    expect(FoldersFileSchema.safeParse(await loadJson('folders/folders.json')).success).toBe(true)
   })
 })

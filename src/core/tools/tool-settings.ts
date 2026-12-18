@@ -4,7 +4,7 @@ import type { PixelSize } from '../media/geometry'
 import { builtinModelName, builtinModelTier } from '../models/model-names'
 import { defaultModelIdForToolRole, modelTierLabel } from '../models/model-types'
 import type { CleanUpEngine } from './clean-up'
-import { DEPTH_MAP_DETAIL_LABELS, type DepthMapDetail } from './depth-map'
+import { DEPTH_MAP_DETAIL_LABELS } from './depth-map'
 import { restoreKindLabel } from './restore'
 import type { SmoothMotionMode } from './smooth-motion'
 import { toolLabelForRole } from './tool-catalog'
@@ -59,7 +59,11 @@ export function toolModelIdOf(inputs: ToolInputs): string | null {
   return inputs.modelId
 }
 
-function cleanUpEngineLabel(engine: CleanUpEngine): string {
+function cleanUpEngineLabel(engine: CleanUpEngine | 'unknown'): string {
+  if (engine === 'unknown') {
+    return 'Unknown'
+  }
+
   if (isString(engine)) {
     if (engine === 'fast') {
       return 'Fast'
@@ -128,6 +132,10 @@ export function toolEngineLine(params: ToolEngineParams): ToolEngineLine {
   const { engine, endpointId } = params
   const model = resolveModelLabel(params)
 
+  if (engine === 'unknown') {
+    return { engine: 'Unknown', model, endpoint: null }
+  }
+
   if (engine === 'custom') {
     return { engine: 'ComfyUI', model, endpoint: endpointId }
   }
@@ -139,7 +147,11 @@ function modelChips(params: ToolSettingsParams): ToolSettingChip[] {
   return [{ key: 'model', label: resolveModelLabel(params) }]
 }
 
-function smoothFactorLabel(mode: SmoothMotionMode): string {
+function smoothFactorLabel(mode: SmoothMotionMode | 'unknown'): string {
+  if (mode === 'unknown') {
+    return 'Unknown'
+  }
+
   if (mode === 'slow') {
     return 'Slow'
   }
@@ -164,7 +176,7 @@ function upscaleChips(params: ToolSettingsParams): ToolSettingChip[] {
   return chips
 }
 
-function smoothChips(mode: SmoothMotionMode, fps: number | null): ToolSettingChip[] {
+function smoothChips(mode: SmoothMotionMode | 'unknown', fps: number | null): ToolSettingChip[] {
   const chips: ToolSettingChip[] = [{ key: 'factor', label: smoothFactorLabel(mode) }]
 
   if (!isNil(fps)) {
@@ -207,12 +219,14 @@ function depthMapChips(params: ToolSettingsParams): ToolSettingChip[] {
     return []
   }
 
-  const detail: DepthMapDetail = params.inputs.detail
+  const detail =
+    params.inputs.detail === 'unknown' ? 'Unknown' : DEPTH_MAP_DETAIL_LABELS[params.inputs.detail]
+
   const isNearDark = params.inputs.invert
   const invertLabel = isNearDark ? 'Near dark' : 'Near bright'
 
   return [
-    { key: 'detail', label: DEPTH_MAP_DETAIL_LABELS[detail] },
+    { key: 'detail', label: detail },
     { key: 'invert', label: invertLabel },
   ]
 }
@@ -230,6 +244,10 @@ function maskChips(params: ToolSettingsParams): ToolSettingChip[] {
 
 type ChipBuilder = (params: ToolSettingsParams) => ToolSettingChip[]
 
+function unknownChips(): ToolSettingChip[] {
+  return []
+}
+
 const CHIP_BUILDERS: Record<ToolRole, ChipBuilder> = {
   upscale: upscaleChips,
   upscale_video: upscaleChips,
@@ -245,6 +263,7 @@ const CHIP_BUILDERS: Record<ToolRole, ChipBuilder> = {
   segment: modelChips,
   mask_apply: maskChips,
   inpaint: engineChips,
+  unknown: unknownChips,
 }
 
 /**

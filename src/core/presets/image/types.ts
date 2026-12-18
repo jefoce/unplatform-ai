@@ -55,13 +55,13 @@ export type ImageAspectRatio = (typeof IMAGE_ASPECT_RATIOS)[number]
 export type ImageAspectChoice = string
 
 export const IMAGE_QUALITIES = ['auto', 'low', 'medium', 'high', 'xhigh', 'max'] as const
-export type ImageQuality = (typeof IMAGE_QUALITIES)[number]
+export type ImageQuality = (typeof IMAGE_QUALITIES)[number] | 'unknown'
 
 export const IMAGE_BACKGROUNDS = ['auto', 'opaque', 'transparent'] as const
-export type ImageBackground = (typeof IMAGE_BACKGROUNDS)[number]
+export type ImageBackground = (typeof IMAGE_BACKGROUNDS)[number] | 'unknown'
 
 export const IMAGE_COMPLEXITIES = ['low', 'medium', 'high'] as const
-export type ImageComplexity = (typeof IMAGE_COMPLEXITIES)[number]
+export type ImageComplexity = (typeof IMAGE_COMPLEXITIES)[number] | 'unknown'
 
 export const IMAGE_FAMILIES = ['gemini', 'openai', 'seedream', 'flux', 'minimax', 'custom'] as const
 export type ImageFamily = (typeof IMAGE_FAMILIES)[number]

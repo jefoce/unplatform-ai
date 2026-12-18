@@ -102,7 +102,7 @@ function seedVideoDraft(): void {
   useGeneratorStore.setState({
     presetId: CHANGED_VIDEO.id,
     tab: 'references',
-    prompts: { frames: '', references: 'a cat' },
+    prompts: { frames: '', references: 'a cat', unknown: '' },
     audio: false,
     duration: CHANGED_VIDEO.duration.default,
     aspectRatio: '9:16',

@@ -35,7 +35,7 @@ export function defaults(): GeneratorDraft {
   return {
     presetId: preset.id,
     tab: 'frames',
-    prompts: { frames: '', references: '' },
+    prompts: { frames: '', references: '', unknown: '' },
     audio: preset.audio.default,
     duration: preset.duration.default,
     aspectRatio: preset.defaultAspectRatio,

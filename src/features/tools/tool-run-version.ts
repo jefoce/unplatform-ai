@@ -33,6 +33,10 @@ const ROLE_VERSION_TOOL_IDS: Partial<Record<ToolRole, string>> = {
 }
 
 function versionToolIdOf(record: ToolRecord): string | null {
+  if (record.role === 'unknown') {
+    return null
+  }
+
   return ROLE_VERSION_TOOL_IDS[record.role] ?? null
 }
 

@@ -220,6 +220,10 @@ function trimReferences(params: TrimReferencesParams): TrimReferencesResult {
       return true
     } // unknown until uploads load, decided later
 
+    if (kind === 'unknown') {
+      return true
+    }
+
     if (counts[kind] < preset.references[kind]) {
       counts[kind] += 1
 

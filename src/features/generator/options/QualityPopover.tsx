@@ -9,7 +9,10 @@ import type { VideoQuality } from '@/core/presets/video/types'
 import { useGeneratorStore } from '../store/store'
 import { SettingsOptionPopover } from './SettingsOptionPopover'
 
-const QUALITY_LABELS = { low: 'Low', high: 'High' } satisfies Record<VideoQuality, string>
+const QUALITY_LABELS = { low: 'Low', high: 'High', unknown: 'Unknown' } satisfies Record<
+  VideoQuality,
+  string
+>
 
 /**
  * Quality control for presets that list quality levels. Hidden otherwise.

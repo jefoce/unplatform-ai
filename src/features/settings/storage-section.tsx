@@ -81,6 +81,11 @@ export function StorageSection(props: StorageSectionProps) {
         })}
       </div>
       {!isNil(scan) && <StorageSummary scan={scan} remote={remote} />}
+      {!isNil(scan) && (scan.unreadableRecords ?? 0) > 0 && (
+        <p className="text-xxs text-fg-3" data-storage-unreadable="">
+          {`${scan.unreadableRecords} records could not be read`}
+        </p>
+      )}
       <DownloadDialog
         model={selected ?? null}
         isOpen={!isNil(selected)}

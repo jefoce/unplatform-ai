@@ -17,6 +17,17 @@ export const PROVIDERS: readonly ProviderDescriptor[] = [OPENROUTER_DESCRIPTOR]
 export const STORAGE_PROVIDERS: readonly StorageProviderDescriptor[] = [R2_DESCRIPTOR]
 
 export function providerDescriptor(id: ProviderKindId): ProviderDescriptor {
+  if (id === 'unknown') {
+    return {
+      id,
+      label: 'Unknown',
+      fields: [],
+      requiredSecrets: [],
+      links: [],
+      httpRules: {},
+    }
+  }
+
   if (id === 'custom') {
     return CUSTOM_DESCRIPTOR
   }

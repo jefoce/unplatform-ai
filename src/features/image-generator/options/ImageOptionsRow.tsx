@@ -23,6 +23,7 @@ const BACKGROUND_ICONS: Record<ImageBackground, ReactNode> = {
   auto: <Wand2 size={14} aria-hidden />,
   opaque: <Square size={14} aria-hidden />,
   transparent: <SquareDashed size={14} aria-hidden />,
+  unknown: <Square size={14} aria-hidden />,
 }
 
 function valuesOf<T extends string>(options: readonly ImageOption<T>[]): T[] {

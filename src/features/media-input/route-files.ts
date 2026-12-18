@@ -59,7 +59,9 @@ function addToReferences(items: UploadItem[]): void {
       continue
     }
 
-    room[item.kind] -= 1
+    if (item.kind !== 'unknown') {
+      room[item.kind] -= 1
+    }
   }
 
   state.addReferences(items)

@@ -19,7 +19,13 @@ function stageChanges(labels: string[]): string[] {
 export function videoLabels(records: GenerationRecord[]): string[] {
   return stageChanges(
     records.map((record) => {
-      return STATUS_HELP[statusHelpKey(record)].label
+      const key = statusHelpKey(record)
+
+      if (key === 'unknown') {
+        return 'Unknown'
+      }
+
+      return STATUS_HELP[key].label
     }),
   )
 }

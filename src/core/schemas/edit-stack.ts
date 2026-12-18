@@ -1,6 +1,7 @@
 import { z } from 'zod'
 
 import { EDIT_VERSION_STATUSES } from '../edits/edit-stack-types'
+import { storedEnum } from './stored-enum'
 
 const EditVersionSchema = z.object({
   id: z.string().min(1),
@@ -20,7 +21,7 @@ const EditVersionSchema = z.object({
   generationId: z.string().min(1).optional(),
   label: z.string().min(1),
   createdAt: z.string(),
-  status: z.enum(EDIT_VERSION_STATUSES),
+  status: storedEnum(EDIT_VERSION_STATUSES),
   error: z.string().optional(),
   hidden: z.boolean().optional(),
 })

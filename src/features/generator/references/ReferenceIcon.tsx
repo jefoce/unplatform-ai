@@ -8,6 +8,7 @@ const ICONS = {
   image: ImageIcon,
   video: Video,
   audio: Music,
+  unknown: ImageIcon,
 }
 
 interface ReferenceIconProps {

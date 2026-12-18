@@ -49,7 +49,7 @@ export function useVideoToolBar(): VideoToolBar {
     }
 
     const kind = toolKind
-    const engine = source?.engine ?? 'builtin'
+    const engine = source?.engine === 'custom' ? 'custom' : 'builtin'
     const runInputs = toolInputsWithSource(inputs, source)
     const extraValues = useVideoToolModeStore.getState().optionValuesBySource[toolEngineKey(source)]
     const toolOptions = buildToolOptions({ kind, source, inputs: runInputs, extraValues })

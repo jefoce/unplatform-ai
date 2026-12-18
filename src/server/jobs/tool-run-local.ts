@@ -23,7 +23,7 @@ import { runDemoTool } from './tool-demo'
 import { limiter } from './tool-local-task'
 import type { ToolOutcome } from './tool-queue-types'
 import { completeSaving, removeRunArtifacts } from './tool-reconcile'
-import { LOCAL_TOOL_RUNNERS } from './tool-registry'
+import { localRunnerFor } from './tool-registry'
 import { runTempDir, runTempDirPath } from './tool-run-outputs'
 import { writeRunOutputs } from './tool-run-store'
 import {
@@ -181,7 +181,13 @@ async function runToolOutputs(record: ToolRecord, signal: AbortSignal): Promise<
     }
   }
 
-  return LOCAL_TOOL_RUNNERS[record.role]({ id: record.id, signal })
+  const runner = localRunnerFor(record.role)
+
+  if (isNil(runner)) {
+    throw new Error('The tool role is not supported')
+  }
+
+  return runner({ id: record.id, signal })
 }
 
 async function runLoaded(id: string, signal: AbortSignal): Promise<ToolOutcome> {

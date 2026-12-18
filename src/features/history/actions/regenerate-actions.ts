@@ -10,6 +10,7 @@ import { findImagePreset } from '@/core/presets/image'
 import { reuseInputFor } from '@/core/presets/reuse-input'
 import { reuseModelNotice } from '@/core/presets/reuse-notice'
 import type { GenerationRecord } from '@/core/schemas/generation-record'
+import { knownImageInput } from '@/core/schemas/image-record'
 import { useGeneratorStore } from '@/features/generator/store/store'
 import { watchMaskRun } from '@/features/image-generator/mask-runs'
 import { useImageGeneratorStore } from '@/features/image-generator/store'
@@ -172,7 +173,7 @@ export async function regenerateItem(item: HistoryItem): Promise<void> {
       input = { ...input, seed: null }
     }
 
-    const created = await createImage(input, newIdempotencyKey())
+    const created = await createImage(knownImageInput(input), newIdempotencyKey())
 
     watchMaskRun(created)
     await Promise.all([refreshImages(), refreshCredits(true)])

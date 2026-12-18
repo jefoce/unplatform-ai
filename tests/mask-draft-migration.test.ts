@@ -2,7 +2,11 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import type { MaskDoc } from '@/core/mask/areas'
-import { type ImageDraftValues, imageOptionChangeNotes, normalizedImageDraft } from '@/features/image-generator/image-draft'
+import {
+  imageOptionChangeNotes,
+  normalizedImageDraft,
+} from '@/features/image-generator/image-draft'
+import type { ImageDraftValues } from '@/features/image-generator/image-draft-types'
 
 import { GEMINI_25_FLASH_IMAGE } from '../src/core/presets/image/gemini/gemini-2.5-flash-image'
 import { GEMINI_NANO_BANANA_21 } from '../src/core/presets/image/gemini/gemini-nano-banana-2.1'

@@ -180,7 +180,9 @@ const mentionProblems = (input: ImageGenerationInput): ValidationIssue[] => {
   const counts: MediaKindCounts = { image: imageReferenceCount(input), video: 0, audio: 0 }
 
   return missingSlots(input.prompt, counts).map((slot) => {
-    return { type: 'missing-slot', slot, attached: counts[slot.kind] }
+    const attached = slot.kind === 'unknown' ? 0 : counts[slot.kind]
+
+    return { type: 'missing-slot', slot, attached }
   })
 }
 

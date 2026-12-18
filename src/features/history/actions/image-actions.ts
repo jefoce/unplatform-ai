@@ -8,7 +8,7 @@ import { isCustomPresetId } from '@/core/presets/custom'
 import { reuseInputFor } from '@/core/presets/reuse-input'
 import { reuseModelNotice } from '@/core/presets/reuse-notice'
 import { snapshotTitle } from '@/core/record-source'
-import type { ImageGenerationInput } from '@/core/schemas/image-record'
+import { type ImageGenerationInput, knownImageMaskMode } from '@/core/schemas/image-record'
 import type { UploadItem } from '@/core/schemas/upload-item'
 import { rememberPresetTitle } from '@/features/generator/model/preset-title'
 import { dropDeletedMaskLinks } from '@/features/image-generator/drop-deleted-links'
@@ -182,7 +182,7 @@ function restoreMaskState(params: RestoreMaskStateParams): void {
     prompt: input.prompt,
     masks: input.masks ?? [],
     uploads,
-    maskMode: input.maskMode,
+    maskMode: knownImageMaskMode(input.maskMode),
   })
 }
 

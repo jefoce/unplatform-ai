@@ -2,6 +2,7 @@ import { isNil } from 'lodash-es'
 import { z } from 'zod'
 
 import { parseAspect, type PixelSize } from '../media/geometry'
+import { storedEnum } from '../schemas/stored-enum'
 
 const MASK_FRAME_MODES = ['full-frame', 'area-crop'] as const
 
@@ -31,6 +32,23 @@ export const MaskFrameSchema = z.object({
 })
 
 export type MaskFrame = z.infer<typeof MaskFrameSchema>
+
+export const StoredMaskFrameSchema = MaskFrameSchema.extend({
+  mode: storedEnum(MASK_FRAME_MODES),
+})
+
+export type StoredMaskFrame = z.infer<typeof StoredMaskFrameSchema>
+
+/**
+ * Strict frame from a stored record, dropping a future enum mode.
+ */
+export function knownMaskFrame(frame: StoredMaskFrame | undefined): MaskFrame | undefined {
+  if (isNil(frame) || frame.mode === 'unknown') {
+    return undefined
+  }
+
+  return { ...frame, mode: frame.mode }
+}
 
 interface FullFrameParams {
   source: PixelSize

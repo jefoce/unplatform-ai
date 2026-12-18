@@ -72,7 +72,7 @@ async function readSourceVersion(params: SourceVersionParams): Promise<SourceVer
   }
 
   const sourceRecordId = record.source.recordId
-  const kind = record.source.recordKind
+  const kind = record.source.recordKind === 'video' ? 'video' : 'image'
 
   return withLock(sourceRecordId, async () => {
     const stack = await readEditStack(sourceRecordId)
@@ -140,7 +140,7 @@ async function remoteVersion(params: RemoteVersionParams): Promise<SourceVersion
   }
 
   const sourceRecordId = record.source.recordId
-  const sourceKind = record.source.recordKind
+  const sourceKind = record.source.recordKind === 'video' ? 'video' : 'image'
   const fromVersionId = record.fromVersionId ?? null
   let source: SourceImage | SourceVideo
 

@@ -52,6 +52,10 @@ function referenceCanAdd(item: PickerCandidate): string | null {
     uploadsById: state.uploadsById,
   })
 
+  if (item.kind === 'unknown') {
+    return null
+  }
+
   return referenceBlockReason({
     kind: item.kind,
     max: preset.references[item.kind],

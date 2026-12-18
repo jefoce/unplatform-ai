@@ -138,7 +138,10 @@ export function useToolInputDisplay(input: ToolModeInput | null): ToolInputDispl
 
   if (isRecord) {
     recordId = source.recordId
-    recordKind = source.recordKind
+
+    if (source.recordKind !== 'unknown') {
+      recordKind = source.recordKind
+    }
   } else if (!isNil(input)) {
     recordId = input.recordId
   }

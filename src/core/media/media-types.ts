@@ -3,7 +3,7 @@ import type { PixelSize } from './geometry'
 
 export const MEDIA_KINDS = ['image', 'video', 'audio'] as const
 
-export type MediaKind = (typeof MEDIA_KINDS)[number]
+export type MediaKind = (typeof MEDIA_KINDS)[number] | 'unknown'
 
 export const IMAGE_FORMATS = ['jpeg', 'png'] as const
 

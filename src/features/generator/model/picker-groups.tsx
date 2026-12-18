@@ -43,6 +43,7 @@ export interface PickerGroup {
 const GROUP_TITLES: Record<ProviderKindId, string> = {
   openrouter: 'OpenRouter',
   custom: 'ComfyUI',
+  unknown: 'Unknown',
 }
 
 /**

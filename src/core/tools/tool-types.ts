@@ -27,11 +27,11 @@ export const TOOL_ROLES = [
   'restore_video',
 ] as const
 
-export type ToolRole = (typeof TOOL_ROLES)[number]
+export type ToolRole = (typeof TOOL_ROLES)[number] | 'unknown'
 
 export const TOOL_ENGINES = ['builtin', 'custom'] as const
 
-export type ToolEngine = (typeof TOOL_ENGINES)[number]
+export type ToolEngine = (typeof TOOL_ENGINES)[number] | 'unknown'
 
 export const TOOL_STATUSES = [
   'queued',
@@ -45,7 +45,7 @@ export const TOOL_STATUSES = [
   'cancel_unconfirmed',
 ] as const
 
-export type ToolStatus = (typeof TOOL_STATUSES)[number]
+export type ToolStatus = (typeof TOOL_STATUSES)[number] | 'unknown'
 
 /**
  * Statuses a record still runs in.

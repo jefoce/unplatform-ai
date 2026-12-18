@@ -4,13 +4,13 @@ import { toast } from 'sonner'
 import type { MaskDoc } from '@/core/mask/areas'
 import { getPreset } from '@/core/presets'
 import type { GenerationRecord } from '@/core/schemas/generation-record'
-import type { ImageMaskMode } from '@/core/schemas/image-record'
+import { type ImageMaskMode, knownImageMaskMode } from '@/core/schemas/image-record'
 import type { UploadItem } from '@/core/schemas/upload-item'
 import type { Dict } from '@/core/utility-types'
 import {
   REFERENCE_LIMIT_REACHED,
-  referenceBlockReason,
   referenceRoom,
+  uploadBlockReason,
 } from '@/features/generator/reference-rules'
 import { imageCanAdd } from '@/features/image-generator/image-picker'
 import { confirmMaskReplacedByReference } from '@/features/image-generator/mask-replace'
@@ -87,10 +87,10 @@ function applyUploadReference(upload: UploadItem, isQuiet = false): boolean {
     uploadsById: store.uploadsById,
   })
 
-  const reason = referenceBlockReason({
+  const reason = uploadBlockReason({
     kind: upload.kind,
-    max: preset.references[upload.kind],
-    room: room[upload.kind],
+    room,
+    preset,
     isAttached: store.references.includes(upload.id),
   })
 
@@ -211,7 +211,7 @@ function maskSnapshotOf(): MaskSnapshot | null {
     primaryImageId: maskPrimaryImageId,
     sourceRecordId: store.maskSourceRecordId ?? null,
     prompt: store.prompt,
-    maskMode: store.maskMode,
+    maskMode: knownImageMaskMode(store.maskMode),
     masks: store.masks,
     uploads: Object.values(store.uploadsById),
     referenceUploads: referenceUploadsOf(store.references, store.uploadsById),
