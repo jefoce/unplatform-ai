@@ -39,7 +39,6 @@ describe('fromPrice', () => {
     expect(fromPriceText(price)).toMatch(/^from \$/u)
   })
 
-
   it('marks image rows approximate without a live source and exact for live lines', () => {
     const preset = imagePreset('seedream-5-0-flash')
     const skus = { output_image_base_image: 0.018, input_image_base_image: 0 }

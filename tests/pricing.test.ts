@@ -6,7 +6,7 @@ import type { Resolution, VideoPreset } from '../src/core/presets/video/types'
 import { formatRate } from '../src/core/pricing/format'
 import { quoteWithFallback } from '../src/core/pricing/quote'
 import type { PricingConfig } from '../src/core/pricing/types'
-import { type VideoQuoteContext,videoQuoteContext } from '../src/core/pricing/video-context'
+import { type VideoQuoteContext, videoQuoteContext } from '../src/core/pricing/video-context'
 import { pricePerSec } from '../src/core/pricing/video-rate'
 
 const wan = getPreset('wan-3.0')

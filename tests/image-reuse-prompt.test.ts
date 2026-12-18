@@ -166,4 +166,5 @@ describe('reuseImagePrompt normalization notes', () => {
     expect(message).toContain('Quality removed')
     expect(message).toContain('Background removed')
     expect(message).toContain('Removed 2 image references')
-  })})
+  })
+})

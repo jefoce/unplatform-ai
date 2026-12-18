@@ -5,13 +5,7 @@ import { outputSize } from '../media/output-size'
 import type { ImageAspectChoice, ImagePreset, ImageQuality } from '../presets/image/types'
 import type { AspectChoice, VideoPreset } from '../presets/video/types'
 import { matchesCondition, skuKey } from './sku'
-import type {
-  AspectBucket,
-  FormulaResult,
-  LegacyPricingConfig,
-  SkuTable,
-  TokenRule,
-} from './types'
+import type { AspectBucket, FormulaResult, LegacyPricingConfig, SkuTable, TokenRule } from './types'
 
 interface VideoFormulaContext {
   resolution: string

@@ -5,7 +5,7 @@ import { primaryBinding } from '@/core/presets/common/bindings'
 import type { VideoPreset, VideoQuality } from '@/core/presets/video/types'
 import { parseVideoPricingSkus, type PriceLine, quoteVideoLines } from '@/core/pricing/lines'
 import { quote as quoteFallback } from '@/core/pricing/quote'
-import { type VideoQuoteContext,videoQuoteContext } from '@/core/pricing/video-context'
+import { type VideoQuoteContext, videoQuoteContext } from '@/core/pricing/video-context'
 
 import { type CatalogSnapshot, type VideoCatalogModel } from './catalog-snapshot'
 import {

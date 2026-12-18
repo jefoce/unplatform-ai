@@ -5,7 +5,7 @@ import { primaryBinding } from '../src/core/presets/common/bindings'
 import type { VideoPreset } from '../src/core/presets/video/types'
 import { quote } from '../src/core/pricing/quote'
 import type { PricingConfig } from '../src/core/pricing/types'
-import { type VideoQuoteContext,videoQuoteContext } from '../src/core/pricing/video-context'
+import { type VideoQuoteContext, videoQuoteContext } from '../src/core/pricing/video-context'
 import { showPrice } from '../src/core/pricing/visibility'
 
 const BASE = getPreset('wan-3.0')

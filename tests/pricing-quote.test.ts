@@ -12,7 +12,7 @@ import {
   quote,
   quoteWithFallback,
 } from '../src/core/pricing/quote'
-import { type VideoQuoteContext,videoQuoteContext } from '../src/core/pricing/video-context'
+import { type VideoQuoteContext, videoQuoteContext } from '../src/core/pricing/video-context'
 
 function videoContext(preset: VideoPreset): VideoQuoteContext {
   return videoQuoteContext({

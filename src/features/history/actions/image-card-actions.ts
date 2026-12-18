@@ -10,10 +10,7 @@ import { regenerateItem } from './regenerate-actions'
 import { imageRegenerateDescription } from './regenerate-confirm'
 
 /** Heart and reference for a saved image, regenerate for a failed output. */
-export function imageCardActions(
-  item: ImageGridItem,
-  pricing?: PricingInfo | null,
-): CardAction[] {
+export function imageCardActions(item: ImageGridItem, pricing?: PricingInfo | null): CardAction[] {
   const isSaved = item.output?.status === 'saved'
 
   if (!isSaved) {

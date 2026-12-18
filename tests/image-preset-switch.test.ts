@@ -118,7 +118,6 @@ describe('image preset switch', () => {
   })
 })
 
-
 describe('image preset switch quality and background notes', () => {
   it('keeps quality and background when the new preset lists them', () => {
     resetDraft({ presetId: GPT_IMAGE_2.id, quality: 'high', background: 'opaque' })

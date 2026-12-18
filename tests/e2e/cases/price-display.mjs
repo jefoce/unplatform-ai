@@ -45,7 +45,9 @@ function parseUsd(text) {
 
 async function assertTriggerDiscount(params) {
   const { driver, selector, label } = params
-  const text = await driver.evaluate(`document.querySelector(${JSON.stringify(selector)})?.innerText ?? ''`)
+  const text = await driver.evaluate(
+    `document.querySelector(${JSON.stringify(selector)})?.innerText ?? ''`,
+  )
 
   if (!text.includes('40% off')) {
     throw new Error(`${label}: model trigger missing 40% off chip, read ${JSON.stringify(text)}`)
@@ -54,7 +56,9 @@ async function assertTriggerDiscount(params) {
 
 async function assertNoTriggerDiscount(params) {
   const { driver, selector, label } = params
-  const text = await driver.evaluate(`document.querySelector(${JSON.stringify(selector)})?.innerText ?? ''`)
+  const text = await driver.evaluate(
+    `document.querySelector(${JSON.stringify(selector)})?.innerText ?? ''`,
+  )
 
   if (text.includes('% off')) {
     throw new Error(`${label}: model trigger kept a discount chip, read ${JSON.stringify(text)}`)

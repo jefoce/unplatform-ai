@@ -124,8 +124,15 @@ interface CompactContentParams {
  * Column action for the floating image prompt bar.
  */
 function compactContent(params: CompactContentParams) {
-  const { isBusy: isWorking, isBlocked, price, listPrice, isPriceVisible, isPriceUnknown, isApproximate } =
-    params
+  const {
+    isBusy: isWorking,
+    isBlocked,
+    price,
+    listPrice,
+    isPriceVisible,
+    isPriceUnknown,
+    isApproximate,
+  } = params
 
   const tone = isBlocked ? 'disabled' : 'onAccent'
   const isPriceShown = isPriceVisible && (!isNil(price) || isPriceUnknown === true) && !isWorking

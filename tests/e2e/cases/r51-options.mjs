@@ -306,7 +306,9 @@ async function checkFluxVideo(context) {
   const label = 'flux-3-1-video'
 
   await selectVideoModel(context, 'flux-3-1-video')
-  const qualityLabel = await driver.evaluate(`document.querySelector('button[aria-label^="Quality:"]')?.getAttribute('aria-label') ?? ''`)
+  const qualityLabel = await driver.evaluate(
+    `document.querySelector('button[aria-label^="Quality:"]')?.getAttribute('aria-label') ?? ''`,
+  )
 
   if (!qualityLabel.includes('Quality: High')) {
     throw new Error(`${label}: quality should default to High, saw ${JSON.stringify(qualityLabel)}`)
@@ -635,7 +637,9 @@ async function checkFluxImage31(context) {
   const id = 'flux-3-1-image'
 
   await selectImageModel(context, id)
-  const qualityLabel = await driver.evaluate(`document.querySelector('button[aria-label^="Quality:"]')?.getAttribute('aria-label') ?? ''`)
+  const qualityLabel = await driver.evaluate(
+    `document.querySelector('button[aria-label^="Quality:"]')?.getAttribute('aria-label') ?? ''`,
+  )
 
   if (!qualityLabel.includes('Quality: High')) {
     throw new Error(`${id}: quality should default to High, saw ${JSON.stringify(qualityLabel)}`)

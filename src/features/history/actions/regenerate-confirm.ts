@@ -131,7 +131,9 @@ interface PriceSuffixParams<T> {
  * Approximate suffix for estimates, exact suffix for measured live quotes.
  * Empty when a local run was estimated at zero. Custom runs use the stored estimate.
  */
-function priceSuffix<T extends GenerationRecord | ImageRecord>(params: PriceSuffixParams<T>): string {
+function priceSuffix<T extends GenerationRecord | ImageRecord>(
+  params: PriceSuffixParams<T>,
+): string {
   const { record, quoteUsd, pricing } = params
   const source = recordSource(record)
   let usd = record.cost.estimatedUsd

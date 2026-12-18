@@ -138,9 +138,7 @@ describe('video regenerate quote', () => {
       fetchedAt: '2026-12-18T00:00:00.000Z',
     }
 
-    expect(videoRegenerateDescription(source, pricing)).toBe(
-      'Regenerate this video for $3.00?',
-    )
+    expect(videoRegenerateDescription(source, pricing)).toBe('Regenerate this video for $3.00?')
   })
 
   it('falls back to zero seconds on a record from before the field existed', () => {
