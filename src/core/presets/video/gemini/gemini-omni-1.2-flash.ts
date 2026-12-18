@@ -25,10 +25,10 @@ export const GEMINI_OMNI_12_FLASH: VideoPreset = {
   id: 'gemini-omni-1.2-flash',
   title: 'Gemini Omni 1.2 Flash',
   description: 'Google video model up to 15 s at 360p to 4K with native audio.',
-  duration: { min: 2, max: 15, default: 5, options: [5, 10, 15] },
+  duration: { min: 3, max: 15, default: 5, options: [3, 5, 10, 15] },
   aspectRatios: ['16:9', '9:16'],
   defaultAspectRatio: '16:9',
-  resolutions: ['360p', '480p', '720p', '1080p', '2K', '4K'],
+  resolutions: ['360p', '720p', '1080p', '4K'],
   defaultResolution: '720p',
   refLabel: '{Kind} {n}',
   bindings: [
