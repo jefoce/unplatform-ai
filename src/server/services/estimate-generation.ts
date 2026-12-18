@@ -9,7 +9,7 @@ import { referenceVideoSeconds } from '@/core/duration-limits'
 import { inputForSubmit } from '@/core/normalize-input'
 import type { ProviderBinding } from '@/core/presets/common/binding'
 import { activeBinding, primaryBinding } from '@/core/presets/common/bindings'
-import { endpointIdFromPresetId } from '@/core/presets/custom'
+import { endpointIdFromPresetId, isCustomPresetId } from '@/core/presets/custom'
 import type { VideoPreset } from '@/core/presets/video/types'
 import { lastVideoCalibrationActual, learnedQuoteUsd } from '@/core/pricing/calibration'
 import type { PriceLine } from '@/core/pricing/line-types'
@@ -171,7 +171,12 @@ export async function loadPriceDraft(raw: PriceInput): Promise<GenerationDraft> 
     throw new ValidationError(['Unknown model'])
   }
 
-  await loadCatalogEntry(preset.id)
+  // Built-in presets are already known. Loading the full catalog here waits on
+  // live pricing and every enabled custom endpoint before the price can show.
+  if (isCustomPresetId(preset.id)) {
+    await loadCatalogEntry(preset.id)
+  }
+
   const input = inputForSubmit({ ...raw, prompt: '', seed: null })
   const uploads = await loadUploads(input)
   const validation = validateSettings({ input, uploads, preset })
