@@ -11,12 +11,13 @@ export const MINIMAX_H3: VideoPreset = {
   ...MINIMAX_VIDEO_FAMILY,
   id: 'minimax-h3',
   title: 'MiniMax H3',
-  description: 'MiniMax video model from 2 to 30 s with 720p or 1080p output.',
-  duration: { min: 2, max: 30, default: 5 },
-  aspectRatios: ['16:9', '9:16', '1:1', '4:3', '3:4'],
+  description: 'MiniMax video model from 5 to 15 s at 2K.',
+  duration: { min: 5, max: 15, default: 5, options: [5, 10, 15] },
+  aspectRatios: ['21:9', '16:9', '9:16', '1:1', '4:3', '3:4'],
   defaultAspectRatio: '16:9',
-  resolutions: ['720p', '1080p'],
-  defaultResolution: '720p',
+  resolutions: ['2K'],
+  defaultResolution: '2K',
+  seed: false,
   refLabel: '{Kind} {n}',
   bindings: [
     {

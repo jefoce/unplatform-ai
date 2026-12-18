@@ -149,14 +149,10 @@ const EXPECTED: Dict<Dict<string>> = {
     '4K|false|false': 'video_tokens_without_audio',
   },
   'minimax-h3': {
-    '720p|true|true': 'duration_seconds_720p',
-    '720p|true|false': 'duration_seconds_720p',
-    '720p|false|true': 'duration_seconds_720p',
-    '720p|false|false': 'duration_seconds_720p',
-    '1080p|true|true': 'duration_seconds_1080p',
-    '1080p|true|false': 'duration_seconds_1080p',
-    '1080p|false|true': 'duration_seconds_1080p',
-    '1080p|false|false': 'duration_seconds_1080p',
+    '2K|true|true': 'duration_seconds_2K',
+    '2K|true|false': 'duration_seconds_2K',
+    '2K|false|true': 'duration_seconds_2K',
+    '2K|false|false': 'duration_seconds_2K',
   },
 }
 
