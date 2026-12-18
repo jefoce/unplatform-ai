@@ -6,7 +6,7 @@ import type { VideoPreset } from '../presets/video/types'
 import { perSecondRate, videoTokenRate } from './formulas'
 import type { PriceLine } from './line-types'
 import { parseVideoPricingSkus } from './lines'
-import type { PricingConfig, SkuTable } from './types'
+import { isVideoBillingModel, type PricingConfig, type SkuTable } from './types'
 import { videoRateFromLinesInternal } from './video-calculator'
 import type { VideoQuoteContext } from './video-context'
 
@@ -25,7 +25,7 @@ export function pricePerSec(params: PricePerSecParams): number | null {
   const { preset, ctx, skus, lines } = params
   const binding = params.binding ?? primaryBinding(preset)
 
-  if (!isNil(binding.pricing.billing)) {
+  if (!isNil(binding.pricing.billing) && isVideoBillingModel(binding.pricing.billing)) {
     let sourceLines: readonly PriceLine[]
 
     if (!isNil(lines)) {
@@ -53,7 +53,7 @@ export function pricePerSec(params: PricePerSecParams): number | null {
  * Token pricing bills from estimated tokens, so its rate and total are estimates.
  */
 export function videoFormulaIsApproximate(pricing: PricingConfig): boolean {
-  if (!isNil(pricing.billing)) {
+  if (!isNil(pricing.billing) && isVideoBillingModel(pricing.billing)) {
     return pricing.billing.kind === 'videoTokens'
   }
 

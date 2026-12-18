@@ -6,10 +6,19 @@ import { primaryBinding } from '../presets/common/bindings'
 import type { ImageAspectChoice, ImagePreset, ImageQuality } from '../presets/image/types'
 import type { VideoPreset } from '../presets/video/types'
 import { imageTokenCost, perImageCost, perRunCost, perSecondCost, videoTokenCost } from './formulas'
+import { quoteImageLinesInternal } from './image-calculator'
 import type { PriceLine } from './line-types'
-import { parseVideoPricingSkus } from './lines'
-import type { PriceQuote, PriceUnit, PricingConfig, Quote, QuoteSource, SkuTable } from './types'
-import { type LineQuoteResult, quoteVideoLinesInternal } from './video-calculator'
+import { imageLineSource, videoLineSource } from './quote-lines'
+import {
+  isVideoBillingModel,
+  type PriceQuote,
+  type PriceUnit,
+  type PricingConfig,
+  type Quote,
+  type QuoteSource,
+  type SkuTable,
+} from './types'
+import { quoteVideoLinesInternal } from './video-calculator'
 import type { VideoQuoteContext } from './video-context'
 
 /** The image estimate only needs the settings that change the billed amount. */
@@ -45,7 +54,7 @@ export interface ImageQuoteContext extends Omit<ImagePriceInput, 'references'> {
   calls: number
 }
 
-interface VideoQuoteParams {
+export interface VideoQuoteParams {
   preset: VideoPreset
   binding: ProviderBinding
   ctx: VideoQuoteContext
@@ -53,11 +62,12 @@ interface VideoQuoteParams {
   lines?: readonly PriceLine[]
 }
 
-interface ImageQuoteParams {
+export interface ImageQuoteParams {
   preset: ImagePreset
   binding: BindingBase
   ctx: ImageQuoteContext
   skus?: SkuTable
+  lines?: readonly PriceLine[]
 }
 
 function sourceOf(skus: SkuTable | undefined): QuoteSource {
@@ -72,26 +82,6 @@ function isVideoQuote(params: VideoQuoteParams | ImageQuoteParams): params is Vi
   return params.ctx.kind === 'video'
 }
 
-interface VideoLineSource {
-  lines: readonly PriceLine[]
-  source: QuoteSource
-}
-
-function videoLineSource(params: VideoQuoteParams): VideoLineSource {
-  if (!isNil(params.lines)) {
-    return { lines: params.lines, source: 'live' }
-  }
-
-  if (!isNil(params.skus)) {
-    return { lines: parseVideoPricingSkus(params.skus).lines, source: 'live' }
-  }
-
-  return {
-    lines: parseVideoPricingSkus(params.binding.pricing.fallback).lines,
-    source: 'fallback',
-  }
-}
-
 /**
  * One quote for either kind. The binding decides the provider and the formula.
  */
@@ -100,7 +90,9 @@ export function quote(params: VideoQuoteParams | ImageQuoteParams): Quote | null
   const source = sourceOf(params.skus)
 
   if (isVideoQuote(params)) {
-    if (!isNil(params.binding.pricing.billing)) {
+    const billing = params.binding.pricing.billing
+
+    if (!isNil(billing) && isVideoBillingModel(billing)) {
       const input = videoLineSource(params)
 
       return quoteVideoLinesInternal({
@@ -124,6 +116,18 @@ export function quote(params: VideoQuoteParams | ImageQuoteParams): Quote | null
     }
 
     return { ...result, source }
+  }
+
+  if (!isNil(params.binding.pricing.billing)) {
+    const input = imageLineSource(params)
+
+    return quoteImageLinesInternal({
+      preset: params.preset,
+      binding: params.binding,
+      ctx: params.ctx,
+      lines: input.lines,
+      source: input.source,
+    }).quote
   }
 
   const result = imageCost({
@@ -163,39 +167,11 @@ export function quoteWithFallback(params: VideoQuoteParams | ImageQuoteParams): 
     return quote({ ...params, skus: undefined, lines: undefined })
   }
 
-  return quote({ ...params, skus: undefined })
-}
-
-export function quoteVideoWithFallback(params: VideoQuoteParams): LineQuoteResult {
-  const billing = params.binding.pricing.billing
-
-  if (isNil(billing)) {
-    return { quote: quoteWithFallback(params), reason: null }
+  if (!isNil(params.binding.pricing.billing) && !isNil(params.lines)) {
+    return null
   }
 
-  const input = videoLineSource(params)
-
-  const result = quoteVideoLinesInternal({
-    preset: params.preset,
-    binding: params.binding,
-    ctx: params.ctx,
-    lines: input.lines,
-    source: input.source,
-  })
-
-  if (!isNil(result.quote) || !isNil(params.lines) || input.source === 'fallback') {
-    return result
-  }
-
-  const fallbackLines = parseVideoPricingSkus(params.binding.pricing.fallback).lines
-
-  return quoteVideoLinesInternal({
-    preset: params.preset,
-    binding: params.binding,
-    ctx: params.ctx,
-    lines: fallbackLines,
-    source: 'fallback',
-  })
+  return quote({ ...params, skus: undefined, lines: undefined })
 }
 
 interface VideoCostParams {

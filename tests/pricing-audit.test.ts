@@ -209,7 +209,7 @@ describe('no silent fallback', () => {
 
     expect(price.priceSource).toBe('fallback')
     expect(price.quote.isApproximate).toBe(true)
-    expect(required(price.quote.usd, 'usd')).toBeCloseTo(0.01, 6)
+    expect(required(price.quote.usd, 'usd')).toBeCloseTo(0.0225, 6)
   })
 
   it('uses an approximate fallback quote when live video pricing is unavailable', async () => {

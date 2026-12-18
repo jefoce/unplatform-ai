@@ -1,4 +1,9 @@
-import type { TokenRule } from '../../../pricing/types'
+import type {
+  ImageBillingModel,
+  ImageOutputTokenPlan,
+  ImageTextBilling,
+  TokenRule,
+} from '../../../pricing/types'
 import {
   IMAGE_PROMPT_MAX_CHARS,
   IMAGE_REFERENCE_LIMITS,
@@ -98,6 +103,65 @@ export const GPT_IMAGE_25_OUTPUT_TOKEN_RULES = [
  * A flat value is used because the quote has no per-image sent sizes.
  */
 export const GPT_IMAGE_26_REFERENCE_TOKENS = 1365
+
+/**
+ * Measured 1024x1024 plain-run anchors from the 2026-12-18 audit.
+ */
+export const GPT_IMAGE_26_OUTPUT_PLAN = {
+  kind: 'measured',
+  squareTokens: {
+    low: 824,
+    medium: 1449,
+  },
+  fallbackRules: GPT_IMAGE_25_OUTPUT_TOKEN_RULES,
+  scaleReason:
+    'GPT Image 2.6 tokens are scaled from the 1024x1024 measurement by output pixels for this aspect',
+  fallbackReason: 'GPT Image 2.6 output tokens for this quality are unmeasured',
+} satisfies ImageOutputTokenPlan
+
+export const GPT_IMAGE_25_OUTPUT_PLAN = {
+  kind: 'rules',
+  rules: GPT_IMAGE_25_OUTPUT_TOKEN_RULES,
+  approximateReason: 'GPT Image 2.5 output token counts are unmeasured estimates',
+} satisfies ImageOutputTokenPlan
+
+export const GPT_IMAGE_2_OUTPUT_PLAN = {
+  kind: 'rules',
+  rules: GPT_IMAGE_2_OUTPUT_TOKEN_RULES,
+  approximateReason: 'GPT Image 2 output token counts are unmeasured estimates',
+} satisfies ImageOutputTokenPlan
+
+export const GPT_INPUT_TEXT_BILLING: ImageTextBilling = {
+  billable: 'input_text',
+  unit: 'token',
+  isOptional: false,
+  approximateReason: null,
+}
+
+interface GptBillingParams {
+  outputTokens: ImageOutputTokenPlan
+  referenceTokens: number
+  referenceApproximateReason: string | null
+}
+
+export function gptBilling(params: GptBillingParams): ImageBillingModel {
+  const { outputTokens, referenceTokens, referenceApproximateReason } = params
+
+  return {
+    kind: 'imageTokens',
+    outputBillable: 'output',
+    outputUnit: 'token',
+    outputTokens,
+    inputText: GPT_INPUT_TEXT_BILLING,
+    inputImage: {
+      billable: 'input_image',
+      unit: 'token',
+      tokens: referenceTokens,
+      isOptional: false,
+      approximateReason: referenceApproximateReason,
+    },
+  }
+}
 
 /**
  * Shared GPT Image settings. A model file adds identity, quality and background.

@@ -8,6 +8,7 @@ import {
   type PriceDims,
   type PriceLine,
   type PriceLinesResult,
+  type PriceLineUnit,
 } from './line-types'
 import { warnUnknownKey } from './lines-warn'
 
@@ -19,6 +20,8 @@ const ImageLineSchema = z
     variant: z.string().nullish(),
   })
   .loose()
+
+const CostValueSchema = z.union([z.number(), z.string().trim().min(1)])
 
 const IMAGE_RESOLUTION_PATTERN = /^(?:[0-9]+(?:\.[0-9]+)?k|[0-9]+)$/u
 const IMAGE_VARIANT_PATTERN = /^(low|medium|high|ultra|xhigh|max|auto)_(.+)$/u
@@ -144,6 +147,77 @@ function parseImageLine(raw: unknown): PriceLine | null {
   }
 }
 
+interface ImageKeyParts {
+  billable: PriceBillable
+  unit: PriceLineUnit
+  variant: string
+}
+
+interface UnitParts {
+  unit: PriceLineUnit
+  variant: string
+}
+
+function unitPartsOf(rest: string): UnitParts | null {
+  for (const unit of PRICE_UNITS) {
+    const suffix = `_${unit}`
+
+    if (!rest.endsWith(suffix)) {
+      continue
+    }
+
+    const variant = rest.slice(0, -suffix.length)
+
+    if (!isNonEmptyString(variant)) {
+      return null
+    }
+
+    return { unit, variant }
+  }
+
+  return null
+}
+
+function imageKeyPartsOf(key: string): ImageKeyParts | null {
+  for (const rawBillable of Object.keys(IMAGE_BILLABLE_MAP)) {
+    if (!isKeyOf(IMAGE_BILLABLE_MAP, rawBillable)) {
+      continue
+    }
+
+    const prefix = `${rawBillable}_`
+
+    if (!key.startsWith(prefix)) {
+      continue
+    }
+
+    const parts = unitPartsOf(key.slice(prefix.length))
+
+    if (isNil(parts)) {
+      return null
+    }
+
+    return { billable: IMAGE_BILLABLE_MAP[rawBillable], unit: parts.unit, variant: parts.variant }
+  }
+
+  return null
+}
+
+function imageLineRate(value: unknown): number | null {
+  const parsed = CostValueSchema.safeParse(value)
+
+  if (!parsed.success) {
+    return null
+  }
+
+  const numeric = Number(parsed.data)
+
+  if (!Number.isFinite(numeric) || numeric < 0) {
+    return null
+  }
+
+  return numeric
+}
+
 export function parseImagePricingLinesLines(pricing: readonly unknown[]): PriceLinesResult {
   const lines: PriceLine[] = []
   const unknownKeys: string[] = []
@@ -158,6 +232,36 @@ export function parseImagePricingLinesLines(pricing: readonly unknown[]): PriceL
       warnUnknownKey(label)
     } else {
       lines.push(line)
+    }
+  }
+
+  return { lines, unknownKeys }
+}
+
+export function parseImagePricingSkusLines(skus: Record<string, unknown>): PriceLinesResult {
+  const lines: PriceLine[] = []
+  const unknownKeys: string[] = []
+
+  for (const [key, value] of Object.entries(skus)) {
+    const parts = imageKeyPartsOf(key)
+    const cost = imageLineRate(value)
+    let dims: PriceDims | null = null
+
+    if (!isNil(parts)) {
+      dims = imageDimsOf(parts.variant)
+    }
+
+    if (isNil(parts) || isNil(cost) || isNil(dims)) {
+      unknownKeys.push(key)
+      warnUnknownKey(key)
+    } else {
+      lines.push({
+        billable: parts.billable,
+        unit: parts.unit,
+        rateUsd: cost,
+        dims,
+        sourceKey: key,
+      })
     }
   }
 

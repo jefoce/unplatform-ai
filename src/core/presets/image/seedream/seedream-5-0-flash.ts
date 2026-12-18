@@ -1,6 +1,6 @@
 import { imagePricing, imageResolutionOptions } from '../../common/options'
 import type { ImagePreset } from '../types'
-import { SEEDREAM_BACKGROUNDS, SEEDREAM_FAMILY } from './family'
+import { SEEDREAM_BACKGROUNDS, SEEDREAM_FAMILY, seedreamBilling } from './family'
 
 export const SEEDREAM_5_FLASH: ImagePreset = {
   ...SEEDREAM_FAMILY,
@@ -25,7 +25,11 @@ export const SEEDREAM_5_FLASH: ImagePreset = {
       // 2026-10-30) and live /api/v1/images/models and /endpoints.
       pricing: imagePricing({
         skuRules: [{ when: {}, key: 'output_image_base_image' }],
-        fallback: { output_image_base_image: 0.018 },
+        fallback: {
+          output_image_base_image: 0.018,
+          input_image_base_image: 0,
+        },
+        billing: seedreamBilling({ qualityByResolution: {} }),
       }),
     },
   ],

@@ -1,7 +1,7 @@
 import { isNil } from 'lodash-es'
 
 import { IMAGE_REFERENCE_MAX_MB, IMAGE_REFERENCE_MAX_SIDE_PX } from '../../constants'
-import type { PricingConfig, SkuRule, TokenRule } from '../../pricing/types'
+import type { ImageBillingModel, PricingConfig, SkuRule, TokenRule } from '../../pricing/types'
 import type { Dict } from '../../utility-types'
 import type {
   ImageAspectChoice,
@@ -78,6 +78,7 @@ interface TokenPricingParams {
   outputTokens?: number
   outputTokenRules?: readonly [TokenRule, ...TokenRule[]]
   referenceTokens: number
+  billing?: ImageBillingModel
 }
 
 /** Token estimate. Prompt tokens use four characters per token, an estimate. */
@@ -89,6 +90,7 @@ export const tokenPricing = (params: TokenPricingParams): PricingConfig => {
     outputTokens,
     outputTokenRules,
     referenceTokens,
+    billing,
   } = params
 
   if (isNil(outputTokenRules) && isNil(outputTokens)) {
@@ -113,6 +115,7 @@ export const tokenPricing = (params: TokenPricingParams): PricingConfig => {
     formula: 'imageTokens',
     skuRules: [{ when: {}, key: 'output_image_base_token' }],
     fallback,
+    billing,
     tokens: { output, reference: referenceTokens },
   }
 }
@@ -121,15 +124,16 @@ interface ImagePricingParams {
   skuRules: readonly SkuRule[]
   fallback: Dict<number>
   isMaskPriceUnknown?: boolean
+  billing?: ImageBillingModel
 }
 
 /**
  * Rate per output image. Variants select the resolution line.
  */
 export const imagePricing = (params: ImagePricingParams): PricingConfig => {
-  const { skuRules, fallback, isMaskPriceUnknown } = params
+  const { skuRules, fallback, isMaskPriceUnknown, billing } = params
 
-  return { formula: 'perImage', skuRules, fallback, isMaskPriceUnknown }
+  return { formula: 'perImage', skuRules, fallback, billing, isMaskPriceUnknown }
 }
 
 /** Aspect ratios every Gemini model can accept, plus the two narrower lists. */

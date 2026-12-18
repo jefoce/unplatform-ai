@@ -2,7 +2,9 @@ import { tokenPricing } from '../../common/options'
 import type { ImagePreset } from '../types'
 import {
   GPT_IMAGE_25_OUTPUT_TOKEN_RULES,
+  GPT_IMAGE_26_OUTPUT_PLAN,
   GPT_IMAGE_26_REFERENCE_TOKENS,
+  gptBilling,
   OPENAI_BACKGROUNDS_25,
   OPENAI_FAMILY,
   OPENAI_QUALITIES_25,
@@ -29,6 +31,11 @@ export const GPT_IMAGE_26_SUNBURST: ImagePreset = {
         inputTextUsd: 0.000005,
         outputTokenRules: GPT_IMAGE_25_OUTPUT_TOKEN_RULES,
         referenceTokens: GPT_IMAGE_26_REFERENCE_TOKENS,
+        billing: gptBilling({
+          outputTokens: GPT_IMAGE_26_OUTPUT_PLAN,
+          referenceTokens: GPT_IMAGE_26_REFERENCE_TOKENS,
+          referenceApproximateReason: null,
+        }),
       }),
     },
   ],

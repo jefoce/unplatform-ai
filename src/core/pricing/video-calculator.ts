@@ -4,12 +4,13 @@ import type { ProviderBinding } from '../presets/common/binding'
 import type { VideoPreset } from '../presets/video/types'
 import type { PriceBillable, PriceLine, PriceLineUnit } from './line-types'
 import { warnMissingPriceLine } from './lines-warn'
-import type {
-  BillingModel,
-  PerSecondBillingModel,
-  PricingConfig,
-  Quote,
-  QuoteSource,
+import {
+  isVideoBillingModel,
+  type PerSecondBillingModel,
+  type PricingConfig,
+  type Quote,
+  type QuoteSource,
+  type VideoBillingModel,
 } from './types'
 import type { VideoQuoteContext } from './video-context'
 import { hasReferenceImage, selectContextLine } from './video-match'
@@ -41,7 +42,7 @@ export interface VideoRateFromLinesParams {
 
 interface VideoRateParams {
   preset: VideoPreset
-  billing: BillingModel
+  billing: VideoBillingModel
   pricing: PricingConfig
   ctx: VideoQuoteContext
   lines: readonly PriceLine[]
@@ -56,7 +57,7 @@ interface TokenRateParams {
 
 interface SelectedChargeParams {
   preset: VideoPreset
-  billing: BillingModel
+  billing: VideoBillingModel
   ctx: VideoQuoteContext
   lines: readonly PriceLine[]
   billable: PriceBillable
@@ -93,10 +94,10 @@ interface QuoteValuesParams {
 interface QuoteWithSourceParams {
   result: LineQuoteResult
   source: QuoteSource
-  billing: BillingModel
+  billing: VideoBillingModel
 }
 
-function outputBillableOf(billing: BillingModel, ctx: VideoQuoteContext): PriceBillable {
+function outputBillableOf(billing: VideoBillingModel, ctx: VideoQuoteContext): PriceBillable {
   if (
     !isNil(billing.referenceOutput) &&
     billing.referenceOutput.when === 'image_reference' &&
@@ -270,7 +271,7 @@ export function quoteVideoLinesInternal(params: VideoLinesQuoteInternalParams): 
   const pricing = binding.pricing
   const billing = pricing.billing
 
-  if (isNil(billing)) {
+  if (isNil(billing) || !isVideoBillingModel(billing)) {
     return { quote: null, reason: `no billing model for ${preset.id}` }
   }
 
@@ -295,7 +296,7 @@ export function videoRateFromLinesInternal(params: VideoRateFromLinesParams): Vi
   const { preset, binding, ctx, lines } = params
   const billing = binding.pricing.billing
 
-  if (isNil(billing)) {
+  if (isNil(billing) || !isVideoBillingModel(billing)) {
     return { rate: null, reason: `no billing model for ${preset.id}` }
   }
 

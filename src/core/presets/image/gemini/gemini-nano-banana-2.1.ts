@@ -5,7 +5,7 @@ import {
   tokenPricing,
 } from '../../common/options'
 import type { ImagePreset } from '../types'
-import { GEMINI_FAMILY, GEMINI_NANO_BANANA_OUTPUT_TOKEN_RULES } from './family'
+import { GEMINI_FAMILY, GEMINI_NANO_BANANA_OUTPUT_TOKEN_RULES, geminiBilling } from './family'
 
 export const GEMINI_NANO_BANANA_21: ImagePreset = {
   ...GEMINI_FAMILY,
@@ -34,6 +34,18 @@ export const GEMINI_NANO_BANANA_21: ImagePreset = {
         inputTextUsd: 0.000001,
         outputTokenRules: GEMINI_NANO_BANANA_OUTPUT_TOKEN_RULES,
         referenceTokens: 258,
+        billing: geminiBilling({
+          outputTokens: {
+            kind: 'anchors',
+            exact: { '1K': 1300 },
+            // Existing GNANO ratios 1680 / 1120 and 3780 / 1120 scale from 1K.
+            scaled: { '2K': 1950, '4K': 4387.5 },
+            approximateReason:
+              'Nano Banana 2.1 2K and 4K output tokens are scaled from the 1K anchor',
+          },
+          inputImage: null,
+          inputText: null,
+        }),
       }),
     },
   ],

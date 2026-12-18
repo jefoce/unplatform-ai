@@ -1,6 +1,6 @@
 import { imagePricing, imageResolutionOptions } from '../../common/options'
 import type { ImagePreset } from '../types'
-import { SEEDREAM_BACKGROUNDS, SEEDREAM_FAMILY } from './family'
+import { SEEDREAM_BACKGROUNDS, SEEDREAM_FAMILY, seedreamBilling } from './family'
 
 export const SEEDREAM_5_PRO: ImagePreset = {
   ...SEEDREAM_FAMILY,
@@ -33,6 +33,7 @@ export const SEEDREAM_5_PRO: ImagePreset = {
           output_image_high_resolution_image: 0.09,
           input_image_base_image: 0.003,
         },
+        billing: seedreamBilling({ qualityByResolution: { '2K': 'high' } }),
       }),
     },
   ],

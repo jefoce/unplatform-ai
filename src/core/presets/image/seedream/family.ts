@@ -1,3 +1,4 @@
+import type { ImageBillingModel, ImageReferenceImageBilling } from '../../../pricing/types'
 import {
   IMAGE_PROMPT_MAX_CHARS,
   IMAGE_REFERENCE_LIMITS,
@@ -5,6 +6,34 @@ import {
 } from '../../common/options'
 import type { ImageAspectChoice, ImagePreset } from '../types'
 import { SEEDREAM_ERRORS } from './errors'
+
+const SEEDREAM_REFERENCE_IMAGES = {
+  billable: 'input_image',
+  unit: 'image',
+  isOptional: true,
+} satisfies ImageReferenceImageBilling
+
+interface SeedreamBillingParams {
+  qualityByResolution: Readonly<Record<string, string>>
+}
+
+export function seedreamBilling(params: SeedreamBillingParams): ImageBillingModel {
+  const { qualityByResolution } = params
+
+  return {
+    kind: 'imagePerImage',
+    outputBillable: 'output',
+    outputUnit: 'image',
+    criteria: {
+      usesResolution: true,
+      usesQuality: true,
+      usesAudio: false,
+      usesVideoInput: false,
+    },
+    qualityByResolution,
+    referenceImages: SEEDREAM_REFERENCE_IMAGES,
+  }
+}
 
 /** Seedream accepts these ratios on every model in the family. */
 const SEEDREAM_RATIOS: readonly ImageAspectChoice[] = [

@@ -128,6 +128,7 @@ function coverageViolation(
       binding: primaryBinding(preset),
       ctx: quoteContextOf(preset, ctx),
       lines,
+      source: 'live',
     })
 
     if (isNil(result.quote) || !Number.isFinite(result.quote.total) || result.quote.total <= 0) {
@@ -193,6 +194,7 @@ function collectFallback(
       binding: primaryBinding(preset),
       ctx: quoteContextOf(preset, ctx),
       lines,
+      source: 'live',
     })
 
     if (isNil(live.quote)) {

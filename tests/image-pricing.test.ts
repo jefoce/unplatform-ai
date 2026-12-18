@@ -231,10 +231,10 @@ describe('estimateImage Gemini resolution tokens', () => {
       input: input({ resolution: '512' }),
     })
 
-    expect(flashHalfK.perImageUsd).toBeCloseTo(747 * 0.000066)
-    expect(flashOneK.perImageUsd).toBeCloseTo(1120 * 0.000066)
-    expect(flashTwoK.perImageUsd).toBeCloseTo(1680 * 0.000066)
-    expect(flashFourK.perImageUsd).toBeCloseTo(2520 * 0.000066)
+    expect(flashHalfK.perImageUsd).toBeCloseTo(747 * 0.00006)
+    expect(flashOneK.perImageUsd).toBeCloseTo(1120 * 0.00006)
+    expect(flashTwoK.perImageUsd).toBeCloseTo(1680 * 0.00006)
+    expect(flashFourK.perImageUsd).toBeCloseTo(2520 * 0.00006)
 
     const nano = imagePreset('gemini-nano-banana-2.1')
 
@@ -242,9 +242,9 @@ describe('estimateImage Gemini resolution tokens', () => {
     const nanoTwoK = estimateImage({ preset: nano, input: input({ resolution: '2K' }) })
     const nanoFourK = estimateImage({ preset: nano, input: input({ resolution: '4K' }) })
 
-    expect(nanoOneK.perImageUsd).toBeCloseTo(1120 * 0.00003)
-    expect(nanoTwoK.perImageUsd).toBeCloseTo(1680 * 0.00003)
-    expect(nanoFourK.perImageUsd).toBeCloseTo(3780 * 0.00003)
+    expect(nanoOneK.perImageUsd).toBeCloseTo(1300 * 0.00003)
+    expect(nanoTwoK.perImageUsd).toBeCloseTo(1950 * 0.00003)
+    expect(nanoFourK.perImageUsd).toBeCloseTo(4387.5 * 0.00003)
 
     const pro = imagePreset('gemini-3-pro-image')
 

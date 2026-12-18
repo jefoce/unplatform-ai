@@ -5,7 +5,7 @@ import {
   tokenPricing,
 } from '../../common/options'
 import type { ImagePreset } from '../types'
-import { GEMINI_3_1_FLASH_OUTPUT_TOKEN_RULES, GEMINI_FAMILY } from './family'
+import { GEMINI_3_1_FLASH_OUTPUT_TOKEN_RULES, GEMINI_FAMILY, geminiBilling } from './family'
 
 export const GEMINI_31_FLASH_IMAGE: ImagePreset = {
   ...GEMINI_FAMILY,
@@ -29,9 +29,19 @@ export const GEMINI_31_FLASH_IMAGE: ImagePreset = {
       // vertex/us bills 0.000066, ai-studio and vertex/global bill 0.00006.
       // Output tokens come from the per-model Gemini table.
       pricing: tokenPricing({
-        outputUsd: 0.000066,
+        outputUsd: 0.00006,
         outputTokenRules: GEMINI_3_1_FLASH_OUTPUT_TOKEN_RULES,
         referenceTokens: 258,
+        billing: geminiBilling({
+          outputTokens: {
+            kind: 'rules',
+            rules: GEMINI_3_1_FLASH_OUTPUT_TOKEN_RULES,
+            approximateReason:
+              'Gemini output token counts other than the measured 2K probe are estimates',
+          },
+          inputImage: null,
+          inputText: null,
+        }),
       }),
     },
   ],

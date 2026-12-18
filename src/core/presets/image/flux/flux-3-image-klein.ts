@@ -1,6 +1,21 @@
+import type { ImageBillingModel } from '../../../pricing/types'
 import { imagePricing, imageResolutionOptions } from '../../common/options'
 import type { ImagePreset } from '../types'
 import { FLUX_FAMILY } from './family'
+
+const FLUX_KLEIN_BILLING = {
+  kind: 'imagePerImage',
+  outputBillable: 'output',
+  outputUnit: 'image',
+  criteria: {
+    usesResolution: true,
+    usesQuality: false,
+    usesAudio: false,
+    usesVideoInput: false,
+  },
+  qualityByResolution: {},
+  referenceImages: null,
+} satisfies ImageBillingModel
 
 export const FLUX_3_KLEIN: ImagePreset = {
   ...FLUX_FAMILY,
@@ -27,6 +42,7 @@ export const FLUX_3_KLEIN: ImagePreset = {
           { when: { resolution: '2K' }, key: 'output_image_2k_image' },
           { when: { resolution: '4K' }, key: 'output_image_4k_image' },
         ],
+        billing: FLUX_KLEIN_BILLING,
         fallback: {
           output_image_768_image: 0.008,
           output_image_1k_image: 0.009,

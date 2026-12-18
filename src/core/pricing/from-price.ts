@@ -33,6 +33,8 @@ interface ImageFromPriceParams {
   kind: 'image'
   preset: ImagePreset
   skus?: SkuTable
+  lines?: readonly PriceLine[]
+  source?: PriceSource
 }
 
 export type FromPriceParams = VideoFromPriceParams | ImageFromPriceParams
@@ -46,6 +48,7 @@ interface ImageOptionPricesParams {
   preset: ImagePreset
   binding: BindingBase
   skus?: SkuTable
+  lines?: readonly PriceLine[]
 }
 
 interface OptionValue<T> {
@@ -134,7 +137,7 @@ function videoFromPrice(params: VideoFromPriceParams): FromPrice | null {
 }
 
 function imageOptionPrices(params: ImageOptionPricesParams): number[] {
-  const { preset, binding, skus } = params
+  const { preset, binding, skus, lines } = params
   const resolutions = optionValues(preset.resolutions, preset.defaultResolution)
   const qualities = optionValues(preset.qualities, preset.defaultQuality)
   const prices: number[] = []
@@ -151,7 +154,7 @@ function imageOptionPrices(params: ImageOptionPricesParams): number[] {
         promptChars: 0,
       })
 
-      const result = quoteWithFallback({ preset, binding, ctx, skus })
+      const result = quoteWithFallback({ preset, binding, ctx, skus, lines })
 
       if (!isNil(result)) {
         prices.push(result.total)
@@ -163,9 +166,9 @@ function imageOptionPrices(params: ImageOptionPricesParams): number[] {
 }
 
 function imageFromPrice(params: ImageFromPriceParams): FromPrice | null {
-  const { preset, skus } = params
+  const { preset, skus, lines } = params
   const binding = primaryBinding(preset)
-  const cheapest = min(imageOptionPrices({ preset, binding, skus }))
+  const cheapest = min(imageOptionPrices({ preset, binding, skus, lines }))
 
   if (isNil(cheapest)) {
     return null

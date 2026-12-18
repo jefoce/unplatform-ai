@@ -128,7 +128,88 @@ export interface VideoTokenBillingModel extends BillingModelBase {
 /**
  * How a preset turns normalized provider lines into a price.
  */
-export type BillingModel = PerSecondBillingModel | VideoTokenBillingModel
+export type VideoBillingModel = PerSecondBillingModel | VideoTokenBillingModel
+
+export interface ImageTokenRulePlan {
+  kind: 'rules'
+  rules: readonly TokenRule[]
+  approximateReason: string | null
+}
+
+export interface ImageTokenMeasuredPlan {
+  kind: 'measured'
+  squareTokens: Readonly<Record<string, number>>
+  fallbackRules: readonly TokenRule[]
+  scaleReason: string
+  fallbackReason: string
+}
+
+export interface ImageTokenConstantPlan {
+  kind: 'constant'
+  tokens: number
+  approximateReason: string | null
+}
+
+export interface ImageTokenAnchorPlan {
+  kind: 'anchors'
+  exact: Readonly<Record<string, number>>
+  scaled: Readonly<Record<string, number>>
+  approximateReason: string
+}
+
+export type ImageOutputTokenPlan =
+  ImageTokenRulePlan | ImageTokenMeasuredPlan | ImageTokenConstantPlan | ImageTokenAnchorPlan
+
+export interface ImageTextBilling {
+  billable: 'input_text'
+  unit: 'token'
+  fixedTokens?: number
+  isOptional: boolean
+  approximateReason: string | null
+}
+
+export interface ImageReferenceTokenBilling {
+  billable: 'input_image'
+  unit: 'token'
+  tokens: number
+  isOptional: boolean
+  approximateReason: string | null
+}
+
+export interface ImageReferenceImageBilling {
+  billable: 'input_image'
+  unit: 'image'
+  isOptional: boolean
+}
+
+export interface ImagePerImageBillingModel {
+  kind: 'imagePerImage'
+  outputBillable: 'output'
+  outputUnit: 'image'
+  criteria: BillingCriteria
+  qualityByResolution: Readonly<Record<string, string>>
+  referenceImages: ImageReferenceImageBilling | null
+}
+
+export interface ImageTokenBillingModel {
+  kind: 'imageTokens'
+  outputBillable: 'output'
+  outputUnit: 'token'
+  outputTokens: ImageOutputTokenPlan
+  inputText: ImageTextBilling | null
+  inputImage: ImageReferenceTokenBilling | null
+}
+
+export type ImageBillingModel = ImagePerImageBillingModel | ImageTokenBillingModel
+
+export type BillingModel = VideoBillingModel | ImageBillingModel
+
+/**
+ * True when the billing model belongs to a video preset.
+ */
+export function isVideoBillingModel(billing: BillingModel): billing is VideoBillingModel {
+  return billing.kind === 'perSecond' || billing.kind === 'videoTokens'
+}
 
 /**
  * One serializable pricing rule per binding.
@@ -168,6 +249,11 @@ export interface FormulaResult {
 
 export interface Quote extends FormulaResult {
   source: QuoteSource
+
+  /**
+   * Why an approximate quote cannot be exact.
+   */
+  reason?: string | null
 }
 
 /**

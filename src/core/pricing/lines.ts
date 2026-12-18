@@ -7,7 +7,7 @@ import {
   type PriceLine as LinePrice,
   type PriceLinesResult as LineResult,
 } from './line-types'
-import { parseImagePricingLinesLines } from './lines-image'
+import { parseImagePricingLinesLines, parseImagePricingSkusLines } from './lines-image'
 import { parseVideoPricingSkusLines } from './lines-video'
 import type { QuoteSource } from './types'
 import {
@@ -60,6 +60,13 @@ export function parseVideoPricingSkus(skus: Record<string, unknown>): PriceLines
  */
 export function parseImagePricingLines(pricing: readonly unknown[]): PriceLinesResult {
   return parseImagePricingLinesLines(pricing)
+}
+
+/**
+ * Parses provider-keyed image fallback rates into normalized price lines.
+ */
+export function parseImagePricingSkus(skus: Record<string, unknown>): PriceLinesResult {
+  return parseImagePricingSkusLines(skus)
 }
 
 /**

@@ -6,7 +6,7 @@ import { PRICING_LIVE_TTL_MS } from '@/core/constants'
 import { primaryBinding } from '@/core/presets/common/bindings'
 import type { VideoPreset } from '@/core/presets/video/types'
 import type { PriceLine } from '@/core/pricing/line-types'
-import { parseVideoPricingSkus } from '@/core/pricing/lines'
+import { parseImagePricingSkus, parseVideoPricingSkus } from '@/core/pricing/lines'
 import { type PricingInfo, type SkuTable } from '@/core/pricing/types'
 import type { Dict } from '@/core/utility-types'
 
@@ -137,7 +137,16 @@ async function loadImagePricing(params: LivePricingParams): Promise<LivePricing>
     logSpread({ modelId, key, values })
   }
 
-  return { skus, listSkus: { ...skus }, discountPct: 0, source: 'live' }
+  const listLines = parseImagePricingSkus(skus).lines
+
+  return {
+    skus,
+    listSkus: { ...skus },
+    lines: listLines,
+    listLines,
+    discountPct: 0,
+    source: 'live',
+  }
 }
 
 interface SpreadParams {

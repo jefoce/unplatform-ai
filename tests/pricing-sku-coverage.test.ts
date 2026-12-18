@@ -219,7 +219,7 @@ interface ImageTokenRow {
   refs: number
   promptChars: number
   skus?: SkuTable
-  expected: number
+  expected: number | null
 }
 
 describe('image token input price table', () => {
@@ -235,44 +235,50 @@ describe('image token input price table', () => {
       refs: 2,
       promptChars: 0,
       skus: liveSkus,
-      expected: 0.035664,
+      expected: 0.039872,
     },
     {
       name: 'bills prompt with live text rates',
       refs: 0,
       promptChars: 40,
       skus: liveSkus,
-      expected: 0.03362,
+      expected: 0.0317,
     },
     {
       name: 'bills refs from the preset fallback',
       refs: 2,
       promptChars: 0,
-      expected: 0.034632,
+      expected: 0.048064,
     },
     {
       name: 'bills prompt from the preset fallback',
       refs: 0,
       promptChars: 40,
-      expected: 0.03361,
+      expected: 0.03173,
     },
     {
-      name: 'bills refs and prompt when live omits input rates',
+      name: 'returns unknown when live omits required input rates',
       refs: 2,
       promptChars: 40,
       skus: { output_image_base_token: 0.00003 },
-      expected: 0.034642,
+      expected: null,
     },
   ]
 
   for (const row of rows) {
     it(row.name, () => {
       const actual = imageTotalWithRates({
-        presetId: 'gemini-nano-banana-2.1',
+        presetId: 'gpt-image-2.5-flare',
         refs: row.refs,
         promptChars: row.promptChars,
         skus: row.skus,
       })
+
+      if (isNil(row.expected)) {
+        expect(actual).toBeNull()
+
+        return
+      }
 
       expect(actual).toBeCloseTo(row.expected, 8)
     })

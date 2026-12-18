@@ -3,7 +3,7 @@ import { isNil } from 'lodash-es'
 import type { VideoPreset } from '../presets/video/types'
 import type { PriceBillable, PriceDims, PriceLine, PriceLineUnit } from './line-types'
 import { warnMissingPriceLine } from './lines-warn'
-import type { BillingCriteria, BillingModel } from './types'
+import type { BillingCriteria, VideoBillingModel } from './types'
 import type { VideoQuoteContext } from './video-context'
 
 export interface SelectedVideoLine {
@@ -34,7 +34,7 @@ interface SelectLineParams {
 export interface SelectContextLineParams {
   preset: VideoPreset
   ctx: VideoQuoteContext
-  billing: BillingModel
+  billing: VideoBillingModel
   lines: readonly PriceLine[]
   billable: PriceBillable
   unit: PriceLineUnit

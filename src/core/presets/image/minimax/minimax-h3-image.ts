@@ -1,6 +1,32 @@
+import type { ImageBillingModel } from '../../../pricing/types'
 import { imageResolutionOptions, tokenPricing } from '../../common/options'
 import type { ImagePreset } from '../types'
 import { MINIMAX_FAMILY } from './family'
+
+const MINIMAX_IMAGE_BILLING = {
+  kind: 'imageTokens',
+  outputBillable: 'output',
+  outputUnit: 'token',
+  outputTokens: {
+    kind: 'constant',
+    tokens: 4096,
+    approximateReason: null,
+  },
+  inputText: {
+    billable: 'input_text',
+    unit: 'token',
+    fixedTokens: 3913,
+    isOptional: false,
+    approximateReason: 'MiniMax H3 Image prompt tokens are an estimated 3913 per call',
+  },
+  inputImage: {
+    billable: 'input_image',
+    unit: 'token',
+    tokens: 6667,
+    isOptional: false,
+    approximateReason: 'MiniMax H3 Image reference tokens are an estimated 6667 per image',
+  },
+} satisfies ImageBillingModel
 
 export const MINIMAX_H3_IMAGE: ImagePreset = {
   ...MINIMAX_FAMILY,
@@ -49,13 +75,12 @@ export const MINIMAX_H3_IMAGE: ImagePreset = {
       // 2500 tokens, not the old flat 258.
       // Source: openrouter.ai model page, retrieved 2026-12-12 (live blocked in sandbox).
       pricing: tokenPricing({
-        outputUsd: 0.00003, // live SKU, unchanged
-        inputImageUsd: 0.000001, // live SKU, unchanged
-        outputTokenRules: [
-          { when: { resolution: '2K' }, tokens: 1680 },
-          { when: {}, tokens: 1120 },
-        ],
-        referenceTokens: 2500, // two input images, about 2500 tokens each
+        outputUsd: 0.0000038,
+        inputImageUsd: 0.0000015,
+        inputTextUsd: 0.0000023,
+        outputTokenRules: [{ when: {}, tokens: 4096 }],
+        referenceTokens: 6667,
+        billing: MINIMAX_IMAGE_BILLING,
       }),
     },
   ],
