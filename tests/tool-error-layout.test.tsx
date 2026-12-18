@@ -54,7 +54,7 @@ describe('tool error layout', () => {
         <ModelPickerTrigger
           model={TOOL_ROW}
           title={TOOL_ROW.title}
-          discount={0}
+          quote={null}
           kind="video"
           toolError="Run failed"
         />

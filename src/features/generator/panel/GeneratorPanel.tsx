@@ -237,7 +237,11 @@ export function GeneratorPanel() {
           onSubmit={handleSubmit}
           warnings={draft.validation.warnings}
         />
-        <ModelPicker priceHint={learnedHint} onSelectTool={enterVideoTool} />
+        <ModelPicker
+          quote={{ usd: price, listUsd: listPrice }}
+          priceHint={learnedHint}
+          onSelectTool={enterVideoTool}
+        />
         <SettingsRow />
       </div>
       <div className="px-2 py-3" data-generate-footer="">

@@ -41,7 +41,12 @@ describe('ModelPicker panel card', () => {
   it('keeps the discount chip without a struck list rate', () => {
     render(
       <Popover>
-        <ModelPickerTrigger model={WAN_ROW} title={WAN.title} discount={0.15} kind="video" />
+        <ModelPickerTrigger
+          model={WAN_ROW}
+          title={WAN.title}
+          quote={{ usd: 0.85, listUsd: 1 }}
+          kind="video"
+        />
       </Popover>,
     )
 
@@ -51,13 +56,28 @@ describe('ModelPicker panel card', () => {
     expect(card.querySelector('.line-through')).toBeNull()
   })
 
+  it('hides the chip when the quote has no discount', () => {
+    render(
+      <Popover>
+        <ModelPickerTrigger
+          model={WAN_ROW}
+          title={WAN.title}
+          quote={{ usd: 1, listUsd: 1 }}
+          kind="video"
+        />
+      </Popover>,
+    )
+
+    expect(screen.queryByText(/% off/)).toBeNull()
+  })
+
   it('shows the learned price note in the model card tooltip', async () => {
     render(
       <Popover>
         <ModelPickerTrigger
           model={WAN_ROW}
           title={WAN.title}
-          discount={0}
+          quote={{ usd: 1, listUsd: 1 }}
           kind="video"
           priceHint="Based on your last run"
         />

@@ -114,6 +114,7 @@ describe('image bar controls', () => {
         warnings={[]}
         generate={null}
         priceHint={null}
+        quote={null}
       />,
     )
 
@@ -146,6 +147,7 @@ describe('image bar controls', () => {
         warnings={[]}
         generate={null}
         priceHint={null}
+        quote={null}
       />,
     )
 
@@ -162,6 +164,7 @@ describe('image bar controls', () => {
         warnings={[]}
         generate={null}
         priceHint={null}
+        quote={null}
       />,
     )
 
@@ -182,6 +185,7 @@ describe('mask mode buttons', () => {
         warnings={[]}
         generate={null}
         priceHint={null}
+        quote={null}
       />,
     )
 
@@ -221,6 +225,7 @@ describe('mask mode buttons', () => {
         warnings={[]}
         generate={null}
         priceHint={null}
+        quote={null}
       />,
     )
 

@@ -4,6 +4,7 @@ import { findPreset } from '../src/core/presets'
 import { primaryBinding } from '../src/core/presets/common/bindings'
 import { fromPrice, fromPriceText } from '../src/core/pricing/from-price'
 import { videoFormulaIsApproximate } from '../src/core/pricing/video-rate'
+import { imagePreset } from './helpers/image-presets'
 import { required } from './helpers/required'
 
 describe('fromPrice', () => {
@@ -36,6 +37,38 @@ describe('fromPrice', () => {
 
     expect(price?.isApproximate).toBe(false)
     expect(fromPriceText(price)).toMatch(/^from \$/u)
+  })
+
+  it('derives the discount from list and current quote values', () => {
+    const preset = required(findPreset('wan-3.0'), 'wan-3.0')
+
+    const price = fromPrice({
+      kind: 'video',
+      preset,
+      skus: { duration_seconds_480p: 0.05 },
+      listSkus: { duration_seconds_480p: 0.1 },
+      source: 'live',
+    })
+
+    expect(price?.usd).toBeCloseTo(0.05)
+    expect(price?.listUsd).toBeCloseTo(0.1)
+    expect(price?.discount).toBeCloseTo(0.5)
+  })
+
+  it('derives an image discount from list and current quote values', () => {
+    const preset = imagePreset('seedream-5-0-flash')
+
+    const price = fromPrice({
+      kind: 'image',
+      preset,
+      skus: { output_image_base_image: 0.018, input_image_base_image: 0 },
+      listSkus: { output_image_base_image: 0.036, input_image_base_image: 0 },
+      source: 'live',
+    })
+
+    expect(price?.usd).toBeCloseTo(0.018)
+    expect(price?.listUsd).toBeCloseTo(0.036)
+    expect(price?.discount).toBeCloseTo(0.5)
   })
 
   it('marks token pricing as approximate and per-second pricing as exact', () => {

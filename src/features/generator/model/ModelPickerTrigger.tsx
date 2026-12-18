@@ -3,9 +3,10 @@ import { ChevronRight, TriangleAlert } from 'lucide-react'
 import type { ReactNode } from 'react'
 
 import { CATALOG_STALE_REASON } from '@/core/catalog'
+import { discountFraction } from '@/core/pricing/format'
 import { Chip } from '@/ui/Chip'
 import { PopoverTrigger } from '@/ui/Popover'
-import { discountLabel } from '@/ui/Price'
+import { discountLabel, type QuotePriceValues } from '@/ui/Price'
 import { Tooltip } from '@/ui/Tooltip'
 
 import { iconFor } from './icon-for'
@@ -20,11 +21,11 @@ export type ModelPickerVariant = 'panel' | 'bar'
 interface ModelPickerTriggerProps {
   model: PickerRow
   title: string
-  discount: number
   kind: PickerKind
   variant?: ModelPickerVariant
   priceHint?: string | null
   toolError?: string | null
+  quote?: QuotePriceValues | null
 }
 
 function isWarning(model: PickerRow): boolean {
@@ -79,7 +80,13 @@ function panelButtonClass(error: string | null): string {
  * Button that opens the model picker, with the custom endpoint badge.
  */
 export function ModelPickerTrigger(props: ModelPickerTriggerProps) {
-  const { model, title, discount, kind, variant = 'panel', priceHint, toolError } = props
+  const { model, title, kind, variant = 'panel', priceHint, toolError, quote } = props
+  let discount = 0
+
+  if (!isNil(quote)) {
+    discount = discountFraction(quote.usd, quote.listUsd)
+  }
+
   const label = discountLabel(discount)
   const hint = staleHint(model)
   const hasHint = !isNil(hint)

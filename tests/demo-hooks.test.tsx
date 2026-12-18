@@ -80,7 +80,7 @@ function renderHooks() {
           kind="video"
           model={TRIGGER_VIDEO}
           title={TRIGGER_VIDEO.title}
-          discount={0}
+          quote={null}
         />
       </Popover>
       <Popover>
@@ -88,7 +88,7 @@ function renderHooks() {
           kind="image"
           model={TOOL_MODEL}
           title={TOOL_MODEL.title}
-          discount={0}
+          quote={null}
           variant="bar"
         />
       </Popover>

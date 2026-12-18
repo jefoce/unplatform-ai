@@ -49,7 +49,9 @@ function imagePriceOf(preset: ImagePreset | null, entry: CatalogEntry | null) {
     kind: 'image',
     preset,
     skus: pricing.skus,
+    listSkus: pricing.listSkus,
     lines: pricing.lines,
+    listLines: pricing.listLines,
     source: pricing.source,
   })
 }
@@ -77,16 +79,12 @@ export function ModelImagePrice(props: ModelImagePriceProps) {
   }
 
   const params = { usd: price.usd, isApproximate: price.isApproximate, unit: 'image' } as const
-  const isDiscounted = (entry?.pricing?.discount ?? 0) > 0
-  const tone = isDiscounted ? 'text-accent' : 'text-fg-2'
+  const label = formatStartPriceLabel(params)
+  const tone = price.discount > 0 ? 'text-accent' : 'text-fg-2'
 
   return (
-    <Tooltip content="Starting price">
-      <span
-        className={cn(PRICE_CLASSES, tone)}
-        data-price-slot
-        aria-label={formatStartPriceLabel(params)}
-      >
+    <Tooltip content={label}>
+      <span className={cn(PRICE_CLASSES, tone)} data-price-slot aria-label={label}>
         {formatStartPrice(params)}
       </span>
     </Tooltip>

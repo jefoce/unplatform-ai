@@ -8,6 +8,7 @@ import { ModelPicker } from '@/features/generator/model/ModelPicker'
 import { ClearDraftButton } from '@/features/generator/prompt/ClearDraftButton'
 import { IMAGE_PROMPT_PLACEHOLDER, PromptField } from '@/features/generator/prompt/PromptField'
 import { PromptWarnings } from '@/features/generator/prompt/PromptWarnings'
+import type { QuotePriceValues } from '@/ui/Price'
 
 import { imagePickerModels } from './image-picker-models'
 import { ImageCountStepper } from './ImageCountStepper'
@@ -24,6 +25,7 @@ interface ImagePromptControlsProps {
   warnings: ValidationIssue[]
   generate: ReactNode
   priceHint: string | null
+  quote: QuotePriceValues | null
 }
 
 const CONTROLS_CLASSES = 'flex min-w-0 flex-1 items-center gap-1 overflow-x-auto'
@@ -117,6 +119,7 @@ export function ImagePromptControls(props: ImagePromptControlsProps) {
             onSelect={setPreset}
             onSelectTool={enterTool}
             priceHint={props.priceHint}
+            quote={props.quote}
           />
           <ImageOptionsRow preset={props.preset} />
           <ImageCountStepper count={count} onChange={setCount} />

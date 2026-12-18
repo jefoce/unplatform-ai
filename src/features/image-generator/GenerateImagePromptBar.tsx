@@ -188,6 +188,7 @@ export function GenerateImagePromptBar(props: GenerateImagePromptBarProps) {
               onSubmit={handleGenerate}
               warnings={warnings}
               priceHint={priceHint}
+              quote={{ usd: estimate.usd, listUsd: estimate.listPrice }}
               generate={
                 <GenerateButton
                   variant="compact"

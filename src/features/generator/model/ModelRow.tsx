@@ -26,7 +26,6 @@ function isPickerRow(model: PickerModel): model is PickerRow {
 export function ModelRow(props: ModelRowProps) {
   const { entry } = props
   const preset = findPreset(props.model.id)
-  const skus = entry?.pricing?.skus
 
   const imagePreset = useMemo(() => {
     if (!isNil(preset)) {
@@ -41,8 +40,8 @@ export function ModelRow(props: ModelRowProps) {
       return null
     }
 
-    return imagePickerModel(imagePreset, skus)
-  }, [imagePreset, skus])
+    return imagePickerModel(imagePreset, entry)
+  }, [imagePreset, entry])
 
   if (isPickerRow(props.model) && !isNil(props.model.toolKind)) {
     return <ModelToolRow {...props} model={props.model} />
