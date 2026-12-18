@@ -99,8 +99,8 @@ describe('validateImageInput preset gaps', () => {
   })
 
   it('rejects a seed that is not a whole number', () => {
-    const seedream = imagePreset('seedream-5-0-flash')
-    const valid = base({ resolution: '1K' })
+    const seedream = imagePreset('seedream-5-0-pro')
+    const valid = base({ resolution: '1K', background: 'auto' })
 
     expect(validateImageInput(seedream, { ...valid, seed: 1.5 })).toEqual([issue('Invalid seed')])
     expect(validateImageInput(seedream, { ...valid, seed: 0 })).toEqual([])

@@ -1,4 +1,8 @@
-import { IMAGE_PROMPT_MAX_CHARS, IMAGE_REFERENCE_LIMITS } from '../../common/options'
+import {
+  IMAGE_PROMPT_MAX_CHARS,
+  IMAGE_REFERENCE_LIMITS,
+  imageBackgroundOptions,
+} from '../../common/options'
 import type { ImageAspectChoice, ImagePreset } from '../types'
 import { SEEDREAM_ERRORS } from './errors'
 
@@ -24,7 +28,11 @@ const SEEDREAM_RATIOS: readonly ImageAspectChoice[] = [
   'auto',
 ]
 
-/** Shared Seedream settings. A model file adds identity, limits and pricing. */
+export const SEEDREAM_BACKGROUNDS = imageBackgroundOptions(['auto', 'transparent', 'opaque'])
+
+/**
+ * Shared Seedream settings. A model file adds identity, limits and pricing.
+ */
 export const SEEDREAM_FAMILY = {
   family: 'seedream',
   icon: 'sparkles',
