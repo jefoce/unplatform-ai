@@ -1,4 +1,4 @@
-import { imagePricing, imageResolutionOptions } from '../../common/options'
+import { imagePricing, imageQualityOptions, imageResolutionOptions } from '../../common/options'
 import type { ImagePreset } from '../types'
 import { FLUX_FAMILY } from './family'
 
@@ -6,9 +6,12 @@ export const FLUX_31_IMAGE: ImagePreset = {
   ...FLUX_FAMILY,
   id: 'flux-3-1-image',
   title: 'FLUX 3.1 Image',
-  description: 'Black Forest Labs image model from 768 to 4K with up to 10 references.',
-  resolutions: imageResolutionOptions(['768', '1K', '1.5K', '2K', '4K']),
+  description: 'Black Forest Labs image model from 1K to 4K with up to 10 references.',
+  resolutions: imageResolutionOptions(['1K', '1.5K', '2K', '2.5K', '3.5K', '4K']),
   defaultResolution: '1K',
+  qualities: imageQualityOptions(['low', 'high']),
+  defaultQuality: 'high',
+  params: [...FLUX_FAMILY.params, 'quality'],
   bindings: [
     {
       provider: 'openrouter',

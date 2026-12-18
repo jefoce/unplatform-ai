@@ -10,6 +10,8 @@ const IMAGE_RESOLUTION_DETAILS: Record<string, string> = {
   '1K': '1024px',
   '1.5K': '1536px',
   '2K': '2048px',
+  '2.5K': '2560px',
+  '3.5K': '3584px',
   '4K': '4096px',
 }
 
