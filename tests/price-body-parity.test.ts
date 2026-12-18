@@ -129,6 +129,7 @@ function videoInput(preset: VideoPreset): GenerationInput {
     duration: preset.duration.default,
     aspectRatio: aspect,
     resolution: preset.defaultResolution,
+    quality: null,
     frames: { start: null, end: null },
     references: [],
     seed: null,

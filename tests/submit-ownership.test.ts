@@ -77,6 +77,7 @@ function makeRecord(
       duration: 5,
       aspectRatio: 'auto',
       resolution: '720p',
+      quality: null,
       frames: { start: null, end: null },
       references: [],
       seed: null,

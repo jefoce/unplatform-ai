@@ -1,0 +1,58 @@
+'use client'
+
+import { isNil } from 'lodash-es'
+
+import { isOneOf } from '@/core/guards'
+import { getPreset } from '@/core/presets'
+import type { VideoQuality } from '@/core/presets/video/types'
+
+import { useGeneratorStore } from '../store/store'
+import { SettingsOptionPopover } from './SettingsOptionPopover'
+
+const QUALITY_LABELS = { low: 'Low', high: 'High' } satisfies Record<VideoQuality, string>
+
+/**
+ * Quality control for presets that list quality levels. Hidden otherwise.
+ */
+export function QualityPopover() {
+  const quality = useGeneratorStore((state) => {
+    return state.quality
+  })
+
+  const setQuality = useGeneratorStore((state) => {
+    return state.setQuality
+  })
+
+  const preset = getPreset(
+    useGeneratorStore((state) => {
+      return state.presetId
+    }),
+  )
+
+  if (isNil(preset.qualities)) {
+    return null
+  }
+
+  const qualities = preset.qualities
+  const value = quality ?? preset.defaultQuality
+
+  if (isNil(value)) {
+    return null
+  }
+
+  const handleValueChange = (next: string): void => {
+    if (isOneOf(qualities, next)) {
+      setQuality(next)
+    }
+  }
+
+  return (
+    <SettingsOptionPopover
+      label="Quality"
+      options={qualities}
+      labels={QUALITY_LABELS}
+      value={value}
+      onValueChange={handleValueChange}
+    />
+  )
+}

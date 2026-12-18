@@ -86,6 +86,14 @@ describe('ImageOptionsRow icon chips', () => {
     expect(trigger.className).toContain('shrink-0')
     expect(trigger.firstElementChild?.className).toContain('size-4')
   })
+
+  it('shows the default quality when the current quality is null', () => {
+    useImageGeneratorStore.setState({ quality: null })
+
+    render(<ImageOptionsRow preset={PRESET} />)
+
+    expect(screen.getByRole('button', { name: 'Quality: Auto' })).not.toBeNull()
+  })
 })
 
 describe('ImageOptionsRow seed chip', () => {

@@ -1,6 +1,7 @@
 'use client'
 
 import { isNil, omit } from 'lodash-es'
+import { toast } from 'sonner'
 import { z } from 'zod'
 
 import { normalizeForPreset } from '@/core/normalize-input'
@@ -8,7 +9,11 @@ import { DEFAULT_VIDEO_PRESET_ID, findPreset, getPreset } from '@/core/presets'
 import { PRESET_ICONS } from '@/core/presets/common/icon'
 import { isCustomPresetId } from '@/core/presets/custom'
 import { reuseInputFor } from '@/core/presets/reuse-input'
-import { FrameSlotsSchema, GENERATOR_TABS } from '@/core/schemas/generation-record'
+import {
+  FrameSlotsSchema,
+  GENERATOR_TABS,
+  VideoQualitySchema,
+} from '@/core/schemas/generation-record'
 import { createDraftStore } from '@/lib/create-draft-store'
 import { STORAGE_KEYS } from '@/lib/storage-keys'
 
@@ -26,6 +31,7 @@ const DraftSchema = z.object({
   duration: z.number(),
   aspectRatio: z.string(),
   resolution: z.string(),
+  quality: VideoQualitySchema.nullable().default(null),
   frames: FrameSlotsSchema,
   references: z.array(z.string()),
   seed: z.number().nullable(),
@@ -47,11 +53,15 @@ function normalizeDraft(state: GeneratorState): Partial<GeneratorState> {
 
   const preset = findPreset(resolved.presetId) ?? getPreset(DEFAULT_VIDEO_PRESET_ID)
 
-  const { input } = normalizeForPreset({
+  const { input, notes } = normalizeForPreset({
     input: draft,
     preset,
     uploads: state.uploadsById,
   })
+
+  if (notes.length > 0) {
+    toast(notes.join(' · '))
+  }
 
   const { prompt, ...rest } = input
 

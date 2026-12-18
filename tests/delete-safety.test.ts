@@ -88,6 +88,7 @@ function makeActiveRecord(uploadId: string): GenerationRecord {
       duration: 4,
       aspectRatio: 'auto',
       resolution: '720p',
+      quality: null,
       frames: { start: null, end: null },
       references: [uploadId],
       seed: null,

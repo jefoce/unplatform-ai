@@ -134,7 +134,9 @@ function buildVideoPreset(params: BuildVideoParams): VideoPreset {
     promptOptional: !caps.prompt.required,
     resolutions,
     defaultResolution: caps.default_resolution,
-    audio: { supported: false, default: false },
+    qualities: null,
+    defaultQuality: null,
+    audio: { supported: false, default: false, canDisable: false },
     frames: {
       start: caps.frames?.start ?? false,
       end: caps.frames?.end ?? false,

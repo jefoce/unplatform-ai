@@ -55,6 +55,7 @@ export function usePanelPrice(isEnabled: boolean) {
         duration: state.duration,
         aspectRatio: state.aspectRatio,
         resolution: state.resolution,
+        quality: state.quality,
         frames: state.frames,
         references: state.references,
       }

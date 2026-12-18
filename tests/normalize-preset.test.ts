@@ -95,7 +95,7 @@ describe('normalizeForPreset format', () => {
   })
 
   it('turns audio off when the preset does not support it', () => {
-    const silent = withPreset({ audio: { supported: false, default: false } })
+    const silent = withPreset({ audio: { supported: false, default: false, canDisable: false } })
 
     expect(normalizeForPreset({ input: input({ audio: true }), preset: silent }).input.audio).toBe(
       false,
@@ -104,6 +104,54 @@ describe('normalizeForPreset format', () => {
 
   it('keeps the seed', () => {
     expect(normalizeForPreset({ input: input({ seed: 42 }), preset: wan }).input.seed).toBe(42)
+  })
+})
+
+describe('normalizeForPreset audio and quality', () => {
+  it('turns audio on when the preset cannot disable it and notes the change', () => {
+    const alwaysOn = withPreset({ audio: { supported: true, default: true, canDisable: false } })
+    const result = normalizeForPreset({ input: input({ audio: false }), preset: alwaysOn })
+
+    expect(result.input.audio).toBe(true)
+    expect(result.notes).toContain(`Audio is always on for ${alwaysOn.title}`)
+  })
+
+  it('keeps audio off when the preset can disable it', () => {
+    const result = normalizeForPreset({ input: input({ audio: false }), preset: wan })
+
+    expect(result.input.audio).toBe(false)
+    expect(result.notes).toEqual([])
+  })
+
+  it('keeps a listed quality without a note', () => {
+    const preset = withPreset({ qualities: ['low', 'high'], defaultQuality: 'high' })
+    const result = normalizeForPreset({ input: input({ quality: 'low' }), preset })
+
+    expect(result.input.quality).toBe('low')
+    expect(result.notes).toEqual([])
+  })
+
+  it('fills the default quality when the input has none', () => {
+    const preset = withPreset({ qualities: ['low', 'high'], defaultQuality: 'high' })
+    const result = normalizeForPreset({ input: input({ quality: null }), preset })
+
+    expect(result.input.quality).toBe('high')
+    expect(result.notes).toEqual([])
+  })
+
+  it('replaces a quality the preset does not list and notes it', () => {
+    const preset = withPreset({ qualities: ['low'], defaultQuality: 'low' })
+    const result = normalizeForPreset({ input: input({ quality: 'high' }), preset })
+
+    expect(result.input.quality).toBe('low')
+    expect(result.notes).toContain('Quality set to low')
+  })
+
+  it('removes a quality when the preset has no quality control and notes it', () => {
+    const result = normalizeForPreset({ input: input({ quality: 'low' }), preset: wan })
+
+    expect(result.input.quality).toBeNull()
+    expect(result.notes).toContain(`Quality not supported by ${wan.title}`)
   })
 })
 

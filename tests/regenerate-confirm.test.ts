@@ -61,6 +61,7 @@ function record(params: RecordParams): GenerationRecord {
       duration: 5,
       aspectRatio: '16:9',
       resolution,
+      quality: null,
       frames: { start: null, end: null },
       references: ['3f2504e0-4f89-41d3-9a0c-0305e82c3302'],
       seed: null,

@@ -59,6 +59,7 @@ function record(aspectRatio: GenerationRecord['input']['aspectRatio']): Generati
       duration: 4,
       aspectRatio,
       resolution: '1080p',
+      quality: null,
       frames: { start: null, end: null },
       references: [],
       seed: null,

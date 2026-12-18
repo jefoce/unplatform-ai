@@ -26,6 +26,7 @@ const record = (id: string): GenerationRecord => {
       duration: 4,
       aspectRatio: '16:9',
       resolution: '1080p',
+      quality: null,
       frames: { start: null, end: null },
       references: [],
       seed: null,

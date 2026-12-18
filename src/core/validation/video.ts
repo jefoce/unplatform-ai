@@ -9,6 +9,7 @@ import {
   FrameSlotsSchema,
   type GenerationInput,
   GENERATOR_TABS,
+  VideoQualitySchema,
 } from '../schemas/generation-record'
 import type { RuleResult, ValidationContext, ValidationResult } from './common'
 import { validateReferences } from './video-references'
@@ -37,6 +38,21 @@ function durationSchema(preset: VideoPreset) {
     )
 }
 
+function qualitySchema(preset: VideoPreset) {
+  return VideoQualitySchema.nullable()
+    .default(null)
+    .refine(
+      (value) => {
+        if (isNil(preset.qualities)) {
+          return isNil(value)
+        }
+
+        return !isNil(value) && preset.qualities.includes(value)
+      },
+      { message: 'Choose an allowed quality' },
+    )
+}
+
 function priceInputSchema(preset: VideoPreset) {
   return z.object({
     presetId: z.string(),
@@ -55,6 +71,7 @@ function priceInputSchema(preset: VideoPreset) {
       },
       { message: 'Choose an allowed resolution' },
     ),
+    quality: qualitySchema(preset),
     frames: FrameSlotsSchema,
     references: z.array(z.string()).max(MAX_IDS),
   })

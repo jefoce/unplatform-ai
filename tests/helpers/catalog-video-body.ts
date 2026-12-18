@@ -2,7 +2,7 @@ import { isEmpty, isNil, uniq } from 'lodash-es'
 import { z } from 'zod'
 
 import { MEDIA_KINDS, type MediaKind } from '@/core/media/media-types'
-import type { VideoPreset } from '@/core/presets/video/types'
+import { VIDEO_QUALITIES, type VideoPreset, type VideoQuality } from '@/core/presets/video/types'
 import type { GenerationInput, GeneratorTab } from '@/core/schemas/generation-record'
 import type { Dict } from '@/core/utility-types'
 import { buildRequestBody } from '@/server/providers/openrouter/body'
@@ -11,8 +11,8 @@ import type { ResolvedMedia } from '@/server/providers/types'
 import { type VideoCatalogModel, videoOutputParameters } from './catalog-snapshot'
 
 export interface VideoPresetExtras {
-  qualities?: string[] | null
-  defaultQuality?: string | null
+  qualities?: VideoQuality[] | null
+  defaultQuality?: VideoQuality | null
   audio: {
     canDisable?: boolean | null
   }
@@ -33,12 +33,12 @@ interface VideoTimingCase {
   duration: number
   audio: boolean
   seed: number | null
-  quality: string | null
+  quality: VideoQuality | null
 }
 
 interface VideoSeedQualityCase {
   seed: number | null
-  quality: string | null
+  quality: VideoQuality | null
 }
 
 interface VideoBodyCase extends VideoTimingCase {
@@ -58,14 +58,10 @@ interface VideoRequestBodyParams {
   extras: VideoPresetExtras
 }
 
-interface VideoBodyInput extends GenerationInput {
-  quality?: string | null
-}
-
 const VideoPresetExtrasSchema = z
   .object({
-    qualities: z.array(z.string()).nullish(),
-    defaultQuality: z.string().nullish(),
+    qualities: z.array(z.enum(VIDEO_QUALITIES)).nullish(),
+    defaultQuality: z.enum(VIDEO_QUALITIES).nullish(),
     audio: z
       .object({
         canDisable: z.boolean().nullish(),
@@ -168,7 +164,7 @@ function videoSeedQualityCases(
   extras: VideoPresetExtras,
 ): VideoSeedQualityCase[] {
   const seeds: readonly (number | null)[] = preset.seed ? [null, 42] : [null]
-  let qualities: readonly (string | null)[] = [null]
+  let qualities: readonly (VideoQuality | null)[] = [null]
 
   if (!isNil(extras.qualities) && !isEmpty(extras.qualities)) {
     qualities = extras.qualities
@@ -225,7 +221,7 @@ function collectVideoBodyKeys(params: VideoBodyKeyParams): Set<string> {
 
   for (const item of cases) {
     for (const variant of variants) {
-      const input: VideoBodyInput = {
+      const input: GenerationInput = {
         presetId: preset.id,
         tab: variant.tab,
         prompt: 'a cat',

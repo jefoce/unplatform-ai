@@ -63,7 +63,7 @@ function expectVideo(result: MappedCustomModel): VideoPreset {
 function expectImage(result: MappedCustomModel): ImagePreset {
   const { preset } = result
 
-  if (isNil(preset) || !('qualities' in preset)) {
+  if (isNil(preset) || !('maxN' in preset)) {
     throw new Error('Expected an image preset')
   }
 

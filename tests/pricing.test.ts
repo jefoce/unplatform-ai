@@ -61,7 +61,7 @@ describe('pricePerSec Wan', () => {
 
     expect(pricePerSec({ preset, ctx: ctx('1080p') })).toBe(0.3)
     expect(pricePerSec({ preset, ctx: ctx('1080p', { audio: false }) })).toBe(0.2)
-    const silent = { ...preset, audio: { supported: false, default: false } }
+    const silent = { ...preset, audio: { supported: false, default: false, canDisable: false } }
 
     expect(pricePerSec({ preset: silent, ctx: ctx('1080p') })).toBe(0.2)
   })

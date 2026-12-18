@@ -23,7 +23,7 @@ import { saveMaskFiles } from '@/lib/api/masks'
 import { refreshImages } from '@/lib/image-feed-refresh'
 import { toastError } from '@/lib/notify'
 
-import { imageDraftForPreset } from './image-draft'
+import { imageDraftForPreset, imageOptionChangeNotes } from './image-draft'
 import { imageInputFromState } from './image-submit-input'
 import { discardMaskFiles } from './mask-doc'
 import { masksForSubmit } from './mask-draft'
@@ -46,6 +46,8 @@ function draftNotes(before: ImageGenerationInput, after: ImageGenerationInput): 
   if (after.aspectRatio !== before.aspectRatio) {
     notes.push(`Aspect set to ${after.aspectRatio}`)
   }
+
+  notes.push(...imageOptionChangeNotes(before, after))
 
   const removed = before.references.length - after.references.length
 

@@ -130,6 +130,7 @@ function referenceInput(preset: VideoPreset): GenerationInput {
     duration: 5,
     aspectRatio: preset.defaultAspectRatio,
     resolution: preset.defaultResolution,
+    quality: null,
     frames: { start: null, end: null },
     references: [REFERENCE_ID],
     seed: null,

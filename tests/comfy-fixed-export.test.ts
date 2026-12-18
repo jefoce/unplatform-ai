@@ -70,7 +70,7 @@ describe('a fixed ComfyUI export', () => {
 
     const { preset } = mapCustomModel({ endpoint: ENDPOINT, model: maskArea })
 
-    if (preset === null || !('qualities' in preset)) {
+    if (preset === null || !('maxN' in preset)) {
       throw new Error('The mask-areas model maps to no image preset')
     }
 

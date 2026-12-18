@@ -84,6 +84,7 @@ export function uploadGeneration(params: UploadGenerationParams): GenerationReco
       duration: result.durationSec ?? upload.durationSec ?? 0,
       aspectRatio: `${result.width}:${result.height}`,
       resolution: '',
+      quality: null,
       frames: { start: startFrame, end: null },
       references,
       seed: null,

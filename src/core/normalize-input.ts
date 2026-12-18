@@ -6,7 +6,7 @@ import { isNonEmptyString } from './guards'
 import { MEDIA_KINDS, type MediaKindCounts } from './media/media-types'
 import { aspectAllowed } from './media/output-size'
 import { minDuration } from './presets'
-import type { AspectChoice, VideoPreset } from './presets/video/types'
+import type { AspectChoice, VideoPreset, VideoQuality } from './presets/video/types'
 import type { GenerationInput } from './schemas/generation-record'
 import type { FrameSlots } from './types'
 
@@ -78,6 +78,64 @@ function normalizeFrames(frames: FrameSlots, preset: VideoPreset): FrameSlots {
   }
 
   return { start: frames.start, end: frames.end }
+}
+
+interface NormalizeQualityParams {
+  value: VideoQuality | null
+  preset: VideoPreset
+  notes: string[]
+}
+
+function normalizeQuality(params: NormalizeQualityParams): VideoQuality | null {
+  const { value, preset, notes } = params
+
+  if (isNil(preset.qualities)) {
+    if (!isNil(value)) {
+      notes.push(`Quality not supported by ${preset.title}`)
+    }
+
+    return null
+  }
+
+  if (!isNil(value) && preset.qualities.includes(value)) {
+    return value
+  }
+
+  const fallback = preset.defaultQuality
+
+  if (!isNil(value)) {
+    if (isNil(fallback)) {
+      notes.push(`Quality not supported by ${preset.title}`)
+    } else {
+      notes.push(`Quality set to ${fallback}`)
+    }
+  }
+
+  return fallback
+}
+
+interface NormalizeAudioParams {
+  isAudio: boolean
+  preset: VideoPreset
+  notes: string[]
+}
+
+function normalizeAudio(params: NormalizeAudioParams): boolean {
+  const { isAudio, preset, notes } = params
+
+  if (!preset.audio.supported) {
+    return false
+  }
+
+  if (preset.audio.canDisable) {
+    return isAudio
+  }
+
+  if (!isAudio) {
+    notes.push(`Audio is always on for ${preset.title}`)
+  }
+
+  return true
 }
 
 const referencesDisabled = (preset: VideoPreset): boolean => {
@@ -189,7 +247,8 @@ export function normalizeForPreset(params: NormalizeForPresetParams): Normalized
     notes.push(`Aspect set to ${aspectRatio}`)
   }
 
-  const hasAudio = preset.audio.supported ? input.audio : false
+  const hasAudio = normalizeAudio({ isAudio: input.audio, preset, notes })
+  const quality = normalizeQuality({ value: input.quality, preset, notes })
 
   return {
     input: {
@@ -199,6 +258,7 @@ export function normalizeForPreset(params: NormalizeForPresetParams): Normalized
       duration,
       resolution,
       aspectRatio,
+      quality,
       audio: hasAudio,
       frames: normalizeFrames(input.frames, preset),
       references,

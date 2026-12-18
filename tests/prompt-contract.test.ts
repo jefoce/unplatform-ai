@@ -70,6 +70,7 @@ function videoInput(
     duration: preset.duration.default,
     aspectRatio: preset.defaultAspectRatio,
     resolution: preset.defaultResolution,
+    quality: null,
     frames: { start: null, end: null },
     references: ['img', 'vid', 'aud'],
     seed: null,

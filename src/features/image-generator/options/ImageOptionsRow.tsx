@@ -66,10 +66,7 @@ interface ImageOptionsRowProps {
   preset: ImagePreset
 }
 
-/** Resolution, aspect, quality and background chips from the active preset. */
-export function ImageOptionsRow(props: ImageOptionsRowProps) {
-  const { preset } = props
-
+function useImageOptionsState() {
   const aspectRatio = useImageGeneratorStore((state) => {
     return state.aspectRatio
   })
@@ -102,11 +99,44 @@ export function ImageOptionsRow(props: ImageOptionsRowProps) {
     return state.setBackground
   })
 
-  const aspects: ImageOption<ImageAspectChoice>[] = preset.aspectRatios.map((value) => {
+  return {
+    aspectRatio,
+    resolution,
+    quality,
+    background,
+    setAspectRatio,
+    setResolution,
+    setQuality,
+    setBackground,
+  }
+}
+
+function aspectOptionsOf(preset: ImagePreset): ImageOption<ImageAspectChoice>[] {
+  return preset.aspectRatios.map((value) => {
     return { value, label: aspectLabel(value) }
   })
+}
 
+/**
+ * Resolution, aspect, quality and background chips from the active preset.
+ */
+export function ImageOptionsRow(props: ImageOptionsRowProps) {
+  const { preset } = props
+
+  const {
+    aspectRatio,
+    resolution,
+    quality,
+    background,
+    setAspectRatio,
+    setResolution,
+    setQuality,
+    setBackground,
+  } = useImageOptionsState()
+
+  const aspects = aspectOptionsOf(preset)
   const resolutionChoices = imageResolutionChoices(preset, aspectRatio)
+  const displayQuality = quality ?? preset.defaultQuality
 
   return (
     <>
@@ -118,6 +148,7 @@ export function ImageOptionsRow(props: ImageOptionsRowProps) {
         onValueChange={setAspectRatio}
         icon={<RatioIcon ratio={aspectRatio} size={14} />}
         optionIcon={aspectIcon}
+        contentClassName="max-h-[min(60vh,22rem)] overflow-y-auto"
       />
 
       {!isNil(preset.resolutions) && !isNil(resolution) && (
@@ -134,14 +165,15 @@ export function ImageOptionsRow(props: ImageOptionsRowProps) {
         />
       )}
 
-      {!isNil(preset.qualities) && !isNil(quality) && (
+      {!isNil(preset.qualities) && !isNil(displayQuality) && (
         <OptionPopover
           label="Quality"
           options={valuesOf(preset.qualities)}
           labels={labelsOf(preset.qualities)}
-          value={quality}
+          value={displayQuality}
           onValueChange={setQuality}
           icon={<Sparkles size={14} aria-hidden />}
+          contentClassName="max-h-[min(60vh,22rem)] overflow-y-auto"
         />
       )}
 
@@ -154,6 +186,7 @@ export function ImageOptionsRow(props: ImageOptionsRowProps) {
           onValueChange={setBackground}
           icon={<Layers2 size={14} aria-hidden />}
           optionIcon={backgroundIcon}
+          contentClassName="max-h-[min(60vh,22rem)] overflow-y-auto"
         />
       )}
 

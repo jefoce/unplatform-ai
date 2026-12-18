@@ -91,6 +91,39 @@ function maskModeOf(
   return maskMode
 }
 
+interface ImageOptionFields {
+  quality: ImageQuality | null
+  background: ImageBackground | null
+}
+
+/**
+ * Notes for quality and background values that a preset changed or removed.
+ */
+export function imageOptionChangeNotes(
+  before: ImageOptionFields,
+  after: ImageOptionFields,
+): string[] {
+  const notes: string[] = []
+
+  if (!isNil(before.quality) && before.quality !== after.quality) {
+    if (isNil(after.quality)) {
+      notes.push('Quality removed')
+    } else {
+      notes.push(`Quality set to ${after.quality}`)
+    }
+  }
+
+  if (!isNil(before.background) && before.background !== after.background) {
+    if (isNil(after.background)) {
+      notes.push('Background removed')
+    } else {
+      notes.push(`Background set to ${after.background}`)
+    }
+  }
+
+  return notes
+}
+
 /**
  * Reapplies the preset rules to a restored draft and follows a deprecated id.
  */
@@ -110,9 +143,14 @@ export function normalizedImageDraft(state: ImageDraftValues): Partial<ImageDraf
   })
 
   const next = imageDraftForPreset(state, currentImagePreset(resolved.presetId))
+  const notes = imageOptionChangeNotes(state, next)
 
   if (!isNil(next.maskPrimaryImageId) && state.references.length > 0) {
-    toast('References were removed from the mask draft.')
+    notes.push('References were removed from the mask draft.')
+  }
+
+  if (notes.length > 0) {
+    toast(notes.join(' · '))
   }
 
   return next

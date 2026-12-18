@@ -2,6 +2,7 @@ import { z } from 'zod'
 
 import { FLATTEN_COLORS, IMAGE_FORMATS } from '../media/media-types'
 import { RESOLVED_TRANSPORTS } from '../presets/common/transport'
+import { VIDEO_QUALITIES } from '../presets/video/types'
 import { UPAI_WAITING_ON } from '../protocol/upai'
 import { PROVIDER_KIND_IDS } from '../providers/types'
 import { ToolOriginSchema } from '../tools/tool-origin'
@@ -45,6 +46,8 @@ export const FrameSlotsSchema = z.object({
 const AspectChoiceSchema = z.string()
 const ResolutionSchema = z.string()
 
+export const VideoQualitySchema = z.enum(VIDEO_QUALITIES)
+
 const GenerationInputSchema = z.object({
   presetId: z.string(),
   tab: GeneratorTabSchema,
@@ -53,6 +56,7 @@ const GenerationInputSchema = z.object({
   duration: z.number(),
   aspectRatio: AspectChoiceSchema,
   resolution: ResolutionSchema,
+  quality: VideoQualitySchema.nullable().default(null),
   frames: FrameSlotsSchema,
   references: z.array(z.string()),
   seed: z.number().nullable(),

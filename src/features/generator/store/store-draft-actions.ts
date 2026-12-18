@@ -25,6 +25,7 @@ type DraftActions = Pick<
   | 'setDuration'
   | 'setAspectRatio'
   | 'setResolution'
+  | 'setQuality'
 >
 
 interface NormalizedDraftParams {
@@ -152,6 +153,15 @@ export function createDraftActions(set: GeneratorSetState): DraftActions {
           state,
           preset: getPreset(state.presetId),
           overrides: { resolution },
+        })
+      })
+    },
+    setQuality: (quality) => {
+      set((state) => {
+        return normalizedDraft({
+          state,
+          preset: getPreset(state.presetId),
+          overrides: { quality },
         })
       })
     },

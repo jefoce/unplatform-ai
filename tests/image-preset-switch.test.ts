@@ -132,6 +132,7 @@ describe('image preset switch', () => {
 
     expect(state.quality).toBe(GPT_IMAGE_2.defaultQuality)
     expect(state.background).toBe(GPT_IMAGE_2.defaultBackground)
+    expect(mocks.toast).toHaveBeenCalledWith('Quality set to auto · Background removed')
   })
 
   it('keeps the prompt, clamps the count and drops the seed for a preset without seed', () => {

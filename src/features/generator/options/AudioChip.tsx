@@ -31,6 +31,15 @@ export function AudioChip() {
     return null
   }
 
+  if (!preset.audio.canDisable) {
+    return (
+      <Chip size="sm" data-prompt-chip="audio" aria-pressed disabled>
+        <Volume2 size={14} aria-hidden />
+        Audio on
+      </Chip>
+    )
+  }
+
   const AudioIcon = isAudio ? Volume2 : VolumeX
   const label = isAudio ? 'On' : 'Off'
 
