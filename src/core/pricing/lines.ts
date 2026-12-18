@@ -3,7 +3,6 @@ import type { VideoPreset } from '../presets/video/types'
 import {
   PRICE_BILLABLES as LINE_BILLABLES,
   PRICE_UNITS as LINE_UNITS,
-  type PriceDims as LineDims,
   type PriceLine as LinePrice,
   type PriceLinesResult as LineResult,
 } from './line-types'
@@ -18,15 +17,7 @@ import type { VideoQuoteContext } from './video-context'
 
 export const PRICE_BILLABLES = LINE_BILLABLES
 
-export type PriceBillable = (typeof PRICE_BILLABLES)[number]
-
 export const PRICE_UNITS = LINE_UNITS
-
-export type PriceLineUnit = (typeof PRICE_UNITS)[number]
-
-export interface PriceDims extends LineDims {
-  resolution?: string
-}
 
 export interface PriceLine extends LinePrice {
   sourceKey?: string

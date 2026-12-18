@@ -94,17 +94,17 @@ export interface BillingCriteria {
   usesVideoInput: boolean
 }
 
-export interface BillingReferenceOutput {
+interface BillingReferenceOutput {
   billable: 'reference_output'
   when: 'image_reference'
 }
 
-export interface BillingReferenceImage {
+interface BillingReferenceImage {
   billable: 'reference_image'
   unit: 'image'
 }
 
-export interface BillingInputVideo {
+interface BillingInputVideo {
   billable: 'input_video'
   unit: 'second'
 }
@@ -122,7 +122,7 @@ export interface PerSecondBillingModel extends BillingModelBase {
   outputUnit: 'second'
 }
 
-export interface VideoTokenBillingModel extends BillingModelBase {
+interface VideoTokenBillingModel extends BillingModelBase {
   kind: 'videoTokens'
   outputUnit: 'token'
 }
@@ -146,7 +146,7 @@ export interface ImageTokenMeasuredPlan {
   fallbackReason: string
 }
 
-export interface ImageTokenConstantPlan {
+interface ImageTokenConstantPlan {
   kind: 'constant'
   tokens: number
   approximateReason: string | null

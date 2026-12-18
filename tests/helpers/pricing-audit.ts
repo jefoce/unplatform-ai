@@ -13,7 +13,7 @@ import type { ImagePrice } from '@/server/services/image-price-types'
 import { required } from './required'
 
 export const PROMPT_CHARS = 782
-export const PROMPT_TEXT = 'x'.repeat(PROMPT_CHARS)
+const PROMPT_TEXT = 'x'.repeat(PROMPT_CHARS)
 
 export interface ImageAuditRow {
   name: string
@@ -172,7 +172,7 @@ function imageUpload(id: string): UploadItem {
   }
 }
 
-export function imageUploads(ids: readonly string[]): UploadsById {
+function imageUploads(ids: readonly string[]): UploadsById {
   return Object.fromEntries(
     ids.map((id) => {
       return [id, imageUpload(id)]

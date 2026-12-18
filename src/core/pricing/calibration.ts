@@ -85,7 +85,7 @@ export function lastImageCalibrationRatio(params: ImageCalibrationParams): numbe
   return costRatioOf(latest.cost)
 }
 
-export interface VideoPriceSignature {
+interface VideoPriceSignature {
   presetId: string
   resolution: string
   aspectRatio: string
@@ -99,7 +99,7 @@ export interface VideoPriceSignature {
   promptChars: number
 }
 
-export interface VideoPriceSignatureParams {
+interface VideoPriceSignatureParams {
   preset: VideoPreset
   input: GenerationInput
   references: MediaKindCounts
@@ -119,7 +119,7 @@ function effectiveVideoAudio(preset: VideoPreset, input: GenerationInput): boole
   return true
 }
 
-export function videoPriceSignature(params: VideoPriceSignatureParams): VideoPriceSignature {
+function videoPriceSignature(params: VideoPriceSignatureParams): VideoPriceSignature {
   const { preset, input, references, frameImages, referenceSeconds } = params
 
   return {

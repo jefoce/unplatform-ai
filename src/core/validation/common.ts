@@ -18,7 +18,7 @@ interface TextIssue {
 
 export type ValidationIssue = MissingSlotIssue | TextIssue
 
-export interface ImageValidationReasons {
+interface ImageValidationReasons {
   reference: string | null
   settings: string | null
   prompt: string | null

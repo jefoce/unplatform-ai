@@ -9,11 +9,13 @@ import {
   type VideoCatalogModel,
 } from './catalog-snapshot'
 
-export const FLUX_VIDEO_MODEL = 'black-forest-labs/flux-3-1-video'
-export const WAN_VIDEO_MODEL = 'alibaba/wan-3.0'
+const FLUX_VIDEO_MODEL = 'black-forest-labs/flux-3-1-video'
+const WAN_VIDEO_MODEL = 'alibaba/wan-3.0'
+
 export const MISSING_LINE_VIDEO_MODEL = 'test/flux-missing-720p'
 export const OFFLINE_VIDEO_MODEL = 'test/offline-video'
-export const FLUX_IMAGE_MODEL = 'black-forest-labs/flux-3-1-image'
+const FLUX_IMAGE_MODEL = 'black-forest-labs/flux-3-1-image'
+
 export const MISSING_LINE_IMAGE_MODEL = 'test/flux-missing-2k'
 export const OFFLINE_IMAGE_MODEL = 'test/offline-image'
 

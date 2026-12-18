@@ -73,7 +73,7 @@ function codeForStatus(status: number): string {
   return STATUS_CODES[status] ?? 'internal'
 }
 
-export interface ResponseErrorParams {
+interface ResponseErrorParams {
   status: number
   error: UpaiError | null
   isMissingToken: boolean
@@ -121,7 +121,7 @@ function tooLargeResponse(error: UpaiError | null): ProviderError {
 /**
  * The one mapper for a failed custom endpoint response.
  */
-export function endpointResponseError(params: ResponseErrorParams): ProviderError {
+function endpointResponseError(params: ResponseErrorParams): ProviderError {
   const { status, error, isMissingToken, fallback } = params
 
   if (status === 401) {

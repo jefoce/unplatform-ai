@@ -131,7 +131,7 @@ export const GPT_IMAGE_2_OUTPUT_PLAN = {
   approximateReason: 'GPT Image 2 output token counts are unmeasured estimates',
 } satisfies ImageOutputTokenPlan
 
-export const GPT_INPUT_TEXT_BILLING: ImageTextBilling = {
+const GPT_INPUT_TEXT_BILLING: ImageTextBilling = {
   billable: 'input_text',
   unit: 'token',
   isOptional: false,

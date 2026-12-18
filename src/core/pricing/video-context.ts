@@ -6,7 +6,7 @@ import type { AspectChoice, VideoPreset, VideoQuality } from '../presets/video/t
 /**
  * Settings that change a video price.
  */
-export interface PriceContext {
+interface PriceContext {
   resolution: string
   aspect: AspectChoice
   audio: boolean

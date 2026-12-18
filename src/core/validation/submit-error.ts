@@ -16,7 +16,7 @@ export const SUBMIT_ERROR_ORDER = [
   'submit',
 ] as const
 
-export type SubmitErrorKind = (typeof SUBMIT_ERROR_ORDER)[number]
+type SubmitErrorKind = (typeof SUBMIT_ERROR_ORDER)[number]
 
 export type SubmitErrorReason = string | FriendlyError
 

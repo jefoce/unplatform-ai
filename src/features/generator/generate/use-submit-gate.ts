@@ -22,7 +22,7 @@ export interface SubmitGate {
 }
 
 /** True for the price reasons this gate reports. Invalid and provider reasons stay null. */
-export function isPriceReason(reason: string | null): boolean {
+function isPriceReason(reason: string | null): boolean {
   return reason === PRICE_LOADING_REASON || reason === PRICE_UNAVAILABLE_REASON
 }
 

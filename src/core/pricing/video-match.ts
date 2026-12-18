@@ -52,7 +52,7 @@ export function hasReferenceImage(ctx: VideoQuoteContext): boolean {
   return ctx.referenceImages > 0
 }
 
-export function hasVideoInput(ctx: VideoQuoteContext): boolean {
+function hasVideoInput(ctx: VideoQuoteContext): boolean {
   return ctx.hasVideoInput || ctx.referenceSeconds > 0
 }
 

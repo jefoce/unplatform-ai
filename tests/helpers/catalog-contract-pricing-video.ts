@@ -183,10 +183,7 @@ function collectCoverage(
   }
 }
 
-export function videoPricingLinesViolations(
-  preset: VideoPreset,
-  snapshot: CatalogSnapshot,
-): string[] {
+function videoPricingLinesViolations(preset: VideoPreset, snapshot: CatalogSnapshot): string[] {
   const model = videoModelOf(preset, snapshot)
 
   if (isNil(model)) {
@@ -207,10 +204,7 @@ export function videoPricingLinesViolations(
   return violations
 }
 
-export function videoPricingCoverageViolations(
-  preset: VideoPreset,
-  snapshot: CatalogSnapshot,
-): string[] {
+function videoPricingCoverageViolations(preset: VideoPreset, snapshot: CatalogSnapshot): string[] {
   const model = videoModelOf(preset, snapshot)
 
   if (isNil(model)) {
@@ -224,10 +218,7 @@ export function videoPricingCoverageViolations(
   return finishViolations(list)
 }
 
-export function videoPricingFallbackViolations(
-  preset: VideoPreset,
-  snapshot: CatalogSnapshot,
-): string[] {
+function videoPricingFallbackViolations(preset: VideoPreset, snapshot: CatalogSnapshot): string[] {
   const model = videoModelOf(preset, snapshot)
 
   if (isNil(model)) {

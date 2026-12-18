@@ -18,7 +18,7 @@ import type {
   TokenRule,
 } from './types'
 
-export interface TokenRuleParams {
+interface TokenRuleParams {
   rules: readonly TokenRule[]
   preset: ImagePreset
   ctx: ImageLineContext

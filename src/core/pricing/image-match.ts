@@ -18,7 +18,7 @@ export interface ImageLineContext {
   promptChars: number
 }
 
-export interface ImageQualityParams {
+interface ImageQualityParams {
   preset: ImagePreset
   billing: ImageBillingModel
   ctx: ImageLineContext
@@ -54,7 +54,7 @@ const TOKEN_CRITERIA = {
   usesVideoInput: false,
 } as const satisfies BillingCriteria
 
-export function imageEffectiveQuality(params: ImageQualityParams): string | null {
+function imageEffectiveQuality(params: ImageQualityParams): string | null {
   const { preset, billing, ctx } = params
 
   if (billing.kind === 'imagePerImage' && !isNil(ctx.resolution)) {

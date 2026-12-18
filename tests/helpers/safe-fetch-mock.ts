@@ -3,12 +3,12 @@ import type { IncomingMessage } from 'node:http'
 import type { RequestOptions } from 'node:https'
 import { Readable } from 'node:stream'
 
-export interface RequestCall {
+interface RequestCall {
   url: URL
   options: RequestOptions
 }
 
-export interface MockRequest extends EventEmitter {
+interface MockRequest extends EventEmitter {
   end: () => void
   destroy: () => void
 }
@@ -31,7 +31,7 @@ interface IncomingParams {
   body?: string
 }
 
-export function incoming(params: IncomingParams = {}): IncomingMessage {
+function incoming(params: IncomingParams = {}): IncomingMessage {
   const { status = 200, headers = {}, body = 'video' } = params
   const stream = Readable.from(body === '' ? [] : [Buffer.from(body)])
 
@@ -49,7 +49,7 @@ export function redirect(to: string): IncomingMessage {
   return incoming({ status: 302, headers: { location: to }, body: '' })
 }
 
-export function ok(body = 'video'): IncomingMessage {
+function ok(body = 'video'): IncomingMessage {
   return incoming({ body })
 }
 

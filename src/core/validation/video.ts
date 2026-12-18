@@ -109,7 +109,7 @@ interface ValidateInputParams {
   ctx?: ValidationContext
 }
 
-export interface VideoValidationReasons {
+interface VideoValidationReasons {
   provider: string | null
   reference: string | null
   settings: string | null

@@ -208,10 +208,7 @@ function collectFallback(
   }
 }
 
-export function imagePricingLinesViolations(
-  preset: ImagePreset,
-  snapshot: CatalogSnapshot,
-): string[] {
+function imagePricingLinesViolations(preset: ImagePreset, snapshot: CatalogSnapshot): string[] {
   const file = imageEndpointsOf(preset, snapshot)
 
   if (isNil(file)) {
@@ -245,10 +242,7 @@ export function imagePricingLinesViolations(
   return violations
 }
 
-export function imagePricingCoverageViolations(
-  preset: ImagePreset,
-  snapshot: CatalogSnapshot,
-): string[] {
+function imagePricingCoverageViolations(preset: ImagePreset, snapshot: CatalogSnapshot): string[] {
   const file = imageEndpointsOf(preset, snapshot)
 
   if (isNil(file)) {
@@ -262,10 +256,7 @@ export function imagePricingCoverageViolations(
   return finishViolations(list)
 }
 
-export function imagePricingFallbackViolations(
-  preset: ImagePreset,
-  snapshot: CatalogSnapshot,
-): string[] {
+function imagePricingFallbackViolations(preset: ImagePreset, snapshot: CatalogSnapshot): string[] {
   const file = imageEndpointsOf(preset, snapshot)
 
   if (isNil(file)) {
