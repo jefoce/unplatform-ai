@@ -3,6 +3,7 @@ import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import type { MaskDoc } from '@/core/mask/areas'
 import { setRuntimeImagePresets } from '@/core/presets/image'
+import { GEMINI_25_FLASH_IMAGE } from '@/core/presets/image/gemini/gemini-2.5-flash-image'
 import { SEEDREAM_5_FLASH } from '@/core/presets/image/seedream/seedream-5-0-flash'
 import type { ImagePreset } from '@/core/presets/image/types'
 import { submitImageDraft } from '@/features/image-generator/image-submit'
@@ -172,5 +173,31 @@ describe('mask draft submit', () => {
     const [body] = mocks.createImage.mock.calls[0] ?? []
 
     expect(body?.maskPrimaryImageId).toBeUndefined()
+  })
+
+  it('notes removed image options on submit and sends normalized values', async () => {
+    baseState(GEMINI_25_FLASH_IMAGE.id)
+
+    useImageGeneratorStore.setState({
+      aspectRatio: 'auto',
+      resolution: '2K',
+      quality: 'high',
+      background: 'transparent',
+      complexity: 'high',
+      seed: 42,
+    })
+
+    await submitImageDraft()
+
+    expect(mocks.toast).toHaveBeenCalledWith(
+      'Resolution set to none · Aspect set to 1:1 · Seed removed · Complexity removed · Quality removed · Background removed',
+    )
+
+    const [body] = mocks.createImage.mock.calls[0] ?? []
+
+    expect(body?.seed).toBeNull()
+    expect(body?.quality).toBeNull()
+    expect(body?.background).toBeNull()
+    expect(body?.complexity).toBeNull()
   })
 })

@@ -92,12 +92,36 @@ function maskModeOf(
 }
 
 interface ImageOptionFields {
+  aspectRatio: string
+  resolution: string | null
+  seed: number | null
+  complexity?: ImageComplexity | null
   quality: ImageQuality | null
   background: ImageBackground | null
 }
 
+interface ValueNoteParams {
+  label: string
+  before: string | number | null | undefined
+  after: string | number | null | undefined
+}
+
+function valueNote(params: ValueNoteParams): string | null {
+  const { label, before, after } = params
+
+  if (isNil(before) || before === after) {
+    return null
+  }
+
+  if (isNil(after)) {
+    return `${label} removed`
+  }
+
+  return `${label} set to ${after}`
+}
+
 /**
- * Notes for quality and background values that a preset changed or removed.
+ * Notes for option values that a preset changed or removed.
  */
 export function imageOptionChangeNotes(
   before: ImageOptionFields,
@@ -105,19 +129,24 @@ export function imageOptionChangeNotes(
 ): string[] {
   const notes: string[] = []
 
-  if (!isNil(before.quality) && before.quality !== after.quality) {
-    if (isNil(after.quality)) {
-      notes.push('Quality removed')
-    } else {
-      notes.push(`Quality set to ${after.quality}`)
-    }
+  if (!isNil(before.resolution) && before.resolution !== after.resolution) {
+    notes.push(`Resolution set to ${after.resolution ?? 'none'}`)
   }
 
-  if (!isNil(before.background) && before.background !== after.background) {
-    if (isNil(after.background)) {
-      notes.push('Background removed')
-    } else {
-      notes.push(`Background set to ${after.background}`)
+  if (before.aspectRatio !== after.aspectRatio) {
+    notes.push(`Aspect set to ${after.aspectRatio}`)
+  }
+
+  const candidates = [
+    valueNote({ label: 'Seed', before: before.seed, after: after.seed }),
+    valueNote({ label: 'Complexity', before: before.complexity, after: after.complexity }),
+    valueNote({ label: 'Quality', before: before.quality, after: after.quality }),
+    valueNote({ label: 'Background', before: before.background, after: after.background }),
+  ]
+
+  for (const note of candidates) {
+    if (!isNil(note)) {
+      notes.push(note)
     }
   }
 
@@ -147,6 +176,16 @@ export function normalizedImageDraft(state: ImageDraftValues): Partial<ImageDraf
 
   if (!isNil(next.maskPrimaryImageId) && state.references.length > 0) {
     notes.push('References were removed from the mask draft.')
+  }
+
+  if (
+    isNil(next.maskPrimaryImageId) &&
+    next.references.length < state.references.length
+  ) {
+    const removed = state.references.length - next.references.length
+    const suffix = removed === 1 ? '' : 's'
+
+    notes.push(`Removed ${removed} image reference${suffix}`)
   }
 
   if (notes.length > 0) {

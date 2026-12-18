@@ -1,5 +1,10 @@
+import { isNil } from 'lodash-es'
+
+import { IMAGE_REFERENCE_MAX } from '../constants'
 import type { GenerationInput } from '../schemas/generation-record'
 import type { ImageGenerationInput } from '../schemas/image-record'
+import { findImagePreset } from './image'
+import type { ImagePreset } from './image/types'
 import { resolveReuseModel, type ReuseImageResult, type ReuseVideoResult } from './model-successors'
 import type { ReuseImageOptions } from './reuse-price'
 
@@ -17,6 +22,38 @@ function isImageInput(
   input: GenerationInput | ImageGenerationInput,
 ): input is ImageGenerationInput {
   return 'count' in input
+}
+
+interface ImageExtraParams {
+  preset: ImagePreset | null
+  references: readonly string[]
+}
+
+interface ImageExtra {
+  references: string[]
+  notes: string[]
+}
+
+function imageExtra(params: ImageExtraParams): ImageExtra {
+  const { preset, references } = params
+  const notes: string[] = []
+
+  if (isNil(preset)) {
+    return { references: [...references], notes }
+  }
+
+  const cap = Math.min(preset.referenceMax, IMAGE_REFERENCE_MAX)
+  let nextReferences = [...references]
+
+  if (nextReferences.length > cap) {
+    const removed = nextReferences.length - cap
+    const suffix = removed === 1 ? '' : 's'
+
+    nextReferences = nextReferences.slice(0, cap)
+    notes.push(`Removed ${removed} image reference${suffix}`)
+  }
+
+  return { references: nextReferences, notes }
 }
 
 /**
@@ -44,8 +81,15 @@ export function reuseInputFor(
       complexity: input.complexity ?? null,
     })
 
+    const extra = imageExtra({
+      preset: findImagePreset(result.presetId),
+      references: input.references,
+    })
+
+    const changes = [...result.changes, ...extra.notes]
+
     return {
-      result,
+      result: { ...result, changes },
       input: {
         ...input,
         presetId: result.presetId,
@@ -54,6 +98,7 @@ export function reuseInputFor(
         quality: result.options.quality,
         background: result.options.background,
         complexity: result.options.complexity,
+        references: extra.references,
       },
     }
   }

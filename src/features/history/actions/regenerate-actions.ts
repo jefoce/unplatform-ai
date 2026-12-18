@@ -1,12 +1,15 @@
-import { isNil } from 'lodash-es'
+import { isEmpty, isNil } from 'lodash-es'
 import { toast } from 'sonner'
 
-import { inputForSubmit } from '@/core/normalize-input'
+import type { UploadsById } from '@/core/api/uploads'
+import { extWithDot } from '@/core/media/media-kinds'
+import { inputForSubmit, normalizeForPreset } from '@/core/normalize-input'
 import { findPreset } from '@/core/presets'
 import { isCustomPresetId } from '@/core/presets/custom'
 import { findImagePreset } from '@/core/presets/image'
 import { reuseInputFor } from '@/core/presets/reuse-input'
 import { reuseModelNotice } from '@/core/presets/reuse-notice'
+import type { GenerationRecord } from '@/core/schemas/generation-record'
 import { useGeneratorStore } from '@/features/generator/store/store'
 import { watchMaskRun } from '@/features/image-generator/mask-runs'
 import { useImageGeneratorStore } from '@/features/image-generator/store'
@@ -23,6 +26,39 @@ import { toastError } from '@/lib/notify'
 
 import { reuseImagePrompt } from './image-actions'
 import { rerunRecord } from './record-actions'
+
+function joinNotice(notice: string | null, notes: string[]): string | null {
+  if (isEmpty(notes)) {
+    return notice
+  }
+
+  const text = `${notes.join('. ')}.`
+
+  if (isNil(notice)) {
+    return text
+  }
+
+  return `${notice} ${text}`
+}
+
+function uploadsFromRecord(record: GenerationRecord): UploadsById {
+  const uploads: UploadsById = {}
+
+  for (const [id, item] of Object.entries(record.inputsSnapshot)) {
+    uploads[id] = {
+      id,
+      source: item.source,
+      kind: item.kind,
+      mime: '',
+      ext: extWithDot(item.originalName).slice(1),
+      originalName: item.originalName,
+      sizeBytes: 0,
+      createdAt: record.createdAt,
+    }
+  }
+
+  return uploads
+}
 
 function generatingMessage(count: number): string {
   if (count > 1) {
@@ -82,12 +118,31 @@ export async function regenerateItem(item: HistoryItem): Promise<void> {
       }
 
       const reused = reuseInputFor(item.source.input)
+      const preset = findPreset(reused.result.presetId)
+      let normalizedInput = reused.input
+      let normalizedNotes: string[] = []
 
-      await createGeneration(inputForSubmit(reused.input), newIdempotencyKey())
+      if (!isNil(preset)) {
+        const normalized = normalizeForPreset({
+          input: reused.input,
+          preset,
+          uploads: uploadsFromRecord(item.source),
+        })
+
+        normalizedInput = normalized.input
+        normalizedNotes = normalized.notes
+      }
+
+      const notice = joinNotice(
+        reuseModelNotice(reused.result, item.source.input.presetId),
+        normalizedNotes,
+      )
+
+      await createGeneration(inputForSubmit(normalizedInput), newIdempotencyKey())
       await Promise.all([refreshHistoryFeeds(), refreshCredits(true)])
 
       toastReuse({
-        notice: reuseModelNotice(reused.result, item.source.input.presetId),
+        notice,
         fallback: 'Generation starts in 10s',
         draftKey: 'video',
         presetId: reused.result.presetId,

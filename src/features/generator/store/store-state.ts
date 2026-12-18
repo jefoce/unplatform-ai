@@ -41,7 +41,7 @@ export interface GeneratorState extends GeneratorDraft {
   focusSlot: (slot: RefSlot, occurrence: number) => void
   setSeed: (seed: number | null) => void
   toggleSeedLock: () => void
-  loadInput: (input: GenerationInput, uploads: UploadItem[]) => void
+  loadInput: (input: GenerationInput, uploads: UploadItem[]) => string[]
   normalizeLoaded: () => void
   reset: () => void
   registerMentionInserter: (fn: MentionInserter | null) => void

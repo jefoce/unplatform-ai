@@ -37,16 +37,6 @@ import { useImageGeneratorStore } from './store'
 function draftNotes(before: ImageGenerationInput, after: ImageGenerationInput): string[] {
   const notes: string[] = []
 
-  if (after.resolution !== before.resolution) {
-    const value = after.resolution ?? 'none'
-
-    notes.push(`Resolution set to ${value}`)
-  }
-
-  if (after.aspectRatio !== before.aspectRatio) {
-    notes.push(`Aspect set to ${after.aspectRatio}`)
-  }
-
   notes.push(...imageOptionChangeNotes(before, after))
 
   const removed = before.references.length - after.references.length

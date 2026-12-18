@@ -68,12 +68,42 @@ function normalizeAspect(params: NormalizeAspectParams): AspectChoice {
   return preset.defaultAspectRatio
 }
 
-function normalizeFrames(frames: FrameSlots, preset: VideoPreset): FrameSlots {
-  if (!preset.frames.start || !isNonEmptyString(frames.start)) {
+interface NormalizeFramesParams {
+  frames: FrameSlots
+  preset: VideoPreset
+  notes: string[]
+}
+
+function normalizeFrames(params: NormalizeFramesParams): FrameSlots {
+  const { frames, preset, notes } = params
+  const hasStart = isNonEmptyString(frames.start)
+  const hasEnd = isNonEmptyString(frames.end)
+
+  if (!preset.frames.start) {
+    if (hasStart || hasEnd) {
+      notes.push(`Frames not supported by ${preset.title}`)
+    }
+
     return { start: null, end: null }
   }
 
-  if (!preset.frames.end || !isNonEmptyString(frames.end)) {
+  if (!hasStart) {
+    if (hasEnd) {
+      notes.push('End frame removed without a start frame')
+    }
+
+    return { start: null, end: null }
+  }
+
+  if (!preset.frames.end) {
+    if (hasEnd) {
+      notes.push(`End frame not supported by ${preset.title}`)
+    }
+
+    return { start: frames.start, end: null }
+  }
+
+  if (!hasEnd) {
     return { start: frames.start, end: null }
   }
 
@@ -114,6 +144,24 @@ function normalizeQuality(params: NormalizeQualityParams): VideoQuality | null {
   return fallback
 }
 
+interface NormalizeSeedParams {
+  seed: number | null
+  preset: VideoPreset
+  notes: string[]
+}
+
+function normalizeSeed(params: NormalizeSeedParams): number | null {
+  const { seed, preset, notes } = params
+
+  if (preset.seed || isNil(seed)) {
+    return seed
+  }
+
+  notes.push('Seed removed')
+
+  return null
+}
+
 interface NormalizeAudioParams {
   isAudio: boolean
   preset: VideoPreset
@@ -124,6 +172,10 @@ function normalizeAudio(params: NormalizeAudioParams): boolean {
   const { isAudio, preset, notes } = params
 
   if (!preset.audio.supported) {
+    if (isAudio) {
+      notes.push(`Audio not supported by ${preset.title}`)
+    }
+
     return false
   }
 
@@ -249,6 +301,7 @@ export function normalizeForPreset(params: NormalizeForPresetParams): Normalized
 
   const hasAudio = normalizeAudio({ isAudio: input.audio, preset, notes })
   const quality = normalizeQuality({ value: input.quality, preset, notes })
+  const seed = normalizeSeed({ seed: input.seed, preset, notes })
 
   return {
     input: {
@@ -260,8 +313,9 @@ export function normalizeForPreset(params: NormalizeForPresetParams): Normalized
       aspectRatio,
       quality,
       audio: hasAudio,
-      frames: normalizeFrames(input.frames, preset),
+      frames: normalizeFrames({ frames: input.frames, preset, notes }),
       references,
+      seed,
     },
     notes,
   }

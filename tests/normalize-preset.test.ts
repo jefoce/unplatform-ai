@@ -97,13 +97,22 @@ describe('normalizeForPreset format', () => {
   it('turns audio off when the preset does not support it', () => {
     const silent = withPreset({ audio: { supported: false, default: false, canDisable: false } })
 
-    expect(normalizeForPreset({ input: input({ audio: true }), preset: silent }).input.audio).toBe(
-      false,
-    )
+    const result = normalizeForPreset({ input: input({ audio: true }), preset: silent })
+
+    expect(result.input.audio).toBe(false)
+    expect(result.notes).toContain(`Audio not supported by ${silent.title}`)
   })
 
   it('keeps the seed', () => {
     expect(normalizeForPreset({ input: input({ seed: 42 }), preset: wan }).input.seed).toBe(42)
+  })
+
+  it('clears and notes the seed for a preset without seed', () => {
+    const noSeed = withPreset({ seed: false })
+    const result = normalizeForPreset({ input: input({ seed: 42 }), preset: noSeed })
+
+    expect(result.input.seed).toBeNull()
+    expect(result.notes).toContain('Seed removed')
   })
 })
 
@@ -165,14 +174,28 @@ describe('normalizeForPreset frames', () => {
     })
 
     expect(result.input.frames).toEqual({ start: 'start', end: null })
+    expect(result.notes).toContain(`End frame not supported by ${noEnd.title}`)
   })
 
-  it('clears both frames without a start frame', () => {
+  it('clears both frames without a start frame and notes the removed end frame', () => {
     const result = normalizeForPreset({
       input: input({ frames: { start: null, end: 'end' } }),
       preset: wan,
     })
 
     expect(result.input.frames).toEqual({ start: null, end: null })
+    expect(result.notes).toContain('End frame removed without a start frame')
+  })
+
+  it('clears frames when the preset takes none and notes it', () => {
+    const noFrames = withPreset({ frames: { start: false, end: false } })
+
+    const result = normalizeForPreset({
+      input: input({ frames: { start: 'start', end: 'end' } }),
+      preset: noFrames,
+    })
+
+    expect(result.input.frames).toEqual({ start: null, end: null })
+    expect(result.notes).toContain(`Frames not supported by ${noFrames.title}`)
   })
 })

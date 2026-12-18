@@ -51,8 +51,14 @@ export function modelSwitchNotice(title: string): string {
  * Returns null when the model did not change.
  */
 export function reuseModelNotice(result: ReuseModelResult, fromId: string): string | null {
-  if (result.presetId === fromId || !isDeprecatedPreset(result.kind, fromId)) {
-    return null
+  const isSwapped = result.presetId !== fromId && isDeprecatedPreset(result.kind, fromId)
+
+  if (!isSwapped) {
+    if (result.changes.length === 0) {
+      return null
+    }
+
+    return `${result.changes.join('. ')}.`
   }
 
   const base = swapText(result, fromId)
