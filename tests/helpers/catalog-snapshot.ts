@@ -97,6 +97,17 @@ const ImageEndpointsFileSchema = z
   })
   .loose()
 
+const ImageEndpointsResponseSchema = z
+  .object({
+    data: z
+      .object({
+        id: z.string().optional(),
+        endpoints: z.array(z.unknown()),
+      })
+      .loose(),
+  })
+  .loose()
+
 export type ParameterSpec = z.infer<typeof ParameterSpecSchema>
 export type VideoCatalogModel = z.infer<typeof VideoModelSchema>
 export type ImageCatalogModel = z.infer<typeof ImageModelSchema>
@@ -108,6 +119,14 @@ export interface CatalogSnapshot {
   images: readonly ImageCatalogModel[]
   videoById: ReadonlyMap<string, VideoCatalogModel>
   imageById: ReadonlyMap<string, ImageCatalogModel>
+  imageEndpoints: ReadonlyMap<string, ImageEndpointsFile>
+}
+
+export interface CreateCatalogSnapshotParams {
+  dir: string
+  videos: readonly VideoCatalogModel[]
+  images: readonly ImageCatalogModel[]
+  imageEndpoints: ReadonlyMap<string, ImageEndpointsFile>
 }
 
 export interface ListDiff {
@@ -140,9 +159,25 @@ export function endpointFileName(modelId: string): string {
   return `${modelId.replaceAll('/', '_')}-endpoints.json`
 }
 
-export function loadCatalogSnapshot(dir = findLatestSnapshotDir()): CatalogSnapshot {
-  const videos = readJsonFile(path.join(dir, 'videos-models.json'), VideoCatalogFileSchema).data
-  const images = readJsonFile(path.join(dir, 'images-models.json'), ImageCatalogFileSchema).data
+export function parseVideoCatalogResponse(raw: unknown): VideoCatalogModel[] {
+  return VideoCatalogFileSchema.parse(raw).data
+}
+
+export function parseImageCatalogResponse(raw: unknown): ImageCatalogModel[] {
+  return ImageCatalogFileSchema.parse(raw).data
+}
+
+export function parseImageEndpointsResponse(raw: unknown, modelId: string): ImageEndpointsFile {
+  const parsed = ImageEndpointsResponseSchema.parse(raw)
+
+  return ImageEndpointsFileSchema.parse({
+    id: parsed.data.id ?? modelId,
+    endpoints: parsed.data.endpoints,
+  })
+}
+
+export function createCatalogSnapshot(params: CreateCatalogSnapshotParams): CatalogSnapshot {
+  const { dir, videos, images, imageEndpoints } = params
   const videoById = new Map<string, VideoCatalogModel>()
   const imageById = new Map<string, ImageCatalogModel>()
 
@@ -154,7 +189,23 @@ export function loadCatalogSnapshot(dir = findLatestSnapshotDir()): CatalogSnaps
     imageById.set(model.id, model)
   }
 
-  return { dir, videos, images, videoById, imageById }
+  return { dir, videos, images, videoById, imageById, imageEndpoints }
+}
+
+export function loadCatalogSnapshot(dir = findLatestSnapshotDir()): CatalogSnapshot {
+  const videos = readJsonFile(path.join(dir, 'videos-models.json'), VideoCatalogFileSchema).data
+  const images = readJsonFile(path.join(dir, 'images-models.json'), ImageCatalogFileSchema).data
+  const imageEndpoints = new Map<string, ImageEndpointsFile>()
+
+  for (const model of images) {
+    const endpoints = loadImageEndpoints(dir, model.id)
+
+    if (!isNil(endpoints)) {
+      imageEndpoints.set(model.id, endpoints)
+    }
+  }
+
+  return createCatalogSnapshot({ dir, videos, images, imageEndpoints })
 }
 
 export function loadImageEndpoints(dir: string, modelId: string): ImageEndpointsFile | null {

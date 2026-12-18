@@ -10,11 +10,7 @@ import { parseImagePricingLines } from '@/core/pricing/lines'
 import { type ImageQuoteContext, quote as quoteFallback } from '@/core/pricing/quote'
 
 import { optionValues } from './catalog-image-body'
-import {
-  type CatalogSnapshot,
-  type ImageEndpointsFile,
-  loadImageEndpoints,
-} from './catalog-snapshot'
+import { type CatalogSnapshot, type ImageEndpointsFile } from './catalog-snapshot'
 import {
   addViolation,
   combine,
@@ -44,7 +40,7 @@ function imageEndpointsOf(
   preset: ImagePreset,
   snapshot: CatalogSnapshot,
 ): ImageEndpointsFile | null {
-  return loadImageEndpoints(snapshot.dir, primaryBinding(preset).modelId)
+  return snapshot.imageEndpoints.get(primaryBinding(preset).modelId) ?? null
 }
 
 function snapshotLines(file: ImageEndpointsFile): PriceLine[] {
