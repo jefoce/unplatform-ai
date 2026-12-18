@@ -19,6 +19,14 @@ const SIZES = {
     '9:16': '720x1280',
     '21:9': '1470x630',
   },
+  '1080p': {
+    '16:9': '1920x1080',
+    '4:3': '1440x1080',
+    '1:1': '1080x1080',
+    '3:4': '1080x1440',
+    '9:16': '1080x1920',
+    '21:9': '2520x1080',
+  },
 } as const
 
 const PRICING = videoTokenPricing({
@@ -47,7 +55,7 @@ export const SEEDANCE_25: VideoPreset = {
   duration: { min: 4, max: 30, default: 5, options: [4, 5, 8, 10, 15, 20, 30] },
   aspectRatios: ['16:9', '4:3', '1:1', '3:4', '9:16', '21:9'],
   defaultAspectRatio: '16:9',
-  resolutions: ['480p', '720p'],
+  resolutions: ['480p', '720p', '1080p'],
   defaultResolution: '720p',
   references: {
     image: 30,

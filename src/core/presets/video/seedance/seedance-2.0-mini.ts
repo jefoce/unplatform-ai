@@ -26,7 +26,7 @@ export const SEEDANCE_20_MINI: VideoPreset = {
   title: 'Seedance 2.0 Mini',
   description: 'Small ByteDance video model from 4 to 15 s at 480p or 720p.',
   duration: { min: 4, max: 15, default: 5, options: [4, 5, 8, 10, 15] },
-  aspectRatios: ['16:9', '4:3', '1:1', '3:4', '9:16', '21:9'],
+  aspectRatios: ['16:9', '4:3', '1:1', '3:4', '9:16', '21:9', '9:21'],
   defaultAspectRatio: '16:9',
   resolutions: ['480p', '720p'],
   defaultResolution: '720p',

@@ -119,7 +119,7 @@ describe('Seedance presets', () => {
 
     expect(primaryBinding(preset).modelId).toBe('bytedance/seedance-2.5')
     expect(preset.duration.max).toBe(30)
-    expect(preset.resolutions).toEqual(['480p', '720p'])
+    expect(preset.resolutions).toEqual(['480p', '720p', '1080p'])
     expect(preset.references.image).toBe(30)
     expect(preset.references.video).toBe(10)
     expect(preset.refLabel).toBe('@{Kind} {n}')
