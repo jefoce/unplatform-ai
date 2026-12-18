@@ -8,6 +8,7 @@ import { isRecordSource, type ToolRecord } from '@/core/schemas/tool-record'
 
 import { readEditStack } from '../repos/edit-stacks'
 import { deleteTool, listTools } from '../repos/tools'
+import { forgetProviderCancel } from './tool-cancel'
 
 const STALE_TOOL_STATUSES = ['cancelled', 'failed'] as const
 
@@ -64,6 +65,7 @@ export async function sweepStaleToolRecords(now = Date.now()): Promise<number> {
     }
 
     await deleteTool(record.id)
+    forgetProviderCancel(record.id)
     removed += 1
   }
 

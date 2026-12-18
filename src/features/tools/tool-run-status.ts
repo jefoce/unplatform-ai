@@ -8,6 +8,7 @@ import type { ToolKind } from '@/core/tools/tool-kind'
 import {
   isRunActive,
   TOOL_APP_CLOSED_REASON,
+  TOOL_CANCEL_UNCONFIRMED_MESSAGE,
   TOOL_CANCELLABLE_STATUSES,
   TOOL_SOURCE_DELETED_MESSAGE,
   TOOL_SOURCE_DELETED_REASON,
@@ -45,12 +46,20 @@ function errorOfView(entry: ToolRunEntry, status: ToolStatus): Error | null {
     return entry.error
   }
 
-  if (status === 'cancelled' && entry.record?.reason === TOOL_APP_CLOSED_REASON) {
-    return new Error(TOOL_STOPPED_MESSAGE)
+  if (status === 'cancel_unconfirmed') {
+    return new Error(TOOL_CANCEL_UNCONFIRMED_MESSAGE)
   }
 
-  if (status === 'cancelled' && entry.record?.reason === TOOL_SOURCE_DELETED_REASON) {
-    return new Error(TOOL_SOURCE_DELETED_MESSAGE)
+  if (status === 'cancelled') {
+    if (entry.record?.reason === TOOL_APP_CLOSED_REASON) {
+      return new Error(TOOL_STOPPED_MESSAGE)
+    }
+
+    if (entry.record?.reason === TOOL_SOURCE_DELETED_REASON) {
+      return new Error(TOOL_SOURCE_DELETED_MESSAGE)
+    }
+
+    return null
   }
 
   if (status !== 'failed') {

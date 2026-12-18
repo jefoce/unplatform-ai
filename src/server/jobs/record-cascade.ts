@@ -44,6 +44,7 @@ interface RecordCascadeParams {
 export async function deleteRecordCascade(params: RecordCascadeParams): Promise<void> {
   const { recordId, refs, uploadIds } = params
 
-  await Promise.all([deleteToolsForRecord(recordId), removeThumbsForRefs(refs)])
+  await deleteToolsForRecord(recordId)
+  await removeThumbsForRefs(refs)
   await removeUnreferencedUploads(uploadIds)
 }

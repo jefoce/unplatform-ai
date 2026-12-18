@@ -117,7 +117,7 @@ async function readImageJob(params: ImageJobParams): Promise<UpaiJob> {
   return parsed.data
 }
 
-function cancelImageJobQuietly(params: ImageJobParams): Promise<void> {
+function cancelImageJobQuietly(params: ImageJobParams): Promise<boolean> {
   return cancelRemoteJobQuietly({ endpoint: params.endpoint, path: jobPath(params, '/cancel') })
 }
 
@@ -138,8 +138,8 @@ async function waitForJob(params: ImageJobParams): Promise<UpaiJob> {
     },
     onOk: () => {},
     onError: () => {},
-    onFatal: () => {
-      return cancelImageJobQuietly(params)
+    onFatal: async () => {
+      await cancelImageJobQuietly(params)
     },
     onTimeout: async () => {
       await cancelImageJobQuietly(params)

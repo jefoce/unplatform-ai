@@ -509,6 +509,7 @@ Levels are `full`, `light` and `off`. The stored default is `full`. Linux offers
 | `THUMB_WIDTH`                     | 320                                                  | Thumbnail width                                                                |
 | `TOOL_LOCAL_PARALLEL`             | 1                                                    | Built-in tool jobs that run at once                                            |
 | `TOOL_MEMORY_BUDGET_BYTES`        | 1073741824                                           | Most bytes one tool step may hold in memory before it spills to disk           |
+| `TOOL_CANCEL_WAIT_MS`             | 10000                                                  | Longest a delete waits for a tool cancel acknowledgement and settlement     |
 | `TOOL_RUN_POLL_MS`                | 750                                                  | Progress poll interval for one running tool                                    |
 | `TOOL_OUTPUT_MIN_BYTES.image`     | 16                                                   | Smallest image file a tool run may store                                       |
 | `TOOL_OUTPUT_MIN_BYTES.video`     | 1024                                                 | Smallest video file a tool run may store                                       |

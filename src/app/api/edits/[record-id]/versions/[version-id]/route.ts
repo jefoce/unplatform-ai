@@ -10,7 +10,7 @@ import { syncRecordEditSummary } from '@/server/edits/record-summary'
 import { HttpError } from '@/server/errors'
 import { errorResponse, zodError } from '@/server/http'
 import { assertNoPendingJobUsesRecord } from '@/server/jobs/record-delete-guard'
-import { cancelToolsForSource } from '@/server/jobs/tool-queue'
+import { cancelToolsForRecords } from '@/server/jobs/tool-queue'
 import { readEditStack, updateEditStack } from '@/server/repos/edit-stacks'
 import { assertLocalRequest } from '@/server/request-guard'
 import { discardAttachedImage } from '@/server/services/image-actions'
@@ -63,6 +63,49 @@ function assertDeletable(params: DeletableParams, stack: EditStack): void {
   }
 }
 
+function discardedGenerationIds(removed: readonly EditVersion[], remaining: EditStack): string[] {
+  const keptGenerationIds = new Set(
+    remaining.versions
+      .map((entry) => {
+        return entry.generationId
+      })
+      .filter(isNonEmptyString),
+  )
+
+  return uniq(
+    removed
+      .map((entry) => {
+        return entry.generationId
+      })
+      .filter(isNonEmptyString),
+  ).filter((generationId) => {
+    return !keptGenerationIds.has(generationId)
+  })
+}
+
+interface CancelRemovedToolsParams {
+  recordId: string
+  versionId: string
+  generationIds: readonly string[]
+}
+
+async function cancelRemovedTools(params: CancelRemovedToolsParams): Promise<void> {
+  const { recordId, versionId, generationIds } = params
+  const attempts = [cancelToolsForRecords({ recordIds: [recordId], versionId })]
+
+  for (const generationId of generationIds) {
+    attempts.push(cancelToolsForRecords({ recordIds: [generationId] }))
+  }
+
+  const results = await Promise.allSettled(attempts)
+
+  for (const result of results) {
+    if (result.status === 'rejected') {
+      throw result.reason
+    }
+  }
+}
+
 interface ClearRemovedParams {
   recordId: string
   removed: EditVersion[]
@@ -76,23 +119,7 @@ async function clearRemovedVersions(params: ClearRemovedParams): Promise<void> {
     await removeEditVersionFiles(recordId, version)
   }
 
-  const keptGenerationIds = new Set(
-    remaining.versions
-      .map((entry) => {
-        return entry.generationId
-      })
-      .filter(isNonEmptyString),
-  )
-
-  const generationIds = uniq(
-    removed
-      .map((entry) => {
-        return entry.generationId
-      })
-      .filter(isNonEmptyString),
-  ).filter((generationId) => {
-    return !keptGenerationIds.has(generationId)
-  })
+  const generationIds = discardedGenerationIds(removed, remaining)
 
   for (const generationId of generationIds) {
     await discardAttachedImage(generationId)
@@ -129,6 +156,18 @@ export async function DELETE(request: Request, context: EditVersionRouteContext)
       await assertNoPendingJobUsesRecord({ recordId, versionId: version.id })
     }
 
+    const planned = removeEditVersion(stack, versionId)
+
+    if (isNil(planned)) {
+      throw new HttpError(409, 'The stack changed. Reload and try again.')
+    }
+
+    await cancelRemovedTools({
+      recordId,
+      versionId,
+      generationIds: discardedGenerationIds(removed, planned),
+    })
+
     const next = await updateEditStack(recordId, (current) => {
       return removeEditVersion(current, versionId)
     })
@@ -137,7 +176,6 @@ export async function DELETE(request: Request, context: EditVersionRouteContext)
       throw new HttpError(409, 'The stack changed. Reload and try again.')
     }
 
-    await cancelToolsForSource({ recordId, versionId })
     await clearRemovedVersions({ recordId, removed, remaining: next })
     await syncRecordEditSummary(recordId)
 

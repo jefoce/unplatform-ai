@@ -21,7 +21,7 @@ import { forgetDownload, isDownloadQueued, queueDownload } from './download-queu
 import { deleteRecordCascade, videoMediaRefs } from './record-cascade'
 import { assertNoPendingJobUsesRecord } from './record-delete-guard'
 import { cancelScheduledSubmit } from './submit-queue'
-import { cancelToolsForSource } from './tool-queue'
+import { assertNoBlockingToolsForRecords, cancelToolsForRecords } from './tool-queue'
 
 export type DeleteResult = 'deleted' | 'not_found' | 'active'
 
@@ -50,11 +50,30 @@ export function setFavorite(id: string, isFavorite: boolean): Promise<Generation
   })
 }
 
-/** Deletes a record, active jobs and downloads are refused unless still in grace. */
-export function deleteGeneration(id: string): Promise<DeleteResult> {
+/**
+ * Deletes a record, active jobs and downloads are refused unless still in grace.
+ */
+export async function deleteGeneration(id: string): Promise<DeleteResult> {
   if (isDownloadQueued(id)) {
-    return Promise.resolve('active')
+    return 'active'
   }
+
+  const initial = await getGeneration(id)
+
+  if (!initial) {
+    return 'not_found'
+  }
+
+  if (isDownloadQueued(id) || !isNil(initial.download)) {
+    return 'active'
+  }
+
+  if (isGenerationActiveStatus(initial.status) && !canCancelInGrace(initial)) {
+    return 'active'
+  }
+
+  await assertNoPendingJobUsesRecord({ recordId: id })
+  await cancelToolsForRecords({ recordIds: [id] })
 
   return withLock(id, async () => {
     const record = await getGeneration(id)
@@ -72,13 +91,13 @@ export function deleteGeneration(id: string): Promise<DeleteResult> {
     }
 
     await assertNoPendingJobUsesRecord({ recordId: id })
+    await assertNoBlockingToolsForRecords({ recordIds: [id] })
 
     if (canCancelInGrace(record)) {
       cancelScheduledSubmit(id)
     }
 
     await deleteGenerationFiles(id)
-    await cancelToolsForSource({ recordId: id })
 
     await deleteRecordCascade({
       recordId: id,
@@ -134,7 +153,14 @@ export async function cancelGeneration(id: string): Promise<CancelGenerationResu
     return 'sent'
   }
 
-  await provider.cancel({ jobId: running.job.id, submittedAt: running.job.submittedAt })
+  const isAcked = await provider.cancel({
+    jobId: running.job.id,
+    submittedAt: running.job.submittedAt,
+  })
+
+  if (isAcked === false) {
+    return 'sent'
+  }
 
   return 'cancelled'
 }

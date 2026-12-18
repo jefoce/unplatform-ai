@@ -127,7 +127,7 @@ beforeEach(() => {
   })
 
   mocks.getEndpoint.mockResolvedValue({ id: 'cu1' })
-  mocks.cancelRemoteJob.mockResolvedValue(undefined)
+  mocks.cancelRemoteJob.mockResolvedValue(true)
 })
 
 describe('runRemoteTool abort', () => {

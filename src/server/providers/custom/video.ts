@@ -188,18 +188,22 @@ async function readJob(params: JobPathParams): Promise<JobSnapshot> {
   return toJobSnapshot(parsed.data)
 }
 
-async function cancelJob(params: JobPathParams): Promise<void> {
+async function cancelJob(params: JobPathParams): Promise<boolean> {
   const { endpoint } = params
 
-  const res = await customRequest({
-    endpoint,
-    path: `${videoPath(params)}/cancel`,
-    init: { method: 'POST', headers: requestHeaders(false) },
-    timeoutMs: FETCH_TIMEOUTS.poll,
-  })
+  try {
+    const res = await customRequest({
+      endpoint,
+      path: `${videoPath(params)}/cancel`,
+      init: { method: 'POST', headers: requestHeaders(false) },
+      timeoutMs: FETCH_TIMEOUTS.poll,
+    })
 
-  if (!res.ok) {
-    throw await providerErrorFromResponse(res)
+    await res.body?.cancel().catch(() => {})
+
+    return res.ok
+  } catch {
+    return false
   }
 }
 

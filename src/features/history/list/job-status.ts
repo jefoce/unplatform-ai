@@ -18,6 +18,7 @@ const TOOL_STATUS_TEXT = {
   completed: 'Completed',
   failed: 'Failed',
   cancelled: 'Cancelled',
+  cancel_unconfirmed: 'Cancel not confirmed',
 } satisfies Record<ToolStatus, string>
 
 const IMAGE_STATUS_TEXT = {

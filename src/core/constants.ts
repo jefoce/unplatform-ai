@@ -84,6 +84,11 @@ export const TOOL_RUN_POLL_MS = fastTiming({
 })
 
 /**
+ * Longest a delete waits for a tool cancel to be acknowledged and the run to settle.
+ */
+export const TOOL_CANCEL_WAIT_MS = fastTiming({ name: 'TOOL_CANCEL', normal: 10_000, fast: 1_000 })
+
+/**
  * SAM 2.1 tiny takes a square 1024 px tensor.
  */
 export const SEGMENT_MODEL_SIDE_PX = 1024

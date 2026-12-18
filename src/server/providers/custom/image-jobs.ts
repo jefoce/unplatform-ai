@@ -2,7 +2,7 @@ import 'server-only'
 
 import { globalState } from '../../global-state'
 
-type CancelJob = () => Promise<void>
+type CancelJob = () => Promise<boolean>
 
 interface ShutdownFlag {
   value: boolean
