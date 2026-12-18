@@ -10,7 +10,7 @@ import { isNonEmptyString } from '@/core/guards'
 import type { UploadItem } from '@/core/schemas/upload-item'
 
 import { UploadError } from '../errors'
-import { retryOnWindowsLock } from '../fs/atomic-file'
+import { commitFile } from '../fs/atomic-file'
 import { isUuid } from '../fs/media-ref'
 import { resolveLinkedUploadFile } from '../fs/upload-link-file'
 import { tempSuffix, uploadPaths } from '../paths'
@@ -74,9 +74,7 @@ export async function pinLinkedUpload(id: string): Promise<UploadItem | null> {
     try {
       await unlinkMedia(media)
 
-      await retryOnWindowsLock(() => {
-        return fs.rename(temp, media)
-      })
+      await commitFile({ temp, target: media })
     } catch (error) {
       await fs.unlink(temp).catch(() => {})
 
