@@ -5,8 +5,8 @@ import { isNil } from 'lodash-es'
 import { toast } from 'sonner'
 
 import { platform } from '@/lib/platform'
+import { useUpdateStore } from '@/lib/update-store'
 
-import { useUpdateStore } from './update-store'
 import { useInstallUpdate } from './use-install-update'
 
 const TOAST_DURATION_MS = 20_000

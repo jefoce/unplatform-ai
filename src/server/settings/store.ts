@@ -3,11 +3,13 @@ import 'server-only'
 import { mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
 
 import { isRecord } from '@/core/guards'
-import { type EngineDeviceSetting, EngineDeviceSettingSchema } from '@/core/settings/engine-device'
+import {
+  DEFAULT_ENGINE_DEVICE,
+  type EngineDeviceSetting,
+  EngineDeviceSettingSchema,
+} from '@/core/settings/engine-device'
 
 import { DATA_DIR, SETTINGS_FILE } from '../paths'
-
-const DEFAULT_ENGINE_DEVICE: EngineDeviceSetting = { device: 'auto' }
 
 interface SettingsFile {
   engineDevice?: unknown

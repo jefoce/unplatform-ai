@@ -1,9 +1,9 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { AppSection } from '@/features/updates/AppSection'
-import { useUpdateStore } from '@/features/updates/update-store'
+import { useUpdateStore } from '@/lib/update-store'
 
 import packageJson from '../package.json'
 
@@ -148,7 +148,7 @@ describe('AppSection', () => {
     expect(screen.queryByRole('button', { name: 'Install and restart' })).toBeNull()
   })
 
-  it('saves the automatic check switch', async () => {
+  it('keeps the automatic check switch in the draft until Save', () => {
     useUpdateStore.setState({
       appInfo: {
         version: '0.2.0',
@@ -156,17 +156,16 @@ describe('AppSection', () => {
         autoCheck: true,
         lastCheck: null,
       },
+      autoCheckDraft: null,
     })
 
     render(<AppSection />)
 
     fireEvent.click(screen.getByRole('switch'))
 
-    await waitFor(() => {
-      expect(platformMock.setAutoCheck).toHaveBeenCalledWith(false)
-    })
-
-    expect(useUpdateStore.getState().appInfo?.autoCheck).toBe(false)
+    expect(useUpdateStore.getState().autoCheckDraft).toBe(false)
+    expect(useUpdateStore.getState().appInfo?.autoCheck).toBe(true)
+    expect(platformMock.setAutoCheck).not.toHaveBeenCalled()
   })
 })
 

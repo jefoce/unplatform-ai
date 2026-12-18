@@ -3,29 +3,23 @@
 import { useState } from 'react'
 import { isEmpty, isNull, isUndefined } from 'lodash-es'
 import { toast } from 'sonner'
-import { mutate } from 'swr'
 
 import { PROVIDERS, STORAGE_PROVIDERS } from '@/core/providers/registry'
 import type { StorageProviderId } from '@/core/providers/types'
 import { secretError, type SecretName } from '@/core/secret-names'
 import type { SecretStatus } from '@/core/types'
-import { refreshCatalog } from '@/lib/api/catalog'
-import { refreshCredits } from '@/lib/api/credits'
-import { clearEndpointTests, refreshEndpoints } from '@/lib/api/endpoints'
-import { refreshRemoteStatus } from '@/lib/api/remote'
-import { saveSecrets } from '@/lib/api/settings'
-import { isEstimateKey } from '@/lib/api/swr-keys'
-import { toastError } from '@/lib/notify'
+import { clearEndpointTests } from '@/lib/api/endpoints'
 import { useAsyncAction } from '@/lib/use-async-action'
 import { confirmAction } from '@/ui/confirm'
 
+import { commitDraft } from './commit-settings-draft'
 import { type EndpointsDraft } from './endpoint-draft'
+import { type Edits } from './settings-draft-edits'
 import type { SettingsSection } from './settings-store'
 import { useEndpointsDraft } from './use-endpoints-draft'
 import { useSecretActions } from './use-secret-actions'
 import type { TestMessage } from './use-secrets'
-
-type Edits = Partial<Record<SecretName, string | null>>
+import { type EngineDraft, useSettingsExtrasDraft } from './use-settings-extras-draft'
 
 export interface SecretChange {
   value?: string
@@ -46,6 +40,7 @@ interface DraftFlagsParams {
   isSaving: boolean
   isEndpointsDirty: boolean
   isEndpointsValid: boolean
+  isExtrasDirty: boolean
 }
 
 interface DraftFlags {
@@ -64,6 +59,7 @@ interface ApplyChangeParams {
 export interface SettingsDraft {
   edits: Edits
   endpoints: EndpointsDraft
+  engine: EngineDraft
   results: Record<SettingsSection, TestMessage | null>
   testing: SettingsSection | null
   saving: boolean
@@ -118,9 +114,11 @@ function countSetSecrets(params: CountSetSecretsParams): number {
 }
 
 function getDraftFlags(params: DraftFlagsParams): DraftFlags {
-  const { edits, status, isMock, isSaving, isEndpointsDirty, isEndpointsValid } = params
+  const { edits, status, isMock, isSaving, isEndpointsDirty, isEndpointsValid, isExtrasDirty } =
+    params
+
   const changed = Object.keys(edits) as SecretName[]
-  const isDirty = !isEmpty(changed) || isEndpointsDirty
+  const isDirty = [!isEmpty(changed), isEndpointsDirty, isExtrasDirty].some(Boolean)
 
   const isAllValid = changed.every((name) => {
     return isNull(edits[name]) || isNull(secretError(name, edits[name] ?? ''))
@@ -176,9 +174,17 @@ async function confirmDiscard(): Promise<boolean> {
     title: 'Discard changes?',
     message: 'Your unsaved changes will be lost.',
     confirmLabel: 'Discard',
-    cancelLabel: 'Cancel',
+    cancelLabel: 'Keep editing',
     tone: 'danger',
   })
+}
+
+async function saveIfReady(canSave: boolean, run: () => Promise<void>): Promise<void> {
+  if (!canSave) {
+    return
+  }
+
+  await run()
 }
 
 /**
@@ -188,46 +194,47 @@ export function useSettingsDraft(params: UseSettingsDraftParams): SettingsDraft 
   const { status, mock: isMock, isOpen, closeSettings } = params
   const [edits, setEdits] = useState<Edits>({})
   const endpoints = useEndpointsDraft({ isOpen })
+
+  const {
+    engine,
+    isDirty: isExtrasDirty,
+    commit: commitExtras,
+    reset: resetExtras,
+  } = useSettingsExtrasDraft({ isOpen })
+
   const isSecretDirty = !isEmpty(edits)
-  const isDirty = isSecretDirty || endpoints.isDirty
 
   const { results, testing, isRetrying, onTest, onRetry, resetResults } = useSecretActions({
     isDirty: isSecretDirty,
   })
 
   const saving = useAsyncAction(async () => {
-    try {
-      if (isSecretDirty) {
-        await saveSecrets(edits)
-      }
+    const didSave = await commitDraft({
+      edits,
+      isSecretDirty,
+      endpoints,
+      commitExtras,
+    })
 
-      if (endpoints.isDirty) {
-        await endpoints.onSave()
-      }
-
-      await Promise.all([refreshCredits(), refreshRemoteStatus(), refreshCatalog()])
-      await refreshEndpoints()
-
-      if (isSecretDirty || endpoints.isDirty) {
-        await mutate(isEstimateKey)
-      }
-
-      endpoints.reset()
-      setEdits({})
-      resetResults()
-      toast.success('Settings saved')
-    } catch (error) {
-      toastError(error, 'Save failed')
+    if (!didSave) {
+      return
     }
+
+    endpoints.reset()
+    setEdits({})
+    resetExtras()
+    resetResults()
+    toast.success('Settings saved')
   })
 
-  const { canSave, sectionReady, storageValid } = getDraftFlags({
+  const { canSave, isDirty, sectionReady, storageValid } = getDraftFlags({
     edits,
     status,
     isMock,
     isSaving: saving.isRunning,
     isEndpointsDirty: endpoints.isDirty,
     isEndpointsValid: endpoints.isValid,
+    isExtrasDirty,
   })
 
   const onFieldChange = (name: SecretName, change: SecretChange) => {
@@ -247,22 +254,20 @@ export function useSettingsDraft(params: UseSettingsDraftParams): SettingsDraft 
 
     closeSettings()
     setEdits({})
+    resetExtras()
     resetResults()
     endpoints.reset()
     void clearEndpointTests()
   }
 
   const onSave = async () => {
-    if (!canSave) {
-      return
-    }
-
-    await saving.run()
+    await saveIfReady(canSave, saving.run)
   }
 
   return {
     edits,
     endpoints,
+    engine,
     results,
     testing,
     saving: saving.isRunning,

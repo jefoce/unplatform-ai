@@ -21,7 +21,7 @@ function isLinuxOs(): boolean {
 
 function handleGlassChange(value: string): void {
   if (isOneOf(GLASS_LEVELS, value)) {
-    useGlassStore.getState().setLevel(value)
+    useGlassStore.getState().setPreviewLevel(value)
   }
 }
 

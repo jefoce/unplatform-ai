@@ -121,7 +121,7 @@ export function SettingsBody(props: SettingsBodyProps) {
 
       <StorageSection sectionRef={sectionRefs.storage} />
 
-      <EngineSection sectionRef={sectionRefs.engine} />
+      <EngineSection sectionRef={sectionRefs.engine} draft={draft} />
 
       {appSection}
     </>

@@ -4,9 +4,9 @@ import { useEffect } from 'react'
 
 import { UPDATE_CHECK_DELAY_MS, UPDATE_CHECK_INTERVAL_MS } from '@/core/constants'
 import { platform } from '@/lib/platform'
+import { useUpdateStore } from '@/lib/update-store'
 
 import { checkForUpdate } from './check-update'
-import { useUpdateStore } from './update-store'
 
 type TimerId = ReturnType<typeof setTimeout>
 

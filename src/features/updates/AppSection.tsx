@@ -5,16 +5,16 @@ import { useShallow } from 'zustand/react/shallow'
 
 import { formatAgo } from '@/lib/format'
 import type { AppUpdate, UpdateProgress } from '@/lib/platform/update-schemas'
+import { type UpdateStatus, useUpdateStore } from '@/lib/update-store'
 import { useNow } from '@/lib/use-now'
 import { Button } from '@/ui/Button'
-import { Switch } from '@/ui/form/Switch'
 
 import { AboutSection } from './AboutSection'
 import { AppNotes } from './AppNotes'
 import { AppSectionHeader } from './AppSectionHeader'
+import { AutoCheckSwitch } from './AutoCheckSwitch'
 import { GlassSection } from './GlassSection'
 import { progressText } from './progress-text'
-import { type UpdateStatus, useUpdateStore } from './update-store'
 import { useAppUpdateActions } from './use-app-update-actions'
 
 const NOTE_LINES = 6
@@ -101,7 +101,7 @@ export function AppSection() {
     }),
   )
 
-  const { isInstalling, check, installNow, openRelease, setAutoCheck } = useAppUpdateActions()
+  const { isInstalling, check, installNow, openRelease } = useAppUpdateActions()
   const now = useNow(true)
 
   if (isNil(appInfo)) {
@@ -165,11 +165,7 @@ export function AppSection() {
         </p>
       )}
 
-      <Switch
-        checked={appInfo.autoCheck}
-        label="Check for updates automatically"
-        onCheckedChange={setAutoCheck}
-      />
+      <AutoCheckSwitch />
 
       <GlassSection />
 
