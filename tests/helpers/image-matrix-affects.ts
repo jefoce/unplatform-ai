@@ -117,7 +117,9 @@ export function referenceAffects(preset: ImagePreset): boolean {
   }
 
   if (billing.kind === 'imagePerImage') {
-    return !isNil(billing.referenceImages) && legacyReferenceAffects(preset)
+    const rate = preset.bindings[0].pricing.fallback.input_image_base_image
+
+    return !isNil(billing.referenceImages) && !isNil(rate) && rate > 0
   }
 
   return !isNil(billing.inputImage) && billing.inputImage.tokens > 0

@@ -225,7 +225,14 @@ describe('custom model picker', () => {
       }),
     ).toEqual(['OpenRouter', 'ComfyUI'])
 
-    const rows = within(dialog).getAllByRole('button', { pressed: false })
+    const heading = within(dialog).getByText('ComfyUI')
+    const section = heading.parentElement
+
+    if (isNil(section)) {
+      throw new Error('ComfyUI group missing')
+    }
+
+    const rows = within(section).getAllByRole('button', { pressed: false })
 
     expect(rows[0]?.textContent).toContain('CU1')
     expect(rows[1]?.textContent).toContain('CU2')

@@ -125,7 +125,7 @@ function seedImageDraft(): void {
     background: null,
     references: ['r1', 'r2', 'r3'],
     seed: null,
-    uploadsById: {},
+    uploadsById: uploadsOf(upload('r1', 'image'), upload('r2', 'image'), upload('r3', 'image')),
   })
 }
 

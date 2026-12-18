@@ -175,6 +175,7 @@ describe('custom mock fixtures', () => {
       image: '<{kind}_{n}>',
       video: '<{kind}_{n}>',
       audio: '<{kind}_{n}>',
+      unknown: '<{kind}_{n}>',
     })
   })
 
@@ -197,6 +198,7 @@ describe('custom mock fixtures', () => {
       image: '<Picture {n}>',
       video: '<Video {n}>',
       audio: '<Audio {n}>',
+      unknown: '<{kind}_{n}>',
     })
   })
 

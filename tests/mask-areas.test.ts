@@ -46,8 +46,11 @@ describe('mask area contract', () => {
     expect(MaskAreaSchema.parse(area)).toEqual(area)
   })
 
-  it('rejects an unknown shape', () => {
-    expect(MaskAreaSchema.safeParse({ ...area, shape: 'oval' }).success).toBe(false)
+  it('maps an unknown shape to unknown', () => {
+    const parsed = MaskAreaSchema.parse({ ...area, shape: 'oval' })
+
+    expect(parsed.shape).toBe('unknown')
+    expect(MaskAreaSchema.safeParse({ ...area, shape: 4 }).success).toBe(false)
   })
 
   it('numbers areas from one and returns zero for an unknown id', () => {

@@ -125,13 +125,21 @@ vi.mock('@/server/secrets', () => {
 })
 
 vi.mock('@/server/services/uploads', () => {
-  return { loadUploads }
+  return {
+    loadUploads,
+    loadUploadsByIds: async () => {
+      return {}
+    },
+  }
 })
 
 vi.mock('@/server/repos/generations', () => {
   return {
     getActiveCount: async () => {
       return 0
+    },
+    listGenerations: async () => {
+      return []
     },
   }
 })

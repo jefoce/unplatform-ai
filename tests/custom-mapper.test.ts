@@ -601,6 +601,7 @@ describe('reference label templates', () => {
       image: '<{kind}_{n}>',
       video: '<{kind}_{n}>',
       audio: '<{kind}_{n}>',
+      unknown: '<{kind}_{n}>',
     })
   })
 
@@ -617,6 +618,7 @@ describe('reference label templates', () => {
       image: '<Picture {n}>',
       video: '<{kind}_{n}>',
       audio: '<{kind}_{n}>',
+      unknown: '<{kind}_{n}>',
     })
   })
 
@@ -628,12 +630,14 @@ describe('reference label templates', () => {
       image: '{Kind} {n}',
       video: '{Kind} {n}',
       audio: '{Kind} {n}',
+      unknown: '{Kind} {n}',
     })
 
     expect(image.refLabels).toEqual({
       image: 'image {n}',
       video: 'image {n}',
       audio: 'image {n}',
+      unknown: 'image {n}',
     })
   })
 
@@ -649,6 +653,7 @@ describe('reference label templates', () => {
       image: '<{kind}_{n}>',
       video: '<{kind}_{n}>',
       audio: '<{kind}_{n}>',
+      unknown: '<{kind}_{n}>',
     })
 
     expect(result.warnings).toContain('Ignored reference label template for image <Picture>')
@@ -662,6 +667,7 @@ describe('reference label templates', () => {
       image: '<Picture {n}>',
       video: '<Video {n}>',
       audio: '<Audio {n}>',
+      unknown: '{Kind} {n}',
     })
 
     expect(renderPromptForApi('@Image 1, @Video 1 and @Audio 1', preset)).toBe(

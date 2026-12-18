@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { DEFAULT_VIDEO_PRESET_ID, findPreset, getPreset, VIDEO_PRESETS } from '../src/core/presets'
 import { primaryBinding } from '../src/core/presets/common/bindings'
 import { ASPECT_RATIOS, RESOLUTIONS } from '../src/core/presets/video/types'
-import { skuKey } from '../src/core/pricing/sku'
+import { hasBilling } from '../src/core/pricing/types'
 
 describe('VIDEO_PRESETS', () => {
   it('ships Wan, Seedance, FLUX, Gemini Omni and MiniMax presets in order', () => {
@@ -66,16 +66,12 @@ describe('VIDEO_PRESETS', () => {
     expect(ASPECT_RATIOS).toContain('9:21')
   })
 
-  it('builds Wan per-second keys from the resolution', () => {
+  it('prices Wan per second by resolution', () => {
     const pricing = primaryBinding(getPreset('wan-3.0')).pricing
 
-    if (pricing.formula !== 'perSecond') {
+    if (!hasBilling(pricing) || pricing.billing.kind !== 'perSecond') {
       throw new Error('Wan must be per-second')
     }
-
-    expect(skuKey(pricing, { resolution: '1080p', audio: true, hasVideoInput: false })).toBe(
-      'duration_seconds_1080p',
-    )
 
     expect(pricing.fallback.duration_seconds_1080p).toBe(0.2)
   })
@@ -144,32 +140,12 @@ describe('preset pricing', () => {
   it('uses video-token pricing for Seedance', () => {
     const pricing = primaryBinding(getPreset('seedance-2.0')).pricing
 
-    if (pricing.formula !== 'videoTokens') {
+    if (!hasBilling(pricing) || pricing.billing.kind !== 'videoTokens') {
       throw new Error('Seedance must use tokens')
     }
 
     expect(pricing.fps).toBe(24)
-
-    expect(skuKey(pricing, { resolution: '720p', audio: true, hasVideoInput: false })).toBe(
-      'video_tokens',
-    )
-
-    expect(skuKey(pricing, { resolution: '1080p', audio: true, hasVideoInput: false })).toBe(
-      'video_tokens_1080p',
-    )
-
-    expect(skuKey(pricing, { resolution: '4K', audio: true, hasVideoInput: false })).toBe(
-      'video_tokens_4k',
-    )
-
-    expect(skuKey(pricing, { resolution: '720p', audio: true, hasVideoInput: true })).toBe(
-      'video_tokens_with_video_input',
-    )
-
-    expect(skuKey(pricing, { resolution: '1080p', audio: true, hasVideoInput: true })).toBe(
-      'video_tokens_1080p_with_video_input',
-    )
-
+    expect(pricing.billing.outputUnit).toBe('token')
     expect(pricing.fallback.video_tokens).toBe(0.000007)
   })
 })
