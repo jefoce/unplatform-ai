@@ -9,6 +9,7 @@ import {
   pickerTab,
   resetLocal,
   setPrompt,
+  waitForToastsToClear,
   waitPicker,
 } from '../lib/dom.mjs'
 import {
@@ -33,6 +34,20 @@ function sleep(ms) {
 async function captureDpr2(context, driver, name) {
   await driver.setViewport(context.width, context.height, 2)
   await driver.waitFor('window.devicePixelRatio === 2', 10_000, `the DPR 2 viewport for ${name}`)
+  await driver.send('Input.dispatchMouseEvent', {
+    type: 'mouseMoved',
+    x: Math.round(context.width / 2),
+    y: Math.round(context.height / 2),
+  })
+  await driver.evaluate(
+    `document.activeElement instanceof HTMLElement && document.activeElement.blur()`,
+  )
+  await driver.waitFor(
+    `window.__e2e.all('[role="tooltip"]').length === 0`,
+    WAIT_MS,
+    `the tooltip to hide before ${name}`,
+  )
+  await waitForToastsToClear(driver)
   console.log(`# screenshot ${await driver.captureScreenshot(`${name}-${String(context.width)}`)}`)
   await driver.setViewport(context.width, context.height, 1)
 }

@@ -40,8 +40,9 @@ describe('missing reference tiles', () => {
     expect(onRemove).toHaveBeenCalledTimes(1)
   })
 
-  it('offers Relink on a broken frame slot', () => {
+  it('offers Relink and visible Remove on a broken frame slot', () => {
     const onPress = vi.fn()
+    const onRemove = vi.fn()
 
     render(
       <FrameSlotCard
@@ -52,14 +53,22 @@ describe('missing reference tiles', () => {
         isPreviewable={false}
         isDisabled={false}
         onPress={onPress}
-        onRemove={vi.fn()}
+        onRemove={onRemove}
       />,
     )
 
     expect(screen.getByText('File missing')).toBeDefined()
     expect(document.querySelector('img')).toBeNull()
-    expect(screen.getByRole('button', { name: 'Remove start frame' })).toBeDefined()
+    expect(screen.getAllByRole('button', { name: 'Remove start frame' })).toHaveLength(1)
+
+    expect(screen.getByRole('button', { name: 'Remove start frame' }).textContent?.trim()).toBe(
+      'Remove',
+    )
+
     fireEvent.click(screen.getByRole('button', { name: /Relink/ }))
     expect(onPress).toHaveBeenCalledTimes(1)
+
+    fireEvent.click(screen.getByRole('button', { name: 'Remove start frame' }))
+    expect(onRemove).toHaveBeenCalledTimes(1)
   })
 })

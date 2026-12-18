@@ -14,7 +14,27 @@ export const globs = [
   'src/features/generator/model/ModelPickerTrigger.tsx',
 ]
 
+async function waitForSettledGenerate(driver, name) {
+  await driver.waitFor(
+    `(() => {
+      const actions = [...document.querySelectorAll('[data-landmark="generate-action"]')]
+      const action = actions.find((node) => {
+        return node.getClientRects().length > 0 && node.querySelector('button') !== null
+      })
+      if (action === undefined) return false
+      const button = action.querySelector('button')
+      if (button === null || button.getAttribute('aria-busy') === 'true') return false
+      const final = action.querySelector('[data-price-final]')
+      const text = final?.textContent?.trim() ?? ''
+      return /^(\\$|≈ \\$)/u.test(text)
+    })()`,
+    WAIT_MS,
+    `the Generate price to settle before ${name}`,
+  )
+}
+
 async function captureDpr2(context, driver, name) {
+  await waitForSettledGenerate(driver, name)
   await driver.setViewport(context.width, context.height, 2)
   await driver.waitFor('window.devicePixelRatio === 2', 10_000, `the DPR 2 viewport for ${name}`)
   await waitForToastsToClear(driver)
@@ -31,7 +51,7 @@ async function scrollPopoverToEnd(driver, marker) {
           wrapper.innerText.includes(${JSON.stringify(marker)})
       })
     const wrapper = wrappers[wrappers.length - 1]
-    if (wrapper === undefined) return { isScrolled: false }
+    if (wrapper === undefined) return { hasScroller: false, isScrolled: false }
     const content = wrapper.firstElementChild ?? wrapper
     const scrollables = [content, ...content.querySelectorAll('*')].filter((node) => {
       const style = getComputedStyle(node)
@@ -42,12 +62,10 @@ async function scrollPopoverToEnd(driver, marker) {
       node.scrollTop = node.scrollHeight
       scrollTop = Math.max(scrollTop, node.scrollTop)
     }
-    return { isScrolled: scrollTop > 0, scrollTop }
+    return { hasScroller: scrollables.length > 0, isScrolled: scrollTop > 0 }
   })()`)
 
-  if (!reading.isScrolled) {
-    throw new Error(`the popover containing ${JSON.stringify(marker)} did not scroll`)
-  }
+  return reading
 }
 
 async function waitForOptionInPopoverViewport(driver, marker, option) {
@@ -64,7 +82,9 @@ async function waitForOptionInPopoverViewport(driver, marker, option) {
       const content = wrapper.firstElementChild ?? wrapper
       const box = content.getBoundingClientRect()
       const button = [...content.querySelectorAll('button')].find((node) => {
-        return node.innerText.trim() === ${JSON.stringify(option)}
+        const text = node.innerText.trim()
+        return text === ${JSON.stringify(option)} || text.startsWith(${JSON.stringify(`${option}\n`)}) ||
+          text.startsWith(${JSON.stringify(`${option} `)})
       })
       if (button === undefined) return false
       const rect = button.getBoundingClientRect()
@@ -361,7 +381,11 @@ async function assertPopover(context, params) {
       throw new Error(`${label}: the scroll end proof name is missing`)
     }
 
-    await scrollPopoverToEnd(driver, marker)
+    const scroll = await scrollPopoverToEnd(driver, marker)
+
+    if (!scroll.isScrolled && !info.allButtonsFit) {
+      throw new Error(`${label}: the popover did not scroll to the end`)
+    }
 
     for (const option of endOptions) {
       await waitForOptionInPopoverViewport(driver, marker, option)
@@ -687,6 +711,9 @@ async function checkGeminiNanoBanana3(context) {
     isPrefix: true,
     expectVisible: false,
     expectScrollable: true,
+    isScrollToEnd: true,
+    endOptions: ['8K'],
+    endName: `r51-image-${id}-resolution-end`,
   })
   await assertPopover(context, {
     driver,
@@ -837,6 +864,9 @@ async function checkFluxImage31(context) {
     isPrefix: true,
     expectVisible: false,
     expectScrollable: true,
+    isScrollToEnd: true,
+    endOptions: ['2.5K', '3.5K'],
+    endName: `r51-image-${id}-resolution-end`,
   })
   await assertPopover(context, {
     driver,

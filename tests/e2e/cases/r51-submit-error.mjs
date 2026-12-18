@@ -17,6 +17,7 @@ import { STORAGE_KEYS } from '../lib/storage-keys.mjs'
 const WAIT_MS = 30_000
 const COMPLETE_MS = 60_000
 const ERROR_TEXT = 'Reference 1 is missing. Relink or remove it.'
+const FRAME_ERROR_TEXT = 'Start frame is missing. Relink or remove it.'
 
 async function captureDpr2(context, driver, name) {
   await driver.setViewport(context.width, context.height, 2)
@@ -27,56 +28,73 @@ async function captureDpr2(context, driver, name) {
   await driver.setViewport(context.width, context.height, 1)
 }
 
-async function waitBrokenTileFit(driver, scopeSelector, label, hasTileRemove = false) {
-  const tileExpression = hasTileRemove
-    ? `overlay.closest('[data-frame-slot-trigger]')?.firstElementChild ?? overlay.parentElement`
-    : 'overlay.parentElement'
-  const removeExpression = hasTileRemove
-    ? `tile?.querySelector('button[aria-label^="Remove"]') ?? null`
-    : 'null'
-  const nodeListExpression = hasTileRemove
-    ? '[title, ...actions, removeButton]'
-    : '[title, ...actions]'
-
+async function waitBrokenTileFit(driver, scopeSelector, label) {
   await driver.waitFor(
     `(() => {
       const scope = document.querySelector(${JSON.stringify(scopeSelector)})
-      if (scope === null) return false
-      const overlay = scope.querySelector('[data-broken-overlay]')
-      if (overlay === null) return false
-      const title = overlay.querySelector('[data-broken-title]')
-      if (title === null) return false
-      const tile = ${tileExpression}
-      if (tile === null || tile === undefined) return false
-      const actions = [...overlay.querySelectorAll('button')]
-      const removeButton = ${removeExpression}
-      if (${hasTileRemove ? 'removeButton === null' : 'actions.length < 2'}) return false
-      const nodes = ${nodeListExpression}
-      const tileRect = tile.getBoundingClientRect()
-      const rects = nodes.map((node) => node.getBoundingClientRect())
-      const contentsFit = nodes.every((node) => node.scrollWidth <= node.clientWidth + 0.5)
-      const contained = rects.every((rect) => {
-        return rect.width > 0 && rect.height > 0 &&
-          rect.left >= tileRect.left - 0.5 && rect.top >= tileRect.top - 0.5 &&
-          rect.right <= tileRect.right + 0.5 && rect.bottom <= tileRect.bottom + 0.5
+      const overlay = scope?.querySelector('[data-broken-overlay]')
+      if (overlay === null || overlay === undefined) return false
+      const labels = [...overlay.querySelectorAll('button')].map((button) => {
+        return button.innerText.trim()
       })
-      const overlap = rects.some((rect, index) => {
-        return rects.slice(index + 1).some((other) => {
-          return rect.left < other.right - 0.5 && rect.right > other.left + 0.5 &&
-            rect.top < other.bottom - 0.5 && rect.bottom > other.top + 0.5
-        })
-      })
-      const box = overlay.getBoundingClientRect()
-      const insideOverlay = [title, ...actions].every((node) => {
-        const rect = node.getBoundingClientRect()
-        return rect.left >= box.left - 0.5 && rect.right <= box.right + 0.5 &&
-          rect.top >= box.top - 0.5 && rect.bottom <= box.bottom + 0.5
-      })
-      return contentsFit && contained && !overlap && insideOverlay
+      return overlay.querySelector('[data-broken-title]') !== null &&
+        labels.includes('Relink') && labels.includes('Remove')
     })()`,
     WAIT_MS,
-    `the ${label} tile title and actions to fit inside the tile`,
+    `the ${label} tile title and actions`,
   )
+
+  const fit = await driver.evaluate(`(() => {
+    const scope = document.querySelector(${JSON.stringify(scopeSelector)})
+    const overlay = scope.querySelector('[data-broken-overlay]')
+    const title = overlay.querySelector('[data-broken-title]')
+    const tile = overlay.parentElement
+    const actions = [...overlay.querySelectorAll('button')]
+    const nodes = [title, ...actions]
+    const tileRect = tile.getBoundingClientRect()
+    const rects = nodes.map((node) => node.getBoundingClientRect())
+    const contentsFit = nodes.every((node) => node.scrollWidth <= node.clientWidth + 0.5)
+    const inset = rects.every((rect) => {
+      return rect.left >= tileRect.left + 3 && rect.top >= tileRect.top + 3 &&
+        rect.right <= tileRect.right - 3 && rect.bottom <= tileRect.bottom - 3
+    })
+    const overlap = rects.some((rect, index) => {
+      return rects.slice(index + 1).some((other) => {
+        return rect.left < other.right - 0.5 && rect.right > other.left + 0.5 &&
+          rect.top < other.bottom - 0.5 && rect.bottom > other.top + 0.5
+      })
+    })
+    const box = overlay.getBoundingClientRect()
+    const insideOverlay = nodes.every((node) => {
+      const rect = node.getBoundingClientRect()
+      return rect.left >= box.left - 0.5 && rect.right <= box.right + 0.5 &&
+        rect.top >= box.top - 0.5 && rect.bottom <= box.bottom + 0.5
+    })
+    const overlayFits = overlay.scrollWidth <= overlay.clientWidth + 0.5 &&
+      overlay.scrollHeight <= overlay.clientHeight + 0.5
+    return {
+      isOk: contentsFit && inset && !overlap && insideOverlay && overlayFits,
+      contentsFit,
+      inset,
+      overlap,
+      insideOverlay,
+      overlayFits,
+      tileRect: { left: tileRect.left, top: tileRect.top, right: tileRect.right, bottom: tileRect.bottom },
+      rects: rects.map((rect) => {
+        return { left: rect.left, top: rect.top, right: rect.right, bottom: rect.bottom }
+      }),
+      overlaySize: {
+        clientWidth: overlay.clientWidth,
+        clientHeight: overlay.clientHeight,
+        scrollWidth: overlay.scrollWidth,
+        scrollHeight: overlay.scrollHeight,
+      },
+    }
+  })()`)
+
+  if (!fit.isOk) {
+    throw new Error(`${label}: tile labels and actions do not fit ${JSON.stringify(fit)}`)
+  }
 }
 
 async function pickFolderFile(driver, folderName, fileName) {
@@ -383,8 +401,43 @@ async function missingVideoTilesCase(context) {
       'the video reference Remove action',
     )
     await waitBrokenTileFit(driver, '[data-references-box]', 'video missing reference')
+    await driver.waitFor(
+      `window.__e2e.exists('[data-generate-footer] [data-error-indicator]')`,
+      WAIT_MS,
+      'the video Generate error indicator on the references tab',
+    )
+    await driver.click('[data-generate-footer] [data-error-indicator]')
+    await driver.waitFor(
+      `document.body.innerText.includes(${JSON.stringify(ERROR_TEXT)})`,
+      WAIT_MS,
+      'the missing video reference reason',
+    )
     await captureDpr2(context, driver, 'r51-submit-error-video-reference')
 
+    await driver.click('[data-generate-footer] [data-error-indicator]')
+    await driver.waitFor(
+      `document.querySelector('[data-generate-footer] [data-error-indicator]')?.getAttribute('aria-expanded') !== 'true'`,
+      WAIT_MS,
+      'the missing video reference reason popover to close',
+    )
+    const removed = await driver.evaluate(`(() => {
+      const button = window.__e2e.all('[data-references-box] [data-broken-overlay] button').find((item) => {
+        return item.innerText.trim() === 'Remove'
+      })
+      if (button === undefined) return false
+      button.click()
+      return true
+    })()`)
+
+    if (!removed) {
+      throw new Error('No Remove action on the missing video reference tile')
+    }
+
+    await driver.waitFor(
+      `window.__e2e.all('[data-references-box] [data-reference-id]').length === 0`,
+      WAIT_MS,
+      'the removed video reference',
+    )
     await driver.clickText('Frames')
     await driver.waitFor(
       `(() => {
@@ -395,16 +448,27 @@ async function missingVideoTilesCase(context) {
       'the missing start frame slot',
     )
     await driver.waitFor(
-      `document.querySelector('[data-frame-slot-trigger] button[aria-label^="Remove"]') !== null`,
+      `[...document.querySelectorAll('[data-frame-slot-trigger] [data-broken-overlay] button')].some((button) => button.innerText.trim() === 'Remove')`,
       WAIT_MS,
-      'the missing frame Remove action',
+      'the missing frame Remove text action',
     )
     await driver.waitFor(
       `[...document.querySelectorAll('[data-frame-slot-trigger] [data-broken-overlay] button')].some((button) => button.innerText.trim() === 'Relink')`,
       WAIT_MS,
       'the missing frame Relink action',
     )
-    await waitBrokenTileFit(driver, '[data-frame-slot-trigger]', 'video missing frame slot', true)
+    await waitBrokenTileFit(driver, '[data-frame-slot-trigger]', 'video missing frame slot')
+    await driver.waitFor(
+      `window.__e2e.exists('[data-generate-footer] [data-error-indicator]')`,
+      WAIT_MS,
+      'the video Generate error indicator on the frames tab',
+    )
+    await driver.click('[data-generate-footer] [data-error-indicator]')
+    await driver.waitFor(
+      `document.body.innerText.includes(${JSON.stringify(FRAME_ERROR_TEXT)})`,
+      WAIT_MS,
+      'the missing start frame reason',
+    )
     await captureDpr2(context, driver, 'r51-submit-error-video-frame')
     console.log(`# r51-submit-error-video ${String(context.width)} missing reference and frame`)
   } finally {
