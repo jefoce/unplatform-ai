@@ -5,7 +5,7 @@ import path from 'node:path'
 
 import { isNil } from 'lodash-es'
 
-import { copyRunTempFile } from '../../jobs/tool-run-outputs'
+import { copyRunTempFile } from '../tool-run-outputs'
 
 interface CopyOutputParams {
   source: string

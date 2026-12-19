@@ -76,7 +76,7 @@ const { VIDEO_PRESETS } = await import('@/core/presets')
 const { DELETE } = await import('@/app/api/tools/[id]/route')
 const queue = await import('@/server/jobs/tool-queue')
 const tools = await import('@/server/repos/tools')
-const runOutputs = await import('@/server/jobs/tool-run-outputs')
+const runOutputs = await import('@/server/tools/tool-run-outputs')
 const { runRemoteTool } = await import('@/server/jobs/tool-run-remote')
 
 const PRESET = VIDEO_PRESETS[0]

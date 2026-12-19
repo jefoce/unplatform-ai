@@ -15,11 +15,11 @@ import type { ToolOutput } from '@/core/tools/tool-output'
 
 import { HttpError } from '../../errors'
 import { removeTempDir } from '../../fs/temp-dir'
-import { copyRunTempFile } from '../../jobs/tool-run-outputs'
 import { STORAGE_TMP_DIR } from '../../paths'
 import { loadTool } from '../../repos/tools'
 import { setProgress, toolRunId } from '../common'
 import { readFreeMemory } from '../onnx/memory-probe'
+import { copyRunTempFile } from '../tool-run-outputs'
 import {
   assertFrameLimit,
   expectedFrameCount,

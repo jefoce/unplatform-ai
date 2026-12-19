@@ -19,20 +19,20 @@ import { isDemoMode } from '../config/mock-mode'
 import { removeTempDir } from '../fs/temp-dir'
 import { loadTool, updateTool } from '../repos/tools'
 import { toolRunId } from '../tools/common'
-import { runDemoTool } from './tool-demo'
-import { limiter } from './tool-local-task'
-import type { ToolOutcome } from './tool-queue-types'
-import { completeSaving, removeRunArtifacts } from './tool-reconcile'
-import { localRunnerFor } from './tool-registry'
-import { runTempDir, runTempDirPath } from './tool-run-outputs'
-import { writeRunOutputs } from './tool-run-store'
+import { limiter } from '../tools/tool-local-task'
+import { runTempDir, runTempDirPath } from '../tools/tool-run-outputs'
 import {
   claimWaitingOrder,
   enqueueWaiting,
   removeWaiting,
   setActiveLabel,
   syncWaiting,
-} from './tool-waiting'
+} from '../tools/tool-waiting'
+import { runDemoTool } from './tool-demo'
+import type { ToolOutcome } from './tool-queue-types'
+import { completeSaving, removeRunArtifacts } from './tool-reconcile'
+import { localRunnerFor } from './tool-registry'
+import { writeRunOutputs } from './tool-run-store'
 
 /**
  * E2E only: the failed card and its retry need a deterministic tool failure.

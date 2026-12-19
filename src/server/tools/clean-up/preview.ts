@@ -20,10 +20,10 @@ import {
 import { TOOL_CATALOG } from '@/core/tools/tool-catalog'
 
 import { HttpError } from '../../errors'
-import { runLocalToolPreview } from '../../jobs/tool-local-task'
 import { readMaskPng } from '../../masks/files'
 import { readMaskRaw } from '../mask/pixels'
 import { resolveSource } from '../source'
+import { runLocalToolPreview } from '../tool-local-task'
 import { appendCleanUpVersion, builtinResult } from './run'
 import {
   type CleanUpSession,

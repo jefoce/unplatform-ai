@@ -15,8 +15,8 @@ import {
   matchTool,
 } from '../demo/fixtures'
 import sharp, { SHARP_INPUT_OPTIONS, sharpQueue } from '../media/sharp'
+import { copyRunTempFile } from '../tools/tool-run-outputs'
 import { probeVideo } from '../tools/video/frames'
-import { copyRunTempFile } from './tool-run-outputs'
 
 type DemoToolRecord = Pick<
   ToolRecord,

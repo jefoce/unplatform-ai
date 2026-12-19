@@ -10,8 +10,8 @@ import type * as ToolIdRoute from '@/app/api/tools/[id]/route'
 import type * as ConstantsModule from '@/core/constants'
 import type { ToolRecord } from '@/core/schemas/tool-record'
 import type * as ToolQueue from '@/server/jobs/tool-queue'
-import type * as ToolRunOutputs from '@/server/jobs/tool-run-outputs'
 import type * as ToolsRepo from '@/server/repos/tools'
+import type * as ToolRunOutputs from '@/server/tools/tool-run-outputs'
 
 const ROOT = await fs.mkdtemp(path.join(os.tmpdir(), `cf-tool-delete-cancel-${process.pid}-`))
 const PREVIOUS_ROOT = process.env.STORAGE_ROOT
@@ -83,7 +83,7 @@ async function load(): Promise<void> {
   repo = await import('@/server/repos/tools')
   queue = await import('@/server/jobs/tool-queue')
   route = await import('@/app/api/tools/[id]/route')
-  runOutputs = await import('@/server/jobs/tool-run-outputs')
+  runOutputs = await import('@/server/tools/tool-run-outputs')
 }
 
 await load()

@@ -13,9 +13,9 @@ import { HttpError } from '../errors'
 import { removeTempDir } from '../fs/temp-dir'
 import { deleteTool, getTool, listTools } from '../repos/tools'
 import { toolRunId } from '../tools/common'
+import { runScratchDirPath, runTempDirPath } from '../tools/tool-run-outputs'
 import { forgetProviderCancel, isToolOwnedByRecord } from './tool-cancel'
 import { cancelTool, isToolOwned } from './tool-queue'
-import { runScratchDirPath, runTempDirPath } from './tool-run-outputs'
 
 export type DeleteToolResult = 'deleted' | 'not_found' | 'unconfirmed'
 

@@ -10,11 +10,11 @@ import type * as ConstantsModule from '@/core/constants'
 import type { ToolRecord } from '@/core/schemas/tool-record'
 import type * as GenerationActions from '@/server/jobs/generation-actions'
 import type * as ToolQueue from '@/server/jobs/tool-queue'
-import type * as ToolRunOutputs from '@/server/jobs/tool-run-outputs'
 import type * as GenerationsRepo from '@/server/repos/generations'
 import type * as ImagesRepo from '@/server/repos/images'
 import type * as ToolsRepo from '@/server/repos/tools'
 import type * as ImageActions from '@/server/services/image-actions'
+import type * as ToolRunOutputs from '@/server/tools/tool-run-outputs'
 
 const ROOT = await fs.mkdtemp(
   path.join(os.tmpdir(), `cf-parent-delete-tool-cancel-${process.pid}-`),
@@ -91,7 +91,7 @@ async function load(): Promise<void> {
   images = await import('@/server/repos/images')
   generations = await import('@/server/repos/generations')
   queue = await import('@/server/jobs/tool-queue')
-  runOutputs = await import('@/server/jobs/tool-run-outputs')
+  runOutputs = await import('@/server/tools/tool-run-outputs')
   imageActions = await import('@/server/services/image-actions')
   generationActions = await import('@/server/jobs/generation-actions')
 }

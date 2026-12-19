@@ -7,9 +7,9 @@ import { isOneOf } from '@/core/guards'
 import { isRecordSource, type ToolRecord, type ToolRecordOutput } from '@/core/schemas/tool-record'
 
 import { removeTempDir } from '../fs/temp-dir'
+import { runTempDirPath } from '../tools/tool-run-outputs'
 import { downloadToolOutput } from './tool-output-download'
 import { isRemoteToolOutput } from './tool-output-files'
-import { runTempDirPath } from './tool-run-outputs'
 import { writeRunOutputs } from './tool-run-store'
 import { existingRunOutput } from './tool-run-version'
 

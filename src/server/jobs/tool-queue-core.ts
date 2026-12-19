@@ -16,6 +16,7 @@ import {
 import { globalState } from '../global-state'
 import { updateTool } from '../repos/tools'
 import { runWithEngineRecord } from '../tools/onnx/engine-context'
+import { dropWaitingTool } from '../tools/tool-waiting'
 import { requestProviderCancel } from './tool-cancel'
 import type {
   CancelToolOptions,
@@ -26,7 +27,6 @@ import type {
   ToolRunner,
 } from './tool-queue-types'
 import { markToolCancelled, markToolCancelUnconfirmed } from './tool-status-store'
-import { dropWaitingTool } from './tool-waiting'
 import { waitWithin } from './wait-within'
 
 interface ToolRunHandle {

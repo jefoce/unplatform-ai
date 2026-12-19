@@ -73,7 +73,7 @@ vi.mock('@/server/jobs/tool-reconcile', () => {
   return { completeSaving: vi.fn() }
 })
 
-vi.mock('@/server/jobs/tool-run-outputs', () => {
+vi.mock('@/server/tools/tool-run-outputs', () => {
   return { outputsOf: vi.fn() }
 })
 

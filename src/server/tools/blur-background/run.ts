@@ -8,12 +8,12 @@ import type { BlurBackgroundRequest, BlurPreviewRequest } from '@/core/tools/blu
 import { TOOL_CATALOG } from '@/core/tools/tool-catalog'
 import type { ToolOutput } from '@/core/tools/tool-output'
 
-import { runLocalToolPreview } from '../../jobs/tool-local-task'
 import { countBlurPreviewRender } from '../../services/blur-preview-renders'
 import { raceAbort } from '../../sync/race-abort'
 import { createTtlCache, type TtlLoadResult } from '../../sync/ttl-cache'
 import { encodeResult } from '../clean-up/compose'
 import { resolveToolSource, type SourceImage } from '../source'
+import { runLocalToolPreview } from '../tool-local-task'
 import { createDepthSetup } from './depth'
 import {
   blurPixels,
