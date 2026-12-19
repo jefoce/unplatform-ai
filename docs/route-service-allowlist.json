@@ -44,7 +44,6 @@
   "tools/clean-up/engines/route.ts",
   "tools/clean-up/preview/route.ts",
   "tools/mask/route.ts",
-  "tools/route.ts",
   "tools/segment/route.ts",
   "uploads/[id]/route.ts",
   "uploads/link/route.ts",

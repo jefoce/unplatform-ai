@@ -85,6 +85,53 @@ beforeAll(async () => {
   })
 })
 
+describe('tool create validation', () => {
+  it('rejects inputs that do not match the requested role', async () => {
+    const response = await listRoute.POST(
+      request('POST', 'http://127.0.0.1:3000/api/tools', {
+        role: 'inpaint',
+        engine: 'builtin',
+        source: { uploadId: 'upload-1' },
+        fromVersionId: null,
+        inputs: { scale: 2 },
+      }),
+    )
+
+    expect(response.status).toBe(400)
+    expect(await response.json()).toMatchObject({ error: 'Invalid request' })
+  })
+
+  it('rejects a custom tool without a binding', async () => {
+    const response = await listRoute.POST(
+      request('POST', 'http://127.0.0.1:3000/api/tools', {
+        role: 'upscale',
+        engine: 'custom',
+        source: { uploadId: 'upload-1' },
+        fromVersionId: null,
+        inputs: { scale: 2 },
+      }),
+    )
+
+    expect(response.status).toBe(400)
+    expect(await response.json()).toEqual({ error: 'A custom tool needs a binding' })
+  })
+
+  it('rejects an inpaint run without masks', async () => {
+    const response = await listRoute.POST(
+      request('POST', 'http://127.0.0.1:3000/api/tools', {
+        role: 'inpaint',
+        engine: 'builtin',
+        source: { uploadId: 'upload-1' },
+        fromVersionId: null,
+        inputs: { prompt: 'remove it' },
+      }),
+    )
+
+    expect(response.status).toBe(400)
+    expect(await response.json()).toEqual({ error: 'A mask is required for this tool' })
+  })
+})
+
 describe('tool routes', () => {
   it('creates a queued tool and lists it', async () => {
     const created = await listRoute.POST(
@@ -103,6 +150,14 @@ describe('tool routes', () => {
 
     expect(record.status).toBe('queued')
     expect(record.role).toBe('upscale')
+    expect(record.destination).toBe('version')
+
+    expect(record.cost).toEqual({
+      currency: 'USD',
+      estimatedUsd: 0,
+      actualUsd: 0,
+      priceSource: 'local',
+    })
 
     const listed = await listRoute.GET(request('GET', 'http://127.0.0.1:3000/api/tools'))
     const items = z.array(ToolRecordSchema).parse(await listed.json())
