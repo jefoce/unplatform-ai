@@ -1,4 +1,4 @@
-import { gotoTab, openApp, openImagePicker, pickerTab, resetLocal } from '../lib/dom.mjs'
+import { gotoTab, openApp, openImagePicker, pickerTab, resetLocal, setPrompt } from '../lib/dom.mjs'
 import { seedImage } from '../lib/server.mjs'
 import { STORAGE_KEYS } from '../lib/storage-keys.mjs'
 
@@ -278,6 +278,12 @@ async function clearButtonPlacement(context) {
   }
 
   await gotoTab(driver, 'Video')
+  await setPrompt(driver, 'layout clear placement')
+  await driver.waitFor(
+    `window.__e2e.exists('[data-prompt-footer] [data-clear-draft]') && !window.__e2e.exists('[data-prompt-footer] [data-prompt-error]')`,
+    15_000,
+    'the prompt footer without an error',
+  )
 
   const footer = await rectOf(driver, '[data-prompt-footer]')
   const videoClear = await rectOf(driver, '[data-prompt-footer] [data-clear-draft]')
@@ -410,12 +416,14 @@ async function imageTopBar(context) {
   await seedImage(server, `e2e top bar a ${suffix}`, {
     count: 4,
     aspectRatio: '9:16',
-    resolution: '1K',
+    presetId: 'seedream-5-0-lite',
+    resolution: '2K',
   })
   await seedImage(server, `e2e top bar b ${suffix}`, {
     count: 4,
     aspectRatio: '9:16',
-    resolution: '1K',
+    presetId: 'seedream-5-0-lite',
+    resolution: '2K',
   })
 
   await openApp(context)
