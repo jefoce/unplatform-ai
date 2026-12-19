@@ -218,6 +218,68 @@ async function waitForLoadedCards(driver, ids) {
   )
 }
 
+function sleep(ms) {
+  return new Promise((resolve) => {
+    setTimeout(resolve, ms)
+  })
+}
+
+async function readCardSources(driver, ids) {
+  return driver.evaluate(`((ids) => {
+    const sources = {}
+    for (const id of ids) {
+      const image = document.querySelector('#history-item-' + id + ' [data-player-root] img')
+      if (!(image instanceof HTMLImageElement)) return null
+      sources[id] = image.getAttribute('src')
+    }
+    return sources
+  })(${JSON.stringify(ids)})`)
+}
+
+async function waitForFeedWidth(driver, label) {
+  const view = label.toLowerCase()
+
+  await driver.waitFor(
+    `(() => {
+      const feed = document.querySelector('[data-feed-view="${view}"]')
+      if (feed === null) return false
+      const measured = feed.getAttribute('data-grid-width')
+      if (measured === null) return true
+      const style = getComputedStyle(feed)
+      const padding = Number.parseFloat(style.paddingLeft) + Number.parseFloat(style.paddingRight)
+      const content = feed.getBoundingClientRect().width - padding
+      return Math.abs(Number(measured) - content) <= 0.5
+    })()`,
+    WAIT_MS,
+    `${label} feed width`,
+  )
+}
+
+async function waitForStableView(driver, label, ids) {
+  await waitForFeedWidth(driver, label)
+
+  const deadline = Date.now() + WAIT_MS
+  let previous = null
+  let stableSince = Date.now()
+
+  while (Date.now() < deadline) {
+    const current = await readCardSources(driver, ids)
+
+    if (current !== null && JSON.stringify(current) === JSON.stringify(previous)) {
+      if (Date.now() - stableSince >= 500) {
+        return
+      }
+    } else {
+      previous = current
+      stableSince = Date.now()
+    }
+
+    await sleep(100)
+  }
+
+  throw new Error(`${label} card images did not settle`)
+}
+
 async function moveKeepsCards(context) {
   const { driver, server } = context
   const oldest = await seedVideo(server, 'move oldest video')
@@ -250,6 +312,7 @@ async function moveKeepsCards(context) {
       )
       await waitForLoadedCards(driver, ids)
       await driver.waitForIdle()
+      await waitForStableView(driver, step.label, ids)
 
       const sources = await captureCardImages(driver, ids)
       const requests = new Map()
