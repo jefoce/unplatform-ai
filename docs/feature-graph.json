@@ -27,11 +27,11 @@
     },
     {
       "from": ["features/generator"],
-      "mayImport": ["image-generator", "media-picker", "preview", "settings", "shared", "tools"]
+      "mayImport": ["media-picker", "preview", "settings", "shared", "tools"]
     },
     {
       "from": ["features/image-generator"],
-      "mayImport": ["generator", "media-picker", "preview", "shared"]
+      "mayImport": ["generator", "media-picker", "preview", "shared", "tools"]
     },
     {
       "from": ["features/workspace"],
@@ -39,7 +39,7 @@
     },
     {
       "from": ["features/viewers"],
-      "mayImport": ["generator", "preview", "shared"]
+      "mayImport": ["generator", "image-generator", "preview", "shared"]
     },
     {
       "from": ["features/media-input"],

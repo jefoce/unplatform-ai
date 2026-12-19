@@ -146,10 +146,10 @@ async function copyUnique(params: CopyUniqueParams): Promise<string> {
 | `features/studio`          | every feature                                                                               |
 | `features/history`         | `generator`, `image-generator`, `models`, `viewers`, `preview`, `player`, `shared`, `tools` |
 | `features/tools`           | `media-picker`, `preview`, `shared`, `models`                                               |
-| `features/generator`       | `image-generator`, `media-picker`, `preview`, `settings`, `shared`, `tools`                 |
-| `features/image-generator` | `generator`, `media-picker`, `preview`, `shared`                                            |
+| `features/generator`       | `media-picker`, `preview`, `settings`, `shared`, `tools`                                    |
+| `features/image-generator` | `generator`, `media-picker`, `preview`, `shared`, `tools`                                   |
 | `features/workspace`       | `generator`, `history`, `settings`, `shared`, `tools`                                       |
-| `features/viewers`         | `generator`, `preview`, `shared`                                                            |
+| `features/viewers`         | `generator`, `image-generator`, `preview`, `shared`                                         |
 | `features/media-input`     | `generator`, `image-generator`, `media-picker`, `shared`                                    |
 | `features/media-picker`    | `preview`, `player`                                                                         |
 | `features/preview`         | `player`                                                                                    |

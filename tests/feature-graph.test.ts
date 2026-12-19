@@ -103,9 +103,11 @@ describe('feature graph table', () => {
 
   it('forbids generator from importing image-generator', () => {
     const rows = featureRows(graphRows())
+
     const generator = rows.find((row) => {
       return row.feature === 'generator'
     })
+
     const imageGenerator = rows.find((row) => {
       return row.feature === 'image-generator'
     })
