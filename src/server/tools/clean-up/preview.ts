@@ -24,6 +24,7 @@ import { readMaskPng } from '../../mask-files'
 import { readMaskRaw } from '../mask/pixels'
 import { resolveSource } from '../source'
 import { runLocalToolPreview } from '../tool-local-task'
+import { applyUploadPreview } from './apply-upload'
 import { appendCleanUpVersion, builtinResult } from './run'
 import {
   type CleanUpSession,
@@ -204,7 +205,11 @@ export async function applyCleanUpPreview(
   }
 
   if (working.session.recordId === '') {
-    throw new HttpError(400, 'Clean up needs a saved image')
+    const response = await applyUploadPreview({ working, engine: request.engine ?? 'fast' })
+
+    await removeCleanUpSession(working.sessionId)
+
+    return response
   }
 
   const source = cleanUpSourceOfSession(working.session)

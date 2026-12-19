@@ -12,9 +12,10 @@ import {
   type ToolSource,
   type ToolUploadSource,
 } from '@/core/schemas/tool-record'
+import type { UploadItem } from '@/core/schemas/upload-item'
 import type { ToolModeInput } from '@/core/tools/tool-mode-input'
 import { getEditStack } from '@/lib/api/edits'
-import { fetchGenerationsByIds } from '@/lib/api/generations'
+import { fetchGenerationsByIds, fetchUploadsByIds } from '@/lib/api/generations'
 import { fetchImagePage, imagePageKey } from '@/lib/api/images'
 import { editStackKey } from '@/lib/api/swr-keys'
 
@@ -100,6 +101,34 @@ async function loadStackIf(recordId: string | null) {
   return getEditStack(recordId)
 }
 
+function uploadKeyOf(uploadId: string | null): [string, string] | null {
+  if (isNil(uploadId)) {
+    return null
+  }
+
+  return ['tool-input-upload', uploadId]
+}
+
+function useUploadItem(uploadId: string | null): UploadItem | null {
+  const key = uploadKeyOf(uploadId)
+
+  const { data } = useSWR(key, () => {
+    return loadUploadIf(uploadId)
+  })
+
+  return data ?? null
+}
+
+async function loadUploadIf(uploadId: string | null): Promise<UploadItem | null> {
+  if (isNil(uploadId)) {
+    return null
+  }
+
+  const items = await fetchUploadsByIds([uploadId])
+
+  return items[0] ?? null
+}
+
 function isRecordSourceOf(source: ToolSource | null): source is ToolRecordSource {
   if (isNil(source)) {
     return false
@@ -160,8 +189,12 @@ export function useToolInputDisplay(input: ToolModeInput | null): ToolInputDispl
     return loadStackIf(recordId)
   })
 
+  const uploadSource = uploadSourceOf(source)
+  const uploadId = uploadSource?.uploadId ?? null
+  const upload = useUploadItem(uploadId)
+
   if (!isRecord) {
-    return uploadDisplayOf({ input, source: uploadSourceOf(source), stack })
+    return uploadDisplayOf({ input, source: uploadSource, stack, upload })
   }
 
   return recordDisplay({

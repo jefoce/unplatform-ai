@@ -1,12 +1,9 @@
 'use client'
 
-import { isNil } from 'lodash-es'
-
-import type { ToolAvailabilityEntry } from '@/core/tools/tool-types'
-
 import type { MaskEditorState } from '../mask/mask-editor-state'
 import { useEscapeCancel } from '../use-panel-keydown'
 import type { ToolModelDownload } from '../use-tool-model-download'
+import { checkSelectedModel } from './check-selected-model'
 import { CleanUpFooter } from './clean-up-footer'
 import type { CleanUpEnginesState } from './use-clean-up-engines'
 import type { CleanUpPreviewState } from './use-clean-up-preview'
@@ -19,23 +16,6 @@ interface CleanUpActionsProps {
   run: CleanUpRunState
   download: ToolModelDownload
   isBuiltin: boolean
-}
-
-interface CheckSelectedModelParams {
-  selected: ToolAvailabilityEntry | null
-  download: ToolModelDownload
-  onReady: () => void
-}
-
-function checkSelectedModel(params: CheckSelectedModelParams): void {
-  const { selected, download, onReady } = params
-  let modelIds: string[] = []
-
-  if (!isNil(selected) && selected.engine === 'builtin') {
-    modelIds = [selected.modelId]
-  }
-
-  download.check({ modelIds, onReady })
 }
 
 /**

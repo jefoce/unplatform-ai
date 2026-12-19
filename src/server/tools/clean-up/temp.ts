@@ -28,6 +28,7 @@ const CleanUpSessionResultSchema = z.object({
 
 const CleanUpSessionSchema = z.object({
   recordId: z.string(),
+  sourceUploadId: z.string().nullable().optional(),
   parentVersionId: z.string().nullable(),
   sourceRef: z.string().min(1),
   sourceWidth: z.number().int().positive(),
@@ -122,6 +123,7 @@ export async function writeCleanUpSession(
 export function sessionSourceOf(source: SourceImage): Omit<CleanUpSession, 'results'> {
   return {
     recordId: source.recordId,
+    sourceUploadId: source.uploadId ?? null,
     parentVersionId: source.parentVersionId,
     sourceRef: source.ref,
     sourceWidth: source.width,

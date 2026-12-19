@@ -6,17 +6,12 @@ import { isNil } from 'lodash-es'
 import { messageOf } from '@/core/errors'
 import { toolSourceForCreate } from '@/core/schemas/tool-record'
 import type { CleanUpEngineId } from '@/core/tools/clean-up'
-import {
-  type ModelMissingBody,
-  TOOL_MODEL_MISSING_ERROR,
-  ToolErrorBodySchema,
-} from '@/core/tools/tool-types'
+import type { ModelMissingBody } from '@/core/tools/tool-types'
 import { deleteMaskFiles, uploadMaskPng } from '@/lib/api/masks'
 import { previewCleanUp } from '@/lib/api/tools'
-import { ApiError } from '@/lib/fetcher'
 
 import type { MaskEditorTarget } from '../mask/use-mask-target'
-import { openMissingModels } from '../open-missing-models'
+import { missingModelBodyOf, openMissingModels } from '../open-missing-models'
 import type { ToolModelDownload } from '../use-tool-model-download'
 import type { CleanUpPreviewResult } from './clean-up-preview-state'
 import { cleanUpSourceOf } from './clean-up-source'
@@ -53,20 +48,6 @@ interface RunHookLatest {
   download: ToolModelDownload
   onResult: (result: CleanUpPreviewResult, replace: boolean) => void
   onMissingModel: (params: MissingModelParams) => void
-}
-
-function missingModelBodyOf(cause: unknown): ModelMissingBody | null {
-  if (!(cause instanceof ApiError) || isNil(cause.body)) {
-    return null
-  }
-
-  const parsed = ToolErrorBodySchema.safeParse(cause.body)
-
-  if (!parsed.success || parsed.data.code !== TOOL_MODEL_MISSING_ERROR) {
-    return null
-  }
-
-  return parsed.data
 }
 
 function useAbortAllOnUnmount(controllersRef: RefObject<Set<AbortController>>): void {
@@ -134,12 +115,10 @@ export function useCleanUpPreviewRun(params: UseCleanUpPreviewRunParams): CleanU
 
     setError(messageOf(cause, 'Clean up preview failed'))
 
-    if (cause instanceof ApiError && !isNil(cause.body)) {
-      const parsed = ToolErrorBodySchema.safeParse(cause.body)
+    const body = missingModelBodyOf(cause)
 
-      if (parsed.success) {
-        openMissingModels(latest.download, parsed.data)
-      }
+    if (!isNil(body)) {
+      openMissingModels(latest.download, body)
     }
   }, [])
 

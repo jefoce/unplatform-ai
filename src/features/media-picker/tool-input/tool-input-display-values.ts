@@ -2,15 +2,17 @@ import { isNil } from 'lodash-es'
 
 import { editCoverRef } from '@/core/edits/edit-stack-types'
 import { editStackSummary, versionNumberFor } from '@/core/edits/version-tree'
+import { canCarryAlpha } from '@/core/media/media-kinds'
 import type { EditStack } from '@/core/schemas/edit-stack'
 import type { GenerationRecord } from '@/core/schemas/generation-record'
 import type { ImageRecord } from '@/core/schemas/image-record'
-import type { ToolRecordSource, ToolUploadSource } from '@/core/schemas/tool-record'
+import { type ToolRecordSource, type ToolUploadSource } from '@/core/schemas/tool-record'
+import type { UploadItem } from '@/core/schemas/upload-item'
 import type { ToolModeInput } from '@/core/tools/tool-mode-input'
-import { thumbUrl, uploadThumbUrl } from '@/lib/api/media-urls'
+import { mediaUrl, thumbUrl, uploadThumbUrl } from '@/lib/api/media-urls'
 import { type ImageGridItem, imageItems, videoItem } from '@/lib/feed/output-items'
 
-import type { ToolInputDisplay } from './tool-input-display-types'
+import type { ToolInputDisplay, ToolInputUpload } from './tool-input-display-types'
 
 const NO_DISPLAY: ToolInputDisplay = {
   title: null,
@@ -18,6 +20,7 @@ const NO_DISPLAY: ToolInputDisplay = {
   versionCount: 0,
   versionNumber: null,
   imageItem: null,
+  upload: null,
 }
 
 interface TitleParams {
@@ -80,14 +83,43 @@ function thumbOf(params: ThumbParams): string | null {
   return thumbUrl({ ref: editCoverRef({ recordId, versionId }) })
 }
 
+interface UploadInputParams {
+  uploadId: string
+  upload: UploadItem | null | undefined
+}
+
+function uploadInputOf(params: UploadInputParams): ToolInputUpload | null {
+  const { uploadId, upload } = params
+
+  if (isNil(upload)) {
+    return null
+  }
+
+  const width = upload.width ?? 0
+  const height = upload.height ?? 0
+
+  if (width <= 0 || height <= 0) {
+    return null
+  }
+
+  return {
+    uploadId,
+    src: mediaUrl(`uploads/${uploadId}`),
+    width,
+    height,
+    hasAlpha: canCarryAlpha(upload.originalName),
+  }
+}
+
 interface UploadDisplayParams {
   input: ToolModeInput
   source: ToolUploadSource
   stack: EditStack | null | undefined
+  upload: UploadItem | null | undefined
 }
 
 function uploadDisplay(params: UploadDisplayParams): ToolInputDisplay {
-  const { input, source, stack } = params
+  const { input, source, stack, upload } = params
   const versionId = input.versionId ?? stack?.coverId ?? null
 
   return {
@@ -96,6 +128,7 @@ function uploadDisplay(params: UploadDisplayParams): ToolInputDisplay {
     versionCount: versionCountOf(stack),
     versionNumber: versionNumberIf(stack, versionId),
     imageItem: null,
+    upload: uploadInputOf({ uploadId: source.uploadId, upload }),
   }
 }
 
@@ -103,16 +136,17 @@ interface UploadDisplayOfParams {
   input: ToolModeInput | null
   source: ToolUploadSource | null
   stack: EditStack | null | undefined
+  upload: UploadItem | null | undefined
 }
 
 export function uploadDisplayOf(params: UploadDisplayOfParams): ToolInputDisplay {
-  const { input, source, stack } = params
+  const { input, source, stack, upload } = params
 
   if (isNil(input) || isNil(source)) {
     return NO_DISPLAY
   }
 
-  return uploadDisplay({ input, source, stack })
+  return uploadDisplay({ input, source, stack, upload })
 }
 
 function versionNumberIf(
@@ -177,5 +211,6 @@ export function recordDisplay(params: RecordDisplayParams): ToolInputDisplay {
     versionCount: versionCountOf(stack),
     versionNumber,
     imageItem,
+    upload: null,
   }
 }

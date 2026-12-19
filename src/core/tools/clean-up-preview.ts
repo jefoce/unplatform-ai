@@ -1,7 +1,8 @@
+import { isNil } from 'lodash-es'
 import { z } from 'zod'
 
 import { ToolSourceSchema } from '../schemas/tool-record'
-import { CleanUpEngineSchema } from './clean-up'
+import { CLEAN_UP_ENGINES, CleanUpEngineSchema } from './clean-up'
 
 export const CleanUpPreviewRequestSchema = z
   .object({
@@ -28,6 +29,7 @@ export type CleanUpPreviewResponse = z.infer<typeof CleanUpPreviewResponseSchema
 export const CleanUpApplyRequestSchema = z
   .object({
     workingToken: z.string().min(1),
+    engine: z.enum(CLEAN_UP_ENGINES).optional(),
   })
   .strict()
 
@@ -35,9 +37,16 @@ export type CleanUpApplyRequest = z.infer<typeof CleanUpApplyRequestSchema>
 
 export const CleanUpApplyResponseSchema = z
   .object({
-    versionId: z.string().min(1),
+    versionId: z.string().min(1).optional(),
+    recordId: z.string().min(1).optional(),
   })
   .strict()
+  .refine(
+    (response) => {
+      return !isNil(response.versionId) || !isNil(response.recordId)
+    },
+    { message: 'Provide versionId or recordId' },
+  )
 
 export type CleanUpApplyResponse = z.infer<typeof CleanUpApplyResponseSchema>
 

@@ -95,7 +95,7 @@ export function useCleanUpEngines(
     })
 
     if (isNil(model)) {
-      return entry
+      return { ...entry, installed: false, outdated: false }
     }
 
     return {

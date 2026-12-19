@@ -47,10 +47,6 @@ interface RunBuiltinParams {
 async function runBuiltin(params: RunBuiltinParams): Promise<ToolRecord | null> {
   const { target, selected, masks, onJobId } = params
 
-  if (isNil(target.recordId)) {
-    return null
-  }
-
   const source = cleanUpSourceOf(target)
 
   if (isNil(source)) {
@@ -76,7 +72,7 @@ async function runBuiltin(params: RunBuiltinParams): Promise<ToolRecord | null> 
   const record = await trackToolRun(started.id).onComplete()
   const versionId = await findToolVersion(record)
 
-  if (isNil(target.destination) && !isNil(versionId)) {
+  if (isNil(target.destination) && !isNil(target.recordId) && !isNil(versionId)) {
     useHistoryVersionStore.getState().openVersion({ recordId: target.recordId, versionId })
   }
 
@@ -133,7 +129,7 @@ export function useCleanUpRun(params: UseCleanUpRunParams): CleanUpRunState {
   const didCancel = useRef(false)
 
   const handleRun = (): void => {
-    if (isNil(target) || isNil(target.recordId) || isNil(selected) || !hasContent || isRunning) {
+    if (isNil(target) || isNil(selected) || !hasContent || isRunning) {
       return
     }
 

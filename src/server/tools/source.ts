@@ -20,6 +20,7 @@ import { resolveSource as resolveVideoSource, type SourceVideo } from './video/s
 
 export interface SourceImage {
   recordId: string
+  uploadId?: string
   file: string
   ref: string
   width: number

@@ -7,6 +7,7 @@ import { create } from 'zustand'
 import type { MaskArea } from '@/core/mask/areas'
 import type { ToolDestination } from '@/core/tools/tool-origin'
 import type { ToolAvailabilityEntry } from '@/core/tools/tool-types'
+import type { ToolInputUpload } from '@/features/media-picker/tool-input/tool-input-display-types'
 import {
   type MaskEditorOpenRequest,
   type MaskEditorRef,
@@ -131,6 +132,31 @@ export function openToolCleanUpEditor(params: OpenToolCleanUpEditorParams): void
 
   useMaskEditorStore.getState().open({
     ...maskTargetOf(item, versionId ?? undefined),
+    mode: 'clean-up',
+    destination: 'new-item',
+    source: source ?? undefined,
+  })
+}
+
+interface OpenToolCleanUpUploadParams {
+  upload: ToolInputUpload
+  source?: ToolAvailabilityEntry | null
+}
+
+/**
+ * Opens the clean up editor on an upload for a tool-mode run.
+ */
+export function openToolCleanUpUploadEditor(params: OpenToolCleanUpUploadParams): void {
+  const { upload, source } = params
+
+  useMaskEditorStore.getState().open({
+    recordId: null,
+    versionId: null,
+    uploadId: upload.uploadId,
+    src: upload.src,
+    width: upload.width,
+    height: upload.height,
+    hasAlpha: upload.hasAlpha,
     mode: 'clean-up',
     destination: 'new-item',
     source: source ?? undefined,

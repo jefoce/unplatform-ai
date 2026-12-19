@@ -250,6 +250,7 @@ describe('tool input display', () => {
       },
       source: { uploadId: 'upload-1' },
       stack: null,
+      upload: null,
     })
 
     expect(display.title).toBe('Saved image')
@@ -267,6 +268,7 @@ describe('tool input display', () => {
       },
       source: { uploadId: 'upload-1' },
       stack: TOOL_INPUT_STACK,
+      upload: null,
     })
 
     expect(display.versionCount).toBe(2)
