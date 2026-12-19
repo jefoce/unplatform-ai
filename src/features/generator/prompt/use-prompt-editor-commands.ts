@@ -11,7 +11,6 @@ import {
   type LexicalEditor,
   PASTE_COMMAND,
 } from 'lexical'
-import { isEmpty } from 'lodash-es'
 
 import type { MediaKindCounts } from '@/core/media/media-types'
 
@@ -29,7 +28,7 @@ function handlePaste(params: PasteParams): boolean {
   const { editor, event, isReferences, counts } = params
   const data = (event as ClipboardEvent).clipboardData
 
-  if (!data || !isEmpty(data.files)) {
+  if (!data || data.files.length > 0) {
     return false
   }
 

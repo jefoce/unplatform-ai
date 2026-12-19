@@ -5,6 +5,13 @@ import { fileURLToPath, pathToFileURL } from 'node:url'
 
 import ts from 'typescript'
 
+import {
+  isPlainArrayOrStringType,
+  isSkippedCollectionReceiver,
+  isSkippedFactoryChain,
+  isUniqueSkippedIdentifier,
+} from '../eslint-rules/is-empty-skip.mjs'
+
 const ROOT = path.dirname(path.dirname(fileURLToPath(import.meta.url)))
 const SOURCE_EXTENSIONS = new Set(['.ts', '.tsx', '.mjs'])
 const IMPORT_MODULE = 'lodash-es'
@@ -89,21 +96,496 @@ function receiverText(member, sourceFile) {
   return isSequence ? `(${text})` : text
 }
 
-function collectReplacements(sourceFile) {
+function tsChainNamesOf(node) {
+  const names = []
+  let current = node
+
+  while (current) {
+    if (ts.isParenthesizedExpression(current) || ts.isNonNullExpression(current)) {
+      current = current.expression
+      continue
+    }
+
+    if (
+      ts.isAsExpression(current) ||
+      ts.isTypeAssertionExpression(current) ||
+      ts.isSatisfiesExpression(current)
+    ) {
+      current = current.expression
+      continue
+    }
+
+    if (ts.isPropertyAccessExpression(current)) {
+      names.unshift(current.name.text)
+      current = current.expression
+      continue
+    }
+
+    if (ts.isElementAccessExpression(current)) {
+      const argument = current.argumentExpression
+      if (ts.isStringLiteral(argument) || ts.isNoSubstitutionTemplateLiteral(argument)) {
+        names.unshift(argument.text)
+      }
+      current = current.expression
+      continue
+    }
+
+    if (ts.isIdentifier(current)) {
+      names.unshift(current.text)
+      break
+    }
+
+    if (ts.isCallExpression(current)) {
+      const name = tsCalleeFinalName(current.expression)
+      if (name !== '') {
+        names.unshift(name)
+      }
+      current = ts.isPropertyAccessExpression(current.expression)
+        ? current.expression.expression
+        : null
+      continue
+    }
+
+    break
+  }
+
+  return names
+}
+
+function tsCalleeFinalName(callee) {
+  if (!callee) {
+    return ''
+  }
+
+  if (ts.isIdentifier(callee)) {
+    return callee.text
+  }
+
+  if (ts.isPropertyAccessExpression(callee)) {
+    return callee.name.text
+  }
+
+  if (
+    ts.isElementAccessExpression(callee) &&
+    (ts.isStringLiteral(callee.argumentExpression) ||
+      ts.isNoSubstitutionTemplateLiteral(callee.argumentExpression))
+  ) {
+    return callee.argumentExpression.text
+  }
+
+  return ''
+}
+
+function tsPropertyNameOf(node) {
+  if (ts.isPropertyAccessExpression(node)) {
+    return node.name.text
+  }
+
+  if (
+    ts.isElementAccessExpression(node) &&
+    (ts.isStringLiteral(node.argumentExpression) ||
+      ts.isNoSubstitutionTemplateLiteral(node.argumentExpression))
+  ) {
+    return node.argumentExpression.text
+  }
+
+  return ''
+}
+
+function tsHasOptionalLink(node) {
+  let current = node
+
+  while (current) {
+    if (ts.isParenthesizedExpression(current) || ts.isNonNullExpression(current)) {
+      current = current.expression
+      continue
+    }
+
+    if (
+      ts.isAsExpression(current) ||
+      ts.isTypeAssertionExpression(current) ||
+      ts.isSatisfiesExpression(current)
+    ) {
+      current = current.expression
+      continue
+    }
+
+    if (
+      ts.isPropertyAccessExpression(current) ||
+      ts.isElementAccessExpression(current) ||
+      ts.isCallExpression(current)
+    ) {
+      if (current.questionDotToken) {
+        return true
+      }
+
+      current = current.expression
+      continue
+    }
+
+    break
+  }
+
+  return false
+}
+
+function tsMemberInfo(node, ctx, sourceFile) {
+  const propertyName = tsPropertyNameOf(node)
+  const chainNames = tsChainNamesOf(node.expression)
+  let hasSkippedType = false
+  let current = node.expression
+
+  while (current) {
+    if (ts.isParenthesizedExpression(current) || ts.isNonNullExpression(current)) {
+      current = current.expression
+      continue
+    }
+
+    if (
+      ts.isAsExpression(current) ||
+      ts.isTypeAssertionExpression(current) ||
+      ts.isSatisfiesExpression(current)
+    ) {
+      const annotation = current.type.getText(sourceFile)
+      if (annotation !== '' && !isPlainArrayOrStringType(annotation, ctx.aliases)) {
+        hasSkippedType = true
+      }
+
+      current = current.expression
+      continue
+    }
+
+    if (
+      (ts.isPropertyAccessExpression(current) ||
+        ts.isElementAccessExpression(current) ||
+        ts.isCallExpression(current)) &&
+      current.questionDotToken
+    ) {
+      hasSkippedType = true
+    }
+
+    if (ts.isPropertyAccessExpression(current) || ts.isElementAccessExpression(current)) {
+      current = current.expression
+      continue
+    }
+
+    break
+  }
+
+  return { chainNames, propertyName, calleeName: '', hasSkippedType }
+}
+
+function classifyTsExpression(rawNode, ctx, sourceFile) {
+  let node = unwrapParens(rawNode)
+
+  while (node) {
+    if (ts.isNonNullExpression(node)) {
+      node = unwrapParens(node.expression)
+      continue
+    }
+
+    if (
+      ts.isAsExpression(node) ||
+      ts.isTypeAssertionExpression(node) ||
+      ts.isSatisfiesExpression(node)
+    ) {
+      const annotation = node.type.getText(sourceFile)
+      if (annotation !== '' && !isPlainArrayOrStringType(annotation, ctx.aliases)) {
+        return 'skip'
+      }
+
+      node = unwrapParens(node.expression)
+      continue
+    }
+
+    break
+  }
+
+  if (!node) {
+    return 'plain'
+  }
+
+  if (tsHasOptionalLink(node)) {
+    return 'skip'
+  }
+
+  if (ts.isIdentifier(node)) {
+    if (
+      node.text === 'arguments' ||
+      ctx.skippedNames.has(node.text) ||
+      isUniqueSkippedIdentifier(node.text)
+    ) {
+      return 'skip'
+    }
+
+    if (ctx.functionNames.has(node.text)) {
+      return 'function'
+    }
+
+    return 'plain'
+  }
+
+  if (ts.isFunctionExpression(node) || ts.isArrowFunction(node) || ts.isClassExpression(node)) {
+    return 'function'
+  }
+
+  if (
+    ts.isStringLiteral(node) ||
+    ts.isNoSubstitutionTemplateLiteral(node) ||
+    ts.isTemplateExpression(node)
+  ) {
+    return 'plain'
+  }
+
+  if (
+    ts.isNumericLiteral(node) ||
+    ts.isBigIntLiteral(node) ||
+    ts.isRegularExpressionLiteral(node) ||
+    node.kind === ts.SyntaxKind.TrueKeyword ||
+    node.kind === ts.SyntaxKind.FalseKeyword ||
+    node.kind === ts.SyntaxKind.NullKeyword
+  ) {
+    return 'skip'
+  }
+
+  if (ts.isArrayLiteralExpression(node)) {
+    return 'plain'
+  }
+
+  if (ts.isObjectLiteralExpression(node)) {
+    return 'skip'
+  }
+
+  if (ts.isNewExpression(node)) {
+    return tsCalleeFinalName(node.expression) === 'Array' ? 'plain' : 'skip'
+  }
+
+  if (ts.isCallExpression(node)) {
+    const callee = tsCalleeFinalName(node.expression)
+    const chainNames = tsChainNamesOf(node.expression)
+
+    if (isSkippedCollectionReceiver({ chainNames, propertyName: '', calleeName: callee })) {
+      return 'skip'
+    }
+
+    if (isSkippedFactoryChain(chainNames)) {
+      return 'skip'
+    }
+
+    return 'plain'
+  }
+
+  if (ts.isPropertyAccessExpression(node) || ts.isElementAccessExpression(node)) {
+    const info = tsMemberInfo(node, ctx, sourceFile)
+
+    if (info.hasSkippedType) {
+      return 'skip'
+    }
+
+    if (isSkippedCollectionReceiver(info)) {
+      return 'skip'
+    }
+
+    return 'plain'
+  }
+
+  if (ts.isBinaryExpression(node)) {
+    const operator = node.operatorToken.kind
+
+    if (operator === ts.SyntaxKind.CommaToken) {
+      return classifyTsExpression(node.right, ctx, sourceFile)
+    }
+
+    if (
+      operator === ts.SyntaxKind.QuestionQuestionToken ||
+      operator === ts.SyntaxKind.BarBarToken ||
+      operator === ts.SyntaxKind.AmpersandAmpersandToken
+    ) {
+      if (
+        classifyTsExpression(node.left, ctx, sourceFile) !== 'plain' ||
+        classifyTsExpression(node.right, ctx, sourceFile) !== 'plain'
+      ) {
+        return 'skip'
+      }
+    }
+
+    return 'plain'
+  }
+
+  if (ts.isConditionalExpression(node)) {
+    if (
+      classifyTsExpression(node.whenTrue, ctx, sourceFile) !== 'plain' ||
+      classifyTsExpression(node.whenFalse, ctx, sourceFile) !== 'plain'
+    ) {
+      return 'skip'
+    }
+
+    return 'plain'
+  }
+
+  if (ts.isPrefixUnaryExpression(node)) {
+    return node.operator === ts.SyntaxKind.TypeOfKeyword ? 'plain' : 'skip'
+  }
+
+  return 'plain'
+}
+
+function jsDocParamType(functionNode, name, sourceFile) {
+  for (const doc of functionNode.jsDoc ?? []) {
+    for (const tag of doc.tags ?? []) {
+      if (
+        ts.isJSDocParameterTag(tag) &&
+        tag.name.getText(sourceFile) === name &&
+        tag.typeExpression?.type
+      ) {
+        return tag.typeExpression.type.getText(sourceFile)
+      }
+    }
+  }
+
+  return ''
+}
+
+function jsDocVariableType(node, sourceFile) {
+  const statement = node.parent?.parent
+
+  if (!statement || !ts.isVariableStatement(statement)) {
+    return ''
+  }
+
+  for (const doc of statement.jsDoc ?? []) {
+    for (const tag of doc.tags ?? []) {
+      if (ts.isJSDocTypeTag(tag) && tag.typeExpression?.type) {
+        return tag.typeExpression.type.getText(sourceFile)
+      }
+    }
+  }
+
+  return ''
+}
+
+function collectTsSkipInfo(sourceFile) {
+  const aliases = new Map()
+  const declarations = []
+  const params = []
+  const skippedNames = new Set()
+  const functionNames = new Set()
+
+  function visit(node) {
+    if (ts.isTypeAliasDeclaration(node)) {
+      aliases.set(node.name.text, node.type.getText(sourceFile))
+    }
+
+    if ((ts.isFunctionDeclaration(node) || ts.isClassDeclaration(node)) && node.name) {
+      functionNames.add(node.name.text)
+    }
+
+    if (ts.isVariableDeclaration(node) && ts.isIdentifier(node.name)) {
+      let annotation = node.type ? node.type.getText(sourceFile) : ''
+      if (annotation === '') {
+        annotation = jsDocVariableType(node, sourceFile)
+      }
+
+      declarations.push({ name: node.name.text, annotation, init: node.initializer })
+    }
+
+    if (ts.isFunctionLike(node) && node.parameters) {
+      for (const param of node.parameters) {
+        const target = ts.isAssignmentPattern(param) ? param.left : param
+        if (!ts.isIdentifier(target.name)) {
+          continue
+        }
+
+        let annotation = target.type ? target.type.getText(sourceFile) : ''
+        if (annotation === '') {
+          annotation = jsDocParamType(node, target.name.text, sourceFile)
+        }
+        if (annotation !== '') {
+          params.push({ name: target.name.text, annotation })
+        }
+      }
+    }
+
+    ts.forEachChild(node, visit)
+  }
+
+  visit(sourceFile)
+
+  for (const param of params) {
+    if (!isPlainArrayOrStringType(param.annotation, aliases)) {
+      skippedNames.add(param.name)
+    }
+  }
+
+  const pending = []
+
+  for (const declaration of declarations) {
+    if (declaration.annotation !== '') {
+      if (!isPlainArrayOrStringType(declaration.annotation, aliases)) {
+        skippedNames.add(declaration.name)
+      }
+      continue
+    }
+
+    pending.push(declaration)
+  }
+
+  const ctx = { skippedNames, functionNames, aliases, sourceFile }
+
+  for (let pass = 0; pass < 3; pass += 1) {
+    let changed = false
+
+    for (const declaration of pending) {
+      if (
+        skippedNames.has(declaration.name) ||
+        functionNames.has(declaration.name) ||
+        !declaration.init
+      ) {
+        continue
+      }
+
+      const kind = classifyTsExpression(declaration.init, ctx, sourceFile)
+
+      if (kind === 'skip') {
+        skippedNames.add(declaration.name)
+        changed = true
+      } else if (kind === 'function') {
+        functionNames.add(declaration.name)
+        changed = true
+      }
+    }
+
+    if (!changed) {
+      break
+    }
+  }
+
+  return ctx
+}
+
+function isSkippedReceiver(node, skipInfo, sourceFile) {
+  const kind = classifyTsExpression(node, skipInfo, sourceFile)
+
+  return kind === 'skip' || kind === 'function'
+}
+
+function collectReplacements(sourceFile, skipInfo) {
   const replacements = []
 
   function visit(node) {
     if (ts.isBinaryExpression(node)) {
       const operator = operatorOf(node.operatorToken.kind)
       const right = unwrapParens(node.right)
+      const left = unwrapParens(node.left)
 
       if (
         operator !== null &&
-        isLengthMember(unwrapParens(node.left)) &&
+        isLengthMember(left) &&
         ts.isNumericLiteral(right) &&
-        right.getText(sourceFile) === '0'
+        right.getText(sourceFile) === '0' &&
+        !isSkippedReceiver(left.expression, skipInfo, sourceFile)
       ) {
-        const receiver = receiverText(unwrapParens(node.left), sourceFile)
+        const receiver = receiverText(left, sourceFile)
         const call = `${IS_EMPTY}(${receiver})`
 
         replacements.push({
@@ -455,7 +937,8 @@ export function transformIsEmpty(source, fileName) {
     true,
     scriptKindOf(fileName),
   )
-  const replacements = collectReplacements(sourceFile)
+  const skipInfo = collectTsSkipInfo(sourceFile)
+  const replacements = collectReplacements(sourceFile, skipInfo)
 
   if (replacements.length === 0) {
     return { code: source, count: 0 }
