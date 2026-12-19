@@ -4,7 +4,7 @@ import { isNil } from 'lodash-es'
 import { TriangleAlert } from 'lucide-react'
 
 import type { UploadItem } from '@/core/schemas/upload-item'
-import { ReferenceRemoveButton } from '@/features/generator/references/ReferenceRemoveButton'
+import { ReferenceRemoveButton } from '@/features/shared/references/ReferenceRemoveButton'
 import { thumbUrl } from '@/lib/api/media-urls'
 import { RetryImage } from '@/ui/RetryImage'
 import { Tooltip } from '@/ui/Tooltip'

@@ -11,14 +11,14 @@ import { RetryImage } from '@/ui/RetryImage'
 import { AudioReference } from './AudioReference'
 import { ReferenceBrokenOverlay } from './ReferenceBrokenOverlay'
 
-export interface ReferenceThumbMedia {
+export interface MediaSlotThumbMedia {
   audioSrc: string
   imageSrc: string | null
   videoDuration: number | null
 }
 
-interface ReferenceThumbBodyProps {
-  media: ReferenceThumbMedia
+interface MediaSlotThumbProps {
+  media: MediaSlotThumbMedia
   audioUpload?: UploadItem
   name: string
   previewLabel: string
@@ -41,7 +41,7 @@ interface VisibleMedia {
 
 interface VisibleMediaParams {
   isBroken: boolean
-  media: ReferenceThumbMedia
+  media: MediaSlotThumbMedia
   audioUpload?: UploadItem
 }
 
@@ -66,9 +66,9 @@ function visibleMedia(params: VisibleMediaParams): VisibleMedia {
 }
 
 /**
- * Inner tile art for a reference: image, audio, badge, broken and preview states.
+ * Media art for a reference slot: image, audio, duration, broken and preview states.
  */
-export function ReferenceThumbBody(props: ReferenceThumbBodyProps) {
+export function MediaSlotThumb(props: MediaSlotThumbProps) {
   const { name, previewLabel, isAudio, isBroken, isMissing, isOpenable, isPreviewShown } = props
 
   const { audioSrc, audioUpload, imageSrc, videoDuration } = visibleMedia({

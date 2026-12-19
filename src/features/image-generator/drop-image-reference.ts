@@ -1,48 +1,29 @@
-import { isNil } from 'lodash-es'
+'use client'
 
-import { isMediaDragPayload } from '@/core/media/drag-payload'
-import { acceptsReferenceDrop } from '@/features/shared/drop-reference'
-import { resolveMediaDrag } from '@/features/shared/media/resolve-media-drag'
-import { isHistoryRecordDrag } from '@/features/shared/pointer-drag-payload'
+import type { GenerationRecord } from '@/core/schemas/generation-record'
+import type { UploadItem } from '@/core/schemas/upload-item'
+import { dropReferenceItem } from '@/features/shared/references/drop-reference-item'
 import { linkGenerationFile } from '@/lib/api/uploads'
-import { toastError } from '@/lib/notify'
 
 import { addImageReferences } from './mask-replace'
+
+async function linkDroppedImage(record: GenerationRecord, versionId?: string): Promise<void> {
+  const upload = await linkGenerationFile({ generationId: record.id, versionId })
+
+  addImageReferences([upload])
+}
+
+function addDroppedImageReferences(uploads: UploadItem[]): void {
+  addImageReferences(uploads)
+}
 
 /**
  * Adds a dropped picker tile or history card as an image reference.
  */
 export function dropImageReference(payload: unknown): void {
-  const run = async () => {
-    try {
-      if (!acceptsReferenceDrop(payload)) {
-        return
-      }
-
-      if (isHistoryRecordDrag(payload)) {
-        const upload = await linkGenerationFile({
-          generationId: payload.record.id,
-          versionId: payload.versionId,
-        })
-
-        addImageReferences([upload])
-
-        return
-      }
-
-      if (!isMediaDragPayload(payload)) {
-        return
-      }
-
-      const upload = await resolveMediaDrag(payload)
-
-      if (!isNil(upload)) {
-        addImageReferences([upload])
-      }
-    } catch (error) {
-      toastError(error, 'Could not add this reference')
-    }
-  }
-
-  void run()
+  dropReferenceItem({
+    payload,
+    linkRecord: linkDroppedImage,
+    add: addDroppedImageReferences,
+  })
 }

@@ -1,40 +1,23 @@
 'use client'
 
-import { isNil } from 'lodash-es'
-
-import { isMediaDragPayload } from '@/core/media/drag-payload'
-import { resolveMediaDrag } from '@/features/shared/media/resolve-media-drag'
-import { isHistoryRecordDrag } from '@/features/shared/pointer-drag-payload'
-import { toastError } from '@/lib/notify'
+import type { GenerationRecord } from '@/core/schemas/generation-record'
+import type { UploadItem } from '@/core/schemas/upload-item'
+import { dropReferenceItem } from '@/features/shared/references/drop-reference-item'
 
 import { linkRecordReference } from '../record-input'
 import { useGeneratorStore } from '../store/store'
+
+async function linkDroppedRecord(record: GenerationRecord, versionId?: string): Promise<void> {
+  await linkRecordReference(record, versionId)
+}
+
+function addDroppedUploads(uploads: UploadItem[]): void {
+  useGeneratorStore.getState().addReferences(uploads)
+}
 
 /**
  * Adds a dropped history record or picker tile as a reference.
  */
 export function dropReference(payload: unknown): void {
-  const run = async () => {
-    try {
-      if (isHistoryRecordDrag(payload)) {
-        await linkRecordReference(payload.record, payload.versionId)
-
-        return
-      }
-
-      if (!isMediaDragPayload(payload)) {
-        return
-      }
-
-      const upload = await resolveMediaDrag(payload)
-
-      if (!isNil(upload)) {
-        useGeneratorStore.getState().addReferences([upload])
-      }
-    } catch (error) {
-      toastError(error, 'Could not add this reference')
-    }
-  }
-
-  void run()
+  dropReferenceItem({ payload, linkRecord: linkDroppedRecord, add: addDroppedUploads })
 }

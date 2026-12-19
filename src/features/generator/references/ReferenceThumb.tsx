@@ -5,12 +5,14 @@ import { isNil } from 'lodash-es'
 import { isNonEmptyString } from '@/core/guards'
 import type { UploadItem } from '@/core/schemas/upload-item'
 import { LinkedVersionChip } from '@/features/media-picker/references/LinkedVersionChip'
+import {
+  MediaSlotThumb,
+  type MediaSlotThumbMedia,
+} from '@/features/shared/references/MediaSlotThumb'
+import { ReferenceRemoveButton } from '@/features/shared/references/ReferenceRemoveButton'
 import { mediaUrl, thumbUrl } from '@/lib/api/media-urls'
 import { cn } from '@/lib/cn'
 import { Tooltip } from '@/ui/Tooltip'
-
-import { ReferenceRemoveButton } from './ReferenceRemoveButton'
-import { ReferenceThumbBody, type ReferenceThumbMedia } from './ReferenceThumbBody'
 
 interface ReferenceThumbRemove {
   isDisabled?: boolean
@@ -155,7 +157,7 @@ function thumbOverlay(params: ThumbOverlayParams): string {
   return 'hidden group-hover:flex'
 }
 
-function thumbMedia(params: ThumbMediaParams): ReferenceThumbMedia {
+function thumbMedia(params: ThumbMediaParams): MediaSlotThumbMedia {
   const { upload, isAudio, isVideo } = params
   let audioSrc = ''
 
@@ -267,7 +269,7 @@ export function ReferenceThumb(props: ReferenceThumbProps) {
   return (
     <Tooltip content={content}>
       <div className={tileClass} data-keep-panels>
-        <ReferenceThumbBody
+        <MediaSlotThumb
           media={media}
           audioUpload={audioUpload}
           name={name}

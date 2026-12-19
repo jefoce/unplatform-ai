@@ -7,17 +7,16 @@ import type { UploadsById } from '@/core/api/uploads'
 import type { MaskArea } from '@/core/mask/areas'
 import { canCarryAlpha } from '@/core/media/media-kinds'
 import type { UploadItem } from '@/core/schemas/upload-item'
-import { acceptsReferenceDrop } from '@/features/shared/drop-reference'
 import {
   type MaskEditorOpenRequest,
   type MaskEditorRef,
   requestMaskEditor,
 } from '@/features/shared/mask-editor-request'
 import { syncMaskRegionCount } from '@/features/shared/mask-regions-store'
+import { ReferenceDropTarget } from '@/features/shared/references/ReferenceDropTarget'
 import { ReferenceTileList } from '@/features/shared/references/ReferenceTileList'
 import { maskFileUrl } from '@/lib/api/masks'
 import { mediaUrl } from '@/lib/api/media-urls'
-import { usePointerDropTarget } from '@/ui/use-pointer-drag'
 
 import { dropImageReference } from './drop-image-reference'
 import { ImageReferenceItem } from './ImageReferenceItem'
@@ -204,12 +203,6 @@ export function ImageReferences(props: ImageReferencesProps) {
 
   const rowRef = useRef<HTMLDivElement>(null)
 
-  usePointerDropTarget({
-    ref: rowRef,
-    accepts: acceptsReferenceDrop,
-    onDrop: dropImageReference,
-  })
-
   const isMaskMode = !isNil(maskPrimaryImageId)
   const maskModeAttr = isMaskMode ? 'true' : undefined
   const maskUpload = uploadOf(maskPrimaryImageId, uploadsById)
@@ -255,13 +248,15 @@ export function ImageReferences(props: ImageReferencesProps) {
   const reorder = isMaskMode ? undefined : dnd
 
   return (
-    <ReferenceTileList
-      layout="row"
-      items={items}
-      renderTile={handleRenderTile}
-      dataAttrs={{ 'data-image-references': '', 'data-mask-mode': maskModeAttr }}
-      reorder={reorder}
-      containerRef={rowRef}
-    />
+    <ReferenceDropTarget containerRef={rowRef} onDrop={dropImageReference}>
+      <ReferenceTileList
+        layout="row"
+        items={items}
+        renderTile={handleRenderTile}
+        dataAttrs={{ 'data-image-references': '', 'data-mask-mode': maskModeAttr }}
+        reorder={reorder}
+        containerRef={rowRef}
+      />
+    </ReferenceDropTarget>
   )
 }
