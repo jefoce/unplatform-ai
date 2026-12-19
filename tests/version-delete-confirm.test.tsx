@@ -31,6 +31,12 @@ describe('version delete confirm', () => {
 
     expect(await screen.findByText('Delete version?')).toBeDefined()
     expect(deleteVersion).not.toHaveBeenCalled()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
+
+    await waitFor(() => {
+      expect(screen.queryByText('Delete version?')).toBeNull()
+    })
   })
 
   it('asks again on the second delete in a row', async () => {
@@ -53,5 +59,11 @@ describe('version delete confirm', () => {
 
     expect(await screen.findByText('Delete version?')).toBeDefined()
     expect(deleteVersion).toHaveBeenCalledTimes(1)
+
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
+
+    await waitFor(() => {
+      expect(screen.queryByText('Delete version?')).toBeNull()
+    })
   })
 })
