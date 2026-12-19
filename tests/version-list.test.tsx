@@ -136,6 +136,7 @@ describe('edit version strip', () => {
 
     expect(await screen.findByText('Delete version?')).toBeDefined()
     expect(deleteVersion).not.toHaveBeenCalled()
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
   })
 
   it('does not offer saving a version as a new card', async () => {

@@ -5,7 +5,7 @@ import { seedImage, seedVideo } from '../lib/server.mjs'
 import { dropFile, gotoTab, openApp, openImagePicker, setPrompt, setView } from '../lib/dom.mjs'
 
 const WAIT_MS = 15_000
-const PROOF_SUFFIX = process.env.R52_PROOF_SUFFIX?.trim() || 'before'
+const PROOF_SUFFIX = process.argv.includes('--proof-after') ? 'after' : 'before'
 const SAMPLE_IMAGE = await fs.readFile(new URL('../../fixtures/media/sample.png', import.meta.url))
 const SAMPLE_JPG = await fs.readFile(new URL('../../fixtures/media/sample.jpg', import.meta.url))
 const SAMPLE_IMAGE_BASE64 = SAMPLE_IMAGE.toString('base64')

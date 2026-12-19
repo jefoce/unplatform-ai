@@ -24,12 +24,6 @@ export function dialogButton(dialog: HTMLElement, name: string): HTMLElement {
   return within(dialog).getByRole('button', { name: new RegExp(name) })
 }
 
-export async function clickDialogButton(name: string): Promise<void> {
-  const dialog = await screen.findByRole('dialog')
-
-  fireEvent.click(dialogButton(dialog, name))
-}
-
 export async function waitForDialogClosed(): Promise<void> {
   await waitFor(() => {
     expect(screen.queryByRole('dialog')).toBeNull()
