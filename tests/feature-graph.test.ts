@@ -101,6 +101,19 @@ describe('feature graph table', () => {
     expect(graphRows()).toEqual(agentsRows())
   })
 
+  it('forbids generator from importing image-generator', () => {
+    const rows = featureRows(graphRows())
+    const generator = rows.find((row) => {
+      return row.feature === 'generator'
+    })
+    const imageGenerator = rows.find((row) => {
+      return row.feature === 'image-generator'
+    })
+
+    expect(generator?.mayImport).not.toContain('image-generator')
+    expect(imageGenerator?.mayImport).toContain('generator')
+  })
+
   it('generates one dependency rule per feature except studio', () => {
     const rows = featureRows(graphRows())
 
