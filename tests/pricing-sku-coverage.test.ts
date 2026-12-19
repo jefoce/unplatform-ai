@@ -32,6 +32,7 @@ const LISTED_IMAGE_IDS = [
   'seedream-5-0-lite',
   'seedream-5-0-pro',
   'seedream-5-5',
+  'muse-image-2',
 ] as const
 
 function imageWithRefs(presetId: string, refs: number): ImageGenerationInput {

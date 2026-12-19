@@ -43,6 +43,7 @@ const EXPECTED: Record<string, MaskCapability> = {
   'gpt-image-2': { capable: true, transport: 'guide' },
   'flux-3-1-image': { capable: true, transport: 'guide' },
   'flux-3-image-klein': { capable: true, transport: 'guide' },
+  'muse-image-2': { capable: true, transport: 'guide' },
 }
 
 const capabilityOf = (preset: ImagePreset): MaskCapability => {

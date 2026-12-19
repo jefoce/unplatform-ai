@@ -154,6 +154,15 @@ describe('image price matrix', () => {
       expect(hasDifference, `${row.preset.id} ${row.control}`).toBe(row.affects)
     })
   }
+
+  it('keeps Muse Image 2 flat across aspect and multiplies by count', () => {
+    const preset = imagePreset('muse-image-2')
+
+    expect(estimate(preset, { aspectRatio: '1:1', count: 1 })).toBeCloseTo(0.01, 10)
+    expect(estimate(preset, { aspectRatio: '2.35:1', count: 1 })).toBeCloseTo(0.01, 10)
+    expect(estimate(preset, { aspectRatio: '9:19.5', count: 1 })).toBeCloseTo(0.01, 10)
+    expect(estimate(preset, { aspectRatio: '1:1', count: 4 })).toBeCloseTo(0.04, 10)
+  })
 })
 
 const KEY_PRESET = imagePreset('gemini-3-pro-image')

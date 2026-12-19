@@ -237,6 +237,7 @@ describe('static preset reference labels', () => {
       ['gpt-image-2', 'image {n}'],
       ['flux-3-1-image', 'image {n}'],
       ['flux-3-image-klein', 'image {n}'],
+      ['muse-image-2', 'image {n}'],
     ])
   })
 

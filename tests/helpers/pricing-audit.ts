@@ -1,3 +1,5 @@
+/* eslint-disable max-lines -- audit rows share one table */
+
 import { expect } from 'vitest'
 
 import type { UploadsById } from '@/core/api/uploads'
@@ -20,8 +22,10 @@ export interface ImageAuditRow {
   presetId: string
   charge: number
   isAnchor: boolean
+  isExact?: boolean
   resolution: string | null
   quality: ImageQuality | null
+  count?: number
   references: readonly string[]
   aspectRatio?: string
 }
@@ -136,12 +140,35 @@ export const IMAGE_AUDIT_ROWS: readonly ImageAuditRow[] = [
     quality: 'medium',
     references: [],
   },
+  {
+    name: 'Muse Image 2 n=1 1:1',
+    presetId: 'muse-image-2',
+    charge: 0.01,
+    isAnchor: true,
+    isExact: true,
+    resolution: null,
+    quality: null,
+    count: 1,
+    references: [],
+  },
+  {
+    name: 'Muse Image 2 n=4 1:1',
+    presetId: 'muse-image-2',
+    charge: 0.04,
+    isAnchor: true,
+    isExact: true,
+    resolution: null,
+    quality: null,
+    count: 4,
+    references: [],
+  },
 ]
 
 export interface ImageInputParams {
   presetId: string
   resolution: string | null
   quality: ImageQuality | null
+  count?: number
   references?: readonly string[]
   aspectRatio?: string
 }
@@ -152,7 +179,7 @@ export function imageGenerationInput(params: ImageInputParams): ImageGenerationI
   return {
     presetId: params.presetId,
     prompt: PROMPT_TEXT,
-    count: 1,
+    count: params.count ?? 1,
     aspectRatio: params.aspectRatio ?? '1:1',
     resolution: params.resolution,
     quality: params.quality,
@@ -167,6 +194,7 @@ export function auditImageInput(row: ImageAuditRow): ImageGenerationInput {
     presetId: row.presetId,
     resolution: row.resolution,
     quality: row.quality,
+    count: row.count,
     references: row.references,
     aspectRatio: row.aspectRatio,
   })
@@ -235,6 +263,11 @@ export function expectAuditRow(row: ImageAuditRow, price: ImagePrice): void {
     isWithinFivePercent || isApproximateWithReason,
     `${row.name}: usd ${String(usd)} vs charge ${String(row.charge)}, approximate=${String(price.quote.isApproximate)}, reason=${reason}`,
   ).toBe(true)
+
+  if (row.isExact === true) {
+    expect(price.quote.isApproximate, row.name).toBe(false)
+    expect(price.quote.reason ?? null, row.name).toBeNull()
+  }
 }
 
 export function expectAnchorWithinFivePercent(row: ImageAuditRow, price: ImagePrice): void {

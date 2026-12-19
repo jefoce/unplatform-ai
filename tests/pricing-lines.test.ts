@@ -272,7 +272,7 @@ describe('snapshot pricing line coverage', () => {
   it('parses every endpoint pricing line of the shipped image presets', () => {
     const snapshot = loadCatalogSnapshot()
 
-    expect(IMAGE_PRESETS).toHaveLength(18)
+    expect(IMAGE_PRESETS).toHaveLength(19)
 
     for (const preset of IMAGE_PRESETS) {
       const modelId = primaryBinding(preset).modelId

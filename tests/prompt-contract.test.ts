@@ -44,6 +44,28 @@ const RENDERED_VIDEO_PROMPTS: Dict<string> = {
   'muse-video-2': 'Image 1 with Video 1 and Audio 1',
 }
 
+const RENDERED_IMAGE_PROMPTS: Dict<string> = {
+  'gemini-nano-banana-3': 'A image 1 next to image 2',
+  'gemini-nano-banana-2.1': 'A image 1 next to image 2',
+  'gemini-3.1-flash-lite-image': 'A image 1 next to image 2',
+  'gemini-3.1-flash-image': 'A image 1 next to image 2',
+  'gemini-3-pro-image': 'A image 1 next to image 2',
+  'gemini-2.5-flash-image': 'A image 1 next to image 2',
+  'minimax-h3-image': 'A image 1 next to image 2',
+  'seedream-5-5': 'A image 1 next to image 2',
+  'seedream-5-0-flash': 'A image 1 next to image 2',
+  'seedream-5-0-lite': 'A image 1 next to image 2',
+  'seedream-5-0-pro': 'A image 1 next to image 2',
+  'gpt-image-2.6-sunburst': 'A image 1 next to image 2',
+  'gpt-image-2.6-flare': 'A image 1 next to image 2',
+  'gpt-image-2.5-sunburst': 'A image 1 next to image 2',
+  'gpt-image-2.5-flare': 'A image 1 next to image 2',
+  'gpt-image-2': 'A image 1 next to image 2',
+  'flux-3-1-image': 'A image 1 next to image 2',
+  'flux-3-image-klein': 'A image 1 next to image 2',
+  'muse-image-2': 'A image 1 next to image 2',
+}
+
 function imageInput(preset: ImagePreset): ImageGenerationInput {
   return {
     presetId: preset.id,
@@ -117,7 +139,7 @@ describe('image prompt contract', () => {
         references: IMAGE_REFERENCES,
       })
 
-      expect(body.prompt, preset.id).toBe('A image 1 next to image 2')
+      expect(body.prompt, preset.id).toBe(RENDERED_IMAGE_PROMPTS[preset.id])
     }
   })
 

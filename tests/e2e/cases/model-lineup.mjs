@@ -5,7 +5,13 @@ const WAIT_MS = 30_000
 const IMAGE_CHIP = '[data-demo-model-trigger="image"]'
 const VIDEO_CHIP = '[data-demo-model-trigger="video"]'
 
-const NEW_IMAGE_IDS = ['gemini-nano-banana-3', 'flux-3-1-image', 'seedream-5-5', 'minimax-h3-image']
+const NEW_IMAGE_IDS = [
+  'gemini-nano-banana-3',
+  'flux-3-1-image',
+  'seedream-5-5',
+  'minimax-h3-image',
+  'muse-image-2',
+]
 const DEPRECATED_IMAGE_IDS = [
   'gemini-3.1-flash-image',
   'gemini-2.5-flash-image',

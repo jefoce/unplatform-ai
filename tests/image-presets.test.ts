@@ -68,6 +68,7 @@ describe('image presets', () => {
       'gpt-image-2',
       'flux-3-1-image',
       'flux-3-image-klein',
+      'muse-image-2',
     ])
   })
 

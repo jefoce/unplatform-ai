@@ -1,4 +1,7 @@
 {
+  "meta/muse-image-2": {
+    "output_image_base_image": 0.01
+  },
   "google/gemini-nano-banana-2.1": {
     "output_image_base_token": 0.00003
   },

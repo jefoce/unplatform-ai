@@ -8,6 +8,7 @@ import { GEMINI_31_FLASH_LITE } from './gemini/gemini-3.1-flash-lite-image'
 import { GEMINI_3_PRO_IMAGE } from './gemini/gemini-3-pro-image'
 import { GEMINI_NANO_BANANA_21 } from './gemini/gemini-nano-banana-2.1'
 import { GEMINI_NANO_BANANA_3 } from './gemini/gemini-nano-banana-3'
+import { MUSE_IMAGE_2 } from './meta/muse-image-2'
 import { MINIMAX_H3_IMAGE } from './minimax/minimax-h3-image'
 import { GPT_IMAGE_2 } from './openai/gpt-image-2'
 import { GPT_IMAGE_25_FLARE } from './openai/gpt-image-2.5-flare'
@@ -39,6 +40,7 @@ export const IMAGE_PRESETS = [
   GPT_IMAGE_2,
   FLUX_31_IMAGE,
   FLUX_3_KLEIN,
+  MUSE_IMAGE_2,
 ] as const satisfies readonly ImagePreset[]
 
 export const DEFAULT_IMAGE_PRESET_ID = GEMINI_NANO_BANANA_21.id

@@ -19,6 +19,12 @@ describe('aspectLabel', () => {
     expect(aspectLabel('9:21')).toBe('9:21')
   })
 
+  it('keeps decimal ratio labels raw', () => {
+    expect(aspectLabel('2.35:1')).toBe('2.35:1')
+    expect(aspectLabel('9:19.5')).toBe('9:19.5')
+    expect(aspectLabel('19.5:9')).toBe('19.5:9')
+  })
+
   it('reads auto as a word', () => {
     expect(aspectLabel('auto')).toBe('Auto')
   })

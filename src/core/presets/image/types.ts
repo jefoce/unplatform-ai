@@ -45,6 +45,10 @@ export const IMAGE_ASPECT_RATIOS = [
   '19.5:9',
   '9:20',
   '20:9',
+  '1:3',
+  '3:1',
+  '2.35:1',
+  '5:2',
 ] as const
 
 export type ImageAspectRatio = (typeof IMAGE_ASPECT_RATIOS)[number]
@@ -63,7 +67,16 @@ export type ImageBackground = (typeof IMAGE_BACKGROUNDS)[number] | 'unknown'
 export const IMAGE_COMPLEXITIES = ['low', 'medium', 'high'] as const
 export type ImageComplexity = (typeof IMAGE_COMPLEXITIES)[number] | 'unknown'
 
-export const IMAGE_FAMILIES = ['gemini', 'openai', 'seedream', 'flux', 'minimax', 'custom'] as const
+export const IMAGE_FAMILIES = [
+  'gemini',
+  'openai',
+  'seedream',
+  'flux',
+  'minimax',
+  'meta',
+  'custom',
+] as const
+
 export type ImageFamily = (typeof IMAGE_FAMILIES)[number]
 
 export const IMAGE_PARAMS = [

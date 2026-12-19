@@ -46,6 +46,7 @@ const NEW_IMAGE_IDS = [
   'gemini-nano-banana-3',
   'seedream-5-5',
   'minimax-h3-image',
+  'muse-image-2',
 ] as const
 
 const NEW_VIDEO_IDS = [
