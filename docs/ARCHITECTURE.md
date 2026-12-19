@@ -318,6 +318,7 @@ Image presets live under `src/core/presets/image`, including the Meta family (`m
 | Seedance 2.0 Mini     | 4-15 s   | 480p, 720p            | 30 / 10 / 10                         | video        |
 | Seedance 2.5          | 4-30 s   | 480p, 720p, 1080p     | 30 / 10 / 10                         | video        |
 | Seedance 2.5 Flash    | 4-30 s   | 480p, 720p            | 30 / 10 / 10                         | video        |
+| Seedance 2.6          | 4-30 s   | 720p, 1080p, 4K       | 30 / 10 / 10                         | video        |
 | FLUX 3.1 Video        | 5-20 s   | 720p, 1080p, 2K, 4K   | 10 / 5 / 5                           | video, audio |
 | Gemini Omni 1.2 Flash | 3-15 s   | 360p, 720p, 1080p, 4K | 10 / 5 / 0                           | video        |
 | MiniMax H3            | 5-15 s   | 2K                    | 10 / 5 / 5                           | video, audio |

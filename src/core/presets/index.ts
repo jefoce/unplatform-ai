@@ -10,6 +10,7 @@ import { SEEDANCE_20 } from './video/seedance/seedance-2.0'
 import { SEEDANCE_20_MINI } from './video/seedance/seedance-2.0-mini'
 import { SEEDANCE_25 } from './video/seedance/seedance-2.5'
 import { SEEDANCE_25_FLASH } from './video/seedance/seedance-2.5-flash'
+import { SEEDANCE_26 } from './video/seedance/seedance-2.6'
 import type { VideoPreset } from './video/types'
 import { HAPPYWAN } from './video/wan/happywan'
 import { WAN_30 } from './video/wan/wan-3.0'
@@ -23,6 +24,7 @@ export const VIDEO_PRESETS = [
   SEEDANCE_20_MINI,
   SEEDANCE_25,
   SEEDANCE_25_FLASH,
+  SEEDANCE_26,
   FLUX_31_VIDEO,
   GEMINI_OMNI_12_FLASH,
   MINIMAX_H3,
