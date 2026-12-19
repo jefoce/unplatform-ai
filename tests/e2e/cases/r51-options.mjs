@@ -419,6 +419,17 @@ async function closePopover(driver, triggerPrefix, marker) {
     WAIT_MS,
     `the popover containing ${JSON.stringify(marker)} to close`,
   )
+
+  // Radix restores focus in a timeout, which would close the next popover.
+  await driver.waitFor(
+    `(() => {
+      const active = document.activeElement
+      return active instanceof HTMLElement &&
+        (active.getAttribute('aria-label') ?? '').startsWith(${JSON.stringify(triggerPrefix)})
+    })()`,
+    WAIT_MS,
+    `the popover containing ${JSON.stringify(marker)} to refocus its trigger`,
+  )
 }
 
 function optionFound(texts, option, isPrefix) {

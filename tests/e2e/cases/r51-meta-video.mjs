@@ -140,6 +140,17 @@ async function assertPopover(context, params) {
   await driver.send('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Escape', code: 'Escape' })
   await driver.send('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Escape', code: 'Escape' })
   await driver.waitFor(`!${popoverOpenExpression(marker)}`, WAIT_MS, `${name} close`)
+
+  // Radix restores focus in a timeout, which would close the next popover.
+  await driver.waitFor(
+    `(() => {
+      const active = document.activeElement
+      return active instanceof HTMLElement &&
+        (active.getAttribute('aria-label') ?? '').startsWith(${JSON.stringify(triggerPrefix)})
+    })()`,
+    WAIT_MS,
+    `${name} focus returned`,
+  )
 }
 
 async function runCase(context) {
