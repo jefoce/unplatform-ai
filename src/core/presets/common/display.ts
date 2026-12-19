@@ -162,15 +162,14 @@ function customImageDisplay(params: CustomDisplayParams): ResolutionDisplay {
  */
 export function imageResolutionPixels(params: ImageResolutionPixelsParams): number | null {
   const { preset, resolution, aspect } = params
+  const area = areaOf(preset.outputSizes?.[resolution]?.[aspect])
+
+  if (Number.isFinite(area)) {
+    return area
+  }
 
   if (preset.family === 'custom') {
-    const area = areaOf(preset.outputSizes?.[resolution]?.[aspect])
-
-    if (!Number.isFinite(area)) {
-      return null
-    }
-
-    return area
+    return null
   }
 
   const side = Number.parseInt(IMAGE_RESOLUTION_DETAILS[resolution] ?? '', 10)

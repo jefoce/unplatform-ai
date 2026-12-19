@@ -307,7 +307,7 @@ Custom video and audio references use `upload`: the app hashes the file, asks th
 
 `src/core/presets/` is the only model registry. Each model has one file under its family folder, shared family files hold everything that does not differ. A preset controls duration, resolutions, aspect ratios, frames, audio, reference counts and per-kind limits, transport, prompt length, seed support, output sizes, labels, pricing keys, content policy and picker hints.
 
-Image presets live under `src/core/presets/image`, including the Meta family (`muse-image-2`, title Muse Image 2) with no resolution control, 27 aspect ratios and flat per-image pricing.
+Image presets live under `src/core/presets/image`, including the Meta family (`muse-image-2`, title Muse Image 2) with 8 resolutions, 25 aspect ratios and flat per-image pricing.
 
 | Model                 | Duration | Resolutions           | References (images / videos / audio) | Needs R2 for |
 | --------------------- | -------- | --------------------- | ------------------------------------ | ------------ |

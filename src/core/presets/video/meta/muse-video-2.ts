@@ -3,9 +3,10 @@ import { perSecondPricing } from '../../common/pricing'
 import type { VideoPreset } from '../types'
 import { META_VIDEO_FAMILY } from './family'
 
-// Meta Muse Video 2 from the 2026-12-18 OpenRouter snapshot: 720p only,
+// Meta Muse Video 2 from the 2026-12-19 OpenRouter snapshot: 720p only,
 // 4-30 s, fixed audio with no generate_audio parameter, no frames, no seed,
-// and text plus image, video and audio inputs. Output and input seconds both
+// and text plus image, video and audio inputs. The snapshot task enum stays
+// unexposed until a preset control can describe it. Output and input seconds both
 // bill at 0.08 USD per second.
 const MUSE_BILLING = {
   kind: 'perSecond',
