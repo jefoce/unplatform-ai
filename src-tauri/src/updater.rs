@@ -158,7 +158,7 @@ pub(crate) async fn update_install(
     };
 
     let pending = pending_work(&app).await;
-    if pending.busy() && !confirm_quit(&app, &pending, "Update now?").await {
+    if !confirm_quit(&app, &pending, "Update now?").await {
         state.downloaded.lock().unwrap().replace((version, bytes));
 
         return Ok(InstallOutcome { cancelled: true });

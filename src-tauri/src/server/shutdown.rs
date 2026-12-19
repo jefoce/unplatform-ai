@@ -141,7 +141,7 @@ pub(crate) fn start_guarded_quit(app: &AppHandle<Wry>) {
     let app = app.clone();
     tauri::async_runtime::spawn(async move {
         let pending = pending_work(&app).await;
-        if pending.busy() && !confirm_quit(&app, &pending, quit_title(&pending)).await {
+        if !confirm_quit(&app, &pending, quit_title(&pending)).await {
             app.state::<State>()
                 .shutting_down
                 .store(false, Ordering::SeqCst);
@@ -224,12 +224,40 @@ pub(crate) async fn pending_work(app: &AppHandle<Wry>) -> Pending {
     Pending::from_health(health)
 }
 
-/// True means Keep running. Runs off the main thread because the dialog blocks.
+/// True only for the Quit anyway answer. Keep running, Cancel and other answers keep the app open.
+fn quit_confirmed(choice: &MessageDialogResult) -> bool {
+    matches!(choice, MessageDialogResult::Custom(label) if label == "Quit anyway")
+}
+
+/// True when the quit may proceed: nothing is pending, or the user confirmed Quit anyway.
+fn quit_allowed(pending: &Pending, choice: Option<&MessageDialogResult>) -> bool {
+    if !pending.busy() {
+        return true;
+    }
+    choice.is_some_and(quit_confirmed)
+}
+
+/// True when the quit may proceed. Asks only for pending work. Runs off the main thread because the dialog blocks.
 pub(crate) async fn confirm_quit(app: &AppHandle<Wry>, pending: &Pending, title: &str) -> bool {
+    let choice = if pending.busy() {
+        Some(show_quit_dialog(app, pending, title).await)
+    } else {
+        None
+    };
+
+    quit_allowed(pending, choice.as_ref())
+}
+
+async fn show_quit_dialog(
+    app: &AppHandle<Wry>,
+    pending: &Pending,
+    title: &str,
+) -> MessageDialogResult {
     let app = app.clone();
     let message = guard_text(pending);
     let title = title.to_string();
-    let choice = tauri::async_runtime::spawn_blocking(move || {
+
+    tauri::async_runtime::spawn_blocking(move || {
         app.dialog()
             .message(message)
             .title(title)
@@ -241,9 +269,7 @@ pub(crate) async fn confirm_quit(app: &AppHandle<Wry>, pending: &Pending, title:
             .blocking_show_with_result()
     })
     .await
-    .unwrap_or(MessageDialogResult::Cancel);
-
-    !matches!(choice, MessageDialogResult::Custom(label) if label == "Quit anyway")
+    .unwrap_or(MessageDialogResult::Cancel)
 }
 
 fn guard_text(pending: &Pending) -> String {
@@ -418,11 +444,12 @@ async fn shutdown(app: &AppHandle<Wry>, wait_work: bool) {
 #[cfg(test)]
 mod tests {
     use super::{
-        guard_text, still_running_line, Pending, DOWNLOAD_WORK_WAIT, EXIT_WAIT, IMAGE_WORK_WAIT,
-        WORK_WAIT,
+        guard_text, quit_allowed, quit_confirmed, still_running_line, Pending, DOWNLOAD_WORK_WAIT,
+        EXIT_WAIT, IMAGE_WORK_WAIT, WORK_WAIT,
     };
     use crate::server::boot::Health;
     use serde_json::json;
+    use tauri_plugin_dialog::MessageDialogResult;
 
     fn health_with_image_sending() -> Health {
         let fixture = json!({
@@ -687,5 +714,42 @@ mod tests {
         let line = still_running_line(None).expect("line");
 
         assert!(line.contains("no health reply"));
+    }
+
+    fn custom(label: &str) -> MessageDialogResult {
+        MessageDialogResult::Custom(label.to_string())
+    }
+
+    #[test]
+    fn only_quit_anyway_confirms_quitting() {
+        assert!(quit_confirmed(&custom("Quit anyway")));
+        assert!(!quit_confirmed(&custom("Keep running")));
+        assert!(!quit_confirmed(&custom("Later")));
+        assert!(!quit_confirmed(&MessageDialogResult::Cancel));
+        assert!(!quit_confirmed(&MessageDialogResult::Ok));
+        assert!(!quit_confirmed(&MessageDialogResult::Yes));
+        assert!(!quit_confirmed(&MessageDialogResult::No));
+    }
+
+    #[test]
+    fn idle_quit_proceeds_without_a_choice() {
+        assert!(quit_allowed(&Pending::default(), None));
+    }
+
+    #[test]
+    fn keep_running_cancel_and_errors_stop_a_busy_quit() {
+        let pending = Pending::from_health(Some(health_with_download()));
+
+        assert!(!quit_allowed(&pending, Some(&custom("Keep running"))));
+        assert!(!quit_allowed(&pending, Some(&MessageDialogResult::Cancel)));
+        assert!(!quit_allowed(&pending, Some(&custom("Later"))));
+        assert!(!quit_allowed(&pending, None));
+    }
+
+    #[test]
+    fn quit_anyway_proceeds_with_pending_work() {
+        let pending = Pending::from_health(Some(health_with_download()));
+
+        assert!(quit_allowed(&pending, Some(&custom("Quit anyway"))));
     }
 }
