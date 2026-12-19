@@ -5,6 +5,10 @@ const featureGraph = JSON.parse(
   fs.readFileSync(path.join(__dirname, 'docs', 'feature-graph.json'), 'utf8'),
 )
 
+const routeServiceAllowlist = JSON.parse(
+  fs.readFileSync(path.join(__dirname, 'docs', 'route-service-allowlist.json'), 'utf8'),
+)
+
 const EVERY_FEATURE = 'every feature'
 const FEATURE_ROW = /^features\/([a-z-]+)$/
 
@@ -46,6 +50,20 @@ function featureDirectionRules() {
       },
     ]
   })
+}
+
+function routeServiceAllowlistPattern() {
+  if (routeServiceAllowlist.length === 0) {
+    return '^$'
+  }
+
+  const routes = routeServiceAllowlist.map((route) => {
+    const escaped = route.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+
+    return `src/app/api/${escaped}`
+  })
+
+  return `^(${routes.join('|')})$`
 }
 
 /** @type {import('dependency-cruiser').IConfiguration} */
@@ -189,6 +207,43 @@ module.exports = {
         'sync and fs are primitives and import only each other, paths, global-state and errors.',
       from: { path: '^src/server/(sync|fs)/' },
       to: { path: '^src/server/(?!(sync|fs)/)(?!(paths|global-state|errors)\\.ts$)' },
+    },
+    {
+      name: 'repos-and-fs-bottom',
+      severity: 'error',
+      comment:
+        'repos and fs import only repos, fs, sync and the root leaves errors, global-state, mask-files, paths and tool-log.',
+      from: { path: '^src/server/(repos|fs)/' },
+      to: {
+        path: '^src/server/(?!(repos|fs|sync)/)(?!(errors|global-state|mask-files|paths|tool-log)\\.ts$)',
+      },
+    },
+    {
+      name: 'providers-no-upward',
+      severity: 'error',
+      comment: 'Providers never import tools, jobs or services.',
+      from: { path: '^src/server/providers/' },
+      to: { path: '^src/server/(tools|jobs|services)/' },
+    },
+    {
+      name: 'jobs-no-services',
+      severity: 'error',
+      comment: 'Jobs never import services. Services orchestrate jobs, not the reverse.',
+      from: { path: '^src/server/jobs/' },
+      to: { path: '^src/server/services/' },
+    },
+    {
+      name: 'routes-call-services',
+      severity: 'error',
+      comment:
+        'Routes call services and root helpers, not server sublayers. docs/route-service-allowlist.json holds paths relative to src/app/api for existing violators. They predate the rule and Phase C step 1 moves ownership to services, so the list can only shrink.',
+      from: {
+        path: '^src/app/api/.*route\\.ts$',
+        pathNot: routeServiceAllowlistPattern(),
+      },
+      to: {
+        path: '^src/server/(repos|fs|jobs|tools|providers|storage|remote|catalog|health|uploads|media)/',
+      },
     },
   ],
   options: {

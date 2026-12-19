@@ -98,6 +98,10 @@ Feature allow-lists come from `docs/feature-graph.json`, which mirrors the table
 - `storage-skips-providers`: storage never imports providers.
 - `engine-modules-standalone`: engine `.mjs` files ship alone and import only packages, builtins or peers.
 - `sync-is-a-primitive`: `sync` and `fs` import only each other, `paths`, `global-state` and `errors`.
+- `repos-and-fs-bottom`: repos and fs import only repos, fs, sync and the root leaves `errors`, `global-state`, `mask-files`, `paths` and `tool-log`.
+- `providers-no-upward`: providers never import tools, jobs or services.
+- `jobs-no-services`: jobs never import services.
+- `routes-call-services`: routes call services and root helpers, not server sublayers. Existing exceptions live in `docs/route-service-allowlist.json` as paths relative to `src/app/api`. They predate the rule and Phase C step 1 moves ownership to services, so the list can only shrink.
 
 ## 3. Data model
 
