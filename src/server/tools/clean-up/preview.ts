@@ -20,7 +20,7 @@ import {
 import { TOOL_CATALOG } from '@/core/tools/tool-catalog'
 
 import { HttpError } from '../../errors'
-import { readMaskPng } from '../../masks/files'
+import { readMaskPng } from '../../mask-files'
 import { readMaskRaw } from '../mask/pixels'
 import { resolveSource } from '../source'
 import { runLocalToolPreview } from '../tool-local-task'

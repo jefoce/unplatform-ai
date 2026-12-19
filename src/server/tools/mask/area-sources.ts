@@ -7,7 +7,7 @@ import type { MaskRegion } from '@/core/mask/regions'
 import type { ImageGenerationInput } from '@/core/schemas/image-record'
 import { combineMasks, MASK_COLOR_HEX, MASK_COLORS } from '@/core/tools/mask/masks'
 
-import { pngDataUrlToBuffer } from '../../masks/files'
+import { pngDataUrlToBuffer } from '../../mask-files'
 import sharp, { SHARP_INPUT_OPTIONS, sharpQueue } from '../../media/sharp'
 import { resolveUploadSource } from '../../uploads/upload-source'
 import { encodeMaskPng } from './image'

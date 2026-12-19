@@ -15,7 +15,7 @@ import {
 import { removeOwnedOrQueue } from '../fs/cleanup-queue'
 import { writeJsonAtomic } from '../fs/json-file'
 import { isUuid } from '../fs/media-ref'
-import { removeMaskPng } from '../masks/files'
+import { removeMaskPng } from '../mask-files'
 import { imageRecordPath, IMAGES_DIR } from '../paths'
 import { deleteEditStack } from './edit-stacks'
 import { type JsonDirChange, jsonDirStore } from './json-dir-store'

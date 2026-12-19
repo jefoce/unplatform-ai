@@ -13,7 +13,7 @@ import type { UploadItem } from '@/core/schemas/upload-item'
 import type { ToolRole } from '@/core/tools/tool-types'
 import type * as RegistryModule from '@/server/jobs/tool-registry'
 import type * as RunLocalModule from '@/server/jobs/tool-run-local'
-import type * as MasksModule from '@/server/masks/files'
+import type * as MasksModule from '@/server/mask-files'
 import type * as EditStacksModule from '@/server/repos/edit-stacks'
 import type * as GenerationsModule from '@/server/repos/generations'
 import type * as ImagesModule from '@/server/repos/images'
@@ -123,7 +123,7 @@ beforeAll(async () => {
   uploads = await import('@/server/repos/uploads')
   runLocalTool = (await import('@/server/jobs/tool-run-local')).runLocalTool
   registry = await import('@/server/jobs/tool-registry')
-  writeMaskPng = (await import('@/server/masks/files')).writeMaskPng
+  writeMaskPng = (await import('@/server/mask-files')).writeMaskPng
 })
 
 afterAll(async () => {

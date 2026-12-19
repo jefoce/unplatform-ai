@@ -1,7 +1,7 @@
 import { MAX_UPLOAD_BYTES } from '@/core/constants'
 import { HttpError } from '@/server/errors'
 import { errorResponse, jsonError, jsonResponse } from '@/server/http'
-import { writeMaskBytes } from '@/server/masks/files'
+import { writeMaskBytes } from '@/server/mask-files'
 import { assertLocalRequest, readCappedBytes } from '@/server/request-guard'
 
 export const dynamic = 'force-dynamic'

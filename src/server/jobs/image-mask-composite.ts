@@ -10,7 +10,7 @@ import type { ImageRecord, MaskDebug } from '@/core/schemas/image-record'
 import { validateMaskInput } from '@/core/validation/mask'
 
 import { findImagePresetAny } from '../catalog/model-catalog'
-import { pngDataUrlToBuffer } from '../masks/files'
+import { pngDataUrlToBuffer } from '../mask-files'
 import sharp, { sharpQueue } from '../media/sharp'
 import { IMAGES_DIR, STORAGE_ROOT, toPosixRef } from '../paths'
 import { MASK_FRAMING_MESSAGE, MaskAlignmentError } from '../tools/mask/align-guard'

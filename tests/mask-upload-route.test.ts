@@ -3,7 +3,7 @@ import { beforeAll, describe, expect, it, vi } from 'vitest'
 
 import * as UploadRoute from '@/app/api/masks/upload/route'
 import { MAX_UPLOAD_BYTES } from '@/core/constants'
-import { readMaskPng, removeMaskPng } from '@/server/masks/files'
+import { readMaskPng, removeMaskPng } from '@/server/mask-files'
 
 import { streamOver, type StreamRequestInit } from './helpers/oversized-stream'
 

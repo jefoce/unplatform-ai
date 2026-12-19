@@ -4,10 +4,10 @@ import { randomUUID } from 'node:crypto'
 import fs from 'node:fs/promises'
 import path from 'node:path'
 
-import { HttpError } from '../errors'
-import { commitFile } from '../fs/atomic-file'
-import { isUuid } from '../fs/media-ref'
-import { STORAGE_ROOT } from '../paths'
+import { HttpError } from './errors'
+import { commitFile } from './fs/atomic-file'
+import { isUuid } from './fs/media-ref'
+import { STORAGE_ROOT } from './paths'
 
 const MASKS_DIR = path.join(STORAGE_ROOT, 'masks')
 

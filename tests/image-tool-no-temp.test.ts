@@ -11,7 +11,7 @@ import type { ToolRecord } from '@/core/schemas/tool-record'
 import type { ToolInputs } from '@/core/tools/tool-inputs'
 import type { ToolRole } from '@/core/tools/tool-types'
 import type * as RunLocalModule from '@/server/jobs/tool-run-local'
-import type * as MasksModule from '@/server/masks/files'
+import type * as MasksModule from '@/server/mask-files'
 import type * as ImagesModule from '@/server/repos/images'
 import type * as ToolsModule from '@/server/repos/tools'
 
@@ -225,7 +225,7 @@ beforeAll(async () => {
   runLocalTool = (await import('@/server/jobs/tool-run-local')).runLocalTool
   images = await import('@/server/repos/images')
   tools = await import('@/server/repos/tools')
-  writeMaskPng = (await import('@/server/masks/files')).writeMaskPng
+  writeMaskPng = (await import('@/server/mask-files')).writeMaskPng
   storageTmpDir = (await import('@/server/paths')).STORAGE_TMP_DIR
 })
 

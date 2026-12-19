@@ -10,7 +10,7 @@ import type { EditStack, EditVersion } from '@/core/schemas/edit-stack'
 import type { ToolRecord } from '@/core/schemas/tool-record'
 import { isVideoToolRole, type ToolRole } from '@/core/tools/tool-types'
 import type * as RunLocalModule from '@/server/jobs/tool-run-local'
-import type * as MasksModule from '@/server/masks/files'
+import type * as MasksModule from '@/server/mask-files'
 import type * as PathsModule from '@/server/paths'
 import type * as EditStacksModule from '@/server/repos/edit-stacks'
 import type * as GenerationsModule from '@/server/repos/generations'
@@ -83,7 +83,7 @@ beforeAll(async () => {
   stacks = await import('@/server/repos/edit-stacks')
   generations = await import('@/server/repos/generations')
   paths = await import('@/server/paths')
-  writeMaskPng = (await import('@/server/masks/files')).writeMaskPng
+  writeMaskPng = (await import('@/server/mask-files')).writeMaskPng
 
   const mask = await sharp({
     create: {
