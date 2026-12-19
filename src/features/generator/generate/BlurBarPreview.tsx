@@ -5,7 +5,6 @@ import { isNil } from 'lodash-es'
 
 import { TOOL_CATALOG } from '@/core/tools/tool-catalog'
 import type { ToolNumberRange } from '@/core/tools/tool-option-spec-types'
-import { ToolDownloadSection } from '@/features/tools/tool-download-section'
 import { useBlurPreview } from '@/features/tools/use-blur-preview'
 import type { ToolModelDownload } from '@/features/tools/use-tool-model-download'
 
@@ -122,7 +121,6 @@ export function BlurBarPreview(props: BlurBarPreviewProps) {
           focus={focus}
         />
       )}
-      <ToolDownloadSection title="Download Blur background model?" download={download} />
     </>
   )
 }
