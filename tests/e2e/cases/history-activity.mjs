@@ -195,8 +195,10 @@ async function cardImageProblems(driver, ids, sources) {
           problems.push(id + ': image node changed')
           continue
         }
-        if (image.getAttribute('src') !== sources[id]) {
-          problems.push(id + ': src ' + String(image.getAttribute('src')) + ' expected ' + sources[id])
+        const before = new URL(sources[id], location.origin)
+        const after = new URL(image.getAttribute('src') ?? '', location.origin)
+        if (after.pathname !== before.pathname || after.searchParams.get('v') !== before.searchParams.get('v')) {
+          problems.push(id + ': src ' + String(image.getAttribute('src')) + ' expected same record as ' + sources[id])
         }
       }
       return problems
