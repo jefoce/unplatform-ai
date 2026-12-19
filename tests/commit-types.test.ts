@@ -61,7 +61,9 @@ function actualCommits(): CommitLine[] {
       cwd: process.cwd(),
     })
   } catch (error) {
-    throw new Error(`Cannot read commits from ${BASE_REF} to HEAD`, { cause: error })
+    throw new Error(`Cannot read commits from ${BASE_REF} to HEAD. Fetch full history with tags.`, {
+      cause: error,
+    })
   }
 
   return parseCommits(log)

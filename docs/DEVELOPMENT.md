@@ -334,7 +334,7 @@ Rejected candidates:
 | `E2E_ENGINE_THREADS`        | `half` lifts the four-thread engine cap to half the logical CPUs, `cap` keeps four. Perf runs only.                                    |
 | `E2E_SHARDS`                | File groups per e2e width, default `3`. Each shard runs its own server and page in parallel, `1` disables sharding                     |
 | `E2E_SHARD_CONCURRENCY`     | Max concurrent shard tasks in attached mode (`E2E_CDP_PORT`), default unset runs all at once. CI uses separate runners                 |
-| `E2E_SHOT_PREFIX`           | File name prefix for the pass screenshots, default `pass5-after`                                                                       |
+| `E2E_SHOT_PREFIX`           | File name prefix for the e2e case screenshots, default `glass-shots`                                                                 |
 | `E2E_PLAN`                  | `1` prints the shard plan without running the cases (used with `--list`)                                                               |
 | `E2E_RESET_TIMING`          | `1` prints the time each case spends in the page reset                                                                                 |
 | `E2E_CPU_THROTTLE`          | CPU throttling rate for every e2e case through CDP, default `1`, `4` mimics a slow CI machine                                          |
@@ -408,7 +408,7 @@ The pack fixtures come from the `PACK_REF` pin in `checks.yml`, which must be a 
 
 `pnpm lint` runs ESLint. `pnpm knip` reports unused files, exports and dependencies, and is part of the gate and CI.
 
-`.github/workflows/ci.yml` runs on pushes to `releases` and on pull requests. Version branches run CI through their open pull request, so a branch with an open pull request does not run twice. Concurrency group `ci-<ref>` cancels a superseded run. It calls `.github/workflows/checks.yml` (typecheck, lint, deps, format, knip, notices, test, build) and runs a `workflows` job that lints the pipeline itself. `.github/workflows/audit.yml` runs `pnpm audit --prod --audit-level high` and `cargo audit` on a weekly schedule and on pull requests that touch `package.json`, `pnpm-lock.yaml`, `src-tauri/Cargo.toml` or `src-tauri/Cargo.lock`, where they block. Tag pushes go to the release workflow, which runs the same checks once for `v*-rc.*`.
+`.github/workflows/ci.yml` runs on pushes to `releases` and on pull requests. Version branches run CI through their open pull request, so a branch with an open pull request does not run twice. Concurrency group `ci-<ref>` cancels a superseded run. It calls `.github/workflows/checks.yml` (typecheck, lint, deps, format, knip, notices, test, build) and runs a `workflows` job that lints the pipeline itself. `.github/workflows/audit.yml` runs `pnpm audit --prod --audit-level high` and `cargo audit` on a weekly schedule and on pull requests that touch `package.json`, `pnpm-lock.yaml`, `src-tauri/Cargo.toml` or `src-tauri/Cargo.lock`, where they block. The checks and Windows jobs check out full history with tags, so the tests can read commits since the previous release tag. Tag pushes go to the release workflow, which runs the same checks once for `v*-rc.*`.
 
 The `checks`, `rust` and `windows` jobs run `cargo fetch --locked` before `pnpm notices`, because the license document reads the registry sources of all three release targets. `rust` and `windows` also run `pnpm notices` before `cargo test`. The `desktop` job fetches the cargo sources before `desktop:prepare` and smokes the staged tree with `SMOKE_STAGED=1`.
 
