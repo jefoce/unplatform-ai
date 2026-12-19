@@ -110,6 +110,7 @@ describe('feature graph table', () => {
       const rule = config.forbidden.find((item) => {
         return item.name === `${row.feature}-direction`
       })
+
       const pattern = expectedPattern(row)
 
       if (pattern === '') {
@@ -118,9 +119,11 @@ describe('feature graph table', () => {
       }
 
       expect(rule, `missing ${row.feature}-direction rule`).toBeDefined()
+
       expect(rule?.from?.path, `${row.feature}-direction from`).toBe(
         `^src/features/${row.feature}/`,
       )
+
       expect(rule?.to?.path, `${row.feature}-direction to`).toBe(pattern)
     }
   })
