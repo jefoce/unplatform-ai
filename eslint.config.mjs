@@ -17,6 +17,7 @@ import noCustomPresetLiteral from './eslint-rules/no-custom-preset-literal.mjs'
 import noDashedBorders from './eslint-rules/no-dashed-borders.mjs'
 import paddingAroundFunctions from './eslint-rules/padding-around-functions.mjs'
 import pascalcaseComponent from './eslint-rules/pascalcase-component.mjs'
+import preferIsEmpty from './eslint-rules/prefer-is-empty.mjs'
 import useFileHook from './eslint-rules/use-file-hook.mjs'
 import {
   INLINE_FUNCTION_SELECTORS,
@@ -41,6 +42,7 @@ const localPlugin = {
     'no-dashed-borders': noDashedBorders,
     'padding-around-functions': paddingAroundFunctions,
     'pascalcase-component': pascalcaseComponent,
+    'prefer-is-empty': preferIsEmpty,
     'use-file-hook': useFileHook,
   },
 }
@@ -609,6 +611,7 @@ export default defineConfig([
       'local/env-allowlist': 'error',
       'local/feature-folder-names': 'error',
       'local/pascalcase-component': 'error',
+      'local/prefer-is-empty': 'error',
       'local/use-file-hook': 'error',
     },
   },
