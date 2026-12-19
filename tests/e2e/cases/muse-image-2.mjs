@@ -8,7 +8,6 @@ const ASPECTS = [
   '1:2',
   '1:3',
   '1:4',
-  '1:8',
   '2:1',
   '2:3',
   '3:1',
@@ -22,7 +21,6 @@ const ASPECTS = [
   '5:4',
   '5:7',
   '7:5',
-  '8:1',
   '9:16',
   '16:9',
   '9:19.5',
@@ -32,6 +30,7 @@ const ASPECTS = [
   '9:21',
   '21:9',
 ]
+const RESOLUTIONS = ['512', '768', '1K', '1.5K', '2K', '2.5K', '3.5K', '4K']
 
 export const widths = [1440, 2560]
 
@@ -160,12 +159,66 @@ async function assertAspectPopover(driver) {
     `aspect options were ${JSON.stringify(info.options)}`,
   )
   assert(
-    ['2.35:1', '1:8', '8:1', '19.5:9'].every((ratio) => {
+    ['2.35:1', '19.5:9'].every((ratio) => {
       return info.options.includes(ratio)
     }),
     `missing decimal or extreme aspects ${JSON.stringify(info.options)}`,
   )
+  assert(
+    !info.options.includes('1:8') && !info.options.includes('8:1'),
+    `removed aspects are still offered ${JSON.stringify(info.options)}`,
+  )
   console.log(`# aspect-scroll ${JSON.stringify(info)}`)
+}
+
+async function closeImagePopover(driver, prefix, groupLabel) {
+  const clicked = await driver.evaluate(`(() => {
+    const button = [...document.querySelectorAll('[data-image-prompt-bar] button')].find((node) => {
+      return (node.getAttribute('aria-label') ?? '').startsWith(${JSON.stringify(prefix)})
+    })
+    if (button === undefined) return false
+    button.click()
+    return true
+  })()`)
+
+  assert(clicked, `the ${groupLabel} trigger was not found`)
+  await driver.waitFor(
+    `!window.__e2e.exists('[role="radiogroup"][aria-label="${groupLabel}"]')`,
+    WAIT_MS,
+    `the ${groupLabel} popover to close`,
+  )
+}
+
+async function assertResolutionPopover(driver) {
+  const clicked = await driver.evaluate(`(() => {
+    const button = [...document.querySelectorAll('[data-image-prompt-bar] button')].find((node) => {
+      return (node.getAttribute('aria-label') ?? '').startsWith('Resolution:')
+    })
+    if (button === undefined) return false
+    button.click()
+    return true
+  })()`)
+
+  assert(clicked, 'the resolution trigger was not found')
+  await driver.waitFor(
+    `window.__e2e.exists('[role="radiogroup"][aria-label="Resolution"]')`,
+    WAIT_MS,
+    'the resolution popover',
+  )
+
+  const options = await driver.evaluate(`(() => {
+    const group = document.querySelector('[role="radiogroup"][aria-label="Resolution"]')
+    if (group === null) return null
+    return [...group.querySelectorAll('button[role="radio"]')].map((node) => {
+      return node.innerText.trim().split(/\\s+/u)[0]
+    })
+  })()`)
+
+  assert(options !== null, 'the resolution popover info was missing')
+  assert(
+    options.length === RESOLUTIONS.length && options.join('\n') === RESOLUTIONS.join('\n'),
+    `resolution options were ${JSON.stringify(options)}`,
+  )
 }
 
 async function runCase(context) {
@@ -205,7 +258,10 @@ async function runCase(context) {
     `picker price was ${JSON.stringify(rowInfo.price)}`,
   )
   assert(
-    rowInfo.text.includes('up to 10 images') && rowInfo.text.includes('10 references'),
+    rowInfo.text.includes('8 resolutions') &&
+      rowInfo.text.includes('25 aspect ratios') &&
+      rowInfo.text.includes('up to 10 images') &&
+      rowInfo.text.includes('10 references'),
     `row description was ${JSON.stringify(rowInfo.text)}`,
   )
 
@@ -234,7 +290,9 @@ async function runCase(context) {
       })
     }
     return {
-      hasResolution: button('Resolution:'),
+      resolution: [...bar.querySelectorAll('button')].find((node) => {
+        return (node.getAttribute('aria-label') ?? '').startsWith('Resolution:')
+      })?.getAttribute('aria-label') ?? null,
       hasQuality: button('Quality:'),
       hasBackground: button('Background:'),
       hasSeed: bar.querySelector('[data-prompt-chip="seed"]') !== null,
@@ -243,15 +301,21 @@ async function runCase(context) {
   })()`)
 
   assert(controls !== null, 'the image prompt bar is missing')
-  assert(!controls.hasResolution, 'the Resolution control should be hidden')
+  assert(
+    controls.resolution === 'Resolution: 1K',
+    `the Resolution control should default to 1K, read ${JSON.stringify(controls.resolution)}`,
+  )
   assert(!controls.hasQuality, 'the Quality control should be hidden')
   assert(!controls.hasBackground, 'the Background control should be hidden')
   assert(!controls.hasSeed, 'the Seed control should be hidden')
   assert(controls.hasAspect, 'the Aspect control should be visible')
 
   await assertAspectPopover(driver)
-  await driver.send('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Escape', code: 'Escape' })
-  await driver.send('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Escape', code: 'Escape' })
+  await closeImagePopover(driver, 'Aspect:', 'Aspect')
+
+  await assertResolutionPopover(driver)
+  await captureDpr2(context, driver, 'muse-image-2-resolutions')
+  await closeImagePopover(driver, 'Resolution:', 'Resolution')
 
   await waitForPrice(driver, '$0.01', 'muse n=1')
 
