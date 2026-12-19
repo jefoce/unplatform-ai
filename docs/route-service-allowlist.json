@@ -23,7 +23,6 @@
   "images/[id]/route.ts",
   "images/estimate/route.ts",
   "images/export-batch/route.ts",
-  "images/route.ts",
   "media/[...ref]/route.ts",
   "models/route.ts",
   "references/plan/route.ts",

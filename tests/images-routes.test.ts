@@ -387,13 +387,21 @@ describe('GET /api/images ids and validation', () => {
     }
 
     expect(response.status).toBe(200)
-    expect(body.items.map((item) => {return item.id})).toEqual([first.id])
+
+    expect(
+      body.items.map((item) => {
+        return item.id
+      }),
+    ).toEqual([first.id])
+
     expect(body.nextCursor).toBeNull()
     expect(body.activeCount).toBe(0)
   })
 
   it('rejects too many ids and an invalid query value', async () => {
-    const ids = Array.from({ length: MAX_IDS + 1 }, () => {return randomUUID()}).join(',')
+    const ids = Array.from({ length: MAX_IDS + 1 }, () => {
+      return randomUUID()
+    }).join(',')
 
     const tooMany = await listRoute.GET(
       request('GET', `http://127.0.0.1:3000/api/images?ids=${ids}`),
@@ -427,6 +435,33 @@ describe('POST /api/images missing reference', () => {
     expect(response.status).toBe(400)
     expect(body.error).toBe('Reference 1 is missing. Relink or remove it.')
     expect(await repo.listImages()).toHaveLength(before.length)
+  })
+})
+
+describe('POST /api/images idempotency', () => {
+  it('rejects a repeated Idempotency-Key without creating a second record', async () => {
+    const key = `image-${randomUUID()}`
+
+    const send = () => {
+      return new Request('http://127.0.0.1:3000/api/images', {
+        method: 'POST',
+        headers: {
+          host: '127.0.0.1:3000',
+          'content-type': 'application/json',
+          'sec-fetch-site': 'same-origin',
+          'Idempotency-Key': key,
+        },
+        body: JSON.stringify(submitBody),
+      })
+    }
+
+    const first = await listRoute.POST(send())
+    const second = await listRoute.POST(send())
+
+    expect(first.status).toBe(201)
+    expect(second.status).toBe(409)
+    expect(await second.json()).toEqual({ error: 'This Generate was already submitted' })
+    expect(await repo.listImages()).toHaveLength(1)
   })
 })
 
