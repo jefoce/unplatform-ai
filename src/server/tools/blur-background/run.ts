@@ -8,6 +8,7 @@ import type { BlurBackgroundRequest, BlurPreviewRequest } from '@/core/tools/blu
 import { TOOL_CATALOG } from '@/core/tools/tool-catalog'
 import type { ToolOutput } from '@/core/tools/tool-output'
 
+import { HttpError } from '../../errors'
 import { countBlurPreviewRender } from '../../services/blur-preview-renders'
 import { raceAbort } from '../../sync/race-abort'
 import { createTtlCache, type TtlLoadResult } from '../../sync/ttl-cache'
@@ -82,8 +83,16 @@ function focusCacheKey(focus: number | null | undefined): string {
   return String(focus)
 }
 
+function previewSourceKey(request: BlurPreviewRequest): string {
+  if (!isNil(request.uploadId)) {
+    return `upload:${request.uploadId}`
+  }
+
+  return `${request.recordId ?? ''}:${request.versionId ?? 'cover'}`
+}
+
 function previewResultId(request: BlurPreviewRequest): string {
-  return `${request.recordId}:${request.versionId ?? 'cover'}:${String(request.strength)}:${focusCacheKey(request.focus)}:${String(request.maxSide)}`
+  return `${previewSourceKey(request)}:${String(request.strength)}:${focusCacheKey(request.focus)}:${String(request.maxSide)}`
 }
 
 async function loadDepth(params: ReadDepthParams): Promise<DepthMap> {
@@ -189,43 +198,57 @@ function previewBlur(params: RunPreviewParams): Promise<BlurPreviewResult> {
   })
 }
 
+async function resolvePreviewSource(request: BlurPreviewRequest): Promise<SourceImage> {
+  if (!isNil(request.uploadId)) {
+    return resolveToolSource({
+      record: { source: { uploadId: request.uploadId } },
+      fromVersionId: null,
+      kind: 'image',
+      action: 'Blur preview',
+    })
+  }
+
+  if (isNil(request.recordId)) {
+    throw new HttpError(400, 'Blur preview needs a record or an upload')
+  }
+
+  return resolveToolSource({
+    record: { source: { recordKind: 'image', recordId: request.recordId } },
+    fromVersionId: request.versionId ?? null,
+    kind: 'image',
+    action: 'Blur preview',
+  })
+}
+
 async function renderBlurPreview(params: RunPreviewParams): Promise<BlurPreviewResult> {
   const { request } = params
 
   countBlurPreviewRender()
 
-  const cached = await previewCache.get(
-    `${request.recordId}:${request.versionId ?? 'cover'}`,
-    async () => {
-      const source = await resolveToolSource({
-        record: { source: { recordKind: 'image', recordId: request.recordId } },
-        fromVersionId: request.versionId,
-        kind: 'image',
-        action: 'Blur preview',
-      })
+  const cached = await previewCache.get(previewSourceKey(request), async () => {
+    const source = await resolvePreviewSource(request)
 
-      const image = await readSource(source.file)
-      const depthSetup = await createDepthSetup()
-      const subjectReader = await createSubjectReader()
+    const image = await readSource(source.file)
+    const depthSetup = await createDepthSetup()
+    const subjectReader = await createSubjectReader()
 
-      const depth = await loadDepth({
-        image,
-        executor: depthSetup.executor,
-        depthMode: depthSetup.depthMode,
-      })
+    const depth = await loadDepth({
+      image,
+      executor: depthSetup.executor,
+      depthMode: depthSetup.depthMode,
+    })
 
-      let subject: DepthMap | null = null
+    let subject: DepthMap | null = null
 
-      if (!isNil(subjectReader)) {
-        subject = await loadSubjectMask({ source: source.file, reader: subjectReader })
-      }
+    if (!isNil(subjectReader)) {
+      subject = await loadSubjectMask({ source: source.file, reader: subjectReader })
+    }
 
-      return {
-        value: { image, depth, subject },
-        isOk: true,
-      } satisfies TtlLoadResult<BlurPreviewSource>
-    },
-  )
+    return {
+      value: { image, depth, subject },
+      isOk: true,
+    } satisfies TtlLoadResult<BlurPreviewSource>
+  })
 
   const preview = await resized({ image: cached.image, maxSide: request.maxSide })
 
@@ -265,8 +288,7 @@ async function renderBlurPreview(params: RunPreviewParams): Promise<BlurPreviewR
   }
 
   const previewDepth = await previewDepthOf({
-    recordId: request.recordId,
-    versionId: request.versionId,
+    sourceKey: previewSourceKey(request),
     maxSide: request.maxSide,
     focus: request.focus,
     depth: cached.depth,

@@ -120,3 +120,37 @@ describe('blur preview cache', () => {
     expect(resolveToolSource).not.toHaveBeenCalled()
   })
 })
+
+describe('blur preview upload source', () => {
+  it('resolves an upload source through the upload id', async () => {
+    const root = await fs.mkdtemp(path.join(os.tmpdir(), 'blur-preview-'))
+    const file = path.join(root, 'source.png')
+
+    roots.push(root)
+
+    await sharp({ create: { width: 16, height: 16, channels: 4, background: '#808080' } })
+      .png()
+      .toFile(file)
+
+    resolveToolSource.mockResolvedValue({
+      recordId: '',
+      file,
+      ref: 'uploads/source.png',
+      width: 16,
+      height: 16,
+      hasAlpha: true,
+      parentVersionId: null,
+    })
+
+    await runBlurPreview({
+      request: { uploadId: 'upload-preview-one', strength: 40, maxSide: 8 },
+    })
+
+    expect(resolveToolSource).toHaveBeenCalledWith({
+      record: { source: { uploadId: 'upload-preview-one' } },
+      fromVersionId: null,
+      kind: 'image',
+      action: 'Blur preview',
+    })
+  })
+})

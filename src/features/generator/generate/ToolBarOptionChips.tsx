@@ -6,6 +6,7 @@ import type { ReactNode } from 'react'
 
 import { UPSCALE_SCALES, upscaleTargetsFor } from '@/core/edits/tool-availability'
 import type { PixelSize } from '@/core/media/geometry'
+import { isRecordSource } from '@/core/schemas/tool-record'
 import type { UpscaleScale } from '@/core/tools/tiling/tile-plan'
 import type { ToolInputs } from '@/core/tools/tool-inputs'
 import type { ToolKind } from '@/core/tools/tool-kind'
@@ -20,6 +21,7 @@ import {
 } from '@/core/tools/tool-option-resolve'
 import type { ResolvedToolChoice } from '@/core/tools/tool-option-spec-types'
 import type { ToolAvailabilityEntry } from '@/core/tools/tool-types'
+import type { ToolModelDownload } from '@/features/tools/use-tool-model-download'
 import { OptionPopover } from '@/ui/OptionPopover'
 
 import { BlurBarPreview } from './BlurBarPreview'
@@ -157,10 +159,19 @@ interface BlurChipParams {
   source: ToolAvailabilityEntry | null
   input: ToolModeInput | null
   hasAlpha: boolean
+  download: ToolModelDownload
+}
+
+function uploadIdOf(input: ToolModeInput | null): string | null {
+  if (isNil(input) || isRecordSource(input.source)) {
+    return null
+  }
+
+  return input.source.uploadId
 }
 
 function blurChip(params: BlurChipParams): ReactNode {
-  const { inputs, selectors, source, input, hasAlpha } = params
+  const { inputs, selectors, source, input, hasAlpha, download } = params
 
   const strength =
     resolvedNumberValue({ spec: STRENGTH_SPEC, source, inputs }) ?? STRENGTH_SPEC.defaultValue ?? 0
@@ -171,13 +182,17 @@ function blurChip(params: BlurChipParams): ReactNode {
   return (
     <BlurBarPreview
       label={label}
-      recordId={input?.recordId ?? null}
-      versionId={input?.versionId ?? null}
+      source={{
+        recordId: input?.recordId ?? null,
+        uploadId: uploadIdOf(input),
+        versionId: input?.versionId ?? null,
+      }}
       hasAlpha={hasAlpha}
       strength={strength}
       focus={focus}
       strengthRange={numberRangeOf(STRENGTH_SPEC, source)}
       focusRange={numberRangeOf(FOCUS_SPEC, source)}
+      download={download}
       onStrength={selectors.onStrength}
       onFocus={selectors.onFocus}
       onAutoFocus={selectors.onAutoFocus}
@@ -221,17 +236,18 @@ interface ParameterChipParams {
   sourceSize: PixelSize | null
   input: ToolModeInput | null
   hasAlpha: boolean
+  download: ToolModelDownload
 }
 
 export function parameterChipFor(params: ParameterChipParams): ReactNode {
-  const { toolKind, inputs, selectors, source, sourceSize, input, hasAlpha } = params
+  const { toolKind, inputs, selectors, source, sourceSize, input, hasAlpha, download } = params
 
   if (toolKind === 'upscale') {
     return upscaleChip({ inputs, selectors, source, sourceSize })
   }
 
   if (toolKind === 'blur_background') {
-    return blurChip({ inputs, selectors, source, input, hasAlpha })
+    return blurChip({ inputs, selectors, source, input, hasAlpha, download })
   }
 
   if (toolKind === 'smooth_motion') {

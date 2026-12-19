@@ -139,9 +139,9 @@ async function installBlurProbe(driver) {
 async function openBlurOptions(driver) {
   await driver.mouseClick('[data-image-prompt-bar] [aria-label^="Blur "]')
   await driver.waitFor(
-    `window.__e2e.exists('[role="dialog"] [aria-label="Blur"]')`,
+    `window.__e2e.exists('[role="dialog"] [aria-label="Blur"]') || window.__e2e.exists('[data-download-run]') || window.__e2e.exists('[data-blur-bar-preview] [data-blur-bar-preview-image]')`,
     WAIT_MS,
-    'the Blur options popover',
+    'the Blur options popover, model dialog or preview',
   )
 }
 
@@ -333,6 +333,11 @@ async function cleanUpUploadResultCase(context) {
       WAIT_MS,
       'the clean up mask editor',
     )
+    await driver.waitFor(
+      `document.querySelector('[data-mask-bar]')?.dataset.maskReady === 'true'`,
+      WAIT_MS,
+      'the clean up mask editor to finish loading',
+    )
     await paintMask(driver)
     await driver.waitFor(
       `document.querySelector(${JSON.stringify(EDITOR)})?.dataset.cleanUpResult === 'true'`,
@@ -364,6 +369,14 @@ async function cleanUpUploadResultCase(context) {
       `window.__e2e.exists('#history-item-${output.id}')`,
       WAIT_MS,
       'the new Clean up history tile',
+    )
+    await driver.waitFor(
+      `(() => {
+        const image = document.querySelector('#history-item-${output.id} img')
+        return image !== null && image.complete && image.naturalWidth > 0
+      })()`,
+      WAIT_MS,
+      'the new Clean up history thumbnail',
     )
     await driver.captureScreenshot(`tool-upload-clean-up-result-${String(width)}`)
   } finally {

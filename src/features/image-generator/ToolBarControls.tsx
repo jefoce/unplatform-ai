@@ -9,6 +9,7 @@ import { ToolBarOptions } from '@/features/generator/generate/ToolBarOptions'
 import { ModelPicker } from '@/features/generator/model/ModelPicker'
 import { useToolModeStore } from '@/features/shared/tool-mode-store'
 import { ToolRunFailure } from '@/features/shared/ToolRunFailure'
+import type { ToolModelDownload } from '@/features/tools/use-tool-model-download'
 
 import { imagePickerModels } from './image-picker-models'
 import { useImageGeneratorStore } from './store'
@@ -19,6 +20,7 @@ interface ToolBarControlsProps {
   sourceSize: PixelSize | null
   input: ToolModeInput | null
   hasAlpha: boolean
+  download: ToolModelDownload
   errorMessage: string | null
 }
 
@@ -92,6 +94,7 @@ export function ToolBarControls(props: ToolBarControlsProps) {
           sourceSize={props.sourceSize}
           input={props.input}
           hasAlpha={props.hasAlpha}
+          download={props.download}
           onInputsChange={setInputs}
           onSourceChange={setSource}
         />

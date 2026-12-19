@@ -9,6 +9,8 @@ import { ToolBarOptions } from '@/features/generator/generate/ToolBarOptions'
 import { restoreOptionSources, selectRestoreModel } from '@/features/tools/restore-options'
 import type { ToolSources } from '@/features/tools/use-tool-sources'
 
+import { modelDownloadStub } from './helpers/model-download-stub'
+
 const CUSTOM_RESTORE: ToolAvailabilityEntry = {
   role: 'restore',
   engine: 'custom',
@@ -121,6 +123,7 @@ function renderRestoreBar(
       sourceSize: null,
       input: null,
       hasAlpha: false,
+      download: modelDownloadStub(),
       onInputsChange,
       onSourceChange,
     }),

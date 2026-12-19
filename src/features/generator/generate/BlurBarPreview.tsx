@@ -1,27 +1,36 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect } from 'react'
 import { isNil } from 'lodash-es'
 
 import { TOOL_CATALOG } from '@/core/tools/tool-catalog'
 import type { ToolNumberRange } from '@/core/tools/tool-option-spec-types'
+import { ToolDownloadSection } from '@/features/tools/tool-download-section'
 import { useBlurPreview } from '@/features/tools/use-blur-preview'
+import type { ToolModelDownload } from '@/features/tools/use-tool-model-download'
 
 import { BlurOptionsChip } from './BlurOptionsChip'
 import { BlurPreviewOverlay } from './BlurPreviewOverlay'
+import { useBlurBarGate } from './use-blur-bar-gate'
 import { useBlurPreviewRect } from './use-blur-preview-rect'
 import { useBlurPreviewVisibility } from './use-blur-preview-visibility'
 import { useToolRunState } from './use-tool-run-state'
 
+interface BlurBarSource {
+  recordId: string | null
+  uploadId: string | null
+  versionId: string | null
+}
+
 interface BlurBarPreviewProps {
   label: string
-  recordId: string | null
-  versionId: string | null
+  source: BlurBarSource
   hasAlpha: boolean
   strength: number
   focus: number | null
   strengthRange: ToolNumberRange
   focusRange: ToolNumberRange
+  download: ToolModelDownload
   onStrength: (value: number) => void
   onFocus: (value: number) => void
   onAutoFocus: () => void
@@ -31,29 +40,18 @@ interface BlurBarPreviewProps {
  * Blur chip with a big live preview over the feed while its options are open.
  */
 export function BlurBarPreview(props: BlurBarPreviewProps) {
-  const { label, recordId, versionId, hasAlpha, strength, focus } = props
+  const { label, source, hasAlpha, strength, focus, download } = props
+  const { recordId, uploadId, versionId } = source
   const visibility = useBlurPreviewVisibility()
-  const [isOptionsOpen, setIsOptionsOpen] = useState(false)
-  const canPreview = !isNil(recordId) && !isNil(versionId)
-  const isOpen = canPreview && visibility.isVisible
   const { hideNow, show } = visibility
-
-  const handleOptionsOpenChange = (isOpenNow: boolean): void => {
-    setIsOptionsOpen(isOpenNow)
-
-    if (isOpenNow) {
-      show()
-
-      return
-    }
-
-    hideNow()
-  }
-
+  const gate = useBlurBarGate({ download, show, hideNow })
+  const canPreview = !isNil(recordId) || !isNil(uploadId)
+  const isOpen = canPreview && visibility.isVisible
   const geometry = useBlurPreviewRect(isOpen)
 
   const preview = useBlurPreview({
-    recordId: recordId ?? '',
+    recordId,
+    uploadId,
     versionId,
     strength,
     focus,
@@ -61,6 +59,7 @@ export function BlurBarPreview(props: BlurBarPreviewProps) {
     isOpen: isOpen && !isNil(geometry),
     isKeepPrevious: true,
     isPublish: false,
+    attempt: gate.attempt,
   })
 
   const run = useToolRunState({
@@ -68,6 +67,10 @@ export function BlurBarPreview(props: BlurBarPreviewProps) {
     recordId,
     label: TOOL_CATALOG.blur_background.verb,
   })
+
+  useEffect(() => {
+    gate.handleMissingModels(preview.missingModelIds)
+  }, [gate, preview.missingModelIds])
 
   useEffect(() => {
     if (!run.isRunning) {
@@ -78,17 +81,14 @@ export function BlurBarPreview(props: BlurBarPreviewProps) {
   }, [run.isRunning, hideNow])
 
   useEffect(() => {
-    if (!isOptionsOpen) {
+    if (!gate.isOptionsOpen) {
       return
     }
 
     const handleKeyDown = (event: KeyboardEvent): void => {
-      if (event.key !== 'Escape') {
-        return
+      if (event.key === 'Escape') {
+        gate.handleOptionsOpenChange(false)
       }
-
-      setIsOptionsOpen(false)
-      hideNow()
     }
 
     window.addEventListener('keydown', handleKeyDown)
@@ -96,7 +96,7 @@ export function BlurBarPreview(props: BlurBarPreviewProps) {
     return () => {
       window.removeEventListener('keydown', handleKeyDown)
     }
-  }, [isOptionsOpen, hideNow])
+  }, [gate])
 
   return (
     <>
@@ -107,8 +107,8 @@ export function BlurBarPreview(props: BlurBarPreviewProps) {
           focus={focus}
           strengthRange={props.strengthRange}
           focusRange={props.focusRange}
-          isOpen={isOptionsOpen}
-          onOpenChange={handleOptionsOpenChange}
+          isOpen={gate.isOptionsOpen}
+          onOpenChange={gate.handleOptionsOpenChange}
           onStrength={props.onStrength}
           onFocus={props.onFocus}
           onAutoFocus={props.onAutoFocus}
@@ -122,6 +122,7 @@ export function BlurBarPreview(props: BlurBarPreviewProps) {
           focus={focus}
         />
       )}
+      <ToolDownloadSection title="Download Blur background model?" download={download} />
     </>
   )
 }

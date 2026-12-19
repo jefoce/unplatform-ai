@@ -11,8 +11,7 @@ interface CachedPreviewDepth {
 }
 
 interface PreviewDepthParams {
-  recordId: string
-  versionId: string | null
+  sourceKey: string
   maxSide: number
   focus: number | null | undefined
   depth: DepthMap
@@ -37,24 +36,21 @@ const previewDepthCache = createTtlCache<CachedPreviewDepth>({
  * Content depth map at the preview size plus the plane the dots compare to.
  */
 export async function previewDepthOf(params: PreviewDepthParams): Promise<PreviewDepth> {
-  const { recordId, versionId, maxSide, focus, depth, subject, width, height } = params
+  const { sourceKey, maxSide, focus, depth, subject, width, height } = params
 
-  const cached = await previewDepthCache.get(
-    `${recordId}:${versionId ?? 'cover'}:${String(maxSide)}`,
-    async () => {
-      const pixels = depthPreviewPixels({ depth, width, height })
-      const encoded = await encodeResult({ pixels, width, height, format: 'png' })
-      const autoFocus = focusPlaneOf({ depth, width, height, subject: subject ?? undefined })
+  const cached = await previewDepthCache.get(`${sourceKey}:${String(maxSide)}`, async () => {
+    const pixels = depthPreviewPixels({ depth, width, height })
+    const encoded = await encodeResult({ pixels, width, height, format: 'png' })
+    const autoFocus = focusPlaneOf({ depth, width, height, subject: subject ?? undefined })
 
-      return {
-        value: {
-          depth: `data:image/png;base64,${encoded.data.toString('base64')}`,
-          autoFocus,
-        },
-        isOk: true,
-      }
-    },
-  )
+    return {
+      value: {
+        depth: `data:image/png;base64,${encoded.data.toString('base64')}`,
+        autoFocus,
+      },
+      isOk: true,
+    }
+  })
 
   return { depth: cached.depth, focusDepth: focusValue(focus ?? undefined, cached.autoFocus) }
 }

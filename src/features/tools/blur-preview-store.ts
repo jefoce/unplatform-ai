@@ -6,7 +6,7 @@ export const BLUR_DOTS_FADE_MS = 100
 export const BLUR_PHOTO_CROSSFADE_MS = 150
 
 interface BlurPreviewShowParams {
-  recordId: string
+  recordId: string | null
   versionId: string | null
   image: string
   band: string | null

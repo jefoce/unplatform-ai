@@ -12,6 +12,8 @@ import { registerPickerAnchor } from '@/features/media-picker/picker/anchors'
 import { ToolBarInput } from '@/features/media-picker/tool-input/ToolBarInput'
 import { useToolInputDisplay } from '@/features/media-picker/tool-input/use-tool-input-display'
 import { GenerateButton } from '@/features/shared/GenerateButton'
+import { ToolDownloadSection } from '@/features/tools/tool-download-section'
+import { useToolModelDownload } from '@/features/tools/use-tool-model-download'
 import type { ImageGridItem } from '@/lib/feed/output-items'
 
 import { LiquidGenerate } from './LiquidGenerate'
@@ -96,6 +98,7 @@ export function ToolImagePromptBar(props: ToolImagePromptBarProps) {
   const barRef = useRef<HTMLDivElement>(null)
   const tool = useToolBar()
   const display = useToolInputDisplay(tool.input)
+  const download = useToolModelDownload()
 
   usePickerAnchor(barRef)
 
@@ -148,6 +151,7 @@ export function ToolImagePromptBar(props: ToolImagePromptBarProps) {
                 sourceSize={imageItemSize(display.imageItem)}
                 input={tool.input}
                 hasAlpha={display.imageItem?.hasAlpha ?? false}
+                download={download}
                 errorMessage={run.message}
               />
 
@@ -165,6 +169,7 @@ export function ToolImagePromptBar(props: ToolImagePromptBarProps) {
           </div>
         </div>
       </div>
+      <ToolDownloadSection title="Download tool model?" download={download} />
     </div>
   )
 }

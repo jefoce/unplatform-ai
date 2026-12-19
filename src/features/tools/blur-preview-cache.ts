@@ -17,7 +17,8 @@ export interface CachedPreview {
 const previewCache = new Map<string, CachedPreview>()
 
 interface BlurPreviewCacheKeyParams {
-  recordId: string
+  recordId: string | null
+  uploadId: string | null
   versionId: string | null
   strength: number
   focus: number | null
@@ -25,10 +26,18 @@ interface BlurPreviewCacheKeyParams {
 }
 
 /**
- * One resolved preview per source version, strength, focus and render side.
+ * One resolved preview per source version and render size.
  */
+function sourceKeyOf(params: BlurPreviewCacheKeyParams): string {
+  if (!isNil(params.uploadId)) {
+    return `upload:${params.uploadId}`
+  }
+
+  return `${params.recordId ?? ''}:${params.versionId ?? 'cover'}`
+}
+
 export function blurPreviewCacheKey(params: BlurPreviewCacheKeyParams): string {
-  const { recordId, versionId, strength, focus } = params
+  const { strength, focus } = params
   const maxSide = params.maxSide ?? BLUR_PREVIEW_MAX_SIDE_PX
   let focusKey = 'auto'
 
@@ -36,7 +45,7 @@ export function blurPreviewCacheKey(params: BlurPreviewCacheKeyParams): string {
     focusKey = String(focus)
   }
 
-  return `${recordId}:${versionId ?? 'cover'}:${String(strength)}:${focusKey}:${String(maxSide)}`
+  return `${sourceKeyOf(params)}:${String(strength)}:${focusKey}:${String(maxSide)}`
 }
 
 export function clearBlurPreviewCache(): void {
@@ -62,7 +71,8 @@ export function rememberPreview(key: string, preview: CachedPreview): void {
 }
 
 interface PreviewRequestParams {
-  recordId: string
+  recordId: string | null
+  uploadId: string | null
   versionId: string | null
   strength: number
   focus: number | null
@@ -70,13 +80,22 @@ interface PreviewRequestParams {
 }
 
 export function previewRequestOf(params: PreviewRequestParams): BlurPreviewRequest {
-  const { recordId, versionId, strength, focus, maxSide } = params
+  const { recordId, uploadId, versionId, strength, focus, maxSide } = params
 
   const request: BlurPreviewRequest = {
-    recordId,
-    versionId,
     strength,
     maxSide,
+  }
+
+  if (isNil(uploadId)) {
+    if (isNil(recordId)) {
+      throw new Error('Blur preview needs a record or an upload')
+    }
+
+    request.recordId = recordId
+    request.versionId = versionId
+  } else {
+    request.uploadId = uploadId
   }
 
   if (!isNil(focus)) {

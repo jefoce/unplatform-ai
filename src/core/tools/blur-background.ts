@@ -1,3 +1,4 @@
+import { isNil } from 'lodash-es'
 import { z } from 'zod'
 
 import { BLUR_PREVIEW_MAX_SIDE_PX } from '../constants'
@@ -16,8 +17,9 @@ export interface BlurBackgroundRequest {
 
 export const BlurPreviewRequestSchema = z
   .object({
-    recordId: z.uuid(),
-    versionId: z.uuid().nullable(),
+    recordId: z.uuid().optional(),
+    versionId: z.uuid().nullable().optional(),
+    uploadId: z.uuid().optional(),
     strength: BlurStrengthSchema,
     focus: BlurFocusSchema.optional(),
     maxSide: z
@@ -28,6 +30,12 @@ export const BlurPreviewRequestSchema = z
       .default(BLUR_PREVIEW_MAX_SIDE_PX),
   })
   .strict()
+  .refine(
+    (request) => {
+      return isNil(request.recordId) !== isNil(request.uploadId)
+    },
+    { message: 'Provide a record or an upload' },
+  )
 
 export type BlurPreviewRequest = z.infer<typeof BlurPreviewRequestSchema>
 

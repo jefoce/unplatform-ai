@@ -12,6 +12,8 @@ import { ToolBarOptions } from '@/features/generator/generate/ToolBarOptions'
 import { useToolModeStore } from '@/features/shared/tool-mode-store'
 import type { ToolSources } from '@/features/tools/use-tool-sources'
 
+import { modelDownloadStub } from './helpers/model-download-stub'
+
 const CLEAN_UP_ENTRY: ToolAvailabilityEntry = {
   role: 'clean_up',
   engine: 'builtin',
@@ -108,6 +110,7 @@ function renderCleanUpChips(inputs: null, source: ToolAvailabilityEntry = CLEAN_
       sourceSize: null,
       input: null,
       hasAlpha: false,
+      download: modelDownloadStub(),
       onInputsChange: () => {},
       onSourceChange: () => {},
     }),
@@ -146,7 +149,9 @@ describe('tool bar option chips', () => {
     expect(text.indexOf('NVDA')).toBeGreaterThan(-1)
     expect(text.indexOf('NVDA')).toBeLessThan(text.indexOf('SeedVR2 3B'))
   })
+})
 
+describe('tool bar option state', () => {
   it('renders and stores extra options declared by a custom engine', () => {
     const engine: ToolAvailabilityEntry = {
       ...CUSTOM_ENTRY,
@@ -176,6 +181,7 @@ describe('tool bar option chips', () => {
         sourceSize: null,
         input: null,
         hasAlpha: false,
+        download: modelDownloadStub(),
         onInputsChange: (next: unknown) => {
           changes.push(next)
         },

@@ -4,11 +4,13 @@ import { isNil } from 'lodash-es'
 
 import { messageOf } from '@/core/errors'
 import type { BlurPreviewRequest } from '@/core/tools/blur-background'
+import { missingModelIdsOf } from '@/core/tools/tool-types'
 import { previewBlur } from '@/lib/api/tools'
 
 import { blurPreviewCacheKey, previewRequestOf, readPreview } from './blur-preview-cache'
 import { commitPreview, type PreviewSnapshot } from './blur-preview-commit'
 import type { BlurPreviewState } from './blur-preview-state'
+import { missingModelBodyOf } from './open-missing-models'
 
 /**
  * One throttle window for a live drag. A frame starts at most once per window,
@@ -29,11 +31,18 @@ const BLUR_PREVIEW_VERSION_DEBOUNCE_MS = 300
 const MIN_PREVIEW_STEP = 1
 
 interface PreviewTarget {
-  recordId: string
+  recordId: string | null
+  uploadId: string | null
   versionId: string | null
   strength: number
   focus: number | null
   maxSide: number
+  attempt: number
+}
+
+interface PreviewFailure {
+  error: string
+  missingModelIds: string[]
 }
 
 interface LoadPreviewParams {
@@ -43,7 +52,7 @@ interface LoadPreviewParams {
   cacheKey: string
   isPublish: boolean
   onDone: (snapshot: PreviewSnapshot) => void
-  onFailed: (error: string) => void
+  onFailed: (failure: PreviewFailure) => void
 }
 
 async function loadPreview(params: LoadPreviewParams): Promise<void> {
@@ -62,7 +71,10 @@ async function loadPreview(params: LoadPreviewParams): Promise<void> {
       return
     }
 
-    onFailed(messageOf(error))
+    onFailed({
+      error: messageOf(error),
+      missingModelIds: missingModelIdsOf(missingModelBodyOf(error)),
+    })
   }
 }
 
@@ -84,8 +96,10 @@ function focusGap(next: number | null, previous: number | null): number {
 function isSameSource(next: PreviewTarget, previous: PreviewTarget): boolean {
   return (
     next.recordId === previous.recordId &&
+    next.uploadId === previous.uploadId &&
     next.versionId === previous.versionId &&
-    next.maxSide === previous.maxSide
+    next.maxSide === previous.maxSide &&
+    next.attempt === previous.attempt
   )
 }
 
@@ -238,7 +252,7 @@ class BlurPreviewRenderer implements PreviewRenderer {
 
     const handleDone = (snapshot: PreviewSnapshot): void => {
       this.deps.setState(() => {
-        return { ...snapshot, isRunning: false, error: null }
+        return { ...snapshot, isRunning: false, error: null, missingModelIds: [] }
       })
     }
 
@@ -265,22 +279,38 @@ class BlurPreviewRenderer implements PreviewRenderer {
 
     this.controller = controller
 
-    const handleFailed = (error: string): void => {
+    const handleFailed = (failure: PreviewFailure): void => {
+      const { error, missingModelIds } = failure
+
       this.deps.setState((previous) => {
         if (this.deps.isKeepPrevious()) {
-          return { ...previous, isRunning: false, error }
+          return { ...previous, isRunning: false, error, missingModelIds }
         }
 
-        return { image: null, depth: null, focusDepth: null, isRunning: false, error }
+        return {
+          image: null,
+          depth: null,
+          focusDepth: null,
+          isRunning: false,
+          error,
+          missingModelIds,
+        }
       })
     }
 
     this.deps.setState((previous) => {
       if (this.deps.isKeepPrevious()) {
-        return { ...previous, isRunning: true, error: null }
+        return { ...previous, isRunning: true, error: null, missingModelIds: [] }
       }
 
-      return { image: null, depth: null, focusDepth: null, isRunning: true, error: null }
+      return {
+        image: null,
+        depth: null,
+        focusDepth: null,
+        isRunning: true,
+        error: null,
+        missingModelIds: [],
+      }
     })
 
     void loadPreview({
