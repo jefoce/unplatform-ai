@@ -11,7 +11,7 @@ import {
   MAX_IDS,
 } from '@/core/constants'
 import { countActive, paginate, sortRecords } from '@/core/feed/history-filters'
-import { type GenerationRecord,GENERATOR_TABS } from '@/core/schemas/generation-record'
+import { type GenerationRecord, GENERATOR_TABS } from '@/core/schemas/generation-record'
 import { type ImageRecord, isImageActive } from '@/core/schemas/image-record'
 import {
   AUDIO_FILTERS,
