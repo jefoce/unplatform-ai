@@ -198,29 +198,6 @@ export async function discardAttachedImage(generationId: string): Promise<void> 
  * Active or unconfirmed tool children are cancelled and awaited first.
  */
 export async function deleteImage(id: string): Promise<DeleteImageResult> {
-  const initial = await getImage(id)
-
-  if (!initial) {
-    return 'not_found'
-  }
-
-  if (isImageActive(initial)) {
-    return 'active'
-  }
-
-  await assertNoPendingJobUsesRecord({ recordId: id })
-
-  const attached = await attachedImagesOf(id)
-
-  const recordIds = [
-    id,
-    ...attached.map((child) => {
-      return child.id
-    }),
-  ]
-
-  await cancelToolsForRecords({ recordIds })
-
   return withLock(id, async () => {
     const record = await getImage(id)
 
@@ -232,6 +209,18 @@ export async function deleteImage(id: string): Promise<DeleteImageResult> {
       return 'active'
     }
 
+    await assertNoPendingJobUsesRecord({ recordId: id })
+
+    const attached = await attachedImagesOf(id)
+
+    const recordIds = [
+      id,
+      ...attached.map((child) => {
+        return child.id
+      }),
+    ]
+
+    await cancelToolsForRecords({ recordIds })
     await assertNoPendingJobUsesRecord({ recordId: id })
 
     const currentAttached = await attachedImagesOf(id)
