@@ -1,9 +1,7 @@
 [
   "dev/remote/[...key]/route.ts",
-  "edits/[record-id]/cover/route.ts",
   "edits/[record-id]/route.ts",
   "edits/[record-id]/versions/[version-id]/alpha/route.ts",
-  "edits/[record-id]/versions/[version-id]/route.ts",
   "folders/[id]/files/route.ts",
   "folders/[id]/route.ts",
   "folders/route.ts",
