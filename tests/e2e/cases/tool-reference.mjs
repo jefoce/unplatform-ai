@@ -250,27 +250,28 @@ async function readToolInput(driver, panel) {
   return input
 }
 
-async function captureAtDpr2(context, name, isToastShot = false) {
+async function setDeviceScale(context, scale) {
   const { driver, width, height } = context
 
-  await driver.send('Emulation.setDeviceMetricsOverride', {
-    width,
-    height,
-    deviceScaleFactor: 2,
-    mobile: false,
-  })
-  await driver.waitFor(`window.devicePixelRatio === 2`, DPR_WAIT_MS, 'the DPR 2 viewport')
+  await driver.setViewport(width, height, scale)
+  await driver.waitFor(
+    `window.devicePixelRatio === ${String(scale)}`,
+    DPR_WAIT_MS,
+    `the DPR ${String(scale)} viewport`,
+  )
+}
 
-  if (!isToastShot) {
-    await waitForToastsToClear(driver)
-  }
+async function captureAtDpr2(context, name) {
+  const { driver } = context
+
+  await setDeviceScale(context, 2)
+  await waitForToastsToClear(driver)
 
   const shot = await driver.captureScreenshot(name)
 
   console.log(`# screenshot ${shot}`)
 
-  await driver.setViewport(width, height)
-  await driver.waitFor(`window.devicePixelRatio === 1`, DPR_WAIT_MS, 'the DPR 1 viewport')
+  await setDeviceScale(context, 1)
 }
 
 async function selectV3(driver) {
@@ -527,17 +528,54 @@ async function videoReferenceCase(context) {
     await gotoTab(driver, 'Video')
     await openVideoViewerAtV3(driver, stack)
     await quietTabSwitch(driver, 'image')
+    await setDeviceScale(context, 2)
     await waitForToastsToClear(driver)
     await mouseClickText(driver, 'Reference', '[role="dialog"]')
     await driver.waitFor(
       `(() => {
-        const toast = document.querySelector('[data-sonner-toaster] [data-sonner-toast]')
-        return toast !== null && toast.innerText.includes('This tool takes images')
+        const toast = [...document.querySelectorAll('[data-sonner-toaster] [data-sonner-toast]')].find(
+          (node) => {
+            return node.innerText.includes('This tool takes images')
+          },
+        )
+        if (toast === undefined) return false
+        if (toast.getAttribute('data-removed') === 'true') return false
+        const rect = toast.getBoundingClientRect()
+        return getComputedStyle(toast).opacity === '1' && rect.width > 0 && rect.height > 0
       })()`,
       WAIT_MS,
-      'the image tool rejection toast',
+      'the image tool rejection toast to be visible',
     )
-    await captureAtDpr2(context, 'tool-video-reference-reject', true)
+    const shot = await driver.captureScreenshot('tool-video-reference-reject')
+
+    console.log(`# screenshot ${shot}`)
+
+    await setDeviceScale(context, 1)
+    await waitForToastsToClear(driver)
+    await driver.waitFor(
+      `window.__e2e.exists('[role="dialog"]')`,
+      WAIT_MS,
+      'the video viewer to stay open after rejection',
+    )
+    await driver.waitFor(
+      `document.querySelector('[data-video-tool-mode] [data-tool-bar-input] [aria-label^="Version 3"]') !== null`,
+      WAIT_MS,
+      'the V3 video tool input to stay selected after rejection',
+    )
+    await driver.waitFor(
+      `(() => {
+        const bar = document.querySelector('[data-image-prompt-bar][data-tool-mode="upscale"]')
+        if (bar === null) return false
+        const input = bar.querySelector('[data-tool-bar-input]')
+        return (
+          input !== null &&
+          input.innerText.includes('Add one image') &&
+          bar.querySelector('[aria-label^="Version "]') === null
+        )
+      })()`,
+      WAIT_MS,
+      'the image tool input to stay empty after rejection',
+    )
   } finally {
     await driver.send('Emulation.clearDeviceMetricsOverride').catch(() => null)
 
