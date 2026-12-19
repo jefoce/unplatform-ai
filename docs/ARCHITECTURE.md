@@ -103,6 +103,13 @@ Feature allow-lists come from `docs/feature-graph.json`, which mirrors the table
 - `jobs-no-services`: jobs never import services.
 - `routes-call-services`: routes call services and root helpers, not server sublayers. Existing exceptions live in `docs/route-service-allowlist.json` as paths relative to `src/app/api`. They predate the rule and Phase C step 1 moves ownership to services, so the list can only shrink.
 
+### Lint and test exemptions
+
+- `src/server/tools/**/*.mjs` is exempt from the `server-only` import check. Those engine worker modules are copied into `engines/` and run in a child process or worker thread without the Next server runtime. Every other `.ts` and `.mjs` module under `src/server` imports `server-only` at the top. `tests/server-only.test.ts` scans both extensions and tests the exemption pattern with fixtures. Pure helpers under `src/server/tools` that the main server may load are listed in `PARENT_SHARED` in `tests/onnx-child-only.test.ts` and must not reach `onnxruntime-node`.
+- `tests/**` keeps three lint exemptions in `eslint.config.mjs`: `@typescript-eslint/max-params`, `@typescript-eslint/no-floating-promises` and `no-restricted-syntax`. Test fixtures take arbitrary argument lists, start promises whose rejection is asserted later and use raw syntax that app rules forbid. App code rules are not relaxed.
+- The `@next/next/no-img-element` override is scoped to the media components named in `eslint.config.mjs` that render server-sized `/api/thumbs` and `/api/media` sources. Other components keep the rule, and `next/image` stays forbidden.
+- `tests/eslint-disable-budget.test.ts` counts inline disable directives across `src`, `tests`, `scripts` and `eslint-rules`. The cap is 94 and can only shrink.
+
 ## 3. Data model
 
 All records are JSON on disk. Names are uuid based: `<uuid>.json`, `<uuid>.mp4`, `<uuid>.preview.png`.
