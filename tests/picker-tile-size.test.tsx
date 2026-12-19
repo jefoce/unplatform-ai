@@ -138,4 +138,30 @@ describe('picker tile sizes', () => {
 
     expect(gridOf(uploads.container).className).toBe(PICKER_GRID_CLASSES)
   })
+
+  it('keeps the uploading tiles instead of showing the empty uploads label', () => {
+    const file = new File(['upload'], 'slow.png', { type: 'image/png' })
+
+    render(
+      <UploadsGrid
+        items={[]}
+        uploading={[{ id: 'uploading-1', file, progress: 40 }]}
+        isLoading={false}
+        canChooseFiles={false}
+        kinds={['image']}
+        max={1}
+        actions={{}}
+        isSelected={() => {
+          return false
+        }}
+        disabledReason={noReason}
+        onUploaded={vi.fn()}
+        onSelect={vi.fn()}
+        onDelete={vi.fn()}
+      />,
+    )
+
+    expect(screen.queryByText('No uploads yet')).toBeNull()
+    expect(screen.getByText('slow.png')).toBeTruthy()
+  })
 })

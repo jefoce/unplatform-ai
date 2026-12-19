@@ -92,6 +92,53 @@ async function pickerTileCase(context) {
   await resetLocal(driver, [STORAGE_KEYS.videoDraft])
   await openReferencePicker(driver)
 
+  const addFolderFit = await driver.evaluate(`(() => {
+    const button = window.__e2e.all('button').find((node) => node.innerText.trim() === 'Add folder')
+    if (!(button instanceof HTMLElement)) return null
+    const bar = button.parentElement
+    if (!(bar instanceof HTMLElement)) return null
+    const rect = button.getBoundingClientRect()
+    const barRect = bar.getBoundingClientRect()
+    const range = document.createRange()
+    range.selectNodeContents(button)
+    const text = range.getBoundingClientRect()
+    return {
+      left: rect.left,
+      right: rect.right,
+      top: rect.top,
+      bottom: rect.bottom,
+      barLeft: barRect.left,
+      barRight: barRect.right,
+      barTop: barRect.top,
+      barBottom: barRect.bottom,
+      textLeft: text.left,
+      textRight: text.right,
+      scrollWidth: button.scrollWidth,
+      clientWidth: button.clientWidth,
+    }
+  })()`)
+
+  if (addFolderFit === null) {
+    throw new Error('The Add folder button is missing')
+  }
+
+  if (
+    addFolderFit.left < addFolderFit.barLeft - 0.5 ||
+    addFolderFit.right > addFolderFit.barRight + 0.5 ||
+    addFolderFit.top < addFolderFit.barTop - 0.5 ||
+    addFolderFit.bottom > addFolderFit.barBottom + 0.5
+  ) {
+    throw new Error(`The Add folder button leaves the tab bar: ${JSON.stringify(addFolderFit)}`)
+  }
+
+  if (
+    addFolderFit.textLeft < addFolderFit.left - 0.5 ||
+    addFolderFit.textRight > addFolderFit.right + 0.5 ||
+    addFolderFit.scrollWidth > addFolderFit.clientWidth + 1
+  ) {
+    throw new Error(`The Add folder text is clipped: ${JSON.stringify(addFolderFit)}`)
+  }
+
   for (const name of ['picker.png', 'picker.mp4', 'picker.mp3']) {
     await driver.waitFor(
       `window.__e2e.exists(${JSON.stringify(`[aria-label="Preview ${name}"]`)})`,
@@ -197,6 +244,15 @@ async function uploadProgressCase(context) {
       10_000,
       'the uploading label',
     )
+    const uploadState = await driver.evaluate(`({
+      hasEmptyLabel: document.body.innerText.includes('No uploads yet'),
+      hasUploadingTile: window.__e2e.all('button').some((node) => node.innerText.trim().startsWith('Uploading ')),
+    })`)
+
+    if (uploadState.hasEmptyLabel || !uploadState.hasUploadingTile) {
+      throw new Error(`The uploading grid state is wrong: ${JSON.stringify(uploadState)}`)
+    }
+
     await captureDpr2({ driver, width, height, name: `upload-progress-${String(width)}` })
   } finally {
     await driver.send('Network.emulateNetworkConditions', {

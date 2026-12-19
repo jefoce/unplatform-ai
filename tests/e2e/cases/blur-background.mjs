@@ -287,6 +287,14 @@ async function blurFocusCase(context) {
       throw new Error(`The Focus row did not reset to Auto: ${String(focusLabel)}`)
     }
 
+    const hasAutoButton = await driver.evaluate(
+      `window.__e2e.exists('[data-blur-panel] [data-blur-auto]')`,
+    )
+
+    if (hasAutoButton) {
+      throw new Error('The Auto button is still rendered while Auto is active')
+    }
+
     const focusReset = await sliderValue(driver, 'Focus')
 
     if (focusReset !== '50') {

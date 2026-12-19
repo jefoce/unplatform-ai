@@ -990,6 +990,47 @@ async function linkFolderFileCase(context) {
       10_000,
       'the folder tile to stay selected',
     )
+    const filenameFit = await driver.evaluate(`(() => {
+      const select = document.querySelector('[aria-label="Select sample.png"]')
+      const tile = select?.parentElement
+      if (!(tile instanceof HTMLElement)) return null
+      const spans = [...tile.querySelectorAll('span')]
+      const badge = spans.find((node) => node.className.includes('bg-accent'))
+      const name = spans.find((node) => node.innerText.trim() === 'sample.png')
+      if (badge === undefined || name === undefined) return null
+      const badgeRect = badge.getBoundingClientRect()
+      const nameRect = name.getBoundingClientRect()
+      const range = document.createRange()
+      range.selectNodeContents(name)
+      const textRect = range.getBoundingClientRect()
+      return {
+        badgeLeft: badgeRect.left,
+        badgeRight: badgeRect.right,
+        badgeTop: badgeRect.top,
+        badgeBottom: badgeRect.bottom,
+        textLeft: textRect.left,
+        textRight: textRect.right,
+        textTop: textRect.top,
+        textBottom: textRect.bottom,
+        nameLeft: nameRect.left,
+        nameRight: nameRect.right,
+      }
+    })()`)
+
+    if (filenameFit === null) {
+      throw new Error('The selected folder filename has no selection badge')
+    }
+
+    const isOverlap =
+      filenameFit.textLeft < filenameFit.badgeRight - 0.5 &&
+      filenameFit.textRight > filenameFit.badgeLeft + 0.5 &&
+      filenameFit.textTop < filenameFit.badgeBottom - 0.5 &&
+      filenameFit.textBottom > filenameFit.badgeTop + 0.5
+
+    if (isOverlap) {
+      throw new Error(`The selection badge covers the filename: ${JSON.stringify(filenameFit)}`)
+    }
+
     await captureDpr2({
       driver,
       width,

@@ -119,6 +119,28 @@ describe('PickerTabs', () => {
 
     expect(handleTabChange).toHaveBeenCalledWith('image-generations')
   })
+
+  it('keeps the Add folder button outside the scrolling tab row', () => {
+    render(
+      <PickerTabs
+        tabs={pickerTabList(request('image'))}
+        folders={[]}
+        activeTab="uploads"
+        canAddFolder
+        onTabChange={vi.fn()}
+        onAddFolder={vi.fn()}
+        onDisconnectFolder={vi.fn()}
+        onClose={vi.fn()}
+      />,
+    )
+
+    const scroll = screen.getByRole('button', { name: 'Uploads' }).parentElement
+    const addFolder = screen.getByRole('button', { name: /Add folder/ })
+
+    expect(scroll?.className).toContain('min-w-0')
+    expect(scroll?.contains(addFolder)).toBe(false)
+    expect(addFolder.parentElement).toBe(scroll?.parentElement)
+  })
 })
 
 describe('GenerationTile', () => {
