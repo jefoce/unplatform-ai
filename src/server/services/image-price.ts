@@ -24,13 +24,13 @@ import type { ImageGenerationInput, ImageRecord } from '@/core/schemas/image-rec
 
 import { isMockMode } from '../config/mock-mode'
 import { HttpError } from '../errors'
-import { resolveRunPricing } from '../pricing/endpoints'
 import { type LivePricing, loadLivePricing } from '../pricing/live'
 import { getEndpoint } from '../providers/custom/endpoint-source'
 import { resolveCustomRunPrice } from '../providers/custom/pricing'
 import { listImages } from '../repos/images'
 import type { ImagePrice } from './image-price-types'
 import { unknownLinePrice } from './image-price-unpriced'
+import { resolveRunPricing } from './run-pricing'
 
 interface ImagePriceParams {
   preset: ImagePreset

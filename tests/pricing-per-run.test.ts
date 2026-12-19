@@ -210,7 +210,7 @@ describe('endpoint override', () => {
   it('uses the model price in model mode', async () => {
     await writeEndpoints('model', 9)
 
-    const { resolveRunPricing } = await import('../src/server/pricing/endpoints')
+    const { resolveRunPricing } = await import('@/server/services/run-pricing')
 
     const pricing = await resolveRunPricing({
       presetId: 'custom.ep-1.wf.model',
@@ -224,7 +224,7 @@ describe('endpoint override', () => {
   it('hides the price in free mode', async () => {
     await writeEndpoints('free', 9)
 
-    const { resolveRunPricing } = await import('../src/server/pricing/endpoints')
+    const { resolveRunPricing } = await import('@/server/services/run-pricing')
 
     const pricing = await resolveRunPricing({
       presetId: 'custom.ep-1.wf.model',
@@ -238,7 +238,7 @@ describe('endpoint override', () => {
   it('prefers the perRun override over the model price', async () => {
     await writeEndpoints('perRun', 2)
 
-    const { resolveRunPricing } = await import('../src/server/pricing/endpoints')
+    const { resolveRunPricing } = await import('@/server/services/run-pricing')
 
     const pricing = await resolveRunPricing({
       presetId: 'custom.ep-1.wf.model',
@@ -256,7 +256,7 @@ describe('endpoint override', () => {
   it('scales a perSecond override by billed seconds', async () => {
     await writeEndpoints('perSecond', 0.25)
 
-    const { resolveRunPricing } = await import('../src/server/pricing/endpoints')
+    const { resolveRunPricing } = await import('@/server/services/run-pricing')
 
     const pricing = await resolveRunPricing({
       presetId: 'custom.ep-1.wf.model',
@@ -268,7 +268,7 @@ describe('endpoint override', () => {
   })
 
   it('keeps the model price when the endpoint file or endpoint is missing', async () => {
-    const { resolveRunPricing } = await import('../src/server/pricing/endpoints')
+    const { resolveRunPricing } = await import('@/server/services/run-pricing')
 
     const missingFile = await resolveRunPricing({
       presetId: 'custom.ep-1.wf.model',
@@ -291,7 +291,7 @@ describe('endpoint override', () => {
   it('leaves other formulas untouched', async () => {
     await writeEndpoints('free', 0)
 
-    const { resolveRunPricing } = await import('../src/server/pricing/endpoints')
+    const { resolveRunPricing } = await import('@/server/services/run-pricing')
     const perSecond: PricingConfig = { formula: 'perSecond', skuRules: [], fallback: { x: 1 } }
 
     const pricing = await resolveRunPricing({

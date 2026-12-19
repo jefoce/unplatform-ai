@@ -23,13 +23,13 @@ import { type PriceInput, validateInput, validateSettings } from '@/core/validat
 
 import { findVideoPresetAny, getModelCatalog } from '../catalog/model-catalog'
 import { ValidationError } from '../errors'
-import { resolveRunPricing } from '../pricing/endpoints'
 import { type LivePricing, loadLivePricing } from '../pricing/live'
 import { getVideoProvider } from '../providers/registry'
 import { getActiveCount, listGenerations } from '../repos/generations'
 import { getObjectStore } from '../storage/registry'
 import { loadUploads } from '../uploads/uploads'
 import { videoEstimateResult } from './estimate-result'
+import { resolveRunPricing } from './run-pricing'
 
 export interface GenerationDraft {
   preset: VideoPreset
