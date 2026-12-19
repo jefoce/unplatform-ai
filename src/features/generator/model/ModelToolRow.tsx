@@ -1,13 +1,10 @@
 'use client'
 
-import { cn } from '@/lib/cn'
-
 import { iconFor } from './icon-for'
-import { MODEL_ROW_CLASSES, modelRowStateClasses } from './model-row-classes'
+import { MODEL_TOOL_TITLE_CLASSES } from './model-row-classes'
 import type { ModelRowProps } from './model-row-props'
 import { ModelDescription } from './ModelDescription'
-import { ModelRowCheck } from './ModelRowCheck'
-import { ModelRowIcon } from './ModelRowIcon'
+import { ModelRowFrame } from './ModelRowFrame'
 import type { PickerRow } from './picker-groups'
 
 interface ModelToolRowProps extends ModelRowProps {
@@ -21,29 +18,23 @@ interface ModelToolRowProps extends ModelRowProps {
 export function ModelToolRow(props: ModelToolRowProps) {
   const { model, selected: isSelected } = props
 
-  const handleSelect = (): void => {
-    props.onSelect(model.id)
-  }
-
   return (
-    <button
-      type="button"
-      data-demo-model={model.id}
-      data-tool-picker-row={model.toolKind}
-      onClick={handleSelect}
-      aria-pressed={isSelected}
-      className={cn(MODEL_ROW_CLASSES, modelRowStateClasses(isSelected, false))}
+    <ModelRowFrame
+      modelId={model.id}
+      toolKind={model.toolKind}
+      isSelected={isSelected}
+      isBlocked={false}
+      hasBlockedOpacity={false}
+      describedBy={undefined}
+      buttonTitle={undefined}
+      headerAlign="center"
+      icon={iconFor(model)}
+      title={<span className={MODEL_TOOL_TITLE_CLASSES}>{model.title}</span>}
+      headerExtra={null}
+      price={null}
+      onSelect={props.onSelect}
     >
-      <ModelRowIcon>{iconFor(model)}</ModelRowIcon>
-      <span className="min-w-0 flex-1">
-        <span className="flex w-full items-center gap-2">
-          <span className="min-w-0 truncate text-sm font-medium whitespace-nowrap">
-            {model.title}
-          </span>
-        </span>
-        <ModelDescription description={model.description} />
-      </span>
-      <ModelRowCheck isSelected={isSelected} />
-    </button>
+      <ModelDescription description={model.description} />
+    </ModelRowFrame>
   )
 }

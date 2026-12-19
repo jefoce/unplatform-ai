@@ -2,6 +2,8 @@
 
 import { Tooltip } from '@/ui/Tooltip'
 
+import { MODEL_REASON_CLASSES } from './model-row-classes'
+
 interface ModelReasonLineProps {
   id: string
   reason: string
@@ -18,7 +20,7 @@ export function ModelReasonLine(props: ModelReasonLineProps) {
 
   if (!NODE_CLASS_MISSING.test(reason)) {
     return (
-      <span id={id} className="mt-1 block text-xs text-fg-2">
+      <span id={id} className={MODEL_REASON_CLASSES}>
         {reason}
       </span>
     )
@@ -26,7 +28,7 @@ export function ModelReasonLine(props: ModelReasonLineProps) {
 
   return (
     <Tooltip content={reason}>
-      <span id={id} tabIndex={0} className="mt-1 block text-xs text-fg-2">
+      <span id={id} tabIndex={0} className={MODEL_REASON_CLASSES}>
         Update the Unplatform AI node pack in ComfyUI
       </span>
     </Tooltip>
