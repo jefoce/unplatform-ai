@@ -1,6 +1,5 @@
 'use client'
 
-import { useState } from 'react'
 import { isNil } from 'lodash-es'
 
 import { editDeleteRules, removeEditVersion } from '@/core/edits/version-delete'
@@ -10,6 +9,7 @@ import type { EditStack, EditVersion } from '@/core/schemas/edit-stack'
 import { useHistoryVersionStore, viewedVersionIdOf } from '@/features/shared/history-version-store'
 import { isMaskEditVersion } from '@/lib/mask-version-edit'
 
+import { confirmDeleteAction } from '../actions/confirm-delete'
 import { deleteVersion, detachVersion, setCover } from '../actions/edit-version-actions'
 
 interface EditStripActionsParams {
@@ -20,21 +20,13 @@ interface EditStripActionsParams {
 }
 
 interface EditStripActions {
-  pendingDelete: EditVersion | null
-  deleteDescription: string
   handleOpen: (versionId: string) => void
   handleSetCover: (version: EditVersion) => Promise<void>
   handleDelete: (version: EditVersion) => void
   handleDetach: (version: EditVersion) => Promise<void>
-  handleConfirmDelete: () => Promise<void>
-  handleDeleteOpenChange: (isOpen: boolean) => void
 }
 
-function deleteDescriptionOf(stack: EditStack | null, version: EditVersion | null): string {
-  if (isNil(stack) || isNil(version)) {
-    return 'This version has branches. Deleting it moves them to its parent.'
-  }
-
+function deleteDescriptionOf(stack: EditStack, version: EditVersion): string {
   if (version.hidden === true) {
     return 'This removes only the raw model output.'
   }
@@ -47,11 +39,10 @@ function deleteDescriptionOf(stack: EditStack | null, version: EditVersion | nul
 }
 
 /**
- * Actions for one version strip, including the delete confirmation state.
+ * Actions for one version strip, including the delete confirmation.
  */
 export function useEditStripActions(params: EditStripActionsParams): EditStripActions {
   const { recordId, recordKind, stack, mutate } = params
-  const [pendingDelete, setPendingDelete] = useState<EditVersion | null>(null)
 
   const handleOpen = (versionId: string) => {
     useHistoryVersionStore.getState().openVersion({ recordId, versionId })
@@ -106,7 +97,17 @@ export function useEditStripActions(params: EditStripActionsParams): EditStripAc
       return
     }
 
-    setPendingDelete(version)
+    const hasChildren = rules.childCount > 0
+
+    void confirmDeleteAction({
+      label: 'Delete version',
+      title: 'Delete version?',
+      description: deleteDescriptionOf(stack, version),
+      successMessage: null,
+      onConfirm: async () => {
+        await removeVersion(version, hasChildren)
+      },
+    })
   }
 
   const handleDetach = async (version: EditVersion) => {
@@ -117,33 +118,10 @@ export function useEditStripActions(params: EditStripActionsParams): EditStripAc
     }
   }
 
-  const handleConfirmDelete = async () => {
-    if (isNil(pendingDelete) || isNil(stack)) {
-      return
-    }
-
-    const hasChildren = editDeleteRules(stack, pendingDelete.id).childCount > 0
-
-    await removeVersion(pendingDelete, hasChildren)
-    setPendingDelete(null)
-  }
-
-  const handleDeleteOpenChange = (isOpen: boolean) => {
-    if (!isOpen) {
-      setPendingDelete(null)
-    }
-  }
-
-  const deleteDescription = deleteDescriptionOf(stack, pendingDelete)
-
   return {
-    pendingDelete,
-    deleteDescription,
     handleOpen,
     handleSetCover,
     handleDelete,
     handleDetach,
-    handleConfirmDelete,
-    handleDeleteOpenChange,
   }
 }

@@ -22,7 +22,6 @@ import { useStoppedToolRuns } from '@/features/tools/use-stopped-tool-runs'
 import { toastError } from '@/lib/notify'
 import { useHoverPreview } from '@/lib/use-hover-preview'
 
-import { DeleteConfirm } from '../actions/DeleteConfirm'
 import { cancelImageGrace } from '../actions/image-actions'
 import { EditStripList } from './EditStripList'
 import { EditStripPending } from './EditStripPending'
@@ -257,15 +256,6 @@ export function VersionList(props: VersionListProps) {
         onSetCover={actions.handleSetCover}
         onDelete={actions.handleDelete}
         onCancelRun={handleCancelRun}
-      />
-      <DeleteConfirm
-        open={!isNil(actions.pendingDelete)}
-        onOpenChange={actions.handleDeleteOpenChange}
-        label="Delete version"
-        title="Delete version?"
-        description={actions.deleteDescription}
-        successMessage={null}
-        onConfirm={actions.handleConfirmDelete}
       />
     </div>
   )

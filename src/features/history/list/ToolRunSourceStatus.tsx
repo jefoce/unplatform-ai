@@ -1,6 +1,6 @@
 'use client'
 
-import { type ReactNode, useState } from 'react'
+import { type ReactNode } from 'react'
 import { isNil } from 'lodash-es'
 
 import { isRunActive } from '@/core/tools/tool-types'
@@ -10,7 +10,7 @@ import { cn } from '@/lib/cn'
 import type { HistoryItem } from '@/lib/feed/output-items'
 import { RetryImage } from '@/ui/RetryImage'
 
-import { RegenerateDialog } from '../actions/RegenerateDialog'
+import { confirmRegenerateAction } from '../actions/confirm-regenerate'
 import { ActiveRunPill } from '../status/ActiveRunPill'
 import { toolPlaceholderStatusView } from '../status/status-view'
 import { StatusOverlay } from '../status/StatusOverlay'
@@ -27,7 +27,6 @@ interface ToolRunSourceStatusProps {
  */
 export function ToolRunSourceStatus(props: ToolRunSourceStatusProps): ReactNode {
   const { item, toolRunId, radius } = props
-  const [isConfirmOpen, setIsConfirmOpen] = useState(false)
   const fallback = <div className={cn('size-full rounded-[inherit] bg-surface', radius)} />
 
   const run = toolRunById(toolRunId)
@@ -42,6 +41,12 @@ export function ToolRunSourceStatus(props: ToolRunSourceStatusProps): ReactNode 
     estimatedUsd: run.estimatedUsd,
   })
 
+  const handleConfirmRetry = () => {
+    retryToolRun(run.id)
+
+    return Promise.resolve()
+  }
+
   const handleRetry = (): void => {
     if (isNil(confirmDescription)) {
       retryToolRun(run.id)
@@ -49,44 +54,28 @@ export function ToolRunSourceStatus(props: ToolRunSourceStatusProps): ReactNode 
       return
     }
 
-    setIsConfirmOpen(true)
-  }
-
-  const handleConfirmRetry = async (): Promise<void> => {
-    retryToolRun(run.id)
-    setIsConfirmOpen(false)
+    void confirmRegenerateAction({
+      description: confirmDescription,
+      onConfirm: handleConfirmRetry,
+    })
   }
 
   const view = toolPlaceholderStatusView({ run, label: item.modelTitle, onRetry: handleRetry })
   const isFailed = run.isFailed || run.isInterrupted
 
   return (
-    <>
-      <div data-tool-placeholder={run.id} className={cn('relative size-full', radius)}>
-        {isFailed && <StatusOverlay view={view} fill className={radius} />}
-        {!isFailed && (
-          <>
-            <RetryImage
-              src={item.thumbSrc}
-              alt=""
-              className={cn('size-full object-cover', radius)}
-            />
-            {isRunActive(run.status) && (
-              <div className="absolute bottom-2 left-2 z-20">
-                <ActiveRunPill view={view} isLabelVisible />
-              </div>
-            )}
-          </>
-        )}
-      </div>
-      {!isNil(confirmDescription) && (
-        <RegenerateDialog
-          open={isConfirmOpen}
-          onOpenChange={setIsConfirmOpen}
-          description={confirmDescription}
-          onConfirm={handleConfirmRetry}
-        />
+    <div data-tool-placeholder={run.id} className={cn('relative size-full', radius)}>
+      {isFailed && <StatusOverlay view={view} fill className={radius} />}
+      {!isFailed && (
+        <>
+          <RetryImage src={item.thumbSrc} alt="" className={cn('size-full object-cover', radius)} />
+          {isRunActive(run.status) && (
+            <div className="absolute bottom-2 left-2 z-20">
+              <ActiveRunPill view={view} isLabelVisible />
+            </div>
+          )}
+        </>
       )}
-    </>
+    </div>
   )
 }

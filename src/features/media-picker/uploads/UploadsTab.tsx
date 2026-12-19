@@ -13,7 +13,6 @@ import { useLatest } from '@/lib/use-latest'
 
 import { closeMediaPicker, type PickerMode } from '../picker/store'
 import { selectionNumbers } from '../tiles/selection-order'
-import { DeleteUploadDialog } from './DeleteUploadDialog'
 import type { UploadProgressItem } from './UploadProgressTile'
 import { UploadsGrid } from './UploadsGrid'
 import { useDeleteUpload } from './use-delete-upload'
@@ -210,14 +209,6 @@ export function UploadsTab(props: UploadsTabProps) {
         onDismiss={props.onDismiss}
         onSelect={handleSelect}
         onDelete={deletion.handleDeleteRequest}
-      />
-
-      <DeleteUploadDialog
-        isOpen={!isNil(deletion.pending)}
-        isDeleting={deletion.isDeleting}
-        onOpenChange={deletion.handlePendingOpenChange}
-        onCancel={deletion.handleCancelDelete}
-        onConfirm={deletion.handleConfirmDelete}
       />
     </div>
   )

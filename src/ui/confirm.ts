@@ -8,11 +8,13 @@ import type { ConfirmActionOptions } from './confirm-types'
 import { ConfirmDialog } from './ConfirmDialog'
 
 interface PendingConfirm {
+  id: number
   options: ConfirmActionOptions
   resolve: (value: boolean) => void
 }
 
 const pending: PendingConfirm[] = []
+let nextId = 1
 let root: Root | null = null
 
 function getRoot(): Root {
@@ -32,14 +34,23 @@ function renderHost(): void {
   const current = pending[0] ?? null
 
   getRoot().render(
-    createElement(ConfirmDialog, { options: current?.options ?? null, onResolve: settle }),
+    createElement(ConfirmDialog, {
+      key: current?.id ?? 0,
+      options: current?.options ?? null,
+      onResolve: (isConfirmed: boolean) => {
+        settle(current, isConfirmed)
+      },
+    }),
   )
 }
 
-function settle(isConfirmed: boolean): void {
-  const current = pending.shift()
+function settle(request: PendingConfirm | null, isConfirmed: boolean): void {
+  if (isNil(request) || pending[0] !== request) {
+    return
+  }
 
-  current?.resolve(isConfirmed)
+  pending.shift()
+  request.resolve(isConfirmed)
   renderHost()
 }
 
@@ -49,7 +60,8 @@ function settle(isConfirmed: boolean): void {
  */
 export function confirmAction(options: ConfirmActionOptions): Promise<boolean> {
   return new Promise((resolve) => {
-    pending.push({ options, resolve })
+    pending.push({ id: nextId, options, resolve })
+    nextId += 1
     renderHost()
   })
 }
