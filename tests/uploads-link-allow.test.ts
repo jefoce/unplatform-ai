@@ -23,7 +23,7 @@ const deps = vi.hoisted(() => {
   }
 })
 
-vi.mock('@/server/services/uploads', () => {
+vi.mock('@/server/uploads/uploads', () => {
   return {
     createGenerationLinkUpload: vi.fn(),
     createLinkUpload: deps.createLinkUpload,

@@ -370,7 +370,7 @@ export const globs = [
   'src/features/models/**',
   'src/features/tools/**',
   'src/server/models/**',
-  'src/server/services/tool-availability.ts',
+  'src/server/catalog/tool-availability.ts',
 ]
 
 export const modelsCases = [

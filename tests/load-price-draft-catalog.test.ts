@@ -2,8 +2,8 @@ import { describe, expect, it, vi } from 'vitest'
 
 import { getPreset } from '@/core/presets'
 import type { PriceInput } from '@/core/validation/video'
+import type * as ModelCatalogModule from '@/server/catalog/model-catalog'
 import { loadPriceDraft } from '@/server/services/estimate-generation'
-import type * as ModelCatalogModule from '@/server/services/model-catalog'
 
 const mocks = vi.hoisted(() => {
   return {
@@ -13,7 +13,7 @@ const mocks = vi.hoisted(() => {
   }
 })
 
-vi.mock('@/server/services/model-catalog', async (importOriginal) => {
+vi.mock('@/server/catalog/model-catalog', async (importOriginal) => {
   const actual = await importOriginal<typeof ModelCatalogModule>()
 
   return { ...actual, getModelCatalog: mocks.getModelCatalog }

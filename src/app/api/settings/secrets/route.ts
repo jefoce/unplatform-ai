@@ -1,10 +1,10 @@
 import { z } from 'zod'
 
 import { SECRET_NAMES, SECRET_SCHEMAS } from '@/core/secret-names'
+import { clearModelCatalog } from '@/server/catalog/model-catalog'
 import { errorResponse, jsonResponse, zodError } from '@/server/http'
 import { assertLocalRequest, readJsonBody } from '@/server/request-guard'
 import { secretsReady, secretStatus, setSecrets } from '@/server/secrets'
-import { clearModelCatalog } from '@/server/services/model-catalog'
 
 const SecretValuesSchema = z.object(
   Object.fromEntries(

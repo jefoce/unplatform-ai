@@ -43,7 +43,7 @@ vi.mock('@/server/providers/custom/endpoint-source', () => {
   }
 })
 
-vi.mock('@/server/services/endpoint-health', () => {
+vi.mock('@/server/health/endpoint-health', () => {
   return {
     recordHealthOk: mocks.recordHealthOk,
     recordHealthFromError: (params: unknown) => {

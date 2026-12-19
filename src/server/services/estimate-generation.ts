@@ -21,15 +21,15 @@ import { canonicalizePrompt, referenceSlots } from '@/core/prompt-tokens'
 import type { GenerationInput } from '@/core/schemas/generation-record'
 import { type PriceInput, validateInput, validateSettings } from '@/core/validation/video'
 
+import { findVideoPresetAny, getModelCatalog } from '../catalog/model-catalog'
 import { ValidationError } from '../errors'
 import { resolveRunPricing } from '../pricing/endpoints'
 import { type LivePricing, loadLivePricing } from '../pricing/live'
 import { getVideoProvider } from '../providers/registry'
 import { getActiveCount, listGenerations } from '../repos/generations'
 import { getObjectStore } from '../storage/registry'
+import { loadUploads } from '../uploads/uploads'
 import { videoEstimateResult } from './estimate-result'
-import { findVideoPresetAny, getModelCatalog } from './model-catalog'
-import { loadUploads } from './uploads'
 
 export interface GenerationDraft {
   preset: VideoPreset

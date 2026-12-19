@@ -17,6 +17,7 @@ import {
 } from '@/core/tools/tool-types'
 
 import { isCustomEndpointMockMode } from '../config/mock-mode'
+import { recordHealthFromError } from '../health/endpoint-health'
 import { listBuiltinModels } from '../models/manifest'
 import { isModelInstalled, isModelOutdated } from '../models/store'
 import { getEndpointsSync } from '../providers/custom/endpoint-source'
@@ -25,7 +26,6 @@ import { requestHeaders, requestJson } from '../providers/custom/http'
 import { parseUpaiModelList } from '../providers/custom/upai-model-list'
 import { customMockCatalogForInstance } from '../providers/mock/custom-mock'
 import { customToolEntries, derivedToolEntries, hasToolFeature } from './custom-tool-availability'
-import { recordHealthFromError } from './endpoint-health'
 import { readEndpointModels } from './endpoint-model-cache'
 import type { EndpointModelCache } from './endpoint-model-file'
 

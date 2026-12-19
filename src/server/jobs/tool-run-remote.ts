@@ -16,11 +16,11 @@ import {
 } from '@/core/tools/tool-types'
 
 import { isCustomEndpointMockMode } from '../config/mock-mode'
+import { instanceLimiter } from '../health/instance-limiter'
 import { chargedUnknownError, jobFailureError, protocolError } from '../providers/custom/errors'
 import { requestHeaders, requestJson } from '../providers/custom/http'
 import { getMockToolError } from '../providers/mock/custom-mock'
 import { loadTool, updateTool } from '../repos/tools'
-import { instanceLimiter } from '../services/instance-limiter'
 import { maskWireFor, mockMaskRunOutputs, saveMaskRunResult } from '../tools/mask/run'
 import { sourceReferenceFor } from '../tools/source-ref'
 import { requestProviderCancel } from './tool-cancel'

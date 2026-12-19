@@ -65,7 +65,7 @@ vi.mock('@/server/secrets', () => {
   return { secretsReady: async () => {} }
 })
 
-vi.mock('@/server/services/model-catalog', async () => {
+vi.mock('@/server/catalog/model-catalog', async () => {
   const { findImagePreset } = await import('@/core/presets/image')
 
   return {

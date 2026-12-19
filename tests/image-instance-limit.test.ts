@@ -82,7 +82,7 @@ vi.mock('@/server/secrets', () => {
   return { secretsReady: async () => {} }
 })
 
-vi.mock('@/server/services/model-catalog', () => {
+vi.mock('@/server/catalog/model-catalog', () => {
   const preset = {
     id: 'test-pack',
     title: 'Test Pack',
@@ -147,7 +147,7 @@ vi.mock('@/server/providers/custom/endpoint-source', () => {
   }
 })
 
-vi.mock('@/server/services/endpoint-health', () => {
+vi.mock('@/server/health/endpoint-health', () => {
   return {
     getMaxRunning: (key: string) => {
       return control.limits.get(key) ?? 1

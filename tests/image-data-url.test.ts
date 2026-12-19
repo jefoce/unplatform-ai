@@ -8,7 +8,7 @@ import sharp from 'sharp'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
 import type { encodeImages as EncodeImages } from '@/server/media/image-data-url'
-import type { removeUpload as RemoveUpload } from '@/server/services/uploads'
+import type { removeUpload as RemoveUpload } from '@/server/uploads/uploads'
 
 import type { VideoPreset } from '../src/core/presets/video/types'
 import { WAN_30 } from '../src/core/presets/video/wan/wan-3.0'
@@ -40,7 +40,7 @@ beforeAll(async () => {
 
   ;({ encodeImages } = await import('@/server/media/image-data-url'))
 
-  ;({ removeUpload } = await import('@/server/services/uploads'))
+  ;({ removeUpload } = await import('@/server/uploads/uploads'))
 
   ;({ UPLOADS_DIR: uploadsDir } = await import('@/server/paths'))
 })

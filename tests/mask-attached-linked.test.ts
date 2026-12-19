@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vitest'
 import { editRecordDir } from '@/server/fs/edit-files'
 import { saveFileUpload } from '@/server/repos/uploads'
 import { attachedToOf } from '@/server/services/image-create'
-import { createLinkUpload } from '@/server/services/uploads'
+import { createLinkUpload } from '@/server/uploads/uploads'
 
 import { createThreeVersionStack } from './helpers/edit-version-fixtures'
 import { imageRecord } from './helpers/image-record'

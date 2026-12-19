@@ -36,7 +36,7 @@ const catalog = vi.hoisted(() => {
   return { missingPresetId: null as string | null }
 })
 
-vi.mock('@/server/services/model-catalog', async () => {
+vi.mock('@/server/catalog/model-catalog', async () => {
   const { findImagePreset } = await import('../src/core/presets/image')
 
   return {
@@ -163,7 +163,7 @@ beforeAll(async () => {
 
   pngBytes = png
   repo = await import('@/server/repos/images')
-  files = await import('@/server/services/image-files')
+  files = await import('@/server/media/image-files')
   listRoute = await import('@/app/api/images/route')
   idRoute = await import('@/app/api/images/[id]/route')
   frameRoute = await import('@/app/api/images/[id]/outputs/[output-id]/frame/route')
@@ -512,7 +512,7 @@ async function addCustomImagePreset(isPromptOptional: boolean): Promise<string> 
   })
 
   const endpointId = file.endpoints[0]?.id ?? ''
-  const { recordHealthOk } = await import('@/server/services/endpoint-health')
+  const { recordHealthOk } = await import('@/server/health/endpoint-health')
 
   recordHealthOk(endpointId)
 

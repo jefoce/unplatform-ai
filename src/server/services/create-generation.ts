@@ -30,6 +30,7 @@ import type {
 import { PresetSnapshotSchema } from '@/core/schemas/preset-snapshot'
 
 import { HttpError } from '../errors'
+import { awaitEndpointUsable, endpointBlockReason } from '../health/endpoint-health'
 import { startSubmit } from '../jobs/submit-queue'
 import { encodeImages } from '../media/image-data-url'
 import { getEndpoint } from '../providers/custom/endpoint-source'
@@ -38,7 +39,6 @@ import { customRecordSource } from '../providers/custom/record-source'
 import { getVideoProvider } from '../providers/registry'
 import { getActiveCount, saveGeneration } from '../repos/generations'
 import { withLock } from '../sync/lock'
-import { awaitEndpointUsable, endpointBlockReason } from './endpoint-health'
 import { estimateGeneration, loadDraft } from './estimate-generation'
 import { snapshotItem } from './upload-snapshot'
 

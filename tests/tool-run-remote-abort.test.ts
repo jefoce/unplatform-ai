@@ -40,11 +40,11 @@ vi.mock('@/server/providers/custom/job-client', () => {
   }
 })
 
-vi.mock('@/server/services/endpoint-health', () => {
+vi.mock('@/server/health/endpoint-health', () => {
   return { recordHealthFromError: vi.fn(), recordHealthOk: vi.fn() }
 })
 
-vi.mock('@/server/services/instance-limiter', () => {
+vi.mock('@/server/health/instance-limiter', () => {
   return {
     instanceLimiter: () => {
       return {

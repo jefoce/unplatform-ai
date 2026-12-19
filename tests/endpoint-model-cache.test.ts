@@ -27,9 +27,9 @@ const {
   readEndpointModels,
   removeEndpointModelCache,
   writeEndpointModels,
-} = await import('@/server/services/endpoint-model-cache')
+} = await import('@/server/catalog/endpoint-model-cache')
 
-const { isModelMissing } = await import('@/server/services/endpoint-model-file')
+const { isModelMissing } = await import('@/server/catalog/endpoint-model-file')
 
 const { endpointModelsFile } = await import('@/server/repos/endpoints')
 

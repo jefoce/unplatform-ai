@@ -26,7 +26,7 @@ const {
   endpointPhase,
   isEndpointVerified,
   recordHealthOk,
-} = await import('@/server/services/endpoint-health')
+} = await import('@/server/health/endpoint-health')
 
 function reachableRequest(body: unknown): Request {
   return new Request('http://127.0.0.1:3000/api/dev/custom-mock/reachable', {

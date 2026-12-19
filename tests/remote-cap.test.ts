@@ -60,9 +60,9 @@ let forgetUpload: (id: string) => Promise<void>
 beforeAll(async () => {
   await fs.rm(ROOT, { recursive: true, force: true })
 
-  ;({ trackedRemoteBytes, makeRoom } = await import('@/server/services/remote-cap'))
+  ;({ trackedRemoteBytes, makeRoom } = await import('@/server/remote/remote-cap'))
 
-  ;({ sweepRemote } = await import('@/server/services/remote-inputs'))
+  ;({ sweepRemote } = await import('@/server/remote/remote-inputs'))
 
   ;({ saveUploadItem, forgetUpload } = await import('@/server/repos/upload-record'))
 

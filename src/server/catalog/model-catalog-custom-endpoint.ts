@@ -8,10 +8,10 @@ import { CUSTOM_EMPTY_MODELS_MESSAGE } from '@/core/providers/custom-messages'
 import type { CustomEndpoint } from '@/core/schemas/custom-endpoint'
 import { generationModels } from '@/core/tools/generation-models'
 
+import { endpointPhase, recordHealthFromError, recordHealthOk } from '../health/endpoint-health'
 import { requestHeaders, requestJson } from '../providers/custom/http'
 import { clearEndpointInstanceReset } from '../repos/endpoints'
 import { countActiveJobs } from './endpoint-active-jobs'
-import { endpointPhase, recordHealthFromError, recordHealthOk } from './endpoint-health'
 import {
   isEndpointUnreachable,
   markEndpointReachable,

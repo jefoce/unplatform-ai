@@ -6,8 +6,8 @@ import type { UploadItem } from '@/core/schemas/upload-item'
 import { removeFile } from '../fs/json-file'
 import { saveStagedUpload } from '../repos/uploads'
 import { hashFile } from '../storage/hash'
-import { matchByHash, rememberUpload, runWithHashLock } from './upload-hash'
-import { assertSupported, probe } from './upload-probe'
+import { matchByHash, rememberUpload, runWithHashLock } from '../uploads/upload-hash'
+import { assertSupported, probe } from '../uploads/upload-probe'
 
 interface CreateStagedUploadParams {
   temp: string

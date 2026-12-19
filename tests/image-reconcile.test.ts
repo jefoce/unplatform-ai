@@ -51,7 +51,7 @@ beforeAll(async () => {
 
   pngBytes = png
   repo = await import('@/server/repos/images')
-  files = await import('@/server/services/image-files')
+  files = await import('@/server/media/image-files')
   reconcile = await import('@/server/jobs/image-reconcile')
 })
 

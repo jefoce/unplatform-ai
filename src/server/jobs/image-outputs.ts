@@ -10,10 +10,10 @@ import {
   type ImageRecord,
 } from '@/core/schemas/image-record'
 
+import { writeImageOutput } from '../media/image-files'
 import { providerStatusOf } from '../providers/provider-error'
 import type { ImageResultItem, JobRef } from '../providers/types'
 import { removeImageOutputFile } from '../repos/images'
-import { writeImageOutput } from '../services/image-files'
 import { deleteFinishedResult } from './delete-finished-result'
 import { type CallOutcome, errorText, seedForImage } from './image-calls'
 import { maskComposite } from './image-mask-composite'

@@ -13,17 +13,18 @@ import {
 import type { CustomEndpointLastHealth } from '@/core/schemas/custom-endpoint'
 import { generationModels } from '@/core/tools/generation-models'
 
+import { countActiveJobs } from '../catalog/endpoint-active-jobs'
+import { writeEndpointModels } from '../catalog/endpoint-model-cache'
+import { clearModelCatalog } from '../catalog/model-catalog'
 import { isCustomEndpointMockMode } from '../config/mock-mode'
 import { HttpError } from '../errors'
+import { recordHealthFailure, recordHealthOk } from '../health/endpoint-health'
+import { noteEndpointInstance, settleEndpointTestReset } from '../health/endpoint-instance'
 import { getEndpointSync } from '../providers/custom/endpoint-source'
 import { logSkippedUpaiModels } from '../providers/custom/upai-model-list'
 import { resetCustomProviders } from '../providers/registry'
 import { normalizeBaseUrl } from '../repos/endpoints'
 import { secretsReady } from '../secrets'
-import { countActiveJobs } from './endpoint-active-jobs'
-import { recordHealthFailure, recordHealthOk } from './endpoint-health'
-import { noteEndpointInstance, settleEndpointTestReset } from './endpoint-instance'
-import { writeEndpointModels } from './endpoint-model-cache'
 import { isNewestTestRun, setTestCacheEntry, startTestRun, testKey } from './endpoint-test-cache'
 import {
   fetchJson,
@@ -34,7 +35,6 @@ import {
 import { lastHealthOf, mockTestResult } from './endpoint-test-mock'
 import { testFailed, testSucceeded } from './endpoint-test-result'
 import { isSavedEndpointUrl, resolveEndpointTestToken } from './endpoint-test-token'
-import { clearModelCatalog } from './model-catalog'
 
 interface SaveTestSuccessParams {
   key: string

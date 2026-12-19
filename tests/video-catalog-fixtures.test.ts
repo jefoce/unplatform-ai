@@ -4,13 +4,13 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { VIDEO_PRESETS } from '@/core/presets'
 import { primaryBinding } from '@/core/presets/common/bindings'
+import { catalogStatus } from '@/server/catalog/catalog-status'
 import { listModels } from '@/server/providers/openrouter/models'
 import {
   fetchVideoEndpoints,
   fetchVideoModelsResult,
 } from '@/server/providers/openrouter/video-models'
 import type { EndpointSignal, ProviderModelList } from '@/server/providers/types'
-import { catalogStatus } from '@/server/services/catalog-status'
 
 const MODELS_URL = 'https://openrouter.ai/api/v1/videos/models'
 const ENDPOINTS_URL = 'https://openrouter.ai/api/v1/models'

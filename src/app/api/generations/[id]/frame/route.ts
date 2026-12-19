@@ -14,7 +14,7 @@ import { extractBoundaryFrame } from '@/server/media/boundary-frame'
 import { downloadPaths, tempSuffix, VIDEOS_DIR } from '@/server/paths'
 import { getGeneration } from '@/server/repos/generations'
 import { assertLocalRequest, readJsonBody } from '@/server/request-guard'
-import { createFileUpload } from '@/server/services/uploads'
+import { createFileUpload } from '@/server/uploads/uploads'
 
 const BodySchema = z.object({ at: z.enum(['first', 'last']) })
 

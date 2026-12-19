@@ -7,8 +7,8 @@ import { isNil } from 'lodash-es'
 import type { ImageOutputMediaType, ImageSavedOutput } from '@/core/schemas/image-record'
 
 import { commitFile } from '../fs/atomic-file'
-import sharp, { SHARP_INPUT_OPTIONS, sharpQueue } from '../media/sharp'
 import { imageOutputPath, IMAGES_DIR, imageTempPath } from '../paths'
+import sharp, { SHARP_INPUT_OPTIONS, sharpQueue } from './sharp'
 
 const EXT_BY_MEDIA_TYPE: Record<ImageOutputMediaType, string> = {
   'image/png': '.png',

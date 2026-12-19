@@ -6,7 +6,7 @@ import type { ImageRecord } from '@/core/schemas/image-record'
 
 import { removeThumbsForRefs } from '../media/thumb-cleanup'
 import { downloadPaths } from '../paths'
-import { removeUnreferencedUploads } from '../services/upload-cleanup'
+import { removeUnreferencedUploads } from '../uploads/upload-cleanup'
 import { deleteToolsForRecord } from './tool-delete'
 
 /**

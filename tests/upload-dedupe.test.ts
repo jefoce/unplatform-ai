@@ -6,8 +6,8 @@ import { isNil } from 'lodash-es'
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import type * as UploadRecord from '@/server/repos/upload-record'
-import type * as Uploads from '@/server/services/uploads'
 import { hashFile } from '@/server/storage/hash'
+import type * as Uploads from '@/server/uploads/uploads'
 
 import type { UploadItem } from '../src/core/schemas/upload-item'
 import { required } from './helpers/required'
@@ -41,7 +41,7 @@ let getUploadRecord: typeof UploadRecord.getUploadRecord
 beforeAll(async () => {
   await fs.rm(ROOT, { recursive: true, force: true })
 
-  uploads = await import('@/server/services/uploads')
+  uploads = await import('@/server/uploads/uploads')
 
   const recordModule = await import('@/server/repos/upload-record')
 

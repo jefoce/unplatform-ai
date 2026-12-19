@@ -94,7 +94,7 @@ const {
   markEndpointUnreachable,
   readEndpointModels,
   writeEndpointModels,
-} = await import('@/server/services/endpoint-model-cache')
+} = await import('@/server/catalog/endpoint-model-cache')
 
 const {
   clearModelCatalog,
@@ -102,19 +102,19 @@ const {
   findPresetAny,
   findVideoPresetAny,
   getModelCatalog,
-} = await import('@/server/services/model-catalog')
+} = await import('@/server/catalog/model-catalog')
 
 const { clearCustomCatalog, ensureCustomCatalog, refreshCustomCatalog } =
-  await import('@/server/services/model-catalog-custom')
+  await import('@/server/catalog/model-catalog-custom')
 
 const {
   getHealth,
   probeEnabledEndpoints,
   recordHealthOk,
   __resetEndpointHealthForTests: resetHealth,
-} = await import('@/server/services/endpoint-health')
+} = await import('@/server/health/endpoint-health')
 
-const { catalogFromModels } = await import('@/server/services/model-catalog-custom-entries')
+const { catalogFromModels } = await import('@/server/catalog/model-catalog-custom-entries')
 
 const { GET } = await import('@/app/api/models/route')
 

@@ -1,7 +1,7 @@
+import { getModelCatalog } from '@/server/catalog/model-catalog'
 import { errorResponse, jsonResponse } from '@/server/http'
 import { assertLocalRequest } from '@/server/request-guard'
 import { delayCatalog } from '@/server/services/catalog-delay'
-import { getModelCatalog } from '@/server/services/model-catalog'
 
 export const dynamic = 'force-dynamic'
 

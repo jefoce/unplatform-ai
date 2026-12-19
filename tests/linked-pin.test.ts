@@ -25,7 +25,7 @@ vi.mock('@/server/jobs/image-submit-queue', () => {
   }
 })
 
-const { createLinkUpload } = await import('@/server/services/uploads')
+const { createLinkUpload } = await import('@/server/uploads/uploads')
 const { pinLinkedUpload } = await import('@/server/services/upload-pin')
 const { saveImage, getImage } = await import('@/server/repos/images')
 const { getUpload, uploadExists } = await import('@/server/repos/uploads')

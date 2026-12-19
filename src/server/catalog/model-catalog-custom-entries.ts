@@ -21,9 +21,9 @@ import { CUSTOM_FORBIDDEN_MESSAGE, CUSTOM_TOKEN_MESSAGE } from '@/core/providers
 import type { CustomEndpoint } from '@/core/schemas/custom-endpoint'
 import { isToolModel } from '@/core/tools/tool-types'
 
+import { endpointPhase } from '../health/endpoint-health'
 import { fallbackPricing } from '../pricing/live'
 import { customRunPriceFromUsd } from '../providers/custom/pricing'
-import { endpointPhase } from './endpoint-health'
 import {
   type EndpointModelCache,
   type EndpointModelKind,

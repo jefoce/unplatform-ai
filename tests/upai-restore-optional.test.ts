@@ -2,8 +2,8 @@ import { describe, expect, it, vi } from 'vitest'
 
 import { UpaiModelSchema } from '../src/core/protocol/upai'
 import { toolRoleForModel } from '../src/core/tools/tool-types'
+import { parseEndpointModels } from '../src/server/catalog/endpoint-models'
 import pack from '../src/server/providers/mock/models-core-tools-pack.json'
-import { parseEndpointModels } from '../src/server/services/endpoint-models'
 
 function packModel(id: string): Record<string, unknown> {
   const model = pack.data.find((item) => {

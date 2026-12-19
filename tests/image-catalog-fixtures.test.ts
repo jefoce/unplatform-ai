@@ -4,13 +4,13 @@ import { omit } from 'lodash-es'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { isBlockedEntry } from '@/features/generator/model/model-row-props'
+import { catalogStatus } from '@/server/catalog/catalog-status'
 import type { ImageCapabilities } from '@/server/providers/openrouter/image-capabilities'
 import {
   fetchImageEndpointsResult,
   fetchImageModelList,
 } from '@/server/providers/openrouter/images-models'
 import type { EndpointSignal, ProviderImageModel } from '@/server/providers/types'
-import { catalogStatus } from '@/server/services/catalog-status'
 
 import { primaryBinding } from '../src/core/presets/common/bindings'
 import { IMAGE_PRESETS } from '../src/core/presets/image'

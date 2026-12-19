@@ -109,7 +109,7 @@ const {
   recordHealthOk,
   setEndpointHealth,
   __resetEndpointHealthForTests: resetEndpointHealth,
-} = await import('@/server/services/endpoint-health')
+} = await import('@/server/health/endpoint-health')
 
 const VIDEO_PRESET: VideoPreset = {
   ...getPreset('wan-3.0'),

@@ -9,11 +9,11 @@ const custom = vi.hoisted(() => {
   }
 })
 
-vi.mock('@/server/services/model-catalog-custom', () => {
+vi.mock('@/server/catalog/model-catalog-custom', () => {
   return custom
 })
 
-vi.mock('@/server/services/model-catalog-static', () => {
+vi.mock('@/server/catalog/model-catalog-static', () => {
   return {
     STATIC_CATALOG_SOURCE: {
       kind: 'openrouter',
@@ -28,7 +28,7 @@ vi.mock('@/server/services/model-catalog-static', () => {
   }
 })
 
-vi.mock('@/server/services/endpoint-model-cache', () => {
+vi.mock('@/server/catalog/endpoint-model-cache', () => {
   return { clearEndpointModelCache: vi.fn() }
 })
 
@@ -36,7 +36,7 @@ vi.mock('@/server/secrets', () => {
   return { registerSecretsListener: vi.fn() }
 })
 
-const { findPresetAny } = await import('@/server/services/model-catalog')
+const { findPresetAny } = await import('@/server/catalog/model-catalog')
 
 const PRESET = { id: 'custom.ep.model' }
 

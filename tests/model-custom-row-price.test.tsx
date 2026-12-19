@@ -32,7 +32,7 @@ interface RowsParams {
 }
 
 async function customRowsOf(params: RowsParams): Promise<PickerRow[]> {
-  const { catalogFromModels } = await import('@/server/services/model-catalog-custom-entries')
+  const { catalogFromModels } = await import('@/server/catalog/model-catalog-custom-entries')
 
   const catalog = catalogFromModels({
     endpoint: params.endpoint,

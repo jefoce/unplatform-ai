@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest'
 
 import { videoVariantOf } from '@/core/tools/tool-types'
-import { customToolEntries } from '@/server/services/custom-tool-availability'
-import { availableBuiltinTools } from '@/server/services/tool-availability'
+import { customToolEntries } from '@/server/catalog/custom-tool-availability'
+import { availableBuiltinTools } from '@/server/catalog/tool-availability'
 
 import { customModel } from './helpers/custom-models'
 

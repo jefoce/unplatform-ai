@@ -44,7 +44,7 @@ vi.mock('@/server/services/estimate-generation', async (importOriginal) => {
   }
 })
 
-vi.mock('@/server/services/model-catalog', async () => {
+vi.mock('@/server/catalog/model-catalog', async () => {
   const { findPreset } = await import('@/core/presets')
 
   return {

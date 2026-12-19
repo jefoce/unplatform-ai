@@ -4,19 +4,19 @@ import { isNil } from 'lodash-es'
 
 import { CATALOG_UNREACHABLE_REASON } from '@/core/catalog'
 
+import { clearModelCatalog } from '../catalog/model-catalog'
+import {
+  forgetEndpointHealth,
+  probeEnabledEndpoints,
+  recordHealthFailure,
+  recordHealthOk,
+} from '../health/endpoint-health'
 import {
   clearMockReachability,
   setMockReachable,
   setMockServesEmpty,
   setMockToolError as setMockToolErrorState,
 } from '../providers/mock/custom-mock-state'
-import {
-  forgetEndpointHealth,
-  probeEnabledEndpoints,
-  recordHealthFailure,
-  recordHealthOk,
-} from './endpoint-health'
-import { clearModelCatalog } from './model-catalog'
 
 interface SetMockEndpointReachableParams {
   id: string

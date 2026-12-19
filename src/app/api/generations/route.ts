@@ -12,6 +12,7 @@ import {
   STATUS_FILTERS,
 } from '@/core/types'
 import { buildInputSchema } from '@/core/validation/video'
+import { findVideoPresetAny } from '@/server/catalog/model-catalog'
 import { errorResponse, jsonError, jsonResponse, zodError } from '@/server/http'
 import { generationWriteCount, listGenerations } from '@/server/repos/generations'
 import { assertLocalRequest, readJsonBody } from '@/server/request-guard'
@@ -19,7 +20,6 @@ import { secretsReady } from '@/server/secrets'
 import { createGeneration } from '@/server/services/create-generation'
 import { sortedHistory } from '@/server/services/history-sort-cache'
 import { idempotencyKeyOf, withIdempotency } from '@/server/services/idempotency'
-import { findVideoPresetAny } from '@/server/services/model-catalog'
 
 export const dynamic = 'force-dynamic'
 

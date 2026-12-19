@@ -6,9 +6,9 @@ import { z } from 'zod'
 import { errorResponse, jsonError, jsonResponse, zodError } from '@/server/http'
 import { getImage } from '@/server/repos/images'
 import { assertLocalRequest, readJsonBody } from '@/server/request-guard'
-import { createLinkUpload } from '@/server/services/uploads'
 import { withLock } from '@/server/sync/lock'
 import { resolveRefVersion } from '@/server/tools/source'
+import { createLinkUpload } from '@/server/uploads/uploads'
 
 const FrameBodySchema = z.object({
   versionId: z.string().min(1).optional(),

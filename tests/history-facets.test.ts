@@ -639,7 +639,7 @@ describe('tool upload facets', () => {
 
     const endpointId = 'facet-tools'
     const endpointsRepo = await import('@/server/repos/endpoints')
-    const endpointCache = await import('@/server/services/endpoint-model-cache')
+    const endpointCache = await import('@/server/catalog/endpoint-model-cache')
 
     await endpointsRepo.applyEndpoints({
       entries: [

@@ -11,8 +11,14 @@ import {
   ENDPOINT_BADGE_PATTERN,
 } from '@/core/schemas/custom-endpoint'
 
+import { clearModelCatalog } from '../catalog/model-catalog'
 import { HttpError } from '../errors'
 import { isUuid } from '../fs/media-ref'
+import {
+  forgetEndpointHealth,
+  probeEnabledEndpoints,
+  setEndpointHealth,
+} from '../health/endpoint-health'
 import { resetCustomProviders } from '../providers/registry'
 import {
   applyEndpoints,
@@ -24,7 +30,6 @@ import {
 import { secretsReady } from '../secrets'
 import { withLock } from '../sync/lock'
 import { pruneEndpointCaches } from './endpoint-cache-prune'
-import { forgetEndpointHealth, probeEnabledEndpoints, setEndpointHealth } from './endpoint-health'
 import { getEndpointOverview } from './endpoint-overview'
 import { clearEndpointTests, lastTestAt, lastTestFor } from './endpoint-test-cache'
 import { isBlockedEndpointUrl } from './endpoint-test-http'
@@ -34,7 +39,6 @@ import {
   restoreEndpointTokens,
   writeEndpointTokens,
 } from './endpoint-tokens'
-import { clearModelCatalog } from './model-catalog'
 
 interface PreparedEndpoint {
   entry: EndpointEntry

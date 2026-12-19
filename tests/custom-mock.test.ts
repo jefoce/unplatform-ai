@@ -43,7 +43,7 @@ const { lastHealthOf } = await import('../src/server/services/endpoint-test-mock
 const { __resetCustomMockDeletesForTests: resetDeletes, deletedCustomMockResults } =
   await import('../src/server/providers/mock/custom-job-deletes')
 
-const { catalogStatus } = await import('../src/server/services/catalog-status')
+const { catalogStatus } = await import('../src/server/catalog/catalog-status')
 
 const START = Date.parse('2026-11-07T00:00:00.000Z')
 const PRESET = VIDEO_PRESETS[0]

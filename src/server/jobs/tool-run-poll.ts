@@ -9,10 +9,10 @@ import type { CustomEndpoint } from '@/core/schemas/custom-endpoint'
 import { toolMaxWaitMs, type ToolRole } from '@/core/tools/tool-types'
 import { TERMINAL_STATUSES } from '@/core/types'
 
+import { recordHealthFromError, recordHealthOk } from '../health/endpoint-health'
 import { protocolError } from '../providers/custom/errors'
 import { requestHeaders, requestJson } from '../providers/custom/http'
 import { cancelRemoteJobQuietly, pollRemoteJob } from '../providers/custom/job-client'
-import { recordHealthFromError, recordHealthOk } from '../services/endpoint-health'
 import type { ToolJobPaths } from './tool-job-payload'
 
 const TOOL_POLL_INTERVAL_MS = 2_000

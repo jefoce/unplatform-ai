@@ -6,7 +6,7 @@ import { errorResponse, jsonResponse, zodError } from '@/server/http'
 import { folderForPath } from '@/server/repos/folders'
 import { assertLocalRequest, readJsonBody } from '@/server/request-guard'
 import { consumeNativePick } from '@/server/services/native-picks'
-import { createGenerationLinkUpload, createLinkUpload } from '@/server/services/uploads'
+import { createGenerationLinkUpload, createLinkUpload } from '@/server/uploads/uploads'
 
 const FolderLinkSchema = z.object({ folderId: z.string().min(1), relPath: z.string().min(1) })
 

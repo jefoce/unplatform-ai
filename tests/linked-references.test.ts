@@ -36,7 +36,7 @@ const { saveGeneration } = await import('@/server/repos/generations')
 const { saveImage } = await import('@/server/repos/images')
 const { saveUploadItem } = await import('@/server/repos/upload-record')
 const { getUpload, uploadExists } = await import('@/server/repos/uploads')
-const { createLinkUpload } = await import('@/server/services/uploads')
+const { createLinkUpload } = await import('@/server/uploads/uploads')
 
 afterAll(async () => {
   vi.unstubAllEnvs()

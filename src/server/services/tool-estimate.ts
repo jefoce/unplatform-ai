@@ -6,9 +6,9 @@ import type { UpaiModel } from '@/core/protocol/upai'
 import type { CustomEndpoint } from '@/core/schemas/custom-endpoint'
 import type { ToolBinding } from '@/core/schemas/tool-record'
 
+import { readEndpointModels } from '../catalog/endpoint-model-cache'
 import { getEndpoint } from '../providers/custom/endpoint-source'
 import { customRunPriceFromUsd } from '../providers/custom/pricing'
-import { readEndpointModels } from './endpoint-model-cache'
 
 function modelUsdOf(models: readonly UpaiModel[], modelId: string): number | null {
   const match = models.find((model) => {

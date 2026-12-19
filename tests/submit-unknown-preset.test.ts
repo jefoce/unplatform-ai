@@ -36,11 +36,11 @@ vi.mock('@/server/secrets', () => {
   return { secretsReady: async () => {} }
 })
 
-vi.mock('@/server/services/uploads', () => {
+vi.mock('@/server/uploads/uploads', () => {
   return { loadUploads }
 })
 
-vi.mock('@/server/services/model-catalog', async () => {
+vi.mock('@/server/catalog/model-catalog', async () => {
   const { findPreset } = await import('@/core/presets')
 
   return {

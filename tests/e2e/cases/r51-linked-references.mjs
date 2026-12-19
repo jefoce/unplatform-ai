@@ -153,7 +153,7 @@ export const globs = [
   'src/lib/api/uploads.ts',
   'src/server/jobs/record-delete-guard.ts',
   'src/server/services/upload-pin.ts',
-  'src/server/services/upload-target.ts',
+  'src/server/uploads/upload-target.ts',
   'src/server/fs/upload-link-file.ts',
   'src/app/api/uploads/**',
 ]

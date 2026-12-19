@@ -18,7 +18,7 @@ vi.mock('@/server/jobs/submit-queue', () => {
   return { startSubmit: submitMocks.startSubmit }
 })
 
-vi.mock('@/server/services/model-catalog', async () => {
+vi.mock('@/server/catalog/model-catalog', async () => {
   const { findPreset } = await import('@/core/presets')
 
   return {

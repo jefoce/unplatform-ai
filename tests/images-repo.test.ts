@@ -5,9 +5,9 @@ import path from 'node:path'
 
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 
+import type * as ImageFilesModule from '@/server/media/image-files'
 import sharp from '@/server/media/sharp'
 import type * as ImagesRepoModule from '@/server/repos/images'
-import type * as ImageFilesModule from '@/server/services/image-files'
 
 import type { ImageRecord } from '../src/core/schemas/image-record'
 
@@ -22,7 +22,7 @@ let files: typeof ImageFilesModule
 
 beforeAll(async () => {
   repo = await import('@/server/repos/images')
-  files = await import('@/server/services/image-files')
+  files = await import('@/server/media/image-files')
 })
 
 let testIndex = 0

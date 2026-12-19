@@ -30,7 +30,7 @@ vi.mock('@/server/providers/custom/job-client', () => {
   }
 })
 
-vi.mock('@/server/services/endpoint-health', () => {
+vi.mock('@/server/health/endpoint-health', () => {
   return {
     recordHealthFromError: mocks.recordHealthFromError,
     recordHealthOk: mocks.recordHealthOk,

@@ -126,7 +126,7 @@ async function writeCache(id: string): Promise<string> {
     }),
   )
 
-  const cache = await import('@/server/services/endpoint-model-cache')
+  const cache = await import('@/server/catalog/endpoint-model-cache')
 
   cache.clearEndpointModelCache()
 
@@ -164,7 +164,7 @@ beforeEach(async () => {
   await fs.mkdir(path.join(ROOT, 'data'), { recursive: true })
 
   const secrets = await import('@/server/secrets')
-  const health = await import('@/server/services/endpoint-health')
+  const health = await import('@/server/health/endpoint-health')
 
   await secrets.setSecrets({ CUSTOM_ENDPOINT_TOKENS: null })
 

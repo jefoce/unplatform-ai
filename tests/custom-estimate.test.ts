@@ -85,7 +85,7 @@ const loadUploads = vi.hoisted(() => {
   })
 })
 
-vi.mock('@/server/services/model-catalog-custom', () => {
+vi.mock('@/server/catalog/model-catalog-custom', () => {
   return {
     ensureCustomCatalog: async () => {
       return { entries: catalogState.entries, presets: catalogState.presets }
@@ -124,7 +124,7 @@ vi.mock('@/server/secrets', () => {
   }
 })
 
-vi.mock('@/server/services/uploads', () => {
+vi.mock('@/server/uploads/uploads', () => {
   return {
     loadUploads,
     loadUploadsByIds: async () => {
@@ -161,7 +161,7 @@ vi.mock('@/server/session', () => {
 })
 
 const { clearModelCatalog, findImagePresetAny, findVideoPresetAny } =
-  await import('@/server/services/model-catalog')
+  await import('@/server/catalog/model-catalog')
 
 const { estimateGeneration, loadCatalogEntry, loadDraft, loadPriceDraft } =
   await import('@/server/services/estimate-generation')

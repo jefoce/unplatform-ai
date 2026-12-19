@@ -3,11 +3,11 @@ import { z } from 'zod'
 
 import { MAX_IDS, MAX_REQUEST_MB, REQUEST_RESERVE_MB } from '@/core/constants'
 import type { UploadItem } from '@/core/schemas/upload-item'
+import { findVideoPresetAny } from '@/server/catalog/model-catalog'
 import { errorResponse, jsonError, jsonResponse, zodError } from '@/server/http'
 import { encodeImages } from '@/server/media/image-data-url'
 import { getUpload } from '@/server/repos/uploads'
 import { assertLocalRequest, readJsonBody } from '@/server/request-guard'
-import { findVideoPresetAny } from '@/server/services/model-catalog'
 
 export const dynamic = 'force-dynamic'
 

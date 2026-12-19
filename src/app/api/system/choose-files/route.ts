@@ -6,8 +6,8 @@ import { errorResponse, jsonResponse, zodError } from '@/server/http'
 import { folderForPath } from '@/server/repos/folders'
 import { assertLocalRequest, readJsonBody } from '@/server/request-guard'
 import { rememberNativePick } from '@/server/services/native-picks'
-import { createLinkUpload } from '@/server/services/uploads'
 import { getSystem } from '@/server/system'
+import { createLinkUpload } from '@/server/uploads/uploads'
 
 const BodySchema = z.object({
   kinds: z.array(z.enum(MEDIA_KINDS)).min(1),
