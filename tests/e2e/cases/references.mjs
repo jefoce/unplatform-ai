@@ -9,6 +9,7 @@ import {
   openApp,
   openImagePicker,
   pickerTab,
+  proofPhase,
   resetLocal,
   setView,
   tileClick,
@@ -18,7 +19,7 @@ import { connectFolder, seedVideo } from '../lib/server.mjs'
 import { STORAGE_KEYS } from '../lib/storage-keys.mjs'
 
 const WAIT_MS = 30_000
-const PROOF_PHASE = process.argv.includes('--proof-after') ? 'after' : 'before'
+const PROOF_PHASE = proofPhase()
 const PNG_BASE64 = (
   await fs.readFile(new URL('../../fixtures/media/sample.png', import.meta.url))
 ).toString('base64')

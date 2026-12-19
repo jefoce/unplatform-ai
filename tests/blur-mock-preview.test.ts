@@ -83,18 +83,24 @@ describe('mock blur preview', () => {
     const result = await runBlurPreview({
       request: { uploadId: 'mock-preview-photo', strength: 100, maxSide: MAX_SIDE },
     })
+
     const encoded = result.image.replace(/^data:image\/png;base64,/, '')
+
     const output = await sharp(Buffer.from(encoded, 'base64')).raw().toBuffer({
       resolveWithObject: true,
     })
+
     const source = await readSource(PHOTO)
+
     const original = await resized({ image: source, maxSide: MAX_SIDE })
+
     const left: PixelImage = {
       data: original.data,
       width: original.width,
       height: original.height,
       channels: 4,
     }
+
     const right: PixelImage = {
       data: output.data,
       width: output.info.width,
@@ -104,12 +110,14 @@ describe('mock blur preview', () => {
 
     expect(right.width).toBe(left.width)
     expect(right.height).toBe(left.height)
+
     expect(meanDiff({ left, right, point: SUBJECT_POINT }), 'the subject stays sharp').toBeLessThan(
       1.5,
     )
+
     expect(
       meanDiff({ left, right, point: BACKGROUND_POINT }),
       'the background blurs',
-    ).toBeGreaterThan(8)
+    ).toBeGreaterThan(5)
   })
 })

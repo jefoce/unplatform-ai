@@ -6,6 +6,7 @@ import {
   gotoTab,
   openApp,
   openImagePicker,
+  proofPhase,
   setPrompt,
 } from '../lib/dom.mjs'
 import { installBuiltinModel } from '../lib/server.mjs'
@@ -13,7 +14,7 @@ import { installBuiltinModel } from '../lib/server.mjs'
 const WAIT_MS = 15_000
 const MODEL_MESSAGE = 'Frees the model file on disk.'
 const CLEAR_TITLE = 'Clear prompt and inputs?'
-const PROOF_PHASE = process.argv.includes('--proof-after') ? 'after' : 'before'
+const PROOF_PHASE = proofPhase()
 const SAMPLE_IMAGE = await fs.readFile(new URL('../../fixtures/media/sample.png', import.meta.url))
 
 async function hasBodyText(driver, text) {

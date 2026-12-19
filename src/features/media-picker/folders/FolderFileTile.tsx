@@ -39,13 +39,15 @@ interface FolderFileBodyParams {
   src: string
   audioSrc: string
   isBroken: boolean
+  hasSelectionBadge: boolean
 }
 
 /**
  * Thumbnail, audio wave or broken icon for a folder file.
  */
 function folderFileBody(params: FolderFileBodyParams): ReactNode {
-  const { file, src, audioSrc, isBroken } = params
+  const { file, src, audioSrc, isBroken, hasSelectionBadge } = params
+  const filenamePadding = hasSelectionBadge ? 'pr-2 pl-8' : 'px-2'
 
   if (file.kind === 'audio') {
     return (
@@ -102,7 +104,12 @@ function folderFileBody(params: FolderFileBodyParams): ReactNode {
           <Play className="size-7 fill-current" aria-hidden />
         </span>
       )}
-      <span className="pointer-events-none absolute inset-x-0 bottom-0 truncate bg-vignette-mid px-2 py-1 text-xs">
+      <span
+        className={cn(
+          'pointer-events-none absolute inset-x-0 bottom-0 truncate bg-vignette-mid py-1 text-xs',
+          filenamePadding,
+        )}
+      >
         {file.name}
       </span>
     </>
@@ -127,6 +134,7 @@ export function FolderFileTile(props: FolderFileTileProps) {
 
   const isDisabled = !isNil(disabledReason)
   const isBlocked = isDisabled || isBusy
+  const hasSelectionBadge = isSelected && !isNil(selectionNumber)
   const reasonId = useId()
   const hasReason = isDisabled && !isNil(disabledReason)
   const tabIndexValue = hasReason ? 0 : undefined
@@ -156,7 +164,7 @@ export function FolderFileTile(props: FolderFileTileProps) {
             isDisabled && 'opacity-40',
           )}
         >
-          {folderFileBody({ file, src, audioSrc, isBroken })}
+          {folderFileBody({ file, src, audioSrc, isBroken, hasSelectionBadge })}
 
           <MediaTileControls
             label={file.name}

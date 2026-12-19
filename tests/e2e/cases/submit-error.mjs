@@ -6,6 +6,7 @@ import {
   openApp,
   openImagePicker,
   pickerTab,
+  proofPhase,
   resetLocal,
   setPrompt,
   waitForToastsToClear,
@@ -19,7 +20,7 @@ const COMPLETE_MS = 60_000
 const WIDTH_TOLERANCE_PX = 1
 const ERROR_TEXT = 'Reference 1 is missing. Relink or remove it.'
 const FRAME_ERROR_TEXT = 'Start frame is missing. Relink or remove it.'
-const PROOF_PHASE = process.argv.includes('--proof-after') ? 'after' : 'before'
+const PROOF_PHASE = proofPhase()
 
 function assert(condition, message) {
   if (!condition) {
@@ -107,13 +108,13 @@ async function captureDpr2(context, driver, name) {
   await driver.setViewport(context.width, context.height, 2)
   await driver.waitFor('window.devicePixelRatio === 2', 10_000, `the DPR 2 viewport for ${name}`)
   await waitForToastsToClear(driver)
-  const shot = await driver.captureScreenshot(`${name}-${String(context.width)}`)
+  const shot = await driver.captureScreenshot(`${name}-${PROOF_PHASE}-${String(context.width)}`)
   console.log(`# proof ${shot}`)
   await driver.setViewport(context.width, context.height, 1)
 }
 
 async function captureProof(context, driver, name) {
-  await captureDpr2(context, driver, `${name}-${PROOF_PHASE}`)
+  await captureDpr2(context, driver, name)
 }
 
 async function reasonPopoverMetrics(driver, params) {

@@ -4,7 +4,14 @@ import { randomUUID } from 'node:crypto'
 
 import sharp from 'sharp'
 
-import { clickWhenReady, gotoTab, openApp, resetLocal, setView } from '../lib/dom.mjs'
+import {
+  clickWhenReady,
+  gotoTab,
+  openApp,
+  resetLocal,
+  setView,
+  waitForToastsToClear,
+} from '../lib/dom.mjs'
 import { seedImage, seedVideo } from '../lib/server.mjs'
 import { STORAGE_KEYS } from '../lib/storage-keys.mjs'
 
@@ -243,7 +250,7 @@ async function readToolInput(driver, panel) {
   return input
 }
 
-async function captureAtDpr2(context, name) {
+async function captureAtDpr2(context, name, isToastShot = false) {
   const { driver, width, height } = context
 
   await driver.send('Emulation.setDeviceMetricsOverride', {
@@ -253,6 +260,10 @@ async function captureAtDpr2(context, name) {
     mobile: false,
   })
   await driver.waitFor(`window.devicePixelRatio === 2`, DPR_WAIT_MS, 'the DPR 2 viewport')
+
+  if (!isToastShot) {
+    await waitForToastsToClear(driver)
+  }
 
   const shot = await driver.captureScreenshot(name)
 
@@ -516,6 +527,7 @@ async function videoReferenceCase(context) {
     await gotoTab(driver, 'Video')
     await openVideoViewerAtV3(driver, stack)
     await quietTabSwitch(driver, 'image')
+    await waitForToastsToClear(driver)
     await mouseClickText(driver, 'Reference', '[role="dialog"]')
     await driver.waitFor(
       `(() => {
@@ -525,7 +537,7 @@ async function videoReferenceCase(context) {
       WAIT_MS,
       'the image tool rejection toast',
     )
-    await captureAtDpr2(context, 'tool-video-reference-reject')
+    await captureAtDpr2(context, 'tool-video-reference-reject', true)
   } finally {
     await driver.send('Emulation.clearDeviceMetricsOverride').catch(() => null)
 

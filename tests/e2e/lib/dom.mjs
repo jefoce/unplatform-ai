@@ -429,7 +429,20 @@ export async function waitForToastsToClear(driver) {
   )
 }
 
-/** Opens the image reference picker from the floating prompt bar. */
+/**
+ * Suffix for proof captures. Only an explicit before flag writes pre-fix shots.
+ */
+export function proofPhase(argv = process.argv) {
+  if (argv.includes('--proof-before')) {
+    return 'before'
+  }
+
+  return 'after'
+}
+
+/**
+ * Opens the image reference picker from the floating prompt bar.
+ */
 export async function openImagePicker(driver) {
   await driver.clickLabel('Add references')
   await waitPicker(driver)

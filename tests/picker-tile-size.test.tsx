@@ -138,7 +138,9 @@ describe('picker tile sizes', () => {
 
     expect(gridOf(uploads.container).className).toBe(PICKER_GRID_CLASSES)
   })
+})
 
+describe('uploading grid', () => {
   it('keeps the uploading tiles instead of showing the empty uploads label', () => {
     const file = new File(['upload'], 'slow.png', { type: 'image/png' })
 

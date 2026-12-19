@@ -5,6 +5,7 @@ import {
   gotoTab,
   openApp,
   pickerTab,
+  proofPhase,
   setView,
   waitForLabel,
   waitForToastsToClear,
@@ -18,7 +19,7 @@ const VIDEO = await fs.readFile(new URL('../../fixtures/media/sample.mp4', impor
 const RAW_TOOL_ERROR = 'upai:job_failed: 12: Value not in list'
 const READABLE_TOOL_ERROR =
   'ComfyUI rejected the workflow: SeedVR2VideoUpscaler (node 12) got invalid settings. Update the workflow in ComfyUI.'
-const PROOF_PHASE = process.argv.includes('--proof-after') ? 'after' : 'before'
+const PROOF_PHASE = proofPhase()
 
 function assert(condition, message) {
   if (!condition) {
@@ -36,7 +37,7 @@ async function captureDpr2(context, driver, name) {
   await driver.setViewport(context.width, context.height, 2)
   await driver.waitFor('window.devicePixelRatio === 2', 10_000, `the DPR 2 viewport for ${name}`)
   await waitForToastsToClear(driver)
-  const shot = await driver.captureScreenshot(`${name}-${String(context.width)}`)
+  const shot = await driver.captureScreenshot(`${name}-${PROOF_PHASE}-${String(context.width)}`)
   console.log(`# proof ${shot}`)
   await driver.setViewport(context.width, context.height, 1)
 }
@@ -348,8 +349,8 @@ async function barCase(context) {
       label: 'bar tool Details',
       boundarySelector: '[data-image-prompt-bar]',
     })
-    await captureDpr2(context, driver, `error-header-wrap-${PROOF_PHASE}`)
-    await captureDpr2(context, driver, `error-details-position-${PROOF_PHASE}`)
+    await captureDpr2(context, driver, 'error-header-wrap')
+    await captureDpr2(context, driver, 'error-details-position')
 
     const overlay = await driver.evaluate(`(() => {
       const reason = [...document.querySelectorAll('[data-align].glass-warning')].find((node) => {

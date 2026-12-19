@@ -10,6 +10,7 @@ import {
   setPrompt,
   setView,
   waitBodyText,
+  waitForToastsToClear,
 } from '../lib/dom.mjs'
 import { waitRecord } from '../lib/server.mjs'
 import { STORAGE_KEYS } from '../lib/storage-keys.mjs'
@@ -67,6 +68,8 @@ async function waitPickerRow(driver, badge, title) {
 }
 
 async function shoot(driver, name) {
+  await waitForToastsToClear(driver)
+
   const file = await driver.captureScreenshot(name)
 
   console.log(`# screenshot ${file}`)

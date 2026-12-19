@@ -11,21 +11,34 @@ export function isBlurMockMode(): boolean {
   return isDemoMode() || process.env.BLUR_MOCK === '1'
 }
 
+const SUBJECT_CENTER_X = 0.53
+const SUBJECT_CENTER_Y = 0.46
+const SUBJECT_RADIUS_X = 0.24
+const SUBJECT_RADIUS_Y = 0.44
+const SUBJECT_DEPTH = 0.9
+const BACKGROUND_NEAR = 0.5
+const BACKGROUND_FAR = 0.1
+
 function mockDepth(image: RgbaImage): DepthMap {
   const { width, height } = image
   const data = new Float32Array(width * height)
+  const span = Math.max(1, width - 1)
 
   for (let y = 0; y < height; y += 1) {
     for (let x = 0; x < width; x += 1) {
-      const isFar = x >= width / 2
+      const unitX = (x + 0.5) / width
+      const unitY = (y + 0.5) / height
+      const dx = (unitX - SUBJECT_CENTER_X) / SUBJECT_RADIUS_X
+      const dy = (unitY - SUBJECT_CENTER_Y) / SUBJECT_RADIUS_Y
+      const isSubject = dx * dx + dy * dy <= 1
 
-      // Depth Anything reports inverse depth, so near is high. Left near,
-      // right far, the far half blurs.
-      data[y * width + x] = 0.9
+      // Depth Anything reports inverse depth, so near is high. A near subject
+      // plateau keeps Auto focus on the subject. The background stays farther
+      // than the focus falloff while keeping the left-near, right-far ramp.
+      const background = BACKGROUND_NEAR + (BACKGROUND_FAR - BACKGROUND_NEAR) * (x / span)
+      const depth = isSubject ? SUBJECT_DEPTH : background
 
-      if (isFar) {
-        data[y * width + x] = 0.1
-      }
+      data[y * width + x] = depth
     }
   }
 

@@ -329,6 +329,7 @@ async function cleanUpUploadResultCase(context) {
     )
 
     if (await driver.evaluate(`window.__e2e.exists('[data-download-run]')`)) {
+      await driver.captureScreenshot(`tool-upload-clean-up-download-${String(width)}`)
       await driver.click('[data-download-run]')
       await driver.waitFor(
         `!window.__e2e.exists('[data-download-run]')`,
@@ -382,10 +383,12 @@ async function cleanUpUploadResultCase(context) {
     await driver.waitFor(
       `(() => {
         const image = document.querySelector('#history-item-${output.id} img')
-        return image !== null && image.complete && image.naturalWidth > 0
+        if (image === null || !image.complete || image.naturalWidth === 0) return false
+        const opacity = Number(getComputedStyle(image).opacity)
+        return opacity === 1 && image.getAnimations().every((animation) => animation.playState !== 'running')
       })()`,
       WAIT_MS,
-      'the new Clean up history thumbnail',
+      'the new Clean up history thumbnail to finish fading in',
     )
     await driver.captureScreenshot(`tool-upload-clean-up-result-${String(width)}`)
   } finally {

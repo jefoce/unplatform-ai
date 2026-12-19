@@ -1,6 +1,6 @@
 'use client'
 
-import { type ChangeEvent, useId, useRef, useState } from 'react'
+import { type ChangeEvent, useEffect, useId, useRef, useState } from 'react'
 import { isNil } from 'lodash-es'
 import { CloudUpload } from 'lucide-react'
 
@@ -16,6 +16,7 @@ export interface UploadTileProps {
   max: number
   extensions?: KindExtensions
   onUploaded: (items: UploadItem[]) => void
+  onUploadingChange: (isUploading: boolean) => void
 }
 
 function uploadLabelFor(progress: number | null): string {
@@ -30,11 +31,15 @@ function uploadLabelFor(progress: number | null): string {
  * Upload tile backed by a hidden file input.
  */
 export function UploadTile(props: UploadTileProps) {
-  const { kinds, max, extensions } = props
+  const { kinds, max, extensions, onUploadingChange } = props
   const fileInputId = useId()
   const inputRef = useRef<HTMLInputElement>(null)
   const [isOver, setIsOver] = useState(false)
   const { progress, isBusy, handleFiles } = useUploadFiles(props.onUploaded)
+
+  useEffect(() => {
+    onUploadingChange(isBusy)
+  }, [isBusy, onUploadingChange])
 
   const handleOpenFile = () => {
     return inputRef.current?.click()

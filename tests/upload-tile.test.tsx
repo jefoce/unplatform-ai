@@ -33,7 +33,9 @@ describe('UploadTile browser copy', () => {
   it('uploads the hidden input files and never links a path', async () => {
     const onUploaded = vi.fn()
 
-    render(<UploadTile kinds={['image']} max={1} onUploaded={onUploaded} />)
+    render(
+      <UploadTile kinds={['image']} max={1} onUploaded={onUploaded} onUploadingChange={vi.fn()} />,
+    )
 
     fireEvent.change(screen.getByLabelText('Upload file'), { target: { files: [png] } })
 
@@ -49,5 +51,33 @@ describe('UploadTile browser copy', () => {
     })
 
     expect(mocks.linkAbsPath).not.toHaveBeenCalled()
+  })
+
+  it('reports its uploading state to the grid', async () => {
+    const deferred = Promise.withResolvers<ReturnType<typeof upload>[]>()
+    const onUploadingChange = vi.fn()
+
+    mocks.uploadFilesWithProgress.mockReturnValueOnce(deferred.promise)
+
+    render(
+      <UploadTile
+        kinds={['image']}
+        max={1}
+        onUploaded={vi.fn()}
+        onUploadingChange={onUploadingChange}
+      />,
+    )
+
+    fireEvent.change(screen.getByLabelText('Upload file'), { target: { files: [png] } })
+
+    await waitFor(() => {
+      expect(onUploadingChange).toHaveBeenLastCalledWith(true)
+    })
+
+    deferred.resolve([added])
+
+    await waitFor(() => {
+      expect(onUploadingChange).toHaveBeenLastCalledWith(false)
+    })
   })
 })

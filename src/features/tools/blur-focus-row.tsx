@@ -69,9 +69,11 @@ export function BlurFocusRow(props: BlurFocusRowProps) {
           <span className="text-fg-2 tabular-nums" data-blur-focus-value>
             {label}
           </span>
-          <Button size="sm" variant="ghost" data-blur-auto disabled={isAuto} onClick={handleAuto}>
-            Auto
-          </Button>
+          {!isAuto && (
+            <Button size="sm" variant="ghost" data-blur-auto onClick={handleAuto}>
+              Auto
+            </Button>
+          )}
         </div>
       </div>
 

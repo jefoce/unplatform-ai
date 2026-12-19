@@ -1,12 +1,12 @@
 import sharp from 'sharp'
 
-import { gotoTab, openApp, setView } from '../lib/dom.mjs'
+import { gotoTab, openApp, proofPhase, setView } from '../lib/dom.mjs'
 import { seedVideo, waitRecord } from '../lib/server.mjs'
 
 const WAIT_MS = 60_000
 const DPR = 2
 const RING_SAMPLE_INSET = 0.2
-const PROOF_PHASE = process.argv.includes('--proof-after') ? 'after' : 'before'
+const PROOF_PHASE = proofPhase()
 
 function tileOf(itemId) {
   return `#history-item-${itemId}`

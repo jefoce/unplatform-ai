@@ -1,5 +1,6 @@
 'use client'
 
+import { useState } from 'react'
 import { isEmpty } from 'lodash-es'
 
 import type { KindExtensions } from '@/core/media/media-kinds'
@@ -38,6 +39,7 @@ const SKELETON = [0, 1, 2, 3]
 /** Uploads grid with the upload tile first. */
 export function UploadsGrid(props: UploadsGridProps) {
   const { items, uploading, isLoading, canChooseFiles, kinds, max, extensions, actions } = props
+  const [isUploadingTile, setIsUploadingTile] = useState(false)
   const isEmptyList = isEmpty(items)
   const isInitialLoading = isLoading && isEmptyList
 
@@ -68,6 +70,7 @@ export function UploadsGrid(props: UploadsGridProps) {
             max={max}
             extensions={extensions}
             onUploaded={props.onUploaded}
+            onUploadingChange={setIsUploadingTile}
           />
         )}
         {items.map((item, previewIndex) => {
@@ -92,7 +95,7 @@ export function UploadsGrid(props: UploadsGridProps) {
               <div key={key} className="aspect-square animate-pulse rounded-control bg-surface-2" />
             )
           })}
-        {!isLoading && isEmptyList && (
+        {!isLoading && isEmptyList && isEmpty(uploading) && !isUploadingTile && (
           <p className="col-span-full py-8 text-center text-sm text-fg-2">No uploads yet</p>
         )}
       </div>
