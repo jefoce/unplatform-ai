@@ -28,6 +28,12 @@ interface CheckUploadParams {
   errors: string[]
 }
 
+interface CheckFrameKindParams {
+  role: string
+  upload: UploadItem | null
+  errors: string[]
+}
+
 interface PromptErrorParams {
   input: GenerationInput
   preset: VideoPreset
@@ -130,9 +136,8 @@ const checkFrameOrder = (params: CheckFrameOrderParams): void => {
   }
 }
 
-const checkFrameKind = (params: CheckUploadParams): void => {
-  const { role, errors } = params
-  const upload = checkUpload(params)
+const checkFrameKind = (params: CheckFrameKindParams): void => {
+  const { role, upload, errors } = params
 
   if (upload && upload.kind !== 'image') {
     errors.push(`${role} must be an image`)
@@ -142,18 +147,40 @@ const checkFrameKind = (params: CheckUploadParams): void => {
 export function validateFrames(params: ValidateFramesParams): RuleResult {
   const { input, uploads, preset } = params
   const errors: string[] = []
+  const isFramesTab = input.tab === 'frames'
+  const hasStart = isNonEmptyString(input.frames.start)
+  const hasEnd = isNonEmptyString(input.frames.end)
 
   checkRequiredFrames({ input, uploads, preset, errors })
 
-  if (input.tab !== 'frames') {
-    return { errors, warnings: [] }
+  if (isFramesTab) {
+    checkFrameOrder({ input, uploads, preset, errors })
   }
 
-  checkFrameOrder({ input, uploads, preset, errors })
-  checkFrameKind({ id: input.frames.start, role: 'Start frame', uploads, errors })
+  const startUpload = checkUpload({
+    id: input.frames.start,
+    role: 'Start frame',
+    uploads,
+    errors,
+  })
 
-  if (isNonEmptyString(input.frames.start) && isNonEmptyString(input.frames.end)) {
-    checkFrameKind({ id: input.frames.end, role: 'End frame', uploads, errors })
+  if (isFramesTab) {
+    checkFrameKind({ role: 'Start frame', upload: startUpload, errors })
+  }
+
+  const endUpload = checkUpload({
+    id: input.frames.end,
+    role: 'End frame',
+    uploads,
+    errors,
+  })
+
+  if (isFramesTab && hasStart && hasEnd) {
+    checkFrameKind({ role: 'End frame', upload: endUpload, errors })
+  }
+
+  if (!isFramesTab) {
+    return { errors, warnings: [] }
   }
 
   for (const upload of attachedMedia(input, uploads)) {

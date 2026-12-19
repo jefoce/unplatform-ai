@@ -59,7 +59,11 @@ export function ErrorIndicator(props: ErrorIndicatorProps) {
           {errors.length}
         </Chip>
       </PopoverTrigger>
-      <PopoverContent align="end" className={cn('w-80 space-y-0.5 p-1', WARNING_SURFACE_CLASSES)}>
+      <PopoverContent
+        side="top"
+        align="end"
+        className={cn('w-80 space-y-0.5 p-1', WARNING_SURFACE_CLASSES)}
+      >
         {errors.map((message, index) => {
           return <ErrorIndicatorRow key={messageKey(message, index)} message={message} />
         })}
