@@ -1,3 +1,53 @@
+const fs = process.getBuiltinModule('node:fs')
+const path = process.getBuiltinModule('node:path')
+
+const featureGraph = JSON.parse(
+  fs.readFileSync(path.join(__dirname, 'docs', 'feature-graph.json'), 'utf8'),
+)
+
+const EVERY_FEATURE = 'every feature'
+const FEATURE_ROW = /^features\/([a-z-]+)$/
+
+function directionComment(feature, mayImport) {
+  if (mayImport.length === 0) {
+    return `features/${feature} imports no other feature.`
+  }
+
+  return `features/${feature} imports only ${mayImport.join(', ')} among features.`
+}
+
+function featureDirectionRules() {
+  return featureGraph.rows.flatMap((row) => {
+    if (row.from.length !== 1) {
+      return []
+    }
+
+    const match = row.from[0].match(FEATURE_ROW)
+
+    if (match === null) {
+      return []
+    }
+
+    const feature = match[1]
+
+    if (row.mayImport.includes(EVERY_FEATURE)) {
+      return []
+    }
+
+    const allowed = [feature, ...row.mayImport].join('|')
+
+    return [
+      {
+        name: `${feature}-direction`,
+        severity: 'error',
+        comment: directionComment(feature, row.mayImport),
+        from: { path: `^src/features/${feature}/` },
+        to: { path: `^src/features/(?!(${allowed})/)` },
+      },
+    ]
+  })
+}
+
 /** @type {import('dependency-cruiser').IConfiguration} */
 module.exports = {
   forbidden: [
@@ -16,13 +66,6 @@ module.exports = {
       to: { path: '^src/(server|features|lib|ui|app)/' },
     },
     {
-      name: 'core-no-url-builders',
-      severity: 'error',
-      comment: 'URL builders and DOM access live in lib. Core receives plain values.',
-      from: { path: '^src/core/' },
-      to: { path: '^src/lib/(api|platform)/' },
-    },
-    {
       name: 'server-stays-server',
       severity: 'error',
       comment: 'src/server never imports UI or client helpers.',
@@ -32,6 +75,7 @@ module.exports = {
     {
       name: 'client-never-imports-server',
       severity: 'error',
+      comment: 'Client code runs in the webview. It reaches the server only through routes.',
       from: { path: '^src/(features|ui|lib)/' },
       to: { path: '^src/server/' },
     },
@@ -45,6 +89,7 @@ module.exports = {
     {
       name: 'tauri-only-in-platform',
       severity: 'error',
+      comment: 'Only the desktop platform bridge imports Tauri.',
       from: { pathNot: '^src/lib/platform/desktop\\.ts$' },
       to: { path: '@tauri-apps' },
     },
@@ -77,96 +122,7 @@ module.exports = {
         circular: true,
       },
     },
-    {
-      name: 'shared-is-a-leaf',
-      severity: 'error',
-      comment: 'Shared primitives import lib, core and ui only.',
-      from: { path: '^src/features/shared/' },
-      to: { path: '^src/features/(?!shared/)' },
-    },
-    {
-      name: 'player-is-leaf',
-      severity: 'error',
-      from: { path: '^src/features/player/' },
-      to: { path: '^src/features/(?!player/)' },
-    },
-    {
-      name: 'settings-uses-models',
-      severity: 'error',
-      from: { path: '^src/features/settings/' },
-      to: { path: '^src/features/(?!settings/|models/)' },
-    },
-    {
-      name: 'models-is-leaf',
-      severity: 'error',
-      comment: 'The model manager imports lib, core and ui only.',
-      from: { path: '^src/features/models/' },
-      to: { path: '^src/features/(?!models/)' },
-    },
-    {
-      name: 'updates-is-leaf',
-      severity: 'error',
-      from: { path: '^src/features/updates/' },
-      to: { path: '^src/features/(?!updates/)' },
-    },
-    {
-      name: 'tools-direction',
-      severity: 'error',
-      comment: 'Tools use preview, shared and models only.',
-      from: { path: '^src/features/tools/' },
-      to: { path: '^src/features/(?!(tools|preview|shared|models|media-picker)/)' },
-    },
-    {
-      name: 'preview-uses-player-only',
-      severity: 'error',
-      comment: 'Preview renders the media stage only. Callers supply the toolbar node.',
-      from: { path: '^src/features/preview/' },
-      to: { path: '^src/features/(?!(preview|player)/)' },
-    },
-    {
-      name: 'picker-uses-preview-and-player',
-      severity: 'error',
-      from: { path: '^src/features/media-picker/' },
-      to: { path: '^src/features/(?!(media-picker|preview|player)/)' },
-    },
-    {
-      name: 'generator-direction',
-      severity: 'error',
-      from: { path: '^src/features/generator/' },
-      to: { path: '^src/features/(history|studio)/' },
-    },
-    {
-      name: 'history-direction',
-      severity: 'error',
-      from: { path: '^src/features/history/' },
-      to: { path: '^src/features/(studio|settings|media-picker)/' },
-    },
-    {
-      name: 'workspace-direction',
-      severity: 'error',
-      from: { path: '^src/features/workspace/' },
-      to: { path: '^src/features/(?!(workspace|generator|history|settings|shared|tools)/)' },
-    },
-    {
-      name: 'viewers-direction',
-      severity: 'error',
-      from: { path: '^src/features/viewers/' },
-      to: { path: '^src/features/(?!(viewers|generator|preview|shared)/)' },
-    },
-    {
-      name: 'image-generator-direction',
-      severity: 'error',
-      from: { path: '^src/features/image-generator/' },
-      to: { path: '^src/features/(?!(image-generator|generator|media-picker|preview|shared)/)' },
-    },
-    {
-      name: 'media-input-direction',
-      severity: 'error',
-      from: { path: '^src/features/media-input/' },
-      to: {
-        path: '^src/features/(?!(media-input|generator|image-generator|media-picker|shared)/)',
-      },
-    },
+    ...featureDirectionRules(),
     {
       name: 'features-use-studio-file-input',
       severity: 'error',
@@ -179,36 +135,42 @@ module.exports = {
     {
       name: 'only-app-composes-studio',
       severity: 'error',
+      comment: 'Only the app shell composes the studio feature.',
       from: { pathNot: '^src/(features/studio|app)/' },
       to: { path: '^src/features/studio/' },
     },
     {
       name: 'repos-are-persistence',
       severity: 'error',
+      comment: 'Repos only read and write storage.',
       from: { path: '^src/server/repos/' },
       to: { path: '^src/server/(jobs|services|providers|storage|media|secrets)/' },
     },
     {
       name: 'media-is-a-library',
       severity: 'error',
+      comment: 'Media helpers serve jobs, services and providers, never the reverse.',
       from: { path: '^src/server/media/' },
       to: { path: '^src/server/(jobs|services|providers|storage|repos)/' },
     },
     {
       name: 'adapters-stay-adapters',
       severity: 'error',
+      comment: 'Provider and storage adapters never import jobs, services or repos.',
       from: { path: '^src/server/(providers|storage)/' },
       to: { path: '^src/server/(jobs|services|repos)/' },
     },
     {
       name: 'routes-skip-adapter-internals',
       severity: 'error',
+      comment: 'Routes call services, not provider or storage internals.',
       from: { path: '^src/app/' },
       to: { path: '^src/server/(providers|storage)/[^/]+/' },
     },
     {
       name: 'storage-skips-providers',
       severity: 'error',
+      comment: 'Storage never depends on provider modules.',
       from: { path: '^src/server/storage/' },
       to: { path: '^src/server/providers/' },
     },
@@ -223,6 +185,8 @@ module.exports = {
     {
       name: 'sync-is-a-primitive',
       severity: 'error',
+      comment:
+        'sync and fs are primitives and import only each other, paths, global-state and errors.',
       from: { path: '^src/server/(sync|fs)/' },
       to: { path: '^src/server/(?!(sync|fs)/)(?!(paths|global-state|errors)\\.ts$)' },
     },

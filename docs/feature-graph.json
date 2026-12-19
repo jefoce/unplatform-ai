@@ -1,0 +1,89 @@
+{
+  "rows": [
+    {
+      "from": ["src/app"],
+      "mayImport": ["features/studio", "server route helpers"]
+    },
+    {
+      "from": ["features/studio"],
+      "mayImport": ["every feature"]
+    },
+    {
+      "from": ["features/history"],
+      "mayImport": [
+        "generator",
+        "image-generator",
+        "models",
+        "viewers",
+        "preview",
+        "player",
+        "shared",
+        "tools"
+      ]
+    },
+    {
+      "from": ["features/tools"],
+      "mayImport": ["media-picker", "preview", "shared", "models"]
+    },
+    {
+      "from": ["features/generator"],
+      "mayImport": ["image-generator", "media-picker", "preview", "settings", "shared", "tools"]
+    },
+    {
+      "from": ["features/image-generator"],
+      "mayImport": ["generator", "media-picker", "preview", "shared"]
+    },
+    {
+      "from": ["features/workspace"],
+      "mayImport": ["generator", "history", "settings", "shared", "tools"]
+    },
+    {
+      "from": ["features/viewers"],
+      "mayImport": ["generator", "preview", "shared"]
+    },
+    {
+      "from": ["features/media-input"],
+      "mayImport": ["generator", "image-generator", "media-picker", "shared"]
+    },
+    {
+      "from": ["features/media-picker"],
+      "mayImport": ["preview", "player"]
+    },
+    {
+      "from": ["features/preview"],
+      "mayImport": ["player"]
+    },
+    {
+      "from": ["features/settings"],
+      "mayImport": ["models"]
+    },
+    {
+      "from": ["features/models"],
+      "mayImport": []
+    },
+    {
+      "from": ["features/player"],
+      "mayImport": []
+    },
+    {
+      "from": ["features/updates"],
+      "mayImport": []
+    },
+    {
+      "from": ["features/shared"],
+      "mayImport": []
+    },
+    {
+      "from": ["features", "ui"],
+      "mayImport": ["lib", "core", "ui"]
+    },
+    {
+      "from": ["lib"],
+      "mayImport": ["core"]
+    },
+    {
+      "from": ["core"],
+      "mayImport": ["packages only"]
+    }
+  ]
+}
