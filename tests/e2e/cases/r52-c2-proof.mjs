@@ -1,10 +1,13 @@
 import fs from 'node:fs/promises'
 
-import { gotoTab, openApp, openImagePicker, setPrompt } from '../lib/dom.mjs'
+import { dropFile, gotoTab, openApp, openImagePicker, setPrompt } from '../lib/dom.mjs'
 
 const WAIT_MS = 15_000
 const PROOF_SUFFIX = process.env.R52_PROOF_SUFFIX?.trim() || 'before'
 const SAMPLE_IMAGE = await fs.readFile(new URL('../../fixtures/media/sample.png', import.meta.url))
+const SAMPLE_JPG = await fs.readFile(new URL('../../fixtures/media/sample.jpg', import.meta.url))
+const SAMPLE_IMAGE_BASE64 = SAMPLE_IMAGE.toString('base64')
+const SAMPLE_JPG_BASE64 = SAMPLE_JPG.toString('base64')
 
 function delay(ms) {
   return new Promise((resolve) => {
@@ -101,6 +104,79 @@ async function p1DeleteUpload(context) {
   await driver.clickLabel('Close picker')
 }
 
+async function waitForReferenceImages(driver, selector) {
+  await driver.waitFor(
+    `(() => {
+      const images = window.__e2e.all(${JSON.stringify(`${selector} img`)})
+      return images.length >= 2 && images.every((image) => image.complete && image.naturalWidth > 0)
+    })()`,
+    WAIT_MS,
+    'the reference thumbnails',
+  )
+  await delay(300)
+}
+
+async function p2VideoReferences(context) {
+  const { driver, width } = context
+
+  await openApp(context)
+  await gotoTab(driver, 'Video')
+  await driver.clickText('References')
+  await driver.waitFor(
+    `window.__e2e.exists('[data-references-box]')`,
+    WAIT_MS,
+    'the video references box',
+  )
+  await dropFile(driver, 'proof-video-ref-1.png', 'image/png', SAMPLE_IMAGE_BASE64)
+  await driver.waitFor(
+    `window.__e2e.all('[data-references-box] [data-reference-id]').length === 1`,
+    WAIT_MS,
+    'the first video reference',
+  )
+  await dropFile(driver, 'proof-video-ref-2.jpg', 'image/jpeg', SAMPLE_JPG_BASE64)
+  await driver.waitFor(
+    `window.__e2e.all('[data-references-box] [data-reference-id]').length === 2`,
+    WAIT_MS,
+    'the second video reference',
+  )
+  await waitForReferenceImages(driver, '[data-references-box]')
+  await driver.waitFor(
+    `document.querySelector('[data-references-box] .grid')?.classList.contains('grid-cols-4') === true`,
+    WAIT_MS,
+    'the video reference grid layout',
+  )
+  await shot(driver, 'r52-c2-p2-video-references', width)
+}
+
+async function p2ImageReferences(context) {
+  const { driver, width } = context
+
+  await openApp(context)
+  await gotoTab(driver, 'Image')
+  await dropFile(driver, 'proof-image-ref-1.png', 'image/png', SAMPLE_IMAGE_BASE64)
+  await driver.waitFor(
+    `window.__e2e.all('[data-image-references] [data-reference-id]').length === 1`,
+    WAIT_MS,
+    'the first image reference',
+  )
+  await dropFile(driver, 'proof-image-ref-2.jpg', 'image/jpeg', SAMPLE_JPG_BASE64)
+  await driver.waitFor(
+    `window.__e2e.all('[data-image-references] [data-reference-id]').length === 2`,
+    WAIT_MS,
+    'the second image reference',
+  )
+  await waitForReferenceImages(driver, '[data-image-references]')
+  await driver.waitFor(
+    `(() => {
+      const row = document.querySelector('[data-image-references]')
+      return row !== null && row.classList.contains('flex') && row.classList.contains('h-16')
+    })()`,
+    WAIT_MS,
+    'the image reference row layout',
+  )
+  await shot(driver, 'r52-c2-p2-image-references', width)
+}
+
 export const widths = [1440]
 
 export const globs = [
@@ -108,6 +184,11 @@ export const globs = [
   'src/ui/ConfirmDialog.tsx',
   'src/features/history/actions/**',
   'src/features/media-picker/uploads/**',
+  'src/features/shared/references/**',
+  'src/features/generator/references/**',
+  'src/features/image-generator/ImageReferences.tsx',
+  'src/features/image-generator/drop-image-reference.ts',
+  'src/features/image-generator/MaskReferenceCard.tsx',
 ]
 
 export const r52ProofCases = [
@@ -120,6 +201,18 @@ export const r52ProofCases = [
   {
     name: 'r52-c2/p1-delete-upload',
     run: p1DeleteUpload,
+    needsSeed: false,
+    fresh: true,
+  },
+  {
+    name: 'r52-c2/p2-video-references',
+    run: p2VideoReferences,
+    needsSeed: false,
+    fresh: true,
+  },
+  {
+    name: 'r52-c2/p2-image-references',
+    run: p2ImageReferences,
     needsSeed: false,
     fresh: true,
   },
