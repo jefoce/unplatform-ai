@@ -27,6 +27,30 @@ describe('AudioChip', () => {
     expect(useGeneratorStore.getState().audio).toBe(true)
   })
 
+  it('renders a fixed Audio off chip when the preset does not support audio', () => {
+    useGeneratorStore.setState({ presetId: 'minimax-h3-max', audio: true })
+
+    render(<AudioChip />)
+
+    const chip = document.querySelector<HTMLElement>('[data-prompt-chip="audio"]')
+
+    expect(chip).not.toBeNull()
+    expect(chip?.tagName).toBe('SPAN')
+    expect(chip?.textContent?.trim()).toBe('Audio off')
+    expect(chip?.getAttribute('aria-pressed')).toBe('false')
+    expect(screen.queryByRole('button', { name: 'Audio off' })).toBeNull()
+
+    if (chip !== null) {
+      fireEvent.click(chip)
+    }
+
+    expect(useGeneratorStore.getState().audio).toBe(true)
+
+    expect(document.querySelector('[data-prompt-chip="audio"]')?.textContent?.trim()).toBe(
+      'Audio off',
+    )
+  })
+
   it('renders a fixed Audio on chip when the preset cannot disable audio', () => {
     useGeneratorStore.setState({ presetId: 'flux-3-1-video', audio: false })
 

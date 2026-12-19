@@ -30,6 +30,7 @@ import {
   FLUX_VIDEO_ROWS,
   fluxImageInput,
   learnedFluxRecord,
+  MINIMAX_MAX_ROWS,
   withImageModel,
   withVideoModel,
 } from './helpers/pricing-audit-cases'
@@ -65,6 +66,16 @@ describe('calculator audit rows', () => {
 
     expect(estimate.estimatedUsd).toBeCloseTo(row.usd, 6)
     expect(estimate.listUsd).toBeCloseTo(row.listUsd, 6)
+  })
+
+  it.each(MINIMAX_MAX_ROWS)('MiniMax H3 Max $name', async (row) => {
+    const preset = getPreset('minimax-h3-max')
+    const estimate = await estimateGeneration(videoDraft({ preset, ...row.draft }))
+
+    expect(estimate.estimatedUsd).toBeCloseTo(row.usd, 6)
+    expect(estimate.listUsd).toBeCloseTo(row.listUsd, 6)
+    expect(estimate.priceSource).toBe('live')
+    expect(estimate.isApproximate).toBe(false)
   })
 
   it.each(FLUX_IMAGE_ROWS)('FLUX 3.1 Image $name', async (row) => {

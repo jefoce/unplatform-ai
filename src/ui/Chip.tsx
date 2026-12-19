@@ -8,7 +8,7 @@ import { CONTROL_HEIGHT_CLASSES, type ControlSize } from './control-size'
 
 export type ChipSize = ControlSize | 'bar'
 
-type ChipVariant = 'default' | 'warning'
+export type ChipVariant = 'default' | 'warning'
 
 interface ChipProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
   variant?: ChipVariant
@@ -45,12 +45,12 @@ export const BAR_CONTROL_CLASSES = `h-8 ${BAR_SURFACE_CLASSES}`
 export const BAR_ICON_CLASSES =
   'flex size-8 shrink-0 items-center justify-center rounded-control glass-control text-sm text-fg-2 transition hover:bg-hover-strong hover:text-fg'
 
-const VARIANTS = {
+export const CHIP_VARIANTS = {
   default: 'text-fg',
   warning: 'bg-warn text-fg',
 } satisfies Record<ChipVariant, string>
 
-const SIZES = {
+export const CHIP_SIZES = {
   sm: `${CONTROL_HEIGHT_CLASSES.sm} gap-1.5 rounded-chip bg-surface-2 px-1.5 text-xs/7 font-medium hover:bg-hover`,
   md: `${CONTROL_HEIGHT_CLASSES.md} ${BAR_SURFACE_CLASSES} gap-1.5 shrink-0 px-2.5 text-sm/9 whitespace-nowrap hover:bg-hover-strong`,
   lg: `${CONTROL_HEIGHT_CLASSES.lg} ${BAR_SURFACE_CLASSES} gap-1.5 shrink-0 px-2.5 text-sm/11 whitespace-nowrap hover:bg-hover-strong`,
@@ -68,7 +68,12 @@ export const Chip = forwardRef<HTMLButtonElement, ChipProps>(function Chip(props
       ref={ref}
       type={type}
       {...rest}
-      className={cn('inline-flex items-center', SIZES[size], VARIANTS[variant], className)}
+      className={cn(
+        'inline-flex items-center',
+        CHIP_SIZES[size],
+        CHIP_VARIANTS[variant],
+        className,
+      )}
     >
       {children}
     </button>

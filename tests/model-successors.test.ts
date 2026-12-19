@@ -55,6 +55,7 @@ const NEW_VIDEO_IDS = [
   'seedance-2.0-mini',
   'gemini-omni-1.2-flash',
   'minimax-h3',
+  'minimax-h3-max',
 ] as const
 
 const IMAGE_SUCCESSORS: Record<string, string> = {

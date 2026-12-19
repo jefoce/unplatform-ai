@@ -22,6 +22,7 @@ describe('VIDEO_PRESETS', () => {
       'flux-3-1-video',
       'gemini-omni-1.2-flash',
       'minimax-h3',
+      'minimax-h3-max',
     ])
 
     expect(DEFAULT_VIDEO_PRESET_ID).toBe('wan-3.0')

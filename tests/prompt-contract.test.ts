@@ -40,6 +40,7 @@ const RENDERED_VIDEO_PROMPTS: Dict<string> = {
   'flux-3-1-video': 'Image 1 with Video 1 and Audio 1',
   'gemini-omni-1.2-flash': 'Image 1 with Video 1 and Audio 1',
   'minimax-h3': 'Image 1 with Video 1 and Audio 1',
+  'minimax-h3-max': 'Image 1 with Video 1 and Audio 1',
 }
 
 function imageInput(preset: ImagePreset): ImageGenerationInput {

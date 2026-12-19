@@ -4,6 +4,7 @@ import { primaryBinding } from './common/bindings'
 import { FLUX_31_VIDEO } from './video/flux/flux-3-1-video'
 import { GEMINI_OMNI_12_FLASH } from './video/gemini/gemini-omni-1.2-flash'
 import { MINIMAX_H3 } from './video/minimax/minimax-h3'
+import { MINIMAX_H3_MAX } from './video/minimax/minimax-h3-max'
 import { SEEDANCE_20 } from './video/seedance/seedance-2.0'
 import { SEEDANCE_20_MINI } from './video/seedance/seedance-2.0-mini'
 import { SEEDANCE_25 } from './video/seedance/seedance-2.5'
@@ -24,6 +25,7 @@ export const VIDEO_PRESETS = [
   FLUX_31_VIDEO,
   GEMINI_OMNI_12_FLASH,
   MINIMAX_H3,
+  MINIMAX_H3_MAX,
 ] as const satisfies readonly VideoPreset[]
 
 export const DEFAULT_VIDEO_PRESET_ID = 'wan-3.0'

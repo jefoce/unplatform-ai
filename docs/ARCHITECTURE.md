@@ -258,6 +258,7 @@ Custom video and audio references use `upload`: the app hashes the file, asks th
 | FLUX 3.1 Video        | 5-20 s   | 720p, 1080p, 2K, 4K   | 10 / 5 / 5                           | video, audio |
 | Gemini Omni 1.2 Flash | 3-15 s   | 360p, 720p, 1080p, 4K | 10 / 5 / 0                           | video        |
 | MiniMax H3            | 5-15 s   | 2K                    | 10 / 5 / 5                           | video, audio |
+| MiniMax H3 Max        | 5-15 s   | 480p, 768p            | 10 / 0 / 0                           | none         |
 
 Image presets live under `src/core/presets/image`, one file per family and one file per model. They define resolutions or a fixed size, aspect ratios, quality and background controls, reference limits, seed support and pricing. `IMAGE_PRESETS` in `image/index.ts` is the picker order and the source of the image model table in the README.
 
@@ -468,6 +469,7 @@ Levels are `full`, `light` and `off`. The stored default is `full`. Linux offers
 | `PREVIEW_WIDTH`                   | 640                                                  | Default poster request width                                                   |
 | `PRICE_DEBOUNCE_MS`               | 500                                                  | Price and estimate debounce                                                    |
 | `PRICING_FALLBACK_TTL_MS`         | 300000                                               | Fallback price cache lifetime                                                  |
+| `PRICING_VERSION`                 | 1                                                    | Pricing formula version stamped on stored costs                                |
 | `PRICING_LIVE_TTL_MS`             | 3600000                                              | Live price and discount cache lifetime                                         |
 | `PROVIDER_RAW_MAX_CHARS`          | 500                                                  | Raw provider text kept per failure                                             |
 | `REMOTE_FREE_GB`                  | 10                                                   | Cloudflare free R2 storage                                                     |

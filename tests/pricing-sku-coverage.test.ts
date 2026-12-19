@@ -16,6 +16,7 @@ const LISTED_VIDEO_IDS = [
   'gemini-omni-1.2-flash',
   'flux-3-1-video',
   'minimax-h3',
+  'minimax-h3-max',
   'happywan',
   'seedance-2.0',
   'seedance-2.0-mini',

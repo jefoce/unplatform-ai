@@ -13,6 +13,7 @@ export const PRESET_FAMILIES: Dict<string> = {
   'FLUX 3.1 Image': 'FLUX 3.1 Image',
   'Gemini Omni 1.2 Flash': 'Gemini Omni',
   'MiniMax H3': 'MiniMax H3',
+  'MiniMax H3 Max': 'MiniMax H3 Max',
   'MiniMax H3 Image': 'MiniMax H3 Image',
   'Nano Banana': 'Nano Banana',
   'Nano Banana Pro': 'Nano Banana',

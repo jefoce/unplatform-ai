@@ -45,6 +45,21 @@ export const FLUX_VIDEO_ROWS: readonly VideoAuditCase[] = [
   },
 ]
 
+export const MINIMAX_MAX_ROWS: readonly VideoAuditCase[] = [
+  {
+    name: '480p 5s',
+    draft: { resolution: '480p', duration: 5, quality: null },
+    usd: 0.25,
+    listUsd: 0.25,
+  },
+  {
+    name: '768p 5s',
+    draft: { resolution: '768p', duration: 5, quality: null },
+    usd: 0.4,
+    listUsd: 0.4,
+  },
+]
+
 export interface FluxImageRow {
   name: string
   resolution: string
