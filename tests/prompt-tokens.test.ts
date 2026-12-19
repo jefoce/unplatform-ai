@@ -209,6 +209,7 @@ describe('static preset reference labels', () => {
       ['gemini-omni-1.2-flash', '{Kind} {n}'],
       ['minimax-h3', '{Kind} {n}'],
       ['minimax-h3-max', '{Kind} {n}'],
+      ['muse-video-2', '{Kind} {n}'],
     ])
   })
 

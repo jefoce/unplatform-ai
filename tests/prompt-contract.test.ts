@@ -41,6 +41,7 @@ const RENDERED_VIDEO_PROMPTS: Dict<string> = {
   'gemini-omni-1.2-flash': 'Image 1 with Video 1 and Audio 1',
   'minimax-h3': 'Image 1 with Video 1 and Audio 1',
   'minimax-h3-max': 'Image 1 with Video 1 and Audio 1',
+  'muse-video-2': 'Image 1 with Video 1 and Audio 1',
 }
 
 function imageInput(preset: ImagePreset): ImageGenerationInput {
@@ -162,6 +163,12 @@ describe('video prompt contract', () => {
         preset,
         media: VIDEO_MEDIA,
       })
+
+      if (!preset.frames.start) {
+        expect(body.frame_images, preset.id).toBeUndefined()
+        expect(body.input_references, preset.id).toBeUndefined()
+        continue
+      }
 
       const expected = [
         {

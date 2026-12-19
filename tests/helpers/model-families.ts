@@ -15,6 +15,7 @@ export const PRESET_FAMILIES: Dict<string> = {
   'MiniMax H3': 'MiniMax H3',
   'MiniMax H3 Max': 'MiniMax H3 Max',
   'MiniMax H3 Image': 'MiniMax H3 Image',
+  'Muse Video 2': 'Muse Video',
   'Nano Banana': 'Nano Banana',
   'Nano Banana Pro': 'Nano Banana',
   'Nano Banana 2': 'Nano Banana',

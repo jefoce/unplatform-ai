@@ -3,6 +3,7 @@ import { isNil } from 'lodash-es'
 import { primaryBinding } from './common/bindings'
 import { FLUX_31_VIDEO } from './video/flux/flux-3-1-video'
 import { GEMINI_OMNI_12_FLASH } from './video/gemini/gemini-omni-1.2-flash'
+import { MUSE_VIDEO_2 } from './video/meta/muse-video-2'
 import { MINIMAX_H3 } from './video/minimax/minimax-h3'
 import { MINIMAX_H3_MAX } from './video/minimax/minimax-h3-max'
 import { SEEDANCE_20 } from './video/seedance/seedance-2.0'
@@ -26,6 +27,7 @@ export const VIDEO_PRESETS = [
   GEMINI_OMNI_12_FLASH,
   MINIMAX_H3,
   MINIMAX_H3_MAX,
+  MUSE_VIDEO_2,
 ] as const satisfies readonly VideoPreset[]
 
 export const DEFAULT_VIDEO_PRESET_ID = 'wan-3.0'

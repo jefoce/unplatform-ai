@@ -17,6 +17,7 @@ const LISTED_VIDEO_IDS = [
   'flux-3-1-video',
   'minimax-h3',
   'minimax-h3-max',
+  'muse-video-2',
   'happywan',
   'seedance-2.0',
   'seedance-2.0-mini',

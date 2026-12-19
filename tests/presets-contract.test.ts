@@ -16,6 +16,7 @@ const FAMILY_CONTRACT: Partial<Record<VideoPreset['family'], { idPrefix: string;
     flux: { idPrefix: 'flux-', icon: 'sparkles' },
     gemini: { idPrefix: 'gemini-', icon: 'sparkles' },
     minimax: { idPrefix: 'minimax-', icon: 'audio-lines' },
+    meta: { idPrefix: '', icon: 'sparkles' },
   }
 
 describe('preset contract', () => {

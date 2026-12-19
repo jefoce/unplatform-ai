@@ -29,6 +29,7 @@ Built-in models download once and then run on your machine, with no cost per run
 - FLUX 3.1 Image
 - Gemini Omni 1.2 Flash
 - MiniMax H3 / Max / Image
+- Muse Video 2
 - Nano Banana 2.1 / 3
 - Seedream 5 Flash / Lite / Pro / 5.5
 - GPT Image 2.6

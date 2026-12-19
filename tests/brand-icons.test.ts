@@ -71,6 +71,25 @@ describe('brand map', () => {
       expect(BRAND_KEYS.includes(preset.brand), `${preset.id} brand ${preset.brand}`).toBe(true)
     }
   })
+
+  it('keeps brand keys sorted and labels Meta', () => {
+    expect([...BRAND_KEYS]).toEqual([...BRAND_KEYS].sort())
+
+    expect(brandOf({ family: 'meta', id: 'muse-video-2', title: 'Muse Video 2' })).toEqual({
+      key: 'meta',
+      label: 'Meta',
+    })
+
+    expect(brandOf({ family: null, id: 'meta/muse-video-2', title: 'Muse Video 2' })).toEqual({
+      key: 'meta',
+      label: 'Meta',
+    })
+
+    expect(brandOf({ family: null, id: 'other/model', title: 'Muse preview' })).toEqual({
+      key: 'meta',
+      label: 'Meta',
+    })
+  })
 })
 
 describe('brand icon manifest', () => {

@@ -259,6 +259,7 @@ Custom video and audio references use `upload`: the app hashes the file, asks th
 | Gemini Omni 1.2 Flash | 3-15 s   | 360p, 720p, 1080p, 4K | 10 / 5 / 0                           | video        |
 | MiniMax H3            | 5-15 s   | 2K                    | 10 / 5 / 5                           | video, audio |
 | MiniMax H3 Max        | 5-15 s   | 480p, 768p            | 10 / 0 / 0                           | none         |
+| Muse Video 2          | 4-30 s   | 720p                  | 20 / 1 / 1                           | video, audio |
 
 Image presets live under `src/core/presets/image`, one file per family and one file per model. They define resolutions or a fixed size, aspect ratios, quality and background controls, reference limits, seed support and pricing. `IMAGE_PRESETS` in `image/index.ts` is the picker order and the source of the image model table in the README.
 

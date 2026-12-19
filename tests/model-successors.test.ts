@@ -56,6 +56,7 @@ const NEW_VIDEO_IDS = [
   'gemini-omni-1.2-flash',
   'minimax-h3',
   'minimax-h3-max',
+  'muse-video-2',
 ] as const
 
 const IMAGE_SUCCESSORS: Record<string, string> = {

@@ -168,6 +168,34 @@ describe('video pricing input and reference parser', () => {
       dims: {},
     })
   })
+
+  it('parses video output seconds by resolution and bare video input seconds', () => {
+    const output = videoLine('video_output_seconds_720p', '0.08')
+    const inputVideo = videoLine('video_input_seconds', '0.08')
+
+    expect(output.billable).toBe('output')
+    expect(output.unit).toBe('second')
+    expect(output.rateUsd).toBe(0.08)
+    expect(output.dims).toEqual({ resolution: '720p' })
+    expect(inputVideo.billable).toBe('input_video')
+    expect(inputVideo.unit).toBe('second')
+    expect(inputVideo.rateUsd).toBe(0.08)
+    expect(inputVideo.dims).toEqual({})
+  })
+
+  it('rejects malformed video output and input second keys', () => {
+    const keys = ['video_output_seconds', 'video_output_seconds_ultra', 'video_input_seconds_ultra']
+
+    const skus = Object.fromEntries(
+      keys.map((key) => {
+        return [key, '0.08']
+      }),
+    )
+
+    const result = parseVideoPricingSkus(skus)
+
+    expect(result.unknownKeys).toEqual(keys)
+  })
 })
 
 describe('image pricing line parser', () => {
@@ -229,7 +257,7 @@ describe('snapshot pricing line coverage', () => {
   it('parses every pricing key of the shipped video presets', () => {
     const snapshot = loadCatalogSnapshot()
 
-    expect(VIDEO_PRESETS).toHaveLength(11)
+    expect(VIDEO_PRESETS).toHaveLength(12)
 
     for (const preset of VIDEO_PRESETS) {
       const modelId = primaryBinding(preset).modelId

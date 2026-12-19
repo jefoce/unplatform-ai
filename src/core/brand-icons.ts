@@ -8,6 +8,7 @@ export const BRAND_ICON_KEYS: readonly BrandKey[] = [
   'bfl',
   'bytedance',
   'google',
+  'meta',
   'minimax',
   'openai',
   'qwen',

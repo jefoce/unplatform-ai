@@ -6,7 +6,7 @@ import { ASPECT_RATIOS, RESOLUTIONS } from '../src/core/presets/video/types'
 import { hasBilling } from '../src/core/pricing/types'
 
 describe('VIDEO_PRESETS', () => {
-  it('ships Wan, Seedance, FLUX, Gemini Omni and MiniMax presets in order', () => {
+  it('ships Wan, Seedance, FLUX, Gemini Omni, MiniMax and Meta presets in order', () => {
     expect(
       VIDEO_PRESETS.map((preset) => {
         return preset.id
@@ -23,6 +23,7 @@ describe('VIDEO_PRESETS', () => {
       'gemini-omni-1.2-flash',
       'minimax-h3',
       'minimax-h3-max',
+      'muse-video-2',
     ])
 
     expect(DEFAULT_VIDEO_PRESET_ID).toBe('wan-3.0')

@@ -1,21 +1,19 @@
 import { isEmpty, isNil } from 'lodash-es'
-import { z } from 'zod'
 
 import { isKeyOf } from '../guards'
 import type { PriceBillable, PriceDims, PriceLine, PriceLinesResult } from './line-types'
+import { normalizedVideoResolution, usdRate } from './lines-video-helpers'
+import { videoInputSecondsLine, videoOutputSecondsLine } from './lines-video-seconds'
 import { warnUnknownKey } from './lines-warn'
 
 interface VideoKeyParser {
   (key: string, value: unknown): PriceLine | null
 }
 
-const RateValueSchema = z.union([z.number(), z.string().trim().min(1)])
-
 const CENTS_PER_SECOND_PATTERN = /^cents_per_second_(output|reference)_(low|high)_(.+)$/u
 const AUDIO_DURATION_PATTERN = /^duration_seconds_with_audio(?:_(.+))?$/u
 const DURATION_SECONDS_PATTERN = /^duration_seconds(?:_(.+))?$/u
 const INPUT_VIDEO_SECONDS_PATTERN = /^input_video_seconds_(.+)$/u
-const VIDEO_RESOLUTION_PATTERN = /^(?:[0-9]+(?:\.[0-9]+)?k|[0-9]+p)$/u
 
 const CENTS_BILLABLE_MAP = {
   output: 'output',
@@ -25,32 +23,6 @@ const CENTS_BILLABLE_MAP = {
 const VIDEO_TOKENS_PREFIX = 'video_tokens'
 const VIDEO_INPUT_SUFFIX = '_with_video_input'
 const NO_AUDIO_SUFFIX = '_without_audio'
-
-function usdRate(value: unknown): number | null {
-  const parsed = RateValueSchema.safeParse(value)
-
-  if (!parsed.success) {
-    return null
-  }
-
-  const numeric = Number(parsed.data)
-
-  if (!Number.isFinite(numeric) || numeric < 0) {
-    return null
-  }
-
-  return numeric
-}
-
-function normalizedVideoResolution(rawResolution: string): string | null {
-  const lower = rawResolution.toLowerCase()
-
-  if (!VIDEO_RESOLUTION_PATTERN.test(lower)) {
-    return null
-  }
-
-  return lower
-}
 
 function centsPerSecondLine(key: string, value: unknown): PriceLine | null {
   const match = CENTS_PER_SECOND_PATTERN.exec(key)
@@ -271,6 +243,8 @@ const VIDEO_KEY_PARSERS: readonly VideoKeyParser[] = [
   audioDurationLine,
   durationSecondsLine,
   videoTokenLine,
+  videoOutputSecondsLine,
+  videoInputSecondsLine,
   inputVideoSecondsLine,
   referenceImagesLine,
 ]
