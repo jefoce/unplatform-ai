@@ -144,7 +144,9 @@ export const useImageGeneratorStore = createDraftStore<ImageGeneratorState, Imag
       },
       ...createPromptAction(set),
       setCount: (count) => {
-        set({ count: clampImageCount(count) })
+        const preset = currentImagePreset(get().presetId)
+
+        set({ count: clampImageCount(count, preset) })
       },
       setAspectRatio: (aspectRatio) => {
         set({ aspectRatio })

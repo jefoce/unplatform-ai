@@ -5,10 +5,13 @@ import { useState } from 'react'
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
+import { DEFAULT_IMAGE_PRESET_ID } from '@/core/presets/image'
 import type { UploadItem } from '@/core/schemas/upload-item'
 import { PromptField } from '@/features/generator/prompt/PromptField'
+import { imageDefaults } from '@/features/image-generator/image-draft'
 import { ImageCountStepper } from '@/features/image-generator/ImageCountStepper'
 import { ImagePromptBar } from '@/features/image-generator/ImagePromptBar'
+import { currentImagePreset } from '@/features/image-generator/preset'
 import { useImageGeneratorStore } from '@/features/image-generator/store'
 
 import { IMAGE_MAX_ACTIVE } from '../src/core/constants'
@@ -90,12 +93,13 @@ class Observer {
 
 interface StepperHarnessProps {
   initial: number
+  max: number
 }
 
 function StepperHarness(props: StepperHarnessProps) {
   const [count, setCount] = useState(props.initial)
 
-  return <ImageCountStepper count={count} onChange={setCount} />
+  return <ImageCountStepper count={count} max={props.max} onChange={setCount} />
 }
 
 const APPLIED_REFERENCE: UploadItem = {
@@ -144,9 +148,12 @@ beforeEach(() => {
   mocks.estimateEnabled = false
   mocks.provider = { isKeyMissing: false, isReady: true, reason: null }
 
+  const preset = currentImagePreset(DEFAULT_IMAGE_PRESET_ID)
+
   useImageGeneratorStore.setState({
+    ...imageDefaults(preset),
+    presetId: preset.id,
     prompt: '',
-    count: 1,
     references: [],
     uploadsById: {},
   })
@@ -158,30 +165,62 @@ afterEach(() => {
 })
 
 describe('ImageCountStepper', () => {
-  it('steps up, down and stops at the bounds', () => {
-    render(<StepperHarness initial={3} />)
+  it('steps up, down and stops at the max', () => {
+    render(<StepperHarness initial={9} max={10} />)
 
-    expect(required(screen.getByText('3').closest('div'), 'count stepper').className).toContain(
+    expect(required(screen.getByText('9').closest('div'), 'count stepper').className).toContain(
       'text-sm',
     )
 
     fireEvent.click(screen.getByRole('button', { name: 'Increase image count' }))
 
-    expect(screen.getByText('4')).toBeTruthy()
+    expect(screen.getByText('10')).toBeTruthy()
+    expect(screen.getByText('/10')).toBeTruthy()
 
-    expect(
-      screen.getByRole<HTMLButtonElement>('button', { name: 'Increase image count' }).disabled,
-    ).toBe(true)
+    const increase = screen.getByRole<HTMLButtonElement>('button', {
+      name: 'Increase image count',
+    })
 
-    fireEvent.click(screen.getByRole('button', { name: 'Decrease image count' }))
-    fireEvent.click(screen.getByRole('button', { name: 'Decrease image count' }))
-    fireEvent.click(screen.getByRole('button', { name: 'Decrease image count' }))
+    expect(increase.disabled).toBe(true)
+    expect(increase.title).toBe('At most 10 images')
+
+    for (let step = 10; step > 1; step -= 1) {
+      fireEvent.click(screen.getByRole('button', { name: 'Decrease image count' }))
+    }
 
     expect(screen.getByText('1')).toBeTruthy()
 
     expect(
       screen.getByRole<HTMLButtonElement>('button', { name: 'Decrease image count' }).disabled,
     ).toBe(true)
+  })
+
+  it('caps the stepper at the Muse Image 2 preset maximum of 10', () => {
+    useImageGeneratorStore.setState({
+      presetId: 'muse-image-2',
+      count: 1,
+      aspectRatio: '1:1',
+      resolution: null,
+      quality: null,
+      background: null,
+      seed: null,
+      prompt: '',
+    })
+
+    render(<ImagePromptBar activeCount={0} />)
+
+    const increase = screen.getByRole<HTMLButtonElement>('button', {
+      name: 'Increase image count',
+    })
+
+    for (let step = 1; step < 10; step += 1) {
+      fireEvent.click(increase)
+    }
+
+    expect(screen.getByText('10')).toBeTruthy()
+    expect(screen.getByText('/10')).toBeTruthy()
+    expect(increase.disabled).toBe(true)
+    expect(increase.title).toBe('At most 10 images')
   })
 })
 

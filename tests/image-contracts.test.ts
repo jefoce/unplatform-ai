@@ -333,7 +333,8 @@ describe('image schemas', () => {
 
   it('accepts a valid submit body and rejects bad input', () => {
     expect(ImageSubmitSchema.safeParse(VALID_SUBMIT_BODY).success).toBe(true)
-    expect(ImageSubmitSchema.safeParse({ ...VALID_SUBMIT_BODY, count: 5 }).success).toBe(false)
+    expect(ImageSubmitSchema.safeParse({ ...VALID_SUBMIT_BODY, count: 10 }).success).toBe(true)
+    expect(ImageSubmitSchema.safeParse({ ...VALID_SUBMIT_BODY, count: 11 }).success).toBe(false)
     expect(ImageSubmitSchema.safeParse({ ...VALID_SUBMIT_BODY, prompt: '' }).success).toBe(true)
 
     expect(
@@ -383,7 +384,7 @@ describe('image shared contracts', () => {
       IMAGE_ROW_OVERSCAN,
       IMAGE_REFERENCE_MAX_SIDE_PX,
       IMAGE_REFERENCE_MAX_MB,
-    ]).toEqual([4, 2, 4, 640, 150, 2, 2048, 5])
+    ]).toEqual([10, 2, 4, 640, 150, 2, 2048, 5])
 
     expect(imageRecordPath('x').endsWith('x.json')).toBe(true)
     expect(imageTempPath({ id: 'x', index: 1, ext: '.png' })).toContain('.tmp-')

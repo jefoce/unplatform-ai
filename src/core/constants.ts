@@ -384,8 +384,10 @@ export const IMAGE_STEPS = [
   { maxSidePx: 1536, jpegQuality: 80 },
 ] as const
 
-/** Image workspace: count stepper cap, call fan-out, masonry and reference bounds. */
-export const IMAGE_COUNT_MAX = 4
+/**
+ * Image workspace: image count ceiling, call fan-out, masonry and reference bounds.
+ */
+export const IMAGE_COUNT_MAX = 10
 export const IMAGE_SUBMIT_PARALLEL = 2
 export const IMAGE_GRID_GAP = 4
 

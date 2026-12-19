@@ -1,9 +1,10 @@
 import { isNil, upperFirst } from 'lodash-es'
 
 import type { UploadsById } from '../api/uploads'
-import { IMAGE_COUNT_MAX, IMAGE_REFERENCE_MAX } from '../constants'
+import { IMAGE_REFERENCE_MAX } from '../constants'
 import { isNonEmptyString } from '../guards'
 import type { MediaKindCounts } from '../media/media-types'
+import { imageCountMax } from '../presets/image/limits'
 import type {
   ImageAspectChoice,
   ImageComplexity,
@@ -72,8 +73,8 @@ const promptProblems = (preset: ImagePreset, prompt: string): PromptProblems => 
   return { errors: [], warnings: [] }
 }
 
-const countProblems = (count: number): ValidationIssue[] => {
-  if (Number.isInteger(count) && count >= 1 && count <= IMAGE_COUNT_MAX) {
+const countProblems = (preset: ImagePreset, count: number): ValidationIssue[] => {
+  if (Number.isInteger(count) && count >= 1 && count <= imageCountMax(preset)) {
     return []
   }
 
@@ -194,7 +195,7 @@ interface ImageValidationParams {
 
 function controlProblemsOf(preset: ImagePreset, input: ImageGenerationInput): ValidationIssue[] {
   return [
-    ...countProblems(input.count),
+    ...countProblems(preset, input.count),
     ...aspectProblems(preset, input.aspectRatio),
     ...checkControl({
       label: 'resolution',

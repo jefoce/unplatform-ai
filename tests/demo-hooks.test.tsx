@@ -103,7 +103,7 @@ function renderHooks() {
       <ModelGenericRow model={GENERIC_MODEL} entry={null} selected={false} onSelect={handleNoop} />
       <ModelToolRow model={TOOL_MODEL} entry={null} selected={false} onSelect={handleNoop} />
       <SegmentedControl options={WORKSPACE_TAB_OPTIONS} value="video" onChange={handleNoop} />
-      <ImageCountStepper count={2} onChange={handleNoop} />
+      <ImageCountStepper count={2} max={10} onChange={handleNoop} />
       <GenerateButton
         demo={{ kind: 'video' }}
         onGenerate={handleNoop}

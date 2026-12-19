@@ -241,14 +241,17 @@ describe('Muse Image 2 pricing', () => {
     })
   })
 
-  it('prices n=1 at 0.01 and n=4 at 0.04 exact with no approximate flag', () => {
+  it('prices n=1 at 0.01, n=4 at 0.04 and n=10 at 0.10 exact with no approximate flag', () => {
     const one = liveQuoteFor({ count: 1, aspectRatio: '1:1', references: 0 })
     const four = liveQuoteFor({ count: 4, aspectRatio: '1:1', references: 0 })
+    const ten = liveQuoteFor({ count: 10, aspectRatio: '1:1', references: 0 })
 
     expectExactLiveQuote(one, 0.01, 'n=1')
     expectExactLiveQuote(four, 0.04, 'n=4')
+    expectExactLiveQuote(ten, 0.1, 'n=10')
     expect(one?.perUnit).toBeCloseTo(0.01, 10)
     expect(four?.perUnit).toBeCloseTo(0.01, 10)
+    expect(ten?.perUnit).toBeCloseTo(0.01, 10)
   })
 
   it('keeps references free and the fallback within 10 percent', () => {

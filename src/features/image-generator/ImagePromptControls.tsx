@@ -2,6 +2,7 @@
 
 import { type ReactNode, useMemo } from 'react'
 
+import { imageCountMax } from '@/core/presets/image/limits'
 import type { ImagePreset } from '@/core/presets/image/types'
 import type { ValidationIssue } from '@/core/validation/common'
 import { ModelPicker } from '@/features/generator/model/ModelPicker'
@@ -120,7 +121,7 @@ export function ImagePromptControls(props: ImagePromptControlsProps) {
             quote={props.quote}
           />
           <ImageOptionsRow preset={props.preset} />
-          <ImageCountStepper count={count} onChange={setCount} />
+          <ImageCountStepper count={count} max={imageCountMax(props.preset)} onChange={setCount} />
         </div>
 
         {props.generate}

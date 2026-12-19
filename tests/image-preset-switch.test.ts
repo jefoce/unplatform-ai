@@ -157,9 +157,33 @@ describe('image preset switch seed and complexity notes', () => {
     const state = useImageGeneratorStore.getState()
 
     expect(state.prompt).toBe('A dog')
-    expect(state.count).toBe(IMAGE_COUNT_MAX)
+    expect(state.count).toBe(GEMINI_25_FLASH_IMAGE.maxN)
     expect(state.seed).toBeNull()
     expect(mocks.toast).toHaveBeenCalledWith('Resolution set to none · Seed removed')
+  })
+
+  it('clamps a restored count to the preset maximum', () => {
+    resetDraft({ presetId: 'muse-image-2', count: 25 })
+    useImageGeneratorStore.getState().setPreset('muse-image-2')
+
+    expect(useImageGeneratorStore.getState().count).toBe(10)
+  })
+
+  it('clamps the stepper count to the preset maximum', () => {
+    resetDraft({ presetId: 'muse-image-2', count: 1 })
+
+    useImageGeneratorStore.getState().setCount(11)
+
+    expect(useImageGeneratorStore.getState().count).toBe(10)
+
+    useImageGeneratorStore.getState().setCount(10)
+
+    expect(useImageGeneratorStore.getState().count).toBe(10)
+
+    resetDraft({ presetId: GEMINI_25_FLASH_IMAGE.id, count: 1 })
+    useImageGeneratorStore.getState().setCount(2)
+
+    expect(useImageGeneratorStore.getState().count).toBe(GEMINI_25_FLASH_IMAGE.maxN)
   })
 
   it('notes a removed complexity on preset switch', () => {
@@ -214,7 +238,8 @@ describe('image preset switch reference caps', () => {
         const cap = imageReferenceMax(to)
 
         expect(state.references, `${from.id} -> ${to.id}`).toEqual(references.slice(0, cap))
-        expect(state.count, `${from.id} -> ${to.id}`).toBe(IMAGE_COUNT_MAX)
+
+        expect(state.count, `${from.id} -> ${to.id}`).toBe(Math.min(to.maxN, IMAGE_COUNT_MAX))
 
         expect(mocks.toast, `${from.id} -> ${to.id}`).toHaveBeenCalledWith(
           `Kept the first ${cap} references`,

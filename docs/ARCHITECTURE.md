@@ -407,7 +407,7 @@ Levels are `full`, `light` and `off`. The stored default is `full`. Linux offers
 | `HISTORY_PAGE_SIZE`               | 20                                                   | Default history page size                                                      |
 | `HISTORY_POLL_MS`                 | 4000                                                 | History refresh interval                                                       |
 | `HISTORY_SCROLL_DELAY_MS`         | 300                                                  | Delay before restoring the scroll position                                     |
-| `IMAGE_COUNT_MAX`                 | 4                                                    | Images requested in one image generation                                       |
+| `IMAGE_COUNT_MAX`                 | 10                                                   | Largest image count one image generation requests                              |
 | `IMAGE_GRID_GAP`                  | 4                                                    | Image grid gap                                                                 |
 | `IMAGE_ISLAND_HEIGHT_PX`          | 48                                                   | Image island surface height                                                    |
 | `IMAGE_ISLAND_TOP_PX`             | 8                                                    | Image island offset from the top edge                                          |
@@ -496,7 +496,7 @@ Levels are `full`, `light` and `off`. The stored default is `full`. Linux offers
 | `SEGMENT_MODEL_SIDE_PX`           | 1024                                                 | SAM 2.1 tiny input side                                                        |
 | `SHUTDOWN_DOWNLOAD_WAIT_MS`       | 630000                                               | Shutdown wait for a download                                                   |
 | `SHUTDOWN_EXIT_DELAY_MS`          | 100                                                  | Delay between shutdown steps                                                   |
-| `SHUTDOWN_IMAGE_WAIT_MS`          | 1220000                                              | Shutdown wait for every queued image record's waves                            |
+| `SHUTDOWN_IMAGE_WAIT_MS`          | 3050000                                              | Shutdown wait for every queued image record's waves                            |
 | `SHUTDOWN_SEND_WAIT_MS`           | 305000                                               | Shutdown wait for an in-flight send (submit timeout plus margin)               |
 | `SMOOTH_MOTION_HD_LONG_SIDE_PX`   | 1920                                                 | Long side above which in-betweens process at half size                         |
 | `SMOOTH_MOTION_MAX_FPS`           | 120                                                  | Highest output frame rate a smooth motion row offers                           |

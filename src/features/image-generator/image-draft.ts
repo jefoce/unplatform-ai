@@ -1,12 +1,12 @@
 import { isEmpty, isNil } from 'lodash-es'
 import { toast } from 'sonner'
 
-import { IMAGE_COUNT_MAX } from '@/core/constants'
 import { isRecord } from '@/core/guards'
 import { type MaskDoc, migrateMaskDraft } from '@/core/mask/areas'
 import { canTakeMask } from '@/core/mask/images'
 import { isCustomPresetId } from '@/core/presets/custom'
 import { findImagePreset } from '@/core/presets/image'
+import { imageCountMax } from '@/core/presets/image/limits'
 import type {
   ImageBackground,
   ImageComplexity,
@@ -244,7 +244,7 @@ export function imageDraftForPreset(
   return {
     presetId: preset.id,
     prompt: draft.prompt,
-    count: clampImageCount(draft.count),
+    count: clampImageCount(draft.count, preset),
     aspectRatio,
     resolution: keepOption({
       options: preset.resolutions,
@@ -298,12 +298,12 @@ export function migrateImageDraft(value: unknown): unknown {
 }
 
 /**
- * Keeps the stepper inside the contract bounds.
+ * Keeps the stepper inside the preset maximum and the global ceiling.
  */
-export function clampImageCount(count: number): number {
+export function clampImageCount(count: number, preset: ImagePreset): number {
   if (!Number.isFinite(count)) {
     return 1
   }
 
-  return Math.min(Math.max(Math.round(count), 1), IMAGE_COUNT_MAX)
+  return Math.min(Math.max(Math.round(count), 1), imageCountMax(preset))
 }

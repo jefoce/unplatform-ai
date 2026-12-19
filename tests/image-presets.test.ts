@@ -44,7 +44,7 @@ const tokenRule = (preset: ImagePreset): PricingConfig | null => {
 }
 
 describe('image presets', () => {
-  it('ships the 18 models in family order', () => {
+  it('ships the 19 models in family order', () => {
     expect(
       IMAGE_PRESETS.map((preset) => {
         return preset.id
@@ -91,6 +91,36 @@ describe('image presets', () => {
       expect(preset.referenceMax, preset.id).toBeLessThanOrEqual(16)
       expect(preset.promptMaxChars, preset.id).toBeGreaterThan(0)
     }
+  })
+
+  it('declares the max count for every image preset', () => {
+    const maxCounts = Object.fromEntries(
+      IMAGE_PRESETS.map((preset) => {
+        return [preset.id, preset.maxN]
+      }),
+    )
+
+    expect(maxCounts).toEqual({
+      'gemini-nano-banana-3': 1,
+      'gemini-nano-banana-2.1': 1,
+      'gemini-3.1-flash-lite-image': 1,
+      'gemini-3.1-flash-image': 1,
+      'gemini-3-pro-image': 1,
+      'gemini-2.5-flash-image': 1,
+      'minimax-h3-image': 10,
+      'seedream-5-5': 1,
+      'seedream-5-0-flash': 1,
+      'seedream-5-0-lite': 4,
+      'seedream-5-0-pro': 1,
+      'gpt-image-2.6-sunburst': 10,
+      'gpt-image-2.6-flare': 10,
+      'gpt-image-2.5-sunburst': 10,
+      'gpt-image-2.5-flare': 10,
+      'gpt-image-2': 10,
+      'flux-3-1-image': 1,
+      'flux-3-image-klein': 1,
+      'muse-image-2': 10,
+    })
   })
 })
 

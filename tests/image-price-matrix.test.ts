@@ -162,6 +162,7 @@ describe('image price matrix', () => {
     expect(estimate(preset, { aspectRatio: '2.35:1', count: 1 })).toBeCloseTo(0.01, 10)
     expect(estimate(preset, { aspectRatio: '9:19.5', count: 1 })).toBeCloseTo(0.01, 10)
     expect(estimate(preset, { aspectRatio: '1:1', count: 4 })).toBeCloseTo(0.04, 10)
+    expect(estimate(preset, { aspectRatio: '1:1', count: 10 })).toBeCloseTo(0.1, 10)
   })
 })
 
