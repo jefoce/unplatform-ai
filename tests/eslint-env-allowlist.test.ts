@@ -118,14 +118,14 @@ export const dynamic = process.env[name]`,
     {
       name: 'rejects a non-allowlisted env read',
       filename: 'src/server/config/flags.ts',
-      code: 'export const enabled = process.env.NOT_ALLOWED_FLAG',
-      errors: [{ messageId: 'unlisted', data: { name: 'NOT_ALLOWED_FLAG' } }],
+      code: 'export const enabled = process.env.SAVED_CATALOG_DIR',
+      errors: [{ messageId: 'unlisted', data: { name: 'SAVED_CATALOG_DIR' } }],
     },
     {
       name: 'rejects a computed non-allowlisted env read',
       filename: 'src/server/config/flags.ts',
-      code: 'export const enabled = process.env["NOT_ALLOWED_FLAG"]',
-      errors: [{ messageId: 'unlisted', data: { name: 'NOT_ALLOWED_FLAG' } }],
+      code: 'export const enabled = process.env["SAVED_CATALOG_DIR"]',
+      errors: [{ messageId: 'unlisted', data: { name: 'SAVED_CATALOG_DIR' } }],
     },
     {
       name: 'rejects a secret-shaped env read',

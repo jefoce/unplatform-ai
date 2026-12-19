@@ -165,8 +165,6 @@ export function assertDeclaredFields(params: ImageGenerateParams): void {
   })
 }
 
-const E2E_FIXTURE_ENV = 'E2E_MOCK_IMAGE_FIXTURE'
-
 /**
  * Returns a real photo from the path in `E2E_MOCK_IMAGE_FIXTURE`.
  * Off outside an E2E run, because the mock normally draws a solid color.
@@ -176,7 +174,7 @@ async function e2eFixtureItem(): Promise<FixtureItem | null> {
     return null
   }
 
-  const file = process.env[E2E_FIXTURE_ENV]?.trim()
+  const file = process.env.E2E_MOCK_IMAGE_FIXTURE?.trim()
 
   if (!isNonEmptyString(file)) {
     return null
