@@ -15,9 +15,9 @@ import { type CleanUpToolInput, CleanUpToolInputSchema } from '@/core/tools/tool
 import type { ToolOutput } from '@/core/tools/tool-output'
 
 import { appendEditVersion } from '../../edits/append-version'
-import { editRecordDir, editVersionFileName, editVersionRef } from '../../fs/edit-files'
 import { HttpError } from '../../errors'
 import { writeFileAtomic } from '../../fs/atomic-file'
+import { editRecordDir, editVersionFileName, editVersionRef } from '../../fs/edit-files'
 import { isAbortError } from '../../http'
 import { readMaskPng, writeMaskPng } from '../../masks/files'
 import { readEditStack } from '../../repos/edit-stacks'

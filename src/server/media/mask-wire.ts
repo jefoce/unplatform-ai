@@ -42,4 +42,3 @@ export function decodeMaskDataUrl(dataUrl: string): Buffer {
 
   return Buffer.from(dataUrl.slice(PNG_DATA_URL_PREFIX.length), 'base64')
 }
-

@@ -5,7 +5,7 @@ import path from 'node:path'
 
 import { afterAll, describe, expect, it } from 'vitest'
 
-import { type GenerationInput,GENERATOR_TABS } from '@/core/schemas/generation-record'
+import { type GenerationInput, GENERATOR_TABS } from '@/core/schemas/generation-record'
 import type { UploadItem } from '@/core/schemas/upload-item'
 
 const root = await fs.mkdtemp(path.join(os.tmpdir(), 'upai-load-uploads-'))

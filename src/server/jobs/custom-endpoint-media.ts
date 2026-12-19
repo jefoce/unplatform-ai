@@ -5,8 +5,6 @@ import type { Dict } from '@/core/utility-types'
 
 import { isCustomEndpointMockMode } from '../config/mock-mode'
 import { uploadPaths } from '../paths'
-import { secretsReady } from '../secrets'
-import { hashFile } from '../storage/hash'
 import {
   checkUploadSize,
   ensureUploadRef,
@@ -14,6 +12,8 @@ import {
   loadUploadTarget,
   uploadRef,
 } from '../providers/custom/custom-endpoint-upload'
+import { secretsReady } from '../secrets'
+import { hashFile } from '../storage/hash'
 
 interface CustomRefsParams {
   instanceId: string | null
