@@ -3,6 +3,7 @@ import { appliedGlassLevel, readIsLinux } from '../lib/glass-platform.mjs'
 import { STORAGE_KEYS } from '../lib/storage-keys.mjs'
 
 const WAIT_MS = 15_000
+const ENGINE_DEVICE_ROUTE = '/api/settings/engine-device'
 const GLASS_STORE = STORAGE_KEYS.glassLevel
 const GLASS_LABELS = {
   full: 'Full',
@@ -167,6 +168,27 @@ async function readStoredGlass(driver) {
   })()`)
 }
 
+async function readServerEngineDevice(server) {
+  const setting = await server.api(ENGINE_DEVICE_ROUTE)
+
+  return setting.device
+}
+
+function engineDeviceWrites(requests) {
+  return requests.filter((request) => {
+    return request.method !== 'GET'
+  })
+}
+
+function assertNoEngineDeviceWrite(requests, phase) {
+  const writes = engineDeviceWrites(requests)
+
+  assert(
+    writes.length === 0,
+    `Engine device wrote to the server before Save (${phase}): ${JSON.stringify(writes)}`,
+  )
+}
+
 async function clickSettingsControl(driver, label) {
   const clicked = await driver.evaluate(`(() => {
     const dialog = [...document.querySelectorAll('[role="dialog"]')].find((node) => {
@@ -266,7 +288,23 @@ async function waitSaveEnabled(driver) {
 }
 
 async function settingsDraftCase(context) {
-  const { driver } = context
+  const { driver, server } = context
+  const engineRequests = []
+  const stopEngineTracking = driver.on('Network.requestWillBeSent', (params) => {
+    const request = params.request
+
+    if (request === undefined) {
+      return
+    }
+
+    const url = String(request.url ?? '')
+
+    if (!url.includes(ENGINE_DEVICE_ROUTE)) {
+      return
+    }
+
+    engineRequests.push({ method: String(request.method ?? 'GET'), url })
+  })
 
   await openApp(context)
   await resetLocal(driver, [GLASS_STORE])
@@ -297,6 +335,11 @@ async function settingsDraftCase(context) {
     `Initial applied glass is ${String(initialApplied)}`,
   )
   assert(initialDevice === 'Device: Auto', `Initial device label is ${String(initialDevice)}`)
+  assert(
+    (await readServerEngineDevice(server)) === 'auto',
+    'Initial server engine device is not auto',
+  )
+  assertNoEngineDeviceWrite(engineRequests, 'settings open')
 
   await clickGlass(driver, draftLabel)
   await waitSelectedGlass(driver, draftLabel)
@@ -307,6 +350,26 @@ async function settingsDraftCase(context) {
     WAIT_MS,
     'the live glass preview',
   )
+
+  assert(
+    (await driver.evaluate(selectedGlassExpression())) === draftLabel,
+    'Draft glass selection did not show the preview level',
+  )
+  assert(
+    (await readEngineLabel(driver)) === 'Device: CPU',
+    'Draft engine selection did not show CPU',
+  )
+  assert(
+    (await readStoredGlass(driver)) === initialStored,
+    'Live glass preview wrote to localStorage before Save',
+  )
+  assert(
+    (await readServerEngineDevice(server)) === 'auto',
+    'Draft engine device reached the server before Save',
+  )
+  assertNoEngineDeviceWrite(engineRequests, 'draft change')
+  await scrollControlsIntoView(driver)
+  await captureDpr2(context, driver, 'r51-settings-draft-live')
 
   await clickSettingsClose(driver)
   await waitDiscardDialog(driver)
@@ -324,6 +387,15 @@ async function settingsDraftCase(context) {
     'Keep editing dropped the applied glass level',
   )
   assert((await readEngineLabel(driver)) === 'Device: CPU', 'Keep editing dropped the device draft')
+  assert(
+    (await readStoredGlass(driver)) === initialStored,
+    'Keep editing persisted the glass preview',
+  )
+  assert(
+    (await readServerEngineDevice(server)) === 'auto',
+    'Keep editing sent the engine draft to the server',
+  )
+  assertNoEngineDeviceWrite(engineRequests, 'keep editing')
 
   await driver.pressKey('Escape')
   await waitDiscardDialog(driver)
@@ -337,6 +409,11 @@ async function settingsDraftCase(context) {
   )
 
   assert((await readStoredGlass(driver)) === initialStored, 'Discard persisted the glass preview')
+  assert(
+    (await readServerEngineDevice(server)) === 'auto',
+    'Discard changed the server engine device',
+  )
+  assertNoEngineDeviceWrite(engineRequests, 'discard')
 
   await openSettings(driver)
   await waitEngineLabel(driver, initialDevice)
@@ -350,11 +427,32 @@ async function settingsDraftCase(context) {
     'Discard kept the applied glass preview',
   )
   assert((await readEngineLabel(driver)) === initialDevice, 'Discard kept the engine device draft')
+  assert(
+    (await readServerEngineDevice(server)) === 'auto',
+    'Reopen after discard loaded a changed server device',
+  )
+  assertNoEngineDeviceWrite(engineRequests, 'reopen after discard')
+  await scrollControlsIntoView(driver)
+  await captureDpr2(context, driver, 'r51-settings-draft-discarded')
 
   await clickGlass(driver, draftLabel)
   await waitSelectedGlass(driver, draftLabel)
   await pickEngine(driver, 'CPU')
+  await driver.waitFor(
+    `document.documentElement.dataset.glass === ${JSON.stringify(draftApplied)}`,
+    WAIT_MS,
+    'the live glass preview before save',
+  )
   await waitSaveEnabled(driver)
+  assert(
+    (await readStoredGlass(driver)) === initialStored,
+    'Glass preview persisted before the Save click',
+  )
+  assert(
+    (await readServerEngineDevice(server)) === 'auto',
+    'Engine device reached the server before the Save click',
+  )
+  assertNoEngineDeviceWrite(engineRequests, 'draft before save')
   await clickSettingsControl(driver, 'Save')
 
   await driver.waitFor(
@@ -363,6 +461,18 @@ async function settingsDraftCase(context) {
     })`,
     WAIT_MS,
     'the settings saved toast',
+  )
+
+  assert((await readServerEngineDevice(server)) === 'cpu', 'Save did not persist CPU on the server')
+  assert(
+    (await readStoredGlass(driver)) === draftLevel,
+    'Save did not persist the glass level right away',
+  )
+  const writes = engineDeviceWrites(engineRequests)
+
+  assert(
+    writes.length === 1 && writes[0].method === 'PUT',
+    `Save did not send exactly one engine device PUT: ${JSON.stringify(writes)}`,
   )
 
   await clickSettingsClose(driver)
@@ -377,8 +487,17 @@ async function settingsDraftCase(context) {
   assert((await readAppliedGlass(driver)) === draftApplied, 'Saved glass was not applied')
   assert((await readStoredGlass(driver)) === draftLevel, 'Saved glass level was not persisted')
   assert((await readEngineLabel(driver)) === 'Device: CPU', 'Saved engine device was not kept')
+  assert(
+    (await readServerEngineDevice(server)) === 'cpu',
+    'Reopen after Save loaded the wrong server engine device',
+  )
+  assert(
+    engineDeviceWrites(engineRequests).length === 1,
+    'Reopen after Save sent an extra engine device write',
+  )
 
   await captureDpr2(context, driver, 'r51-settings-draft-saved')
+  stopEngineTracking()
 }
 
 export const r51SettingsDraftCases = [
