@@ -119,13 +119,22 @@ fn request_shutdown(runtime: &RuntimeInfo, timeout: Duration) {
         .call();
 }
 
-/// Prevents the default exit, asks the server to stop, then exits once.
+/// Prevents the default exit, then hands off to the shared quit guard.
 pub fn shutdown_then_exit(app: &AppHandle<Wry>, api: tauri::ExitRequestApi) {
     let state = app.state::<State>();
     if state.exiting.load(Ordering::Relaxed) {
         return;
     }
     api.prevent_exit();
+    start_guarded_quit(app);
+}
+
+/// One guard for every quit path so pending work is confirmed before the sidecar stops.
+pub(crate) fn start_guarded_quit(app: &AppHandle<Wry>) {
+    let state = app.state::<State>();
+    if state.exiting.load(Ordering::Relaxed) {
+        return;
+    }
     if state.shutting_down.swap(true, Ordering::SeqCst) {
         return;
     }
@@ -142,7 +151,7 @@ pub fn shutdown_then_exit(app: &AppHandle<Wry>, api: tauri::ExitRequestApi) {
     });
 }
 
-/// Last resort for exits that skip ExitRequested (macOS quit, AppleScript quit).
+/// Last resort for abnormal process teardown that skips ExitRequested.
 pub fn emergency_cleanup(app: &AppHandle<Wry>) {
     let state = app.state::<State>();
     if state.exiting.load(Ordering::Relaxed) {

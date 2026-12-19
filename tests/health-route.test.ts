@@ -174,12 +174,16 @@ describe('health route', () => {
     expect(body.version).toBeNull()
   })
 
-  it('counts a running tool in the tools field', async () => {
-    tools.list = [{ id: 'tool-1', status: 'running' }]
+  it('counts queued, waiting and running tools in the tools field', async () => {
+    tools.list = [
+      { id: 'tool-queued', status: 'queued' },
+      { id: 'tool-waiting', status: 'waiting' },
+      { id: 'tool-running', status: 'running' },
+    ]
 
     const body = await readHealth()
 
-    expect(body.tools).toBe(1)
+    expect(body.tools).toBe(3)
   })
 
   it('counts custom work apart from the OpenRouter generating count', async () => {

@@ -51,6 +51,33 @@ describe('tool repo', () => {
     expect(patched?.status).toBe('running')
     expect(patched?.progress).toBe(25)
   })
+
+  it('lists queued, waiting, running, downloading and saving tools as active', async () => {
+    const active = ['queued', 'waiting', 'running', 'downloading', 'saving'] as const
+    const completed = makeTool({ status: 'completed' })
+    const unconfirmed = makeTool({ status: 'cancel_unconfirmed' })
+
+    const activeTools = active.map((status) => {
+      return makeTool({ status })
+    })
+
+    for (const tool of [...activeTools, completed, unconfirmed]) {
+      await repo.saveTool(tool)
+    }
+
+    const listed = await repo.listActiveTools()
+
+    const ids = listed.map((tool) => {
+      return tool.id
+    })
+
+    for (const tool of activeTools) {
+      expect(ids).toContain(tool.id)
+    }
+
+    expect(ids).not.toContain(completed.id)
+    expect(ids).not.toContain(unconfirmed.id)
+  })
 })
 
 describe('tool queue', () => {

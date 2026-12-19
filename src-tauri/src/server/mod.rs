@@ -19,7 +19,8 @@ use tauri_plugin_shell::process::CommandChild;
 pub use boot::{boot, show_main};
 pub(crate) use shutdown::stop_server;
 pub(crate) use shutdown::{
-    clear_stop_flags, confirm_quit, pending_work, restart_sidecar, wait_sidecar_ready,
+    clear_stop_flags, confirm_quit, pending_work, restart_sidecar, start_guarded_quit,
+    wait_sidecar_ready,
 };
 pub use shutdown::{emergency_cleanup, shutdown_then_exit};
 

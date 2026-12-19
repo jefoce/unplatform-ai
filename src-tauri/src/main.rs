@@ -4,6 +4,7 @@ mod export;
 #[cfg(target_os = "macos")]
 mod fps;
 mod licenses;
+mod quit;
 mod secrets;
 mod server;
 mod settings;
@@ -15,6 +16,10 @@ fn main() {
     // LSUIElement apps can start inactive, so pull the window to the front at launch.
     #[cfg(target_os = "macos")]
     let builder = builder.activate_ignoring_other_apps(true);
+    #[cfg(target_os = "macos")]
+    let builder = builder
+        .enable_macos_default_menu(false)
+        .menu(quit::build_menu);
     builder
         // Must be registered first so a second launch focuses the existing window.
         .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
@@ -38,10 +43,13 @@ fn main() {
             server::log_client_error,
             licenses::open_third_party_licenses,
         ])
+        .on_menu_event(|app, event| quit::handle_menu_event(app, event.id().as_ref()))
         .setup(|app| {
             // Bundle is LSUIElement so the sidecar stays out of the Dock.
             #[cfg(target_os = "macos")]
             app.set_activation_policy(tauri::ActivationPolicy::Regular);
+            #[cfg(target_os = "macos")]
+            quit::install_terminate_guard(app.handle());
             let handle = app.handle().clone();
             tauri::async_runtime::spawn(async move {
                 if let Err(error) = server::boot(&handle).await {
