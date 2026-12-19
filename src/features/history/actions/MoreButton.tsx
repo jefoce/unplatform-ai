@@ -5,14 +5,15 @@ import { MoreHorizontal } from 'lucide-react'
 
 import { cn } from '@/lib/cn'
 
-import { COMPACT_ROUND_BUTTON_CLASSES } from './card-action-styles'
-
-const MORE_BUTTON_CLASSES =
-  'inline-flex size-9 items-center justify-center rounded-full glass-control [--glass-control-tint:var(--glass-tint)] text-fg transition-colors hover:[--glass-control-tint:var(--color-hover-strong)]'
+import {
+  COMPACT_ROUND_BUTTON_CLASSES,
+  COMPACT_ROUND_BUTTON_ICON_SIZE,
+  ROUND_BUTTON_CLASSES,
+  ROUND_BUTTON_ICON_SIZE,
+} from './card-action-styles'
 
 interface MoreButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
   isCompact?: boolean
-  iconSize?: number
 }
 
 /**
@@ -20,10 +21,9 @@ interface MoreButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> 
  */
 export const MoreButton = forwardRef<HTMLButtonElement, MoreButtonProps>(
   function MoreButton(props, ref) {
-    const { isCompact = false, iconSize, className, ...rest } = props
-    const compactSize = isCompact ? 14 : 16
-    const size = iconSize ?? compactSize
-    const buttonClass = isCompact ? COMPACT_ROUND_BUTTON_CLASSES : MORE_BUTTON_CLASSES
+    const { isCompact = false, className, ...rest } = props
+    const iconSize = isCompact ? COMPACT_ROUND_BUTTON_ICON_SIZE : ROUND_BUTTON_ICON_SIZE
+    const buttonClass = isCompact ? COMPACT_ROUND_BUTTON_CLASSES : ROUND_BUTTON_CLASSES
 
     return (
       <button
@@ -34,7 +34,7 @@ export const MoreButton = forwardRef<HTMLButtonElement, MoreButtonProps>(
         className={cn(buttonClass, className)}
         {...rest}
       >
-        <MoreHorizontal size={size} aria-hidden />
+        <MoreHorizontal size={iconSize} aria-hidden />
       </button>
     )
   },

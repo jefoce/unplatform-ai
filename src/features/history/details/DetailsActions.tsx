@@ -162,6 +162,7 @@ export function DetailsActions(props: DetailsActionsProps) {
             onDeleted={props.onDeleted}
             variant="panel"
             className="ml-auto h-6 w-7.5 rounded-control border-0"
+            isCompact
           />
         )}
       </div>

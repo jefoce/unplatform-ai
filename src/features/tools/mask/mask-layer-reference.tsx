@@ -42,7 +42,7 @@ export function MaskLayerReference(props: MaskLayerReferenceProps) {
         onClick={handleRemove}
         className="flex size-7 shrink-0 items-center justify-center rounded-chip text-fg-3 hover:bg-hover-strong"
       >
-        <Unlink size={13} aria-hidden />
+        <Unlink size={14} aria-hidden />
       </button>
     </span>
   )

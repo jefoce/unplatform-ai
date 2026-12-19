@@ -43,7 +43,7 @@ export const PasswordInput = forwardRef<HTMLInputElement, InputProps>(
             title={revealReason}
             className="absolute inset-y-0 right-0 flex w-8 items-center justify-center text-fg-2 hover:text-fg disabled:opacity-30"
           >
-            <RevealIcon size={13} />
+            <RevealIcon size={14} />
           </button>
         )}
       </div>

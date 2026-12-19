@@ -8,8 +8,10 @@ import type { CardAction } from './card-action'
 import {
   ACTIVE_BUTTON_CLASSES,
   COMPACT_ROUND_BUTTON_CLASSES,
+  COMPACT_ROUND_BUTTON_ICON_SIZE,
   HOVER_REVEAL_CLASSES,
   ROUND_BUTTON_CLASSES,
+  ROUND_BUTTON_ICON_SIZE,
 } from './card-action-styles'
 
 interface CardActionButtonProps {
@@ -24,7 +26,7 @@ export function CardActionButton(props: CardActionButtonProps) {
   const Icon = action.icon
   const isPinned = action.isPinned === true
   const buttonClass = isCompact ? COMPACT_ROUND_BUTTON_CLASSES : ROUND_BUTTON_CLASSES
-  const iconSize = isCompact ? 14 : 15
+  const iconSize = isCompact ? COMPACT_ROUND_BUTTON_ICON_SIZE : ROUND_BUTTON_ICON_SIZE
 
   const handleClick = (event: MouseEvent<HTMLButtonElement>) => {
     event.stopPropagation()

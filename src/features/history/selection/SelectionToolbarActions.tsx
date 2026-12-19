@@ -118,7 +118,7 @@ export function SelectionToolbarActions(props: SelectionToolbarActionsProps) {
             disabled={!canReference || isBusy}
             onClick={props.actions.onReference}
           >
-            <ImagePlus size={15} aria-hidden />
+            <ImagePlus size={16} aria-hidden />
             Reference
           </button>
         </span>
@@ -147,7 +147,7 @@ export function SelectionToolbarActions(props: SelectionToolbarActionsProps) {
             disabled={!canDownload || isBusy}
             onClick={props.actions.onDownload}
           >
-            <Download size={15} aria-hidden />
+            <Download size={16} aria-hidden />
             Download
           </button>
         </span>

@@ -39,7 +39,7 @@ export function SelectionUpscaleAction(props: SelectionUpscaleActionProps) {
               className={cn(ACTION_BUTTON_CLASSES, 'gap-1.5 px-3.5')}
               disabled={!canUpscale}
             >
-              <Sparkles size={15} aria-hidden />
+              <Sparkles size={16} aria-hidden />
               Upscale
             </button>
           </PopoverTrigger>

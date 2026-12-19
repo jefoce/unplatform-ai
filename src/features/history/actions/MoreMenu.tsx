@@ -26,20 +26,6 @@ import { imageRegenerateDescription, videoRegenerateDescription } from './regene
 import { useMenuTools } from './use-menu-tools'
 import { deleteMenuItem, useMoreMenuActions } from './use-more-menu-actions'
 
-interface TriggerLook {
-  iconSize: number
-}
-
-function triggerLookOf(isCompact: boolean): TriggerLook {
-  let iconSize = 15
-
-  if (isCompact) {
-    iconSize = 14
-  }
-
-  return { iconSize }
-}
-
 interface MoreMenuProps {
   item: HistoryItem
   onDeleted?: () => void
@@ -165,11 +151,9 @@ export function MoreMenu(props: MoreMenuProps) {
     availability,
   })
 
-  const triggerLook = triggerLookOf(isCompact)
-
   return (
     <DropdownMenuPrimitive.Root onOpenChange={setIsOpen}>
-      <MenuTrigger className={className} iconSize={triggerLook.iconSize} isCompact={isCompact} />
+      <MenuTrigger className={className} isCompact={isCompact} />
       <MoreMenuContent entries={entries} />
     </DropdownMenuPrimitive.Root>
   )

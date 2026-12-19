@@ -6,7 +6,6 @@ import { MoreButton } from './MoreButton'
 
 interface MenuTriggerProps {
   className?: string
-  iconSize?: number
   isCompact?: boolean
 }
 
@@ -16,11 +15,7 @@ interface MenuTriggerProps {
 export function MenuTrigger(props: MenuTriggerProps) {
   return (
     <DropdownMenuPrimitive.Trigger asChild>
-      <MoreButton
-        className={props.className}
-        iconSize={props.iconSize}
-        isCompact={props.isCompact}
-      />
+      <MoreButton className={props.className} isCompact={props.isCompact} />
     </DropdownMenuPrimitive.Trigger>
   )
 }

@@ -45,7 +45,7 @@ export function EndpointMenu(props: EndpointMenuProps) {
           aria-label="Endpoint menu"
           className="flex size-8 shrink-0 items-center justify-center rounded-control text-fg-2 hover:bg-hover hover:text-fg"
         >
-          <MoreHorizontal size={15} aria-hidden />
+          <MoreHorizontal size={14} aria-hidden />
         </button>
       </PopoverTrigger>
       <PopoverContent align="end" className="w-40 space-y-0.5">

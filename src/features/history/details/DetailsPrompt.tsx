@@ -37,7 +37,7 @@ export function DetailsPrompt(props: DetailsPromptProps) {
           onClick={handleCopyPrompt}
           className="inline-flex size-6 items-center justify-center rounded-chip text-fg-2 transition hover:bg-hover hover:text-fg"
         >
-          <Copy size={13} aria-hidden />
+          <Copy size={14} aria-hidden />
         </button>
       </div>
       {plain === '' && <p className="pt-1 text-sm text-fg-2">No prompt</p>}

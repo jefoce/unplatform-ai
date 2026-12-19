@@ -92,7 +92,7 @@ export function SelectionToolbar(props: SelectionToolbarProps) {
             onClick={props.onDelete}
             aria-label={`Delete selected ${noun}`}
           >
-            <Trash2 size={15} aria-hidden />
+            <Trash2 size={16} aria-hidden />
           </button>
         </span>
       </Tooltip>

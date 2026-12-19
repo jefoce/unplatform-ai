@@ -55,6 +55,7 @@ export function ImageActions(props: ImageActionsProps) {
           item={item}
           onDeleted={props.onDeleted}
           className="ml-auto h-6 w-7.5 rounded-control border-0"
+          isCompact
         />
       </div>
     </div>
