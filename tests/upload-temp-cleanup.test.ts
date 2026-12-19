@@ -22,7 +22,7 @@ vi.mock('@/server/session', () => {
 })
 
 const { POST } = await import('@/app/api/uploads/route')
-const { cleanupStale } = await import('@/server/paths')
+const { cleanupStale } = await import('@/server/fs/stale-cleanup')
 
 interface FormFile {
   name: string

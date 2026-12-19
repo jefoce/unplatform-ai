@@ -13,8 +13,13 @@ vi.mock('@/server/paths', async (importOriginal) => {
 
   return {
     ...actual,
-    cleanupStale: async () => {},
     ensureDirs: mocks.ensureDirs,
+  }
+})
+
+vi.mock('@/server/fs/stale-cleanup', () => {
+  return {
+    cleanupStale: async () => {},
   }
 })
 
