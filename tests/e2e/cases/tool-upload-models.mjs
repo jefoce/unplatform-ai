@@ -177,9 +177,18 @@ async function blurPreviewForUploadCase(context) {
     }
 
     if (await driver.evaluate(`window.__e2e.exists('[data-download-run]')`)) {
+      const downloadActions = await driver.evaluate(
+        `document.querySelectorAll('[data-download-run]').length`,
+      )
+
+      assert(
+        downloadActions === 1,
+        `Expected one Blur model dialog, found ${String(downloadActions)}`,
+      )
+
       await driver.click('[data-download-run]')
       await driver.waitFor(
-        `!window.__e2e.exists('[data-download-run]')`,
+        `!window.__e2e.exists('[data-download-run]') && !window.__e2e.exists('[data-download-cancel]') && !window.__e2e.exists('[role="dialog"] [role="progressbar"]')`,
         WAIT_MS,
         'the Blur model dialog to close after the mock download',
       )
