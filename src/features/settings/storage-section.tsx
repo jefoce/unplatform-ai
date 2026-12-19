@@ -1,10 +1,11 @@
 'use client'
 
 import { type RefObject, useState } from 'react'
-import { isNil } from 'lodash-es'
+import { isEmpty, isNil } from 'lodash-es'
 import useSWR from 'swr'
 
-import type { ModelInstallView } from '@/core/models/model-types'
+import type { ModelInstallView, StorageScan } from '@/core/models/model-types'
+import { joinWords, plural } from '@/core/text'
 import { DownloadDialog } from '@/features/models/download-dialog'
 import { ModelRow } from '@/features/models/model-row'
 import { useModelDownload } from '@/features/models/use-model-download'
@@ -16,12 +17,34 @@ import { StorageSummary } from './storage-summary'
 
 const STORAGE_POLL_MS = 2000
 
+const UNREADABLE_KINDS = [
+  { field: 'unreadableImages', noun: 'image' },
+  { field: 'unreadableVideos', noun: 'video' },
+  { field: 'unreadableTools', noun: 'tool' },
+  { field: 'unreadableUploads', noun: 'upload' },
+  { field: 'unreadableEditStacks', noun: 'edit stack' },
+] as const
+
 interface StorageSectionProps {
   sectionRef: RefObject<HTMLElement | null>
 }
 
 function isActiveModel(model: ModelInstallView): boolean {
   return model.state === 'downloading' || model.state === 'verifying'
+}
+
+function formatUnreadable(scan: StorageScan): string | null {
+  const parts = UNREADABLE_KINDS.filter((kind) => {
+    return scan[kind.field] > 0
+  }).map((kind) => {
+    return plural(scan[kind.field], kind.noun)
+  })
+
+  if (isEmpty(parts)) {
+    return null
+  }
+
+  return `${joinWords(parts, 'and')} could not be read`
 }
 
 export function StorageSection(props: StorageSectionProps) {
@@ -41,6 +64,12 @@ export function StorageSection(props: StorageSectionProps) {
   const selected = controller.models.find((model) => {
     return model.id === selectedId
   })
+
+  let unreadable: string | null = null
+
+  if (!isNil(scan)) {
+    unreadable = formatUnreadable(scan)
+  }
 
   const handleDownload = (model: ModelInstallView) => {
     setSelectedId(model.id)
@@ -81,9 +110,9 @@ export function StorageSection(props: StorageSectionProps) {
         })}
       </div>
       {!isNil(scan) && <StorageSummary scan={scan} remote={remote} />}
-      {!isNil(scan) && (scan.unreadableRecords ?? 0) > 0 && (
+      {!isNil(unreadable) && (
         <p className="text-xxs text-fg-3" data-storage-unreadable="">
-          {`${scan.unreadableRecords} records could not be read`}
+          {unreadable}
         </p>
       )}
       <DownloadDialog

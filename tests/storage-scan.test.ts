@@ -4,7 +4,7 @@ import os from 'node:os'
 import path from 'node:path'
 
 import { isNil } from 'lodash-es'
-import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import type * as ScanModule from '@/server/services/storage-scan'
 
@@ -120,8 +120,16 @@ describe('storage scan', () => {
   })
 })
 
+async function clearRecordDirs(): Promise<void> {
+  for (const dir of ['videos', 'images', 'tools', 'uploads', 'edits']) {
+    await fs.rm(path.join(ROOT, dir), { recursive: true, force: true })
+  }
+}
+
 describe('unreadable records', () => {
-  it('counts unreadable records and leaves their files in place', async () => {
+  beforeEach(clearRecordDirs)
+
+  it('counts unreadable records per kind and leaves their files in place', async () => {
     const videoFile = await putFile(`videos/${randomUUID()}.json`, '{"broken"')
     const imageFile = await putFile(`images/${randomUUID()}.json`, JSON.stringify({}))
     const toolFile = await putFile(`tools/${randomUUID()}.json`, '{"broken"')
@@ -144,12 +152,88 @@ describe('unreadable records', () => {
       const result = await scan.scanStorage()
 
       expect(result.unreadableRecords).toBe(5)
+      expect(result.unreadableVideos).toBe(1)
+      expect(result.unreadableImages).toBe(1)
+      expect(result.unreadableTools).toBe(1)
+      expect(result.unreadableUploads).toBe(1)
+      expect(result.unreadableEditStacks).toBe(1)
       expect(await fs.readFile(videoFile, 'utf8')).toBe('{"broken"')
       expect(await fs.readFile(imageFile, 'utf8')).toBe('{}')
       expect(await fs.readFile(toolFile, 'utf8')).toBe('{"broken"')
       expect(await fs.readFile(uploadFile, 'utf8')).toBe('{"broken"')
       expect(await fs.readFile(editFile, 'utf8')).toBe('{}')
       expect(await fs.readFile(validFile, 'utf8')).toBe(validUpload)
+    } finally {
+      warn.mockRestore()
+    }
+  })
+})
+
+describe('unreadable record filtering', () => {
+  beforeEach(clearRecordDirs)
+
+  it('ignores side files and non-record names when counting uploads', async () => {
+    const recordId = randomUUID()
+
+    const validUpload = await fs.readFile(
+      path.join(process.cwd(), 'tests/fixtures/uploads/item.json'),
+      'utf8',
+    )
+
+    await putFile(`uploads/${recordId}.encoded-1.json`, '{"broken"')
+    await putFile(`uploads/${recordId}.opaque.json`, 'true')
+    await putFile(`uploads/${recordId}.json.tmp-temp`, '{"broken"')
+    await putFile('uploads/notes.json', '{"broken"')
+    await putFile('uploads/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa.json', validUpload)
+    await putFile('edits/not-a-uuid/stack.json', '{"broken"')
+
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+
+    try {
+      const result = await scan.scanStorage()
+
+      expect(result.unreadableRecords).toBe(0)
+      expect(result.unreadableUploads).toBe(0)
+      expect(result.unreadableEditStacks).toBe(0)
+      expect(warn).not.toHaveBeenCalled()
+    } finally {
+      warn.mockRestore()
+    }
+  })
+
+  it('counts a broken uuid upload record as one', async () => {
+    const uploadFile = await putFile(`uploads/${randomUUID()}.json`, '{"broken"')
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+
+    try {
+      const result = await scan.scanStorage()
+
+      expect(result.unreadableRecords).toBe(1)
+      expect(result.unreadableUploads).toBe(1)
+      expect(await fs.readFile(uploadFile, 'utf8')).toBe('{"broken"')
+    } finally {
+      warn.mockRestore()
+    }
+  })
+
+  it('reports each kind count separately in a mix', async () => {
+    await putFile(`images/${randomUUID()}.json`, '{"broken"')
+    await putFile(`images/${randomUUID()}.json`, '{"broken"')
+    await putFile(`images/${randomUUID()}.json`, '{"broken"')
+    await putFile(`videos/${randomUUID()}.json`, '{"broken"')
+    await putFile(`tools/${randomUUID()}.json`, '{"broken"')
+
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+
+    try {
+      const result = await scan.scanStorage()
+
+      expect(result.unreadableRecords).toBe(5)
+      expect(result.unreadableImages).toBe(3)
+      expect(result.unreadableVideos).toBe(1)
+      expect(result.unreadableTools).toBe(1)
+      expect(result.unreadableUploads).toBe(0)
+      expect(result.unreadableEditStacks).toBe(0)
     } finally {
       warn.mockRestore()
     }

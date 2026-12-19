@@ -75,6 +75,11 @@ function renderStorage(models: ModelInstallView[], scan: Partial<StorageScan> = 
     caches: { files: 0, bytes: 0 },
     cacheEntries: [],
     unreadableRecords: 0,
+    unreadableImages: 0,
+    unreadableVideos: 0,
+    unreadableTools: 0,
+    unreadableUploads: 0,
+    unreadableEditStacks: 0,
     ...scan,
   })
 
@@ -190,11 +195,11 @@ describe('storage summary', () => {
     })
   })
 
-  it('shows how many records could not be read', async () => {
+  it('shows how many edit stacks could not be read', async () => {
     mocks.remote.mockReturnValue({ configured: false, mock: false, storedBytes: 0 })
-    renderStorage([makeModel()], { unreadableRecords: 2 })
+    renderStorage([makeModel()], { unreadableRecords: 2, unreadableEditStacks: 2 })
 
-    expect(await screen.findByText('2 records could not be read')).toBeTruthy()
+    expect(await screen.findByText('2 edit stacks could not be read')).toBeTruthy()
   })
 
   it('hides the unreadable record count when none failed', async () => {
@@ -203,8 +208,7 @@ describe('storage summary', () => {
 
     await screen.findByText('Models')
 
-    expect(screen.queryByText('0 records could not be read')).toBeNull()
-    expect(screen.queryByText(/records could not be read/)).toBeNull()
+    expect(screen.queryByText(/could not be read/)).toBeNull()
   })
 })
 

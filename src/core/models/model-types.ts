@@ -130,4 +130,9 @@ export interface StorageScan {
   caches: StorageSection
   cacheEntries: StorageCacheEntry[]
   unreadableRecords: number
+  unreadableImages: number
+  unreadableVideos: number
+  unreadableTools: number
+  unreadableUploads: number
+  unreadableEditStacks: number
 }

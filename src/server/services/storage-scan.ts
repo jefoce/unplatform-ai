@@ -15,16 +15,26 @@ import { ImageRecordSchema } from '@/core/schemas/image-record'
 import { ToolRecordSchema } from '@/core/schemas/tool-record'
 import { UploadItemSchema } from '@/core/schemas/upload-item'
 
-import { listJsonFileNames, readJson } from '../fs/json-file'
+import { readJson } from '../fs/json-file'
+import { isUuid } from '../fs/media-ref'
+import { listRecordFileNames } from '../fs/record-files'
 import { modelsRoot } from '../models/store'
 import { CACHE_DIR, EDITS_DIR, IMAGES_DIR, TOOLS_DIR, UPLOADS_DIR, VIDEOS_DIR } from '../paths'
+
+interface UnreadableCounts {
+  images: number
+  videos: number
+  tools: number
+  uploads: number
+  editStacks: number
+}
 
 /**
  * Read-only byte totals for the model manager.
  * Symlinks are skipped so a scan never leaves the storage root.
  */
 export async function scanStorage(): Promise<StorageScan> {
-  const [models, edits, cacheEntries, unreadableRecords] = await Promise.all([
+  const [models, edits, cacheEntries, unreadable] = await Promise.all([
     scanDir(modelsRoot()),
     scanDir(EDITS_DIR),
     scanCaches(),
@@ -36,12 +46,21 @@ export async function scanStorage(): Promise<StorageScan> {
     edits,
     caches: sumSections(cacheEntries),
     cacheEntries,
-    unreadableRecords,
+    unreadableRecords: totalUnreadable(unreadable),
+    unreadableImages: unreadable.images,
+    unreadableVideos: unreadable.videos,
+    unreadableTools: unreadable.tools,
+    unreadableUploads: unreadable.uploads,
+    unreadableEditStacks: unreadable.editStacks,
   }
 }
 
-async function countUnreadableRecords(): Promise<number> {
-  const counts = await Promise.all([
+function totalUnreadable(counts: UnreadableCounts): number {
+  return counts.images + counts.videos + counts.tools + counts.uploads + counts.editStacks
+}
+
+async function countUnreadableRecords(): Promise<UnreadableCounts> {
+  const [videos, images, tools, uploads, editStacks] = await Promise.all([
     countUnreadableInDir(VIDEOS_DIR, GenerationRecordSchema),
     countUnreadableInDir(IMAGES_DIR, ImageRecordSchema),
     countUnreadableInDir(TOOLS_DIR, ToolRecordSchema),
@@ -49,9 +68,7 @@ async function countUnreadableRecords(): Promise<number> {
     countUnreadableEditStacks(),
   ])
 
-  return counts.reduce((sum, count) => {
-    return sum + count
-  }, 0)
+  return { images, videos, tools, uploads, editStacks }
 }
 
 function unreadableCount(parsed: unknown): number {
@@ -63,7 +80,7 @@ function unreadableCount(parsed: unknown): number {
 }
 
 async function countUnreadableInDir<T>(dir: string, schema: ZodType<T>): Promise<number> {
-  const names = await listJsonFileNames(dir)
+  const names = await listRecordFileNames(dir)
 
   const results: number[] = await Promise.all(
     names.map(async (name): Promise<number> => {
@@ -82,7 +99,7 @@ async function countUnreadableEditStacks(): Promise<number> {
   const entries = await readDir(EDITS_DIR)
 
   const dirs = entries.filter((entry) => {
-    return entry.isDirectory() && !entry.isSymbolicLink()
+    return entry.isDirectory() && !entry.isSymbolicLink() && isUuid(entry.name)
   })
 
   const results: number[] = await Promise.all(
