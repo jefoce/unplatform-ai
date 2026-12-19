@@ -2,8 +2,8 @@ import 'server-only'
 
 import { CUSTOM_PROTOCOL_MESSAGE } from '@/core/providers/custom-messages'
 
-import { customError, upaiMessage } from '../providers/custom/errors'
-import type { ProviderError } from '../providers/provider-error'
+import type { ProviderError } from '../provider-error'
+import { customError, upaiMessage } from './errors'
 
 interface SizeErrorParams {
   size: number

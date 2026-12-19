@@ -13,7 +13,7 @@ import {
   loadEndpointHealth,
   loadUploadTarget,
   uploadRef,
-} from './custom-endpoint-upload'
+} from '../providers/custom/custom-endpoint-upload'
 
 interface CustomRefsParams {
   instanceId: string | null

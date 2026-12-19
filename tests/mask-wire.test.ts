@@ -14,7 +14,7 @@ const FILE_URL = vi.hoisted(() => {
   return `upai-upload:${'a'.repeat(64)}`
 })
 
-vi.mock('@/server/jobs/custom-endpoint-upload', () => {
+vi.mock('@/server/providers/custom/custom-endpoint-upload', () => {
   return {
     ensureFileRef: () => {
       return Promise.resolve(FILE_URL)

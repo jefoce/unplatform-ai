@@ -11,12 +11,12 @@ import { type UpaiHealth, UpaiHealthSchema, UpaiUploadSchema } from '@/core/prot
 import type { CustomEndpoint } from '@/core/schemas/custom-endpoint'
 import type { UploadItem } from '@/core/schemas/upload-item'
 
-import { uploadPaths } from '../paths'
-import { getEndpoint, getEndpointToken } from '../providers/custom/endpoint-source'
-import { endpointRemovedError } from '../providers/custom/errors'
-import { customRequest, providerErrorFromResponse, requestHeaders } from '../providers/custom/http'
-import { readCustomJson } from '../providers/custom/read-custom-json'
+import { uploadPaths } from '../../paths'
 import { endpointProtocolError, endpointSizeError } from './custom-endpoint-errors'
+import { getEndpoint, getEndpointToken } from './endpoint-source'
+import { endpointRemovedError } from './errors'
+import { customRequest, providerErrorFromResponse, requestHeaders } from './http'
+import { readCustomJson } from './read-custom-json'
 
 interface HealthParams {
   endpoint: CustomEndpoint

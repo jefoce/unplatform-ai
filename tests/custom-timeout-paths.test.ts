@@ -49,7 +49,7 @@ vi.mock('@/server/providers/custom/endpoint-source', () => {
 const { createCustomImageProvider } = await import('@/server/providers/custom/image')
 const { createCustomVideoProvider } = await import('@/server/providers/custom/video')
 const { fetchCustomResultBuffer } = await import('@/server/providers/custom/result')
-const { ensureFileRef } = await import('@/server/jobs/custom-endpoint-upload')
+const { ensureFileRef } = await import('@/server/providers/custom/custom-endpoint-upload')
 
 const ENDPOINT = source.endpoint as unknown as CustomEndpoint
 const fetchMock = vi.fn<typeof fetch>()

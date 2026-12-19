@@ -8,7 +8,7 @@ import type { CustomEndpoint } from '@/core/schemas/custom-endpoint'
 import type { ToolRecord } from '@/core/schemas/tool-record'
 import { isVideoToolRole } from '@/core/tools/tool-types'
 
-import { ensureFileRef } from '../jobs/custom-endpoint-upload'
+import { ensureFileRef } from '../providers/custom/custom-endpoint-upload'
 import { referencePart, type UpaiReference } from '../providers/custom/body'
 import { resolveToolSource } from './source'
 

@@ -5,7 +5,7 @@ import { isNil } from 'lodash-es'
 import type { PixelSize } from '@/core/media/geometry'
 import type { CustomEndpoint } from '@/core/schemas/custom-endpoint'
 
-import { ensureFileRef } from '../../jobs/custom-endpoint-upload'
+import { ensureFileRef } from '../../providers/custom/custom-endpoint-upload'
 import type { PreparedMask } from '../../providers/types'
 import { readMaskPng } from './image'
 
