@@ -324,6 +324,32 @@ describe('validateInput frames', () => {
     expect(result.errors).toContain('Start frame is missing. Relink or remove it.')
   })
 
+  it('allows slot tokens in frames mode as plain text', () => {
+    const result = validateInput({
+      input: input({ tab: 'frames', prompt: '@Image 1', frames: { start: 'start', end: null } }),
+      uploads: uploadsOf(upload('start', 'image')),
+      preset,
+    })
+
+    expect(result.ok).toBe(true)
+    expect(result.errors).toEqual([])
+    expect(result.warnings).toEqual([])
+  })
+
+  it('applies image limits to frame uploads', () => {
+    const result = validateInput({
+      input: input({ tab: 'frames', prompt: 'A cat', frames: { start: 'start', end: null } }),
+      uploads: uploadsOf(
+        upload('start', 'image', { width: 200, height: 400, originalName: 'small.png' }),
+      ),
+      preset,
+    })
+
+    expect(result.errors).toContain('Image too small: 200 px, min 240 px (small.png)')
+  })
+})
+
+describe('validateInput missing frame uploads', () => {
   it('rejects a missing frame upload on every tab', () => {
     for (const tab of ['frames', 'references'] as const) {
       const result = validateInput({
@@ -374,30 +400,6 @@ describe('validateInput frames', () => {
 
     expect(result.ok).toBe(false)
     expect(result.errors).toContain('Start frame is missing. Relink or remove it.')
-  })
-
-  it('allows slot tokens in frames mode as plain text', () => {
-    const result = validateInput({
-      input: input({ tab: 'frames', prompt: '@Image 1', frames: { start: 'start', end: null } }),
-      uploads: uploadsOf(upload('start', 'image')),
-      preset,
-    })
-
-    expect(result.ok).toBe(true)
-    expect(result.errors).toEqual([])
-    expect(result.warnings).toEqual([])
-  })
-
-  it('applies image limits to frame uploads', () => {
-    const result = validateInput({
-      input: input({ tab: 'frames', prompt: 'A cat', frames: { start: 'start', end: null } }),
-      uploads: uploadsOf(
-        upload('start', 'image', { width: 200, height: 400, originalName: 'small.png' }),
-      ),
-      preset,
-    })
-
-    expect(result.errors).toContain('Image too small: 200 px, min 240 px (small.png)')
   })
 })
 
