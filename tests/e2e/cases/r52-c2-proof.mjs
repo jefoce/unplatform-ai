@@ -177,6 +177,40 @@ async function p2ImageReferences(context) {
   await shot(driver, 'r52-c2-p2-image-references', width)
 }
 
+async function closeModelPicker(driver) {
+  await driver.send('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Escape', code: 'Escape' })
+  await driver.send('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Escape', code: 'Escape' })
+  await driver.waitFor(
+    `!window.__e2e.exists('[data-model-menu]')`,
+    WAIT_MS,
+    'the model picker to close',
+  )
+}
+
+async function captureModelPicker(context, tab, kind, name) {
+  const { driver, width } = context
+
+  await openApp(context)
+  await gotoTab(driver, tab)
+  await driver.click(`[data-demo-model-trigger="${kind}"]`)
+  await driver.waitFor(
+    `window.__e2e.exists('[data-model-menu]') && window.__e2e.all('[data-demo-model]').length > 0`,
+    WAIT_MS,
+    'the model picker rows',
+  )
+  await delay(300)
+  await shot(driver, name, width)
+  await closeModelPicker(driver)
+}
+
+async function p3VideoModelPicker(context) {
+  await captureModelPicker(context, 'Video', 'video', 'r52-c2-p3-video-model-picker')
+}
+
+async function p3ImageModelPicker(context) {
+  await captureModelPicker(context, 'Image', 'image', 'r52-c2-p3-image-model-picker')
+}
+
 export const widths = [1440]
 
 export const globs = [
@@ -213,6 +247,18 @@ export const r52ProofCases = [
   {
     name: 'r52-c2/p2-image-references',
     run: p2ImageReferences,
+    needsSeed: false,
+    fresh: true,
+  },
+  {
+    name: 'r52-c2/p3-video-model-picker',
+    run: p3VideoModelPicker,
+    needsSeed: false,
+    fresh: true,
+  },
+  {
+    name: 'r52-c2/p3-image-model-picker',
+    run: p3ImageModelPicker,
     needsSeed: false,
     fresh: true,
   },
