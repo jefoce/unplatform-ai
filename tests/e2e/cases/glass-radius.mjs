@@ -351,7 +351,7 @@ async function shotsCase(context, phase) {
   await openApp(context)
 
   await openFramesTab(driver)
-  await shot(driver, `radius-${phase}-video-frames`)
+  await shot(driver, `glass-radius-${phase}-video-frames`)
 
   await driver.clickText('References')
   await driver.waitFor(
@@ -360,10 +360,10 @@ async function shotsCase(context, phase) {
     'the references tab',
   )
   await setPrompt(driver, 'A slow dolly through a neon alley')
-  await shot(driver, `radius-${phase}-video-references`)
+  await shot(driver, `glass-radius-${phase}-video-references`)
 
   await openModelPicker(driver)
-  await shot(driver, `radius-${phase}-model-picker`)
+  await shot(driver, `glass-radius-${phase}-model-picker`)
   await closeOverlay(driver)
   await driver.waitFor(
     `!window.__e2e.exists('[data-radix-popper-content-wrapper]')`,
@@ -372,7 +372,7 @@ async function shotsCase(context, phase) {
   )
 
   await openImageBar(driver)
-  await shot(driver, `radius-${phase}-image-bar`)
+  await shot(driver, `glass-radius-${phase}-image-bar`)
 
   await setView(driver, 'Grid')
   await driver.waitFor(
@@ -382,30 +382,30 @@ async function shotsCase(context, phase) {
   )
   await tileClick(driver, 'Open image details')
   await driver.waitFor(`window.__e2e.exists('[role="dialog"]')`, WAIT_MS, 'the viewer')
-  await shot(driver, `radius-${phase}-viewer`)
+  await shot(driver, `glass-radius-${phase}-viewer`)
   await driver.clickLabel('Close')
   await driver.waitFor(`!window.__e2e.exists('[role="dialog"]')`, WAIT_MS, 'the viewer to close')
 
   await clickLabelPrefix(driver, 'Settings')
   await driver.waitFor(`window.__e2e.exists('[role="dialog"]')`, WAIT_MS, 'the settings dialog')
-  await shot(driver, `radius-${phase}-settings`)
+  await shot(driver, `glass-radius-${phase}-settings`)
 }
 
 export const widths = [1440]
 
 export const globs = ['src/app/globals.css', 'src/ui/**', 'src/features/**']
 
-export const glassPass3Cases = [
+export const glassRadiusCases = [
   { name: 'glass/palette-neutral', run: paletteCase },
   { name: 'glass/concentric', run: radiusCase },
   {
-    name: 'shots/radius-before',
+    name: 'shots/glass-radius-before',
     run: (context) => {
       return shotsCase(context, 'before')
     },
   },
   {
-    name: 'shots/radius-after',
+    name: 'shots/glass-radius-after',
     run: (context) => {
       return shotsCase(context, 'after')
     },

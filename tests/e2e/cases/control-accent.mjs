@@ -224,7 +224,7 @@ async function checkPalette(params) {
   const { driver, name, button } = params
 
   const buttonRect = await rectOf(driver, button)
-  const file = await driver.captureScreenshot(`p16-${name}`)
+  const file = await driver.captureScreenshot(`control-accent-${name}`)
   const anchorLeft = await fieldAnchorLeft(driver, button, buttonRect)
   const fill = await sampleColor(file, buttonRect)
   const fieldColor = await sampleColor(file, fieldSampleBox(buttonRect, anchorLeft))
@@ -233,20 +233,20 @@ async function checkPalette(params) {
 
   if (Math.abs(fillLuma - fieldLuma) < LUMA_MIN) {
     throw new Error(
-      `p16 ${name}: button fill ${formatColor(fill)} luma ${fillLuma.toFixed(1)} vs field ${formatColor(fieldColor)} luma ${fieldLuma.toFixed(1)}`,
+      `control-accent ${name}: button fill ${formatColor(fill)} luma ${fillLuma.toFixed(1)} vs field ${formatColor(fieldColor)} luma ${fieldLuma.toFixed(1)}`,
     )
   }
 
   if (greenLead(fill) < GREEN_MIN) {
-    throw new Error(`p16 ${name}: button fill ${formatColor(fill)} is not green`)
+    throw new Error(`control-accent ${name}: button fill ${formatColor(fill)} is not green`)
   }
 
   if (chroma(fieldColor) > NEUTRAL_CHROMA) {
-    throw new Error(`p16 ${name}: field ${formatColor(fieldColor)} is not neutral`)
+    throw new Error(`control-accent ${name}: field ${formatColor(fieldColor)} is not neutral`)
   }
 
-  const lightFile = await withBackdrop(driver, button, '#ffffff', `p16-${name}-light`)
-  const darkFile = await withBackdrop(driver, button, '#000000', `p16-${name}-dark`)
+  const lightFile = await withBackdrop(driver, button, '#ffffff', `control-accent-${name}-light`)
+  const darkFile = await withBackdrop(driver, button, '#000000', `control-accent-${name}-dark`)
   const fillLight = await sampleColor(lightFile, buttonRect)
   const fillDark = await sampleColor(darkFile, buttonRect)
 
@@ -257,18 +257,18 @@ async function checkPalette(params) {
     channelDiff(fillDark, fill) > OPAQUE_TOLERANCE
   ) {
     throw new Error(
-      `p16 ${name}: fill changed over a backdrop. base ${formatColor(fill)} light ${formatColor(fillLight)} dark ${formatColor(fillDark)}`,
+      `control-accent ${name}: fill changed over a backdrop. base ${formatColor(fill)} light ${formatColor(fillLight)} dark ${formatColor(fillDark)}`,
     )
   }
 
   console.log(
-    `# p16 ${name} box ${Math.round(buttonRect.left)},${Math.round(buttonRect.top)} ${Math.round(buttonRect.width)}x${Math.round(buttonRect.height)} fill ${formatColor(fill)} luma ${fillLuma.toFixed(1)} field ${formatColor(fieldColor)} luma ${fieldLuma.toFixed(1)} opaque ${formatColor(fillLight)}/${formatColor(fillDark)}`,
+    `# control-accent ${name} box ${Math.round(buttonRect.left)},${Math.round(buttonRect.top)} ${Math.round(buttonRect.width)}x${Math.round(buttonRect.height)} fill ${formatColor(fill)} luma ${fillLuma.toFixed(1)} field ${formatColor(fieldColor)} luma ${fieldLuma.toFixed(1)} opaque ${formatColor(fillLight)}/${formatColor(fillDark)}`,
   )
 }
 
 async function checkEnabled(driver, name, button) {
   await waitForEnabled(driver, button, name)
-  const file = await driver.captureScreenshot(`p16-${name}-enabled`)
+  const file = await driver.captureScreenshot(`control-accent-${name}-enabled`)
   const rect = await rectOf(driver, button)
   const fill = await sampleColor(file, rect)
   const glow = await driver.evaluate(`(() => {
@@ -277,11 +277,11 @@ async function checkEnabled(driver, name, button) {
   })()`)
 
   if (!glow) {
-    throw new Error(`p16 ${name}: the enabled button lost the accent surface`)
+    throw new Error(`control-accent ${name}: the enabled button lost the accent surface`)
   }
 
   console.log(
-    `# p16 ${name} enabled box ${Math.round(rect.left)},${Math.round(rect.top)} ${Math.round(rect.width)}x${Math.round(rect.height)} fill ${formatColor(fill)} luma ${luma(fill).toFixed(1)}`,
+    `# control-accent ${name} enabled box ${Math.round(rect.left)},${Math.round(rect.top)} ${Math.round(rect.width)}x${Math.round(rect.height)} fill ${formatColor(fill)} luma ${luma(fill).toFixed(1)}`,
   )
 }
 
@@ -347,9 +347,9 @@ export const globs = [
   'src/app/globals.css',
 ]
 
-export const pass16AccentCases = [
+export const controlAccentCases = [
   {
-    name: 'pass16/accent',
+    name: 'status/control-accent',
     run: accentCase,
   },
 ]

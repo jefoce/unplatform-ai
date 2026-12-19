@@ -130,7 +130,7 @@ async function linkedReferenceCase(context) {
   assert(uploads[0].missing === false, 'The pinned upload is marked missing')
   assert(uploads[0].source === 'file', 'The pinned upload is not a standalone file')
 
-  await captureDpr2(context, driver, 'r51-linked-references-pinned')
+  await captureDpr2(context, driver, 'linked-references-pinned')
 
   await setPrompt(driver, prompt)
   await driver.waitFor(
@@ -141,8 +141,8 @@ async function linkedReferenceCase(context) {
   await driver.click('[data-image-prompt-bar] [data-landmark="generate-action"] button')
   await waitCompletedImage(server, prompt)
   await waitImageRefs(driver, 1)
-  await captureDpr2(context, driver, 'r51-linked-references-complete')
-  console.log(`# r51-linked-references ${String(context.width)} pinned and generated`)
+  await captureDpr2(context, driver, 'linked-references-complete')
+  console.log(`# linked-references ${String(context.width)} pinned and generated`)
 }
 
 export const widths = [1440, 2560]
@@ -158,9 +158,9 @@ export const globs = [
   'src/app/api/uploads/**',
 ]
 
-export const r51LinkedReferenceCases = [
+export const linkedReferenceCases = [
   {
-    name: 'references/r51-linked-delete',
+    name: 'references/linked-delete',
     run: linkedReferenceCase,
     needsSeed: false,
     fresh: true,

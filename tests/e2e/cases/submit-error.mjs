@@ -437,7 +437,7 @@ async function missingReferenceCase(context) {
       throw new Error(`A blocked draft created ${String(before.items.length)} history items`)
     }
 
-    await captureDpr2(context, driver, 'r51-error-image-prompt')
+    await captureDpr2(context, driver, 'submit-error-image-prompt')
     await captureDpr2(context, driver, 'references-missing-state')
 
     const removed = await driver.evaluate(`(() => {
@@ -502,8 +502,8 @@ async function missingReferenceCase(context) {
     )
     await driver.click('[data-image-prompt-bar] [data-landmark="generate-action"] button')
     await waitCompletedImage(server, prompt)
-    await captureDpr2(context, driver, 'r51-submit-error-complete')
-    console.log(`# r51-submit-error ${String(context.width)} blocked, cleared and generated`)
+    await captureDpr2(context, driver, 'submit-error-complete')
+    console.log(`# submit-error ${String(context.width)} blocked, cleared and generated`)
   } finally {
     await fs.rmdir(folderDir).catch(() => {})
     await server.api(`/api/folders/${folder.id}`, { method: 'DELETE' }).catch(() => {})
@@ -644,7 +644,7 @@ async function missingVideoTilesCase(context) {
       WAIT_MS,
       'the missing video reference reason',
     )
-    await captureDpr2(context, driver, 'r51-error-video-prompt')
+    await captureDpr2(context, driver, 'submit-error-video-prompt')
     await captureDpr2(context, driver, 'references-missing-video-state')
 
     await driver.click('[data-prompt-card] [data-prompt-error] [data-error-indicator]')
@@ -753,8 +753,8 @@ async function missingVideoTilesCase(context) {
       WAIT_MS,
       'the missing start frame reason',
     )
-    await captureDpr2(context, driver, 'r51-error-video-prompt-frame')
-    console.log(`# r51-submit-error-video ${String(context.width)} missing reference and frame`)
+    await captureDpr2(context, driver, 'submit-error-video-prompt-frame')
+    console.log(`# submit-error-video ${String(context.width)} missing reference and frame`)
   } finally {
     await fs.rmdir(folderDir).catch(() => {})
     await server.api(`/api/folders/${folder.id}`, { method: 'DELETE' }).catch(() => {})

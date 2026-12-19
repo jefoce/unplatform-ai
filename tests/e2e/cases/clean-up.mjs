@@ -159,7 +159,7 @@ export async function openCleanUp(context) {
     throw new Error('The Tools menu has no clean up item')
   }
 
-  await driver.captureScreenshot('C3-clean-up-before')
+  await driver.captureScreenshot('clean-up-before')
   await driver.waitFor(`window.__e2e.exists(${JSON.stringify(EDITOR)})`, WAIT_MS, 'the editor')
 }
 
@@ -236,7 +236,7 @@ async function cleanUpCase(context) {
     await driver.waitFor(`window.__e2e.exists('${tile}')`, WAIT_MS, 'the seeded image tile')
 
     await openCleanUp(context)
-    await driver.captureScreenshot('C3-clean-up-before')
+    await driver.captureScreenshot('clean-up-before')
 
     const disabledBefore = await driver.evaluate(
       `document.querySelector(${JSON.stringify(SUBMIT)})?.disabled ?? null`,
@@ -559,7 +559,7 @@ async function linkedUploadSegmentCase(context) {
 
     await runSegment(driver)
 
-    await driver.captureScreenshot('r23-segment-linked-upload')
+    await driver.captureScreenshot('segment-linked-upload')
     await captureDpr2({
       driver,
       width,
@@ -861,7 +861,7 @@ async function cleanUpPendingModelCase(context) {
 
     await driver.setViewport(width, height, 2)
     console.log(
-      `# screenshot ${await driver.captureScreenshot(`R49-C-clean-up-missing-model-${String(width)}`)}`,
+      `# screenshot ${await driver.captureScreenshot(`clean-up-missing-model-${String(width)}`)}`,
     )
     await driver.setViewport(width, height, 1)
 
@@ -930,7 +930,7 @@ async function cleanUpPendingModelCase(context) {
 
     await driver.setViewport(width, height, 2)
     console.log(
-      `# screenshot ${await driver.captureScreenshot(`R49-C-clean-up-filled-${String(width)}`)}`,
+      `# screenshot ${await driver.captureScreenshot(`clean-up-filled-${String(width)}`)}`,
     )
     await driver.setViewport(width, height, 1)
 

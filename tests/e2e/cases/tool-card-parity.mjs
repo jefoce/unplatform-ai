@@ -180,7 +180,7 @@ async function videoCase(context, view) {
   const { driver, server, width, height } = context
   const upload = await uploadFile({
     server,
-    name: 'r31-parity.mp4',
+    name: 'parity.mp4',
     type: 'video/mp4',
     bytes: VIDEO,
   })
@@ -257,7 +257,7 @@ async function imageCase(context) {
   const { driver, server, width, height } = context
   const upload = await uploadFile({
     server,
-    name: 'r31-parity.png',
+    name: 'parity.png',
     type: 'image/png',
     bytes: IMAGE,
   })

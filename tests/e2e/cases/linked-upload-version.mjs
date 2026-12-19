@@ -216,7 +216,7 @@ async function imageCase(context) {
     panel: '[data-image-prompt-bar]',
   })
 
-  await driver.captureScreenshot('pass12-linked-upload-image')
+  await driver.captureScreenshot('linked-upload-image')
 }
 
 async function videoCase(context) {
@@ -273,7 +273,7 @@ async function videoCase(context) {
     panel: '[data-video-tool-mode]',
   })
 
-  await driver.captureScreenshot('pass12-linked-upload-video')
+  await driver.captureScreenshot('linked-upload-video')
 }
 
 async function linkedUploadCase(context) {

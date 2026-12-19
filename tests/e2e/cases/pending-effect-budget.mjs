@@ -7,7 +7,7 @@ const TRACE_MS = 2_500
 const FRAME_REASON = 'Add start frame first'
 
 /**
- * Pending effect budget from the measured v90 trace.
+ * Pending effect budget from the measured trace.
  * Layout 0-1, recalc 233-238, paint 36-38, task 0.079-0.100 s.
  */
 const TRACE_LIMITS = {
@@ -137,11 +137,11 @@ async function parkPointer(driver) {
   await driver.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: point.x, y: point.y })
 }
 
-async function round7Case(context) {
+async function pendingEffectBudgetCase(context) {
   const { driver, server } = context
 
   for (let index = 0; index < 4; index += 1) {
-    await createImageRecord(server, `e2e round 7 pending ${String(index)} ${String(Date.now())}`)
+    await createImageRecord(server, `e2e pending effect ${String(index)} ${String(Date.now())}`)
   }
 
   await openApp(context)
@@ -169,7 +169,7 @@ async function round7Case(context) {
     return traceEffects(driver)
   })
 
-  console.log(`# round7 trace ${JSON.stringify(trace)}`)
+  console.log(`# pending-effect-budget trace ${JSON.stringify(trace)}`)
 
   const exceeded = Object.entries(TRACE_LIMITS)
     .filter(([name, limit]) => trace[name] > limit)
@@ -179,11 +179,11 @@ async function round7Case(context) {
     throw new Error(`Pending effect trace over budget: ${exceeded.join(', ')}`)
   }
 
-  await shoot(driver, 'C1-history-toolbar-1440')
-  await shoot(driver, 'C5-count-stepper-1440')
+  await shoot(driver, 'pending-effect-budget-history-toolbar-1440')
+  await shoot(driver, 'pending-effect-budget-count-stepper-1440')
 
   await showThreeTones(driver)
-  await shoot(driver, 'F2-three-tones-1440')
+  await shoot(driver, 'pending-effect-budget-three-tones-1440')
 
   await driver.evaluate(`(() => {
     const host = [...document.body.children].find((node) => node.querySelector !== undefined && node.querySelector('.pending-effect') !== null && node.tagName === 'DIV' && node.style.position === 'fixed')
@@ -247,19 +247,19 @@ async function round7Case(context) {
     )
   }
 
-  console.log(`# round7 frame tooltip ${JSON.stringify(placement)}`)
+  console.log(`# pending-effect-budget frame tooltip ${JSON.stringify(placement)}`)
 
-  await shoot(driver, 'C15-frame-slot-1440')
+  await shoot(driver, 'pending-effect-budget-frame-slot-1440')
 }
 
 export const widths = [1440, 2560]
 
 export const globs = ['src/features/history/status/**', 'src/app/globals.css']
 
-export const round7Cases = [
+export const pendingEffectBudgetCases = [
   {
-    name: 'status/round7-ui',
-    run: round7Case,
+    name: 'status/pending-effect-budget',
+    run: pendingEffectBudgetCase,
     needsSeed: false,
     fresh: true,
     // Normal mock timings keep the four cards pending through the whole trace.

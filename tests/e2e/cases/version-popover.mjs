@@ -35,7 +35,7 @@ async function solidPng(file, size, color) {
 }
 
 async function seedVersionStack(server) {
-  const record = await seedImage(server, `e2e p15 versions ${String(Date.now())}`)
+  const record = await seedImage(server, `e2e version popover ${String(Date.now())}`)
   const output = record.outputs.find((entry) => {
     return entry.status === 'saved'
   })
@@ -187,16 +187,16 @@ async function pickerVersionsCase(context) {
     throw new Error('The selected version is not in view')
   }
 
-  console.log(`# screenshot ${await driver.captureScreenshot('p15-picker-versions')}`)
+  console.log(`# screenshot ${await driver.captureScreenshot('version-popover')}`)
 }
 
 export const widths = [1440]
 
 export const globs = ['src/features/media-picker/references/**']
 
-export const pass15PickerCases = [
+export const versionPopoverCases = [
   {
-    name: 'pass15/picker-versions',
+    name: 'versions/picker-popover',
     run: pickerVersionsCase,
     needsSeed: false,
   },

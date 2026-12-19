@@ -369,11 +369,11 @@ async function settingsDraftCase(context) {
   )
   assertNoEngineDeviceWrite(engineRequests, 'draft change')
   await scrollControlsIntoView(driver)
-  await captureDpr2(context, driver, 'r51-settings-draft-live')
+  await captureDpr2(context, driver, 'settings-draft-live')
 
   await clickSettingsClose(driver)
   await waitDiscardDialog(driver)
-  await captureDpr2(context, driver, 'r51-settings-draft-discard')
+  await captureDpr2(context, driver, 'settings-draft-discard')
   await captureDpr2(context, driver, 'settings-discard-confirm')
 
   await clickDiscardAction(driver, 'Keep editing')
@@ -434,7 +434,7 @@ async function settingsDraftCase(context) {
   )
   assertNoEngineDeviceWrite(engineRequests, 'reopen after discard')
   await scrollControlsIntoView(driver)
-  await captureDpr2(context, driver, 'r51-settings-draft-discarded')
+  await captureDpr2(context, driver, 'settings-draft-discarded')
 
   await clickGlass(driver, draftLabel)
   await waitSelectedGlass(driver, draftLabel)
@@ -497,13 +497,13 @@ async function settingsDraftCase(context) {
     'Reopen after Save sent an extra engine device write',
   )
 
-  await captureDpr2(context, driver, 'r51-settings-draft-saved')
+  await captureDpr2(context, driver, 'settings-draft-saved')
   stopEngineTracking()
 }
 
-export const r51SettingsDraftCases = [
+export const settingsDraftCases = [
   {
-    name: 'r51/settings-draft',
+    name: 'settings/draft',
     run: settingsDraftCase,
     needsSeed: false,
     fresh: true,

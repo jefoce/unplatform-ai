@@ -75,7 +75,7 @@ async function toolbarRects(context) {
   }
 
   console.log(`# toolbar-rects ${JSON.stringify({ width, video, image })}`)
-  await driver.captureScreenshot(`r11-toolbar-${String(width)}`)
+  await driver.captureScreenshot(`toolbar-align-${String(width)}`)
 }
 
 async function readToastAnchor(driver) {
@@ -119,7 +119,7 @@ async function assertToastAnchor(context, label) {
   const delta = Math.abs(reading.toastRight - reading.controlRight)
 
   console.log(`# toolbar-toast ${JSON.stringify({ width, label, ...reading, expected, delta })}`)
-  await driver.captureScreenshot(`r11-toast-${label}-${String(width)}`)
+  await driver.captureScreenshot(`toolbar-toast-${label}-${String(width)}`)
 
   if (Math.abs(expected - Number.parseFloat(reading.offset)) > TOLERANCE) {
     throw new Error(`--toast-right is ${reading.offset}, expected ${String(expected)}px`)

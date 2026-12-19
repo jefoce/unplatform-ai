@@ -147,7 +147,7 @@ async function imageCase(context) {
   const filled = await driver.evaluate(readSlot(IMAGE_SLOT))
 
   assertSlot('image', empty, filled)
-  await driver.captureScreenshot('pass12-selected-image')
+  await driver.captureScreenshot('slot-height-selected-image')
 
   return record
 }
@@ -185,7 +185,7 @@ async function videoCase(context) {
 
   const filled = await driver.evaluate(readSlot(VIDEO_SLOT))
   assertSlot('video', empty, filled)
-  await driver.captureScreenshot('pass12-selected-video')
+  await driver.captureScreenshot('slot-height-selected-video')
 }
 
 async function slotHeightCase(context) {

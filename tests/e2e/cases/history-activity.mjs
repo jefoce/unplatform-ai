@@ -83,10 +83,10 @@ async function deleteVideos(server, records) {
 async function historyActivity(context) {
   const { driver, server } = context
 
-  const oldest = await seedVideo(server, 'round44 oldest video')
-  const tail = await seedVideo(server, 'round44 tail video')
-  const second = await seedVideo(server, 'round44 second video')
-  const latest = await seedVideo(server, 'round44 latest video')
+  const oldest = await seedVideo(server, 'page oldest video')
+  const tail = await seedVideo(server, 'page tail video')
+  const second = await seedVideo(server, 'page second video')
+  const latest = await seedVideo(server, 'page latest video')
   const seeded = [oldest, tail, second, latest]
 
   try {
@@ -220,10 +220,10 @@ async function waitForLoadedCards(driver, ids) {
 
 async function moveKeepsCards(context) {
   const { driver, server } = context
-  const oldest = await seedVideo(server, 'round48 oldest video')
-  const tail = await seedVideo(server, 'round48 tail video')
-  const second = await seedVideo(server, 'round48 second video')
-  const latest = await seedVideo(server, 'round48 latest video')
+  const oldest = await seedVideo(server, 'move oldest video')
+  const tail = await seedVideo(server, 'move tail video')
+  const second = await seedVideo(server, 'move second video')
+  const latest = await seedVideo(server, 'move latest video')
   const seeded = [oldest, tail, second, latest]
   const ids = idsOf(seeded)
   const steps = [

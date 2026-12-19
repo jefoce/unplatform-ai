@@ -267,15 +267,15 @@ async function fluxReferencePriceCase(context) {
     'the empty prompt error text',
   )
   console.log(
-    `# r51-flux-video-price ${String(context.width)} empty prompt badge ${String(emptyState.badgeCount)} Prompt is required price ${String(emptyState.finalPrice)} list ${String(emptyState.listPrice)}`,
+    `# flux-video-price ${String(context.width)} empty prompt badge ${String(emptyState.badgeCount)} Prompt is required price ${String(emptyState.finalPrice)} list ${String(emptyState.listPrice)}`,
   )
   await driver.click('[data-prompt-card] [data-prompt-error] [data-error-indicator]')
 
   await replacePrompt(driver, PROMPT)
   await waitForPrice(driver, `prompt ${String(context.width)}`, 0)
   const state = await readDraftState(driver)
-  assertDraft(state, `r51-flux-video-price ${String(context.width)}`)
-  await captureProof(context, driver, 'r51-flux-video-reference-draft')
+  assertDraft(state, `flux-video-price ${String(context.width)}`)
+  await captureProof(context, driver, 'price-flux-video-draft')
 
   await driver.evaluate(`(() => {
     const action = [...document.querySelectorAll('[data-landmark="generate-action"]')].find((node) => {
@@ -287,7 +287,7 @@ async function fluxReferencePriceCase(context) {
   })()`)
   const record = await waitForRecord(server, PROMPT)
   assert(record.status === 'completed', `generation status was ${String(record.status)}`)
-  console.log(`# r51-flux-video-price ${String(context.width)} generated ${record.id}`)
+  console.log(`# flux-video-price ${String(context.width)} generated ${record.id}`)
 }
 
 export const fluxReferencePriceCases = [

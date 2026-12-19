@@ -209,7 +209,7 @@ async function runCase(context) {
     `row description was ${JSON.stringify(rowInfo.text)}`,
   )
 
-  await captureDpr2(context, driver, 'r51-picker-muse-image-2')
+  await captureDpr2(context, driver, 'picker-muse-image-2')
 
   const clicked = await driver.evaluate(`(() => {
     const row = document.querySelector(${JSON.stringify(ROW_SELECTOR)})
@@ -298,7 +298,7 @@ async function runCase(context) {
     `the count control title was ${JSON.stringify(countInfo.title)}`,
   )
 
-  await captureDpr2(context, driver, 'r51-muse-image-count-10')
+  await captureDpr2(context, driver, 'muse-image-count-10')
 
   for (let index = 0; index < 9; index += 1) {
     await clickButtonLabel(driver, 'Decrease image count')
@@ -309,7 +309,7 @@ async function runCase(context) {
 
 export const museImageCases = [
   {
-    name: 'r51/picker-muse-image-2',
+    name: 'models/picker-muse-image-2',
     run: runCase,
     needsSeed: false,
     fresh: true,

@@ -123,8 +123,8 @@ function intersects(a, b) {
 
 async function panelCase(context) {
   const { driver, server } = context
-  const upload = await uploadFile(server, 'r49-error-panel.mp4')
-  const seeded = await seedVideo(server, `r49 error panel ${String(Date.now())}`, {
+  const upload = await uploadFile(server, 'error-panel.mp4')
+  const seeded = await seedVideo(server, `error panel ${String(Date.now())}`, {
     resolution: '480p',
   })
 
@@ -223,7 +223,7 @@ async function panelCase(context) {
       WAIT_MS,
       'the panel tool error reason in the indicator popover',
     )
-    await captureDpr2(context, driver, 'r51-error-tool-card')
+    await captureDpr2(context, driver, 'error-tool-card')
   } finally {
     await server.api(`/api/uploads/${upload.id}`, { method: 'DELETE' }).catch(() => null)
     await server.api(`/api/generations/${seeded.id}`, { method: 'DELETE' }).catch(() => null)
@@ -249,7 +249,7 @@ async function chooseEngine(driver, selector, name) {
 
 async function barCase(context) {
   const { driver, server } = context
-  const record = await seedImage(server, `r49 error bar ${String(Date.now())}`)
+  const record = await seedImage(server, `error bar ${String(Date.now())}`)
   const output = record.outputs.find((entry) => {
     return entry.status === 'saved'
   })
@@ -432,7 +432,7 @@ async function barCase(context) {
       overlay.isScrollable,
       `The bar Details raw error is not scrollable ${JSON.stringify(overlay)}`,
     )
-    await captureDpr2(context, driver, 'r51-error-tool-bar')
+    await captureDpr2(context, driver, 'error-tool-bar')
   } finally {
     await setMockToolError(server, null).catch(() => null)
     await server.api(`/api/images/${record.id}`, { method: 'DELETE' }).catch(() => null)

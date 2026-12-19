@@ -155,9 +155,9 @@ export const widths = [1440]
 
 export const globs = ['src/features/generator/options/**', 'src/features/generator/panel/**']
 
-export const pass16OptionsCases = [
+export const optionIconsCases = [
   {
-    name: 'pass16/option-icons',
+    name: 'options/option-icons',
     run: optionIconsCase,
   },
 ]

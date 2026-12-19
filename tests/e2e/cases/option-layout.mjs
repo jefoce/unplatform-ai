@@ -255,7 +255,7 @@ async function optionLayoutCase(context) {
       'the video settings row',
     )
     await checkRow(driver, '[data-settings-row]', 3, '[data-generator-panel]')
-    await shoot(driver, 'p15-option-video-settings')
+    await shoot(driver, 'option-layout-video-settings')
 
     await driver.click('[data-generator-panel] [data-model-chip]')
     await driver.waitFor(
@@ -270,7 +270,7 @@ async function optionLayoutCase(context) {
       'the video tool settings row',
     )
     await checkRow(driver, '[data-video-tool-settings]', 2, '[data-generator-panel]')
-    await shoot(driver, 'p15-option-video-tool')
+    await shoot(driver, 'option-layout-video-tool')
 
     await setView(driver, 'List')
     await driver.waitFor(
@@ -283,7 +283,7 @@ async function optionLayoutCase(context) {
     )
     await delay(500)
     await checkDetails(driver, record.id)
-    await shoot(driver, 'p15-option-details')
+    await shoot(driver, 'option-layout-details')
 
     await gotoTab(driver, 'Image')
     await driver.waitFor(
@@ -304,7 +304,7 @@ async function optionLayoutCase(context) {
       'the image tool controls',
     )
     await checkPromptBar(driver)
-    await shoot(driver, 'p15-option-image-tool')
+    await shoot(driver, 'option-layout-image-tool')
   } finally {
     await driver.send('Emulation.clearDeviceMetricsOverride')
     await server.api(`/api/videos/${record.id}`, { method: 'DELETE' }).catch(() => null)
@@ -320,9 +320,9 @@ export const globs = [
   'src/features/image-generator/ToolBarControls.tsx',
 ]
 
-export const pass15OptionsCases = [
+export const optionLayoutCases = [
   {
-    name: 'pass15/option-fit',
+    name: 'options/option-fit',
     run: optionLayoutCase,
     needsSeed: false,
   },

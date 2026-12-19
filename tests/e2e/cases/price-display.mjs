@@ -357,7 +357,7 @@ async function sunburstLowPriceCase(context) {
   }
 
   await assertGeneratePrice({ driver, label: 'Sunburst bar', expected: '$0.025' })
-  await captureDpr2(context, driver, 'r51-price-sunburst-low-1-1')
+  await captureDpr2(context, driver, 'price-sunburst-low-1-1')
 }
 
 async function flux31LowPriceCase(context) {
@@ -382,7 +382,7 @@ async function flux31LowPriceCase(context) {
   }
 
   await assertGeneratePrice({ driver, label: 'FLUX 3.1 low 1K bar', expected: '$0.011' })
-  await captureDpr2(context, driver, 'r51-price-flux-31-low-1k')
+  await captureDpr2(context, driver, 'price-flux-31-low-1k')
 }
 
 async function videoPanelGenerateCase(context) {
@@ -397,7 +397,7 @@ async function videoPanelGenerateCase(context) {
     label: 'video panel',
   })
   await assertStrikeMatchesChip(driver, 'video panel')
-  await captureDpr2(context, driver, 'r51-price-video-panel-discounted')
+  await captureDpr2(context, driver, 'price-video-panel-discounted')
 }
 
 async function videoPanelNoDiscountCase(context) {
@@ -411,7 +411,7 @@ async function videoPanelNoDiscountCase(context) {
     selector: '[data-generator-panel] [data-model-chip]',
     label: 'video panel no discount',
   })
-  await captureDpr2(context, driver, 'r51-price-video-panel-no-discount')
+  await captureDpr2(context, driver, 'price-video-panel-no-discount')
 }
 
 /**
@@ -635,7 +635,7 @@ async function imageDiscountedGenerateCase(context) {
     label: 'Image bar',
   })
   await assertStrikeMatchesChip(driver, 'Image bar')
-  await captureDpr2(context, driver, 'r51-price-image-discounted-generate')
+  await captureDpr2(context, driver, 'price-image-discounted-generate')
   await captureDpr2(context, driver, 'model-price-discounted-generate')
 }
 
@@ -650,7 +650,7 @@ async function imageBarNoDiscountCase(context) {
     selector: '[data-image-prompt-bar] [data-model-chip]',
     label: 'Image bar no discount',
   })
-  await captureDpr2(context, driver, 'r51-price-image-no-discount')
+  await captureDpr2(context, driver, 'price-image-no-discount')
 }
 
 export const priceDisplayCases = [

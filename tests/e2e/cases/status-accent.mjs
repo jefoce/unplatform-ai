@@ -6,6 +6,7 @@ import { seedVideo, waitRecord } from '../lib/server.mjs'
 const WAIT_MS = 60_000
 const DPR = 2
 const RING_SAMPLE_INSET = 0.2
+const PROOF_PHASE = process.argv.includes('--proof-after') ? 'after' : 'before'
 
 function tileOf(itemId) {
   return `#history-item-${itemId}`
@@ -254,6 +255,69 @@ async function generationRingCase(context) {
   assertAccentRing(regionPixels, rect)
 }
 
+async function chooseTool(driver, label) {
+  await driver.clickLabel('Tools')
+  await driver.waitFor(`window.__e2e.exists('[data-tools-menu]')`, WAIT_MS, 'the Tools menu')
+
+  const found = await driver.evaluate(`(() => {
+    const item = [...document.querySelectorAll('[data-tools-menu] [role="menuitem"]')].find((node) => {
+      return node.innerText.trim() === ${JSON.stringify(label)}
+    })
+    if (item === undefined || item.disabled) return false
+    item.click()
+    return true
+  })()`)
+
+  if (!found) {
+    throw new Error(`No usable ${label} menu item`)
+  }
+}
+
+async function upscaleRingCase(context) {
+  const { driver, server, width } = context
+  const record = await seedVideo(server, `e2e upscale ring ${String(Date.now())}`, {
+    duration: 5,
+    resolution: '480p',
+  })
+  const tile = tileOf(record.id)
+
+  try {
+    await openApp(context)
+    await gotoTab(driver, 'Video')
+    await setView(driver, 'Grid')
+    await driver.waitFor(`window.__e2e.exists(${JSON.stringify(tile)})`, WAIT_MS, 'the video tile')
+    await driver.click(`${tile} [role="button"]`)
+    await driver.waitFor(`window.__e2e.exists('[aria-label="Tools"]')`, WAIT_MS, 'the Tools pill')
+    await chooseTool(driver, 'Upscale')
+    await driver.waitFor(
+      `window.__e2e.exists('[data-upscale-popover]')`,
+      WAIT_MS,
+      'the upscale panel',
+    )
+    await driver.waitFor(
+      `(() => {
+        const button = document.querySelector('[data-upscale-popover] [data-upscale-run]')
+        return button !== null && button.disabled === false
+      })()`,
+      WAIT_MS,
+      'the upscale run button',
+    )
+    await driver.click('[data-upscale-popover] [data-upscale-run]')
+    await driver.waitFor(
+      `window.__e2e.exists('[role="dialog"] [data-status-pill] [role="img"]')`,
+      WAIT_MS,
+      'the status pill progress ring',
+    )
+    const file = await driver.captureScreenshot(
+      `status-upscale-ring-${PROOF_PHASE}-${String(width)}`,
+    )
+
+    console.log(`# screenshot ${file}`)
+  } finally {
+    await server.api(`/api/generations/${record.id}`, { method: 'DELETE' }).catch(() => null)
+  }
+}
+
 export const widths = [1440]
 
 export const globs = [
@@ -261,6 +325,9 @@ export const globs = [
   'src/features/history/status/StatusPill.tsx',
   'src/features/history/status/PendingEffect.tsx',
   'src/features/history/status/status-tone.ts',
+  'src/features/generator/**',
+  'src/features/tools/**',
+  'src/ui/ProgressRing.tsx',
 ]
 
 export const statusAccentCases = [
@@ -273,5 +340,12 @@ export const statusAccentCases = [
     name: 'status/ring-accent-generation',
     run: generationRingCase,
     serverEnv: { E2E_MOCK_QUEUE_MS: '0', E2E_MOCK_GENERATE_MS: '60000' },
+  },
+  {
+    name: 'status/upscale-ring',
+    run: upscaleRingCase,
+    needsSeed: false,
+    fresh: true,
+    serverEnv: { E2E_TOOL_FRAME_HOLD_MS: '30' },
   },
 ]

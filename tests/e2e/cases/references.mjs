@@ -17,6 +17,8 @@ import {
 import { connectFolder, seedVideo } from '../lib/server.mjs'
 import { STORAGE_KEYS } from '../lib/storage-keys.mjs'
 
+const WAIT_MS = 30_000
+const PROOF_PHASE = process.argv.includes('--proof-after') ? 'after' : 'before'
 const PNG_BASE64 = (
   await fs.readFile(new URL('../../fixtures/media/sample.png', import.meta.url))
 ).toString('base64')
@@ -36,6 +38,91 @@ async function waitImageRefs(driver, expected) {
     30_000,
     `image references = ${String(expected)}`,
   )
+}
+
+function delay(ms) {
+  return new Promise((resolve) => {
+    setTimeout(resolve, ms)
+  })
+}
+
+async function waitForReferenceImages(driver, selector) {
+  await driver.waitFor(
+    `(() => {
+      const images = window.__e2e.all(${JSON.stringify(`${selector} img`)})
+      return images.length >= 2 && images.every((image) => image.complete && image.naturalWidth > 0)
+    })()`,
+    WAIT_MS,
+    'the reference thumbnails',
+  )
+  await delay(300)
+}
+
+async function referenceGridShot(driver, name, width) {
+  const file = await driver.captureScreenshot(`${name}-${PROOF_PHASE}-${String(width)}`)
+
+  console.log(`# screenshot ${file}`)
+}
+
+async function videoGridReferencesCase(context) {
+  const { driver, width } = context
+
+  await openApp(context)
+  await gotoTab(driver, 'Video')
+  await driver.clickText('References')
+  await driver.waitFor(
+    `window.__e2e.exists('[data-references-box]')`,
+    WAIT_MS,
+    'the video references box',
+  )
+  await dropFile(driver, 'video-grid-ref-1.png', 'image/png', PNG_BASE64)
+  await driver.waitFor(
+    `window.__e2e.all('[data-references-box] [data-reference-id]').length === 1`,
+    WAIT_MS,
+    'the first video reference',
+  )
+  await dropFile(driver, 'video-grid-ref-2.jpg', 'image/jpeg', JPG_BASE64)
+  await driver.waitFor(
+    `window.__e2e.all('[data-references-box] [data-reference-id]').length === 2`,
+    WAIT_MS,
+    'the second video reference',
+  )
+  await waitForReferenceImages(driver, '[data-references-box]')
+  await driver.waitFor(
+    `document.querySelector('[data-references-box] .grid')?.classList.contains('grid-cols-4') === true`,
+    WAIT_MS,
+    'the video reference grid layout',
+  )
+  await referenceGridShot(driver, 'references-video-grid', width)
+}
+
+async function imageGridReferencesCase(context) {
+  const { driver, width } = context
+
+  await openApp(context)
+  await gotoTab(driver, 'Image')
+  await dropFile(driver, 'image-grid-ref-1.png', 'image/png', PNG_BASE64)
+  await driver.waitFor(
+    `window.__e2e.all('[data-image-references] [data-reference-id]').length === 1`,
+    WAIT_MS,
+    'the first image reference',
+  )
+  await dropFile(driver, 'image-grid-ref-2.jpg', 'image/jpeg', JPG_BASE64)
+  await driver.waitFor(
+    `window.__e2e.all('[data-image-references] [data-reference-id]').length === 2`,
+    WAIT_MS,
+    'the second image reference',
+  )
+  await waitForReferenceImages(driver, '[data-image-references]')
+  await driver.waitFor(
+    `(() => {
+      const row = document.querySelector('[data-image-references]')
+      return row !== null && row.classList.contains('flex') && row.classList.contains('h-16')
+    })()`,
+    WAIT_MS,
+    'the image reference row layout',
+  )
+  await referenceGridShot(driver, 'references-image-grid', width)
 }
 
 async function waitVideoRefs(driver, expected) {
@@ -960,6 +1047,18 @@ export const referenceCases = [
   {
     name: 'references/link-folder-file',
     run: linkFolderFileCase,
+    needsSeed: false,
+    fresh: true,
+  },
+  {
+    name: 'references/video-grid',
+    run: videoGridReferencesCase,
+    needsSeed: false,
+    fresh: true,
+  },
+  {
+    name: 'references/image-grid',
+    run: imageGridReferencesCase,
     needsSeed: false,
     fresh: true,
   },

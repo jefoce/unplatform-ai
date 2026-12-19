@@ -71,7 +71,7 @@ async function checkFeed(driver, label, index) {
       `# switch ${String(index)} ${label} ${JSON.stringify(await driver.evaluate(tileStats()))}`,
     )
     console.log(
-      `# screenshot ${await driver.captureScreenshot(`p15-switch-fail-${String(index)}`)}`,
+      `# screenshot ${await driver.captureScreenshot(`history-tab-switch-fail-${String(index)}`)}`,
     )
 
     throw error
@@ -84,7 +84,7 @@ async function checkFeed(driver, label, index) {
 
 async function switchCase(context, view) {
   const { driver, server } = context
-  const prefix = `e2e p15 switch ${String(Date.now())}`
+  const prefix = `e2e history tab switch ${String(Date.now())}`
 
   for (let start = 0; start < 8; start += 4) {
     await Promise.all(
@@ -126,7 +126,7 @@ async function switchCase(context, view) {
 
 async function posterRevealCase(context) {
   const { driver, server } = context
-  const prefix = `e2e p15 poster ${String(Date.now())}`
+  const prefix = `e2e history poster ${String(Date.now())}`
 
   await Promise.all(
     Array.from({ length: 8 }, (_, index) => {
@@ -171,19 +171,19 @@ export const globs = [
   'src/lib/use-masonry-window.ts',
 ]
 
-export const pass15SwitchCases = [
+export const historyTabSwitchCases = [
   {
-    name: 'pass15/image-tab-switch',
+    name: 'history/image-tab-switch',
     run: masonrySwitch,
     needsSeed: false,
   },
   {
-    name: 'pass15/image-tab-switch-grid',
+    name: 'history/image-tab-switch-grid',
     run: gridSwitch,
     needsSeed: false,
   },
   {
-    name: 'pass15/video-poster-reveal',
+    name: 'history/video-poster-reveal',
     run: posterRevealCase,
     needsSeed: false,
   },

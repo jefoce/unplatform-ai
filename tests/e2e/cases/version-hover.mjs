@@ -290,9 +290,9 @@ export const widths = [1440]
 
 export const globs = ['src/features/history/details/**', 'src/features/shared/**']
 
-export const pass17VersionHoverCases = [
+export const versionHoverCases = [
   {
-    name: 'versions/pass17-hover',
+    name: 'versions/version-hover',
     run: hoverCase,
   },
 ]

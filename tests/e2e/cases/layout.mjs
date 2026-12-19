@@ -782,7 +782,7 @@ export const globs = [
 
 export const layoutCases = [
   {
-    name: 'layout/u4-full-row-u5-island',
+    name: 'layout/full-row-island',
     run: layoutMetrics,
   },
   {

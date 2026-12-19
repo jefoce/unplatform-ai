@@ -9,7 +9,7 @@ export const TRACING_CASES = new Set([
   'tests/e2e/cases/perf-history-scroll.mjs',
   'tests/e2e/cases/perf-idle.mjs',
   'tests/e2e/cases/perf-tool-run-frames.mjs',
-  'tests/e2e/cases/round7.mjs',
+  'tests/e2e/cases/pending-effect-budget.mjs',
 ])
 
 /**

@@ -392,7 +392,7 @@ async function imageTabCase(context, stacks) {
     'The second reference did not replace the first tool input',
   )
 
-  await captureAtDpr2(context, 'r25-tool-reference-image')
+  await captureAtDpr2(context, 'tool-reference-image')
 }
 
 async function videoTabCase(context, stacks) {
@@ -437,7 +437,7 @@ async function videoTabCase(context, stacks) {
     'The second reference did not replace the first tool input',
   )
 
-  await captureAtDpr2(context, 'r25-tool-reference-video')
+  await captureAtDpr2(context, 'tool-reference-video')
 }
 
 async function videoReferenceCase(context) {
@@ -483,7 +483,7 @@ async function videoReferenceCase(context) {
       WAIT_MS,
       'the video 1/5 reference counter',
     )
-    await captureAtDpr2(context, 'r25-video-reference-model')
+    await captureAtDpr2(context, 'tool-video-reference-model')
 
     await openToolPicker(driver, '[data-generator-panel]')
     await pickTool(driver, 'smooth_motion')
@@ -501,7 +501,7 @@ async function videoReferenceCase(context) {
       WAIT_MS,
       'the V3 video tool input',
     )
-    await captureAtDpr2(context, 'r25-video-reference-tool')
+    await captureAtDpr2(context, 'tool-video-reference-tool')
 
     await gotoTab(driver, 'Image')
     await openToolPicker(driver, '[data-image-prompt-bar]')
@@ -525,7 +525,7 @@ async function videoReferenceCase(context) {
       WAIT_MS,
       'the image tool rejection toast',
     )
-    await captureAtDpr2(context, 'r25-video-reference-reject')
+    await captureAtDpr2(context, 'tool-video-reference-reject')
   } finally {
     await driver.send('Emulation.clearDeviceMetricsOverride').catch(() => null)
 

@@ -65,10 +65,10 @@ async function brandIconMenus(context) {
   console.log(`# screenshot ${await shot(driver, width, 'brand-icons-image')}`)
 
   await scrollToGroup(driver, 'Tools')
-  console.log(`# screenshot ${await shot(driver, width, 'r43-tools-list')}`)
+  console.log(`# screenshot ${await shot(driver, width, 'brand-icons-tools-list')}`)
 
   await scrollToGroup(driver, 'ComfyUI')
-  console.log(`# screenshot ${await shot(driver, width, 'r43-comfyui-group')}`)
+  console.log(`# screenshot ${await shot(driver, width, 'brand-icons-comfyui-group')}`)
   await closeMenu(driver)
 
   await gotoTab(driver, 'Video')

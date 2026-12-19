@@ -308,7 +308,7 @@ async function mattingMaskSeedCase(context) {
     }
 
     await driver.setViewport(width, height, 2)
-    console.log(`# screenshot ${await driver.captureScreenshot('R49-B-mask-seed')}`)
+    console.log(`# screenshot ${await driver.captureScreenshot('mask-seed')}`)
     await driver.setViewport(width, height, 1)
 
     if (stats.areas !== 0 || stats.painted !== 0) {

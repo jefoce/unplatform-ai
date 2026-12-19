@@ -88,6 +88,11 @@ async function viewerUseButtonAndRoundedMedia(context) {
     20_000,
     'the viewer image to load',
   )
+  await driver.waitFor(
+    `window.__e2e.exists('[role="dialog"] [data-media-stage]')`,
+    20_000,
+    'the image viewer stage',
+  )
   const rects = await imageRoundedRect(driver)
 
   if (rects === null) {
@@ -130,6 +135,11 @@ async function viewerUseButtonAndRoundedMedia(context) {
   await setView(driver, 'Grid')
   await openFirstTile(driver, 'Open video details')
   await driver.waitFor(`window.__e2e.exists('[role="dialog"] video')`, 20_000, 'the viewer video')
+  await driver.waitFor(
+    `window.__e2e.exists('[role="dialog"] [data-media-stage]')`,
+    20_000,
+    'the video viewer stage',
+  )
   await captureDpr2({ driver, width, height, name: `viewer-video-${String(width)}` })
   const videoButtons = await toolbarButtons(driver)
   const videoUseButtons = videoButtons.filter((label) => {

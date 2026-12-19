@@ -105,10 +105,10 @@ async function disabledSurfaceCase(context) {
   const fractionText = fraction.toFixed(4)
 
   console.log(
-    `# pass14 disabled off-fill fraction ${fractionText} (limit ${String(FILL_OFF_LIMIT)})`,
+    `# control-surface disabled off-fill fraction ${fractionText} (limit ${String(FILL_OFF_LIMIT)})`,
   )
 
-  await driver.captureScreenshot(`pass14-disabled-${String(context.width)}`)
+  await driver.captureScreenshot(`control-surface-disabled-${String(context.width)}`)
 
   if (fraction > FILL_OFF_LIMIT) {
     throw new Error(
@@ -134,8 +134,8 @@ async function fieldGreenCase(context) {
 
   await openApp(context)
   await setSolidGlass(driver)
-  await auditField({ driver, tab: 'Image', width, shotName: 'pass14-field-image' })
-  await auditField({ driver, tab: 'Video', width, shotName: 'pass14-field-video' })
+  await auditField({ driver, tab: 'Image', width, shotName: 'control-surface-field-image' })
+  await auditField({ driver, tab: 'Video', width, shotName: 'control-surface-field-video' })
 }
 
 export const widths = [1440, 2560]
@@ -148,13 +148,13 @@ export const globs = [
   'src/app/globals.css',
 ]
 
-export const pass14Cases = [
+export const controlSurfaceCases = [
   {
-    name: 'pass14/disabled-surface',
+    name: 'control-surface/disabled',
     run: disabledSurfaceCase,
   },
   {
-    name: 'pass14/field-green',
+    name: 'control-surface/field-green',
     run: fieldGreenCase,
   },
 ]

@@ -190,7 +190,7 @@ async function runCase(context) {
     `the row brand mask was ${JSON.stringify(rowInfo.maskImage)}`,
   )
 
-  await captureDpr2(context, driver, 'r51-picker-muse-video-2')
+  await captureDpr2(context, driver, 'picker-muse-video-2')
 
   const clicked = await driver.evaluate(`(() => {
     const row = document.querySelector(${JSON.stringify(ROW_SELECTOR)})
@@ -240,7 +240,7 @@ async function runCase(context) {
   )
   await assertPopover(context, {
     driver,
-    name: 'r51-muse-video-2-resolution',
+    name: 'muse-video-2-resolution',
     marker: '720p',
     triggerPrefix: 'Resolution ',
     options: ['720p'],
@@ -248,7 +248,7 @@ async function runCase(context) {
   })
   await assertPopover(context, {
     driver,
-    name: 'r51-muse-video-2-aspect',
+    name: 'muse-video-2-aspect',
     marker: '16:9',
     triggerPrefix: 'Aspect ratio',
     options: ['16:9', '9:16', '1:1', '4:3', '3:4', '21:9'],
@@ -256,7 +256,7 @@ async function runCase(context) {
   })
   await assertPopover(context, {
     driver,
-    name: 'r51-muse-video-2-duration',
+    name: 'muse-video-2-duration',
     marker: 'Duration',
     triggerPrefix: 'Duration ',
     options: ['4s', '5s', '8s', '10s', '15s', '20s', '30s'],
@@ -302,7 +302,7 @@ async function runCase(context) {
 
 export const museVideoCases = [
   {
-    name: 'r51/picker-muse-video-2',
+    name: 'models/picker-muse-video-2',
     run: runCase,
     needsSeed: false,
     fresh: true,

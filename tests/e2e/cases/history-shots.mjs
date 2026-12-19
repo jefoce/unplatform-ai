@@ -45,12 +45,12 @@ async function promptShot(context) {
   await gotoTab(driver, 'Image')
   await setPrompt(driver, 'A quiet cabin above the fog at dawn')
   await delay(800)
-  await driver.captureScreenshot('pass12-prompt-chips')
+  await driver.captureScreenshot('history-prompt-chips')
 }
 
 async function selectedShot(context) {
   const { driver, server } = context
-  const record = await seedImage(server, `pass12 selected ${String(Date.now())}`)
+  const record = await seedImage(server, `history selected ${String(Date.now())}`)
 
   await gotoTab(driver, 'Image')
   await enterTool(driver, '[data-image-prompt-bar]', 'upscale')
@@ -59,7 +59,7 @@ async function selectedShot(context) {
     WAIT_MS,
     'the image tool mode',
   )
-  await driver.captureScreenshot('pass12-empty-slot')
+  await driver.captureScreenshot('history-empty-slot')
 
   await clickVisible(driver, '[data-image-prompt-bar] [data-tool-bar-input]')
   await waitPicker(driver)
@@ -76,7 +76,7 @@ async function selectedShot(context) {
     'the selected thumb',
   )
   await delay(500)
-  await driver.captureScreenshot('pass12-selected-row')
+  await driver.captureScreenshot('history-selected-row')
 }
 
 async function videoPickerShot(context) {
@@ -91,11 +91,11 @@ async function videoPickerShot(context) {
   await clickVisible(driver, '[data-video-tool-mode] [data-tool-bar-input]')
   await waitPicker(driver)
   await delay(500)
-  await driver.captureScreenshot('pass12-video-picker')
+  await driver.captureScreenshot('history-video-picker')
   await driver.clickLabel('Close picker')
 }
 
-async function pass12ShotsCase(context) {
+async function historyShotsCase(context) {
   try {
     await context.fixture('savedImage')
     await context.fixture('savedVideo')
@@ -115,10 +115,10 @@ export const globs = [
   'src/features/generator/**',
 ]
 
-export const pass12ShotsCases = [
+export const historyShotsCases = [
   {
-    name: 'shots/pass12',
-    run: pass12ShotsCase,
+    name: 'shots/history',
+    run: historyShotsCase,
     serverEnv: { OPENROUTER_MOCK: '1' },
   },
 ]

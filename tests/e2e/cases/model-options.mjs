@@ -707,8 +707,8 @@ async function checkFluxVideo(context) {
 
   await assertPopover(context, {
     driver,
-    name: 'r51-video-flux-3-1-video-quality',
-    aliasName: 'r51-quality-chip-video',
+    name: 'options-video-flux-3-1-video-quality',
+    aliasName: 'options-quality-chip-video',
     marker: 'Quality',
     label: `${label} quality`,
     triggerPrefix: 'Quality:',
@@ -718,7 +718,7 @@ async function checkFluxVideo(context) {
   })
   await assertPopover(context, {
     driver,
-    name: 'r51-video-flux-3-1-video-aspect',
+    name: 'options-video-flux-3-1-video-aspect',
     marker: '2:1',
     label: `${label} aspect`,
     triggerPrefix: 'Aspect ratio',
@@ -727,7 +727,7 @@ async function checkFluxVideo(context) {
   })
   await assertPopover(context, {
     driver,
-    name: 'r51-video-flux-3-1-video-duration',
+    name: 'options-video-flux-3-1-video-duration',
     marker: 'Duration',
     label: `${label} duration`,
     triggerPrefix: 'Duration ',
@@ -753,14 +753,14 @@ async function checkFluxVideo(context) {
     throw new Error(`${label}: end frame slot should be absent, saw ${JSON.stringify(frameText)}`)
   }
 
-  await captureDpr2(context, driver, 'r51-video-flux-3-1-video-frames')
+  await captureDpr2(context, driver, 'options-video-flux-3-1-video-frames')
 }
 
 async function checkSeedance25(context) {
   await selectVideoModel(context, 'seedance-2.5')
   await assertPopover(context, {
     driver: context.driver,
-    name: 'r51-video-seedance-2-5-resolution',
+    name: 'options-video-seedance-2-5-resolution',
     marker: '1080p',
     label: 'seedance-2.5 resolution',
     triggerPrefix: 'Resolution ',
@@ -773,7 +773,7 @@ async function checkSeedanceMini(context) {
   await selectVideoModel(context, 'seedance-2.0-mini')
   await assertPopover(context, {
     driver: context.driver,
-    name: 'r51-video-seedance-2-0-mini-aspect',
+    name: 'options-video-seedance-2-0-mini-aspect',
     marker: '9:21',
     label: 'seedance-2.0-mini aspect',
     triggerPrefix: 'Aspect ratio',
@@ -787,7 +787,7 @@ async function checkGeminiOmni(context) {
   await selectVideoModel(context, 'gemini-omni-1.2-flash')
   await assertPopover(context, {
     driver,
-    name: 'r51-video-gemini-omni-resolution',
+    name: 'options-video-gemini-omni-resolution',
     marker: '360p',
     label: 'gemini-omni resolution',
     triggerPrefix: 'Resolution ',
@@ -797,7 +797,7 @@ async function checkGeminiOmni(context) {
   })
   await assertPopover(context, {
     driver,
-    name: 'r51-video-gemini-omni-duration',
+    name: 'options-video-gemini-omni-duration',
     marker: 'Duration',
     label: 'gemini-omni duration',
     triggerPrefix: 'Duration ',
@@ -819,7 +819,7 @@ async function checkMinimaxVideo(context) {
   )
   await assertPopover(context, {
     driver,
-    name: 'r51-video-minimax-h3-resolution',
+    name: 'options-video-minimax-h3-resolution',
     marker: '2K',
     label: 'minimax-h3 resolution',
     triggerPrefix: 'Resolution ',
@@ -829,7 +829,7 @@ async function checkMinimaxVideo(context) {
   })
   await assertPopover(context, {
     driver,
-    name: 'r51-video-minimax-h3-aspect',
+    name: 'options-video-minimax-h3-aspect',
     marker: '21:9',
     label: 'minimax-h3 aspect',
     triggerPrefix: 'Aspect ratio',
@@ -837,7 +837,7 @@ async function checkMinimaxVideo(context) {
   })
   await assertPopover(context, {
     driver,
-    name: 'r51-video-minimax-h3-duration',
+    name: 'options-video-minimax-h3-duration',
     marker: 'Duration',
     label: 'minimax-h3 duration',
     triggerPrefix: 'Duration ',
@@ -855,7 +855,7 @@ async function checkWanVideo(context) {
   await selectVideoModel(context, 'wan-3.0')
   await assertPopover(context, {
     driver,
-    name: 'r51-video-wan-3-0-aspect',
+    name: 'options-video-wan-3-0-aspect',
     marker: '21:9',
     label: 'wan-3.0 aspect',
     triggerPrefix: 'Aspect ratio',
@@ -877,8 +877,8 @@ async function checkGptImage26(context, id) {
   )
   await assertPopover(context, {
     driver,
-    name: `r51-image-${id}-quality`,
-    aliasName: id === 'gpt-image-2.6-flare' ? 'r51-quality-chip-image' : null,
+    name: `options-image-${id}-quality`,
+    aliasName: id === 'gpt-image-2.6-flare' ? 'options-quality-chip-image' : null,
     marker: 'Quality',
     label: `${id} quality`,
     triggerPrefix: 'Quality:',
@@ -888,7 +888,7 @@ async function checkGptImage26(context, id) {
   })
   await assertPopover(context, {
     driver,
-    name: `r51-image-${id}-aspect`,
+    name: `options-image-${id}-aspect`,
     marker: '3:1',
     label: `${id} aspect`,
     triggerPrefix: 'Aspect:',
@@ -899,7 +899,7 @@ async function checkGptImage26(context, id) {
     expectScrollable: true,
     isScrollToEnd: true,
     endOptions: ['3:1', '1:3'],
-    endName: `r51-image-${id}-aspect-end`,
+    endName: `options-image-${id}-aspect-end`,
   })
 }
 
@@ -910,7 +910,7 @@ async function checkGeminiNanoBanana3(context) {
   await selectImageModel(context, id)
   await assertPopover(context, {
     driver,
-    name: `r51-image-${id}-resolution`,
+    name: `options-image-${id}-resolution`,
     marker: '8K',
     label: `${id} resolution`,
     triggerPrefix: 'Resolution:',
@@ -921,11 +921,11 @@ async function checkGeminiNanoBanana3(context) {
     expectScrollable: true,
     isScrollToEnd: true,
     endOptions: ['8K'],
-    endName: `r51-image-${id}-resolution-end`,
+    endName: `options-image-${id}-resolution-end`,
   })
   await assertPopover(context, {
     driver,
-    name: `r51-image-${id}-background`,
+    name: `options-image-${id}-background`,
     marker: 'Background',
     label: `${id} background`,
     triggerPrefix: 'Background:',
@@ -942,7 +942,7 @@ async function checkMinimaxImage(context) {
   await selectImageModel(context, id)
   await assertPopover(context, {
     driver,
-    name: `r51-image-${id}-resolution`,
+    name: `options-image-${id}-resolution`,
     marker: '4K',
     label: `${id} resolution`,
     triggerPrefix: 'Resolution:',
@@ -954,7 +954,7 @@ async function checkMinimaxImage(context) {
   })
   await assertPopover(context, {
     driver,
-    name: `r51-image-${id}-aspect`,
+    name: `options-image-${id}-aspect`,
     marker: 'Auto',
     label: `${id} aspect`,
     triggerPrefix: 'Aspect:',
@@ -965,7 +965,7 @@ async function checkMinimaxImage(context) {
     expectScrollable: true,
     isScrollToEnd: true,
     endOptions: ['Auto'],
-    endName: `r51-image-${id}-aspect-end`,
+    endName: `options-image-${id}-aspect-end`,
   })
 }
 
@@ -976,7 +976,7 @@ async function checkSeedream55(context) {
   await selectImageModel(context, id)
   await assertPopover(context, {
     driver,
-    name: `r51-image-${id}-resolution`,
+    name: `options-image-${id}-resolution`,
     marker: '1.5K',
     label: `${id} resolution`,
     triggerPrefix: 'Resolution:',
@@ -988,7 +988,7 @@ async function checkSeedream55(context) {
   })
   await assertPopover(context, {
     driver,
-    name: `r51-image-${id}-background`,
+    name: `options-image-${id}-background`,
     marker: 'Background',
     label: `${id} background`,
     triggerPrefix: 'Background:',
@@ -1006,7 +1006,7 @@ async function checkSeedreamFlash(context) {
   await selectImageModel(context, id)
   await assertPopover(context, {
     driver,
-    name: `r51-image-${id}-resolution`,
+    name: `options-image-${id}-resolution`,
     marker: '1.5K',
     label: `${id} resolution`,
     triggerPrefix: 'Resolution:',
@@ -1026,7 +1026,7 @@ async function checkSeedreamPro(context) {
   await selectImageModel(context, id)
   await assertPopover(context, {
     driver,
-    name: `r51-image-${id}-resolution`,
+    name: `options-image-${id}-resolution`,
     marker: '1.5K',
     label: `${id} resolution`,
     triggerPrefix: 'Resolution:',
@@ -1038,7 +1038,7 @@ async function checkSeedreamPro(context) {
   })
   await assertPopover(context, {
     driver,
-    name: `r51-image-${id}-background`,
+    name: `options-image-${id}-background`,
     marker: 'Background',
     label: `${id} background`,
     triggerPrefix: 'Background:',
@@ -1063,7 +1063,7 @@ async function checkFluxImage31(context) {
 
   await assertPopover(context, {
     driver,
-    name: `r51-image-${id}-resolution`,
+    name: `options-image-${id}-resolution`,
     marker: '2.5K',
     label: `${id} resolution`,
     triggerPrefix: 'Resolution:',
@@ -1074,11 +1074,11 @@ async function checkFluxImage31(context) {
     expectScrollable: true,
     isScrollToEnd: true,
     endOptions: ['2.5K', '3.5K'],
-    endName: `r51-image-${id}-resolution-end`,
+    endName: `options-image-${id}-resolution-end`,
   })
   await assertPopover(context, {
     driver,
-    name: `r51-image-${id}-quality`,
+    name: `options-image-${id}-quality`,
     marker: 'Quality',
     label: `${id} quality`,
     triggerPrefix: 'Quality:',
@@ -1112,14 +1112,14 @@ async function imageOptionsCase(context) {
   await checkFluxImage31(context)
 }
 
-export const r51OptionCases = [
+export const modelOptionCases = [
   {
-    name: 'r51/video-options-all',
+    name: 'options/video-all',
     run: videoOptionsCase,
     needsSeed: false,
   },
   {
-    name: 'r51/image-options-all',
+    name: 'options/image-all',
     run: imageOptionsCase,
     needsSeed: false,
   },

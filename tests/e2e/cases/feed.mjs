@@ -447,8 +447,8 @@ async function videoTabRoundtripPosters(context) {
     `# roundtrip ${String(width)} visible=${String(stats.visible)} black=${String(stats.black)} thumbs=${String(returnRequests)}`,
   )
 
-  const shot = await driver.captureScreenshot(`round9-tab-roundtrip-${String(width)}`)
-  const outDir = path.join(process.env.TMPDIR ?? os.tmpdir(), '0.6.0-round9')
+  const shot = await driver.captureScreenshot(`feed-tab-roundtrip-${String(width)}`)
+  const outDir = path.join(process.env.TMPDIR ?? os.tmpdir(), '0.6.0-feed')
 
   await fs.mkdir(outDir, { recursive: true })
   await fs.copyFile(shot, path.join(outDir, `return-frame-${String(width)}.png`))

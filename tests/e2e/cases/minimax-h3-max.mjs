@@ -186,7 +186,7 @@ async function runCase(context) {
     `the row brand mask was ${JSON.stringify(rowInfo.maskImage)}`,
   )
 
-  await captureDpr2(context, driver, 'r51-picker-minimax-h3-max')
+  await captureDpr2(context, driver, 'picker-minimax-h3-max')
 
   const clicked = await driver.evaluate(`(() => {
     const row = document.querySelector(${JSON.stringify(ROW_SELECTOR)})
@@ -235,7 +235,7 @@ async function runCase(context) {
   )
   await assertPopover(context, {
     driver,
-    name: 'r51-minimax-h3-max-resolution',
+    name: 'minimax-h3-max-resolution',
     marker: '480p',
     triggerPrefix: 'Resolution ',
     options: ['480p', '768p'],
@@ -243,7 +243,7 @@ async function runCase(context) {
   })
   await assertPopover(context, {
     driver,
-    name: 'r51-minimax-h3-max-aspect',
+    name: 'minimax-h3-max-aspect',
     marker: '21:9',
     triggerPrefix: 'Aspect ratio',
     options: ['21:9', '16:9', '4:3', '1:1', '3:4', '9:16'],
@@ -251,7 +251,7 @@ async function runCase(context) {
   })
   await assertPopover(context, {
     driver,
-    name: 'r51-minimax-h3-max-duration',
+    name: 'minimax-h3-max-duration',
     marker: 'Duration',
     triggerPrefix: 'Duration ',
     options: ['5s', '10s', '15s'],
@@ -279,7 +279,7 @@ async function runCase(context) {
 
 export const minimaxMaxCases = [
   {
-    name: 'r51/picker-minimax-h3-max',
+    name: 'models/picker-minimax-h3-max',
     run: runCase,
     needsSeed: false,
     fresh: true,
