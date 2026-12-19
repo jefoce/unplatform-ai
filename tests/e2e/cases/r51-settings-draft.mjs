@@ -1,8 +1,14 @@
 import { clickLabelPrefix, openApp, resetLocal, waitForToastsToClear } from '../lib/dom.mjs'
+import { appliedGlassLevel, readIsLinux } from '../lib/glass-platform.mjs'
 import { STORAGE_KEYS } from '../lib/storage-keys.mjs'
 
 const WAIT_MS = 15_000
 const GLASS_STORE = STORAGE_KEYS.glassLevel
+const GLASS_LABELS = {
+  full: 'Full',
+  light: 'Light',
+  off: 'Off',
+}
 
 export const widths = [1440, 2560]
 
@@ -23,7 +29,9 @@ function assert(condition, message) {
 
 function glassGroupExpression() {
   return `[...document.querySelectorAll('[role="tablist"]')].find((node) => {
-    return [...node.querySelectorAll('[role="tab"]')].some((tab) => tab.innerText.trim() === 'Full')
+    const labels = [...node.querySelectorAll('[role="tab"]')].map((tab) => tab.innerText.trim())
+    return labels.includes('Light') && labels.includes('Off') &&
+      labels.every((label) => label === 'Full' || label === 'Light' || label === 'Off')
   })`
 }
 
@@ -262,6 +270,20 @@ async function settingsDraftCase(context) {
 
   await openApp(context)
   await resetLocal(driver, [GLASS_STORE])
+
+  const isLinux = await readIsLinux(driver)
+  const initialLevel = isLinux ? 'light' : 'full'
+  const draftLevel = isLinux ? 'off' : 'light'
+  const initialLabel = GLASS_LABELS[initialLevel]
+  const draftLabel = GLASS_LABELS[draftLevel]
+  const initialAppliedExpected = appliedGlassLevel(initialLevel, isLinux)
+  const draftApplied = appliedGlassLevel(draftLevel, isLinux)
+
+  await driver.waitFor(
+    `document.documentElement.dataset.glass === ${JSON.stringify(initialAppliedExpected)}`,
+    WAIT_MS,
+    'the initial applied glass level',
+  )
   await openSettings(driver)
 
   const initialGlass = await driver.evaluate(selectedGlassExpression())
@@ -269,15 +291,19 @@ async function settingsDraftCase(context) {
   const initialDevice = await readEngineLabel(driver)
   const initialStored = await readStoredGlass(driver)
 
-  assert(initialGlass === 'Full', `Initial glass selection is ${String(initialGlass)}`)
+  assert(initialGlass === initialLabel, `Initial glass selection is ${String(initialGlass)}`)
+  assert(
+    initialApplied === initialAppliedExpected,
+    `Initial applied glass is ${String(initialApplied)}`,
+  )
   assert(initialDevice === 'Device: Auto', `Initial device label is ${String(initialDevice)}`)
 
-  await clickGlass(driver, 'Light')
-  await waitSelectedGlass(driver, 'Light')
+  await clickGlass(driver, draftLabel)
+  await waitSelectedGlass(driver, draftLabel)
   await pickEngine(driver, 'CPU')
 
   await driver.waitFor(
-    `document.documentElement.dataset.glass === 'light'`,
+    `document.documentElement.dataset.glass === ${JSON.stringify(draftApplied)}`,
     WAIT_MS,
     'the live glass preview',
   )
@@ -290,11 +316,11 @@ async function settingsDraftCase(context) {
   await waitDiscardClosed(driver)
 
   assert(
-    (await driver.evaluate(selectedGlassExpression())) === 'Light',
+    (await driver.evaluate(selectedGlassExpression())) === draftLabel,
     'Keep editing dropped the glass preview',
   )
   assert(
-    (await readAppliedGlass(driver)) === 'light',
+    (await readAppliedGlass(driver)) === draftApplied,
     'Keep editing dropped the applied glass level',
   )
   assert((await readEngineLabel(driver)) === 'Device: CPU', 'Keep editing dropped the device draft')
@@ -325,8 +351,8 @@ async function settingsDraftCase(context) {
   )
   assert((await readEngineLabel(driver)) === initialDevice, 'Discard kept the engine device draft')
 
-  await clickGlass(driver, 'Light')
-  await waitSelectedGlass(driver, 'Light')
+  await clickGlass(driver, draftLabel)
+  await waitSelectedGlass(driver, draftLabel)
   await pickEngine(driver, 'CPU')
   await waitSaveEnabled(driver)
   await clickSettingsControl(driver, 'Save')
@@ -345,11 +371,11 @@ async function settingsDraftCase(context) {
   await waitEngineLabel(driver, 'Device: CPU')
 
   assert(
-    (await driver.evaluate(selectedGlassExpression())) === 'Light',
+    (await driver.evaluate(selectedGlassExpression())) === draftLabel,
     'Saved glass level was not kept',
   )
-  assert((await readAppliedGlass(driver)) === 'light', 'Saved glass was not applied')
-  assert((await readStoredGlass(driver)) === 'light', 'Saved glass level was not persisted')
+  assert((await readAppliedGlass(driver)) === draftApplied, 'Saved glass was not applied')
+  assert((await readStoredGlass(driver)) === draftLevel, 'Saved glass level was not persisted')
   assert((await readEngineLabel(driver)) === 'Device: CPU', 'Saved engine device was not kept')
 
   await captureDpr2(context, driver, 'r51-settings-draft-saved')
