@@ -139,6 +139,74 @@ async function pickerTileCase(context) {
     throw new Error(`The Add folder text is clipped: ${JSON.stringify(addFolderFit)}`)
   }
 
+  const tabFit = await driver.evaluate(`(() => {
+    const addFolder = window.__e2e.all('button').find((node) => node.innerText.trim() === 'Add folder')
+    if (!(addFolder instanceof HTMLElement)) return null
+    const bar = addFolder.parentElement
+    if (!(bar instanceof HTMLElement)) return null
+    const row = bar.firstElementChild
+    if (!(row instanceof HTMLElement)) return null
+    const barRect = bar.getBoundingClientRect()
+    const rowRect = row.getBoundingClientRect()
+    const labels = ['Uploads', 'Image generations', 'Video generations', 'Liked']
+    const tabs = labels.map((label) => {
+      const button = window.__e2e.all('button').find((node) => {
+        return node.innerText.trim() === label && bar.contains(node)
+      })
+      if (!(button instanceof HTMLElement)) return { label, missing: true }
+      const rect = button.getBoundingClientRect()
+      const range = document.createRange()
+      range.selectNodeContents(button)
+      const text = range.getBoundingClientRect()
+      return {
+        label,
+        left: rect.left,
+        right: rect.right,
+        textLeft: text.left,
+        textRight: text.right,
+        scrollWidth: button.scrollWidth,
+        clientWidth: button.clientWidth,
+      }
+    })
+    return {
+      barLeft: barRect.left,
+      barRight: barRect.right,
+      rowLeft: rowRect.left,
+      rowRight: rowRect.right,
+      rowScrollLeft: row.scrollLeft,
+      tabs,
+    }
+  })()`)
+
+  if (tabFit === null) {
+    throw new Error('The picker tab row is missing')
+  }
+
+  console.log(`# picker tabs ${String(width)} ${JSON.stringify(tabFit)}`)
+
+  if (tabFit.rowScrollLeft !== 0) {
+    throw new Error(`The picker tab row scrolled at rest: ${JSON.stringify(tabFit)}`)
+  }
+
+  for (const tab of tabFit.tabs) {
+    if (tab.missing) {
+      throw new Error(`The picker tab is missing: ${JSON.stringify(tab)}`)
+    }
+
+    if (
+      tab.left < tabFit.rowLeft - 0.5 ||
+      tab.right > tabFit.rowRight + 0.5 ||
+      tab.left < tabFit.barLeft - 0.5 ||
+      tab.right > tabFit.barRight + 0.5 ||
+      tab.textLeft < tab.left - 0.5 ||
+      tab.textRight > tab.right + 0.5 ||
+      tab.textRight > tabFit.rowRight + 0.5 ||
+      tab.scrollWidth > tab.clientWidth + 1
+    ) {
+      throw new Error(`The picker tab ${tab.label} is clipped: ${JSON.stringify(tab)}`)
+    }
+  }
+
   for (const name of ['picker.png', 'picker.mp4', 'picker.mp3']) {
     await driver.waitFor(
       `window.__e2e.exists(${JSON.stringify(`[aria-label="Preview ${name}"]`)})`,
