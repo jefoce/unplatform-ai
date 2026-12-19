@@ -31,6 +31,8 @@ const ASPECTS = [
   '21:9',
 ]
 const RESOLUTIONS = ['512', '768', '1K', '1.5K', '2K', '2.5K', '3.5K', '4K']
+const TOP_PROOF_RESOLUTIONS = ['512', '768', '1K', '1.5K', '2K', '2.5K']
+const END_PROOF_RESOLUTIONS = ['2.5K', '3.5K', '4K']
 
 export const widths = [1440, 2560]
 
@@ -56,7 +58,9 @@ function assert(condition, message) {
 async function waitForPrice(driver, expected, label) {
   await driver.waitFor(
     `[...document.querySelectorAll('[data-landmark="generate-action"]')].some((node) => {
+      const button = node.querySelector('button')
       return node.getClientRects().length > 0 && node.closest('[inert]') === null &&
+        button !== null && button.getAttribute('aria-busy') !== 'true' &&
         node.querySelector('[data-price-final]')?.textContent?.trim() === ${JSON.stringify(expected)}
     })`,
     WAIT_MS,
@@ -64,10 +68,56 @@ async function waitForPrice(driver, expected, label) {
   )
 }
 
-async function captureDpr2(context, driver, name) {
+async function assertGeneratePriceVisible(driver, expected, label) {
+  const info = await driver.evaluate(`(() => {
+    const action = [...document.querySelectorAll('[data-landmark="generate-action"]')].find((node) => {
+      return node.getClientRects().length > 0 && node.closest('[inert]') === null
+    })
+    if (action === undefined) return null
+    const button = action.querySelector('button')
+    const price = action.querySelector('[data-price-final]')
+    if (button === null || price === null) return { isMissing: true }
+    const rect = price.getBoundingClientRect()
+    const hit = document.elementFromPoint(rect.left + rect.width / 2, rect.top + rect.height / 2)
+    return {
+      text: price.textContent?.trim() ?? null,
+      isBusy: button.getAttribute('aria-busy') === 'true',
+      width: rect.width,
+      height: rect.height,
+      rect: { left: rect.left, top: rect.top, right: rect.right, bottom: rect.bottom },
+      viewport: { width: innerWidth, height: innerHeight },
+      isHit: hit !== null && (hit === price || price.contains(hit) || hit.contains(price)),
+    }
+  })()`)
+
+  assert(info !== null && info.isMissing !== true, `${label}: Generate price is missing`)
+  assert(info.text === expected, `${label}: Generate price was ${JSON.stringify(info.text)}`)
+  assert(!info.isBusy, `${label}: Generate button is busy`)
+  assert(
+    info.width > 0 &&
+      info.height > 0 &&
+      info.rect.left >= -0.5 &&
+      info.rect.top >= -0.5 &&
+      info.rect.right <= info.viewport.width + 0.5 &&
+      info.rect.bottom <= info.viewport.height + 0.5,
+    `${label}: Generate price is outside the viewport ${JSON.stringify(info)}`,
+  )
+  assert(info.isHit, `${label}: Generate price is covered ${JSON.stringify(info)}`)
+}
+
+async function captureDpr2(context, driver, name, expectedPrice = null) {
+  if (expectedPrice !== null) {
+    await waitForPrice(driver, expectedPrice, name)
+  }
+
   await driver.setViewport(context.width, context.height, 2)
   await driver.waitFor('window.devicePixelRatio === 2', 10_000, `the DPR 2 viewport for ${name}`)
   await waitForToastsToClear(driver)
+
+  if (expectedPrice !== null) {
+    await assertGeneratePriceVisible(driver, expectedPrice, name)
+  }
+
   const shot = await driver.captureScreenshot(`${name}-${String(context.width)}`)
 
   console.log(`# proof ${shot}`)
@@ -189,6 +239,91 @@ async function closeImagePopover(driver, prefix, groupLabel) {
   )
 }
 
+function resolutionPopoverScript(scrollMode) {
+  return `(() => {
+    const group = document.querySelector('[role="radiogroup"][aria-label="Resolution"]')
+    if (group === null) return null
+    const candidates = [group]
+    let parent = group.parentElement
+    while (parent !== null && parent !== document.body) {
+      candidates.push(parent)
+      parent = parent.parentElement
+    }
+    const scroller = candidates.find((node) => {
+      return /(auto|scroll)/u.test(getComputedStyle(node).overflowY)
+    })
+    if (scroller === undefined) return null
+    if (${JSON.stringify(scrollMode)} === 'top') scroller.scrollTop = 0
+    if (${JSON.stringify(scrollMode)} === 'end') scroller.scrollTop = scroller.scrollHeight
+    const box = scroller.getBoundingClientRect()
+    const options = [...group.querySelectorAll('button[role="radio"]')].map((node) => {
+      const rect = node.getBoundingClientRect()
+      return {
+        label: node.innerText.trim().split(/\\s+/u)[0],
+        width: rect.width,
+        height: rect.height,
+        isInPopover: rect.left >= box.left - 0.5 && rect.right <= box.right + 0.5 &&
+          rect.top >= box.top - 0.5 && rect.bottom <= box.bottom + 0.5,
+        isInViewport: rect.left >= -0.5 && rect.top >= -0.5 &&
+          rect.right <= innerWidth + 0.5 && rect.bottom <= innerHeight + 0.5,
+      }
+    })
+    return {
+      options,
+      scrollTop: scroller.scrollTop,
+      scrollHeight: scroller.scrollHeight,
+      clientHeight: scroller.clientHeight,
+      canScroll: scroller.scrollHeight > scroller.clientHeight + 1,
+      isAtEnd: scroller.scrollTop + scroller.clientHeight >= scroller.scrollHeight - 1,
+      isPopoverInViewport: box.left >= -0.5 && box.top >= -0.5 &&
+        box.right <= innerWidth + 0.5 && box.bottom <= innerHeight + 0.5,
+    }
+  })()`
+}
+
+function assertResolutionLayout(params) {
+  const { info, visible, label, isEnd } = params
+
+  assert(info !== null, `${label}: the resolution popover info was missing`)
+  const labels = info.options.map((option) => {
+    return option.label
+  })
+
+  assert(
+    labels.length === RESOLUTIONS.length && labels.join('\n') === RESOLUTIONS.join('\n'),
+    `${label}: resolution options were ${JSON.stringify(labels)}`,
+  )
+  assert(
+    info.canScroll,
+    `${label}: the resolution popover does not overflow ${JSON.stringify(info)}`,
+  )
+  assert(
+    info.isPopoverInViewport,
+    `${label}: the resolution popover is outside the viewport ${JSON.stringify(info)}`,
+  )
+
+  for (const expected of visible) {
+    const option = info.options.find((item) => {
+      return item.label === expected
+    })
+
+    assert(option !== undefined, `${label}: ${expected} was not rendered`)
+    assert(
+      option.isInPopover && option.isInViewport && option.width > 0 && option.height > 0,
+      `${label}: ${expected} is outside the popover viewport ${JSON.stringify(option)}`,
+    )
+  }
+
+  if (isEnd) {
+    assert(info.isAtEnd, `${label}: the resolution popover did not scroll to the end`)
+    assert(info.scrollTop > 0, `${label}: the resolution popover did not scroll`)
+
+    return
+  }
+
+  assert(info.scrollTop <= 0.5, `${label}: the resolution popover is not at the top`)
+}
+
 async function assertResolutionPopover(driver) {
   const clicked = await driver.evaluate(`(() => {
     const button = [...document.querySelectorAll('[data-image-prompt-bar] button')].find((node) => {
@@ -206,19 +341,16 @@ async function assertResolutionPopover(driver) {
     'the resolution popover',
   )
 
-  const options = await driver.evaluate(`(() => {
-    const group = document.querySelector('[role="radiogroup"][aria-label="Resolution"]')
-    if (group === null) return null
-    return [...group.querySelectorAll('button[role="radio"]')].map((node) => {
-      return node.innerText.trim().split(/\\s+/u)[0]
-    })
-  })()`)
+  const info = await driver.evaluate(resolutionPopoverScript('top'))
 
-  assert(options !== null, 'the resolution popover info was missing')
-  assert(
-    options.length === RESOLUTIONS.length && options.join('\n') === RESOLUTIONS.join('\n'),
-    `resolution options were ${JSON.stringify(options)}`,
-  )
+  assertResolutionLayout({
+    info,
+    visible: TOP_PROOF_RESOLUTIONS,
+    label: 'muse resolutions top',
+    isEnd: false,
+  })
+
+  return info
 }
 
 async function runCase(context) {
@@ -313,8 +445,36 @@ async function runCase(context) {
   await assertAspectPopover(driver)
   await closeImagePopover(driver, 'Aspect:', 'Aspect')
 
-  await assertResolutionPopover(driver)
-  await captureDpr2(context, driver, 'muse-image-2-resolutions')
+  const topInfo = await assertResolutionPopover(driver)
+  await captureDpr2(context, driver, 'muse-image-2-resolutions', '$0.01')
+
+  const endInfo = await driver.evaluate(resolutionPopoverScript('end'))
+
+  assertResolutionLayout({
+    info: endInfo,
+    visible: END_PROOF_RESOLUTIONS,
+    label: 'muse resolutions end',
+    isEnd: true,
+  })
+  const reachedLabels = new Set(
+    [topInfo, endInfo].flatMap((info) => {
+      return info.options
+        .filter((option) => {
+          return option.isInPopover && option.isInViewport
+        })
+        .map((option) => {
+          return option.label
+        })
+    }),
+  )
+
+  assert(
+    RESOLUTIONS.every((resolution) => {
+      return reachedLabels.has(resolution)
+    }),
+    `not every resolution was reachable ${JSON.stringify([...reachedLabels])}`,
+  )
+  await captureDpr2(context, driver, 'muse-image-2-resolutions-end', '$0.01')
   await closeImagePopover(driver, 'Resolution:', 'Resolution')
 
   await waitForPrice(driver, '$0.01', 'muse n=1')
