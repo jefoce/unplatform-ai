@@ -1,3 +1,4 @@
+import { execFileSync } from 'node:child_process'
 import fs from 'node:fs'
 import path from 'node:path'
 
@@ -5,6 +6,7 @@ import { describe, expect, it } from 'vitest'
 
 const ROOT = process.cwd()
 const SCOPES = ['src', 'tests', 'scripts', 'eslint-rules']
+
 const BINARY_EXTENSIONS = new Set([
   '.aac',
   '.bin',
@@ -29,6 +31,7 @@ const BINARY_EXTENSIONS = new Set([
   '.woff2',
   '.zip',
 ])
+
 const LABEL_PATTERNS = [
   { label: 'short sequence code', pattern: /\br\d{2}\b/i },
   { label: 'step sequence code', pattern: /\bpass\d+\b/i },
@@ -39,6 +42,7 @@ const LABEL_PATTERNS = [
   },
   { label: 'license clause word', pattern: new RegExp(['adden', 'dum'].join(''), 'i') },
 ]
+
 const LICENSE_CLAUSE = ['adden', 'dum'].join('')
 
 interface AllowEntry {
@@ -137,23 +141,14 @@ function textOffenses(params: {
 }
 
 function scopeFiles(): string[] {
-  const files: string[] = []
+  const listed = execFileSync('git', ['ls-files', '-z', '--', ...SCOPES], {
+    cwd: ROOT,
+    encoding: 'utf8',
+  })
 
-  for (const scope of SCOPES) {
-    const base = path.join(ROOT, scope)
-
-    for (const entry of fs.readdirSync(base, { recursive: true, encoding: 'utf8' })) {
-      const full = path.join(base, entry)
-
-      if (!fs.statSync(full).isFile()) {
-        continue
-      }
-
-      files.push(path.posix.join(scope, entry.split(path.sep).join('/')))
-    }
-  }
-
-  return files
+  return listed.split('\0').filter((relative) => {
+    return relative !== ''
+  })
 }
 
 function scanRepository(): { offenses: Offense[]; used: Set<number> } {
@@ -214,7 +209,9 @@ describe('neutral artifact labels', () => {
       text: LICENSE_CLAUSE,
       reason: 'Quoted license clause',
     }
+
     const used = new Set<number>()
+
     const offenses = textOffenses({
       file: 'license.txt',
       text: `text ${LICENSE_CLAUSE} here`,
