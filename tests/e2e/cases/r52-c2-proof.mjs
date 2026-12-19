@@ -1,6 +1,8 @@
 import fs from 'node:fs/promises'
 
-import { dropFile, gotoTab, openApp, openImagePicker, setPrompt } from '../lib/dom.mjs'
+import { seedImage, seedVideo } from '../lib/server.mjs'
+
+import { dropFile, gotoTab, openApp, openImagePicker, setPrompt, setView } from '../lib/dom.mjs'
 
 const WAIT_MS = 15_000
 const PROOF_SUFFIX = process.env.R52_PROOF_SUFFIX?.trim() || 'before'
@@ -211,6 +213,66 @@ async function p3ImageModelPicker(context) {
   await captureModelPicker(context, 'Image', 'image', 'r52-c2-p3-image-model-picker')
 }
 
+async function closeHistoryViewer(driver) {
+  await driver.clickLabel('Close')
+  await driver.waitFor(`!window.__e2e.exists('[role="dialog"]')`, WAIT_MS, 'the viewer to close')
+}
+
+async function p4HistoryViewer(context) {
+  const { driver, server, width } = context
+  const stamp = String(Date.now())
+  const image = await seedImage(server, `e2e r52 viewer image ${stamp}`)
+  const imageOutput = image.outputs.find((output) => {
+    return output.status === 'saved'
+  })
+
+  if (imageOutput === undefined) {
+    throw new Error('The seeded image has no saved output')
+  }
+
+  const video = await seedVideo(server, `e2e r52 viewer video ${stamp}`, { resolution: '480p' })
+
+  await openApp(context)
+  await gotoTab(driver, 'Image')
+  await setView(driver, 'Grid')
+  await driver.waitFor(
+    `window.__e2e.exists('#history-item-${imageOutput.id} [aria-label="Open image details"]')`,
+    WAIT_MS,
+    'the image tile',
+  )
+  await driver.click(`#history-item-${imageOutput.id} [aria-label="Open image details"]`)
+  await driver.waitFor(
+    `window.__e2e.all('[role="dialog"] img').some((node) => node.getAttribute('aria-hidden') !== 'true' && node.complete && node.naturalWidth > 0)`,
+    WAIT_MS,
+    'the viewer image',
+  )
+  await driver.waitFor(
+    `window.__e2e.exists('[role="dialog"] [data-media-stage]')`,
+    WAIT_MS,
+    'the image viewer stage',
+  )
+  await delay(300)
+  await shot(driver, 'r52-c2-p4-history-image-viewer', width)
+  await closeHistoryViewer(driver)
+
+  await gotoTab(driver, 'Video')
+  await setView(driver, 'Grid')
+  await driver.waitFor(
+    `window.__e2e.exists('#history-item-${video.id} [aria-label="Open video details"]')`,
+    WAIT_MS,
+    'the video tile',
+  )
+  await driver.click(`#history-item-${video.id} [aria-label="Open video details"]`)
+  await driver.waitFor(
+    `window.__e2e.exists('[role="dialog"] [data-media-stage]')`,
+    WAIT_MS,
+    'the video viewer stage',
+  )
+  await delay(600)
+  await shot(driver, 'r52-c2-p4-history-video-viewer', width)
+  await closeHistoryViewer(driver)
+}
+
 export const widths = [1440]
 
 export const globs = [
@@ -223,6 +285,12 @@ export const globs = [
   'src/features/image-generator/ImageReferences.tsx',
   'src/features/image-generator/drop-image-reference.ts',
   'src/features/image-generator/MaskReferenceCard.tsx',
+  'src/features/generator/model/**',
+  'src/core/media/aspect.ts',
+  'src/lib/feed/output-items.ts',
+  'src/ui/MediaStage.tsx',
+  'src/features/history/list/HistoryModal*.tsx',
+  'src/features/preview/**',
 ]
 
 export const r52ProofCases = [
@@ -255,6 +323,13 @@ export const r52ProofCases = [
     run: p3VideoModelPicker,
     needsSeed: false,
     fresh: true,
+  },
+  {
+    name: 'r52-c2/p4-history-viewer',
+    run: p4HistoryViewer,
+    needsSeed: false,
+    fresh: true,
+    serverEnv: { OPENROUTER_MOCK: '1' },
   },
   {
     name: 'r52-c2/p3-image-model-picker',

@@ -259,6 +259,18 @@ describe('itemAspect', () => {
     expect(image === undefined ? 0 : itemAspect(image)).toBeCloseTo(4 / 3)
     expect(itemAspect(video)).toBeCloseTo(16 / 9)
   })
+
+  it('reads the requested video ratio when output pixels are absent', () => {
+    const base = record('video-2')
+
+    const source = {
+      ...base,
+      input: { ...base.input, aspectRatio: '9:16' },
+      output: { video: 'video-2.mp4', preview: 'video-2.png' },
+    }
+
+    expect(itemAspect(videoItem(source))).toBeCloseTo(9 / 16)
+  })
 })
 
 describe('image selection rules', () => {
