@@ -34,13 +34,15 @@ export function ModelVideoRow(props: ModelVideoRowProps) {
   return (
     <ModelRowFrame
       modelId={model.id}
-      toolKind={undefined}
       isSelected={isSelected}
       isBlocked={isBlocked}
-      hasBlockedOpacity={false}
-      describedBy={describedBy}
-      buttonTitle={undefined}
       headerAlign="center"
+      button={{
+        toolKind: undefined,
+        describedBy,
+        title: undefined,
+        hasBlockedOpacity: false,
+      }}
       icon={iconFor(model)}
       title={
         <ModelRowTitle label={model.title} hint={model.title}>

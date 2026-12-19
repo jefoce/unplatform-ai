@@ -14,15 +14,19 @@ import {
 import { ModelRowCheck } from './ModelRowCheck'
 import { ModelRowIcon } from './ModelRowIcon'
 
+interface ModelRowFrameButton {
+  toolKind: ToolKind | undefined
+  describedBy: string | undefined
+  title: string | undefined
+  hasBlockedOpacity: boolean
+}
+
 interface ModelRowFrameProps {
   modelId: string
-  toolKind: ToolKind | undefined
   isSelected: boolean
   isBlocked: boolean
-  hasBlockedOpacity: boolean
-  describedBy: string | undefined
-  buttonTitle: string | undefined
   headerAlign: ModelRowHeaderAlign
+  button: ModelRowFrameButton
   icon: ReactNode
   title: ReactNode
   headerExtra: ReactNode
@@ -49,16 +53,16 @@ export function ModelRowFrame(props: ModelRowFrameProps) {
     <button
       type="button"
       data-demo-model={props.modelId}
-      data-tool-picker-row={props.toolKind}
+      data-tool-picker-row={props.button.toolKind}
       onClick={handleSelect}
       disabled={props.isBlocked}
       aria-pressed={props.isSelected}
-      aria-describedby={props.describedBy}
-      title={props.buttonTitle}
+      aria-describedby={props.button.describedBy}
+      title={props.button.title}
       className={cn(
         MODEL_ROW_CLASSES,
         modelRowStateClasses(props.isSelected, props.isBlocked),
-        props.hasBlockedOpacity && props.isBlocked && 'opacity-50',
+        props.button.hasBlockedOpacity && props.isBlocked && 'opacity-50',
       )}
     >
       <ModelRowIcon>{icon}</ModelRowIcon>

@@ -90,13 +90,15 @@ export function ModelCustomRow(props: ModelCustomRowProps) {
   return (
     <ModelRowFrame
       modelId={model.id}
-      toolKind={undefined}
       isSelected={isSelected}
       isBlocked={isBlocked}
-      hasBlockedOpacity
-      describedBy={describedBy}
-      buttonTitle={disabledTitle}
       headerAlign="center"
+      button={{
+        toolKind: undefined,
+        describedBy,
+        title: disabledTitle,
+        hasBlockedOpacity: true,
+      }}
       icon={
         !isNil(model.badge) && (
           <span data-endpoint-badge className={ENDPOINT_BADGE_CLASSES} style={ENDPOINT_BADGE_STYLE}>

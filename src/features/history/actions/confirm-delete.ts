@@ -32,6 +32,7 @@ export async function confirmDeleteAction(params: ConfirmDeleteParams): Promise<
   } = params
 
   const tone = isDanger ? 'danger' : 'default'
+
   const isConfirmed = await confirmAction({
     label,
     title,

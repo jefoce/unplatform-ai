@@ -80,11 +80,7 @@ export function HistoryModalVersion(props: HistoryModalVersionProps) {
   }
 
   return (
-    <ZoomLayer
-      resetKey={version.id}
-      stateKey={recordZoomKey(recordId)}
-      aspect={aspect}
-    >
+    <ZoomLayer resetKey={version.id} stateKey={recordZoomKey(recordId)} aspect={aspect}>
       <MediaBox aspect={aspect} overlay={overlay} isContentHidden={isMediaHidden}>
         {content}
       </MediaBox>

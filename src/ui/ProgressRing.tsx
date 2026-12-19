@@ -3,7 +3,8 @@ import { clamp, isNil } from 'lodash-es'
 import { cn } from '@/lib/cn'
 
 export type ProgressTone = 'accent' | 'gray' | 'danger'
-export type ProgressRingVariant = 'default' | 'upload'
+
+type ProgressRingVariant = 'default' | 'upload'
 
 export interface ProgressRingProps {
   value: number | null

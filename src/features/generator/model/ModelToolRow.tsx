@@ -21,13 +21,15 @@ export function ModelToolRow(props: ModelToolRowProps) {
   return (
     <ModelRowFrame
       modelId={model.id}
-      toolKind={model.toolKind}
       isSelected={isSelected}
       isBlocked={false}
-      hasBlockedOpacity={false}
-      describedBy={undefined}
-      buttonTitle={undefined}
       headerAlign="center"
+      button={{
+        toolKind: model.toolKind,
+        describedBy: undefined,
+        title: undefined,
+        hasBlockedOpacity: false,
+      }}
       icon={iconFor(model)}
       title={<span className={MODEL_TOOL_TITLE_CLASSES}>{model.title}</span>}
       headerExtra={null}

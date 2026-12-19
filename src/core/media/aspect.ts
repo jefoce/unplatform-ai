@@ -58,7 +58,7 @@ export function pixelAspect(
 }
 
 /** Width over height for a width/height string, null when malformed. */
-export function ratioAspect(ratio: string): number | null {
+function ratioAspect(ratio: string): number | null {
   const [width, height] = ratio.split('/').map(Number)
 
   return pixelAspect(width, height)

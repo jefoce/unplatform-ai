@@ -2,7 +2,6 @@
 
 import { isNil } from 'lodash-es'
 
-import { isNonEmptyString } from '@/core/guards'
 import type { UploadItem } from '@/core/schemas/upload-item'
 import { LinkedVersionChip } from '@/features/media-picker/references/LinkedVersionChip'
 import {
@@ -13,6 +12,8 @@ import { ReferenceRemoveButton } from '@/features/shared/references/ReferenceRem
 import { mediaUrl, thumbUrl } from '@/lib/api/media-urls'
 import { cn } from '@/lib/cn'
 import { Tooltip } from '@/ui/Tooltip'
+
+import { thumbContent, thumbTitle } from './reference-thumb-text'
 
 interface ReferenceThumbRemove {
   isDisabled?: boolean
@@ -48,13 +49,6 @@ interface ThumbState {
   isAudio: boolean
   isVideo: boolean
   isOpenable: boolean
-}
-
-interface ThumbTitleParams {
-  name: string
-  label?: string
-  isBroken: boolean
-  isMissing: boolean
 }
 
 interface ThumbOverlayParams {
@@ -125,24 +119,6 @@ function thumbState(params: ThumbStateParams): ThumbState {
   return { isPending, isMissing, isBroken, isAudio, isVideo, isOpenable }
 }
 
-function thumbTitle(params: ThumbTitleParams): string {
-  const { name, label, isBroken, isMissing } = params
-
-  if (isBroken) {
-    if (isMissing) {
-      return `File missing: ${name}`
-    }
-
-    return 'File deleted'
-  }
-
-  if (isNonEmptyString(label)) {
-    return `${label} \u00b7 ${name}`
-  }
-
-  return name
-}
-
 function thumbOverlay(params: ThumbOverlayParams): string {
   const { isBroken, isLifted } = params
 
@@ -179,14 +155,6 @@ function thumbMedia(params: ThumbMediaParams): MediaSlotThumbMedia {
   }
 
   return { audioSrc, imageSrc, videoDuration }
-}
-
-function thumbContent(title: string, note?: string): string {
-  if (!isNonEmptyString(note)) {
-    return title
-  }
-
-  return `${title} \u00b7 ${note}`
 }
 
 function thumbText(params: ThumbTextParams): ThumbText {
