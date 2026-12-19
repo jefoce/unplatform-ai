@@ -78,7 +78,6 @@ export function MaskAreaBrush(props: BrushViewProps) {
         <PopoverAnchor asChild>
           <div className="flex items-center gap-1">
             {!isNil(src) && (
-              // eslint-disable-next-line @next/next/no-img-element -- thumb is sized by the server
               <img
                 src={src}
                 alt={label ?? ''}

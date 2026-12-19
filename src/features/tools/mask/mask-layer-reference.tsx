@@ -32,7 +32,6 @@ export function MaskLayerReference(props: MaskLayerReferenceProps) {
   return (
     <span className="flex shrink-0 items-center gap-1">
       <span className="relative flex size-7 items-center justify-center overflow-hidden rounded-chip bg-surface-2">
-        {/* eslint-disable-next-line @next/next/no-img-element -- upload thumb from /api/media */}
         <img src={reference.src} alt="" className="size-7 object-cover" data-mask-layer-ref />
         <LinkedVersionChip upload={reference.upload} onReplace={handleReplace} />
       </span>

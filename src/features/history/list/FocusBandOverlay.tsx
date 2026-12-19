@@ -24,7 +24,6 @@ export function FocusBandOverlay(props: FocusBandOverlayProps) {
   }
 
   return (
-    // eslint-disable-next-line @next/next/no-img-element -- The band is a data URL sized by the server.
     <img
       src={band.src}
       alt=""

@@ -65,7 +65,6 @@ export function ToolBarInput(props: ToolBarInputProps) {
 
     if (!isNil(display.thumbSrc)) {
       thumb = (
-        // eslint-disable-next-line @next/next/no-img-element -- server-sized thumb from /api/thumbs
         <img
           src={display.thumbSrc}
           alt=""

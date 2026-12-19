@@ -87,7 +87,6 @@ export function MediaImage(props: MediaImageProps) {
     <>
       {!isLoaded && isNil(previewSrc) && <MediaPlaceholder kind="image" isFailed={false} />}
       {!isLoaded && !isNil(previewSrc) && (
-        // eslint-disable-next-line @next/next/no-img-element -- cached thumb shown while the original loads
         <img
           src={previewSrc}
           alt=""
@@ -99,7 +98,6 @@ export function MediaImage(props: MediaImageProps) {
           )}
         />
       )}
-      {/* eslint-disable-next-line @next/next/no-img-element -- full original, not a thumb */}
       <img
         ref={imageRef}
         src={imageSrc}
