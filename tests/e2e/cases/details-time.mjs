@@ -73,8 +73,6 @@ async function detailsTimeCase(context) {
 
   try {
     const version = await appendSmoothVersion(server, record.id)
-    const run = await server.api(`/api/tools/${version.toolId}`)
-    const runSec = (Date.parse(run.updatedAt) - Date.parse(run.startedAt ?? run.createdAt)) / 1000
 
     await openApp(context)
     await gotoTab(driver, 'Video')
@@ -83,12 +81,41 @@ async function detailsTimeCase(context) {
     await driver.waitFor(`window.__e2e.exists(${JSON.stringify(tile)})`, WAIT_MS, 'the video tile')
     await driver.click(`${tile} [role="button"]`)
     await driver.waitFor(
+      `(() => {
+        const video = document.querySelector('[data-viewer-item] video')
+        return video !== null && video.readyState >= 1 && video.error === null
+      })()`,
+      WAIT_MS,
+      'the record media file',
+    )
+    await driver.waitFor(
       `window.__e2e.exists('[data-details-panel] [data-edit-version=${JSON.stringify(version.id)}]')`,
       WAIT_MS,
       'the Smooth motion version row',
     )
+    await driver.waitFor(
+      `(() => {
+        const img = document.querySelector('[data-details-panel] [data-edit-version=${JSON.stringify(version.id)}] [data-version-thumb] img')
+        return img !== null && img.complete && img.naturalWidth > 0
+      })()`,
+      WAIT_MS,
+      'the version thumbnail',
+    )
     await driver.click(
       `[data-details-panel] [data-edit-version=${JSON.stringify(version.id)}] [data-version-open]`,
+    )
+    await driver.waitFor(
+      `(() => {
+        const stage = document.querySelector('[data-version-stage]')
+        const backdrop = document.querySelector('[data-media-stage] [data-stage-backdrop] img')
+        if (stage === null || backdrop === null) return false
+        const poster = stage.querySelector('img[src*="/api/thumbs/"]')
+        const isPosterLoaded = poster !== null && poster.complete && poster.naturalWidth > 0
+        const isBackdropLoaded = backdrop.complete && backdrop.naturalWidth > 0
+        return isPosterLoaded && isBackdropLoaded
+      })()`,
+      WAIT_MS,
+      'the viewed version posters',
     )
     await driver.waitFor(
       `window.__e2e.exists('[data-details-footer] [data-video-time="done"]')`,
@@ -96,6 +123,13 @@ async function detailsTimeCase(context) {
       'the viewed version run time',
     )
 
+    const run = await server.api(`/api/tools/${version.toolId}`)
+
+    if (run.status !== 'completed') {
+      throw new Error(`The viewed Smooth motion run is ${run.status}`)
+    }
+
+    const runSec = (Date.parse(run.updatedAt) - Date.parse(run.startedAt ?? run.createdAt)) / 1000
     const shown = await driver.evaluate(`(() => {
       const node = document.querySelector('[data-details-footer] [data-video-time]')
       return node === null ? null : { text: node.innerText.trim(), kind: node.getAttribute('data-video-time') }
