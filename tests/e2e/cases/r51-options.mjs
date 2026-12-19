@@ -2,12 +2,17 @@ import { gotoTab, openApp, waitForToastsToClear } from '../lib/dom.mjs'
 
 const WAIT_MS = 30_000
 
+const QUALITY_CHIP_CLASS =
+  'inline-flex items-center h-8 rounded-control glass-control font-semibold gap-1.5 shrink-0 px-2.5 text-sm/8 whitespace-nowrap hover:bg-hover-strong text-fg'
+const QUALITY_CHIP_ICON_CLASS = 'lucide lucide-sparkles lucide-stars'
+
 export const widths = [1440, 2560]
 
 export const globs = [
   'src/features/generator/options/**',
   'src/features/generator/panel/**',
   'src/features/image-generator/options/**',
+  'src/features/shared/QualityOptionPopover.tsx',
   'src/ui/OptionPopover.tsx',
   'src/ui/Popover.tsx',
   'src/features/shared/GeneratePriceBlock.tsx',
@@ -33,12 +38,19 @@ async function waitForSettledGenerate(driver, name) {
   )
 }
 
-async function captureDpr2(context, driver, name) {
+async function captureDpr2(context, driver, name, aliasName = null) {
   await waitForSettledGenerate(driver, name)
   await driver.setViewport(context.width, context.height, 2)
   await driver.waitFor('window.devicePixelRatio === 2', 10_000, `the DPR 2 viewport for ${name}`)
   await waitForToastsToClear(driver)
   console.log(`# screenshot ${await driver.captureScreenshot(`${name}-${String(context.width)}`)}`)
+
+  if (aliasName !== null) {
+    console.log(
+      `# screenshot ${await driver.captureScreenshot(`${aliasName}-${String(context.width)}`)}`,
+    )
+  }
+
   await driver.setViewport(context.width, context.height, 1)
 }
 
@@ -186,6 +198,188 @@ async function assertSelectedControlText(driver, selector, expected, label) {
   }
 }
 
+async function readQualityChip(driver, selector) {
+  return driver.evaluate(`(() => {
+    const trigger = document.querySelector(${JSON.stringify(selector)})
+    if (trigger === null) return null
+    const box = trigger.getBoundingClientRect()
+    const icon = trigger.querySelector('svg')
+    const iconBox = icon === null ? null : icon.getBoundingClientRect()
+    const iconStyle = icon === null ? null : getComputedStyle(icon)
+    const valueNodes = [...trigger.childNodes].filter((node) => {
+      return node.nodeType === Node.TEXT_NODE && (node.textContent ?? '').trim() !== ''
+    })
+    const valueRects = valueNodes.map((node) => {
+      const range = document.createRange()
+      range.selectNodeContents(node)
+      const rect = range.getBoundingClientRect()
+      return { left: rect.left, right: rect.right, top: rect.top, bottom: rect.bottom }
+    })
+    const row = trigger.closest('[data-settings-row]') ?? trigger.closest('[data-image-prompt-bar]')
+    const rowBox = row === null ? null : row.getBoundingClientRect()
+    const triggerStyle = getComputedStyle(trigger)
+    const valueRect = valueRects.length === 0 ? null : {
+      left: Math.min(...valueRects.map((rect) => rect.left)),
+      right: Math.max(...valueRects.map((rect) => rect.right)),
+      top: Math.min(...valueRects.map((rect) => rect.top)),
+      bottom: Math.max(...valueRects.map((rect) => rect.bottom)),
+    }
+    return {
+      tag: trigger.tagName.toLowerCase(),
+      type: trigger.getAttribute('type'),
+      className: trigger.className,
+      ariaLabel: trigger.getAttribute('aria-label'),
+      text: trigger.textContent ?? '',
+      innerText: trigger.innerText.trim(),
+      value: valueNodes.map((node) => node.textContent ?? '').join('').trim(),
+      valueRect,
+      box: {
+        left: box.left,
+        right: box.right,
+        top: box.top,
+        bottom: box.bottom,
+        width: box.width,
+        height: box.height,
+      },
+      rowBox: rowBox === null ? null : {
+        left: rowBox.left,
+        right: rowBox.right,
+        top: rowBox.top,
+        bottom: rowBox.bottom,
+      },
+      clientWidth: trigger.clientWidth,
+      scrollWidth: trigger.scrollWidth,
+      overflow: triggerStyle.overflow,
+      children: [...trigger.children].map((child) => child.tagName.toLowerCase()),
+      icon: icon === null ? null : {
+        tag: icon.tagName.toLowerCase(),
+        className: icon.getAttribute('class'),
+        outerHTML: icon.outerHTML,
+        ariaHidden: icon.getAttribute('aria-hidden'),
+        stroke: icon.getAttribute('stroke'),
+        widthAttr: icon.getAttribute('width'),
+        heightAttr: icon.getAttribute('height'),
+        width: iconBox.width,
+        height: iconBox.height,
+        left: iconBox.left,
+        right: iconBox.right,
+        top: iconBox.top,
+        bottom: iconBox.bottom,
+        visibility: iconStyle.visibility,
+        opacity: Number(iconStyle.opacity),
+        display: iconStyle.display,
+        computedStroke: iconStyle.stroke,
+        computedFill: iconStyle.fill,
+        wrapperClass: icon.parentElement?.getAttribute('class') ?? null,
+      },
+    }
+  })()`)
+}
+
+function rectInside(inner, outer) {
+  return (
+    inner.left >= outer.left - 0.5 &&
+    inner.right <= outer.right + 0.5 &&
+    inner.top >= outer.top - 0.5 &&
+    inner.bottom <= outer.bottom + 0.5
+  )
+}
+
+async function assertQualityChip(driver, selector, expectedLabel, expectedValue, label) {
+  const chip = await readQualityChip(driver, selector)
+
+  if (chip === null) {
+    throw new Error(`${label}: the quality chip is missing at ${selector}`)
+  }
+
+  if (chip.tag !== 'button' || chip.type !== 'button') {
+    throw new Error(`${label}: expected a button quality chip ${JSON.stringify(chip)}`)
+  }
+
+  if (chip.className !== QUALITY_CHIP_CLASS) {
+    throw new Error(
+      `${label}: quality chip classes ${JSON.stringify(chip.className)}, expected ${JSON.stringify(QUALITY_CHIP_CLASS)}`,
+    )
+  }
+
+  if (chip.ariaLabel !== expectedLabel) {
+    throw new Error(
+      `${label}: quality chip aria-label ${JSON.stringify(chip.ariaLabel)}, expected ${JSON.stringify(expectedLabel)}`,
+    )
+  }
+
+  if (
+    chip.value !== expectedValue ||
+    chip.innerText !== expectedValue ||
+    chip.text !== expectedValue
+  ) {
+    throw new Error(
+      `${label}: quality chip shows ${JSON.stringify({ text: chip.text, innerText: chip.innerText, value: chip.value })}, expected ${JSON.stringify(expectedValue)}`,
+    )
+  }
+
+  if (chip.children.join(',') !== 'span' || chip.box.width <= 0 || chip.box.height <= 0) {
+    throw new Error(`${label}: quality chip has unexpected children or box ${JSON.stringify(chip)}`)
+  }
+
+  if (chip.scrollWidth > chip.clientWidth + 0.5) {
+    throw new Error(`${label}: quality chip clips horizontally ${JSON.stringify(chip)}`)
+  }
+
+  if (chip.rowBox === null || !rectInside(chip.box, chip.rowBox)) {
+    throw new Error(`${label}: quality chip sits outside its row ${JSON.stringify(chip)}`)
+  }
+
+  const { icon } = chip
+
+  if (icon === null || icon.tag !== 'svg' || icon.className !== QUALITY_CHIP_ICON_CLASS) {
+    throw new Error(`${label}: quality chip Sparkles icon is missing ${JSON.stringify(icon)}`)
+  }
+
+  if (icon.ariaHidden !== 'true' || icon.stroke !== 'currentColor') {
+    throw new Error(
+      `${label}: Sparkles icon is not decorative currentColor ${JSON.stringify(icon)}`,
+    )
+  }
+
+  if (icon.widthAttr !== '14' || icon.heightAttr !== '14') {
+    throw new Error(`${label}: Sparkles icon size attrs are wrong ${JSON.stringify(icon)}`)
+  }
+
+  if (
+    Math.abs(icon.width - 14) > 0.5 ||
+    Math.abs(icon.height - 14) > 0.5 ||
+    icon.visibility !== 'visible' ||
+    icon.display === 'none' ||
+    icon.opacity < 0.99 ||
+    icon.computedStroke === 'none' ||
+    icon.computedStroke === 'rgba(0, 0, 0, 0)'
+  ) {
+    throw new Error(
+      `${label}: Sparkles icon is not visible with currentColor ${JSON.stringify(icon)}`,
+    )
+  }
+
+  if (
+    icon.wrapperClass === null ||
+    !['flex', 'size-4', 'shrink-0', 'items-center', 'justify-center'].every((token) => {
+      return icon.wrapperClass.split(/\s+/u).includes(token)
+    })
+  ) {
+    throw new Error(`${label}: Sparkles icon wrapper classes are wrong ${JSON.stringify(icon)}`)
+  }
+
+  if (
+    !rectInside(icon, chip.box) ||
+    chip.valueRect === null ||
+    !rectInside(chip.valueRect, chip.box)
+  ) {
+    throw new Error(`${label}: quality chip content is clipped ${JSON.stringify(chip)}`)
+  }
+
+  return chip
+}
+
 async function clickAriaPrefix(driver, prefix) {
   const clicked = await driver.evaluate(`(() => {
     const node = window.__e2e.all('button').find((item) => {
@@ -299,6 +493,7 @@ async function assertPopover(context, params) {
   const {
     driver,
     name,
+    aliasName = null,
     marker,
     label,
     triggerPrefix,
@@ -374,7 +569,7 @@ async function assertPopover(context, params) {
     }
   }
 
-  await captureDpr2(context, driver, name)
+  await captureDpr2(context, driver, name, aliasName)
 
   if (isScrollToEnd) {
     if (endName === null) {
@@ -491,24 +686,18 @@ async function checkFluxVideo(context) {
   const label = 'flux-3-1-video'
 
   await selectVideoModel(context, 'flux-3-1-video')
-  const qualityLabel = await driver.evaluate(
-    `document.querySelector('button[aria-label^="Quality:"]')?.getAttribute('aria-label') ?? ''`,
-  )
-
-  if (!qualityLabel.includes('Quality: High')) {
-    throw new Error(`${label}: the quality trigger shows ${JSON.stringify(qualityLabel)}`)
-  }
-
-  await assertSelectedControlText(
+  await assertQualityChip(
     driver,
     '[data-settings-row] button[aria-label^="Quality:"]',
     'Quality: High',
-    `${label} quality control`,
+    'High',
+    `${label} quality`,
   )
 
   await assertPopover(context, {
     driver,
     name: 'r51-video-flux-3-1-video-quality',
+    aliasName: 'r51-quality-chip-video',
     marker: 'Quality',
     label: `${label} quality`,
     triggerPrefix: 'Quality:',
@@ -668,9 +857,17 @@ async function checkGptImage26(context, id) {
   const { driver } = context
 
   await selectImageModel(context, id)
+  await assertQualityChip(
+    driver,
+    '[data-image-prompt-bar] button[aria-label^="Quality:"]',
+    'Quality: Auto',
+    'Auto',
+    `${id} quality`,
+  )
   await assertPopover(context, {
     driver,
     name: `r51-image-${id}-quality`,
+    aliasName: id === 'gpt-image-2.6-flare' ? 'r51-quality-chip-image' : null,
     marker: 'Quality',
     label: `${id} quality`,
     triggerPrefix: 'Quality:',
@@ -845,13 +1042,13 @@ async function checkFluxImage31(context) {
   const id = 'flux-3-1-image'
 
   await selectImageModel(context, id)
-  const qualityLabel = await driver.evaluate(
-    `document.querySelector('button[aria-label^="Quality:"]')?.getAttribute('aria-label') ?? ''`,
+  await assertQualityChip(
+    driver,
+    '[data-image-prompt-bar] button[aria-label^="Quality:"]',
+    'Quality: High',
+    'High',
+    `${id} quality`,
   )
-
-  if (!qualityLabel.includes('Quality: High')) {
-    throw new Error(`${id}: quality should default to High, saw ${JSON.stringify(qualityLabel)}`)
-  }
 
   await assertPopover(context, {
     driver,

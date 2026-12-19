@@ -5,9 +5,9 @@ import { isNil } from 'lodash-es'
 import { isOneOf } from '@/core/guards'
 import { getPreset } from '@/core/presets'
 import type { VideoQuality } from '@/core/presets/video/types'
+import { QualityOptionPopover } from '@/features/shared/QualityOptionPopover'
 
 import { useGeneratorStore } from '../store/store'
-import { SettingsOptionPopover } from './SettingsOptionPopover'
 
 const QUALITY_LABELS = { low: 'Low', high: 'High', unknown: 'Unknown' } satisfies Record<
   VideoQuality,
@@ -50,8 +50,7 @@ export function QualityPopover() {
   }
 
   return (
-    <SettingsOptionPopover
-      label="Quality"
+    <QualityOptionPopover
       options={qualities}
       labels={QUALITY_LABELS}
       value={value}

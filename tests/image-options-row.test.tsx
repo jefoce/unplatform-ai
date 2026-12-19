@@ -12,6 +12,7 @@ import { GPT_IMAGE_26_FLARE } from '../src/core/presets/image/openai/gpt-image-2
 import { SEEDREAM_5_LITE } from '../src/core/presets/image/seedream/seedream-5-0-lite'
 import { IMAGE_RESOLUTIONS, type ImagePreset } from '../src/core/presets/image/types'
 import { Observer } from './helpers/history'
+import { QUALITY_CHIP_CLASS } from './helpers/quality-chip'
 import { required } from './helpers/required'
 
 const RESOLUTION_DETAILS = {
@@ -92,18 +93,43 @@ describe('ImageOptionsRow icon chips', () => {
     expect(trigger.firstElementChild?.className).toContain('size-4')
   })
 
+  it('uses the shared Sparkles chip for quality', () => {
+    render(<ImageOptionsRow preset={PRESET} />)
+
+    const trigger = required(screen.getByRole('button', { name: 'Quality: High' }), 'quality chip')
+    const icon = required(trigger.querySelector('svg.lucide-sparkles'), 'quality icon')
+
+    expect(trigger.getAttribute('aria-label')).toBe('Quality: High')
+    expect(trigger.textContent).toBe('High')
+    expect(trigger.className).toBe(QUALITY_CHIP_CLASS)
+    expect(trigger.querySelectorAll('svg')).toHaveLength(1)
+    expect(icon.getAttribute('aria-hidden')).toBe('true')
+    expect(icon.getAttribute('stroke')).toBe('currentColor')
+    expect(icon.getAttribute('width')).toBe('14')
+    expect(icon.getAttribute('height')).toBe('14')
+    expect(trigger.firstElementChild?.className).toContain('size-4')
+  })
+
   it('shows the default quality when the current quality is null', () => {
     useImageGeneratorStore.setState({ quality: null })
 
     render(<ImageOptionsRow preset={PRESET} />)
 
-    expect(screen.getByRole('button', { name: 'Quality: Auto' })).not.toBeNull()
+    const trigger = required(screen.getByRole('button', { name: 'Quality: Auto' }), 'quality chip')
+
+    expect(trigger.textContent).toBe('Auto')
+    expect(trigger.querySelector('svg.lucide-sparkles')).not.toBeNull()
   })
 
   it('shows every quality label for GPT Image 2.6 when stored quality is null', async () => {
     useImageGeneratorStore.setState({ quality: null })
 
     render(<ImageOptionsRow preset={GPT_IMAGE_26_FLARE} />)
+
+    const trigger = required(screen.getByRole('button', { name: 'Quality: Auto' }), 'quality chip')
+
+    expect(trigger.textContent).toBe('Auto')
+    expect(trigger.querySelector('svg.lucide-sparkles')).not.toBeNull()
 
     const menu = await openMenu(/^Quality:/, 'Quality')
 

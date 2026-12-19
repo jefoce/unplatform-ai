@@ -1,7 +1,7 @@
 'use client'
 
 import { isNil } from 'lodash-es'
-import { Layers2, Monitor, Sparkles, Square, SquareDashed, Wand2 } from 'lucide-react'
+import { Layers2, Monitor, Square, SquareDashed, Wand2 } from 'lucide-react'
 import type { ReactNode } from 'react'
 
 import { imageResolutionChoices, imageResolutionDisplay } from '@/core/presets/common/display'
@@ -12,6 +12,7 @@ import type {
   ImagePreset,
 } from '@/core/presets/image/types'
 import { aspectLabel } from '@/features/shared/aspect-label'
+import { QualityOptionPopover } from '@/features/shared/QualityOptionPopover'
 import { OptionPopover } from '@/ui/OptionPopover'
 import { RatioIcon } from '@/ui/RatioIcon'
 
@@ -167,14 +168,11 @@ export function ImageOptionsRow(props: ImageOptionsRowProps) {
       )}
 
       {!isNil(preset.qualities) && !isNil(displayQuality) && (
-        <OptionPopover
-          label="Quality"
+        <QualityOptionPopover
           options={valuesOf(preset.qualities)}
           labels={labelsOf(preset.qualities)}
           value={displayQuality}
           onValueChange={setQuality}
-          icon={<Sparkles size={14} aria-hidden />}
-          contentClassName="max-h-[min(60vh,22rem)] overflow-y-auto"
         />
       )}
 
