@@ -6,9 +6,9 @@ import { primaryBinding } from '@/core/presets/common/bindings'
 import type { ImagePreset } from '@/core/presets/image/types'
 import type { VideoPreset } from '@/core/presets/video/types'
 import { renderPromptForApi } from '@/core/prompt-tokens'
+import type { MaskWire } from '@/core/protocol/upai'
 import type { Dict } from '@/core/utility-types'
 
-import type { MaskWire } from '../../tools/mask/upload'
 import type { ImageGenerateParams, ResolvedMedia, SubmitJobParams } from '../types'
 
 interface UpaiImageUrl {

@@ -17,7 +17,8 @@ import { MASK_FRAMING_MESSAGE, MaskAlignmentError } from '../tools/mask/align-gu
 import { compositeMaskResult } from '../tools/mask/composite'
 import { appendMaskFailureVersion, appendMaskResultVersion } from '../tools/mask/generated'
 import type { FinalMaskDebug } from '../tools/mask/post-process'
-import { resolveRefVersion, resolveUploadSource } from '../tools/source'
+import { resolveRefVersion } from '../tools/source'
+import { resolveUploadSource } from '../uploads/upload-source'
 import { updateImage } from './image-record'
 
 interface MaskCompositeParams {

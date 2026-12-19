@@ -63,6 +63,14 @@ export const UPAI_WAITING_ON = ['pack_queue', 'comfyui_busy'] as const
 
 export type UpaiWaitingOn = (typeof UPAI_WAITING_ON)[number]
 
+export interface MaskWire {
+  index: number
+  image_index: number
+  url: string
+  prompt?: string
+  ref_index?: number
+}
+
 export const UPAI_JOB_KINDS = ['video', 'image'] as const
 
 export type UpaiJobKind = (typeof UPAI_JOB_KINDS)[number]

@@ -2,13 +2,8 @@ import 'server-only'
 
 import { featherMask, growMask, invertMask, shrinkMask } from '@/core/tools/mask/mask-ops'
 
+import type { RawImage } from '../../media/mask-png'
 import sharp, { SHARP_INPUT_OPTIONS, sharpQueue } from '../../media/sharp'
-
-export interface RawImage {
-  data: Buffer
-  width: number
-  height: number
-}
 
 interface ComposeParams {
   source: RawImage
@@ -50,14 +45,6 @@ export async function readRgb(file: string): Promise<RawImage> {
       .removeAlpha()
       .raw()
       .toBuffer({ resolveWithObject: true })
-  })
-
-  return { data, width: info.width, height: info.height }
-}
-
-export async function readMaskPng(mask: Buffer): Promise<RawImage> {
-  const { data, info } = await sharpQueue.run(() => {
-    return sharp(mask, SHARP_INPUT_OPTIONS).greyscale().raw().toBuffer({ resolveWithObject: true })
   })
 
   return { data, width: info.width, height: info.height }

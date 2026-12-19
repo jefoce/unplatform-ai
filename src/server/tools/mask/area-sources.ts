@@ -9,7 +9,7 @@ import { combineMasks, MASK_COLOR_HEX, MASK_COLORS } from '@/core/tools/mask/mas
 
 import { pngDataUrlToBuffer } from '../../masks/files'
 import sharp, { SHARP_INPUT_OPTIONS, sharpQueue } from '../../media/sharp'
-import { resolveUploadSource } from '../source'
+import { resolveUploadSource } from '../../uploads/upload-source'
 import { encodeMaskPng } from './image'
 import { maskAreaRect, readMaskRaw } from './pixels'
 

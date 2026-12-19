@@ -3,19 +3,12 @@ import 'server-only'
 import { isNil } from 'lodash-es'
 
 import type { PixelSize } from '@/core/media/geometry'
+import type { MaskWire } from '@/core/protocol/upai'
 import type { CustomEndpoint } from '@/core/schemas/custom-endpoint'
 
-import { ensureFileRef } from '../../providers/custom/custom-endpoint-upload'
-import type { PreparedMask } from '../../providers/types'
-import { readMaskPng } from './image'
-
-export interface MaskWire {
-  index: number
-  image_index: number
-  url: string
-  prompt?: string
-  ref_index?: number
-}
+import { assertMaskSize, decodeMaskDataUrl, IMAGE_INDEX } from '../../media/mask-wire'
+import type { PreparedMask } from '../types'
+import { ensureFileRef } from './custom-endpoint-upload'
 
 interface MaskUploadItem {
   index: number
@@ -36,50 +29,11 @@ interface PngRefParams {
   signal: AbortSignal
 }
 
-interface MaskSizeParams {
-  mask: Buffer
-  width: number
-  height: number
-}
-
 interface MaskPngParams {
   endpoint: CustomEndpoint
   masks: readonly PreparedMask[]
   size: PixelSize | null
   signal: AbortSignal
-}
-
-const IMAGE_INDEX = 1
-const PNG_DATA_URL_PREFIX = 'data:image/png;base64,'
-
-interface MaskWireRefParams {
-  index: number
-  sha256: string
-}
-
-export function maskWireRef(params: MaskWireRefParams): MaskWire {
-  const { index, sha256 } = params
-
-  return { index, image_index: IMAGE_INDEX, url: `upai-upload:${sha256}` }
-}
-
-export async function assertMaskSize(params: MaskSizeParams): Promise<void> {
-  const { mask, width, height } = params
-  const decoded = await readMaskPng(mask)
-
-  if (decoded.width !== width || decoded.height !== height) {
-    throw new Error(
-      `Mask size ${decoded.width}x${decoded.height} does not match the image size ${width}x${height}`,
-    )
-  }
-}
-
-export function decodeMaskDataUrl(dataUrl: string): Buffer {
-  if (!dataUrl.startsWith(PNG_DATA_URL_PREFIX)) {
-    throw new Error('Mask is not a PNG data URL')
-  }
-
-  return Buffer.from(dataUrl.slice(PNG_DATA_URL_PREFIX.length), 'base64')
 }
 
 function ensurePngRef(params: PngRefParams): Promise<string> {

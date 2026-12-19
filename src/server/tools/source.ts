@@ -14,8 +14,8 @@ import { HttpError } from '../errors'
 import { resolveMediaRef } from '../fs/media-ref'
 import { readEditStack } from '../repos/edit-stacks'
 import { imageOutputFile, loadImage } from '../repos/images'
-import { getUpload } from '../repos/uploads'
-import { probeFile, type SourceProbe } from './onnx/source-meta'
+import { resolveUploadSource } from '../uploads/upload-source'
+import { type SourceProbe } from './onnx/source-meta'
 import { resolveSource as resolveVideoSource, type SourceVideo } from './video/source'
 
 export interface SourceImage {
@@ -26,15 +26,6 @@ export interface SourceImage {
   height: number
   hasAlpha: boolean
   parentVersionId: string | null
-}
-
-export interface UploadSourceImage {
-  uploadId: string
-  file: string
-  ref: string
-  width: number
-  height: number
-  hasAlpha: boolean
 }
 
 interface SavedOutputParams {
@@ -274,39 +265,6 @@ export async function resolveRefVersion(
     kind: 'image',
     action: params.action,
   })
-}
-
-interface ResolveUploadOptions {
-  action?: string
-  probe?: SourceProbe
-}
-
-/**
- * Resolves one stored upload as an image source for the mask editor.
- */
-export async function resolveUploadSource(
-  uploadId: string,
-  options?: ResolveUploadOptions,
-): Promise<UploadSourceImage> {
-  const { action = 'Mask', probe } = options ?? {}
-  const upload = await getUpload(uploadId)
-
-  if (isNil(upload) || upload.kind !== 'image') {
-    throw new HttpError(404, `${action} upload not found`)
-  }
-
-  const resolved = await resolveMediaRef(['uploads', upload.id])
-
-  const metadata = await probeFile(resolved.absolutePath, probe)
-
-  return {
-    uploadId: upload.id,
-    file: resolved.absolutePath,
-    ref: resolved.ref,
-    width: metadata.width ?? upload.width ?? 1,
-    height: metadata.height ?? upload.height ?? 1,
-    hasAlpha: metadata.hasAlpha ?? false,
-  }
 }
 
 export interface RootSource extends SourceImage {

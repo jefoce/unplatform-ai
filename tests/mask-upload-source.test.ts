@@ -2,10 +2,10 @@ import sharp from 'sharp'
 import { describe, expect, it } from 'vitest'
 
 import type { ImageGenerationInput } from '@/core/schemas/image-record'
+import { assertMaskSize, decodeMaskDataUrl } from '@/server/media/mask-wire'
 import { buildImageBody } from '@/server/providers/custom/body'
 import { saveFileUpload } from '@/server/repos/uploads'
-import { assertMaskSize, decodeMaskDataUrl } from '@/server/tools/mask/upload'
-import { resolveUploadSource } from '@/server/tools/source'
+import { resolveUploadSource } from '@/server/uploads/upload-source'
 
 import { SEEDREAM_5_FLASH } from '../src/core/presets/image/seedream/seedream-5-0-flash'
 

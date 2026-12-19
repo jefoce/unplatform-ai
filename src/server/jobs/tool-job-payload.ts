@@ -2,13 +2,13 @@ import 'server-only'
 
 import { isEmpty, isNil } from 'lodash-es'
 
+import type { MaskWire } from '@/core/protocol/upai'
 import type { ToolRecord } from '@/core/schemas/tool-record'
 import { isVideoToolRole, type ToolRole } from '@/core/tools/tool-types'
 
 import type { UpaiReference, UpaiToolBody } from '../providers/custom/body'
 import { IMAGE_JOBS_PATH, imageJobPath } from '../providers/custom/image'
 import { VIDEO_JOBS_PATH, videoJobPath } from '../providers/custom/video'
-import type { MaskWire } from '../tools/mask/upload'
 
 export interface ToolJobPaths {
   submit: string

@@ -12,16 +12,17 @@ import type { EditVersion } from '@/core/schemas/edit-stack'
 import { TOOL_CATALOG } from '@/core/tools/tool-catalog'
 
 import { appendEditVersion } from '../../edits/append-version'
+import { writeFileAtomic } from '../../fs/atomic-file'
 import {
   editMaskFileName,
   editRecordDir,
   editVersionFileName,
   editVersionRef,
 } from '../../fs/edit-files'
-import { writeFileAtomic } from '../../fs/atomic-file'
 import { readEditStack } from '../../repos/edit-stacks'
 import { getUpload } from '../../repos/uploads'
-import { resolveUploadSource, rootVersion, type UploadSourceImage } from '../source'
+import { resolveUploadSource, type UploadSourceImage } from '../../uploads/upload-source'
+import { rootVersion } from '../source'
 import { storedRawOutput } from './source-crop'
 
 interface WriteVersionFileParams {

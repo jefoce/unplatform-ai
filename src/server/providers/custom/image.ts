@@ -23,8 +23,7 @@ import { generationModels } from '@/core/tools/generation-models'
 import { TERMINAL_STATUSES, type TestResult } from '@/core/types'
 
 import { BodyTooLargeError, readCappedBody } from '../../media/read-capped-body'
-import { maskWireFromPngs } from '../../tools/mask/upload'
-import { resolveUploadSource, type UploadSourceImage } from '../../tools/source'
+import { resolveUploadSource, type UploadSourceImage } from '../../uploads/upload-source'
 import type {
   EndpointSignal,
   ImageGenerateParams,
@@ -55,6 +54,7 @@ import {
 } from './http'
 import { trackCustomImageJob, untrackCustomImageJob } from './image-jobs'
 import { cancelRemoteJobQuietly, pollRemoteJob } from './job-client'
+import { maskWireFromPngs } from './mask-upload'
 import { resolveCustomRunPrice } from './pricing'
 import { parseUpaiModelList } from './upai-model-list'
 

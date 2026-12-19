@@ -16,7 +16,7 @@ import { renderRefLabel } from '@/core/prompt-tokens'
 import type { ImageGenerationInput } from '@/core/schemas/image-record'
 
 import type { PreparedMask } from '../../providers/types'
-import { resolveUploadSource } from '../source'
+import { resolveUploadSource } from '../../uploads/upload-source'
 import { type MaskAreaSource, maskAreaSources, unionMaskPng } from './area-sources'
 import { renderMaskGuide } from './guide'
 import { padPngToFrame } from './pad'

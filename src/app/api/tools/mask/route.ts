@@ -4,11 +4,11 @@ import { MaskPngDataUrlSchema } from '@/core/api/image'
 import { MASK_LIMIT } from '@/core/constants'
 import { HttpError } from '@/server/errors'
 import { jsonResponse, zodError } from '@/server/http'
+import { decodeMaskDataUrl } from '@/server/media/mask-wire'
 import { assertLocalRequest, readJsonBody } from '@/server/request-guard'
 import { assertToolAvailable } from '@/server/tools/availability'
 import { toolErrorResponse } from '@/server/tools/common'
 import { attachMasksToVersion } from '@/server/tools/mask/attach'
-import { decodeMaskDataUrl } from '@/server/tools/mask/upload'
 
 export const dynamic = 'force-dynamic'
 

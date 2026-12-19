@@ -43,7 +43,7 @@ vi.mock('@/server/providers/custom/endpoint-source', () => {
 })
 
 const { downloadToolOutput } = await import('@/server/jobs/tool-output-download')
-const { readMaskPng } = await import('@/server/tools/mask/image')
+const { readMaskPng } = await import('@/server/media/mask-png')
 const { probe } = await import('@/server/uploads/upload-probe')
 const { ToolRecordSchema } = await import('@/core/schemas/tool-record')
 
