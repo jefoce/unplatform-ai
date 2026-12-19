@@ -40,6 +40,7 @@ const VideoModelSchema = z
     supported_aspect_ratios: z.array(z.string()).nullish(),
     supported_durations: z.array(z.number()).nullish(),
     supported_qualities: z.array(z.string()).nullish(),
+    supported_sizes: z.array(z.string()).nullish(),
     supported_frame_images: z.array(z.string()).nullish(),
     generate_audio: z.boolean().nullish(),
     seed: z.boolean().nullish(),

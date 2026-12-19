@@ -200,7 +200,7 @@ describe('ImageCountStepper', () => {
       presetId: 'muse-image-2',
       count: 1,
       aspectRatio: '1:1',
-      resolution: null,
+      resolution: '1K',
       quality: null,
       background: null,
       seed: null,

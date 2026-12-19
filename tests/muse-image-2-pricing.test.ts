@@ -27,7 +27,7 @@ function musePreset(): ImagePreset {
 
 function quoteFor(
   preset: ImagePreset,
-  params: { count: number; aspectRatio: string; references: number },
+  params: { count: number; aspectRatio: string; references: number; resolution: string },
 ) {
   const binding = primaryBinding(preset)
 
@@ -38,7 +38,7 @@ function quoteFor(
   const ctx = imageQuoteContext(preset, {
     count: params.count,
     aspectRatio: params.aspectRatio,
-    resolution: null,
+    resolution: params.resolution,
     quality: null,
     background: null,
     references,
@@ -64,10 +64,11 @@ function expectCombination(params: {
   aspectRatio: string
   count: number
   references: number
+  resolution: string
 }): void {
-  const { preset, aspectRatio, count, references } = params
-  const label = `${aspectRatio} n=${String(count)} refs=${String(references)}`
-  const { live, fallback } = quoteFor(preset, { count, aspectRatio, references })
+  const { preset, aspectRatio, count, references, resolution } = params
+  const label = `${resolution} ${aspectRatio} n=${String(count)} refs=${String(references)}`
+  const { live, fallback } = quoteFor(preset, { count, aspectRatio, references, resolution })
   const liveQuote = requireQuote(live, label)
   const fallbackQuote = requireQuote(fallback, label)
 
@@ -96,12 +97,23 @@ describe('Muse Image 2 full pricing matrix', () => {
       },
     })
 
-    for (const aspectRatio of preset.aspectRatios) {
-      for (let count = 1; count <= preset.maxN; count += 1) {
-        for (let references = 0; references <= preset.referenceMax; references += 1) {
-          expectCombination({ preset, aspectRatio, count, references })
-        }
-      }
+    const resolutions =
+      preset.resolutions?.map((option) => {
+        return option.value
+      }) ?? []
+
+    for (const resolution of resolutions) {
+      expectResolutionMatrix(preset, resolution)
     }
   })
 })
+
+function expectResolutionMatrix(preset: ImagePreset, resolution: string): void {
+  for (const aspectRatio of preset.aspectRatios) {
+    for (let count = 1; count <= preset.maxN; count += 1) {
+      for (let references = 0; references <= preset.referenceMax; references += 1) {
+        expectCombination({ preset, aspectRatio, count, references, resolution })
+      }
+    }
+  }
+}

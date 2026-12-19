@@ -103,6 +103,12 @@ describe('Muse Video 2 preset', () => {
     expect(model.supported_durations).toEqual(expect.arrayContaining([4, 30]))
     expect(model.supported_resolutions).toEqual(['720p'])
 
+    expect(model.output_modalities?.[0]?.supported_parameters?.task?.values).toEqual([
+      'generate',
+      'edit',
+      'extend',
+    ])
+
     expect(binding.provider).toBe('openrouter')
     expect(binding.modelId).toBe(MODEL_ID)
     expect(binding.pricing.billing?.kind).toBe('perSecond')
@@ -179,6 +185,7 @@ describe('Muse Video 2 request body', () => {
     expect(body.generate_audio).toBeUndefined()
     expect(body.seed).toBeUndefined()
     expect(body.frame_images).toBeUndefined()
+    expect(Object.hasOwn(body, 'task')).toBe(false)
     expect(body.input_references).toHaveLength(3)
 
     expect(

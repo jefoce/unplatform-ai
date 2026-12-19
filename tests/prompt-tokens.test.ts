@@ -205,6 +205,7 @@ describe('static preset reference labels', () => {
       ['seedance-2.0-mini', '@{Kind} {n}'],
       ['seedance-2.5', '@{Kind} {n}'],
       ['seedance-2.5-flash', '@{Kind} {n}'],
+      ['seedance-2.6', '@{Kind} {n}'],
       ['flux-3-1-video', '{Kind} {n}'],
       ['gemini-omni-1.2-flash', '{Kind} {n}'],
       ['minimax-h3', '{Kind} {n}'],

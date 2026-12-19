@@ -69,6 +69,27 @@ export const MUSE_VIDEO_ROWS: readonly VideoAuditCase[] = [
   },
 ]
 
+export const SEEDANCE_26_ROWS: readonly VideoAuditCase[] = [
+  {
+    name: '720p 5s',
+    draft: { resolution: '720p', duration: 5, quality: null },
+    usd: 1.2636,
+    listUsd: 1.2636,
+  },
+  {
+    name: '1080p 5s',
+    draft: { resolution: '1080p', duration: 5, quality: null },
+    usd: 3.1104,
+    listUsd: 3.1104,
+  },
+  {
+    name: '4K 5s',
+    draft: { resolution: '4K', duration: 5, quality: null },
+    usd: 5.0544,
+    listUsd: 5.0544,
+  },
+]
+
 export interface FluxImageRow {
   name: string
   resolution: string

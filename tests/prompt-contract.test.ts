@@ -37,6 +37,7 @@ const RENDERED_VIDEO_PROMPTS: Dict<string> = {
   'seedance-2.0-mini': '@Image 1 with @Video 1 and @Audio 1',
   'seedance-2.5': '@Image 1 with @Video 1 and @Audio 1',
   'seedance-2.5-flash': '@Image 1 with @Video 1 and @Audio 1',
+  'seedance-2.6': '@Image 1 with @Video 1 and @Audio 1',
   'flux-3-1-video': 'Image 1 with Video 1 and Audio 1',
   'gemini-omni-1.2-flash': 'Image 1 with Video 1 and Audio 1',
   'minimax-h3': 'Image 1 with Video 1 and Audio 1',

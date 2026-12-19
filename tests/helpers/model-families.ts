@@ -9,6 +9,7 @@ export const PRESET_FAMILIES: Dict<string> = {
   'Seedance 2.0 Mini': 'Seedance',
   'Seedance 2.5': 'Seedance',
   'Seedance 2.5 Flash': 'Seedance',
+  'Seedance 2.6': 'Seedance',
   'FLUX 3.1 Video': 'FLUX 3.1 Video',
   'FLUX 3.1 Image': 'FLUX 3.1 Image',
   'Gemini Omni 1.2 Flash': 'Gemini Omni',

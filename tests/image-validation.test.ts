@@ -119,7 +119,7 @@ describe('validateImageInput preset gaps', () => {
 
   it('accepts the preset max count up to ten and rejects one more', () => {
     const preset = imagePreset('muse-image-2')
-    const valid = base({ resolution: null })
+    const valid = base({ resolution: '1K' })
 
     expect(validateImageInput(preset, { ...valid, count: 10 })).toEqual([])
 

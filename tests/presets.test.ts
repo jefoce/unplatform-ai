@@ -19,6 +19,7 @@ describe('VIDEO_PRESETS', () => {
       'seedance-2.0-mini',
       'seedance-2.5',
       'seedance-2.5-flash',
+      'seedance-2.6',
       'flux-3-1-video',
       'gemini-omni-1.2-flash',
       'minimax-h3',
@@ -122,6 +123,31 @@ describe('Seedance presets', () => {
     expect(preset.references.video).toBe(10)
     expect(preset.refLabel).toBe('@{Kind} {n}')
     expect(preset.maxInputPlusOutputSec).toBeNull()
+  })
+
+  it('defines Seedance 2.6 resolutions, limits and at-prefixed labels', () => {
+    const preset = getPreset('seedance-2.6')
+
+    expect(primaryBinding(preset).modelId).toBe('bytedance/seedance-2.6')
+
+    expect(preset.duration).toEqual({
+      min: 4,
+      max: 30,
+      default: 5,
+      options: [4, 5, 8, 10, 15, 20, 30],
+    })
+
+    expect(preset.resolutions).toEqual(['720p', '1080p', '4K'])
+    expect(preset.defaultResolution).toBe('720p')
+    expect(preset.aspectRatios).toEqual(['16:9', '4:3', '1:1', '3:4', '9:16', '21:9'])
+    expect(preset.frames).toEqual({ start: true, end: true })
+    expect(preset.audio).toEqual({ supported: true, default: true, canDisable: true })
+    expect(preset.seed).toBe(true)
+    expect(preset.references.image).toBe(30)
+    expect(preset.references.video).toBe(10)
+    expect(preset.references.audio).toBe(10)
+    expect(preset.refLabel).toBe('@{Kind} {n}')
+    expect(preset.outputSizes?.['4K']?.['21:9']).toBe('5040x2160')
   })
 
   it('exposes family, icon and duration options', () => {

@@ -53,6 +53,7 @@ const NEW_VIDEO_IDS = [
   'flux-3-1-video',
   'happywan',
   'seedance-2.5-flash',
+  'seedance-2.6',
   'seedance-2.0-mini',
   'gemini-omni-1.2-flash',
   'minimax-h3',

@@ -155,14 +155,27 @@ describe('image price matrix', () => {
     })
   }
 
-  it('keeps Muse Image 2 flat across aspect and multiplies by count', () => {
+  it('keeps Muse Image 2 flat across resolution, aspect and count', () => {
     const preset = imagePreset('muse-image-2')
 
-    expect(estimate(preset, { aspectRatio: '1:1', count: 1 })).toBeCloseTo(0.01, 10)
-    expect(estimate(preset, { aspectRatio: '2.35:1', count: 1 })).toBeCloseTo(0.01, 10)
-    expect(estimate(preset, { aspectRatio: '9:19.5', count: 1 })).toBeCloseTo(0.01, 10)
-    expect(estimate(preset, { aspectRatio: '1:1', count: 4 })).toBeCloseTo(0.04, 10)
-    expect(estimate(preset, { aspectRatio: '1:1', count: 10 })).toBeCloseTo(0.1, 10)
+    for (const resolution of ['512', '768', '1K', '1.5K', '2K', '2.5K', '3.5K', '4K']) {
+      for (const aspectRatio of ['1:1', '2.35:1', '9:19.5']) {
+        expect(estimate(preset, { aspectRatio, resolution, count: 1 }), resolution).toBeCloseTo(
+          0.01,
+          10,
+        )
+      }
+    }
+
+    expect(estimate(preset, { aspectRatio: '1:1', resolution: '1K', count: 4 })).toBeCloseTo(
+      0.04,
+      10,
+    )
+
+    expect(estimate(preset, { aspectRatio: '1:1', resolution: '4K', count: 10 })).toBeCloseTo(
+      0.1,
+      10,
+    )
   })
 })
 
@@ -217,6 +230,7 @@ describe('image estimate key', () => {
 const FLAT_RESOLUTION_IDS = new Set([
   'gemini-3-pro-image',
   'minimax-h3-image',
+  'muse-image-2',
   'seedream-5-0-flash',
   'seedream-5-0-lite',
 ])

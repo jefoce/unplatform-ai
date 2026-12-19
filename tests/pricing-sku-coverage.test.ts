@@ -23,6 +23,7 @@ const LISTED_VIDEO_IDS = [
   'seedance-2.0-mini',
   'seedance-2.5',
   'seedance-2.5-flash',
+  'seedance-2.6',
 ] as const
 
 const LISTED_IMAGE_IDS = [

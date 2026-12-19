@@ -257,7 +257,7 @@ describe('snapshot pricing line coverage', () => {
   it('parses every pricing key of the shipped video presets', () => {
     const snapshot = loadCatalogSnapshot()
 
-    expect(VIDEO_PRESETS).toHaveLength(12)
+    expect(VIDEO_PRESETS).toHaveLength(13)
 
     for (const preset of VIDEO_PRESETS) {
       const modelId = primaryBinding(preset).modelId
