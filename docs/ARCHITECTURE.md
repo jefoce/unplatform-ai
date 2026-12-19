@@ -76,6 +76,29 @@ Rules:
 - One exported component per file. File names match the main export.
 - Components take one `props` object, destructured on the first line. Functions and hooks with three or more inputs take one `params` object.
 
+### Dependency rules not in the feature table
+
+Feature allow-lists come from `docs/feature-graph.json`, which mirrors the table in `AGENTS.md`. The remaining `.dependency-cruiser.cjs` rules:
+
+- `no-circular`: import cycles break module init order.
+- `core-is-pure`: `src/core` imports only packages and its own files.
+- `server-stays-server`: the server never imports UI or client helpers.
+- `client-never-imports-server`: client code reaches the server only through routes.
+- `ui-is-generic`: `src/ui` and `src/lib` know nothing about features.
+- `tauri-only-in-platform`: only `src/lib/platform/desktop.ts` imports `@tauri-apps/*`.
+- `node-builtins-only-on-server`: client and core code run in the webview.
+- `no-dev-deps-in-app`: runtime code never loads dev dependencies such as `ffmpeg-static`.
+- `feature-cycles`: two features importing each other move shared parts to `core`, `lib` or `ui`.
+- `features-use-studio-file-input`: one window file input, features route files through the studio shell.
+- `only-app-composes-studio`: only the app shell and studio itself import the studio feature.
+- `repos-are-persistence`: repos only read and write storage.
+- `media-is-a-library`: media helpers serve jobs, services and providers, never the reverse.
+- `adapters-stay-adapters`: provider and storage adapters never import jobs, services or repos.
+- `routes-skip-adapter-internals`: routes call services, not provider or storage internals.
+- `storage-skips-providers`: storage never imports providers.
+- `engine-modules-standalone`: engine `.mjs` files ship alone and import only packages, builtins or peers.
+- `sync-is-a-primitive`: `sync` and `fs` import only each other, `paths`, `global-state` and `errors`.
+
 ## 3. Data model
 
 All records are JSON on disk. Names are uuid based: `<uuid>.json`, `<uuid>.mp4`, `<uuid>.preview.png`.
