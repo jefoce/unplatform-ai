@@ -1,6 +1,14 @@
 import fs from 'node:fs/promises'
 
-import { gotoTab, openApp, pickerTab, setView, waitForLabel, waitPicker } from '../lib/dom.mjs'
+import {
+  assertDetailsPopoverFits,
+  gotoTab,
+  openApp,
+  pickerTab,
+  setView,
+  waitForLabel,
+  waitPicker,
+} from '../lib/dom.mjs'
 import { seedImage } from '../lib/server.mjs'
 
 const WAIT_MS = 60_000
@@ -439,6 +447,12 @@ async function nodeErrorCase(context) {
       WAIT_MS,
       'the raw error under Details',
     )
+    await assertDetailsPopoverFits({
+      driver,
+      rawText: RAW_TOOL_ERROR,
+      label: 'failed run Details',
+      boundarySelector: '[role="dialog"]',
+    })
     console.log(`# screenshot ${await driver.captureScreenshot('comfy-tool-error')}`)
   } finally {
     await setMockToolError(server, null).catch(() => null)
@@ -545,6 +559,12 @@ async function barErrorCase(context) {
       WAIT_MS,
       'the raw bar error under Details',
     )
+    await assertDetailsPopoverFits({
+      driver,
+      rawText: RAW_TOOL_ERROR,
+      label: 'bar error Details',
+      boundarySelector: '[data-image-prompt-bar]',
+    })
     console.log(`# screenshot ${await driver.captureScreenshot('comfy-bar-error-indicator')}`)
   } finally {
     await setMockToolError(server, null).catch(() => null)

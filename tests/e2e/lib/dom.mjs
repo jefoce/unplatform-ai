@@ -292,6 +292,74 @@ export async function waitBodyText(driver, text, timeoutMs = 30_000) {
   )
 }
 
+/**
+ * Asserts the open Details popover keeps the raw error readable inside the viewport.
+ */
+export async function assertDetailsPopoverFits(params) {
+  const { driver, rawText, label, boundarySelector } = params
+  const info = await driver.evaluate(`(() => {
+    const pre = [...document.querySelectorAll('pre')].find((node) => {
+      return node.textContent.trim() === ${JSON.stringify(rawText)}
+    })
+    if (pre === undefined) return null
+    const content = pre.closest('[data-align]')
+    if (content === null) return null
+    const rect = content.getBoundingClientRect()
+    const copy = [...content.querySelectorAll('button')].find((node) => {
+      return node.textContent.trim() === 'Copy'
+    })
+    const copyRect = copy?.getBoundingClientRect() ?? null
+    const boundarySelector = ${JSON.stringify(boundarySelector ?? null)}
+    const boundary = boundarySelector === null ? null : document.querySelector(boundarySelector)
+    const boundaryRect = boundary?.getBoundingClientRect() ?? null
+    return {
+      left: rect.left,
+      top: rect.top,
+      right: rect.right,
+      bottom: rect.bottom,
+      viewportWidth: window.innerWidth,
+      viewportHeight: window.innerHeight,
+      align: content.getAttribute('data-align'),
+      text: pre.textContent,
+      hasCopy: copy !== undefined && copyRect !== null && copyRect.width > 0 && copyRect.height > 0,
+      boundaryRight: boundaryRect === null ? null : boundaryRect.right,
+    }
+  })()`)
+
+  if (info === null) {
+    throw new Error(`${label}: no open Details popover with raw text`)
+  }
+
+  if (info.align !== 'end') {
+    throw new Error(`${label}: Details popover align is ${JSON.stringify(info.align)}`)
+  }
+
+  if (
+    info.left < 0 ||
+    info.top < 0 ||
+    info.right > info.viewportWidth ||
+    info.bottom > info.viewportHeight
+  ) {
+    throw new Error(`${label}: Details popover leaves the viewport ${JSON.stringify(info)}`)
+  }
+
+  if (info.boundaryRight !== null && info.right > info.boundaryRight + 0.5) {
+    throw new Error(
+      `${label}: Details popover overhangs its parent right edge ${JSON.stringify(info)}`,
+    )
+  }
+
+  if (info.text.trim() !== rawText) {
+    throw new Error(`${label}: raw error text was ${JSON.stringify(info.text)}`)
+  }
+
+  if (!info.hasCopy) {
+    throw new Error(`${label}: Copy action is not visible in the Details popover`)
+  }
+
+  return info
+}
+
 export function titleWithCount(count) {
   if (count === 0) {
     return APP_TITLE

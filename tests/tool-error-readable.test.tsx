@@ -82,7 +82,11 @@ describe('readable comfy workflow error', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Details' }))
 
-    expect(screen.getByText(RAW)).toBeDefined()
+    const raw = screen.getByText(RAW)
+
+    expect(raw).toBeDefined()
+    expect(raw.closest('[data-align]')?.getAttribute('data-align')).toBe('end')
+    expect(screen.getByRole('button', { name: /Copy/ })).toBeDefined()
   })
 
   it('shows the readable failure in the central indicator with raw text under Details', () => {
@@ -100,6 +104,10 @@ describe('readable comfy workflow error', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Details' }))
 
-    expect(screen.getByText(RAW)).toBeDefined()
+    const raw = screen.getByText(RAW)
+
+    expect(raw).toBeDefined()
+    expect(raw.closest('[data-align]')?.getAttribute('data-align')).toBe('end')
+    expect(screen.getByRole('button', { name: /Copy/ })).toBeDefined()
   })
 })

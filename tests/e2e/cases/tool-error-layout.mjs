@@ -1,6 +1,7 @@
 import fs from 'node:fs/promises'
 
 import {
+  assertDetailsPopoverFits,
   gotoTab,
   openApp,
   pickerTab,
@@ -340,6 +341,12 @@ async function barCase(context) {
       'The raw bar tool error is visible before Details',
     )
     await clickDetails(driver, 'bar tool')
+    await assertDetailsPopoverFits({
+      driver,
+      rawText: RAW_TOOL_ERROR,
+      label: 'bar tool Details',
+      boundarySelector: '[data-image-prompt-bar]',
+    })
     await captureDpr2(context, driver, 'r51-error-tool-bar')
   } finally {
     await setMockToolError(server, null).catch(() => null)
