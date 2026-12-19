@@ -3,8 +3,8 @@ import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import type { UploadItem } from '@/core/schemas/upload-item'
-import { MaskReferenceCard } from '@/features/generator/references/MaskReferenceCard'
 import { ReferenceRemoveButton } from '@/features/generator/references/ReferenceRemoveButton'
+import { MaskReferenceCard } from '@/features/image-generator/MaskReferenceCard'
 
 const UPLOAD: UploadItem = {
   id: 'primary',

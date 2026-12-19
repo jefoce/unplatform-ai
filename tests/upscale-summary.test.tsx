@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { PixelSize } from '@/core/media/geometry'
 import type { UpscaleResultSize } from '@/core/tools/upscale/result-size'
 import { useBatchTools } from '@/features/history/selection/use-batch-tools'
-import { useToolModeStore } from '@/features/image-generator/tool-mode-store'
+import { useToolModeStore } from '@/features/shared/tool-mode-store'
 import { UpscaleSummary } from '@/features/tools/upscale-summary'
 import type { ImageGridItem } from '@/lib/feed/output-items'
 

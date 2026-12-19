@@ -1,9 +1,9 @@
 'use client'
 
 import type { UploadsById } from '@/core/api/uploads'
+import { referenceUploads } from '@/features/generator/references/reference-notes'
 
 import { MaskLinkedQuarter } from './MaskLinkedQuarter'
-import { referenceUploads } from './reference-notes'
 
 const QUARTER_COUNT = 4
 const OVERFLOW_VISIBLE = 3

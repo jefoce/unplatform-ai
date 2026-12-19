@@ -2,7 +2,7 @@
 import { cleanup, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it } from 'vitest'
 
-import { buttonContent, priceHint } from '@/features/generator/generate/generate-button-content'
+import { buttonContent, priceHint } from '@/features/shared/generate-button-content'
 
 afterEach(cleanup)
 

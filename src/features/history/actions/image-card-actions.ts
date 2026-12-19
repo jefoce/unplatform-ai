@@ -1,7 +1,7 @@
 import { Download, Heart, ImagePlus, RefreshCw, Trash2 } from 'lucide-react'
 
 import type { PricingInfo } from '@/core/pricing/types'
-import { addReferenceToActiveBar } from '@/features/generator/add-reference-to-active-bar'
+import { addReferenceToActiveBar } from '@/features/image-generator/add-reference-to-active-bar'
 import type { ImageGridItem } from '@/lib/feed/output-items'
 
 import type { CardAction } from './card-action'

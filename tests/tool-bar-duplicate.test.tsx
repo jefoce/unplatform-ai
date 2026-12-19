@@ -4,11 +4,11 @@ import { toast } from 'sonner'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import type { ToolRecord } from '@/core/schemas/tool-record'
-import { defaultToolInputs } from '@/features/generator/generate/tool-bar-body'
 import { startToolBarRun } from '@/features/generator/generate/tool-bar-run'
-import { rememberToolEngine } from '@/features/image-generator/tool-engines'
-import { useToolModeStore } from '@/features/image-generator/tool-mode-store'
 import { useToolBar } from '@/features/image-generator/use-tool-bar'
+import { defaultToolInputs } from '@/features/shared/tool-bar-body'
+import { rememberToolEngine } from '@/features/shared/tool-engines'
+import { useToolModeStore } from '@/features/shared/tool-mode-store'
 
 vi.mock('@/features/generator/generate/tool-bar-run', () => {
   return { startToolBarRun: vi.fn() }

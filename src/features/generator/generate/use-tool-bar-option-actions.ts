@@ -13,9 +13,9 @@ import {
 } from '@/core/tools/tool-option-choice-specs'
 import { FOCUS_SPEC, STRENGTH_SPEC } from '@/core/tools/tool-option-number-specs'
 import type { ToolAvailabilityEntry } from '@/core/tools/tool-types'
+import { withToolInputs } from '@/features/shared/tool-bar-body'
 import { isRestoreSource, pickToolSource } from '@/features/tools/tool-sources'
 
-import { withToolInputs } from './tool-bar-body'
 import { depthChipHandlers } from './tool-bar-depth-chip'
 import type { ChipSelectors } from './ToolBarOptionChips'
 

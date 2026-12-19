@@ -1,7 +1,7 @@
 import { isNil } from 'lodash-es'
 
 import { regionsFromCount } from '@/core/mask/regions'
-import { CLEAR_UNDO_MS, type ClearDraftUndo } from '@/features/generator/prompt/ClearDraftButton'
+import { CLEAR_UNDO_MS, type ClearDraftUndo } from '@/features/shared/clear-draft'
 import { useMaskRefsStore } from '@/features/shared/mask-refs-store'
 import { useMaskRegionsStore } from '@/features/shared/mask-regions-store'
 

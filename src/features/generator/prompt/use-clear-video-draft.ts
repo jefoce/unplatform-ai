@@ -4,8 +4,9 @@ import { useCallback } from 'react'
 import { isEmpty, isNil } from 'lodash-es'
 import { useShallow } from 'zustand/react/shallow'
 
+import type { ClearDraftUndo } from '@/features/shared/clear-draft'
+
 import { useGeneratorStore } from '../store/store'
-import type { ClearDraftUndo } from './ClearDraftButton'
 
 interface ClearVideoDraft {
   clear: () => ClearDraftUndo

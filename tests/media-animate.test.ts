@@ -1,11 +1,9 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import {
-  applyImageOutputFrame,
-  applyImageOutputReference,
-} from '@/features/generator/media-actions'
+import { applyImageOutputFrame } from '@/features/generator/media-actions'
 import { useGeneratorStore } from '@/features/generator/store/store'
+import { applyImageOutputReference } from '@/features/image-generator/media-actions'
 import { useImageGeneratorStore } from '@/features/image-generator/store'
 
 import type { UploadItem } from '../src/core/schemas/upload-item'

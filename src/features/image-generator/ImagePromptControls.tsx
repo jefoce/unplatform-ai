@@ -6,10 +6,11 @@ import { imageCountMax } from '@/core/presets/image/limits'
 import type { ImagePreset } from '@/core/presets/image/types'
 import type { ValidationIssue } from '@/core/validation/common'
 import { ModelPicker } from '@/features/generator/model/ModelPicker'
-import { ClearDraftButton } from '@/features/generator/prompt/ClearDraftButton'
 import { IMAGE_PROMPT_PLACEHOLDER, PromptField } from '@/features/generator/prompt/PromptField'
 import { PromptOverlay } from '@/features/generator/prompt/PromptOverlay'
+import { ClearDraftButton } from '@/features/shared/ClearDraftButton'
 import type { ErrorIndicatorMessage } from '@/features/shared/ErrorIndicatorRow'
+import { useToolModeStore } from '@/features/shared/tool-mode-store'
 import type { QuotePriceValues } from '@/ui/Price'
 
 import { imagePickerModels } from './image-picker-models'
@@ -18,8 +19,8 @@ import { ImagePromptAddButtons } from './ImagePromptAddButtons'
 import { LiquidGenerate } from './LiquidGenerate'
 import { ImageOptionsRow } from './options/ImageOptionsRow'
 import { useImageGeneratorStore } from './store'
-import { useToolModeStore } from './tool-mode-store'
 import { useClearImageDraft } from './use-clear-image-draft'
+import { useImagePickerDraft } from './use-image-picker-draft'
 
 interface ImagePromptControlsProps {
   preset: ImagePreset
@@ -79,6 +80,7 @@ export function ImagePromptControls(props: ImagePromptControlsProps) {
   }, [references, uploadsById])
 
   const clear = useClearImageDraft()
+  const pickerDraft = useImagePickerDraft()
 
   return (
     <div className="relative isolate flex min-w-0 flex-1 flex-col" data-landmark="prompt-controls">
@@ -113,6 +115,7 @@ export function ImagePromptControls(props: ImagePromptControlsProps) {
           <ModelPicker
             variant="bar"
             kind="image"
+            draft={pickerDraft}
             models={IMAGE_MODELS}
             selectedId={presetId}
             onSelect={setPreset}

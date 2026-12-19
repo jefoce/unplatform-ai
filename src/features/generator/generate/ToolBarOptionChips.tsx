@@ -9,6 +9,7 @@ import type { PixelSize } from '@/core/media/geometry'
 import type { UpscaleScale } from '@/core/tools/tiling/tile-plan'
 import type { ToolInputs } from '@/core/tools/tool-inputs'
 import type { ToolKind } from '@/core/tools/tool-kind'
+import type { ToolModeInput } from '@/core/tools/tool-mode-input'
 import { EDGE_SPEC, SCALE_SPEC, SMOOTH_MODE_SPEC } from '@/core/tools/tool-option-choice-specs'
 import { FOCUS_SPEC, STRENGTH_SPEC } from '@/core/tools/tool-option-number-specs'
 import {
@@ -19,7 +20,6 @@ import {
 } from '@/core/tools/tool-option-resolve'
 import type { ResolvedToolChoice } from '@/core/tools/tool-option-spec-types'
 import type { ToolAvailabilityEntry } from '@/core/tools/tool-types'
-import type { ToolModeInput } from '@/features/image-generator/tool-mode-store'
 import { OptionPopover } from '@/ui/OptionPopover'
 
 import { BlurBarPreview } from './BlurBarPreview'

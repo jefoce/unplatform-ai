@@ -284,9 +284,9 @@ async function linkedUploadCase(context) {
 export const widths = [1440]
 
 export const globs = [
-  'src/features/image-generator/tool-input-picker.ts',
-  'src/features/image-generator/tool-mode-store.ts',
-  'src/features/generator/generate/tool-bar-body.ts',
+  'src/features/media-picker/tool-input/tool-input-picker.ts',
+  'src/features/shared/tool-bar-body.ts',
+  'src/features/shared/tool-mode-store.ts',
 ]
 
 export const linkedUploadCases = [

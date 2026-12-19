@@ -3,11 +3,11 @@
 import { isNil } from 'lodash-es'
 
 import { isRecordSource } from '@/core/schemas/tool-record'
+import type { ToolModeInput } from '@/core/tools/tool-mode-input'
 import { ReferenceVersionChip } from '@/features/media-picker/references/ReferenceVersionChip'
 import { Chip } from '@/ui/Chip'
 
 import type { ToolInputDisplay } from './tool-input-display-types'
-import type { ToolModeInput } from './tool-mode-store'
 
 const BADGE_CLASSES =
   'absolute right-1 bottom-1 z-20 h-5 bg-vignette px-1.5 text-xxs text-fg tabular-nums'

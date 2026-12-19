@@ -6,15 +6,15 @@ import { isNil } from 'lodash-es'
 import { TOOL_CATALOG } from '@/core/tools/tool-catalog'
 import type { ToolInputs } from '@/core/tools/tool-inputs'
 import type { ToolKind } from '@/core/tools/tool-kind'
+import type { ToolModeInput } from '@/core/tools/tool-mode-input'
 import { buildToolOptions } from '@/core/tools/tool-option-request'
 import { toolEngineKey } from '@/core/tools/tool-option-specs'
 import type { ToolAvailabilityEntry } from '@/core/tools/tool-types'
-import { sourceBinding, toolInputsWithSource } from '@/features/generator/generate/tool-bar-body'
 import { startToolBarRun } from '@/features/generator/generate/tool-bar-run'
+import { sourceBinding, toolInputsWithSource } from '@/features/shared/tool-bar-body'
+import { rememberToolEngine } from '@/features/shared/tool-engines'
+import { useToolModeStore } from '@/features/shared/tool-mode-store'
 import { notifyToolQueued, toastError } from '@/lib/notify'
-
-import { rememberToolEngine } from './tool-engines'
-import { type ToolModeInput, useToolModeStore } from './tool-mode-store'
 
 export interface ToolBarState {
   toolKind: ToolKind | null

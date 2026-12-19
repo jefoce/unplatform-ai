@@ -7,11 +7,11 @@ import type { ReactNode } from 'react'
 import type { MediaKind } from '@/core/media/media-types'
 import { TOOL_CATALOG } from '@/core/tools/tool-catalog'
 import type { ToolKind } from '@/core/tools/tool-kind'
+import type { ToolModeInput } from '@/core/tools/tool-mode-input'
 import { Button } from '@/ui/Button'
 
 import type { ToolInputDisplay } from './tool-input-display-types'
 import { openToolInputPicker } from './tool-input-picker'
-import type { ToolModeInput } from './tool-mode-store'
 import { ToolInputVersionBadge } from './ToolInputVersionBadge'
 
 interface ToolBarInputProps {

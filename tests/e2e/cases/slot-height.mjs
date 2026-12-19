@@ -196,7 +196,7 @@ async function slotHeightCase(context) {
 export const widths = [1440]
 
 export const globs = [
-  'src/features/image-generator/ToolBarInput.tsx',
+  'src/features/media-picker/tool-input/ToolBarInput.tsx',
   'src/features/image-generator/ToolImagePromptBar.tsx',
   'src/features/generator/panel/VideoToolMode.tsx',
   'src/features/history/viewers/ToolPanel.tsx',

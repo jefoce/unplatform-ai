@@ -6,11 +6,11 @@ import type { EditStack } from '@/core/schemas/edit-stack'
 import type { GenerationRecord } from '@/core/schemas/generation-record'
 import type { ImageRecord } from '@/core/schemas/image-record'
 import type { ToolRecordSource, ToolUploadSource } from '@/core/schemas/tool-record'
+import type { ToolModeInput } from '@/core/tools/tool-mode-input'
 import { thumbUrl, uploadThumbUrl } from '@/lib/api/media-urls'
 import { type ImageGridItem, imageItems, videoItem } from '@/lib/feed/output-items'
 
 import type { ToolInputDisplay } from './tool-input-display-types'
-import type { ToolModeInput } from './tool-mode-store'
 
 const NO_DISPLAY: ToolInputDisplay = {
   title: null,

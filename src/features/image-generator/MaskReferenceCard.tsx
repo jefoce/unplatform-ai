@@ -4,13 +4,13 @@ import { isNil } from 'lodash-es'
 import { TriangleAlert } from 'lucide-react'
 
 import type { UploadItem } from '@/core/schemas/upload-item'
-import { ImageMaskRefCount } from '@/features/image-generator/ImageMaskRefCount'
+import { ReferenceRemoveButton } from '@/features/generator/references/ReferenceRemoveButton'
 import { thumbUrl } from '@/lib/api/media-urls'
 import { RetryImage } from '@/ui/RetryImage'
 import { Tooltip } from '@/ui/Tooltip'
 import { WARNING_SURFACE_CLASSES } from '@/ui/warning-surface'
 
-import { ReferenceRemoveButton } from './ReferenceRemoveButton'
+import { ImageMaskRefCount } from './ImageMaskRefCount'
 
 interface MaskReferenceCardProps {
   upload?: UploadItem

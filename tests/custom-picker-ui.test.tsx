@@ -13,10 +13,11 @@ import {
 import { IMAGE_PRESETS } from '@/core/presets/image'
 import type { ImagePreset } from '@/core/presets/image/types'
 import type { VideoPreset } from '@/core/presets/video/types'
-import { ModelPicker } from '@/features/generator/model/ModelPicker'
+import { ModelPicker, type ModelPickerProps } from '@/features/generator/model/ModelPicker'
 import { rememberPresetTitle } from '@/features/generator/model/preset-title'
 import { useGeneratorStore } from '@/features/generator/store/store'
 import { useImageGeneratorStore } from '@/features/image-generator/store'
+import { useImagePickerDraft } from '@/features/image-generator/use-image-picker-draft'
 import { resetReuseSwaps } from '@/features/shared/reuse-swap'
 import { refreshCatalog, useCatalog } from '@/lib/api/catalog'
 
@@ -47,6 +48,12 @@ class Observer {
 }
 
 function handleNoop(): void {}
+
+function ImagePickerHarness(props: ModelPickerProps) {
+  const draft = useImagePickerDraft()
+
+  return <ModelPicker {...props} kind="image" draft={draft} />
+}
 
 const BASE = getPreset('wan-3.0')
 const IMAGE_BASE = IMAGE_PRESETS[0]
@@ -346,7 +353,7 @@ describe('custom model picker', () => {
 
     useEntries([unreachable])
 
-    render(<ModelPicker kind="image" models={[]} />)
+    render(<ImagePickerHarness models={[]} />)
     const dialog = openPicker()
     const row = within(dialog).getByRole('button', { name: /SDXL Image/ })
 
@@ -497,7 +504,7 @@ describe('custom model picker', () => {
       modelBadge: 'CU1',
     })
 
-    render(<ModelPicker kind="image" models={[]} />)
+    render(<ImagePickerHarness models={[]} />)
 
     const trigger = screen.getByRole('button', { name: /SDXL Image/ })
 
@@ -565,7 +572,7 @@ describe('custom model picker', () => {
     useEntries([AVAILABLE])
     useImageGeneratorStore.setState({ presetId: 'gemini-3.1-flash-image' })
 
-    render(<ModelPicker kind="image" activeTool="upscale" onSelectTool={handleNoop} />)
+    render(<ImagePickerHarness activeTool="upscale" onSelectTool={handleNoop} />)
     fireEvent.click(screen.getByRole('button', { name: /Upscale/ }))
     const dialog = screen.getByRole('dialog')
     const tool = dialog.querySelector('[data-tool-picker-row="upscale"]')

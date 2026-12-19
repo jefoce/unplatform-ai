@@ -12,6 +12,7 @@ import {
   type ToolSource,
   type ToolUploadSource,
 } from '@/core/schemas/tool-record'
+import type { ToolModeInput } from '@/core/tools/tool-mode-input'
 import { getEditStack } from '@/lib/api/edits'
 import { fetchGenerationsByIds } from '@/lib/api/generations'
 import { fetchImagePage, imagePageKey } from '@/lib/api/images'
@@ -19,7 +20,6 @@ import { editStackKey } from '@/lib/api/swr-keys'
 
 import type { ToolInputDisplay } from './tool-input-display-types'
 import { recordDisplay, uploadDisplayOf } from './tool-input-display-values'
-import type { ToolModeInput } from './tool-mode-store'
 
 async function loadImageRecord(recordId: string): Promise<ImageRecord | null> {
   const page = await fetchImagePage(imagePageKey({ ids: [recordId] }))

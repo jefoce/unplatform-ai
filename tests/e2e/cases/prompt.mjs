@@ -229,7 +229,14 @@ async function iconBoxes(context) {
 
 export const widths = [1440, 2560]
 
-export const globs = ['src/features/generator/prompt/**', 'src/features/image-generator/**']
+export const globs = [
+  'src/features/generator/prompt/**',
+  'src/features/image-generator/**',
+  'src/features/shared/ClearDraftButton.tsx',
+  'src/features/shared/GenerateButton.tsx',
+  'src/features/shared/generate-button-content.tsx',
+  'src/features/shared/use-submit-gate.ts',
+]
 
 export const promptCases = [
   {

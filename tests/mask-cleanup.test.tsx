@@ -15,11 +15,11 @@ import { maskRefIdsOf } from '@/features/image-generator/mask-doc'
 import { chooseMaskPrimary } from '@/features/image-generator/mask-picker'
 import { startMaskPrompt } from '@/features/image-generator/mask-prompt'
 import { useImageGeneratorStore } from '@/features/image-generator/store'
-import { useToolModeStore } from '@/features/image-generator/tool-mode-store'
 import { useMaskApplyRequest } from '@/features/image-generator/use-mask-apply-request'
 import { useMaskRefsStore } from '@/features/shared/mask-refs-store'
 import { useMaskRegionsStore } from '@/features/shared/mask-regions-store'
 import { resetReuseSwaps } from '@/features/shared/reuse-swap'
+import { useToolModeStore } from '@/features/shared/tool-mode-store'
 import { setWorkspaceTab } from '@/features/shared/use-workspace-tab'
 import { MaskEditMode } from '@/features/tools/mask/edit-mode'
 import { useMaskEditorStore } from '@/features/tools/mask/mask-editor-store'
@@ -125,7 +125,7 @@ vi.mock('@/lib/image-feed-refresh', () => {
   return { refreshImages: mocks.refreshImages }
 })
 
-vi.mock('@/features/generator/media-actions', () => {
+vi.mock('@/features/image-generator/media-actions', () => {
   return { applyImageOutputReference: vi.fn() }
 })
 

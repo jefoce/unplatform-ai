@@ -2,10 +2,10 @@
 import { renderHook } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
-import { openUseMask } from '@/features/generator/generate/open-use-mask'
+import { openUseMask } from '@/features/image-generator/open-use-mask'
 import { useImageGeneratorStore } from '@/features/image-generator/store'
-import { useToolModeStore } from '@/features/image-generator/tool-mode-store'
 import { useHistoryViewerStore } from '@/features/shared/history-viewer-store'
+import { useToolModeStore } from '@/features/shared/tool-mode-store'
 import { clearUseMaskRequest, useUseMaskRequestStore } from '@/features/shared/use-mask-request'
 import { type MaskEditorRequest, useMaskEditorStore } from '@/features/tools/mask/mask-editor-store'
 import { useToolMode } from '@/features/tools/use-tool-mode'

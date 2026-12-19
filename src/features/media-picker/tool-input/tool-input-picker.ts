@@ -4,11 +4,10 @@ import { isNil } from 'lodash-es'
 
 import type { MediaKind } from '@/core/media/media-types'
 import type { UploadItem } from '@/core/schemas/upload-item'
+import type { ToolModeInput } from '@/core/tools/tool-mode-input'
 import { pickerAnchor } from '@/features/media-picker/picker/anchors'
 import { openMediaPicker, type PickerOutputCandidate } from '@/features/media-picker/picker/store'
 import { getEditStack } from '@/lib/api/edits'
-
-import type { ToolModeInput } from './tool-mode-store'
 
 interface ToolInputPickerParams {
   mediaKind: MediaKind

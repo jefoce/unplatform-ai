@@ -26,7 +26,7 @@ import {
 } from './picker-groups'
 import { currentRow, fallbackRow } from './picker-view'
 import { useCatalogRefresh } from './use-catalog-refresh'
-import { resolvedModel, usePickerDraft } from './use-model-picker'
+import { type PickerDraft, resolvedModel, useVideoPickerDraft } from './use-model-picker'
 import { useToolModelReset } from './use-tool-model-reset'
 import { videoPickerModel } from './video-picker-model'
 
@@ -36,8 +36,8 @@ const VIDEO_MODELS = VIDEO_PRESETS.filter((preset) => {
   return videoPickerModel(preset, null)
 })
 
-function pickerAspect(kind: PickerKind, aspect: string): string | undefined {
-  if (kind === 'image') {
+function pickerAspect(kind: PickerKind, aspect: string | null): string | undefined {
+  if (kind === 'image' || isNil(aspect)) {
     return undefined
   }
 
@@ -103,7 +103,7 @@ function useRememberedModel(params: RememberedModelParams): void {
   ])
 }
 
-interface ModelPickerProps {
+export interface ModelPickerProps {
   models?: readonly PickerModel[]
   selectedId?: string
   onSelect?: (id: string) => void
@@ -111,6 +111,7 @@ interface ModelPickerProps {
   activeTool?: ToolKind
   variant?: ModelPickerVariant
   kind?: PickerKind
+  draft?: PickerDraft
   priceHint?: string | null
   toolError?: string | null
   quote?: QuotePriceValues | null
@@ -119,14 +120,15 @@ interface ModelPickerProps {
 /**
  * Preset picker with search, provider groups, prices and a refresh control.
  */
-/* eslint-disable-next-line max-lines-per-function, complexity -- one picker owns both draft stores */
+/* eslint-disable-next-line max-lines-per-function, complexity -- one picker owns its draft, menu and catalog state */
 export function ModelPicker(props: ModelPickerProps) {
   const modelMenu = useBoolean()
   const refresh = useCatalogRefresh()
   const isWide = useMediaQuery('(min-width: 900px)')
+  const videoDraft = useVideoPickerDraft()
 
   const kind = props.kind ?? 'video'
-  const draft = usePickerDraft(kind === 'image')
+  const draft = props.draft ?? videoDraft
   const { catalog, isValidating } = useCatalog()
 
   const selectedId = props.selectedId ?? draft.presetId

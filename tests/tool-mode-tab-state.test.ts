@@ -2,9 +2,10 @@
 import { isNil } from 'lodash-es'
 import { beforeEach, describe, expect, it } from 'vitest'
 
-import { defaultToolInputs } from '@/features/generator/generate/tool-bar-body'
+import type { ToolModeInput } from '@/core/tools/tool-mode-input'
 import { useVideoToolModeStore } from '@/features/generator/panel/video-tool-mode-store'
-import { type ToolModeInput, useToolModeStore } from '@/features/image-generator/tool-mode-store'
+import { defaultToolInputs } from '@/features/shared/tool-bar-body'
+import { useToolModeStore } from '@/features/shared/tool-mode-store'
 import { setWorkspaceTab } from '@/features/shared/use-workspace-tab'
 
 const INPUT: ToolModeInput = {

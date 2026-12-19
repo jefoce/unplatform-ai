@@ -4,9 +4,9 @@ import type { ReactNode } from 'react'
 import { type Cache, SWRConfig } from 'swr'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { type SubmitGateParams, useSubmitGate } from '@/features/generator/generate/use-submit-gate'
 import { ImagePromptBar } from '@/features/image-generator/ImagePromptBar'
 import { useImageGeneratorStore } from '@/features/image-generator/store'
+import { type SubmitGateParams, useSubmitGate } from '@/features/shared/use-submit-gate'
 
 vi.hoisted(() => {
   if (typeof window !== 'undefined') {

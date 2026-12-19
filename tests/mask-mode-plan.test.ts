@@ -4,7 +4,7 @@ import { maskModePlan } from '@/features/image-generator/mask-mode-plan'
 import { prepareMaskMode } from '@/features/image-generator/prepare-mask-mode'
 import { defaultMaskPreset } from '@/features/image-generator/preset'
 import { useImageGeneratorStore } from '@/features/image-generator/store'
-import { useToolModeStore } from '@/features/image-generator/tool-mode-store'
+import { useToolModeStore } from '@/features/shared/tool-mode-store'
 import { confirmAction } from '@/ui/confirm'
 
 import { SEEDREAM_5_FLASH } from '../src/core/presets/image/seedream/seedream-5-0-flash'

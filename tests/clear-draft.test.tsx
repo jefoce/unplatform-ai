@@ -13,11 +13,11 @@ import {
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { useGenerate } from '@/features/generator/generate/use-generate'
-import { ClearDraftButton } from '@/features/generator/prompt/ClearDraftButton'
 import { useClearVideoDraft } from '@/features/generator/prompt/use-clear-video-draft'
 import { useGeneratorStore } from '@/features/generator/store/store'
 import { useImageGeneratorStore } from '@/features/image-generator/store'
 import { useClearImageDraft } from '@/features/image-generator/use-clear-image-draft'
+import { ClearDraftButton } from '@/features/shared/ClearDraftButton'
 
 import { record } from './helpers/history'
 import { upload, uploadsOf } from './helpers/normalize-fixtures'

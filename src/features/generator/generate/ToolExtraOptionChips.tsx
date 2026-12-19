@@ -5,7 +5,7 @@ import { defaultOptionValues, extraToolOptions } from '@/core/tools/tool-option-
 import type { ToolOptionValue } from '@/core/tools/tool-option-spec-types'
 import { toolEngineKey } from '@/core/tools/tool-option-specs'
 import type { ToolAvailabilityEntry } from '@/core/tools/tool-types'
-import { useToolModeStore } from '@/features/image-generator/tool-mode-store'
+import { useToolModeStore } from '@/features/shared/tool-mode-store'
 
 import { ToolExtraOptionChip } from './ToolExtraOptionChip'
 

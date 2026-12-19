@@ -10,15 +10,15 @@ import { useVideoToolModeStore } from '@/features/generator/panel/video-tool-mod
 import { addBlockReason, referenceRoom } from '@/features/generator/reference-rules'
 import { useGeneratorStore } from '@/features/generator/store/store'
 import { addImageReferences } from '@/features/image-generator/mask-replace'
-import { toolInputFromUpload } from '@/features/image-generator/tool-input-picker'
-import { useToolModeStore } from '@/features/image-generator/tool-mode-store'
 import {
   closeMediaPicker,
   type PickerRequest,
   type PickerToggleMode,
   useMediaPickerStore,
 } from '@/features/media-picker/picker/store'
+import { toolInputFromUpload } from '@/features/media-picker/tool-input/tool-input-picker'
 import { linkDroppedPaths } from '@/features/shared/link-dropped'
+import { useToolModeStore } from '@/features/shared/tool-mode-store'
 import { currentWorkspaceTab } from '@/features/shared/use-workspace-tab'
 import { uploadFiles } from '@/lib/api/uploads'
 import { toastError } from '@/lib/notify'

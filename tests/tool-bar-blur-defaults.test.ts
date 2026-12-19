@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest'
 
 import type { ToolAvailabilityEntry } from '@/core/tools/tool-types'
-import { defaultToolInputs } from '@/features/generator/generate/tool-bar-body'
-import { useToolModeStore } from '@/features/image-generator/tool-mode-store'
+import { defaultToolInputs } from '@/features/shared/tool-bar-body'
+import { useToolModeStore } from '@/features/shared/tool-mode-store'
 
 function customBlur(): ToolAvailabilityEntry {
   return {

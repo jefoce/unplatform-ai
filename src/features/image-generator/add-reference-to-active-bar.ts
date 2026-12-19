@@ -4,18 +4,23 @@ import { toast } from 'sonner'
 import type { MediaKind } from '@/core/media/media-types'
 import { getPreset } from '@/core/presets'
 import type { GenerationRecord } from '@/core/schemas/generation-record'
-import { titleForMedia } from '@/features/image-generator/tool-input-picker'
-import { type ToolModeInput, useToolModeStore } from '@/features/image-generator/tool-mode-store'
+import type { ToolModeInput } from '@/core/tools/tool-mode-input'
+import { useVideoToolModeStore } from '@/features/generator/panel/video-tool-mode-store'
+import { linkRecordReference } from '@/features/generator/record-input'
+import {
+  addBlockReason,
+  REFERENCE_LIMIT_REACHED,
+  referenceRoom,
+} from '@/features/generator/reference-rules'
+import { useGeneratorStore } from '@/features/generator/store/store'
+import { titleForMedia } from '@/features/media-picker/tool-input/tool-input-picker'
 import { referenceSourceFor } from '@/features/shared/history-version-store'
+import { useToolModeStore } from '@/features/shared/tool-mode-store'
 import { currentWorkspaceTab } from '@/features/shared/use-workspace-tab'
 import { type HistoryItem, isVideoItem, recordSource } from '@/lib/feed/output-items'
 import { toastError } from '@/lib/notify'
 
 import { applyImageOutputReference } from './media-actions'
-import { useVideoToolModeStore } from './panel/video-tool-mode-store'
-import { linkRecordReference } from './record-input'
-import { addBlockReason, REFERENCE_LIMIT_REACHED, referenceRoom } from './reference-rules'
-import { useGeneratorStore } from './store/store'
 
 function recordBlockReason(): string | null {
   const store = useGeneratorStore.getState()

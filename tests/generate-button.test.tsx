@@ -2,7 +2,7 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it } from 'vitest'
 
-import { GenerateButton } from '@/features/generator/generate/GenerateButton'
+import { GenerateButton } from '@/features/shared/GenerateButton'
 import { ACCENT_BUTTON_CLASSES, ACCENT_DISABLED_CLASSES } from '@/ui/accent-button'
 
 afterEach(cleanup)

@@ -1,22 +1,15 @@
 import { isNil } from 'lodash-es'
 import { toast } from 'sonner'
 
-import type { MaskDoc } from '@/core/mask/areas'
 import { getPreset } from '@/core/presets'
 import type { GenerationRecord } from '@/core/schemas/generation-record'
-import { type ImageMaskMode, knownImageMaskMode } from '@/core/schemas/image-record'
 import type { UploadItem } from '@/core/schemas/upload-item'
-import type { Dict } from '@/core/utility-types'
 import {
   REFERENCE_LIMIT_REACHED,
   referenceRoom,
   uploadBlockReason,
 } from '@/features/generator/reference-rules'
-import { imageCanAdd } from '@/features/image-generator/image-picker'
-import { confirmMaskReplacedByReference } from '@/features/image-generator/mask-replace'
-import { useImageGeneratorStore } from '@/features/image-generator/store'
 import type { PickerOutputCandidate } from '@/features/media-picker/picker/store'
-import { currentWorkspaceTab } from '@/features/shared/use-workspace-tab'
 import { fetchGenerationsByIds } from '@/lib/api/generations'
 import { createImageOutputUpload } from '@/lib/api/images'
 import { linkFolderFile } from '@/lib/api/uploads'
@@ -77,7 +70,7 @@ function applyUploadFrame(upload: UploadItem): boolean {
   return true
 }
 
-function applyUploadReference(upload: UploadItem, isQuiet = false): boolean {
+export function applyUploadReference(upload: UploadItem, isQuiet = false): boolean {
   const store = useGeneratorStore.getState()
   const preset = getPreset(store.presetId)
 
@@ -132,7 +125,7 @@ export async function applyMedia(target: MediaTarget): Promise<boolean> {
   return applyUploadReference(upload)
 }
 
-interface ImageOutputParams {
+export interface ImageOutputParams {
   recordId: string
   outputId: string
   versionId?: string
@@ -142,7 +135,7 @@ interface ImageOutputFrameParams extends ImageOutputParams {
   slot: 'start' | 'end'
 }
 
-async function imageOutputUpload(params: ImageOutputParams): Promise<UploadItem | null> {
+export async function imageOutputUpload(params: ImageOutputParams): Promise<UploadItem | null> {
   try {
     return await createImageOutputUpload(params)
   } catch (error) {
@@ -175,125 +168,6 @@ export async function applyImageOutputFrame(params: ImageOutputFrameParams): Pro
   return true
 }
 
-interface MaskSnapshot {
-  doc: MaskDoc
-  primaryImageId: string
-  sourceRecordId: string | null
-  prompt: string
-  maskMode?: ImageMaskMode
-  masks: string[]
-  uploads: UploadItem[]
-  referenceUploads: UploadItem[]
-}
-
-function referenceUploadsOf(references: string[], uploadsById: Dict<UploadItem>): UploadItem[] {
-  return references.flatMap((id) => {
-    const upload = uploadsById[id]
-
-    if (isNil(upload)) {
-      return []
-    }
-
-    return [upload]
-  })
-}
-
-function maskSnapshotOf(): MaskSnapshot | null {
-  const store = useImageGeneratorStore.getState()
-  const { maskDoc, maskPrimaryImageId } = store
-
-  if (isNil(maskDoc) || isNil(maskPrimaryImageId)) {
-    return null
-  }
-
-  return {
-    doc: maskDoc,
-    primaryImageId: maskPrimaryImageId,
-    sourceRecordId: store.maskSourceRecordId ?? null,
-    prompt: store.prompt,
-    maskMode: knownImageMaskMode(store.maskMode),
-    masks: store.masks,
-    uploads: Object.values(store.uploadsById),
-    referenceUploads: referenceUploadsOf(store.references, store.uploadsById),
-  }
-}
-
-function restoreMaskSnapshot(snapshot: MaskSnapshot): void {
-  const store = useImageGeneratorStore.getState()
-
-  store.restoreMask({
-    doc: snapshot.doc,
-    primaryImageId: snapshot.primaryImageId,
-    sourceRecordId: snapshot.sourceRecordId,
-    prompt: snapshot.prompt,
-    masks: snapshot.masks,
-    uploads: snapshot.uploads,
-    maskMode: snapshot.maskMode,
-  })
-
-  store.replaceReferences(snapshot.referenceUploads)
-}
-
-/**
- * Adds a copied output to the image draft, reporting the rule that blocked it.
- */
-async function applyImageDraftReference(upload: UploadItem, isQuiet = false): Promise<boolean> {
-  const store = useImageGeneratorStore.getState()
-  const blocked = imageCanAdd(upload)
-
-  if (!isNil(blocked)) {
-    toast.error(blocked)
-
-    return false
-  }
-
-  const snapshot = maskSnapshotOf()
-
-  if (!(await confirmMaskReplacedByReference())) {
-    return false
-  }
-
-  store.addReferences([upload])
-
-  if (isNil(snapshot)) {
-    if (!isQuiet) {
-      toast.success('Added as reference')
-    }
-
-    return true
-  }
-
-  // A replaced mask keeps its undo toast even in a quiet batch.
-  toast.success('Added as reference', {
-    action: {
-      label: 'Undo',
-      onClick: () => {
-        restoreMaskSnapshot(snapshot)
-      },
-    },
-  })
-
-  return true
-}
-
-/** Copies an image output into uploads and adds it to the active workspace draft. */
-export async function applyImageOutputReference(
-  params: ImageOutputParams,
-  isQuiet = false,
-): Promise<boolean> {
-  const upload = await imageOutputUpload(params)
-
-  if (isNil(upload)) {
-    return false
-  }
-
-  if (currentWorkspaceTab() === 'image') {
-    return applyImageDraftReference(upload, isQuiet)
-  }
-
-  return applyUploadReference(upload, isQuiet)
-}
-
 type PickerOutputTarget = 'reference' | 'start' | 'end'
 
 interface ApplyPickerOutputParams {
@@ -317,7 +191,13 @@ export async function applyPickerOutput(params: ApplyPickerOutputParams): Promis
     }
 
     if (target === 'reference') {
-      return applyImageOutputReference(output)
+      const upload = await imageOutputUpload(output)
+
+      if (isNil(upload)) {
+        return false
+      }
+
+      return applyUploadReference(upload)
     }
 
     return applyImageOutputFrame({ ...output, slot: target })

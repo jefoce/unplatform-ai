@@ -9,9 +9,7 @@ import { confirmAction } from '@/ui/confirm'
 import { CONTROL_SQUARE_CLASSES } from '@/ui/control-size'
 import { Tooltip } from '@/ui/Tooltip'
 
-export type ClearDraftUndo = () => void
-
-export const CLEAR_UNDO_MS = 5000
+import { CLEAR_UNDO_MS, type ClearDraftUndo } from './clear-draft'
 
 type ClearDraftVariant = 'ghost' | 'bar'
 

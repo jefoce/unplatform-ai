@@ -61,7 +61,7 @@ vi.mock('sonner', () => {
   return { toast: { success: vi.fn(), error: vi.fn(), info: vi.fn() } }
 })
 
-vi.mock('@/features/generator/media-actions', () => {
+vi.mock('@/features/image-generator/media-actions', () => {
   return { applyImageOutputReference: vi.fn() }
 })
 

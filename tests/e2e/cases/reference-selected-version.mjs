@@ -827,6 +827,7 @@ export const widths = [1440]
 export const globs = [
   'src/features/generator/media-actions.ts',
   'src/features/generator/record-input.ts',
+  'src/features/image-generator/media-actions.ts',
   'src/features/generator/references/ReferencesGrid.tsx',
   'src/features/history/actions/image-actions.ts',
   'src/features/history/actions/record-menu-actions.ts',

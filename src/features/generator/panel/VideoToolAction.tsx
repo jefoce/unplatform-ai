@@ -1,6 +1,6 @@
 'use client'
 
-import { GenerateButton } from '@/features/generator/generate/GenerateButton'
+import { GenerateButton } from '@/features/shared/GenerateButton'
 
 interface VideoToolActionProps {
   priceUsd: number | null

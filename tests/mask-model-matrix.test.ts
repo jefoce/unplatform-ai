@@ -7,7 +7,6 @@ import type { ImagePreset } from '@/core/presets/image/types'
 import { MASK_DISABLED_REASON, validateMaskInput } from '@/core/validation/mask'
 import { imageDraftForPreset } from '@/features/image-generator/image-draft'
 import { imageInputFromState } from '@/features/image-generator/image-submit-input'
-import { useMaskAvailabilityStore } from '@/features/image-generator/mask-availability'
 import {
   defaultMaskPreset,
   imageCountBlockReason,
@@ -17,6 +16,7 @@ import {
   noMaskModelReason,
 } from '@/features/image-generator/preset'
 import { useImageGeneratorStore } from '@/features/image-generator/store'
+import { useMaskAvailabilityStore } from '@/features/shared/mask-availability'
 
 import { imagePreset } from './helpers/image-presets'
 import { packPreset } from './helpers/pack-mask-presets'

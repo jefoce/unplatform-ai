@@ -3,7 +3,7 @@
 import { useEffect } from 'react'
 import { isNil } from 'lodash-es'
 
-import { openUseMask } from '@/features/generator/generate/open-use-mask'
+import { openUseMask } from '@/features/image-generator/open-use-mask'
 import { clearUseMaskRequest, useUseMaskRequestStore } from '@/features/shared/use-mask-request'
 
 /**

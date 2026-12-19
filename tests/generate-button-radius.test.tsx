@@ -2,7 +2,7 @@
 import { cleanup, render } from '@testing-library/react'
 import { afterEach, describe, expect, it } from 'vitest'
 
-import { GenerateButton } from '@/features/generator/generate/GenerateButton'
+import { GenerateButton } from '@/features/shared/GenerateButton'
 
 afterEach(cleanup)
 

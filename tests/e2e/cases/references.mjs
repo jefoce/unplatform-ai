@@ -915,6 +915,7 @@ export const widths = [1440, 2560]
 
 export const globs = [
   'src/features/generator/references/**',
+  'src/features/image-generator/**',
   'src/features/shared/references/**',
   'src/features/viewers/**',
   'src/features/media-picker/**',

@@ -6,18 +6,18 @@ import { isNil } from 'lodash-es'
 import type { PixelSize } from '@/core/media/geometry'
 import { TOOL_CATALOG } from '@/core/tools/tool-catalog'
 import type { ToolKind } from '@/core/tools/tool-kind'
-import { GenerateButton } from '@/features/generator/generate/GenerateButton'
 import { openToolCleanUp } from '@/features/generator/generate/open-tool-clean-up'
-import { openToolMask } from '@/features/generator/generate/open-tool-mask'
 import { useToolRunState } from '@/features/generator/generate/use-tool-run-state'
 import { registerPickerAnchor } from '@/features/media-picker/picker/anchors'
+import { ToolBarInput } from '@/features/media-picker/tool-input/ToolBarInput'
+import { useToolInputDisplay } from '@/features/media-picker/tool-input/use-tool-input-display'
+import { GenerateButton } from '@/features/shared/GenerateButton'
 import type { ImageGridItem } from '@/lib/feed/output-items'
 
 import { LiquidGenerate } from './LiquidGenerate'
+import { openToolMask } from './open-tool-mask'
 import { ToolBarControls } from './ToolBarControls'
-import { ToolBarInput } from './ToolBarInput'
 import { type ToolBarState, useToolBar } from './use-tool-bar'
-import { useToolInputDisplay } from './use-tool-input-display'
 
 interface ToolImagePromptBarProps {
   toolKind: ToolKind

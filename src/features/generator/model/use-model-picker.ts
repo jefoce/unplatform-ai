@@ -9,7 +9,6 @@ import type { PresetIcon } from '@/core/presets/common/icon'
 import { findImagePreset } from '@/core/presets/image'
 import type { ImagePreset } from '@/core/presets/image/types'
 import type { VideoPreset } from '@/core/presets/video/types'
-import { useImageGeneratorStore } from '@/features/image-generator/store'
 
 import { useGeneratorStore } from '../store/store'
 import type { RememberModelParams } from '../store/store-state'
@@ -59,18 +58,18 @@ export function resolvedModel(params: ResolvedModelParams): ResolvedModel {
   return { title, badge, icon }
 }
 
-interface PickerDraft {
+export interface PickerDraft {
   presetId: string
   setPreset: (id: string) => void
   rememberModel: (params: RememberModelParams) => void
   savedTitle: string | null
   savedBadge: string | null
   savedIcon: PresetIcon
-  aspectRatio: string
+  aspectRatio: string | null
 }
 
-export function usePickerDraft(isImage: boolean): PickerDraft {
-  const video = useGeneratorStore(
+export function useVideoPickerDraft(): PickerDraft {
+  return useGeneratorStore(
     useShallow((state) => {
       return {
         presetId: state.presetId,
@@ -83,21 +82,4 @@ export function usePickerDraft(isImage: boolean): PickerDraft {
       }
     }),
   )
-
-  const image = useImageGeneratorStore(
-    useShallow((state) => {
-      return {
-        presetId: state.presetId,
-        setPreset: state.setPreset,
-        rememberModel: state.rememberModel,
-        savedTitle: state.modelTitle,
-        savedBadge: state.modelBadge,
-        savedIcon: state.modelIcon,
-      }
-    }),
-  )
-
-  const active = isImage ? image : video
-
-  return { ...active, aspectRatio: video.aspectRatio }
 }

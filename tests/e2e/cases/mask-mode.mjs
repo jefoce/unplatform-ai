@@ -1599,7 +1599,11 @@ async function maskUseFromToolCase(context) {
 
 export const widths = [1440, 2560]
 
-export const globs = ['src/features/tools/**', 'src/features/generator/references/**']
+export const globs = [
+  'src/features/tools/**',
+  'src/features/generator/references/**',
+  'src/features/image-generator/**',
+]
 
 export const maskModeCases = [
   {

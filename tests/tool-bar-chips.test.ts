@@ -9,7 +9,7 @@ import type { ToolAvailabilityEntry } from '@/core/tools/tool-types'
 import { sourcesForTool } from '@/features/generator/generate/tool-bar-sources'
 import { blurLabel } from '@/features/generator/generate/ToolBarOptionChips'
 import { ToolBarOptions } from '@/features/generator/generate/ToolBarOptions'
-import { useToolModeStore } from '@/features/image-generator/tool-mode-store'
+import { useToolModeStore } from '@/features/shared/tool-mode-store'
 import type { ToolSources } from '@/features/tools/use-tool-sources'
 
 const CLEAN_UP_ENTRY: ToolAvailabilityEntry = {

@@ -6,8 +6,8 @@ import type { MaskDoc } from '@/core/mask/areas'
 import type { ImageRecord } from '@/core/schemas/image-record'
 import { editMaskVersion } from '@/features/history/actions/edit-mask-version'
 import { reuseImagePrompt } from '@/features/history/actions/image-actions'
-import { useMaskAvailabilityStore } from '@/features/image-generator/mask-availability'
 import { useImageGeneratorStore } from '@/features/image-generator/store'
+import { useMaskAvailabilityStore } from '@/features/shared/mask-availability'
 import { resetReuseSwaps } from '@/features/shared/reuse-swap'
 import type * as ImagesApi from '@/lib/api/images'
 
@@ -45,7 +45,7 @@ vi.mock('@/features/shared/use-workspace-tab', () => {
   return { setWorkspaceTab: mocks.setWorkspaceTab }
 })
 
-vi.mock('@/features/generator/media-actions', () => {
+vi.mock('@/features/image-generator/media-actions', () => {
   return { applyImageOutputReference: vi.fn() }
 })
 

@@ -2,9 +2,9 @@
 
 import { findPreset } from '@/core/presets'
 import type { ValidationIssue } from '@/core/validation/common'
+import { ClearDraftButton } from '@/features/shared/ClearDraftButton'
 import type { ErrorIndicatorMessage } from '@/features/shared/ErrorIndicatorRow'
 
-import { ClearDraftButton } from '../prompt/ClearDraftButton'
 import {
   PromptField,
   VIDEO_FRAMES_PROMPT_PLACEHOLDER,

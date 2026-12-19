@@ -3,21 +3,13 @@
 import { isNil } from 'lodash-es'
 import { create } from 'zustand'
 
-import type { MediaKind } from '@/core/media/media-types'
-import type { ToolSource } from '@/core/schemas/tool-record'
 import type { ToolInputs } from '@/core/tools/tool-inputs'
 import type { ToolKind } from '@/core/tools/tool-kind'
+import type { ToolModeInput } from '@/core/tools/tool-mode-input'
 import type { ToolOptionValue } from '@/core/tools/tool-option-spec-types'
 import type { ToolAvailabilityEntry } from '@/core/tools/tool-types'
-import { defaultToolInputs, normalizeToolInputs } from '@/features/generator/generate/tool-bar-body'
 
-export interface ToolModeInput {
-  source: ToolSource
-  title: string
-  mediaKind: MediaKind
-  recordId: string | null
-  versionId: string | null
-}
+import { defaultToolInputs, normalizeToolInputs } from './tool-bar-body'
 
 type OptionValueMap = Record<string, ToolOptionValue>
 

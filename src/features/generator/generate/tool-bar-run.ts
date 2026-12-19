@@ -3,12 +3,12 @@
 import { isNil, noop } from 'lodash-es'
 
 import type { ToolRecord } from '@/core/schemas/tool-record'
+import { toolBarRunBody, type ToolBarRunParams } from '@/features/shared/tool-bar-body'
 import { runEntries, runMeta, startToolRun, trackToolRun } from '@/features/tools/tool-run'
 import { activeRunRecordOf } from '@/features/tools/tool-run-guard'
 import { metaOf } from '@/features/tools/tool-run-meta'
 
 import { forgetBarToolRun, rememberBarToolRun } from './bar-tool-run'
-import { toolBarRunBody, type ToolBarRunParams } from './tool-bar-body'
 
 export interface ToolBarRunResult {
   record: ToolRecord

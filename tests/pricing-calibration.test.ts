@@ -10,7 +10,7 @@ import {
 } from '@/core/pricing/calibration'
 import type { GenerationInput, GenerationRecord } from '@/core/schemas/generation-record'
 import type { ImageGenerationInput } from '@/core/schemas/image-record'
-import { priceHint } from '@/features/generator/generate/generate-button-content'
+import { priceHint } from '@/features/shared/generate-button-content'
 
 import { record } from './helpers/history'
 import { imagePreset } from './helpers/image-presets'

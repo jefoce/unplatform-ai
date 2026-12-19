@@ -20,12 +20,12 @@ import type {
 } from '@/core/tools/tool-option-spec-types'
 import { toolEngineKey, toolOptionSpecs } from '@/core/tools/tool-option-specs'
 import type { ToolAvailabilityEntry } from '@/core/tools/tool-types'
+import { withToolInputs } from '@/features/shared/tool-bar-body'
 import { useRestoreOptionSources } from '@/features/tools/restore-options'
 import { isRestoreSource, pickToolSource } from '@/features/tools/tool-sources'
 import { useToolModelDownload } from '@/features/tools/use-tool-model-download'
 import { type ToolSources, useToolSources } from '@/features/tools/use-tool-sources'
 
-import { withToolInputs } from '../generate/tool-bar-body'
 import { sourcesForTool } from '../generate/tool-bar-sources'
 import { useVideoToolModeStore } from './video-tool-mode-store'
 

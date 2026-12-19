@@ -108,7 +108,7 @@ async function modelPackDelete(context) {
 }
 
 export const globs = [
-  'src/features/generator/prompt/ClearDraftButton.tsx',
+  'src/features/shared/ClearDraftButton.tsx',
   'src/features/models/model-row.tsx',
 ]
 

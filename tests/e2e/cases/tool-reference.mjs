@@ -588,13 +588,13 @@ async function toolReferenceCase(context) {
 export const widths = [1440, 2560]
 
 export const globs = [
-  'src/features/generator/add-reference-to-active-bar.ts',
   'src/features/generator/panel/video-tool-mode-store.ts',
   'src/features/generator/reference-rules.ts',
   'src/features/history/actions/**',
   'src/features/history/selection/**',
-  'src/features/image-generator/tool-input-picker.ts',
-  'src/features/image-generator/tool-mode-store.ts',
+  'src/features/image-generator/add-reference-to-active-bar.ts',
+  'src/features/media-picker/tool-input/tool-input-picker.ts',
+  'src/features/shared/tool-mode-store.ts',
   'src/features/viewers/ViewerUseButton.tsx',
 ]
 
