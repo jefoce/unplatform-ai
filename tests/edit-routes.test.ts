@@ -10,7 +10,7 @@ import type * as EditCoverRoute from '@/app/api/edits/[record-id]/cover/route'
 import type * as EditStackRoute from '@/app/api/edits/[record-id]/route'
 import type * as EditVersionRoute from '@/app/api/edits/[record-id]/versions/[version-id]/route'
 import type { EditStack, EditVersion } from '@/core/schemas/edit-stack'
-import type * as EditFiles from '@/server/edits/edit-files'
+import type * as EditFiles from '@/server/fs/edit-files'
 import type * as EditStacksRepo from '@/server/repos/edit-stacks'
 
 const ROOT = path.join(os.tmpdir(), `edit-routes-${process.pid}-${Date.now()}`)
@@ -36,7 +36,7 @@ beforeAll(async () => {
   await fs.mkdir(ROOT, { recursive: true })
 
   repo = await import('@/server/repos/edit-stacks')
-  files = await import('@/server/edits/edit-files')
+  files = await import('@/server/fs/edit-files')
   stackRoute = await import('@/app/api/edits/[record-id]/route')
   coverRoute = await import('@/app/api/edits/[record-id]/cover/route')
   versionRoute = await import('@/app/api/edits/[record-id]/versions/[version-id]/route')

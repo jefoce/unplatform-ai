@@ -8,7 +8,7 @@ import { isNil } from 'lodash-es'
 import { MASK_LIMIT } from '@/core/constants'
 import type { EditStack, EditVersion } from '@/core/schemas/edit-stack'
 
-import { editMaskFileName, editRecordDir, editVersionRef } from '../../edits/edit-files'
+import { editMaskFileName, editRecordDir, editVersionRef } from '../../fs/edit-files'
 import { syncRecordEditSummary } from '../../edits/record-summary'
 import { HttpError } from '../../errors'
 import { writeFileAtomic } from '../../fs/atomic-file'

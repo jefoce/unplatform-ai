@@ -9,7 +9,7 @@ import { isOneOf } from '@/core/guards'
 import { isRecordSource, type ToolRecord } from '@/core/schemas/tool-record'
 import { TOOL_APP_CLOSED_REASON, TOOL_STOPPED_MESSAGE } from '@/core/tools/tool-types'
 
-import { removeEditVersionFiles } from '../edits/edit-files'
+import { removeEditVersionFiles } from '../fs/edit-files'
 import { syncRecordEditSummary } from '../edits/record-summary'
 import { removeTempDir } from '../fs/temp-dir'
 import { deleteEditStack, readEditStack, saveEditStack } from '../repos/edit-stacks'

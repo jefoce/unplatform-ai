@@ -18,7 +18,7 @@ import { toolRunLabel } from '@/core/tools/tool-catalog'
 import { toolModelIdOf } from '@/core/tools/tool-settings'
 
 import { appendEditVersion } from '../edits/append-version'
-import { editRecordDir, editVersionFileName, editVersionRef } from '../edits/edit-files'
+import { editRecordDir, editVersionFileName, editVersionRef } from '../fs/edit-files'
 import { syncRecordEditSummary } from '../edits/record-summary'
 import { copyAtomic } from '../fs/export-files'
 import { resolveMediaRef } from '../fs/media-ref'

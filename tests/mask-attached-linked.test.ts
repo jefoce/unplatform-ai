@@ -3,7 +3,7 @@ import path from 'node:path'
 
 import { describe, expect, it } from 'vitest'
 
-import { editRecordDir } from '@/server/edits/edit-files'
+import { editRecordDir } from '@/server/fs/edit-files'
 import { saveFileUpload } from '@/server/repos/uploads'
 import { attachedToOf } from '@/server/services/image-create'
 import { createLinkUpload } from '@/server/services/uploads'

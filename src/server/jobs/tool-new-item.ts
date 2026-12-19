@@ -10,7 +10,7 @@ import type { EditStack, EditVersion } from '@/core/schemas/edit-stack'
 import { isRecordSource, type ToolRecord, type ToolRecordOutput } from '@/core/schemas/tool-record'
 import { toolRunLabel } from '@/core/tools/tool-catalog'
 
-import { removeEditVersionFiles } from '../edits/edit-files'
+import { removeEditVersionFiles } from '../fs/edit-files'
 import { syncRecordEditSummary } from '../edits/record-summary'
 import { removeTempDir } from '../fs/temp-dir'
 import { STORAGE_TMP_DIR } from '../paths'

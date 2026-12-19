@@ -7,7 +7,7 @@ import sharp from 'sharp'
 import type { EditStack, EditVersion } from '../../src/core/schemas/edit-stack'
 import type { ImageRecord } from '../../src/core/schemas/image-record'
 import type { ToolRecord } from '../../src/core/schemas/tool-record'
-import * as editFiles from '../../src/server/edits/edit-files'
+import * as editFiles from '../../src/server/fs/edit-files'
 import * as stacks from '../../src/server/repos/edit-stacks'
 import * as images from '../../src/server/repos/images'
 

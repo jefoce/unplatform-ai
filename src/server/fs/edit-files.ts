@@ -8,9 +8,9 @@ import { isNil } from 'lodash-es'
 import { EDIT_STACK_FILE_NAME } from '@/core/edits/edit-stack-types'
 import type { EditVersion } from '@/core/schemas/edit-stack'
 
-import { isOwnedName, removeFile, removeOwnedFile } from '../fs/json-file'
-import { isUuid } from '../fs/media-ref'
 import { EDITS_DIR } from '../paths'
+import { isOwnedName, removeFile, removeOwnedFile } from './json-file'
+import { isUuid } from './media-ref'
 
 export interface EditVersionRefParams {
   recordId: string

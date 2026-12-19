@@ -19,7 +19,7 @@ import {
   editRecordDir,
   editVersionFileName,
   editVersionRef,
-} from '../edits/edit-files'
+} from '../fs/edit-files'
 import { writeFileAtomic } from '../fs/atomic-file'
 import { copyAtomic } from '../fs/export-files'
 import { removeTempDir } from '../fs/temp-dir'

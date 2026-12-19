@@ -15,7 +15,7 @@ const root = await fs.mkdtemp(path.join(os.tmpdir(), 'upai-mask-apply-cancel-'))
 process.env.STORAGE_ROOT = root
 
 const append = await import('../src/server/edits/append-version')
-const editFiles = await import('../src/server/edits/edit-files')
+const editFiles = await import('../src/server/fs/edit-files')
 const edits = await import('../src/server/repos/edit-stacks')
 const cleanUpRun = await import('../src/server/tools/clean-up/run')
 

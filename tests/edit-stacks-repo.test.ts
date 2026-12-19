@@ -13,7 +13,7 @@ const root = await fs.mkdtemp(path.join(os.tmpdir(), 'upai-edits-repo-'))
 process.env.STORAGE_ROOT = root
 
 const repo = await import('../src/server/repos/edit-stacks')
-const files = await import('../src/server/edits/edit-files')
+const files = await import('../src/server/fs/edit-files')
 
 afterAll(async () => {
   await fs.rm(root, { recursive: true, force: true })

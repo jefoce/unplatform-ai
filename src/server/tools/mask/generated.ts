@@ -17,7 +17,7 @@ import {
   editRecordDir,
   editVersionFileName,
   editVersionRef,
-} from '../../edits/edit-files'
+} from '../../fs/edit-files'
 import { writeFileAtomic } from '../../fs/atomic-file'
 import { readEditStack } from '../../repos/edit-stacks'
 import { getUpload } from '../../repos/uploads'

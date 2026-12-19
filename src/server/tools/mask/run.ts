@@ -10,7 +10,7 @@ import type { CustomEndpoint } from '@/core/schemas/custom-endpoint'
 import type { EditVersion } from '@/core/schemas/edit-stack'
 import type { ToolRecord, ToolRecordOutput } from '@/core/schemas/tool-record'
 
-import { editRecordDir, editVersionFileName, editVersionRef } from '../../edits/edit-files'
+import { editRecordDir, editVersionFileName, editVersionRef } from '../../fs/edit-files'
 import { syncRecordEditSummary } from '../../edits/record-summary'
 import { writeFileAtomic } from '../../fs/atomic-file'
 import { isAbortError } from '../../http'
