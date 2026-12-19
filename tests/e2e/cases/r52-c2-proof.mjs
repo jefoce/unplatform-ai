@@ -273,6 +273,66 @@ async function p4HistoryViewer(context) {
   await closeHistoryViewer(driver)
 }
 
+async function chooseTool(driver, label) {
+  await driver.clickLabel('Tools')
+  await driver.waitFor(`window.__e2e.exists('[data-tools-menu]')`, WAIT_MS, 'the Tools menu')
+
+  const found = await driver.evaluate(`(() => {
+    const item = [...document.querySelectorAll('[data-tools-menu] [role="menuitem"]')].find((node) => {
+      return node.innerText.trim() === ${JSON.stringify(label)}
+    })
+    if (item === undefined || item.disabled) return false
+    item.click()
+    return true
+  })()`)
+
+  if (!found) {
+    throw new Error(`No usable ${label} menu item`)
+  }
+}
+
+async function p5StatusPill(context) {
+  const { driver, server, width } = context
+  const record = await seedVideo(server, `e2e r52 status ${String(Date.now())}`, {
+    duration: 5,
+    resolution: '480p',
+  })
+  const tile = `#history-item-${record.id}`
+
+  try {
+    await openApp(context)
+    await gotoTab(driver, 'Video')
+    await setView(driver, 'Grid')
+    await driver.waitFor(`window.__e2e.exists(${JSON.stringify(tile)})`, WAIT_MS, 'the video tile')
+    await driver.click(`${tile} [role="button"]`)
+    await driver.waitFor(`window.__e2e.exists('[aria-label="Tools"]')`, WAIT_MS, 'the Tools pill')
+    await chooseTool(driver, 'Upscale')
+    await driver.waitFor(
+      `window.__e2e.exists('[data-upscale-popover]')`,
+      WAIT_MS,
+      'the upscale panel',
+    )
+    await driver.waitFor(
+      `(() => {
+        const button = document.querySelector('[data-upscale-popover] [data-upscale-run]')
+        return button !== null && button.disabled === false
+      })()`,
+      WAIT_MS,
+      'the upscale run button',
+    )
+    await driver.click('[data-upscale-popover] [data-upscale-run]')
+    await driver.waitFor(
+      `window.__e2e.exists('[role="dialog"] [data-status-pill] [role="img"]')`,
+      WAIT_MS,
+      'the status pill progress ring',
+    )
+    await delay(100)
+    await shot(driver, 'r52-c2-p5-status-pill', width)
+  } finally {
+    await server.api(`/api/generations/${record.id}`, { method: 'DELETE' }).catch(() => null)
+  }
+}
+
 export const widths = [1440]
 
 export const globs = [
@@ -286,6 +346,7 @@ export const globs = [
   'src/features/image-generator/drop-image-reference.ts',
   'src/features/image-generator/MaskReferenceCard.tsx',
   'src/features/generator/model/**',
+  'src/ui/ProgressRing.tsx',
   'src/core/media/aspect.ts',
   'src/lib/feed/output-items.ts',
   'src/ui/MediaStage.tsx',
@@ -336,5 +397,12 @@ export const r52ProofCases = [
     run: p3ImageModelPicker,
     needsSeed: false,
     fresh: true,
+  },
+  {
+    name: 'r52-c2/p5-status-pill',
+    run: p5StatusPill,
+    needsSeed: false,
+    fresh: true,
+    serverEnv: { E2E_TOOL_FRAME_HOLD_MS: '30' },
   },
 ]
