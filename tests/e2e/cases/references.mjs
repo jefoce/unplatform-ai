@@ -2,6 +2,7 @@ import fs from 'node:fs/promises'
 import path from 'node:path'
 
 import {
+  captureDpr2,
   clickWhenReady,
   dropFile,
   gotoTab,
@@ -835,7 +836,7 @@ async function audioDragSingleCase(context) {
 
 /** A folder file links once and the disk chooser reuses that upload. */
 async function linkFolderFileCase(context) {
-  const { driver, server, width } = context
+  const { driver, server, width, height } = context
   const folderDir = path.join(server.storageRoot, 'e2e-link-folder')
   const file = path.join(folderDir, 'sample.png')
   const chooseFile = path.join(server.storageRoot, 'e2e-choose.txt')
@@ -902,6 +903,12 @@ async function linkFolderFileCase(context) {
       10_000,
       'the folder tile to stay selected',
     )
+    await captureDpr2({
+      driver,
+      width,
+      height,
+      name: `references-link-folder-${String(width)}`,
+    })
 
     console.log(`# link-folder-file ${String(width)} uploads ${String(sampleUploads.length)}`)
   } finally {

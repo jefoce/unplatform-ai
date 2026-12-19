@@ -327,6 +327,7 @@ async function missingReferenceCase(context) {
     }
 
     await captureDpr2(context, driver, 'r51-error-image-prompt')
+    await captureDpr2(context, driver, 'references-missing-state')
 
     const removed = await driver.evaluate(`(() => {
       const button = window.__e2e.all('[data-image-references] button').find((item) => {
@@ -532,6 +533,7 @@ async function missingVideoTilesCase(context) {
       'the missing video reference reason',
     )
     await captureDpr2(context, driver, 'r51-error-video-prompt')
+    await captureDpr2(context, driver, 'references-missing-video-state')
 
     await driver.click('[data-prompt-card] [data-prompt-error] [data-error-indicator]')
     await driver.waitFor(

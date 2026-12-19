@@ -639,6 +639,23 @@ export function clearDpr(driver) {
 }
 
 /**
+ * Saves a DPR 2 viewport screenshot and restores the DPR 1 viewport.
+ */
+export async function captureDpr2(params) {
+  const { driver, width, height, name } = params
+
+  await driver.setViewport(width, height, 2)
+  await driver.waitFor('window.devicePixelRatio === 2', 10_000, `the DPR 2 viewport for ${name}`)
+  await waitForToastsToClear(driver)
+  const file = await driver.captureScreenshot(name)
+
+  console.log(`# proof ${file}`)
+  await driver.setViewport(width, height, 1)
+  await driver.waitFor('window.devicePixelRatio === 1', 10_000, `the DPR 1 viewport for ${name}`)
+  return file
+}
+
+/**
  * Clicks a button whose visible text starts with the given prefix.
  */
 export async function clickButtonStart(driver, prefix) {

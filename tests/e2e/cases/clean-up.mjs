@@ -5,6 +5,7 @@ import { randomUUID } from 'node:crypto'
 import sharp from 'sharp'
 
 import {
+  captureDpr2,
   gotoTab,
   openApp,
   pickerTab,
@@ -504,7 +505,7 @@ async function pickUpload(driver, slotSelector, name) {
 }
 
 async function linkedUploadSegmentCase(context) {
-  const { driver, server } = context
+  const { driver, server, width, height } = context
   const record = await seedImage(server, `e2e segment linked ${String(Date.now())}`)
   const source = { recordKind: 'image', recordId: record.id }
 
@@ -559,6 +560,12 @@ async function linkedUploadSegmentCase(context) {
     await runSegment(driver)
 
     await driver.captureScreenshot('r23-segment-linked-upload')
+    await captureDpr2({
+      driver,
+      width,
+      height,
+      name: `segment-linked-upload-${String(width)}`,
+    })
   } finally {
     await server.api(`/api/images/${record.id}`, { method: 'DELETE' }).catch(() => null)
   }
@@ -885,6 +892,12 @@ async function cleanUpPendingModelCase(context) {
       WAIT_MS,
       'the clean up model download dialog',
     )
+    await captureDpr2({
+      driver,
+      width,
+      height,
+      name: `clean-up-model-download-${String(width)}`,
+    })
     await driver.click('[data-download-run]')
     await driver.waitFor(
       `document.querySelector('[data-clean-up-editor]')?.dataset.cleanUpResult === 'true'`,

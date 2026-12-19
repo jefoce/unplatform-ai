@@ -374,6 +374,7 @@ async function settingsDraftCase(context) {
   await clickSettingsClose(driver)
   await waitDiscardDialog(driver)
   await captureDpr2(context, driver, 'r51-settings-draft-discard')
+  await captureDpr2(context, driver, 'settings-discard-confirm')
 
   await clickDiscardAction(driver, 'Keep editing')
   await waitDiscardClosed(driver)

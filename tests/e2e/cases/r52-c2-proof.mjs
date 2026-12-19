@@ -2,7 +2,15 @@ import fs from 'node:fs/promises'
 
 import { seedImage, seedVideo } from '../lib/server.mjs'
 
-import { dropFile, gotoTab, openApp, openImagePicker, setPrompt, setView } from '../lib/dom.mjs'
+import {
+  captureDpr2,
+  dropFile,
+  gotoTab,
+  openApp,
+  openImagePicker,
+  setPrompt,
+  setView,
+} from '../lib/dom.mjs'
 
 const WAIT_MS = 15_000
 const PROOF_SUFFIX = process.argv.includes('--proof-after') ? 'after' : 'before'
@@ -85,7 +93,7 @@ async function p1ClearConfirm(context) {
 }
 
 async function p1DeleteUpload(context) {
-  const { driver, server, width } = context
+  const { driver, server, width, height } = context
 
   await uploadFile({
     server,
@@ -101,6 +109,12 @@ async function p1DeleteUpload(context) {
   await driver.clickLabel('Delete upload')
   await waitForDialog(driver, 'Delete upload?')
   await shot(driver, 'r52-c2-p1-delete-upload', width)
+  await captureDpr2({
+    driver,
+    width,
+    height,
+    name: `upload-delete-confirm-${String(width)}`,
+  })
   await clickDialogButton(driver, 'Delete upload?', 'Cancel')
   await waitForNoDialog(driver, 'Delete upload?')
   await driver.clickLabel('Close picker')

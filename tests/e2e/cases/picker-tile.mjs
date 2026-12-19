@@ -1,11 +1,19 @@
 import fs from 'node:fs/promises'
 
-import { gotoTab, openApp, resetLocal } from '../lib/dom.mjs'
+import sharp from 'sharp'
+
+import { captureDpr2, gotoTab, openApp, resetLocal } from '../lib/dom.mjs'
 import { STORAGE_KEYS } from '../lib/storage-keys.mjs'
 
 const IMAGE = await fs.readFile(new URL('../../fixtures/media/sample.png', import.meta.url))
 const VIDEO = await fs.readFile(new URL('../../fixtures/media/sample.mp4', import.meta.url))
 const AUDIO = await fs.readFile(new URL('../../fixtures/media/sample.mp3', import.meta.url))
+const PROGRESS_PNG = await sharp(Buffer.alloc(200 * 200 * 3, 90), {
+  raw: { width: 200, height: 200, channels: 3 },
+})
+  .png({ compressionLevel: 0 })
+  .toBuffer()
+const PROGRESS_IMAGE_BASE64 = PROGRESS_PNG.toString('base64')
 
 async function uploadFile(params) {
   const { server, name, type, bytes } = params
@@ -135,6 +143,77 @@ async function pickerTileCase(context) {
   await driver.waitFor(`window.__e2e.exists('[aria-label="Close"]')`, 15_000, 'the audio preview')
 }
 
+const NO_CHOOSER_CAPABILITIES = `(() => {
+  const original = window.fetch
+  window.fetch = async (...args) => {
+    const response = await original(...args)
+    const url = typeof args[0] === 'string' ? args[0] : args[0]?.url ?? ''
+    if (!String(url).includes('/api/system/capabilities')) return response
+    const data = await response.clone().json()
+    return new Response(JSON.stringify({ ...data, chooseFiles: false, chooseFolder: false }), {
+      status: response.status,
+      headers: { 'content-type': 'application/json' },
+    })
+  }
+})()`
+
+async function uploadProgressCase(context) {
+  const { driver, width, height } = context
+
+  await driver.send('Page.addScriptToEvaluateOnNewDocument', {
+    source: NO_CHOOSER_CAPABILITIES,
+  })
+  await openApp(context)
+  await resetLocal(driver, [STORAGE_KEYS.videoDraft])
+  await openReferencePicker(driver)
+  await driver.waitFor(
+    `window.__e2e.exists('[aria-label="Upload file"]')`,
+    15_000,
+    'the upload file input',
+  )
+  await driver.send('Network.enable')
+  await driver.send('Network.emulateNetworkConditions', {
+    offline: false,
+    latency: 0,
+    downloadThroughput: -1,
+    uploadThroughput: 60_000,
+  })
+
+  try {
+    await driver.evaluate(`(() => {
+      const binary = atob(${JSON.stringify(PROGRESS_IMAGE_BASE64)})
+      const buffer = new Uint8Array(binary.length)
+      for (let index = 0; index < binary.length; index += 1) buffer[index] = binary.charCodeAt(index)
+      const file = new File([buffer], 'slow-upload.png', { type: 'image/png' })
+      const transfer = new DataTransfer()
+      transfer.items.add(file)
+      const input = document.querySelector('[aria-label="Upload file"]')
+      if (input === null) throw new Error('No upload file input')
+      input.files = transfer.files
+      input.dispatchEvent(new Event('change', { bubbles: true }))
+    })()`)
+    await driver.waitFor(
+      `window.__e2e.all('button').some((node) => node.innerText.trim().startsWith('Uploading '))`,
+      10_000,
+      'the uploading label',
+    )
+    await captureDpr2({ driver, width, height, name: `upload-progress-${String(width)}` })
+  } finally {
+    await driver.send('Network.emulateNetworkConditions', {
+      offline: false,
+      latency: 0,
+      downloadThroughput: -1,
+      uploadThroughput: -1,
+    })
+  }
+
+  await driver.waitFor(
+    `window.__e2e.exists('[aria-label="Preview slow-upload.png"]')`,
+    20_000,
+    'the uploaded picker tile',
+  )
+}
+
 export const widths = [1440, 2560]
 
 export const globs = ['src/features/media-picker/**']
@@ -143,5 +222,11 @@ export const pickerTileCases = [
   {
     name: 'picker-tile/actions',
     run: pickerTileCase,
+  },
+  {
+    name: 'picker-tile/upload-progress',
+    run: uploadProgressCase,
+    needsSeed: false,
+    fresh: true,
   },
 ]

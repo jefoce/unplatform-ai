@@ -636,6 +636,7 @@ async function imageDiscountedGenerateCase(context) {
   })
   await assertStrikeMatchesChip(driver, 'Image bar')
   await captureDpr2(context, driver, 'r51-price-image-discounted-generate')
+  await captureDpr2(context, driver, 'model-price-discounted-generate')
 }
 
 async function imageBarNoDiscountCase(context) {

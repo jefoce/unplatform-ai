@@ -4,7 +4,7 @@ import { randomUUID } from 'node:crypto'
 
 import sharp from 'sharp'
 
-import { clickWhenReady, gotoTab, openApp, setView, tileClick } from '../lib/dom.mjs'
+import { captureDpr2, clickWhenReady, gotoTab, openApp, setView, tileClick } from '../lib/dom.mjs'
 import { seedImage, seedVideo } from '../lib/server.mjs'
 
 const PROMPT_SELECTOR = 'main[data-landmark="studio-main"]:not([hidden]) [aria-label="Prompt"]'
@@ -63,7 +63,7 @@ async function imageRoundedRect(driver) {
 }
 
 async function viewerUseButtonAndRoundedMedia(context) {
-  const { driver, fixture } = context
+  const { driver, fixture, width, height } = context
 
   await fixture('savedImage')
   await fixture('savedVideo')
@@ -114,6 +114,7 @@ async function viewerUseButtonAndRoundedMedia(context) {
     10_000,
     'the viewer arrows',
   )
+  await captureDpr2({ driver, width, height, name: `viewer-image-${String(width)}` })
   const nextDisabled = await driver.evaluate(
     `document.querySelector('[aria-label="Next"]').disabled`,
   )
@@ -128,6 +129,8 @@ async function viewerUseButtonAndRoundedMedia(context) {
   await gotoTab(driver, 'Video')
   await setView(driver, 'Grid')
   await openFirstTile(driver, 'Open video details')
+  await driver.waitFor(`window.__e2e.exists('[role="dialog"] video')`, 20_000, 'the viewer video')
+  await captureDpr2({ driver, width, height, name: `viewer-video-${String(width)}` })
   const videoButtons = await toolbarButtons(driver)
   const videoUseButtons = videoButtons.filter((label) => {
     return label !== 'Tools'

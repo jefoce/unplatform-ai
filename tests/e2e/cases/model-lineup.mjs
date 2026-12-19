@@ -1,4 +1,4 @@
-import { gotoTab, openApp, setView } from '../lib/dom.mjs'
+import { captureDpr2, gotoTab, openApp, setView } from '../lib/dom.mjs'
 import { seedImage, seedVideo } from '../lib/server.mjs'
 
 const WAIT_MS = 30_000
@@ -79,22 +79,34 @@ async function assertPickerIds(driver, present, absent) {
 }
 
 async function pickerImage(context) {
-  const { driver } = context
+  const { driver, width, height } = context
 
   await openApp(context)
   await gotoTab(driver, 'Image')
   await openPicker(driver, IMAGE_CHIP)
   await assertPickerIds(driver, NEW_IMAGE_IDS, DEPRECATED_IMAGE_IDS)
+  await captureDpr2({
+    driver,
+    width,
+    height,
+    name: `model-picker-image-${String(width)}`,
+  })
   await closePicker(driver)
 }
 
 async function pickerVideo(context) {
-  const { driver } = context
+  const { driver, width, height } = context
 
   await openApp(context)
   await gotoTab(driver, 'Video')
   await openPicker(driver, VIDEO_CHIP)
   await assertPickerIds(driver, NEW_VIDEO_IDS, DEPRECATED_VIDEO_IDS)
+  await captureDpr2({
+    driver,
+    width,
+    height,
+    name: `model-picker-video-${String(width)}`,
+  })
   await closePicker(driver)
 }
 
