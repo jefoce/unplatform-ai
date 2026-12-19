@@ -262,7 +262,7 @@ Rejected: side-effect imports and dynamic imports scattered through server modul
 
 ## 2026-10-25 - Services layer
 
-Decision: `src/server/services` orchestrates adapters, repos, media and sync for routes and jobs. It holds `credits`, `model-catalog`, `remote-inputs`, `upload-probe`, `uploads` and `connection-test`.
+Decision: `src/server/services` orchestrates adapters, repos, media and sync for routes and jobs. It holds `credits`, `connection-test`, `create-generation`, `estimate-generation`, `image-create`, `image-actions`, `endpoint-overview`, `endpoint-save`, `endpoint-tokens` and `history-facets`. Catalog, upload, remote and health helpers live in `src/server/catalog`, `src/server/uploads`, `src/server/remote` and `src/server/health`.
 
 Why: routes stay thin, jobs keep one dependency direction, and provider and storage adapters never import services.
 

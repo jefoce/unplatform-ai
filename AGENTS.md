@@ -251,7 +251,7 @@ Rules the user keeps retesting. Each line names the owner that enforces it.
 - `'use client'` only in files that use state, effects, browser APIs or event handlers.
 - Props type is `interface <Component>Props`. Export it only when another file uses it.
 - zustand: always subscribe with a selector, `useStore((state) => state.x)`. Never `useStore()` for the whole store.
-- Server data goes through SWR with keys from `src/lib/swr-keys.ts`. No `fetch` inside `useEffect` for data SWR can own.
+- Server data goes through SWR with keys from `src/lib/api/swr-keys.ts`. No `fetch` inside `useEffect` for data SWR can own.
 - Browser storage only through `src/lib/local-store.ts` (try/catch plus zod). Never `localStorage` directly. zustand `persist` is the one allowed exception, and only with a zod `merge` that keeps the current state on parse failure.
 - Toasts (`sonner`) only in `src/features` and `src/lib/notify.ts`. `src/core` and `src/server` never show UI.
 - Icon-only buttons have `aria-label`. Decorative lucide icons have `aria-hidden`.
@@ -386,10 +386,11 @@ const deletion = useAsyncAction(async () => {
 
 ## Quick map
 
+- Folder and naming convention: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) (`2. Code map`)
 - Routes: `src/app/api`
 - Jobs: `src/server/jobs` (pipeline modules `submit-queue`, `run-submit`, `submit-media`, `submit-record`, `poller`, `download-queue`, `reconcile`, `image-submit-queue`, `image-run`, `image-calls`, `image-reconcile`, `image-outputs`, `image-record`, `tool-queue`, `tool-run-local`, `tool-run-remote`, `tool-reconcile`, `tool-new-item`; helpers sit beside them)
 - Repos: `src/server/repos`
-- Media: `src/server/media` (`ffmpeg`, `image-data-url`, `image-encode`, `to-data-url`, `preview`, `thumbs`, `compat`), `src/server/services` (`remote-cap`)
+- Media: `src/server/media` (`ffmpeg`, `image-data-url`, `image-encode`, `image-files`, `to-data-url`, `preview`, `thumbs`, `compat`), `src/server/remote/remote-cap.ts`
 - Presets: `src/core/presets` (one file per model, `index.ts` holds the list)
 - History: `src/features/history` (`record-view` helpers, `record-actions`, `selection-store`, `view-store`)
 - Validation: `src/core/validation/video.ts`, `src/core/validation/image.ts`
