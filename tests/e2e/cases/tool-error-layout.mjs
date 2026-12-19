@@ -18,6 +18,7 @@ const VIDEO = await fs.readFile(new URL('../../fixtures/media/sample.mp4', impor
 const RAW_TOOL_ERROR = 'upai:job_failed: 12: Value not in list'
 const READABLE_TOOL_ERROR =
   'ComfyUI rejected the workflow: SeedVR2VideoUpscaler (node 12) got invalid settings. Update the workflow in ComfyUI.'
+const PROOF_PHASE = process.argv.includes('--proof-after') ? 'after' : 'before'
 
 function assert(condition, message) {
   if (!condition) {
@@ -347,6 +348,90 @@ async function barCase(context) {
       label: 'bar tool Details',
       boundarySelector: '[data-image-prompt-bar]',
     })
+    await captureDpr2(context, driver, `error-header-wrap-${PROOF_PHASE}`)
+    await captureDpr2(context, driver, `error-details-position-${PROOF_PHASE}`)
+
+    const overlay = await driver.evaluate(`(() => {
+      const reason = [...document.querySelectorAll('[data-align].glass-warning')].find((node) => {
+        return node.innerText.includes(${JSON.stringify(READABLE_TOOL_ERROR)})
+      })
+      const row = reason?.querySelector('[data-error-indicator-row]')
+      const message = row?.querySelector('p')
+      const pre = [...document.querySelectorAll('pre')].find((node) => {
+        return node.textContent.trim() === ${JSON.stringify(RAW_TOOL_ERROR)}
+      })
+      const details = pre?.closest('[data-align]')
+      const indicator = document.querySelector('[data-image-controls] [data-error-indicator]')
+      const rectOf = (node) => {
+        if (node === null || node === undefined) return null
+        const rect = node.getBoundingClientRect()
+        return {
+          left: rect.left,
+          top: rect.top,
+          right: rect.right,
+          bottom: rect.bottom,
+          width: rect.width,
+          height: rect.height,
+        }
+      }
+      return {
+        reason: rectOf(reason),
+        row: rectOf(row),
+        message: rectOf(message),
+        details: rectOf(details),
+        indicator: rectOf(indicator),
+        text: message?.textContent?.trim() ?? '',
+        scrollWidth: message?.scrollWidth ?? 0,
+        clientWidth: message?.clientWidth ?? 0,
+        scrollHeight: message?.scrollHeight ?? 0,
+        clientHeight: message?.clientHeight ?? 0,
+        isScrollable: pre === null || pre === undefined ? false : getComputedStyle(pre).overflowY === 'auto',
+        viewport: { width: window.innerWidth, height: window.innerHeight },
+      }
+    })()`)
+
+    assert(overlay.reason !== null, 'The bar reason popover is not open')
+    assert(overlay.details !== null, 'The bar Details popover is not open')
+    assert(overlay.indicator !== null, 'The bar error indicator has no rect')
+    assert(overlay.row !== null && overlay.message !== null, 'The bar reason row has no rect')
+    assert(
+      overlay.text === READABLE_TOOL_ERROR,
+      `The bar reason text was ${JSON.stringify(overlay.text)}`,
+    )
+    assert(
+      overlay.scrollWidth <= overlay.clientWidth + 0.5,
+      `The bar reason text overflows horizontally ${JSON.stringify(overlay)}`,
+    )
+    assert(
+      overlay.scrollHeight <= overlay.clientHeight + 0.5,
+      `The bar reason text is vertically clipped ${JSON.stringify(overlay)}`,
+    )
+    assert(
+      overlay.reason.left >= -0.5 &&
+        overlay.reason.top >= -0.5 &&
+        overlay.reason.right <= overlay.viewport.width + 0.5 &&
+        overlay.reason.bottom <= overlay.viewport.height + 0.5,
+      `The bar reason popover leaves the viewport ${JSON.stringify(overlay)}`,
+    )
+    assert(
+      overlay.details.left >= -0.5 &&
+        overlay.details.top >= -0.5 &&
+        overlay.details.right <= overlay.viewport.width + 0.5 &&
+        overlay.details.bottom <= overlay.viewport.height + 0.5,
+      `The bar Details popover leaves the viewport ${JSON.stringify(overlay)}`,
+    )
+    assert(
+      !intersects(overlay.details, overlay.row) && !intersects(overlay.details, overlay.message),
+      `The bar Details popover covers the error message ${JSON.stringify(overlay)}`,
+    )
+    assert(
+      !intersects(overlay.details, overlay.indicator),
+      `The bar Details popover covers the error indicator ${JSON.stringify(overlay)}`,
+    )
+    assert(
+      overlay.isScrollable,
+      `The bar Details raw error is not scrollable ${JSON.stringify(overlay)}`,
+    )
     await captureDpr2(context, driver, 'r51-error-tool-bar')
   } finally {
     await setMockToolError(server, null).catch(() => null)

@@ -324,6 +324,58 @@ describe('validateInput frames', () => {
     expect(result.errors).toContain('Start frame is missing. Relink or remove it.')
   })
 
+  it('rejects a missing frame upload on every tab', () => {
+    for (const tab of ['frames', 'references'] as const) {
+      const result = validateInput({
+        input: input({ tab, prompt: '', frames: { start: 'start', end: null } }),
+        uploads: uploadsOf(upload('start', 'image', { missing: true })),
+        preset,
+      })
+
+      expect(result.ok).toBe(false)
+      expect(result.errors).toContain('Start frame is missing. Relink or remove it.')
+    }
+  })
+
+  it('rejects a missing end frame upload on every tab', () => {
+    for (const tab of ['frames', 'references'] as const) {
+      const result = validateInput({
+        input: input({ tab, prompt: '', frames: { start: 'start', end: 'end' } }),
+        uploads: uploadsOf(upload('start', 'image'), upload('end', 'image', { missing: true })),
+        preset,
+      })
+
+      expect(result.ok).toBe(false)
+      expect(result.errors).toContain('End frame is missing. Relink or remove it.')
+    }
+  })
+
+  it('keeps start frame before end frame for missing uploads', () => {
+    const result = validateInput({
+      input: input({ tab: 'references', prompt: '', frames: { start: 'start', end: 'end' } }),
+      uploads: uploadsOf(
+        upload('start', 'image', { missing: true }),
+        upload('end', 'image', { missing: true }),
+      ),
+      preset,
+    })
+
+    expect(result.errors.indexOf('Start frame is missing. Relink or remove it.')).toBeLessThan(
+      result.errors.indexOf('End frame is missing. Relink or remove it.'),
+    )
+  })
+
+  it('rejects a missing frame upload in settings validation', () => {
+    const result = validateSettings({
+      input: input({ tab: 'references', frames: { start: 'start', end: null } }),
+      uploads: uploadsOf(upload('start', 'image', { missing: true })),
+      preset,
+    })
+
+    expect(result.ok).toBe(false)
+    expect(result.errors).toContain('Start frame is missing. Relink or remove it.')
+  })
+
   it('allows slot tokens in frames mode as plain text', () => {
     const result = validateInput({
       input: input({ tab: 'frames', prompt: '@Image 1', frames: { start: 'start', end: null } }),

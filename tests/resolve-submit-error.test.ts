@@ -118,6 +118,42 @@ describe('resolveSubmitError shared video and image state', () => {
     expect(imageError).toBe(videoError)
   })
 
+  it('resolves a missing frame upload on the references tab after missing references', () => {
+    const frameOnly = validateInputDetails({
+      input: input({
+        prompt: 'A cat',
+        tab: 'references',
+        frames: { start: 'start', end: null },
+      }),
+      uploads: uploadsOf(upload('start', 'image', { missing: true })),
+      preset: videoPreset,
+    })
+
+    expect(frameOnly.validation.ok).toBe(false)
+    expect(frameOnly.validation.errors).toContain('Start frame is missing. Relink or remove it.')
+    expect(resolveSubmitError({ ...fields(), ...frameOnly.reasons })).toBe(
+      'Start frame is missing. Relink or remove it.',
+    )
+
+    const both = validateInputDetails({
+      input: input({
+        prompt: 'A cat',
+        tab: 'references',
+        references: ['gone'],
+        frames: { start: 'start', end: null },
+      }),
+      uploads: uploadsOf(
+        upload('start', 'image', { missing: true }),
+        upload('gone', 'image', { missing: true }),
+      ),
+      preset: videoPreset,
+    })
+
+    expect(resolveSubmitError({ ...fields(), ...both.reasons })).toBe(
+      'Reference 1 is missing. Relink or remove it.',
+    )
+  })
+
   it('resolves the same prompt reason for video and image without a missing reference', () => {
     const video = validateInputDetails({
       input: input({ prompt: '' }),

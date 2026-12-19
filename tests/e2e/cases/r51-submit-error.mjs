@@ -19,11 +19,31 @@ const COMPLETE_MS = 60_000
 const WIDTH_TOLERANCE_PX = 1
 const ERROR_TEXT = 'Reference 1 is missing. Relink or remove it.'
 const FRAME_ERROR_TEXT = 'Start frame is missing. Relink or remove it.'
+const PROOF_PHASE = process.argv.includes('--proof-after') ? 'after' : 'before'
 
 function assert(condition, message) {
   if (!condition) {
     throw new Error(message)
   }
+}
+
+function intersects(a, b) {
+  return (
+    a.left < b.right - 0.5 &&
+    a.right > b.left + 0.5 &&
+    a.top < b.bottom - 0.5 &&
+    a.bottom > b.top + 0.5
+  )
+}
+
+function assertInsideViewport(rect, viewport, label) {
+  assert(
+    rect.left >= -0.5 &&
+      rect.top >= -0.5 &&
+      rect.right <= viewport.width + 0.5 &&
+      rect.bottom <= viewport.height + 0.5,
+    `${label}: content leaves the viewport ${JSON.stringify({ rect, viewport })}`,
+  )
 }
 
 async function waitGenerateSettled(driver, scopeSelector) {
@@ -90,6 +110,70 @@ async function captureDpr2(context, driver, name) {
   const shot = await driver.captureScreenshot(`${name}-${String(context.width)}`)
   console.log(`# proof ${shot}`)
   await driver.setViewport(context.width, context.height, 1)
+}
+
+async function captureProof(context, driver, name) {
+  await captureDpr2(context, driver, `${name}-${PROOF_PHASE}`)
+}
+
+async function reasonPopoverMetrics(driver, params) {
+  const { text, generateSelector } = params
+
+  return driver.evaluate(`(() => {
+    const popover = [...document.querySelectorAll('[data-align].glass-warning')].find((node) => {
+      return node.innerText.includes(${JSON.stringify(text)})
+    })
+    const row = popover?.querySelector('[data-error-indicator-row]')
+    const message = row?.querySelector('p')
+    const generate = document.querySelector(${JSON.stringify(generateSelector)})
+    const rectOf = (node) => {
+      if (node === null || node === undefined) return null
+      const rect = node.getBoundingClientRect()
+      return {
+        left: rect.left,
+        top: rect.top,
+        right: rect.right,
+        bottom: rect.bottom,
+        width: rect.width,
+        height: rect.height,
+      }
+    }
+    return {
+      popover: rectOf(popover),
+      row: rectOf(row),
+      message: rectOf(message),
+      generate: rectOf(generate),
+      text: message?.textContent?.trim() ?? '',
+      scrollWidth: message?.scrollWidth ?? 0,
+      clientWidth: message?.clientWidth ?? 0,
+      scrollHeight: message?.scrollHeight ?? 0,
+      clientHeight: message?.clientHeight ?? 0,
+      viewport: { width: window.innerWidth, height: window.innerHeight },
+    }
+  })()`)
+}
+
+async function generateButtonMetrics(driver, scopeSelector) {
+  return driver.evaluate(`(() => {
+    const scope = document.querySelector(${JSON.stringify(scopeSelector)})
+    const button = [...(scope?.querySelectorAll('[data-landmark="generate-action"] button') ?? [])].find(
+      (node) => {
+        return node.getClientRects().length > 0 && node.closest('[inert]') === null
+      },
+    )
+    if (button === undefined) return null
+    const described = (button.getAttribute('aria-describedby') ?? '')
+      .split(/\\s+/)
+      .filter((id) => id !== '')
+      .map((id) => document.getElementById(id)?.textContent ?? '')
+      .join(' ')
+    return {
+      disabled: button.disabled === true,
+      className: button.className,
+      described,
+      text: button.innerText.trim(),
+    }
+  })()`)
 }
 
 async function waitBrokenTileFit(driver, scopeSelector, label) {
@@ -319,6 +403,33 @@ async function missingReferenceCase(context) {
       WAIT_MS,
       'the missing reference reason',
     )
+    await captureProof(context, driver, 'error-reason-image')
+
+    const reasonLayout = await reasonPopoverMetrics(driver, {
+      text: ERROR_TEXT,
+      generateSelector: '[data-image-prompt-bar] [data-landmark="generate-action"] button',
+    })
+
+    assert(reasonLayout.popover !== null, 'The image reason popover is not open')
+    assert(reasonLayout.generate !== null, 'The image Generate button has no rect')
+    assertInsideViewport(reasonLayout.popover, reasonLayout.viewport, 'image reason popover')
+    assert(
+      !intersects(reasonLayout.popover, reasonLayout.generate),
+      `The image reason popover overlaps Generate ${JSON.stringify(reasonLayout)}`,
+    )
+    assert(
+      reasonLayout.popover.bottom <= reasonLayout.generate.top + 0.5,
+      `The image reason popover is not above Generate ${JSON.stringify(reasonLayout)}`,
+    )
+    assert(
+      reasonLayout.text === ERROR_TEXT,
+      `The image reason text was ${JSON.stringify(reasonLayout.text)}`,
+    )
+    assert(
+      reasonLayout.scrollWidth <= reasonLayout.clientWidth + 0.5 &&
+        reasonLayout.scrollHeight <= reasonLayout.clientHeight + 0.5,
+      `The image reason text is clipped ${JSON.stringify(reasonLayout)}`,
+    )
 
     const before = await server.api(`/api/images?q=${encodeURIComponent(prompt)}`)
 
@@ -480,6 +591,7 @@ async function missingVideoTilesCase(context) {
       WAIT_MS,
       'the reloaded generator panel',
     )
+    await setPrompt(driver, 'e2e missing video tiles')
 
     const hasReferences = await driver.evaluate(`window.__e2e.exists('[data-references-box]')`)
 
@@ -559,6 +671,38 @@ async function missingVideoTilesCase(context) {
       WAIT_MS,
       'the removed video reference',
     )
+    await waitGenerateSettled(driver, '[data-generate-footer]')
+    await driver.click('[data-prompt-card] [data-prompt-error] [data-error-indicator]')
+    await driver.waitFor(
+      `document.body.innerText.includes(${JSON.stringify(FRAME_ERROR_TEXT)})`,
+      WAIT_MS,
+      'the missing start frame reason on the references tab',
+    )
+    await captureProof(context, driver, 'blocked-generate-missing-frame')
+
+    const referencesBlocked = await generateButtonMetrics(driver, '[data-generate-footer]')
+
+    assert(referencesBlocked !== null, 'The video Generate button has no metrics')
+    assert(
+      referencesBlocked.disabled,
+      `The references tab Generate is enabled with a missing start frame ${JSON.stringify(referencesBlocked)}`,
+    )
+    assert(
+      referencesBlocked.className.includes('bg-accent-disabled') &&
+        referencesBlocked.className.includes('text-accent-disabled-fg') &&
+        !referencesBlocked.className.includes('accent-surface'),
+      `The references tab Generate is not dimmed ${JSON.stringify(referencesBlocked)}`,
+    )
+    assert(
+      referencesBlocked.described.includes(FRAME_ERROR_TEXT),
+      `The references tab Generate has no frame error description ${JSON.stringify(referencesBlocked)}`,
+    )
+    await driver.click('[data-prompt-card] [data-prompt-error] [data-error-indicator]')
+    await driver.waitFor(
+      `document.querySelector('[data-prompt-card] [data-prompt-error] [data-error-indicator]')?.getAttribute('aria-expanded') !== 'true'`,
+      WAIT_MS,
+      'the missing start frame reason popover to close',
+    )
     await driver.clickText('Frames')
     await driver.waitFor(
       `(() => {
@@ -589,6 +733,15 @@ async function missingVideoTilesCase(context) {
       label: 'video panel frames tab',
     })
     await waitGenerateSettled(driver, '[data-generate-footer]')
+    const framesBlocked = await generateButtonMetrics(driver, '[data-generate-footer]')
+
+    assert(framesBlocked !== null, 'The frames tab Generate button has no metrics')
+    assert(
+      framesBlocked.disabled &&
+        framesBlocked.className.includes('bg-accent-disabled') &&
+        framesBlocked.described.includes(FRAME_ERROR_TEXT),
+      `The frames tab Generate is not blocked by the missing frame ${JSON.stringify(framesBlocked)}`,
+    )
     const widthWithFrameError = await generateWidth(driver, '[data-generate-footer]')
     assert(
       Math.abs(widthWithFrameError - widthWithoutError) <= WIDTH_TOLERANCE_PX,
