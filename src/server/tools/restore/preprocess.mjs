@@ -7,6 +7,14 @@
  */
 import * as ort from 'onnxruntime-node'
 
+import {
+  decodeStride,
+  DETECT_STRIDES,
+  floatData,
+  nonMaximum,
+  strideTensor,
+} from './face-decode.mjs'
+
 /**
  * @typedef {object} RestoreRequest
  * @property {number} [id]
@@ -20,18 +28,6 @@ import * as ort from 'onnxruntime-node'
  * @property {number} [size]
  * @property {number} [multipleOf]
  */
-
-/**
- * @param {import('onnxruntime-node').Tensor} output
- * @returns {Float32Array}
- */
-function floatData(output) {
-  if (!(output.data instanceof Float32Array)) {
-    throw new Error('Model returned no float tensor')
-  }
-
-  return output.data
-}
 
 /**
  * @param {import('onnxruntime-node').Tensor} output
@@ -112,84 +108,130 @@ function yunetChw(pixels, width, height) {
 }
 
 /**
+ * @param {RestoreRequest} request
+ * @param {string} tool
+ * @returns {{ size: number, pixels: Uint8Array | Float32Array, divider: number, signed: boolean, mean: number, scale: number }}
+ */
+function cropInputs(request, tool) {
+  const isFloatInput = request.dtype === 'f32'
+  const pixels = isFloatInput ? new Float32Array(request.data) : new Uint8Array(request.data)
+  const signed = tool === 'gfpgan'
+
+  return {
+    size: request.size ?? 512,
+    pixels,
+    divider: isFloatInput ? 1 : 255,
+    signed,
+    mean: signed ? 0.5 : 0,
+    scale: signed ? 2 : 1,
+  }
+}
+
+/**
+ * @param {{ model: import('../onnx/worker-core.mjs').ModelSession, size: number, pixels: Uint8Array | Float32Array, mean: number, scale: number, divider: number }} params
+ * @returns {Promise<{ output: import('onnxruntime-node').Tensor, outputName: readonly string[] }>}
+ */
+async function runCropModel(params) {
+  const { model, size, pixels, mean, scale, divider } = params
+  const inputName = model.session.inputNames[0]
+  const outputName = model.session.outputNames[0]
+
+  if (inputName === undefined || outputName === undefined) {
+    throw new Error('Restore model has no input or output')
+  }
+
+  const tensor = new ort.Tensor('float32', toChw(pixels, size, size, mean, scale, divider), [
+    1,
+    3,
+    size,
+    size,
+  ])
+  const outputs = await model.session.run({ [inputName]: tensor })
+  const first = outputs[outputName]
+
+  if (!first) {
+    throw new Error('Restore model returned no output')
+  }
+
+  return { output: first, outputName: model.session.outputNames }
+}
+
+/**
+ * @param {{ id?: number, width: number, height: number, data: Float32Array, epUsed: string }} params
+ * @returns {import('../onnx/worker-core.mjs').WorkerReply}
+ */
+function planarAbResult(params) {
+  const { id, width, height, data, epUsed } = params
+  const plane = width * height
+  const out = new Float32Array(plane * 2)
+
+  for (let index = 0; index < plane; index += 1) {
+    for (let channel = 0; channel < 2; channel += 1) {
+      out[index * 2 + channel] = data[channel * plane + index] ?? 0
+    }
+  }
+
+  const buffer = /** @type {ArrayBuffer} */ (out.buffer)
+
+  return {
+    result: {
+      type: 'result',
+      id,
+      width,
+      height,
+      channels: 2,
+      dtype: 'f32',
+      data: buffer,
+      epUsed,
+    },
+    transfer: [buffer],
+  }
+}
+
+/**
  * @param {import('../onnx/worker-core.mjs').WorkerCore} core
  * @param {RestoreRequest} request
  * @param {string} tool
  * @returns {Promise<import('../onnx/worker-core.mjs').WorkerReply>}
  */
 async function runCrop(core, request, tool) {
-  const size = request.size ?? 512
-  const isFloatInput = request.dtype === 'f32'
-  const pixels = isFloatInput ? new Float32Array(request.data) : new Uint8Array(request.data)
-  const divider = isFloatInput ? 1 : 255
-  const signed = tool === 'gfpgan'
-  const mean = signed ? 0.5 : 0
-  const scale = signed ? 2 : 1
+  const inputs = cropInputs(request, tool)
 
   const { value, epUsed } = await core.run({
     modelPath: request.modelPath,
     models: [request.modelPath],
     execute: async (sessions) => {
       const [model] = sessions
-      const inputName = model?.session.inputNames[0]
-      const outputName = model?.session.outputNames[0]
 
-      if (!model || inputName === undefined || outputName === undefined) {
+      if (!model) {
         throw new Error('Restore model has no input or output')
       }
 
-      const tensor = new ort.Tensor('float32', toChw(pixels, size, size, mean, scale, divider), [
-        1,
-        3,
-        size,
-        size,
-      ])
-      const outputs = await model.session.run({ [inputName]: tensor })
-      const first = outputs[outputName]
-
-      if (!first) {
-        throw new Error('Restore model returned no output')
-      }
-
-      return { output: first, outputName: model.session.outputNames }
+      return runCropModel({
+        model,
+        size: inputs.size,
+        pixels: inputs.pixels,
+        mean: inputs.mean,
+        scale: inputs.scale,
+        divider: inputs.divider,
+      })
     },
   })
 
   const result =
-    /** @type {{ output: import('onnxruntime-node').Tensor, outputName: string[] }} */ (value)
+    /** @type {{ output: import('onnxruntime-node').Tensor, outputName: readonly string[] }} */ (
+      value
+    )
   const output = result.output
   const data = floatData(output)
   const { width, height } = spatialSize(output)
   const channels = output.dims.length === 4 ? Number(output.dims[1]) : 3
 
   if (channels === 2) {
-    const plane = width * height
-    const out = new Float32Array(plane * 2)
-
-    for (let index = 0; index < plane; index += 1) {
-      for (let channel = 0; channel < 2; channel += 1) {
-        out[index * 2 + channel] = data[channel * plane + index] ?? 0
-      }
-    }
-
-    const buffer = /** @type {ArrayBuffer} */ (out.buffer)
-
-    return {
-      result: {
-        type: 'result',
-        id: request.id,
-        width,
-        height,
-        channels: 2,
-        dtype: 'f32',
-        data: buffer,
-        epUsed,
-      },
-      transfer: [buffer],
-    }
+    return planarAbResult({ id: request.id, width, height, data, epUsed })
   }
 
-  const bytes = chwToBytes(data, width, height, signed)
+  const bytes = chwToBytes(data, width, height, inputs.signed)
   const buffer = /** @type {ArrayBuffer} */ (bytes.buffer)
 
   return {
@@ -205,136 +247,6 @@ async function runCrop(core, request, tool) {
     },
     transfer: [buffer],
   }
-}
-
-const DETECT_STRIDES = [8, 16, 32]
-const DETECT_THRESHOLD = 0.6
-
-/**
- * @param {Record<string, import('onnxruntime-node').Tensor>} outputs
- * @param {string[]} names
- * @param {string} prefix
- * @param {number} stride
- * @returns {import('onnxruntime-node').Tensor | null}
- */
-function strideTensor(outputs, names, prefix, stride) {
-  return pick(outputs, names, (name) => {
-    return name.startsWith(prefix) && name.endsWith(String(stride))
-  })
-}
-
-/**
- * YuNet decodes one stride of cls, obj, bbox and the 10 landmark values.
- * Box centers are cell offsets, sizes are exp() of the raw value, both in cells.
- * @param {{ cls: import('onnxruntime-node').Tensor, obj: import('onnxruntime-node').Tensor, bbox: import('onnxruntime-node').Tensor, kps: import('onnxruntime-node').Tensor }} tensors
- * @param {number} stride
- * @param {number} width
- * @param {number} height
- * @returns {number[][]}
- */
-function decodeStride(tensors, stride, width, height) {
-  const cls = floatData(tensors.cls)
-  const obj = floatData(tensors.obj)
-  const bbox = floatData(tensors.bbox)
-  const kps = floatData(tensors.kps)
-  const cols = Math.ceil(width / stride)
-  const rows = Math.ceil(height / stride)
-  const faces = []
-
-  for (let row = 0; row < rows; row += 1) {
-    for (let col = 0; col < cols; col += 1) {
-      const cell = row * cols + col
-      const score = (cls[cell] ?? 0) * (obj[cell] ?? 0)
-
-      if (score < DETECT_THRESHOLD) {
-        continue
-      }
-
-      const base = cell * 4
-      const centerX = (col + (bbox[base] ?? 0)) * stride
-      const centerY = (row + (bbox[base + 1] ?? 0)) * stride
-      const boxWidth = Math.exp(bbox[base + 2] ?? 0) * stride
-      const boxHeight = Math.exp(bbox[base + 3] ?? 0) * stride
-      const face = [
-        centerX - boxWidth / 2,
-        centerY - boxHeight / 2,
-        centerX + boxWidth / 2,
-        centerY + boxHeight / 2,
-        score,
-      ]
-
-      for (let point = 0; point < 5; point += 1) {
-        const x = kps[cell * 10 + point * 2] ?? 0
-        const y = kps[cell * 10 + point * 2 + 1] ?? 0
-
-        face.push((col + x) * stride, (row + y) * stride)
-      }
-
-      faces.push(face)
-    }
-  }
-
-  return faces
-}
-
-/**
- * @param {number[][]} faces
- * @returns {number[][]}
- */
-function nonMaximum(faces) {
-  const sorted = [...faces].sort((a, b) => {
-    return (b[4] ?? 0) - (a[4] ?? 0)
-  })
-  /** @type {number[][]} */
-  const kept = []
-
-  for (const face of sorted) {
-    const overlaps = kept.some((other) => {
-      return intersectionOverUnion(face, other) > 0.3
-    })
-
-    if (!overlaps) {
-      kept.push(face)
-    }
-  }
-
-  return kept
-}
-
-/**
- * @param {number[]} a
- * @param {number[]} b
- * @returns {number}
- */
-function intersectionOverUnion(a, b) {
-  const left = Math.max(a[0] ?? 0, b[0] ?? 0)
-  const top = Math.max(a[1] ?? 0, b[1] ?? 0)
-  const right = Math.min(a[2] ?? 0, b[2] ?? 0)
-  const bottom = Math.min(a[3] ?? 0, b[3] ?? 0)
-  const width = Math.max(0, right - left)
-  const height = Math.max(0, bottom - top)
-  const intersection = width * height
-  const areaA = Math.max(0, (a[2] ?? 0) - (a[0] ?? 0)) * Math.max(0, (a[3] ?? 0) - (a[1] ?? 0))
-  const areaB = Math.max(0, (b[2] ?? 0) - (b[0] ?? 0)) * Math.max(0, (b[3] ?? 0) - (b[1] ?? 0))
-  const union = areaA + areaB - intersection
-
-  return union > 0 ? intersection / union : 0
-}
-
-/**
- * @param {Record<string, import('onnxruntime-node').Tensor>} outputs
- * @param {string[]} names
- * @param {(name: string) => boolean} match
- * @returns {import('onnxruntime-node').Tensor | null}
- */
-function pick(outputs, names, match) {
-  for (const name of names) {
-    if (match(name) && outputs[name]) {
-      return outputs[name]
-    }
-  }
-
-  return null
 }
 
 /**

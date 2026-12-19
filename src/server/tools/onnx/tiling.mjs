@@ -180,6 +180,26 @@ export function cropBuffer(source, rect) {
   return { width: rect.width, height: rect.height, channels, data }
 }
 /**
+ * @param {{ tile: WeightedTile, width: number, height: number }} params
+ * @returns {void}
+ */
+function assertTileInside(params) {
+  const { tile, width, height } = params
+  const { dest, buffer } = tile
+
+  if (
+    dest.x < 0 ||
+    dest.y < 0 ||
+    dest.x + dest.width > width ||
+    dest.y + dest.height > height ||
+    buffer.width !== dest.width ||
+    buffer.height !== dest.height
+  ) {
+    throw new RangeError('Tile falls outside the output image')
+  }
+}
+
+/**
  * Full-output accumulators for a weighted tile blend. Add each tile as it
  * finishes so the upscale does not keep every tile buffer alive at once.
  * @param {{ width: number, height: number, channels: 3 | 4 }} params
@@ -196,16 +216,7 @@ export function createBlendAccumulator(params) {
   function add(tile) {
     const { dest, buffer, weightsX, weightsY } = tile
 
-    if (
-      dest.x < 0 ||
-      dest.y < 0 ||
-      dest.x + dest.width > width ||
-      dest.y + dest.height > height ||
-      buffer.width !== dest.width ||
-      buffer.height !== dest.height
-    ) {
-      throw new RangeError('Tile falls outside the output image')
-    }
+    assertTileInside({ tile, width, height })
 
     for (let y = 0; y < dest.height; y += 1) {
       const weightY = weightsY[y] ?? 0

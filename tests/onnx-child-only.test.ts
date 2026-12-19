@@ -16,6 +16,7 @@ const PARENT_SHARED = new Set([
   'onnx/priority-mode.mjs',
   'onnx/tiling.mjs',
   'onnx/upscale-pixels.mjs',
+  'restore/color-denoise.mjs',
   'restore/color-lab.mjs',
   'restore/face-detect-layout.mjs',
   'restore/face-geometry.mjs',

@@ -87,21 +87,35 @@ export function createOnnxSessionServer(params) {
   }
 
   /**
-   * Opens the sessions for this role, or reuses the cached set.
+   * @param {{ frameCount: number }} [job]
+   * @returns {'video' | 'image'}
+   */
+  function jobKey(job) {
+    return job && job.frameCount > 1 ? 'video' : 'image'
+  }
+
+  /**
+   * @param {string} key
+   * @param {boolean} forceCpu
+   * @returns {ModelSession[] | null}
+   */
+  function cachedSessions(key, forceCpu) {
+    const epUsed = sessions?.[0]?.epUsed
+
+    if (!sessions || key !== sessionKey || (forceCpu && epUsed !== 'cpu')) {
+      return null
+    }
+
+    return sessions
+  }
+
+  /**
    * @param {string[]} models
-   * @param {boolean} [forceCpu]
+   * @param {boolean} forceCpu
    * @param {{ frameCount: number }} [job]
    * @returns {Promise<ModelSession[]>}
    */
-  async function open(models, forceCpu = false, job) {
-    const jobKey = job && job.frameCount > 1 ? 'video' : 'image'
-    const key = `${models.join('\n')}\n${jobKey}`
-    const epUsed = sessions?.[0]?.epUsed
-
-    if (sessions && key === sessionKey && (!forceCpu || epUsed === 'cpu')) return sessions
-
-    await release()
-
+  async function openAll(models, forceCpu, job) {
     /** @type {ModelSession[]} */
     const opened = []
 
@@ -121,6 +135,28 @@ export function createOnnxSessionServer(params) {
 
       throw error
     }
+
+    return opened
+  }
+
+  /**
+   * Opens the sessions for this role, or reuses the cached set.
+   * @param {string[]} models
+   * @param {boolean} [forceCpu]
+   * @param {{ frameCount: number }} [job]
+   * @returns {Promise<ModelSession[]>}
+   */
+  async function open(models, forceCpu = false, job) {
+    const key = `${models.join('\n')}\n${jobKey(job)}`
+    const cached = cachedSessions(key, forceCpu)
+
+    if (cached) {
+      return cached
+    }
+
+    await release()
+
+    const opened = await openAll(models, forceCpu, job)
 
     sessions = opened
     sessionKey = key

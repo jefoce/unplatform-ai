@@ -43,6 +43,42 @@ function circularOffsets(radius) {
 }
 
 /**
+ * @param {Uint8Array} mask
+ * @param {number} width
+ * @param {number} height
+ * @param {number} sampleX
+ * @param {number} sampleY
+ * @returns {number}
+ */
+function maskSample(mask, width, height, sampleX, sampleY) {
+  const isOutside = sampleX < 0 || sampleY < 0 || sampleX >= width || sampleY >= height
+
+  return isOutside ? 0 : (mask[sampleY * width + sampleX] ?? 0)
+}
+
+/**
+ * @param {Uint8Array} mask
+ * @param {number} width
+ * @param {number} height
+ * @param {number} x
+ * @param {number} y
+ * @param {{ dx: number, dy: number }[]} offsets
+ * @param {boolean} isGrow
+ * @returns {number}
+ */
+function morphCell(mask, width, height, x, y, offsets, isGrow) {
+  let best = isGrow ? 0 : 255
+
+  for (const offset of offsets) {
+    const value = maskSample(mask, width, height, x + offset.dx, y + offset.dy)
+
+    best = isGrow ? Math.max(best, value) : Math.min(best, value)
+  }
+
+  return best
+}
+
+/**
  * @param {object} params
  * @param {Uint8Array} params.mask
  * @param {number} params.width
@@ -65,18 +101,7 @@ function morph(params) {
 
   for (let y = 0; y < height; y += 1) {
     for (let x = 0; x < width; x += 1) {
-      let best = isGrow ? 0 : 255
-
-      for (const offset of offsets) {
-        const sampleX = x + offset.dx
-        const sampleY = y + offset.dy
-        const isOutside = sampleX < 0 || sampleY < 0 || sampleX >= width || sampleY >= height
-        const value = isOutside ? 0 : (mask[sampleY * width + sampleX] ?? 0)
-
-        best = isGrow ? Math.max(best, value) : Math.min(best, value)
-      }
-
-      output[y * width + x] = best
+      output[y * width + x] = morphCell(mask, width, height, x, y, offsets, isGrow)
     }
   }
 

@@ -11,13 +11,15 @@ import sharp from 'sharp'
 
 import { rgbBuffer } from '../../src/server/tools/onnx/image-bytes.mjs'
 import {
-  chromaPercentile,
   colorizeFromAb,
   colorizeRgba,
-  haloRatio,
   rgbaToLab,
-  stripeRatio,
 } from '../../src/server/tools/restore/color-lab.mjs'
+import {
+  chromaPercentile,
+  haloRatio,
+  stripeRatio,
+} from '../../src/server/tools/restore/color-metrics.mjs'
 import { handle } from '../../src/server/tools/restore/preprocess.mjs'
 
 const MODEL_SIDE = 512

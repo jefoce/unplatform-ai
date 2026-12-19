@@ -282,6 +282,40 @@ async function inferMaskBatch(model, message) {
 }
 
 /**
+ * @param {MaskBatchRequest} message
+ * @param {MaskResult[]} masks
+ * @returns {Promise<ArrayBuffer[] | null>}
+ */
+async function compositeFrames(message, masks) {
+  const { composite, originals } = message
+
+  if (!composite || !originals) {
+    return null
+  }
+
+  const frames = []
+
+  for (const [index, mask] of masks.entries()) {
+    const original = originals[index]
+
+    if (!original) {
+      throw new Error('The matting batch returned a mask for an unknown frame')
+    }
+
+    frames.push(
+      await greenFrameBytes({
+        original,
+        mask: { width: mask.width, height: mask.height, data: mask.data },
+        content: message.contents?.[index] ?? null,
+        ...composite,
+      }),
+    )
+  }
+
+  return frames
+}
+
+/**
  * @param {import('../onnx/worker-core.mjs').WorkerCore} core
  * @param {MaskBatchRequest} message
  * @returns {Promise<import('../onnx/worker-core.mjs').WorkerReply>}
@@ -310,27 +344,9 @@ async function runMaskBatch(core, message) {
       },
     })
     const masks = /** @type {MaskResult[]} */ (value)
+    const frames = await compositeFrames(message, masks)
 
-    if (message.composite && message.originals) {
-      const frames = []
-
-      for (const [index, mask] of masks.entries()) {
-        const original = message.originals[index]
-
-        if (!original) {
-          throw new Error('The matting batch returned a mask for an unknown frame')
-        }
-
-        frames.push(
-          await greenFrameBytes({
-            original,
-            mask: { width: mask.width, height: mask.height, data: mask.data },
-            content: message.contents?.[index] ?? null,
-            ...message.composite,
-          }),
-        )
-      }
-
+    if (frames) {
       return {
         result: { type: 'maskBatch', id: message.id, frames, epUsed },
         transfer: frames,

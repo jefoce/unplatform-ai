@@ -87,6 +87,39 @@ function sampleNearest(source, fromWidth, fromHeight, toWidth, toHeight) {
 }
 
 /**
+ * @param {Float32Array} data
+ * @param {Float32Array} guideLow
+ * @param {number} width
+ * @param {number} height
+ * @param {number} baseX
+ * @param {number} baseY
+ * @param {number} guideValue
+ * @returns {number}
+ */
+function guidedDepthValue(data, guideLow, width, height, baseX, baseY, guideValue) {
+  let accum = 0
+  let total = 0
+
+  for (let dy = -GUIDE_RADIUS; dy <= GUIDE_RADIUS; dy += 1) {
+    const sourceY = clamp(baseY + dy, 0, height - 1)
+
+    for (let dx = -GUIDE_RADIUS; dx <= GUIDE_RADIUS; dx += 1) {
+      const sourceX = clamp(baseX + dx, 0, width - 1)
+      const sourceIndex = sourceY * width + sourceX
+      const diff = Math.abs(guideValue - (guideLow[sourceIndex] ?? 0))
+      const weight =
+        (SPATIAL_WEIGHTS[(dy + GUIDE_RADIUS) * SPATIAL_SIDE + (dx + GUIDE_RADIUS)] ?? 0) *
+        (RANGE_WEIGHTS[Math.round(diff)] ?? 0)
+
+      accum += weight * (data[sourceIndex] ?? 0)
+      total += weight
+    }
+  }
+
+  return total > 0 ? accum / total : (data[baseY * width + baseX] ?? 0)
+}
+
+/**
  * @param {{ depth: { data: Float32Array, width: number, height: number }, guide: Uint8Array, outWidth: number, outHeight: number }} params
  * @returns {Float32Array}
  */
@@ -106,26 +139,16 @@ export function upsampleDepth(params) {
       const centerX = clamp((x + 0.5) * scaleX - 0.5, 0, width - 1)
       const baseX = Math.round(centerX)
       const guideValue = guide[y * outWidth + x] ?? 0
-      let accum = 0
-      let total = 0
 
-      for (let dy = -GUIDE_RADIUS; dy <= GUIDE_RADIUS; dy += 1) {
-        const sourceY = clamp(baseY + dy, 0, height - 1)
-
-        for (let dx = -GUIDE_RADIUS; dx <= GUIDE_RADIUS; dx += 1) {
-          const sourceX = clamp(baseX + dx, 0, width - 1)
-          const sourceIndex = sourceY * width + sourceX
-          const diff = Math.abs(guideValue - (guideLow[sourceIndex] ?? 0))
-          const weight =
-            (SPATIAL_WEIGHTS[(dy + GUIDE_RADIUS) * SPATIAL_SIDE + (dx + GUIDE_RADIUS)] ?? 0) *
-            (RANGE_WEIGHTS[Math.round(diff)] ?? 0)
-
-          accum += weight * (data[sourceIndex] ?? 0)
-          total += weight
-        }
-      }
-
-      out[y * outWidth + x] = total > 0 ? accum / total : (data[baseY * width + baseX] ?? 0)
+      out[y * outWidth + x] = guidedDepthValue(
+        data,
+        guideLow,
+        width,
+        height,
+        baseX,
+        baseY,
+        guideValue,
+      )
     }
   }
 
