@@ -15,7 +15,6 @@
   "generations/batch/route.ts",
   "generations/estimate/route.ts",
   "generations/export-batch/route.ts",
-  "generations/route.ts",
   "health/route.ts",
   "images/[id]/outputs/[output-id]/export/route.ts",
   "images/[id]/outputs/[output-id]/frame/route.ts",

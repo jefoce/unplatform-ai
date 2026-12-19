@@ -10,7 +10,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vites
 import type * as ImagePresets from '@/core/presets/image'
 import type * as LivePricingModule from '@/server/pricing/live'
 
-import { IMAGE_MAX_ACTIVE } from '../src/core/constants'
+import { IMAGE_MAX_ACTIVE, MAX_IDS } from '../src/core/constants'
 import type { ImagePreset } from '../src/core/presets/image/types'
 import { type ImageOutput, type ImageRecord, isImageActive } from '../src/core/schemas/image-record'
 import { withLock } from '../src/server/sync/lock'
@@ -365,6 +365,49 @@ describe('GET /api/images', () => {
 
     expect(nextBody.items).toHaveLength(1)
     expect(nextBody.items[0]?.id).not.toBe(firstBody.items[0]?.id)
+  })
+})
+
+describe('GET /api/images ids and validation', () => {
+  it('returns only the requested ids', async () => {
+    const first = record({ id: randomUUID(), createdAt: '2026-01-01T00:00:00.000Z' })
+    const second = record({ id: randomUUID(), createdAt: '2026-01-02T00:00:00.000Z' })
+
+    await repo.saveImage(first)
+    await repo.saveImage(second)
+
+    const response = await listRoute.GET(
+      request('GET', `http://127.0.0.1:3000/api/images?ids=${first.id}`),
+    )
+
+    const body = (await response.json()) as {
+      items: ImageRecord[]
+      nextCursor: string | null
+      activeCount: number
+    }
+
+    expect(response.status).toBe(200)
+    expect(body.items.map((item) => {return item.id})).toEqual([first.id])
+    expect(body.nextCursor).toBeNull()
+    expect(body.activeCount).toBe(0)
+  })
+
+  it('rejects too many ids and an invalid query value', async () => {
+    const ids = Array.from({ length: MAX_IDS + 1 }, () => {return randomUUID()}).join(',')
+
+    const tooMany = await listRoute.GET(
+      request('GET', `http://127.0.0.1:3000/api/images?ids=${ids}`),
+    )
+
+    expect(tooMany.status).toBe(400)
+    expect(await tooMany.json()).toEqual({ error: `Too many ids (max ${MAX_IDS})` })
+
+    const invalid = await listRoute.GET(
+      request('GET', 'http://127.0.0.1:3000/api/images?active=maybe'),
+    )
+
+    expect(invalid.status).toBe(400)
+    expect(await invalid.json()).toMatchObject({ error: 'Invalid request' })
   })
 })
 
