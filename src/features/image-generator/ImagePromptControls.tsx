@@ -7,7 +7,8 @@ import type { ValidationIssue } from '@/core/validation/common'
 import { ModelPicker } from '@/features/generator/model/ModelPicker'
 import { ClearDraftButton } from '@/features/generator/prompt/ClearDraftButton'
 import { IMAGE_PROMPT_PLACEHOLDER, PromptField } from '@/features/generator/prompt/PromptField'
-import { PromptWarnings } from '@/features/generator/prompt/PromptWarnings'
+import { PromptOverlay } from '@/features/generator/prompt/PromptOverlay'
+import type { ErrorIndicatorMessage } from '@/features/shared/ErrorIndicatorRow'
 import type { QuotePriceValues } from '@/ui/Price'
 
 import { imagePickerModels } from './image-picker-models'
@@ -23,6 +24,7 @@ interface ImagePromptControlsProps {
   preset: ImagePreset
   onSubmit: () => void
   warnings: ValidationIssue[]
+  error: ErrorIndicatorMessage | undefined
   generate: ReactNode
   priceHint: string | null
   quote: QuotePriceValues | null
@@ -96,11 +98,7 @@ export function ImagePromptControls(props: ImagePromptControlsProps) {
           isDisabled={props.preset.promptMaxChars === 0}
           mentions={mentions}
         />
-        <PromptWarnings
-          warnings={props.warnings}
-          size="sm"
-          className="pointer-events-auto absolute right-1 bottom-1 z-10 max-w-[70%]"
-        />
+        <PromptOverlay warnings={props.warnings} error={props.error} />
       </div>
 
       <div className="@container mt-3 flex min-w-0 items-center gap-2" data-landmark="prompt-row">

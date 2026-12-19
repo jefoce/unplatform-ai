@@ -10,7 +10,6 @@ import { TOOL_CATALOG } from '@/core/tools/tool-catalog'
 import type { ToolKind } from '@/core/tools/tool-kind'
 import { resolveSubmitError } from '@/core/validation/submit-error'
 import { registerPickerAnchor } from '@/features/media-picker/picker/anchors'
-import { ErrorIndicator } from '@/features/shared/ErrorIndicator'
 import { useUploadsRefresh } from '@/lib/use-uploads-refresh'
 
 import { FrameSlots } from '../frames/FrameSlots'
@@ -249,6 +248,7 @@ export function GeneratorPanel() {
           onChange={draft.setPrompt}
           onSubmit={handleSubmit}
           warnings={draft.validation.warnings}
+          error={error}
         />
         <ModelPicker
           quote={{ usd: price, listUsd: listPrice }}
@@ -258,11 +258,6 @@ export function GeneratorPanel() {
         <SettingsRow />
       </div>
       <div className="px-2 py-3" data-generate-footer="">
-        {!isNil(error) && (
-          <div className="mb-2 flex justify-end">
-            <ErrorIndicator messages={[error]} className="ml-0 shrink-0" />
-          </div>
-        )}
         <GenerateButton
           demo={{ kind: 'video' }}
           onGenerate={handleSubmit}

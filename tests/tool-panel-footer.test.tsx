@@ -8,6 +8,7 @@ import { runEntries, runMeta, useToolRunStore } from '@/features/tools/tool-run'
 import { ToolRunContext } from '@/features/tools/tool-run-target'
 import type { ToolRunMeta } from '@/features/tools/tool-run-types'
 
+import { required } from './helpers/required'
 import { makeTool } from './helpers/tools-fixture'
 
 vi.mock('@/lib/api/tools', () => {
@@ -101,9 +102,11 @@ function renderFooter(params: RenderFooterParams = {}) {
   const onPrimary = vi.fn()
   const onCancel = vi.fn()
 
-  render(footer(params.optionsKey ?? 'a', onPrimary, onCancel, params.priceUsd ?? null))
+  const view = render(
+    footer(params.optionsKey ?? 'a', onPrimary, onCancel, params.priceUsd ?? null),
+  )
 
-  return { onPrimary, onCancel }
+  return { container: view.container, onPrimary, onCancel }
 }
 
 beforeEach(() => {
@@ -138,6 +141,16 @@ describe('tool panel footer', () => {
     expect(onCancel).toHaveBeenCalledTimes(1)
     expect(runEntries.size).toBe(0)
     expect(screen.queryByText('The tool run failed')).toBeNull()
+  })
+
+  it('keeps the tool error out of the action row beside Generate', () => {
+    showFailedRun()
+
+    const { container } = renderFooter()
+    const actionRow = required(container.querySelector('[data-tool-panel-footer]'), 'action row')
+
+    expect(screen.getByRole('button', { name: '1 errors' })).toBeTruthy()
+    expect(actionRow.querySelector('[data-error-indicator]')).toBeNull()
   })
 
   it('runs again with the current options from the one primary button', () => {

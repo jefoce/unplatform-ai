@@ -103,6 +103,7 @@ async function attachReference(driver) {
 async function readDraftState(driver) {
   return driver.evaluate(`(() => {
     const footer = document.querySelector('[data-generate-footer]')
+    const promptCard = document.querySelector('[data-prompt-card]')
     const action = [...document.querySelectorAll('[data-landmark="generate-action"]')].find((node) => {
       return node.getClientRects().length > 0 && node.closest('[inert]') === null
     })
@@ -116,8 +117,8 @@ async function readDraftState(driver) {
       listPrice,
       isBusy: button?.getAttribute('aria-busy') === 'true',
       isDisabled: button ? button.disabled : true,
-      badgeCount: footer?.querySelectorAll('[data-error-indicator]').length ?? 0,
-      badgeLabel: footer?.querySelector('[data-error-indicator]')?.getAttribute('aria-label') ?? null,
+      badgeCount: promptCard?.querySelectorAll('[data-error-indicator]').length ?? 0,
+      badgeLabel: promptCard?.querySelector('[data-error-indicator]')?.getAttribute('aria-label') ?? null,
       chipText: chip?.innerText ?? '',
       resolution: document.querySelector('[aria-label^="Resolution "]')?.getAttribute('aria-label') ?? null,
       aspect: document.querySelector('[aria-label^="Aspect ratio "]')?.getAttribute('aria-label') ?? null,
@@ -138,15 +139,16 @@ function assert(condition, message) {
 async function waitForPrice(driver, label, expectedBadgeCount) {
   const condition = `(() => {
       const footer = document.querySelector('[data-generate-footer]')
+      const promptCard = document.querySelector('[data-prompt-card]')
       const action = [...document.querySelectorAll('[data-landmark="generate-action"]')].find((node) => {
         return node.getClientRects().length > 0 && node.closest('[inert]') === null
       })
       const button = action?.querySelector('button')
-      if (footer === null || button === undefined) return false
+      if (footer === null || promptCard === null || button === undefined) return false
       return footer.querySelector('[data-price-final]')?.innerText === '$0.325' &&
         footer.querySelector('[data-price-list]')?.innerText === '$0.65' &&
         button.getAttribute('aria-busy') !== 'true' &&
-        footer.querySelectorAll('[data-error-indicator]').length === ${String(expectedBadgeCount)}
+        promptCard.querySelectorAll('[data-error-indicator]').length === ${String(expectedBadgeCount)}
     })()`
 
   await driver.waitFor(condition, WAIT_MS, `${label} settled price`)
@@ -252,13 +254,13 @@ async function fluxReferencePriceCase(context) {
 
   await waitForPrice(driver, 'empty prompt', 1)
   const emptyState = await readDraftState(driver)
-  assert(emptyState.badgeCount === 1, 'empty prompt: expected one footer error badge')
+  assert(emptyState.badgeCount === 1, 'empty prompt: expected one prompt error badge')
   assert(emptyState.isDisabled, 'empty prompt: Generate should be disabled')
   assert(
     emptyState.badgeLabel === '1 errors',
     `empty prompt: badge label was ${JSON.stringify(emptyState.badgeLabel)}`,
   )
-  await driver.click('[data-generate-footer] [data-error-indicator]')
+  await driver.click('[data-prompt-card] [data-prompt-error] [data-error-indicator]')
   await driver.waitFor(
     `document.body.innerText.includes('Prompt is required')`,
     WAIT_MS,
@@ -267,7 +269,7 @@ async function fluxReferencePriceCase(context) {
   console.log(
     `# r51-flux-video-price ${String(context.width)} empty prompt badge ${String(emptyState.badgeCount)} Prompt is required price ${String(emptyState.finalPrice)} list ${String(emptyState.listPrice)}`,
   )
-  await driver.click('[data-generate-footer] [data-error-indicator]')
+  await driver.click('[data-prompt-card] [data-prompt-error] [data-error-indicator]')
 
   await replacePrompt(driver, PROMPT)
   await waitForPrice(driver, `prompt ${String(context.width)}`, 0)

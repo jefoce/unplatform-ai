@@ -1,12 +1,22 @@
 import fs from 'node:fs/promises'
 
-import { gotoTab, openApp, pickerTab, setView, waitForLabel, waitPicker } from '../lib/dom.mjs'
+import {
+  gotoTab,
+  openApp,
+  pickerTab,
+  setView,
+  waitForLabel,
+  waitForToastsToClear,
+  waitPicker,
+} from '../lib/dom.mjs'
 import { seedImage, seedVideo } from '../lib/server.mjs'
 
 const WAIT_MS = 60_000
 const POLL_MS = 250
 const VIDEO = await fs.readFile(new URL('../../fixtures/media/sample.mp4', import.meta.url))
 const RAW_TOOL_ERROR = 'upai:job_failed: 12: Value not in list'
+const READABLE_TOOL_ERROR =
+  'ComfyUI rejected the workflow: SeedVR2VideoUpscaler (node 12) got invalid settings. Update the workflow in ComfyUI.'
 
 function assert(condition, message) {
   if (!condition) {
@@ -18,6 +28,35 @@ async function sleep(ms) {
   return new Promise((resolve) => {
     setTimeout(resolve, ms)
   })
+}
+
+async function captureDpr2(context, driver, name) {
+  await driver.setViewport(context.width, context.height, 2)
+  await driver.waitFor('window.devicePixelRatio === 2', 10_000, `the DPR 2 viewport for ${name}`)
+  await waitForToastsToClear(driver)
+  const shot = await driver.captureScreenshot(`${name}-${String(context.width)}`)
+  console.log(`# proof ${shot}`)
+  await driver.setViewport(context.width, context.height, 1)
+}
+
+async function clickDetails(driver, label) {
+  const clicked = await driver.evaluate(`(() => {
+    const row = document.querySelector('[data-error-indicator-row]')
+    if (row === null) return false
+    const button = [...row.querySelectorAll('button')].find((node) => {
+      return node.innerText.trim() === 'Details'
+    })
+    if (button === undefined) return false
+    button.click()
+    return true
+  })()`)
+
+  assert(clicked, `The ${label} error indicator has no Details button`)
+  await driver.waitFor(
+    `document.body.innerText.includes(${JSON.stringify(RAW_TOOL_ERROR)})`,
+    WAIT_MS,
+    `the raw ${label} error under Details`,
+  )
 }
 
 async function clickVisible(driver, selector) {
@@ -108,6 +147,14 @@ async function panelCase(context) {
     await pickerTab(driver, 'Uploads')
     await waitForLabel(driver, upload.originalName, WAIT_MS)
     await driver.clickLabel(upload.originalName)
+    await driver.waitFor(
+      `document.querySelector('[data-video-tool-mode] [data-generate-footer] [data-landmark="generate-action"]')?.getBoundingClientRect().width > 0`,
+      WAIT_MS,
+      'the panel Generate button',
+    )
+    const widthBefore = await driver.evaluate(
+      `document.querySelector('[data-video-tool-mode] [data-generate-footer] [data-landmark="generate-action"]')?.getBoundingClientRect().width ?? 0`,
+    )
 
     await clickVisible(driver, '[data-video-tool-mode] [data-tool-bar-primary]')
     await waitToolFailed(server, 'smooth_motion')
@@ -164,7 +211,17 @@ async function panelCase(context) {
       Math.abs(layout.actionWidth - layout.footerInnerWidth) <= 1,
       `The panel Generate is ${String(layout.actionWidth)} of ${String(layout.footerInnerWidth)}`,
     )
-    console.log(`# screenshot ${await driver.captureScreenshot('tool-error-layout-panel')}`)
+    assert(
+      Math.abs(layout.actionWidth - widthBefore) <= 1,
+      `The panel Generate width changed from ${String(widthBefore)} to ${String(layout.actionWidth)}`,
+    )
+    await driver.click('[data-tool-card] [data-error-indicator]')
+    await driver.waitFor(
+      `document.body.innerText.includes('E2E tool failure')`,
+      WAIT_MS,
+      'the panel tool error reason in the indicator popover',
+    )
+    await captureDpr2(context, driver, 'r51-error-tool-card')
   } finally {
     await server.api(`/api/uploads/${upload.id}`, { method: 'DELETE' }).catch(() => null)
     await server.api(`/api/generations/${seeded.id}`, { method: 'DELETE' }).catch(() => null)
@@ -270,14 +327,27 @@ async function barCase(context) {
       Math.abs(layout.width - widthBefore) <= 1,
       `The bar Generate width changed from ${String(widthBefore)} to ${String(layout.width)}`,
     )
-    console.log(`# screenshot ${await driver.captureScreenshot('tool-error-layout-bar')}`)
+    await driver.click('[data-image-controls] [data-error-indicator]')
+    await driver.waitFor(
+      `document.body.innerText.includes(${JSON.stringify(READABLE_TOOL_ERROR)})`,
+      WAIT_MS,
+      'the readable bar tool error in the indicator popover',
+    )
+    assert(
+      !(await driver.evaluate(
+        `document.body.innerText.includes(${JSON.stringify(RAW_TOOL_ERROR)})`,
+      )),
+      'The raw bar tool error is visible before Details',
+    )
+    await clickDetails(driver, 'bar tool')
+    await captureDpr2(context, driver, 'r51-error-tool-bar')
   } finally {
     await setMockToolError(server, null).catch(() => null)
     await server.api(`/api/images/${record.id}`, { method: 'DELETE' }).catch(() => null)
   }
 }
 
-export const widths = [1440]
+export const widths = [1440, 2560]
 
 export const globs = [
   'src/features/generator/**',

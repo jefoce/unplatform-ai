@@ -280,11 +280,12 @@ describe('image prompt warnings', () => {
 
     const chip = screen.getByLabelText('1 prompt warnings')
     const wrapper = required(chip.closest('[data-image-prompt-input]'), 'prompt wrapper')
+    const overlay = required(chip.closest('[data-prompt-overlay]'), 'prompt overlay')
     const controls = required(wrapper.parentElement, 'prompt controls')
 
-    expect(chip.className).toContain('absolute')
-    expect(chip.className).toContain('right-1')
-    expect(chip.className).toContain('bottom-1')
+    expect(overlay.className).toContain('absolute')
+    expect(overlay.className).toContain('right-1')
+    expect(overlay.className).toContain('bottom-1')
     expect(chip.className).toContain('pointer-events-auto')
     expect(wrapper.className).toContain('relative')
     expect(wrapper.contains(screen.getByRole('textbox', { name: 'Prompt' }))).toBe(true)

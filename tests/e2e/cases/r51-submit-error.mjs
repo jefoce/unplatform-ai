@@ -16,8 +16,72 @@ import { STORAGE_KEYS } from '../lib/storage-keys.mjs'
 
 const WAIT_MS = 30_000
 const COMPLETE_MS = 60_000
+const WIDTH_TOLERANCE_PX = 1
 const ERROR_TEXT = 'Reference 1 is missing. Relink or remove it.'
 const FRAME_ERROR_TEXT = 'Start frame is missing. Relink or remove it.'
+
+function assert(condition, message) {
+  if (!condition) {
+    throw new Error(message)
+  }
+}
+
+async function waitGenerateSettled(driver, scopeSelector) {
+  await driver.waitFor(
+    `(() => {
+      const scope = document.querySelector(${JSON.stringify(scopeSelector)})
+      const nodes = [...(scope?.querySelectorAll('[data-landmark="generate-action"] button') ?? [])]
+      const node = nodes.find((item) => {
+        return item.getClientRects().length > 0 && item.closest('[inert]') === null
+      })
+      return node !== undefined && node.getAttribute('aria-busy') !== 'true'
+    })()`,
+    WAIT_MS,
+    `the settled Generate button in ${scopeSelector}`,
+  )
+}
+
+async function generateWidth(driver, scopeSelector) {
+  const width = await driver.evaluate(`(() => {
+    const scope = document.querySelector(${JSON.stringify(scopeSelector)})
+    const buttons = [...(scope?.querySelectorAll('[data-landmark="generate-action"] button') ?? [])]
+    const button = buttons.find((node) => {
+      return node.getClientRects().length > 0 && node.closest('[inert]') === null
+    })
+    return button?.getBoundingClientRect().width ?? 0
+  })()`)
+
+  assert(width > 0, `No visible Generate button in ${scopeSelector}`)
+
+  return width
+}
+
+async function promptErrorLayout(driver, params) {
+  const { fieldSelector, label } = params
+  const layout = await driver.evaluate(`(() => {
+    const field = document.querySelector(${JSON.stringify(fieldSelector)})
+    const indicator = field?.querySelector('[data-prompt-error] [data-error-indicator]')
+    const action = document.querySelector('[data-landmark="generate-action"]')
+    if (field === null || field === undefined || indicator === null || indicator === undefined) {
+      return { isInsideField: false, isBottomRight: false, isInAction: false }
+    }
+    const fieldRect = field.getBoundingClientRect()
+    const rect = indicator.getBoundingClientRect()
+    return {
+      isInsideField: rect.left >= fieldRect.left - 0.5 && rect.right <= fieldRect.right + 0.5 &&
+        rect.top >= fieldRect.top - 0.5 && rect.bottom <= fieldRect.bottom + 0.5,
+      isBottomRight: fieldRect.right - rect.right <= 24 && fieldRect.bottom - rect.bottom <= 24,
+      isInAction: action !== null && action.contains(indicator),
+    }
+  })()`)
+
+  assert(layout.isInsideField, `${label}: the error indicator is outside the prompt field`)
+  assert(
+    layout.isBottomRight,
+    `${label}: the error indicator is not at the bottom right of the prompt field`,
+  )
+  assert(!layout.isInAction, `${label}: the error indicator sits beside Generate`)
+}
 
 async function captureDpr2(context, driver, name) {
   await driver.setViewport(context.width, context.height, 2)
@@ -173,7 +237,25 @@ async function missingReferenceCase(context) {
       WAIT_MS,
       'the image prompt bar',
     )
+    await driver.waitFor(
+      `window.__e2e.exists('[data-image-prompt-input] [data-prompt-error] [data-error-indicator]')`,
+      WAIT_MS,
+      'the empty image prompt error',
+    )
+    await waitGenerateSettled(driver, '[data-image-prompt-bar]')
+    const widthWithPromptError = await generateWidth(driver, '[data-image-prompt-bar]')
     await setPrompt(driver, prompt)
+    await driver.waitFor(
+      `!window.__e2e.exists('[data-image-prompt-input] [data-prompt-error] [data-error-indicator]')`,
+      WAIT_MS,
+      'the cleared empty image prompt error',
+    )
+    await waitGenerateSettled(driver, '[data-image-prompt-bar]')
+    const widthWithoutError = await generateWidth(driver, '[data-image-prompt-bar]')
+    assert(
+      Math.abs(widthWithoutError - widthWithPromptError) <= WIDTH_TOLERANCE_PX,
+      `The image Generate width changed from ${String(widthWithoutError)} to ${String(widthWithPromptError)} with the prompt error`,
+    )
     await openImagePicker(driver)
     await driver.waitFor(
       `window.__e2e.all('button[aria-pressed]').some((node) => node.innerText.trim() === ${JSON.stringify(folder.name)})`,
@@ -194,7 +276,6 @@ async function missingReferenceCase(context) {
       WAIT_MS,
       'the picker to close',
     )
-
     await fs.rm(file)
     await driver.reload()
     await driver.waitFor(
@@ -219,16 +300,20 @@ async function missingReferenceCase(context) {
     )
     await waitBrokenTileFit(driver, '[data-image-references]', 'image missing reference')
     await driver.waitFor(
-      `window.__e2e.exists('[data-image-prompt-bar] [data-error-indicator]')`,
+      `window.__e2e.exists('[data-image-prompt-input] [data-prompt-error] [data-error-indicator]')`,
       WAIT_MS,
-      'the Generate error indicator',
+      'the image prompt error indicator',
     )
+    await promptErrorLayout(driver, {
+      fieldSelector: '[data-image-prompt-input]',
+      label: 'image bar',
+    })
     await driver.waitFor(
       `document.querySelector('[data-image-prompt-bar] [data-landmark="generate-action"] button')?.disabled === true`,
       WAIT_MS,
       'the blocked Generate button',
     )
-    await driver.click('[data-image-prompt-bar] [data-error-indicator]')
+    await driver.click('[data-image-prompt-input] [data-prompt-error] [data-error-indicator]')
     await driver.waitFor(
       `document.body.innerText.includes(${JSON.stringify(ERROR_TEXT)})`,
       WAIT_MS,
@@ -241,7 +326,7 @@ async function missingReferenceCase(context) {
       throw new Error(`A blocked draft created ${String(before.items.length)} history items`)
     }
 
-    await captureDpr2(context, driver, 'r51-submit-error-blocked')
+    await captureDpr2(context, driver, 'r51-error-image-prompt')
 
     const removed = await driver.evaluate(`(() => {
       const button = window.__e2e.all('[data-image-references] button').find((item) => {
@@ -260,7 +345,13 @@ async function missingReferenceCase(context) {
     await driver.waitFor(
       `!window.__e2e.exists('[data-image-prompt-bar] [data-error-indicator]')`,
       WAIT_MS,
-      'the cleared Generate error',
+      'the cleared image prompt error',
+    )
+    await waitGenerateSettled(driver, '[data-image-prompt-bar]')
+    const widthWithoutErrorAgain = await generateWidth(driver, '[data-image-prompt-bar]')
+    assert(
+      Math.abs(widthWithoutErrorAgain - widthWithoutError) <= WIDTH_TOLERANCE_PX,
+      `The image Generate width changed from ${String(widthWithoutError)} to ${String(widthWithoutErrorAgain)} after clearing the error`,
     )
     await driver.waitFor(
       `document.querySelector('[data-image-prompt-bar] [data-landmark="generate-action"] button')?.disabled === false`,
@@ -333,6 +424,25 @@ async function missingVideoTilesCase(context) {
       WAIT_MS,
       'the start frame slot',
     )
+    await driver.waitFor(
+      `window.__e2e.exists('[data-prompt-card] [data-prompt-error] [data-error-indicator]')`,
+      WAIT_MS,
+      'the empty video prompt error',
+    )
+    await waitGenerateSettled(driver, '[data-generate-footer]')
+    const widthWithPromptError = await generateWidth(driver, '[data-generate-footer]')
+    await setPrompt(driver, 'e2e missing video tiles')
+    await driver.waitFor(
+      `!window.__e2e.exists('[data-prompt-card] [data-prompt-error] [data-error-indicator]')`,
+      WAIT_MS,
+      'the cleared empty video prompt error',
+    )
+    await waitGenerateSettled(driver, '[data-generate-footer]')
+    const widthWithoutError = await generateWidth(driver, '[data-generate-footer]')
+    assert(
+      Math.abs(widthWithoutError - widthWithPromptError) <= WIDTH_TOLERANCE_PX,
+      `The video Generate width changed from ${String(widthWithoutError)} to ${String(widthWithPromptError)} with the prompt error`,
+    )
     await driver.clickLabel('Start frame')
     await pickFolderFile(driver, folder.name, 'missing-frame.png')
     await driver.waitFor(
@@ -361,7 +471,6 @@ async function missingVideoTilesCase(context) {
       'one video reference',
     )
     await closePickerIfOpen(driver)
-
     await fs.rm(refFile)
     await fs.rm(frameFile)
     await driver.reload()
@@ -402,21 +511,31 @@ async function missingVideoTilesCase(context) {
     )
     await waitBrokenTileFit(driver, '[data-references-box]', 'video missing reference')
     await driver.waitFor(
-      `window.__e2e.exists('[data-generate-footer] [data-error-indicator]')`,
+      `window.__e2e.exists('[data-prompt-card] [data-prompt-error] [data-error-indicator]')`,
       WAIT_MS,
-      'the video Generate error indicator on the references tab',
+      'the video prompt error indicator on the references tab',
     )
-    await driver.click('[data-generate-footer] [data-error-indicator]')
+    await promptErrorLayout(driver, {
+      fieldSelector: '[data-prompt-card]',
+      label: 'video panel references tab',
+    })
+    await waitGenerateSettled(driver, '[data-generate-footer]')
+    const widthWithError = await generateWidth(driver, '[data-generate-footer]')
+    assert(
+      Math.abs(widthWithError - widthWithoutError) <= WIDTH_TOLERANCE_PX,
+      `The video Generate width changed from ${String(widthWithoutError)} to ${String(widthWithError)}`,
+    )
+    await driver.click('[data-prompt-card] [data-prompt-error] [data-error-indicator]')
     await driver.waitFor(
       `document.body.innerText.includes(${JSON.stringify(ERROR_TEXT)})`,
       WAIT_MS,
       'the missing video reference reason',
     )
-    await captureDpr2(context, driver, 'r51-submit-error-video-reference')
+    await captureDpr2(context, driver, 'r51-error-video-prompt')
 
-    await driver.click('[data-generate-footer] [data-error-indicator]')
+    await driver.click('[data-prompt-card] [data-prompt-error] [data-error-indicator]')
     await driver.waitFor(
-      `document.querySelector('[data-generate-footer] [data-error-indicator]')?.getAttribute('aria-expanded') !== 'true'`,
+      `document.querySelector('[data-prompt-card] [data-prompt-error] [data-error-indicator]')?.getAttribute('aria-expanded') !== 'true'`,
       WAIT_MS,
       'the missing video reference reason popover to close',
     )
@@ -459,17 +578,27 @@ async function missingVideoTilesCase(context) {
     )
     await waitBrokenTileFit(driver, '[data-frame-slot-trigger]', 'video missing frame slot')
     await driver.waitFor(
-      `window.__e2e.exists('[data-generate-footer] [data-error-indicator]')`,
+      `window.__e2e.exists('[data-prompt-card] [data-prompt-error] [data-error-indicator]')`,
       WAIT_MS,
-      'the video Generate error indicator on the frames tab',
+      'the video prompt error indicator on the frames tab',
     )
-    await driver.click('[data-generate-footer] [data-error-indicator]')
+    await promptErrorLayout(driver, {
+      fieldSelector: '[data-prompt-card]',
+      label: 'video panel frames tab',
+    })
+    await waitGenerateSettled(driver, '[data-generate-footer]')
+    const widthWithFrameError = await generateWidth(driver, '[data-generate-footer]')
+    assert(
+      Math.abs(widthWithFrameError - widthWithoutError) <= WIDTH_TOLERANCE_PX,
+      `The video Generate width changed from ${String(widthWithoutError)} to ${String(widthWithFrameError)} with the frame error`,
+    )
+    await driver.click('[data-prompt-card] [data-prompt-error] [data-error-indicator]')
     await driver.waitFor(
       `document.body.innerText.includes(${JSON.stringify(FRAME_ERROR_TEXT)})`,
       WAIT_MS,
       'the missing start frame reason',
     )
-    await captureDpr2(context, driver, 'r51-submit-error-video-frame')
+    await captureDpr2(context, driver, 'r51-error-video-prompt-frame')
     console.log(`# r51-submit-error-video ${String(context.width)} missing reference and frame`)
   } finally {
     await fs.rmdir(folderDir).catch(() => {})

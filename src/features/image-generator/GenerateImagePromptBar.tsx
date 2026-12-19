@@ -12,7 +12,6 @@ import { GenerateButton } from '@/features/generator/generate/GenerateButton'
 import { priceReasonOf, useSubmitGate } from '@/features/generator/generate/use-submit-gate'
 import { useProviderReady } from '@/features/generator/use-provider-ready'
 import { registerPickerAnchor } from '@/features/media-picker/picker/anchors'
-import { ErrorIndicator } from '@/features/shared/ErrorIndicator'
 import type { ErrorIndicatorMessage } from '@/features/shared/ErrorIndicatorRow'
 import { useModelEntry } from '@/lib/api/catalog'
 import { errorTextOf } from '@/lib/submit-error'
@@ -201,11 +200,11 @@ export function GenerateImagePromptBar(props: GenerateImagePromptBarProps) {
               preset={preset}
               onSubmit={handleGenerate}
               warnings={warnings}
+              error={error}
               priceHint={priceHint}
               quote={{ usd: estimate.usd, listUsd: estimate.listPrice }}
               generate={
                 <div className="flex shrink-0 items-center gap-2">
-                  {!isNil(error) && <ErrorIndicator messages={[error]} className="ml-0" />}
                   <GenerateButton
                     variant="compact"
                     demo={{ kind: 'image' }}

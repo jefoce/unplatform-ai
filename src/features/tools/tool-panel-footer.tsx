@@ -180,7 +180,7 @@ function useFooterActions(params: FooterActionsParams): FooterActions {
 
 /**
  * Cancel, optional extra action and primary row shared by every tool panel.
- * A running run replaces the row. A failed run shows its error in the same row.
+ * A running run replaces the row. A failed run shows its error above the row.
  */
 export function ToolPanelFooter(props: ToolPanelFooterProps) {
   const {
@@ -219,10 +219,14 @@ export function ToolPanelFooter(props: ToolPanelFooterProps) {
 
   return (
     <div className="pt-1">
+      {!isNil(state.message) && (
+        <div className="flex justify-end pb-1">
+          <InlineErrorSlot message={state.message} className="ml-auto flex-none" />
+        </div>
+      )}
       <div data-tool-panel-footer className="flex items-center gap-2">
         <ToolCancelButton label={cancelLabel} onCancel={actions.handleCancel} />
-        <InlineErrorSlot message={state.message} />
-        <div className="flex shrink-0 items-center gap-2">
+        <div className="ml-auto flex shrink-0 items-center gap-2">
           {props.extra}
           {props.isPrimaryHidden !== true && (
             <Button

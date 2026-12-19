@@ -125,6 +125,7 @@ describe('no prompt model', () => {
         onChange={handleNoop}
         onSubmit={handleNoop}
         warnings={[]}
+        error={undefined}
       />,
     )
 
