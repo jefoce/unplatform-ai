@@ -1,4 +1,4 @@
-import { isNil } from 'lodash-es'
+import { isEmpty, isNil } from 'lodash-es'
 
 import { ImageListQuerySchema, ImageSubmitSchema } from '@/core/api/image'
 import { IMAGE_MAX_ACTIVE, MAX_IDS } from '@/core/constants'
@@ -77,7 +77,7 @@ export async function GET(request: Request) {
       return jsonResponse({ items, nextCursor: null, activeCount })
     }
 
-    if (ids.length > 0) {
+    if (!isEmpty(ids)) {
       // Polling looks records up by id, attached ones included, so their
       // progress can reach the source card.
       const all = await listImages()
@@ -135,7 +135,7 @@ export async function POST(request: Request) {
     const uploads = await loadUploadsByIds(body.data.references)
     const problems = validateImageDraft({ preset, input: body.data, uploads })
 
-    if (problems.length > 0) {
+    if (!isEmpty(problems)) {
       const messages = problems.map(issueText)
 
       return jsonError({ status: 400, error: messages[0] ?? 'Invalid input', details: messages })

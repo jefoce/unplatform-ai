@@ -1,7 +1,7 @@
 import 'server-only'
 
 import type { Entry } from '@napi-rs/keyring'
-import { isNil, isString } from 'lodash-es'
+import { isEmpty, isNil, isString } from 'lodash-es'
 
 import { isNonEmptyString, isRecord } from '@/core/guards'
 import { SECRET_NAMES, type SecretName } from '@/core/secret-names'
@@ -102,7 +102,7 @@ function migrate(Entry: EntryCtor): Values {
     old.push(previous)
   }
 
-  if (old.length === 0) {
+  if (isEmpty(old)) {
     return values
   }
 

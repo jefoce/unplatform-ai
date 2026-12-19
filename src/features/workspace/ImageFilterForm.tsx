@@ -1,6 +1,6 @@
 'use client'
 
-import { isNil } from 'lodash-es'
+import { isEmpty, isNil } from 'lodash-es'
 
 import type { ModelFacet } from '@/core/history-facets'
 import { IMAGE_PRESETS } from '@/core/presets/image'
@@ -21,7 +21,7 @@ function modelLabel(facet: ModelFacet): string {
 }
 
 function modelOptions(models: readonly ModelFacet[] | undefined): FilterOption<string>[] {
-  if (isNil(models) || models.length === 0) {
+  if (isNil(models) || isEmpty(models)) {
     return [
       { value: 'all', label: 'All' },
       ...IMAGE_PRESETS.map((preset) => {

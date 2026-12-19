@@ -1,6 +1,6 @@
 'use client'
 
-import { isNil } from 'lodash-es'
+import { isEmpty, isNil } from 'lodash-es'
 import { Activity, ImageUp, Scissors } from 'lucide-react'
 import type { ReactNode } from 'react'
 
@@ -118,7 +118,8 @@ function upscaleChip(params: UpscaleChipParams): ReactNode {
     }
   }
 
-  const scaleList = scales.length > 0 ? scales : UPSCALE_SCALES
+  const isScaleListEmpty = isEmpty(scales)
+  const scaleList = isScaleListEmpty ? UPSCALE_SCALES : scales
   const targets = upscaleTargetsFor({ size: sourceSize, scales: scaleList, media: 'image' })
 
   const isOptionDisabled = (option: string): boolean => {

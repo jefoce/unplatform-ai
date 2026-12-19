@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { uniq } from 'lodash-es'
+import { isEmpty, uniq } from 'lodash-es'
 
 import type { UploadItem } from '@/core/schemas/upload-item'
 import { fetchUploads } from '@/lib/api/uploads'
@@ -35,7 +35,7 @@ export function useUploadsRefresh(params: UseUploadsRefreshParams): boolean {
     const refresh = () => {
       const requested = idsKey.split(',').filter(Boolean)
 
-      if (requested.length === 0) {
+      if (isEmpty(requested)) {
         return
       }
 

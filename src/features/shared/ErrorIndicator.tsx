@@ -1,6 +1,6 @@
 'use client'
 
-import { isString } from 'lodash-es'
+import { isEmpty, isString } from 'lodash-es'
 import { TriangleAlert } from 'lucide-react'
 
 import { isNonEmptyString } from '@/core/guards'
@@ -41,7 +41,7 @@ export function ErrorIndicator(props: ErrorIndicatorProps) {
   const { size = 'sm' } = props
   const errors = props.messages.filter(isShown)
 
-  if (errors.length === 0) {
+  if (isEmpty(errors)) {
     return null
   }
 

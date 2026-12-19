@@ -1,4 +1,4 @@
-import { isNil, maxBy, minBy } from 'lodash-es'
+import { isEmpty, isNil, maxBy, minBy } from 'lodash-es'
 
 import type { ImagePreset } from '../image/types'
 import type { VideoPreset } from '../video/types'
@@ -254,7 +254,7 @@ export function resolutionRange(preset: VideoPreset, params: ResolutionRangePara
     const current = sizedShortSides({ outputSizes, values, aspect })
     let sides = current
 
-    if (current.length === 0) {
+    if (isEmpty(current)) {
       sides = sizedShortSides({ outputSizes, values, aspect: preset.defaultAspectRatio })
     }
 

@@ -1,5 +1,7 @@
 import 'server-only'
 
+import { isEmpty } from 'lodash-es'
+
 import type { UploadItem } from '@/core/schemas/upload-item'
 import type { Dict } from '@/core/utility-types'
 
@@ -31,7 +33,7 @@ interface HashedUpload {
 export async function uploadCustomRefs(params: CustomRefsParams): Promise<Dict<string>> {
   const { instanceId, uploads, signal } = params
 
-  if (uploads.length === 0) {
+  if (isEmpty(uploads)) {
     return {}
   }
 

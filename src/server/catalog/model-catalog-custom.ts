@@ -1,6 +1,6 @@
 import 'server-only'
 
-import { isNil } from 'lodash-es'
+import { isEmpty, isNil } from 'lodash-es'
 
 import type { CatalogEndpointNotice, CatalogEntry } from '@/core/catalog'
 import { CUSTOM_CATALOG_MIN_REFRESH_MS, MODEL_CATALOG_TTL_MS } from '@/core/constants'
@@ -85,12 +85,12 @@ function mockCatalogs(): KindCatalog[] {
       isUnreachable: !catalog.isReachable,
     })
 
-    const isEmpty =
+    const isCatalogEmpty =
       catalog.isReachable &&
-      generationModels(catalog.video).length === 0 &&
-      generationModels(catalog.image).length === 0
+      isEmpty(generationModels(catalog.video)) &&
+      isEmpty(generationModels(catalog.image))
 
-    if (isEmpty) {
+    if (isCatalogEmpty) {
       return { ...result, endpointNotices: [emptyEndpointNotice(endpoint)] }
     }
 

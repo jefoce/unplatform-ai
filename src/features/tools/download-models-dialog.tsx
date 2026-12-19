@@ -1,5 +1,7 @@
 'use client'
 
+import { isEmpty } from 'lodash-es'
+
 import type { ModelInstallView } from '@/core/models/model-types'
 import { formatBytes } from '@/lib/format'
 import { Modal } from '@/ui/Modal'
@@ -56,7 +58,7 @@ function totalLabelOf(models: ModelInstallView[], isDownloading: boolean): strin
  */
 export function DownloadModelsDialog(props: DownloadModelsDialogProps) {
   const { title, models, isOpen, isDownloading } = props
-  const hasModels = models.length > 0
+  const hasModels = !isEmpty(models)
   const totalLabel = totalLabelOf(models, isDownloading)
 
   const handleOpenChange = (isNextOpen: boolean) => {

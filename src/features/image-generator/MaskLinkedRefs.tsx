@@ -1,5 +1,7 @@
 'use client'
 
+import { isEmpty } from 'lodash-es'
+
 import type { UploadsById } from '@/core/api/uploads'
 import { referenceUploads } from '@/features/generator/references/reference-notes'
 
@@ -20,7 +22,7 @@ export function MaskLinkedRefs(props: MaskLinkedRefsProps) {
   const { refIds, uploadsById } = props
   const uploads = referenceUploads(refIds, uploadsById)
 
-  if (uploads.length === 0) {
+  if (isEmpty(uploads)) {
     return null
   }
 

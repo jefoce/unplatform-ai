@@ -1,4 +1,4 @@
-import { isNil } from 'lodash-es'
+import { isEmpty, isNil } from 'lodash-es'
 
 import { isNonEmptyString } from '../guards'
 import type { Dict } from '../utility-types'
@@ -102,7 +102,7 @@ export function extensionAllowed(params: ExtensionAllowedParams): boolean {
   const { kind, ext, extensions } = params
   const allowed = extensions?.[kind]
 
-  return isNil(allowed) || allowed.length === 0 || allowed.includes(normalizeExt(ext))
+  return isNil(allowed) || isEmpty(allowed) || allowed.includes(normalizeExt(ext))
 }
 
 /** Splits files into accepted ones and a skip count for a toast. */
@@ -152,7 +152,7 @@ export function extensionsForKinds(
 ): string[] {
   return kinds.flatMap((kind) => {
     const custom = extensions?.[kind]
-    const isList = !isNil(custom) && custom.length > 0
+    const isList = !isNil(custom) && !isEmpty(custom)
 
     const list = isList ? custom : EXTENSIONS[kind]
 

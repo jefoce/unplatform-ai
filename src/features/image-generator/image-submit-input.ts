@@ -1,4 +1,4 @@
-import { isNil } from 'lodash-es'
+import { isEmpty, isNil } from 'lodash-es'
 
 import type { ImageSubmitBody } from '@/core/api/image'
 import type { MaskDoc } from '@/core/mask/areas'
@@ -31,7 +31,7 @@ function maskModeOf(params: MaskModeParams): ImageMaskMode | null {
   const { state, preset } = params
   const masks = state.masks ?? []
 
-  if (isNil(state.maskPrimaryImageId) || masks.length === 0) {
+  if (isNil(state.maskPrimaryImageId) || isEmpty(masks)) {
     return null
   }
 

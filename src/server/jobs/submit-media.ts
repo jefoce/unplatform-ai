@@ -1,6 +1,6 @@
 import 'server-only'
 
-import { chunk, isNil, sumBy } from 'lodash-es'
+import { chunk, isEmpty, isNil, sumBy } from 'lodash-es'
 
 import type { UploadsById } from '@/core/api/uploads'
 import { MAX_REQUEST_MB, REQUEST_RESERVE_MB } from '@/core/constants'
@@ -66,7 +66,7 @@ export async function uploadUrls(params: UploadUrlsParams): Promise<void> {
     return transports[upload.id] === 'url'
   })
 
-  if (targets.length === 0) {
+  if (isEmpty(targets)) {
     return
   }
 
@@ -209,7 +209,7 @@ function isEndpointUpload(upload: UploadItem, transports: Transports): boolean {
 
 /** Stores the encoding actually sent for each image. */
 export async function recordSent(id: string, plan: ReferencePlan): Promise<void> {
-  if (plan.images.length === 0) {
+  if (isEmpty(plan.images)) {
     return
   }
 

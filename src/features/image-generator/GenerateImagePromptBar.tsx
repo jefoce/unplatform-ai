@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useRef } from 'react'
-import { isNil, isString } from 'lodash-es'
+import { isEmpty, isNil, isString } from 'lodash-es'
 import { useShallow } from 'zustand/react/shallow'
 
 import { IMAGE_MAX_ACTIVE } from '@/core/constants'
@@ -136,7 +136,7 @@ export function GenerateImagePromptBar(props: GenerateImagePromptBarProps) {
   })
 
   const isDisabled = isBlocked
-  const isSettingsValid = settingsIssues.length === 0
+  const isSettingsValid = isEmpty(settingsIssues)
   const limitMessage = `${IMAGE_MAX_ACTIVE} images already generating. Wait for one to finish.`
 
   const estimate = useImageEstimate(isSettingsValid && !provider.isEndpointChecking)

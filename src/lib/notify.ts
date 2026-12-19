@@ -1,4 +1,4 @@
-import { isNil } from 'lodash-es'
+import { isEmpty, isNil } from 'lodash-es'
 import { toast } from 'sonner'
 
 import { messageOf } from '@/core/errors'
@@ -9,7 +9,7 @@ import type { ToolKind } from '@/core/tools/tool-kind'
 import { ApiError } from './fetcher'
 
 function rawErrorText(error: unknown, fallback?: string): string {
-  if (error instanceof ApiError && !isNil(error.details) && error.details.length > 0) {
+  if (error instanceof ApiError && !isNil(error.details) && !isEmpty(error.details)) {
     return error.details.join(' ')
   }
 

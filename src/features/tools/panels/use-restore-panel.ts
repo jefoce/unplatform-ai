@@ -1,7 +1,7 @@
 'use client'
 
 import { useState } from 'react'
-import { isNil } from 'lodash-es'
+import { isEmpty, isNil } from 'lodash-es'
 
 import { type RESTORE_KINDS, RESTORE_MODEL_IDS, restoreDownloadIdsFor } from '@/core/tools/restore'
 import { RESTORE_NO_FACES_MESSAGE } from '@/core/tools/restore-gate'
@@ -44,7 +44,7 @@ export function useRestorePanel(params: UseRestorePanelParams) {
 
           const missingIds = missingModelIdsOf(result.record.error)
 
-          if (missingIds.length > 0) {
+          if (!isEmpty(missingIds)) {
             download.openFor(missingIds)
 
             return

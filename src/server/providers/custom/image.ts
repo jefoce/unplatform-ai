@@ -1,7 +1,7 @@
 /* eslint-disable max-lines -- one upai/1 adapter per kind */
 import 'server-only'
 
-import { isNil } from 'lodash-es'
+import { isEmpty, isNil } from 'lodash-es'
 
 import {
   CUSTOM_IMAGE_MAX_WAIT_MS,
@@ -220,7 +220,7 @@ async function generate(
   const maskPngs = params.masks ?? []
   let maskSource: UploadSourceImage | null = null
 
-  if (maskPngs.length > 0 && !isNil(maskPrimaryId)) {
+  if (!isEmpty(maskPngs) && !isNil(maskPrimaryId)) {
     maskSource = await resolveUploadSource(maskPrimaryId)
   }
 

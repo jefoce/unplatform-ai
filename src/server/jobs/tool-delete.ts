@@ -1,6 +1,6 @@
 import 'server-only'
 
-import { isNil } from 'lodash-es'
+import { isEmpty, isNil } from 'lodash-es'
 
 import type { ToolRecord } from '@/core/schemas/tool-record'
 import {
@@ -32,7 +32,7 @@ async function removeToolFiles(record: ToolRecord): Promise<void> {
     return other.id !== record.id && toolRunId(other) === runId
   })
 
-  if (others.length === 0) {
+  if (isEmpty(others)) {
     await removeTempDir(runTempDirPath(runId))
   }
 }
@@ -53,7 +53,7 @@ export async function deleteToolsForRecord(recordId: string): Promise<void> {
     return blocksToolDeletion(record.status)
   })
 
-  if (blocking.length > 0) {
+  if (!isEmpty(blocking)) {
     const outcomes = await Promise.all(
       blocking.map((record) => {
         return cancelTool(record.id, TOOL_SOURCE_DELETED_REASON)

@@ -1,6 +1,6 @@
 import 'server-only'
 
-import { isNil } from 'lodash-es'
+import { isEmpty, isNil } from 'lodash-es'
 import { z } from 'zod'
 
 import { FETCH_TIMEOUTS, IMAGE_OUTPUT_MAX_BYTES, MAX_PROVIDER_B64_CHARS } from '@/core/constants'
@@ -164,7 +164,7 @@ function candidateValues(params: ImageGenerateParams): Partial<Record<ImageParam
   const aspectRatio = input.aspectRatio === 'auto' ? null : input.aspectRatio
   let inputReferences: OpenRouterImagePart[] | null = null
 
-  if (references.length > 0) {
+  if (!isEmpty(references)) {
     inputReferences = referenceParts(references)
   }
 

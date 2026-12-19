@@ -123,7 +123,7 @@ export function extensionsFromLimits(
   const entries = MEDIA_KINDS.flatMap((kind) => {
     const formats = limits?.[kind]?.formats
 
-    if (isNil(formats) || formats.length === 0) {
+    if (isNil(formats) || isEmpty(formats)) {
       return []
     }
 

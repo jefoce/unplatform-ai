@@ -1,6 +1,6 @@
 import 'server-only'
 
-import { isNil } from 'lodash-es'
+import { isEmpty, isNil } from 'lodash-es'
 
 import { IMAGE_SUBMIT_PARALLEL, MAX_REQUEST_MB, REQUEST_RESERVE_MB } from '@/core/constants'
 import { maskReferenceIdsOf } from '@/core/mask/input-images'
@@ -141,7 +141,7 @@ async function beginSending(id: string): Promise<PreparedImage | null> {
       references,
     })
 
-    const hasReferences = referenceIds.length > 0
+    const hasReferences = !isEmpty(referenceIds)
 
     let saved = record
 

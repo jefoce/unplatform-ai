@@ -1,3 +1,5 @@
+import { isEmpty } from 'lodash-es'
+
 import { InputThumb } from './InputThumb'
 import type { ThumbItem } from './thumb-item'
 
@@ -9,7 +11,7 @@ interface InputThumbsProps {
 export function InputThumbs(props: InputThumbsProps) {
   const { items } = props
 
-  if (items.length === 0) {
+  if (isEmpty(items)) {
     return null
   }
 

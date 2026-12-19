@@ -15,11 +15,11 @@ export function fetchUploads(params: FetchUploadsParams = {}): Promise<UploadIte
   let kindQuery: string | undefined
   let idsQuery: string | undefined
 
-  if (!isNil(params.kinds) && params.kinds.length > 0) {
+  if (!isNil(params.kinds) && !isEmpty(params.kinds)) {
     kindQuery = params.kinds.join(',')
   }
 
-  if (!isNil(params.ids) && params.ids.length > 0) {
+  if (!isNil(params.ids) && !isEmpty(params.ids)) {
     idsQuery = params.ids.join(',')
   }
 

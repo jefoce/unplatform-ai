@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useRef } from 'react'
-import { uniq } from 'lodash-es'
+import { isEmpty, uniq } from 'lodash-es'
 
 import { type GenerationListResult } from '@/core/api/video'
 import { HIDDEN_POLL_MS, HISTORY_POLL_MS } from '@/core/constants'
@@ -98,7 +98,7 @@ export function useHistoryPoll(params: HistoryPollParams): void {
       lastRunAt = Date.now()
       const ids = pollIds(recordsRef.current)
 
-      if (ids.length === 0) {
+      if (isEmpty(ids)) {
         await revalidateIdleCount(state)
 
         return
@@ -120,7 +120,7 @@ export function useHistoryPoll(params: HistoryPollParams): void {
           void refreshHistoryFeeds()
         } // some ids no longer exist
 
-        if (result.items.length === 0) {
+        if (isEmpty(result.items)) {
           return
         }
 

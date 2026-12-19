@@ -1,6 +1,6 @@
 'use client'
 
-import { isNil } from 'lodash-es'
+import { isEmpty, isNil } from 'lodash-es'
 import { Check } from 'lucide-react'
 
 import { aspectAllowed } from '@/core/media/output-size'
@@ -39,7 +39,7 @@ export function AspectOption(props: AspectOptionProps) {
   const { option, selected, preset, resolution } = props
   const isAllowed = option === 'auto' || aspectAllowed({ preset, resolution, aspect: option })
   const onlyAt = unavailableFor(option, preset)
-  const isReason = isAllowed || onlyAt.length === 0
+  const isReason = isAllowed || isEmpty(onlyAt)
 
   const reason = isReason ? null : `Only at ${onlyAt.join(', ')}`
 

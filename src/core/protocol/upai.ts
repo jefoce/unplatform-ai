@@ -1,6 +1,6 @@
 /* eslint-disable max-lines -- upai/1 schemas stay in one module */
 
-import { isString } from 'lodash-es'
+import { isEmpty, isString } from 'lodash-es'
 import { z } from 'zod'
 
 import { SEED_MAX } from '../constants'
@@ -229,7 +229,7 @@ function skippedModelId(entry: unknown): string {
 }
 
 function issuePathText(path: readonly PropertyKey[]): string {
-  if (path.length === 0) {
+  if (isEmpty(path)) {
     return '(root)'
   }
 

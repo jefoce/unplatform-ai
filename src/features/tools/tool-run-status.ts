@@ -1,6 +1,6 @@
 'use client'
 
-import { isNil } from 'lodash-es'
+import { isEmpty, isNil } from 'lodash-es'
 
 import { isOneOf } from '@/core/guards'
 import type { ToolKind } from '@/core/tools/tool-kind'
@@ -292,7 +292,7 @@ export function useToolRunKindState(kind: ToolKind): ToolRunKindState {
     progress = entry.record?.progress ?? progress
   }
 
-  return { isRunning: activeIds.length > 0, progress, activeIds }
+  return { isRunning: !isEmpty(activeIds), progress, activeIds }
 }
 
 /**

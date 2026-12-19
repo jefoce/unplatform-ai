@@ -74,7 +74,7 @@ export async function pinDraftLinksForDelete(params: PinDraftLinksParams): Promi
     return uploadMatches({ upload, recordId, versionId })
   })
 
-  if (targets.length === 0) {
+  if (isEmpty(targets)) {
     return 0
   }
 
@@ -92,7 +92,7 @@ export async function pinDraftLinksForDelete(params: PinDraftLinksParams): Promi
     return []
   })
 
-  if (pinned.length === 0) {
+  if (isEmpty(pinned)) {
     return 0
   }
 

@@ -105,7 +105,7 @@ export function CustomEndpointSection(props: CustomEndpointSectionProps) {
         </Button>
       </div>
       {draft.isLoading && <p className="text-xxs text-fg-2">Loading endpoints...</p>}
-      {!draft.isLoading && draft.rows.length === 0 && (
+      {!draft.isLoading && isEmpty(draft.rows) && (
         <div className="space-y-1 rounded-control border border-line p-3">
           <p className="text-xxs text-fg-2">
             Run local models from ComfyUI. Install the Unplatform AI node pack, then add its address

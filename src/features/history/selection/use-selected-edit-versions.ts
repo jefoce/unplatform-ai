@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect } from 'react'
-import { isNil } from 'lodash-es'
+import { isEmpty, isNil } from 'lodash-es'
 import useSWR from 'swr'
 
 import { type EditStack, EditStackSchema } from '@/core/schemas/edit-stack'
@@ -40,7 +40,7 @@ export function useSelectedEditVersions(params: UseSelectedEditVersionsParams): 
 
   let key: string[] | null = null
 
-  if (recordIds.length > 0) {
+  if (!isEmpty(recordIds)) {
     key = recordIds.map(editStackKey)
   }
 

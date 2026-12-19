@@ -1,6 +1,6 @@
 'use client'
 
-import { isNil } from 'lodash-es'
+import { isEmpty, isNil } from 'lodash-es'
 import { toast } from 'sonner'
 
 import type { UploadsById } from '@/core/api/uploads'
@@ -162,7 +162,7 @@ async function recheckSubmitPreset(preset: ImagePreset): Promise<SubmitPresetRes
  * Toasts the fields a preset changed, if any.
  */
 function notifyDraftNotes(notes: string[]): void {
-  if (notes.length === 0) {
+  if (isEmpty(notes)) {
     return
   }
 
@@ -182,7 +182,7 @@ function submitInputProblem(params: SubmitInputProblemParams): string | null {
   const { preset, input, uploads } = params
   const problems = validateImageDraft({ preset, input, uploads })
 
-  if (problems.length === 0) {
+  if (isEmpty(problems)) {
     return null
   }
 

@@ -1,5 +1,7 @@
 'use client'
 
+import { isEmpty } from 'lodash-es'
+
 import type { ToolAvailabilityEntry } from '@/core/tools/tool-types'
 
 import { ModelOption } from './model-option'
@@ -31,7 +33,7 @@ export function ModelOptionList(props: ModelOptionListProps) {
 
   return (
     <div role="radiogroup" aria-label={props.label} className="space-y-1">
-      {builtin.length > 0 && <ToolGroupHeader label="Built in" />}
+      {!isEmpty(builtin) && <ToolGroupHeader label="Built in" />}
       {builtin.map((source) => {
         return (
           <ModelOption
@@ -43,7 +45,7 @@ export function ModelOptionList(props: ModelOptionListProps) {
           />
         )
       })}
-      {custom.length > 0 && <ToolGroupHeader label="ComfyUI" />}
+      {!isEmpty(custom) && <ToolGroupHeader label="ComfyUI" />}
       {custom.map((source) => {
         return (
           <ModelOption

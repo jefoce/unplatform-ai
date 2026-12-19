@@ -1,4 +1,4 @@
-import { isNil } from 'lodash-es'
+import { isEmpty, isNil } from 'lodash-es'
 
 import type { BindingBase } from '../presets/common/binding'
 import type { ImagePreset } from '../presets/image/types'
@@ -207,14 +207,14 @@ function buildQuote(params: BuildQuoteParams): LineQuoteResult {
 
   let reason: string | null = null
 
-  if (combined.length > 0) {
+  if (!isEmpty(combined)) {
     reason = combined.join('. ')
   }
 
   const quote: Quote = {
     perUnit: total / Math.max(ctx.count, 1),
     total,
-    isApproximate: source === 'fallback' || combined.length > 0,
+    isApproximate: source === 'fallback' || !isEmpty(combined),
     unit: billing.outputUnit,
     source,
     reason,

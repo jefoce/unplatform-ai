@@ -1,6 +1,6 @@
 import 'server-only'
 
-import { isNil } from 'lodash-es'
+import { isEmpty, isNil } from 'lodash-es'
 
 import type { UploadsById } from '@/core/api/uploads'
 import { MAX_REQUEST_MB } from '@/core/constants'
@@ -89,7 +89,7 @@ async function beginUpload(id: string): Promise<Prepared | null> {
       remoteConfigured: !isNil(getObjectStore()),
     })
 
-    const hasUploads = inputIds(record.input).length > 0
+    const hasUploads = !isEmpty(inputIds(record.input))
     let saved = record
 
     if (hasUploads) {

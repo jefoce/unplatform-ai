@@ -1,6 +1,6 @@
 'use client'
 
-import { isNil } from 'lodash-es'
+import { isEmpty, isNil } from 'lodash-es'
 
 import { flattenVersionTree } from '@/core/edits/version-tree'
 import type { RecordKind } from '@/core/feed/grid-item'
@@ -225,7 +225,7 @@ export function VersionList(props: VersionListProps) {
   }
 
   if (isNil(stack)) {
-    if (runs.length === 0) {
+    if (isEmpty(runs)) {
       return null
     }
 
@@ -234,7 +234,7 @@ export function VersionList(props: VersionListProps) {
 
   const rows = flattenVersionTree(stack.versions)
 
-  if (rows.length < 2 && runs.length === 0) {
+  if (rows.length < 2 && isEmpty(runs)) {
     return null
   }
 

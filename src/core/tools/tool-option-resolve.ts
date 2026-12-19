@@ -1,4 +1,4 @@
-import { clamp, isNil, isString } from 'lodash-es'
+import { clamp, isEmpty, isNil, isString } from 'lodash-es'
 
 import type { UpaiToolOption } from '../protocol/upai-tools'
 import type { ToolInputs } from './tool-inputs'
@@ -89,7 +89,7 @@ export function resolvedChoices(
     isNil(option) ||
     option.kind !== 'choice' ||
     isNil(option.choices) ||
-    option.choices.length === 0
+    isEmpty(option.choices)
   ) {
     return base
   }
@@ -114,7 +114,7 @@ export function resolvedChoices(
     picked.push({ ...match, protocolValue: raw })
   }
 
-  if (picked.length === 0) {
+  if (isEmpty(picked)) {
     return base
   }
 

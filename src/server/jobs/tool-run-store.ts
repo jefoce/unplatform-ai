@@ -4,7 +4,7 @@ import { randomUUID } from 'node:crypto'
 import fs from 'node:fs/promises'
 import path from 'node:path'
 
-import { isNil } from 'lodash-es'
+import { isEmpty, isNil } from 'lodash-es'
 
 import { TOOL_OUTPUT_MIN_BYTES } from '@/core/constants'
 import type { EditVersion } from '@/core/schemas/edit-stack'
@@ -47,7 +47,7 @@ interface CopyMasksParams {
 async function copyMasks(params: CopyMasksParams): Promise<string[] | undefined> {
   const { recordId, versionId, dir, masks } = params
 
-  if (isNil(masks) || masks.length === 0) {
+  if (isNil(masks) || isEmpty(masks)) {
     return undefined
   }
 

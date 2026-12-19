@@ -1,4 +1,5 @@
 // @ts-check
+import { isEmpty } from 'lodash-es'
 import * as ort from 'onnxruntime-node'
 
 import { decodeRgb, encodePng, resizeRaw } from '../onnx/image-decode.mjs'
@@ -212,7 +213,7 @@ function promptFeed(message, decoder, embeddings) {
     throw new Error('The segmentation prompt does not match its points')
   }
 
-  if (box.length !== 0 && box.length !== 4) {
+  if (!isEmpty(box) && box.length !== 4) {
     throw new Error('The segmentation prompt box needs zero or four values')
   }
 
@@ -230,7 +231,7 @@ function promptFeed(message, decoder, embeddings) {
       }),
       [1, 1, pointCount],
     ),
-    input_boxes: new ort.Tensor('float32', box, box.length === 0 ? [1, 0, 4] : [1, 1, 4]),
+    input_boxes: new ort.Tensor('float32', box, isEmpty(box) ? [1, 0, 4] : [1, 1, 4]),
   }
 
   return Object.assign(feed, embeddingFeed(decoder, embeddings))

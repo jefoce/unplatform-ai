@@ -270,7 +270,7 @@ export function docWithFiles(params: DocWithFilesParams): MaskDoc {
 export function discardMaskFiles(doc: MaskDoc | null): void {
   const files = maskDocFiles(doc)
 
-  if (files.length === 0) {
+  if (isEmpty(files)) {
     return
   }
 

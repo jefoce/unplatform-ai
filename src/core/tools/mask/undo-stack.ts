@@ -1,4 +1,4 @@
-import { isNil } from 'lodash-es'
+import { isEmpty, isNil } from 'lodash-es'
 
 import { MASK_UNDO_STEPS } from '../../constants'
 import type { MaskBuffer } from './mask-ops'
@@ -84,10 +84,10 @@ export function createMaskUndoStack(): MaskUndoStack {
       return true
     },
     canUndo() {
-      return past.length > 0
+      return !isEmpty(past)
     },
     canRedo() {
-      return future.length > 0
+      return !isEmpty(future)
     },
     depth() {
       return past.length

@@ -6,7 +6,7 @@ import type { Dirent } from 'node:fs'
 import fs, { constants } from 'node:fs/promises'
 import path from 'node:path'
 
-import { isNil, orderBy } from 'lodash-es'
+import { isEmpty, isNil, orderBy } from 'lodash-es'
 
 import type { FolderDir, FolderFile, FolderListing } from '@/core/api/folders'
 import { isNonEmptyString } from '@/core/guards'
@@ -329,7 +329,7 @@ async function toFileEntry(params: FileEntryParams): Promise<FolderFile | null> 
     return null
   }
 
-  if (!isNil(kinds) && kinds.length > 0 && !kinds.includes(kind)) {
+  if (!isNil(kinds) && !isEmpty(kinds) && !kinds.includes(kind)) {
     return null
   }
 

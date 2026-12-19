@@ -1,4 +1,4 @@
-import { isNil } from 'lodash-es'
+import { isEmpty, isNil } from 'lodash-es'
 import type { ReactNode } from 'react'
 
 import { ReleaseNoteLink } from './release-note-link'
@@ -35,14 +35,14 @@ function blocksOf(markdown: string): Block[] {
   let bullets: string[] = []
 
   const flushParagraph = (): void => {
-    if (paragraph.length > 0) {
+    if (!isEmpty(paragraph)) {
       blocks.push({ kind: 'paragraph', text: paragraph.join(' ') })
       paragraph = []
     }
   }
 
   const flushBullets = (): void => {
-    if (bullets.length > 0) {
+    if (!isEmpty(bullets)) {
       blocks.push({ kind: 'bullets', items: bullets })
       bullets = []
     }

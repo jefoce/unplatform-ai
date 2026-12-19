@@ -1,4 +1,4 @@
-import { isNil, sumBy } from 'lodash-es'
+import { isEmpty, isNil, sumBy } from 'lodash-es'
 
 import type { UploadsById } from '../api/uploads'
 import { maxDurationFor } from '../duration-limits'
@@ -121,7 +121,7 @@ const checkAudioVisual = (params: CheckAudioVisualParams): void => {
   const { audio, counts, preset, errors } = params
   const refs = preset.references
 
-  if (refs.audioNeedsVisual !== true || audio.length === 0) {
+  if (refs.audioNeedsVisual !== true || isEmpty(audio)) {
     return
   }
 
@@ -179,7 +179,7 @@ interface CheckMaxInputParams extends ValidateFramesParams {
 const checkMaxInputPlusOutput = (params: CheckMaxInputParams): void => {
   const { input, uploads, preset, videos, videoTotal, errors } = params
 
-  if (isNil(preset.maxInputPlusOutputSec) || videos.length === 0) {
+  if (isNil(preset.maxInputPlusOutputSec) || isEmpty(videos)) {
     return
   }
 

@@ -158,7 +158,7 @@ export function useBatchTools(items: HistoryItem[]): BatchToolsState {
 
   useSelectedEditVersions({ recordIds: editedRecordIds })
 
-  const canUpscale = isAllImages && targets.length > 0 && !isNil(upscaleSource)
+  const canUpscale = isAllImages && !isEmpty(targets) && !isNil(upscaleSource)
 
   const upscaleReason = upscaleBlockReason({
     count: items.length,

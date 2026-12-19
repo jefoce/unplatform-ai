@@ -1,4 +1,4 @@
-import { isNil } from 'lodash-es'
+import { isEmpty, isNil } from 'lodash-es'
 import { z } from 'zod'
 
 import { MASK_FEATHER_MAX_PX, MASK_GROW_MAX_PX } from '../constants'
@@ -66,7 +66,7 @@ export const SegmentToolInputSchema = z
   .strict()
   .refine(
     (inputs) => {
-      return inputs.points.length > 0 || !isNil(inputs.box)
+      return !isEmpty(inputs.points) || !isNil(inputs.box)
     },
     { message: 'Add a point or a box', path: ['points'] },
   )

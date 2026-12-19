@@ -58,7 +58,7 @@ function staticModelOptions(): FilterOption<string>[] {
 function modelOptions(params: FacetOptionsParams): FilterOption<string>[] {
   const models = params.facets?.models
 
-  if (isNil(models) || models.length === 0) {
+  if (isNil(models) || isEmpty(models)) {
     return staticModelOptions()
   }
 
@@ -74,7 +74,7 @@ function resolutionOptions(params: FacetOptionsParams): FilterOption<ResolutionF
   const stored = params.facets?.resolutions
   let values: readonly string[] = stored ?? RESOLUTIONS
 
-  if (values.length === 0) {
+  if (isEmpty(values)) {
     values = RESOLUTIONS
   }
 

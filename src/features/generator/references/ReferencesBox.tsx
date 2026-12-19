@@ -224,7 +224,7 @@ export function ReferencesBox(props: ReferencesBoxProps) {
 
   return (
     <div ref={boxRef} data-references-box>
-      {references.length > 0 && (
+      {!isEmpty(references) && (
         <ReferencesGrid
           preset={preset}
           extensions={extensions}

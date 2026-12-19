@@ -163,7 +163,7 @@ export function normalizedImageDraft(state: ImageDraftValues): Partial<ImageDraf
   const next = imageDraftForPreset(state, currentImagePreset(resolved.presetId))
   const notes = imageOptionChangeNotes(state, next)
 
-  if (!isNil(next.maskPrimaryImageId) && state.references.length > 0) {
+  if (!isNil(next.maskPrimaryImageId) && !isEmpty(state.references)) {
     notes.push('References were removed from the mask draft.')
   }
 
@@ -174,7 +174,7 @@ export function normalizedImageDraft(state: ImageDraftValues): Partial<ImageDraf
     notes.push(`Removed ${removed} image reference${suffix}`)
   }
 
-  if (notes.length > 0) {
+  if (!isEmpty(notes)) {
     toast(notes.join(' · '))
   }
 

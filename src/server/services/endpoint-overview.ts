@@ -1,6 +1,6 @@
 import 'server-only'
 
-import { isNil } from 'lodash-es'
+import { isEmpty, isNil } from 'lodash-es'
 
 import type {
   EndpointHealthView,
@@ -92,7 +92,7 @@ function warningsOf(
   endpoint: CustomEndpoint,
   runtimeWarnings: readonly string[],
 ): readonly string[] {
-  if (runtimeWarnings.length > 0) {
+  if (!isEmpty(runtimeWarnings)) {
     return runtimeWarnings
   }
 

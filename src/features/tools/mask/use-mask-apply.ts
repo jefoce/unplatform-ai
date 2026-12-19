@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
-import { isNil } from 'lodash-es'
+import { isEmpty, isNil } from 'lodash-es'
 import { useSWRConfig } from 'swr'
 
 import type { MaskAreaRect, MaskAreaShape } from '@/core/mask/areas'
@@ -121,7 +121,7 @@ export function useMaskApply(params: UseMaskApplyParams): MaskApplyState {
 
   const canApply =
     !isApplying &&
-    masks.length > 0 &&
+    !isEmpty(masks) &&
     (hasContent || maskHasContent(activeMask)) &&
     !isNil(target) &&
     target.width > 0 &&

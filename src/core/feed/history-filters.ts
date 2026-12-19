@@ -109,7 +109,7 @@ const matchesMode = (record: GenerationRecord, filters: HistoryFilters): boolean
   }
 
   if (mode === 'references') {
-    return record.input.references.length > 0
+    return !isEmpty(record.input.references)
   }
 
   return true

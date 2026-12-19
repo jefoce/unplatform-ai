@@ -1,4 +1,4 @@
-import { isNil } from 'lodash-es'
+import { isEmpty, isNil } from 'lodash-es'
 import type { PointerEvent } from 'react'
 
 import type { MaskPoint } from '@/core/tools/mask/mask-stroke'
@@ -198,7 +198,7 @@ export function moveRawPointer(context: PointerContext, event: globalThis.Pointe
 
   const samples = event.getCoalescedEvents()
 
-  if (samples.length === 0) {
+  if (isEmpty(samples)) {
     extendPointer(context, event)
 
     return
@@ -212,7 +212,7 @@ export function moveRawPointer(context: PointerContext, event: globalThis.Pointe
 function commitStroke(context: PointerContext, live: LiveStrokeSession): void {
   const points = live.finish()
 
-  if (points.length === 0) {
+  if (isEmpty(points)) {
     live.clear()
 
     return

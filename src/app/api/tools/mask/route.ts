@@ -1,3 +1,4 @@
+import { isEmpty } from 'lodash-es'
 import { z } from 'zod'
 
 import { MaskPngDataUrlSchema } from '@/core/api/image'
@@ -21,7 +22,7 @@ const MaskSetBodySchema = z.object({
 function decodeMask(dataUrl: string): Buffer {
   const mask = decodeMaskDataUrl(dataUrl)
 
-  if (mask.length === 0) {
+  if (isEmpty(mask)) {
     throw new HttpError(400, 'Mask image is empty')
   }
 

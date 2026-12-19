@@ -1,6 +1,6 @@
 import 'server-only'
 
-import { isNil } from 'lodash-es'
+import { isEmpty, isNil } from 'lodash-es'
 
 import type { ToolStatus } from '@/core/tools/tool-types'
 
@@ -55,7 +55,7 @@ export function logToolStatus(log: ToolStatusLog): void {
 
   let reason = ''
 
-  if (to === 'failed' && !isNil(error) && error.length > 0) {
+  if (to === 'failed' && !isNil(error) && !isEmpty(error)) {
     reason = ` error=${error}`
   }
 

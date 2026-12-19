@@ -1,5 +1,6 @@
 import 'server-only'
 
+import { isEmpty } from 'lodash-es'
 import { z } from 'zod'
 
 import { parseUpaiModelEntries, type UpaiModel, type UpaiSkippedModel } from '@/core/protocol/upai'
@@ -32,7 +33,7 @@ export function parseEndpointModels(payload: unknown, path: string): ParsedEndpo
 
   logSkippedUpaiModels(skipped)
 
-  if (skipped.length > 0) {
+  if (!isEmpty(skipped)) {
     console.warn(`[endpoint-models] skipped ${skipped.length} malformed models on ${path}`)
   }
 

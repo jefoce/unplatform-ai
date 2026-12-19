@@ -1,7 +1,7 @@
 'use client'
 
 import { type KeyboardEvent, type ReactNode, useId } from 'react'
-import { isNil } from 'lodash-es'
+import { isEmpty, isNil } from 'lodash-es'
 import { Check } from 'lucide-react'
 
 import { isOneOf } from '@/core/guards'
@@ -99,7 +99,7 @@ export function CheckItem(props: CheckItemProps) {
   const checkClass = cn('shrink-0 text-accent', !isChecked && 'invisible')
   const reasonId = useId()
   const reason = props.disabledReason ?? ''
-  const hasReason = isDisabled && reason.length > 0
+  const hasReason = isDisabled && !isEmpty(reason)
   const describedBy = hasReason ? reasonId : undefined
   const isNativeDisabled = isDisabled && !isChecked
 

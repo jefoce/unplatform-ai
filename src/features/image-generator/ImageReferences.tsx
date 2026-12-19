@@ -1,7 +1,7 @@
 'use client'
 
 import { type ReactNode, useRef } from 'react'
-import { isNil } from 'lodash-es'
+import { isEmpty, isNil } from 'lodash-es'
 
 import type { UploadsById } from '@/core/api/uploads'
 import type { MaskArea } from '@/core/mask/areas'
@@ -216,7 +216,7 @@ export function ImageReferences(props: ImageReferencesProps) {
 
   const { linkedRefIds, maskWarning } = maskCardState({ maskDoc, presetId })
 
-  if (!isMaskMode && references.length === 0) {
+  if (!isMaskMode && isEmpty(references)) {
     return null
   }
 

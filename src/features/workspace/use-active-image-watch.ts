@@ -1,7 +1,7 @@
 'use client'
 
 import { type Dispatch, type SetStateAction, useEffect, useMemo, useRef, useState } from 'react'
-import { isNil, uniqBy } from 'lodash-es'
+import { isEmpty, isNil, uniqBy } from 'lodash-es'
 import useSWR from 'swr'
 
 import type { ImageListResult } from '@/core/api/image'
@@ -97,7 +97,7 @@ function useTerminalImageFetch(params: TerminalImageFetchParams): void {
       return !serverIds.has(id) && !inFlight.current.has(id)
     })
 
-    if (gone.length === 0) {
+    if (isEmpty(gone)) {
       return
     }
 
@@ -107,7 +107,7 @@ function useTerminalImageFetch(params: TerminalImageFetchParams): void {
 
     void fetchImagePage(imagePageKey({ ids: gone }))
       .then((result) => {
-        if (!isMounted.current || terminalIdsOf(result.items).length === 0) {
+        if (!isMounted.current || isEmpty(terminalIdsOf(result.items))) {
           return
         }
 
@@ -160,7 +160,7 @@ export function useActiveImageWatch(
       return activeImageInterval({
         latest,
         hasPreviewPending: isPreviewQueued,
-        isWatchingActive: watchedIds.length > 0,
+        isWatchingActive: !isEmpty(watchedIds),
       })
     },
     onSuccess: () => {
@@ -185,7 +185,7 @@ export function useActiveImageWatch(
   })
 
   const active = useMemo(() => {
-    if (watchedIds.length === 0) {
+    if (isEmpty(watchedIds)) {
       return serverActive
     }
 

@@ -1,4 +1,4 @@
-import { isNil } from 'lodash-es'
+import { isEmpty, isNil } from 'lodash-es'
 
 import { formatEstimate, formatUsd } from '../pricing/format'
 import { findImagePreset } from './image'
@@ -60,7 +60,7 @@ export function reuseModelNotice(result: ReuseModelResult, fromId: string): stri
   const isSwapped = result.presetId !== fromId && isDeprecatedPreset(result.kind, fromId)
 
   if (!isSwapped) {
-    if (result.changes.length === 0) {
+    if (isEmpty(result.changes)) {
       return null
     }
 
@@ -69,7 +69,7 @@ export function reuseModelNotice(result: ReuseModelResult, fromId: string): stri
 
   const base = swapText(result, fromId)
 
-  if (result.changes.length === 0) {
+  if (isEmpty(result.changes)) {
     return base
   }
 

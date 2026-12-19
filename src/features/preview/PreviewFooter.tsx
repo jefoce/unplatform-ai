@@ -1,6 +1,6 @@
 'use client'
 
-import { isNil } from 'lodash-es'
+import { isEmpty, isNil } from 'lodash-es'
 
 import type { UploadItem } from '@/core/schemas/upload-item'
 
@@ -60,7 +60,7 @@ export function PreviewFooter(props: PreviewFooterProps) {
 
   const provided = ACTIONS.filter(isVisible)
 
-  if (provided.length === 0) {
+  if (isEmpty(provided)) {
     return null
   }
 

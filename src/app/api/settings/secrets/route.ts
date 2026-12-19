@@ -1,3 +1,4 @@
+import { isEmpty } from 'lodash-es'
 import { z } from 'zod'
 
 import { SECRET_NAMES, SECRET_SCHEMAS } from '@/core/secret-names'
@@ -42,7 +43,7 @@ export async function PUT(request: Request) {
 
     const names = Object.keys(body.data.values)
 
-    if (names.length > 0) {
+    if (!isEmpty(names)) {
       console.log(`[unplatform-ai] secrets updated: ${names.join(', ')}`)
     }
 

@@ -1,6 +1,6 @@
 import 'server-only'
 
-import { isNil } from 'lodash-es'
+import { isEmpty, isNil } from 'lodash-es'
 
 import { UPLOAD_CLEANUP_MS } from '@/core/constants'
 import { isOneOf } from '@/core/guards'
@@ -20,7 +20,7 @@ function isPrunable(record: ToolRecord, cutoff: number): boolean {
     return false
   }
 
-  if (record.outputs.length > 0 || !isNil(record.savedAs)) {
+  if (!isEmpty(record.outputs) || !isNil(record.savedAs)) {
     return false
   }
 

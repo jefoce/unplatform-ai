@@ -1,6 +1,6 @@
 'use client'
 
-import { isNil } from 'lodash-es'
+import { isEmpty, isNil } from 'lodash-es'
 
 import type { KindExtensions } from '@/core/media/media-kinds'
 import type { MediaKind } from '@/core/media/media-types'
@@ -154,7 +154,7 @@ function referenceHandlersOf(props: ReferenceItemProps): ReferenceHandlers {
   const handleRelink = (): void => {
     const kinds = relinkKindsOf(props)
 
-    if (kinds.length === 0) {
+    if (isEmpty(kinds)) {
       return
     }
 

@@ -3,6 +3,8 @@ import 'server-only'
 import fs from 'node:fs/promises'
 import path from 'node:path'
 
+import { isEmpty } from 'lodash-es'
+
 import { removeOwnedFile } from '../fs/json-file'
 import { THUMBS_DIR } from '../paths'
 import { thumbRefTag } from './thumb-ref'
@@ -12,7 +14,7 @@ import { thumbRefTag } from './thumb-ref'
  * The ref tag in the file name makes the lookup possible without a reverse hash.
  */
 export async function removeThumbsForRefs(refs: readonly string[]): Promise<void> {
-  if (refs.length === 0) {
+  if (isEmpty(refs)) {
     return
   }
 

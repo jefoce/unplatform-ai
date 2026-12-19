@@ -6,7 +6,7 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import type { Transferable } from 'node:worker_threads'
 
-import { isNil } from 'lodash-es'
+import { isEmpty, isNil } from 'lodash-es'
 
 import { ENGINE_START_STDERR_CHARS, ENGINE_START_STDERR_LINES } from '@/core/constants'
 import { isRecord } from '@/core/guards'
@@ -189,7 +189,7 @@ class EngineProcess implements EngineWorker {
 
     this.ready = true
 
-    if (this.startupStderr.length > 0) {
+    if (!isEmpty(this.startupStderr)) {
       process.stderr.write(this.startupStderr)
       this.startupStderr = ''
     }
@@ -207,7 +207,7 @@ class EngineProcess implements EngineWorker {
     const lines = this.startupStderr
       .split(/\r?\n/)
       .filter((line) => {
-        return line.trim().length > 0
+        return !isEmpty(line.trim())
       })
       .slice(0, ENGINE_START_STDERR_LINES)
 

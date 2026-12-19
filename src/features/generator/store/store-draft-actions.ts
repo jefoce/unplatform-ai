@@ -1,6 +1,6 @@
 'use client'
 
-import { omit } from 'lodash-es'
+import { isEmpty, omit } from 'lodash-es'
 import { toast } from 'sonner'
 
 import { maxDurationFor } from '@/core/duration-limits'
@@ -69,7 +69,7 @@ function normalizedDraft(params: NormalizedDraftParams): Partial<GeneratorState>
     uploads: state.uploadsById,
   })
 
-  if (notes.length > 0) {
+  if (!isEmpty(notes)) {
     toast(notes.join(' \u00b7 '))
   }
 

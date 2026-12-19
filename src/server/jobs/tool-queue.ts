@@ -1,6 +1,6 @@
 import 'server-only'
 
-import { isNil } from 'lodash-es'
+import { isEmpty, isNil } from 'lodash-es'
 
 import { isRecordSource, type ToolRecord } from '@/core/schemas/tool-record'
 import {
@@ -128,7 +128,7 @@ export async function cancelToolsForRecords(params: CancelToolsForRecordsParams)
   const records = await listTools()
   const targets = selectToolDeletionTargets(records, params)
 
-  if (targets.length === 0) {
+  if (isEmpty(targets)) {
     return
   }
 
@@ -156,7 +156,7 @@ export async function assertNoBlockingToolsForRecords(
   const records = await listTools()
   const targets = selectToolDeletionTargets(records, params)
 
-  if (targets.length > 0) {
+  if (!isEmpty(targets)) {
     throw new HttpError(409, TOOL_CANCEL_UNCONFIRMED_MESSAGE)
   }
 }

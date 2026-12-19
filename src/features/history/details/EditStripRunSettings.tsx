@@ -1,5 +1,7 @@
 'use client'
 
+import { isEmpty } from 'lodash-es'
+
 import { toolEngineLine, toolModelIdOf, toolSettingChips } from '@/core/tools/tool-settings'
 import type { ToolRunView } from '@/features/tools/tool-run-types'
 
@@ -34,7 +36,7 @@ export function EditStripRunSettings(props: EditStripRunSettingsProps) {
     return chip.label
   })
 
-  if (labels.length === 0) {
+  if (isEmpty(labels)) {
     return null
   }
 

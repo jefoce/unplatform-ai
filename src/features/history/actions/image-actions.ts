@@ -1,6 +1,6 @@
 'use client'
 
-import { isNil, keyBy, uniq } from 'lodash-es'
+import { isEmpty, isNil, keyBy, uniq } from 'lodash-es'
 import { toast } from 'sonner'
 
 import type { MaskDoc } from '@/core/mask/areas'
@@ -146,7 +146,7 @@ function reuseUploadIds(input: ImageGenerationInput): string[] {
 async function reuseUploads(input: ImageGenerationInput): Promise<UploadItem[]> {
   const ids = reuseUploadIds(input)
 
-  if (ids.length === 0) {
+  if (isEmpty(ids)) {
     return []
   }
 

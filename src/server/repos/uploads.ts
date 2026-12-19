@@ -3,7 +3,7 @@ import 'server-only'
 import { randomUUID } from 'node:crypto'
 import fs from 'node:fs/promises'
 
-import { filter, isNil, orderBy } from 'lodash-es'
+import { filter, isEmpty, isNil, orderBy } from 'lodash-es'
 
 import { isNonEmptyString } from '@/core/guards'
 import { extWithDot, kindFromExt, mimeFromExt } from '@/core/media/media-kinds'
@@ -162,13 +162,13 @@ export async function listUploads(params: ListUploadsParams = {}): Promise<Uploa
   const { kinds, ids } = params
   let records = await listUploadRecords()
 
-  if (!isNil(kinds) && kinds.length > 0) {
+  if (!isNil(kinds) && !isEmpty(kinds)) {
     records = filter(records, (record) => {
       return kinds.includes(record.kind)
     })
   }
 
-  if (!isNil(ids) && ids.length > 0) {
+  if (!isNil(ids) && !isEmpty(ids)) {
     records = filter(records, (record) => {
       return ids.includes(record.id)
     })

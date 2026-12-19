@@ -3,7 +3,7 @@ import 'server-only'
 import fs from 'node:fs/promises'
 import path from 'node:path'
 
-import { isNil } from 'lodash-es'
+import { isEmpty, isNil } from 'lodash-es'
 
 import { EDIT_STACK_FILE_NAME } from '@/core/edits/edit-stack-types'
 import { isNonEmptyString } from '@/core/guards'
@@ -52,7 +52,7 @@ async function downloadFile(name: string): Promise<string | null> {
 async function mediaFilePath(value: string): Promise<string | null> {
   const [namespace, ...rest] = value.split('/')
 
-  if (rest.length === 0) {
+  if (isEmpty(rest)) {
     return null
   }
 

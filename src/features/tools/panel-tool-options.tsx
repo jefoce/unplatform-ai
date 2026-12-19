@@ -1,5 +1,7 @@
 'use client'
 
+import { isEmpty } from 'lodash-es'
+
 import type { UpaiToolOption } from '@/core/protocol/upai-tools'
 import { type ToolOptionValue } from '@/core/tools/tool-option-spec-types'
 
@@ -15,7 +17,7 @@ interface PanelToolOptionsProps {
  * Generic controls for protocol options a panel has no native row for.
  */
 export function PanelToolOptions(props: PanelToolOptionsProps) {
-  if (props.options.length === 0) {
+  if (isEmpty(props.options)) {
     return null
   }
 

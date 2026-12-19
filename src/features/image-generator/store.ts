@@ -1,6 +1,6 @@
 'use client'
 
-import { isNil, keyBy, pick, uniqBy } from 'lodash-es'
+import { isEmpty, isNil, keyBy, pick, uniqBy } from 'lodash-es'
 import { toast } from 'sonner'
 
 import type { UploadsById } from '@/core/api/uploads'
@@ -127,7 +127,7 @@ export const useImageGeneratorStore = createDraftStore<ImageGeneratorState, Imag
 
         const changedNotes = imageOptionChangeNotes(previous, draft)
 
-        if (changedNotes.length > 0) {
+        if (!isEmpty(changedNotes)) {
           toast(changedNotes.join(' · '))
         }
       },

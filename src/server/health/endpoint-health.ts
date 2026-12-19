@@ -3,7 +3,7 @@ import 'server-only'
 
 import { setTimeout as delay } from 'node:timers/promises'
 
-import { isNil } from 'lodash-es'
+import { isEmpty, isNil } from 'lodash-es'
 
 import { CATALOG_CHECKING_REASON, CATALOG_UNREACHABLE_REASON } from '@/core/catalog'
 import {
@@ -461,7 +461,7 @@ export function getMaxRunning(instanceKey: string): number {
     }
   }
 
-  if (values.length === 0) {
+  if (isEmpty(values)) {
     return 1
   }
 

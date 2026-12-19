@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect } from 'react'
-import { isNil } from 'lodash-es'
+import { isEmpty, isNil } from 'lodash-es'
 import { toast } from 'sonner'
 import { mutate } from 'swr'
 
@@ -146,7 +146,7 @@ export function useMaskRunWatch(): void {
   })
 
   useEffect(() => {
-    if (runs.length === 0) {
+    if (isEmpty(runs)) {
       return
     }
 

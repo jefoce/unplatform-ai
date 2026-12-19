@@ -4,7 +4,7 @@ import { randomUUID } from 'node:crypto'
 import fs from 'node:fs/promises'
 import path from 'node:path'
 
-import { isNil } from 'lodash-es'
+import { isEmpty, isNil } from 'lodash-es'
 
 import { isKeyOf, isNonEmptyString } from '@/core/guards'
 import { aspectSize, type PixelSize } from '@/core/media/geometry'
@@ -136,7 +136,7 @@ export function assertDeclaredFields(params: ImageGenerateParams): void {
     attempted.push('seed')
   }
 
-  if (references.length > 0) {
+  if (!isEmpty(references)) {
     attempted.push('input_references')
   }
 

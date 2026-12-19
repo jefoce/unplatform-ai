@@ -1,6 +1,6 @@
 import 'server-only'
 
-import { isNil } from 'lodash-es'
+import { isEmpty, isNil } from 'lodash-es'
 
 import { maskUploadIds } from '@/core/mask/areas'
 import { type ImageOutput, type ImageRecord, isImageActive } from '@/core/schemas/image-record'
@@ -125,7 +125,7 @@ export async function deleteOutput(params: DeleteOutputParams): Promise<DeleteOu
       return item.id !== outputId
     })
 
-    if (outputs.length === 0) {
+    if (isEmpty(outputs)) {
       await assertNoBlockingToolsForRecords({ recordIds: [recordId] })
     }
 
@@ -134,7 +134,7 @@ export async function deleteOutput(params: DeleteOutputParams): Promise<DeleteOu
     await removeImageOutputFile(output)
     await removeThumbsForRefs(imageMediaRefs({ ...record, outputs: [output] }))
 
-    if (outputs.length === 0) {
+    if (isEmpty(outputs)) {
       await deleteImageFiles(record.id)
 
       await deleteRecordCascade({

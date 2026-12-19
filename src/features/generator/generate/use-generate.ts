@@ -1,7 +1,7 @@
 'use client'
 
 import { useCallback, useRef, useState } from 'react'
-import { isNil, omit } from 'lodash-es'
+import { isEmpty, isNil, omit } from 'lodash-es'
 import { toast } from 'sonner'
 
 import { CATALOG_MISSING_REASON } from '@/core/catalog'
@@ -156,7 +156,7 @@ export function useGenerate(options: GenerateOptions = {}) {
         uploads: state.uploadsById,
       })
 
-      if (normalized.notes.length > 0) {
+      if (!isEmpty(normalized.notes)) {
         toast(normalized.notes.join(' \u00b7 '))
       }
 

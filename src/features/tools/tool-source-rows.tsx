@@ -1,5 +1,7 @@
 'use client'
 
+import { isEmpty } from 'lodash-es'
+
 import type { ToolAvailabilityEntry } from '@/core/tools/tool-types'
 
 import { PanelSourceRow } from './panel-source-row'
@@ -45,11 +47,11 @@ export function ToolSourceRows(props: ToolSourceRowsProps) {
     <div role="radiogroup" aria-label="Tool engine" className="space-y-1">
       {props.isLoading && <p className="px-2 text-xs text-fg-3">Loading models</p>}
 
-      {builtin.length > 0 && <ToolGroupHeader label="Built in" />}
+      {!isEmpty(builtin) && <ToolGroupHeader label="Built in" />}
 
       {builtin.map(renderRow)}
 
-      {custom.length > 0 && <ToolGroupHeader label="ComfyUI" />}
+      {!isEmpty(custom) && <ToolGroupHeader label="ComfyUI" />}
 
       {custom.map(renderRow)}
     </div>

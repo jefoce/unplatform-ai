@@ -1,4 +1,4 @@
-import { isNil } from 'lodash-es'
+import { isEmpty, isNil } from 'lodash-es'
 import { z } from 'zod'
 
 import { HISTORY_MAX_PAGE_SIZE, HISTORY_PAGE_SIZE, MAX_IDS } from '@/core/constants'
@@ -66,7 +66,7 @@ export async function GET(request: Request) {
       return jsonError({ status: 400, error: `Too many ids (max ${MAX_IDS})` })
     }
 
-    if (ids.length > 0) {
+    if (!isEmpty(ids)) {
       const wanted = new Set(ids)
 
       return jsonResponse({

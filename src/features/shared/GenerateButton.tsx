@@ -1,7 +1,7 @@
 'use client'
 
 import { useId } from 'react'
-import { isNil } from 'lodash-es'
+import { isEmpty, isNil } from 'lodash-es'
 
 import { cn } from '@/lib/cn'
 import { accentSurfaceClass } from '@/ui/accent-button'
@@ -77,7 +77,7 @@ function tooltipText(params: TooltipTextParams): string | null {
 }
 
 function describedBy(ids: string[]): string | undefined {
-  if (ids.length === 0) {
+  if (isEmpty(ids)) {
     return undefined
   }
 

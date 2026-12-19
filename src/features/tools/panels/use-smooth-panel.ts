@@ -1,7 +1,7 @@
 'use client'
 
 import { useState } from 'react'
-import { isNil } from 'lodash-es'
+import { isEmpty, isNil } from 'lodash-es'
 
 import { isOneOf } from '@/core/guards'
 import { SMOOTH_MOTION_MODES } from '@/core/tools/smooth-motion'
@@ -52,7 +52,7 @@ function allowedModesOf(source: ToolAvailabilityEntry | null): SmoothMode[] {
       return isOneOf(SMOOTH_MOTION_MODES, value)
     })
 
-  if (modes.length === 0) {
+  if (isEmpty(modes)) {
     return [...SMOOTH_MOTION_MODES]
   }
 

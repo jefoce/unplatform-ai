@@ -1,4 +1,6 @@
 // @ts-check
+import { isEmpty } from 'lodash-es'
+
 import { decodeRgba, encodeRaw } from '../onnx/image-decode.mjs'
 import { colorizeImage, denoiseImage, restoreFaces } from './image-pipelines.mjs'
 
@@ -37,7 +39,7 @@ export async function runRestoreImageJob(core, job, runInfer) {
       onProgress,
     })
     restored = reply.image
-    isNoFaces = reply.faces.length === 0
+    isNoFaces = isEmpty(reply.faces)
   }
 
   if (job.kind === 'denoise') {

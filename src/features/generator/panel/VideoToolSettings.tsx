@@ -1,6 +1,6 @@
 'use client'
 
-import { isNil } from 'lodash-es'
+import { isEmpty, isNil } from 'lodash-es'
 
 import type { ToolKind } from '@/core/tools/tool-kind'
 import { PanelToolOptions } from '@/features/tools/panel-tool-options'
@@ -52,7 +52,7 @@ export function VideoToolSettings(props: VideoToolSettingsProps) {
         })}
       </div>
 
-      {settings.numberSpecs.length > 0 && (
+      {!isEmpty(settings.numberSpecs) && (
         <VideoToolNumberSettings
           specs={settings.numberSpecs}
           inputs={inputs}

@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useMemo, useState } from 'react'
+import { isEmpty } from 'lodash-es'
 
 import { cn } from '@/lib/cn'
 
@@ -77,7 +78,7 @@ export function MaskMagicOutline(props: MaskMagicOutlineProps) {
     }
   }, [isStatic, onDone])
 
-  if (paths.length === 0) {
+  if (isEmpty(paths)) {
     return null
   }
 

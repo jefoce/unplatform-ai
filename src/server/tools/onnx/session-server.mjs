@@ -1,4 +1,6 @@
 // @ts-check
+import { isEmpty } from 'lodash-es'
+
 import { cpuOptions, createSession } from './session.mjs'
 
 /**
@@ -67,7 +69,7 @@ export function createOnnxSessionServer(params) {
     const providers = executionProviders(modelPath, undefined, job)
     const threads = intraOpNumThreads(modelPath)
 
-    if (providers.length === 0) return cpuOptions(threads)
+    if (isEmpty(providers)) return cpuOptions(threads)
 
     return { executionProviders: providers, intraOpNumThreads: threads }
   }

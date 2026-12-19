@@ -1,6 +1,6 @@
 import 'server-only'
 
-import { isBoolean, isNil, isString } from 'lodash-es'
+import { isBoolean, isEmpty, isNil, isString } from 'lodash-es'
 
 import { isRecord } from '@/core/guards'
 
@@ -48,7 +48,7 @@ const warnings = new Set<string>()
 export function readImageCapabilities(modelId: string, raw: unknown): ImageCapabilities {
   const { capabilities, fields } = readCapabilities(raw)
 
-  if (fields.length > 0 && !warnings.has(modelId)) {
+  if (!isEmpty(fields) && !warnings.has(modelId)) {
     warnings.add(modelId)
     console.warn(`[image-models] ${modelId} unsupported fields: ${fields.join(', ')}`)
   }
@@ -218,7 +218,7 @@ function readCountArray(value: readonly unknown[]): FieldRead<number | null> {
     return { status: 'bad' }
   }
 
-  if (value.length === 0) {
+  if (isEmpty(value)) {
     return { status: 'ok', value: null }
   }
 

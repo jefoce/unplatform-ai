@@ -1,4 +1,6 @@
 // @ts-check
+import { isEmpty } from 'lodash-es'
+
 import { rgbBuffer, rgbBytes } from '../onnx/image-bytes.mjs'
 import { resizeRaw } from '../onnx/image-decode.mjs'
 import { axisWeights, blendTiles, planTiles } from '../onnx/tiling.mjs'
@@ -77,7 +79,7 @@ export async function restoreFaces(params) {
     return scaleFace(face, detection.factor)
   })
 
-  if (faces.length === 0) {
+  if (isEmpty(faces)) {
     return { image: { ...image, data: new Uint8ClampedArray(image.data) }, faces }
   }
 

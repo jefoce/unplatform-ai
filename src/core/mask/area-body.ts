@@ -1,4 +1,4 @@
-import { escapeRegExp, isNil } from 'lodash-es'
+import { escapeRegExp, isEmpty, isNil } from 'lodash-es'
 
 import { renderRefLabel } from '../prompt-tokens'
 import { MASK_AREA_BLEND_TEXT, MASK_AREA_PLACEHOLDER } from './prompt'
@@ -84,7 +84,7 @@ interface TokenRewriteParams {
 function tokenRewriteOf(params: TokenRewriteParams): TokenRewrite | null {
   const { labelTemplate, slots } = params
 
-  if (slots.length === 0) {
+  if (isEmpty(slots)) {
     return null
   }
 

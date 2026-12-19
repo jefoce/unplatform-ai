@@ -1,6 +1,6 @@
 import 'server-only'
 
-import { isNil } from 'lodash-es'
+import { isEmpty, isNil } from 'lodash-es'
 
 import {
   RESTORE_SCENE_CUT_LUMA,
@@ -36,7 +36,7 @@ export function lumaSampleOf(image: RgbaImage, side: number): Float32Array {
  * Mean absolute luma difference between two samples of the same size.
  */
 export function sceneDistance(previous: Float32Array, current: Float32Array): number {
-  if (previous.length !== current.length || current.length === 0) {
+  if (previous.length !== current.length || isEmpty(current)) {
     return Number.POSITIVE_INFINITY
   }
 
@@ -213,7 +213,7 @@ export function createTemporalSmoother(): TemporalSmoother {
   }
 
   function smoothFaces(current: DetectedFace[]): DetectedFace[] {
-    if (isNil(previousFaces) || current.length === 0) {
+    if (isNil(previousFaces) || isEmpty(current)) {
       previousFaces = current
 
       return current

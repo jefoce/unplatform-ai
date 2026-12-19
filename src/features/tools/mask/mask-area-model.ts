@@ -1,4 +1,4 @@
-import { isFunction, isNil } from 'lodash-es'
+import { isEmpty, isFunction, isNil } from 'lodash-es'
 
 import type { MaskArea, MaskAreaRect, MaskAreaShape } from '@/core/mask/areas'
 import type { MaskRegion } from '@/core/mask/regions'
@@ -202,7 +202,7 @@ export function areasFromMasks(params: AreasFromMasksParams): MaskAreaItem[] {
   const { masks, width, height, sourceAreas } = params
   const regions = useMaskRegionsStore.getState().regions
 
-  if (masks.length === 0) {
+  if (isEmpty(masks)) {
     return [
       areaOf({
         shape: 'brush',

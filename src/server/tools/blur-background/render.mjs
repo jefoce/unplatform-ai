@@ -1,4 +1,6 @@
 // @ts-check
+import { isEmpty } from 'lodash-es'
+
 import { blurBuffer, mixCopyAt, portraitPixels, rgbOf } from './render-buffers.mjs'
 
 /**
@@ -69,7 +71,7 @@ export function orientDepth(data, mode) {
  * @returns {number}
  */
 function focusDepth(data) {
-  if (data.length === 0) {
+  if (isEmpty(data)) {
     return 0
   }
 
@@ -237,7 +239,7 @@ function subjectFocusDepth(depth, subject) {
     }
   }
 
-  if (values.length === 0) {
+  if (isEmpty(values)) {
     return 0
   }
 

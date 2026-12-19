@@ -3,7 +3,7 @@ import 'server-only'
 import { randomUUID } from 'node:crypto'
 import path from 'node:path'
 
-import { isNil } from 'lodash-es'
+import { isEmpty, isNil } from 'lodash-es'
 
 import { versionNumberFor } from '@/core/edits/version-tree'
 import type { EditStack, EditVersion } from '@/core/schemas/edit-stack'
@@ -42,7 +42,7 @@ async function removeVersion(params: RemoveVersionParams): Promise<void> {
     return entry.id !== version.id
   })
 
-  if (kept.length === 0) {
+  if (isEmpty(kept)) {
     return
   }
 

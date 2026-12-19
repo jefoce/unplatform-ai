@@ -1,6 +1,6 @@
 'use client'
 
-import { isNil } from 'lodash-es'
+import { isEmpty, isNil } from 'lodash-es'
 import { Check } from 'lucide-react'
 import type { KeyboardEvent, ReactNode } from 'react'
 
@@ -107,7 +107,7 @@ export function OptionRow(props: OptionRowProps) {
         {props.leading}
         <span data-option-text className="flex min-w-0 flex-1 flex-col">
           <span className="block text-xs font-medium wrap-break-word text-fg">{title}</span>
-          {!isNil(subtitle) && subtitle.length > 0 && (
+          {!isNil(subtitle) && !isEmpty(subtitle) && (
             <span className="block text-xxs wrap-break-word text-fg-3">{subtitle}</span>
           )}
           {badge}

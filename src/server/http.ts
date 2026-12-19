@@ -1,6 +1,6 @@
 import 'server-only'
 
-import { isNil } from 'lodash-es'
+import { isEmpty, isNil } from 'lodash-es'
 import type { ZodError } from 'zod'
 
 import { isNonEmptyString } from '@/core/guards'
@@ -52,7 +52,7 @@ export function jsonResponse(data: unknown, init?: ResponseInit): Response {
 export function jsonError(params: JsonErrorParams): Response {
   const { status, error, details } = params
 
-  if (!isNil(details) && details.length > 0) {
+  if (!isNil(details) && !isEmpty(details)) {
     return jsonResponse({ error, details }, { status })
   }
 

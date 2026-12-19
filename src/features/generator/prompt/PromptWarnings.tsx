@@ -1,6 +1,7 @@
 'use client'
 
 import { useRef } from 'react'
+import { isEmpty } from 'lodash-es'
 import { TriangleAlert } from 'lucide-react'
 
 import type { RefSlot } from '@/core/prompt-tokens'
@@ -43,7 +44,7 @@ export function PromptWarnings(props: PromptWarningsProps) {
     warningsPopover.off()
   }
 
-  if (warnings.length === 0) {
+  if (isEmpty(warnings)) {
     return null
   }
 

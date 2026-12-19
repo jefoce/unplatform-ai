@@ -2,7 +2,7 @@ import 'server-only'
 
 import path from 'node:path'
 
-import { isNil } from 'lodash-es'
+import { isEmpty, isNil } from 'lodash-es'
 
 import { isNonEmptyString } from '@/core/guards'
 import { knownMaskFrame } from '@/core/mask/frame'
@@ -64,7 +64,7 @@ export async function compositeFor(params: CompositeForParams): Promise<Buffer> 
     throw new Error(`Mask model ${record.input.presetId} is not available`)
   }
 
-  if (masks.length === 0) {
+  if (isEmpty(masks)) {
     return bytes
   }
 
@@ -245,7 +245,7 @@ export async function maskComposite(
   const primaryId = record.input.maskPrimaryImageId
   const maskUrls = record.input.masks ?? []
 
-  if (isNil(maskMode) || isNil(primaryId) || maskUrls.length === 0) {
+  if (isNil(maskMode) || isNil(primaryId) || isEmpty(maskUrls)) {
     return null
   }
 

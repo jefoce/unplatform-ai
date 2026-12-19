@@ -1,6 +1,6 @@
 import 'server-only'
 
-import { isNil } from 'lodash-es'
+import { isEmpty, isNil } from 'lodash-es'
 
 import { MOCK_GENERATE_MS, MOCK_QUEUE_MS } from '@/core/constants'
 import type { DemoTimeline } from '@/core/schemas/demo-fixtures'
@@ -54,7 +54,7 @@ export function percentAt(params: PercentParams): number {
   const ratio = Math.min(1, Math.max(0, (elapsed - pending) / span))
   const steps = job.timeline?.progressSteps
 
-  if (!isNil(steps) && steps.length > 0) {
+  if (!isNil(steps) && !isEmpty(steps)) {
     const index = Math.min(steps.length - 1, Math.floor(ratio * steps.length))
     const step = steps[index] ?? 99
 

@@ -4,7 +4,7 @@ import { randomUUID } from 'node:crypto'
 import fs from 'node:fs/promises'
 import path from 'node:path'
 
-import { isNil } from 'lodash-es'
+import { isEmpty, isNil } from 'lodash-es'
 import type { ZodType } from 'zod'
 
 import { globalState } from '../global-state'
@@ -94,7 +94,8 @@ export async function readJson<T>(file: string, schema: ZodType<T>): Promise<T |
   }
 
   const field = first.path.join('.')
-  const reason = field.length > 0 ? `${field}: ${first.message}` : first.message
+  const isFieldEmpty = isEmpty(field)
+  const reason = isFieldEmpty ? first.message : `${field}: ${first.message}`
 
   await warnInvalid(file, `[unplatform-ai] skipping invalid json ${file}: ${reason}`)
 

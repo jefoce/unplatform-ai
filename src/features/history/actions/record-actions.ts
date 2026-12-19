@@ -195,7 +195,7 @@ export async function rerunRecord(record: GenerationRecord, presetId?: string): 
 
     let uploads: UploadItem[] = []
 
-    if (ids.length > 0) {
+    if (!isEmpty(ids)) {
       uploads = await fetchUploadsByIds(ids)
     }
 
@@ -233,7 +233,7 @@ export async function rerunRecord(record: GenerationRecord, presetId?: string): 
       })
     }
 
-    if (ghosts.length > 0) {
+    if (!isEmpty(ghosts)) {
       toast(`${ghosts.length} inputs no longer exist`)
     }
 

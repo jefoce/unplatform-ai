@@ -1,5 +1,5 @@
 /* eslint-disable max-lines -- output adapters share one item shape */
-import { isNil } from 'lodash-es'
+import { isEmpty, isNil } from 'lodash-es'
 
 import { IMAGE_COUNT_MAX, POSTER_WIDTHS, PREVIEW_WIDTH, THUMB_WIDTH } from '@/core/constants'
 import { editCoverRef } from '@/core/edits/edit-stack-types'
@@ -596,7 +596,7 @@ function buildImageItems(record: ImageRecord, isFavoriteOnly: boolean): ImageGri
       })
   }
 
-  if (record.outputs.length > 0) {
+  if (!isEmpty(record.outputs)) {
     return record.outputs.map((output) => {
       return outputImageItem(record, output)
     })

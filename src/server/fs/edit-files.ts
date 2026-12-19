@@ -3,7 +3,7 @@ import 'server-only'
 import fs from 'node:fs/promises'
 import path from 'node:path'
 
-import { isNil } from 'lodash-es'
+import { isEmpty, isNil } from 'lodash-es'
 
 import { EDIT_STACK_FILE_NAME } from '@/core/edits/edit-stack-types'
 import type { EditVersion } from '@/core/schemas/edit-stack'
@@ -95,7 +95,7 @@ export async function removeEditStackFiles(recordId: string): Promise<void> {
     return []
   })
 
-  if (remaining.length === 0) {
+  if (isEmpty(remaining)) {
     await fs.rmdir(dir).catch(() => {
       return null
     })

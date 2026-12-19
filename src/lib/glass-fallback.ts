@@ -1,3 +1,5 @@
+import { isEmpty } from 'lodash-es'
+
 import { FALLBACK_P95_MS } from '@/core/constants'
 
 /**
@@ -5,7 +7,7 @@ import { FALLBACK_P95_MS } from '@/core/constants'
  * Returns 0 for an empty series.
  */
 export function p95(samples: readonly number[]): number {
-  if (samples.length === 0) {
+  if (isEmpty(samples)) {
     return 0
   }
 

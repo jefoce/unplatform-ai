@@ -2,7 +2,7 @@ import 'server-only'
 
 import { randomUUID } from 'node:crypto'
 
-import { isNil, sum } from 'lodash-es'
+import { isEmpty, isNil, sum } from 'lodash-es'
 
 import { PRICING_VERSION } from '@/core/constants'
 import { INTERRUPT_SENDING_TEXT } from '@/core/provider-errors/app'
@@ -77,7 +77,7 @@ function sumKnown(values: readonly (number | null | undefined)[]): number | null
     return !isNil(value)
   })
 
-  if (known.length === 0) {
+  if (isEmpty(known)) {
     return null
   }
 
@@ -96,7 +96,7 @@ function usageFor(outcomes: readonly CallOutcome[]): ImageCostUsage | undefined 
       return !isNil(usage)
     })
 
-  if (usages.length === 0) {
+  if (isEmpty(usages)) {
     return undefined
   }
 
@@ -163,7 +163,7 @@ export function costFor(record: ImageRecord, outcomes: CallOutcome[]): ImageCost
     })
 
     // An uncertain call may have been charged, so a lone reported zero is not the total.
-    if (succeeded.length === 0 && isMaybeCharged) {
+    if (isEmpty(succeeded) && isMaybeCharged) {
       actualUsd = null
     } else {
       actualUsd = sum(reported)

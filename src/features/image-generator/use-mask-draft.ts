@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect } from 'react'
+import { isEmpty } from 'lodash-es'
 
 import { maskDocFiles } from './mask-doc'
 import { restoreMaskDraft } from './mask-draft'
@@ -15,7 +16,7 @@ export function useMaskDraft(): void {
   })
 
   const hasMasks = useImageGeneratorStore((state) => {
-    return state.masks.length > 0
+    return !isEmpty(state.masks)
   })
 
   useEffect(() => {

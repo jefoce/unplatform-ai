@@ -1,4 +1,4 @@
-import { isNil } from 'lodash-es'
+import { isEmpty, isNil } from 'lodash-es'
 
 import type { ImagePreset } from '../presets/image/types'
 import { type ImageLineContext, imageMissingLine, selectImageLine } from './image-match'
@@ -35,7 +35,7 @@ export interface CostResult {
 }
 
 export function addReason(reasons: string[], reason: string | null): void {
-  if (isNil(reason) || reason.length === 0 || reasons.includes(reason)) {
+  if (isNil(reason) || isEmpty(reason) || reasons.includes(reason)) {
     return
   }
 

@@ -3,7 +3,7 @@ import 'server-only'
 import fs from 'node:fs/promises'
 import path from 'node:path'
 
-import { isNil } from 'lodash-es'
+import { isEmpty, isNil } from 'lodash-es'
 
 import { EDIT_STACK_FILE_NAME } from '@/core/edits/edit-stack-types'
 import { kindFromExt, kindFromName } from '@/core/media/media-kinds'
@@ -241,7 +241,7 @@ async function resolveEditVersion(params: ResolveEditVersionParams): Promise<Res
   if (segments[0] === 'edits') {
     const [, fileRecordId, name, ...extra] = segments
 
-    if (fileRecordId !== recordId || isNil(name) || extra.length > 0) {
+    if (fileRecordId !== recordId || isNil(name) || !isEmpty(extra)) {
       throw new MediaRefError(400, `Invalid edit file ref: ${version.file}`)
     }
 

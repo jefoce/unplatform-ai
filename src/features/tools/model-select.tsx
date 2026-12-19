@@ -1,7 +1,7 @@
 'use client'
 
 import { useState } from 'react'
-import { isNil } from 'lodash-es'
+import { isEmpty, isNil } from 'lodash-es'
 import { ChevronDown } from 'lucide-react'
 
 import type { ToolAvailabilityEntry } from '@/core/tools/tool-types'
@@ -51,7 +51,7 @@ export function ModelSelect(props: ModelSelectProps) {
     )
   }
 
-  if (sources.length === 0) {
+  if (isEmpty(sources)) {
     return <p className="px-2 pb-1 text-xxs text-fg-3">{props.emptyText}</p>
   }
 

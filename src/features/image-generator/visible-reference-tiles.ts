@@ -1,3 +1,5 @@
+import { isEmpty } from 'lodash-es'
+
 export interface ReferenceTile {
   id: string
 }
@@ -22,7 +24,7 @@ export function visibleTiles(params: VisibleTilesParams): ReferenceTile[] {
 
   const maskTiles: ReferenceTile[] = [{ id: 'primary' }]
 
-  if (linkedRefIds.length > 0) {
+  if (!isEmpty(linkedRefIds)) {
     maskTiles.push({ id: 'linked' })
   }
 

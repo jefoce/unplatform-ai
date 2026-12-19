@@ -1,6 +1,6 @@
 'use client'
 
-import { isNil, omit } from 'lodash-es'
+import { isEmpty, isNil, omit } from 'lodash-es'
 import { toast } from 'sonner'
 import { z } from 'zod'
 
@@ -61,7 +61,7 @@ function normalizeDraft(state: GeneratorState): Partial<GeneratorState> {
     uploads: state.uploadsById,
   })
 
-  if (notes.length > 0) {
+  if (!isEmpty(notes)) {
     toast(notes.join(' · '))
   }
 

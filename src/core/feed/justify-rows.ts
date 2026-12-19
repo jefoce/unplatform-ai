@@ -1,4 +1,4 @@
-import { chunk, isNil } from 'lodash-es'
+import { chunk, isEmpty, isNil } from 'lodash-es'
 
 import { IMAGE_ROW_MAX_HEIGHT, IMAGE_ROW_MIN_HEIGHT } from '../constants'
 import type { JustifyRowsParams, MasonryItem, MasonryRow, MasonryRowItem } from './masonry-types'
@@ -88,7 +88,7 @@ function layoutRow(items: readonly MasonryItem[], params: RowLayoutParams): RowL
 export function justifyRows(params: JustifyRowsParams): readonly MasonryRow[] {
   const { items, width, cols, gap } = params
 
-  if (items.length === 0 || width <= 0 || cols < 1) {
+  if (isEmpty(items) || width <= 0 || cols < 1) {
     return []
   }
 

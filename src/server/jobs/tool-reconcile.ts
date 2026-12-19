@@ -3,7 +3,7 @@ import 'server-only'
 import fs from 'node:fs/promises'
 import path from 'node:path'
 
-import { isNil, last } from 'lodash-es'
+import { isEmpty, isNil, last } from 'lodash-es'
 
 import { isOneOf } from '@/core/guards'
 import { isRecordSource, type ToolRecord } from '@/core/schemas/tool-record'
@@ -77,7 +77,7 @@ async function isPresent(file: string): Promise<boolean> {
 }
 
 async function missingOutput(record: ToolRecord): Promise<string | null> {
-  if (record.outputs.length === 0) {
+  if (isEmpty(record.outputs)) {
     return 'no output'
   }
 
@@ -116,7 +116,7 @@ export async function removeRunArtifacts(record: ToolRecord): Promise<void> {
       return version.toolId === record.id
     })
 
-    if (dropped.length === 0) {
+    if (isEmpty(dropped)) {
       return []
     }
 
@@ -124,7 +124,7 @@ export async function removeRunArtifacts(record: ToolRecord): Promise<void> {
       return version.toolId !== record.id
     })
 
-    if (kept.length === 0) {
+    if (isEmpty(kept)) {
       await deleteEditStack(recordId)
 
       return dropped
@@ -150,7 +150,7 @@ export async function removeRunArtifacts(record: ToolRecord): Promise<void> {
     await removeEditVersionFiles(recordId, version)
   }
 
-  if (removed.length > 0) {
+  if (!isEmpty(removed)) {
     await syncRecordEditSummary(recordId)
   }
 }
@@ -170,7 +170,7 @@ export async function completeSaving(id: string): Promise<void> {
     await removeRunArtifacts(record)
 
     await updateTool(id, (current) => {
-      if (current.status !== 'cancelled' || current.outputs.length === 0) {
+      if (current.status !== 'cancelled' || isEmpty(current.outputs)) {
         return null
       }
 
@@ -185,7 +185,7 @@ export async function completeSaving(id: string): Promise<void> {
   }
 
   // A faces run that finds nothing is a finished run with no output of its own.
-  const isNoFaces = record.outcome === 'no-faces' && record.outputs.length === 0
+  const isNoFaces = record.outcome === 'no-faces' && isEmpty(record.outputs)
   let missing: string | null = null
 
   if (!isNoFaces) {

@@ -1,5 +1,7 @@
 // @ts-check
 
+import { isEmpty } from 'lodash-es'
+
 /**
  * @typedef {object} LabImage
  * @property {number} width
@@ -206,7 +208,7 @@ function chromaMagnitudes(image) {
 export function chromaPercentile(image, fraction) {
   const sorted = Float32Array.from(chromaMagnitudes(image))
 
-  if (sorted.length === 0) {
+  if (isEmpty(sorted)) {
     return 0
   }
 

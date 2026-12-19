@@ -1,6 +1,6 @@
 import 'server-only'
 
-import { isNil } from 'lodash-es'
+import { isEmpty, isNil } from 'lodash-es'
 
 import { VIDEO_RAW_BATCH_FRAMES } from '@/core/constants'
 import { etaSecondsOf } from '@/core/progress'
@@ -203,7 +203,7 @@ export async function processRawFrames(params: ProcessRawFramesParams): Promise<
       await onProgress(Math.round((done / totalFrames) * FRAME_PROGRESS_MAX), etaSeconds)
     }
 
-    if (batch.originals.length > 0) {
+    if (!isEmpty(batch.originals)) {
       const prepared = await prepareRawBatch({ originals: batch.originals, mode })
 
       encoded += await flushMattingBatch({ batch: prepared, mode, encoder, signal })

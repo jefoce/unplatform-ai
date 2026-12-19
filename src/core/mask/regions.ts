@@ -1,4 +1,4 @@
-import { isNil, uniq } from 'lodash-es'
+import { isEmpty, isNil, uniq } from 'lodash-es'
 import { z } from 'zod'
 
 import { MASK_LIMIT } from '../constants'
@@ -139,7 +139,7 @@ function regionLine(params: RegionLineParams): string {
 
   let body = '<describe the change>'
 
-  if (fromRefs.length > 0) {
+  if (!isEmpty(fromRefs)) {
     body = fromRefs.join(', ')
   }
 

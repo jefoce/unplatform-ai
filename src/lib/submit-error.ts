@@ -1,4 +1,4 @@
-import { isNil } from 'lodash-es'
+import { isEmpty, isNil } from 'lodash-es'
 
 import { messageOf } from '@/core/errors'
 import { friendlyError } from '@/core/provider-errors'
@@ -44,7 +44,7 @@ export function submitErrorEntry(params: SubmitErrorParams): FriendlyError {
     const details = error.details ?? []
     let raw = error.message
 
-    if (details.length > 0) {
+    if (!isEmpty(details)) {
       raw = details.join('\n')
     }
 
@@ -52,7 +52,7 @@ export function submitErrorEntry(params: SubmitErrorParams): FriendlyError {
       const [title = error.message, ...rest] = details
       let hint: string | undefined
 
-      if (rest.length > 0) {
+      if (!isEmpty(rest)) {
         hint = rest.join(' ')
       }
 

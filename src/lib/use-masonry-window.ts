@@ -1,7 +1,7 @@
 'use client'
 
 import { type RefObject, useEffect, useRef, useState } from 'react'
-import { isNil } from 'lodash-es'
+import { isEmpty, isNil } from 'lodash-es'
 
 import { IMAGE_ROW_OVERSCAN } from '@/core/constants'
 import type { MasonryRow } from '@/core/feed/masonry-types'
@@ -65,7 +65,7 @@ function lastRowAbove(rows: readonly MasonryRow[], bottom: number): number {
 export function visibleRowRange(params: VisibleRowRangeParams): RowRange {
   const { rows, top, height, overscan } = params
 
-  if (rows.length === 0) {
+  if (isEmpty(rows)) {
     return { start: 0, end: -1 }
   }
 

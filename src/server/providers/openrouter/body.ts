@@ -1,6 +1,6 @@
 import 'server-only'
 
-import { isNil } from 'lodash-es'
+import { isEmpty, isNil } from 'lodash-es'
 
 import { isNonEmptyString } from '@/core/guards'
 import type { MediaKind } from '@/core/media/media-types'
@@ -170,14 +170,14 @@ const mediaFields = (params: BuildRequestBodyParams): Partial<OpenRouterVideoBod
   if (input.tab === 'frames') {
     const frames = frameParts(params)
 
-    if (frames.length === 0) {
+    if (isEmpty(frames)) {
       return {}
     }
 
     return { frame_images: frames }
   }
 
-  if (input.references.length === 0) {
+  if (isEmpty(input.references)) {
     return {}
   }
 

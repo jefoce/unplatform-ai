@@ -1,6 +1,6 @@
 'use client'
 
-import { isNil } from 'lodash-es'
+import { isEmpty, isNil } from 'lodash-es'
 import { toast } from 'sonner'
 
 import type { MaskDoc } from '@/core/mask/areas'
@@ -52,7 +52,7 @@ async function applyRestoredMasks(params: RestoreParams): Promise<void> {
     return []
   })
 
-  if (missing.length > 0) {
+  if (!isEmpty(missing)) {
     let label = `areas ${joinWords(missing.map(String), 'and')}`
 
     if (missing.length === 1) {
@@ -95,7 +95,7 @@ export async function restoreMaskDraft(): Promise<void> {
   const { maskDoc, masks } = useImageGeneratorStore.getState()
   const files = maskDocFiles(maskDoc)
 
-  if (isNil(maskDoc) || files.length === 0 || masks.length > 0) {
+  if (isNil(maskDoc) || isEmpty(files) || !isEmpty(masks)) {
     return
   }
 

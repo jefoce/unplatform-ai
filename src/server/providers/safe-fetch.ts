@@ -3,7 +3,7 @@ import 'server-only'
 import { lookup } from 'node:dns/promises'
 import { isIP } from 'node:net'
 
-import { isNil, isString } from 'lodash-es'
+import { isEmpty, isNil, isString } from 'lodash-es'
 
 import { type PinnedAddress, requestPinned } from './safe-fetch-http'
 
@@ -67,7 +67,7 @@ async function assertSafeUrl(params: AssertSafeUrlParams): Promise<PinnedAddress
 
   const addresses = await resolveAddresses(target.hostname)
 
-  if (addresses.length === 0) {
+  if (isEmpty(addresses)) {
     throw new Error('Video URL resolves to no address')
   }
 

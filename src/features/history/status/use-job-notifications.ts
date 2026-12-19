@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useMemo, useRef } from 'react'
-import { isNil } from 'lodash-es'
+import { isEmpty, isNil } from 'lodash-es'
 import { toast } from 'sonner'
 
 import { HISTORY_SCROLL_DELAY_MS } from '@/core/constants'
@@ -221,7 +221,7 @@ export function useJobNotifications(params: JobNotificationParams): void {
     summaryChecked.current = true
     const changes = summaryChanges(records, storedActiveIds)
 
-    if (changes.length === 0) {
+    if (isEmpty(changes)) {
       return
     }
 

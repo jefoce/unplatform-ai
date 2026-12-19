@@ -1,3 +1,5 @@
+import { isEmpty } from 'lodash-es'
+
 import type { MaskFilesResult, MaskUploadResult } from '@/core/api/masks'
 import { apiDelete, ApiError, apiPost, apiRequest } from '@/lib/fetcher'
 
@@ -5,7 +7,7 @@ import { apiDelete, ApiError, apiPost, apiRequest } from '@/lib/fetcher'
  * Saves the editor mask PNGs and returns the stored ids.
  */
 export async function saveMaskFiles(pngs: string[]): Promise<string[]> {
-  if (pngs.length === 0) {
+  if (isEmpty(pngs)) {
     return []
   }
 
@@ -30,7 +32,7 @@ export async function uploadMaskPng(dataUrl: string, signal?: AbortSignal): Prom
 }
 
 export async function deleteMaskFiles(ids: string[]): Promise<void> {
-  if (ids.length === 0) {
+  if (isEmpty(ids)) {
     return
   }
 

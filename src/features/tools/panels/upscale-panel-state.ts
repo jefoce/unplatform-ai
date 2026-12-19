@@ -1,4 +1,4 @@
-import { isNil } from 'lodash-es'
+import { isEmpty, isNil } from 'lodash-es'
 
 import {
   UPSCALE_SCALES,
@@ -47,7 +47,7 @@ function scalesOf(option: UpaiToolOption | null): UpscaleScale[] {
 function scalesFor(option: UpaiToolOption | null): readonly UpscaleScale[] {
   const scales = scalesOf(option)
 
-  if (scales.length === 0) {
+  if (isEmpty(scales)) {
     return UPSCALE_SCALES
   }
 

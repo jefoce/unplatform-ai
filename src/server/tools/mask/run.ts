@@ -4,7 +4,7 @@ import { randomUUID } from 'node:crypto'
 import fs from 'node:fs/promises'
 import path from 'node:path'
 
-import { isNil } from 'lodash-es'
+import { isEmpty, isNil } from 'lodash-es'
 
 import type { MaskWire } from '@/core/protocol/upai'
 import type { CustomEndpoint } from '@/core/schemas/custom-endpoint'
@@ -132,7 +132,7 @@ export async function maskWireFor(params: MaskWireForParams): Promise<MaskWire[]
   const source = await resolveSource(record.source, 'Run with')
   const maskIds = record.masks ?? []
 
-  if (maskIds.length === 0) {
+  if (isEmpty(maskIds)) {
     throw new Error('No masks are attached to this version')
   }
 
