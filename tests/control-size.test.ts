@@ -11,7 +11,7 @@ describe('controlSizeForLegacyHeight', () => {
     expect(controlSizeForLegacyHeight(32)).toBe('md')
   })
 
-  it('keeps the round 7 height on lg', () => {
+  it('maps the 44 px control height to lg', () => {
     expect(controlSizeForLegacyHeight(44)).toBe('lg')
   })
 })

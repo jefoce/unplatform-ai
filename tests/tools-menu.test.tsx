@@ -33,7 +33,7 @@ function actions(): MenuActions {
 afterEach(cleanup)
 
 describe('tool menu source list', () => {
-  it('keeps the round 6 tools in their media source list', () => {
+  it('keeps the tools in each media source list', () => {
     const imageKinds = toolMenuItems({ isVideo: false }).map((item) => {
       return item.kind
     })

@@ -17,7 +17,7 @@ const MINIMAX_BILLING = {
 } satisfies BillingModel
 
 // MiniMax Hailuo 3. Title is the product name, not the slug. Pricing, durations
-// and ratios use the values a reviewer recorded at
+// and ratios were recorded at
 // https://openrouter.ai/minimax/hailuo-3 on 2026-12-12. The provider pack has a
 // custom "MiniMax H3" too. The provider badge and the custom.<endpoint> prefix
 // keep the two apart. Live SKU data replaces the fallback once the catalog reads.
