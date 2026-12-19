@@ -40,3 +40,31 @@ export function videoRecordAspect(record: GenerationRecord): string {
 
   return `${sides[0]}/${sides[1]}`
 }
+
+/** Width over height for positive finite sides, null when either side is invalid. */
+export function pixelAspect(
+  width: number | null | undefined,
+  height: number | null | undefined,
+): number | null {
+  if (isNil(width) || isNil(height) || !Number.isFinite(width) || !Number.isFinite(height)) {
+    return null
+  }
+
+  if (width <= 0 || height <= 0) {
+    return null
+  }
+
+  return width / height
+}
+
+/** Width over height for a width/height string, null when malformed. */
+export function ratioAspect(ratio: string): number | null {
+  const [width, height] = ratio.split('/').map(Number)
+
+  return pixelAspect(width, height)
+}
+
+/** Video record aspect as width over height, 16 / 9 fallback. */
+export function videoRecordAspectNumber(record: GenerationRecord): number {
+  return ratioAspect(videoRecordAspect(record)) ?? 16 / 9
+}

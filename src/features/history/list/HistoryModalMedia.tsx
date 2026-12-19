@@ -8,6 +8,7 @@ import type { EditVersion } from '@/core/schemas/edit-stack'
 import { CompareOverlay } from '@/features/history/compare/CompareOverlay'
 import { useHistoryCompare } from '@/features/history/compare/use-history-compare'
 import { useEditStack } from '@/features/history/details/use-edit-stack'
+import { ViewerStage } from '@/features/preview/ViewerStage'
 import {
   stageVersionIdOf,
   useHistoryVersionStore,
@@ -21,7 +22,7 @@ import {
 } from '@/features/tools/tool-run-status'
 import { thumbUrl } from '@/lib/api/media-urls'
 import { type HistoryItem, isImageItem } from '@/lib/feed/output-items'
-import { MediaStage, type StageBackdrop } from '@/ui/MediaStage'
+import type { StageBackdrop } from '@/ui/MediaStage'
 
 import { toolRunStatusView } from '../status/status-view'
 import { StatusOverlay } from '../status/StatusOverlay'
@@ -146,8 +147,7 @@ export function HistoryModalMedia(props: HistoryModalMediaProps) {
   }
 
   return (
-    <MediaStage
-      className="rounded-control"
+    <ViewerStage
       backdrop={versionBackdrop(item, version) ?? backdrop}
       nav={props.nav}
       toolbar={props.toolbar}
@@ -169,6 +169,6 @@ export function HistoryModalMedia(props: HistoryModalMediaProps) {
           selection={compare.selection}
         />
       )}
-    </MediaStage>
+    </ViewerStage>
   )
 }

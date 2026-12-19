@@ -4,6 +4,7 @@ import { type SyntheticEvent, useState } from 'react'
 import { isNil } from 'lodash-es'
 import { AlertTriangle } from 'lucide-react'
 
+import { pixelAspect } from '@/core/media/aspect'
 import { LazyVideo } from '@/features/player/LazyVideo'
 import type { SeekKeys } from '@/features/player/use-player-input'
 import { mediaUrl, thumbUrl } from '@/lib/api/media-urls'
@@ -39,14 +40,14 @@ function naturalAspectOf(image: HTMLImageElement): number | undefined {
 }
 
 /** Upload size when both sides are positive, else 16 / 9. */
-function itemAspect(item: PreviewItem): number {
-  const { width, height } = item
+function storedAspectOf(item: PreviewItem): number {
+  const aspect = pixelAspect(item.width, item.height)
 
-  if (!isNil(width) && !isNil(height) && width > 0 && height > 0) {
-    return width / height
+  if (isNil(aspect)) {
+    return 16 / 9
   }
 
-  return 16 / 9
+  return aspect
 }
 
 /** Full-size video, audio or image for the current preview item. */
@@ -66,12 +67,13 @@ export function PreviewBody(props: PreviewBodyProps) {
   }
 
   const ref = item.previewRef ?? `uploads/${item.id}`
+  const storedAspect = storedAspectOf(item)
   const mime = item.kind === 'image' ? undefined : item.mime
   const src = mediaUrl(ref, mime)
 
   if (item.kind === 'video') {
     return (
-      <MediaBox aspect={itemAspect(item)}>
+      <MediaBox aspect={storedAspect}>
         <LazyVideo
           id={playerId}
           src={src}
@@ -90,7 +92,7 @@ export function PreviewBody(props: PreviewBodyProps) {
   }
 
   const naturalAspect = loadedSize?.src === src ? loadedSize.aspect : undefined
-  const aspect = naturalAspect ?? itemAspect(item)
+  const aspect = naturalAspect ?? storedAspect
 
   const handleImageLoad = (event: SyntheticEvent<HTMLImageElement>) => {
     const aspect = naturalAspectOf(event.currentTarget)

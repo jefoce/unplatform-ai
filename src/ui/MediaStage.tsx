@@ -20,7 +20,7 @@ interface StageGradientBackdrop {
 
 export type StageBackdrop = StageImageBackdrop | StageGradientBackdrop
 
-interface StageNav {
+export interface StageNav {
   hasPrevious: boolean
   hasNext: boolean
   onPrevious: () => void

@@ -1,19 +1,12 @@
 'use client'
 
-import { isNil } from 'lodash-es'
 import type { ReactNode } from 'react'
 
 import { isNonEmptyString } from '@/core/guards'
-import { videoRecordAspect } from '@/core/media/aspect'
 import { LazyVideo } from '@/features/player/LazyVideo'
 import { StageImage } from '@/features/preview/StageImage'
 import { useHistoryViewerStore } from '@/features/shared/history-viewer-store'
-import {
-  type HistoryItem,
-  itemAspect,
-  posterSrc,
-  type VideoGridItem,
-} from '@/lib/feed/output-items'
+import { type HistoryItem, itemAspect, posterSrc } from '@/lib/feed/output-items'
 import { AlphaChecker } from '@/ui/AlphaChecker'
 import { MediaBox } from '@/ui/MediaBox'
 import { recordZoomKey } from '@/ui/zoom-store'
@@ -27,31 +20,6 @@ interface HistoryModalContentProps {
   isSuspended?: boolean
   overlay?: ReactNode
   isMediaHidden?: boolean
-}
-
-function videoAspectOf(item: VideoGridItem): number {
-  const [width, height] = videoRecordAspect(item.source).split('/').map(Number)
-
-  const isValid =
-    !isNil(width) &&
-    !isNil(height) &&
-    Number.isFinite(width) &&
-    Number.isFinite(height) &&
-    height > 0
-
-  if (!isValid) {
-    return 16 / 9
-  }
-
-  return width / height
-}
-
-function aspectOf(item: HistoryItem): number {
-  if (item.recordKind === 'video') {
-    return videoAspectOf(item)
-  }
-
-  return itemAspect(item)
 }
 
 /**
@@ -81,7 +49,7 @@ export function HistoryModalContent(props: HistoryModalContentProps) {
     const videoPoster = poster === '' ? undefined : poster
 
     return (
-      <MediaBox aspect={aspectOf(item)}>
+      <MediaBox aspect={itemAspect(item)}>
         <LazyVideo
           key={item.id}
           id={`modal-${item.id}`}
@@ -123,8 +91,8 @@ export function HistoryModalContent(props: HistoryModalContentProps) {
   }
 
   return (
-    <ZoomLayer resetKey={item.id} stateKey={recordZoomKey(item.recordId)} aspect={aspectOf(item)}>
-      <MediaBox aspect={aspectOf(item)} overlay={overlay} isContentHidden={isMediaHidden}>
+    <ZoomLayer resetKey={item.id} stateKey={recordZoomKey(item.recordId)} aspect={itemAspect(item)}>
+      <MediaBox aspect={itemAspect(item)} overlay={overlay} isContentHidden={isMediaHidden}>
         {content}
       </MediaBox>
     </ZoomLayer>
