@@ -273,6 +273,31 @@ async function runCase(context) {
   const hasFrameSlots = await driver.evaluate(`window.__e2e.exists('[data-frame-slot-trigger]')`)
 
   assert(!hasFrameSlots, 'the frame slots should be absent')
+
+  const frameArea = await driver.evaluate(`(() => {
+    const panel = document.querySelector('[data-generator-panel]')
+    if (panel === null) return null
+    const tabs = [...panel.querySelectorAll('[role="tablist"]')].find((node) => {
+      return node.textContent.includes('Frames')
+    })
+    const promptCard = panel.querySelector('[data-prompt-card]')
+    if (tabs === undefined || promptCard === null) return null
+    return {
+      hasArea: panel.querySelector('[data-frame-area]') !== null,
+      hasSlots: panel.querySelector('[data-frame-slots]') !== null,
+      gap: promptCard.getBoundingClientRect().top - tabs.getBoundingClientRect().bottom,
+    }
+  })()`)
+
+  assert(frameArea !== null, 'the Muse Video 2 panel or prompt is missing')
+  assert(
+    !frameArea.hasArea && !frameArea.hasSlots,
+    `The Muse Video 2 frame area should not render: ${JSON.stringify(frameArea)}`,
+  )
+  assert(
+    frameArea.gap <= 40,
+    `The Muse Video 2 gap from tabs to prompt was ${String(frameArea.gap)} px`,
+  )
 }
 
 export const museVideoCases = [

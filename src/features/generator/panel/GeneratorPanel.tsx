@@ -4,6 +4,7 @@ import { useCallback, useSyncExternalStore } from 'react'
 import { compact, isNil, noop } from 'lodash-es'
 import { useShallow } from 'zustand/react/shallow'
 
+import { getPreset } from '@/core/presets'
 import { isPriceVisibleFor } from '@/core/pricing/visibility'
 import type { FriendlyError } from '@/core/provider-errors/types'
 import { TOOL_CATALOG } from '@/core/tools/tool-catalog'
@@ -188,6 +189,7 @@ export function GeneratorPanel() {
   }
 
   const isFrames = tab === 'frames'
+  const hasFrameSlots = getPreset(presetId).frames.start
 
   if (!isNil(toolKind)) {
     const handleSelectVideoPreset = (id: string): void => {
@@ -235,14 +237,18 @@ export function GeneratorPanel() {
       >
         <PanelHeader isKeyMissing={draft.isKeyMissing} />
         <ModeTabs />
-        <div className="mb-4">
-          {isFrames && (
+        {isFrames && hasFrameSlots && (
+          <div data-frame-area className="mb-4">
             <div className="h-36">
               <FrameSlots />
             </div>
-          )}
-          {!isFrames && <ReferencesBox isUploadsLoading={isUploadsLoading} />}
-        </div>
+          </div>
+        )}
+        {!isFrames && (
+          <div className="mb-4">
+            <ReferencesBox isUploadsLoading={isUploadsLoading} />
+          </div>
+        )}
         <PanelPrompt
           value={draft.prompt}
           onChange={draft.setPrompt}
