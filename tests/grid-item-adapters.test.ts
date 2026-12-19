@@ -151,7 +151,11 @@ describe('image grid items', () => {
       items.map((item) => {
         return item.id
       }),
-    ).toEqual([`${RECORD_ID}:0`, `${RECORD_ID}:1`, `${RECORD_ID}:2`, `${RECORD_ID}:3`])
+    ).toEqual(
+      Array.from({ length: IMAGE_COUNT_MAX }, (_, index) => {
+        return `${RECORD_ID}:${index}`
+      }),
+    )
   })
 
   it('uses a square placeholder for auto', () => {

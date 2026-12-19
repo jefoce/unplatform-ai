@@ -287,6 +287,8 @@ const submitBody = {
   seed: null,
 }
 
+const countTwoBody = { ...submitBody, presetId: 'minimax-h3-image', count: 2 }
+
 describe('GET /api/images', () => {
   it('lists records and filters by output favorite', async () => {
     await repo.saveImage(record({ output: savedOutput(randomUUID(), true) }))
@@ -404,7 +406,7 @@ describe('POST /api/images', () => {
 
   it('creates a submitting record with one pending id per output and queues it', async () => {
     const response = await listRoute.POST(
-      request('POST', 'http://127.0.0.1:3000/api/images', { ...submitBody, count: 2 }),
+      request('POST', 'http://127.0.0.1:3000/api/images', countTwoBody),
     )
 
     const body = (await response.json()) as ImageRecord

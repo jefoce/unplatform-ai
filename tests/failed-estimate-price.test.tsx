@@ -239,6 +239,7 @@ beforeEach(() => {
   })
 
   useImageGeneratorStore.setState({
+    presetId: 'minimax-h3-image',
     prompt: 'a cat',
     count: 1,
     references: [],
