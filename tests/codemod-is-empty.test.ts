@@ -132,3 +132,95 @@ describe('codemod-is-empty imports', () => {
     )
   })
 })
+
+describe('codemod-is-empty skips', () => {
+  it('leaves DOM collection property checks untouched', () => {
+    const source = [
+      'export const a = data.files.length === 0',
+      'export const b = event.dataTransfer.files.length > 0',
+      'export const c = event.dataTransfer.items.length > 0',
+      'export const d = video.buffered.length === 0',
+      'export const e = element.classList.length === 0',
+      'export const f = form.elements.length === 0',
+      'export const g = select.options.length === 0',
+      "export const h = document.querySelectorAll('div').length === 0",
+      "export const i = document.getElementsByClassName('x').length > 0",
+      '',
+    ].join('\n')
+
+    const result = transformIsEmpty(source, 'sample.ts')
+
+    expect(result.count).toBe(0)
+    expect(result.code).toBe(source)
+  })
+
+  it('leaves typed non-array checks untouched', () => {
+    const source = [
+      'export function check(files: FileList) { return files.length === 0 }',
+      'export const a = (files as FileList).length === 0',
+      'export const b = (bytes as Uint8Array).length > 0',
+      'const mask: Buffer = Buffer.alloc(1)',
+      'export const c = mask.length === 0',
+      'function handle(a: number) {}',
+      'export const d = handle.length === 0',
+      'const fn = (a: number) => a',
+      'export const e = fn.length > 0',
+      'const count: number = 1',
+      'export const f = count.length === 0',
+      "const nodes: NodeList = document.querySelectorAll('div')",
+      'export const g = nodes.length === 0',
+      '',
+    ].join('\n')
+
+    const result = transformIsEmpty(source, 'sample.ts')
+
+    expect(result.count).toBe(0)
+    expect(result.code).toBe(source)
+  })
+
+  it('leaves JSDoc typed DOM and typed array checks untouched', () => {
+    const source = [
+      '/**',
+      ' * @param {FileList} files',
+      ' * @returns {boolean}',
+      ' */',
+      'export function hasFiles(files) {',
+      '  return files.length > 0',
+      '}',
+      '',
+      '/** @type {Float32Array} */',
+      'const data = new Float32Array(4)',
+      '',
+      'export const isBlank = data.length === 0',
+      '',
+    ].join('\n')
+
+    const result = transformIsEmpty(source, 'sample.mjs')
+
+    expect(result.count).toBe(0)
+    expect(result.code).toBe(source)
+  })
+
+  it('still rewrites plain array and string checks with type annotations', () => {
+    const source = [
+      'const items: string[] = []',
+      'const names: readonly string[] = []',
+      'const files: File[] = []',
+      'export const a = items.length === 0',
+      'export const b = names.length > 0',
+      'export const c = files.length > 0',
+      'export const d = props.options.length === 0',
+      'export const e = result.items.length > 0',
+      '',
+    ].join('\n')
+
+    const result = transformIsEmpty(source, 'sample.ts')
+
+    expect(result.count).toBe(5)
+    expect(result.code).toContain('isEmpty(items)')
+    expect(result.code).toContain('!isEmpty(names)')
+    expect(result.code).toContain('!isEmpty(files)')
+    expect(result.code).toContain('isEmpty(props.options)')
+    expect(result.code).toContain('!isEmpty(result.items)')
+  })
+})

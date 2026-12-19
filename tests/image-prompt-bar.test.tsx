@@ -417,6 +417,44 @@ describe('image prompt mentions', () => {
       expect(useImageGeneratorStore.getState().prompt).toBe('@Image 1 a cat')
     })
   })
+
+  it('uses the plain paste path when clipboard files is a non-empty array-like', async () => {
+    render(<ImagePromptBar activeCount={0} />)
+
+    const editor = screen.getByRole('textbox', { name: 'Prompt' })
+
+    fireEvent.click(editor)
+    editor.focus()
+
+    const files = Object.defineProperty({}, 'length', { value: 1 }) as unknown as FileList
+
+    class FakeClipboardEvent extends Event {
+      clipboardData: unknown
+
+      constructor(type: string, init: { clipboardData: unknown }) {
+        super(type, { bubbles: true, cancelable: true })
+        this.clipboardData = init.clipboardData
+      }
+    }
+
+    vi.stubGlobal('ClipboardEvent', FakeClipboardEvent)
+
+    const pasteEvent = new FakeClipboardEvent('paste', {
+      clipboardData: {
+        files,
+        types: ['text/plain'],
+        getData: () => {
+          return '[Image 1] copied'
+        },
+      },
+    })
+
+    editor.dispatchEvent(pasteEvent)
+
+    await waitFor(() => {
+      expect(useImageGeneratorStore.getState().prompt).toBe('[Image 1] copied')
+    })
+  })
 })
 
 describe('prompt submit key', () => {
