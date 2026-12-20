@@ -109,6 +109,13 @@ describe('custom image runs', () => {
     expect(total(preset, 2)).toBeCloseTo(5)
   })
 
+  it('plans four one-image calls and bills four runs at count four', () => {
+    const preset = customPreset(4, true)
+
+    expect(planImageCalls(4, preset)).toEqual([1, 1, 1, 1])
+    expect(total(preset, 4)).toBeCloseTo(10)
+  })
+
   it('uses one run when the count fits a single call', () => {
     const preset = customPreset(2, false)
 

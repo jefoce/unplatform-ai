@@ -110,6 +110,28 @@ describe('image seeds', () => {
     expect(seeds).toEqual([1000, 1001, 1002, 1003])
   })
 
+  it('sends four distinct seeds for a custom seeded image count', async () => {
+    const base = imagePreset('seedream-5-0-pro')
+    const preset = { ...base, id: 'custom.ep-runs.sdxl', family: 'custom' as const, maxN: 4 }
+    const source = record({ presetId: preset.id, seedUsed: 2100 })
+    const prepared = { record: source, preset, references: [], masks: [], prompt: null }
+
+    generate.mockResolvedValue({ items: [{ b64: '', mediaType: 'image/png' }], costUsd: null })
+
+    const calls = plannedCalls(source, preset)
+
+    for (const call of calls) {
+      await submitCall({ prepared, call })
+    }
+
+    expect(calls).toHaveLength(4)
+    expect(
+      Array.from({ length: calls.length }, (_, index) => {
+        return seedAt(index)
+      }),
+    ).toEqual([2100, 2101, 2102, 2103])
+  })
+
   it('wraps the offset at SEED_MAX', () => {
     expect(seedForImage(SEED_MAX, 0)).toBe(SEED_MAX)
     expect(seedForImage(SEED_MAX, 1)).toBe(0)

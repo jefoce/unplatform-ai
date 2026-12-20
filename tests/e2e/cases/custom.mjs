@@ -1,4 +1,5 @@
 import fs from 'node:fs/promises'
+import path from 'node:path'
 
 import {
   clickGenerate,
@@ -29,6 +30,8 @@ const IMAGE_CARD = `[CU1] ${IMAGE_MODEL}`
 const STALE_MODEL = 'Wan 2.2 I2V (local)'
 const STALE_REASON = 'This workflow changed in ComfyUI. Open it in ComfyUI and save it to update.'
 const INVALID_MODEL = 'Broken Image'
+const SEEDLESS_IMAGE_MODEL = 'Z-Image'
+const SEEDLESS_IMAGE_CARD = `[CU1] ${SEEDLESS_IMAGE_MODEL}`
 const WAIT_MS = 30_000
 
 async function openModelPicker(driver) {
@@ -668,6 +671,80 @@ async function customMaskRunCase(context) {
   }
 }
 
+async function customImageCountFour(context) {
+  const { driver, server, width } = context
+
+  await openApp(context)
+  await resetLocal(driver, [STORAGE_KEYS.imageDraft, STORAGE_KEYS.imageView])
+  await gotoTab(driver, 'Image')
+  await openImageModelPicker(driver)
+  await waitPickerRow(driver, 'CU1', SEEDLESS_IMAGE_MODEL)
+  await selectPickerRow(driver, 'CU1', SEEDLESS_IMAGE_MODEL)
+  await waitBodyText(driver, SEEDLESS_IMAGE_CARD, WAIT_MS)
+
+  for (let index = 0; index < 3; index += 1) {
+    await driver.click('[data-image-prompt-bar] button[aria-label="Increase image count"]')
+  }
+
+  await driver.waitFor(
+    `document.querySelector('[data-demo-image-count]')?.getAttribute('data-demo-image-count') === '4'`,
+    WAIT_MS,
+    'the custom image count to reach four',
+  )
+
+  const countInfo = await driver.evaluate(`(() => {
+    const chip = document.querySelector('[data-demo-image-count]')
+    if (chip === null) return null
+    const increase = chip.querySelector('button[aria-label="Increase image count"]')
+    return {
+      text: chip.innerText.trim(),
+      increaseDisabled: increase?.disabled === true,
+      title: increase?.getAttribute('title') ?? null,
+    }
+  })()`)
+
+  if (
+    countInfo === null ||
+    !countInfo.text.includes('4/4') ||
+    !countInfo.increaseDisabled ||
+    countInfo.title !== 'At most 4 images'
+  ) {
+    throw new Error(`The custom image count did not stop at four: ${JSON.stringify(countInfo)}`)
+  }
+
+  await setPrompt(driver, `e2e custom image count four ${String(Date.now())}`)
+  await clickGenerate(driver)
+
+  const id = await firstImageId(server)
+  const record = await waitRecord(
+    server,
+    '/api/images',
+    id,
+    (item) => {
+      return item.status === 'completed' && item.outputs.length > 0
+    },
+    'four completed custom images',
+  )
+
+  if (record.outputs.length !== 4) {
+    throw new Error(`The custom image count produced ${String(record.outputs.length)} outputs`)
+  }
+
+  const files = record.outputs.map((output) => {
+    return output.file
+  })
+
+  if (new Set(files).size !== 4) {
+    throw new Error(`The custom image files repeated: ${JSON.stringify(files)}`)
+  }
+
+  for (const file of files) {
+    await fs.access(path.join(server.storageRoot, 'images', file))
+  }
+
+  await shoot(driver, `custom-image-count-four-${String(width)}`)
+}
+
 export const widths = [1440, 2560]
 
 export const globs = ['src/features/generator/**', 'src/features/settings/**']
@@ -700,6 +777,12 @@ export const customCases = [
   {
     name: 'custom-endpoint/reference-label',
     run: customReferenceLabel,
+    needsSeed: false,
+    fresh: true,
+  },
+  {
+    name: 'custom-endpoint/image-count-four',
+    run: customImageCountFour,
     needsSeed: false,
     fresh: true,
   },
