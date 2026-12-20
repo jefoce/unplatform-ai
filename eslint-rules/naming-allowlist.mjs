@@ -1,11 +1,6 @@
 export const NAMING_ALLOWLIST = {
   pascalcaseComponent: [],
-  useFileHook: [
-    {
-      file: 'src/features/history/actions/use-card-actions.tsx',
-      reason: 'Legacy hook returns a JSX confirm dialog with its state.',
-    },
-  ],
+  useFileHook: [],
 }
 
 function normalizedFilename(filename) {
