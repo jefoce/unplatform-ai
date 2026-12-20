@@ -1,25 +1,22 @@
 import 'server-only'
 
-import path from 'node:path'
-
 import { isEmpty, isNil } from 'lodash-es'
 
 import { isNonEmptyString } from '@/core/guards'
+import type { MaskCompositeReport } from '@/core/mask/composite-report'
 import { knownMaskFrame } from '@/core/mask/frame'
-import type { ImageRecord, MaskDebug } from '@/core/schemas/image-record'
+import type { ImageRecord } from '@/core/schemas/image-record'
 import { validateMaskInput } from '@/core/validation/mask'
 
 import { findImagePresetAny } from '../catalog/model-catalog'
 import { pngDataUrlToBuffer } from '../mask-files'
-import sharp, { sharpQueue } from '../media/sharp'
-import { IMAGES_DIR, STORAGE_ROOT, toPosixRef } from '../paths'
 import { MASK_FRAMING_MESSAGE, MaskAlignmentError } from '../tools/mask/align-guard'
 import { compositeMaskResult } from '../tools/mask/composite'
 import { appendMaskFailureVersion, appendMaskResultVersion } from '../tools/mask/generated'
 import type { FinalMaskDebug } from '../tools/mask/post-process'
 import { resolveRefVersion } from '../tools/source'
 import { resolveUploadSource } from '../uploads/upload-source'
-import { updateImage } from './image-record'
+import { saveMaskOutcome } from './mask-outcome'
 
 interface MaskCompositeParams {
   record: ImageRecord
@@ -54,10 +51,11 @@ interface CompositeForParams {
   masks: readonly MaskPng[]
   featherPx: number
   onMaskDebug?: (debug: FinalMaskDebug) => void
+  onMaskReport?: (report: MaskCompositeReport) => void
 }
 
 export async function compositeFor(params: CompositeForParams): Promise<Buffer> {
-  const { record, bytes, sourceFile, masks, featherPx, onMaskDebug } = params
+  const { record, bytes, sourceFile, masks, featherPx, onMaskDebug, onMaskReport } = params
   const preset = await findImagePresetAny(record.input.presetId)
 
   if (isNil(preset)) {
@@ -80,51 +78,7 @@ export async function compositeFor(params: CompositeForParams): Promise<Buffer> 
     aspect: record.input.aspectRatio,
     guard: true,
     onMaskDebug,
-  })
-}
-
-interface SaveMaskDebugParams {
-  record: ImageRecord
-  debug: FinalMaskDebug
-  width: number
-  height: number
-}
-
-/**
- * Writes the final region and alpha as small PNGs next to the generation
- * record and stores the composite numbers on it.
- */
-async function saveMaskDebug(params: SaveMaskDebugParams): Promise<void> {
-  const { record, debug, width, height } = params
-  const regionFile = path.join(IMAGES_DIR, `${record.id}-mask-region.png`)
-  const alphaFile = path.join(IMAGES_DIR, `${record.id}-mask-alpha.png`)
-  const size = { width: 256, height: 256, fit: 'inside' as const }
-
-  await sharpQueue.run(() => {
-    return sharp(Buffer.from(debug.region), { raw: { width, height, channels: 1 } })
-      .resize(size)
-      .png()
-      .toFile(regionFile)
-  })
-
-  await sharpQueue.run(() => {
-    return sharp(Buffer.from(debug.alpha), { raw: { width, height, channels: 1 } })
-      .resize(size)
-      .png()
-      .toFile(alphaFile)
-  })
-
-  const maskDebug: MaskDebug = {
-    marginPx: debug.marginPx,
-    grownPx: debug.grownPx,
-    fallbacks: debug.fallbacks,
-    featherPx: debug.featherPx,
-    regionFile: toPosixRef(path.relative(STORAGE_ROOT, regionFile)),
-    alphaFile: toPosixRef(path.relative(STORAGE_ROOT, alphaFile)),
-  }
-
-  await updateImage(record.id, (current) => {
-    return { ...current, maskDebug }
+    onMaskReport,
   })
 }
 
@@ -201,13 +155,14 @@ interface CompositeOrNullParams {
   source: MaskSource
   masks: readonly MaskPng[]
   onMaskDebug?: (debug: FinalMaskDebug) => void
+  onMaskReport?: (report: MaskCompositeReport) => void
 }
 
 /**
  * Runs the composite, or records the failed edit when the guard rejects it.
  */
 async function compositeOrNull(params: CompositeOrNullParams): Promise<Buffer | null> {
-  const { record, bytes, source, masks, onMaskDebug } = params
+  const { record, bytes, source, masks, onMaskDebug, onMaskReport } = params
 
   try {
     return await compositeFor({
@@ -217,6 +172,7 @@ async function compositeOrNull(params: CompositeOrNullParams): Promise<Buffer | 
       masks,
       featherPx: record.input.maskMode?.feather ?? 0,
       onMaskDebug,
+      onMaskReport,
     })
   } catch (error) {
     if (!(error instanceof MaskAlignmentError)) {
@@ -268,6 +224,7 @@ export async function maskComposite(
   })
 
   let debug: FinalMaskDebug | null = null
+  let report: MaskCompositeReport | null = null
 
   const composite = await compositeOrNull({
     record,
@@ -276,6 +233,9 @@ export async function maskComposite(
     masks,
     onMaskDebug: (snapshot) => {
       debug = snapshot
+    },
+    onMaskReport: (snapshot) => {
+      report = snapshot
     },
   })
 
@@ -300,9 +260,13 @@ export async function maskComposite(
     })
   }
 
-  if (!isNil(debug)) {
-    await saveMaskDebug({ record, debug, width: source.width, height: source.height })
-  }
+  await saveMaskOutcome({
+    record,
+    debug,
+    report,
+    width: source.width,
+    height: source.height,
+  })
 
   return { bytes: composite, mediaType: 'image/png' }
 }

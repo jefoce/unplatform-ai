@@ -4,6 +4,7 @@ import { z } from 'zod'
 import { IMAGE_COUNT_MAX, MASK_LIMIT, SEED_MAX } from '../constants'
 import { isOneOf } from '../guards'
 import { MaskDocValueSchema } from '../mask/areas'
+import { MaskCompositeReportSchema } from '../mask/composite-report'
 import { knownMaskFrame, MaskFrameSchema, StoredMaskFrameSchema } from '../mask/frame'
 import { MaskRegionSchema } from '../mask/regions'
 import { MASK_TRANSPORTS } from '../mask/transport'
@@ -289,6 +290,11 @@ export const ImageRecordSchema = z.object({
    * Margin, growth and feather of the last mask composite, with its debug PNGs.
    */
   maskDebug: MaskDebugSchema.optional(),
+
+  /**
+   * Edge decision of the last mask composite for the result details.
+   */
+  maskComposite: MaskCompositeReportSchema.optional(),
 
   /**
    * Source record id when this card was saved from one of its versions.
