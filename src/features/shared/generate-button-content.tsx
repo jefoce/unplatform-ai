@@ -3,6 +3,7 @@ import { isNil } from 'lodash-es'
 import { progressView } from '@/core/progress'
 import { GenerateActionLabel } from '@/features/shared/GenerateActionLabel'
 import { GeneratePriceBlock } from '@/features/shared/GeneratePriceBlock'
+import { PRICE_LOADING_REASON, PRICE_UNAVAILABLE_REASON } from '@/features/shared/price-reason'
 import { ProgressMark } from '@/ui/ProgressMark'
 
 interface PriceHintParams {
@@ -25,7 +26,7 @@ export function priceHint(params: PriceHintParams): string | null {
   const { isPriceLoading, price, isPriceUnknown, isLearned } = params
 
   if (isPriceLoading) {
-    return 'Getting price'
+    return PRICE_LOADING_REASON
   }
 
   if (isPriceUnknown === true) {
@@ -33,7 +34,7 @@ export function priceHint(params: PriceHintParams): string | null {
   }
 
   if (isNil(price)) {
-    return 'Price unavailable'
+    return PRICE_UNAVAILABLE_REASON
   }
 
   if (isLearned === true) {

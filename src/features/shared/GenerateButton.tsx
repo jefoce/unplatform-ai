@@ -8,6 +8,7 @@ import { accentSurfaceClass } from '@/ui/accent-button'
 import { Tooltip } from '@/ui/Tooltip'
 
 import { buttonContent, isPriceBlocking, priceHint } from './generate-button-content'
+import { isPriceReason } from './price-reason'
 
 type GenerateButtonVariant = 'panel' | 'compact'
 
@@ -248,6 +249,8 @@ export function GenerateButton(props: GenerateButtonProps) {
   const toolBarPrimary = toolBarPrimaryAttr(isTool)
 
   const hint = hintForTool(isTool, { isPriceLoading, price, isPriceUnknown, isLearned })
+  const isPriceErrorHidden = isPriceLoading && isPriceReason(error)
+  const shownError = isPriceErrorHidden ? undefined : error
   const isWorking = isGenerating || isPriceLoading
 
   const isBlocked = isButtonBlocked({
@@ -265,7 +268,7 @@ export function GenerateButton(props: GenerateButtonProps) {
 
   const describedIds: string[] = []
 
-  if (!isNil(error)) {
+  if (!isNil(shownError)) {
     describedIds.push(errorId)
   }
 
@@ -274,7 +277,7 @@ export function GenerateButton(props: GenerateButtonProps) {
   }
 
   return (
-    <Tooltip content={tooltipText({ isDisabled, error, hint })} side="top">
+    <Tooltip content={tooltipText({ isDisabled, error: shownError, hint })} side="top">
       <span className={wrapperClassOf(isTool, variant)} data-landmark="generate-action">
         <button
           type="button"
@@ -299,7 +302,7 @@ export function GenerateButton(props: GenerateButtonProps) {
             isPriceVisible,
           })}
         </button>
-        {hintElement(error, errorId)}
+        {hintElement(shownError, errorId)}
         {hintElement(hint, hintId)}
       </span>
     </Tooltip>

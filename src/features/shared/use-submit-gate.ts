@@ -3,8 +3,7 @@
 import { useMemo } from 'react'
 import { isNil } from 'lodash-es'
 
-const PRICE_LOADING_REASON = 'Getting price'
-const PRICE_UNAVAILABLE_REASON = 'Price unavailable'
+import { isPriceReason, PRICE_UNAVAILABLE_REASON } from './price-reason'
 
 export interface SubmitGateParams {
   isValid: boolean
@@ -19,11 +18,6 @@ export interface SubmitGateParams {
 export interface SubmitGate {
   canSubmit: boolean
   reason: string | null
-}
-
-/** True for the price reasons this gate reports. Invalid and provider reasons stay null. */
-function isPriceReason(reason: string | null): boolean {
-  return reason === PRICE_LOADING_REASON || reason === PRICE_UNAVAILABLE_REASON
 }
 
 export function priceReasonOf(reason: string | null): string | null {
@@ -47,7 +41,7 @@ function gateReason(params: SubmitGateParams): string | null {
   }
 
   if (isPriceLoading) {
-    return PRICE_LOADING_REASON
+    return null
   }
 
   if (isNil(price) && isPriceUnknown !== true) {
