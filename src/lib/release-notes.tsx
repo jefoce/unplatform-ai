@@ -1,7 +1,7 @@
 import { isEmpty, isNil } from 'lodash-es'
 import type { ReactNode } from 'react'
 
-import { ReleaseNoteLink } from './release-note-link'
+import { ReleaseNoteLink } from './ReleaseNoteLink'
 
 const LINK_PREFIX = 'https://github.com/jefoce/unplatform-ai'
 const HEADING_THREE = /^###\s+(.*)$/
