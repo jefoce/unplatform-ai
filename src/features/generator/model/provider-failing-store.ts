@@ -7,14 +7,14 @@ import { PROVIDER_FAILING_WINDOW_MS } from '@/core/constants'
 import type { ErrorKind } from '@/core/provider-errors/types'
 import { useNow } from '@/lib/use-now'
 
-export interface ModelFailureOutcome {
+interface ModelFailureOutcome {
   isSuccess: false
   at: number
   kind: ErrorKind
   reason: string
 }
 
-export interface ModelSuccessOutcome {
+interface ModelSuccessOutcome {
   isSuccess: true
   at: number
 }

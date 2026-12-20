@@ -1,17 +1,15 @@
 import { isNil } from 'lodash-es'
 import { z } from 'zod'
 
-export const CLIPBOARD_KINDS = ['image', 'video'] as const
+const CLIPBOARD_KINDS = ['image', 'video'] as const
 
 export type ClipboardKind = (typeof CLIPBOARD_KINDS)[number]
 
-export const CLIPBOARD_OSES = ['macos', 'windows', 'linux', 'other'] as const
+const CLIPBOARD_OSES = ['macos', 'windows', 'linux', 'other'] as const
 
 export type ClipboardOs = (typeof CLIPBOARD_OSES)[number]
 
-export const CLIPBOARD_SURFACES = ['browser', 'desktop'] as const
-
-export type ClipboardSurface = (typeof CLIPBOARD_SURFACES)[number]
+type ClipboardSurface = 'browser' | 'desktop'
 
 export interface ClipboardSupport {
   surface: ClipboardSurface
@@ -57,14 +55,14 @@ export const ClipboardPrepareBodySchema = z.object({
   hasFileReference: z.boolean(),
 })
 
-export interface DesktopClipboardPayload {
+interface DesktopClipboardPayload {
   surface: 'desktop'
   kind: ClipboardKind
   files: string[]
   pngPath: string | null
 }
 
-export interface BrowserClipboardPayload {
+interface BrowserClipboardPayload {
   surface: 'browser'
   kind: 'image'
   pngUrl: string
@@ -77,8 +75,8 @@ export interface BuildClipboardPayloadParams {
   support: ClipboardSupport
 }
 
-export function clipboardShortcut(os: ClipboardOs): string {
-  if (os === 'macos') {
+function clipboardShortcut(os: ClipboardOs): string {
+  if (os === CLIPBOARD_OSES[0]) {
     return 'Cmd+C'
   }
 

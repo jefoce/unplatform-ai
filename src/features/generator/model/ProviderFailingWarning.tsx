@@ -8,7 +8,7 @@ import { Tooltip } from '@/ui/Tooltip'
 
 import { useProviderFailingReason } from './provider-failing-store'
 
-export const PROVIDER_FAILING_TEXT = 'Failing at the provider right now'
+const PROVIDER_FAILING_TEXT = 'Failing at the provider right now'
 
 interface ProviderFailingWarningProps {
   modelId: string

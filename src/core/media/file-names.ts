@@ -18,7 +18,7 @@ interface ModelNameRecord {
 }
 
 /** File-safe name from the prompt, falling back to the preset. */
-export function promptSlug(record: PromptSlugRecord): string {
+function promptSlug(record: PromptSlugRecord): string {
   const prompt = record.input.prompt.trim()
   const base = prompt === '' ? record.preset.slug : prompt
 
