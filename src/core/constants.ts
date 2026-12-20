@@ -418,6 +418,8 @@ export const IMAGE_STEPS = [
  * Image workspace: image count ceiling, call fan-out, masonry and reference bounds.
  */
 export const IMAGE_COUNT_MAX = 10
+/** ComfyUI image presets allow four outputs regardless of the pack count. */
+export const CUSTOM_IMAGE_COUNT_MAX = 4
 export const IMAGE_SUBMIT_PARALLEL = 2
 export const IMAGE_GRID_GAP = 4
 

@@ -42,6 +42,19 @@ const SHORT_SIDE = 1024
 
 const BACKGROUND = { r: 51, g: 65, b: 85 }
 
+function backgroundForSeed(
+  seed: number | null,
+  index: number,
+): { r: number; g: number; b: number } {
+  if (isNil(seed)) {
+    return BACKGROUND
+  }
+
+  const value = seed + index
+
+  return { r: (value * 37 + 17) % 256, g: (value * 53 + 29) % 256, b: (value * 71 + 43) % 256 }
+}
+
 /** In-process upai/1 image adapter for `CUSTOM_ENDPOINT_MOCK=1`. */
 export function createCustomMockImageProvider(options: CustomMockOptions): ImageProvider {
   const scenario = customMockScenario(options)
@@ -165,7 +178,7 @@ async function imageItems(params: ImageItemsParams): Promise<ImageResultItem[]> 
         width: size.width,
         height: size.height,
         channels: 3,
-        background: BACKGROUND,
+        background: backgroundForSeed(input.seed, index),
       },
     })
       .png()
