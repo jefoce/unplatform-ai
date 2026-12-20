@@ -439,10 +439,14 @@ body {
   transition: opacity 600ms ease;
 }
 
+/* The glow is inset so its 1.04 scale stays inside the card. */
 @utility pending-glow {
   position: absolute;
-  inset: 0;
+  inset: 3%;
   pointer-events: none;
+  background-position: center;
+  background-repeat: no-repeat;
+  background-size: 100% 100%;
   will-change: transform, opacity;
 }
 
@@ -450,6 +454,9 @@ body {
   position: absolute;
   inset: 0;
   pointer-events: none;
+  background-position: center;
+  background-repeat: no-repeat;
+  background-size: 100% 100%;
   will-change: transform;
 }
 
@@ -457,97 +464,19 @@ body {
   position: absolute;
   inset: 0;
   pointer-events: none;
+  background-position: center;
+  background-repeat: no-repeat;
+  background-size: 100% 100%;
   will-change: transform;
   opacity: 0.35;
 }
 
-.pending-tone[data-tone='accent'] .pending-glow {
-  background: radial-gradient(
-    circle closest-side,
-    color-mix(in oklab, var(--status-active) 32%, transparent) 0%,
-    transparent 90%
-  );
-}
-
-.pending-tone[data-tone='gray'] .pending-glow {
-  background: radial-gradient(
-    circle closest-side,
-    color-mix(in oklab, var(--status-waiting) 18%, transparent) 0%,
-    transparent 90%
-  );
-}
-
 .pending-tone[data-tone='red'] .pending-glow {
-  background: radial-gradient(
-    circle closest-side,
-    color-mix(in oklab, var(--status-failed) 22%, transparent) 0%,
-    transparent 90%
-  );
   animation: none;
-}
-
-.pending-tone[data-tone='accent'] :is(.pending-ring, .pending-halo) {
-  background: conic-gradient(from 0deg, var(--accent-ring-stops));
-}
-
-.pending-tone[data-tone='gray'] :is(.pending-ring, .pending-halo) {
-  background: conic-gradient(from 0deg, var(--status-waiting), #f9f8fa, var(--status-waiting));
 }
 
 .pending-tone[data-tone='gray'] .pending-ring {
   opacity: 0.5;
-}
-
-/* Soft band mask. The mask is static and only the layer rotates. */
-.pending-ring {
-  -webkit-mask-image: radial-gradient(
-    circle closest-side at center,
-    transparent calc(60% - 7px),
-    #0006 calc(60% - 4.5px),
-    #000c calc(60% - 2.5px),
-    #000 calc(60% - 0.75px),
-    #000 calc(60% + 0.75px),
-    #000c calc(60% + 2.5px),
-    #0006 calc(60% + 4.5px),
-    transparent calc(60% + 7px)
-  );
-  mask-image: radial-gradient(
-    circle closest-side at center,
-    transparent calc(60% - 7px),
-    #0006 calc(60% - 4.5px),
-    #000c calc(60% - 2.5px),
-    #000 calc(60% - 0.75px),
-    #000 calc(60% + 0.75px),
-    #000c calc(60% + 2.5px),
-    #0006 calc(60% + 4.5px),
-    transparent calc(60% + 7px)
-  );
-}
-
-/* Wider, fainter copy of the soft band. */
-.pending-halo {
-  -webkit-mask-image: radial-gradient(
-    circle closest-side at center,
-    transparent calc(60% - 14px),
-    #0006 calc(60% - 9px),
-    #000c calc(60% - 5px),
-    #000 calc(60% - 0.75px),
-    #000 calc(60% + 0.75px),
-    #000c calc(60% + 5px),
-    #0006 calc(60% + 9px),
-    transparent calc(60% + 14px)
-  );
-  mask-image: radial-gradient(
-    circle closest-side at center,
-    transparent calc(60% - 14px),
-    #0006 calc(60% - 9px),
-    #000c calc(60% - 5px),
-    #000 calc(60% - 0.75px),
-    #000 calc(60% + 0.75px),
-    #000c calc(60% + 5px),
-    #0006 calc(60% + 9px),
-    transparent calc(60% + 14px)
-  );
 }
 
 @keyframes pending-breathe {
