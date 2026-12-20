@@ -1,6 +1,6 @@
 import 'server-only'
 
-import { clamp } from 'lodash-es'
+import { clamp, isNil } from 'lodash-es'
 
 import type { RgbaPixels } from './pixels'
 
@@ -25,12 +25,11 @@ export interface ComputeFitsParams {
   shouldRespectExclude: boolean
 }
 
-export interface ApplyFitsParams {
-  model: RgbaPixels
-  fits: readonly ChannelFit[]
+interface FitContextParams extends ComputeFitsParams {
+  step: number
 }
 
-interface ChannelParams extends ComputeFitsParams {
+interface ChannelParams extends FitContextParams {
   channel: number
 }
 
@@ -48,7 +47,7 @@ interface Histogram {
   count: number
 }
 
-interface InitialParams extends ComputeFitsParams {
+interface InitialParams extends FitContextParams {
   channel: number
 }
 
@@ -59,18 +58,6 @@ interface ResidualThresholdParams extends ChannelParams {
 interface TrimmedParams extends ChannelParams {
   fit: ChannelFit
   threshold: number
-}
-
-interface SampleCheck {
-  exclude: Uint8Array
-  model: RgbaPixels
-  index: number
-}
-
-function isSampled(params: SampleCheck): boolean {
-  const { exclude, model, index } = params
-
-  return (exclude[index] ?? 0) === 0 && (model.data[index * 4 + 3] ?? 255) !== 0
 }
 
 function emptySums(): SampleSums {
@@ -107,16 +94,17 @@ function fitOf(sums: SampleSums): ChannelFit | null {
 }
 
 function channelHistogram(params: InitialParams): Histogram {
-  const { source, model, exclude, channel, shouldRespectExclude } = params
+  const { source, model, exclude, channel, shouldRespectExclude, step } = params
   const bins = new Uint32Array(HISTOGRAM_BINS)
+  const total = exclude.length
   let count = 0
 
-  for (const [index] of exclude.entries()) {
-    if (shouldRespectExclude) {
-      if (!isSampled({ exclude, model, index })) {
-        continue
-      }
-    } else if ((model.data[index * 4 + 3] ?? 255) === 0) {
+  for (let index = 0; index < total; index += step) {
+    if ((model.data[index * 4 + 3] ?? 255) === 0) {
+      continue
+    }
+
+    if (shouldRespectExclude && (exclude[index] ?? 0) !== 0) {
       continue
     }
 
@@ -166,6 +154,7 @@ function initialFit(params: InitialParams): ChannelFit {
     exclude: params.exclude,
     channel: params.channel,
     shouldRespectExclude: params.shouldRespectExclude,
+    step: params.step,
   }
 
   const modelHistogram = channelHistogram(modelParams)
@@ -192,23 +181,45 @@ function initialFit(params: InitialParams): ChannelFit {
   return { gain, bias: sourceMedian - gain * modelMedian }
 }
 
+interface SamplePointParams {
+  source: RgbaPixels
+  model: RgbaPixels
+  exclude: Uint8Array
+  index: number
+  channel: number
+  fit: ChannelFit
+}
+
+function sampleResidual(params: SamplePointParams): number | null {
+  const { source, model, exclude, index, channel, fit } = params
+
+  if ((model.data[index * 4 + 3] ?? 255) === 0 || (exclude[index] ?? 0) !== 0) {
+    return null
+  }
+
+  const offset = index * 4 + channel
+  const modelValue = model.data[offset] ?? 0
+  const sourceValue = source.data[offset] ?? 0
+
+  return Math.abs(sourceValue - (fit.gain * modelValue + fit.bias))
+}
+
 /**
  * Residual value below which the following fraction of the samples sits.
  */
 function residualThreshold(params: ResidualThresholdParams): number {
-  const { source, model, exclude, channel, fit } = params
+  const { source, model, exclude, channel, fit, step } = params
   const bins = new Uint32Array(RESIDUAL_BINS)
+  const total = exclude.length
   let count = 0
 
-  for (const [index] of exclude.entries()) {
-    if (!isSampled({ exclude, model, index })) {
+  for (let index = 0; index < total; index += step) {
+    const residual = sampleResidual({ source, model, exclude, index, channel, fit })
+
+    if (isNil(residual)) {
       continue
     }
 
-    const offset = index * 4 + channel
-    const modelValue = model.data[offset] ?? 0
-    const sourceValue = source.data[offset] ?? 0
-    const residual = Math.abs(sourceValue - (fit.gain * modelValue + fit.bias))
     const bin = Math.min(RESIDUAL_BINS - 1, Math.floor(residual))
 
     bins[bin] = (bins[bin] ?? 0) + 1
@@ -230,11 +241,12 @@ function residualThreshold(params: ResidualThresholdParams): number {
 }
 
 function collectTrimmedSums(params: TrimmedParams): SampleSums {
-  const { source, model, exclude, channel, fit, threshold } = params
+  const { source, model, exclude, channel, fit, threshold, step } = params
   const sums = emptySums()
+  const total = exclude.length
 
-  for (const [index] of exclude.entries()) {
-    if (!isSampled({ exclude, model, index })) {
+  for (let index = 0; index < total; index += step) {
+    if ((model.data[index * 4 + 3] ?? 255) === 0 || (exclude[index] ?? 0) !== 0) {
       continue
     }
 
@@ -280,39 +292,10 @@ function fitChannel(params: ChannelParams): ChannelFit {
 }
 
 export function computeFits(params: ComputeFitsParams): ChannelFit[] {
+  const total = params.exclude.length
+  const step = Math.max(1, Math.floor(total / 450_000))
+
   return [0, 1, 2].map((channel) => {
-    return fitChannel({ ...params, channel })
+    return fitChannel({ ...params, channel, step })
   })
-}
-
-/**
- * Applies a fit to every pixel of the model output, counting the values that
- * needed a clamp.
- */
-export function applyFits(params: ApplyFitsParams): number {
-  const { model, fits } = params
-  let clamped = 0
-
-  for (let index = 0; index < model.data.length; index += 4) {
-    for (const [channel, fit] of fits.entries()) {
-      const value = model.data[index + channel] ?? 0
-      const mapped = value * fit.gain + fit.bias
-
-      if (mapped < 0 || mapped > 255) {
-        clamped += 1
-      }
-
-      model.data[index + channel] = Math.round(clamp(mapped, 0, 255))
-    }
-  }
-
-  return clamped
-}
-
-export function previewModel(model: RgbaPixels, fits: readonly ChannelFit[]): RgbaPixels {
-  const preview = { ...model, data: Buffer.from(model.data) }
-
-  applyFits({ model: preview, fits })
-
-  return preview
 }

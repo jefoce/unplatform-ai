@@ -25,15 +25,6 @@ export interface CropRectParams {
   marginPx: number
 }
 
-interface MixPixelParams {
-  source: RgbaPixels
-  model: RgbaPixels
-  out: Buffer
-  alpha: Uint8Array
-  index: number
-  weight: number
-}
-
 export interface BandPixel {
   offset: number
   x: number
@@ -123,16 +114,71 @@ export function effectiveWeight(params: EffectiveWeightParams): number {
   return mask * layer
 }
 
-function writeMixPixel(params: MixPixelParams): void {
-  const { source, model, out, index, weight } = params
-  const offset = index * 4
+/**
+ * Colour-fitted model in the core, original outside. Band pixels start on
+ * the linear mix and each band blend overwrites them.
+ */
+interface BoundsParams {
+  alpha: Uint8Array
+  width: number
+  height: number
+}
 
-  for (const channel of [0, 1, 2]) {
+interface MixParams {
+  source: RgbaPixels
+  model: RgbaPixels
+  out: Buffer
+  index: number
+  mask: number
+}
+
+function alphaBounds(params: BoundsParams): PixelBounds | null {
+  const { alpha, width, height } = params
+  let left = width
+  let top = height
+  let right = -1
+  let bottom = -1
+
+  for (let y = 0; y < height; y += 1) {
+    for (let x = 0; x < width; x += 1) {
+      if ((alpha[y * width + x] ?? 0) === 0) {
+        continue
+      }
+
+      left = Math.min(left, x)
+      top = Math.min(top, y)
+      right = Math.max(right, x)
+      bottom = Math.max(bottom, y)
+    }
+  }
+
+  if (right < 0) {
+    return null
+  }
+
+  return { left, top, right, bottom }
+}
+
+function mixBandPixel(params: MixParams): void {
+  const { source, model, out, index, mask } = params
+  const offset = index * 4
+  const layer = model.data[offset + 3] ?? 255
+
+  if (layer === 0) {
+    return
+  }
+
+  const weight = (mask / 255) * (layer / 255)
+
+  for (let channel = 0; channel < 3; channel += 1) {
     const sourceValue = source.data[offset + channel] ?? 0
     const modelValue = model.data[offset + channel] ?? 0
-    const mixed = sourceValue + (modelValue - sourceValue) * weight
 
-    out[offset + channel] = clamp(Math.round(mixed), 0, 255)
+    out[offset + channel] = clamp(
+      Math.round(sourceValue + (modelValue - sourceValue) * weight),
+      0,
+      255,
+    )
   }
 }
 
@@ -144,14 +190,22 @@ export function directComposite(params: BandBlendParams): Buffer {
   const { source, model, alpha } = params
   const { width, height } = source
   const out = Buffer.from(source.data)
+  const bounds = alphaBounds({ alpha, width, height })
 
-  for (let index = 0; index < width * height; index += 1) {
-    const mask = (alpha[index] ?? 0) / 255
-    const layer = (model.data[index * 4 + 3] ?? 255) / 255
-    const weight = mask * layer
+  if (isNil(bounds)) {
+    return out
+  }
 
-    if (weight > 0) {
-      writeMixPixel({ source, model, out, alpha, index, weight })
+  for (let y = bounds.top; y <= bounds.bottom; y += 1) {
+    for (let x = bounds.left; x <= bounds.right; x += 1) {
+      const index = y * width + x
+      const mask = alpha[index] ?? 0
+
+      if (mask === 0) {
+        continue
+      }
+
+      mixBandPixel({ source, model, out, index, mask })
     }
   }
 

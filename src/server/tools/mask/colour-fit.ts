@@ -3,7 +3,8 @@ import 'server-only'
 import { maskHasContent } from '@/core/tools/mask/masks'
 
 import { changeRegion } from './change-region'
-import { applyFits, type ChannelFit, computeFits, previewModel } from './colour-fit-core'
+import { applyFits, previewModel } from './colour-fit-apply'
+import { type ChannelFit, computeFits } from './colour-fit-core'
 import { dilateMask } from './dilate'
 import type { RgbaPixels } from './pixels'
 
@@ -41,24 +42,14 @@ interface SampledCountParams {
   model: RgbaPixels
 }
 
-interface SampleCheck {
-  exclude: Uint8Array
-  model: RgbaPixels
-  index: number
-}
-
-function isSampled(params: SampleCheck): boolean {
-  const { exclude, model, index } = params
-
-  return (exclude[index] ?? 0) === 0 && (model.data[index * 4 + 3] ?? 255) !== 0
-}
-
 function sampledCount(params: SampledCountParams): number {
   const { exclude, model } = params
+  const total = exclude.length
+  const step = Math.max(1, Math.floor(total / 450_000))
   let count = 0
 
-  for (const [index] of exclude.entries()) {
-    if (isSampled({ exclude, model, index })) {
+  for (let index = 0; index < total; index += step) {
+    if ((exclude[index] ?? 0) === 0 && (model.data[index * 4 + 3] ?? 255) !== 0) {
       count += 1
     }
   }
