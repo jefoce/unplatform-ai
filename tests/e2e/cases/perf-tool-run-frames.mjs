@@ -228,8 +228,12 @@ async function setFourX(driver) {
 
   const picked = await driver.evaluate(`(() => {
     const radio = [...document.querySelectorAll('[role="radiogroup"][aria-label="Target"] [role="radio"]')]
-      .find((node) => node.innerText.trim() === '4x')
-    if (radio === undefined || radio.disabled) {
+      .find((node) => {
+        return [...node.querySelectorAll('span')].some((span) => {
+          return span.textContent.trim() === '4x'
+        })
+      })
+    if (radio === undefined || radio.disabled || radio.getAttribute('aria-disabled') === 'true') {
       return false
     }
     radio.click()
@@ -245,6 +249,11 @@ async function setFourX(driver) {
     `document.querySelector('[role="radiogroup"][aria-label="Target"]') === null`,
     10_000,
     'the target picker to close',
+  )
+  await driver.waitFor(
+    `document.querySelector('[data-image-prompt-bar] [aria-label="Target: 4x"]') !== null`,
+    10_000,
+    'the 4x upscale target to be selected',
   )
 }
 
