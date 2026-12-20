@@ -106,7 +106,7 @@ describe('custom mock fixtures', () => {
     const ready = customMockCatalog({ scenario: 'ready' })
 
     expect(fixtures.health.protocol).toBe(1)
-    expect(ready.video).toHaveLength(5)
+    expect(ready.video).toHaveLength(6)
 
     expect(
       ready.image.map((model) => {
@@ -207,7 +207,7 @@ describe('custom mock fixtures', () => {
     const stale = catalog.video[0]
 
     expect(stale).toMatchObject({ status: 'stale', status_reason: CUSTOM_MOCK_STALE_REASON })
-    expect(catalog.video).toHaveLength(5)
+    expect(catalog.video).toHaveLength(6)
   })
 
   it('adds the invalid fixture model and keeps its reason', () => {
@@ -230,7 +230,7 @@ describe('custom mock fixtures', () => {
     const list = await provider.listModels()
     const status = await catalogStatus({ provider, binding: BINDING, label: 'ComfyUI' })
 
-    expect(list.models).toHaveLength(5)
+    expect(list.models).toHaveLength(6)
     expect(list.isFresh).toBe(false)
     expect(status.status).toBe('unverified')
     expect(await provider.testConnection()).toMatchObject({ ok: false })

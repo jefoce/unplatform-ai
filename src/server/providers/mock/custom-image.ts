@@ -13,6 +13,8 @@ import type { TestResult } from '@/core/types'
 
 import { demoFilePath, type MatchedGeneration, matchGeneration } from '../../demo/fixtures'
 import sharp from '../../media/sharp'
+import { recordMockBody } from '../../services/mock-body'
+import { buildImageBody } from '../custom/body'
 import type {
   EndpointSignal,
   ImageGenerateParams,
@@ -40,12 +42,15 @@ import {
 
 const SHORT_SIDE = 1024
 
-const BACKGROUND = { r: 51, g: 65, b: 85 }
+interface MockBackground {
+  r: number
+  g: number
+  b: number
+}
 
-function backgroundForSeed(
-  seed: number | null,
-  index: number,
-): { r: number; g: number; b: number } {
+const BACKGROUND: MockBackground = { r: 51, g: 65, b: 85 }
+
+function backgroundForSeed(seed: number | null, index: number): MockBackground {
   if (isNil(seed)) {
     return BACKGROUND
   }
@@ -78,6 +83,7 @@ export function createCustomMockImageProvider(options: CustomMockOptions): Image
     assertPrompt(params.input.prompt)
 
     recordCustomMockImagePrompt(renderPromptForApi(params.input.prompt.trim(), params.preset))
+    recordMockBody({ provider: 'custom', kind: 'image', body: buildImageBody(params) })
 
     const count = Math.max(1, params.input.count)
 

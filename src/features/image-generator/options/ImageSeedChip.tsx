@@ -5,7 +5,7 @@ import { SeedControl } from '@/features/generator/options/SeedControl'
 import { currentImagePreset } from '../preset'
 import { useImageGeneratorStore } from '../store'
 
-/** Random / fixed seed chip for the image bar. Hidden when the model has no seed. */
+/** Random / fixed seed chip for the image bar. Custom workflows always show it. */
 export function ImageSeedChip() {
   const seed = useImageGeneratorStore((state) => {
     return state.seed
@@ -21,9 +21,13 @@ export function ImageSeedChip() {
     }),
   )
 
-  if (!preset.seed) {
+  const isCustom = preset.family === 'custom'
+
+  if (!preset.seed && !isCustom) {
     return null
   }
 
-  return <SeedControl size="bar" seed={seed} onChange={setSeed} />
+  const isDisabled = isCustom && !preset.seed
+
+  return <SeedControl size="bar" seed={seed} onChange={setSeed} isDisabled={isDisabled} />
 }

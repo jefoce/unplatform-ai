@@ -255,77 +255,95 @@ function assertNoSeed(body, label) {
   )
 }
 
-async function openRouterVideoCase(context) {
+async function seededOpenRouterVideo(context) {
   const { driver, server, width } = context
 
   await openApp(context)
   await resetLocal(driver, [STORAGE_KEYS.videoDraft, STORAGE_KEYS.historyView])
   await gotoTab(driver, 'Video')
-
   await selectStaticModel(context, 'video', 'wan-3.0')
   await assertSeedShown(context, VIDEO_SCOPE, 'Wan video')
   await setFixedSeed(context, VIDEO_SCOPE)
 
-  const seededPrompt = `e2e seed wan ${String(width)} ${String(Date.now())}`
-  const seededRecord = await submitAndWait(context, 'video', seededPrompt)
-  const seededBody = await readMockBody(server, 'openrouter', 'video')
+  const prompt = `e2e seed wan ${String(width)} ${String(Date.now())}`
+  const record = await submitAndWait(context, 'video', prompt)
+  const body = await readMockBody(server, 'openrouter', 'video')
 
-  assertSentSeed(seededBody, seededRecord, 'OpenRouter seeded video')
+  assertSentSeed(body, record, 'OpenRouter seeded video')
+}
 
+async function seedlessOpenRouterVideo(context) {
+  const { driver, server, width } = context
+
+  await openApp(context)
+  await resetLocal(driver, [STORAGE_KEYS.videoDraft, STORAGE_KEYS.historyView])
+  await gotoTab(driver, 'Video')
   await selectStaticModel(context, 'video', 'flux-3-1-video')
   await assertSeedHidden(context, VIDEO_SCOPE, 'FLUX 3.1 Video')
 
-  const seedlessPrompt = `e2e seed flux ${String(width)} ${String(Date.now())}`
-  await submitAndWait(context, 'video', seedlessPrompt)
-  const seedlessBody = await readMockBody(server, 'openrouter', 'video')
+  const prompt = `e2e seed flux ${String(width)} ${String(Date.now())}`
+  await submitAndWait(context, 'video', prompt)
+  const body = await readMockBody(server, 'openrouter', 'video')
 
-  assertNoSeed(seedlessBody, 'OpenRouter seedless video')
+  assertNoSeed(body, 'OpenRouter seedless video')
 }
 
-async function openRouterImageCase(context) {
+async function seededOpenRouterImage(context) {
   const { driver, server, width } = context
 
   await openApp(context)
   await resetLocal(driver, [STORAGE_KEYS.imageDraft, STORAGE_KEYS.imageView])
   await gotoTab(driver, 'Image')
-
   await selectStaticModel(context, 'image', 'seedream-5-0-pro')
   await assertSeedShown(context, IMAGE_SCOPE, 'Seedream 5 Pro image')
   await setFixedSeed(context, IMAGE_SCOPE)
 
-  const seededPrompt = `e2e seed seedream ${String(width)} ${String(Date.now())}`
-  const seededRecord = await submitAndWait(context, 'image', seededPrompt)
-  const seededBody = await readMockBody(server, 'openrouter', 'image')
+  const prompt = `e2e seed seedream ${String(width)} ${String(Date.now())}`
+  const record = await submitAndWait(context, 'image', prompt)
+  const body = await readMockBody(server, 'openrouter', 'image')
 
-  assertSentSeed(seededBody, seededRecord, 'OpenRouter seeded image')
-
-  await selectStaticModel(context, 'image', 'gpt-image-2')
-  await assertSeedHidden(context, IMAGE_SCOPE, 'GPT Image')
-
-  const seedlessPrompt = `e2e seed gpt ${String(width)} ${String(Date.now())}`
-  await submitAndWait(context, 'image', seedlessPrompt)
-  const seedlessBody = await readMockBody(server, 'openrouter', 'image')
-
-  assertNoSeed(seedlessBody, 'OpenRouter seedless image')
+  assertSentSeed(body, record, 'OpenRouter seeded image')
 }
 
-async function comfyImageCase(context) {
+async function seedlessOpenRouterImage(context) {
   const { driver, server, width } = context
 
   await openApp(context)
   await resetLocal(driver, [STORAGE_KEYS.imageDraft, STORAGE_KEYS.imageView])
   await gotoTab(driver, 'Image')
+  await selectStaticModel(context, 'image', 'gpt-image-2.6-sunburst')
+  await assertSeedHidden(context, IMAGE_SCOPE, 'GPT Image')
 
+  const prompt = `e2e seed gpt ${String(width)} ${String(Date.now())}`
+  await submitAndWait(context, 'image', prompt)
+  const body = await readMockBody(server, 'openrouter', 'image')
+
+  assertNoSeed(body, 'OpenRouter seedless image')
+}
+
+async function seededComfyImage(context) {
+  const { driver, server, width } = context
+
+  await openApp(context)
+  await resetLocal(driver, [STORAGE_KEYS.imageDraft, STORAGE_KEYS.imageView])
+  await gotoTab(driver, 'Image')
   await selectCustomModel(context, 'image', 'SDXL Image (local)')
   await assertSeedShown(context, IMAGE_SCOPE, 'ComfyUI seeded image')
   await setFixedSeed(context, IMAGE_SCOPE)
 
-  const seededPrompt = `e2e seed sdxl ${String(width)} ${String(Date.now())}`
-  const seededRecord = await submitAndWait(context, 'image', seededPrompt)
-  const seededBody = await readMockBody(server, 'custom', 'image')
+  const prompt = `e2e seed sdxl ${String(width)} ${String(Date.now())}`
+  const record = await submitAndWait(context, 'image', prompt)
+  const body = await readMockBody(server, 'custom', 'image')
 
-  assertSentSeed(seededBody, seededRecord, 'ComfyUI seeded image')
+  assertSentSeed(body, record, 'ComfyUI seeded image')
+}
 
+async function seedlessComfyImage(context) {
+  const { driver, server, width } = context
+
+  await openApp(context)
+  await resetLocal(driver, [STORAGE_KEYS.imageDraft, STORAGE_KEYS.imageView])
+  await gotoTab(driver, 'Image')
   await selectCustomModel(context, 'image', 'Z-Image')
   await assertSeedDisabled(
     context,
@@ -334,30 +352,36 @@ async function comfyImageCase(context) {
     'seed-custom-image-disabled',
   )
 
-  const seedlessPrompt = `e2e seed z-image ${String(width)} ${String(Date.now())}`
-  await submitAndWait(context, 'image', seedlessPrompt)
-  const seedlessBody = await readMockBody(server, 'custom', 'image')
+  const prompt = `e2e seed z-image ${String(width)} ${String(Date.now())}`
+  await submitAndWait(context, 'image', prompt)
+  const body = await readMockBody(server, 'custom', 'image')
 
-  assertNoSeed(seedlessBody, 'ComfyUI seedless image')
+  assertNoSeed(body, 'ComfyUI seedless image')
 }
 
-async function comfyVideoCase(context) {
+async function seededComfyVideo(context) {
   const { driver, server, width } = context
 
   await openApp(context)
   await resetLocal(driver, [STORAGE_KEYS.videoDraft, STORAGE_KEYS.historyView])
   await gotoTab(driver, 'Video')
-
   await selectCustomModel(context, 'video', 'Wan 2.2 T2V (local)')
   await assertSeedShown(context, VIDEO_SCOPE, 'ComfyUI seeded video')
   await setFixedSeed(context, VIDEO_SCOPE)
 
-  const seededPrompt = `e2e seed wan local ${String(width)} ${String(Date.now())}`
-  const seededRecord = await submitAndWait(context, 'video', seededPrompt)
-  const seededBody = await readMockBody(server, 'custom', 'video')
+  const prompt = `e2e seed wan local ${String(width)} ${String(Date.now())}`
+  const record = await submitAndWait(context, 'video', prompt)
+  const body = await readMockBody(server, 'custom', 'video')
 
-  assertSentSeed(seededBody, seededRecord, 'ComfyUI seeded video')
+  assertSentSeed(body, record, 'ComfyUI seeded video')
+}
 
+async function seedlessComfyVideo(context) {
+  const { driver, server, width } = context
+
+  await openApp(context)
+  await resetLocal(driver, [STORAGE_KEYS.videoDraft, STORAGE_KEYS.historyView])
+  await gotoTab(driver, 'Video')
   await selectCustomModel(context, 'video', 'Seedless Video (local)')
   await assertSeedDisabled(
     context,
@@ -366,35 +390,59 @@ async function comfyVideoCase(context) {
     'seed-custom-video-disabled',
   )
 
-  const seedlessPrompt = `e2e seed local seedless ${String(width)} ${String(Date.now())}`
-  await submitAndWait(context, 'video', seedlessPrompt)
-  const seedlessBody = await readMockBody(server, 'custom', 'video')
+  const prompt = `e2e seed local seedless ${String(width)} ${String(Date.now())}`
+  await submitAndWait(context, 'video', prompt)
+  const body = await readMockBody(server, 'custom', 'video')
 
-  assertNoSeed(seedlessBody, 'ComfyUI seedless video')
+  assertNoSeed(body, 'ComfyUI seedless video')
 }
 
 export const seedUiCases = [
   {
-    name: 'seed/openrouter-video',
-    run: openRouterVideoCase,
+    name: 'seed/openrouter-video-seeded',
+    run: seededOpenRouterVideo,
     needsSeed: false,
     fresh: true,
   },
   {
-    name: 'seed/openrouter-image',
-    run: openRouterImageCase,
+    name: 'seed/openrouter-video-seedless',
+    run: seedlessOpenRouterVideo,
     needsSeed: false,
     fresh: true,
   },
   {
-    name: 'seed/comfyui-image',
-    run: comfyImageCase,
+    name: 'seed/openrouter-image-seeded',
+    run: seededOpenRouterImage,
     needsSeed: false,
     fresh: true,
   },
   {
-    name: 'seed/comfyui-video',
-    run: comfyVideoCase,
+    name: 'seed/openrouter-image-seedless',
+    run: seedlessOpenRouterImage,
+    needsSeed: false,
+    fresh: true,
+  },
+  {
+    name: 'seed/comfyui-image-seeded',
+    run: seededComfyImage,
+    needsSeed: false,
+    fresh: true,
+  },
+  {
+    name: 'seed/comfyui-image-seedless',
+    run: seedlessComfyImage,
+    needsSeed: false,
+    fresh: true,
+  },
+  {
+    name: 'seed/comfyui-video-seeded',
+    run: seededComfyVideo,
+    needsSeed: false,
+    fresh: true,
+  },
+  {
+    name: 'seed/comfyui-video-seedless',
+    run: seedlessComfyVideo,
     needsSeed: false,
     fresh: true,
   },

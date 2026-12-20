@@ -17,6 +17,8 @@ import type { TestResult } from '@/core/types'
 import { demoFilePath, matchGeneration } from '../../demo/fixtures'
 import { globalState } from '../../global-state'
 import sharp from '../../media/sharp'
+import { recordMockBody } from '../../services/mock-body'
+import { buildImageBody } from '../openrouter/images'
 import { ProviderError } from '../provider-error'
 import type {
   EndpointSignal,
@@ -209,6 +211,7 @@ async function generate(params: ImageGenerateParams): Promise<ImageResult> {
   const start = params.start ?? 0
 
   assertDeclaredFields(params)
+  recordMockBody({ provider: 'openrouter', kind: 'image', body: buildImageBody(params) })
 
   if (isFirstFailure(input.prompt)) {
     throw new ProviderError({

@@ -18,6 +18,7 @@ import type { TestResult } from '@/core/types'
 import { globalState } from '../../global-state'
 import { MOCK_REMOTE_PREFIX } from '../../local-url'
 import { makeTestVideo } from '../../media/ffmpeg'
+import { recordMockBody } from '../../services/mock-body'
 import { buildRequestBody } from '../openrouter/body'
 import type { VideoJobResponse, VideoJobUsage } from '../openrouter/http'
 import { ProviderError } from '../provider-error'
@@ -80,6 +81,8 @@ async function listEndpoints(): Promise<EndpointSignal> {
 async function submit(params: SubmitJobParams): Promise<SubmittedJob> {
   const { preset, input, media } = params
   const body = buildRequestBody({ input, preset, media })
+
+  recordMockBody({ provider: 'openrouter', kind: 'video', body })
   const job = await mockSubmit(body)
 
   rememberVideoFixture({ jobId: job.id, presetId: preset.id, prompt: input.prompt })
