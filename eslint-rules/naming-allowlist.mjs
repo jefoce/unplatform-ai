@@ -1,10 +1,5 @@
 export const NAMING_ALLOWLIST = {
-  pascalcaseComponent: [
-    {
-      file: 'src/features/generator/generate/ToolBarOptionChips.tsx',
-      reason: 'Legacy helper module exports parameterChipFor, not a same-named component.',
-    },
-  ],
+  pascalcaseComponent: [],
   useFileHook: [
     {
       file: 'src/features/history/actions/use-card-actions.tsx',

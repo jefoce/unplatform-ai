@@ -17,7 +17,7 @@ import { withToolInputs } from '@/features/shared/tool-bar-body'
 import { isRestoreSource, pickToolSource } from '@/features/tools/tool-sources'
 
 import { depthChipHandlers } from './tool-bar-depth-chip'
-import type { ChipSelectors } from './ToolBarOptionChips'
+import type { ChipSelectors } from './tool-bar-option-chips'
 
 interface UseToolBarOptionActionsParams {
   inputs: ToolInputs | null

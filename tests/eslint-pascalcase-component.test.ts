@@ -50,8 +50,8 @@ export { Chip }`,
       code: 'export const VALUE = 1',
     },
     {
-      name: 'skips the legacy naming allowlist',
-      filename: 'src/features/generator/generate/ToolBarOptionChips.tsx',
+      name: 'ignores the option chips helper module',
+      filename: 'src/features/generator/generate/tool-bar-option-chips.tsx',
       code: 'export function blurLabel() { return "blur" }',
     },
     {

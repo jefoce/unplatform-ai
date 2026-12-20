@@ -6,7 +6,7 @@ import { isNamingAllowed, NAMING_ALLOWLIST } from '../eslint-rules/naming-allowl
 import { file } from './helpers/docs-tables'
 
 const BASELINE: Record<string, string[]> = {
-  pascalcaseComponent: ['src/features/generator/generate/ToolBarOptionChips.tsx'],
+  pascalcaseComponent: [],
   useFileHook: ['src/features/history/actions/use-card-actions.tsx'],
 }
 
@@ -30,10 +30,10 @@ describe('naming allowlist', () => {
   })
 
   it('matches absolute and relative filenames', () => {
-    const entry = 'src/features/generator/generate/ToolBarOptionChips.tsx'
+    const entry = 'src/features/history/actions/use-card-actions.tsx'
 
-    expect(isNamingAllowed('pascalcaseComponent', entry)).toBe(true)
-    expect(isNamingAllowed('pascalcaseComponent', `/repo/${entry}`)).toBe(true)
-    expect(isNamingAllowed('pascalcaseComponent', 'src/ui/Button.tsx')).toBe(false)
+    expect(isNamingAllowed('useFileHook', entry)).toBe(true)
+    expect(isNamingAllowed('useFileHook', `/repo/${entry}`)).toBe(true)
+    expect(isNamingAllowed('useFileHook', 'src/ui/Button.tsx')).toBe(false)
   })
 })
