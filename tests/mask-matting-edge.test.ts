@@ -70,6 +70,21 @@ describe('band-limited matting edge', () => {
   })
 })
 
+interface ReportExpectation {
+  edge: 'matting' | 'feather'
+  edgeFallback?: string
+  edgeModel?: string
+}
+
+function expectSkippedGrainReport(report: unknown, expected: ReportExpectation): void {
+  expect(report).toMatchObject({
+    ...expected,
+    blend: 'poisson',
+    seam: 'matched',
+    grain: { isMatched: false, skipReason: 'clean-source', grainSigma: 0 },
+  })
+}
+
 describe('matting edge composite', () => {
   it('follows the object edge in the feather band and lowers the edge difference', async () => {
     const fixture = await writeEdgeFixture()
@@ -77,17 +92,12 @@ describe('matting edge composite', () => {
     const geometric = await compositeEdge({ fixture, mattingEdge: failingEdge })
     const matted = await compositeEdge({ fixture, mattingEdge: objectAlpha })
 
-    expect(geometric.report).toEqual({
+    expectSkippedGrainReport(geometric.report, {
       edge: 'feather',
       edgeFallback: 'matting worker failed',
-      blend: 'poisson',
     })
 
-    expect(matted.report).toEqual({
-      edge: 'matting',
-      edgeModel: 'birefnet-lite',
-      blend: 'poisson',
-    })
+    expectSkippedGrainReport(matted.report, { edge: 'matting', edgeModel: 'birefnet-lite' })
 
     const before = edgeBandSum({ base, composite: geometric.composite })
     const after = edgeBandSum({ base, composite: matted.composite })
@@ -121,10 +131,9 @@ describe('matting edge composite', () => {
     const baseline = await compositeEdge({ fixture, mattingEdge: failingEdge })
     const fallback = await compositeEdge({ fixture })
 
-    expect(fallback.report).toEqual({
+    expectSkippedGrainReport(fallback.report, {
       edge: 'feather',
       edgeFallback: 'no matting model installed',
-      blend: 'poisson',
     })
 
     expect(fallback.composite.equals(baseline.composite)).toBe(true)
@@ -157,10 +166,9 @@ describe('matting edge composite', () => {
       },
     })
 
-    expect(empty.report).toEqual({
+    expectSkippedGrainReport(empty.report, {
       edge: 'feather',
       edgeFallback: 'matting returned an empty alpha',
-      blend: 'poisson',
     })
 
     expect(empty.composite.equals(baseline.composite)).toBe(true)
@@ -170,24 +178,44 @@ describe('matting edge composite', () => {
 })
 
 describe('matting edge details', () => {
-  it('formats the edge detail tokens for the later details line', () => {
+  it('formats exactly the Edge, Blend, Color and Seam detail tokens', () => {
     expect(maskCompositeDetailLine({ edge: 'matting', edgeModel: 'birefnet-lite' })).toBe(
-      'Edge: matting',
+      'Edge: matting · Blend: poisson · Color: matched · Seam: matched',
     )
 
-    expect(maskCompositeDetailTokens({ edge: 'feather' })).toEqual(['Edge: feather'])
+    expect(maskCompositeDetailTokens({ edge: 'feather' })).toEqual([
+      'Edge: feather',
+      'Blend: poisson',
+      'Color: matched',
+      'Seam: matched',
+    ])
 
     expect(
       maskCompositeDetailLine({ edge: 'feather', edgeFallback: 'no matting model installed' }),
-    ).toBe('Edge: feather · Matting unavailable: no matting model installed')
+    ).toBe(
+      'Edge: feather (Matting unavailable: no matting model installed) · Blend: poisson · Color: matched · Seam: matched',
+    )
 
-    expect(maskCompositeDetailTokens({ edge: 'matting', blend: 'poisson' })).toEqual([
-      'Edge: matting',
-      'Blend: poisson',
-    ])
+    // Grain and sharpness match fold into the Color token instead of a fifth token.
+    expect(
+      maskCompositeDetailTokens({
+        edge: 'matting',
+        blend: 'poisson',
+        seam: 'matched',
+        grain: {
+          isMatched: true,
+          sourceNoise: 16,
+          sourceSharpness: 8,
+          modelNoise: 1,
+          modelSharpness: 1,
+          grainSigma: 12,
+          sharpenAmount: 0.5,
+        },
+      }),
+    ).toEqual(['Edge: matting', 'Blend: poisson', 'Color: matched', 'Seam: matched'])
 
     expect(maskCompositeDetailLine({ edge: 'feather', blend: 'multi-band' })).toBe(
-      'Edge: feather · Blend: multi-band',
+      'Edge: feather · Blend: multi-band · Color: matched · Seam: matched',
     )
   })
 })

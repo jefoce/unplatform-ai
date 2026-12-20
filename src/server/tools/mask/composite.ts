@@ -12,6 +12,7 @@ import { ensureAligned } from './align-guard'
 import { blendBandPoisson } from './band-poisson'
 import { fitModelColour } from './colour-fit'
 import { finalFeatherPx } from './final-feather'
+import { MASK_GRAIN_SEED, matchMaskGrain } from './grain-match'
 import type { MaskMattingEdge } from './matting-edge'
 import { resolveMaskEdgeAlpha } from './matting-edge-provider'
 import { type ImageSize, type PixelBox, pixelBox, readModelLayer } from './model-layer'
@@ -168,8 +169,10 @@ export async function compositeMaskResult(params: CompositeMaskResultParams): Pr
       mattingEdge: params.mattingEdge,
     })
 
+    const grain = matchMaskGrain({ source, model, mask: debug.alpha, seed: MASK_GRAIN_SEED })
+
     params.onMaskDebug?.({ ...debug, alpha: edge.alpha })
-    params.onMaskReport?.({ ...edge.report, blend: MASK_BLEND_METHOD })
+    params.onMaskReport?.({ ...edge.report, blend: MASK_BLEND_METHOD, seam: 'matched', grain })
 
     return encode(blendBandPoisson({ source, model, alpha: edge.alpha, geometric: debug.alpha }), {
       width,
@@ -204,7 +207,9 @@ export async function compositeMaskResult(params: CompositeMaskResultParams): Pr
     mattingEdge: params.mattingEdge,
   })
 
-  params.onMaskReport?.({ ...edge.report, blend: MASK_BLEND_METHOD })
+  const grain = matchMaskGrain({ source, model, mask: geometric, seed: MASK_GRAIN_SEED })
+
+  params.onMaskReport?.({ ...edge.report, blend: MASK_BLEND_METHOD, seam: 'matched', grain })
 
   return encode(blendBandPoisson({ source, model, alpha: edge.alpha, geometric }), {
     width,

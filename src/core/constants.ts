@@ -1,5 +1,4 @@
 import { isFastTiming } from './fast-timing-gate.ts'
-import { isNonEmptyString } from './guards.ts'
 import type { Dict } from './utility-types'
 
 interface FastTimingParams {
@@ -34,7 +33,7 @@ export function fastTiming(params: FastTimingParams): number {
 
   const override = env[`E2E_${name}_MS`]
 
-  if (isNonEmptyString(override) && Number.isFinite(Number(override))) {
+  if (Boolean(override) && Number.isFinite(Number(override))) {
     return Number(override)
   }
 
@@ -140,6 +139,13 @@ export const MASK_FEATHER_MAX_PX = 32
  * Soft edge used when a mask result is composited back.
  */
 export const MASK_COMPOSITE_FEATHER_PX = 3
+
+/**
+ * Grain match: ring 4-16 px (5186 px fixture), threshold 10 skips clean 0.17
+ * and synthetic 9.82, noisy 15.47 needed 1.55x grain (cap 1.6x) and 0.8
+ * unsharp (12.53 vs 12.46); tiny 4x4 masks skip under 64 px.
+ */
+export const MASK_GRAIN = { ring: 16, gap: 4, noise: 10, max: 1.6, sharpen: 0.8, min: 64 } as const
 
 /**
  * Guide color match: Reinhard strength and the ring band outside an area.

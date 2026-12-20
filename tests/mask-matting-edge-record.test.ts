@@ -79,6 +79,17 @@ describe('mask composite report persistence', () => {
       edge: 'feather',
       edgeFallback: 'no matting model installed',
       blend: 'poisson',
+      seam: 'matched',
+      grain: {
+        isMatched: false,
+        skipReason: 'clean-source',
+        sourceNoise: 0,
+        sourceSharpness: 0,
+        modelNoise: 0,
+        modelSharpness: 0,
+        grainSigma: 0,
+        sharpenAmount: 0,
+      },
     })
 
     const withReport = ImageRecordSchema.parse({
