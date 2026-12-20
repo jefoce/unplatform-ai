@@ -316,6 +316,7 @@ Rejected candidates:
 | `MEASURE_FACETS`            | `1` runs the 4000-record history facets measurement                                                                                    |
 | `SAVED_CATALOG_DIR`         | Folder the saved-catalog test reads OpenRouter fixture JSON from, default `tests/fixtures/openrouter/catalog`. Read in `tests/catalog-saved.test.ts`. |
 | `COLORIZE_PROOF_DIR`        | Output folder for the colorize reference proof images, default `$TMPDIR/colorize-proof`. Read in `tests/tools/colorize-reference.mjs`. |
+| `E2E_CAN_CHOOSE_FILES`      | `1` or `0` forces the file chooser capability under `E2E=1`, unset keeps the `$STORAGE_ROOT/e2e-choose.txt` stub behavior                 |
 | `E2E_MODEL_DOWNLOAD`        | Model download mock mode under `E2E=1`: `success` completes without network, `fail` rejects the download                              |
 | `E2E_MOCK_IMAGE_FIXTURE`    | Path to a real image the mock image provider serves under `E2E=1` instead of a solid color                                             |
 | `E2E_SLOW_MEDIA_MS`         | Holds `/api/media` responses for the thumb-first paint e2e check                                                                       |
