@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { SettingsRow } from '@/features/generator/panel/SettingsRow'
 import { useGeneratorStore } from '@/features/generator/store/store'
 
-import { QUALITY_CHIP_CLASS } from './helpers/quality-chip'
+import { PANEL_QUALITY_CHIP_CLASS } from './helpers/quality-chip'
 import { required } from './helpers/required'
 
 vi.mock('@/lib/api/catalog', () => {
@@ -55,7 +55,7 @@ describe('video quality settings trigger', () => {
     expect(trigger.textContent).toBe('High')
     expect(trigger.textContent).not.toContain('Quality: High')
     expect(trigger.getAttribute('aria-label')).toBe('Quality: High')
-    expect(trigger.className).toBe(QUALITY_CHIP_CLASS)
+    expect(trigger.className).toBe(PANEL_QUALITY_CHIP_CLASS)
     expect(trigger.querySelectorAll('svg')).toHaveLength(1)
     expect(icon.getAttribute('aria-hidden')).toBe('true')
     expect(icon.getAttribute('stroke')).toBe('currentColor')

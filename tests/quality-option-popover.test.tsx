@@ -11,7 +11,7 @@ import type * as QualityOptionPopoverModule from '@/features/shared/QualityOptio
 import { QualityOptionPopover } from '@/features/shared/QualityOptionPopover'
 
 import { Observer } from './helpers/history'
-import { QUALITY_CHIP_CLASS } from './helpers/quality-chip'
+import { PANEL_QUALITY_CHIP_CLASS, QUALITY_CHIP_CLASS } from './helpers/quality-chip'
 import { required } from './helpers/required'
 
 vi.mock('@/lib/api/catalog', () => {
@@ -140,7 +140,7 @@ describe('QualityOptionPopover', () => {
     })
   })
 
-  it('keeps the video and image quality triggers on identical chip markup', () => {
+  it('uses the panel trigger in the video settings row and the bar chip in the image row', () => {
     render(<SettingsRow />)
 
     const videoTrigger = required(
@@ -158,8 +158,12 @@ describe('QualityOptionPopover', () => {
       'image quality chip',
     )
 
-    expect(qualityChipOf(imageTrigger)).toEqual(videoChip)
-    expect(videoChip.className).toBe(QUALITY_CHIP_CLASS)
+    const imageChip = qualityChipOf(imageTrigger)
+
+    expect(videoChip.className).toBe(PANEL_QUALITY_CHIP_CLASS)
+    expect(imageChip.className).toBe(QUALITY_CHIP_CLASS)
+    expect(imageChip).not.toEqual(videoChip)
     expect(videoChip.text).toBe('High')
+    expect(imageChip.text).toBe('High')
   })
 })

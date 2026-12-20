@@ -4,6 +4,8 @@ const WAIT_MS = 30_000
 
 const QUALITY_CHIP_CLASS =
   'inline-flex items-center h-8 rounded-control glass-control font-semibold gap-1.5 shrink-0 px-2.5 text-sm/8 whitespace-nowrap hover:bg-hover-strong text-fg'
+const PANEL_QUALITY_CHIP_CLASS =
+  'flex min-w-0 flex-1 items-center gap-1 truncate rounded-control glass-control px-3 text-fg hover:bg-hover-strong h-[var(--control-md)] text-sm font-semibold'
 const QUALITY_CHIP_ICON_CLASS = 'lucide lucide-sparkles lucide-stars'
 
 export const widths = [1440, 2560]
@@ -287,6 +289,9 @@ function rectInside(inner, outer) {
 
 async function assertQualityChip(driver, selector, expectedLabel, expectedValue, label) {
   const chip = await readQualityChip(driver, selector)
+  const expectedClass = selector.startsWith('[data-settings-row]')
+    ? PANEL_QUALITY_CHIP_CLASS
+    : QUALITY_CHIP_CLASS
 
   if (chip === null) {
     throw new Error(`${label}: the quality chip is missing at ${selector}`)
@@ -296,9 +301,9 @@ async function assertQualityChip(driver, selector, expectedLabel, expectedValue,
     throw new Error(`${label}: expected a button quality chip ${JSON.stringify(chip)}`)
   }
 
-  if (chip.className !== QUALITY_CHIP_CLASS) {
+  if (chip.className !== expectedClass) {
     throw new Error(
-      `${label}: quality chip classes ${JSON.stringify(chip.className)}, expected ${JSON.stringify(QUALITY_CHIP_CLASS)}`,
+      `${label}: quality chip classes ${JSON.stringify(chip.className)}, expected ${JSON.stringify(expectedClass)}`,
     )
   }
 
