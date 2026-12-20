@@ -1,14 +1,18 @@
 import 'server-only'
 
-import { clamp, isNil } from 'lodash-es'
+import { isNil } from 'lodash-es'
+
+import { MASK_POISSON_HALF_MIN_PX } from '@/core/constants'
 
 import {
   type BandBlendParams,
   bandBounds,
   collectBandPixels,
   directComposite,
+  isBandValue,
   solveIsEmpty,
 } from './band-blend'
+import { solveBandHalfRes } from './band-poisson-half'
 import { BAND_CHANNELS, buildSolveState, type SolveState, solveState } from './band-poisson-solve'
 
 /**
@@ -21,7 +25,7 @@ function writeSolution(out: Buffer, state: SolveState): void {
     for (let channel = 0; channel < BAND_CHANNELS; channel += 1) {
       const value = state.values[id * BAND_CHANNELS + channel] ?? 0
 
-      out[pixel.offset + channel] = clamp(Math.round(value), 0, 255)
+      out[pixel.offset + channel] = Math.max(0, Math.min(255, Math.round(value)))
     }
   }
 }
@@ -36,10 +40,20 @@ export function blendBandPoisson(params: BandBlendParams): Buffer {
     return out
   }
 
-  const pixels = collectBandPixels({ geometric, model, width, bounds })
+  const pixels = collectBandPixels({ geometric, model, width, bounds }).filter((pixel) => {
+    return isBandValue(alpha[pixel.offset / 4] ?? 0)
+  })
 
   if (solveIsEmpty(pixels)) {
     return out
+  }
+
+  if (pixels.length >= MASK_POISSON_HALF_MIN_PX) {
+    const solved = solveBandHalfRes({ params, out, bounds })
+
+    if (!isNil(solved)) {
+      return solved
+    }
   }
 
   const state = buildSolveState({ source, model, alpha, pixels, bounds })

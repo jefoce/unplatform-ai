@@ -86,17 +86,7 @@ interface BuildStateParams {
   bounds: PixelBounds
 }
 
-interface RelaxParams {
-  state: SolveState
-  id: number
-  degree: number
-}
-
-interface RelaxChannelParams extends RelaxParams {
-  channel: number
-}
-
-function valueAt(values: Float64Array, index: number): number {
+function valueAt(values: ArrayLike<number>, index: number): number {
   return values[index] ?? 0
 }
 
@@ -248,40 +238,44 @@ export function buildSolveState(params: BuildStateParams): SolveState {
   return state
 }
 
-function relaxChannel(params: RelaxChannelParams): number {
-  const { state, id, degree, channel } = params
-  const base = id * 4
-
-  const sum =
-    valueAt(state.rhs, id * BAND_CHANNELS + channel) +
-    valueAt(state.values, (state.neighbors[base] ?? 0) * BAND_CHANNELS + channel) +
-    valueAt(state.values, (state.neighbors[base + 1] ?? 0) * BAND_CHANNELS + channel) +
-    valueAt(state.values, (state.neighbors[base + 2] ?? 0) * BAND_CHANNELS + channel) +
-    valueAt(state.values, (state.neighbors[base + 3] ?? 0) * BAND_CHANNELS + channel)
-
-  const position = id * BAND_CHANNELS + channel
-  const target = sum / degree
-  const current = valueAt(state.values, position)
-  const next = current + OMEGA * (target - current)
-
-  state.values[position] = next
-
-  return Math.abs(next - current)
-}
-
 export function solveState(state: SolveState): void {
+  const { values, rhs, neighbors, degree } = state
+  const active: number[] = []
+
+  for (let id = 0; id < state.pixels.length; id += 1) {
+    if (valueAt(degree, id) > 0) {
+      active.push(id)
+    }
+  }
+
   for (let iteration = 0; iteration < MAX_ITERATIONS; iteration += 1) {
     let maxDelta = 0
 
-    for (let id = 0; id < state.pixels.length; id += 1) {
-      const degree = state.degree[id] ?? 0
-
-      if (degree === 0) {
-        continue
-      }
+    for (const id of active) {
+      const deg = valueAt(degree, id)
+      const base = id * 4
+      const position = id * BAND_CHANNELS
+      const first = valueAt(neighbors, base) * BAND_CHANNELS
+      const second = valueAt(neighbors, base + 1) * BAND_CHANNELS
+      const third = valueAt(neighbors, base + 2) * BAND_CHANNELS
+      const fourth = valueAt(neighbors, base + 3) * BAND_CHANNELS
+      const omega = OMEGA / deg
 
       for (let channel = 0; channel < BAND_CHANNELS; channel += 1) {
-        maxDelta = Math.max(maxDelta, relaxChannel({ state, id, degree, channel }))
+        const offset = position + channel
+
+        const sum =
+          valueAt(rhs, offset) +
+          valueAt(values, first + channel) +
+          valueAt(values, second + channel) +
+          valueAt(values, third + channel) +
+          valueAt(values, fourth + channel)
+
+        const current = valueAt(values, offset)
+        const next = current + omega * (sum - deg * current)
+
+        values[offset] = next
+        maxDelta = Math.max(maxDelta, Math.abs(next - current))
       }
     }
 

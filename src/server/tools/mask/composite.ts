@@ -19,7 +19,7 @@ import type { MaskMattingEdge } from './matting-edge'
 import { resolveMaskEdgeAlpha } from './matting-edge-provider'
 import { type ImageSize, type PixelBox, pixelBox, readModelLayer } from './model-layer'
 import { readMaskAlpha, readMaskRaw, readRgba, type RgbaPixels } from './pixels'
-import { buildFinalMaskDebug, type FinalMaskDebug } from './post-process'
+import { buildFinalMaskDebug, buildMaskFromArea, type FinalMaskDebug } from './post-process'
 import { blendPyramid } from './pyramid-blend'
 import { repairMaskSeam } from './seam-repair'
 
@@ -270,9 +270,23 @@ async function compositePlane(params: PlaneStageParams): Promise<Buffer> {
   const { options, source, model, area, isFullFrame, width, height, featherPx, masks } = params
   const isSimple = maskBlendingOf(options.blending) === 'simple'
 
-  if (!isSimple) {
-    fitModelColour({ source, model, area, isFullFrame, isGuide: false })
+  if (isSimple) {
+    const edgeFeatherPx = Math.max(featherPx, finalFeatherPx(width, height))
+
+    const alphas = await Promise.all(
+      masks.map((mask) => {
+        return readMaskAlpha({ png: mask.png, width, height, featherPx: edgeFeatherPx })
+      }),
+    )
+
+    const geometric = unionAlpha(alphas)
+
+    options.onMaskReport?.(simpleMaskReport('none'))
+
+    return encode(blendPyramid({ source, model, alpha: geometric }), { width, height })
   }
+
+  fitModelColour({ source, model, area, isFullFrame, isGuide: false })
 
   // A native or api full frame maps the whole model output back, so the same
   // mapping guard applies when the run asks for it.
@@ -280,38 +294,24 @@ async function compositePlane(params: PlaneStageParams): Promise<Buffer> {
     ensureAligned({ source, model, area, width, height })
   }
 
-  const edgeFeatherPx = Math.max(featherPx, finalFeatherPx(width, height))
-
-  const alphas = await Promise.all(
-    masks.map((mask) => {
-      return readMaskAlpha({ png: mask.png, width, height, featherPx: edgeFeatherPx })
-    }),
-  )
-
-  const geometric = unionAlpha(alphas)
-
-  if (isSimple) {
-    options.onMaskReport?.(simpleMaskReport('none'))
-
-    return encode(blendPyramid({ source, model, alpha: geometric }), { width, height })
-  }
+  const debug = buildMaskFromArea({ source, model, area, isFullFrame })
 
   const edge = await resolveMaskEdgeAlpha({
-    geometric,
+    geometric: debug.alpha,
     model,
     width,
     height,
-    bandPx: edgeFeatherPx,
+    bandPx: debug.featherPx,
     mattingEdge: options.mattingEdge,
   })
 
-  const grain = matchMaskGrain({ source, model, mask: geometric, seed: MASK_GRAIN_SEED })
+  const grain = matchMaskGrain({ source, model, mask: debug.alpha, seed: MASK_GRAIN_SEED })
 
   return finishComposite({
     source,
     model,
     alpha: edge.alpha,
-    geometric,
+    geometric: debug.alpha,
     edgeReport: edge.report,
     grain,
     size: { width, height },

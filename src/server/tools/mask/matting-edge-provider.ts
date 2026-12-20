@@ -2,6 +2,7 @@ import 'server-only'
 
 import { clamp, isNil } from 'lodash-es'
 
+import { MASK_MATTING_MIN_COVERAGE, MATTING_ALPHA_THRESHOLD } from '@/core/constants'
 import { messageOf } from '@/core/errors'
 import type { MaskCompositeReport } from '@/core/mask/composite-report'
 import {
@@ -168,10 +169,41 @@ export interface ResolvedMaskEdge {
   report: MaskCompositeReport
 }
 
+interface MattingCoverageParams {
+  matting: Float32Array
+  geometric: Uint8Array
+}
+
+function foregroundCoverage(params: MattingCoverageParams): number {
+  const { matting, geometric } = params
+  let total = 0
+  let covered = 0
+
+  for (const [index, element] of geometric.entries()) {
+    if ((element ?? 0) === 0) {
+      continue
+    }
+
+    total += 1
+
+    if ((matting[index] ?? 0) >= MATTING_ALPHA_THRESHOLD) {
+      covered += 1
+    }
+  }
+
+  if (total === 0) {
+    return 0
+  }
+
+  return covered / total
+}
+
 /**
  * Runs the injected or installed matting model inside the feather band. A
- * missing model or a failed worker keeps the geometric feather and reports
- * why, so the composite always returns an image.
+ * warm background with no foreground subject keeps the difference band and
+ * reports it, so matting only owns foreground edges. A missing model or a
+ * failed worker keeps the geometric feather and reports why, so the
+ * composite always returns an image.
  */
 export async function resolveMaskEdgeAlpha(
   params: ResolveMaskEdgeAlphaParams,
@@ -189,6 +221,13 @@ export async function resolveMaskEdgeAlpha(
 
     if (result.alpha.length !== geometric.length) {
       throw new Error('matting returned an empty alpha')
+    }
+
+    if (foregroundCoverage({ matting: result.alpha, geometric }) < MASK_MATTING_MIN_COVERAGE) {
+      return {
+        alpha: geometric,
+        report: { edge: 'difference' },
+      }
     }
 
     return {

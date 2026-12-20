@@ -1,10 +1,7 @@
 import 'server-only'
 
-import { isEmpty, isNil } from 'lodash-es'
-
-import { deltaE76, type Lab, rgbToLab } from './color-lab'
+import { type Lab, rgbToLab } from './color-lab'
 import type { RgbaPixels } from './pixels'
-import { seamRingMask } from './seam-ring'
 
 export interface SeamMetricParams {
   composite: RgbaPixels
@@ -13,104 +10,95 @@ export interface SeamMetricParams {
   ringPx: number
 }
 
-interface GradientParams {
+interface LabPointParams {
   pixels: RgbaPixels
-  ring: Uint8Array
+  x: number
+  y: number
+}
+
+interface PairParams {
+  left: Lab
+  right: Lab
+  sourceLeft: Lab
+  sourceRight: Lab
+}
+
+interface InsideParams {
+  mask: Uint8Array
   width: number
-  height: number
+  x: number
+  y: number
 }
 
-function labReader(params: GradientParams): (index: number) => Lab {
-  const { pixels } = params
-  const cache = new Map<number, Lab>()
+function labAt(params: LabPointParams): Lab {
+  const { pixels, x, y } = params
+  const offset = (y * pixels.width + x) * 4
 
-  return (index: number): Lab => {
-    const cached = cache.get(index)
-
-    if (!isNil(cached)) {
-      return cached
-    }
-
-    const offset = index * 4
-
-    const lab = rgbToLab([
-      pixels.data[offset] ?? 0,
-      pixels.data[offset + 1] ?? 0,
-      pixels.data[offset + 2] ?? 0,
-    ])
-
-    cache.set(index, lab)
-
-    return lab
-  }
+  return rgbToLab([
+    pixels.data[offset] ?? 0,
+    pixels.data[offset + 1] ?? 0,
+    pixels.data[offset + 2] ?? 0,
+  ])
 }
 
-interface GradientSum {
-  total: number
-  count: number
+function pairStep(params: PairParams): number {
+  const { left, right, sourceLeft, sourceRight } = params
+
+  const dl = (left.l - right.l - (sourceLeft.l - sourceRight.l)) ** 2
+  const da = (left.a - right.a - (sourceLeft.a - sourceRight.a)) ** 2
+  const db = (left.b - right.b - (sourceLeft.b - sourceRight.b)) ** 2
+
+  return Math.sqrt(dl + da + db)
 }
 
-interface AddPairParams {
-  sum: GradientSum
-  ring: Uint8Array
-  labAt: (index: number) => Lab
-  index: number
-  neighbor: number
-}
+function isInside(params: InsideParams): boolean {
+  const { mask, width, x, y } = params
 
-function addPair(params: AddPairParams): void {
-  const { sum, ring, labAt, index, neighbor } = params
-
-  if ((ring[index] ?? 0) === 0 && (ring[neighbor] ?? 0) === 0) {
-    return
-  }
-
-  sum.total += deltaE76(labAt(index), labAt(neighbor))
-  sum.count += 1
-}
-
-function meanRingGradient(params: GradientParams): number {
-  const { ring, width, height } = params
-  const labAt = labReader(params)
-  const sum: GradientSum = { total: 0, count: 0 }
-
-  for (let y = 0; y < height; y += 1) {
-    for (let x = 0; x < width; x += 1) {
-      const index = y * width + x
-
-      if (x + 1 < width) {
-        addPair({ sum, ring, labAt, index, neighbor: index + 1 })
-      }
-
-      if (y + 1 < height) {
-        addPair({ sum, ring, labAt, index, neighbor: index + width })
-      }
-    }
-  }
-
-  if (sum.count === 0) {
-    return 0
-  }
-
-  return sum.total / sum.count
+  return (mask[y * width + x] ?? 0) > 0
 }
 
 /**
- * Mean Lab gradient in the edge ring of the composite minus the same
- * gradient in the source. Content edges and texture cancel, a leftover seam
- * does not.
+ * Mean jump of the composite-minus-source colour field across the mask edge,
+ * in Lab vector units. Smooth bands have no jump at the boundary, while a
+ * hard cut measures the full edit difference.
  */
 export function measureSeam(params: SeamMetricParams): number {
-  const { composite, source, mask, ringPx } = params
+  const { composite, source, mask } = params
   const { width, height } = composite
-  const ring = seamRingMask({ mask, width, height, ringPx })
+  let total = 0
+  let count = 0
 
-  if (isEmpty(ring)) {
+  for (let y = 0; y < height; y += 1) {
+    for (let x = 0; x < width; x += 1) {
+      const isHere = isInside({ mask, width, x, y })
+
+      if (x + 1 < width && isInside({ mask, width, x: x + 1, y }) !== isHere) {
+        const left = labAt({ pixels: composite, x, y })
+        const right = labAt({ pixels: composite, x: x + 1, y })
+        const sourceLeft = labAt({ pixels: source, x, y })
+        const sourceRight = labAt({ pixels: source, x: x + 1, y })
+
+        total += pairStep({ left, right, sourceLeft, sourceRight })
+
+        count += 1
+      }
+
+      if (y + 1 < height && isInside({ mask, width, x, y: y + 1 }) !== isHere) {
+        const left = labAt({ pixels: composite, x, y })
+        const right = labAt({ pixels: composite, x, y: y + 1 })
+        const sourceLeft = labAt({ pixels: source, x, y })
+        const sourceRight = labAt({ pixels: source, x, y: y + 1 })
+
+        total += pairStep({ left, right, sourceLeft, sourceRight })
+
+        count += 1
+      }
+    }
+  }
+
+  if (count === 0) {
     return 0
   }
 
-  const compositeGradient = meanRingGradient({ pixels: composite, ring, width, height })
-  const sourceGradient = meanRingGradient({ pixels: source, ring, width, height })
-
-  return Math.max(0, compositeGradient - sourceGradient)
+  return total / count
 }

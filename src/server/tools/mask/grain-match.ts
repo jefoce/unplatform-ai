@@ -274,7 +274,7 @@ export function matchMaskGrain(params: GrainMatchParams): MaskCompositeGrain {
   const ring = measureRingTexture({ source, mask, width: source.width, height: source.height })
   const core = measureMaskTexture({ pixels: model, mask })
 
-  if (ring.count === 0 || ring.noise < MASK_GRAIN.noise) {
+  if (ring.count === 0 || (ring.noise < MASK_GRAIN.noise && core.noise < MASK_GRAIN.noise)) {
     let skipReason: MaskGrainSkipReason = 'clean-source'
 
     if (ring.count === 0) {

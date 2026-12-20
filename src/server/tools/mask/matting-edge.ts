@@ -55,12 +55,14 @@ export function combineMattingBand(params: CombineMattingBandParams): Uint8Array
     return out
   }
 
-  for (let index = 0; index < size; index += 1) {
-    const alpha = matting[index] ?? Number.NaN
+  for (const [index, value] of geometric.entries()) {
+    const alpha = matting[index]
 
-    if (isBandPixel(geometric[index] ?? 0) && Number.isFinite(alpha)) {
-      out[index] = Math.round(clamp(alpha, 0, 1) * 255)
+    if (!isBandPixel(value) || !Number.isFinite(alpha)) {
+      continue
     }
+
+    out[index] = Math.round(value * clamp(alpha ?? 0, 0, 1))
   }
 
   return out

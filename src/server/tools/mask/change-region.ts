@@ -15,7 +15,7 @@ export interface ChangeRegionParams {
   isFullFrame: boolean
 }
 
-export interface ChangeAnalysis {
+interface ChangeAnalysis {
   region: Uint8Array
   marginPx: number
   grownPx: number
@@ -70,7 +70,7 @@ function marginHasChange(params: MarginChangeParams): boolean {
  * Hard region the composite writes plus the facts the feather needs: the safe
  * margin width and whether the model drew past the area.
  */
-export function changeAnalysis(params: ChangeRegionParams): ChangeAnalysis {
+function changeAnalysis(params: ChangeRegionParams): ChangeAnalysis {
   const { source, model, area, isFullFrame } = params
   const { width, height } = source
 

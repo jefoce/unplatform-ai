@@ -4,7 +4,7 @@ import { z } from 'zod'
 import { MASK_BLEND_METHOD, MASK_BLEND_METHODS } from './blend-method'
 import { MASK_BLENDING_MODES } from './blending'
 
-const MASK_EDGE_SOURCES = ['matting', 'feather'] as const
+const MASK_EDGE_SOURCES = ['matting', 'feather', 'difference'] as const
 const MASK_COLOR_STATES = ['matched', 'none'] as const
 const MASK_SEAM_STATES = ['repaired', 'clear', 'skipped', 'matched'] as const
 const MASK_GRAIN_SKIP_REASONS = ['clean-source', 'tiny-mask', 'no-ring'] as const
@@ -75,6 +75,8 @@ export function maskCompositeDetailTokens(report: MaskCompositeReport): string[]
 
   if (!isSimple && report.edge === 'matting') {
     edge = 'Edge: matting'
+  } else if (!isSimple && report.edge === 'difference') {
+    edge = 'Edge: difference'
   } else if (!isSimple && !isNil(report.edgeFallback)) {
     edge = `Edge: feather (Matting unavailable: ${report.edgeFallback})`
   }
