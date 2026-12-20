@@ -29,6 +29,8 @@ New models, model options that follow the provider catalog, calmer waiting state
 - References stay tied to their record, version and output across deletes, edits and downloads. A tool output is saved before its source version is removed, and an unconfirmed cancel keeps the record and files for retry.
 - Error messages and Details popovers open above their control and stay inside the window.
 - Settings storage counts only record files and names what it cannot read.
+- Long prompts wrap inside the details panel instead of clipping at the right edge.
+- The active picker folder tab scrolls into view, and video tool setting labels and chevrons stay inside the sidebar.
 
 ## 0.6.0 - 2026-12-16
 
