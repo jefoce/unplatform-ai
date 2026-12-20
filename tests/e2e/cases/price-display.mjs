@@ -8,6 +8,7 @@ import {
   openApp,
   pickerTab,
   resetLocal,
+  selectOption,
   setPrompt,
   waitForToastsToClear,
   waitPicker,
@@ -306,33 +307,6 @@ async function selectSunburst(driver) {
     WAIT_MS,
     'the model picker to close',
   )
-}
-
-async function selectOption(driver, label, optionText) {
-  await driver.evaluate(`(() => {
-    const chip = window.__e2e.all('button').find((node) => {
-      return (node.getAttribute('aria-label') ?? '').startsWith(${JSON.stringify(`${label}:`)})
-    })
-    if (chip !== undefined) chip.click()
-  })()`)
-  await driver.waitFor(
-    `window.__e2e.all('[role="radio"]').some((node) => node.innerText.trim().startsWith(${JSON.stringify(optionText)}))`,
-    WAIT_MS,
-    `the ${optionText} ${label} option`,
-  )
-
-  const selected = await driver.evaluate(`(() => {
-    const option = window.__e2e.all('[role="radio"]').find((node) => {
-      return node.innerText.trim().startsWith(${JSON.stringify(optionText)})
-    })
-    if (option === undefined) return false
-    option.click()
-    return true
-  })()`)
-
-  if (!selected) {
-    throw new Error(`No ${optionText} ${label} option`)
-  }
 }
 
 async function sunburstLowPriceCase(context) {

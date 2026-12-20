@@ -275,12 +275,18 @@ describe('video panel after a failed estimate', () => {
       useGeneratorStore.setState({ duration: 10 })
     })
 
+    expect(document.querySelector('[data-error-indicator]')).toBeNull()
+    expect(screen.queryByLabelText('1 errors')).toBeNull()
+    expect(button.disabled).toBe(true)
+
     await waitFor(
       () => {
         expect(screen.getAllByText('Price unavailable').length).toBeGreaterThan(0)
       },
       { timeout: 3000 },
     )
+
+    expect(document.querySelector('[data-error-indicator]')).not.toBeNull()
 
     expect(button.disabled).toBe(true)
     expect(within(button).queryByText('$0.50')).toBeNull()
@@ -316,12 +322,18 @@ describe('image bar after a failed estimate', () => {
       useImageGeneratorStore.setState({ count: 2 })
     })
 
+    expect(document.querySelector('[data-error-indicator]')).toBeNull()
+    expect(screen.queryByLabelText('1 errors')).toBeNull()
+    expect(button.disabled).toBe(true)
+
     await waitFor(
       () => {
         expect(screen.getAllByText('Price unavailable').length).toBeGreaterThan(0)
       },
       { timeout: 3000 },
     )
+
+    expect(document.querySelector('[data-error-indicator]')).not.toBeNull()
 
     expect(button.disabled).toBe(true)
     expect(within(button).queryByText('≈ $0.02')).toBeNull()

@@ -1,6 +1,7 @@
 import { describeBootState } from './boot-state.mjs'
 
 const APP_TITLE = 'Unplatform AI'
+const OPTION_WAIT_MS = 30_000
 
 export async function openApp(context) {
   const { driver, server, width, height } = context
@@ -241,6 +242,51 @@ export async function fillMaskAreaText(driver, text) {
   })()`)
 
   await replacePrompt(driver, current.replaceAll(placeholder, text))
+}
+
+/**
+ * Clicks a settings chip and picks one radio option by its visible text prefix.
+ */
+export async function selectOption(driver, label, optionText) {
+  await driver.evaluate(`(() => {
+    const chip = window.__e2e.all('button').find((node) => {
+      const ariaLabel = node.getAttribute('aria-label') ?? ''
+      return (
+        node.getClientRects().length > 0 &&
+        node.closest('[inert]') === null &&
+        ariaLabel.startsWith(${JSON.stringify(`${label}:`)})
+      )
+    })
+    if (chip !== undefined) chip.click()
+  })()`)
+  await driver.waitFor(
+    `window.__e2e.all('[role="radio"]').some((node) => {
+      return (
+        node.getClientRects().length > 0 &&
+        node.closest('[inert]') === null &&
+        node.innerText.trim().startsWith(${JSON.stringify(optionText)})
+      )
+    })`,
+    OPTION_WAIT_MS,
+    `the ${optionText} ${label} option`,
+  )
+
+  const selected = await driver.evaluate(`(() => {
+    const option = window.__e2e.all('[role="radio"]').find((node) => {
+      return (
+        node.getClientRects().length > 0 &&
+        node.closest('[inert]') === null &&
+        node.innerText.trim().startsWith(${JSON.stringify(optionText)})
+      )
+    })
+    if (option === undefined) return false
+    option.click()
+    return true
+  })()`)
+
+  if (!selected) {
+    throw new Error(`No ${optionText} ${label} option`)
+  }
 }
 
 export async function clickGenerate(driver) {
