@@ -2,12 +2,14 @@ import 'server-only'
 
 import { isNil } from 'lodash-es'
 
+import { MASK_BLEND_METHOD } from '@/core/mask/blend-method'
 import type { MaskCompositeReport } from '@/core/mask/composite-report'
 import { fullFrameFor, type MaskFrame } from '@/core/mask/frame'
 import { maskBounds } from '@/core/tools/mask/masks'
 
 import sharp, { sharpQueue } from '../../media/sharp'
 import { ensureAligned } from './align-guard'
+import { blendBandPoisson } from './band-poisson'
 import { fitModelColour } from './colour-fit'
 import { finalFeatherPx } from './final-feather'
 import type { MaskMattingEdge } from './matting-edge'
@@ -15,7 +17,6 @@ import { resolveMaskEdgeAlpha } from './matting-edge-provider'
 import { type ImageSize, type PixelBox, pixelBox, readModelLayer } from './model-layer'
 import { readMaskAlpha, readMaskRaw, readRgba } from './pixels'
 import { buildFinalMaskDebug, type FinalMaskDebug } from './post-process'
-import { blendPyramid } from './pyramid-blend'
 
 interface CompositeMask {
   png: Buffer
@@ -168,9 +169,12 @@ export async function compositeMaskResult(params: CompositeMaskResultParams): Pr
     })
 
     params.onMaskDebug?.({ ...debug, alpha: edge.alpha })
-    params.onMaskReport?.(edge.report)
+    params.onMaskReport?.({ ...edge.report, blend: MASK_BLEND_METHOD })
 
-    return encode(blendPyramid({ source, model, alpha: edge.alpha }), { width, height })
+    return encode(blendBandPoisson({ source, model, alpha: edge.alpha, geometric: debug.alpha }), {
+      width,
+      height,
+    })
   }
 
   fitModelColour({ source, model, area, isFullFrame: layer.isFullFrame, isGuide: false })
@@ -200,7 +204,10 @@ export async function compositeMaskResult(params: CompositeMaskResultParams): Pr
     mattingEdge: params.mattingEdge,
   })
 
-  params.onMaskReport?.(edge.report)
+  params.onMaskReport?.({ ...edge.report, blend: MASK_BLEND_METHOD })
 
-  return encode(blendPyramid({ source, model, alpha: edge.alpha }), { width, height })
+  return encode(blendBandPoisson({ source, model, alpha: edge.alpha, geometric }), {
+    width,
+    height,
+  })
 }

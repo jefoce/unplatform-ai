@@ -13,7 +13,7 @@ import {
   upsample,
 } from './pyramid-planes'
 
-interface BlendChannelParams {
+export interface BlendChannelParams {
   source: RgbaPixels
   model: RgbaPixels
   weightPyramid: Plane[]
@@ -55,7 +55,7 @@ interface BlendPlanesParams {
 /**
  * Blend weight per pixel: the feathered mask times the model layer alpha.
  */
-function weightPlane(params: BlendPyramidParams): Plane {
+export function weightPlane(params: BlendPyramidParams): Plane {
   const { model, alpha } = params
   const plane = makePlane(model.width, model.height)
 
@@ -100,7 +100,7 @@ function blendPlanes(params: BlendPlanesParams): Plane {
   return out
 }
 
-function blendLaplacians(params: BlendChannelParams): Plane {
+export function blendLaplacians(params: BlendChannelParams): Plane {
   const { source, model, weightPyramid, levels, channel } = params
   const sourcePyramid = gaussianPyramid(channelPlane(source, channel), levels)
   const modelPyramid = gaussianPyramid(channelPlane(model, channel), levels)

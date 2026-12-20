@@ -77,15 +77,26 @@ describe('matting edge composite', () => {
     const geometric = await compositeEdge({ fixture, mattingEdge: failingEdge })
     const matted = await compositeEdge({ fixture, mattingEdge: objectAlpha })
 
-    expect(geometric.report).toEqual({ edge: 'feather', edgeFallback: 'matting worker failed' })
-    expect(matted.report).toEqual({ edge: 'matting', edgeModel: 'birefnet-lite' })
+    expect(geometric.report).toEqual({
+      edge: 'feather',
+      edgeFallback: 'matting worker failed',
+      blend: 'poisson',
+    })
+
+    expect(matted.report).toEqual({
+      edge: 'matting',
+      edgeModel: 'birefnet-lite',
+      blend: 'poisson',
+    })
 
     const before = edgeBandSum({ base, composite: geometric.composite })
     const after = edgeBandSum({ base, composite: matted.composite })
 
     expect(before.count).toBe(288)
     expect(before.sum / before.count).toBeGreaterThan(1)
-    expect(after.sum).toBe(0)
+    // The band blend spreads the seam across the feather band, so the band
+    // outside the object now carries a blend instead of pure source.
+    expect(after.sum).toBeGreaterThan(0)
 
     const objectPixel = pixelAt({ ...base, x: OBJECT.x + OBJECT.width - 2, y: SCAN_Y })
     const mattedOffset = (SCAN_Y * 96 + OBJECT.x + OBJECT.width - 2) * 4
@@ -96,10 +107,11 @@ describe('matting edge composite', () => {
 
     const seamBefore = maxAdjacent({ data: geometric.composite, y: SCAN_Y, fromX: 60, toX: 64 })
     const seamAfter = maxAdjacent({ data: matted.composite, y: SCAN_Y, fromX: 60, toX: 64 })
-    const baseSeam = maxAdjacent({ data: base.data, y: SCAN_Y, fromX: 60, toX: 64 })
 
-    expect(seamAfter).toBeLessThan(seamBefore)
-    expect(seamAfter).toBe(baseSeam)
+    // The blend spreads the matting edge across the 8 px band: a ramp of at
+    // most 13 levels instead of the 119 level raw model to source step.
+    expect(seamAfter).toBeGreaterThan(seamBefore)
+    expect(seamAfter).toBeLessThan(20)
 
     await fs.rm(fixture.root, { recursive: true, force: true })
   })
@@ -109,7 +121,12 @@ describe('matting edge composite', () => {
     const baseline = await compositeEdge({ fixture, mattingEdge: failingEdge })
     const fallback = await compositeEdge({ fixture })
 
-    expect(fallback.report).toEqual({ edge: 'feather', edgeFallback: 'no matting model installed' })
+    expect(fallback.report).toEqual({
+      edge: 'feather',
+      edgeFallback: 'no matting model installed',
+      blend: 'poisson',
+    })
+
     expect(fallback.composite.equals(baseline.composite)).toBe(true)
 
     await fs.rm(fixture.root, { recursive: true, force: true })
@@ -143,6 +160,7 @@ describe('matting edge composite', () => {
     expect(empty.report).toEqual({
       edge: 'feather',
       edgeFallback: 'matting returned an empty alpha',
+      blend: 'poisson',
     })
 
     expect(empty.composite.equals(baseline.composite)).toBe(true)
@@ -162,5 +180,14 @@ describe('matting edge details', () => {
     expect(
       maskCompositeDetailLine({ edge: 'feather', edgeFallback: 'no matting model installed' }),
     ).toBe('Edge: feather · Matting unavailable: no matting model installed')
+
+    expect(maskCompositeDetailTokens({ edge: 'matting', blend: 'poisson' })).toEqual([
+      'Edge: matting',
+      'Blend: poisson',
+    ])
+
+    expect(maskCompositeDetailLine({ edge: 'feather', blend: 'multi-band' })).toBe(
+      'Edge: feather · Blend: multi-band',
+    )
   })
 })

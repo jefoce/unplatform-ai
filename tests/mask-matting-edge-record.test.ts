@@ -75,16 +75,17 @@ describe('mask composite report persistence', () => {
 
     const saved = await loadImage(id)
 
-    const withReport = ImageRecordSchema.parse({
-      ...record,
-      maskComposite: { edge: 'matting' },
-    })
-
     expect(saved?.maskComposite).toEqual({
       edge: 'feather',
       edgeFallback: 'no matting model installed',
+      blend: 'poisson',
     })
 
-    expect(withReport.maskComposite).toEqual({ edge: 'matting' })
+    const withReport = ImageRecordSchema.parse({
+      ...record,
+      maskComposite: { edge: 'matting', blend: 'multi-band' },
+    })
+
+    expect(withReport.maskComposite).toEqual({ edge: 'matting', blend: 'multi-band' })
   })
 })

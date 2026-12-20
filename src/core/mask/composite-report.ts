@@ -1,34 +1,44 @@
 import { isNil } from 'lodash-es'
 import { z } from 'zod'
 
+import { MASK_BLEND_METHODS } from './blend-method'
+
 const MASK_EDGE_SOURCES = ['matting', 'feather'] as const
 
 /**
- * Edge decision of the last mask composite, stored for the result details.
- * Absent on records saved before the matting edge existed.
+ * Edge decision and blend of the last mask composite, stored for the result
+ * details. Absent fields on records saved before each field existed.
  */
 export const MaskCompositeReportSchema = z.object({
   edge: z.enum(MASK_EDGE_SOURCES),
   edgeModel: z.string().optional(),
   edgeFallback: z.string().optional(),
+  blend: z.enum(MASK_BLEND_METHODS).optional(),
 })
 
 export type MaskCompositeReport = z.infer<typeof MaskCompositeReportSchema>
 
 /**
- * Detail tokens for the composite report. Later steps append blend, colour
- * and seam tokens to the same line.
+ * Detail tokens for the composite report. Edge first, then the blend method.
  */
 export function maskCompositeDetailTokens(report: MaskCompositeReport): string[] {
+  const tokens: string[] = []
+
   if (report.edge === 'matting') {
-    return ['Edge: matting']
+    tokens.push('Edge: matting')
+  } else {
+    tokens.push('Edge: feather')
+
+    if (!isNil(report.edgeFallback)) {
+      tokens.push(`Matting unavailable: ${report.edgeFallback}`)
+    }
   }
 
-  if (isNil(report.edgeFallback)) {
-    return ['Edge: feather']
+  if (!isNil(report.blend)) {
+    tokens.push(`Blend: ${report.blend}`)
   }
 
-  return ['Edge: feather', `Matting unavailable: ${report.edgeFallback}`]
+  return tokens
 }
 
 export function maskCompositeDetailLine(report: MaskCompositeReport): string {
