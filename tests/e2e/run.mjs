@@ -59,6 +59,7 @@ const CASE_FILE_ORDER = [
   'tests/e2e/cases/landmarks.mjs',
   'tests/e2e/cases/blur-background.mjs',
   'tests/e2e/cases/card-actions.mjs',
+  'tests/e2e/cases/clipboard-copy.mjs',
   'tests/e2e/cases/clean-up.mjs',
   'tests/e2e/cases/app-closed.mjs',
   'tests/e2e/cases/control-heights.mjs',

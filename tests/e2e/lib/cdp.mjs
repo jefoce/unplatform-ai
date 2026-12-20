@@ -1208,6 +1208,35 @@ export async function clearStaleAttachedPages(port) {
 }
 
 /**
+ * Grants clipboard read and write for the page origin in its browser context.
+ */
+export async function grantClipboardPermissions(driver, origin) {
+  const port = driver.port
+
+  if (port === undefined) {
+    throw new Error('Cannot grant clipboard permissions without a CDP port')
+  }
+
+  const version = await readJson(`http://127.0.0.1:${String(port)}/json/version`)
+  const browser = new CdpSocket(await connectSocket(version.webSocketDebuggerUrl))
+
+  try {
+    const params = {
+      permissions: ['clipboardReadWrite', 'clipboardSanitizedWrite'],
+      origin,
+    }
+
+    if (driver.browserContextId !== undefined) {
+      params.browserContextId = driver.browserContextId
+    }
+
+    await browser.send('Browser.grantPermissions', params)
+  } finally {
+    browser.close()
+  }
+}
+
+/**
  * Launches Chrome, or attaches to the running browser named by `E2E_CDP_PORT`.
  * Attached shards get their own isolated page target, never a second browser.
  */
