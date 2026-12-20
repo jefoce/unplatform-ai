@@ -25,12 +25,10 @@ Built-in models download once and then run on your machine, with no cost per run
 - Wan 3.0
 - Happy Wan
 - Seedance 2.0 / 2.0 Mini / 2.5 / 2.5 Flash / 2.6
-- FLUX 3.1 Video
-- FLUX 3.1 Image
+- FLUX 3.1 Video / Image
 - Gemini Omni 1.2 Flash
 - MiniMax H3 / Max / Image
-- Muse Image 2
-- Muse Video 2
+- Muse Image 2 / Video 2
 - Nano Banana 2.1 / 3
 - Seedream 5 Flash / Lite / Pro / 5.5
 - GPT Image 2.6

@@ -20,6 +20,7 @@ import { modelFamily, PRESET_FAMILIES } from './helpers/model-families'
 import { required } from './helpers/required'
 
 const DOCS = path.join(ROOT, 'docs')
+const MEDIA_WORD = /\b(Image|Video)\b/
 
 /** Rule title as text, throwing when the rule builds it from raw text. */
 function ruleTitle(title: unknown, label: string): string {
@@ -160,12 +161,23 @@ describe('documentation tables', () => {
     const listed = new Set<string>()
 
     for (const line of bullets) {
-      const base = modelFamily(required(line.slice(2).split('/')[0], 'model bullet').trim())
+      const rawBase = required(line.slice(2).split('/')[0], 'model bullet').trim()
+      const base = modelFamily(rawBase)
+      const baseMedia = MEDIA_WORD.exec(rawBase)?.[1]
 
       listed.add(base)
 
       for (const variant of line.slice(2).split('/').slice(1)) {
-        listed.add(modelFamily(`${base} ${variant.trim()}`))
+        const trimmed = variant.trim()
+        const media = MEDIA_WORD.exec(trimmed)?.[1]
+
+        if (isString(media) && isString(baseMedia)) {
+          listed.add(modelFamily(rawBase.replace(baseMedia, media)))
+
+          continue
+        }
+
+        listed.add(modelFamily(`${base} ${trimmed}`))
       }
     }
 
