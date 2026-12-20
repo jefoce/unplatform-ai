@@ -60,6 +60,25 @@ async function openReferencePicker(driver) {
   )
 }
 
+async function waitForStableAddFolder(driver) {
+  await driver.waitFor(
+    `(() => {
+      const button = window.__e2e.all('button').find((node) => node.innerText.trim() === 'Add folder')
+      if (!(button instanceof HTMLElement)) {
+        window.__pickerAddFolderRect = null
+        return false
+      }
+      const rect = button.getBoundingClientRect()
+      const next = [rect.left, rect.top, rect.right, rect.bottom].join(',')
+      const isStable = window.__pickerAddFolderRect === next
+      window.__pickerAddFolderRect = next
+      return isStable
+    })()`,
+    10_000,
+    'the Add folder button',
+  )
+}
+
 function iconExpression(label) {
   const selector = `[aria-label="Preview ${label}"]`
 
@@ -91,6 +110,7 @@ async function pickerTileCase(context) {
   await openApp(context)
   await resetLocal(driver, [STORAGE_KEYS.videoDraft])
   await openReferencePicker(driver)
+  await waitForStableAddFolder(driver)
 
   const addFolderFit = await driver.evaluate(`(() => {
     const button = window.__e2e.all('button').find((node) => node.innerText.trim() === 'Add folder')
