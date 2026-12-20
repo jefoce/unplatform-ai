@@ -54,6 +54,29 @@ export { Chip }`,
       filename: 'src/features/generator/generate/ToolBarOptionChips.tsx',
       code: 'export function blurLabel() { return "blur" }',
     },
+    {
+      name: 'ignores a lowercase JSX helper module with camelCase exports',
+      filename: 'src/features/tools/tool-sources.tsx',
+      code: `export interface ToolSourcesProps {
+  label: string
+}
+export function toolSourceLabel() { return <span /> }`,
+    },
+    {
+      name: 'ignores an App Router page file',
+      filename: 'src/app/tools/page.tsx',
+      code: 'export default function ToolsPage() { return <main /> }',
+    },
+    {
+      name: 'ignores an App Router layout file',
+      filename: 'src/app/layout.tsx',
+      code: 'export default function RootLayout() { return <html /> }',
+    },
+    {
+      name: 'ignores a hook file named use-something.ts',
+      filename: 'src/features/studio/use-studio.ts',
+      code: 'export function useStudio() { return 1 }',
+    },
   ],
   invalid: [
     {
@@ -82,6 +105,35 @@ export { Chip }`,
 }
 export { PrimaryButton as Button }`,
       errors: [{ messageId: 'name' }],
+    },
+    {
+      name: 'rejects a kebab-case file exporting a component',
+      filename: 'src/features/tools/mask/edit-mode.tsx',
+      code: 'export function MaskEditMode() { return <div /> }',
+      errors: [{ messageId: 'filename', data: { name: 'MaskEditMode' } }],
+    },
+    {
+      name: 'rejects a kebab-case file default exporting a component',
+      filename: 'src/features/settings/storage-section.tsx',
+      code: 'export default function StorageSection() { return <section /> }',
+      errors: [{ messageId: 'filename', data: { name: 'StorageSection' } }],
+    },
+    {
+      name: 'rejects a lowercase file re-exporting a local component',
+      filename: 'src/features/models/model-row.tsx',
+      code: `function ModelRow() {
+  return <div />
+}
+export { ModelRow }`,
+      errors: [{ messageId: 'filename', data: { name: 'ModelRow' } }],
+    },
+    {
+      name: 'rejects a kebab-case file with a forwardRef component',
+      filename: 'src/features/models/download-dialog.tsx',
+      code: `export const DownloadDialog = forwardRef(function DownloadDialog(props, ref) {
+  return <div ref={ref} />
+})`,
+      errors: [{ messageId: 'filename', data: { name: 'DownloadDialog' } }],
     },
   ],
 })
