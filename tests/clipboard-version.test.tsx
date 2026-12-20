@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { setCover } from '../src/features/history/actions/edit-version-actions'
 import { useHistoryVersionStore } from '../src/features/shared/history-version-store'
 import { getEditStack } from '../src/lib/api/edits'
+import { required } from './helpers/required'
 import {
   FOURTH_ID,
   renderStrip,
@@ -13,7 +14,6 @@ import {
   STACK,
   THIRD_ID,
 } from './helpers/version-list-fixtures'
-import { required } from './helpers/required'
 
 const COPY_LABEL = 'Copy to clipboard'
 
@@ -89,6 +89,8 @@ describe('version thumbnail copy', () => {
 
   it('copies the version without opening it or changing the cover', async () => {
     renderStrip()
+
+    await screen.findByText('V2 · Upscale 4x')
 
     const copy = copyButtonOf(SECOND_ID)
 
