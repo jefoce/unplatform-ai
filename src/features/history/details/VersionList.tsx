@@ -2,6 +2,7 @@
 
 import { isEmpty, isNil } from 'lodash-es'
 
+import type { ClipboardKind } from '@/core/clipboard'
 import { flattenVersionTree } from '@/core/edits/version-tree'
 import type { RecordKind } from '@/core/feed/grid-item'
 import type { PixelSize } from '@/core/media/geometry'
@@ -19,9 +20,11 @@ import {
 import { activeToolRunsFor, cancelToolRun, useToolRunTick } from '@/features/tools/tool-run-status'
 import type { ToolRunView } from '@/features/tools/tool-run-types'
 import { useStoppedToolRuns } from '@/features/tools/use-stopped-tool-runs'
+import { copyMediaToClipboard } from '@/lib/clipboard'
 import { toastError } from '@/lib/notify'
 import { useHoverPreview } from '@/lib/use-hover-preview'
 
+import { downloadEditVersion } from '../actions/edit-version-actions'
 import { cancelImageGrace } from '../actions/image-actions'
 import { EditStripList } from './EditStripList'
 import { EditStripPending } from './EditStripPending'
@@ -209,6 +212,22 @@ export function VersionList(props: VersionListProps) {
     }),
   ]
 
+  const handleCopyVersion = (version: EditVersion) => {
+    const kind: ClipboardKind = recordKind === 'video' ? 'video' : 'image'
+
+    const handleDownload = () => {
+      downloadEditVersion(recordId, version.id)
+    }
+
+    void copyMediaToClipboard({
+      kind,
+      recordId,
+      outputId: null,
+      versionId: version.id,
+      onDownload: handleDownload,
+    })
+  }
+
   const handleCancelRun = (id: string) => {
     const maskRun = maskRuns.find((run) => {
       return run.id === id
@@ -250,9 +269,11 @@ export function VersionList(props: VersionListProps) {
         fromNumber={rows.length + 1}
         coverId={stack.coverId}
         currentIds={currentIds}
+        recordKind={recordKind}
         isCompact={isCompact}
         onOpen={actions.handleOpen}
         onPreview={handlePreview}
+        onCopy={handleCopyVersion}
         onSetCover={actions.handleSetCover}
         onDelete={actions.handleDelete}
         onCancelRun={handleCancelRun}

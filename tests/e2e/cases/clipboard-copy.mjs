@@ -99,6 +99,10 @@ async function seedVersions(server) {
       ],
     }),
   )
+  await server.api(`/api/edits/${record.id}/cover`, {
+    method: 'PATCH',
+    body: JSON.stringify({ coverId: rootId }),
+  })
 
   return { record, output, rootId, secondId, thirdId, versionCount: 3 }
 }
@@ -138,16 +142,14 @@ async function waitForToast(driver, text) {
 }
 
 async function readClipboardTypes(driver) {
-  return driver.evaluate(`(async () => {
-    const items = await navigator.clipboard.read()
-    return items.flatMap((item) => item.types)
-  })()`)
-}
+  await driver.send('Page.bringToFront')
 
-async function copyIconOpacity(driver, selector) {
-  return driver.evaluate(`(() => {
-    const node = document.querySelector(${JSON.stringify(selector)})
-    return node === null ? 0 : Number(getComputedStyle(node).opacity)
+  return driver.evaluate(`(async () => {
+    const timeout = new Promise((_, reject) => {
+      setTimeout(() => reject(new Error('clipboard read timed out')), 5000)
+    })
+    const items = await Promise.race([navigator.clipboard.read(), timeout])
+    return items.flatMap((item) => item.types)
   })()`)
 }
 
@@ -208,12 +210,14 @@ async function runVersionCopy(context, seeded) {
   )
 
   await driver.hover(thumbSelector)
-
-  const hoverOpacity = await copyIconOpacity(driver, copySelector)
-
-  if (hoverOpacity < 0.9) {
-    throw new Error(`The version copy icon did not appear on hover: ${String(hoverOpacity)}`)
-  }
+  await driver.waitFor(
+    `(() => {
+      const node = document.querySelector(${JSON.stringify(copySelector)})
+      return node !== null && Number(getComputedStyle(node).opacity) > 0.9
+    })()`,
+    10_000,
+    'the version copy icon on hover',
+  )
 
   await captureDpr2({
     driver,
@@ -269,7 +273,13 @@ async function runVersionCopy(context, seeded) {
   await waitForToastsToClear(driver)
 
   await driver.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: 2, y: 2 })
-  await driver.focus(copySelector)
+  await driver.focus(`${row} [data-version-open]`)
+  await driver.pressKey('Tab')
+  await driver.waitFor(
+    `document.activeElement === document.querySelector(${JSON.stringify(copySelector)})`,
+    10_000,
+    'the copy button focus',
+  )
   await driver.waitFor(
     `document.querySelector(${JSON.stringify(copySelector)})?.matches(':focus-visible') === true`,
     10_000,
@@ -289,7 +299,15 @@ async function runVersionCopy(context, seeded) {
     throw new Error(`The version copy button shows a focus ring: ${String(outline)}`)
   }
 
-  await driver.pressKey('Enter')
+  const enter = {
+    key: 'Enter',
+    code: 'Enter',
+    windowsVirtualKeyCode: 13,
+    nativeVirtualKeyCode: 13,
+  }
+
+  await driver.send('Input.dispatchKeyEvent', { ...enter, type: 'keyDown', text: '\r' })
+  await driver.send('Input.dispatchKeyEvent', { ...enter, type: 'keyUp' })
   await waitForToast(driver, 'Copied')
   await waitForToastsToClear(driver)
   await driver.pressKey('Escape')

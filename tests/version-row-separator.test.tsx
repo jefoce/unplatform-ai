@@ -94,9 +94,11 @@ function renderRow(): void {
         row={row}
         isCover={false}
         isCurrent={false}
+        recordKind="image"
         isCompact={false}
         onOpen={() => {}}
         onPreview={() => {}}
+        onCopy={() => {}}
         onSetCover={() => {}}
         onDelete={() => {}}
       />

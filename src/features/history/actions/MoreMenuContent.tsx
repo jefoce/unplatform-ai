@@ -13,6 +13,7 @@ export interface MenuRow {
   label: string
   icon: ReactNode
   onSelect: () => void
+  shortcut?: string
   isDisabled?: boolean
   isDestructive?: boolean
   reason?: string | null
@@ -75,6 +76,7 @@ export function MoreMenuContent(props: MoreMenuContentProps) {
                         <MoreMenuRow
                           key={row.key}
                           icon={row.icon}
+                          shortcut={row.shortcut}
                           disabled={row.isDisabled}
                           destructive={row.isDestructive}
                           reason={row.reason}
@@ -94,6 +96,7 @@ export function MoreMenuContent(props: MoreMenuContentProps) {
             <MoreMenuRow
               key={entry.key}
               icon={entry.icon}
+              shortcut={entry.shortcut}
               disabled={entry.isDisabled}
               destructive={entry.isDestructive}
               reason={entry.reason}

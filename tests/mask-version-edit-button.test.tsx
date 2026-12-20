@@ -96,9 +96,11 @@ function renderRow(entry: EditVersion, isChild = false, isCover = false): void {
       row={rowOf(entry, isChild)}
       isCover={isCover}
       isCurrent={false}
+      recordKind="image"
       isCompact={false}
       onOpen={() => {}}
       onPreview={() => {}}
+      onCopy={() => {}}
       onSetCover={() => {}}
       onDelete={() => {}}
     />,

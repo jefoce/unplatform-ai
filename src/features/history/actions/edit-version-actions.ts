@@ -133,4 +133,11 @@ async function exportEditVersions(recordId: string): Promise<void> {
   }
 }
 
-export { deleteVersion, detachVersion, exportEditVersions, setCover }
+/**
+ * Downloads one version through the same export route the batch uses.
+ */
+function downloadEditVersion(recordId: string, versionId: string): void {
+  triggerDownload(editCoverRef({ recordId, versionId }))
+}
+
+export { deleteVersion, detachVersion, downloadEditVersion, exportEditVersions, setCover }

@@ -1,12 +1,13 @@
 import { isNil } from 'lodash-es'
 
 import type { ToolKind } from '@/core/tools/tool-kind'
+import { copyMediaToClipboard } from '@/lib/clipboard'
 import type { ImageGridItem, VideoGridItem } from '@/lib/feed/output-items'
 
 import { exportEditVersions } from './edit-version-actions'
 import { deleteImageItem, reuseImagePrompt, revealImageItem, saveImageItem } from './image-actions'
 import type { MenuActions } from './menu-entries'
-import { deleteRecord, rerunRecord } from './record-actions'
+import { deleteRecord, rerunRecord, saveRecordVideo } from './record-actions'
 import { captureFrame, copyPrompt, copySeed, revealRecord } from './record-menu-actions'
 
 interface MenuItem {
@@ -34,6 +35,38 @@ interface MoreMenuActionsParams extends MenuItem {
   onTool: (tool: ToolKind) => void
 }
 
+interface CopyMenuParams {
+  video: VideoGridItem | null
+  image: ImageGridItem | null
+  onDownload: () => void
+}
+
+function copyMenuClipboard(params: CopyMenuParams): void {
+  const { video, image, onDownload } = params
+
+  if (video) {
+    void copyMediaToClipboard({
+      kind: 'video',
+      recordId: video.recordId,
+      outputId: null,
+      versionId: null,
+      onDownload,
+    })
+
+    return
+  }
+
+  if (image) {
+    void copyMediaToClipboard({
+      kind: 'image',
+      recordId: image.recordId,
+      outputId: image.id,
+      versionId: null,
+      onDownload,
+    })
+  }
+}
+
 /**
  * Handlers shared by the image and video menu entries.
  */
@@ -53,9 +86,19 @@ export function useMoreMenuActions(params: MoreMenuActionsParams): MenuActions {
   }
 
   const handleDownload = () => {
+    if (video) {
+      void saveRecordVideo(video.source)
+
+      return
+    }
+
     if (image) {
       void saveImageItem(image)
     }
+  }
+
+  const handleCopy = () => {
+    copyMenuClipboard({ video, image, onDownload: handleDownload })
   }
 
   const handleReuse = () => {
@@ -108,6 +151,7 @@ export function useMoreMenuActions(params: MoreMenuActionsParams): MenuActions {
     onRegenerate,
     onReveal: handleReveal,
     onDownload: handleDownload,
+    onCopy: handleCopy,
     onReuse: handleReuse,
     onRemove,
     onCaptureLast: handleCaptureLast,

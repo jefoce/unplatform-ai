@@ -1211,28 +1211,26 @@ export async function clearStaleAttachedPages(port) {
  * Grants clipboard read and write for the page origin in its browser context.
  */
 export async function grantClipboardPermissions(driver, origin) {
-  const port = driver.port
+  await driver.send('Page.bringToFront')
+  await driver.send('Emulation.setFocusEmulationEnabled', { enabled: true })
 
-  if (port === undefined) {
-    throw new Error('Cannot grant clipboard permissions without a CDP port')
+  const scope = { origin }
+
+  if (driver.browserContextId !== undefined) {
+    scope.browserContextId = driver.browserContextId
   }
 
-  const version = await readJson(`http://127.0.0.1:${String(port)}/json/version`)
-  const browser = new CdpSocket(await connectSocket(version.webSocketDebuggerUrl))
+  await driver.cdp.send('Browser.grantPermissions', {
+    ...scope,
+    permissions: ['clipboardReadWrite', 'clipboardSanitizedWrite'],
+  })
 
-  try {
-    const params = {
-      permissions: ['clipboardReadWrite', 'clipboardSanitizedWrite'],
-      origin,
-    }
-
-    if (driver.browserContextId !== undefined) {
-      params.browserContextId = driver.browserContextId
-    }
-
-    await browser.send('Browser.grantPermissions', params)
-  } finally {
-    browser.close()
+  for (const name of ['clipboard-read', 'clipboard-write']) {
+    await driver.cdp.send('Browser.setPermission', {
+      ...scope,
+      permission: { name },
+      setting: 'granted',
+    })
   }
 }
 

@@ -19,6 +19,7 @@ function actions(): MenuActions {
     onRegenerate: vi.fn(),
     onReveal: vi.fn(),
     onDownload: vi.fn(),
+    onCopy: vi.fn(),
     onReuse: vi.fn(),
     onRemove: vi.fn(),
     onCaptureLast: vi.fn(),

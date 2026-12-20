@@ -24,12 +24,15 @@ const clipboardSupport = vi.hoisted(() => {
 
 vi.mock('../src/lib/api/edits')
 vi.mock('../src/features/history/actions/edit-version-actions')
+
 vi.mock('../src/lib/clipboard', () => {
   return { copyMediaToClipboard }
 })
+
 vi.mock('../src/lib/platform/clipboard-support', () => {
   return { clipboardSupport }
 })
+
 vi.mock('sonner', () => {
   return { toast: { success: vi.fn(), error: vi.fn() } }
 })
@@ -65,7 +68,7 @@ describe('version thumbnail copy', () => {
     const copy = screen.getByRole('button', { name: 'Copy V2' })
 
     expect(copy.className).toContain('group-hover/row:opacity-100')
-    expect(copy.className).toContain('group-has-[:focus-visible]/row:opacity-100')
+    expect(copy.className).toContain('group-has-focus-visible/row:opacity-100')
     expect(copy.className).toContain('focus-visible:opacity-100')
     expect(copy.className).not.toContain('ring')
 
@@ -93,6 +96,7 @@ describe('version thumbnail copy', () => {
       versionId: SECOND_ID,
       onDownload: expect.any(Function),
     })
+
     expect(useHistoryVersionStore.getState().viewed).toBeNull()
     expect(useHistoryVersionStore.getState().hovered).toBeNull()
     expect(setCover).not.toHaveBeenCalled()
@@ -109,12 +113,14 @@ describe('version thumbnail copy', () => {
         .closest('[data-edit-version]')
         ?.getAttribute('data-edit-version'),
     ).toBe(ROOT_ID)
+
     expect(
       screen
         .getByRole('button', { name: 'Copy V3' })
         .closest('[data-edit-version]')
         ?.getAttribute('data-edit-version'),
     ).toBe(THIRD_ID)
+
     expect(
       screen
         .getByRole('button', { name: 'Copy V4' })

@@ -36,9 +36,11 @@ function renderRow(error: string | undefined): void {
       row={failedRow(error)}
       isCover={false}
       isCurrent={false}
+      recordKind="image"
       isCompact={false}
       onOpen={() => {}}
       onPreview={() => {}}
+      onCopy={() => {}}
       onSetCover={() => {}}
       onDelete={() => {}}
     />,
