@@ -38,7 +38,7 @@ describe('original version delete slot', () => {
     const cover = await screen.findByRole('button', { name: 'Set V1 · Original as cover' })
     const row = cover.closest('[data-edit-version]')
 
-    expect(row?.querySelectorAll('button')).toHaveLength(2)
+    expect(row?.querySelectorAll('button')).toHaveLength(3)
     expect(cover.previousElementSibling?.getAttribute('aria-hidden')).toBe('true')
     expect(row?.lastElementChild).toBe(cover)
   })
