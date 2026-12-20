@@ -125,6 +125,7 @@ describe('image seeds', () => {
     }
 
     expect(calls).toHaveLength(4)
+
     expect(
       Array.from({ length: calls.length }, (_, index) => {
         return seedAt(index)
