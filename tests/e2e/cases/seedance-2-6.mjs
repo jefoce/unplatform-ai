@@ -195,6 +195,7 @@ async function readAudioChip(driver) {
     return {
       tag: chip.tagName.toLowerCase(),
       text: chip.innerText.trim(),
+      label: chip.getAttribute('aria-label'),
       pressed: chip.getAttribute('aria-pressed'),
       disabled: chip.disabled === true,
     }
@@ -293,7 +294,8 @@ async function runCase(context) {
       audio.tag === 'button' &&
       !audio.disabled &&
       audio.pressed === 'true' &&
-      audio.text.includes('On'),
+      audio.text === 'On' &&
+      audio.label === 'Audio on',
     `the audio toggle should default on ${JSON.stringify(audio)}`,
   )
   await driver.click('[data-prompt-chip="audio"]')
@@ -302,11 +304,29 @@ async function runCase(context) {
     WAIT_MS,
     'the audio toggle off',
   )
+  const audioOff = await readAudioChip(driver)
+
+  assert(
+    audioOff !== null &&
+      audioOff.text === 'Off' &&
+      audioOff.label === 'Audio off' &&
+      audioOff.pressed === 'false',
+    `the audio toggle should show Off ${JSON.stringify(audioOff)}`,
+  )
   await driver.click('[data-prompt-chip="audio"]')
   await driver.waitFor(
     `document.querySelector('[data-prompt-chip="audio"]')?.getAttribute('aria-pressed') === 'true'`,
     WAIT_MS,
     'the audio toggle on again',
+  )
+  const audioOn = await readAudioChip(driver)
+
+  assert(
+    audioOn !== null &&
+      audioOn.text === 'On' &&
+      audioOn.label === 'Audio on' &&
+      audioOn.pressed === 'true',
+    `the audio toggle should show On again ${JSON.stringify(audioOn)}`,
   )
 
   await assertOptions(driver, {

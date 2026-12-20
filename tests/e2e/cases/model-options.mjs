@@ -654,6 +654,7 @@ async function readAudioChip(driver) {
     if (chip === null) return null
     return {
       disabled: chip.disabled === true,
+      label: chip.getAttribute('aria-label'),
       pressed: chip.getAttribute('aria-pressed'),
       text: chip.innerText.trim(),
     }
@@ -663,7 +664,13 @@ async function readAudioChip(driver) {
 async function assertFixedAudio(driver, label) {
   const audio = await readAudioChip(driver)
 
-  if (audio === null || !audio.disabled || audio.pressed !== 'true') {
+  if (
+    audio === null ||
+    !audio.disabled ||
+    audio.pressed !== 'true' ||
+    audio.text !== 'On' ||
+    audio.label !== 'Audio on'
+  ) {
     throw new Error(`${label}: audio should be a fixed on chip, read ${JSON.stringify(audio)}`)
   }
 }
@@ -673,6 +680,13 @@ async function assertToggleAudio(driver, label) {
 
   if (audio === null || audio.disabled || audio.pressed === null) {
     throw new Error(`${label}: audio should be a toggle chip, read ${JSON.stringify(audio)}`)
+  }
+
+  const expectedText = audio.pressed === 'true' ? 'On' : 'Off'
+  const expectedLabel = audio.pressed === 'true' ? 'Audio on' : 'Audio off'
+
+  if (audio.text !== expectedText || audio.label !== expectedLabel) {
+    throw new Error(`${label}: audio toggle text was ${JSON.stringify(audio)}`)
   }
 }
 

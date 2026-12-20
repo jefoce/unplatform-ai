@@ -46,6 +46,9 @@ describe('Muse Video 2 picker row', () => {
     useGeneratorStore.setState({ presetId: 'muse-video-2', audio: false })
     render(<AudioChip />)
 
-    expect(screen.getByRole<HTMLButtonElement>('button', { name: 'Audio on' }).disabled).toBe(true)
+    const chip = screen.getByRole<HTMLButtonElement>('button', { name: 'Audio on' })
+
+    expect(chip.textContent?.trim()).toBe('On')
+    expect(chip.disabled).toBe(true)
   })
 })

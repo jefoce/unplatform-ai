@@ -109,6 +109,7 @@ async function readDraftState(driver) {
     })
     const button = action?.querySelector('button') ?? null
     const chip = document.querySelector('[data-generator-panel] [data-model-chip]')
+    const audioChip = document.querySelector('[data-prompt-chip="audio"]')
     const finalPrice = footer?.querySelector('[data-price-final]')?.innerText ?? null
     const listPrice = footer?.querySelector('[data-price-list]')?.innerText ?? null
 
@@ -124,7 +125,8 @@ async function readDraftState(driver) {
       aspect: document.querySelector('[aria-label^="Aspect ratio "]')?.getAttribute('aria-label') ?? null,
       duration: document.querySelector('[aria-label^="Duration "]')?.getAttribute('aria-label') ?? null,
       quality: document.querySelector('[aria-label^="Quality: "]')?.getAttribute('aria-label') ?? null,
-      audio: document.querySelector('[data-prompt-chip="audio"]')?.innerText.trim() ?? null,
+      audio: audioChip?.innerText.trim() ?? null,
+      audioLabel: audioChip?.getAttribute('aria-label') ?? null,
       references: document.querySelectorAll('[data-references-box] [data-reference-id]').length,
     }
   })()`)
@@ -188,7 +190,11 @@ async function assertDraft(state, label) {
     state.quality === 'Quality: High',
     `${label}: quality was ${JSON.stringify(state.quality)}`,
   )
-  assert(state.audio === 'Audio on', `${label}: audio was ${JSON.stringify(state.audio)}`)
+  assert(state.audio === 'On', `${label}: audio text was ${JSON.stringify(state.audio)}`)
+  assert(
+    state.audioLabel === 'Audio on',
+    `${label}: audio label was ${JSON.stringify(state.audioLabel)}`,
+  )
 }
 
 async function captureProof(context, driver, name) {

@@ -213,6 +213,7 @@ async function runCase(context) {
     return {
       tag: chip.tagName,
       text: chip.innerText.trim(),
+      label: chip.getAttribute('aria-label'),
       pressed: chip.getAttribute('aria-pressed'),
       isButton: chip.tagName === 'BUTTON',
       isDisabled: chip.disabled === true,
@@ -220,7 +221,8 @@ async function runCase(context) {
   })()`)
 
   assert(audio !== null, 'the audio chip is missing')
-  assert(audio.text === 'Audio off', `audio chip text was ${JSON.stringify(audio.text)}`)
+  assert(audio.text === 'Off', `audio chip text was ${JSON.stringify(audio.text)}`)
+  assert(audio.label === 'Audio off', `audio chip label was ${JSON.stringify(audio.label)}`)
   assert(!audio.isButton, `audio chip should not be a button: ${JSON.stringify(audio)}`)
   assert(audio.pressed === 'false', `audio chip aria-pressed was ${JSON.stringify(audio.pressed)}`)
 

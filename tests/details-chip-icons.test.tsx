@@ -130,6 +130,17 @@ describe('video details chips', () => {
 
     expectRatioGray(screen.getByText('16:9'))
   })
+
+  it('keeps the full Audio on and Audio off labels with speaker icons', () => {
+    const base = record('16:9')
+    const { rerender } = render(<DetailsSettings record={base} />)
+
+    expect(screen.getByText('Audio on').querySelector('svg.lucide-volume-2')).not.toBeNull()
+
+    rerender(<DetailsSettings record={{ ...base, input: { ...base.input, audio: false } }} />)
+
+    expect(screen.getByText('Audio off').querySelector('svg.lucide-volume-x')).not.toBeNull()
+  })
 })
 
 describe('RatioIcon', () => {

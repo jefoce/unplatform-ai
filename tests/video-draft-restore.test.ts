@@ -92,6 +92,38 @@ describe('video draft restore notes', () => {
     )
   })
 
+  it('resolves a legacy draft missing audio to the preset default', async () => {
+    window.localStorage.setItem(
+      DRAFT_KEY,
+      JSON.stringify({
+        state: {
+          presetId: 'minimax-h3-max',
+          tab: 'frames',
+          prompts: { frames: 'legacy', references: '' },
+          duration: 5,
+          aspectRatio: '16:9',
+          resolution: '768p',
+          quality: null,
+          frames: { start: null, end: null },
+          references: [],
+          seed: null,
+        },
+        version: 3,
+      }),
+    )
+
+    const { useGeneratorStore } = await import('@/features/generator/store/store')
+
+    await waitForRehydrate()
+
+    const state = useGeneratorStore.getState()
+
+    expect(state.presetId).toBe('minimax-h3-max')
+    expect(state.prompts.frames).toBe('legacy')
+    expect(state.audio).toBe(false)
+    expect(mocks.toast).not.toHaveBeenCalled()
+  })
+
   it('notes removed frames and seed on preset switch', async () => {
     const { useGeneratorStore } = await import('@/features/generator/store/store')
 
