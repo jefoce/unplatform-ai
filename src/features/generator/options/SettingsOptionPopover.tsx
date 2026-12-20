@@ -12,7 +12,6 @@ interface SettingsOptionPopoverProps<T extends string> {
   labels: Readonly<Partial<Record<T, string>>>
   value: T
   onValueChange: (value: string) => void
-  isBar?: boolean
 }
 
 /**
@@ -32,7 +31,6 @@ export function SettingsOptionPopover<T extends string>(props: SettingsOptionPop
         <SettingsTrigger
           ariaLabel={`${label}: ${labels[value] ?? value}`}
           tooltip={`${label}: ${labels[value] ?? value}`}
-          isBar={props.isBar}
         >
           <span className="min-w-0 truncate">
             {label}: {labels[value] ?? value}

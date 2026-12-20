@@ -12,7 +12,6 @@ interface SettingsTriggerProps {
   ariaLabel?: string
   title?: string
   tooltip?: string
-  isBar?: boolean
   children: ReactNode
 }
 
@@ -21,14 +20,6 @@ interface SettingsTriggerProps {
  * It takes a share of the row and truncates a long label inside.
  */
 export function SettingsTrigger(props: SettingsTriggerProps) {
-  const isBar = props.isBar === true
-
-  const baseClasses = isBar
-    ? 'flex min-w-0 flex-1 items-center gap-1 truncate rounded-control glass-control px-2.5 text-fg hover:bg-hover-strong h-8'
-    : 'flex min-w-0 flex-1 items-center gap-1 truncate rounded-control glass-control px-3 text-fg hover:bg-hover-strong'
-
-  const heightClass = isBar ? undefined : CONTROL_HEIGHT_CLASSES.md
-
   return (
     <Tooltip content={props.tooltip}>
       <PopoverTrigger asChild>
@@ -36,7 +27,11 @@ export function SettingsTrigger(props: SettingsTriggerProps) {
           type="button"
           aria-label={props.ariaLabel}
           title={props.title}
-          className={cn(baseClasses, heightClass, CHIP_TEXT_CLASSES)}
+          className={cn(
+            'flex min-w-0 flex-1 items-center gap-1 truncate rounded-control glass-control px-3 text-fg hover:bg-hover-strong',
+            CONTROL_HEIGHT_CLASSES.md,
+            CHIP_TEXT_CLASSES,
+          )}
         >
           {props.children}
         </button>

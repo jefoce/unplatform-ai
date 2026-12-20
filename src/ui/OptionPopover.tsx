@@ -26,6 +26,7 @@ interface OptionPopoverProps<T extends string> {
   disabled?: boolean
   className?: string
   contentClassName?: string
+  tooltip?: string
 
   /**
    * Trigger that already wraps its own PopoverTrigger,
@@ -94,7 +95,7 @@ export function OptionPopover<T extends string>(props: OptionPopoverProps<T>) {
 
   if (isNil(triggerNode)) {
     triggerNode = (
-      <Tooltip content={`${label}: ${current}`}>
+      <Tooltip content={props.tooltip ?? `${label}: ${current}`}>
         <PopoverTrigger asChild>
           <Chip
             size="bar"

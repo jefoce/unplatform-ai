@@ -1,6 +1,7 @@
 'use client'
 
 import { isNil } from 'lodash-es'
+import { Blend } from 'lucide-react'
 
 import { isOneOf } from '@/core/guards'
 import {
@@ -8,7 +9,7 @@ import {
   MASK_BLENDING_LABELS,
   MASK_BLENDING_MODES,
 } from '@/core/mask/blending'
-import { SettingsOptionPopover } from '@/features/generator/options/SettingsOptionPopover'
+import { OptionPopover } from '@/ui/OptionPopover'
 
 import { useImageGeneratorStore } from '../store'
 
@@ -39,15 +40,19 @@ export function MaskBlendingSetting() {
     }
   }
 
+  const label = MASK_BLENDING_LABELS[blending]
+  const hint = blending === 'natural' ? 'smooth edges' : 'plain feather'
+
   return (
-    <div data-mask-blending className="w-36 shrink-0">
-      <SettingsOptionPopover
+    <div data-mask-blending className="shrink-0">
+      <OptionPopover
         label="Blending"
         options={MASK_BLENDING_MODES}
         labels={MASK_BLENDING_LABELS}
         value={blending}
         onValueChange={handleValueChange}
-        isBar
+        icon={<Blend size={14} aria-hidden />}
+        tooltip={`Blending: ${label} (${hint})`}
       />
     </div>
   )
