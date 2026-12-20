@@ -37,6 +37,7 @@ export function FolderTabButton(props: FolderTabButtonProps) {
       <button
         type="button"
         aria-pressed={isActive}
+        data-picker-tab={folder.id}
         className={cn(tabClass(isActive), 'pr-8')}
         onClick={handleSelect}
       >

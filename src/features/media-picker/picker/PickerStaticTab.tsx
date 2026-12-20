@@ -21,6 +21,7 @@ export function PickerStaticTab(props: PickerStaticTabProps) {
     <button
       type="button"
       aria-pressed={isActive}
+      data-picker-tab={value}
       onClick={handleClick}
       className={tabClass(isActive)}
     >
