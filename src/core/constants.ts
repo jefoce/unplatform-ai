@@ -155,6 +155,12 @@ export const MASK_GRAIN = { ring: 16, gap: 4, noise: 10, max: 1.6, sharpen: 0.8,
 export const MASK_SEAM = { deltaE: 2.5, ring: 3, feather: 2 } as const
 
 /**
+ * Minimum surrounding context of a cropped mask request, as a fraction of the
+ * region side on each side. A 80x70 crop gains 20x18 px per side.
+ */
+export const MASK_AREA_CONTEXT = 0.25
+
+/**
  * Guide color match: Reinhard strength and the ring band outside an area.
  */
 export const MASK_COLOR_MATCH_STRENGTH = 0.7

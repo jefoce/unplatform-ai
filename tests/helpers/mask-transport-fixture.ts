@@ -87,8 +87,16 @@ async function compositePng(root: string, transport: TransportKind): Promise<Buf
   }
 
   if (transport === 'crop') {
+    const frame = areaFrameFor({ source: { width: WIDTH, height: HEIGHT }, box: BOX })
+    const requestBox = frame.box ?? BOX
+
     const result = await sharp(modelPng)
-      .extract({ left: BOX.x, top: BOX.y, width: BOX.width, height: BOX.height })
+      .extract({
+        left: requestBox.x,
+        top: requestBox.y,
+        width: requestBox.width,
+        height: requestBox.height,
+      })
       .png()
       .toBuffer()
 
@@ -98,7 +106,7 @@ async function compositePng(root: string, transport: TransportKind): Promise<Buf
       masks: [{ png: maskPng }],
       featherPx: 0,
       isGuide: false,
-      frame: areaFrameFor({ source: { width: WIDTH, height: HEIGHT }, box: BOX }),
+      frame,
     })
   }
 
