@@ -3,8 +3,8 @@ import { describe, expect, it } from 'vitest'
 import {
   buildClipboardPayload,
   clipboardMenuItem,
-  clipboardSuccessMessage,
   type ClipboardPrepared,
+  clipboardSuccessMessage,
   type ClipboardSupport,
 } from '../src/core/clipboard'
 
@@ -76,6 +76,7 @@ describe('clipboard menu entry', () => {
     expect(
       clipboardMenuItem({ kind: 'image', isCompleted: true, support: WINDOWS_SUPPORT }),
     ).toEqual({ label: 'Copy', shortcut: 'Ctrl+C' })
+
     expect(clipboardMenuItem({ kind: 'video', isCompleted: true, support: LINUX_SUPPORT })).toEqual(
       { label: 'Copy', shortcut: 'Ctrl+C' },
     )
@@ -120,6 +121,7 @@ describe('clipboard menu entry', () => {
     expect(
       clipboardMenuItem({ kind: 'image', isCompleted: false, support: MAC_SUPPORT }),
     ).toBeNull()
+
     expect(
       clipboardMenuItem({ kind: 'video', isCompleted: false, support: MAC_SUPPORT }),
     ).toBeNull()

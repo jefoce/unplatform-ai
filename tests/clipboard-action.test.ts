@@ -93,12 +93,14 @@ describe('copyMediaToClipboard', () => {
       versionId: null,
       hasFileReference: true,
     })
+
     expect(copyClipboard).toHaveBeenCalledWith({
       surface: 'desktop',
       kind: 'image',
       files: [IMAGE_PREPARED.filePath],
       pngPath: IMAGE_PREPARED.pngPath,
     })
+
     expect(toastSuccess).toHaveBeenCalledWith('Copied')
     expect(toastError).not.toHaveBeenCalled()
   })
@@ -120,10 +122,13 @@ describe('copyMediaToClipboard', () => {
       files: [VIDEO_PREPARED.filePath],
       pngPath: null,
     })
+
     expect(toastSuccess).toHaveBeenCalledWith('Copied file')
     expect(toastError).not.toHaveBeenCalled()
   })
+})
 
+describe('copyMediaToClipboard errors', () => {
   it('shows the reason and a Download action when the source is missing', async () => {
     prepareClipboardCopy.mockRejectedValue(new Error('Video file not found'))
     const onDownload = vi.fn()
@@ -166,6 +171,7 @@ describe('copyMediaToClipboard', () => {
     })
 
     expect(toastSuccess).not.toHaveBeenCalled()
+
     expect(toastError).toHaveBeenCalledWith(
       'Clipboard is busy',
       expect.objectContaining({

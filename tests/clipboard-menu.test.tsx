@@ -190,9 +190,11 @@ describe('clipboard menu entries', () => {
     await openMenu()
 
     const items = screen.getAllByRole('menuitem')
+
     const labels = items.map((node) => {
       return node.getAttribute('aria-label') ?? node.textContent.trim()
     })
+
     const download = screen.getByRole('menuitem', { name: 'Download' })
     const copy = screen.getByRole('menuitem', { name: 'Copy' })
 
