@@ -11,10 +11,6 @@ export const NAMING_ALLOWLIST = {
       reason: 'Legacy hook returns a JSX confirm dialog with its state.',
     },
     {
-      file: 'src/features/tools/mask/use-mask-areas-save.ts',
-      reason: 'Legacy save helper named use-*.ts, exports no hook.',
-    },
-    {
       file: 'src/features/shared/use-mask-request.ts',
       reason: 'Legacy request store module exports a store and helpers, no hook function.',
     },

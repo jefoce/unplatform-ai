@@ -9,7 +9,6 @@ const BASELINE: Record<string, string[]> = {
   pascalcaseComponent: ['src/features/generator/generate/ToolBarOptionChips.tsx'],
   useFileHook: [
     'src/features/history/actions/use-card-actions.tsx',
-    'src/features/tools/mask/use-mask-areas-save.ts',
     'src/features/shared/use-mask-request.ts',
   ],
 }

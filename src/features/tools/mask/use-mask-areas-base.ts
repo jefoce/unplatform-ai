@@ -8,7 +8,7 @@ import { toastError } from '@/lib/notify'
 
 import { areasFromMasks, hasAreaContent, type MaskAreaItem, maskOfArea } from './mask-area-model'
 import { loadMaskBytes } from './mask-raster'
-import { saveMaskAreas } from './use-mask-areas-save'
+import { saveMaskAreas } from './save-mask-areas'
 import type { MaskHistorySize, MaskHistoryState } from './use-mask-history'
 import type { MaskEditorTarget } from './use-mask-target'
 
