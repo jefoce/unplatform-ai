@@ -44,6 +44,13 @@ export function createDraftStore<TState extends object, TPersisted extends objec
       name,
       version,
       partialize,
+      migrate: (persisted) => {
+        if (isNil(migrate)) {
+          return persisted
+        }
+
+        return migrate(persisted)
+      },
       merge: (persisted, current) => {
         let migrated: unknown = persisted
 

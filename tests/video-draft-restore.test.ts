@@ -92,6 +92,31 @@ describe('video draft restore notes', () => {
     )
   })
 
+  it('notes removed frames and seed on preset switch', async () => {
+    const { useGeneratorStore } = await import('@/features/generator/store/store')
+
+    useGeneratorStore.setState({
+      presetId: 'wan-3.0',
+      tab: 'frames',
+      frames: { start: 'start', end: 'end' },
+      seed: 42,
+      references: [],
+    })
+
+    useGeneratorStore.getState().setPreset('flux-3-1-video')
+
+    const state = useGeneratorStore.getState()
+
+    expect(state.frames.end).toBeNull()
+    expect(state.seed).toBeNull()
+
+    expect(mocks.toast).toHaveBeenCalledWith(
+      'Seed removed · End frame not supported by FLUX 3.1 Video',
+    )
+  })
+})
+
+describe('video draft legacy audio', () => {
   it('resolves a legacy draft missing audio to the preset default', async () => {
     window.localStorage.setItem(
       DRAFT_KEY,
@@ -122,28 +147,5 @@ describe('video draft restore notes', () => {
     expect(state.prompts.frames).toBe('legacy')
     expect(state.audio).toBe(false)
     expect(mocks.toast).not.toHaveBeenCalled()
-  })
-
-  it('notes removed frames and seed on preset switch', async () => {
-    const { useGeneratorStore } = await import('@/features/generator/store/store')
-
-    useGeneratorStore.setState({
-      presetId: 'wan-3.0',
-      tab: 'frames',
-      frames: { start: 'start', end: 'end' },
-      seed: 42,
-      references: [],
-    })
-
-    useGeneratorStore.getState().setPreset('flux-3-1-video')
-
-    const state = useGeneratorStore.getState()
-
-    expect(state.frames.end).toBeNull()
-    expect(state.seed).toBeNull()
-
-    expect(mocks.toast).toHaveBeenCalledWith(
-      'Seed removed · End frame not supported by FLUX 3.1 Video',
-    )
   })
 })

@@ -114,8 +114,15 @@ async function capturePromptProof(context, driver, name) {
   await driver.waitFor('window.devicePixelRatio === 1', 10_000, `DPR 1 for ${name}`)
 }
 
-async function pressEnter(driver) {
-  const key = { key: 'Enter', code: 'Enter', windowsVirtualKeyCode: 13 }
+async function pressActivate(driver) {
+  const key = {
+    key: ' ',
+    code: 'Space',
+    text: ' ',
+    unmodifiedText: ' ',
+    windowsVirtualKeyCode: 32,
+    nativeVirtualKeyCode: 32,
+  }
 
   await driver.send('Input.dispatchKeyEvent', { ...key, type: 'keyDown' })
   await driver.send('Input.dispatchKeyEvent', { ...key, type: 'keyUp' })
@@ -198,7 +205,7 @@ async function checkPromptChips(context) {
   })()`)
 
   assert(focused, 'the toggle audio chip should take keyboard focus')
-  await pressEnter(driver)
+  await pressActivate(driver)
   await driver.waitFor(
     `document.querySelector('[data-prompt-chip="audio"]')?.getAttribute('aria-pressed') === 'false'`,
     WAIT_MS,

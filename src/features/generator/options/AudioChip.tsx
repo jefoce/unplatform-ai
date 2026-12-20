@@ -9,7 +9,8 @@ import { StaticChip } from '@/ui/StaticChip'
 import { useGeneratorStore } from '../store/store'
 
 /**
- * Prompt audio toggle chip, or a fixed off chip when the model has no audio.
+ * Prompt audio chip with short On or Off text.
+ * Spoken name stays Audio on or Audio off.
  */
 export function AudioChip() {
   const isAudio = useGeneratorStore((state) => {
@@ -32,27 +33,34 @@ export function AudioChip() {
 
   if (!preset.audio.supported) {
     return (
-      <StaticChip data-prompt-chip="audio" aria-pressed={false}>
+      <StaticChip data-prompt-chip="audio" aria-label="Audio off" aria-pressed={false}>
         <VolumeX size={14} aria-hidden />
-        Audio off
+        Off
       </StaticChip>
     )
   }
 
   if (!preset.audio.canDisable) {
     return (
-      <Chip size="sm" data-prompt-chip="audio" aria-pressed disabled>
+      <Chip size="sm" data-prompt-chip="audio" aria-label="Audio on" aria-pressed disabled>
         <Volume2 size={14} aria-hidden />
-        Audio on
+        On
       </Chip>
     )
   }
 
   const AudioIcon = isAudio ? Volume2 : VolumeX
   const label = isAudio ? 'On' : 'Off'
+  const accessibleName = isAudio ? 'Audio on' : 'Audio off'
 
   return (
-    <Chip size="sm" data-prompt-chip="audio" onClick={handleToggle} aria-pressed={isAudio}>
+    <Chip
+      size="sm"
+      data-prompt-chip="audio"
+      aria-label={accessibleName}
+      onClick={handleToggle}
+      aria-pressed={isAudio}
+    >
       <AudioIcon size={14} aria-hidden />
       {label}
     </Chip>

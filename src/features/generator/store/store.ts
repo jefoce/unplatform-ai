@@ -4,6 +4,7 @@ import { isEmpty, isNil, omit } from 'lodash-es'
 import { toast } from 'sonner'
 import { z } from 'zod'
 
+import { isNonEmptyString, isRecord } from '@/core/guards'
 import { normalizeForPreset } from '@/core/normalize-input'
 import { DEFAULT_VIDEO_PRESET_ID, findPreset, getPreset } from '@/core/presets'
 import { PRESET_ICONS } from '@/core/presets/common/icon'
@@ -73,6 +74,29 @@ function normalizeDraft(state: GeneratorState): Partial<GeneratorState> {
   }
 }
 
+/**
+ * Fills the audio preference from the preset for drafts saved before it existed.
+ */
+function migrateDraft(value: unknown): unknown {
+  if (!isRecord(value)) {
+    return value
+  }
+
+  if (!isNil(value.audio)) {
+    return value
+  }
+
+  let presetId = DEFAULT_VIDEO_PRESET_ID
+
+  if (isNonEmptyString(value.presetId)) {
+    presetId = value.presetId
+  }
+
+  const preset = findPreset(presetId) ?? getPreset(DEFAULT_VIDEO_PRESET_ID)
+
+  return { ...value, audio: preset.audio.default }
+}
+
 export const useGeneratorStore = createDraftStore<GeneratorState, z.infer<typeof DraftSchema>>({
   name: STORAGE_KEYS.videoDraft,
   version: 3,
@@ -81,5 +105,6 @@ export const useGeneratorStore = createDraftStore<GeneratorState, z.infer<typeof
   partialize: (state) => {
     return omit(state, ['uploadsById', 'activeCount'])
   },
+  migrate: migrateDraft,
   normalize: normalizeDraft,
 })
