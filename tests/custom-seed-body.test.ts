@@ -24,6 +24,7 @@ function imageInput(preset: ImagePreset): ImageGenerationInput {
 
 function customImagePreset(isSeeded: boolean): ImagePreset {
   const base = imagePreset('seedream-5-0-pro')
+
   const params = base.params.filter((param) => {
     return param !== 'seed'
   })
@@ -63,6 +64,7 @@ describe('custom request body seed', () => {
 
   it('sends the seed for a seeded custom video model', () => {
     const preset = customVideoPreset(true)
+
     const body = buildVideoBody({
       preset,
       input: {
@@ -86,6 +88,7 @@ describe('custom request body seed', () => {
 
   it('omits the seed for a seedless custom video model', () => {
     const preset = customVideoPreset(false)
+
     const body = buildVideoBody({
       preset,
       input: {

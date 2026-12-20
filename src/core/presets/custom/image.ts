@@ -1,7 +1,6 @@
 import { isEmpty, isNil } from 'lodash-es'
 
 import { CUSTOM_IMAGE_COUNT_MAX } from '../../constants'
-
 import type { UpaiCapabilities } from '../../protocol/upai'
 import { MASK_TOOLS_FEATURE, type MaskCapabilityTool } from '../../protocol/upai-masks'
 import type { CustomEndpoint } from '../../schemas/custom-endpoint'
@@ -159,6 +158,7 @@ function imageParams(ctx: ImageParamContext): ImageParam[] {
   const { hasResolution, hasAspect, hasSeed, maxReferences } = ctx
 
   const params: ImageParam[] = ['n']
+
   if (hasAspect) {
     params.push('aspect_ratio')
   }

@@ -1,8 +1,8 @@
 import { z } from 'zod'
 
 import { errorResponse, jsonError, jsonResponse, zodError } from '@/server/http'
+import { MOCK_BODY_KINDS, MOCK_BODY_PROVIDERS, mockRequestBody } from '@/server/mock-body-store'
 import { assertLocalRequest } from '@/server/request-guard'
-import { MOCK_BODY_KINDS, MOCK_BODY_PROVIDERS, mockRequestBody } from '@/server/services/mock-body'
 
 export const dynamic = 'force-dynamic'
 

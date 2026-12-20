@@ -1,6 +1,6 @@
 import 'server-only'
 
-import { globalState } from '../global-state'
+import { globalState } from './global-state'
 
 export const MOCK_BODY_PROVIDERS = ['openrouter', 'custom'] as const
 export type MockBodyProvider = (typeof MOCK_BODY_PROVIDERS)[number]

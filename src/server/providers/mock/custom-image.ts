@@ -13,7 +13,7 @@ import type { TestResult } from '@/core/types'
 
 import { demoFilePath, type MatchedGeneration, matchGeneration } from '../../demo/fixtures'
 import sharp from '../../media/sharp'
-import { recordMockBody } from '../../services/mock-body'
+import { recordMockBody } from '../../mock-body-store'
 import { buildImageBody } from '../custom/body'
 import type {
   EndpointSignal,

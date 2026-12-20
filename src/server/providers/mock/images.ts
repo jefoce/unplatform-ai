@@ -17,7 +17,7 @@ import type { TestResult } from '@/core/types'
 import { demoFilePath, matchGeneration } from '../../demo/fixtures'
 import { globalState } from '../../global-state'
 import sharp from '../../media/sharp'
-import { recordMockBody } from '../../services/mock-body'
+import { recordMockBody } from '../../mock-body-store'
 import { buildImageBody } from '../openrouter/images'
 import { ProviderError } from '../provider-error'
 import type {

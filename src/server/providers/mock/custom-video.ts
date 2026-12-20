@@ -17,7 +17,7 @@ import type { TestResult } from '@/core/types'
 
 import { demoFilePath, matchGeneration } from '../../demo/fixtures'
 import { makeTestVideo } from '../../media/ffmpeg'
-import { recordMockBody } from '../../services/mock-body'
+import { recordMockBody } from '../../mock-body-store'
 import { buildVideoBody } from '../custom/body'
 import type {
   ContentRequest,
