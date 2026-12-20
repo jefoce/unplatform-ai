@@ -165,7 +165,7 @@ export const MASK_GRAIN = { ring: 16, gap: 4, noise: 8, max: 1.6, sharpen: 0.8, 
 /**
  * Seam check: mean cross-edge Lab difference vector jump between composite
  * and source, repaired above 0.75 deltaE/px. Clean fixtures measure 0, the
- * GPT result 3.84, the FLUX result 0.90, a 3 px +120 halo 4.01; the smooth
+ * GPT result 3.84, the FLUX result 0.90, a hard 3 px +120 halo 51.83; the smooth
  * band leaves 0 to 0.27. The repair ring is 3 px each side with a 2 px feather.
  */
 export const MASK_SEAM = { deltaE: 0.75, ring: 3, feather: 2 } as const
