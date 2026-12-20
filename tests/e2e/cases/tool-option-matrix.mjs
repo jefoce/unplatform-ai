@@ -2,6 +2,7 @@ import fs from 'node:fs/promises'
 
 import { gotoTab, openApp, pickerTab, setView, waitForLabel, waitPicker } from '../lib/dom.mjs'
 import { seedImage, seedVideo } from '../lib/server.mjs'
+import { assertVideoToolSettingsFit } from '../lib/video-tool-settings.mjs'
 
 const WAIT_MS = 60_000
 const POLL_MS = 200
@@ -681,6 +682,7 @@ async function testSurface(params) {
     if (tab === 'image') {
       await clickVisible(driver, '[data-image-prompt-bar] [data-tool-bar-primary]')
     } else {
+      await assertVideoToolSettingsFit(driver, label)
       await clickVisible(driver, '[data-video-tool-mode] [data-tool-bar-primary]')
     }
 

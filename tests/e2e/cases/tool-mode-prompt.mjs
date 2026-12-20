@@ -2,6 +2,7 @@ import fs from 'node:fs/promises'
 
 import { gotoTab, openApp, pickerTab, waitForLabel, waitPicker } from '../lib/dom.mjs'
 import { seedImage, seedVideo } from '../lib/server.mjs'
+import { assertVideoToolSettingsFit } from '../lib/video-tool-settings.mjs'
 
 const WAIT_MS = 60_000
 const POLL_MS = 250
@@ -518,6 +519,7 @@ async function depthVideoCase(context) {
     )
 
     await pickRecordInput(driver, record, 'Video generations')
+    await assertVideoToolSettingsFit(driver, 'tools/tool-mode-depth-video')
     await clickVisible(driver, '[data-video-tool-mode] [data-tool-bar-primary]')
 
     tool = await waitToolRecord(server, record.id, 'depth_map_video')
