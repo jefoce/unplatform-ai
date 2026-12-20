@@ -11,7 +11,7 @@ import type { ToolAvailabilityEntry } from '@/core/tools/tool-types'
 import type { HistoryItem } from '@/lib/feed/output-items'
 
 import { openMissingModels } from '../open-missing-models'
-import { type SmoothMode } from '../smooth-mode-row'
+import { type SmoothMode } from '../SmoothModeRow'
 import { durationOf } from '../tool-item-meta'
 import {
   pickToolSource,

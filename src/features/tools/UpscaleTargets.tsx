@@ -4,7 +4,7 @@ import type { UpscaleTargetState } from '@/core/edits/tool-availability'
 import type { UpscaleScale } from '@/core/tools/tiling/tile-plan'
 import { SCALE_SPEC } from '@/core/tools/tool-option-choice-specs'
 
-import { OptionRow } from './option-row'
+import { OptionRow } from './OptionRow'
 
 function choiceOf(scale: number) {
   return SCALE_SPEC.choices.find((choice) => {

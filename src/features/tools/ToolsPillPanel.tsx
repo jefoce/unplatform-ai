@@ -9,7 +9,7 @@ import { type HistoryItem, isVideoItem } from '@/lib/feed/output-items'
 import { TOOL_PANELS } from './panels/registry'
 import type { ToolPanelLayout } from './panels/types'
 import { ToolRunContext } from './tool-run-target'
-import { ToolsMenu } from './tools-menu'
+import { ToolsMenu } from './ToolsMenu'
 
 export const TOOLS_MENU = 'menu'
 

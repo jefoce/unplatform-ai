@@ -4,9 +4,9 @@ import { isEmpty } from 'lodash-es'
 
 import type { ToolAvailabilityEntry } from '@/core/tools/tool-types'
 
-import { PanelSourceRow } from './panel-source-row'
-import { ToolGroupHeader } from './tool-group-header'
+import { PanelSourceRow } from './PanelSourceRow'
 import { isBuiltinSource, toolSourceKey } from './tool-sources'
+import { ToolGroupHeader } from './ToolGroupHeader'
 
 interface ToolSourceRowsProps {
   sources: ToolAvailabilityEntry[]

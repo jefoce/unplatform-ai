@@ -3,7 +3,7 @@ import { cleanup, render, screen } from '@testing-library/react'
 import { Sparkles } from 'lucide-react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
-import { ToolsMenuItem } from '@/features/tools/tools-menu-item'
+import { ToolsMenuItem } from '@/features/tools/ToolsMenuItem'
 
 afterEach(() => {
   cleanup()

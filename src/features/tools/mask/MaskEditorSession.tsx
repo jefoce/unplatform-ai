@@ -2,7 +2,7 @@
 
 import { isNil } from 'lodash-es'
 
-import { CleanUpBody } from '@/features/tools/clean-up/clean-up-body'
+import { CleanUpBody } from '@/features/tools/clean-up/CleanUpBody'
 import { Modal } from '@/ui/Modal'
 
 import type { MaskEditorRequest } from './mask-editor-store'

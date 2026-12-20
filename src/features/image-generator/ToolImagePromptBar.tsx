@@ -12,7 +12,7 @@ import type { ToolInputDisplay } from '@/features/media-picker/tool-input/tool-i
 import { ToolBarInput } from '@/features/media-picker/tool-input/ToolBarInput'
 import { useToolInputDisplay } from '@/features/media-picker/tool-input/use-tool-input-display'
 import { GenerateButton } from '@/features/shared/GenerateButton'
-import { ToolDownloadSection } from '@/features/tools/tool-download-section'
+import { ToolDownloadSection } from '@/features/tools/ToolDownloadSection'
 import { useToolModelDownload } from '@/features/tools/use-tool-model-download'
 import type { ImageGridItem } from '@/lib/feed/output-items'
 

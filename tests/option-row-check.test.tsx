@@ -2,7 +2,7 @@
 import { cleanup, render } from '@testing-library/react'
 import { afterEach, describe, expect, it } from 'vitest'
 
-import { OptionRow } from '@/features/tools/option-row'
+import { OptionRow } from '@/features/tools/OptionRow'
 
 afterEach(cleanup)
 

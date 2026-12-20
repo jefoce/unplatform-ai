@@ -5,16 +5,16 @@ import type { KeyboardEvent } from 'react'
 import { STRENGTH_SPEC } from '@/core/tools/tool-option-number-specs'
 import { Slider } from '@/ui/Slider'
 
-import { BlurFocusRow } from './blur-focus-row'
 import { useBlurPreviewStore } from './blur-preview-store'
+import { BlurFocusRow } from './BlurFocusRow'
 import { TOOL_PANEL_ROOMY_CLASSES, toolPanelClass, toolRunLabel } from './panel-layout'
-import { PanelToolOptions } from './panel-tool-options'
 import type { ToolPanelProps } from './panels/types'
 import { useBlurPanel } from './panels/use-blur-panel'
-import { ToolDownloadSection } from './tool-download-section'
-import { ToolPanelFooter } from './tool-panel-footer'
+import { PanelToolOptions } from './PanelToolOptions'
 import { handleToolPanelKey } from './tool-panel-keys'
-import { ToolSourceRows } from './tool-source-rows'
+import { ToolDownloadSection } from './ToolDownloadSection'
+import { ToolPanelFooter } from './ToolPanelFooter'
+import { ToolSourceRows } from './ToolSourceRows'
 
 /**
  * Blur background strength row. The stage paints the preview behind the panel.

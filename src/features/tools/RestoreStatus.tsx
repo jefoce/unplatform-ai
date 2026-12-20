@@ -5,7 +5,7 @@ import { isNil } from 'lodash-es'
 import type { PixelSize } from '@/core/media/geometry'
 import { restoreDownloadTitle, type RestoreKind, restoreTitleForKind } from '@/core/tools/restore'
 
-import { ToolDownloadSection } from './tool-download-section'
+import { ToolDownloadSection } from './ToolDownloadSection'
 import type { ToolModelDownload } from './use-tool-model-download'
 
 function resultLabelFor(size: PixelSize | null): string {

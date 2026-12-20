@@ -10,7 +10,7 @@ import { toolRows } from '@/features/generator/model/picker-groups'
 import { type MenuActions, menuEntries } from '@/features/history/actions/menu-entries'
 import { TOOL_PANELS } from '@/features/tools/panels/registry'
 import { ALL_ENABLED_TOOLS, toolMenuItems } from '@/features/tools/tool-menu-items'
-import { ToolsMenu } from '@/features/tools/tools-menu'
+import { ToolsMenu } from '@/features/tools/ToolsMenu'
 
 import { IMAGE_MENU_LABELS, VIDEO_MENU_LABELS } from './helpers/tool-menu-labels'
 

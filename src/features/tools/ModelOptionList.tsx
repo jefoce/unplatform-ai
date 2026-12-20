@@ -4,9 +4,9 @@ import { isEmpty } from 'lodash-es'
 
 import type { ToolAvailabilityEntry } from '@/core/tools/tool-types'
 
-import { ModelOption } from './model-option'
-import { ToolGroupHeader } from './tool-group-header'
+import { ModelOption } from './ModelOption'
 import { toolSourceKey } from './tool-sources'
+import { ToolGroupHeader } from './ToolGroupHeader'
 
 interface ModelOptionListProps {
   label: string

@@ -4,7 +4,7 @@ import { noop } from 'lodash-es'
 import { afterEach, describe, expect, it } from 'vitest'
 
 import { RESTORE_COLOR_EXISTS_MESSAGE } from '@/core/tools/restore-gate'
-import { ModelOptionList } from '@/features/tools/model-option-list'
+import { ModelOptionList } from '@/features/tools/ModelOptionList'
 import { restoreOptionSources } from '@/features/tools/restore-options'
 
 afterEach(cleanup)

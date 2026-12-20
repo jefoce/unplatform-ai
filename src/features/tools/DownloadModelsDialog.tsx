@@ -7,9 +7,9 @@ import { formatBytes } from '@/lib/format'
 import { Modal } from '@/ui/Modal'
 import { ProgressBar } from '@/ui/ProgressBar'
 
-import { DownloadDialogActions } from './download-dialog-actions'
-import { DownloadModelConfirmRow } from './download-model-confirm-row'
-import { DownloadModelRow } from './download-model-row'
+import { DownloadDialogActions } from './DownloadDialogActions'
+import { DownloadModelConfirmRow } from './DownloadModelConfirmRow'
+import { DownloadModelRow } from './DownloadModelRow'
 
 interface DownloadModelsDialogProps {
   title: string

@@ -5,7 +5,7 @@ import { isNil } from 'lodash-es'
 import type { MaskAreaRect } from '@/core/mask/areas'
 import type { UploadItem } from '@/core/schemas/upload-item'
 import { PickerBody } from '@/features/media-picker/picker/PickerBody'
-import { ToolDownloadSection } from '@/features/tools/tool-download-section'
+import { ToolDownloadSection } from '@/features/tools/ToolDownloadSection'
 
 import { dropRect } from './mask-area-geometry'
 import { deleteMaskLayer } from './mask-delete-layer'

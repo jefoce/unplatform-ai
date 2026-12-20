@@ -1,6 +1,6 @@
 'use client'
 
-import { DownloadModelsDialog } from './download-models-dialog'
+import { DownloadModelsDialog } from './DownloadModelsDialog'
 import type { ToolModelDownload } from './use-tool-model-download'
 
 interface ToolDownloadSectionProps {

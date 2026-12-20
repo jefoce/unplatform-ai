@@ -3,7 +3,7 @@
 import type { UpaiToolOption } from '@/core/protocol/upai-tools'
 import { optionNumber } from '@/core/tools/tool-option-resolve'
 import type { ToolOptionValue } from '@/core/tools/tool-option-spec-types'
-import { PanelToolOption } from '@/features/tools/panel-tool-option'
+import { PanelToolOption } from '@/features/tools/PanelToolOption'
 import { Chip } from '@/ui/Chip'
 import { Popover, PopoverContent, PopoverTrigger } from '@/ui/Popover'
 

@@ -4,7 +4,7 @@ import { isNil } from 'lodash-es'
 import { Focus } from 'lucide-react'
 
 import type { ToolNumberRange } from '@/core/tools/tool-option-spec-types'
-import { BlurFocusRow } from '@/features/tools/blur-focus-row'
+import { BlurFocusRow } from '@/features/tools/BlurFocusRow'
 import { useBlurPreviewStore } from '@/features/tools/blur-preview-store'
 import { Chip } from '@/ui/Chip'
 import { Popover, PopoverContent, PopoverTrigger } from '@/ui/Popover'

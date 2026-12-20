@@ -84,7 +84,7 @@ vi.mock('@/features/media-picker/picker/PickerBody', () => {
   }
 })
 
-vi.mock('@/features/tools/tool-download-section', () => {
+vi.mock('@/features/tools/ToolDownloadSection', () => {
   return {
     ToolDownloadSection: () => {
       return null

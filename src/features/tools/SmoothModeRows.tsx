@@ -8,7 +8,7 @@ import {
   type SmoothModeInfo,
   SmoothModeRow,
   smoothOutputFps,
-} from './smooth-mode-row'
+} from './SmoothModeRow'
 
 interface SmoothModeRowsProps {
   rows: readonly SmoothModeInfo[]

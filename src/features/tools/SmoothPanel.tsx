@@ -9,20 +9,20 @@ import { SMOOTH_MODE_SPEC } from '@/core/tools/tool-option-choice-specs'
 import { formatSecondsShort } from '@/lib/format'
 
 import { TOOL_PANEL_ROOMY_CLASSES, toolPanelClass, toolRunLabel } from './panel-layout'
-import { PanelToolOptions } from './panel-tool-options'
 import type { ToolPanelProps } from './panels/types'
 import { useSmoothPanel } from './panels/use-smooth-panel'
+import { PanelToolOptions } from './PanelToolOptions'
 import {
   SMOOTH_MAX_FPS,
   type SmoothMode,
   type SmoothModeInfo,
   smoothOutputFps,
-} from './smooth-mode-row'
-import { SmoothModeRows } from './smooth-mode-rows'
-import { ToolDownloadSection } from './tool-download-section'
+} from './SmoothModeRow'
+import { SmoothModeRows } from './SmoothModeRows'
 import { toolOptionsKey } from './tool-options-key'
-import { ToolPanelFooter } from './tool-panel-footer'
-import { ToolSourceRows } from './tool-source-rows'
+import { ToolDownloadSection } from './ToolDownloadSection'
+import { ToolPanelFooter } from './ToolPanelFooter'
+import { ToolSourceRows } from './ToolSourceRows'
 import { useToolPanelKeyDown } from './use-panel-keydown'
 
 const SMOOTH_DEFAULT_FPS = 24

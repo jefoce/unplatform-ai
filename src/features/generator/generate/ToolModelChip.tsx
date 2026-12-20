@@ -5,7 +5,7 @@ import { isNil } from 'lodash-es'
 import { ChevronDown, Cpu, Download } from 'lucide-react'
 
 import type { ToolAvailabilityEntry } from '@/core/tools/tool-types'
-import { ModelOptionList } from '@/features/tools/model-option-list'
+import { ModelOptionList } from '@/features/tools/ModelOptionList'
 import { modelOptionLabel, toolSourceKeyOrNull } from '@/features/tools/tool-sources'
 import { Chip } from '@/ui/Chip'
 import { EndpointBadge } from '@/ui/EndpointBadge'

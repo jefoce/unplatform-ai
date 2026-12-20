@@ -5,7 +5,7 @@ import { isNil } from 'lodash-es'
 import type { ToolAvailabilityEntry } from '@/core/tools/tool-types'
 import { EndpointBadge } from '@/ui/EndpointBadge'
 
-import { ModelOptionRow } from './model-option-row'
+import { ModelOptionRow } from './ModelOptionRow'
 import {
   isSourceUnavailable,
   modelOptionLabel,

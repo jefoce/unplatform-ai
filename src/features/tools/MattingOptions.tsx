@@ -10,9 +10,9 @@ import { resolvedChoices } from '@/core/tools/tool-option-resolve'
 import { type ToolOptionValue } from '@/core/tools/tool-option-spec-types'
 import type { ToolAvailabilityEntry } from '@/core/tools/tool-types'
 
-import { ModelSelect } from './model-select'
-import { OptionRow } from './option-row'
-import { PanelToolOptions } from './panel-tool-options'
+import { ModelSelect } from './ModelSelect'
+import { OptionRow } from './OptionRow'
+import { PanelToolOptions } from './PanelToolOptions'
 import { pickToolSource, toolSourceKeyOrNull } from './tool-sources'
 
 function edgeOf(value: string): ToolEdgeMode | null {

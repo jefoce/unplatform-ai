@@ -2,7 +2,7 @@
 
 import type { SMOOTH_MOTION_MODES } from '@/core/tools/smooth-motion'
 
-import { ModelOptionRow } from './model-option-row'
+import { ModelOptionRow } from './ModelOptionRow'
 
 export type SmoothMode = (typeof SMOOTH_MOTION_MODES)[number]
 

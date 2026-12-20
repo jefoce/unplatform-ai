@@ -5,7 +5,7 @@ import { isNil } from 'lodash-es'
 import { ChevronDown, Scan } from 'lucide-react'
 
 import { defaultModelIdForToolRole } from '@/core/models/model-types'
-import { ModelOptionList } from '@/features/tools/model-option-list'
+import { ModelOptionList } from '@/features/tools/ModelOptionList'
 import {
   modelOptionLabelOrNone,
   pickToolSource,

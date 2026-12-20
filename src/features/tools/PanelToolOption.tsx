@@ -5,7 +5,7 @@ import { optionNumber } from '@/core/tools/tool-option-resolve'
 import type { ToolOptionValue } from '@/core/tools/tool-option-spec-types'
 import { Slider } from '@/ui/Slider'
 
-import { PanelToolChoice } from './panel-tool-choice'
+import { PanelToolChoice } from './PanelToolChoice'
 
 interface PanelToolOptionProps {
   option: UpaiToolOption

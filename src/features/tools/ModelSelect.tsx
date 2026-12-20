@@ -9,7 +9,7 @@ import { Chip, type ChipSize } from '@/ui/Chip'
 import { Popover, PopoverContent, PopoverTrigger } from '@/ui/Popover'
 import { Spinner } from '@/ui/Spinner'
 
-import { ModelOptionList } from './model-option-list'
+import { ModelOptionList } from './ModelOptionList'
 import {
   modelOptionLabelOrNone,
   pickToolSource,

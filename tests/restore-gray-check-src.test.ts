@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { grayCheckSrc } from '@/features/tools/restore-panel'
+import { grayCheckSrc } from '@/features/tools/RestorePanel'
 
 describe('restore gray check source', () => {
   it('reads the poster thumb for a video, never the clip', () => {

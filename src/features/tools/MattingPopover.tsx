@@ -6,14 +6,14 @@ import type { KeyboardEvent } from 'react'
 import { MattingPreview } from '@/features/preview/MattingPreview'
 import { Button } from '@/ui/Button'
 
-import { MattingOptions } from './matting-options'
-import { MattingVideoNote } from './matting-video-note'
+import { MattingOptions } from './MattingOptions'
+import { MattingVideoNote } from './MattingVideoNote'
 import { TOOL_PANEL_CLASSES, toolPanelClass } from './panel-layout'
 import type { ToolPanelProps } from './panels/types'
 import { useMattingPanel } from './panels/use-matting-panel'
-import { ToolDownloadSection } from './tool-download-section'
-import { ToolPanelFooter } from './tool-panel-footer'
 import { handleToolPanelKey } from './tool-panel-keys'
+import { ToolDownloadSection } from './ToolDownloadSection'
+import { ToolPanelFooter } from './ToolPanelFooter'
 import { useEscapeCancel } from './use-panel-keydown'
 
 /**

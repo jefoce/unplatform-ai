@@ -3,7 +3,7 @@
 import { isNil } from 'lodash-es'
 import { Sparkles } from 'lucide-react'
 
-import { UpscalePanel } from '@/features/tools/upscale-panel'
+import { UpscalePanel } from '@/features/tools/UpscalePanel'
 import { cn } from '@/lib/cn'
 import type { ImageGridItem } from '@/lib/feed/output-items'
 import { Popover, PopoverContent, PopoverTrigger } from '@/ui/Popover'

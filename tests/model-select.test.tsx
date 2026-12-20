@@ -4,7 +4,7 @@ import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import type { ToolAvailabilityEntry } from '@/core/tools/tool-types'
-import { ModelSelect } from '@/features/tools/model-select'
+import { ModelSelect } from '@/features/tools/ModelSelect'
 
 const FAST: ToolAvailabilityEntry = {
   role: 'upscale',

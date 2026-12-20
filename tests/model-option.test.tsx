@@ -3,7 +3,7 @@ import { cleanup, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import type { ToolAvailabilityEntry } from '@/core/tools/tool-types'
-import { ModelOption } from '@/features/tools/model-option'
+import { ModelOption } from '@/features/tools/ModelOption'
 import { Button } from '@/ui/Button'
 
 const SOURCE: ToolAvailabilityEntry = {

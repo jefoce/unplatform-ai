@@ -5,7 +5,7 @@ import { isEmpty } from 'lodash-es'
 import type { UpaiToolOption } from '@/core/protocol/upai-tools'
 import { type ToolOptionValue } from '@/core/tools/tool-option-spec-types'
 
-import { PanelToolOption } from './panel-tool-option'
+import { PanelToolOption } from './PanelToolOption'
 
 interface PanelToolOptionsProps {
   options: UpaiToolOption[]

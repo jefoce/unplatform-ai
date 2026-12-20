@@ -1,6 +1,6 @@
 'use client'
 
-import { OptionRow } from './option-row'
+import { OptionRow } from './OptionRow'
 
 interface PanelToolChoiceProps {
   label: string

@@ -10,37 +10,37 @@ export interface ToolPanelEntry {
 }
 
 const UpscalePanel = dynamic(() => {
-  return import('../upscale-panel').then((module) => {
+  return import('../UpscalePanel').then((module) => {
     return module.UpscalePanel
   })
 })
 
 const MattingPopover = dynamic(() => {
-  return import('../matting-popover').then((module) => {
+  return import('../MattingPopover').then((module) => {
     return module.MattingPopover
   })
 })
 
 const RestorePanel = dynamic(() => {
-  return import('../restore-panel').then((module) => {
+  return import('../RestorePanel').then((module) => {
     return module.RestorePanel
   })
 })
 
 const BlurPanel = dynamic(() => {
-  return import('../blur-panel').then((module) => {
+  return import('../BlurPanel').then((module) => {
     return module.BlurPanel
   })
 })
 
 const SmoothPanel = dynamic(() => {
-  return import('../smooth-panel').then((module) => {
+  return import('../SmoothPanel').then((module) => {
     return module.SmoothPanel
   })
 })
 
 const DepthPanel = dynamic(() => {
-  return import('../depth-panel').then((module) => {
+  return import('../DepthPanel').then((module) => {
     return module.DepthPanel
   })
 })

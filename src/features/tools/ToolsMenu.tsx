@@ -4,7 +4,7 @@ import type { ToolAvailability } from '@/core/edits/tool-availability'
 import type { ToolKind } from '@/core/tools/tool-kind'
 
 import { toolMenuItems } from './tool-menu-items'
-import { ToolsMenuRow } from './tools-menu-row'
+import { ToolsMenuRow } from './ToolsMenuRow'
 
 interface ToolsMenuProps {
   isVideo: boolean

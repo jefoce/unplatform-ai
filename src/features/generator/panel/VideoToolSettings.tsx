@@ -3,7 +3,7 @@
 import { isEmpty, isNil } from 'lodash-es'
 
 import type { ToolKind } from '@/core/tools/tool-kind'
-import { PanelToolOptions } from '@/features/tools/panel-tool-options'
+import { PanelToolOptions } from '@/features/tools/PanelToolOptions'
 
 import { isModelShown } from '../generate/tool-bar-sources'
 import { useVideoToolSettings } from './use-video-tool-settings'

@@ -8,7 +8,7 @@ import type { HistoryItem } from '@/lib/feed/output-items'
 import { Popover, PopoverContent, PopoverTrigger } from '@/ui/Popover'
 
 import type { ToolPanelLayout } from './panels/types'
-import { ToolsPillPanel } from './tools-pill-panel'
+import { ToolsPillPanel } from './ToolsPillPanel'
 import { useToolsPillState } from './use-tools-pill-state'
 
 interface ToolsPillProps {

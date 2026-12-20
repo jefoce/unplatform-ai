@@ -3,7 +3,7 @@
 import { InlineErrorSlot } from '@/features/shared/InlineErrorSlot'
 import { Button } from '@/ui/Button'
 
-import { CleanUpEnginePicker } from './clean-up-engine-picker'
+import { CleanUpEnginePicker } from './CleanUpEnginePicker'
 import type { CleanUpEnginesState } from './use-clean-up-engines'
 
 interface CleanUpFooterProps {

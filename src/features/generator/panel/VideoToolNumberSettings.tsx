@@ -7,8 +7,8 @@ import { FOCUS_SPEC } from '@/core/tools/tool-option-number-specs'
 import { resolvedNumberValue } from '@/core/tools/tool-option-resolve'
 import type { ToolNumberSpec, ToolOptionValue } from '@/core/tools/tool-option-spec-types'
 import type { ToolAvailabilityEntry } from '@/core/tools/tool-types'
-import { BlurFocusRow } from '@/features/tools/blur-focus-row'
-import { PanelToolOption } from '@/features/tools/panel-tool-option'
+import { BlurFocusRow } from '@/features/tools/BlurFocusRow'
+import { PanelToolOption } from '@/features/tools/PanelToolOption'
 
 import { focusRangeOf, strengthOptionOf } from './use-video-tool-settings'
 

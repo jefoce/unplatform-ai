@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import type { ToolAvailabilityEntry } from '@/core/tools/tool-types'
 import { openMaskEditor, useMaskEditorStore } from '@/features/tools/mask/mask-editor-store'
-import { MattingPopover } from '@/features/tools/matting-popover'
+import { MattingPopover } from '@/features/tools/MattingPopover'
 import type { ToolModelDownload } from '@/features/tools/use-tool-model-download'
 
 import { videoItem } from '../src/lib/feed/output-items'

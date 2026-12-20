@@ -5,7 +5,7 @@ import type { ReactNode } from 'react'
 
 import { Button } from '@/ui/Button'
 
-import { OptionRow } from './option-row'
+import { OptionRow } from './OptionRow'
 
 interface ModelOptionRowProps {
   title: string

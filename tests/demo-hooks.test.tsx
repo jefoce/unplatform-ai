@@ -22,7 +22,7 @@ import type { MaskEditTool } from '@/features/tools/mask/mask-editor-types'
 import { MaskEditActions } from '@/features/tools/mask/MaskEditActions'
 import { MaskToolButtons } from '@/features/tools/mask/MaskToolButtons'
 import { ALL_ENABLED_TOOLS, toolMenuItems } from '@/features/tools/tool-menu-items'
-import { ToolsMenu } from '@/features/tools/tools-menu'
+import { ToolsMenu } from '@/features/tools/ToolsMenu'
 import { Popover } from '@/ui/Popover'
 import { SegmentedControl } from '@/ui/SegmentedControl'
 

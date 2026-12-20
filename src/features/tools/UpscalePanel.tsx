@@ -2,15 +2,15 @@
 
 import { type HistoryItem } from '@/lib/feed/output-items'
 
-import { ModelSelect } from './model-select'
+import { ModelSelect } from './ModelSelect'
 import { TOOL_PANEL_CLASSES, toolPanelClass, toolRunLabel } from './panel-layout'
-import { PanelToolOptions } from './panel-tool-options'
 import type { ToolPanelProps } from './panels/types'
 import { useUpscalePanel } from './panels/use-upscale-panel'
-import { ToolDownloadSection } from './tool-download-section'
-import { ToolPanelFooter } from './tool-panel-footer'
-import { UpscaleSummary } from './upscale-summary'
-import { UpscaleTargets } from './upscale-targets'
+import { PanelToolOptions } from './PanelToolOptions'
+import { ToolDownloadSection } from './ToolDownloadSection'
+import { ToolPanelFooter } from './ToolPanelFooter'
+import { UpscaleSummary } from './UpscaleSummary'
+import { UpscaleTargets } from './UpscaleTargets'
 import { useEscapeCancel, useToolPanelKeyDown } from './use-panel-keydown'
 
 interface UpscalePanelProps extends ToolPanelProps {

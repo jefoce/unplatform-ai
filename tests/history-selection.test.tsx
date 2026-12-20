@@ -95,7 +95,7 @@ vi.mock('@/features/tools/use-tool-sources', () => {
   }
 })
 
-vi.mock('@/features/tools/upscale-panel', () => {
+vi.mock('@/features/tools/UpscalePanel', () => {
   interface MockPanelProps {
     onStarted?: () => void
     onClose: () => void

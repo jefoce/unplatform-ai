@@ -7,7 +7,7 @@ import { type HistoryItem, isVideoItem } from '@/lib/feed/output-items'
 
 import type { ToolPanelLayout } from './panels/types'
 import { toolAvailabilityOf } from './tool-availability-view'
-import type { ToolsPillPanelProps } from './tools-pill-panel'
+import type { ToolsPillPanelProps } from './ToolsPillPanel'
 import { useEditAvailabilityStack } from './use-edit-availability-stack'
 import { useToolMode } from './use-tool-mode'
 

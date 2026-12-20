@@ -10,7 +10,7 @@ import { type HistoryItem, isImageItem } from '@/lib/feed/output-items'
 
 import { openCleanUpEditor } from './mask/mask-editor-store'
 import { useToolPanelRequestStore } from './tool-panel-request'
-import { TOOLS_MENU, type ToolsMode } from './tools-pill-panel'
+import { TOOLS_MENU, type ToolsMode } from './ToolsPillPanel'
 
 interface UseToolModeParams {
   item: HistoryItem

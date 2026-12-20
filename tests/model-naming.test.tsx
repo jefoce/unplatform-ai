@@ -11,7 +11,7 @@ import {
   type ToolAvailabilityEntry,
   toolErrorText,
 } from '@/core/tools/tool-types'
-import { DownloadModelConfirmRow } from '@/features/tools/download-model-confirm-row'
+import { DownloadModelConfirmRow } from '@/features/tools/DownloadModelConfirmRow'
 import { modelOptionLabel } from '@/features/tools/tool-sources'
 
 afterEach(() => {
