@@ -13,6 +13,9 @@ import {
   STACK,
   THIRD_ID,
 } from './helpers/version-list-fixtures'
+import { required } from './helpers/required'
+
+const COPY_LABEL = 'Copy to clipboard'
 
 const copyMediaToClipboard = vi.hoisted(() => {
   return vi.fn()
@@ -44,6 +47,14 @@ const MAC_SUPPORT = {
   canCopyFile: true,
 }
 
+function copyButtonOf(versionId: string): HTMLElement {
+  const match = screen.getAllByRole('button', { name: COPY_LABEL }).find((button) => {
+    return button.closest('[data-edit-version]')?.getAttribute('data-edit-version') === versionId
+  })
+
+  return required(match, `copy button for ${versionId}`)
+}
+
 beforeEach(() => {
   vi.mocked(getEditStack).mockResolvedValue(STACK)
   vi.mocked(setCover).mockResolvedValue(true)
@@ -65,23 +76,21 @@ describe('version thumbnail copy', () => {
 
     await screen.findByText('V2 · Upscale 4x')
 
-    const copy = screen.getByRole('button', { name: 'Copy V2' })
+    const copy = copyButtonOf(SECOND_ID)
 
+    expect(copy.getAttribute('aria-label')).toBe(COPY_LABEL)
     expect(copy.className).toContain('group-hover/row:opacity-100')
     expect(copy.className).toContain('group-has-focus-visible/row:opacity-100')
     expect(copy.className).toContain('focus-visible:opacity-100')
     expect(copy.className).not.toContain('ring')
 
-    expect(screen.getByRole('button', { name: 'Copy V1' })).not.toBeNull()
-    expect(screen.getByRole('button', { name: 'Copy V3' })).not.toBeNull()
-    expect(screen.getByRole('button', { name: 'Copy V4' })).not.toBeNull()
-    expect(screen.queryByRole('button', { name: 'Copy V5' })).toBeNull()
+    expect(screen.getAllByRole('button', { name: COPY_LABEL })).toHaveLength(4)
   })
 
   it('copies the version without opening it or changing the cover', async () => {
     renderStrip()
 
-    const copy = await screen.findByRole('button', { name: 'Copy V2' })
+    const copy = copyButtonOf(SECOND_ID)
 
     fireEvent.click(copy)
 
@@ -102,30 +111,27 @@ describe('version thumbnail copy', () => {
     expect(setCover).not.toHaveBeenCalled()
   })
 
+  it('shows Copy to clipboard in the focus tooltip', async () => {
+    renderStrip()
+
+    await screen.findByText('V2 · Upscale 4x')
+
+    const copy = copyButtonOf(SECOND_ID)
+
+    fireEvent.focus(copy)
+
+    expect((await screen.findByRole('tooltip')).textContent).toBe(COPY_LABEL)
+  })
+
   it('keeps the version copy keys for every completed row', async () => {
     renderStrip()
 
     await screen.findByText('V3 · Remove background')
 
-    expect(
-      screen
-        .getByRole('button', { name: 'Copy V1' })
-        .closest('[data-edit-version]')
-        ?.getAttribute('data-edit-version'),
-    ).toBe(ROOT_ID)
+    const versions = screen.getAllByRole('button', { name: COPY_LABEL }).map((button) => {
+      return button.closest('[data-edit-version]')?.getAttribute('data-edit-version')
+    })
 
-    expect(
-      screen
-        .getByRole('button', { name: 'Copy V3' })
-        .closest('[data-edit-version]')
-        ?.getAttribute('data-edit-version'),
-    ).toBe(THIRD_ID)
-
-    expect(
-      screen
-        .getByRole('button', { name: 'Copy V4' })
-        .closest('[data-edit-version]')
-        ?.getAttribute('data-edit-version'),
-    ).toBe(FOURTH_ID)
+    expect(versions).toEqual([ROOT_ID, SECOND_ID, THIRD_ID, FOURTH_ID])
   })
 })

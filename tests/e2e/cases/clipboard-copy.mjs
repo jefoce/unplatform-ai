@@ -199,7 +199,7 @@ async function runImageMenu(context, selector) {
 async function runVersionCopy(context, seeded) {
   const { driver, width, height } = context
   const row = `[role="dialog"] [data-edit-version="${seeded.secondId}"]`
-  const copySelector = `${row} button[aria-label^="Copy V"]`
+  const copySelector = `${row} button[aria-label="Copy to clipboard"]`
   const thumbSelector = `${row} [data-version-thumb]`
 
   await tileClick(driver, 'Open image details')
@@ -231,6 +231,19 @@ async function runVersionCopy(context, seeded) {
     `Number(getComputedStyle(document.querySelector(${JSON.stringify(copySelector)})).opacity) > 0.9`,
     10_000,
     'the copy icon after the proof viewport change',
+  )
+
+  await driver.hover(copySelector)
+  await driver.waitFor(
+    `window.__e2e.all('[role="tooltip"]').some((node) => node.textContent.trim() === 'Copy to clipboard')`,
+    10_000,
+    'the version copy tooltip',
+  )
+  await driver.pressKey('Escape')
+  await driver.waitFor(
+    `window.__e2e.all('[role="tooltip"]').length === 0`,
+    10_000,
+    'the version copy tooltip to close',
   )
 
   const before = await driver.evaluate(`(() => {
