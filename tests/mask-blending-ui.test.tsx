@@ -138,16 +138,33 @@ describe('mask blending draft', () => {
 
     const trigger = screen.getByRole('button', { name: 'Blending: Natural' })
 
+    expect(trigger.textContent).toBe('Natural')
+    expect(trigger.querySelector('svg.lucide-blend')).not.toBeNull()
+    expect(trigger.className).toContain('h-8')
+    expect(trigger.parentElement?.className).not.toContain('w-36')
+
     fireEvent.focus(trigger)
 
-    expect((await screen.findByRole('tooltip')).textContent).toBe('Blending: Natural')
+    expect((await screen.findByRole('tooltip')).textContent).toBe(
+      'Blending: Natural (smooth edges)',
+    )
 
     fireEvent.click(trigger)
     fireEvent.click(screen.getByText('Simple'))
 
     expect(useImageGeneratorStore.getState().maskDoc?.blending).toBe('simple')
     expect(useImageGeneratorStore.getState().maskMode?.blending).toBe('simple')
-    expect(screen.getByRole('button', { name: 'Blending: Simple' })).not.toBeNull()
+
+    const simple = screen.getByRole('button', { name: 'Blending: Simple' })
+
+    expect(simple.textContent).toBe('Simple')
+    expect(simple.querySelector('svg.lucide-blend')).not.toBeNull()
+
+    fireEvent.focus(simple)
+
+    expect((await screen.findByRole('tooltip')).textContent).toBe(
+      'Blending: Simple (plain feather)',
+    )
   })
 
   it('hides the setting without a mask draft', () => {

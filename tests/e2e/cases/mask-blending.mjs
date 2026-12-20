@@ -159,11 +159,72 @@ async function readDetailLine(driver) {
   return driver.evaluate(`document.querySelector(${JSON.stringify(DETAIL)})?.textContent ?? ''`)
 }
 
+function blendingTooltip(expected) {
+  const hint = expected === 'Natural' ? 'smooth edges' : 'plain feather'
+  return `Blending: ${expected} (${hint})`
+}
+
 async function waitBlendingTrigger(driver, expected) {
   await driver.waitFor(
     `window.__e2e.exists('[data-mask-blending] button[aria-label="Blending: ${expected}"]')`,
     WAIT_MS,
     `the Blending trigger reading ${expected}`,
+  )
+
+  const reading = await driver.evaluate(`(() => {
+    const wrapper = document.querySelector('[data-mask-blending]')
+    const button = wrapper?.querySelector('button') ?? null
+    const model = document.querySelector('[data-image-prompt-bar] [data-model-chip]')
+    if (wrapper === null || button === null) return null
+    return {
+      text: button.innerText.trim(),
+      icon: button.querySelector('svg.lucide-blend') !== null,
+      height: button.getBoundingClientRect().height,
+      width: button.getBoundingClientRect().width,
+      modelHeight: model === null ? null : model.getBoundingClientRect().height,
+      wrapperClass: wrapper.getAttribute('class') ?? '',
+    }
+  })()`)
+
+  if (reading === null) {
+    throw new Error(`Missing the Blending trigger for ${expected}`)
+  }
+
+  if (reading.text !== expected) {
+    throw new Error(`The Blending chip reads ${JSON.stringify(reading.text)}, expected ${expected}`)
+  }
+
+  if (!reading.icon) {
+    throw new Error('The Blending chip has no Blend icon')
+  }
+
+  if (reading.wrapperClass.includes('w-36')) {
+    throw new Error(`The Blending chip keeps a fixed wrapper width: ${reading.wrapperClass}`)
+  }
+
+  if (reading.width >= 120) {
+    throw new Error(`The Blending chip width ${String(reading.width)}px is not content sized`)
+  }
+
+  if (reading.modelHeight !== null && Math.abs(reading.height - reading.modelHeight) > 1) {
+    throw new Error(
+      `The Blending chip is ${String(reading.height)}px tall, the model chip is ${String(reading.modelHeight)}px`,
+    )
+  }
+
+  const tooltip = blendingTooltip(expected)
+
+  await driver.hover('[data-mask-blending] button')
+  await driver.waitFor(
+    `window.__e2e.all('[role="tooltip"]').some((node) => node.textContent.trim() === ${JSON.stringify(tooltip)})`,
+    WAIT_MS,
+    `the Blending tooltip ${tooltip}`,
+  )
+  await driver.pressKey('Escape')
+  await driver.waitFor(
+    `window.__e2e.all('[role="tooltip"]').length === 0`,
+    WAIT_MS,
+    'the Blending tooltip to close',
   )
 }
 
