@@ -1,8 +1,9 @@
 'use client'
 
-import type { ReactNode } from 'react'
+import { type ReactNode, useRef } from 'react'
 
 import { cn } from '@/lib/cn'
+import { usePixelSnap } from '@/lib/use-pixel-snap'
 
 import { RetryImage } from './RetryImage'
 import { stageGradient } from './stage-gradients'
@@ -42,6 +43,10 @@ interface MediaStageProps {
  */
 export function MediaStage(props: MediaStageProps) {
   const { backdrop, children, nav, toolbar, stageOverlay, className } = props
+  const toolbarRef = useRef<HTMLDivElement>(null)
+
+  usePixelSnap(toolbarRef, Boolean(toolbar))
+
   const backdropKey = backdrop.kind === 'image' ? backdrop.src : backdrop.seed
 
   return (
@@ -90,8 +95,9 @@ export function MediaStage(props: MediaStageProps) {
 
       {Boolean(toolbar) && (
         <div
+          ref={toolbarRef}
           data-slot="toolbar"
-          className="pointer-events-none absolute top-4 right-4 z-10 flex gap-2 rounded-full glass p-1 opacity-0 transition-opacity group-hover/stage:pointer-events-auto group-hover/stage:opacity-100 has-focus-visible:pointer-events-auto has-focus-visible:opacity-100 has-data-[tool-open=true]:pointer-events-auto has-data-[tool-open=true]:opacity-100 max-compact:right-16 pointer-coarse:pointer-events-auto pointer-coarse:opacity-100"
+          className="pointer-events-none absolute top-4 right-4 z-10 flex gap-2 rounded-full glass p-1 opacity-0 transition-opacity will-change-transform group-hover/stage:pointer-events-auto group-hover/stage:opacity-100 has-focus-visible:pointer-events-auto has-focus-visible:opacity-100 has-data-[tool-open=true]:pointer-events-auto has-data-[tool-open=true]:opacity-100 max-compact:right-16 pointer-coarse:pointer-events-auto pointer-coarse:opacity-100"
         >
           {toolbar}
         </div>

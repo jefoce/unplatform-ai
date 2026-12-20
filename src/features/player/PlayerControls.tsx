@@ -1,9 +1,10 @@
 'use client'
 
-import { type MouseEvent, type RefObject, useEffect } from 'react'
+import { type MouseEvent, type RefObject, useEffect, useRef } from 'react'
 import { Maximize, Minimize, Pause, Play, Volume2, VolumeX } from 'lucide-react'
 
 import { cn } from '@/lib/cn'
+import { usePixelSnap } from '@/lib/use-pixel-snap'
 
 import { recordOverlayCommit } from './overlay-commits'
 import { PlayerClock } from './PlayerClock'
@@ -31,6 +32,9 @@ function handleStopPropagation(event: MouseEvent<HTMLDivElement>): void {
  */
 export function PlayerControls(props: PlayerControlsProps) {
   const { video, videoRef } = props
+  const barRef = useRef<HTMLDivElement>(null)
+
+  usePixelSnap(barRef)
 
   const {
     paused: isPaused,
@@ -56,9 +60,10 @@ export function PlayerControls(props: PlayerControlsProps) {
 
   return (
     <div
+      ref={barRef}
       onClick={handleStopPropagation}
       className={cn(
-        'absolute inset-x-0 bottom-0 z-20 flex h-22 flex-col justify-end gap-2 bg-linear-to-t from-stage/80 via-scrim/40 to-transparent px-3 pb-3 transition-opacity duration-150',
+        'absolute inset-x-0 bottom-0 z-20 flex h-22 flex-col justify-end gap-2 bg-linear-to-t from-stage/80 via-scrim/40 to-transparent px-3 pb-3 transition-opacity duration-150 will-change-transform',
         !isPaused && HOVER_REVEAL_CLASSES,
       )}
     >

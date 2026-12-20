@@ -1,5 +1,6 @@
 'use client'
 
+import { useRef } from 'react'
 import { Settings } from 'lucide-react'
 
 import { isOneOf } from '@/core/guards'
@@ -11,6 +12,7 @@ import {
   WORKSPACE_TABS,
 } from '@/features/shared/use-workspace-tab'
 import { cn } from '@/lib/cn'
+import { usePixelSnap } from '@/lib/use-pixel-snap'
 import { SegmentedControl } from '@/ui/SegmentedControl'
 
 interface IslandTabsProps {
@@ -33,7 +35,10 @@ function handleTab(value: string): void {
  */
 export function IslandTabs(props: IslandTabsProps) {
   const { isKeyMissing, settingsLabel } = props
+  const headerActionsRef = useRef<HTMLDivElement>(null)
   const tab = useWorkspaceTab()
+
+  usePixelSnap(headerActionsRef)
 
   return (
     <div className="relative flex w-80 shrink-0">
@@ -49,7 +54,11 @@ export function IslandTabs(props: IslandTabsProps) {
           size="sm"
           className="ml-1 w-36"
         />
-        <div data-header-actions="" className="flex items-center gap-1.5">
+        <div
+          ref={headerActionsRef}
+          data-header-actions=""
+          className="flex items-center gap-1.5 will-change-transform"
+        >
           <button
             type="button"
             aria-label={settingsLabel}

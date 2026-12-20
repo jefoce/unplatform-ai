@@ -1,10 +1,11 @@
 'use client'
 
+import { type ReactNode, useRef } from 'react'
 import { X } from 'lucide-react'
 import { Dialog as DialogPrimitive } from 'radix-ui'
-import type { ReactNode } from 'react'
 
 import { cn } from '@/lib/cn'
+import { usePixelSnap } from '@/lib/use-pixel-snap'
 
 import { MENU_SURFACE_CLASSES } from './menu-surface'
 
@@ -39,6 +40,10 @@ export function Modal(props: ModalProps) {
     label,
   } = props
 
+  const closeRef = useRef<HTMLButtonElement>(null)
+
+  usePixelSnap(closeRef, shouldShowClose === true)
+
   const keepPanelsValue = shouldKeepPanels === true ? '' : undefined
 
   return (
@@ -65,9 +70,10 @@ export function Modal(props: ModalProps) {
           {shouldShowClose === true && (
             <DialogPrimitive.Close asChild>
               <button
+                ref={closeRef}
                 type="button"
                 aria-label="Close"
-                className="absolute top-3 right-3 z-20 flex size-9 items-center justify-center rounded-full glass-control text-fg transition-colors hover:[--glass-control-tint:var(--color-hover-strong)] focus-visible:[--glass-control-tint:var(--color-hover-strong)]"
+                className="absolute top-3 right-3 z-20 flex size-9 items-center justify-center rounded-full glass-control text-fg transition-colors will-change-transform hover:[--glass-control-tint:var(--color-hover-strong)] focus-visible:[--glass-control-tint:var(--color-hover-strong)]"
               >
                 <X size={18} aria-hidden />
               </button>

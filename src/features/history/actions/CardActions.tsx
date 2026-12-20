@@ -1,8 +1,9 @@
 'use client'
 
-import type { ReactNode } from 'react'
+import { type ReactNode, useRef } from 'react'
 
 import { cn } from '@/lib/cn'
+import { usePixelSnap } from '@/lib/use-pixel-snap'
 
 import type { CardAction } from './card-action'
 import { CardActionButton } from './CardActionButton'
@@ -20,11 +21,22 @@ interface CardActionsProps {
  */
 export function CardActions(props: CardActionsProps) {
   const { actions, menu, isCompact = false } = props
+  const columnRef = useRef<HTMLDivElement>(null)
   const { handleSelect } = useCardActions()
+
+  usePixelSnap(columnRef)
+
   const gapClass = isCompact ? 'gap-1' : 'gap-1.5'
 
   return (
-    <div className={cn('absolute right-3 flex flex-col items-center', gapClass, props.className)}>
+    <div
+      ref={columnRef}
+      className={cn(
+        'absolute right-3 flex flex-col items-center will-change-transform',
+        gapClass,
+        props.className,
+      )}
+    >
       {actions.map((action) => {
         return (
           <CardActionButton
