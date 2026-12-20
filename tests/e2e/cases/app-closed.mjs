@@ -2,10 +2,23 @@ import { randomUUID } from 'node:crypto'
 import fs from 'node:fs/promises'
 import path from 'node:path'
 
-import { clickWhenReady, gotoTab, openApp, setView } from '../lib/dom.mjs'
+import { gotoTab, openApp, setView } from '../lib/dom.mjs'
 import { seedImage } from '../lib/server.mjs'
 
 const WAIT_MS = 20_000
+
+async function clickVisibleJobsTrigger(driver) {
+  const clicked = await driver.evaluate(`(() => {
+    const trigger = window.__e2e.all('[data-jobs-trigger]').find((node) => node.getClientRects().length > 0)
+    if (trigger === undefined) return false
+    trigger.click()
+    return true
+  })()`)
+
+  if (!clicked) {
+    throw new Error('No visible jobs trigger')
+  }
+}
 
 /**
  * Writes the record the boot reconcile leaves behind when the app quits mid run.
@@ -74,7 +87,7 @@ async function appClosedRun(context) {
       'the seeded image tile',
     )
 
-    await clickWhenReady(driver, '[data-jobs-trigger]')
+    await clickVisibleJobsTrigger(driver)
     await driver.waitFor(`window.__e2e.exists('[data-jobs-popover]')`, WAIT_MS, 'the jobs popover')
     await driver.waitFor(
       `window.__e2e.exists('[data-job-row="tool:${seeded.toolId}"]')`,
@@ -93,7 +106,7 @@ async function appClosedRun(context) {
 
     assertStopped(jobRow)
 
-    await clickWhenReady(driver, '[data-jobs-trigger]')
+    await clickVisibleJobsTrigger(driver)
     await driver.waitFor(
       `!window.__e2e.exists('[data-jobs-popover]')`,
       WAIT_MS,

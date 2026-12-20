@@ -103,10 +103,58 @@ async function startImageUpscale(context) {
   await driver.click('[data-image-prompt-bar] [data-tool-bar-primary]')
 }
 
+async function assertJobsPopoverNearTrigger(driver) {
+  const geometry = await driver.evaluate(`(() => {
+    const trigger = window.__e2e.all('[data-jobs-trigger]').find((node) => node.getClientRects().length > 0)
+    const popover = window.__e2e.all('[data-jobs-popover]').find((node) => node.getClientRects().length > 0)
+    if (trigger === undefined || popover === undefined) return null
+    const triggerRect = trigger.getBoundingClientRect()
+    const popoverRect = popover.getBoundingClientRect()
+    return {
+      triggerLeft: triggerRect.left,
+      triggerRight: triggerRect.right,
+      popoverLeft: popoverRect.left,
+      popoverRight: popoverRect.right,
+    }
+  })()`)
+
+  if (geometry === null) {
+    throw new Error('No visible jobs trigger or popover')
+  }
+
+  if (Math.abs(geometry.popoverRight - geometry.triggerRight) > 24) {
+    throw new Error(
+      `The jobs popover right edge ${String(geometry.popoverRight)} is not within 24px of the trigger right edge ${String(geometry.triggerRight)}`,
+    )
+  }
+
+  if (geometry.popoverLeft <= geometry.triggerLeft - 420 || geometry.popoverLeft <= 0) {
+    throw new Error(
+      `The jobs popover left edge ${String(geometry.popoverLeft)} sits away from the trigger left edge ${String(geometry.triggerLeft)}`,
+    )
+  }
+}
+
 async function openJobs(driver) {
-  await driver.waitFor(`window.__e2e.exists('[data-jobs-trigger]')`, WAIT_MS, 'the jobs trigger')
-  await driver.click('[data-jobs-trigger]')
+  await driver.waitFor(
+    `window.__e2e.all('[data-jobs-trigger]').some((node) => node.getClientRects().length > 0)`,
+    WAIT_MS,
+    'the visible jobs trigger',
+  )
+
+  const clicked = await driver.evaluate(`(() => {
+    const trigger = window.__e2e.all('[data-jobs-trigger]').find((node) => node.getClientRects().length > 0)
+    if (trigger === undefined) return false
+    trigger.click()
+    return true
+  })()`)
+
+  if (!clicked) {
+    throw new Error('No visible jobs trigger')
+  }
+
   await driver.waitFor(`window.__e2e.exists('[data-jobs-popover]')`, WAIT_MS, 'the jobs popover')
+  await assertJobsPopoverNearTrigger(driver)
 }
 
 async function slowVideoRun(context) {
@@ -116,8 +164,8 @@ async function slowVideoRun(context) {
   try {
     await driver.waitFor(
       `(() => {
-        const trigger = document.querySelector('[data-jobs-trigger]')
-        return trigger !== null && Number(trigger.innerText.trim().split('\\n')[0]) >= 1
+        const trigger = window.__e2e.all('[data-jobs-trigger]').find((node) => node.getClientRects().length > 0)
+        return trigger !== undefined && Number(trigger.innerText.trim().split('\\n')[0]) >= 1
       })()`,
       WAIT_MS,
       'the jobs counter',
