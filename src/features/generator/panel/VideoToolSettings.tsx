@@ -41,7 +41,7 @@ export function VideoToolSettings(props: VideoToolSettingsProps) {
       )}
 
       {!isEmpty(settings.choiceSpecs) && (
-        <div className="grid grid-cols-2 gap-2">
+        <div className="grid grid-cols-1 gap-2">
           {settings.choiceSpecs.map((spec) => {
             return (
               <VideoToolChoiceSetting
