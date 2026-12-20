@@ -1,4 +1,6 @@
-import { gotoTab, openApp, resetLocal, setView } from '../lib/dom.mjs'
+import sharp from 'sharp'
+
+import { captureDpr2, gotoTab, openApp, proofPhase, resetLocal, setView } from '../lib/dom.mjs'
 import { STORAGE_KEYS } from '../lib/storage-keys.mjs'
 
 const WAIT_MS = 15_000
@@ -341,6 +343,386 @@ async function hoverIconAnchoring(context) {
   }
 }
 
+const PIXEL_PROOF_PHASE = proofPhase()
+const ICON_MASK_LUMA = 180
+const FRACTIONAL_CARD_OFFSET = 0.6
+const TINT_DELTA_MIN = 3
+
+function readyStateSource(buttonSelector, state) {
+  return `(() => {
+    const buttons = [...document.querySelectorAll(${JSON.stringify(buttonSelector)})]
+    const button = buttons.find((candidate) => candidate.getClientRects().length > 0)
+    if (button === undefined) return false
+    let opacity = 1
+    for (let node = button; node !== null; node = node.parentElement) {
+      opacity *= Number.parseFloat(getComputedStyle(node).opacity)
+    }
+    const ancestorsSettled = (() => {
+      for (let node = button; node !== null; node = node.parentElement) {
+        if (!node.getAnimations().every((animation) => animation.playState !== 'running')) return false
+      }
+      return true
+    })()
+    const isHovered = button.matches(':hover')
+    const isFocused = document.activeElement === button
+    const isStateReady =
+      ${JSON.stringify(state)} === 'rest'
+        ? !isHovered && !isFocused
+        : ${JSON.stringify(state)} === 'hover'
+          ? isHovered
+          : isFocused
+    return isStateReady && opacity >= 0.999 && ancestorsSettled
+  })()`
+}
+
+async function waitFrames(driver) {
+  await driver.evaluate(
+    `new Promise((resolve) => {
+      requestAnimationFrame(() => {
+        requestAnimationFrame(() => {
+          resolve(true)
+        })
+      })
+    })`,
+  )
+}
+
+async function waitTileSettled(driver, tileSelector) {
+  await driver.waitFor(
+    `(() => {
+      const tile = document.querySelector(${JSON.stringify(tileSelector)})
+      if (tile === null) return false
+      return tile.getAnimations({ subtree: true }).every((animation) => animation.playState !== 'running')
+    })()`,
+    WAIT_MS,
+    'tile animations settled',
+  )
+}
+
+async function waitActionsHidden(driver, buttonSelector) {
+  await driver.waitFor(
+    `(() => {
+      const buttons = [...document.querySelectorAll(${JSON.stringify(buttonSelector)})]
+      const button = buttons.find((candidate) => candidate.getClientRects().length > 0)
+      if (button === undefined) return false
+      return Number.parseFloat(getComputedStyle(button).opacity) <= 0.001
+    })()`,
+    WAIT_MS,
+    'the card actions hidden',
+  )
+}
+
+async function readShot(file) {
+  const { data, info } = await sharp(file).removeAlpha().raw().toBuffer({ resolveWithObject: true })
+  return { data, info }
+}
+
+function lumaAt(pixels, index) {
+  const offset = index * 3
+  return (
+    0.2126 * pixels.data[offset] +
+    0.7152 * pixels.data[offset + 1] +
+    0.0722 * pixels.data[offset + 2]
+  )
+}
+
+function maskFromPixels(pixels, threshold) {
+  const total = pixels.info.width * pixels.info.height
+  const mask = new Uint8Array(total)
+  let count = 0
+  let sumX = 0
+  let sumY = 0
+
+  for (let index = 0; index < total; index += 1) {
+    if (lumaAt(pixels, index) > threshold) {
+      mask[index] = 1
+      count += 1
+      sumX += index % pixels.info.width
+      sumY += Math.floor(index / pixels.info.width)
+    }
+  }
+
+  return {
+    mask,
+    count,
+    width: pixels.info.width,
+    height: pixels.info.height,
+    centroid: count === 0 ? null : { x: sumX / count, y: sumY / count },
+  }
+}
+
+function maskDiff(left, right) {
+  let diff = 0
+
+  for (let index = 0; index < left.mask.length; index += 1) {
+    if (left.mask[index] !== right.mask[index]) {
+      diff += 1
+    }
+  }
+
+  return diff
+}
+
+function maskSummary(mask) {
+  return {
+    count: mask.count,
+    width: mask.width,
+    height: mask.height,
+    centroid:
+      mask.centroid === null
+        ? null
+        : {
+            x: Math.round(mask.centroid.x * 1000) / 1000,
+            y: Math.round(mask.centroid.y * 1000) / 1000,
+          },
+  }
+}
+
+function buttonBackgroundLuma(params) {
+  const { pixels, buttonRect, clipOrigin, dpr } = params
+  const cssX = buttonRect.left + 4 - clipOrigin.x
+  const cssY = buttonRect.top + buttonRect.height / 2 - clipOrigin.y
+  const column = Math.min(pixels.info.width - 1, Math.max(0, Math.round(cssX * dpr)))
+  const row = Math.min(pixels.info.height - 1, Math.max(0, Math.round(cssY * dpr)))
+
+  return lumaAt(pixels, row * pixels.info.width + column)
+}
+
+async function readButtonRect(driver, buttonSelector) {
+  return driver.evaluate(`(() => {
+    const button = document.querySelector(${JSON.stringify(buttonSelector)})
+    const rect = button.getBoundingClientRect()
+    return { left: rect.left, top: rect.top, width: rect.width, height: rect.height }
+  })()`)
+}
+
+async function captureButtonMask(driver, params) {
+  const { buttonSelector, name, clip, dpr } = params
+  const buttonRect = await readButtonRect(driver, buttonSelector)
+  const file = await driver.captureScreenshot(name, clip)
+  const pixels = await readShot(file)
+  const mask = maskFromPixels(pixels, ICON_MASK_LUMA)
+  const backgroundLuma = buttonBackgroundLuma({
+    pixels,
+    buttonRect,
+    clipOrigin: { x: Math.round(clip.x), y: Math.round(clip.y) },
+    dpr,
+  })
+  return { file, buttonRect, mask, backgroundLuma, pixels }
+}
+
+async function pauseRevealAtEnd(driver, params) {
+  const { buttonSelector, tileSelector } = params
+  const paused = await driver.evaluate(`new Promise((resolve) => {
+    const button = document.querySelector(${JSON.stringify(buttonSelector)})
+    const tile = document.querySelector(${JSON.stringify(tileSelector)})
+    const started = performance.now()
+    const check = () => {
+      const animations = tile.getAnimations({ subtree: true })
+      const reveal = animations.find((animation) => {
+        return (
+          animation.effect !== null &&
+          animation.effect.target === button &&
+          animation.playState === 'running'
+        )
+      })
+      if (reveal !== undefined) {
+        reveal.pause()
+        const timing = reveal.effect.getComputedTiming()
+        reveal.currentTime = Math.max(0, Number(timing.duration) - 0.5)
+        for (const animation of animations) {
+          if (animation !== reveal) {
+            animation.finish()
+          }
+        }
+        resolve(true)
+        return
+      }
+      if (performance.now() - started > 2000) {
+        resolve(false)
+        return
+      }
+      requestAnimationFrame(check)
+    }
+    check()
+  })`)
+
+  if (!paused) {
+    throw new Error(`The reveal transition never started for ${buttonSelector}`)
+  }
+}
+
+async function measureCardPixels(context, params) {
+  const { driver, width, height } = context
+  const { target, failures } = params
+  const { name: targetName, tileId, buttonLabel } = target
+  const tileSelector = `#history-item-${tileId}`
+  const buttonSelector = `${tileSelector} button[aria-label="${buttonLabel}"]`
+
+  await driver.evaluate(`(() => {
+    const tile = document.querySelector(${JSON.stringify(tileSelector)})
+    tile.scrollIntoView({ block: 'center' })
+    return true
+  })()`)
+  await waitFrames(driver)
+  await waitTileSettled(driver, tileSelector)
+
+  const placement = await driver.evaluate(`(() => {
+    const tile = document.querySelector(${JSON.stringify(tileSelector)})
+    const left = Number.parseFloat(getComputedStyle(tile).left)
+    tile.style.left = String(left + ${String(FRACTIONAL_CARD_OFFSET)}) + 'px'
+    for (const node of tile.querySelectorAll('img, video')) {
+      node.style.visibility = 'hidden'
+    }
+    window.dispatchEvent(new Event('resize'))
+    return { left, next: tile.style.left }
+  })()`)
+  await waitFrames(driver)
+  const rect = await driver.evaluate(`(() => {
+    const tile = document.querySelector(${JSON.stringify(tileSelector)})
+    const box = tile.getBoundingClientRect()
+    return { left: box.left, top: box.top, width: box.width, height: box.height }
+  })()`)
+  console.log(
+    `# hover-icon-pixels ${targetName} width ${String(width)} placement ${JSON.stringify({ placement, rect })}`,
+  )
+
+  if (Math.abs(rect.left - Math.round(rect.left)) < 0.05) {
+    throw new Error(`The ${targetName} card is not on a fractional x: ${String(rect.left)}`)
+  }
+
+  for (const dpr of [2, 1]) {
+    await driver.setViewport(width, height, dpr)
+    await driver.waitFor(
+      `window.devicePixelRatio === ${String(dpr)}`,
+      WAIT_MS,
+      `dpr ${String(dpr)}`,
+    )
+    await waitFrames(driver)
+    await movePointer(driver, 1, 1)
+    await waitActionsHidden(driver, buttonSelector)
+    await waitTileSettled(driver, tileSelector)
+    await pointInside(driver, tileSelector, 0.25, 0.75)
+    await driver.waitFor(
+      readyStateSource(buttonSelector, 'rest'),
+      WAIT_MS,
+      `${buttonSelector} rest`,
+    )
+    await waitTileSettled(driver, tileSelector)
+
+    const restRect = await readButtonRect(driver, buttonSelector)
+    const clip = {
+      x: restRect.left - 2,
+      y: restRect.top - 2,
+      width: restRect.width + 4,
+      height: restRect.height + 4,
+    }
+    const prefix = `hover-icon-pixels-${targetName}-${String(width)}-dpr${String(dpr)}`
+    const rest = await captureButtonMask(driver, {
+      buttonSelector,
+      name: `${prefix}-rest`,
+      clip,
+      dpr,
+    })
+
+    await movePointer(driver, 1, 1)
+    await waitActionsHidden(driver, buttonSelector)
+    await waitTileSettled(driver, tileSelector)
+    await pointInside(driver, tileSelector, 0.25, 0.75)
+    await driver.hover(buttonSelector)
+    await pauseRevealAtEnd(driver, { buttonSelector, tileSelector })
+    await driver.waitFor(
+      readyStateSource(buttonSelector, 'hover'),
+      WAIT_MS,
+      `${buttonSelector} hover`,
+    )
+    await waitFrames(driver)
+    const hover = await captureButtonMask(driver, {
+      buttonSelector,
+      name: `${prefix}-hover`,
+      clip,
+      dpr,
+    })
+
+    const drift = maskDiff(rest.mask, hover.mask)
+    const tintDelta = Math.abs(rest.backgroundLuma - hover.backgroundLuma)
+    console.log(
+      `# hover-icon-pixels ${targetName} width ${String(width)} dpr ${String(dpr)} rest ${JSON.stringify(maskSummary(rest.mask))} hover ${JSON.stringify(maskSummary(hover.mask))} drift ${String(drift)} tint ${tintDelta.toFixed(2)}`,
+    )
+
+    if (rest.mask.count === 0 || hover.mask.count === 0) {
+      failures.push(`${targetName} dpr ${String(dpr)}: icon mask is empty`)
+    }
+
+    if (drift !== 0) {
+      failures.push(
+        `${targetName} dpr ${String(dpr)}: icon alpha mask moved ${String(drift)} px (rest ${JSON.stringify(maskSummary(rest.mask))}, hover ${JSON.stringify(maskSummary(hover.mask))})`,
+      )
+    }
+
+    if (tintDelta < TINT_DELTA_MIN) {
+      failures.push(
+        `${targetName} dpr ${String(dpr)}: hover tint changed by ${tintDelta.toFixed(2)} luma, expected at least ${String(TINT_DELTA_MIN)}`,
+      )
+    }
+
+    if (dpr === 2) {
+      await captureDpr2({
+        driver,
+        width,
+        height,
+        name: `hover-icon-card-actions-${targetName}-${String(width)}-${PIXEL_PROOF_PHASE}`,
+      })
+      console.log(`# hover-icon-pixels button proof ${hover.file}`)
+    }
+
+    await driver.evaluate(`(() => {
+      const tile = document.querySelector(${JSON.stringify(tileSelector)})
+      for (const animation of tile.getAnimations({ subtree: true })) {
+        animation.cancel()
+      }
+      return true
+    })()`)
+    await movePointer(driver, 1, 1)
+    await waitFrames(driver)
+  }
+
+  await driver.setViewport(width, height, 1)
+}
+
+async function hoverIconPixels(context) {
+  const { driver } = context
+  const image = await context.fixture('savedImage')
+  const failures = []
+
+  await openApp(context)
+  await driver.send('Page.bringToFront')
+  await driver.send('Emulation.setFocusEmulationEnabled', { enabled: true })
+  await gotoTab(driver, 'Image')
+  await resetLocal(driver, [VIEW_KEY])
+  await setView(driver, 'Masonry')
+  await driver.waitFor(
+    `window.__e2e.exists(${JSON.stringify(`#history-item-${image.outputs[0].id} [data-landmark="history-tile"]`)})`,
+    WAIT_MS,
+    'the saved image tile',
+  )
+
+  await measureCardPixels(context, {
+    target: {
+      name: 'image',
+      tileId: image.outputs[0].id,
+      buttonLabel: 'Download',
+    },
+    failures,
+  })
+
+  await resetLocal(driver, [VIEW_KEY]).catch(() => null)
+
+  if (failures.length > 0) {
+    throw new Error(`Hover icon pixels failed:\n${failures.join('\n')}`)
+  }
+}
+
 export const widths = [1440, 2560]
 
 export const globs = [
@@ -355,5 +737,9 @@ export const hoverIconAnchoringCases = [
   {
     name: 'hover-icon-anchoring/buttons',
     run: hoverIconAnchoring,
+  },
+  {
+    name: 'hover-icon-anchoring/pixels',
+    run: hoverIconPixels,
   },
 ]
