@@ -33,6 +33,7 @@ import type {
   VideoProvider,
 } from '../types'
 import { mockDimensions } from './dimensions'
+import { mockFailureMarker, mockFailureMessage } from './failure-fixtures'
 import { readVideoFixture, rememberVideoFixture } from './fixture-content'
 import { listModels } from './models'
 import { mockOpenRouterAccount } from './openrouter-mock-state'
@@ -147,9 +148,18 @@ async function mockSubmit(body: unknown): Promise<MockSubmitResult> {
     await assertMockFetch(link)
   }
 
-  const shouldFail = JSON.stringify(body).includes('[fail]')
+  const bodyText = JSON.stringify(body)
+  const marker = mockFailureMarker(bodyText)
+
+  const shouldFail = bodyText.includes('[fail]') || !isNil(marker)
   const prefix = shouldFail ? 'mockfail' : 'mock'
-  const id = `${prefix}-${randomUUID()}`
+  let suffix = ''
+
+  if (!isNil(marker)) {
+    suffix = `${marker}-`
+  }
+
+  const id = `${prefix}-${suffix}${randomUUID()}`
   const prompt = field(body, 'prompt')
   let promptText = ''
 
@@ -229,7 +239,7 @@ function mockJob(id: string, submittedAt?: string): VideoJobResponse {
   }
 
   if (id.startsWith('mockfail-')) {
-    return { id, status: 'failed', error: 'Mock failure' }
+    return { id, status: 'failed', error: mockFailureMessage(id) }
   }
 
   return { id, status: 'completed', usage: { cost: 0, is_byok: false } }
