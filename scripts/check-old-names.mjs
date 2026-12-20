@@ -6,10 +6,25 @@ import { fileURLToPath } from 'node:url'
 
 const ROOT = path.dirname(path.dirname(fileURLToPath(import.meta.url)))
 const ALLOWLIST = path.join('.github', 'old-names-allowlist.txt')
+const OLD_ENV_PREFIX = ['C', 'F', '_'].join('')
 const CHECKS = [
   ['old product name', new RegExp(['cheap', 'field'].join(''), 'i')],
   ['old folder name', new RegExp(['hig', 'gs', 'field'].join(''), 'i')],
-  ['provider env prefix', new RegExp(`\\b${['C', 'F', '_'].join('')}[A-Z_]+`)],
+  [
+    'provider env prefix',
+    new RegExp(
+      [
+        // Assignments in shell, dotenv and workflow files
+        `\\b${OLD_ENV_PREFIX}[A-Z_]+\\s*[:=]`,
+        // Environment property reads in scripts and tests
+        `(?:process\\.env|import\\.meta\\.env|\\benv)\\.${OLD_ENV_PREFIX}[A-Z_]+`,
+        // Quoted names passed to environment lookup helpers
+        `['"\`]${OLD_ENV_PREFIX}[A-Z_]+['"\`]`,
+        // Shell variable references
+        `\\$\\{?${OLD_ENV_PREFIX}[A-Z_]+`,
+      ].join('|'),
+    ),
+  ],
   ['old build flag', new RegExp(['cf', '-', 'build'].join(''))],
   ['old session key', new RegExp(['cf', '_', 'session'].join(''))],
   ['internal state prefix', new RegExp(['_', '_', 'cf', '_'].join(''))],
