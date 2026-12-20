@@ -3,10 +3,10 @@ import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { setToolActivity, useToolActivityStore } from '@/features/tools/tool-activity-store'
-import { ToolPanelFooter } from '@/features/tools/ToolPanelFooter'
 import { runEntries, runMeta, useToolRunStore } from '@/features/tools/tool-run'
 import { ToolRunContext } from '@/features/tools/tool-run-target'
 import type { ToolRunMeta } from '@/features/tools/tool-run-types'
+import { ToolPanelFooter } from '@/features/tools/ToolPanelFooter'
 
 import { required } from './helpers/required'
 import { makeTool } from './helpers/tools-fixture'
