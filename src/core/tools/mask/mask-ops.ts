@@ -160,9 +160,17 @@ function blurLine(params: BlurLineParams): void {
     let sum = 0
 
     for (let offset = -radius; offset <= radius; offset += 1) {
-      const sample = clamp(index + offset, 0, length - 1)
+      let bounded = index + offset
 
-      sum += source[start + sample * step] ?? 0
+      if (bounded < 0) {
+        bounded = 0
+      }
+
+      if (bounded >= length) {
+        bounded = length - 1
+      }
+
+      sum += source[start + bounded * step] ?? 0
     }
 
     output[start + index * step] = sum / window
