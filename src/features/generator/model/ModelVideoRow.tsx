@@ -14,6 +14,7 @@ import { ModelRowFrame } from './ModelRowFrame'
 import { ModelRowTitle } from './ModelRowTitle'
 import { ModelVideoPrice } from './ModelVideoPrice'
 import { videoBadgeText } from './picker-groups'
+import { ProviderFailingWarning } from './ProviderFailingWarning'
 
 interface ModelVideoRowProps extends ModelRowProps {
   preset: VideoPreset
@@ -63,6 +64,7 @@ export function ModelVideoRow(props: ModelVideoRowProps) {
         <ModelBadge icon={Clock} text={badges.durationText} />
         {preset.audio.supported && <ModelBadge icon={Volume2} label="Audio" />}
       </span>
+      <ProviderFailingWarning modelId={model.id} className="mt-1" />
     </ModelRowFrame>
   )
 }

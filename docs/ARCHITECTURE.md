@@ -536,6 +536,7 @@ Levels are `full`, `light` and `off`. The stored default is `full`. Linux offers
 | `PRICING_FALLBACK_TTL_MS`         | 300000                                               | Fallback price cache lifetime                                                  |
 | `PRICING_VERSION`                 | 1                                                    | Pricing formula version stamped on stored costs                                |
 | `PRICING_LIVE_TTL_MS`             | 3600000                                              | Live price and discount cache lifetime                                         |
+| `PROVIDER_FAILING_WINDOW_MS`      | 3600000                                              | Two provider failures inside this window mark a model as failing               |
 | `PROVIDER_RAW_MAX_CHARS`          | 500                                                  | Raw provider text kept per failure                                             |
 | `REMOTE_FREE_GB`                  | 10                                                   | Cloudflare free R2 storage                                                     |
 | `REMOTE_LINK_TTL_SEC`             | 7200                                                 | Presigned R2 link lifetime and orphan sweep cutoff                             |

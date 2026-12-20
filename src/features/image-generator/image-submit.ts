@@ -29,6 +29,7 @@ import { errorTextOf, plainError } from '@/lib/submit-error'
 import { imageDraftForPreset, imageOptionChangeNotes } from './image-draft'
 import { imageSubmitError } from './image-submit-error'
 import { imageInputFromState } from './image-submit-input'
+import { createImageSubmitTracker } from './image-submit-tracker'
 import { discardMaskFiles } from './mask-doc'
 import { masksForSubmit } from './mask-draft'
 import { watchMaskRun } from './mask-runs'
@@ -213,6 +214,7 @@ function imageRunMessage(count: number): string {
  */
 export async function submitImageDraft(): Promise<FriendlyError | null> {
   const state = useImageGeneratorStore.getState()
+  const tracker = createImageSubmitTracker(state.presetId)
 
   try {
     await masksForSubmit()
@@ -268,8 +270,10 @@ export async function submitImageDraft(): Promise<FriendlyError | null> {
 
     requestNotifications()
 
+    tracker.begin()
     const created = await createImage(submit, newIdempotencyKey())
 
+    tracker.accepted()
     watchMaskRun(created)
     toast.success(imageRunMessage(input.count))
     await Promise.all([refreshImages(), refreshCredits(true)])
@@ -278,6 +282,7 @@ export async function submitImageDraft(): Promise<FriendlyError | null> {
   } catch (error) {
     const entry = imageSubmitError(error)
 
+    tracker.recordFailure(entry)
     toast.error(errorTextOf(entry))
 
     return entry

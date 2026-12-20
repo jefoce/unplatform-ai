@@ -1,13 +1,16 @@
-type ErrorKind =
-  | 'content'
-  | 'copyright'
-  | 'real_person'
-  | 'input'
-  | 'busy'
-  | 'provider'
-  | 'account'
-  | 'app'
-  | 'unknown'
+export const ERROR_KINDS = [
+  'content',
+  'copyright',
+  'real_person',
+  'input',
+  'busy',
+  'provider',
+  'account',
+  'app',
+  'unknown',
+] as const
+
+export type ErrorKind = (typeof ERROR_KINDS)[number]
 
 export interface FriendlyError {
   title: string

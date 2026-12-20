@@ -21,6 +21,7 @@ import {
   summaryText,
   useActiveIdsPersistence,
 } from './job-summary'
+import { recordImageOutcome, recordVideoOutcome } from './record-outcomes'
 import { useCreditsAfterJob } from './use-credits-after-job'
 
 interface JobNotificationParams {
@@ -126,6 +127,8 @@ function notifyVideoChanges(before: Map<string, JobStatus>, records: GenerationR
       continue
     }
 
+    recordVideoOutcome(record)
+
     const body = truncate(canonicalPrompt(record), 80)
     const subject = sourceTitle(recordSource(record))
 
@@ -159,6 +162,8 @@ function notifyImageChanges(before: Map<string, ImageRecordStatus>, records: Ima
     if (isNil(previousStatus) || previousStatus === record.status) {
       continue
     }
+
+    recordImageOutcome(record)
 
     const body = truncate(record.input.prompt, 80)
     const subject = sourceTitle(recordSource(record))

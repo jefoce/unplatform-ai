@@ -20,6 +20,7 @@ import { refreshHistoryFeeds } from '@/lib/history-feed-refresh'
 import { errorTextOf, plainError, submitErrorEntry } from '@/lib/submit-error'
 import { useAsyncAction } from '@/lib/use-async-action'
 
+import { recordModelSubmitFailure, recordModelSubmitSuccess } from '../model/provider-failing-store'
 import { useGeneratorStore } from '../store/store'
 import { inputFromState } from '../store/store-draft'
 import { cancelGeneration } from './cancel-generation'
@@ -55,6 +56,10 @@ function showError(params: ShowErrorParams): void {
 
 interface GenerateOptions {
   canSubmit?: boolean
+}
+
+function recordSubmitError(entry: FriendlyError, modelId: string): void {
+  recordModelSubmitFailure({ modelId, kind: entry.kind, reason: entry.title })
 }
 
 interface RecordErrorParams {
@@ -168,6 +173,10 @@ export function useGenerate(options: GenerateOptions = {}) {
 
       resultId.current = record.id
 
+      if (record.status === 'completed') {
+        recordModelSubmitSuccess(record.input.presetId)
+      }
+
       if (record.status === 'failed') {
         const entry = recordErrorEntry({
           error: record.error,
@@ -175,6 +184,7 @@ export function useGenerate(options: GenerateOptions = {}) {
           provider: record.provider,
         })
 
+        recordSubmitError(entry, record.input.presetId)
         setStoredError({ draftKey: currentDraftKey(), error: entry })
         showError({ error: entry, presetTitle: record.preset.title })
       } else {
@@ -191,6 +201,8 @@ export function useGenerate(options: GenerateOptions = {}) {
         provider: primaryBinding(preset).provider,
         fallback: 'Request failed',
       })
+
+      recordSubmitError(entry, preset.id)
 
       resultId.current = null
       setStoredError({ draftKey: currentDraftKey(), error: entry })

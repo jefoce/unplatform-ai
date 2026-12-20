@@ -338,6 +338,11 @@ export const CREDITS_SETTLE_WINDOW_MS = 120_000
 
 /** Focus or tab-visible refresh only when the last credits fetch is older than this. */
 export const CREDITS_FOCUS_STALE_MS = 30_000
+
+/**
+ * Two provider failures inside this window mark a model as failing.
+ */
+export const PROVIDER_FAILING_WINDOW_MS = 60 * 60_000
 export const UPDATE_CHECK_DELAY_MS = 15000
 export const UPDATE_CHECK_INTERVAL_MS = 43200000
 

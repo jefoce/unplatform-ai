@@ -12,6 +12,7 @@ import { Tooltip } from '@/ui/Tooltip'
 import { iconFor } from './icon-for'
 import { PanelToolCardError } from './PanelToolCardError'
 import type { PickerKind, PickerRow } from './picker-groups'
+import { ProviderFailingWarning } from './ProviderFailingWarning'
 
 const PANEL_TRIGGER_CLASSES =
   'flex w-full items-center justify-between rounded-control glass-control px-4 py-3 text-left hover:bg-hover-strong'
@@ -131,6 +132,7 @@ export function ModelPickerTrigger(props: ModelPickerTriggerProps) {
         >
           {icon}
           <span className="whitespace-nowrap">{title}</span>
+          <ProviderFailingWarning modelId={model.id} />
           <DiscountChip label={label} />
           {isWarning(model) && warning}
           <ChevronRight size={12} className="shrink-0 text-fg-2" aria-hidden />
@@ -160,10 +162,11 @@ export function ModelPickerTrigger(props: ModelPickerTriggerProps) {
               {kindLabel}
               <DiscountChip label={label} />
             </span>
-            <span className="flex items-center gap-1.5 text-sm font-medium">
+            <span className="flex flex-wrap items-center gap-1.5 text-sm font-medium">
               {iconFor(model, 14)}
               {title}
               {isWarning(model) && warning}
+              <ProviderFailingWarning modelId={model.id} />
             </span>
           </span>
           <ChevronRight size={16} className="text-fg-2" aria-hidden />

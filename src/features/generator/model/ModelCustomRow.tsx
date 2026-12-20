@@ -16,6 +16,7 @@ import { ModelReasonLine } from './ModelReasonLine'
 import { ModelRowFrame } from './ModelRowFrame'
 import { ModelRowTitle } from './ModelRowTitle'
 import type { PickerRow } from './picker-groups'
+import { ProviderFailingWarning } from './ProviderFailingWarning'
 
 const ENDPOINT_BADGE_CLASSES = 'font-mono font-medium text-fg'
 const ENDPOINT_BADGE_STYLE = { fontSize: '11px', lineHeight: '14px' }
@@ -136,6 +137,7 @@ export function ModelCustomRow(props: ModelCustomRowProps) {
           {model.hasAudio && <ModelBadge icon={Volume2} label="Audio" />}
         </span>
       )}
+      <ProviderFailingWarning modelId={model.id} className="mt-1" />
     </ModelRowFrame>
   )
 }

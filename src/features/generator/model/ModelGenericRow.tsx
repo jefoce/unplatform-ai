@@ -14,6 +14,7 @@ import { ModelDescription } from './ModelDescription'
 import { ModelImagePrice } from './ModelImagePrice'
 import { ModelRowFrame } from './ModelRowFrame'
 import { ModelRowTitle } from './ModelRowTitle'
+import { ProviderFailingWarning } from './ProviderFailingWarning'
 
 /**
  * Blocked rows show the catalog reason, healthy rows show the description.
@@ -79,6 +80,7 @@ export function ModelGenericRow(props: ModelRowProps) {
           <ModelBadge icon={Brush} text="Masks" />
         </span>
       )}
+      <ProviderFailingWarning modelId={model.id} className="mt-1" />
     </ModelRowFrame>
   )
 }
