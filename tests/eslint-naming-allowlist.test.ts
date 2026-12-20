@@ -7,10 +7,7 @@ import { file } from './helpers/docs-tables'
 
 const BASELINE: Record<string, string[]> = {
   pascalcaseComponent: ['src/features/generator/generate/ToolBarOptionChips.tsx'],
-  useFileHook: [
-    'src/features/history/actions/use-card-actions.tsx',
-    'src/features/shared/use-mask-request.ts',
-  ],
+  useFileHook: ['src/features/history/actions/use-card-actions.tsx'],
 }
 
 describe('naming allowlist', () => {

@@ -4,7 +4,7 @@ import { useEffect } from 'react'
 import { isNil } from 'lodash-es'
 
 import { openUseMask } from '@/features/image-generator/open-use-mask'
-import { clearUseMaskRequest, useUseMaskRequestStore } from '@/features/shared/use-mask-request'
+import { clearUseMaskRequest, useUseMaskRequestStore } from '@/features/shared/mask-request-store'
 
 /**
  * Applies the Use mask pick once the studio shell is mounted.

@@ -10,10 +10,6 @@ export const NAMING_ALLOWLIST = {
       file: 'src/features/history/actions/use-card-actions.tsx',
       reason: 'Legacy hook returns a JSX confirm dialog with its state.',
     },
-    {
-      file: 'src/features/shared/use-mask-request.ts',
-      reason: 'Legacy request store module exports a store and helpers, no hook function.',
-    },
   ],
 }
 
