@@ -5,12 +5,12 @@ import { isNil } from 'lodash-es'
 import { thumbUrl } from '@/lib/api/media-urls'
 import { MediaStage, type StageBackdrop } from '@/ui/MediaStage'
 
-import { EditStage } from './edit-stage'
+import { EditStage } from './EditStage'
 import { findAreaAt } from './mask-area-hit'
-import { MaskCanvas } from './mask-canvas'
-import { MaskEditorOverlays } from './mask-editor-overlays'
 import type { MaskEditorState } from './mask-editor-state'
 import { CLEAN_UP_TINT, TINT } from './mask-raster'
+import { MaskCanvas } from './MaskCanvas'
+import { MaskEditorOverlays } from './MaskEditorOverlays'
 import type { MaskDropRefParams } from './use-stage-drop'
 
 interface MaskEditStageProps {

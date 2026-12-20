@@ -9,8 +9,8 @@ import {
   useMaskEditorRequestStore,
 } from '@/features/shared/mask-editor-request'
 
-import { MaskEditorSession } from './mask-editor-session'
 import { openUploadMaskEditor, useMaskEditorStore } from './mask-editor-store'
+import { MaskEditorSession } from './MaskEditorSession'
 
 /**
  * Full mask editor opened from a record or an alpha version.

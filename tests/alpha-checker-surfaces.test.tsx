@@ -10,7 +10,7 @@ import { useMediaPickerStore } from '@/features/media-picker/picker/store'
 import { ReferenceVersionRow } from '@/features/media-picker/references/ReferenceVersionRow'
 import { MediaTilePreview } from '@/features/media-picker/tiles/MediaTilePreview'
 import { MattingPreview } from '@/features/preview/MattingPreview'
-import { MaskStageContent } from '@/features/tools/mask/mask-stage-content'
+import { MaskStageContent } from '@/features/tools/mask/MaskStageContent'
 
 const versionMock = vi.hoisted(() => {
   return { stack: null as EditStack | null }

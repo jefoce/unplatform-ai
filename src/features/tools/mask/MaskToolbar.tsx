@@ -6,12 +6,12 @@ import { cn } from '@/lib/cn'
 import { Button } from '@/ui/Button'
 import { Tooltip } from '@/ui/Tooltip'
 
-import { MaskBrushControls } from './mask-brush-controls'
 import { MASK_CONTROL_CLASSES, MASK_GROUP_CLASSES } from './mask-control'
 import type { MaskEditorState } from './mask-editor-state'
-import { MaskHistoryButtons } from './mask-history-buttons'
-import { MaskRefinePopover } from './mask-refine-popover'
-import { MaskToolButtons } from './mask-tool-buttons'
+import { MaskBrushControls } from './MaskBrushControls'
+import { MaskHistoryButtons } from './MaskHistoryButtons'
+import { MaskRefinePopover } from './MaskRefinePopover'
+import { MaskToolButtons } from './MaskToolButtons'
 
 interface MaskToolbarProps {
   editor: MaskEditorState

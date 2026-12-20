@@ -14,8 +14,8 @@ import { toastError } from '@/lib/notify'
 import { usePointerDropTarget } from '@/ui/use-pointer-drag'
 
 import type { MaskAreaItem } from './mask-area-model'
-import { MaskLayerReference } from './mask-layer-reference'
-import { MaskLayerSwatch } from './mask-layer-swatch'
+import { MaskLayerReference } from './MaskLayerReference'
+import { MaskLayerSwatch } from './MaskLayerSwatch'
 
 interface MaskLayerRowProps {
   area: MaskAreaItem

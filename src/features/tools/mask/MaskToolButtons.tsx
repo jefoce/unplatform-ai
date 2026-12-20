@@ -7,7 +7,7 @@ import { Tooltip } from '@/ui/Tooltip'
 
 import type { MaskEditorState } from './mask-editor-state'
 import type { MaskEditTool } from './mask-editor-types'
-import { MaskSegmentButton } from './mask-segment-button'
+import { MaskSegmentButton } from './MaskSegmentButton'
 
 interface MaskToolButtonsProps {
   editor: MaskEditorState

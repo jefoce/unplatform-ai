@@ -4,7 +4,7 @@ import { cleanup, fireEvent, render } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import type { ToolBox } from '@/core/tools/tool-inputs'
-import { MaskCanvas } from '@/features/tools/mask/mask-canvas'
+import { MaskCanvas } from '@/features/tools/mask/MaskCanvas'
 
 vi.mock('@/features/tools/mask/use-mask-renderer', () => {
   return {

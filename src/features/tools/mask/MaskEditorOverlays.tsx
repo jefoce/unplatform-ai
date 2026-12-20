@@ -1,8 +1,8 @@
 import { isNil } from 'lodash-es'
 
-import { MaskAreaLayer } from './mask-area-layer'
 import type { MaskEditorState } from './mask-editor-state'
-import { MaskMagicOutline } from './mask-magic-outline'
+import { MaskAreaLayer } from './MaskAreaLayer'
+import { MaskMagicOutline } from './MaskMagicOutline'
 
 interface MaskEditorOverlaysProps {
   editor: MaskEditorState

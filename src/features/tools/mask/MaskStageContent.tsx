@@ -6,9 +6,9 @@ import type { ReactNode } from 'react'
 import { AlphaChecker } from '@/ui/AlphaChecker'
 import { RetryImage } from '@/ui/RetryImage'
 
-import { MaskBrushPreview } from './mask-brush-preview'
-import { MaskDropGhost } from './mask-drop-ghost'
 import type { StageBox } from './mask-stage-box'
+import { MaskBrushPreview } from './MaskBrushPreview'
+import { MaskDropGhost } from './MaskDropGhost'
 import type { GhostRect } from './use-stage-drop'
 
 interface MaskStageContentProps {

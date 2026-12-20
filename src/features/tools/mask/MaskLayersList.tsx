@@ -8,7 +8,7 @@ import { type MaskRefItem, useMaskRefsStore } from '@/features/shared/mask-refs-
 import { Button } from '@/ui/Button'
 
 import type { MaskAreaItem } from './mask-area-model'
-import { MaskLayerRow } from './mask-layer-row'
+import { MaskLayerRow } from './MaskLayerRow'
 
 interface MaskLayersListProps {
   areas: MaskAreaItem[]

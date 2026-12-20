@@ -2,10 +2,10 @@
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
-import { MaskAreaBrush } from '@/features/tools/mask/mask-area-brush'
-import { MaskAreaControls } from '@/features/tools/mask/mask-area-controls'
 import type { MaskAreaActions, MaskAreaItem } from '@/features/tools/mask/mask-area-model'
-import { MaskAreaRectView } from '@/features/tools/mask/mask-area-rect'
+import { MaskAreaBrush } from '@/features/tools/mask/MaskAreaBrush'
+import { MaskAreaControls } from '@/features/tools/mask/MaskAreaControls'
+import { MaskAreaRectView } from '@/features/tools/mask/MaskAreaRectView'
 
 afterEach(() => {
   cleanup()

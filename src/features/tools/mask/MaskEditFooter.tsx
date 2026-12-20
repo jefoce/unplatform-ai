@@ -1,7 +1,7 @@
 'use client'
 
-import { MaskEditActions } from './mask-edit-actions'
 import type { MaskEditorState } from './mask-editor-state'
+import { MaskEditActions } from './MaskEditActions'
 
 interface MaskEditFooterProps {
   editor: MaskEditorState

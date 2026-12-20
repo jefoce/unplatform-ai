@@ -5,8 +5,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { EditStack, EditVersion } from '@/core/schemas/edit-stack'
 import { type MaskRefItem, useMaskRefsStore } from '@/features/shared/mask-refs-store'
 import type { MaskAreaItem } from '@/features/tools/mask/mask-area-model'
-import { MaskLayerRow } from '@/features/tools/mask/mask-layer-row'
-import { MaskLayersList } from '@/features/tools/mask/mask-layers-list'
+import { MaskLayerRow } from '@/features/tools/mask/MaskLayerRow'
+import { MaskLayersList } from '@/features/tools/mask/MaskLayersList'
 
 import { upload } from './helpers/validation-fixtures'
 

@@ -7,12 +7,12 @@ import type { MaskAreaRect } from '@/core/mask/areas'
 import { cn } from '@/lib/cn'
 import { Popover, PopoverAnchor, PopoverContent } from '@/ui/Popover'
 
-import { MaskAreaControls } from './mask-area-controls'
-import { MaskAreaHandles } from './mask-area-handles'
 import type { MaskAreaActions, MaskAreaItem, MaskAreaSize } from './mask-area-model'
 import { dragPillBounds, MASK_AREA_PILL_CLASSES, rectMaskAreaPillStyle } from './mask-area-pill'
-import { MaskAreaPopover } from './mask-area-popover'
-import { RectRefThumb } from './mask-area-rect-thumb'
+import { MaskAreaControls } from './MaskAreaControls'
+import { MaskAreaHandles } from './MaskAreaHandles'
+import { MaskAreaPopover } from './MaskAreaPopover'
+import { RectRefThumb } from './RectRefThumb'
 import { useAreaRectDrag } from './use-area-rect-drag'
 
 interface RectViewProps {

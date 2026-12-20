@@ -6,7 +6,6 @@ import { isNil } from 'lodash-es'
 import type { MaskAreaRect, MaskAreaShape } from '@/core/mask/areas'
 import { useMaskRefsStore } from '@/features/shared/mask-refs-store'
 
-import { MaskAreaBrush } from './mask-area-brush'
 import { maskBoundsOf, type MaskPoint } from './mask-area-geometry'
 import {
   type MaskAreaActions,
@@ -15,8 +14,9 @@ import {
   type MaskAreaVersion,
   maskOfArea,
 } from './mask-area-model'
-import { MaskAreaRectView } from './mask-area-rect'
-import { MaskDragOutline } from './mask-drag-outline'
+import { MaskAreaBrush } from './MaskAreaBrush'
+import { MaskAreaRectView } from './MaskAreaRectView'
+import { MaskDragOutline } from './MaskDragOutline'
 
 interface MaskAreaLayerProps {
   areas: MaskAreaItem[]

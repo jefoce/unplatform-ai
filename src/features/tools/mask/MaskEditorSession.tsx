@@ -5,8 +5,8 @@ import { isNil } from 'lodash-es'
 import { CleanUpBody } from '@/features/tools/clean-up/clean-up-body'
 import { Modal } from '@/ui/Modal'
 
-import { MaskEditBody } from './mask-edit-body'
 import type { MaskEditorRequest } from './mask-editor-store'
+import { MaskEditBody } from './MaskEditBody'
 import { useMaskEditor } from './use-mask-editor'
 
 const MODAL_CLASSES =

@@ -2,9 +2,9 @@
 
 import { Spinner } from '@/ui/Spinner'
 
-import { MaskActionBar } from '../mask/mask-action-bar'
-import { MaskEditStage } from '../mask/mask-edit-stage'
 import type { MaskEditorState } from '../mask/mask-editor-state'
+import { MaskActionBar } from '../mask/MaskActionBar'
+import { MaskEditStage } from '../mask/MaskEditStage'
 import type { CleanUpPreviewState } from './use-clean-up-preview'
 
 interface CleanUpStageProps {

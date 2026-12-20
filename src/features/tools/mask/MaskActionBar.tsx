@@ -1,7 +1,7 @@
 'use client'
 
 import type { MaskEditorState } from './mask-editor-state'
-import { MaskToolbar } from './mask-toolbar'
+import { MaskToolbar } from './MaskToolbar'
 
 interface MaskActionBarProps {
   editor: MaskEditorState

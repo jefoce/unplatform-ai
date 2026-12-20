@@ -2,9 +2,9 @@
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { MaskEditMode } from '@/features/tools/mask/edit-mode'
 import { useMaskEditorStore } from '@/features/tools/mask/mask-editor-store'
 import type * as MaskRasterModule from '@/features/tools/mask/mask-raster'
+import { MaskEditMode } from '@/features/tools/mask/MaskEditMode'
 
 const mocks = vi.hoisted(() => {
   return {

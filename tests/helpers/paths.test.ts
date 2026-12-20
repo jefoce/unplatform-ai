@@ -8,8 +8,8 @@ describe('toPosixRelative', () => {
   })
 
   it('leaves forward slashes alone', () => {
-    expect(toPosixRelative('features/tools/mask/mask-magic-outline.tsx')).toBe(
-      'features/tools/mask/mask-magic-outline.tsx',
+    expect(toPosixRelative('features/tools/mask/MaskMagicOutline.tsx')).toBe(
+      'features/tools/mask/MaskMagicOutline.tsx',
     )
   })
 

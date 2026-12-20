@@ -10,8 +10,8 @@ import { CustomEndpointSchema } from '@/core/schemas/custom-endpoint'
 import { PanelPrompt } from '@/features/generator/panel/PanelPrompt'
 import { NO_PROMPT_PLACEHOLDER, PromptField } from '@/features/generator/prompt/PromptField'
 import { useGeneratorStore } from '@/features/generator/store/store'
-import { MaskAreaControls } from '@/features/tools/mask/mask-area-controls'
 import type { MaskAreaItem } from '@/features/tools/mask/mask-area-model'
+import { MaskAreaControls } from '@/features/tools/mask/MaskAreaControls'
 
 import videoFixture from './fixtures/custom/comfy-videos-models.json'
 

@@ -4,7 +4,7 @@ import { isNil } from 'lodash-es'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import type { UploadItem } from '@/core/schemas/upload-item'
-import { EditStage } from '@/features/tools/mask/edit-stage'
+import { EditStage } from '@/features/tools/mask/EditStage'
 import { getPlatform } from '@/lib/platform'
 
 import { emitFileDrop, mockPlatform } from './helpers/platform-mock'

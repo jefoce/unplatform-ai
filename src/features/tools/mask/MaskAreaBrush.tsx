@@ -7,11 +7,11 @@ import type { MaskAreaRect } from '@/core/mask/areas'
 import { cn } from '@/lib/cn'
 import { Popover, PopoverAnchor, PopoverContent } from '@/ui/Popover'
 
-import { MaskAreaControls } from './mask-area-controls'
 import { type MaskPoint } from './mask-area-geometry'
 import type { MaskAreaActions, MaskAreaItem, MaskAreaSize } from './mask-area-model'
 import { MASK_AREA_PILL_CLASSES, maskAreaPillStyle } from './mask-area-pill'
-import { MaskAreaPopover } from './mask-area-popover'
+import { MaskAreaControls } from './MaskAreaControls'
+import { MaskAreaPopover } from './MaskAreaPopover'
 import { useAreaBrushDrag } from './use-area-brush-drag'
 
 interface BrushViewProps {

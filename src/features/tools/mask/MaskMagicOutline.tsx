@@ -6,7 +6,7 @@ import { isEmpty } from 'lodash-es'
 import { cn } from '@/lib/cn'
 
 import { contourPath, maskContours } from './mask-contour'
-import { MaskMagicDefs } from './mask-magic-defs'
+import { MaskMagicDefs } from './MaskMagicDefs'
 
 const DRAW_MS = 700
 const HOLD_MS = 150

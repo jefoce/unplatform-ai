@@ -2,7 +2,7 @@
 import { act, cleanup, render } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { MaskMagicOutline } from '@/features/tools/mask/mask-magic-outline'
+import { MaskMagicOutline } from '@/features/tools/mask/MaskMagicOutline'
 
 function blockMask(): Uint8Array {
   const mask = new Uint8Array(16 * 16)

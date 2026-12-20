@@ -21,8 +21,8 @@ import { useMaskRegionsStore } from '@/features/shared/mask-regions-store'
 import { resetReuseSwaps } from '@/features/shared/reuse-swap'
 import { useToolModeStore } from '@/features/shared/tool-mode-store'
 import { setWorkspaceTab } from '@/features/shared/use-workspace-tab'
-import { MaskEditMode } from '@/features/tools/mask/edit-mode'
 import { useMaskEditorStore } from '@/features/tools/mask/mask-editor-store'
+import { MaskEditMode } from '@/features/tools/mask/MaskEditMode'
 import { closeViewers } from '@/features/viewers/close-viewers'
 import type { ImageGridItem } from '@/lib/feed/output-items'
 
@@ -68,7 +68,7 @@ vi.mock('@/features/tools/mask/mask-raster', () => {
   }
 })
 
-vi.mock('@/features/tools/mask/mask-canvas', () => {
+vi.mock('@/features/tools/mask/MaskCanvas', () => {
   return {
     MaskCanvas: () => {
       return <div data-testid="mask-canvas" />
