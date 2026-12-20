@@ -5,6 +5,13 @@ import { describe, expect, it } from 'vitest'
 import { isNamingAllowed, NAMING_ALLOWLIST } from '../eslint-rules/naming-allowlist.mjs'
 import { file } from './helpers/docs-tables'
 
+interface AllowlistEntry {
+  file: string
+  reason: string
+}
+
+const ALLOWLIST: Record<string, AllowlistEntry[]> = NAMING_ALLOWLIST
+
 const BASELINE: Record<string, string[]> = {
   pascalcaseComponent: [],
   useFileHook: [],
@@ -12,7 +19,7 @@ const BASELINE: Record<string, string[]> = {
 
 describe('naming allowlist', () => {
   it('only shrinks from the baseline', () => {
-    for (const [rule, entries] of Object.entries(NAMING_ALLOWLIST)) {
+    for (const [rule, entries] of Object.entries(ALLOWLIST)) {
       expect(Object.hasOwn(BASELINE, rule), rule).toBe(true)
 
       for (const entry of entries) {
@@ -22,7 +29,7 @@ describe('naming allowlist', () => {
   })
 
   it('only names existing files', () => {
-    for (const entries of Object.values(NAMING_ALLOWLIST)) {
+    for (const entries of Object.values(ALLOWLIST)) {
       for (const entry of entries) {
         expect(fs.existsSync(file(entry.file)), entry.file).toBe(true)
       }
