@@ -5,7 +5,7 @@ import { SWRConfig } from 'swr'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import type { StorageScan } from '@/core/models/model-types'
-import { StorageSection } from '@/features/settings/storage-section'
+import { StorageSection } from '@/features/settings/StorageSection'
 import type * as ModelsApi from '@/lib/api/models'
 import type * as RemoteApi from '@/lib/api/remote'
 

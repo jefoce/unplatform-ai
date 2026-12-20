@@ -16,7 +16,7 @@ import { EngineSection } from './EngineSection'
 import { KeyLimitHint } from './KeyLimitHint'
 import { SecretSection } from './SecretSection'
 import type { SettingsSection } from './settings-store'
-import { StorageSection } from './storage-section'
+import { StorageSection } from './StorageSection'
 import type { SettingsDraft } from './use-settings-draft'
 
 const STORAGE_DESCRIPTION = 'optional: needed for video/audio refs on some models'

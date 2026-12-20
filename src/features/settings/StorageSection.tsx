@@ -13,7 +13,7 @@ import { listStorage } from '@/lib/api/models'
 import { useRemoteStatusData } from '@/lib/api/remote'
 import { STORAGE_KEY } from '@/lib/api/swr-keys'
 
-import { StorageSummary } from './storage-summary'
+import { StorageSummary } from './StorageSummary'
 
 const STORAGE_POLL_MS = 2000
 
