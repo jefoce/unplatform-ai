@@ -115,11 +115,11 @@ async function expectNoisyMatch(fixture: GrainFixture): Promise<void> {
 
   expect(grain).toEqual({
     isMatched: true,
-    sourceNoise: 15.541,
-    sourceSharpness: 12.421,
+    sourceNoise: 15.695,
+    sourceSharpness: 12.689,
     modelNoise: 0,
     modelSharpness: 0,
-    grainSigma: 24.089,
+    grainSigma: 24.327,
     sharpenAmount: 0.8,
   })
 

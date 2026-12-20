@@ -71,8 +71,8 @@ export const DROPPED_FRAME_MS = 33
 export const DROPPED_FRAME_RATIO = 0.05
 
 /**
- * 2K Natural mask composite median: measured 1266.3 ms (runs 1211.5, 1272.3,
- * 1266.3) on the 2048 px fixture after optimization, down from 3474 ms
- * before; the 2000 ms target leaves 734 ms margin.
+ * 2K Natural mask composite median: measured 1184.1 ms (runs 1163.5, 1191.5,
+ * 1184.1) on the 2048 px fixture after optimization, down from 3474 ms
+ * before; the 2000 ms target leaves 816 ms margin.
  */
 export const MASK_NATURAL_MEDIAN_MS = 2000
