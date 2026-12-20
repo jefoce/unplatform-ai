@@ -13,7 +13,7 @@ import type { UpscaleScale } from '@/core/tools/tiling/tile-plan'
 import type { ToolAvailabilityEntry, ToolRole } from '@/core/tools/tool-types'
 import { toolResultSizeFor, type UpscaleResultSize } from '@/core/tools/upscale/result-size'
 import { stageVersionIdOf } from '@/features/shared/history-version-store'
-import { type HistoryItem, isVideoItem } from '@/lib/feed/output-items'
+import { type HistoryItem, isVideoItem, recordCoverVersion } from '@/lib/feed/output-items'
 
 import { type UpscaleRunRequest, upscaleSourceSize, upscaleVersionFor } from '../upscale-action'
 import { choiceValuesOf, upscaleScaleOfChoice } from './tool-options'
@@ -268,6 +268,16 @@ interface SourceSizeParams {
   versions: readonly EditVersion[] | null
 }
 
+function savedSourceSize(item: HistoryItem): PixelSize | null {
+  const fallback = upscaleSourceSize(item)
+
+  if (isNil(fallback)) {
+    return null
+  }
+
+  return { width: fallback.width, height: fallback.height }
+}
+
 /**
  * Size of the version the run starts from.
  * A targeted version that is not loaded stays null, never the saved output.
@@ -282,13 +292,7 @@ export function sourceSizeFor(params: SourceSizeParams): PixelSize | null {
   }
 
   if (isNil(id)) {
-    const fallback = upscaleSourceSize(item)
-
-    if (isNil(fallback)) {
-      return null
-    }
-
-    return { width: fallback.width, height: fallback.height }
+    return savedSourceSize(item)
   }
 
   const version = versions?.find((entry) => {
@@ -299,6 +303,12 @@ export function sourceSizeFor(params: SourceSizeParams): PixelSize | null {
 
   if (!isNil(version) && version.width > 0 && version.height > 0) {
     return { width: version.width, height: version.height }
+  }
+
+  // A pending run id has no completed version yet. With no edit stack the run
+  // starts from the saved output, so keep showing its size.
+  if (isNil(recordCoverVersion(item))) {
+    return savedSourceSize(item)
   }
 
   return null
