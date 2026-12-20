@@ -9,9 +9,9 @@ import { formatBytes } from '@/lib/format'
 import { Button } from '@/ui/Button'
 import { Modal } from '@/ui/Modal'
 
-import { DownloadProgress } from './download-progress'
-import { ModelLicenseLink } from './model-license'
-import { ModelLicenseNotice } from './model-license-notice'
+import { DownloadProgress } from './DownloadProgress'
+import { ModelLicenseLink } from './ModelLicenseLink'
+import { ModelLicenseNotice } from './ModelLicenseNotice'
 import { useModelReady } from './use-model-ready'
 
 const SAVED_NOTE = 'Saved to ~/.unplatform-ai/models. You can delete it in Settings > Storage.'

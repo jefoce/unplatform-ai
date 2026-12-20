@@ -3,8 +3,8 @@
 import { isNil } from 'lodash-es'
 
 import { type ModelInstallView, modelTierLabel } from '@/core/models/model-types'
-import { ModelLicenseLink } from '@/features/models/model-license'
-import { ModelLicenseNotice } from '@/features/models/model-license-notice'
+import { ModelLicenseLink } from '@/features/models/ModelLicenseLink'
+import { ModelLicenseNotice } from '@/features/models/ModelLicenseNotice'
 import { formatBytes } from '@/lib/format'
 
 interface DownloadModelConfirmRowProps {

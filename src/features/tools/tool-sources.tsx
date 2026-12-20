@@ -8,7 +8,7 @@ import { modelTierLabel } from '@/core/models/model-types'
 import { RESTORE_KIND_SPEC } from '@/core/tools/tool-option-choice-specs'
 import { toolEngineKey } from '@/core/tools/tool-option-specs'
 import type { ToolAvailabilityEntry } from '@/core/tools/tool-types'
-import { ModelStateLabel } from '@/features/models/model-state-label'
+import { ModelStateLabel } from '@/features/models/ModelStateLabel'
 import { formatBytes } from '@/lib/format'
 
 // Fast, then Quality, then Anime, so a Quality upscaler sits above Anime.

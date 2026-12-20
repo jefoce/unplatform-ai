@@ -3,7 +3,7 @@ import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/re
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import type { ModelInstallView } from '@/core/models/model-types'
-import { ModelRow } from '@/features/models/model-row'
+import { ModelRow } from '@/features/models/ModelRow'
 import type { EndpointRowDraft } from '@/features/settings/endpoint-draft'
 import { EndpointRow } from '@/features/settings/EndpointRow'
 import { AppSection } from '@/features/updates/AppSection'

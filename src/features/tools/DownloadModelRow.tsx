@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'react'
 import { isNil } from 'lodash-es'
 
 import type { ModelInstallView } from '@/core/models/model-types'
-import { modelDownloadError } from '@/features/models/download-progress'
+import { modelDownloadError } from '@/features/models/DownloadProgress'
 import { ErrorIndicator } from '@/features/shared/ErrorIndicator'
 import { formatBytes } from '@/lib/format'
 import { Button } from '@/ui/Button'

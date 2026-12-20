@@ -5,7 +5,7 @@ import { SWRConfig } from 'swr'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import type { ModelInstallView, StorageScan } from '@/core/models/model-types'
-import { DownloadDialog } from '@/features/models/download-dialog'
+import { DownloadDialog } from '@/features/models/DownloadDialog'
 import { StorageSection } from '@/features/settings/storage-section'
 import type * as ModelsApi from '@/lib/api/models'
 import type * as RemoteApi from '@/lib/api/remote'

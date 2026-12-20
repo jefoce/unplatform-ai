@@ -2,7 +2,7 @@
 
 import type { ModelLicenseNotice as ModelLicenseNoticeData } from '@/core/models/model-constants'
 
-import { ModelLicenseLink } from './model-license'
+import { ModelLicenseLink } from './ModelLicenseLink'
 
 interface ModelLicenseNoticeProps {
   notice: ModelLicenseNoticeData

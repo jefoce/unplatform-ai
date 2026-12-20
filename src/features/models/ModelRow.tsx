@@ -6,8 +6,8 @@ import { useAsyncAction } from '@/lib/use-async-action'
 import { Button } from '@/ui/Button'
 import { confirmAction } from '@/ui/confirm'
 
-import { ModelLicenseLink } from './model-license'
-import { ModelStateLabel } from './model-state-label'
+import { ModelLicenseLink } from './ModelLicenseLink'
+import { ModelStateLabel } from './ModelStateLabel'
 
 interface ModelRowProps {
   model: ModelInstallView
