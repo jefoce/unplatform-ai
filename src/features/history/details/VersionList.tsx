@@ -271,11 +271,9 @@ export function VersionList(props: VersionListProps) {
         currentIds={currentIds}
         recordKind={recordKind}
         isCompact={isCompact}
-        onOpen={actions.handleOpen}
+        actions={actions}
         onPreview={handlePreview}
         onCopy={handleCopyVersion}
-        onSetCover={actions.handleSetCover}
-        onDelete={actions.handleDelete}
         onCancelRun={handleCancelRun}
       />
     </div>

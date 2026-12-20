@@ -19,7 +19,7 @@ interface EditStripActionsParams {
   mutate: () => Promise<unknown>
 }
 
-interface EditStripActions {
+export interface EditStripActions {
   handleOpen: (versionId: string) => void
   handleSetCover: (version: EditVersion) => Promise<void>
   handleDelete: (version: EditVersion) => void

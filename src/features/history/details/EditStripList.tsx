@@ -13,6 +13,7 @@ import { cn } from '@/lib/cn'
 
 import { EditStripRow } from './EditStripRow'
 import { EditStripRunRow } from './EditStripRunRow'
+import type { EditStripActions } from './use-edit-strip-actions'
 import { VERSION_STRIP_MIN_HEIGHT } from './version-strip'
 
 const MASK_RUN_HANDLERS = {
@@ -49,11 +50,9 @@ interface EditStripListProps {
   currentIds: CurrentIds
   recordKind: RecordKind
   isCompact: boolean
-  onOpen: (versionId: string) => void
+  actions: EditStripActions
   onPreview: (version: EditVersion | null) => void
   onCopy: (version: EditVersion) => void
-  onSetCover: (version: EditVersion) => void
-  onDelete: (version: EditVersion) => void
   onCancelRun: (id: string) => void
 }
 
@@ -62,7 +61,7 @@ interface EditStripListProps {
  * The list fills the leftover panel height and scrolls when the rows overflow it.
  */
 export function EditStripList(props: EditStripListProps) {
-  const { rows, runs, coverId, isCompact } = props
+  const { rows, runs, coverId, isCompact, actions } = props
   const listRef = useRef<HTMLUListElement>(null)
   const [hasOverflow, setHasOverflow] = useState(false)
 
@@ -114,11 +113,11 @@ export function EditStripList(props: EditStripListProps) {
               isCurrent={row.version.id === props.currentIds.currentVersionId}
               recordKind={props.recordKind}
               isCompact={isCompact}
-              onOpen={props.onOpen}
+              onOpen={actions.handleOpen}
               onPreview={props.onPreview}
               onCopy={props.onCopy}
-              onSetCover={props.onSetCover}
-              onDelete={props.onDelete}
+              onSetCover={actions.handleSetCover}
+              onDelete={actions.handleDelete}
             />
           )
         })}
@@ -133,7 +132,7 @@ export function EditStripList(props: EditStripListProps) {
               run={run}
               fromNumber={props.fromNumber}
               isCurrent={run.id === props.currentIds.currentRunId}
-              onOpen={props.onOpen}
+              onOpen={actions.handleOpen}
               onCancel={props.onCancelRun}
               {...maskHandlers}
             />
