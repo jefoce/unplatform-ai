@@ -13,7 +13,7 @@ import { HistoryRow } from '@/features/history/list/HistoryRow'
 import { syncLiveProgress } from '@/features/history/list/live-progress-store'
 import { useSelectionStore } from '@/features/history/selection/selection-store'
 import { SelectionBar } from '@/features/history/selection/SelectionBar'
-import type { StatusView } from '@/features/history/status/status-view'
+import { type StatusView, videoStatusView } from '@/features/history/status/status-view'
 import { StatusOverlay } from '@/features/history/status/StatusOverlay'
 import { toolPlaceholderItems } from '@/features/tools/tool-placeholder'
 import { runEntries, runMeta } from '@/features/tools/tool-run'
@@ -304,6 +304,35 @@ describe('failed details panel', () => {
     expect(raw.className).toContain('font-mono')
     expect(raw.className).toContain('text-xs')
     expect(screen.getByRole('button', { name: 'Copy' })).not.toBeNull()
+  })
+
+  it('shows the Gemini storage-off title and keeps the raw text under Details', async () => {
+    const raw =
+      'Storage is off for this project. Visit www.aistudio.google.com/logs to update storage settings or contact your project admin'
+
+    const hint =
+      "If you use your own Google key in OpenRouter, turn storage on at aistudio.google.com/logs. Otherwise this is on the provider's side: try again later or pick another model."
+
+    const base = record('gemini-off', { status: 'failed', error: raw, output: undefined })
+
+    const gemini = {
+      ...base,
+      input: { ...base.input, presetId: 'gemini-omni-1.2-flash' },
+      preset: { id: 'gemini-omni-1.2-flash', title: 'Gemini Omni 1.2 Flash', slug: 'gemini' },
+    }
+
+    const { unmount } = render(<StatusOverlay view={videoStatusView(gemini)} />)
+
+    expect(screen.getByText('Google rejected the request (project storage is off)')).not.toBeNull()
+    expect(screen.getByText(hint)).not.toBeNull()
+    unmount()
+
+    render(<DetailsPanel item={videoItem(gemini)} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Details' }))
+
+    const rawNode = await screen.findByText(raw)
+
+    expect(rawNode.tagName).toBe('PRE')
   })
 })
 

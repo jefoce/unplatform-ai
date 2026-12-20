@@ -652,7 +652,9 @@ export async function seedVideo(server, prompt, extra) {
   )
 }
 
-/** Failed video record, using the mock provider's `[fail]` prompt. */
+/**
+ * Failed video record, using the mock provider's `[fail]` prompt.
+ */
 export async function seedFailedVideo(server, prompt) {
   const created = await server.api('/api/generations', {
     method: 'POST',
@@ -667,6 +669,31 @@ export async function seedFailedVideo(server, prompt) {
       return record.status === 'failed'
     },
     'failed video',
+  )
+}
+
+/**
+ * Failed Gemini video record with the mock provider's storage-off raw error.
+ */
+export async function seedStorageOffVideo(server, prompt) {
+  const created = await server.api('/api/generations', {
+    method: 'POST',
+    body: JSON.stringify(
+      videoBody(`[fail] [storage-off] ${prompt}`, {
+        presetId: 'gemini-omni-1.2-flash',
+        resolution: '720p',
+      }),
+    ),
+  })
+
+  return waitRecord(
+    server,
+    '/api/generations',
+    created.id,
+    (record) => {
+      return record.status === 'failed'
+    },
+    'failed storage-off video',
   )
 }
 

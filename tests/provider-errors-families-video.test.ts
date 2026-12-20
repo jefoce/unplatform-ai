@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import { findPreset } from '../src/core/presets'
-import { friendlyError } from '../src/core/provider-errors'
+import { friendlyError, recordFriendlyError } from '../src/core/provider-errors'
 import { OPENROUTER_DESCRIPTOR } from '../src/core/providers/openrouter'
 
 const HTTP_RULES = OPENROUTER_DESCRIPTOR.httpRules
@@ -156,5 +156,101 @@ describe('video family error rules', () => {
     expect(friendly.title).toBe('Generation failed')
     expect(friendly.kind).toBe('unknown')
     expect(friendly.hint).toBe(raw)
+  })
+})
+
+const STORAGE_OFF_RAW =
+  'Storage is off for this project. Visit www.aistudio.google.com/logs to update storage settings or contact your project admin'
+
+const STORAGE_OFF_TITLE = 'Google rejected the request (project storage is off)'
+
+const STORAGE_OFF_HINT =
+  "If you use your own Google key in OpenRouter, turn storage on at aistudio.google.com/logs. Otherwise this is on the provider's side: try again later or pick another model."
+
+const safetyRawLegacy = 'The prompt was blocked because of safety'
+
+function rulesOf(presetId: string) {
+  return findPreset(presetId)?.errors ?? []
+}
+
+describe('Gemini storage-off rejection', () => {
+  it('maps the Google AI Studio storage-off text to a provider error with the full hint', () => {
+    const friendly = friendlyError({
+      raw: STORAGE_OFF_RAW,
+      rules: rulesOf('gemini-omni-1.2-flash'),
+      httpRules: HTTP_RULES,
+    })
+
+    expect(friendly.title).toBe(STORAGE_OFF_TITLE)
+    expect(friendly.hint).toBe(STORAGE_OFF_HINT)
+    expect(friendly.kind).toBe('provider')
+    expect(friendly.retry).toBe(true)
+    expect(friendly.raw).toBe(STORAGE_OFF_RAW)
+  })
+
+  it('matches case and punctuation variants of the storage-off text', () => {
+    const variants = [
+      'storage is off for this project',
+      'STORAGE IS OFF FOR THIS PROJECT!',
+      'Storage-is-off-for-this-project - visit www.aistudio.google.com/logs',
+      'Storage is off, for this project: update storage settings.',
+      'Storage is off for this project... contact your project admin',
+    ]
+
+    for (const raw of variants) {
+      const friendly = friendlyError({
+        raw,
+        rules: rulesOf('gemini-omni-1.2-flash'),
+        httpRules: HTTP_RULES,
+      })
+
+      expect(friendly.title, raw).toBe(STORAGE_OFF_TITLE)
+      expect(friendly.kind, raw).toBe('provider')
+      expect(friendly.raw, raw).toBe(raw)
+    }
+  })
+
+  it('keeps existing mappings for non-matching Gemini errors and non-Gemini presets', () => {
+    const safetyRaw = 'The prompt was blocked because of safety'
+
+    expect(
+      friendlyError({
+        raw: safetyRaw,
+        rules: rulesOf('gemini-omni-1.2-flash'),
+        httpRules: HTTP_RULES,
+      }).title,
+    ).toBe('Gemini blocked the prompt for safety.')
+
+    const other = friendlyError({
+      raw: STORAGE_OFF_RAW,
+      rules: rulesOf('seedance-2.5-flash'),
+      httpRules: HTTP_RULES,
+    })
+
+    expect(other.title).toBe('Generation failed')
+    expect(other.kind).toBe('unknown')
+    expect(other.hint).toBe(STORAGE_OFF_RAW)
+  })
+
+  it('applies the rule to a stored Gemini video record and keeps legacy mappings', () => {
+    const friendly = recordFriendlyError({
+      kind: 'video',
+      presetId: 'gemini-omni-1.2-flash',
+      provider: 'openrouter',
+      raw: STORAGE_OFF_RAW,
+    })
+
+    expect(friendly.title).toBe(STORAGE_OFF_TITLE)
+    expect(friendly.hint).toBe(STORAGE_OFF_HINT)
+    expect(friendly.raw).toBe(STORAGE_OFF_RAW)
+
+    const legacy = recordFriendlyError({
+      kind: 'video',
+      presetId: 'gemini-omni-1.2-flash',
+      provider: 'openrouter',
+      raw: safetyRawLegacy,
+    })
+
+    expect(legacy.title).toBe('Gemini blocked the prompt for safety.')
   })
 })
