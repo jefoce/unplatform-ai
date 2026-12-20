@@ -567,6 +567,12 @@
           "markdownDescription": "Enables the choose_export_path command without any pre-configured scope."
         },
         {
+          "description": "Enables the clipboard_write command without any pre-configured scope.",
+          "type": "string",
+          "const": "allow-clipboard-write",
+          "markdownDescription": "Enables the clipboard_write command without any pre-configured scope."
+        },
+        {
           "description": "Enables the log_client_error command without any pre-configured scope.",
           "type": "string",
           "const": "allow-log-client-error",
@@ -619,6 +625,12 @@
           "type": "string",
           "const": "deny-choose-export-path",
           "markdownDescription": "Denies the choose_export_path command without any pre-configured scope."
+        },
+        {
+          "description": "Denies the clipboard_write command without any pre-configured scope.",
+          "type": "string",
+          "const": "deny-clipboard-write",
+          "markdownDescription": "Denies the clipboard_write command without any pre-configured scope."
         },
         {
           "description": "Denies the log_client_error command without any pre-configured scope.",

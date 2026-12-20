@@ -4687,8 +4687,10 @@ dependencies = [
  "dirs 5.0.1",
  "flate2",
  "getrandom 0.2.17",
+ "gtk",
  "keyring",
  "objc2",
+ "objc2-app-kit",
  "objc2-foundation",
  "serde",
  "serde_json",
@@ -4704,6 +4706,7 @@ dependencies = [
  "time",
  "ureq",
  "webkit2gtk",
+ "windows-sys 0.61.2",
  "zstd",
 ]
 

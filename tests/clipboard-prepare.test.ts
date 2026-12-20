@@ -1,3 +1,5 @@
+/* eslint-disable max-lines, max-lines-per-function -- clipboard route cases share one storage fixture */
+
 import { randomUUID } from 'node:crypto'
 import fs from 'node:fs/promises'
 import os from 'node:os'
@@ -24,11 +26,12 @@ vi.mock('@/server/session', () => {
 })
 
 const { POST: preparePost } = await import('@/app/api/clipboard/prepare/route')
-const { GET: pngGet } = await import('@/app/api/clipboard/[copyId]/png/route')
+const { GET: pngGet } = await import('@/app/api/clipboard/[copy-id]/png/route')
 const { cleanupStale } = await import('@/server/fs/stale-cleanup')
 const { sweepInterruptedTemps } = await import('@/server/fs/temp-sweep')
 const { saveImage } = await import('@/server/repos/images')
 const { saveGeneration } = await import('@/server/repos/generations')
+
 const { EDITS_DIR, IMAGES_DIR, STORAGE_TMP_DIR, VIDEOS_DIR, downloadPaths, ensureDirs } =
   await import('@/server/paths')
 
@@ -63,6 +66,7 @@ interface ImageFixtureParams {
 async function saveImageFixture(params: ImageFixtureParams) {
   const { id, file, mediaType, bytes } = params
   const outputId = randomUUID()
+
   const record = imageRecord({
     id,
     status: 'completed',
@@ -94,7 +98,6 @@ async function saveVideoFixture(id: string, bytes: Buffer | null) {
   const record = storedRecord(id, {
     status: 'completed',
     preset: { id: 'seedance-2.0', title: 'Seedance 2.0', slug: 'seedance-2-0' },
-    input: { prompt: 'a cat', presetId: 'seedance-2.0', tab: 'references' },
   })
 
   if (bytes !== null) {
@@ -127,13 +130,16 @@ describe('clipboard prepare route', () => {
     })
       .png()
       .toBuffer()
+
     const id = randomUUID()
+
     const fixture = await saveImageFixture({
       id,
       file: 'image-0.png',
       mediaType: 'image/png',
       bytes: png,
     })
+
     const { response, body } = await prepare({
       kind: 'image',
       recordId: id,
@@ -164,13 +170,16 @@ describe('clipboard prepare route', () => {
     })
       .webp()
       .toBuffer()
+
     const id = randomUUID()
+
     const fixture = await saveImageFixture({
       id,
       file: 'source.webp',
       mediaType: 'image/webp',
       bytes: webp,
     })
+
     const { response, body } = await prepare({
       kind: 'image',
       recordId: id,
@@ -201,13 +210,16 @@ describe('clipboard prepare route', () => {
     })
       .png()
       .toBuffer()
+
     const id = randomUUID()
+
     const fixture = await saveImageFixture({
       id,
       file: 'browser.png',
       mediaType: 'image/png',
       bytes: png,
     })
+
     const { response, body } = await prepare({
       kind: 'image',
       recordId: id,
@@ -225,8 +237,9 @@ describe('clipboard prepare route', () => {
     expect(prepared.pngUrl).toMatch(/^\/api\/clipboard\/[0-9a-f-]+\/png$/)
 
     const copyId = prepared.pngUrl?.split('/')[3] ?? ''
+
     const pngResponse = await pngGet(pngRequest(copyId), {
-      params: Promise.resolve({ copyId }),
+      params: Promise.resolve({ 'copy-id': copyId }),
     })
 
     expect(pngResponse.status).toBe(200)
@@ -238,6 +251,7 @@ describe('clipboard prepare route', () => {
     const id = randomUUID()
     const bytes = Buffer.from('fake mp4 bytes')
     const record = await saveVideoFixture(id, bytes)
+
     const { response, body } = await prepare({
       kind: 'video',
       recordId: id,
@@ -266,19 +280,23 @@ describe('clipboard prepare route', () => {
     })
       .png()
       .toBuffer()
+
     const id = randomUUID()
+
     const fixture = await saveImageFixture({
       id,
       file: 'image-0.png',
       mediaType: 'image/png',
       bytes: png,
     })
+
     const versionId = randomUUID()
     const versionFile = `${versionId}.png`
     const dir = path.join(EDITS_DIR, id)
 
     await fs.mkdir(dir, { recursive: true })
     await fs.writeFile(path.join(dir, versionFile), png)
+
     await fs.writeFile(
       path.join(dir, 'stack.json'),
       JSON.stringify({
@@ -347,6 +365,7 @@ describe('clipboard prepare route', () => {
   it('keeps fresh temp copies through sweeps and reaps stale ones without touching the source', async () => {
     const id = randomUUID()
     const bytes = Buffer.from('sweep video bytes')
+
     await saveVideoFixture(id, bytes)
 
     const { response, body } = await prepare({

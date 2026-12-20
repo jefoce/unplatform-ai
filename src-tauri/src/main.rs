@@ -34,6 +34,7 @@ fn main() {
         .manage(server::State::default())
         .manage(updater::UpdateState::default())
         .invoke_handler(tauri::generate_handler![
+            clipboard::clipboard_write,
             export::choose_export_path,
             export::choose_export_folder,
             updater::update_info,

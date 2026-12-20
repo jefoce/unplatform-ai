@@ -3,7 +3,7 @@ import { toast } from 'sonner'
 
 import type { ImageOutputRef } from '@/core/api/image'
 import { isNonEmptyString } from '@/core/guards'
-import { modelBase, promptSlug } from '@/core/media/file-names'
+import { downloadBase } from '@/core/media/file-names'
 import { plural } from '@/core/text'
 import {
   type HistoryItem,
@@ -50,12 +50,7 @@ export function imageSaveRefs(items: ImageGridItem[]): ImageSaveRef[] {
       return []
     }
 
-    const base = modelBase(item.source)
-    let name = base
-
-    if (isEmpty(name)) {
-      name = promptSlug(item.source)
-    }
+    const name = downloadBase(item.source)
 
     return [{ recordId: item.recordId, outputId: item.id, file: item.output.file, name }]
   })

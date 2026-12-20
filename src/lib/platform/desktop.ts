@@ -9,11 +9,12 @@ import {
   sendNotification,
 } from '@tauri-apps/plugin-notification'
 import { openPath, openUrl } from '@tauri-apps/plugin-opener'
-import { chunk, isEmpty, isNil } from 'lodash-es'
+import { chunk, isNil } from 'lodash-es'
 
 import type { ExportResult } from '@/core/api/export'
+import type { ClipboardPayload } from '@/core/clipboard'
 import { HISTORY_BATCH_MAX } from '@/core/constants'
-import { modelBase, promptSlug } from '@/core/media/file-names'
+import { downloadFileName } from '@/core/media/file-names'
 import { extensionsForKinds } from '@/core/media/media-kinds'
 import type { FolderItem } from '@/core/schemas/folder-item'
 import type { GenerationRecord } from '@/core/schemas/generation-record'
@@ -223,14 +224,8 @@ export const desktopPlatform: Platform = {
   },
 
   saveVideo: async (record: GenerationRecord) => {
-    let base = modelBase(record)
-
-    if (isEmpty(base)) {
-      base = promptSlug(record)
-    }
-
     const target = await invokeChecked<string | null>('choose_export_path', {
-      defaultName: `${base}.mp4`,
+      defaultName: downloadFileName({ record, ext: 'mp4' }),
       extension: 'mp4',
     })
 
@@ -305,6 +300,17 @@ export const desktopPlatform: Platform = {
     })
 
     return { ...totals, folder: dir }
+  },
+
+  copyClipboard: async (payload: ClipboardPayload) => {
+    if (payload.surface !== 'desktop') {
+      throw new Error('Copy is not supported here')
+    }
+
+    await invokeChecked('clipboard_write', {
+      files: payload.files,
+      pngPath: payload.pngPath,
+    })
   },
 
   onFileDrop: async (handler) => {

@@ -1,5 +1,6 @@
 import { isNil } from 'lodash-es'
 
+import type { ClipboardPayload } from '@/core/clipboard'
 import type { FolderItem } from '@/core/schemas/folder-item'
 import type { GenerationRecord } from '@/core/schemas/generation-record'
 import type { UploadItem } from '@/core/schemas/upload-item'
@@ -72,6 +73,11 @@ export const platform = {
   saveImages: async (refs: ImageSaveRef[]): Promise<SaveResult> => {
     return (await impl()).saveImages(refs)
   },
+
+  copyClipboard: async (payload: ClipboardPayload): Promise<void> => {
+    return (await impl()).copyClipboard(payload)
+  },
+
   appInfo: async (): Promise<AppInfo> => {
     return (await impl()).appInfo()
   },

@@ -1,13 +1,13 @@
 import fs from 'node:fs/promises'
 import path from 'node:path'
 
-import { isEmpty, isNil } from 'lodash-es'
+import { isNil } from 'lodash-es'
 import { z } from 'zod'
 
 import type { ExportEntry } from '@/core/api/export'
 import { ImageOutputRefSchema } from '@/core/api/image'
 import { HISTORY_BATCH_MAX } from '@/core/constants'
-import { modelBase, promptSlug } from '@/core/media/file-names'
+import { downloadBase } from '@/core/media/file-names'
 import { copyUnique } from '@/server/fs/export-files'
 import { errorResponse } from '@/server/http'
 import { getImage, imageOutputFile } from '@/server/repos/images'
@@ -72,14 +72,8 @@ async function exportEntry(output: ExportRef, dir: string): Promise<ExportEntry>
     return { skip: { id: output.outputId, reason: 'not_ready' } }
   }
 
-  let base = modelBase(record)
-
-  if (isEmpty(base)) {
-    base = promptSlug(record)
-  }
-
   const ext = path.extname(source).slice(1)
-  const result = await copyUnique({ source, dir, base, ext })
+  const result = await copyUnique({ source, dir, base: downloadBase(record), ext })
 
   if (result.isDuplicate) {
     return { duplicate: result.path }

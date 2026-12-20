@@ -81,6 +81,8 @@ export const mockPlatform: Platform = {
     return { saved: 0, skipped: 0, duplicates: 0 }
   }),
 
+  copyClipboard: vi.fn(async () => {}),
+
   onFileDrop: vi.fn(registerFileDrop),
 
   appInfo: vi.fn(async (): Promise<AppInfo> => {
