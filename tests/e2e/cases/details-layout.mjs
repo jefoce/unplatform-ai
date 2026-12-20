@@ -75,7 +75,11 @@ function measureExpression(scope) {
       promptScrollTop: prompt.scrollTop,
       promptStart: prompt.textContent.slice(0, ${String(PROMPT_LEAD.length)}),
       promptHeight: prompt.getBoundingClientRect().height,
+      promptClientWidth: prompt.clientWidth,
+      promptScrollWidth: prompt.scrollWidth,
       promptBoxHeight: promptBox.getBoundingClientRect().height,
+      promptBoxClientWidth: promptBox.clientWidth,
+      promptBoxScrollWidth: promptBox.scrollWidth,
       promptBoxScrollHeight: promptBox.scrollHeight,
       promptBoxClientHeight: promptBox.clientHeight,
       panelHeight: panelRect.height,
@@ -111,6 +115,22 @@ function assertLayout(label, view) {
 
   if (view.promptStart !== PROMPT_LEAD) {
     throw new Error(`the ${label} prompt starts with "${view.promptStart}"`)
+  }
+
+  if (view.promptScrollWidth > view.promptClientWidth + 1) {
+    throw new Error(
+      `the ${label} prompt clips horizontally by ${String(
+        view.promptScrollWidth - view.promptClientWidth,
+      )}px`,
+    )
+  }
+
+  if (view.promptBoxScrollWidth > view.promptBoxClientWidth + 1) {
+    throw new Error(
+      `the ${label} prompt box clips horizontally by ${String(
+        view.promptBoxScrollWidth - view.promptBoxClientWidth,
+      )}px`,
+    )
   }
 
   const isOverflowing = view.listOverflow > 1
@@ -257,7 +277,7 @@ async function detailsLayoutCase(context) {
   }
 }
 
-export const widths = [1440]
+export const widths = [1440, 2560]
 
 export const globs = ['src/features/history/details/**', 'src/features/history/list/**']
 
