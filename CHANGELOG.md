@@ -2,6 +2,34 @@
 
 ## 0.6.1 - unreleased
 
+New models, model options that follow the provider catalog, calmer waiting states and Copy for media.
+
+### Added
+
+- **Copy.** Copy in the card and viewer More menu, right after Download, with a copy icon and the platform shortcut hint, and a copy icon over each version thumbnail in details when you hover or focus it. On desktop, an image puts a PNG image and a file reference on the clipboard, converting JPEG and WebP to PNG and keeping transparency, and a video puts a file reference only. The copied file uses the name Download would give it. On Linux without file references in the clipboard, the menu says Copy image and copies the image only. In the browser, images copy as PNG and video hides Copy. A toast says Copied or Copied file, and a failure explains why and offers Download.
+- **New models.** Video: Seedance 2.6, Muse Video 2 from Meta and MiniMax H3 Max. Image: Muse Image 2 from Meta.
+- **Failing models.** When a model's last two submits within an hour failed at the provider, its picker row and Model card show "Failing at the provider right now" with the last reason on hover. It clears after a success or an hour and never blocks Generate.
+- **Audio chip.** The Video prompt chip reads On or Off with the speaker icon, while Details, cards and the viewer keep Audio on and Audio off.
+
+### Changed
+
+- **Model options** follow the provider catalog. FLUX 3.1 Image and FLUX 3.1 Video gain Low and High quality, default High, using the shared quality chip. FLUX 3.1 Video gains 2:1 and 9:21 aspects, takes a start frame only and drops seed. FLUX 3 Klein gains seed. Wan, Seedance, Gemini Omni, MiniMax H3, Nano Banana 3, Seedream and GPT Image match their model options for durations, aspects, resolutions, backgrounds, audio support and reference limits. Drafts, model switches, reuse and regenerate explain when a stored option is removed or reset.
+- **Prices** come from the provider's billing lines. Exact quotes stay exact, estimates are marked approximate, and the Reuse and Regenerate confirmations use live prices. An estimate learns from actual charges per model when it is off by more than 10%. Built-in preset prices show at once without waiting on custom endpoints, and the discount chip appears on the image bar model trigger.
+- **Settings Save.** Engine device, Glass level and update checks wait for Save with every other setting. Closing with unsaved changes asks first, and Discard restores the previous values.
+- **Quit protection.** Cmd+Q, Dock Quit and in-app quit share one guard when work remains, including queued and waiting tools. Quit continues only after Quit anyway, and Keep running or Cancel stays in the app.
+- **Waiting states.** Spinners, pending rings and the generating glow animate on the compositor so they stay smooth while a run waits. The clock tick no longer re-renders the card around it, and the generating glow fades out inside its box instead of clipping.
+- **Picker and uploads.** Picker tabs and Add folder stay visible, the upload screen waits while a file is uploading, folder tiles no longer overlap their badges, and the Blur focus Auto button hides while Auto is active.
+
+### Fixed
+
+- Preview Blur works on uploaded images and when a model is missing, with one download dialog from the Blur options chip. Clean up runs directly on uploaded images.
+- Card action icons no longer shift on hover, and round buttons keep their icon sizes across History, the viewer, the top bar and selection.
+- Submit failures show inline where you are working with the provider's real reason, clear when the issue is fixed and name missing references. Missing reference tiles fit their actions and unuploaded frames block Generate.
+- Google AI Studio storage rejections from Gemini Omni show "Google rejected the request (project storage is off)" with the way forward and the raw text under Details.
+- References stay tied to their record, version and output across deletes, edits and downloads. A tool output is saved before its source version is removed, and an unconfirmed cancel keeps the record and files for retry.
+- Error messages and Details popovers open above their control and stay inside the window.
+- Settings storage counts only record files and names what it cannot read.
+
 ## 0.6.0 - 2026-12-16
 
 Local image and video tools, a version stack for every edit, mask editing with any model, and many new models.
