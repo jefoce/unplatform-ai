@@ -29,7 +29,7 @@ interface StatusPillProps {
 export function StatusPill(props: StatusPillProps) {
   const { label, help, tone, isLabelVisible, progress, progressPhase = 'running' } = props
   const isRed = tone === 'red'
-  const spinnerClass = tone === 'gray' ? '[animation-duration:1.6s]' : undefined
+  const spinnerClass = tone === 'gray' ? 'ui-spin-slow' : undefined
   const spinnerTone = tone === 'accent' ? 'accent' : 'muted'
   const ringTone = tone === 'accent' ? 'accent' : 'gray'
   const mark = progressView({ phase: progressPhase, progress: progress ?? null })

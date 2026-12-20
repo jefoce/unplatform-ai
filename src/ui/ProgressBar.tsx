@@ -21,10 +21,7 @@ export function ProgressBar(props: ProgressBarProps) {
       aria-valuenow={percent}
       className={cn('h-1.5 w-full overflow-hidden rounded-full bg-surface-2', className)}
     >
-      <div
-        className="h-full rounded-full bg-accent transition-[width] duration-150"
-        style={{ width: `${percent}%` }}
-      />
+      <div className="h-full rounded-full bg-accent" style={{ width: `${percent}%` }} />
     </div>
   )
 }

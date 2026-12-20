@@ -1,7 +1,7 @@
 'use client'
 
 import { isNil } from 'lodash-es'
-import { Timer, Trash2 } from 'lucide-react'
+import { Trash2 } from 'lucide-react'
 
 import type { FriendlyError } from '@/core/provider-errors/types'
 import type { EditVersion } from '@/core/schemas/edit-stack'
@@ -22,30 +22,15 @@ import {
   toggleFavorite,
 } from '../actions/record-actions'
 import { recordError } from '../actions/record-view'
-import {
-  detailsCreatedAt,
-  versionRunSource,
-  videoTimeDisplay,
-  type VideoTimeKind,
-} from './details-time'
+import { detailsCreatedAt } from './details-time'
 import { DetailsActionButtons } from './DetailsActionButtons'
-import { useVersionRun } from './use-version-run'
+import { DetailsVideoTime } from './DetailsVideoTime'
 
 interface DetailsActionsProps {
   record: GenerationRecord
   version: EditVersion | null
   isActive: boolean
-  now: number
   onDeleted?: () => void
-}
-
-/** Hover text for the finished run time and the live run clock. */
-function timeDisplayTitle(kind: VideoTimeKind): string {
-  if (kind === 'done') {
-    return 'Generation time'
-  }
-
-  return 'Generation time so far'
 }
 
 /** Friendly error for failed records, null for every other status. */
@@ -89,13 +74,10 @@ function useDetailsFooter(params: DetailsFooterParams) {
 
 /** Timestamps on the left, hover actions on the right, delete dialog for failed records. */
 export function DetailsActions(props: DetailsActionsProps) {
-  const { record, version, isActive, now } = props
+  const { record, version, isActive } = props
   const { friendly, handleDownload, handleFavorite, reuse } = useDetailsFooter(props)
 
   const isFailed = record.status === 'failed'
-  const timeNow = isActive ? now : null
-  const run = useVersionRun(versionRunSource(record, version))
-  const timeDisplay = videoTimeDisplay({ record, version, now: timeNow, run })
 
   const handleConfirmDelete = () => {
     return deleteRecord(record)
@@ -115,16 +97,7 @@ export function DetailsActions(props: DetailsActionsProps) {
     <div className="relative mt-auto h-6 shrink-0">
       <div className="flex h-6 items-center justify-between text-xs text-fg-2 transition-opacity duration-150 group-hover/card:pointer-events-none group-hover/card:opacity-0 group-has-focus-visible/card:pointer-events-none group-has-focus-visible/card:opacity-0 group-has-data-[state=open]/card:pointer-events-none group-has-data-[state=open]/card:opacity-0">
         <span>{formatDate(detailsCreatedAt(record.createdAt, version))}</span>
-        {!isNil(timeDisplay) && (
-          <span
-            data-video-time={timeDisplay.kind}
-            className="inline-flex items-center gap-1 tabular-nums"
-            title={timeDisplayTitle(timeDisplay.kind)}
-          >
-            {timeDisplay.kind === 'done' && <Timer size={12} aria-hidden />}
-            {timeDisplay.text}
-          </span>
-        )}
+        <DetailsVideoTime record={record} version={version} isActive={isActive} />
       </div>
       <div className="pointer-events-none absolute inset-0 flex h-6 items-center gap-1.5 opacity-0 transition-opacity duration-150 group-hover/card:pointer-events-auto group-hover/card:opacity-100 group-has-focus-visible/card:pointer-events-auto group-has-focus-visible/card:opacity-100 group-has-data-[state=open]/card:pointer-events-auto group-has-data-[state=open]/card:opacity-100">
         <Button

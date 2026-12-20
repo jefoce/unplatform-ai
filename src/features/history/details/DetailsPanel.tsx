@@ -15,7 +15,6 @@ import {
   isVideoItem,
   recordSlots,
 } from '@/lib/feed/output-items'
-import { useNow } from '@/lib/use-now'
 
 import { DetailsActions } from './DetailsActions'
 import { DetailsPanelHeader } from './DetailsPanelHeader'
@@ -65,7 +64,6 @@ interface VideoBodyParams {
   record: GenerationRecord
   version: EditVersion | null
   isActive: boolean
-  now: number
   tool: ToolItemView | undefined
   isPlaceholder: boolean
   onDeleted?: () => void
@@ -76,7 +74,7 @@ interface VideoBodyParams {
  * Prompt, inputs, settings and actions for one video record.
  */
 function videoBody(params: VideoBodyParams) {
-  const { record, version, isActive, now, isCompact, tool, isPlaceholder } = params
+  const { record, version, isActive, isCompact, tool, isPlaceholder } = params
   const { counts, slots } = recordSlots(record)
   const plain = canonicalizePrompt(record.input.prompt, counts)
 
@@ -107,7 +105,6 @@ function videoBody(params: VideoBodyParams) {
             record={record}
             version={version}
             isActive={isActive}
-            now={now}
             onDeleted={params.onDeleted}
           />
         </div>
@@ -168,7 +165,6 @@ interface BodyParams {
   item: HistoryItem
   version: EditVersion | null
   isActive: boolean
-  now: number
   displayItem?: ImageGridItem | null
   onDeleted?: () => void
   isCompact?: boolean
@@ -180,7 +176,6 @@ function body(params: BodyParams) {
       record: params.item.source,
       version: params.version,
       isActive: params.isActive,
-      now: params.now,
       tool: params.item.tool,
       isPlaceholder: !isNil(params.item.toolRunId),
       onDeleted: params.onDeleted,
@@ -227,7 +222,6 @@ function useViewedVersion(item: HistoryItem): EditVersion | null {
 export function DetailsPanel(props: DetailsPanelProps) {
   const { item, isCompact = false, topRightInset: hasTopRightInset = false } = props
   const isActive = isVideoItem(item) && isGenerationActiveStatus(item.source.status)
-  const now = useNow(isActive)
   const { tool } = item
   const viewedVersion = useViewedVersion(item)
 
@@ -252,7 +246,6 @@ export function DetailsPanel(props: DetailsPanelProps) {
         item,
         version: viewedVersion,
         isActive,
-        now,
         displayItem,
         onDeleted: props.onDeleted,
         isCompact,

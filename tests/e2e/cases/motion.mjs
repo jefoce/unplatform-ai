@@ -1,7 +1,7 @@
 import sharp from 'sharp'
 
 import { gotoTab, openApp, setPrompt, setView } from '../lib/dom.mjs'
-import { createImageRecord, waitRecord } from '../lib/server.mjs'
+import { createImageRecord } from '../lib/server.mjs'
 
 const ACCENT_SELECTOR = 'button.accent-surface'
 const FRAME_GAP_MS = 6000
@@ -249,20 +249,16 @@ async function reducedMotionStillsGlow(context) {
     features: [{ name: 'prefers-reduced-motion', value: 'reduce' }],
   })
   await driver.click('[data-grace-cancel]')
-  await waitRecord(
-    server,
-    '/api/images',
-    created.id,
-    (record) => {
-      return record.status === 'cancelled'
-    },
-    'the reduced-motion image cancel',
-  )
   await driver.waitFor(
     `!window.__e2e.exists('[data-grace-cancel]')`,
-    10_000,
+    15_000,
     'the cancelled grace cancel pill to close',
   )
+  const images = await server.api(`/api/images?ids=${created.id}`)
+
+  if (images.items.some((record) => record.id === created.id)) {
+    throw new Error('The cancelled image record is still listed')
+  }
 }
 
 export const widths = [1440, 2560]

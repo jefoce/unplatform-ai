@@ -61,7 +61,7 @@ export function ProgressRing(props: ProgressRingProps) {
             strokeLinecap="round"
             pathLength={100}
             strokeDasharray={`${uploadPercent} 100`}
-            className="stroke-accent transition-[stroke-dasharray]"
+            className="stroke-accent"
           />
         </svg>
         <span className="text-xxs font-medium text-fg tabular-nums">{uploadPercent}%</span>
@@ -72,7 +72,7 @@ export function ProgressRing(props: ProgressRingProps) {
   const name = label ?? 'Progress'
   let ariaLabel = `${name} in progress`
   let dash = '22 78'
-  let ringClass = 'animate-spin'
+  let ringClass = 'ui-spin'
 
   if (!isNil(percent)) {
     ariaLabel = `${name} ${String(percent)}%`
@@ -106,7 +106,7 @@ export function ProgressRing(props: ProgressRingProps) {
         strokeLinecap="round"
         pathLength={100}
         strokeDasharray={dash}
-        className={cn('transition-[stroke-dasharray] duration-300', ARC_CLASSES[tone])}
+        className={cn(ARC_CLASSES[tone])}
       />
     </svg>
   )

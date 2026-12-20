@@ -3,20 +3,21 @@
 import { useRef } from 'react'
 import { isNil } from 'lodash-es'
 
-import { GraceCancel } from './GraceCancel'
+import { GraceCancelSlot } from './GraceCancelSlot'
 import type { StatusView } from './status-view'
 import { StatusPill } from './StatusPill'
 import { usePillFit } from './use-pill-fit'
 
 interface ActiveStatusProps {
   view: StatusView
-  canCancel: boolean
-  graceSeconds: number
+  isLive: boolean
 }
 
-/** Active card: pill and optional grace cancel. */
+/**
+ * Active card: pill and optional grace cancel.
+ */
 export function ActiveStatus(props: ActiveStatusProps) {
-  const { view, canCancel, graceSeconds } = props
+  const { view, isLive } = props
   const rowRef = useRef<HTMLDivElement>(null)
   const fit = usePillFit(rowRef)
 
@@ -32,11 +33,11 @@ export function ActiveStatus(props: ActiveStatusProps) {
           progressPhase={view.progressPhase}
         />
 
-        {canCancel && !isNil(view.onCancel) && (
-          <GraceCancel
+        {!isNil(view.graceNotBefore) && !isNil(view.onCancel) && (
+          <GraceCancelSlot
             key={view.graceNotBefore}
             notBefore={view.graceNotBefore}
-            seconds={graceSeconds}
+            isLive={isLive}
             onCancel={view.onCancel}
             isLabelVisible={fit === 'full'}
           />
