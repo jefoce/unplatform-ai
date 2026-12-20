@@ -30,12 +30,14 @@ export const TRACE_WAIT_MS = 5_000
 /**
  * Main-thread p95 budget per perf case, measured at a 4x CPU throttle. Healthy
  * data: idle 0.15-0.54 ms, history-scroll 0.52 ms, tool-run up to 23.48 ms with
- * host contention, so 6/6/26 ms keeps about ten times the measured p95.
+ * host contention, and waiting 2.79 ms with one generation waiting and one
+ * tool queued, 0 long tasks (2026-12-20 trace). So 6/6/26/6 ms keeps margin.
  */
 export const MAIN_THREAD_P95_MS = {
   idle: 6,
   'history-scroll': 6,
   'tool-run': 26,
+  waiting: 6,
 }
 
 /**
