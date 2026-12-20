@@ -47,6 +47,7 @@ export function MaskBlendingSetting() {
         labels={MASK_BLENDING_LABELS}
         value={blending}
         onValueChange={handleValueChange}
+        isBar
       />
     </div>
   )

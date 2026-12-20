@@ -1,6 +1,7 @@
 'use client'
 
 import { Sparkles } from 'lucide-react'
+import type { ReactNode } from 'react'
 
 import { OptionPopover } from '@/ui/OptionPopover'
 
@@ -9,6 +10,7 @@ interface QualityOptionPopoverProps<T extends string> {
   labels: Readonly<Partial<Record<T, string>>>
   value: T
   onValueChange: (value: T) => void
+  trigger?: ReactNode
 }
 
 /**
@@ -26,6 +28,7 @@ export function QualityOptionPopover<T extends string>(props: QualityOptionPopov
       onValueChange={props.onValueChange}
       icon={<Sparkles size={14} aria-hidden />}
       contentClassName="max-h-[min(60vh,22rem)] overflow-y-auto"
+      trigger={props.trigger}
     />
   )
 }

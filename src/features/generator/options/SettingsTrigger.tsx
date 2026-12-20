@@ -10,6 +10,7 @@ import { PopoverTrigger } from '@/ui/Popover'
 interface SettingsTriggerProps {
   ariaLabel?: string
   title?: string
+  isBar?: boolean
   children: ReactNode
 }
 
@@ -18,6 +19,10 @@ interface SettingsTriggerProps {
  * It takes a share of the row and truncates a long label inside.
  */
 export function SettingsTrigger(props: SettingsTriggerProps) {
+  const baseClasses = props.isBar
+    ? 'flex min-w-0 flex-1 items-center gap-1 truncate rounded-control glass-control px-2.5 text-fg hover:bg-hover-strong h-8'
+    : 'flex min-w-0 flex-1 items-center gap-1 truncate rounded-control glass-control px-3 text-fg hover:bg-hover-strong'
+
   return (
     <PopoverTrigger asChild>
       <button
@@ -25,8 +30,8 @@ export function SettingsTrigger(props: SettingsTriggerProps) {
         aria-label={props.ariaLabel}
         title={props.title}
         className={cn(
-          'flex min-w-0 flex-1 items-center gap-1 truncate rounded-control glass-control px-3 text-fg hover:bg-hover-strong',
-          CONTROL_HEIGHT_CLASSES.md,
+          baseClasses,
+          props.isBar ? undefined : CONTROL_HEIGHT_CLASSES.md,
           CHIP_TEXT_CLASSES,
         )}
       >
