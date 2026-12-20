@@ -79,7 +79,7 @@ const GRAIN_RESIDUAL_TO_SIGMA = 1.55
 const SHARPEN_GAIN = 1
 const EMPTY_STATS: TextureStats = { noise: 0, sharpness: 0, count: 0 }
 
-function round3(value: number): number {
+function roundThreeDecimals(value: number): number {
   return Math.round(value * 1000) / 1000
 }
 
@@ -124,12 +124,12 @@ function toGrainReport(params: GrainReportParams): MaskCompositeGrain {
 
   const report: MaskCompositeGrain = {
     isMatched,
-    sourceNoise: round3(ring.noise),
-    sourceSharpness: round3(ring.sharpness),
-    modelNoise: round3(core.noise),
-    modelSharpness: round3(core.sharpness),
-    grainSigma: round3(grainSigma),
-    sharpenAmount: round3(sharpenAmount),
+    sourceNoise: roundThreeDecimals(ring.noise),
+    sourceSharpness: roundThreeDecimals(ring.sharpness),
+    modelNoise: roundThreeDecimals(core.noise),
+    modelSharpness: roundThreeDecimals(core.sharpness),
+    grainSigma: roundThreeDecimals(grainSigma),
+    sharpenAmount: roundThreeDecimals(sharpenAmount),
   }
 
   if (!isNil(skipReason)) {
