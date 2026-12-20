@@ -79,7 +79,7 @@ describe('mask composite report persistence', () => {
       edge: 'feather',
       edgeFallback: 'no matting model installed',
       blend: 'poisson',
-      seam: 'matched',
+      seam: 'clear',
       grain: {
         isMatched: false,
         skipReason: 'clean-source',

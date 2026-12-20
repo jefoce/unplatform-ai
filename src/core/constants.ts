@@ -148,6 +148,13 @@ export const MASK_COMPOSITE_FEATHER_PX = 3
 export const MASK_GRAIN = { ring: 16, gap: 4, noise: 10, max: 1.6, sharpen: 0.8, min: 64 } as const
 
 /**
+ * Seam check: mean Lab gradient excess in a 3 px edge ring over the source,
+ * repaired above 2.5 deltaE. Clean fixtures measure 0 to 1.51, a 3 px +120
+ * halo measures 3.375. The repair ring is 3 px each side with a 2 px feather.
+ */
+export const MASK_SEAM = { deltaE: 2.5, ring: 3, feather: 2 } as const
+
+/**
  * Guide color match: Reinhard strength and the ring band outside an area.
  */
 export const MASK_COLOR_MATCH_STRENGTH = 0.7
@@ -456,17 +463,9 @@ export const THUMBS_TARGET_BYTES = 800 * 1024 ** 2
 /** A cache hit refreshes the file mtime at most once a day. */
 export const THUMB_TOUCH_MS = 86_400_000
 
-export const MOCK_QUEUE_MS = fastTiming({
-  name: 'MOCK_QUEUE',
-  normal: 3000,
-  fast: 300,
-})
+export const MOCK_QUEUE_MS = fastTiming({ name: 'MOCK_QUEUE', normal: 3000, fast: 300 })
 
-export const MOCK_GENERATE_MS = fastTiming({
-  name: 'MOCK_GENERATE',
-  normal: 6000,
-  fast: 700,
-})
+export const MOCK_GENERATE_MS = fastTiming({ name: 'MOCK_GENERATE', normal: 6000, fast: 700 })
 
 export const SEED_MAX = 2147483647
 

@@ -80,7 +80,7 @@ function expectSkippedGrainReport(report: unknown, expected: ReportExpectation):
   expect(report).toMatchObject({
     ...expected,
     blend: 'poisson',
-    seam: 'matched',
+    seam: 'clear',
     grain: { isMatched: false, skipReason: 'clean-source', grainSigma: 0 },
   })
 }
@@ -180,20 +180,20 @@ describe('matting edge composite', () => {
 describe('matting edge details', () => {
   it('formats exactly the Edge, Blend, Color and Seam detail tokens', () => {
     expect(maskCompositeDetailLine({ edge: 'matting', edgeModel: 'birefnet-lite' })).toBe(
-      'Edge: matting · Blend: poisson · Color: matched · Seam: matched',
+      'Edge: matting · Blend: poisson · Color: matched · Seam: clear',
     )
 
     expect(maskCompositeDetailTokens({ edge: 'feather' })).toEqual([
       'Edge: feather',
       'Blend: poisson',
       'Color: matched',
-      'Seam: matched',
+      'Seam: clear',
     ])
 
     expect(
       maskCompositeDetailLine({ edge: 'feather', edgeFallback: 'no matting model installed' }),
     ).toBe(
-      'Edge: feather (Matting unavailable: no matting model installed) · Blend: poisson · Color: matched · Seam: matched',
+      'Edge: feather (Matting unavailable: no matting model installed) · Blend: poisson · Color: matched · Seam: clear',
     )
 
     // Grain and sharpness match fold into the Color token instead of a fifth token.
@@ -201,7 +201,7 @@ describe('matting edge details', () => {
       maskCompositeDetailTokens({
         edge: 'matting',
         blend: 'poisson',
-        seam: 'matched',
+        seam: 'clear',
         grain: {
           isMatched: true,
           sourceNoise: 16,
@@ -212,10 +212,10 @@ describe('matting edge details', () => {
           sharpenAmount: 0.5,
         },
       }),
-    ).toEqual(['Edge: matting', 'Blend: poisson', 'Color: matched', 'Seam: matched'])
+    ).toEqual(['Edge: matting', 'Blend: poisson', 'Color: matched', 'Seam: clear'])
 
     expect(maskCompositeDetailLine({ edge: 'feather', blend: 'multi-band' })).toBe(
-      'Edge: feather · Blend: multi-band · Color: matched · Seam: matched',
+      'Edge: feather · Blend: multi-band · Color: matched · Seam: clear',
     )
   })
 })

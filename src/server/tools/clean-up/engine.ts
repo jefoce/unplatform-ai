@@ -138,20 +138,20 @@ function resizeModelResult(params: ResizeModelParams): Promise<Buffer> {
   })
 }
 
-interface CleanUpImageParams {
-  sourceFile: string
+export interface CleanUpPixelsParams {
+  source: RawImage
   mask: Uint8Array
   executor: CleanUpExecutor
+  alpha?: Uint8Array
   signal?: AbortSignal
 }
 
 /**
- * Inpaints the painted pixels and pastes the result back with a soft edge.
- * Every pixel outside the feathered mask keeps its source bytes.
+ * Inpaints the painted pixels in memory and pastes the result back with a
+ * soft edge. Alpha stays inside its painted pixels when passed.
  */
-export async function cleanUpImage(params: CleanUpImageParams): Promise<CleanUpResult> {
-  const { sourceFile, mask, executor, signal } = params
-  const source = await readSource(sourceFile)
+export async function cleanUpPixels(params: CleanUpPixelsParams): Promise<Buffer> {
+  const { source, mask, executor, signal } = params
   const bbox = cleanUpBbox({ mask, width: source.width, height: source.height })
 
   if (isNil(bbox)) {
@@ -191,8 +191,28 @@ export async function cleanUpImage(params: CleanUpImageParams): Promise<CleanUpR
   )
 
   const modelAtCrop = await resizeModelResult({ image: predicted, side: crop.squareSide })
-  const alpha = cleanUpPaintAlpha({ mask, width: source.width, height: source.height })
-  const pixels = composeResult({ source, model: modelAtCrop, crop, alpha })
+
+  const alpha =
+    params.alpha ?? cleanUpPaintAlpha({ mask, width: source.width, height: source.height })
+
+  return composeResult({ source, model: modelAtCrop, crop, alpha })
+}
+
+interface CleanUpImageParams {
+  sourceFile: string
+  mask: Uint8Array
+  executor: CleanUpExecutor
+  signal?: AbortSignal
+}
+
+/**
+ * Inpaints the painted pixels and pastes the result back with a soft edge.
+ * Every pixel outside the feathered mask keeps its source bytes.
+ */
+export async function cleanUpImage(params: CleanUpImageParams): Promise<CleanUpResult> {
+  const { sourceFile, mask, executor, signal } = params
+  const source = await readSource(sourceFile)
+  const pixels = await cleanUpPixels({ source, mask, executor, signal })
 
   const encoded = await encodeResult({
     pixels,

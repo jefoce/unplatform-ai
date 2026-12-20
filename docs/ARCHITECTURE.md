@@ -515,6 +515,9 @@ Levels are `full`, `light` and `off`. The stored default is `full`. Linux offers
 | `MASK_GRAIN.ring`                  | 16                                                   | Outer radius of the source texture ring outside the mask                       |
 | `MASK_GRAIN.noise`                 | 10                                                   | Source ring noise below which grain matching is skipped                        |
 | `MASK_GRAIN.sharpen`               | 0.8                                                  | Cap on unsharp or soften amount inside the mask                                |
+| `MASK_SEAM.deltaE`                 | 2.5                                                  | Seam gradient excess over the source repaired above this deltaE                |
+| `MASK_SEAM.feather`                | 2                                                    | Feather blending the repaired seam ring back                                   |
+| `MASK_SEAM.ring`                   | 3                                                    | Half-width of the repair ring on each side of the mask edge                    |
 | `MASK_GROW_MAX_PX`                | 32                                                   | Largest grow or shrink radius                                                  |
 | `MASK_RUN_POLL_MS`                | 800                                                  | Poll interval while a mask run waits                                           |
 | `MASK_SAVE_DEBOUNCE_MS`           | 600                                                  | Delay before the mask set is written back                                      |
