@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest'
 
 import { MASK_SEAM } from '@/core/constants'
 import { maskCompositeDetailLine, MaskCompositeReportSchema } from '@/core/mask/composite-report'
-import type { RgbaPixels } from '@/server/tools/mask/pixels'
+import { readRgba, type RgbaPixels } from '@/server/tools/mask/pixels'
 import { measureSeam } from '@/server/tools/mask/seam-metric'
 import { repairMaskSeam } from '@/server/tools/mask/seam-repair'
 import { seamRingMask } from '@/server/tools/mask/seam-ring'
@@ -41,45 +41,45 @@ function assertOutsideRingIdentical(params: {
 }
 
 describe('mask seam repair', () => {
-  it('repairs a visible seam with the injected clean up executor', async () => {
+  it('repairs a hard seam with the injected clean up executor', async () => {
     const fixture = await writeSeamRepairFixture('visible')
 
     try {
       const { source, mask } = await readSeamFixture(fixture)
-      const baseline = await compositeSeamFixture(fixture)
-
-      expect(baseline.report.seam).toBe('skipped')
-      expect(baseline.report.seamReason).toBe('no clean-up model installed')
-
+      const composite = await readRgba(fixture.modelFile)
       const counter = { calls: 0 }
-      const repaired = await compositeSeamFixture(fixture, countingSeamExecutor(counter))
+
+      expect(measureSeam({ composite, source, mask, ringPx: MASK_SEAM.ring })).toBeGreaterThan(
+        MASK_SEAM.deltaE,
+      )
+
+      const repaired = await repairMaskSeam({
+        composite,
+        source,
+        mask,
+        executor: countingSeamExecutor(counter),
+      })
 
       expect(counter.calls).toBe(1)
-      expect(repaired.report.seam).toBe('repaired')
-      expect(repaired.report.seamReason).toBeUndefined()
-      expect(maskCompositeDetailLine(repaired.report)).toContain('Seam: repaired')
-
-      const before = measureSeam({
-        composite: baseline.pixels,
-        source,
-        mask,
-        ringPx: MASK_SEAM.ring,
-      })
+      expect(repaired.seam).toBe('repaired')
+      expect(repaired.seamReason).toBeUndefined()
 
       const after = measureSeam({
-        composite: repaired.pixels,
+        composite: { data: repaired.pixels, width: SEAM_SIZE, height: SEAM_SIZE },
         source,
         mask,
         ringPx: MASK_SEAM.ring,
       })
 
-      expect(before).toBeGreaterThan(MASK_SEAM.deltaE)
-      expect(after).toBeLessThan(before)
       expect(after).toBeLessThanOrEqual(MASK_SEAM.deltaE)
 
-      expect(edgeColourDeltaE({ composite: repaired.pixels, source, mask })).toBeLessThan(
-        edgeColourDeltaE({ composite: baseline.pixels, source, mask }),
-      )
+      expect(
+        edgeColourDeltaE({
+          composite: { data: repaired.pixels, width: SEAM_SIZE, height: SEAM_SIZE },
+          source,
+          mask,
+        }),
+      ).toBeLessThan(edgeColourDeltaE({ composite, source, mask }))
 
       const ring = seamRingMask({
         mask,
@@ -88,7 +88,7 @@ describe('mask seam repair', () => {
         ringPx: MASK_SEAM.ring,
       })
 
-      assertOutsideRingIdentical({ ring, before: baseline.raw, after: repaired.raw })
+      assertOutsideRingIdentical({ ring, before: composite.data, after: repaired.pixels })
     } finally {
       await fs.rm(fixture.root, { recursive: true, force: true })
     }
@@ -136,13 +136,7 @@ describe('mask seam repair engine fallback', () => {
 
     try {
       const { source, mask } = await readSeamFixture(fixture)
-      const visible = await compositeSeamFixture(fixture)
-
-      const composite: RgbaPixels = {
-        data: Buffer.from(visible.raw),
-        width: SEAM_SIZE,
-        height: SEAM_SIZE,
-      }
+      const composite = await readRgba(fixture.modelFile)
 
       const failing = await repairMaskSeam({
         composite,
@@ -157,13 +151,13 @@ describe('mask seam repair engine fallback', () => {
 
       expect(failing.seam).toBe('skipped')
       expect(failing.seamReason).toBe('clean-up worker failed')
-      expect(failing.pixels.equals(visible.raw)).toBe(true)
+      expect(failing.pixels.equals(composite.data)).toBe(true)
 
       const missing = await repairMaskSeam({ composite, source, mask })
 
       expect(missing.seam).toBe('skipped')
       expect(missing.seamReason).toBe('no clean-up model installed')
-      expect(missing.pixels.equals(visible.raw)).toBe(true)
+      expect(missing.pixels.equals(composite.data)).toBe(true)
 
       const report = MaskCompositeReportSchema.parse({
         edge: 'feather',

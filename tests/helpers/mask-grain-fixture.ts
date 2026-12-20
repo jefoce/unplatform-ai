@@ -11,6 +11,10 @@ export const GRAIN_HEIGHT = 96
 export const GRAIN_MASK = { x: 32, y: 24, width: 32, height: 48 }
 export const GRAIN_FEATHER_PX = 8
 
+export function fixtureModel(base: Buffer, model: RgbaPixels): RgbaPixels {
+  return { data: Buffer.from(base), width: model.width, height: model.height }
+}
+
 export interface GrainFixture {
   root: string
   sourceFile: string

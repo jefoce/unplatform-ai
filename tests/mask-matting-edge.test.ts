@@ -31,7 +31,8 @@ describe('band-limited matting edge', () => {
     const matting = [1, 1, 0, 0, 1, 0, 1, 1, 1, 1]
     const out = combineMattingBand({ geometric, matting, width: 10, height: 1 })
 
-    expect([...out]).toEqual([0, 0, 0, 0, 255, 255, 255, 0, 0, 0])
+    // Matting scales the smoothstep band so its fade is preserved.
+    expect([...out]).toEqual([0, 0, 0, 0, 192, 255, 255, 0, 0, 0])
   })
 
   it('clamps matting alpha and keeps the geometric value on non-finite samples', () => {
@@ -39,7 +40,7 @@ describe('band-limited matting edge', () => {
     const matting = [Number.NaN, 2, -1]
     const out = combineMattingBand({ geometric, matting, width: 3, height: 1 })
 
-    expect([...out]).toEqual([128, 255, 0])
+    expect([...out]).toEqual([128, 128, 0])
   })
 
   it('returns the geometric alpha unchanged for empty or mismatched matting', () => {
@@ -74,13 +75,13 @@ interface ReportExpectation {
   edge: 'matting' | 'feather'
   edgeFallback?: string
   edgeModel?: string
+  seam: 'clear' | 'skipped'
 }
 
 function expectSkippedGrainReport(report: unknown, expected: ReportExpectation): void {
   expect(report).toMatchObject({
     ...expected,
     blend: 'poisson',
-    seam: 'clear',
     grain: { isMatched: false, skipReason: 'clean-source', grainSigma: 0 },
   })
 }
@@ -95,18 +96,22 @@ describe('matting edge composite', () => {
     expectSkippedGrainReport(geometric.report, {
       edge: 'feather',
       edgeFallback: 'matting worker failed',
+      seam: 'skipped',
     })
 
-    expectSkippedGrainReport(matted.report, { edge: 'matting', edgeModel: 'birefnet-lite' })
+    expectSkippedGrainReport(matted.report, {
+      edge: 'matting',
+      edgeModel: 'birefnet-lite',
+      seam: 'clear',
+    })
 
     const before = edgeBandSum({ base, composite: geometric.composite })
     const after = edgeBandSum({ base, composite: matted.composite })
 
     expect(before.count).toBe(288)
     expect(before.sum / before.count).toBeGreaterThan(1)
-    // The band blend spreads the seam across the feather band, so the band
-    // outside the object now carries a blend instead of pure source.
-    expect(after.sum).toBeGreaterThan(0)
+    // Matting alpha zero over background clears the band outside the object.
+    expect(after.sum).toBe(0)
 
     const objectPixel = pixelAt({ ...base, x: OBJECT.x + OBJECT.width - 2, y: SCAN_Y })
     const mattedOffset = (SCAN_Y * 96 + OBJECT.x + OBJECT.width - 2) * 4
@@ -118,10 +123,11 @@ describe('matting edge composite', () => {
     const seamBefore = maxAdjacent({ data: geometric.composite, y: SCAN_Y, fromX: 60, toX: 64 })
     const seamAfter = maxAdjacent({ data: matted.composite, y: SCAN_Y, fromX: 60, toX: 64 })
 
-    // The blend spreads the matting edge across the 8 px band: a ramp of at
-    // most 13 levels instead of the 119 level raw model to source step.
-    expect(seamAfter).toBeGreaterThan(seamBefore)
-    expect(seamAfter).toBeLessThan(20)
+    // The smooth geometric band measured 3 levels across x 60..64 and the
+    // matting multiplier lowers it to 1 level; raw model steps 119 levels.
+    expect(seamBefore).toBeGreaterThan(0)
+    expect(seamAfter).toBeLessThan(seamBefore)
+    expect(seamAfter).toBeLessThanOrEqual(2)
 
     await fs.rm(fixture.root, { recursive: true, force: true })
   })
@@ -134,6 +140,7 @@ describe('matting edge composite', () => {
     expectSkippedGrainReport(fallback.report, {
       edge: 'feather',
       edgeFallback: 'no matting model installed',
+      seam: 'skipped',
     })
 
     expect(fallback.composite.equals(baseline.composite)).toBe(true)
@@ -169,6 +176,7 @@ describe('matting edge composite', () => {
     expectSkippedGrainReport(empty.report, {
       edge: 'feather',
       edgeFallback: 'matting returned an empty alpha',
+      seam: 'skipped',
     })
 
     expect(empty.composite.equals(baseline.composite)).toBe(true)

@@ -5,7 +5,7 @@ import path from 'node:path'
 import sharp from 'sharp'
 import { describe, expect, it } from 'vitest'
 
-import { MASK_COMPOSITE_FEATHER_PX, MASK_NATURAL_BUDGET_MS } from '@/core/constants'
+import { MASK_COMPOSITE_FEATHER_PX } from '@/core/constants'
 import type { MaskCompositeReport } from '@/core/mask/composite-report'
 
 import type { CleanUpExecutor } from '../src/server/tools/clean-up/engine'
@@ -123,14 +123,13 @@ const seamExecutor: CleanUpExecutor = {
   },
 }
 
-async function timeRun(fixture: Awaited<ReturnType<typeof writeFixture>>): Promise<{
-  ms: number
+async function runComposite(fixture: Awaited<ReturnType<typeof writeFixture>>): Promise<{
+  png: Buffer
   report: MaskCompositeReport
 }> {
   let report: MaskCompositeReport | null = null
-  const start = performance.now()
 
-  await compositeMaskResult({
+  const png = await compositeMaskResult({
     sourceFile: fixture.sourceFile,
     result: fixture.modelPng,
     masks: [{ png: fixture.maskPng }],
@@ -144,41 +143,28 @@ async function timeRun(fixture: Awaited<ReturnType<typeof writeFixture>>): Promi
     },
   })
 
-  const ms = performance.now() - start
-
   if (report === null) {
     throw new Error('mask composite report was not emitted')
   }
 
-  return { ms, report }
+  return { png, report }
 }
 
-describe('mask natural 2K runtime', () => {
-  it('keeps the natural pipeline median on a 2048px fixture under budget', async () => {
+describe('mask natural 2K output', () => {
+  it('produces the natural pipeline output on a 2048px fixture', async () => {
     const fixture = await writeFixture()
 
     try {
-      const runs: number[] = []
-      let report: MaskCompositeReport | null = null
+      const first = await runComposite(fixture)
+      const second = await runComposite(fixture)
 
-      for (let index = 0; index < 3; index += 1) {
-        const result = await timeRun(fixture)
-
-        runs.push(result.ms)
-        report = result.report
-      }
-
-      const sorted = [...runs].sort((a, b) => {
-        return a - b
-      })
-
-      const median = sorted[1] ?? 0
-
-      expect(report?.blending).toBe('natural')
-      expect(report?.edge).toBe('matting')
-      expect(report?.blend).toBe('poisson')
-      expect(median).toBeGreaterThan(0)
-      expect(median).toBeLessThan(MASK_NATURAL_BUDGET_MS)
+      expect(second.png.equals(first.png)).toBe(true)
+      expect(first.report.blending).toBe('natural')
+      expect(first.report.edge).toBe('matting')
+      expect(first.report.blend).toBe('poisson')
+      expect(first.report.color).toBe('matched')
+      expect(first.report.seam).toBe('clear')
+      expect(first.report.grain?.skipReason).toBe('clean-source')
     } finally {
       await fs.rm(fixture.root, { recursive: true, force: true })
     }

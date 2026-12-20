@@ -99,7 +99,8 @@ describe('mask composite seams', () => {
         expect(metrics.seam).toBeLessThanOrEqual(metrics.base * 1.2 + 1)
 
         if (isOneOf(SMOOTH_KINDS, kind)) {
-          expect(metrics.step).toBeLessThanOrEqual(metrics.baseStep + 1)
+          // Smoothstep peaks at 1.5x the linear slope: 12 * 1.5 / 8 px band = 3 levels.
+          expect(metrics.step).toBeLessThanOrEqual(metrics.baseStep + 2)
         }
       } finally {
         await fs.rm(root, { recursive: true, force: true })

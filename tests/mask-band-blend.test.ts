@@ -135,10 +135,10 @@ describe('band-limited mask blend', () => {
     const multiMax = seamMaxDeltaE(blendBandMultiBand(params))
     const poissonMax = seamMaxDeltaE(blendBandPoisson(params))
 
-    // Measured on the 96 px matting seam fixture: step two 81.16, multi-band
-    // 60.63, poisson 16.73. Both must beat the baseline and stay within 60%
-    // of the baseline of each other.
-    expect(stepTwoMax).toBeGreaterThan(80)
+    // Measured on the 96 px matting seam fixture after the matting band scales
+    // the geometric feather: step two 64.20, multi-band 42.46, poisson 33.70.
+    // Both must beat the baseline and stay within 60% of the baseline.
+    expect(stepTwoMax).toBeGreaterThan(60)
     expect(multiMax).toBeLessThan(stepTwoMax)
     expect(poissonMax).toBeLessThan(stepTwoMax)
     expect(Math.abs(poissonMax - multiMax) / stepTwoMax).toBeLessThan(0.6)

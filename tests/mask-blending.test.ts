@@ -172,6 +172,7 @@ describe('mask blending natural', () => {
 
     try {
       let report: ReturnType<typeof MaskCompositeReportSchema.parse> | null = null
+      let seamCalls = 0
 
       await compositeMaskResult({
         sourceFile: fixture.sourceFile,
@@ -180,6 +181,18 @@ describe('mask blending natural', () => {
         featherPx: FEATHER_PX,
         isGuide: false,
         mattingEdge: objectAlpha,
+        seamExecutor: {
+          run: (input) => {
+            seamCalls += 1
+
+            return Promise.resolve({
+              data: new Uint8ClampedArray(input.image.data),
+              width: input.image.width,
+              height: input.image.height,
+              channels: input.image.channels,
+            })
+          },
+        },
         onMaskReport: (snapshot) => {
           report = snapshot
         },
@@ -187,6 +200,7 @@ describe('mask blending natural', () => {
 
       const parsed = MaskCompositeReportSchema.parse(report)
 
+      // The smooth matting band clears the edge below the stricter seam check.
       expect(parsed).toMatchObject({
         blending: 'natural',
         edge: 'matting',
@@ -196,6 +210,7 @@ describe('mask blending natural', () => {
         seam: 'clear',
       })
 
+      expect(seamCalls).toBe(0)
       expect(parsed.grain).toBeDefined()
 
       expect(maskCompositeDetailLine(parsed)).toBe(
