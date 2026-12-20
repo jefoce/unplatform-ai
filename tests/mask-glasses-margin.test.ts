@@ -75,7 +75,7 @@ describe('mask safe margin', () => {
     const model = makePixels(true)
     const area = areaMask()
 
-    fitModelColour({ source, model, area, isFullFrame: true })
+    fitModelColour({ source, model, area, isFullFrame: true, isGuide: true })
 
     const alpha = buildFinalMask({ source, model, area, isFullFrame: true })
     let total = 0

@@ -320,7 +320,7 @@ export async function compositeMaskResult(params: CompositeMaskResultParams): Pr
   const model = layer.pixels
 
   if (isGuide === true) {
-    fitModelColour({ source, model, area, isFullFrame: layer.isFullFrame })
+    fitModelColour({ source, model, area, isFullFrame: layer.isFullFrame, isGuide: true })
 
     if (params.guard === true) {
       ensureAligned({ source, model, area, width, height })
@@ -332,6 +332,8 @@ export async function compositeMaskResult(params: CompositeMaskResultParams): Pr
 
     return encode(blendPyramid({ source, model, alpha: debug.alpha }), { width, height })
   }
+
+  fitModelColour({ source, model, area, isFullFrame: layer.isFullFrame, isGuide: false })
 
   // A native or api full frame maps the whole model output back, so the same
   // mapping guard applies when the run asks for it.

@@ -130,6 +130,7 @@ describe('mask composite seams', () => {
         model: await modelRaw(root),
         area: await maskRaw(root),
         isFullFrame: true,
+        isGuide: true,
       })
 
       const expectedGain = 1 / 1.1
@@ -158,6 +159,7 @@ describe('mask composite seams', () => {
           model: await modelRaw(root),
           area: await maskRaw(root),
           isFullFrame: true,
+          isGuide: true,
         })
 
         await saveMetrics(`metrics-fit-${kind}.json`, { kind, fitted, clamped })

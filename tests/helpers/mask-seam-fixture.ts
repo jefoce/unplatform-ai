@@ -10,9 +10,9 @@ import { readMaskRaw, readRgba, type RgbaPixels } from '@/server/tools/mask/pixe
 import { buildFinalMask } from '@/server/tools/mask/post-process'
 
 export const WIDTH = 160
-const HEIGHT = 120
-const SCAN_Y = 45
-const MASK = { x: 50, y: 40, width: 60, height: 50 }
+export const HEIGHT = 120
+export const SCAN_Y = 45
+export const MASK = { x: 50, y: 40, width: 60, height: 50 }
 const OBJECT = { x: 70, y: 55, width: 20, height: 20 }
 
 export const CROP_DIR = path.join(os.tmpdir(), 'mask-seam-proof-crops')
@@ -207,7 +207,7 @@ export async function finalAlpha(root: string): Promise<Uint8Array> {
   const model = await readRgba(path.join(root, 'model.png'))
   const area = await maskRaw(root)
 
-  fitModelColour({ source, model, area, isFullFrame: true })
+  fitModelColour({ source, model, area, isFullFrame: true, isGuide: true })
 
   return buildFinalMask({ source, model, area, isFullFrame: true })
 }

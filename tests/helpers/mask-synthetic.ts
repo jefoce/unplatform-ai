@@ -203,7 +203,7 @@ export async function countOutsideMismatch(root: string): Promise<number> {
     areaMask[index] = value
   }
 
-  fitModelColour({ source, model, area: areaMask, isFullFrame: true })
+  fitModelColour({ source, model, area: areaMask, isFullFrame: true, isGuide: true })
 
   const final = buildFinalMask({ source, model, area: areaMask, isFullFrame: true })
   let differing = 0

@@ -292,7 +292,7 @@ describe('recorded guide result', () => {
         .toBuffer(),
     )
 
-    fitModelColour({ source: base, model, area, isFullFrame: true })
+    fitModelColour({ source: base, model, area, isFullFrame: true, isGuide: true })
 
     const final = buildFinalMask({ source: base, model, area, isFullFrame: true })
 

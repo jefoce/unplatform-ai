@@ -188,7 +188,7 @@ describe('mask change region growth', () => {
   it('keeps a thin twig crossing the area edge opaque', () => {
     const { source, model, area, twig } = twigSprite()
 
-    fitModelColour({ source, model, area, isFullFrame: true })
+    fitModelColour({ source, model, area, isFullFrame: true, isGuide: true })
 
     const alpha = buildFinalMask({ source, model, area, isFullFrame: true })
     let total = 0
