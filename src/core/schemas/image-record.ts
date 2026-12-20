@@ -4,6 +4,7 @@ import { z } from 'zod'
 import { IMAGE_COUNT_MAX, MASK_LIMIT, SEED_MAX } from '../constants'
 import { isOneOf } from '../guards'
 import { MaskDocValueSchema } from '../mask/areas'
+import { MASK_BLENDING_MODES } from '../mask/blending'
 import { MaskCompositeReportSchema } from '../mask/composite-report'
 import { knownMaskFrame, MaskFrameSchema, StoredMaskFrameSchema } from '../mask/frame'
 import { MaskRegionSchema } from '../mask/regions'
@@ -83,6 +84,7 @@ const ImageMaskModeSchema = z.object({
   regions: z.array(MaskRegionSchema).max(MASK_LIMIT),
   transport: z.enum(MASK_TRANSPORTS),
   feather: z.number().int().min(0).optional(),
+  blending: z.enum(MASK_BLENDING_MODES).optional(),
 })
 
 export type ImageMaskMode = z.infer<typeof ImageMaskModeSchema>
@@ -111,6 +113,7 @@ const StoredImageMaskModeSchema = z.object({
   regions: z.array(MaskRegionSchema).max(MASK_LIMIT),
   transport: storedEnum(MASK_TRANSPORTS),
   feather: z.number().int().min(0).optional(),
+  blending: storedEnum(MASK_BLENDING_MODES).optional(),
 })
 
 export type StoredImageMaskMode = z.infer<typeof StoredImageMaskModeSchema>
@@ -122,7 +125,13 @@ export function knownImageMaskMode(
     return undefined
   }
 
-  return { ...mode, transport: mode.transport }
+  const { blending, ...rest } = mode
+
+  if (isNil(blending) || blending === 'unknown') {
+    return { ...rest, transport: mode.transport }
+  }
+
+  return { ...rest, transport: mode.transport, blending }
 }
 
 export const StoredImageInputSchema = z.object({

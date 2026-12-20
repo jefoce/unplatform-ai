@@ -2,6 +2,7 @@ import { isNil, isPlainObject, uniq } from 'lodash-es'
 import { z } from 'zod'
 
 import { storedEnum } from '../schemas/stored-enum'
+import { MASK_BLENDING_MODES, type MaskBlending } from './blending'
 
 export const MASK_AREA_SHAPES = ['rect', 'brush'] as const
 
@@ -32,6 +33,7 @@ export interface MaskDoc {
   primaryImageId: string
   primaryVersionId: string | null
   areas: MaskArea[]
+  blending?: MaskBlending
 }
 
 export interface MaskRefUsage {
@@ -72,6 +74,7 @@ export const MaskDocSchema = z
     primaryImageId: z.string().min(1),
     primaryVersionId: z.string().min(1).nullable(),
     areas: z.array(MaskAreaSchema),
+    blending: z.enum(MASK_BLENDING_MODES).optional(),
   })
   .loose()
 

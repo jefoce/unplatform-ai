@@ -2,6 +2,7 @@ import type { StoreApi } from 'zustand'
 
 import type { UploadsById } from '@/core/api/uploads'
 import type { MaskDoc } from '@/core/mask/areas'
+import type { MaskBlending } from '@/core/mask/blending'
 import type { StoredImageMaskMode } from '@/core/schemas/image-record'
 import type { UploadItem } from '@/core/schemas/upload-item'
 
@@ -18,6 +19,7 @@ export interface MaskActions {
   moveMaskRefs: (order: string[]) => void
   dropMissingReferences: (ids: string[]) => void
   setMasks: (params: ApplyMaskSetParams) => void
+  setMaskBlending: (blending: MaskBlending) => void
 }
 
 export interface RestoreMaskParams {

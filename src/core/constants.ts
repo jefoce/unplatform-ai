@@ -155,6 +155,12 @@ export const MASK_GRAIN = { ring: 16, gap: 4, noise: 10, max: 1.6, sharpen: 0.8,
 export const MASK_SEAM = { deltaE: 2.5, ring: 3, feather: 2 } as const
 
 /**
+ * Budget for the Natural mask composite JS pipeline on a 2K image, without
+ * ONNX matting or LaMa time. Measured median 3.5 s on a 2048px fixture.
+ */
+export const MASK_NATURAL_BUDGET_MS = 8000
+
+/**
  * Minimum surrounding context of a cropped mask request, as a fraction of the
  * region side on each side. A 80x70 crop gains 20x18 px per side.
  */

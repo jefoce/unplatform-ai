@@ -18,6 +18,7 @@ import { ImageCountStepper } from './ImageCountStepper'
 import { ImagePromptAddButtons } from './ImagePromptAddButtons'
 import { LiquidGenerate } from './LiquidGenerate'
 import { ImageOptionsRow } from './options/ImageOptionsRow'
+import { MaskBlendingSetting } from './options/MaskBlendingSetting'
 import { useImageGeneratorStore } from './store'
 import { useClearImageDraft } from './use-clear-image-draft'
 import { useImagePickerDraft } from './use-image-picker-draft'
@@ -124,6 +125,7 @@ export function ImagePromptControls(props: ImagePromptControlsProps) {
             quote={props.quote}
           />
           <ImageOptionsRow preset={props.preset} />
+          <MaskBlendingSetting />
           <ImageCountStepper count={count} max={imageCountMax(props.preset)} onChange={setCount} />
         </div>
 

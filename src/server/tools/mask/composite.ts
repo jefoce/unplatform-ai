@@ -3,6 +3,7 @@ import 'server-only'
 import { isNil } from 'lodash-es'
 
 import { MASK_BLEND_METHOD } from '@/core/mask/blend-method'
+import { type MaskBlending, maskBlendingOf } from '@/core/mask/blending'
 import type { MaskCompositeGrain, MaskCompositeReport } from '@/core/mask/composite-report'
 import { fullFrameFor, type MaskFrame } from '@/core/mask/frame'
 import { maskBounds } from '@/core/tools/mask/masks'
@@ -19,6 +20,7 @@ import { resolveMaskEdgeAlpha } from './matting-edge-provider'
 import { type ImageSize, type PixelBox, pixelBox, readModelLayer } from './model-layer'
 import { readMaskAlpha, readMaskRaw, readRgba, type RgbaPixels } from './pixels'
 import { buildFinalMaskDebug, type FinalMaskDebug } from './post-process'
+import { blendPyramid } from './pyramid-blend'
 import { repairMaskSeam } from './seam-repair'
 
 interface CompositeMask {
@@ -30,6 +32,11 @@ export interface CompositeMaskResultParams {
   result: Buffer
   masks: readonly CompositeMask[]
   featherPx: number
+
+  /**
+   * Natural runs every available blend step. Simple keeps the legacy feather.
+   */
+  blending?: MaskBlending
 
   /**
    * A guide run needs the colour match and the change-aware region.
@@ -177,13 +184,26 @@ async function finishComposite(params: FinishCompositeParams): Promise<Buffer> {
 
   onMaskReport?.({
     ...edgeReport,
+    blending: 'natural',
     blend: MASK_BLEND_METHOD,
+    color: 'matched',
     seam: seam.seam,
     ...seamReasonFields(seam.seamReason),
     grain,
   })
 
   return encode(seam.pixels, size)
+}
+
+function simpleMaskReport(color: 'matched' | 'none'): MaskCompositeReport {
+  return {
+    blending: 'simple',
+    edge: 'feather',
+    blend: 'feather',
+    color,
+    seam: 'skipped',
+    seamReason: 'simple mode',
+  }
 }
 
 interface GuideStageParams {
@@ -206,6 +226,14 @@ async function compositeGuide(params: GuideStageParams): Promise<Buffer> {
   }
 
   const debug = buildFinalMaskDebug({ source, model, area, isFullFrame })
+
+  if (maskBlendingOf(options.blending) === 'simple') {
+    options.onMaskDebug?.(debug)
+
+    options.onMaskReport?.(simpleMaskReport('matched'))
+
+    return encode(blendPyramid({ source, model, alpha: debug.alpha }), { width, height })
+  }
 
   const edge = await resolveMaskEdgeAlpha({
     geometric: debug.alpha,
@@ -240,8 +268,11 @@ interface PlaneStageParams extends GuideStageParams {
 
 async function compositePlane(params: PlaneStageParams): Promise<Buffer> {
   const { options, source, model, area, isFullFrame, width, height, featherPx, masks } = params
+  const isSimple = maskBlendingOf(options.blending) === 'simple'
 
-  fitModelColour({ source, model, area, isFullFrame, isGuide: false })
+  if (!isSimple) {
+    fitModelColour({ source, model, area, isFullFrame, isGuide: false })
+  }
 
   // A native or api full frame maps the whole model output back, so the same
   // mapping guard applies when the run asks for it.
@@ -258,6 +289,12 @@ async function compositePlane(params: PlaneStageParams): Promise<Buffer> {
   )
 
   const geometric = unionAlpha(alphas)
+
+  if (isSimple) {
+    options.onMaskReport?.(simpleMaskReport('none'))
+
+    return encode(blendPyramid({ source, model, alpha: geometric }), { width, height })
+  }
 
   const edge = await resolveMaskEdgeAlpha({
     geometric,

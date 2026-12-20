@@ -9,6 +9,7 @@ import {
   type MaskDoc,
   maskRefUsages,
 } from '@/core/mask/areas'
+import { maskBlendingOf } from '@/core/mask/blending'
 import { maskTransportForPreset } from '@/core/mask/images'
 import { type MaskRegion } from '@/core/mask/regions'
 import type { ImagePreset } from '@/core/presets/image/types'
@@ -94,6 +95,7 @@ export function maskModeFromDoc(params: MaskModeFromDocParams): ImageMaskMode {
   return {
     transport: maskTransportForPreset(preset, regions.length),
     feather: feather ?? MASK_COMPOSITE_FEATHER_PX,
+    blending: maskBlendingOf(doc?.blending),
     regions,
   }
 }

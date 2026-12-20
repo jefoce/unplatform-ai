@@ -1,4 +1,4 @@
-export const MASK_BLEND_METHODS = ['multi-band', 'poisson'] as const
+export const MASK_BLEND_METHODS = ['multi-band', 'poisson', 'feather'] as const
 
 export type MaskBlendMethod = (typeof MASK_BLEND_METHODS)[number]
 

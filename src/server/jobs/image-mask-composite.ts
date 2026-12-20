@@ -3,6 +3,7 @@ import 'server-only'
 import { isEmpty, isNil } from 'lodash-es'
 
 import { isNonEmptyString } from '@/core/guards'
+import { knownMaskBlending } from '@/core/mask/blending'
 import type { MaskCompositeReport } from '@/core/mask/composite-report'
 import { knownMaskFrame } from '@/core/mask/frame'
 import type { ImageRecord } from '@/core/schemas/image-record'
@@ -73,6 +74,7 @@ export async function compositeFor(params: CompositeForParams): Promise<Buffer> 
     result: bytes,
     masks,
     featherPx,
+    blending: knownMaskBlending(record.input.maskMode?.blending),
     isGuide: record.input.maskMode?.transport === 'guide',
     frame: knownMaskFrame(record.input.maskFrame),
     aspect: record.input.aspectRatio,

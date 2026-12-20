@@ -76,9 +76,11 @@ describe('mask composite report persistence', () => {
     const saved = await loadImage(id)
 
     expect(saved?.maskComposite).toEqual({
+      blending: 'natural',
       edge: 'feather',
       edgeFallback: 'no matting model installed',
       blend: 'poisson',
+      color: 'matched',
       seam: 'clear',
       grain: {
         isMatched: false,

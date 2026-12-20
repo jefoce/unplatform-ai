@@ -518,6 +518,7 @@ Levels are `full`, `light` and `off`. The stored default is `full`. Linux offers
 | `MASK_SEAM.deltaE`                 | 2.5                                                  | Seam gradient excess over the source repaired above this deltaE                |
 | `MASK_SEAM.feather`                | 2                                                    | Feather blending the repaired seam ring back                                   |
 | `MASK_SEAM.ring`                   | 3                                                    | Half-width of the repair ring on each side of the mask edge                    |
+| `MASK_NATURAL_BUDGET_MS`          | 8000                                                 | Natural mask composite JS budget at 2K, about 2.3x the measured median         |
 | `MASK_AREA_CONTEXT`                | 0.25                                                 | Minimum context pad each side of a cropped mask request, as a region fraction   |
 | `MASK_GROW_MAX_PX`                | 32                                                   | Largest grow or shrink radius                                                  |
 | `MASK_RUN_POLL_MS`                | 800                                                  | Poll interval while a mask run waits                                           |

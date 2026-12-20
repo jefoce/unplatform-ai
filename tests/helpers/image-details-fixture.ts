@@ -34,6 +34,7 @@ interface ImageRecordOverrides {
   maskRefIds?: string[]
   maskMode?: ImageRecord['input']['maskMode']
   maskDoc?: ImageRecord['input']['maskDoc']
+  maskComposite?: ImageRecord['maskComposite']
   inputsSnapshot?: ImageRecord['inputsSnapshot']
   output?: ImageOutput
   outputs?: ImageOutput[]
@@ -99,6 +100,7 @@ function imageRecord(overrides: ImageRecordOverrides = {}): ImageRecord {
     },
     inputsSnapshot: overrides.inputsSnapshot,
     source: overrides.source,
+    maskComposite: overrides.maskComposite,
     outputs: outputsOf(overrides),
     seedUsed: null,
     cost: {

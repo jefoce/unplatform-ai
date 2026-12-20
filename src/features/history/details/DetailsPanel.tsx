@@ -24,6 +24,7 @@ import { DetailsSource } from './DetailsSource'
 import { ImageActions } from './ImageActions'
 import { ImageSettings } from './ImageSettings'
 import { InputThumbs } from './InputThumbs'
+import { MaskCompositeDetail } from './MaskCompositeDetail'
 import { imageReferenceThumbItems, thumbItems } from './thumb-item'
 import { ToolDetails } from './ToolDetails'
 import { useEditStack } from './use-edit-stack'
@@ -137,6 +138,9 @@ function imageBody(params: ImageBodyParams) {
         {!isNil(tool) && <ToolDetails tool={tool} />}
         {isNil(tool) && <InputThumbs items={imageReferenceThumbItems(shown.source)} />}
         {isNil(tool) && <ImageSettings item={shown} />}
+        {!isNil(shown.source.maskComposite) && (
+          <MaskCompositeDetail report={shown.source.maskComposite} />
+        )}
       </div>
       <VersionList
         recordId={item.recordId}

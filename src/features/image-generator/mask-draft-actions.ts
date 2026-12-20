@@ -1,5 +1,6 @@
 import { compact, isNil, keyBy, omit } from 'lodash-es'
 
+import type { MaskBlending } from '@/core/mask/blending'
 import { regionsFromCount } from '@/core/mask/regions'
 import type { UploadItem } from '@/core/schemas/upload-item'
 import { useMaskRefsStore } from '@/features/shared/mask-refs-store'
@@ -157,6 +158,29 @@ function setMasksAction(action: SetMasksActionParams): void {
   useMaskRegionsStore.setState({ regions })
 }
 
+interface SetMaskBlendingParams {
+  set: MaskSetState
+  get: MaskGetState
+  blending: MaskBlending
+}
+
+function setMaskBlendingAction(params: SetMaskBlendingParams): void {
+  const { set, get, blending } = params
+  const previous = get()
+
+  if (isNil(previous.maskDoc)) {
+    return
+  }
+
+  const preset = currentImagePreset(previous.presetId)
+  const maskDoc = { ...previous.maskDoc, blending }
+
+  set({
+    maskDoc,
+    maskMode: maskModeFromDoc({ preset, doc: maskDoc, feather: previous.maskMode?.feather }),
+  })
+}
+
 interface RetargetMaskPrimaryActionParams {
   set: MaskSetState
   get: MaskGetState
@@ -189,7 +213,13 @@ export function createMaskDraftActions(
   get: MaskGetState,
 ): Pick<
   MaskActions,
-  'setMaskPrimary' | 'retargetMaskPrimary' | 'restoreMask' | 'detachMask' | 'clearMask' | 'setMasks'
+  | 'setMaskPrimary'
+  | 'retargetMaskPrimary'
+  | 'restoreMask'
+  | 'detachMask'
+  | 'clearMask'
+  | 'setMasks'
+  | 'setMaskBlending'
 > {
   return {
     restoreMask: (params) => {
@@ -209,6 +239,9 @@ export function createMaskDraftActions(
     },
     setMasks: (params) => {
       setMasksAction({ set, get, params })
+    },
+    setMaskBlending: (blending) => {
+      setMaskBlendingAction({ set, get, blending })
     },
   }
 }

@@ -3,6 +3,7 @@ import { toast } from 'sonner'
 
 import { isRecord } from '@/core/guards'
 import { type MaskDoc, migrateMaskDraft } from '@/core/mask/areas'
+import { MASK_BLENDING_DEFAULT } from '@/core/mask/blending'
 import { canTakeMask } from '@/core/mask/images'
 import { isCustomPresetId } from '@/core/presets/custom'
 import { findImagePreset } from '@/core/presets/image'
@@ -74,7 +75,13 @@ function maskModeOf(
     return undefined
   }
 
-  return { ...maskMode, transport: maskMode.transport }
+  const { blending, ...rest } = maskMode
+
+  if (isNil(blending) || blending === 'unknown') {
+    return { ...rest, transport: maskMode.transport, blending: MASK_BLENDING_DEFAULT }
+  }
+
+  return { ...rest, transport: maskMode.transport, blending }
 }
 
 interface ImageOptionFields {
