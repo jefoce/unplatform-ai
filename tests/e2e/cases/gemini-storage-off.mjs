@@ -134,6 +134,12 @@ async function geminiProviderFailingWarning(context) {
     height,
     name: `provider-failing-card-${String(width)}`,
   })
+  await driver.pressKey('Escape')
+  await driver.waitFor(
+    `window.__e2e.all('[role="tooltip"]').length === 0`,
+    WAIT_MS,
+    'the model card tooltip to close',
+  )
   await driver.click('[data-demo-model-trigger="video"]')
   await driver.waitFor(
     `window.__e2e.exists('[aria-label="Search models"]')`,
@@ -177,10 +183,48 @@ async function geminiProviderFailingWarning(context) {
     `[data-model-menu] [data-demo-model=${JSON.stringify(MODEL_ID)}] [data-provider-failing]`,
   )
   await driver.waitFor(
-    `[...document.querySelectorAll('[role="tooltip"]')].some((node) => node.textContent.trim() === ${JSON.stringify(STORAGE_OFF_TITLE)})`,
+    `(() => {
+      const tips = window.__e2e.all('[role="tooltip"]')
+      if (tips.length !== 1) return false
+      const tip = tips[0]
+      if (tip.textContent.trim() !== ${JSON.stringify(STORAGE_OFF_TITLE)}) return false
+      const menu = document.querySelector('[data-model-menu]')
+      if (menu === null) return false
+      const tipBox = tip.getBoundingClientRect()
+      const menuBox = menu.getBoundingClientRect()
+      return tipBox.width > 0 && tipBox.left >= menuBox.left && tipBox.left <= menuBox.right
+    })()`,
     WAIT_MS,
-    'the last failure reason on the model row tooltip',
+    'the last failure reason on the model row tooltip over the model picker',
   )
+  const pickerTooltip = await driver.evaluate(`(() => {
+    const tooltip = document.querySelector('[role="tooltip"]')
+    const menu = document.querySelector('[data-model-menu]')
+    if (tooltip === null || menu === null) return null
+    const tooltipBox = tooltip.getBoundingClientRect()
+    const menuBox = menu.getBoundingClientRect()
+    return {
+      count: window.__e2e.all('[role="tooltip"]').length,
+      left: tooltipBox.left,
+      menuLeft: menuBox.left,
+      menuRight: menuBox.right,
+    }
+  })()`)
+
+  if (pickerTooltip === null) {
+    throw new Error('No model row tooltip or model picker menu')
+  }
+
+  if (
+    pickerTooltip.count !== 1 ||
+    pickerTooltip.left < pickerTooltip.menuLeft ||
+    pickerTooltip.left > pickerTooltip.menuRight
+  ) {
+    throw new Error(
+      `The model row tooltip is not over the model picker menu: ${JSON.stringify(pickerTooltip)}`,
+    )
+  }
+
   await captureDpr2({
     driver,
     width,
