@@ -32,8 +32,10 @@ export function SettingsOptionPopover<T extends string>(props: SettingsOptionPop
           ariaLabel={`${label}: ${labels[value] ?? value}`}
           title={`${label}: ${labels[value] ?? value}`}
         >
-          {label}: {labels[value] ?? value}
-          <ChevronDown size={12} aria-hidden className="ml-auto" />
+          <span className="min-w-0 truncate">
+            {label}: {labels[value] ?? value}
+          </span>
+          <ChevronDown size={12} aria-hidden className="ml-auto shrink-0" />
         </SettingsTrigger>
       }
     />
