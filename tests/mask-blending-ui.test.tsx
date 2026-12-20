@@ -123,7 +123,7 @@ describe('mask blending draft', () => {
     expect(simpleMode.blending).toBe('simple')
   })
 
-  it('switches the setting and stores simple in the draft', () => {
+  it('switches the setting and stores simple in the draft', async () => {
     useImageGeneratorStore.setState({
       maskPrimaryImageId: 'upload-one',
       maskDoc: DOC,
@@ -136,7 +136,13 @@ describe('mask blending draft', () => {
 
     render(<MaskBlendingSetting />)
 
-    fireEvent.click(screen.getByRole('button', { name: 'Blending: Natural' }))
+    const trigger = screen.getByRole('button', { name: 'Blending: Natural' })
+
+    fireEvent.focus(trigger)
+
+    expect((await screen.findByRole('tooltip')).textContent).toBe('Blending: Natural')
+
+    fireEvent.click(trigger)
     fireEvent.click(screen.getByText('Simple'))
 
     expect(useImageGeneratorStore.getState().maskDoc?.blending).toBe('simple')

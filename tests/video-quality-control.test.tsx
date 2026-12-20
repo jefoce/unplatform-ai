@@ -74,6 +74,31 @@ describe('video quality settings trigger', () => {
     expect(row?.className).toContain('grid-cols-2')
   })
 
+  it('shows the name and current value in every settings row tooltip', async () => {
+    render(<SettingsRow />)
+
+    const expected = [
+      { ariaName: 'Duration 5s', tooltipText: 'Duration: 5s' },
+      { ariaName: 'Aspect ratio 16:9', tooltipText: 'Aspect: 16:9' },
+      { ariaName: 'Resolution 1080p', tooltipText: 'Resolution: 1080p' },
+      { ariaName: 'Quality: High', tooltipText: 'Quality: High' },
+    ]
+
+    for (const entry of expected) {
+      const trigger = required(screen.getByRole('button', { name: entry.ariaName }), entry.ariaName)
+
+      fireEvent.focus(trigger)
+
+      expect((await screen.findByRole('tooltip')).textContent).toBe(entry.tooltipText)
+
+      fireEvent.blur(trigger)
+
+      await waitFor(() => {
+        expect(screen.queryByRole('tooltip')).toBeNull()
+      })
+    }
+  })
+
   it('keeps the Low and High choices and updates the selected quality', async () => {
     render(<SettingsRow />)
 

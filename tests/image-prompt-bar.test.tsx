@@ -195,6 +195,16 @@ describe('ImageCountStepper', () => {
     ).toBe(true)
   })
 
+  it('shows the current count in the stepper tooltip', async () => {
+    render(<StepperHarness initial={3} max={10} />)
+
+    const stepper = required(screen.getByText('3').closest('div'), 'count stepper')
+
+    fireEvent.focus(stepper)
+
+    expect((await screen.findByRole('tooltip')).textContent).toBe('Count: 3')
+  })
+
   it('caps the stepper at the Muse Image 2 preset maximum of 10', () => {
     useImageGeneratorStore.setState({
       presetId: 'muse-image-2',

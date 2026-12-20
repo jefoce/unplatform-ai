@@ -78,6 +78,16 @@ describe('ImageOptionsRow icon chips', () => {
     expect(within(trigger).queryByText(chip.control)).toBeNull()
   })
 
+  it.each(CHIPS)('shows the $control name and value in its tooltip', async (chip) => {
+    render(<ImageOptionsRow preset={PRESET} />)
+
+    const trigger = required(screen.getByRole('button', { name: chip.name }), chip.control)
+
+    fireEvent.focus(trigger)
+
+    expect((await screen.findByRole('tooltip')).textContent).toBe(`${chip.control}: ${chip.value}`)
+  })
+
   it('keeps a fixed icon slot and the compact chip sizing', () => {
     render(<ImageOptionsRow preset={PRESET} />)
 
