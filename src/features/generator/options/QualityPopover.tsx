@@ -60,7 +60,7 @@ export function QualityPopover() {
       value={value}
       onValueChange={handleValueChange}
       trigger={
-        <SettingsTrigger ariaLabel={`Quality: ${valueLabel}`} title={`Quality: ${valueLabel}`}>
+        <SettingsTrigger ariaLabel={`Quality: ${valueLabel}`} tooltip={`Quality: ${valueLabel}`}>
           <span className="flex size-4 shrink-0 items-center justify-center">
             <Sparkles size={14} aria-hidden />
           </span>

@@ -137,19 +137,17 @@ export function ResolutionPopover() {
 
   const entry = useModelEntry(preset.id)
   const pricing = entry?.pricing
-  const selected = resolutionDisplay(preset, { resolution, aspect })
+  const { label, detail } = resolutionDisplay(preset, { resolution, aspect })
   const compact = resolutionHeight(preset, { resolution, aspect })
   const choices = videoResolutionChoices(preset, aspect)
   const isRateShown = showsResolutionRates(preset, entry)
 
   return (
     <Popover>
-      <SettingsTrigger ariaLabel={`Resolution ${selected.label}`}>
+      <SettingsTrigger ariaLabel={`Resolution ${label}`} tooltip={`Resolution: ${label}`}>
         <Monitor size={16} />
-        {isNil(compact) && selected.label}
-        {isNil(compact) && !isNil(selected.detail) && (
-          <span className="text-xs text-fg-2">{selected.detail}</span>
-        )}
+        {isNil(compact) && label}
+        {isNil(compact) && !isNil(detail) && <span className="text-xs text-fg-2">{detail}</span>}
         {!isNil(compact) && compact}
       </SettingsTrigger>
       <PopoverContent

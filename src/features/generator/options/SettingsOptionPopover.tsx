@@ -31,7 +31,7 @@ export function SettingsOptionPopover<T extends string>(props: SettingsOptionPop
       trigger={
         <SettingsTrigger
           ariaLabel={`${label}: ${labels[value] ?? value}`}
-          title={`${label}: ${labels[value] ?? value}`}
+          tooltip={`${label}: ${labels[value] ?? value}`}
           isBar={props.isBar}
         >
           <span className="min-w-0 truncate">

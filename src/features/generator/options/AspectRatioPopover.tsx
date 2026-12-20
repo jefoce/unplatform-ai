@@ -58,7 +58,7 @@ export function AspectRatioPopover() {
 
   return (
     <Popover onOpenChange={handleOpenChange}>
-      <SettingsTrigger ariaLabel={`Aspect ratio ${label}`}>
+      <SettingsTrigger ariaLabel={`Aspect ratio ${label}`} tooltip={`Aspect: ${label}`}>
         <RatioIcon ratio={aspectRatio} size={16} />
         {label}
       </SettingsTrigger>

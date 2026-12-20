@@ -58,7 +58,7 @@ async function readAriaLabel(driver, selector) {
 }
 
 async function closeTooltip(driver) {
-  await driver.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: 2, y: 2 })
+  await driver.pressKey('Escape')
   await driver.waitFor(
     `window.__e2e.all('[role="tooltip"]').length === 0`,
     TOOLTIP_MS,

@@ -94,7 +94,7 @@ export function OptionPopover<T extends string>(props: OptionPopoverProps<T>) {
 
   if (isNil(triggerNode)) {
     triggerNode = (
-      <Tooltip content={label}>
+      <Tooltip content={`${label}: ${current}`}>
         <PopoverTrigger asChild>
           <Chip
             size="bar"
