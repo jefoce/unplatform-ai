@@ -5,12 +5,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { EndpointOverviewEntry } from '@/core/api/endpoints'
 import type { ToolItemView } from '@/core/feed/grid-item'
 import { DetailsPanel } from '@/features/history/details/DetailsPanel'
-import type * as EndpointsContextModule from '@/features/shared/endpoints-status-context'
-import { useEndpointsSnapshot } from '@/features/shared/endpoints-status-context'
+import type * as EndpointsContextModule from '@/features/shared/EndpointsStatusProvider'
+import { useEndpointsSnapshot } from '@/features/shared/EndpointsStatusProvider'
 
 import { imageItem } from './helpers/image-details-fixture'
 
-vi.mock('@/features/shared/endpoints-status-context', async (importOriginal) => {
+vi.mock('@/features/shared/EndpointsStatusProvider', async (importOriginal) => {
   const actual = await importOriginal<typeof EndpointsContextModule>()
 
   return { ...actual, useEndpointsSnapshot: vi.fn() }

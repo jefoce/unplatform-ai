@@ -5,7 +5,7 @@ import { isNil } from 'lodash-es'
 import { recordSource } from '@/core/record-source'
 import type { GenerationRecord } from '@/core/schemas/generation-record'
 import type { ImageRecord } from '@/core/schemas/image-record'
-import { useEndpointsSnapshot } from '@/features/shared/endpoints-status-context'
+import { useEndpointsSnapshot } from '@/features/shared/EndpointsStatusProvider'
 import { endpointById } from '@/lib/api/endpoints-status'
 
 interface DetailsSourceProps {

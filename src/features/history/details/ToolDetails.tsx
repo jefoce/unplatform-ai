@@ -3,7 +3,7 @@
 import { isEmpty, isNil } from 'lodash-es'
 
 import type { ToolItemView } from '@/core/feed/grid-item'
-import { useEndpointsSnapshot } from '@/features/shared/endpoints-status-context'
+import { useEndpointsSnapshot } from '@/features/shared/EndpointsStatusProvider'
 import { endpointById } from '@/lib/api/endpoints-status'
 import { formatDate } from '@/lib/format'
 import { SETTING_BADGE_CLASSES } from '@/ui/Chip'

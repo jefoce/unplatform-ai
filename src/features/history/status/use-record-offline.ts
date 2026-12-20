@@ -3,7 +3,7 @@
 import type { GenerationRecord } from '@/core/schemas/generation-record'
 import { type ImageRecord, isImageActive } from '@/core/schemas/image-record'
 import { isGenerationActiveStatus } from '@/core/types'
-import { useEndpointsSnapshot } from '@/features/shared/endpoints-status-context'
+import { useEndpointsSnapshot } from '@/features/shared/EndpointsStatusProvider'
 import { isEndpointOffline } from '@/lib/api/endpoints-status'
 
 /**
