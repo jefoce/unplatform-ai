@@ -29,17 +29,95 @@ async function shoot(driver, name) {
 }
 
 /**
- * Injects one card per status tone and leaves them for the screenshot.
+ * Injects one card per status tone with baked layer images for the screenshot.
  */
 async function showThreeTones(driver) {
   await driver.evaluate(`(() => {
+    const rootStyle = getComputedStyle(document.documentElement)
+    const read = (name) => rootStyle.getPropertyValue(name).trim()
+    const accent = read('--color-accent')
+    const accentHi = read('--color-accent-hi')
+    const waiting = read('--status-waiting')
+    const failed = read('--status-failed')
+    const box = 128
+    const bake = (draw) => {
+      const canvas = document.createElement('canvas')
+      canvas.width = box
+      canvas.height = box
+      const context = canvas.getContext('2d')
+      if (context === null) return 'none'
+      draw(context)
+      return 'url("' + canvas.toDataURL('image/png') + '")'
+    }
+    const glowImage = (color, alpha) => bake((context) => {
+      const center = box / 2
+      const gradient = context.createRadialGradient(center, center, 0, center, center, center)
+      gradient.addColorStop(0, color)
+      gradient.addColorStop(0.9, 'transparent')
+      context.globalAlpha = alpha
+      context.fillStyle = gradient
+      context.fillRect(0, 0, box, box)
+    })
+    const ringImage = (stops, lineWidth, alpha) => bake((context) => {
+      const center = box / 2
+      const gradient = context.createConicGradient(-Math.PI / 2, center, center)
+      for (const stop of stops) gradient.addColorStop(stop[0], stop[1])
+      context.strokeStyle = gradient
+      context.lineWidth = lineWidth
+      context.globalAlpha = alpha
+      context.beginPath()
+      context.arc(center, center, center * 0.6, 0, Math.PI * 2)
+      context.stroke()
+    })
+    const accentStops = [
+      [0, accent],
+      [1 / 3, accentHi],
+      [170 / 360, '#f9f8fa'],
+      [220 / 360, accentHi],
+      [1, accent],
+    ]
+    const grayStops = [[0, waiting], [0.5, '#f9f8fa'], [1, waiting]]
+    const images = {
+      accent: {
+        glow: glowImage(accent, 0.32),
+        halo: ringImage(accentStops, 10, 0.35),
+        ring: ringImage(accentStops, 5, 1),
+      },
+      gray: {
+        glow: glowImage(waiting, 0.18),
+        halo: ringImage(grayStops, 10, 0.35),
+        ring: ringImage(grayStops, 5, 1),
+      },
+      red: {
+        glow: glowImage(failed, 0.22),
+        halo: null,
+        ring: null,
+      },
+    }
+    const layer = (name, backgroundImage) => {
+      const node = document.createElement('div')
+      node.className = 'pending-' + name
+      node.style.backgroundImage = backgroundImage
+      return node
+    }
     const host = document.createElement('div')
     host.style.cssText = 'position:fixed;inset:0;z-index:99999;display:flex;gap:24px;padding:24px;background:#0b0b0d'
     for (const tone of ['accent', 'gray', 'red']) {
       const card = document.createElement('div')
       card.style.cssText = 'position:relative;width:320px;height:220px;border:1px solid #333;border-radius:16px;overflow:hidden'
-      const rings = tone === 'red' ? '' : '<div class="pending-halo"></div><div class="pending-ring"></div>'
-      card.innerHTML = '<div class="pending-effect" aria-hidden><div class="pending-tone opacity-100" data-tone="' + tone + '"><div class="pending-glow"></div>' + rings + '</div></div>'
+      const effect = document.createElement('div')
+      effect.className = 'pending-effect'
+      effect.setAttribute('aria-hidden', '')
+      const toneNode = document.createElement('div')
+      toneNode.className = 'pending-tone opacity-100'
+      toneNode.dataset.tone = tone
+      toneNode.append(layer('glow', images[tone].glow))
+      if (images[tone].ring !== null) {
+        toneNode.append(layer('halo', images[tone].halo))
+        toneNode.append(layer('ring', images[tone].ring))
+      }
+      effect.append(toneNode)
+      card.append(effect)
       host.append(card)
     }
     document.body.append(host)

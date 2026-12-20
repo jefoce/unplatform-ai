@@ -86,14 +86,30 @@ function animationValues(css: string): string[] {
     })
 }
 
-function glowRules(css: string): string[] {
-  return [...css.matchAll(/\.pending-tone\[data-tone='[a-z]+'\]\s+\.pending-glow\s*\{([^}]+)\}/g)]
-    .map((match) => {
-      return String(match[1])
-    })
-    .filter((rule) => {
-      return rule.includes('radial-gradient')
-    })
+function ruleBody(css: string, pattern: RegExp): string {
+  const match = pattern.exec(css)
+
+  if (match === null) {
+    throw new Error(`Missing CSS rule matching ${String(pattern)}`)
+  }
+
+  return String(match[1])
+}
+
+function maxGlowScale(css: string): number {
+  const block = keyframesBlocks(css).get('pending-breathe')
+
+  if (block === undefined) {
+    throw new Error('Missing pending-breathe keyframes')
+  }
+
+  const scales = [...block.matchAll(/scale\(([\d.]+)\)/g)].map((match) => {
+    return Number(match[1])
+  })
+
+  expect(scales.length).toBeGreaterThan(0)
+
+  return Math.max(...scales)
 }
 
 function sourceOf(relativePath: string): string {
@@ -119,10 +135,23 @@ describe('pending effect motion', () => {
     }
   })
 
-  it('never paints pending layers with blur, filters or shadows', () => {
-    expect(css).not.toMatch(/\b(?:filter|backdrop-filter|box-shadow)\s*:/)
+  it('never paints pending layers with masks, filters, shadows or CSS gradients', () => {
+    expect(css).not.toMatch(/\b(?:-webkit-)?mask(?:-image|-composite)?\s*:/)
+    expect(css).not.toMatch(/\b(?:-webkit-)?(?:filter|backdrop-filter)\s*:/)
+    expect(css).not.toMatch(/\bbox-shadow\s*:/)
     expect(css).not.toMatch(/\bblur\(/)
+    expect(css).not.toMatch(/\b(?:repeating-)?(?:linear|radial|conic)-gradient\(/)
     expect(css).toContain('will-change: transform, opacity')
+  })
+
+  it('lets baked layer images fill their animated layer', () => {
+    for (const utility of ['pending-glow', 'pending-ring', 'pending-halo']) {
+      const body = ruleBody(css, new RegExp(`@utility ${utility}\\s*\\{([^}]+)\\}`))
+
+      expect(body).toMatch(/background-position\s*:\s*center\s*;/)
+      expect(body).toMatch(/background-repeat\s*:\s*no-repeat\s*;/)
+      expect(body).toMatch(/background-size\s*:\s*100% 100%\s*;/)
+    }
   })
 
   it('keeps every animation rule behind prefers-reduced-motion no-preference', () => {
@@ -139,21 +168,18 @@ describe('pending effect motion', () => {
     }
   })
 
-  it('fades every glow to zero inside its box before the scale edge', () => {
-    const rules = glowRules(css)
+  it('keeps the glow layer inside its card at the largest scale', () => {
+    const glowRule = ruleBody(css, /@utility pending-glow\s*\{([^}]+)\}/)
+    const insetMatch = /\binset\s*:\s*([\d.]+)%/.exec(glowRule)
 
-    expect(rules).toHaveLength(3)
+    expect(insetMatch).not.toBeNull()
 
-    for (const rule of rules) {
-      expect(rule).toMatch(/radial-gradient\(\s*circle closest-side/)
+    const inset = Number(insetMatch?.[1] ?? Number.NaN)
+    const largestScale = maxGlowScale(css)
 
-      const stops = [...rule.matchAll(/transparent\s+(\d+(?:\.\d+)?)%/g)].map((match) => {
-        return Number(match[1])
-      })
-
-      expect(stops.length).toBeGreaterThan(0)
-      expect(Math.max(...stops)).toBeLessThanOrEqual(92)
-    }
+    expect(inset).toBeGreaterThan(0)
+    expect(largestScale).toBeGreaterThan(1)
+    expect(largestScale * (1 - (2 * inset) / 100)).toBeLessThanOrEqual(1)
   })
 
   it('uses the reduced-motion gated transform spin for waiting indicators', () => {

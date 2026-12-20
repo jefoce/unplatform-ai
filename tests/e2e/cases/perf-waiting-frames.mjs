@@ -5,6 +5,11 @@ import path from 'node:path'
 import sharp from 'sharp'
 
 import { gotoTab, openApp, setView } from '../lib/dom.mjs'
+import {
+  assertGlowInsideCard,
+  assertStaticPendingLayers,
+  readPendingLayers,
+} from '../lib/pending-layers.mjs'
 import { explainFrameFailure, markStep, saveTrace } from '../lib/perf-attribution.mjs'
 import { recordFrameSample } from '../lib/perf-metrics.mjs'
 import {
@@ -167,29 +172,14 @@ async function waitTool(server, predicate, label) {
 }
 
 /**
- * The glow gradient must reach transparent before the biggest scale edge.
+ * The waiting layers paint baked static images, and the glow stays inside its
+ * card at the largest 1.04 scale.
  */
 async function assertContainedGlow(driver) {
-  const image = await driver.evaluate(`(() => {
-    const glow = document.querySelector('[role="dialog"] .pending-glow')
-    if (glow === null) return null
-    return getComputedStyle(glow).backgroundImage
-  })()`)
+  const layers = await readPendingLayers(driver, '[role="dialog"] [data-pending-effect]')
 
-  if (image === null) {
-    throw new Error('The waiting overlay has no glow')
-  }
-
-  const stops = [
-    ...image.matchAll(/(?:rgba?\([^)]*\)|color\([^)]*\)|transparent)\s+(\d+(?:\.\d+)?)%/g),
-  ].map((match) => {
-    return Number(match[1])
-  })
-  const maxStop = stops.length === 0 ? 100 : Math.max(...stops)
-
-  if (!image.includes('closest-side') || maxStop > 92) {
-    throw new Error(`The waiting glow is clipped before its box edge: ${image}`)
-  }
+  assertStaticPendingLayers(layers, 'perf/waiting-frames')
+  await assertGlowInsideCard(driver, '[role="dialog"] [data-pending-effect]', 'perf/waiting-frames')
 }
 
 async function waitingFramesCase(context) {
