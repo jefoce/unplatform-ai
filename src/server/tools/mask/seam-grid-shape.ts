@@ -1,5 +1,6 @@
 import 'server-only'
 
+import { bandWidthAt, type BandWidthField } from './band-width'
 import type { SupportBox } from './border-distance'
 import { MASK_SEAM } from './seam-config'
 
@@ -23,6 +24,7 @@ interface BandCountParams {
   box: SupportBox
   distances: Float64Array
   bandPx: number
+  bandField?: BandWidthField | null
 }
 
 interface ScaleParams {
@@ -36,6 +38,7 @@ interface ShapeParams {
   box: SupportBox
   distances: Float64Array
   bandPx: number
+  bandField?: BandWidthField | null
 }
 
 interface SampleKindParams {
@@ -44,6 +47,7 @@ interface SampleKindParams {
   box: SupportBox
   distances: Float64Array
   bandPx: number
+  bandField?: BandWidthField | null
   column: number
   row: number
   scale: number
@@ -56,15 +60,27 @@ interface ClassifyParams extends ShapeParams {
 }
 
 function countBandPixels(params: BandCountParams): number {
-  const { alpha, width, box, distances, bandPx } = params
+  const { alpha, width, box, distances, bandPx, bandField } = params
   let count = 0
 
   for (let y = 0; y < box.height; y += 1) {
     for (let x = 0; x < box.width; x += 1) {
       const alphaIndex = (box.top + y) * width + box.left + x
+
+      if ((alpha[alphaIndex] ?? 0) === 0) {
+        continue
+      }
+
       const distance = distances[y * box.width + x] ?? 0
 
-      if ((alpha[alphaIndex] ?? 0) > 0 && distance < bandPx) {
+      const localBandPx = bandWidthAt({
+        field: bandField,
+        x: box.left + x,
+        y: box.top + y,
+        fallbackPx: bandPx,
+      })
+
+      if (distance < localBandPx) {
         count += 1
       }
     }
@@ -86,7 +102,7 @@ function chooseScale(params: ScaleParams): number {
 }
 
 function sampleKind(params: SampleKindParams): number {
-  const { alpha, width, box, distances, bandPx, column, row, scale } = params
+  const { alpha, width, box, distances, bandPx, bandField, column, row, scale } = params
   const sampleX = box.left + column * scale
   const sampleY = box.top + row * scale
 
@@ -112,7 +128,14 @@ function sampleKind(params: SampleKindParams): number {
     return SOURCE_KIND
   }
 
-  if (distance >= bandPx) {
+  const localBandPx = bandWidthAt({
+    field: bandField,
+    x: sampleX,
+    y: sampleY,
+    fallbackPx: bandPx,
+  })
+
+  if (distance >= localBandPx) {
     return MODEL_KIND
   }
 
@@ -120,7 +143,7 @@ function sampleKind(params: SampleKindParams): number {
 }
 
 function classifyGrid(params: ClassifyParams): GridShape {
-  const { alpha, width, box, distances, bandPx, scale, columns, rows } = params
+  const { alpha, width, box, distances, bandPx, bandField, scale, columns, rows } = params
   const cellCount = columns * rows
   const kinds = new Uint8Array(cellCount)
   const nodeOfCell = new Int32Array(cellCount).fill(-1)
@@ -137,6 +160,7 @@ function classifyGrid(params: ClassifyParams): GridShape {
         box,
         distances,
         bandPx,
+        bandField,
         column,
         row,
         scale,
@@ -163,9 +187,20 @@ function classifyGrid(params: ClassifyParams): GridShape {
  * model or variable seam node.
  */
 export function buildGridShape(params: ShapeParams): GridShape {
-  const { alpha, width, box, distances, bandPx } = params
-  const bandPixels = countBandPixels({ alpha, width, box, distances, bandPx })
-  const scale = chooseScale({ bandPixels, bandPx })
+  const { alpha, width, box, distances, bandPx, bandField } = params
+  const extraBandPx = bandField?.maxPx ?? 0
+  const effectiveBandPx = Math.max(bandPx, extraBandPx)
+
+  const bandPixels = countBandPixels({
+    alpha,
+    width,
+    box,
+    distances,
+    bandPx,
+    bandField,
+  })
+
+  const scale = chooseScale({ bandPixels, bandPx: effectiveBandPx })
   const columns = Math.floor((box.width - 1) / scale) + 2
   const rows = Math.floor((box.height - 1) / scale) + 2
 
@@ -175,6 +210,7 @@ export function buildGridShape(params: ShapeParams): GridShape {
     box,
     distances,
     bandPx,
+    bandField,
     scale,
     columns,
     rows,

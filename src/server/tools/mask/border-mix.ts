@@ -4,6 +4,7 @@ import { clamp, isNil } from 'lodash-es'
 
 import { MASK_BAND } from '@/core/constants'
 
+import { bandWidthAt, type BandWidthField } from './band-width'
 import { alphaSupportBox, maskBorderDistances, type SupportBox } from './border-distance'
 import type { RgbaPixels } from './pixels'
 
@@ -25,6 +26,9 @@ export interface MixMaskBorderParams {
   width: number
   height: number
   bandPx: number
+  bandField?: BandWidthField | null
+  box?: SupportBox | null
+  distances?: Float64Array | null
 }
 
 interface MixSizeParams {
@@ -43,6 +47,7 @@ interface MixRowParams {
   distances: Float64Array
   y: number
   bandPx: number
+  bandField?: BandWidthField | null
 }
 
 interface MixPixelParams {
@@ -108,7 +113,7 @@ function mixPixel(params: MixPixelParams): void {
 }
 
 function mixRow(params: MixRowParams): void {
-  const { source, base, out, alpha, width, box, distances, y, bandPx } = params
+  const { source, base, out, alpha, width, box, distances, y, bandPx, bandField } = params
   const alphaRow = (box.top + y) * width + box.left
   const distanceRow = y * box.width
 
@@ -121,7 +126,14 @@ function mixRow(params: MixRowParams): void {
 
     const distance = distances[distanceRow + x] ?? 0
 
-    if (!Number.isFinite(distance) || distance >= bandPx) {
+    const localBandPx = bandWidthAt({
+      field: bandField,
+      x: box.left + x,
+      y: box.top + y,
+      fallbackPx: bandPx,
+    })
+
+    if (!Number.isFinite(distance) || distance >= localBandPx) {
       continue
     }
 
@@ -130,7 +142,7 @@ function mixRow(params: MixRowParams): void {
       base,
       out,
       offset: alphaIndex * 4,
-      weight: smoothstepWeight(distance, bandPx),
+      weight: smoothstepWeight(distance, localBandPx),
     })
   }
 }
@@ -169,7 +181,7 @@ function hasUsableBuffers(params: MixMaskBorderParams): boolean {
  * interior keeps the Simple composite exactly.
  */
 export function mixMaskBorder(params: MixMaskBorderParams): Buffer {
-  const { source, base, alpha, width, height, bandPx } = params
+  const { source, base, alpha, width, height, bandPx, bandField } = params
   const out = Buffer.from(base)
   const size = { width, height, bandPx }
 
@@ -177,16 +189,35 @@ export function mixMaskBorder(params: MixMaskBorderParams): Buffer {
     return out
   }
 
-  const box = alphaSupportBox({ alpha, width, height })
+  let box = params.box ?? null
+
+  if (isNil(box)) {
+    box = alphaSupportBox({ alpha, width, height })
+  }
 
   if (isNil(box)) {
     return out
   }
 
-  const distances = maskBorderDistances({ alpha, width, box })
+  let distances = params.distances ?? null
+
+  if (isNil(distances)) {
+    distances = maskBorderDistances({ alpha, width, box })
+  }
 
   for (let y = 0; y < box.height; y += 1) {
-    mixRow({ source, base, out, alpha, width, box, distances, y, bandPx })
+    mixRow({
+      source,
+      base,
+      out,
+      alpha,
+      width,
+      box,
+      distances,
+      y,
+      bandPx,
+      bandField,
+    })
   }
 
   return out

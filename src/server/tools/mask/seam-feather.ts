@@ -2,6 +2,7 @@ import 'server-only'
 
 import { clamp } from 'lodash-es'
 
+import { bandWidthAt, type BandWidthField } from './band-width'
 import type { SupportBox } from './border-distance'
 import { MASK_SEAM } from './seam-config'
 import type { SeamGrid } from './seam-grid'
@@ -13,6 +14,7 @@ interface SeamWeightParams {
   distances: Float64Array
   grid: SeamGrid
   bandPx: number
+  bandField?: BandWidthField | null
 }
 
 interface BlurParams {
@@ -46,6 +48,7 @@ interface WeightsParams {
   structure: Float32Array
   grid: SeamGrid
   bandPx: number
+  bandField?: BandWidthField | null
 }
 
 function blurRows(params: BlurParams): Float32Array {
@@ -119,7 +122,7 @@ function sampleBand(params: BandSampleParams): number {
 }
 
 function fillWeights(params: WeightsParams): Uint8Array {
-  const { alpha, width, box, distances, wide, narrow, structure, grid, bandPx } = params
+  const { alpha, width, box, distances, wide, narrow, structure, grid, bandPx, bandField } = params
   const weights = new Uint8Array(box.width * box.height)
 
   for (let y = 0; y < box.height; y += 1) {
@@ -137,7 +140,14 @@ function fillWeights(params: WeightsParams): Uint8Array {
         continue
       }
 
-      if (distance >= bandPx) {
+      const localBandPx = bandWidthAt({
+        field: bandField,
+        x: box.left + x,
+        y: box.top + y,
+        fallbackPx: bandPx,
+      })
+
+      if (distance >= localBandPx) {
         weights[boxIndex] = 255
         continue
       }
@@ -159,9 +169,19 @@ function fillWeights(params: WeightsParams): Uint8Array {
  * Feather weights across the solved seam on the band's sample grid.
  */
 export function seamWeights(params: SeamWeightParams): Uint8Array {
-  const { alpha, width, box, distances, grid, bandPx } = params
-  const wideRadius = Math.max(1, Math.round((bandPx * MASK_SEAM.featherShare) / grid.scale))
-  const narrowRadius = Math.max(1, Math.round((bandPx * MASK_SEAM.seamFeatherShare) / grid.scale))
+  const { alpha, width, box, distances, grid, bandPx, bandField } = params
+  const extraBandPx = bandField?.maxPx ?? 0
+  const effectiveBandPx = Math.max(bandPx, extraBandPx)
+
+  const wideRadius = Math.max(
+    1,
+    Math.round((effectiveBandPx * MASK_SEAM.featherShare) / grid.scale),
+  )
+
+  const narrowRadius = Math.max(
+    1,
+    Math.round((effectiveBandPx * MASK_SEAM.seamFeatherShare) / grid.scale),
+  )
 
   const labels = {
     values: grid.labels,
@@ -189,5 +209,6 @@ export function seamWeights(params: SeamWeightParams): Uint8Array {
     structure,
     grid,
     bandPx,
+    bandField,
   })
 }

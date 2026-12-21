@@ -2,6 +2,7 @@ import 'server-only'
 
 import { isNil } from 'lodash-es'
 
+import type { BandWidthField } from './band-width'
 import { alphaSupportBox, maskBorderDistances, type SupportBox } from './border-distance'
 import { mixMaskBorder } from './border-mix'
 import type { RgbaPixels } from './pixels'
@@ -15,6 +16,9 @@ interface StructureSeamWeightsParams {
   width: number
   height: number
   bandPx: number
+  bandField?: BandWidthField | null
+  box?: SupportBox | null
+  distances?: Float64Array | null
 }
 
 export interface StructureSeamWeights {
@@ -123,20 +127,28 @@ function applyWeights(params: MixFieldParams): void {
 export function structureSeamWeights(
   params: StructureSeamWeightsParams,
 ): StructureSeamWeights | null {
-  const { source, model, alpha, width, height, bandPx } = params
+  const { source, model, alpha, width, height, bandPx, bandField } = params
   const size = { width, height, bandPx }
 
   if (!hasUsableSize(size)) {
     return null
   }
 
-  const box = alphaSupportBox({ alpha, width, height })
+  let box = params.box ?? null
+
+  if (isNil(box)) {
+    box = alphaSupportBox({ alpha, width, height })
+  }
 
   if (isNil(box)) {
     return null
   }
 
-  const distances = maskBorderDistances({ alpha, width, box })
+  let distances = params.distances ?? null
+
+  if (isNil(distances)) {
+    distances = maskBorderDistances({ alpha, width, box })
+  }
 
   const grid = solveSeamGrid({
     source,
@@ -147,13 +159,14 @@ export function structureSeamWeights(
     box,
     distances,
     bandPx,
+    bandField,
   })
 
   if (isNil(grid)) {
     return null
   }
 
-  const weights = seamWeights({ alpha, width, box, distances, grid, bandPx })
+  const weights = seamWeights({ alpha, width, box, distances, grid, bandPx, bandField })
 
   return { box, weights }
 }
@@ -164,7 +177,7 @@ export function structureSeamWeights(
  * when the band cannot host a seam graph.
  */
 export function mixMaskBorderSeam(params: MixMaskBorderSeamParams): Buffer {
-  const { source, base, alpha, width, height, bandPx } = params
+  const { source, base, alpha, width, height, bandPx, bandField } = params
   const out = Buffer.from(base)
   const buffers = { ...params, buffer: base }
 
@@ -175,7 +188,17 @@ export function mixMaskBorderSeam(params: MixMaskBorderSeamParams): Buffer {
   const field = structureSeamWeights(params)
 
   if (isNil(field)) {
-    return mixMaskBorder({ source, base, alpha, width, height, bandPx })
+    return mixMaskBorder({
+      source,
+      base,
+      alpha,
+      width,
+      height,
+      bandPx,
+      bandField,
+      box: params.box,
+      distances: params.distances,
+    })
   }
 
   applyWeights({

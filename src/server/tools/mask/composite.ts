@@ -13,11 +13,14 @@ import type { ModelAlignment } from './align-config'
 import { ensureAligned } from './align-guard'
 import { maskBorderBandPx, maskBorderRegionShortSide } from './border-mix'
 import { fitModelColour } from './colour-fit'
+import type { MaskDepthMap } from './depth-guard'
+import { applyNaturalDof } from './dof'
 import { finalFeatherPx } from './final-feather'
 import { type ImageSize, type PixelBox, pixelBox, readModelLayer } from './model-layer'
 import { readMaskAlpha, readMaskRaw, readRgba, type RgbaPixels } from './pixels'
 import { buildFinalMaskDebug, type FinalMaskDebug } from './post-process'
 import { blendPyramid } from './pyramid-blend'
+import { naturalMaskReport, simpleMaskReport } from './report'
 import { safeMarginPx } from './safe-margin'
 import { mixMaskBorderSeam } from './seam-cut'
 
@@ -65,6 +68,12 @@ export interface CompositeMaskResultParams {
    * Receives the blend steps of the last composite.
    */
   onMaskReport?: (report: MaskCompositeReport) => void
+
+  /**
+   * Pre-resolved depth map for the Natural depth guard. Absent resolves the
+   * installed Depth model when available and skips cleanly otherwise.
+   */
+  depth?: MaskDepthMap | null
 }
 
 interface BlendStageParams {
@@ -75,6 +84,7 @@ interface BlendStageParams {
   width: number
   height: number
   bandPx: number
+  marginPx: number
   isGuide: boolean
   alignment?: ModelAlignment
 }
@@ -115,54 +125,46 @@ function encode(out: Buffer, size: ImageSize): Promise<Buffer> {
   })
 }
 
-function simpleMaskReport(isGuide: boolean): MaskCompositeReport {
-  const color = isGuide ? 'matched' : 'none'
-
-  return {
-    blending: 'simple',
-    edge: 'feather',
-    blend: 'feather',
-    color,
-    seam: 'skipped',
-    seamReason: 'simple mode',
-  }
-}
-
-function naturalMaskReport(isGuide: boolean, alignment?: ModelAlignment): MaskCompositeReport {
-  const color = isGuide ? 'matched' : 'none'
-
-  const report: MaskCompositeReport = {
-    blending: 'natural',
-    edge: 'feather',
-    blend: 'border',
-    color,
-    seam: 'structure',
-  }
-
-  if (isNil(alignment)) {
-    return report
-  }
-
-  return {
-    ...report,
-    align: { shiftX: alignment.shiftX, shiftY: alignment.shiftY, scale: alignment.scale },
-  }
-}
-
 async function blendAndEncode(params: BlendStageParams): Promise<Buffer> {
-  const { options, source, model, alpha, width, height, bandPx, isGuide, alignment } = params
+  const { options, source, model, alpha, width, height, bandPx, marginPx, isGuide } = params
+  const { alignment } = params
   const blending = maskBlendingOf(options.blending)
-  const base = blendPyramid({ source, model, alpha })
 
   if (blending === 'simple') {
+    const base = blendPyramid({ source, model, alpha })
+
     options.onMaskReport?.(simpleMaskReport(isGuide))
 
     return encode(base, { width, height })
   }
 
-  const mixed = mixMaskBorderSeam({ source, model, base, alpha, width, height, bandPx })
+  const dof = await applyNaturalDof({
+    source,
+    model,
+    alpha,
+    width,
+    height,
+    bandPx,
+    marginPx,
+    depth: options.depth,
+  })
 
-  options.onMaskReport?.(naturalMaskReport(isGuide, alignment))
+  const base = blendPyramid({ source, model: dof.model, alpha })
+
+  const mixed = mixMaskBorderSeam({
+    source,
+    model: dof.model,
+    base,
+    alpha,
+    width,
+    height,
+    bandPx,
+    bandField: dof.bandField,
+    box: dof.box,
+    distances: dof.distances,
+  })
+
+  options.onMaskReport?.(naturalMaskReport({ isGuide, alignment, dof: dof.report }))
 
   return encode(mixed, { width, height })
 }
@@ -268,6 +270,7 @@ async function compositeGuide(params: CompositeStageParams): Promise<Buffer> {
     width,
     height,
     bandPx,
+    marginPx: debug.marginPx,
     isGuide: true,
     alignment: natural.alignment,
   })
@@ -309,6 +312,7 @@ async function compositePlane(params: CompositeStageParams): Promise<Buffer> {
     width,
     height,
     bandPx,
+    marginPx,
     isGuide: false,
     alignment: natural.alignment,
   })

@@ -1,5 +1,6 @@
 import 'server-only'
 
+import { bandWidthAt, type BandWidthField } from './band-width'
 import type { SupportBox } from './border-distance'
 import { MASK_SEAM } from './seam-config'
 
@@ -24,6 +25,7 @@ interface SeamEdgeParams {
   box: SupportBox
   distances: Float64Array
   bandPx: number
+  bandField?: BandWidthField | null
   scale: number
   columns: number
   rows: number
@@ -187,14 +189,21 @@ function addNodeEdges(params: NodeParams): void {
     return
   }
 
-  const { box, distances, bandPx, scale, mismatch, edgeMismatch } = state
+  const { box, distances, bandPx, bandField, scale, mismatch, edgeMismatch } = state
   const sampleX = box.left + column * scale
   const sampleY = box.top + row * scale
   const distance = distances[(sampleY - box.top) * box.width + (sampleX - box.left)] ?? 0
 
+  const localBandPx = bandWidthAt({
+    field: bandField,
+    x: sampleX,
+    y: sampleY,
+    fallbackPx: bandPx,
+  })
+
   const costs = priorCosts({
     distance,
-    nominal: (bandPx + 1) / 2,
+    nominal: (localBandPx + 1) / 2,
     area: scale * scale,
     mismatch: mismatch[cell] ?? 0,
   })

@@ -1,5 +1,6 @@
 import 'server-only'
 
+import type { BandWidthField } from './band-width'
 import type { SupportBox } from './border-distance'
 import type { RgbaPixels } from './pixels'
 import { MASK_SEAM } from './seam-config'
@@ -23,6 +24,7 @@ interface SeamGridParams {
   box: SupportBox
   distances: Float64Array
   bandPx: number
+  bandField?: BandWidthField | null
 }
 
 export interface SeamGrid {
@@ -111,7 +113,7 @@ function labelOfCell(params: LabelParams): number {
 }
 
 function solveGrid(params: BuildParams): SeamGrid | null {
-  const { source, model, width, height, box, distances, bandPx, shape } = params
+  const { source, model, width, height, box, distances, bandPx, bandField, shape } = params
   const { kinds, nodeOfCell, nodeCount, hasModelAnchor, scale, columns, rows } = shape
 
   if (nodeCount === 0 || !hasModelAnchor) {
@@ -132,10 +134,12 @@ function solveGrid(params: BuildParams): SeamGrid | null {
     structureRaw,
   })
 
-  const seamFeatherPx = Math.max(1, Math.round(bandPx * MASK_SEAM.seamFeatherShare))
+  const extraBandPx = bandField?.maxPx ?? 0
+  const effectiveBandPx = Math.max(bandPx, extraBandPx)
+  const seamFeatherPx = Math.max(1, Math.round(effectiveBandPx * MASK_SEAM.seamFeatherShare))
   const dilationRadius = Math.max(1, Math.ceil(seamFeatherPx / scale))
   const edgeMismatch = dilateMismatch({ mismatch, columns, rows, radius: dilationRadius })
-  const wideRadius = Math.max(1, Math.round((bandPx * MASK_SEAM.featherShare) / scale))
+  const wideRadius = Math.max(1, Math.round((effectiveBandPx * MASK_SEAM.featherShare) / scale))
 
   const structure = expandStructure({
     raw: structureRaw,
@@ -148,6 +152,7 @@ function solveGrid(params: BuildParams): SeamGrid | null {
     box,
     distances,
     bandPx,
+    bandField,
     scale,
     columns,
     rows,
@@ -179,8 +184,8 @@ function solveGrid(params: BuildParams): SeamGrid | null {
  * source edge and the inner model edge. Returns null when no seam graph fits.
  */
 export function solveSeamGrid(params: SeamGridParams): SeamGrid | null {
-  const { alpha, width, box, distances, bandPx } = params
-  const shape = buildGridShape({ alpha, width, box, distances, bandPx })
+  const { alpha, width, box, distances, bandPx, bandField } = params
+  const shape = buildGridShape({ alpha, width, box, distances, bandPx, bandField })
 
   return solveGrid({ ...params, shape })
 }

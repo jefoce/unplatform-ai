@@ -522,6 +522,10 @@ Levels are `full`, `light` and `off`. The stored default is `full`. Linux offers
 | `MASK_FEATHER_MAX_PX`             | 32                                                   | Largest feather radius                                                         |
 | `MASK_BAND.ratio`                  | 0.03                                                 | Border mix band share of the region short side                                 |
 | `MASK_BAND.minPx`                  | 16                                                   | Smallest border mix band before the margin cap                                 |
+| `MASK_DOF.tilePx`                  | 8                                                    | Sharpness tile size for the Natural defocus band                               |
+| `MASK_DOF.blurPx`                  | 2                                                    | Box blur radius used to match a softer source                                  |
+| `MASK_DOF.bandScale`               | 3                                                    | Largest adaptive border band multiplier                                        |
+| `MASK_DOF.depthEdge`               | 0.08                                                 | Normalized depth jump that divides depth layers                                |
 | `MASK_AREA_CONTEXT`                | 0.25                                                 | Minimum context pad each side of a cropped mask request, as a region fraction   |
 | `MASK_GROW_MAX_PX`                | 32                                                   | Largest grow or shrink radius                                                  |
 | `MASK_RUN_POLL_MS`                | 800                                                  | Poll interval while a mask run waits                                           |

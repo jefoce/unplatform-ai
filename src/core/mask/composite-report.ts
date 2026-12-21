@@ -9,6 +9,10 @@ const MASK_COLOR_STATES = ['matched', 'none'] as const
 const MASK_SEAM_STATES = ['repaired', 'clear', 'skipped', 'matched', 'structure'] as const
 const MASK_GRAIN_SKIP_REASONS = ['clean-source', 'tiny-mask', 'no-ring'] as const
 
+const MASK_DOF_DEPTH_STATES = ['guarded', 'skipped', 'unavailable'] as const
+
+export type MaskDofDepthState = (typeof MASK_DOF_DEPTH_STATES)[number]
+
 /**
  * Grain and sharpness measurements of the last mask composite.
  */
@@ -33,6 +37,19 @@ const MaskCompositeAlignSchema = z.object({
 })
 
 /**
+ * Defocus blur match, adaptive border band and optional depth guard.
+ */
+const MaskCompositeDofSchema = z.object({
+  blurPx: z.number().nonnegative(),
+  blurTiles: z.number().int().nonnegative(),
+  bandBasePx: z.number().nonnegative(),
+  bandMaxPx: z.number().nonnegative(),
+  depth: z.enum(MASK_DOF_DEPTH_STATES),
+})
+
+export type MaskCompositeDof = z.infer<typeof MaskCompositeDofSchema>
+
+/**
  * Edge decision, blend, seam repair and grain match of the last mask
  * composite, stored for the result details. Absent fields on older records.
  */
@@ -47,6 +64,7 @@ export const MaskCompositeReportSchema = z.object({
   seamReason: z.string().optional(),
   align: MaskCompositeAlignSchema.optional(),
   grain: MaskCompositeGrainSchema.optional(),
+  dof: MaskCompositeDofSchema.optional(),
 })
 
 export type MaskCompositeReport = z.infer<typeof MaskCompositeReportSchema>
@@ -139,8 +157,16 @@ function alignToken(align: MaskCompositeAlign): string {
   return `Align: ${fixedText(align.shiftX, 2)}px, ${fixedText(align.shiftY, 2)}px, scale ${fixedText(align.scale, 3)}`
 }
 
+function dofToken(dof: MaskCompositeDof): string {
+  const band =
+    dof.bandMaxPx > dof.bandBasePx ? `${dof.bandBasePx}-${dof.bandMaxPx}` : `${dof.bandBasePx}`
+
+  return `Dof: band ${band}px, blur ${dof.blurPx}px, depth ${dof.depth}`
+}
+
 /**
- * Detail tokens for the composite report: Edge, Blend, Align, Color and Seam.
+ * Detail tokens for the composite report: Edge, Blend, Align, Color, Seam
+ * and the optional Dof steps.
  */
 export function maskCompositeDetailTokens(report: MaskCompositeReport): string[] {
   const isSimple = report.blending === 'simple'
@@ -153,6 +179,10 @@ export function maskCompositeDetailTokens(report: MaskCompositeReport): string[]
   }
 
   tokens.push(`Color: ${colorToken(report)}`, seamToken(report))
+
+  if (!isNil(report.dof)) {
+    tokens.push(dofToken(report.dof))
+  }
 
   return tokens
 }
