@@ -217,7 +217,7 @@ fn handle_secret_line(app: &AppHandle<Wry>, payload: &str) {
         }
     };
     let app = app.clone();
-    let _ = tauri::async_runtime::spawn_blocking(move || {
+    drop(tauri::async_runtime::spawn_blocking(move || {
         let result = secrets::execute(&request);
         let status = if result.is_ok() { "ok" } else { "failed" };
         append_log(
@@ -228,7 +228,7 @@ fn handle_secret_line(app: &AppHandle<Wry>, payload: &str) {
             .as_bytes(),
         );
         secrets::send(&app, &secrets::reply_line(request.id, result), spawn);
-    });
+    }));
 }
 
 fn shutting_down(app: &AppHandle<Wry>) -> bool {

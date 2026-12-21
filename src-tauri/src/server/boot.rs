@@ -719,10 +719,10 @@ fn extract_archive(archive: &Path, staging: &Path) -> io::Result<u64> {
     fs::create_dir_all(staging)?;
     let decoder = zstd::stream::read::Decoder::new(File::open(archive)?)?;
     let mut archive = tar::Archive::new(decoder);
-    let mut entries = archive.entries()?;
+    let entries = archive.entries()?;
     let mut bytes = 0;
     let mut dirs = HashSet::new();
-    while let Some(entry) = entries.next() {
+    for entry in entries {
         let mut entry = entry?;
         let path = entry.path()?.into_owned();
         if !is_safe_path(&path) {
@@ -1017,6 +1017,37 @@ pub(crate) fn health(port: u16) -> Option<Health> {
     let url = format!("http://127.0.0.1:{port}/api/health");
     let response = ureq::get(&url).timeout(HEALTH_TIMEOUT).call().ok()?;
     response.into_json().ok()
+}
+
+/// One-time hint: the close button hides the window, it does not quit.
+#[cfg(target_os = "macos")]
+fn notify_close_hint(app: &AppHandle<Wry>) {
+    let _ = app
+        .notification()
+        .builder()
+        .title("Unplatform AI is still running")
+        .body("Videos keep generating and download in the background. Quit from the menu or with Cmd+Q.")
+        .show();
+}
+
+fn ffmpeg_path() -> Result<PathBuf, String> {
+    let exe = std::env::current_exe().map_err(|error| format!("find current exe: {error}"))?;
+    let dir = exe
+        .parent()
+        .ok_or_else(|| "The app binary has no parent directory".to_string())?;
+    let path = ffmpeg_sidecar(dir);
+    if !path.exists() {
+        return Err("Missing bundled ffmpeg sidecar. Run pnpm desktop:prepare first.".to_string());
+    }
+    Ok(path)
+}
+
+/// Resolves the ffmpeg sidecar next to the app binary.
+fn ffmpeg_sidecar(dir: &Path) -> PathBuf {
+    let path = dir.join("unplatform-ai-ffmpeg");
+    #[cfg(windows)]
+    let path = path.with_extension("exe");
+    path
 }
 
 #[cfg(test)]
@@ -1857,10 +1888,12 @@ mod tests {
         let archive = resolve_staged_archive(PathBuf::from(raw));
         let dest = PathBuf::from(dest);
 
-        let _ = fs::metadata(&archive).expect(&format!(
-            "the staged archive does not exist at {}",
-            archive.display()
-        ));
+        let _ = fs::metadata(&archive).unwrap_or_else(|_| {
+            panic!(
+                "the staged archive does not exist at {}",
+                archive.display()
+            )
+        });
         let _ = fs::remove_dir_all(&dest);
         if let Err(error) = extract_archive(&archive, &dest) {
             panic!("{}", extract_failure(&error, &archive, &dest));
@@ -1879,35 +1912,4 @@ mod tests {
             .expect("src-tauri has a workspace root");
         root.join(raw)
     }
-}
-
-/// One-time hint: the close button hides the window, it does not quit.
-#[cfg(target_os = "macos")]
-fn notify_close_hint(app: &AppHandle<Wry>) {
-    let _ = app
-        .notification()
-        .builder()
-        .title("Unplatform AI is still running")
-        .body("Videos keep generating and download in the background. Quit from the menu or with Cmd+Q.")
-        .show();
-}
-
-fn ffmpeg_path() -> Result<PathBuf, String> {
-    let exe = std::env::current_exe().map_err(|error| format!("find current exe: {error}"))?;
-    let dir = exe
-        .parent()
-        .ok_or_else(|| "The app binary has no parent directory".to_string())?;
-    let path = ffmpeg_sidecar(dir);
-    if !path.exists() {
-        return Err("Missing bundled ffmpeg sidecar. Run pnpm desktop:prepare first.".to_string());
-    }
-    Ok(path)
-}
-
-/// Resolves the ffmpeg sidecar next to the app binary.
-fn ffmpeg_sidecar(dir: &Path) -> PathBuf {
-    let path = dir.join("unplatform-ai-ffmpeg");
-    #[cfg(windows)]
-    let path = path.with_extension("exe");
-    path
 }

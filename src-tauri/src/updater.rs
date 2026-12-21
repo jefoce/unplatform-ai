@@ -146,7 +146,7 @@ pub(crate) async fn update_install(
                         downloaded += chunk as u64;
                         let _ = progress.send(UpdateProgress {
                             downloaded,
-                            total: total.map(|value| value as u64),
+                            total,
                             phase: UpdatePhase::Downloading,
                         });
                     },
