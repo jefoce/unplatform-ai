@@ -306,7 +306,6 @@ fn write_plan(_plan: &ClipboardPlan) -> Result<(), String> {
 #[cfg(test)]
 mod tests {
     use super::{file_url, ClipboardEntry, ClipboardPlan};
-    use std::path::Path;
 
     #[test]
     fn png_image_plan_lists_png_and_file_url() {
@@ -349,6 +348,8 @@ mod tests {
     #[cfg(target_os = "macos")]
     #[test]
     fn macos_pasteboard_items_keep_png_before_the_file() {
+        use std::path::Path;
+
         let plan = ClipboardPlan::new(
             vec!["/tmp/Copy Me.png".to_string()],
             Some("/tmp/image.png".to_string()),
