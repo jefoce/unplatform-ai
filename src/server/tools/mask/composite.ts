@@ -9,7 +9,7 @@ import { maskBounds } from '@/core/tools/mask/masks'
 
 import sharp, { sharpQueue } from '../../media/sharp'
 import { ensureAligned } from './align-guard'
-import { maskBorderBandPx, mixMaskBorder } from './border-mix'
+import { maskBorderBandPx, maskBorderRegionShortSide, mixMaskBorder } from './border-mix'
 import { fitModelColour } from './colour-fit'
 import { finalFeatherPx } from './final-feather'
 import { type ImageSize, type PixelBox, pixelBox, readModelLayer } from './model-layer'
@@ -83,7 +83,6 @@ interface CompositeStageParams {
   isFullFrame: boolean
   width: number
   height: number
-  shortSide: number
   featherPx: number
   masks: readonly CompositeMask[]
 }
@@ -198,7 +197,7 @@ function deriveFrame(params: DeriveFrameParams): MaskFrame | null {
 }
 
 async function compositeGuide(params: CompositeStageParams): Promise<Buffer> {
-  const { options, source, model, area, isFullFrame, width, height, shortSide } = params
+  const { options, source, model, area, isFullFrame, width, height } = params
 
   fitModelColour({ source, model, area, isFullFrame })
 
@@ -210,7 +209,11 @@ async function compositeGuide(params: CompositeStageParams): Promise<Buffer> {
 
   options.onMaskDebug?.(debug)
 
-  const bandPx = maskBorderBandPx({ shortSide, marginPx: debug.marginPx })
+  const bandPx = maskBorderBandPx({
+    // The guide band follows the change-aware region after growth, not the mask box.
+    shortSide: maskBorderRegionShortSide({ alpha: debug.region, width, height }),
+    marginPx: debug.marginPx,
+  })
 
   return blendAndEncode({
     options,
@@ -225,8 +228,7 @@ async function compositeGuide(params: CompositeStageParams): Promise<Buffer> {
 }
 
 async function compositePlane(params: CompositeStageParams): Promise<Buffer> {
-  const { options, source, model, area, isFullFrame, width, height, shortSide, featherPx, masks } =
-    params
+  const { options, source, model, area, isFullFrame, width, height, featherPx, masks } = params
 
   // A native or api full frame maps the whole model output back, so the same
   // mapping guard applies when the run asks for it.
@@ -244,7 +246,12 @@ async function compositePlane(params: CompositeStageParams): Promise<Buffer> {
 
   const alpha = unionAlpha(alphas)
   const marginPx = safeMarginPx({ area, width, height })
-  const bandPx = maskBorderBandPx({ shortSide, marginPx })
+
+  const bandPx = maskBorderBandPx({
+    // A plane run has no change region, so its feathered mask support is the region.
+    shortSide: maskBorderRegionShortSide({ alpha, width, height }),
+    marginPx,
+  })
 
   return blendAndEncode({
     options,
@@ -274,12 +281,6 @@ export async function compositeMaskResult(params: CompositeMaskResultParams): Pr
     box = pixelBox({ rect: bounds, width, height })
   }
 
-  let shortSide = 0
-
-  if (!isNil(box)) {
-    shortSide = Math.min(box.width, box.height)
-  }
-
   const frame = params.frame ?? deriveFrame({ isGuide, aspect: params.aspect, width, height })
   const layer = await readModelLayer({ result, box, size: { width, height }, frame })
 
@@ -291,7 +292,6 @@ export async function compositeMaskResult(params: CompositeMaskResultParams): Pr
     isFullFrame: layer.isFullFrame,
     width,
     height,
-    shortSide,
     featherPx,
     masks,
   }

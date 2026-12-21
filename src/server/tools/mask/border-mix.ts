@@ -12,6 +12,12 @@ export interface MaskBorderBandPxParams {
   marginPx: number
 }
 
+export interface MaskBorderRegionShortSideParams {
+  alpha: Uint8Array
+  width: number
+  height: number
+}
+
 export interface MixMaskBorderParams {
   source: RgbaPixels
   base: Buffer
@@ -45,6 +51,22 @@ interface MixPixelParams {
   out: Buffer
   offset: number
   weight: number
+}
+
+/**
+ * Short side of the composited region support, used by the border band.
+ * Callers pass the change-aware guide region or the feathered plane alpha,
+ * never the hard mask box.
+ */
+export function maskBorderRegionShortSide(params: MaskBorderRegionShortSideParams): number {
+  const { alpha, width, height } = params
+  const box = alphaSupportBox({ alpha, width, height })
+
+  if (isNil(box)) {
+    return 0
+  }
+
+  return Math.min(box.width, box.height)
 }
 
 /**

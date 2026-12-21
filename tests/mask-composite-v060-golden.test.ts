@@ -6,10 +6,9 @@ import {
   type MaskCompositeReport,
   MaskCompositeReportSchema,
 } from '@/core/mask/composite-report'
-import { maskBounds } from '@/core/tools/mask/masks'
+import { alphaSupportBox } from '@/server/tools/mask/border-distance'
 import { compositeMaskResult } from '@/server/tools/mask/composite'
 import { finalFeatherPx } from '@/server/tools/mask/final-feather'
-import { type PixelBox, pixelBox } from '@/server/tools/mask/model-layer'
 import { readMaskAlpha, readMaskRaw } from '@/server/tools/mask/pixels'
 import type { FinalMaskDebug } from '@/server/tools/mask/post-process'
 import { safeMarginPx } from '@/server/tools/mask/safe-margin'
@@ -110,18 +109,6 @@ async function maskGeometry(fixture: MaskV060Fixture): Promise<MaskGeometry> {
   }
 
   const area = await readMaskRaw({ png, width: fixture.width, height: fixture.height })
-  const bounds = maskBounds({ mask: area, width: fixture.width, height: fixture.height })
-  let box: PixelBox | null = null
-
-  if (bounds !== null) {
-    box = pixelBox({ rect: bounds, width: fixture.width, height: fixture.height })
-  }
-
-  let shortSide = 0
-
-  if (box !== null) {
-    shortSide = Math.min(box.width, box.height)
-  }
 
   if (fixture.isGuide) {
     const run = await runComposite(fixture, 'simple')
@@ -129,6 +116,14 @@ async function maskGeometry(fixture: MaskV060Fixture): Promise<MaskGeometry> {
     if (run.debug === null) {
       throw new Error(`missing guide debug for ${fixture.name}`)
     }
+
+    const box = alphaSupportBox({
+      alpha: run.debug.region,
+      width: fixture.width,
+      height: fixture.height,
+    })
+
+    const shortSide = box === null ? 0 : Math.min(box.width, box.height)
 
     return { alpha: run.debug.alpha, shortSide, marginPx: run.debug.marginPx }
   }
@@ -141,6 +136,9 @@ async function maskGeometry(fixture: MaskV060Fixture): Promise<MaskGeometry> {
     height: fixture.height,
     featherPx,
   })
+
+  const box = alphaSupportBox({ alpha, width: fixture.width, height: fixture.height })
+  const shortSide = box === null ? 0 : Math.min(box.width, box.height)
 
   return {
     alpha,
