@@ -1,6 +1,12 @@
 import sharp from 'sharp'
 
 import { captureDpr2, gotoTab, openApp, proofPhase, resetLocal, setView } from '../lib/dom.mjs'
+import {
+  buttonBackgroundLuma,
+  ICON_MASK_LUMA,
+  maskDiff,
+  maskFromPixels,
+} from '../lib/icon-mask.mjs'
 import { STORAGE_KEYS } from '../lib/storage-keys.mjs'
 
 const WAIT_MS = 15_000
@@ -344,7 +350,6 @@ async function hoverIconAnchoring(context) {
 }
 
 const PIXEL_PROOF_PHASE = proofPhase()
-const ICON_MASK_LUMA = 180
 const FRACTIONAL_CARD_OFFSET = 0.6
 const TINT_DELTA_MIN = 3
 
@@ -417,52 +422,6 @@ async function readShot(file) {
   return { data, info }
 }
 
-function lumaAt(pixels, index) {
-  const offset = index * 3
-  return (
-    0.2126 * pixels.data[offset] +
-    0.7152 * pixels.data[offset + 1] +
-    0.0722 * pixels.data[offset + 2]
-  )
-}
-
-function maskFromPixels(pixels, threshold) {
-  const total = pixels.info.width * pixels.info.height
-  const mask = new Uint8Array(total)
-  let count = 0
-  let sumX = 0
-  let sumY = 0
-
-  for (let index = 0; index < total; index += 1) {
-    if (lumaAt(pixels, index) > threshold) {
-      mask[index] = 1
-      count += 1
-      sumX += index % pixels.info.width
-      sumY += Math.floor(index / pixels.info.width)
-    }
-  }
-
-  return {
-    mask,
-    count,
-    width: pixels.info.width,
-    height: pixels.info.height,
-    centroid: count === 0 ? null : { x: sumX / count, y: sumY / count },
-  }
-}
-
-function maskDiff(left, right) {
-  let diff = 0
-
-  for (let index = 0; index < left.mask.length; index += 1) {
-    if (left.mask[index] !== right.mask[index]) {
-      diff += 1
-    }
-  }
-
-  return diff
-}
-
 function maskSummary(mask) {
   return {
     count: mask.count,
@@ -476,16 +435,6 @@ function maskSummary(mask) {
             y: Math.round(mask.centroid.y * 1000) / 1000,
           },
   }
-}
-
-function buttonBackgroundLuma(params) {
-  const { pixels, buttonRect, clipOrigin, dpr } = params
-  const cssX = buttonRect.left + 4 - clipOrigin.x
-  const cssY = buttonRect.top + buttonRect.height / 2 - clipOrigin.y
-  const column = Math.min(pixels.info.width - 1, Math.max(0, Math.round(cssX * dpr)))
-  const row = Math.min(pixels.info.height - 1, Math.max(0, Math.round(cssY * dpr)))
-
-  return lumaAt(pixels, row * pixels.info.width + column)
 }
 
 async function readButtonRect(driver, buttonSelector) {
