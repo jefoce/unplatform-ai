@@ -15,11 +15,7 @@ import {
   viewedVersionOf,
 } from '@/features/shared/history-version-store'
 import { useBlurPreviewStore } from '@/features/tools/blur-preview-store'
-import {
-  activeToolRunFor,
-  selectedToolRunFor,
-  useToolRunTick,
-} from '@/features/tools/tool-run-status'
+import { useActiveToolRunFor, useSelectedToolRunFor } from '@/features/tools/tool-run-hooks'
 import { thumbUrl } from '@/lib/api/media-urls'
 import { type HistoryItem, isImageItem } from '@/lib/feed/output-items'
 import type { StageBackdrop } from '@/ui/MediaStage'
@@ -96,10 +92,8 @@ export function HistoryModalMedia(props: HistoryModalMediaProps) {
     return state.hovered
   })
 
-  useToolRunTick()
-
-  const run = activeToolRunFor(item.recordId)
-  const selectedRun = selectedToolRunFor(item.recordId, viewed)
+  const run = useActiveToolRunFor(item.recordId)
+  const selectedRun = useSelectedToolRunFor(item.recordId, viewed)
   const isRunSelected = !isNil(selectedRun)
 
   let hoverTarget: EditVersion | null = null

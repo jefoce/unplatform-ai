@@ -7,7 +7,7 @@ import { HISTORY_POLL_MS } from '@/core/constants'
 import { type ImageRecord, isImageActive } from '@/core/schemas/image-record'
 import { useStableItems } from '@/features/history/list/use-stable-items'
 import { useWorkspaceTab } from '@/features/shared/use-workspace-tab'
-import { useToolPlaceholderItems } from '@/features/tools/tool-placeholder'
+import { useToolPlaceholderItems } from '@/features/tools/use-tool-placeholder-items'
 import type { HistoryItem } from '@/lib/feed/output-items'
 import { useImagePages } from '@/lib/use-image-pages'
 

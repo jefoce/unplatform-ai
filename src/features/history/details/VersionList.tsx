@@ -17,7 +17,8 @@ import {
   viewedVersionIdOf,
   viewedVersionOf,
 } from '@/features/shared/history-version-store'
-import { activeToolRunsFor, cancelToolRun, useToolRunTick } from '@/features/tools/tool-run-status'
+import { useActiveToolRunsFor } from '@/features/tools/tool-run-hooks'
+import { cancelToolRun } from '@/features/tools/tool-run-status'
 import type { ToolRunView } from '@/features/tools/tool-run-types'
 import { useStoppedToolRuns } from '@/features/tools/use-stopped-tool-runs'
 import { copyMediaToClipboard } from '@/lib/clipboard'
@@ -199,14 +200,14 @@ export function VersionList(props: VersionListProps) {
 
   const actions = useEditStripActions({ recordId, recordKind, stack, mutate })
 
-  useToolRunTick()
   useStoppedToolRuns()
   const handlePreview = useVersionPreview(recordId, recordKind)
 
+  const activeRuns = useActiveToolRunsFor(recordId)
   const maskRuns = useActiveMaskRuns(recordId)
 
   const runs = [
-    ...activeToolRunsFor(recordId),
+    ...activeRuns,
     ...maskRuns.map((run) => {
       return maskRunView(run, sizeOfVersion(stack, run.attachedTo.versionId))
     }),

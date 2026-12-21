@@ -5,7 +5,7 @@ import { isNil } from 'lodash-es'
 
 import { isRunActive } from '@/core/tools/tool-types'
 import { retryConfirmDescription, retryToolRun } from '@/features/tools/tool-retry'
-import { toolRunById } from '@/features/tools/tool-run-status'
+import { useToolRunById } from '@/features/tools/tool-run-hooks'
 import { cn } from '@/lib/cn'
 import type { HistoryItem } from '@/lib/feed/output-items'
 import { RetryImage } from '@/ui/RetryImage'
@@ -29,7 +29,7 @@ export function ToolRunSourceStatus(props: ToolRunSourceStatusProps): ReactNode 
   const { item, toolRunId, radius } = props
   const fallback = <div className={cn('size-full rounded-[inherit] bg-surface', radius)} />
 
-  const run = toolRunById(toolRunId)
+  const run = useToolRunById(toolRunId)
 
   if (isNil(run)) {
     return fallback

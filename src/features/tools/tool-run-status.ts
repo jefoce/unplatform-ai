@@ -1,6 +1,7 @@
 'use client'
 
-import { isEmpty, isNil } from 'lodash-es'
+import { isEmpty, isEqual, isNil } from 'lodash-es'
+import { useStoreWithEqualityFn } from 'zustand/traditional'
 
 import { isOneOf } from '@/core/guards'
 import type { ToolKind } from '@/core/tools/tool-kind'
@@ -253,27 +254,13 @@ export function hasActiveToolRun(): boolean {
   return false
 }
 
-/**
- * Re-renders the caller whenever any run entry changes.
- */
-export function useToolRunTick(): void {
-  useToolRunStore((state) => {
-    return state.version
-  })
-}
-
 export interface ToolRunKindState {
   isRunning: boolean
   progress: number | null
   activeIds: string[]
 }
 
-/**
- * Live run state for one tool kind, read from the shared run store.
- */
-export function useToolRunKindState(kind: ToolKind): ToolRunKindState {
-  useToolRunTick()
-
+function toolRunKindStateOf(kind: ToolKind): ToolRunKindState {
   const activeIds: string[] = []
   let progress: number | null = null
 
@@ -293,6 +280,20 @@ export function useToolRunKindState(kind: ToolKind): ToolRunKindState {
   }
 
   return { isRunning: !isEmpty(activeIds), progress, activeIds }
+}
+
+/**
+ * Live run state for one tool kind, read from the shared run store.
+ * Unrelated run changes keep the previous snapshot and skip the render.
+ */
+export function useToolRunKindState(kind: ToolKind): ToolRunKindState {
+  return useStoreWithEqualityFn(
+    useToolRunStore,
+    () => {
+      return toolRunKindStateOf(kind)
+    },
+    isEqual,
+  )
 }
 
 /**

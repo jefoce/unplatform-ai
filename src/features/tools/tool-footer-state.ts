@@ -7,7 +7,7 @@ import type { ToolKind } from '@/core/tools/tool-kind'
 import { isRunActive } from '@/core/tools/tool-types'
 
 import { isActiveActivity, toolActivityTextOf, useToolActivity } from './tool-activity-store'
-import { latestToolRunOfKind, useToolRunTick } from './tool-run-status'
+import { useLatestToolRunOfKind } from './tool-run-hooks'
 import type { ToolRunView } from './tool-run-types'
 
 interface UseToolFooterStateParams {
@@ -73,19 +73,13 @@ function footerActivityOf(storeActivity: ToolActivity, run: ToolRunView | null):
 export function useToolFooterState(params: UseToolFooterStateParams): ToolFooterState {
   const { toolKind, recordId, label } = params
 
-  useToolRunTick()
-
   // A missing owner never matches a real run, so the footer stays idle.
   const storeActivity = useToolActivity({
     toolKind: toolKind ?? 'upscale',
     recordId: recordId ?? '',
   })
 
-  let run: ToolRunView | null = null
-
-  if (!isNil(toolKind) && !isNil(recordId)) {
-    run = latestToolRunOfKind({ recordId, toolKind })
-  }
+  const run = useLatestToolRunOfKind({ recordId, toolKind })
 
   const activity = footerActivityOf(storeActivity, run)
   const isActive = isActiveActivity(activity)

@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { act, renderHook } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 
 import type { ToolCreateBody } from '@/core/api/tools'
@@ -6,7 +7,8 @@ import { DEFAULT_FILTERS } from '@/core/feed/history-filters'
 import type { ToolRecord } from '@/core/schemas/tool-record'
 import type { HistoryFilters } from '@/core/types'
 import { toolPlaceholderItems } from '@/features/tools/tool-placeholder'
-import { runEntries, runMeta } from '@/features/tools/tool-run'
+import { runEntries, runMeta, useToolRunStore } from '@/features/tools/tool-run'
+import { useToolPlaceholderItems } from '@/features/tools/use-tool-placeholder-items'
 import { isVideoItem } from '@/lib/feed/output-items'
 
 const RUN = 'run-one'
@@ -175,5 +177,95 @@ describe('video tool placeholder', () => {
 
     expect(placeholder?.tool?.engineLine).toBe('Local · Quality')
     expect(placeholder?.tool?.settings[0]?.label).toBe('Quality')
+  })
+})
+
+describe('useToolPlaceholderItems subscriptions', () => {
+  const params = { recordKind: 'video' as const, loadedRecordIds: new Set<string>() }
+
+  it('skips renders when an edit run changes progress', () => {
+    runMeta.set(RUN, {
+      recordId: 'record-one',
+      itemId: 'output-one',
+      kind: 'upscale',
+      label: 'Upscale 2x',
+      body: body({
+        destination: 'version',
+        source: { recordKind: 'video', recordId: 'record-one', outputId: 'output-one' },
+      }),
+    })
+
+    runEntries.set(RUN, {
+      record: { ...toolRecord('running'), progress: 10 },
+      error: null,
+      isDone: false,
+    })
+
+    let renders = 0
+
+    const { result } = renderHook(() => {
+      renders += 1
+
+      return useToolPlaceholderItems(params)
+    })
+
+    expect(result.current).toEqual([])
+
+    act(() => {
+      useToolRunStore.getState().update(RUN, {
+        record: { ...toolRecord('running'), progress: 40 },
+        error: null,
+        isDone: false,
+      })
+    })
+
+    expect(renders).toBe(1)
+  })
+
+  it('skips progress renders but drops a cancelled placeholder', () => {
+    runMeta.set(RUN, {
+      recordId: '',
+      itemId: '',
+      kind: 'upscale',
+      label: 'Upscale 2x',
+      body: body(),
+    })
+
+    runEntries.set(RUN, {
+      record: { ...toolRecord('running'), progress: 10 },
+      error: null,
+      isDone: false,
+    })
+
+    let renders = 0
+
+    const { result } = renderHook(() => {
+      renders += 1
+
+      return useToolPlaceholderItems(params)
+    })
+
+    expect(result.current).toHaveLength(1)
+
+    act(() => {
+      useToolRunStore.getState().update(RUN, {
+        record: { ...toolRecord('running'), progress: 40 },
+        error: null,
+        isDone: false,
+      })
+    })
+
+    expect(renders).toBe(1)
+
+    act(() => {
+      useToolRunStore.getState().update(RUN, {
+        record: toolRecord('cancelled'),
+        error: null,
+        isDone: false,
+      })
+    })
+
+    expect(renders).toBe(2)
+    expect(result.current).toEqual([])
   })
 })

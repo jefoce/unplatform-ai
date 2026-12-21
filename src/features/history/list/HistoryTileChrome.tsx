@@ -6,11 +6,7 @@ import { isOneOf } from '@/core/guards'
 import type { PricingInfo } from '@/core/pricing/types'
 import { TERMINAL_STATUSES } from '@/core/types'
 import { useHistoryVersionStore } from '@/features/shared/history-version-store'
-import {
-  activeToolRunFor,
-  selectedToolRunFor,
-  useToolRunTick,
-} from '@/features/tools/tool-run-status'
+import { useActiveToolRunFor, useSelectedToolRunFor } from '@/features/tools/tool-run-hooks'
 import { useModelEntry } from '@/lib/api/catalog'
 import { type HistoryItem, isVideoItem } from '@/lib/feed/output-items'
 
@@ -73,20 +69,19 @@ interface HistoryTileChromeProps {
 export function HistoryTileChrome(props: HistoryTileChromeProps) {
   const { item, isCompleted, isSelecting, isCompact, tileHeight } = props
 
-  useToolRunTick()
-
   const entry = useModelEntry(item.source.input.presetId)
 
   const viewed = useHistoryVersionStore((state) => {
     return state.viewed
   })
 
+  const run = useActiveToolRunFor(item.recordId)
+  const selectedRun = useSelectedToolRunFor(item.recordId, viewed)
+
   if (isSelecting) {
     return null
   }
 
-  const run = activeToolRunFor(item.recordId)
-  const selectedRun = selectedToolRunFor(item.recordId, viewed)
   const isTerminalItem = isTerminal(item, isCompleted)
   const actions = actionList({ item, isTerminalItem, pricing: entry?.pricing ?? null })
   let shownActions = actions

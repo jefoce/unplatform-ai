@@ -2,87 +2,26 @@
 
 import { isEmpty, isNil } from 'lodash-es'
 
-import type { ToolCreateBody } from '@/core/api/tools'
 import { PRICING_VERSION } from '@/core/constants'
 import type { RecordKind, ToolItemView } from '@/core/feed/grid-item'
 import { applyFilters } from '@/core/feed/history-filters'
-import { isOneOf } from '@/core/guards'
 import { newToolPriceSource } from '@/core/pricing/source'
-import {
-  type GenerationRecord,
-  GENERATOR_TABS,
-  type GeneratorTab,
-} from '@/core/schemas/generation-record'
+import type { GenerationRecord } from '@/core/schemas/generation-record'
 import type { ImageRecord } from '@/core/schemas/image-record'
-import { isRecordSource } from '@/core/schemas/tool-record'
 import { toolRunLabel } from '@/core/tools/tool-catalog'
-import type { ToolInputs } from '@/core/tools/tool-inputs'
-import type { ToolKind } from '@/core/tools/tool-kind'
 import { toolEngineLine, toolModelIdOf, toolSettingChips } from '@/core/tools/tool-settings'
-import { isVideoToolRole, type ToolRole } from '@/core/tools/tool-types'
+import { isVideoToolRole } from '@/core/tools/tool-types'
 import type { HistoryFilters } from '@/core/types'
 import { uploadThumbUrl } from '@/lib/api/media-urls'
 import { type HistoryItem, imageItems, videoItem } from '@/lib/feed/output-items'
 
-import { runMeta } from './tool-run'
+import { type ToolPlaceholderRun, toolPlaceholderRuns } from './tool-placeholder-runs'
 import { isToolRunEntryClaimed } from './tool-run-claims'
-import { allToolRunViews, useToolRunTick } from './tool-run-status'
-import type { ToolRunView } from './tool-run-types'
-
-interface ToolPlaceholderRun {
-  view: ToolRunView
-  kind: ToolKind
-  role: ToolRole
-  inputs: ToolInputs
-  uploadId: string
-  tab: GeneratorTab
-  body: ToolCreateBody
-}
-
-function tabOf(options: Record<string, string | number> | undefined): GeneratorTab {
-  const tab = options?.tab
-
-  if (isOneOf(GENERATOR_TABS, tab)) {
-    return tab
-  }
-
-  return 'frames'
-}
 
 export interface ToolPlaceholderParams {
   recordKind: RecordKind
   loadedRecordIds: ReadonlySet<string>
   filters?: HistoryFilters
-}
-
-function toolPlaceholderRuns(): ToolPlaceholderRun[] {
-  const runs: ToolPlaceholderRun[] = []
-
-  for (const view of allToolRunViews()) {
-    const meta = runMeta.get(view.id)
-
-    if (isNil(meta)) {
-      continue
-    }
-
-    const { body } = meta
-
-    if (body.destination !== 'new-item' || isRecordSource(body.source)) {
-      continue
-    }
-
-    runs.push({
-      view,
-      kind: meta.kind,
-      role: body.role,
-      inputs: body.inputs,
-      uploadId: body.source.uploadId,
-      tab: tabOf(body.origin?.options),
-      body,
-    })
-  }
-
-  return runs
 }
 
 function toolPlaceholderLabel(run: ToolPlaceholderRun): string {
@@ -290,13 +229,4 @@ export function toolPlaceholderItems(params: ToolPlaceholderParams): HistoryItem
   }
 
   return items
-}
-
-/**
- * Placeholder items that re-render as the run status changes.
- */
-export function useToolPlaceholderItems(params: ToolPlaceholderParams): HistoryItem[] {
-  useToolRunTick()
-
-  return toolPlaceholderItems(params)
 }
