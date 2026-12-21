@@ -6,13 +6,21 @@ import {
   FILE_STORAGE_PATH,
   FILE_STORAGE_WARNING,
   KEYCHAIN_DENIED_TITLE,
+  KEYCHAIN_FILE_COMPARE_FILE_BODY,
+  KEYCHAIN_FILE_COMPARE_FILE_TITLE,
+  KEYCHAIN_FILE_COMPARE_SYSTEM_BODY,
+  KEYCHAIN_FILE_COMPARE_SYSTEM_TITLE,
+  KEYCHAIN_FILE_CONFIRM_LINE,
+  KEYCHAIN_FILE_CONFIRM_TITLE,
   KEYCHAIN_FILE_STORAGE_LABEL,
+  KEYCHAIN_KEEP_KEYCHAIN_LABEL,
   KEYCHAIN_README_URL,
   KEYCHAIN_RESTORE_BUTTON_LABEL,
   KEYCHAIN_SAVE_TO_FILE_LABEL,
   KEYCHAIN_STORAGE_HEADING,
   KEYCHAIN_SYSTEM_STORAGE_LABEL,
   KEYCHAIN_TRY_AGAIN_LABEL,
+  KEYCHAIN_USE_FILE_CONFIRM_LABEL,
   KEYCHAIN_USE_FILE_LABEL,
   KEYCHAIN_WHY,
   keychainOsHint,
@@ -40,6 +48,22 @@ describe('README key storage', () => {
     expect(README).toContain(keychainOsHint('darwin'))
     expect(README).toContain(keychainOsHint('linux'))
     expect(README).toContain(keychainOsHint('win32'))
+  })
+
+  it('describes the file warning dialog in the key storage section', () => {
+    const start = README.indexOf(`## ${KEYCHAIN_STORAGE_HEADING}`)
+    const end = README.indexOf('## Costs and privacy')
+    const section = README.slice(start, end)
+
+    expect(section).toContain(KEYCHAIN_FILE_CONFIRM_TITLE)
+    expect(section).toContain(KEYCHAIN_FILE_COMPARE_SYSTEM_TITLE)
+    expect(section).toContain(KEYCHAIN_FILE_COMPARE_SYSTEM_BODY)
+    expect(section).toContain(KEYCHAIN_FILE_COMPARE_FILE_TITLE)
+    expect(section).toContain(KEYCHAIN_FILE_COMPARE_FILE_BODY)
+    expect(section).toContain(KEYCHAIN_FILE_CONFIRM_LINE)
+    expect(section).toContain(KEYCHAIN_KEEP_KEYCHAIN_LABEL)
+    expect(section).toContain(KEYCHAIN_USE_FILE_CONFIRM_LABEL)
+    expect(section).toContain(FILE_STORAGE_PATH)
   })
 
   it('does not mention buying anything in the key storage section', () => {

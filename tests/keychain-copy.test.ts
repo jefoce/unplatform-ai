@@ -3,9 +3,18 @@ import { describe, expect, it } from 'vitest'
 import {
   FILE_STORAGE_PATH,
   FILE_STORAGE_WARNING,
+  KEYCHAIN_FILE_COMPARE_FILE_BODY,
+  KEYCHAIN_FILE_COMPARE_FILE_TITLE,
+  KEYCHAIN_FILE_COMPARE_SYSTEM_BODY,
+  KEYCHAIN_FILE_COMPARE_SYSTEM_TITLE,
+  KEYCHAIN_FILE_CONFIRM_LINE,
+  KEYCHAIN_FILE_CONFIRM_TITLE,
+  KEYCHAIN_FILE_PATH_COPIED,
   KEYCHAIN_FILE_SAVE_CONFIRM_MESSAGE,
+  KEYCHAIN_KEEP_KEYCHAIN_LABEL,
   KEYCHAIN_README_URL,
   KEYCHAIN_RESTORE_BODY,
+  KEYCHAIN_USE_FILE_CONFIRM_LABEL,
   KEYCHAIN_WHY,
   keychainOsHint,
   keychainRemoveTitle,
@@ -14,6 +23,29 @@ import {
 } from '@/core/keychain-copy'
 
 describe('keychain copy', () => {
+  it('pins the file warning dialog copy', () => {
+    expect(KEYCHAIN_FILE_CONFIRM_TITLE).toBe('Store keys in a file?')
+    expect(KEYCHAIN_FILE_COMPARE_SYSTEM_TITLE).toBe('System keychain')
+
+    expect(KEYCHAIN_FILE_COMPARE_SYSTEM_BODY).toBe(
+      "Encrypted by your OS. Other apps can't read it.",
+    )
+
+    expect(KEYCHAIN_FILE_COMPARE_FILE_TITLE).toBe('File')
+
+    expect(KEYCHAIN_FILE_COMPARE_FILE_BODY).toBe(
+      'Not encrypted. Any app running as you can read it.',
+    )
+
+    expect(KEYCHAIN_FILE_CONFIRM_LINE).toBe(
+      "Choose this only if you don't want to allow keychain access.",
+    )
+
+    expect(KEYCHAIN_KEEP_KEYCHAIN_LABEL).toBe('Keep keychain')
+    expect(KEYCHAIN_USE_FILE_CONFIRM_LABEL).toBe('Use a file')
+    expect(KEYCHAIN_FILE_PATH_COPIED).toBe('Path copied')
+  })
+
   it('pins the file storage warning and path', () => {
     expect(FILE_STORAGE_WARNING).toBe(
       "Keys in a file aren't encrypted. Any app or script running under your user account can read them. Use this only if you don't want to give Unplatform AI keychain access.",

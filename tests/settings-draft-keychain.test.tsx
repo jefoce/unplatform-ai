@@ -11,6 +11,7 @@ import {
 import { SECRET_NAMES, type SecretName } from '@/core/secret-names'
 import type { SecretStatus } from '@/core/types'
 import { ApiError } from '@/lib/fetcher'
+import { useGlassStore } from '@/lib/glass-store'
 
 import { getDraftMocks, renderDraft } from './helpers/settings-draft-harness'
 
@@ -138,6 +139,60 @@ describe('settings draft file storage consent', () => {
       result.current.onFieldChange('OPENROUTER_API_KEY', { value: 'sk-or-v1-test-key' })
     })
 
+    expect(result.current.canSave).toBe(false)
+  })
+})
+
+describe('settings draft key edits', () => {
+  it('does not treat removing an unset key as a key change or show a key modal on a non-key save', async () => {
+    const { result } = renderDraft({ status: secretStatus() })
+
+    act(() => {
+      result.current.onFieldChange('OPENROUTER_API_KEY', { remove: true })
+    })
+
+    expect(result.current.edits).toEqual({})
+    expect(result.current.canSave).toBe(false)
+
+    act(() => {
+      useGlassStore.getState().setPreviewLevel('light')
+    })
+
+    await act(async () => {
+      await result.current.onSave()
+    })
+
+    expect(mocks.confirmAction).not.toHaveBeenCalled()
+    expect(mocks.saveSecrets).not.toHaveBeenCalled()
+    expect(mocks.switchSecretStorage).not.toHaveBeenCalled()
+    expect(mocks.toastSuccess).toHaveBeenCalledWith('Settings saved')
+  })
+
+  it('keeps restored keys clean until the user edits a field', () => {
+    const keys = Object.fromEntries(
+      SECRET_NAMES.map((name: SecretName) => {
+        return [name, { set: false, source: null, hint: null }]
+      }),
+    ) as SecretStatus['keys']
+
+    keys.OPENROUTER_API_KEY = { set: true, source: 'keychain', hint: '1234' }
+
+    const { result } = renderDraft({
+      status: secretStatus({ keys, requiresFileConsent: false }),
+    })
+
+    expect(result.current.edits).toEqual({})
+    expect(result.current.canSave).toBe(false)
+  })
+
+  it('ignores clearing a field that has no edit', () => {
+    const { result } = renderDraft({ status: secretStatus() })
+
+    act(() => {
+      result.current.onFieldChange('OPENROUTER_API_KEY', { value: '' })
+    })
+
+    expect(result.current.edits).toEqual({})
     expect(result.current.canSave).toBe(false)
   })
 })

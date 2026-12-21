@@ -21,7 +21,9 @@ afterEach(() => {
   cleanup()
 })
 
-function renderField(overrides: { remove?: boolean; source?: 'keychain' | 'env' } = {}) {
+function renderField(
+  overrides: { remove?: boolean; source?: 'keychain' | 'env'; value?: string } = {},
+) {
   const onChange = vi.fn()
 
   render(
@@ -29,7 +31,7 @@ function renderField(overrides: { remove?: boolean; source?: 'keychain' | 'env' 
       name="OPENROUTER_API_KEY"
       label="API key"
       status={{ set: true, source: overrides.source ?? 'keychain', hint: '1234' }}
-      value=""
+      value={overrides.value ?? ''}
       remove={overrides.remove ?? false}
       onChange={onChange}
     />,
@@ -82,5 +84,22 @@ describe('SecretField remove', () => {
     renderField({ source: 'env' })
 
     expect(screen.queryByRole('button', { name: 'Remove' })).toBeNull()
+  })
+
+  it('does not report focus or reveal as a value change', () => {
+    const onChange = renderField({ value: 'draft-key' })
+    const input = document.querySelector<HTMLInputElement>('input[name="OPENROUTER_API_KEY"]')
+
+    expect(input).not.toBeNull()
+
+    if (input === null) {
+      return
+    }
+
+    fireEvent.focus(input)
+    fireEvent.click(screen.getByRole('button', { name: 'Show value' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Hide value' }))
+
+    expect(onChange).not.toHaveBeenCalled()
   })
 })

@@ -84,6 +84,101 @@ describe('switchSecretStorage', () => {
   })
 })
 
+describe('switchSecretStorage cycles', () => {
+  it('switches back and forth three times with keys present', async () => {
+    const source = mapBackend({
+      kind: 'keychain',
+      values: { OPENROUTER_API_KEY: 'stored-key' },
+    })
+
+    const target = mapBackend({ kind: 'keychain' })
+    const secrets = await setupInjected(source.backend)
+    const store = await import('@/server/settings/store')
+
+    keychainBackendMock.mockResolvedValue(target.backend)
+    await secrets.secretsReady()
+
+    for (let index = 0; index < 3; index += 1) {
+      await secrets.switchSecretStorage('file')
+
+      expect(Object.fromEntries(source.store)).toEqual({})
+      expect(Object.fromEntries(target.store)).toEqual({})
+
+      const fileRaw = JSON.parse(
+        await fs.readFile(path.join(keychainRoot(), 'secrets.json'), 'utf8'),
+      ) as Record<string, unknown>
+
+      expect(fileRaw).toEqual({ OPENROUTER_API_KEY: 'stored-key' })
+      expect(store.readSecretStorage()).toBe('file')
+
+      expect(secrets.secretStatus()).toMatchObject({
+        backend: 'file',
+        storage: 'file',
+        storageChoice: 'file',
+      })
+
+      expect(secrets.secretStatus().keys.OPENROUTER_API_KEY.set).toBe(true)
+
+      await secrets.switchSecretStorage('system')
+
+      expect(Object.fromEntries(target.store)).toEqual({ OPENROUTER_API_KEY: 'stored-key' })
+      expect(Object.fromEntries(source.store)).toEqual({})
+
+      const fileAfter = JSON.parse(
+        await fs.readFile(path.join(keychainRoot(), 'secrets.json'), 'utf8'),
+      ) as Record<string, unknown>
+
+      expect(fileAfter).toEqual({})
+      expect(store.readSecretStorage()).toBe('system')
+
+      expect(secrets.secretStatus()).toMatchObject({
+        backend: 'keychain',
+        storage: 'system',
+        storageChoice: 'system',
+      })
+
+      expect(secrets.secretStatus().keys.OPENROUTER_API_KEY.set).toBe(true)
+    }
+  })
+
+  it('switches back and forth three times with no keys', async () => {
+    const source = mapBackend({ kind: 'keychain' })
+    const target = mapBackend({ kind: 'keychain' })
+    const secrets = await setupInjected(source.backend)
+    const store = await import('@/server/settings/store')
+
+    keychainBackendMock.mockResolvedValue(target.backend)
+    await secrets.secretsReady()
+
+    for (let index = 0; index < 3; index += 1) {
+      await secrets.switchSecretStorage('file')
+
+      expect(store.readSecretStorage()).toBe('file')
+
+      expect(secrets.secretStatus()).toMatchObject({
+        backend: 'file',
+        storage: 'file',
+        storageChoice: 'file',
+      })
+
+      expect(secrets.secretStatus().keys.OPENROUTER_API_KEY.set).toBe(false)
+
+      await secrets.switchSecretStorage('system')
+
+      expect(store.readSecretStorage()).toBe('system')
+
+      expect(secrets.secretStatus()).toMatchObject({
+        backend: 'keychain',
+        storage: 'system',
+        storageChoice: 'system',
+      })
+
+      expect(secrets.secretStatus().keys.OPENROUTER_API_KEY.set).toBe(false)
+      expect(Object.fromEntries(target.store)).toEqual({})
+    }
+  })
+})
+
 describe('switchSecretStorage failures', () => {
   it('keeps the old file and choice when moving back to system fails', async () => {
     const source = mapBackend({

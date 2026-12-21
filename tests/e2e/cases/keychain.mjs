@@ -2,6 +2,7 @@ import fs from 'node:fs/promises'
 import path from 'node:path'
 
 import { clickLabelPrefix, openApp, waitForToastsToClear } from '../lib/dom.mjs'
+import { STORAGE_KEYS } from '../lib/storage-keys.mjs'
 
 const WAIT_MS = 15_000
 const POLL_MS = 100
@@ -10,6 +11,17 @@ const STORED_KEY = 'sk-or-v1-keychain-1234'
 const FILE_WARNING =
   "Keys in a file aren't encrypted. Any app or script running under your user account can read them. Use this only if you don't want to give Unplatform AI keychain access."
 const FILE_PATH = '~/.unplatform-ai/secrets.json'
+const FILE_DIALOG_TITLE = 'Store keys in a file?'
+const FILE_COMPARE_SYSTEM_TITLE = 'System keychain'
+const FILE_COMPARE_SYSTEM_BODY = "Encrypted by your OS. Other apps can't read it."
+const FILE_COMPARE_FILE_TITLE = 'File'
+const FILE_COMPARE_FILE_BODY = 'Not encrypted. Any app running as you can read it.'
+const FILE_CONFIRM_LINE = "Choose this only if you don't want to allow keychain access."
+const KEEP_KEYCHAIN_LABEL = 'Keep keychain'
+const USE_FILE_LABEL = 'Use a file'
+const COPY_PATH_LABEL = 'Copy file path'
+const SYSTEM_DIALOG_TITLE = 'Store keys in the system keychain?'
+const USE_SYSTEM_LABEL = 'Use the system keychain'
 
 export const widths = [1440, 2560]
 
@@ -195,6 +207,189 @@ async function assertNoDialog(driver, text) {
   })`)
 
   assert(!isOpen, `Unexpected dialog with ${text}`)
+}
+
+async function waitForChoice(driver, label) {
+  await driver.waitFor(
+    `[...document.querySelectorAll('[data-keys-section] [role="radio"]')].some((node) => {
+      return node.innerText.includes(${JSON.stringify(label)}) && node.getAttribute('aria-checked') === 'true'
+    })`,
+    WAIT_MS,
+    `${label} checked`,
+  )
+}
+
+async function waitForNoMoving(driver) {
+  await driver.waitFor(
+    `!document.body.innerText.includes('Moving keys')`,
+    WAIT_MS,
+    'the moving keys state to end',
+  )
+}
+
+async function waitForDialogFocus(driver, dialogText, label) {
+  await driver.waitFor(
+    `(() => {
+      const dialog = [...document.querySelectorAll('[role="dialog"]')].find((node) => {
+        return node.getClientRects().length > 0 && node.innerText.includes(${JSON.stringify(dialogText)})
+      })
+      if (dialog === undefined) return false
+      const active = document.activeElement
+      return active !== null &&
+        active.closest('[role="dialog"]') === dialog &&
+        active.innerText.trim() === ${JSON.stringify(label)}
+    })()`,
+    WAIT_MS,
+    `focus on ${label}`,
+  )
+}
+
+async function readSecretsFile(server) {
+  const file = path.join(server.storageRoot, 'secrets.json')
+
+  try {
+    return JSON.parse(await fs.readFile(file, 'utf8'))
+  } catch (error) {
+    if (error?.code === 'ENOENT') {
+      return null
+    }
+
+    throw error
+  }
+}
+
+async function assertFileWarningDialog(driver, options = {}) {
+  const confirmText = await readDialogText(driver, FILE_DIALOG_TITLE)
+
+  assert(confirmText.includes(FILE_COMPARE_SYSTEM_TITLE), 'File warning lacks System keychain')
+  assert(confirmText.includes(FILE_COMPARE_SYSTEM_BODY), 'File warning lacks the keychain detail')
+  assert(confirmText.includes(FILE_COMPARE_FILE_TITLE), 'File warning lacks File')
+  assert(confirmText.includes(FILE_COMPARE_FILE_BODY), 'File warning lacks the file detail')
+  assert(confirmText.includes(FILE_CONFIRM_LINE), 'File warning lacks the choice line')
+  assert(confirmText.includes(FILE_PATH), 'File warning lacks the file path')
+  assert(confirmText.includes(KEEP_KEYCHAIN_LABEL), 'File warning lacks Keep keychain')
+  assert(confirmText.includes(USE_FILE_LABEL), 'File warning lacks Use a file')
+
+  const details = await driver.evaluate(`(() => {
+    const dialog = [...document.querySelectorAll('[role="dialog"]')].find((node) => {
+      return node.getClientRects().length > 0 && node.innerText.includes(${JSON.stringify(FILE_DIALOG_TITLE)})
+    })
+    if (dialog === undefined) return null
+    const useFile = [...dialog.querySelectorAll('button')].find((node) => {
+      return node.innerText.trim() === ${JSON.stringify(USE_FILE_LABEL)}
+    })
+    const copy = dialog.querySelector('button[aria-label=${JSON.stringify(COPY_PATH_LABEL)}]')
+    const pathNode = [...dialog.querySelectorAll('span')].find((node) => {
+      return node.innerText.trim() === ${JSON.stringify(FILE_PATH)}
+    })
+    const systemChoice = [...document.querySelectorAll('[data-keys-section] [role="radio"]')].find((node) => {
+      return node.innerText.includes('System keychain (recommended)')
+    })
+    return {
+      hasUseFile: useFile !== undefined,
+      isDanger: useFile !== undefined && useFile.className.includes('text-danger'),
+      hasCopy: copy !== null,
+      isMonospace: pathNode !== undefined && getComputedStyle(pathNode).fontFamily.toLowerCase().includes('mono'),
+      isMoving: document.body.innerText.includes('Moving keys'),
+      isSystemChecked: systemChoice !== undefined && systemChoice.getAttribute('aria-checked') === 'true',
+    }
+  })()`)
+
+  assert(details !== null, 'File warning dialog not found')
+  assert(details.hasUseFile, 'File warning lacks the danger button')
+  assert(details.isDanger, 'Use a file lacks the danger style')
+  assert(details.hasCopy, 'File warning lacks the copy path button')
+  assert(details.isMonospace, 'File path is not monospace')
+  assert(!details.isMoving, 'Moving keys showed before the confirm')
+
+  if (options.expectSystemChecked !== false) {
+    assert(details.isSystemChecked, 'Storage choice changed before the move')
+  }
+
+  await waitForDialogFocus(driver, FILE_DIALOG_TITLE, KEEP_KEYCHAIN_LABEL)
+}
+
+async function clickFileConfirm(driver) {
+  await waitForDialogText(driver, FILE_DIALOG_TITLE)
+  await clickDialogButton(driver, FILE_DIALOG_TITLE, USE_FILE_LABEL)
+  await waitForDialogGone(driver, FILE_DIALOG_TITLE)
+}
+
+async function switchToFile(driver, server, options = {}) {
+  await clickChoice(driver, 'Local file (less secure)')
+  await waitForDialogText(driver, FILE_DIALOG_TITLE)
+
+  if (options.assertWarning === true) {
+    await assertFileWarningDialog(driver)
+
+    if (options.screenshot !== undefined) {
+      await captureDpr2(options.context, driver, options.screenshot)
+    }
+  }
+
+  await clickFileConfirm(driver)
+  const status = await waitForStatus(
+    server,
+    (next) => {
+      return next.storageChoice === 'file' && next.storage === 'file'
+    },
+    'the file storage switch',
+  )
+
+  await waitForChoice(driver, 'Local file (less secure)')
+  await waitForNoMoving(driver)
+
+  return status
+}
+
+async function switchToSystem(driver, server) {
+  await clickChoice(driver, 'System keychain (recommended)')
+  await waitForDialogText(driver, SYSTEM_DIALOG_TITLE)
+  await clickDialogButton(driver, SYSTEM_DIALOG_TITLE, USE_SYSTEM_LABEL)
+  await waitForDialogGone(driver, SYSTEM_DIALOG_TITLE)
+  const status = await waitForStatus(
+    server,
+    (next) => {
+      return next.storageChoice === 'system' && next.storage === 'system'
+    },
+    'the system storage switch',
+  )
+
+  await waitForChoice(driver, 'System keychain (recommended)')
+  await waitForNoMoving(driver)
+
+  return status
+}
+
+function glassGroupExpression() {
+  return `[...document.querySelectorAll('[role="tablist"]')].find((node) => {
+    const labels = [...node.querySelectorAll('[role="tab"]')].map((tab) => tab.innerText.trim())
+    return labels.includes('Light') && labels.includes('Off') &&
+      labels.every((label) => label === 'Full' || label === 'Light' || label === 'Off')
+  })`
+}
+
+async function clickOtherGlass(driver) {
+  const clicked = await driver.evaluate(`(() => {
+    const group = ${glassGroupExpression()}
+    if (group === undefined) return false
+    const tab = [...group.querySelectorAll('[role="tab"]')].find((node) => {
+      return node.getAttribute('aria-selected') !== 'true'
+    })
+    if (tab === undefined) return false
+    tab.click()
+    return true
+  })()`)
+
+  assert(clicked, 'Could not change the glass level')
+}
+
+async function readStoredGlass(driver) {
+  return driver.evaluate(`(() => {
+    const raw = localStorage.getItem(${JSON.stringify(STORAGE_KEYS.glassLevel)})
+    if (raw === null) return null
+    return JSON.parse(raw).state?.level ?? null
+  })()`)
 }
 
 function statusWithKey(status) {
@@ -463,45 +658,106 @@ async function switchWarningCase(context) {
   )
   await openSettings(driver)
   await scrollKeysSection(driver)
-  await driver.waitFor(
-    `[...document.querySelectorAll('[data-keys-section] [role="radio"]')].some((node) => {
-      return node.innerText.includes('System keychain (recommended)') && node.getAttribute('aria-checked') === 'true'
-    })`,
-    WAIT_MS,
-    'the System keychain choice',
-  )
+  await waitForChoice(driver, 'System keychain (recommended)')
 
-  await clickChoice(driver, 'Local file (less secure)')
-  await waitForDialogText(driver, 'Store keys in a file?')
-  const confirmText = await readDialogText(driver, 'Store keys in a file?')
-  assert(confirmText.includes(FILE_WARNING), 'Switch confirm lacks the warning')
-  await captureDpr2(context, driver, 'keychain-switch-warning')
+  for (let cycle = 0; cycle < 3; cycle += 1) {
+    const fileStatus = await switchToFile(driver, server, {
+      assertWarning: cycle === 0,
+      screenshot: cycle === 0 ? 'keychain-switch-warning' : undefined,
+      context,
+    })
 
-  await clickDialogButton(driver, 'Store keys in a file?', 'Use a file')
-  await waitForDialogGone(driver, 'Store keys in a file?')
-  const status = await waitForStatus(
+    assert(statusWithKey(fileStatus), 'Key missing after switching to file')
+    assert(Object.keys(server.keychainValues()).length === 0, 'Keychain mock still holds keys')
+    const saved = await readSecretsFile(server)
+
+    assert(saved !== null && saved[KEY] === STORED_KEY, 'secrets.json lacks the moved key')
+    const footerText = await driver.evaluate(
+      `[...document.querySelectorAll('[role="dialog"]')].find((node) => node.innerText.includes('Settings'))?.innerText ?? ''`,
+    )
+    assert(footerText.includes('Stored in a file'), 'Settings footer lacks the file store')
+    assert(!footerText.includes('no system keychain found'), 'Settings footer claims no keychain')
+
+    if (cycle === 0) {
+      await captureDpr2(context, driver, 'keychain-switched-file')
+    }
+
+    const systemStatus = await switchToSystem(driver, server)
+
+    assert(statusWithKey(systemStatus), 'Key missing after switching to system')
+    assert(
+      server.keychainValues()[KEY] === STORED_KEY,
+      'Keychain mock did not receive the key back',
+    )
+    const cleared = await readSecretsFile(server)
+
+    assert(cleared === null || cleared[KEY] === undefined, 'secrets.json still holds the moved key')
+  }
+}
+
+async function switchCycleEmptyCase(context) {
+  const { driver, server } = context
+
+  await openStudio(context)
+  const initial = await waitForStatus(
     server,
     (next) => {
-      return next.storageChoice === 'file' && next.storage === 'file' && statusWithKey(next)
+      return next.loading === false && next.prompt === null
     },
-    'the file storage switch',
+    'the empty storage status',
   )
-  assert(status.keys[KEY].set === true, 'Key missing after switching to file')
-  assert(Object.keys(server.keychainValues()).length === 0, 'Keychain mock still holds keys')
-  await captureDpr2(context, driver, 'keychain-switched-file')
 
-  await clickChoice(driver, 'System keychain (recommended)')
-  await waitForDialogText(driver, 'Store keys in the system keychain?')
-  await clickDialogButton(driver, 'Store keys in the system keychain?', 'Use the system keychain')
-  await waitForDialogGone(driver, 'Store keys in the system keychain?')
+  assert(!statusWithKey(initial), 'Empty scenario loaded a key')
+  await openSettings(driver)
+  await scrollKeysSection(driver)
+  await waitForChoice(driver, 'System keychain (recommended)')
+
+  for (let cycle = 0; cycle < 3; cycle += 1) {
+    const fileStatus = await switchToFile(driver, server)
+
+    assert(!statusWithKey(fileStatus), 'Empty switch to file loaded a key')
+    assert(Object.keys(server.keychainValues()).length === 0, 'Keychain mock gained a key')
+    const saved = await readSecretsFile(server)
+
+    assert(saved === null || saved[KEY] === undefined, 'secrets.json gained a key')
+
+    const systemStatus = await switchToSystem(driver, server)
+
+    assert(!statusWithKey(systemStatus), 'Empty switch to system loaded a key')
+    assert(Object.keys(server.keychainValues()).length === 0, 'Keychain mock gained a key')
+  }
+}
+
+async function nonKeySaveCase(context) {
+  const { driver, server } = context
+
+  await openStudio(context)
   await waitForStatus(
     server,
     (next) => {
-      return next.storageChoice === 'system' && next.storage === 'system' && statusWithKey(next)
+      return next.loading === false && next.requiresFileConsent === true
     },
-    'the system storage switch',
+    'the file consent status',
   )
-  assert(server.keychainValues()[KEY] === STORED_KEY, 'Keychain mock did not receive the key back')
+  await openSettings(driver)
+  await driver.waitFor(
+    `${glassGroupExpression()} !== undefined`,
+    WAIT_MS,
+    'the glass level control',
+  )
+  const beforeGlass = await readStoredGlass(driver)
+
+  await clickOtherGlass(driver)
+  await waitSaveEnabled(driver)
+  await clickButton(driver, 'Save', 'Settings')
+  await waitForText(driver, 'Settings saved', 'the saved toast')
+  await assertNoDialog(driver, 'Save keys to a file?')
+  await assertNoDialog(driver, FILE_DIALOG_TITLE)
+  await waitForToastsToClear(driver)
+
+  const afterGlass = await readStoredGlass(driver)
+
+  assert(afterGlass !== null && afterGlass !== beforeGlass, 'Non-key glass save did not persist')
 }
 
 async function thirdButtonCase(context) {
@@ -517,12 +773,11 @@ async function thirdButtonCase(context) {
   )
   await waitForDialogText(driver, 'Why:')
   await clickDialogButton(driver, 'Why:', 'Use a file instead')
-  await waitForDialogText(driver, 'Store keys in a file?')
-  const confirmText = await readDialogText(driver, 'Store keys in a file?')
-  assert(confirmText.includes(FILE_WARNING), 'Third-button confirm lacks the warning')
+  await waitForDialogText(driver, FILE_DIALOG_TITLE)
+  await assertFileWarningDialog(driver, { expectSystemChecked: false })
   await captureDpr2(context, driver, 'keychain-third-button-warning')
 
-  await clickDialogButton(driver, 'Store keys in a file?', 'Use a file')
+  await clickFileConfirm(driver)
   await waitForDialogGone(driver, 'Why:')
   const status = await waitForStatus(
     server,
@@ -619,6 +874,26 @@ export const keychainCases = [
       E2E_MOCK_KEYCHAIN: 'needs-access',
       E2E_MOCK_OS: 'macos',
       E2E_MOCK_SECRETS: JSON.stringify({ [KEY]: STORED_KEY }),
+    },
+  },
+  {
+    name: 'keychain/switch-cycle-empty',
+    run: switchCycleEmptyCase,
+    needsSeed: false,
+    fresh: true,
+    serverEnv: {
+      E2E_MOCK_KEYCHAIN: 'no-keys',
+      E2E_MOCK_OS: 'macos',
+    },
+  },
+  {
+    name: 'keychain/non-key-save',
+    run: nonKeySaveCase,
+    needsSeed: false,
+    fresh: true,
+    serverEnv: {
+      E2E_MOCK_KEYCHAIN: 'no-secure-store',
+      E2E_MOCK_OS: 'linux',
     },
   },
 ]
