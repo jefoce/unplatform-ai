@@ -75,13 +75,18 @@ describe('mask composite report persistence', () => {
 
     const saved = await loadImage(id)
 
-    expect(saved?.maskComposite).toEqual({
+    expect(saved?.maskComposite).toMatchObject({
       blending: 'natural',
       edge: 'feather',
       blend: 'border',
       color: 'matched',
       seam: 'structure',
       align: { shiftX: 0, shiftY: 0, scale: 1 },
+      dof: {
+        blurPx: 0,
+        blurTiles: 0,
+        depth: 'unavailable',
+      },
     })
 
     const withReport = ImageRecordSchema.parse({
