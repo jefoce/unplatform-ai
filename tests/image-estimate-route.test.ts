@@ -123,14 +123,14 @@ describe('image estimate route', () => {
     expect(body.usd).toBeCloseTo(body.perImageUsd)
   })
 
-  it('returns a null estimate for a FLUX 3.1 mask run', async () => {
+  it('prices a FLUX 3.1 mask run from the output line', async () => {
     const response = await POST(request(FLUX_MASK_BODY))
 
     const body = (await response.json()) as { usd: number | null; perImageUsd: number | null }
 
     expect(response.status).toBe(200)
-    expect(body.usd).toBeNull()
-    expect(body.perImageUsd).toBeNull()
+    expect(body.usd).toBeCloseTo(0.0225)
+    expect(body.perImageUsd).toBeCloseTo(0.0225)
   })
 
   it('rejects an unknown preset', async () => {

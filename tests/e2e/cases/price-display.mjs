@@ -248,7 +248,7 @@ async function assertGeneratePrice(params) {
   }
 }
 
-async function selectFlux31(driver) {
+async function selectImageModel(driver, name) {
   await driver.click('[data-image-prompt-bar] [data-model-chip]')
   await driver.waitFor(
     `window.__e2e.exists('[aria-label="Search models"]')`,
@@ -256,20 +256,20 @@ async function selectFlux31(driver) {
     'the image model picker',
   )
   await driver.waitFor(
-    `window.__e2e.all('button').some((node) => node.innerText.includes('FLUX 3.1 Image'))`,
+    `window.__e2e.all('button').some((node) => node.innerText.includes(${JSON.stringify(name)}))`,
     WAIT_MS,
-    'the FLUX 3.1 Image model row',
+    `the ${name} model row`,
   )
 
   const selected = await driver.evaluate(`(() => {
-    const button = window.__e2e.all('button').find((node) => node.innerText.includes('FLUX 3.1 Image'))
+    const button = window.__e2e.all('button').find((node) => node.innerText.includes(${JSON.stringify(name)}))
     if (button === undefined) return false
     button.click()
     return true
   })()`)
 
   if (!selected) {
-    throw new Error('No FLUX 3.1 Image model row')
+    throw new Error(`No ${name} model row`)
   }
 
   await driver.waitFor(
@@ -279,35 +279,12 @@ async function selectFlux31(driver) {
   )
 }
 
+async function selectFlux31(driver) {
+  await selectImageModel(driver, 'FLUX 3.1 Image')
+}
+
 async function selectSunburst(driver) {
-  await driver.click('[data-image-prompt-bar] [data-model-chip]')
-  await driver.waitFor(
-    `window.__e2e.exists('[aria-label="Search models"]')`,
-    WAIT_MS,
-    'the image model picker',
-  )
-  await driver.waitFor(
-    `window.__e2e.all('button').some((node) => node.innerText.includes('Sunburst'))`,
-    WAIT_MS,
-    'the Sunburst model row',
-  )
-
-  const selected = await driver.evaluate(`(() => {
-    const button = window.__e2e.all('button').find((node) => node.innerText.includes('Sunburst'))
-    if (button === undefined) return false
-    button.click()
-    return true
-  })()`)
-
-  if (!selected) {
-    throw new Error('No Sunburst model row')
-  }
-
-  await driver.waitFor(
-    `!window.__e2e.exists('[aria-label="Search models"]')`,
-    WAIT_MS,
-    'the model picker to close',
-  )
+  await selectImageModel(driver, 'Sunburst')
 }
 
 async function sunburstLowPriceCase(context) {
@@ -429,6 +406,7 @@ async function seedLearnedMaskRecord(server) {
       actualUsd: 0.015,
       priceSource: 'fallback',
       billed: true,
+      pricingVersion: 1,
     },
   }
   const dir = path.join(server.storageRoot, 'images')
@@ -439,8 +417,56 @@ async function seedLearnedMaskRecord(server) {
   await server.restart()
 }
 
-async function fluxMaskLearnedPriceCase(context) {
-  const { server, driver, width } = context
+/**
+ * Seeds a finished token-priced run for Nano Banana 3 with a far actual cost.
+ * Unstamped token records stay valid for learned pricing.
+ */
+async function seedLearnedTokenRecord(server) {
+  const id = randomUUID()
+  const now = new Date().toISOString()
+  const record = {
+    id,
+    createdAt: now,
+    updatedAt: now,
+    status: 'completed',
+    provider: 'openrouter',
+    preset: {
+      id: 'gemini-nano-banana-3',
+      title: 'Nano Banana 3',
+      slug: 'google/gemini-nano-banana-3',
+    },
+    input: {
+      presetId: 'gemini-nano-banana-3',
+      prompt: 'seeded token run',
+      count: 1,
+      aspectRatio: '1:1',
+      resolution: '1K',
+      quality: null,
+      background: null,
+      references: [],
+      seed: null,
+    },
+    outputs: [],
+    seedUsed: null,
+    cost: {
+      currency: 'USD',
+      unit: 'token',
+      estimatedUsd: 0.01,
+      actualUsd: 0.123,
+      priceSource: 'live',
+      billed: true,
+      pricingVersion: 1,
+    },
+  }
+  const dir = path.join(server.storageRoot, 'images')
+
+  await fs.mkdir(dir, { recursive: true })
+  await fs.writeFile(path.join(dir, `${id}.json`), JSON.stringify(record))
+  await server.restart()
+}
+
+async function fluxMaskLivePriceCase(context) {
+  const { server, driver } = context
 
   await seedImage(server, `e2e mask source ${String(Date.now())}`)
   await seedLearnedMaskRecord(server)
@@ -471,38 +497,84 @@ async function fluxMaskLearnedPriceCase(context) {
   await fillMaskAreaText(driver, 'replace with a lamp')
 
   await driver.waitFor(
-    `document.querySelector('[data-image-prompt-bar]')?.innerText.includes('$0.015') === true`,
+    `document.querySelector('[data-image-prompt-bar]')?.innerText.includes('$0.023') === true`,
     WAIT_MS,
-    'the learned mask price',
+    'the live-line mask price',
   )
   await assertGeneratePrice({
     driver,
     label: 'FLUX 3.1 mask bar',
-    expected: '≈ $0.015',
+    expected: '$0.023',
+  })
+  const barText = await driver.evaluate(
+    `document.querySelector('[data-image-prompt-bar]')?.innerText ?? ''`,
+  )
+
+  if (barText.includes('$0.015') || barText.includes('Based on your last run')) {
+    throw new Error(`FLUX 3.1 mask bar kept the old learned price: ${JSON.stringify(barText)}`)
+  }
+
+  await driver.evaluate(
+    `document.querySelector('[data-image-prompt-bar] [data-model-chip]')?.focus()`,
+  )
+  const tooltipTexts = await driver.evaluate(`new Promise((resolve) => {
+    setTimeout(() => {
+      resolve(window.__e2e.all('[role="tooltip"]').map((node) => node.innerText))
+    }, 300)
+  })`)
+  const learnedTooltip = tooltipTexts.some((text) => {
+    return text.includes('Based on your last run')
+  })
+
+  if (learnedTooltip) {
+    throw new Error(`FLUX 3.1 mask bar kept the learned tooltip: ${JSON.stringify(tooltipTexts)}`)
+  }
+
+  await captureDpr2(context, driver, 'flux-mask-live-price')
+}
+
+async function tokenLearnedPriceCase(context) {
+  const { server, driver, width } = context
+
+  await seedLearnedTokenRecord(server)
+  await openApp(context)
+  await resetLocal(driver, [STORAGE_KEYS.imageDraft])
+  await gotoTab(driver, 'Image')
+  await selectImageModel(driver, 'Nano Banana 3')
+  await driver.waitFor(
+    `document.querySelector('[data-image-prompt-bar]')?.innerText.includes('$0.123') === true`,
+    WAIT_MS,
+    'the learned token price',
+  )
+  await assertGeneratePrice({
+    driver,
+    label: 'token model bar',
+    expected: '$0.123',
     expectEstimate: true,
   })
+  await captureDpr2(context, driver, 'token-learned-price')
   await driver.evaluate(
     `document.querySelector('[data-image-prompt-bar] [data-model-chip]')?.focus()`,
   )
   await driver.waitFor(
     `window.__e2e.all('[role="tooltip"]').some((node) => node.innerText.includes('Based on your last run'))`,
     WAIT_MS,
-    'the learned price model card tooltip',
+    'the learned token model card tooltip',
   )
   await driver.pressKey('Escape')
   await driver.waitFor(
     `window.__e2e.all('[role="tooltip"]').length === 0`,
     WAIT_MS,
-    'the learned price model card tooltip to close',
+    'the learned token model card tooltip to close',
   )
   const learnedFit = await assertTooltipAboveButton({
     driver,
     selector: '[data-image-prompt-bar] [data-landmark="generate-action"] button',
-    label: `FLUX 3.1 mask bar Generate ${String(width)}`,
+    label: `token model bar Generate ${String(width)}`,
     text: 'Based on your last run',
   })
   console.log(
-    `# learned price tooltip ${String(width)} ${JSON.stringify(learnedFit)} ${await driver.captureScreenshot(`learned-price-generate-tooltip-${String(width)}`)}`,
+    `# token learned price tooltip ${String(width)} ${JSON.stringify(learnedFit)} ${await driver.captureScreenshot(`token-learned-generate-tooltip-${String(width)}`)}`,
   )
 }
 
@@ -683,8 +755,14 @@ export const priceDisplayCases = [
     needsSeed: false,
   },
   {
-    name: 'pricing/flux-mask-learned-price',
-    run: fluxMaskLearnedPriceCase,
+    name: 'pricing/flux-mask-live-price',
+    run: fluxMaskLivePriceCase,
+    needsSeed: false,
+    fresh: true,
+  },
+  {
+    name: 'pricing/token-learned-price',
+    run: tokenLearnedPriceCase,
     needsSeed: false,
     fresh: true,
   },

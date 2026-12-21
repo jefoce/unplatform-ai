@@ -1,3 +1,5 @@
+/* eslint-disable max-lines, max-lines-per-function -- calibration lookup cases share one flux fixture */
+
 import fs from 'node:fs/promises'
 import os from 'node:os'
 import path from 'node:path'
@@ -13,6 +15,7 @@ import type { priceImage as PriceImage } from '@/server/services/image-price'
 
 import { imagePreset } from './helpers/image-presets'
 import { imageRecord } from './helpers/image-record'
+import { imageFallbackRateStamp } from './helpers/rate-stamp'
 
 const ROOT = path.join(os.tmpdir(), `cf-image-price-${process.pid}-${Date.now()}`)
 const IMAGES = path.join(ROOT, 'images')
@@ -43,12 +46,15 @@ function fluxInput(overrides: Partial<ImageGenerationInput> = {}): ImageGenerati
   }
 }
 
+const FLUX_FALLBACK_STAMP = imageFallbackRateStamp(imagePreset('flux-3-1-image'))
+
 interface FluxRecordParams {
   id: string
   createdAt?: string
   actualUsd: number
   estimatedUsd?: number
   pricingVersion?: number
+  rateStamp?: string
   input?: Partial<ImageGenerationInput>
 }
 
@@ -59,6 +65,7 @@ function fluxRecord(params: FluxRecordParams): ImageRecord {
     actualUsd,
     estimatedUsd = 0.01,
     pricingVersion = PRICING_VERSION,
+    rateStamp = FLUX_FALLBACK_STAMP,
     input,
   } = params
 
@@ -81,6 +88,7 @@ function fluxRecord(params: FluxRecordParams): ImageRecord {
       priceSource: 'fallback',
       billed: true,
       pricingVersion,
+      rateStamp,
     },
   })
 }
@@ -127,7 +135,12 @@ describe('image calibration lookup', () => {
     ]
 
     expect(
-      lastImageCalibrationActual({ preset, input: fluxInput({ count: 2 }), records }),
+      lastImageCalibrationActual({
+        preset,
+        input: fluxInput({ count: 2 }),
+        records,
+        rateStamp: FLUX_FALLBACK_STAMP,
+      }),
     ).toBeCloseTo(0.03)
   })
 
@@ -158,11 +171,21 @@ describe('image calibration lookup', () => {
     expect(withRef.references).toBe(1)
 
     expect(
-      lastImageCalibrationActual({ preset, input: fluxInput({ quality: 'high' }), records }),
+      lastImageCalibrationActual({
+        preset,
+        input: fluxInput({ quality: 'high' }),
+        records,
+        rateStamp: FLUX_FALLBACK_STAMP,
+      }),
     ).toBeCloseTo(0.03)
 
     expect(
-      lastImageCalibrationActual({ preset, input: fluxInput({ quality: 'low' }), records }),
+      lastImageCalibrationActual({
+        preset,
+        input: fluxInput({ quality: 'low' }),
+        records,
+        rateStamp: FLUX_FALLBACK_STAMP,
+      }),
     ).toBeCloseTo(0.015)
 
     const unsetRecords = [
@@ -178,6 +201,7 @@ describe('image calibration lookup', () => {
         preset,
         input: fluxInput({ quality: 'high' }),
         records: unsetRecords,
+        rateStamp: FLUX_FALLBACK_STAMP,
       }),
     ).toBeCloseTo(0.0225)
 
@@ -186,6 +210,7 @@ describe('image calibration lookup', () => {
         preset,
         input: fluxInput({ quality: 'low' }),
         records: unsetRecords,
+        rateStamp: FLUX_FALLBACK_STAMP,
       }),
     ).toBeNull()
   })

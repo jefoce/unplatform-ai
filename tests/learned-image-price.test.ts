@@ -1,3 +1,5 @@
+/* eslint-disable max-lines -- learned price cases share one flux fixture */
+
 import fs from 'node:fs/promises'
 import os from 'node:os'
 import path from 'node:path'
@@ -5,12 +7,14 @@ import path from 'node:path'
 import { isNil } from 'lodash-es'
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 
+import { PRICING_VERSION } from '@/core/constants'
 import type { ImagePreset } from '@/core/presets/image/types'
 import type { ImageGenerationInput, ImageRecord } from '@/core/schemas/image-record'
 import type { priceImage as PriceImage } from '@/server/services/image-price'
 
 import { imagePreset } from './helpers/image-presets'
 import { imageRecord } from './helpers/image-record'
+import { imageFallbackRateStamp } from './helpers/rate-stamp'
 import { required } from './helpers/required'
 
 const ROOT = path.join(os.tmpdir(), `cf-learned-image-price-${process.pid}-${Date.now()}`)
@@ -50,16 +54,30 @@ function maskInput(overrides: Partial<ImageGenerationInput> = {}): ImageGenerati
   })
 }
 
+const FLUX_FALLBACK_STAMP = imageFallbackRateStamp(imagePreset('flux-3-1-image'))
+
 interface FluxRecordParams {
   id: string
   createdAt: string
   actualUsd: number
+  pricingVersion?: number
+  rateStamp?: string | null
   input?: Partial<ImageGenerationInput>
   status?: ImageRecord['status']
 }
 
 function fluxRecord(params: FluxRecordParams): ImageRecord {
-  const { id, createdAt, actualUsd, input, status = 'completed' } = params
+  const {
+    id,
+    createdAt,
+    actualUsd,
+    pricingVersion = PRICING_VERSION,
+    rateStamp = FLUX_FALLBACK_STAMP,
+    input,
+    status = 'completed',
+  } = params
+
+  const stamp = isNil(rateStamp) ? {} : { rateStamp }
 
   return imageRecord({
     id,
@@ -82,7 +100,8 @@ function fluxRecord(params: FluxRecordParams): ImageRecord {
       actualUsd,
       priceSource: 'fallback',
       billed: true,
-      pricingVersion: 0,
+      pricingVersion,
+      ...stamp,
     },
   })
 }
@@ -125,6 +144,7 @@ describe('learned image price', () => {
         id: '00000000-0000-4000-8000-000000000201',
         createdAt: '2026-12-13T10:00:00.000Z',
         actualUsd: 0.03375,
+        pricingVersion: 0,
       }),
     )
 
@@ -134,7 +154,7 @@ describe('learned image price', () => {
     expect(price.quote.isLearned).toBe(false)
   })
 
-  it('uses the last actual price when the SKU cannot price a mask run', async () => {
+  it('learns the last actual price for a mask run when live pricing falls back', async () => {
     const preset = imagePreset('flux-3-1-image')
 
     await seedRecord(
@@ -234,6 +254,7 @@ interface FallbackRow {
   seeds: readonly SeedRow[]
   input?: Partial<ImageGenerationInput>
   usd: number | null
+  isLearned?: boolean
 }
 
 const REF = '00000000-0000-4000-8000-000000000113'
@@ -274,7 +295,12 @@ const FALLBACK_ROWS: readonly FallbackRow[] = [
     input: { count: 1 },
     usd: 0.015,
   },
-  { name: 'unknown without a mask run', seeds: [{ actualUsd: 0.01 }], usd: null },
+  {
+    name: 'keeps the output line without a mask run',
+    seeds: [{ actualUsd: 0.01 }],
+    usd: 0.0225,
+    isLearned: false,
+  },
 ]
 
 describe('learned image price fallbacks', () => {
@@ -296,7 +322,7 @@ describe('learned image price fallbacks', () => {
 
     expect(required(price.quote.usd, 'usd')).toBeCloseTo(row.usd)
     expect(price.estimatedUsd).toBeCloseTo(row.usd)
-    expect(price.quote.isLearned).toBe(true)
+    expect(price.quote.isLearned).toBe(row.isLearned ?? true)
     expect(price.priceSource).toBe('fallback')
   })
 })

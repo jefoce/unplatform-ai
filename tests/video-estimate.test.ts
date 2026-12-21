@@ -112,6 +112,7 @@ describe('video calibration lookup', () => {
       references,
       frameImages: 0,
       referenceSeconds: 0,
+      rateStamp: null,
     }
 
     expect(

@@ -1,3 +1,5 @@
+/* eslint-disable max-lines -- calibration lookup cases share one fixture set */
+
 import { describe, expect, it } from 'vitest'
 
 import { PRICING_VERSION } from '@/core/constants'
@@ -37,6 +39,7 @@ interface FluxRecordParams {
   estimatedUsd?: number
   actualUsd?: number
   pricingVersion?: number
+  rateStamp?: string
   input?: Partial<ImageGenerationInput>
 }
 
@@ -47,6 +50,7 @@ function fluxRecord(params: FluxRecordParams) {
     estimatedUsd = 0.02,
     actualUsd = 0.03,
     pricingVersion = PRICING_VERSION,
+    rateStamp = 'rates-current',
   } = params
 
   const preset = imagePreset('flux-3-1-image')
@@ -70,6 +74,7 @@ function fluxRecord(params: FluxRecordParams) {
       priceSource: 'live',
       billed: true,
       pricingVersion,
+      rateStamp,
     },
   })
 }
@@ -170,7 +175,14 @@ describe('image calibration lookup', () => {
       }),
     ]
 
-    expect(lastImageCalibrationActual({ preset, input: wanted, records })).toBeCloseTo(0.034)
+    expect(
+      lastImageCalibrationActual({
+        preset,
+        input: wanted,
+        records,
+        rateStamp: 'rates-current',
+      }),
+    ).toBeCloseTo(0.034)
   })
 
   it('includes every price criterion in the signature', () => {
@@ -189,7 +201,14 @@ describe('image calibration lookup', () => {
       fluxRecord({ id: '00000000-0000-4000-8000-000000000317', input: { resolution: '2K' } }),
     ]
 
-    expect(lastImageCalibrationActual({ preset, input: wanted, records })).toBeNull()
+    expect(
+      lastImageCalibrationActual({
+        preset,
+        input: wanted,
+        records,
+        rateStamp: 'rates-current',
+      }),
+    ).toBeNull()
   })
 })
 
@@ -221,6 +240,7 @@ describe('video calibration lookup', () => {
         frameImages: 0,
         referenceSeconds: 0,
         records,
+        rateStamp: null,
       }),
     ).toBeCloseTo(0.6)
   })
@@ -252,6 +272,7 @@ describe('video calibration lookup', () => {
         frameImages: 0,
         referenceSeconds: 0,
         records,
+        rateStamp: null,
       }),
     ).toBeNull()
 
