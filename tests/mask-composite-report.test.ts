@@ -1,0 +1,119 @@
+import { describe, expect, it } from 'vitest'
+
+import {
+  maskCompositeDetailLine,
+  maskCompositeDetailTokens,
+  MaskCompositeReportSchema,
+} from '@/core/mask/composite-report'
+
+describe('mask composite report details', () => {
+  it('parses and renders legacy matting, poisson and grain reports', () => {
+    const report = MaskCompositeReportSchema.parse({
+      edge: 'matting',
+      edgeModel: 'birefnet-lite',
+      blend: 'poisson',
+      color: 'matched',
+      seam: 'clear',
+      grain: {
+        isMatched: false,
+        skipReason: 'clean-source',
+        sourceNoise: 1.2,
+        sourceSharpness: 3.4,
+        modelNoise: 1.1,
+        modelSharpness: 3.2,
+        grainSigma: 0,
+        sharpenAmount: 0,
+      },
+    })
+
+    expect(report.grain?.skipReason).toBe('clean-source')
+    expect(report.edgeModel).toBe('birefnet-lite')
+    expect(maskCompositeDetailLine(report)).toBe(
+      'Edge: matting · Blend: poisson · Color: matched · Seam: clear',
+    )
+  })
+
+  it('keeps legacy difference, multi-band and fallback tokens', () => {
+    const difference = MaskCompositeReportSchema.parse({
+      edge: 'difference',
+      blend: 'multi-band',
+      color: 'none',
+      seam: 'repaired',
+    })
+
+    expect(maskCompositeDetailLine(difference)).toBe(
+      'Edge: difference · Blend: multi-band · Color: not matched · Seam: repaired',
+    )
+
+    const fallback = MaskCompositeReportSchema.parse({
+      edge: 'feather',
+      edgeFallback: 'no matting model installed',
+      blend: 'poisson',
+      color: 'matched',
+      seam: 'matched',
+    })
+
+    expect(maskCompositeDetailTokens(fallback)).toEqual([
+      'Edge: feather (Matting unavailable: no matting model installed)',
+      'Blend: poisson',
+      'Color: matched',
+      'Seam: clear',
+    ])
+  })
+
+  it('falls back to the legacy poisson blend when an old report has no blend', () => {
+    const report = MaskCompositeReportSchema.parse({
+      edge: 'feather',
+      color: 'matched',
+    })
+
+    expect(maskCompositeDetailLine(report)).toBe(
+      'Edge: feather · Blend: poisson · Color: matched · Seam: clear',
+    )
+  })
+
+  it('renders simple mode as plain feather with its reason', () => {
+    const report = MaskCompositeReportSchema.parse({
+      blending: 'simple',
+      edge: 'matting',
+      blend: 'poisson',
+      color: 'none',
+      seam: 'skipped',
+      seamReason: 'simple mode',
+    })
+
+    expect(maskCompositeDetailLine(report)).toBe(
+      'Edge: feather · Blend: feather · Color: not matched · Seam: skipped (simple mode)',
+    )
+  })
+
+  it('renders the natural border mix and plain skipped seam', () => {
+    const guide = MaskCompositeReportSchema.parse({
+      blending: 'natural',
+      edge: 'feather',
+      blend: 'border',
+      color: 'matched',
+      seam: 'skipped',
+    })
+    const plane = MaskCompositeReportSchema.parse({
+      blending: 'natural',
+      edge: 'feather',
+      blend: 'border',
+      color: 'none',
+      seam: 'skipped',
+    })
+
+    expect(maskCompositeDetailTokens(guide)).toEqual([
+      'Edge: feather',
+      'Blend: border mix',
+      'Color: matched',
+      'Seam: skipped',
+    ])
+    expect(maskCompositeDetailLine(guide)).toBe(
+      'Edge: feather · Blend: border mix · Color: matched · Seam: skipped',
+    )
+    expect(maskCompositeDetailLine(plane)).toBe(
+      'Edge: feather · Blend: border mix · Color: not matched · Seam: skipped',
+    )
+  })
+})

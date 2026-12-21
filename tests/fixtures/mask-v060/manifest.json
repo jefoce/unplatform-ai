@@ -1,0 +1,38 @@
+{
+  "cases": {
+    "guide": {
+      "width": 128,
+      "height": 96,
+      "featherPx": 0,
+      "isGuide": true,
+      "frame": {
+        "mode": "full-frame",
+        "sourceWidth": 128,
+        "sourceHeight": 96,
+        "frameWidth": 128,
+        "frameHeight": 96,
+        "padX": 0,
+        "padY": 0,
+        "box": null
+      },
+      "source": "guide/source.png",
+      "result": "guide/result.png",
+      "masks": [
+        "guide/mask.png"
+      ],
+      "expected": "guide/expected.png"
+    },
+    "plane": {
+      "width": 128,
+      "height": 96,
+      "featherPx": 0,
+      "isGuide": false,
+      "source": "plane/source.png",
+      "result": "plane/result.png",
+      "masks": [
+        "plane/mask.png"
+      ],
+      "expected": "plane/expected.png"
+    }
+  }
+}
