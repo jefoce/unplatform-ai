@@ -8,6 +8,7 @@ import { fullFrameFor, type MaskFrame } from '@/core/mask/frame'
 import { maskBounds } from '@/core/tools/mask/masks'
 
 import sharp, { sharpQueue } from '../../media/sharp'
+import type { CleanUpExecutor } from '../clean-up/engine'
 import { alignModelToSource } from './align'
 import type { ModelAlignment } from './align-config'
 import { ensureAligned } from './align-guard'
@@ -70,9 +71,15 @@ export interface CompositeMaskResultParams {
 
   /**
    * Pre-resolved depth map for the Natural depth guard. Absent resolves the
-   * installed Depth model when available and skips cleanly otherwise.
+   * depth model when one is installed.
    */
   depth?: MaskDepthMap | null
+
+  /**
+   * Injected Clean up executor for tests and benchmarks. Absent resolves the
+   * installed LaMa model only when the Natural seam crosses the repair threshold.
+   */
+  ringRepairExecutor?: CleanUpExecutor
 }
 
 interface BlendStageParams {
@@ -146,10 +153,17 @@ async function blendAndEncode(params: BlendStageParams): Promise<Buffer> {
     bandPx,
     marginPx,
     depth: options.depth,
+    ringRepairExecutor: options.ringRepairExecutor,
   })
 
   options.onMaskReport?.(
-    naturalMaskReport({ isGuide, alignment, dof: natural.dof, tone: natural.tone }),
+    naturalMaskReport({
+      isGuide,
+      alignment,
+      dof: natural.dof,
+      tone: natural.tone,
+      repair: natural.repair,
+    }),
   )
 
   return encode(natural.mixed, { width, height })

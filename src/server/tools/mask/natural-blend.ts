@@ -1,11 +1,17 @@
 import 'server-only'
 
-import type { MaskCompositeDof, MaskToneState } from '@/core/mask/composite-report'
+import type {
+  MaskCompositeDof,
+  MaskCompositeRepair,
+  MaskToneState,
+} from '@/core/mask/composite-report'
 
+import type { CleanUpExecutor } from '../clean-up/engine'
 import type { MaskDepthMap } from './depth-guard'
 import { applyNaturalDof } from './dof'
 import type { RgbaPixels } from './pixels'
 import { blendPyramid } from './pyramid-blend'
+import { repairMaskSeam } from './ring-repair'
 import { mixMaskBorderSeam, structureSeamWeights } from './seam-cut'
 import { matchBandTone } from './tone-match'
 
@@ -18,17 +24,20 @@ export interface NaturalBlendParams {
   bandPx: number
   marginPx: number
   depth?: MaskDepthMap | null
+  ringRepairExecutor?: CleanUpExecutor
 }
 
 export interface NaturalBlendResult {
   mixed: Buffer
   dof: MaskCompositeDof
   tone: MaskToneState
+  repair: MaskCompositeRepair | undefined
 }
 
 /**
  * Runs the Natural pipeline after alignment: defocus blur and adaptive band,
- * structure seam weights, low-frequency band tone match, then the blend.
+ * structure seam weights, low-frequency band tone match, the blend and
+ * the last-resort ring repair.
  */
 export async function blendNatural(params: NaturalBlendParams): Promise<NaturalBlendResult> {
   const { source, model, alpha, width, height, bandPx, marginPx, depth } = params
@@ -84,5 +93,12 @@ export async function blendNatural(params: NaturalBlendParams): Promise<NaturalB
     seam,
   })
 
-  return { mixed, dof: dof.report, tone: tone.tone }
+  const repair = await repairMaskSeam({
+    composite: { data: mixed, width, height },
+    source,
+    mask: alpha,
+    executor: params.ringRepairExecutor,
+  })
+
+  return { mixed: repair.pixels, dof: dof.report, tone: tone.tone, repair: repair.repair }
 }

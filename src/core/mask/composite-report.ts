@@ -11,6 +11,7 @@ const MASK_GRAIN_SKIP_REASONS = ['clean-source', 'tiny-mask', 'no-ring'] as cons
 
 const MASK_DOF_DEPTH_STATES = ['guarded', 'skipped', 'unavailable'] as const
 const MASK_TONE_STATES = ['matched', 'none'] as const
+const MASK_REPAIR_STATES = ['lama', 'skipped'] as const
 
 export type MaskToneState = (typeof MASK_TONE_STATES)[number]
 
@@ -53,6 +54,16 @@ const MaskCompositeDofSchema = z.object({
 export type MaskCompositeDof = z.infer<typeof MaskCompositeDofSchema>
 
 /**
+ * Last-resort ring repair after the Natural border blend.
+ */
+const MaskCompositeRepairSchema = z.object({
+  state: z.enum(MASK_REPAIR_STATES),
+  reason: z.string().min(1).optional(),
+})
+
+export type MaskCompositeRepair = z.infer<typeof MaskCompositeRepairSchema>
+
+/**
  * Edge decision, blend, seam repair and grain match of the last mask
  * composite, stored for the result details. Absent fields on older records.
  */
@@ -69,6 +80,7 @@ export const MaskCompositeReportSchema = z.object({
   grain: MaskCompositeGrainSchema.optional(),
   dof: MaskCompositeDofSchema.optional(),
   tone: z.enum(MASK_TONE_STATES).optional(),
+  repair: MaskCompositeRepairSchema.optional(),
 })
 
 export type MaskCompositeReport = z.infer<typeof MaskCompositeReportSchema>
@@ -176,9 +188,17 @@ function toneToken(tone: MaskToneState): string {
   return 'matched'
 }
 
+function repairToken(repair: MaskCompositeRepair): string {
+  if (isEmpty(repair.reason)) {
+    return `Repair: ${repair.state}`
+  }
+
+  return `Repair: ${repair.state} (${repair.reason})`
+}
+
 /**
  * Detail tokens for the composite report: Edge, Blend, Align, Color, Seam
- * and the optional Dof and Tone steps.
+ * and the optional Dof, Tone and Repair steps.
  */
 export function maskCompositeDetailTokens(report: MaskCompositeReport): string[] {
   const isSimple = report.blending === 'simple'
@@ -198,6 +218,10 @@ export function maskCompositeDetailTokens(report: MaskCompositeReport): string[]
 
   if (!isNil(report.tone)) {
     tokens.push(`Tone: ${toneToken(report.tone)}`)
+  }
+
+  if (!isNil(report.repair)) {
+    tokens.push(repairToken(report.repair))
   }
 
   return tokens

@@ -157,6 +157,13 @@ export const MASK_DOF = { tilePx: 8, blurPx: 2, bandScale: 3, depthEdge: 0.08 } 
 export const MASK_TONE = { blurPx: 8, strength: 0.5 } as const
 
 /**
+ * Natural last-resort ring repair: mean Lab gradient excess over the source
+ * in a 5 px edge ring. Measured 0 to 0.005 on the five R57 step 4 fixtures.
+ * Above 0.25 the ring is repaired with a 2 px feather.
+ */
+export const MASK_RING_REPAIR = { threshold: 0.25, ringPx: 5, featherPx: 2 } as const
+
+/**
  * Minimum surrounding context of a cropped mask request, as a fraction of the
  * region side on each side. A 80x70 crop gains 20x18 px per side.
  */

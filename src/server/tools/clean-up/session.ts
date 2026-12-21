@@ -89,5 +89,8 @@ export function createCleanUpExecutor(params: CleanUpExecutorParams): CleanUpExe
         }
       })
     },
+    close() {
+      return modelPool.terminate(modelId)
+    },
   }
 }

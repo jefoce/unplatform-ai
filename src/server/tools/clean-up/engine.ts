@@ -40,6 +40,7 @@ interface CleanUpRunInput {
 export interface CleanUpExecutor {
   run(params: CleanUpRunInput, signal?: AbortSignal): Promise<PixelBuffer>
   runImageJob?(params: CleanUpJobParams): Promise<CleanUpImageJobReply>
+  close?(): Promise<void>
 }
 
 export interface CleanUpResult {

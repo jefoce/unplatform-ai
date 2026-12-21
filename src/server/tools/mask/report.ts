@@ -4,6 +4,7 @@ import { isNil } from 'lodash-es'
 
 import type {
   MaskCompositeDof,
+  MaskCompositeRepair,
   MaskCompositeReport,
   MaskToneState,
 } from '@/core/mask/composite-report'
@@ -15,6 +16,7 @@ interface NaturalMaskReportParams {
   alignment?: ModelAlignment
   dof: MaskCompositeDof
   tone: MaskToneState
+  repair: MaskCompositeRepair | undefined
 }
 
 export function simpleMaskReport(isGuide: boolean): MaskCompositeReport {
@@ -31,7 +33,7 @@ export function simpleMaskReport(isGuide: boolean): MaskCompositeReport {
 }
 
 export function naturalMaskReport(params: NaturalMaskReportParams): MaskCompositeReport {
-  const { isGuide, alignment, dof, tone } = params
+  const { isGuide, alignment, dof, tone, repair } = params
   const color = isGuide ? 'matched' : 'none'
 
   const report: MaskCompositeReport = {
@@ -42,6 +44,7 @@ export function naturalMaskReport(params: NaturalMaskReportParams): MaskComposit
     seam: 'structure',
     dof,
     tone,
+    repair,
   }
 
   if (isNil(alignment)) {
