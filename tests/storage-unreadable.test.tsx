@@ -40,6 +40,7 @@ const BASE_SCAN: StorageScan = {
   models: { files: 0, bytes: 0 },
   edits: { files: 0, bytes: 0 },
   caches: { files: 0, bytes: 0 },
+  engines: { files: 0, bytes: 0 },
   cacheEntries: [],
   unreadableRecords: 0,
   unreadableImages: 0,

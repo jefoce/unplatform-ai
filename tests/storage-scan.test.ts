@@ -49,6 +49,7 @@ describe('storage scan', () => {
     expect(result.models).toEqual({ files: 1, bytes: 4 })
     expect(result.edits).toEqual({ files: 2, bytes: 5 })
     expect(result.caches).toEqual({ files: 2, bytes: 6 })
+    expect(result.engines).toEqual({ files: 0, bytes: 0 })
 
     expect(result.cacheEntries).toEqual([
       { name: 'compat', files: 1, bytes: 2 },
@@ -72,6 +73,20 @@ describe('storage scan', () => {
     )
   })
 
+  it('totals installed engine packs and skips cache and temp folders', async () => {
+    await putFile('engines/onnxruntime-cuda/1.31.1/libonnxruntime_providers_cuda.so', 'cuda')
+    await putFile('engines/onnxruntime-cuda/1.31.1/libonnxruntime_providers_shared.so', 'shared')
+    await putFile('engines/.cache/onnxruntime-cuda/1.31.1/archive.tgz.part', 'partial')
+    await putFile(
+      'engines/onnxruntime-cuda/.1.31.1.tmp-temp/libonnxruntime_providers_cuda.so',
+      'tmp',
+    )
+
+    const result = await scan.scanStorage()
+
+    expect(result.engines).toEqual({ files: 2, bytes: 10 })
+  })
+
   it('skips symlinked cache folders', async () => {
     await fs.symlink(path.join(ROOT, 'edits'), path.join(ROOT, '.cache', 'linked'))
 
@@ -87,6 +102,7 @@ describe('storage scan', () => {
   it('reports zero when the folders are missing', async () => {
     await fs.rm(path.join(ROOT, 'models'), { recursive: true, force: true })
     await fs.rm(path.join(ROOT, 'edits'), { recursive: true, force: true })
+    await fs.rm(path.join(ROOT, 'engines'), { recursive: true, force: true })
     await fs.rm(path.join(ROOT, '.cache'), { recursive: true, force: true })
 
     const result = await scan.scanStorage()
@@ -94,6 +110,7 @@ describe('storage scan', () => {
     expect(result.models).toEqual({ files: 0, bytes: 0 })
     expect(result.edits).toEqual({ files: 0, bytes: 0 })
     expect(result.caches).toEqual({ files: 0, bytes: 0 })
+    expect(result.engines).toEqual({ files: 0, bytes: 0 })
     expect(result.cacheEntries).toEqual([])
     expect(result.unreadableRecords).toBe(0)
   })

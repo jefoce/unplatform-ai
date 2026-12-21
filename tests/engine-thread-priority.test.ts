@@ -58,7 +58,7 @@ setInterval(() => {}, 1000)
 
     await fs.writeFile(entry, source)
 
-    const worker = spawnEngine(entry)
+    const worker = await spawnEngine(entry)
     const pid = worker.pid
 
     try {

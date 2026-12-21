@@ -4,6 +4,8 @@ import {
   comparePinnedToAssets,
   fetchReleaseAssets,
   releaseRefFromArchives,
+  releaseRefsFromArchives,
+  verifyPins,
 } from '../scripts/models/verify-release.mjs'
 
 const SHA = 'a'.repeat(64)
@@ -24,6 +26,30 @@ function asset(overrides = {}) {
     name: NAME,
     size: 314_702_475,
     digest: `sha256:${SHA}`,
+    ...overrides,
+  }
+}
+
+const ENGINE_NAME = 'onnxruntime-linux-x64-gpu_cuda12-1.31.1.tgz'
+const ENGINE_SHA = '57cd51f677eca19a269cdba31b0c16c15d73a8feea41f170aa8b750447ab1f70'
+const ENGINE_URL = `https://github.com/microsoft/onnxruntime/releases/download/v1.31.1/${ENGINE_NAME}`
+const ENGINE_BYTES = 450_233_079
+
+function enginePin(overrides = {}) {
+  return {
+    id: 'onnxruntime-cuda',
+    archiveUrl: ENGINE_URL,
+    archiveBytes: ENGINE_BYTES,
+    archiveSha256: ENGINE_SHA,
+    ...overrides,
+  }
+}
+
+function engineAsset(overrides = {}) {
+  return {
+    name: ENGINE_NAME,
+    size: ENGINE_BYTES,
+    digest: `sha256:${ENGINE_SHA}`,
     ...overrides,
   }
 }
@@ -83,5 +109,83 @@ describe('models:verify-release', () => {
     await expect(
       fetchReleaseAssets({ ref: releaseRefFromArchives([pin()]), fetchImpl: notFoundFetch }),
     ).rejects.toThrow('GitHub answered 404')
+  })
+})
+
+describe('engine packs in models:verify-release', () => {
+  it('reads the ONNX Runtime release ref from the engine archive URL', () => {
+    expect(releaseRefFromArchives([enginePin()])).toEqual({
+      owner: 'microsoft',
+      repo: 'onnxruntime',
+      tag: 'v1.31.1',
+    })
+  })
+
+  it('groups pins by unique release ref', () => {
+    expect(releaseRefsFromArchives([pin(), enginePin(), enginePin()])).toEqual([
+      { owner: 'jefoce', repo: 'unplatform-ai', tag: 'models-v1' },
+      { owner: 'microsoft', repo: 'onnxruntime', tag: 'v1.31.1' },
+    ])
+  })
+
+  it('passes when the engine asset matches', () => {
+    expect(comparePinnedToAssets([enginePin()], [engineAsset()])).toEqual({
+      isOk: true,
+      lines: [],
+    })
+  })
+
+  it('reports engine size, sha and missing asset problems', () => {
+    expect(comparePinnedToAssets([enginePin()], []).lines[0]).toContain('is not published')
+
+    expect(comparePinnedToAssets([enginePin()], [engineAsset({ size: 1 })]).lines[0]).toContain(
+      `has 1 bytes, pinned ${String(ENGINE_BYTES)}`,
+    )
+
+    expect(
+      comparePinnedToAssets([enginePin()], [engineAsset({ digest: `sha256:${'b'.repeat(64)}` })])
+        .lines[0],
+    ).toContain('sha256')
+  })
+
+  it('verifies model and engine packs across their own releases', async () => {
+    const urls: string[] = []
+
+    const fetchImpl: typeof fetch = async (input) => {
+      const url = input instanceof Request ? input.url : String(input)
+
+      urls.push(url)
+
+      if (url.includes('/repos/microsoft/onnxruntime/')) {
+        return new Response(JSON.stringify({ assets: [engineAsset()] }), { status: 200 })
+      }
+
+      if (url.includes('/repos/jefoce/unplatform-ai/')) {
+        return new Response(JSON.stringify({ assets: [asset()] }), { status: 200 })
+      }
+
+      return new Response('not found', { status: 404 })
+    }
+
+    const result = await verifyPins([pin(), enginePin()], fetchImpl)
+
+    expect(result).toEqual({ isOk: true, lines: [] })
+    expect(urls).toHaveLength(2)
+    expect(urls[0]).toContain('/repos/jefoce/unplatform-ai/releases/tags/models-v1')
+    expect(urls[1]).toContain('/repos/microsoft/onnxruntime/releases/tags/v1.31.1')
+  })
+
+  it('reports an engine asset mismatch from its own release', async () => {
+    const fetchImpl: typeof fetch = async () => {
+      return new Response(
+        JSON.stringify({ assets: [engineAsset({ digest: `sha256:${'c'.repeat(64)}` })] }),
+        { status: 200 },
+      )
+    }
+
+    const result = await verifyPins([enginePin()], fetchImpl)
+
+    expect(result.isOk).toBe(false)
+    expect(result.lines[0]).toContain('onnxruntime-cuda')
   })
 })

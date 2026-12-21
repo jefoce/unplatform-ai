@@ -73,6 +73,7 @@ function renderStorage(models: ModelInstallView[], scan: Partial<StorageScan> = 
     models: { files: 0, bytes: 0 },
     edits: { files: 0, bytes: 0 },
     caches: { files: 0, bytes: 0 },
+    engines: { files: 0, bytes: 0 },
     cacheEntries: [],
     unreadableRecords: 0,
     unreadableImages: 0,
@@ -177,21 +178,24 @@ describe('download dialog', () => {
 })
 
 describe('storage summary', () => {
-  it('shows three cells without cloud storage', async () => {
+  it('shows four cells without cloud storage, including engines', async () => {
     mocks.remote.mockReturnValue({ configured: false, mock: false, storedBytes: 0 })
-    renderStorage([makeModel()])
+    renderStorage([makeModel()], { engines: { files: 2, bytes: 4096 } })
 
     await waitFor(() => {
-      expect(document.querySelectorAll('[data-storage-cell]').length).toBe(3)
+      expect(document.querySelectorAll('[data-storage-cell]').length).toBe(4)
     })
+
+    expect(screen.getByText('Engines')).toBeTruthy()
+    expect(screen.getByText('4 KB')).toBeTruthy()
   })
 
-  it('shows four cells when cloud storage is configured', async () => {
+  it('shows five cells when cloud storage is configured', async () => {
     mocks.remote.mockReturnValue({ configured: true, mock: false, storedBytes: 4096 })
     renderStorage([makeModel()])
 
     await waitFor(() => {
-      expect(document.querySelectorAll('[data-storage-cell]').length).toBe(4)
+      expect(document.querySelectorAll('[data-storage-cell]').length).toBe(5)
     })
   })
 
