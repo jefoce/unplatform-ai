@@ -81,6 +81,7 @@ describe('mask composite report persistence', () => {
       blend: 'border',
       color: 'matched',
       seam: 'skipped',
+      align: { shiftX: 0, shiftY: 0, scale: 1 },
     })
 
     const withReport = ImageRecordSchema.parse({

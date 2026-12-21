@@ -123,3 +123,53 @@ describe('mask composite report blending tokens', () => {
     )
   })
 })
+
+describe('mask composite align token', () => {
+  it('renders the optional alignment token and keeps legacy reports without it', () => {
+    const aligned = MaskCompositeReportSchema.parse({
+      blending: 'natural',
+      edge: 'feather',
+      blend: 'border',
+      color: 'matched',
+      seam: 'skipped',
+      align: { shiftX: 1.25, shiftY: -0.5, scale: 1.01 },
+    })
+
+    expect(aligned.align).toEqual({ shiftX: 1.25, shiftY: -0.5, scale: 1.01 })
+
+    expect(maskCompositeDetailTokens(aligned)).toEqual([
+      'Edge: feather',
+      'Blend: border mix',
+      'Align: 1.25px, -0.50px, scale 1.010',
+      'Color: matched',
+      'Seam: skipped',
+    ])
+
+    const identity = MaskCompositeReportSchema.parse({
+      blending: 'natural',
+      edge: 'feather',
+      blend: 'border',
+      color: 'matched',
+      seam: 'skipped',
+      align: { shiftX: -0.001, shiftY: 0, scale: 1 },
+    })
+
+    expect(maskCompositeDetailLine(identity)).toBe(
+      'Edge: feather · Blend: border mix · Align: 0.00px, 0.00px, scale 1.000 · Color: matched · Seam: skipped',
+    )
+
+    const legacy = MaskCompositeReportSchema.parse({
+      blending: 'natural',
+      edge: 'feather',
+      blend: 'border',
+      color: 'matched',
+      seam: 'skipped',
+    })
+
+    expect(legacy.align).toBeUndefined()
+
+    expect(maskCompositeDetailLine(legacy)).toBe(
+      'Edge: feather · Blend: border mix · Color: matched · Seam: skipped',
+    )
+  })
+})
