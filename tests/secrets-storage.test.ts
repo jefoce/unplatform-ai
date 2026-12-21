@@ -3,7 +3,7 @@ import path from 'node:path'
 
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { keychainRoot, mapBackend, setPlatform, setupInjected } from './helpers/secrets-access'
+import { keychainRoot, mapBackend, setupInjected } from './helpers/secrets-access'
 
 const keychainBackendMock = vi.hoisted(() => {
   return vi.fn()
@@ -123,7 +123,6 @@ describe('switchSecretStorage failures', () => {
   })
 
   it('rejects switching to system on linux without a secure store', async () => {
-    setPlatform('linux')
     keychainBackendMock.mockResolvedValue(null)
 
     await fs.writeFile(
@@ -139,7 +138,7 @@ describe('switchSecretStorage failures', () => {
     const secrets = await import('@/server/secrets')
 
     secrets.__resetSecretsForTests()
-    await secrets.secretsReady()
+    await secrets.secretsReady({ platform: 'linux' })
 
     await expect(secrets.switchSecretStorage('system')).rejects.toMatchObject({
       status: 409,

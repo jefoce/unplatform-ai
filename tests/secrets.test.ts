@@ -9,8 +9,6 @@ import { onSecretsChange } from '@/server/secrets'
 import { SECRET_NAMES } from '../src/core/secret-names'
 import { memoryBackend, setup } from './helpers/secrets'
 
-const originalPlatform = process.platform
-
 let root = ''
 
 beforeEach(async () => {
@@ -23,7 +21,6 @@ beforeEach(async () => {
 })
 
 afterEach(async () => {
-  Object.defineProperty(process, 'platform', { configurable: true, value: originalPlatform })
   vi.restoreAllMocks()
   vi.unstubAllEnvs()
   await fs.rm(root, { recursive: true, force: true })
@@ -187,7 +184,6 @@ describe('secrets backend', () => {
   })
 
   it('falls back to the file backend when the keychain is unavailable', async () => {
-    Object.defineProperty(process, 'platform', { configurable: true, value: 'linux' })
     vi.resetModules()
     const { KeychainUnavailableError } = await import('@/server/secrets/bridge')
     const bridge = memoryBackend()
@@ -200,23 +196,12 @@ describe('secrets backend', () => {
 
     secrets.__resetSecretsForTests()
     secrets.__setSecretsBackendForTests(bridge)
-    await secrets.secretsReady()
+    await secrets.secretsReady({ platform: 'linux' })
 
     expect(secrets.secretStatus().backend).toBe('file')
     expect(secrets.secretStatus().loadError).toBeNull()
 
     await secrets.setSecrets({ OPENROUTER_API_KEY: 'abc12345' })
-
-    if (originalPlatform === 'win32') {
-      // NTFS reports 0666, so the mocked Linux 0600 gate would ignore the file.
-      const raw = JSON.parse(await fs.readFile(path.join(root, 'secrets.json'), 'utf8')) as {
-        OPENROUTER_API_KEY?: string
-      }
-
-      expect(raw.OPENROUTER_API_KEY).toBe('abc12345')
-
-      return
-    }
 
     const { fileBackend } = await import('@/server/secrets/file')
 
@@ -226,7 +211,6 @@ describe('secrets backend', () => {
   it.each(['darwin', 'win32'] as const)(
     'does not fall back to a file on %s when the keychain is unavailable',
     async (platform) => {
-      Object.defineProperty(process, 'platform', { configurable: true, value: platform })
       vi.spyOn(console, 'error').mockImplementation(() => {})
       vi.resetModules()
       const { KeychainUnavailableError } = await import('@/server/secrets/bridge')
@@ -240,7 +224,7 @@ describe('secrets backend', () => {
 
       secrets.__resetSecretsForTests()
       secrets.__setSecretsBackendForTests(bridge)
-      await secrets.secretsReady()
+      await secrets.secretsReady({ platform })
 
       expect(secrets.getSecret('OPENROUTER_API_KEY')).toBeNull()
       expect(secrets.secretStatus().loadError).toContain('Keys could not be saved')

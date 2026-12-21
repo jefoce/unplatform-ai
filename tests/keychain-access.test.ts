@@ -58,7 +58,7 @@ describe('secret access decisions', () => {
       isOwned: true,
       isDismissedRestore: false,
       isDismissedExplain: false,
-      os: 'darwin',
+      platform: 'darwin',
     }
 
     expect(
@@ -105,7 +105,7 @@ describe('secret access decisions', () => {
     expect(
       decideAccess({
         ...base,
-        os: 'linux',
+        platform: 'linux',
         probe: { state: 'no-secure-store', names: [] },
       }),
     ).toMatchObject({
@@ -118,7 +118,7 @@ describe('secret access decisions', () => {
     expect(
       decideAccess({
         ...base,
-        os: 'darwin',
+        platform: 'darwin',
         probe: { state: 'no-secure-store', names: [] },
       }),
     ).toMatchObject({
@@ -142,7 +142,7 @@ describe('secret access restore decisions', () => {
     const base = {
       probe: restoreProbe,
       isOwned: false,
-      os: 'darwin',
+      platform: 'darwin',
       isDismissedRestore: false,
       isDismissedExplain: false,
     }

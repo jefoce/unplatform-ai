@@ -48,11 +48,16 @@ describe('engine pack download and install', () => {
     expect(fake.seen).toEqual([pack.archiveUrl])
 
     const dir = packs.packDir(pack)
+    const cuda = await fs.stat(path.join(dir, CUDA_FILE))
 
     expect((await fs.readdir(dir)).sort()).toEqual(['.pack.json', CUDA_FILE, SHARED_FILE])
     expect(await fs.readFile(path.join(dir, CUDA_FILE), 'utf8')).toBe('cuda-body')
     expect(await fs.readFile(path.join(dir, SHARED_FILE), 'utf8')).toBe('shared-body')
-    expect((await fs.stat(path.join(dir, CUDA_FILE))).mode & 0o777).toBe(0o755)
+    expect(cuda.isFile()).toBe(true)
+
+    if (process.platform !== 'win32') {
+      expect(cuda.mode & 0o777).toBe(0o755)
+    }
 
     const marker = await packs.readPackMarker(pack)
 

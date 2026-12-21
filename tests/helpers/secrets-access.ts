@@ -9,16 +9,10 @@ import { SECRET_NAMES, type SecretName } from '@/core/secret-names'
 import type { SecretProbeResult } from '@/core/secrets/keychain-access'
 import type { SecretBackend } from '@/server/secrets/types'
 
-const originalPlatform = process.platform
-
 let root = ''
 
 export function keychainRoot(): string {
   return root
-}
-
-export function setPlatform(value: NodeJS.Platform): void {
-  Object.defineProperty(process, 'platform', { configurable: true, value })
 }
 
 export async function until(check: () => boolean): Promise<void> {
@@ -154,7 +148,6 @@ beforeEach(async () => {
 })
 
 afterEach(async () => {
-  setPlatform(originalPlatform)
   vi.restoreAllMocks()
   vi.unstubAllEnvs()
   await fs.rm(root, { recursive: true, force: true })

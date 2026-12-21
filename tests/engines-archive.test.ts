@@ -58,15 +58,22 @@ afterEach(async () => {
 })
 
 describe('engine pack archive', () => {
-  it('extracts only the required provider files flat with mode 755', async () => {
+  it('extracts only the required provider files flat with mode 755 on POSIX', async () => {
     const destDir = await extract(validEntries())
     const names = (await fs.readdir(destDir)).sort()
+    const cuda = await fs.stat(path.join(destDir, CUDA_FILE))
+    const shared = await fs.stat(path.join(destDir, SHARED_FILE))
 
     expect(names).toEqual([CUDA_FILE, SHARED_FILE])
     expect(await fs.readFile(path.join(destDir, CUDA_FILE), 'utf8')).toBe('cuda-provider')
     expect(await fs.readFile(path.join(destDir, SHARED_FILE), 'utf8')).toBe('shared-provider')
-    expect((await fs.stat(path.join(destDir, CUDA_FILE))).mode & 0o777).toBe(0o755)
-    expect((await fs.stat(path.join(destDir, SHARED_FILE))).mode & 0o777).toBe(0o755)
+    expect(cuda.isFile()).toBe(true)
+    expect(shared.isFile()).toBe(true)
+
+    if (process.platform !== 'win32') {
+      expect(cuda.mode & 0o777).toBe(0o755)
+      expect(shared.mode & 0o777).toBe(0o755)
+    }
   })
 
   it('rejects absolute and parent path entries', async () => {

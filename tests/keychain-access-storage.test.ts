@@ -3,7 +3,7 @@ import path from 'node:path'
 
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { fakeBackend, keychainRoot, setPlatform } from './helpers/secrets-access'
+import { fakeBackend, keychainRoot } from './helpers/secrets-access'
 
 const keychainBackendMock = vi.hoisted(() => {
   return vi.fn()
@@ -47,7 +47,6 @@ describe('secret storage selection', () => {
   })
 
   it('requires file consent on linux without a secure store', async () => {
-    setPlatform('linux')
     keychainBackendMock.mockResolvedValue(null)
 
     await fs.writeFile(
@@ -60,7 +59,7 @@ describe('secret storage selection', () => {
     const secrets = await import('@/server/secrets')
 
     secrets.__resetSecretsForTests()
-    await secrets.secretsReady()
+    await secrets.secretsReady({ platform: 'linux' })
 
     expect(secrets.getSecret('OPENROUTER_API_KEY')).toBe('stored')
 
