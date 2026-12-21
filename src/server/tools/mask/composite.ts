@@ -18,7 +18,7 @@ import type { MaskDepthMap } from './depth-guard'
 import { finalFeatherPx } from './final-feather'
 import { type ImageSize, type PixelBox, pixelBox, readModelLayer } from './model-layer'
 import { blendNatural } from './natural-blend'
-import { readMaskAlpha, readMaskRaw, readRgba, type RgbaPixels } from './pixels'
+import { rawMaskAlpha, readMaskAlpha, readMaskRaw, readRgba, type RgbaPixels } from './pixels'
 import { buildFinalMaskDebug, type FinalMaskDebug } from './post-process'
 import { blendPyramid } from './pyramid-blend'
 import { naturalMaskReport, simpleMaskReport } from './report'
@@ -289,11 +289,17 @@ async function compositePlane(params: CompositeStageParams): Promise<Buffer> {
 
   const edgeFeatherPx = Math.max(featherPx, finalFeatherPx(width, height))
 
-  const alphas = await Promise.all(
-    masks.map((mask) => {
-      return readMaskAlpha({ png: mask.png, width, height, featherPx: edgeFeatherPx })
-    }),
-  )
+  let alphas: Uint8Array[]
+
+  if (masks.length === 1) {
+    alphas = [rawMaskAlpha({ mask: area, width, height, featherPx: edgeFeatherPx })]
+  } else {
+    alphas = await Promise.all(
+      masks.map((mask) => {
+        return readMaskAlpha({ png: mask.png, width, height, featherPx: edgeFeatherPx })
+      }),
+    )
+  }
 
   const alpha = unionAlpha(alphas)
   const marginPx = safeMarginPx({ area, width, height })

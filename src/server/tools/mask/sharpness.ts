@@ -6,7 +6,10 @@ import { MASK_DOF } from '@/core/constants'
 
 import type { SupportBox } from './border-distance'
 import type { RgbaPixels } from './pixels'
-import { byteAt, intAt } from './read-at'
+import { byteAt, floatAt } from './read-at'
+
+const readByte = byteAt
+const readFloat = floatAt
 
 const SHARPNESS_FLOOR = 16
 const SOURCE_SHARPNESS_MIN = 1
@@ -58,20 +61,6 @@ interface TileEnergyParams {
   tilePx: number
 }
 
-interface LaplacianParams {
-  luma: Float32Array
-  stride: number
-  row: number
-  x: number
-}
-
-interface AddEnergyParams {
-  sums: Float64Array
-  counts: Uint16Array
-  tile: number
-  energy: number
-}
-
 function paddedLumas(params: PaddedLumaPairParams): PaddedLumaPair {
   const { source, model, box } = params
   const stride = box.width + 2
@@ -79,6 +68,8 @@ function paddedLumas(params: PaddedLumaPairParams): PaddedLumaPair {
   const sourceLuma = new Float32Array(size)
   const modelLuma = new Float32Array(size)
   const columns = new Int32Array(stride)
+  const sourceData = source.data
+  const modelData = model.data
 
   for (let index = 0; index < stride; index += 1) {
     columns[index] = clamp(box.left + index - 1, 0, source.width - 1) * 4
@@ -91,44 +82,24 @@ function paddedLumas(params: PaddedLumaPairParams): PaddedLumaPair {
     const targetRow = y * stride
 
     for (let index = 0; index < stride; index += 1) {
-      const column = intAt(columns, index)
+      const column = columns[index] ?? 0
       const srcOffset = sourceRow + column
       const modOffset = modelRow + column
       const target = targetRow + index
 
       sourceLuma[target] =
-        byteAt(source.data, srcOffset) * 0.2126 +
-        byteAt(source.data, srcOffset + 1) * 0.7152 +
-        byteAt(source.data, srcOffset + 2) * 0.0722
+        readByte(sourceData, srcOffset) * 0.2126 +
+        readByte(sourceData, srcOffset + 1) * 0.7152 +
+        readByte(sourceData, srcOffset + 2) * 0.0722
 
       modelLuma[target] =
-        byteAt(model.data, modOffset) * 0.2126 +
-        byteAt(model.data, modOffset + 1) * 0.7152 +
-        byteAt(model.data, modOffset + 2) * 0.0722
+        readByte(modelData, modOffset) * 0.2126 +
+        readByte(modelData, modOffset + 1) * 0.7152 +
+        readByte(modelData, modOffset + 2) * 0.0722
     }
   }
 
   return { source: sourceLuma, model: modelLuma }
-}
-
-function laplacianAt(params: LaplacianParams): number {
-  const { luma, stride, row, x } = params
-  const center = luma[row + x] ?? 0
-
-  return (
-    4 * center -
-    (luma[row + x - 1] ?? 0) -
-    (luma[row + x + 1] ?? 0) -
-    (luma[row - stride + x] ?? 0) -
-    (luma[row + stride + x] ?? 0)
-  )
-}
-
-function addTileEnergy(params: AddEnergyParams): void {
-  const { sums, counts, tile, energy } = params
-
-  sums[tile] = (sums[tile] ?? 0) + energy
-  counts[tile] = (counts[tile] ?? 0) + 1
 }
 
 function tileEnergies(params: TileEnergyParams): Float32Array {
@@ -136,16 +107,30 @@ function tileEnergies(params: TileEnergyParams): Float32Array {
   const stride = box.width + 2
   const sums = new Float64Array(columns * rows)
   const counts = new Uint16Array(columns * rows)
+  const tileColumns = new Int32Array(box.width)
+
+  for (let x = 0; x < box.width; x += 1) {
+    tileColumns[x] = Math.floor(x / tilePx)
+  }
 
   for (let y = 0; y < box.height; y += 1) {
     const row = (y + 1) * stride + 1
     const tileRow = Math.floor(y / tilePx) * columns
 
     for (let x = 0; x < box.width; x += 1) {
-      const lap = laplacianAt({ luma, stride, row, x })
-      const tile = tileRow + Math.floor(x / tilePx)
+      const center = readFloat(luma, row + x)
 
-      addTileEnergy({ sums, counts, tile, energy: lap * lap })
+      const lap =
+        4 * center -
+        readFloat(luma, row + x - 1) -
+        readFloat(luma, row + x + 1) -
+        readFloat(luma, row - stride + x) -
+        readFloat(luma, row + stride + x)
+
+      const tile = tileRow + (tileColumns[x] ?? 0)
+
+      sums[tile] = (sums[tile] ?? 0) + lap * lap
+      counts[tile] = (counts[tile] ?? 0) + 1
     }
   }
 

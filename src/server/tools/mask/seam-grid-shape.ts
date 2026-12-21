@@ -1,8 +1,11 @@
 import 'server-only'
 
-import { bandWidthAt, type BandWidthField } from './band-width'
+import { bandRowValues, bandValuesForBox, bandWidthAt, type BandWidthField } from './band-width'
 import type { SupportBox } from './border-distance'
+import { byteAt } from './read-at'
 import { MASK_SEAM } from './seam-config'
+
+const readByte = byteAt
 
 export const SOURCE_KIND = 0
 export const MODEL_KIND = 1
@@ -59,31 +62,58 @@ interface ClassifyParams extends ShapeParams {
   rows: number
 }
 
+interface BandCountRowParams {
+  alpha: Uint8Array
+  box: SupportBox
+  distances: Float64Array
+  bandPx: number
+  bandField?: BandWidthField | null
+  bandValues: Uint16Array | null
+  alphaRow: number
+  boxRow: number
+  y: number
+}
+
+function countBandRow(params: BandCountRowParams): number {
+  const { alpha, box, distances, bandPx, bandField, bandValues, alphaRow, boxRow, y } = params
+
+  const rowBand = bandRowValues({ values: bandValues, field: bandField, box, bandPx, y })
+  let count = 0
+
+  for (let x = 0; x < box.width; x += 1) {
+    if (readByte(alpha, alphaRow + x) === 0) {
+      continue
+    }
+
+    const boxIndex = boxRow + x
+    const distance = distances[boxIndex] ?? 0
+    const localBandPx = rowBand[x] ?? bandPx
+
+    if (distance < localBandPx) {
+      count += 1
+    }
+  }
+
+  return count
+}
+
 function countBandPixels(params: BandCountParams): number {
   const { alpha, width, box, distances, bandPx, bandField } = params
+  const bandValues = bandValuesForBox({ field: bandField, box })
   let count = 0
 
   for (let y = 0; y < box.height; y += 1) {
-    for (let x = 0; x < box.width; x += 1) {
-      const alphaIndex = (box.top + y) * width + box.left + x
-
-      if ((alpha[alphaIndex] ?? 0) === 0) {
-        continue
-      }
-
-      const distance = distances[y * box.width + x] ?? 0
-
-      const localBandPx = bandWidthAt({
-        field: bandField,
-        x: box.left + x,
-        y: box.top + y,
-        fallbackPx: bandPx,
-      })
-
-      if (distance < localBandPx) {
-        count += 1
-      }
-    }
+    count += countBandRow({
+      alpha,
+      box,
+      distances,
+      bandPx,
+      bandField,
+      bandValues,
+      alphaRow: (box.top + y) * width + box.left,
+      boxRow: y * box.width,
+      y,
+    })
   }
 
   return count

@@ -14,12 +14,6 @@ export interface Plane {
   data: Float32Array
 }
 
-interface SampleParams {
-  plane: Plane
-  x: number
-  y: number
-}
-
 interface UpsampleParams {
   plane: Plane
   width: number
@@ -59,45 +53,62 @@ export function channelPlane(model: RgbaPixels, channel: number): Plane {
   return plane
 }
 
-function sampleClamped(params: SampleParams): number {
-  const { plane, x, y } = params
-  const px = Math.min(Math.max(x, 0), plane.width - 1)
-  const py = Math.min(Math.max(y, 0), plane.height - 1)
+function blurHorizontalPlane(plane: Plane): Plane {
+  const { width, height, data } = plane
+  const out = makePlane(width, height)
+  const target = out.data
 
-  return plane.data[py * plane.width + px] ?? 0
+  for (let y = 0; y < height; y += 1) {
+    const row = y * width
+
+    for (let x = 0; x < width; x += 1) {
+      const xm2 = Math.max(0, x - KERNEL_RADIUS)
+      const xm1 = Math.max(0, x - 1)
+      const xp1 = Math.min(width - 1, x + 1)
+      const xp2 = Math.min(width - 1, x + KERNEL_RADIUS)
+      let sum = 0
+
+      sum += KERNEL[0] * (data[row + xm2] ?? 0)
+      sum += KERNEL[1] * (data[row + xm1] ?? 0)
+      sum += KERNEL[2] * (data[row + x] ?? 0)
+      sum += KERNEL[3] * (data[row + xp1] ?? 0)
+      sum += KERNEL[4] * (data[row + xp2] ?? 0)
+      target[row + x] = sum / KERNEL_SUM
+    }
+  }
+
+  return out
+}
+
+function blurVerticalPlane(plane: Plane): Plane {
+  const { width, height, data } = plane
+  const out = makePlane(width, height)
+  const target = out.data
+
+  for (let y = 0; y < height; y += 1) {
+    const ym2 = Math.max(0, y - KERNEL_RADIUS) * width
+    const ym1 = Math.max(0, y - 1) * width
+    const yp1 = Math.min(height - 1, y + 1) * width
+    const yp2 = Math.min(height - 1, y + KERNEL_RADIUS) * width
+    const row = y * width
+
+    for (let x = 0; x < width; x += 1) {
+      let sum = 0
+
+      sum += KERNEL[0] * (data[ym2 + x] ?? 0)
+      sum += KERNEL[1] * (data[ym1 + x] ?? 0)
+      sum += KERNEL[2] * (data[row + x] ?? 0)
+      sum += KERNEL[3] * (data[yp1 + x] ?? 0)
+      sum += KERNEL[4] * (data[yp2 + x] ?? 0)
+      target[row + x] = sum / KERNEL_SUM
+    }
+  }
+
+  return out
 }
 
 function blur(plane: Plane): Plane {
-  const horizontal = makePlane(plane.width, plane.height)
-
-  for (let y = 0; y < plane.height; y += 1) {
-    for (let x = 0; x < plane.width; x += 1) {
-      let sum = 0
-
-      for (let tap = -KERNEL_RADIUS; tap <= KERNEL_RADIUS; tap += 1) {
-        sum += (KERNEL[tap + KERNEL_RADIUS] ?? 0) * sampleClamped({ plane, x: x + tap, y })
-      }
-
-      horizontal.data[y * plane.width + x] = sum / KERNEL_SUM
-    }
-  }
-
-  const vertical = makePlane(plane.width, plane.height)
-
-  for (let y = 0; y < plane.height; y += 1) {
-    for (let x = 0; x < plane.width; x += 1) {
-      let sum = 0
-
-      for (let tap = -KERNEL_RADIUS; tap <= KERNEL_RADIUS; tap += 1) {
-        sum +=
-          (KERNEL[tap + KERNEL_RADIUS] ?? 0) * sampleClamped({ plane: horizontal, x, y: y + tap })
-      }
-
-      vertical.data[y * plane.width + x] = sum / KERNEL_SUM
-    }
-  }
-
-  return vertical
+  return blurVerticalPlane(blurHorizontalPlane(plane))
 }
 
 function downsample(plane: Plane): Plane {
@@ -121,28 +132,29 @@ function downsample(plane: Plane): Plane {
 export function upsample(params: UpsampleParams): Plane {
   const { plane, width, height } = params
   const out = makePlane(width, height)
+  const source = plane.data
+  const target = out.data
 
   for (let y = 0; y < height; y += 1) {
     const sourceY = y * 0.5
     const y0 = Math.min(Math.floor(sourceY), plane.height - 1)
     const y1 = Math.min(y0 + 1, plane.height - 1)
     const fy = sourceY - y0
+    const invY = 1 - fy
+    const row0 = y0 * plane.width
+    const row1 = y1 * plane.width
+    const targetRow = y * width
 
     for (let x = 0; x < width; x += 1) {
       const sourceX = x * 0.5
       const x0 = Math.min(Math.floor(sourceX), plane.width - 1)
       const x1 = Math.min(x0 + 1, plane.width - 1)
       const fx = sourceX - x0
+      const invX = 1 - fx
+      const top = (source[row0 + x0] ?? 0) * invX + (source[row0 + x1] ?? 0) * fx
+      const bottom = (source[row1 + x0] ?? 0) * invX + (source[row1 + x1] ?? 0) * fx
 
-      const top =
-        (plane.data[y0 * plane.width + x0] ?? 0) * (1 - fx) +
-        (plane.data[y0 * plane.width + x1] ?? 0) * fx
-
-      const bottom =
-        (plane.data[y1 * plane.width + x0] ?? 0) * (1 - fx) +
-        (plane.data[y1 * plane.width + x1] ?? 0) * fx
-
-      out.data[y * width + x] = top * (1 - fy) + bottom * fy
+      target[targetRow + x] = top * invY + bottom * fy
     }
   }
 

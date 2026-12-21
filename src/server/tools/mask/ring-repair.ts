@@ -11,8 +11,11 @@ import { findBuiltinModel } from '../../models/manifest'
 import { findModelFilePath, isModelInstalled } from '../../models/store'
 import { type CleanUpExecutor, cleanUpPixels } from '../clean-up/engine'
 import { createCleanUpExecutor } from '../clean-up/session'
-import { deltaE76, type Lab, rgbToLab } from './color-lab'
 import type { RgbaPixels } from './pixels'
+import { byteAt } from './read-at'
+import { meanRingGradient } from './ring-gradient'
+
+const readByte = byteAt
 
 const RING_REPAIR_MODEL_ID = 'lama-fp32'
 
@@ -59,26 +62,6 @@ export interface MaskRingRepairResult {
   metric: number
 }
 
-interface GradientParams {
-  pixels: RgbaPixels
-  ring: Uint8Array
-  width: number
-  height: number
-}
-
-interface GradientSum {
-  total: number
-  count: number
-}
-
-interface AddPairParams {
-  sum: GradientSum
-  ring: Uint8Array
-  labAt: (index: number) => Lab
-  index: number
-  neighbor: number
-}
-
 function markWindow(params: MarkWindowParams): void {
   const { out, width, height, x, y, ringPx } = params
   const radius = Math.max(0, ringPx - 1)
@@ -102,21 +85,19 @@ export function seamRingMask(params: MaskRingParams): Uint8Array {
   const { mask, width, height, ringPx } = params
   const out = new Uint8Array(width * height)
 
-  const isInside = (index: number): boolean => {
-    return (mask[index] ?? 0) > 0
-  }
-
   for (let y = 0; y < height; y += 1) {
-    for (let x = 0; x < width; x += 1) {
-      const index = y * width + x
-      const isPixelInside = isInside(index)
+    const row = y * width
 
-      if (x + 1 < width && isInside(index + 1) !== isPixelInside) {
+    for (let x = 0; x < width; x += 1) {
+      const index = row + x
+      const isPixelInside = readByte(mask, index) > 0
+
+      if (x + 1 < width && readByte(mask, index + 1) > 0 !== isPixelInside) {
         markWindow({ out, width, height, x, y, ringPx })
         markWindow({ out, width, height, x: x + 1, y, ringPx })
       }
 
-      if (y + 1 < height && isInside(index + width) !== isPixelInside) {
+      if (y + 1 < height && readByte(mask, index + width) > 0 !== isPixelInside) {
         markWindow({ out, width, height, x, y, ringPx })
         markWindow({ out, width, height, x, y: y + 1, ringPx })
       }
@@ -135,74 +116,12 @@ function seamFeatherAlpha(params: MaskRingFeatherParams): Uint8Array {
   const alpha = featherMask({ mask: ring, width, height, px: featherPx })
 
   for (let index = 0; index < alpha.length; index += 1) {
-    if ((ring[index] ?? 0) === 0) {
+    if (readByte(ring, index) === 0) {
       alpha[index] = 0
     }
   }
 
   return alpha
-}
-
-function labReader(params: GradientParams): (index: number) => Lab {
-  const { pixels } = params
-  const cache = new Map<number, Lab>()
-
-  return (index: number): Lab => {
-    const cached = cache.get(index)
-
-    if (!isNil(cached)) {
-      return cached
-    }
-
-    const offset = index * 4
-
-    const lab = rgbToLab([
-      pixels.data[offset] ?? 0,
-      pixels.data[offset + 1] ?? 0,
-      pixels.data[offset + 2] ?? 0,
-    ])
-
-    cache.set(index, lab)
-
-    return lab
-  }
-}
-
-function addPair(params: AddPairParams): void {
-  const { sum, ring, labAt, index, neighbor } = params
-
-  if ((ring[index] ?? 0) === 0 && (ring[neighbor] ?? 0) === 0) {
-    return
-  }
-
-  sum.total += deltaE76(labAt(index), labAt(neighbor))
-  sum.count += 1
-}
-
-function meanRingGradient(params: GradientParams): number {
-  const { ring, width, height } = params
-  const labAt = labReader(params)
-  const sum: GradientSum = { total: 0, count: 0 }
-
-  for (let y = 0; y < height; y += 1) {
-    for (let x = 0; x < width; x += 1) {
-      const index = y * width + x
-
-      if (x + 1 < width) {
-        addPair({ sum, ring, labAt, index, neighbor: index + 1 })
-      }
-
-      if (y + 1 < height) {
-        addPair({ sum, ring, labAt, index, neighbor: index + width })
-      }
-    }
-  }
-
-  if (sum.count === 0) {
-    return 0
-  }
-
-  return sum.total / sum.count
 }
 
 /**

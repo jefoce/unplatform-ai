@@ -1,15 +1,18 @@
 import 'server-only'
 
-import { clamp, isNil } from 'lodash-es'
+import { isNil } from 'lodash-es'
 
 import { MASK_TONE } from '@/core/constants'
 import type { MaskToneState } from '@/core/mask/composite-report'
 
-import { bandWidthAt, type BandWidthField } from './band-width'
+import { bandRowValues, bandValuesForBox, type BandWidthField } from './band-width'
 import { boxBlurRgb } from './blur-box'
 import { alphaSupportBox, maskBorderDistances, type SupportBox } from './border-distance'
 import { bandSmoothstep } from './border-mix'
 import type { RgbaPixels } from './pixels'
+import { byteAt } from './read-at'
+
+const readByte = byteAt
 
 export interface MatchBandToneParams {
   source: RgbaPixels
@@ -45,37 +48,10 @@ interface ToneLayoutParams {
   distances?: Float64Array | null
 }
 
-interface TonePixelParams {
-  sourceBlurred: Uint8Array
-  modelBlurred: Uint8Array
-  out: Buffer
-  boxIndex: number
-  alphaIndex: number
-  falloff: number
-}
-
 interface DimensionMatchParams {
   pixels: RgbaPixels
   width: number
   height: number
-}
-
-interface FalloffParams {
-  alpha: Uint8Array
-  width: number
-  layout: ToneLayout
-  x: number
-  y: number
-}
-
-interface ToneRowParams {
-  alpha: Uint8Array
-  width: number
-  layout: ToneLayout
-  sourceBlurred: Uint8Array
-  modelBlurred: Uint8Array
-  out: Buffer
-  y: number
 }
 
 interface ToneBandParams {
@@ -155,58 +131,83 @@ function resolveLayout(params: ToneLayoutParams): ToneLayout | null {
   return { box, distances, bandPx, bandField }
 }
 
-function bandFalloffAt(params: FalloffParams): number {
-  const { alpha, width, layout, x, y } = params
-  const { box, distances, bandPx, bandField } = layout
-  const alphaIndex = (box.top + y) * width + box.left + x
-
-  if ((alpha[alphaIndex] ?? 0) === 0) {
-    return 0
-  }
-
-  const distance = distances[y * box.width + x] ?? 0
-
-  if (!Number.isFinite(distance)) {
-    return 0
-  }
-
-  const localBandPx = bandWidthAt({
-    field: bandField,
-    x: box.left + x,
-    y: box.top + y,
-    fallbackPx: bandPx,
-  })
-
-  if (distance >= localBandPx) {
-    return 0
-  }
-
-  return 1 - bandSmoothstep(distance, localBandPx)
+interface TonePixelParams {
+  sourceBlurred: Uint8Array
+  modelBlurred: Uint8Array
+  out: Buffer
+  blurOffset: number
+  offset: number
+  falloff: number
 }
 
 function applyTonePixel(params: TonePixelParams): void {
-  const { sourceBlurred, modelBlurred, out, boxIndex, alphaIndex, falloff } = params
-  const blurOffset = boxIndex * 3
-  const offset = alphaIndex * 4
+  const { sourceBlurred, modelBlurred, out, blurOffset, offset, falloff } = params
 
   for (let channel = 0; channel < 3; channel += 1) {
-    const sourceValue = sourceBlurred[blurOffset + channel] ?? 0
-    const modelValue = modelBlurred[blurOffset + channel] ?? 0
-    const original = out[offset + channel] ?? 0
+    const sourceValue = readByte(sourceBlurred, blurOffset + channel)
+    const modelValue = readByte(modelBlurred, blurOffset + channel)
+    const original = readByte(out, offset + channel)
     const delta = (sourceValue - modelValue) * MASK_TONE.strength * falloff
+    const next = Math.round(original + delta)
 
-    out[offset + channel] = clamp(Math.round(original + delta), 0, 255)
+    out[offset + channel] = Math.min(255, Math.max(0, next))
   }
 }
 
+interface ToneRowParams {
+  alpha: Uint8Array
+  width: number
+  box: SupportBox
+  distances: Float64Array
+  bandPx: number
+  bandField?: BandWidthField | null
+  bandValues: Uint16Array | null
+  sourceBlurred: Uint8Array
+  modelBlurred: Uint8Array
+  out: Buffer
+  y: number
+}
+
 function applyToneRow(params: ToneRowParams): void {
-  const { alpha, width, layout, sourceBlurred, modelBlurred, out, y } = params
-  const { box } = layout
+  const {
+    alpha,
+    width,
+    box,
+    distances,
+    bandPx,
+    bandField,
+    bandValues,
+    sourceBlurred,
+    modelBlurred,
+    out,
+    y,
+  } = params
+
   const alphaRow = (box.top + y) * width + box.left
   const distanceRow = y * box.width
+  const rowBand = bandRowValues({ values: bandValues, field: bandField, box, bandPx, y })
 
   for (let x = 0; x < box.width; x += 1) {
-    const falloff = bandFalloffAt({ alpha, width, layout, x, y })
+    const alphaIndex = alphaRow + x
+
+    if (readByte(alpha, alphaIndex) === 0) {
+      continue
+    }
+
+    const boxIndex = distanceRow + x
+    const distance = distances[boxIndex] ?? 0
+
+    if (!Number.isFinite(distance)) {
+      continue
+    }
+
+    const localBandPx = rowBand[x] ?? bandPx
+
+    if (distance >= localBandPx) {
+      continue
+    }
+
+    const falloff = 1 - bandSmoothstep(distance, localBandPx)
 
     if (falloff <= 0) {
       continue
@@ -216,18 +217,32 @@ function applyToneRow(params: ToneRowParams): void {
       sourceBlurred,
       modelBlurred,
       out,
-      boxIndex: distanceRow + x,
-      alphaIndex: alphaRow + x,
+      blurOffset: boxIndex * 3,
+      offset: alphaIndex * 4,
       falloff,
     })
   }
 }
 
 function applyToneBand(params: ToneBandParams): void {
-  const { layout } = params
+  const { alpha, width, layout, sourceBlurred, modelBlurred, out } = params
+  const { box, distances, bandPx, bandField } = layout
+  const bandValues = bandValuesForBox({ field: bandField, box })
 
-  for (let y = 0; y < layout.box.height; y += 1) {
-    applyToneRow({ ...params, y })
+  for (let y = 0; y < box.height; y += 1) {
+    applyToneRow({
+      alpha,
+      width,
+      box,
+      distances,
+      bandPx,
+      bandField,
+      bandValues,
+      sourceBlurred,
+      modelBlurred,
+      out,
+      y,
+    })
   }
 }
 

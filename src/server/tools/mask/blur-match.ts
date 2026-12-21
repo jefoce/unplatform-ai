@@ -12,6 +12,12 @@ import type { RgbaPixels } from './pixels'
 import { byteAt, distanceAt, floatAt, intAt, uint16At } from './read-at'
 import { type SharpnessField, softnessAtIndex } from './sharpness'
 
+const readByte = byteAt
+const readDistance = distanceAt
+const readFloat = floatAt
+const readInt = intAt
+const readUint16 = uint16At
+
 export interface BlurMatchParams {
   model: RgbaPixels
   alpha: Uint8Array
@@ -83,15 +89,15 @@ function applyBlurRow(params: BlurRowParams): void {
   const { box, columns } = sharpness
   const row = (box.top + y) * width
   const boxRow = y * box.width
-  const topRow = intAt(yAxis.lower, y) * columns
-  const bottomRow = intAt(yAxis.upper, y) * columns
-  const fy = floatAt(yAxis.mix, y)
+  const topRow = readInt(yAxis.lower, y) * columns
+  const bottomRow = readInt(yAxis.upper, y) * columns
+  const fy = readFloat(yAxis.mix, y)
   const invY = 1 - fy
 
   for (let x = 0; x < box.width; x += 1) {
     const alphaIndex = row + box.left + x
 
-    if (byteAt(alpha, alphaIndex) === 0) {
+    if (readByte(alpha, alphaIndex) === 0) {
       continue
     }
 
@@ -99,20 +105,17 @@ function applyBlurRow(params: BlurRowParams): void {
 
     if (
       !isNil(gate) &&
-      distanceAt(gate.distances, boxIndex) >= uint16At(gate.bandValues, boxIndex)
+      readDistance(gate.distances, boxIndex) >= readUint16(gate.bandValues, boxIndex)
     ) {
       continue
     }
 
-    const x0 = intAt(xAxis.lower, x)
-    const x1 = intAt(xAxis.upper, x)
-    const fx = floatAt(xAxis.mix, x)
+    const x0 = readInt(xAxis.lower, x)
+    const x1 = readInt(xAxis.upper, x)
+    const fx = readFloat(xAxis.mix, x)
     const invX = 1 - fx
-    const top = floatAt(strengths, topRow + x0) * invX + floatAt(strengths, topRow + x1) * fx
-
-    const bottom =
-      floatAt(strengths, bottomRow + x0) * invX + floatAt(strengths, bottomRow + x1) * fx
-
+    const top = readFloat(strengths, topRow + x0) * invX + readFloat(strengths, topRow + x1) * fx
+    const bottom = (strengths[bottomRow + x0] ?? 0) * invX + (strengths[bottomRow + x1] ?? 0) * fx
     const strength = top * invY + bottom * fy
 
     if (strength <= 0) {
@@ -123,8 +126,8 @@ function applyBlurRow(params: BlurRowParams): void {
     const blurOffset = boxIndex * 3
 
     for (let channel = 0; channel < 3; channel += 1) {
-      const original = byteAt(model.data, offset + channel)
-      const soft = byteAt(blurred, blurOffset + channel)
+      const original = readByte(model.data, offset + channel)
+      const soft = readByte(blurred, blurOffset + channel)
 
       out[offset + channel] = Math.round(original * (1 - strength) + soft * strength)
     }

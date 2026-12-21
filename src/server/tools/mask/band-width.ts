@@ -30,6 +30,19 @@ export interface BandWidthPointParams {
   fallbackPx: number
 }
 
+export interface BandValuesForBoxParams {
+  field?: BandWidthField | null
+  box: SupportBox
+}
+
+export interface BandRowParams {
+  values: Uint16Array | null
+  field?: BandWidthField | null
+  box: SupportBox
+  bandPx: number
+  y: number
+}
+
 interface TileBandsParams {
   sharpness: SharpnessField
   basePx: number
@@ -48,6 +61,55 @@ interface MaxBandParams {
   values: Uint16Array
   distances: Float64Array | null
   basePx: number
+}
+
+export function bandValuesForBox(params: BandValuesForBoxParams): Uint16Array | null {
+  const { field, box } = params
+
+  if (isNil(field)) {
+    return null
+  }
+
+  if (field.box.left !== box.left) {
+    return null
+  }
+
+  if (field.box.top !== box.top) {
+    return null
+  }
+
+  if (field.box.width !== box.width) {
+    return null
+  }
+
+  if (field.box.height !== box.height) {
+    return null
+  }
+
+  return field.values
+}
+
+export function bandRowValues(params: BandRowParams): Uint16Array {
+  const { values, field, box, bandPx, y } = params
+
+  if (!isNil(values)) {
+    const row = y * box.width
+
+    return values.subarray(row, row + box.width)
+  }
+
+  const row = new Uint16Array(box.width)
+
+  for (let x = 0; x < box.width; x += 1) {
+    row[x] = bandWidthAt({
+      field,
+      x: box.left + x,
+      y: box.top + y,
+      fallbackPx: bandPx,
+    })
+  }
+
+  return row
 }
 
 function buildTileBands(params: TileBandsParams): Uint16Array {

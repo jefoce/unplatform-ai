@@ -1,6 +1,6 @@
 import 'server-only'
 
-import { clamp, isNil } from 'lodash-es'
+import { isNil } from 'lodash-es'
 
 import { MASK_BAND } from '@/core/constants'
 
@@ -95,7 +95,15 @@ export function maskBorderBandPx(params: MaskBorderBandPxParams): number {
 }
 
 export function bandSmoothstep(distance: number, bandPx: number): number {
-  const t = clamp((distance - 1) / (bandPx - 1), 0, 1)
+  let t = (distance - 1) / (bandPx - 1)
+
+  if (t < 0) {
+    t = 0
+  }
+
+  if (t > 1) {
+    t = 1
+  }
 
   return t * t * (3 - 2 * t)
 }

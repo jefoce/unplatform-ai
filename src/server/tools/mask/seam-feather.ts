@@ -1,11 +1,13 @@
 import 'server-only'
 
-import { clamp } from 'lodash-es'
-
-import { bandWidthAt, type BandWidthField } from './band-width'
+import { bandRowValues, bandValuesForBox, type BandWidthField } from './band-width'
 import type { SupportBox } from './border-distance'
+import { byteAt, floatAt } from './read-at'
 import { MASK_SEAM } from './seam-config'
 import type { SeamGrid } from './seam-grid'
+
+const readByte = byteAt
+const readFloat = floatAt
 
 interface SeamWeightParams {
   alpha: Uint8Array
@@ -29,13 +31,6 @@ interface AxisBlurParams {
   columns: number
   rows: number
   radius: number
-}
-
-interface BandSampleParams {
-  field: Float32Array
-  grid: SeamGrid
-  x: number
-  y: number
 }
 
 interface WeightsParams {
@@ -104,62 +99,108 @@ function blurredLabels(params: BlurParams): Float32Array {
   return blurColumns({ values: wide, columns, rows, radius })
 }
 
-function sampleBand(params: BandSampleParams): number {
-  const { field, grid, x, y } = params
-  const { columns, rows, scale } = grid
-  const gridX = x / scale
-  const gridY = y / scale
-  const x0 = Math.floor(gridX)
-  const y0 = Math.floor(gridY)
-  const x1 = Math.min(x0 + 1, columns - 1)
-  const y1 = Math.min(y0 + 1, rows - 1)
-  const tx = gridX - x0
-  const ty = gridY - y0
-  const top = (field[y0 * columns + x0] ?? 0) * (1 - tx) + (field[y0 * columns + x1] ?? 0) * tx
-  const bottom = (field[y1 * columns + x0] ?? 0) * (1 - tx) + (field[y1 * columns + x1] ?? 0) * tx
+interface WeightRowParams extends WeightsParams {
+  bandValues: Uint16Array | null
+  weights: Uint8Array
+  y: number
+}
 
-  return top * (1 - ty) + bottom * ty
+function fillWeightRow(params: WeightRowParams): void {
+  const {
+    alpha,
+    width,
+    box,
+    distances,
+    wide,
+    narrow,
+    structure,
+    grid,
+    bandPx,
+    bandField,
+    bandValues,
+    weights,
+    y,
+  } = params
+
+  const { columns: gridColumns, rows: gridRows, scale: gridScale } = grid
+  const alphaRow = (box.top + y) * width + box.left
+  const boxRow = y * box.width
+  const gridY = y / gridScale
+  const y0 = Math.floor(gridY)
+  const y1 = Math.min(y0 + 1, gridRows - 1)
+  const ty = gridY - y0
+  const invTy = 1 - ty
+  const rowBand = bandRowValues({ values: bandValues, field: bandField, box, bandPx, y })
+
+  for (let x = 0; x < box.width; x += 1) {
+    if (readByte(alpha, alphaRow + x) === 0) {
+      continue
+    }
+
+    const boxIndex = boxRow + x
+    const distance = distances[boxIndex] ?? 0
+
+    if (distance <= MASK_SEAM.boundaryDistancePx) {
+      continue
+    }
+
+    const localBandPx = rowBand[x] ?? bandPx
+
+    if (distance >= localBandPx) {
+      weights[boxIndex] = 255
+      continue
+    }
+
+    const gridX = x / gridScale
+    const x0 = Math.floor(gridX)
+    const x1 = Math.min(x0 + 1, gridColumns - 1)
+    const tx = gridX - x0
+    const invTx = 1 - tx
+    const row0 = y0 * gridColumns
+    const row1 = y1 * gridColumns
+
+    const structureValue =
+      (readFloat(structure, row0 + x0) * invTx + readFloat(structure, row0 + x1) * tx) * invTy +
+      (readFloat(structure, row1 + x0) * invTx + readFloat(structure, row1 + x1) * tx) * ty
+
+    const amount = Math.min(1, Math.max(0, structureValue))
+
+    const wideValue =
+      (readFloat(wide, row0 + x0) * invTx + readFloat(wide, row0 + x1) * tx) * invTy +
+      (readFloat(wide, row1 + x0) * invTx + readFloat(wide, row1 + x1) * tx) * ty
+
+    const narrowValue =
+      (readFloat(narrow, row0 + x0) * invTx + readFloat(narrow, row0 + x1) * tx) * invTy +
+      (readFloat(narrow, row1 + x0) * invTx + readFloat(narrow, row1 + x1) * tx) * ty
+
+    const blended = wideValue * (1 - amount) + narrowValue * amount
+    const value = Math.min(1, Math.max(0, blended))
+
+    weights[boxIndex] = Math.round(value * value * (3 - 2 * value) * 255)
+  }
 }
 
 function fillWeights(params: WeightsParams): Uint8Array {
   const { alpha, width, box, distances, wide, narrow, structure, grid, bandPx, bandField } = params
   const weights = new Uint8Array(box.width * box.height)
+  const bandValues = bandValuesForBox({ field: bandField, box })
 
   for (let y = 0; y < box.height; y += 1) {
-    for (let x = 0; x < box.width; x += 1) {
-      const boxIndex = y * box.width + x
-      const alphaIndex = (box.top + y) * width + box.left + x
-
-      if ((alpha[alphaIndex] ?? 0) === 0) {
-        continue
-      }
-
-      const distance = distances[boxIndex] ?? 0
-
-      if (distance <= MASK_SEAM.boundaryDistancePx) {
-        continue
-      }
-
-      const localBandPx = bandWidthAt({
-        field: bandField,
-        x: box.left + x,
-        y: box.top + y,
-        fallbackPx: bandPx,
-      })
-
-      if (distance >= localBandPx) {
-        weights[boxIndex] = 255
-        continue
-      }
-
-      const amount = clamp(sampleBand({ field: structure, grid, x, y }), 0, 1)
-      const wideValue = sampleBand({ field: wide, grid, x, y })
-      const narrowValue = sampleBand({ field: narrow, grid, x, y })
-      const blended = wideValue * (1 - amount) + narrowValue * amount
-      const value = clamp(blended, 0, 1)
-
-      weights[boxIndex] = Math.round(value * value * (3 - 2 * value) * 255)
-    }
+    fillWeightRow({
+      alpha,
+      width,
+      box,
+      distances,
+      wide,
+      narrow,
+      structure,
+      grid,
+      bandPx,
+      bandField,
+      bandValues,
+      weights,
+      y,
+    })
   }
 
   return weights

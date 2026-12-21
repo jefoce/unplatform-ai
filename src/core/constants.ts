@@ -158,7 +158,7 @@ export const MASK_TONE = { blurPx: 8, strength: 0.5 } as const
 
 /**
  * Natural last-resort ring repair: mean Lab gradient excess over the source
- * in a 5 px edge ring. Measured 0 to 0.005 on the five R57 step 4 fixtures.
+ * in a 5 px edge ring. Measured 0 to 0.005 on the five fixtures.
  * Above 0.25 the ring is repaired with a 2 px feather.
  */
 export const MASK_RING_REPAIR = { threshold: 0.25, ringPx: 5, featherPx: 2 } as const

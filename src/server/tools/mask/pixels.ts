@@ -57,14 +57,19 @@ export interface MaskAlphaParams extends MaskPixelsParams {
   featherPx: number
 }
 
+export interface RawMaskAlphaParams {
+  mask: Uint8Array
+  width: number
+  height: number
+  featherPx: number
+}
+
 /**
  * Feather width is capped by MASK_FEATHER_MAX_PX. Coverage never spreads
  * past the hard mask, so pixels outside stay untouched.
  */
-export async function readMaskAlpha(params: MaskAlphaParams): Promise<Uint8Array> {
-  const { png, width, height, featherPx } = params
-
-  const mask = await readMaskRaw({ png, width, height })
+export function rawMaskAlpha(params: RawMaskAlphaParams): Uint8Array {
+  const { mask, width, height, featherPx } = params
 
   if (featherPx <= 0) {
     return mask
@@ -77,6 +82,13 @@ export async function readMaskAlpha(params: MaskAlphaParams): Promise<Uint8Array
   }
 
   return feathered
+}
+
+export async function readMaskAlpha(params: MaskAlphaParams): Promise<Uint8Array> {
+  const { png, width, height, featherPx } = params
+  const mask = await readMaskRaw({ png, width, height })
+
+  return rawMaskAlpha({ mask, width, height, featherPx })
 }
 
 /**
