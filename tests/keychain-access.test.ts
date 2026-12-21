@@ -174,6 +174,17 @@ describe('secret access restore decisions', () => {
     expect(
       decideAccess({
         ...base,
+        probe: { state: 'needs-access', names: [] },
+      }),
+    ).toMatchObject({
+      action: 'prompt',
+      restoreAvailable: true,
+      prompt: { kind: 'restore', names: [] },
+    })
+
+    expect(
+      decideAccess({
+        ...base,
         isOwned: true,
         probe: { state: 'needs-access', names: [] },
       }),

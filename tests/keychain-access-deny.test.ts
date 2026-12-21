@@ -89,6 +89,89 @@ describe('secret access retry cases', () => {
   })
 })
 
+describe('secret access after deny', () => {
+  it('reads again on continue and shows the denied state after a second deny', async () => {
+    let isAllowed = false
+
+    const getAll = vi.fn(async () => {
+      if (!isAllowed) {
+        throw new Error('access denied')
+      }
+
+      return { OPENROUTER_API_KEY: 'stored' }
+    })
+
+    const { backend, probe } = fakeBackend({
+      probe: async () => {
+        return { state: 'needs-access', names: [] }
+      },
+      getAll,
+    })
+
+    const secrets = await setupInjected(backend)
+
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+
+    let ready = secrets.secretsReady()
+
+    await until(() => {
+      return secrets.secretStatus().prompt !== null
+    })
+
+    await secrets.resolveSecretAccess('continue')
+    await ready
+
+    expect(getAll).toHaveBeenCalledTimes(1)
+
+    expect(secrets.secretStatus()).toMatchObject({
+      denied: true,
+      prompt: null,
+      loadError: 'Keychain access was denied or timed out',
+    })
+
+    await secrets.reloadSecrets()
+
+    expect(probe).toHaveBeenCalledTimes(2)
+
+    expect(secrets.secretStatus()).toMatchObject({
+      denied: false,
+      prompt: { kind: 'explain', names: [] },
+      loading: true,
+    })
+
+    ready = secrets.secretsReady()
+    await secrets.resolveSecretAccess('continue')
+    await ready
+
+    expect(getAll).toHaveBeenCalledTimes(2)
+
+    expect(secrets.secretStatus()).toMatchObject({
+      denied: true,
+      prompt: null,
+      loadError: 'Keychain access was denied or timed out',
+    })
+
+    await secrets.reloadSecrets()
+
+    expect(probe).toHaveBeenCalledTimes(3)
+    expect(secrets.secretStatus().prompt).toMatchObject({ kind: 'explain', names: [] })
+
+    isAllowed = true
+    ready = secrets.secretsReady()
+    await secrets.resolveSecretAccess('continue')
+    await ready
+
+    expect(getAll).toHaveBeenCalledTimes(3)
+    expect(secrets.getSecret('OPENROUTER_API_KEY')).toBe('stored')
+
+    expect(secrets.secretStatus()).toMatchObject({
+      denied: false,
+      prompt: null,
+      loadError: null,
+    })
+  })
+})
+
 describe('secret access repeated probe', () => {
   it('returns to the explain prompt when a retry probe still needs access', async () => {
     const getAll = vi.fn(async () => {

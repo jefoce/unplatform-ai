@@ -1417,6 +1417,81 @@ mod tests {
         assert_eq!(AUTH_UI_FAIL, "u_AuthUIFail");
     }
 
+    #[cfg(target_os = "macos")]
+    static INTERACTION_TEST_LOCK: Mutex<()> = Mutex::new(());
+
+    #[cfg(target_os = "macos")]
+    fn set_user_interaction_allowed(is_allowed: bool) {
+        use security_framework_sys::keychain::SecKeychainSetUserInteractionAllowed;
+
+        unsafe { SecKeychainSetUserInteractionAllowed(u8::from(is_allowed)) };
+    }
+
+    #[cfg(target_os = "macos")]
+    fn user_interaction_allowed() -> bool {
+        security_framework::os::macos::keychain::SecKeychain::user_interaction_allowed()
+            .expect("user interaction state")
+    }
+
+    #[cfg(target_os = "macos")]
+    #[test]
+    fn mac_probe_turns_interaction_off_and_restores_after_success() {
+        let _lock = INTERACTION_TEST_LOCK.lock().expect("interaction lock");
+
+        set_user_interaction_allowed(true);
+
+        let observed = with_silent_keychain(user_interaction_allowed);
+
+        assert!(!observed);
+        assert!(user_interaction_allowed());
+    }
+
+    #[cfg(target_os = "macos")]
+    #[test]
+    fn mac_probe_restores_interaction_after_error() {
+        let _lock = INTERACTION_TEST_LOCK.lock().expect("interaction lock");
+
+        set_user_interaction_allowed(true);
+
+        let outcome: Result<(), &str> = with_silent_keychain(|| {
+            assert!(!user_interaction_allowed());
+            Err("probe failed")
+        });
+
+        assert_eq!(outcome, Err("probe failed"));
+        assert!(user_interaction_allowed());
+    }
+
+    #[cfg(target_os = "macos")]
+    #[test]
+    fn mac_probe_query_reads_attributes_without_data() {
+        use core_foundation::string::CFStringRef;
+        use security_framework_sys::item::{kSecReturnAttributes, kSecReturnData};
+
+        let query = mac_query(true, true, None);
+        let data_key = unsafe { kSecReturnData } as CFStringRef as *const std::ffi::c_void;
+        let attributes_key =
+            unsafe { kSecReturnAttributes } as CFStringRef as *const std::ffi::c_void;
+
+        assert!(query.find(data_key).is_none());
+        assert!(query.find(attributes_key).is_some());
+    }
+
+    #[cfg(target_os = "macos")]
+    #[test]
+    fn mac_probe_marks_found_items_as_needing_access() {
+        let single = probe_from_accounts(&[SINGLE_ACCOUNT.to_string()]);
+        assert_eq!(single.state, ProbeState::NeedsAccess);
+        assert!(single.names.is_empty());
+
+        let legacy = probe_from_accounts(&["OPENROUTER_API_KEY".to_string(), "OTHER".to_string()]);
+        assert_eq!(legacy.state, ProbeState::NeedsAccess);
+        assert_eq!(legacy.names, vec!["OPENROUTER_API_KEY".to_string()]);
+
+        let none = probe_from_accounts(&["OTHER".to_string()]);
+        assert_eq!(none.state, ProbeState::NoKeys);
+    }
+
     #[test]
     fn maps_windows_probe_names_to_states() {
         let found = probe_result_from_names(Ok(vec!["R2_BUCKET".to_string()]));

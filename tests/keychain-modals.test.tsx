@@ -124,6 +124,29 @@ describe('keychain access modal', () => {
     expect(mocks.toastWarning).toHaveBeenCalledTimes(1)
   })
 
+  it('continues with a real read when the explain modal is confirmed', async () => {
+    mocks.useSecrets.mockReturnValue({
+      status: statusWith({
+        prompt: {
+          kind: 'explain',
+          os: 'darwin',
+          names: ['OPENROUTER_API_KEY'],
+          keyType: 'system',
+        },
+      }),
+    })
+
+    render(<KeychainAccessModal />)
+
+    fireEvent.click(screen.getByRole('button', { name: 'Continue' }))
+
+    await waitFor(() => {
+      expect(mocks.resolveSecretAccess).toHaveBeenCalledWith('continue')
+    })
+
+    expect(mocks.resolveSecretAccess).toHaveBeenCalledTimes(1)
+  })
+
   it('hides the modal when the probe passed', () => {
     mocks.useSecrets.mockReturnValue({ status: statusWith({ probeState: 'has-access' }) })
 
