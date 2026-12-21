@@ -339,8 +339,6 @@ const RESET_READY = `(() => {
 const RESET_WAIT_MS = 30_000
 const SEED_WAIT_MS = 5_000
 const SEED_POLL_MS = 250
-const ESCAPE_ATTEMPTS = 5
-const ESCAPE_WAIT_MS = 1_000
 
 function resetUrl(server) {
   return `${server.baseUrl}/${RESET_QUERY}`
@@ -365,25 +363,6 @@ async function waitForSeedRecord(server, recordId) {
   }
 
   throw new Error(`The seed record ${recordId} is missing`)
-}
-
-async function closeOverlays(driver) {
-  for (let attempt = 0; attempt < ESCAPE_ATTEMPTS; attempt += 1) {
-    if (!(await driver.evaluate(OVERLAY_PRESENT))) {
-      return
-    }
-
-    await driver.pressKey('Escape')
-    await driver
-      .waitFor(`!(${OVERLAY_PRESENT})`, ESCAPE_WAIT_MS, 'overlays to close')
-      .catch(() => null)
-  }
-
-  // Best-effort cleanup. resetPage reloads whenever an overlay was present on
-  // entry, so a leftover here is destroyed by that navigation, not ignored.
-  if (await driver.evaluate(OVERLAY_PRESENT)) {
-    console.warn('[e2e] overlay survived Escape, the reset navigation reloads it')
-  }
 }
 
 async function clearResetKeys(driver) {
@@ -432,7 +411,7 @@ async function resetPage(params) {
     await driver.navigate(url)
   }
 
-  await closeOverlays(driver)
+  // Navigation clears overlays. Escape would dismiss the keychain prompt as not-now.
   const removedKeys = await clearResetKeys(driver)
   const currentPath = await driver.evaluate('location.pathname + location.search').catch(() => null)
   const isIdle = isSameOrigin && currentPath === resetPath && !hasOverlay && removedKeys === 0
