@@ -1,6 +1,5 @@
 'use client'
 
-import { Contrast, Layers } from 'lucide-react'
 import type { ReactNode } from 'react'
 
 import type { ToolInputs } from '@/core/tools/tool-inputs'
@@ -9,6 +8,8 @@ import { resolvedChoices, resolvedChoiceValue } from '@/core/tools/tool-option-r
 import type { ToolChoiceSpec } from '@/core/tools/tool-option-spec-types'
 import type { ToolAvailabilityEntry } from '@/core/tools/tool-types'
 import { OptionPopover } from '@/ui/OptionPopover'
+
+import { toolChoiceIcon } from './tool-option-icons'
 
 export interface DepthChipHandlers {
   onDetail: (value: string) => void
@@ -95,14 +96,14 @@ export function depthChip(params: DepthChipParams): ReactNode {
         inputs,
         source,
         onValueChange: selectors.onDetail,
-        icon: <Layers size={14} aria-hidden />,
+        icon: toolChoiceIcon(DEPTH_DETAIL_SPEC.id),
       })}
       {depthPopover({
         spec: DEPTH_INVERT_SPEC,
         inputs,
         source,
         onValueChange: selectors.onDepthInvert,
-        icon: <Contrast size={14} aria-hidden />,
+        icon: toolChoiceIcon(DEPTH_INVERT_SPEC.id),
       })}
     </>
   )

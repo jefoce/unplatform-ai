@@ -8,11 +8,7 @@ import { RESTORE_KINDS, restoreDownloadIdsFor } from '@/core/tools/restore'
 import type { ToolKind } from '@/core/tools/tool-kind'
 import { RESTORE_KIND_SPEC } from '@/core/tools/tool-option-choice-specs'
 import { FOCUS_SPEC } from '@/core/tools/tool-option-number-specs'
-import {
-  defaultOptionValues,
-  extraToolOptions,
-  numberRangeOf,
-} from '@/core/tools/tool-option-resolve'
+import { defaultOptionValues, extraToolOptions } from '@/core/tools/tool-option-resolve'
 import type {
   ToolChoiceSpec,
   ToolNumberSpec,
@@ -31,13 +27,6 @@ import { useVideoToolModeStore } from './video-tool-mode-store'
 
 interface KindedSpec {
   kind: 'choice' | 'number'
-}
-
-export interface NumberRangeView {
-  min: number
-  max: number
-  step: number
-  defaultValue: number | null
 }
 
 interface UseVideoToolSettingsParams {
@@ -154,27 +143,6 @@ function useVideoToolList(params: UseVideoToolListParams): ToolAvailabilityEntry
     hasColor: false,
     isEnabled: toolKind === 'restore',
   })
-}
-
-export function strengthOptionOf(
-  spec: ToolNumberSpec,
-  source: ToolAvailabilityEntry | null,
-): UpaiToolOption {
-  const range = numberRangeOf(spec, source)
-
-  return {
-    name: spec.id,
-    kind: 'number',
-    label: spec.label,
-    min: range.min,
-    max: range.max,
-    step: range.step,
-    default: range.defaultValue ?? undefined,
-  }
-}
-
-export function focusRangeOf(source: ToolAvailabilityEntry | null): NumberRangeView {
-  return numberRangeOf(FOCUS_SPEC, source)
 }
 
 /**

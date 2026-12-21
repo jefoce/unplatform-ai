@@ -5,6 +5,7 @@ import { resolvedChoices, resolvedChoiceValue } from '@/core/tools/tool-option-r
 import type { ToolChoiceSpec } from '@/core/tools/tool-option-spec-types'
 import type { ToolAvailabilityEntry } from '@/core/tools/tool-types'
 
+import { toolChoiceIcon } from '../generate/tool-option-icons'
 import { SettingsOptionPopover } from '../options/SettingsOptionPopover'
 
 interface VideoToolChoiceSettingProps {
@@ -15,7 +16,7 @@ interface VideoToolChoiceSettingProps {
 }
 
 /**
- * One tool choice rendered with the panel settings trigger.
+ * One tool choice rendered as a panel icon chip.
  */
 export function VideoToolChoiceSetting(props: VideoToolChoiceSettingProps) {
   const { spec, inputs, source } = props
@@ -38,6 +39,7 @@ export function VideoToolChoiceSetting(props: VideoToolChoiceSettingProps) {
       })}
       labels={labels}
       value={resolvedChoiceValue({ spec, source, inputs })}
+      icon={toolChoiceIcon(spec.id)}
       onValueChange={handleValueChange}
     />
   )

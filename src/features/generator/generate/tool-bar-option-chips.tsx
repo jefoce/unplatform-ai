@@ -1,7 +1,6 @@
 'use client'
 
 import { isEmpty, isNil } from 'lodash-es'
-import { Activity, ImageUp, Scissors } from 'lucide-react'
 import type { ReactNode } from 'react'
 
 import { UPSCALE_SCALES, upscaleTargetsFor } from '@/core/edits/tool-availability'
@@ -24,8 +23,10 @@ import type { ToolAvailabilityEntry } from '@/core/tools/tool-types'
 import type { ToolModelDownload } from '@/features/tools/use-tool-model-download'
 import { OptionPopover } from '@/ui/OptionPopover'
 
+import { blurValueLabel } from './blur-value'
 import { BlurBarPreview } from './BlurBarPreview'
 import { depthChip } from './tool-bar-depth-chip'
+import { toolChoiceIcon } from './tool-option-icons'
 import { upscaleTargetOf } from './upscale-target-states'
 
 export interface ChipSelectors {
@@ -137,20 +138,14 @@ function upscaleChip(params: UpscaleChipParams): ReactNode {
     choices,
     value,
     onValueChange: selectors.onScale,
-    icon: <ImageUp size={14} aria-hidden />,
+    icon: toolChoiceIcon(SCALE_SPEC.id),
     optionDisabled: isOptionDisabled,
     optionReason: reasonForOption,
   })
 }
 
 export function blurLabel(strength: number, focus: number | undefined): string {
-  const prefix = `Blur ${String(strength)} \u00b7 Focus`
-
-  if (isNil(focus)) {
-    return `${prefix} Auto`
-  }
-
-  return `${prefix} ${String(focus)}`
+  return `Blur ${blurValueLabel(strength, focus)}`
 }
 
 interface BlurChipParams {
@@ -210,7 +205,7 @@ function smoothChip(params: ToolChipParams): ReactNode {
     choices,
     value,
     onValueChange: selectors.onSmooth,
-    icon: <Activity size={14} aria-hidden />,
+    icon: toolChoiceIcon(SMOOTH_MODE_SPEC.id),
   })
 }
 
@@ -224,7 +219,7 @@ function mattingChip(params: ToolChipParams): ReactNode {
     choices,
     value,
     onValueChange: selectors.onEdge,
-    icon: <Scissors size={14} aria-hidden />,
+    icon: toolChoiceIcon(EDGE_SPEC.id),
   })
 }
 

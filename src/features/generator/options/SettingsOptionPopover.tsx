@@ -1,24 +1,26 @@
 'use client'
 
-import { ChevronDown } from 'lucide-react'
+import type { ReactNode } from 'react'
 
 import { OptionPopover } from '@/ui/OptionPopover'
 
-import { SettingsTrigger } from './SettingsTrigger'
+import { SettingIconChip } from './SettingIconChip'
 
 interface SettingsOptionPopoverProps<T extends string> {
   label: string
   options: readonly T[]
   labels: Readonly<Partial<Record<T, string>>>
   value: T
+  icon: ReactNode
   onValueChange: (value: string) => void
 }
 
 /**
- * One equal-width settings trigger that opens a single-choice menu.
+ * One equal-width settings chip that opens a single-choice menu.
  */
 export function SettingsOptionPopover<T extends string>(props: SettingsOptionPopoverProps<T>) {
-  const { label, options, labels, value } = props
+  const { label, options, labels, value, icon } = props
+  const current = labels[value] ?? value
 
   return (
     <OptionPopover
@@ -28,15 +30,12 @@ export function SettingsOptionPopover<T extends string>(props: SettingsOptionPop
       value={value}
       onValueChange={props.onValueChange}
       trigger={
-        <SettingsTrigger
-          ariaLabel={`${label}: ${labels[value] ?? value}`}
-          tooltip={`${label}: ${labels[value] ?? value}`}
-        >
-          <span className="min-w-0 truncate">
-            {label}: {labels[value] ?? value}
-          </span>
-          <ChevronDown size={12} aria-hidden className="ml-auto shrink-0" />
-        </SettingsTrigger>
+        <SettingIconChip
+          ariaLabel={`${label}: ${current}`}
+          tooltip={`${label}: ${current}`}
+          icon={icon}
+          label={current}
+        />
       }
     />
   )
