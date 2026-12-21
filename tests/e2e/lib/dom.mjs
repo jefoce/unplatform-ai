@@ -764,3 +764,78 @@ export async function assertReasonOnHoverAndFocus(driver, selector, reason, time
   await driver.hover(selector)
   await driver.waitFor(isVisible, timeoutMs, `the reason tooltip on hover: ${reason}`)
 }
+
+const TOOLTIP_CENTER_TOLERANCE = 2
+const TOOLTIP_GAP = 6
+const TOOLTIP_GAP_TOLERANCE = 1
+
+/**
+ * Hovers the visible button and proves its tooltip sits above the button,
+ * centred on it and inside the viewport.
+ */
+export async function assertTooltipAboveButton(params) {
+  const { driver, selector, label, text = null } = params
+  const buttonFinder = `[...document.querySelectorAll(${JSON.stringify(selector)})].find((node) => {
+    return node.getClientRects().length > 0 && node.closest('[inert]') === null
+  })`
+  const point = await driver.evaluate(`(() => {
+    const button = ${buttonFinder}
+    if (button === undefined) return null
+    const rect = button.getBoundingClientRect()
+    return { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 }
+  })()`)
+
+  if (point === null) {
+    throw new Error(`${label}: the button ${selector} is missing`)
+  }
+
+  await driver.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: point.x, y: point.y })
+  await driver.waitFor(
+    `window.__e2e.all('[role="tooltip"]').some((node) => node.getClientRects().length > 0 && ${text === null ? 'true' : `node.innerText.includes(${JSON.stringify(text)})`})`,
+    30_000,
+    `${label} tooltip`,
+  )
+  const fit = await driver.evaluate(`(() => {
+    const button = ${buttonFinder}
+    const tip = window.__e2e.all('[role="tooltip"]').find((node) => {
+      return node.getClientRects().length > 0 && ${text === null ? 'true' : `node.innerText.includes(${JSON.stringify(text)})`}
+    })
+    if (button === undefined || tip === undefined) return null
+    const buttonRect = button.getBoundingClientRect()
+    const tipRect = tip.getBoundingClientRect()
+    return {
+      button: { left: buttonRect.left, right: buttonRect.right, top: buttonRect.top, bottom: buttonRect.bottom, width: buttonRect.width, height: buttonRect.height },
+      tooltip: { left: tipRect.left, right: tipRect.right, top: tipRect.top, bottom: tipRect.bottom, width: tipRect.width, height: tipRect.height },
+      centerDelta: tipRect.left + tipRect.width / 2 - (buttonRect.left + buttonRect.width / 2),
+      gap: buttonRect.top - tipRect.bottom,
+      viewportWidth: window.innerWidth,
+      viewportHeight: window.innerHeight,
+      text: tip.innerText,
+    }
+  })()`)
+
+  if (fit === null) {
+    throw new Error(`${label}: the button or tooltip disappeared before measuring`)
+  }
+
+  if (
+    fit.tooltip.left < 0 ||
+    fit.tooltip.top < 0 ||
+    fit.tooltip.right > fit.viewportWidth ||
+    fit.tooltip.bottom > fit.viewportHeight
+  ) {
+    throw new Error(`${label}: tooltip leaves the viewport ${JSON.stringify(fit)}`)
+  }
+
+  if (Math.abs(fit.centerDelta) > TOOLTIP_CENTER_TOLERANCE) {
+    throw new Error(`${label}: tooltip is not centred above the button ${JSON.stringify(fit)}`)
+  }
+
+  if (Math.abs(fit.gap - TOOLTIP_GAP) > TOOLTIP_GAP_TOLERANCE) {
+    throw new Error(
+      `${label}: tooltip gap above the button is ${String(fit.gap)}px not ${String(TOOLTIP_GAP)}px ${JSON.stringify(fit)}`,
+    )
+  }
+
+  return fit
+}

@@ -1,11 +1,12 @@
-import { gotoTab, openApp } from '../lib/dom.mjs'
+import { assertTooltipAboveButton, gotoTab, openApp } from '../lib/dom.mjs'
 
 const WAIT_MS = 30_000
-const ACTION = '[data-landmark="generate-action"]'
+const IMAGE_BUTTON = '[data-image-prompt-bar] [data-landmark="generate-action"] button'
+const VIDEO_BUTTON = '[data-generate-footer] [data-landmark="generate-action"] button'
 
 /**
- * The Generate reason opens above the action and stays inside the viewport,
- * including the bar pinned to the bottom of the window.
+ * The Generate tooltip opens above the actual button, centred on it and
+ * stays inside the viewport, including the bar pinned to the window bottom.
  */
 async function generateTooltipFitCase(context) {
   const { driver, width, height } = context
@@ -13,58 +14,32 @@ async function generateTooltipFitCase(context) {
   await openApp(context)
   await gotoTab(driver, 'Image')
   await driver.waitFor(
-    `window.__e2e.exists(${JSON.stringify(ACTION)})`,
+    `window.__e2e.exists(${JSON.stringify(IMAGE_BUTTON)})`,
     WAIT_MS,
-    'the Generate action',
+    'the Image Generate button',
   )
-  const point = await driver.evaluate(`(() => {
-    const node = [...document.querySelectorAll(${JSON.stringify(ACTION)})].find((element) => {
-      return element.getClientRects().length > 0 && element.closest('[inert]') === null
-    })
-    if (node === undefined) return null
-    const rect = node.getBoundingClientRect()
-    return { x: rect.x + rect.width / 2, y: rect.y + rect.height / 2 }
-  })()`)
-
-  if (point === null) {
-    throw new Error('The visible Generate action is missing')
-  }
-
-  await driver.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: point.x, y: point.y })
-  await driver.waitFor(
-    `window.__e2e.all('[role="tooltip"]').length === 1`,
-    WAIT_MS,
-    'the Generate reason tooltip',
-  )
-
-  const fit = await driver.evaluate(`(() => {
-    const tip = document.querySelector('[role="tooltip"]').getBoundingClientRect()
-    const action = [...document.querySelectorAll(${JSON.stringify(ACTION)})].find((node) => {
-      return node.getClientRects().length > 0 && node.closest('[inert]') === null
-    }).getBoundingClientRect()
-    return {
-      top: tip.top,
-      left: tip.left,
-      right: tip.right,
-      bottom: tip.bottom,
-      actionTop: action.top,
-      width: window.innerWidth,
-      height: window.innerHeight,
-    }
-  })()`)
-
-  if (fit.top < 0 || fit.left < 0 || fit.right > fit.width || fit.bottom > fit.height) {
-    throw new Error(
-      `The Generate tooltip is clipped at ${String(width)}x${String(height)}: ${JSON.stringify(fit)}`,
-    )
-  }
-
-  if (fit.bottom > fit.actionTop + 1) {
-    throw new Error(`The Generate tooltip is not above the action: ${JSON.stringify(fit)}`)
-  }
-
+  const imageFit = await assertTooltipAboveButton({
+    driver,
+    selector: IMAGE_BUTTON,
+    label: `Image Generate ${String(width)}x${String(height)}`,
+  })
   console.log(
-    `# generate tooltip ${String(width)}x${String(height)} ${JSON.stringify(fit)} ${await driver.captureScreenshot(`generate-tooltip-${String(width)}`)}`,
+    `# generate tooltip ${String(width)}x${String(height)} image ${JSON.stringify(imageFit)} ${await driver.captureScreenshot(`generate-tooltip-${String(width)}`)}`,
+  )
+
+  await gotoTab(driver, 'Video')
+  await driver.waitFor(
+    `window.__e2e.exists(${JSON.stringify(VIDEO_BUTTON)})`,
+    WAIT_MS,
+    'the Video Generate button',
+  )
+  const videoFit = await assertTooltipAboveButton({
+    driver,
+    selector: VIDEO_BUTTON,
+    label: `Video Generate ${String(width)}x${String(height)}`,
+  })
+  console.log(
+    `# generate tooltip ${String(width)}x${String(height)} video ${JSON.stringify(videoFit)} ${await driver.captureScreenshot(`generate-tooltip-video-${String(width)}`)}`,
   )
 }
 

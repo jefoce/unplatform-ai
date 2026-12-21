@@ -3,6 +3,7 @@ import fs from 'node:fs/promises'
 import path from 'node:path'
 
 import {
+  assertTooltipAboveButton,
   fillMaskAreaText,
   gotoTab,
   openApp,
@@ -439,7 +440,7 @@ async function seedLearnedMaskRecord(server) {
 }
 
 async function fluxMaskLearnedPriceCase(context) {
-  const { server, driver } = context
+  const { server, driver, width } = context
 
   await seedImage(server, `e2e mask source ${String(Date.now())}`)
   await seedLearnedMaskRecord(server)
@@ -487,6 +488,21 @@ async function fluxMaskLearnedPriceCase(context) {
     `window.__e2e.all('[role="tooltip"]').some((node) => node.innerText.includes('Based on your last run'))`,
     WAIT_MS,
     'the learned price model card tooltip',
+  )
+  await driver.pressKey('Escape')
+  await driver.waitFor(
+    `window.__e2e.all('[role="tooltip"]').length === 0`,
+    WAIT_MS,
+    'the learned price model card tooltip to close',
+  )
+  const learnedFit = await assertTooltipAboveButton({
+    driver,
+    selector: '[data-image-prompt-bar] [data-landmark="generate-action"] button',
+    label: `FLUX 3.1 mask bar Generate ${String(width)}`,
+    text: 'Based on your last run',
+  })
+  console.log(
+    `# learned price tooltip ${String(width)} ${JSON.stringify(learnedFit)} ${await driver.captureScreenshot(`learned-price-generate-tooltip-${String(width)}`)}`,
   )
 }
 
