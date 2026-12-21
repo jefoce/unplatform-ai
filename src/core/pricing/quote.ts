@@ -216,11 +216,7 @@ interface ImageCostParams {
 }
 
 function imageCost(params: ImageCostParams) {
-  const { pricing, ctx } = params
-
-  if (pricing.isMaskPriceUnknown === true && ctx.hasMask === true) {
-    return null
-  }
+  const { pricing } = params
 
   if (pricing.formula === 'perImage') {
     return perImageCost(params)
@@ -278,22 +274,6 @@ export function imageUnitOf(pricing: PricingConfig): PriceUnit {
   }
 
   return 'image'
-}
-
-/**
- * Quote for a mask run whose extra images the SKU cannot price.
- * The run stays allowed, so the amounts are null instead of a low guess.
- */
-export function unknownMaskQuote(pricing: PricingConfig): PriceQuote {
-  return {
-    usd: null,
-    listUsd: null,
-    discount: 0,
-    perImageUsd: null,
-    unit: imageUnitOf(pricing),
-    isApproximate: true,
-    isLearned: false,
-  }
 }
 
 interface LearnedImageQuoteParams {

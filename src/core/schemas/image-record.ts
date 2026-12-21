@@ -224,6 +224,11 @@ const ImageCostSchema = z.object({
   pricingVersion: z.number().default(0),
 
   /**
+   * Fingerprint of the provider lines used for the estimate. Missing on old records.
+   */
+  rateStamp: z.string().optional(),
+
+  /**
    * True when an uncertain call may have reached the provider.
    */
   mayHaveBeenCharged: z.boolean().optional(),

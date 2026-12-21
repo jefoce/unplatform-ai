@@ -232,10 +232,6 @@ export function quoteImageLinesInternal(params: ImageLinesQuoteParams): LineQuot
     return { quote: null, reason: `no image billing model for ${preset.id}` }
   }
 
-  if (pricing.isMaskPriceUnknown === true && ctx.hasMask === true) {
-    return { quote: null, reason: `${preset.id} mask run uses learned mask pricing` }
-  }
-
   let result: TotalResult
 
   if (billing.kind === 'imagePerImage') {

@@ -94,6 +94,8 @@ export async function createGeneration(raw: GenerationInput): Promise<Generation
     pricingVersion: PRICING_VERSION,
   }
 
+  applyRateStamp(cost, price.rateStamp)
+
   const record: GenerationRecord = {
     id: randomUUID(),
     createdAt: now,
@@ -143,6 +145,7 @@ interface PriceResult {
   pricePerSec: number | null
   priceSource: PriceSource
   referenceSeconds: number | undefined
+  rateStamp: string | null
 }
 
 interface QuoteParams {
@@ -168,6 +171,7 @@ async function quoteEstimate(params: QuoteParams): Promise<PriceResult> {
     pricePerSec: estimate.pricePerSec,
     priceSource: estimate.priceSource,
     referenceSeconds: estimate.referenceSeconds,
+    rateStamp: estimate.rateStamp ?? null,
   }
 }
 
@@ -187,6 +191,7 @@ function customPrice(params: CustomPriceParams): PriceResult {
       pricePerSec: null,
       priceSource: 'unknown',
       referenceSeconds: undefined,
+      rateStamp: null,
     }
   }
 
@@ -200,7 +205,16 @@ function customPrice(params: CustomPriceParams): PriceResult {
     pricePerSec,
     priceSource: 'fallback',
     referenceSeconds: undefined,
+    rateStamp: null,
   }
+}
+
+function applyRateStamp(cost: GenerationCost, rateStamp: string | null): void {
+  if (isNil(rateStamp)) {
+    return
+  }
+
+  cost.rateStamp = rateStamp
 }
 
 function snapshot(uploads: UploadsById, plan: ReferencePlan): InputSnapshot {

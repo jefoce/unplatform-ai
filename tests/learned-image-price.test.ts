@@ -1,5 +1,3 @@
-/* eslint-disable max-lines -- learned price cases share one flux fixture */
-
 import fs from 'node:fs/promises'
 import os from 'node:os'
 import path from 'node:path'
@@ -241,88 +239,5 @@ describe('learned image price signature', () => {
 
     expect(required(price.quote.usd, 'usd')).toBeCloseTo(0.015)
     expect(price.quote.isLearned).toBe(true)
-  })
-})
-
-interface SeedRow {
-  actualUsd: number
-  input?: Partial<ImageGenerationInput>
-}
-
-interface FallbackRow {
-  name: string
-  seeds: readonly SeedRow[]
-  input?: Partial<ImageGenerationInput>
-  usd: number | null
-  isLearned?: boolean
-}
-
-const REF = '00000000-0000-4000-8000-000000000113'
-const REFS = [REF, '00000000-0000-4000-8000-000000000114', '00000000-0000-4000-8000-000000000115']
-
-function seed(actualUsd: number, input: Partial<ImageGenerationInput> = {}): SeedRow {
-  return { actualUsd, input: maskInput(input) }
-}
-
-async function seedFallback(seeds: readonly SeedRow[]): Promise<void> {
-  let index = 0
-
-  for (const seed of seeds) {
-    index += 1
-
-    const id = `00000000-0000-4000-8000-${String(index).padStart(12, '0')}`
-    const createdAt = `2026-12-13T${String(index).padStart(2, '0')}:00:00.000Z`
-
-    await seedRecord(fluxRecord({ ...seed, id, createdAt }))
-  }
-}
-
-const FALLBACK_ROWS: readonly FallbackRow[] = [
-  {
-    name: 'picks the closest input-image count at the same size',
-    seeds: [
-      seed(0.04, { resolution: '2K' }),
-      seed(0.015, { maskRefIds: [REF] }),
-      seed(0.02, { maskRefIds: REFS }),
-    ],
-    usd: 0.015,
-  },
-  { name: 'scales count', seeds: [seed(0.06, { count: 4 })], input: { count: 1 }, usd: 0.015 },
-  { name: 'scales another size', seeds: [seed(0.06, { resolution: '2K' })], usd: 0.015 },
-  {
-    name: 'scales count and megapixels',
-    seeds: [seed(0.12, { resolution: '2K', count: 2 })],
-    input: { count: 1 },
-    usd: 0.015,
-  },
-  {
-    name: 'keeps the output line without a mask run',
-    seeds: [{ actualUsd: 0.01 }],
-    usd: 0.0225,
-    isLearned: false,
-  },
-]
-
-describe('learned image price fallbacks', () => {
-  it.each(FALLBACK_ROWS)('$name', async (row) => {
-    const preset = imagePreset('flux-3-1-image')
-
-    await seedFallback(row.seeds)
-
-    const price = await priceImage({ preset, input: maskInput(row.input) })
-
-    if (isNil(row.usd)) {
-      expect(price.quote.usd).toBeNull()
-      expect(price.estimatedUsd).toBeNull()
-      expect(price.quote.isLearned).toBe(false)
-      expect(price.priceSource).toBe('unknown')
-
-      return
-    }
-
-    expect(required(price.quote.usd, 'usd')).toBeCloseTo(row.usd)
-    expect(price.estimatedUsd).toBeCloseTo(row.usd)
-    expect(price.quote.isLearned).toBe(row.isLearned ?? true)
-    expect(price.priceSource).toBe('fallback')
   })
 })

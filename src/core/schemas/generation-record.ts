@@ -152,6 +152,11 @@ const GenerationCostSchema = z.object({
   pricingVersion: z.number().default(0),
 
   /**
+   * Fingerprint of the provider lines used for the estimate. Missing on old records.
+   */
+  rateStamp: z.string().optional(),
+
+  /**
    * Reference video seconds billed with this run. Missing on old records.
    */
   referenceSeconds: z.number().optional(),

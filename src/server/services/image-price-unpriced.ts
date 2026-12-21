@@ -8,14 +8,16 @@ import type { ImagePrice } from './image-price-types'
 interface UnknownLinePriceParams {
   pricing: PricingConfig
   reason: string
+  rateStamp: string | null
 }
 
 export function unknownLinePrice(params: UnknownLinePriceParams): ImagePrice {
-  const { pricing, reason } = params
+  const { pricing, reason, rateStamp } = params
 
   return {
     estimatedUsd: null,
     priceSource: 'unknown',
+    rateStamp,
     quote: {
       usd: null,
       listUsd: null,

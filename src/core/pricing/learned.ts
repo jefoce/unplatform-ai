@@ -1,6 +1,8 @@
 import { isNil } from 'lodash-es'
 
+import { PRICING_VERSION } from '../constants'
 import { maskInputImageCount } from '../mask/input-images'
+import { primaryBinding } from '../presets/common/bindings'
 import { imageResolutionPixels } from '../presets/common/display'
 import type { ImagePreset, ImageQuality } from '../presets/image/types'
 import { renderPromptForApi } from '../prompt-tokens'
@@ -9,6 +11,7 @@ import {
   type ImageRecord,
   isImageActiveStatus,
 } from '../schemas/image-record'
+import { hasExactLinePricing, isRateStampValid } from './rate-stamp'
 
 type PriceMode = 'mask' | 'plain'
 
@@ -39,6 +42,8 @@ interface PriceCandidateParams {
   preset: ImagePreset
   wanted: ImagePriceSignature
   record: ImageRecord
+  currentStamp: string | null
+  isExactLine: boolean
 }
 
 interface CandidatePick {
@@ -115,13 +120,27 @@ function hasActualPrice(record: ImageRecord): boolean {
 }
 
 function priceCandidateOf(params: PriceCandidateParams): PriceCandidate | null {
-  const { preset, wanted, record } = params
+  const { preset, wanted, record, currentStamp, isExactLine } = params
 
   if (isImageActiveStatus(record.status)) {
     return null
   }
 
   if (record.preset.id !== preset.id) {
+    return null
+  }
+
+  if (record.cost.pricingVersion !== PRICING_VERSION) {
+    return null
+  }
+
+  if (
+    !isRateStampValid({
+      storedStamp: record.cost.rateStamp,
+      currentStamp,
+      isExactLine,
+    })
+  ) {
     return null
   }
 
@@ -203,6 +222,7 @@ interface LastActualImagePriceParams {
   preset: ImagePreset
   input: ImageGenerationInput
   records: readonly ImageRecord[]
+  rateStamp: string | null
 }
 
 /**
@@ -210,12 +230,19 @@ interface LastActualImagePriceParams {
  * or the nearest comparable run when no exact signature exists.
  */
 export function lastActualImagePrice(params: LastActualImagePriceParams): number | null {
-  const { preset, input, records } = params
+  const { preset, input, records, rateStamp } = params
+  const isExactLine = hasExactLinePricing(primaryBinding(preset).pricing)
   const wanted = imagePriceSignature({ preset, input })
   const candidates: PriceCandidate[] = []
 
   for (const record of records) {
-    const candidate = priceCandidateOf({ preset, wanted, record })
+    const candidate = priceCandidateOf({
+      preset,
+      wanted,
+      record,
+      currentStamp: rateStamp,
+      isExactLine,
+    })
 
     if (!isNil(candidate)) {
       candidates.push(candidate)

@@ -11,6 +11,7 @@ import { maskTransportOf } from '@/core/mask/input-images'
 import { primaryBinding } from '@/core/presets/common/bindings'
 import type { ImagePreset } from '@/core/presets/image/types'
 import { imageUnitOf } from '@/core/pricing/quote'
+import type { CustomEndpoint } from '@/core/schemas/custom-endpoint'
 import type {
   AttachedTo,
   ImageCost,
@@ -65,6 +66,48 @@ async function referenceUploads(input: ImageGenerationInput): Promise<UploadItem
   return uploads.filter((upload): upload is UploadItem => {
     return !isNil(upload)
   })
+}
+
+interface ApplyRateStampParams {
+  cost: ImageCost
+  rateStamp: string | null
+  isCustom: boolean
+}
+
+function applyRateStamp(params: ApplyRateStampParams): void {
+  const { cost, rateStamp, isCustom } = params
+
+  if (isCustom || isNil(rateStamp)) {
+    return
+  }
+
+  cost.rateStamp = rateStamp
+}
+
+interface ApplyCustomCostParams {
+  cost: ImageCost
+  endpoint: CustomEndpoint
+  preset: ImagePreset
+  count: number
+}
+
+function applyCustomCost(params: ApplyCustomCostParams): void {
+  const { cost, endpoint, preset, count } = params
+  const customUsd = customImagePrice({ endpoint, preset, count })
+  let perImageUsd: number | undefined
+
+  if (!isNil(customUsd)) {
+    perImageUsd = customUsd / count
+  }
+
+  cost.estimatedUsd = customUsd
+  cost.perImageUsd = perImageUsd
+
+  if (isNil(customUsd)) {
+    cost.priceSource = 'unknown'
+  } else {
+    cost.priceSource = 'fallback'
+  }
 }
 
 function seedUsed(preset: ImagePreset, seed: number | null): number | null {
@@ -157,24 +200,11 @@ export async function createImage(params: CreateImageParams): Promise<ImageRecor
     pricingVersion: PRICING_VERSION,
   }
 
+  applyRateStamp({ cost, rateStamp: price.rateStamp, isCustom: !isNil(endpoint) })
   setPerImageUsd(cost, price.quote.perImageUsd)
 
   if (!isNil(endpoint)) {
-    const customUsd = customImagePrice({ endpoint, preset, count: input.count })
-    let perImageUsd: number | undefined
-
-    if (!isNil(customUsd)) {
-      perImageUsd = customUsd / input.count
-    }
-
-    cost.estimatedUsd = customUsd
-    cost.perImageUsd = perImageUsd
-
-    if (isNil(customUsd)) {
-      cost.priceSource = 'unknown'
-    } else {
-      cost.priceSource = 'fallback'
-    }
+    applyCustomCost({ cost, endpoint, preset, count: input.count })
   }
 
   const recordInput = recordInputFor({ input, keptSeed, maskFrame })

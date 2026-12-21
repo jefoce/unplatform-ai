@@ -2,6 +2,7 @@ import { isEqual, isNil } from 'lodash-es'
 
 import { PRICING_VERSION } from '../constants'
 import type { MediaKindCounts } from '../media/media-types'
+import { primaryBinding } from '../presets/common/bindings'
 import type { ImagePreset } from '../presets/image/types'
 import type { VideoPreset, VideoQuality } from '../presets/video/types'
 import { referenceSlots } from '../prompt-tokens'
@@ -11,8 +12,9 @@ import {
   type ImageRecord,
   isImageActiveStatus,
 } from '../schemas/image-record'
-import { isGenerationActiveStatus } from '../types'
 import { type ImagePriceSignature, imagePriceSignature, isSameImageRecipe } from './learned'
+import { hasExactLinePricing, isRateStampValid } from './rate-stamp'
+import { isVideoCalibrationCandidate } from './video-calibration'
 
 const LEARNED_RELATIVE_THRESHOLD = 0.1
 const RELATIVE_EPSILON = 1e-9
@@ -83,6 +85,7 @@ interface ImageCalibrationParams {
   preset: ImagePreset
   input: ImageGenerationInput
   records: readonly ImageRecord[]
+  rateStamp: string | null
 }
 
 interface ImageCalibrationCandidate {
@@ -95,17 +98,29 @@ interface ImageCalibrationCandidateParams {
   preset: ImagePreset
   wanted: ImagePriceSignature
   record: ImageRecord
+  currentStamp: string | null
+  isExactLine: boolean
 }
 
 function imageCalibrationCandidate(
   params: ImageCalibrationCandidateParams,
 ): ImageCalibrationCandidate | null {
-  const { preset, wanted, record } = params
+  const { preset, wanted, record, currentStamp, isExactLine } = params
 
   if (
     isImageActiveStatus(record.status) ||
     record.preset.id !== preset.id ||
     record.cost.pricingVersion !== PRICING_VERSION
+  ) {
+    return null
+  }
+
+  if (
+    !isRateStampValid({
+      storedStamp: record.cost.rateStamp,
+      currentStamp,
+      isExactLine,
+    })
   ) {
     return null
   }
@@ -126,12 +141,19 @@ function imageCalibrationCandidate(
 }
 
 export function lastImageCalibrationActual(params: ImageCalibrationParams): number | null {
-  const { preset, input, records } = params
+  const { preset, input, records, rateStamp } = params
+  const isExactLine = hasExactLinePricing(primaryBinding(preset).pricing)
   const wanted = imagePriceSignature({ preset, input })
   let latest: ImageCalibrationCandidate | null = null
 
   for (const record of records) {
-    const candidate = imageCalibrationCandidate({ preset, wanted, record })
+    const candidate = imageCalibrationCandidate({
+      preset,
+      wanted,
+      record,
+      currentStamp: rateStamp,
+      isExactLine,
+    })
 
     if (isNil(candidate)) {
       continue
@@ -231,20 +253,18 @@ function recordReferenceCounts(record: GenerationRecord): MediaKindCounts {
 
 interface VideoCalibrationParams extends VideoPriceSignatureParams {
   records: readonly GenerationRecord[]
+  rateStamp: string | null
 }
 
 export function lastVideoCalibrationActual(params: VideoCalibrationParams): number | null {
-  const { preset, input, references, frameImages, referenceSeconds, records } = params
+  const { preset, input, references, frameImages, referenceSeconds, records, rateStamp } = params
+  const isExactLine = hasExactLinePricing(primaryBinding(preset).pricing)
   const wanted = videoPriceSignature({ preset, input, references, frameImages, referenceSeconds })
   let latest: number | null = null
   let latestAt = ''
 
   for (const record of records) {
-    if (
-      isGenerationActiveStatus(record.status) ||
-      record.preset.id !== preset.id ||
-      record.cost.pricingVersion !== PRICING_VERSION
-    ) {
+    if (!isVideoCalibrationCandidate({ preset, record, rateStamp, isExactLine })) {
       continue
     }
 

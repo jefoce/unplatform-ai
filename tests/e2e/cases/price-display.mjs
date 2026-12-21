@@ -437,7 +437,7 @@ async function seedLearnedTokenRecord(server) {
     },
     input: {
       presetId: 'gemini-nano-banana-3',
-      prompt: 'seeded token run',
+      prompt: 'a cat',
       count: 1,
       aspectRatio: '1:1',
       resolution: '1K',
@@ -541,6 +541,7 @@ async function tokenLearnedPriceCase(context) {
   await resetLocal(driver, [STORAGE_KEYS.imageDraft])
   await gotoTab(driver, 'Image')
   await selectImageModel(driver, 'Nano Banana 3')
+  await setPrompt(driver, 'a cat')
   await driver.waitFor(
     `document.querySelector('[data-image-prompt-bar]')?.innerText.includes('$0.123') === true`,
     WAIT_MS,

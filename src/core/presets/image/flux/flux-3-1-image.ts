@@ -31,11 +31,10 @@ export const FLUX_31_IMAGE: ImagePreset = {
     {
       provider: 'openrouter',
       modelId: 'black-forest-labs/flux-3-1-image',
-      // Per-image tiers from the 2026-12-18 OpenRouter snapshot. Mask runs bill
-      // differently (0.015 at 1K in recorded charges), so they stay on the learned
-      // mask path instead of using an output line.
+      // Per-image tiers from the 2026-12-18 OpenRouter snapshot. User real-key
+      // run 2026-12-21 00:47 charged $0.0225 for a FLUX 3.1 Image high 1K mask,
+      // matching this live output_image_high_1k_image line.
       pricing: imagePricing({
-        isMaskPriceUnknown: true,
         billing: FLUX_31_BILLING,
         fallback: {
           output_image_low_1k_image: 0.01125,

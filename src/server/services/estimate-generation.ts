@@ -12,10 +12,9 @@ import { activeBinding, primaryBinding } from '@/core/presets/common/bindings'
 import { endpointIdFromPresetId, isCustomPresetId } from '@/core/presets/custom'
 import type { VideoPreset } from '@/core/presets/video/types'
 import { lastVideoCalibrationActual, learnedQuoteUsd } from '@/core/pricing/calibration'
-import type { PriceLine } from '@/core/pricing/line-types'
 import { quoteWithFallback } from '@/core/pricing/quote'
 import { quoteVideoWithFallback } from '@/core/pricing/quote-fallback'
-import type { Quote, SkuTable } from '@/core/pricing/types'
+import type { Quote } from '@/core/pricing/types'
 import { type VideoPriceInput, videoQuoteContext } from '@/core/pricing/video-context'
 import { canonicalizePrompt, referenceSlots } from '@/core/prompt-tokens'
 import type { GenerationInput } from '@/core/schemas/generation-record'
@@ -28,6 +27,7 @@ import { getVideoProvider } from '../providers/registry'
 import { getActiveCount, listGenerations } from '../repos/generations'
 import { getObjectStore } from '../storage/registry'
 import { loadUploads } from '../uploads/uploads'
+import { liveQuoteLines, videoRateStamp } from './estimate-price-lines'
 import { videoEstimateResult } from './estimate-result'
 import { resolveRunPricing } from './run-pricing'
 
@@ -45,16 +45,6 @@ interface DraftPriceDataParams {
 interface DraftPriceData {
   price: VideoPriceInput
   referenceSeconds: number
-}
-
-interface LiveQuoteLinesParams {
-  live: LivePricing | null
-  isList: boolean
-}
-
-interface LiveQuoteLines {
-  lines?: readonly PriceLine[]
-  skus?: SkuTable
 }
 
 function draftPriceData(params: DraftPriceDataParams): DraftPriceData {
@@ -96,31 +86,6 @@ function draftPriceData(params: DraftPriceDataParams): DraftPriceData {
       referenceSeconds,
     },
   }
-}
-
-function liveQuoteLines(params: LiveQuoteLinesParams): LiveQuoteLines {
-  const { live, isList } = params
-
-  if (isNil(live) || live.source !== 'live') {
-    return {}
-  }
-
-  let lines: readonly PriceLine[] | undefined
-  let skus: SkuTable
-
-  if (isList) {
-    lines = live.listLines
-    skus = live.listSkus
-  } else {
-    lines = live.lines
-    skus = live.skus
-  }
-
-  if (!isNil(lines)) {
-    return { lines }
-  }
-
-  return { skus }
 }
 
 interface EstimateSource {
@@ -207,8 +172,16 @@ export async function loadCatalogEntry(presetId: string): Promise<CatalogEntry |
   return entry
 }
 
-/** Discounted and list totals for a validated draft. */
-export async function estimateGeneration(draft: GenerationDraft): Promise<GenerationEstimate> {
+export interface GenerationEstimateWithStamp extends GenerationEstimate {
+  rateStamp?: string | null
+}
+
+/**
+ * Discounted and list totals for a validated draft, plus the live rate stamp.
+ */
+export async function estimateGeneration(
+  draft: GenerationDraft,
+): Promise<GenerationEstimateWithStamp> {
   const { preset, input, uploads } = draft
 
   const { binding, live } = await estimateSource(preset)
@@ -235,7 +208,7 @@ export async function estimateGeneration(draft: GenerationDraft): Promise<Genera
   const records = await listGenerations()
 
   if (isNil(estimate)) {
-    const unknown: GenerationEstimate = {
+    return {
       estimatedUsd: null,
       listUsd: null,
       pricePerSec: null,
@@ -246,8 +219,6 @@ export async function estimateGeneration(draft: GenerationDraft): Promise<Genera
       isLearned: false,
       reason: result.reason,
     }
-
-    return unknown
   }
 
   let list: Quote | null = null
@@ -261,26 +232,35 @@ export async function estimateGeneration(draft: GenerationDraft): Promise<Genera
     })
   }
 
-  const learnedUsd = learnedQuoteUsd(
-    estimate.total,
-    lastVideoCalibrationActual({
-      preset,
-      input,
-      references: price.references,
-      frameImages: price.frameImages,
-      referenceSeconds,
-      records,
-    }),
-  )
+  const rateStamp = videoRateStamp({ pricing, live, source: estimate.source })
+  let learnedUsd: number | null = null
 
-  return videoEstimateResult({
-    estimate,
-    list,
-    learnedUsd,
-    duration: input.duration,
-    discountPct,
-    referenceSeconds,
-  })
+  if (estimate.isApproximate) {
+    learnedUsd = learnedQuoteUsd(
+      estimate.total,
+      lastVideoCalibrationActual({
+        preset,
+        input,
+        references: price.references,
+        frameImages: price.frameImages,
+        referenceSeconds,
+        records,
+        rateStamp,
+      }),
+    )
+  }
+
+  return {
+    ...videoEstimateResult({
+      estimate,
+      list,
+      learnedUsd,
+      duration: input.duration,
+      discountPct,
+      referenceSeconds,
+    }),
+    rateStamp,
+  }
 }
 
 /** Live pricing for the active binding. Custom endpoints never fetch live rates. */

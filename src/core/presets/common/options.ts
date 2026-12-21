@@ -123,7 +123,6 @@ export const tokenPricing = (params: TokenPricingParams): BilledPricingConfig =>
 
 interface ImagePricingParams {
   fallback: Dict<number>
-  isMaskPriceUnknown?: boolean
   billing: ImageBillingModel
 }
 
@@ -131,9 +130,9 @@ interface ImagePricingParams {
  * Rate per output image. Variants select the resolution line.
  */
 export const imagePricing = (params: ImagePricingParams): BilledPricingConfig => {
-  const { fallback, isMaskPriceUnknown, billing } = params
+  const { fallback, billing } = params
 
-  return { fallback, billing, isMaskPriceUnknown }
+  return { fallback, billing }
 }
 
 /** Aspect ratios every Gemini model can accept, plus the two narrower lists. */

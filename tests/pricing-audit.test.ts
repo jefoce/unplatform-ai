@@ -1,5 +1,3 @@
-/* eslint-disable max-lines -- audit rows and calibration cases stay in one suite */
-
 import fs from 'node:fs/promises'
 
 import { createElement } from 'react'
@@ -243,11 +241,7 @@ describe('calibration', () => {
   it('keeps the live exact lines over a far actual charge', async () => {
     const preset = imagePreset('flux-3-1-image')
 
-    const input = imageGenerationInput({
-      presetId: preset.id,
-      resolution: '1K',
-      quality: null,
-    })
+    const input = imageGenerationInput({ presetId: preset.id, resolution: '1K', quality: null })
 
     await saveImage(learnedFluxRecord(preset, input))
 

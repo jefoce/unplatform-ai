@@ -220,12 +220,6 @@ interface PricingConfigBase {
   tokens?: TokenConfig
   minBillableSec?: number
   referenceVideoFactor?: number
-
-  /**
-   * A mask run sends extra images the SKU lines cannot price, so the estimate
-   * shows unknown instead of a low number.
-   */
-  isMaskPriceUnknown?: boolean
 }
 
 /**

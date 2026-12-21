@@ -1,3 +1,4 @@
+import { omit } from 'lodash-es'
 import { z } from 'zod'
 
 import { buildPriceInputSchema } from '@/core/validation/video'
@@ -33,8 +34,9 @@ export async function POST(request: Request) {
     }
 
     const draft = await loadPriceDraft(input.data)
+    const estimate = await estimateGeneration(draft)
 
-    return jsonResponse(await estimateGeneration(draft))
+    return jsonResponse(omit(estimate, ['rateStamp']))
   } catch (error) {
     return errorResponse(error)
   }

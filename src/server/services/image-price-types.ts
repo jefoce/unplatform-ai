@@ -6,4 +6,5 @@ import type { ImageCost } from '@/core/schemas/image-record'
 export interface ImagePrice extends Pick<ImageCost, 'priceSource'> {
   estimatedUsd: number | null
   quote: PriceQuote
+  rateStamp: string | null
 }
