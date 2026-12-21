@@ -10,6 +10,29 @@ const IMAGE_BATCH = {
 }
 const SWITCHES = ['Image', 'Video', 'Image', 'Video']
 const VISIBLE_TILES_EXISTS = `window.__e2e.all('[id^="history-item-"]').some((node) => node.getClientRects().length > 0)`
+const POSTER_WIDTHS = [320, 640, 960, 1280, 1600, 1920]
+
+async function prewarmVideoPosters(server, records) {
+  for (const record of records) {
+    const file = record.output?.preview ?? record.output?.video
+
+    if (typeof file !== 'string' || file === '') {
+      continue
+    }
+
+    for (const width of POSTER_WIDTHS) {
+      const query = new URLSearchParams({ w: String(width), v: record.updatedAt })
+      const url = `${server.baseUrl}/api/thumbs/videos/${encodeURIComponent(file)}?${query.toString()}`
+      const response = await fetch(url, { headers: { cookie: `upai_session=${server.token}` } })
+
+      if (!response.ok) {
+        throw new Error(`Video poster prewarm answered ${String(response.status)} for ${url}`)
+      }
+
+      await response.arrayBuffer()
+    }
+  }
+}
 
 const VISIBLE_TILES = `window.__e2e.all('[id^="history-item-"]').filter((node) => {
   const rect = node.getBoundingClientRect()
@@ -94,12 +117,13 @@ async function switchCase(context, view) {
     )
   }
 
-  await Promise.all(
+  const videos = await Promise.all(
     Array.from({ length: 3 }, (_, index) => {
       return seedVideo(server, `${prefix} video ${String(index)}`)
     }),
   )
 
+  await prewarmVideoPosters(server, videos)
   await openApp(context)
 
   if (view === 'grid') {
@@ -128,12 +152,13 @@ async function posterRevealCase(context) {
   const { driver, server } = context
   const prefix = `e2e history poster ${String(Date.now())}`
 
-  await Promise.all(
+  const videos = await Promise.all(
     Array.from({ length: 8 }, (_, index) => {
       return seedVideo(server, `${prefix} ${String(index)}`)
     }),
   )
 
+  await prewarmVideoPosters(server, videos)
   await openApp(context)
   await driver.evaluate(
     `localStorage.setItem('unplatform-ai:view', JSON.stringify({ state: { view: 'grid', zoom: 3 }, version: 1 }))`,
