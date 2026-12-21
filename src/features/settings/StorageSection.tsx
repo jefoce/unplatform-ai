@@ -6,6 +6,7 @@ import useSWR from 'swr'
 
 import type { ModelInstallView, StorageScan } from '@/core/models/model-types'
 import { joinWords, plural } from '@/core/text'
+import { scaled } from '@/core/time-scale'
 import { DownloadDialog } from '@/features/models/DownloadDialog'
 import { ModelRow } from '@/features/models/ModelRow'
 import { useModelDownload } from '@/features/models/use-model-download'
@@ -15,7 +16,7 @@ import { STORAGE_KEY } from '@/lib/api/swr-keys'
 
 import { StorageSummary } from './StorageSummary'
 
-const STORAGE_POLL_MS = 2000
+const STORAGE_POLL_MS = scaled(2000)
 
 const UNREADABLE_KINDS = [
   { field: 'unreadableImages', noun: 'image' },
@@ -55,6 +56,8 @@ export function StorageSection(props: StorageSectionProps) {
   const pollMs = isActive ? STORAGE_POLL_MS : 0
 
   const { data: scan } = useSWR(STORAGE_KEY, listStorage, {
+    // The global 10 s dedupe window would floor the poll interval.
+    dedupingInterval: STORAGE_POLL_MS,
     revalidateOnFocus: false,
     refreshInterval: pollMs,
   })

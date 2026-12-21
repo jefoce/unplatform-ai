@@ -5,6 +5,7 @@ import { isString } from 'lodash-es'
 import useSWR, { useSWRConfig } from 'swr'
 
 import type { ModelInstallView } from '@/core/models/model-types'
+import { scaled } from '@/core/time-scale'
 import {
   cancelModelDownload,
   deleteModel,
@@ -13,7 +14,7 @@ import {
 } from '@/lib/api/models'
 import { BUILTIN_MODELS_KEY, STORAGE_KEY, TOOLS_AVAILABLE_PREFIX } from '@/lib/api/swr-keys'
 
-const POLL_MS = 1000
+const POLL_MS = scaled(1000)
 
 function isActiveModel(model: ModelInstallView): boolean {
   return model.state === 'downloading' || model.state === 'verifying'
@@ -37,6 +38,8 @@ export function useModelDownload(): ModelDownloadController {
     BUILTIN_MODELS_KEY,
     listBuiltinModels,
     {
+      // The global 10 s dedupe window would floor the poll interval.
+      dedupingInterval: POLL_MS,
       revalidateOnFocus: false,
       refreshInterval: (latest) => {
         const isActive = latest?.some(isActiveModel) ?? false
