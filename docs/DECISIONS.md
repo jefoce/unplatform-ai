@@ -14,6 +14,29 @@ Runtime loading on Linux was checked against the ORT 1.31.1 source and the downl
 
 Rejected: copying provider libs into the app package (breaks read-only packaged installs and is lost on updates), downloading the NuGet archive without a SHA-256, extracting the whole archive, and silently switching an explicit GPU setting to CPU.
 
+## 2026-12-21 - Mask blending restores the 0.6.0 composite and adds a border mix for Natural
+
+Decision: `compositeMaskResult` always builds the 0.6.0 composite first: `blendPyramid` over the guide change-aware region or plane feathered alpha, with the guide colour match. `Simple` returns that result unchanged. `Natural` (the default) runs `mixMaskBorder` over the inward border band of the final alpha: `maskBorderBandPx` uses `MASK_BAND.ratio` = 3% of the alpha support short side, at least `MASK_BAND.minPx` = 16, capped by the safe margin, and a smoothstep weight mixes the source back into the composite inside that band only. New reports emit `Edge: feather`, `Blend: border mix` (Natural) or `Blend: feather` (Simple), `Color: matched` / `not matched` and `Seam: skipped`; stored legacy reports still render their old tokens. The Round 54/55 matting edge replacement, Poisson seam solve, grain and sharpness matching and LaMa ring repair are removed.
+
+Why: Round 54/55 changed the mask edges away from the 0.6.0 result. Users wanted smoother edges without a new pipeline, so Simple reproduces the 0.6.0 bytes exactly and Natural adds only a 3% border mix rooted in the alpha region.
+
+Rejected: keeping the extra pipeline behind Natural (slower, changed 0.6.0 output and needed extra models), a wider or image-wide blend (changes interior pixels the model did not touch).
+
+## 2026-12-21 - Learned prices are stamped with the provider lines they came from
+
+Decision: every quote computes `rateStampOf` over the sorted provider billing lines, and records store the optional additive `cost.rateStamp`. Exact-line quotes always use live lines, including mask runs, and the mask pricing blacklist is removed. Learned totals apply only to approximate formulas, only while the stored stamp matches the current lines; legacy approximate records without a stamp keep learning, while stamped approximate records require a match. The estimate API strips the stamp.
+
+Why: a real-key FLUX 3.1 Image high 1K mask run charged the live output line (0.0225 USD) while the old mask quote lost the exact price, and stale learned prices hid live rate changes.
+
+Rejected: keeping a per-preset mask blacklist (dead code once exact lines cover masks), and using a learned value without a fingerprint of the live lines.
+
+## 2026-12-21 - Key storage probes silently and offers a local file on every OS
+
+Decision: before reading keys, the system backend probes names only (`has-access`, `needs-access`, `no-keys`, `no-secure-store`, `failed`). `needs-access` shows the explain modal (Continue, Not now, Use a file instead). Unowned keys show Restore or Not now and keep `restoreAvailable` so Settings > Keys offers Restore keys until keys are restored or saved. `failed` sets `denied` and `loadError` and Settings shows the denied panel with Try again and Use a file instead. On Linux with no Secret Service the server selects the file backend with `requiresFileConsent`; saving waits for Save to file or Cancel, and Cancel never writes. Settings > Keys chooses `system` or `file` on every OS. The file is `~/.unplatform-ai/secrets.json`, mode 0600 on macOS and Linux and current-user ACL on Windows. `switchSecretStorage` runs under the `secrets` lock, verifies the target, deletes the source, and restores both sides on failure before persisting the choice.
+
+Why: macOS prompts had no explanation before the OS dialog, keychain denial left key fields stuck, and users needed a fallback that does not depend on a keyring. README `#where-your-keys-are-stored` and in-app copy share the same facts.
+
+Rejected: silently accepting keychain denial or falling back to a file, hiding the file path and its read warning, and moving keys without verification and rollback.
 
 ## 2026-12-15 - Engine work runs below normal with one shared thread cap
 

@@ -14,8 +14,8 @@ import { OptionPopover } from '@/ui/OptionPopover'
 import { useImageGeneratorStore } from '../store'
 
 /**
- * Blending choice for a mask result. Natural runs every blend step, Simple
- * keeps the feather only.
+ * Blending choice for a mask result. Natural adds a border mix to the 0.6.0
+ * composite, Simple is the 0.6.0 composite unchanged.
  */
 export function MaskBlendingSetting() {
   const blending = useImageGeneratorStore((state) => {

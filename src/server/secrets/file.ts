@@ -19,7 +19,7 @@ const SecretsFileSchema = z.record(z.string(), z.unknown())
 type Values = Partial<Record<SecretName, string>>
 
 /**
- * 0600 JSON fallback used when no OS keychain is available.
+ * Local file secret backend: 0600 on POSIX, current-user ACL on Windows.
  */
 export function fileBackend(): SecretBackend {
   return {

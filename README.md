@@ -37,6 +37,14 @@ Local models from ComfyUI appear in the picker when you add an endpoint in Setti
 
 Prices come live from OpenRouter.
 
+## Linux NVIDIA GPU pack
+
+On 64-bit Linux with an NVIDIA GPU, built-in tools can use CUDA instead of CPU. This GPU path needs an NVIDIA driver you install yourself, CUDA 12 runtime libraries and cuDNN 9. There is no GPU path for AMD or Intel GPUs.
+
+The NVIDIA CUDA runtime pack is an optional download in Settings > Engine, not part of the installer. It is the ONNX Runtime 1.31.1 CUDA 12 provider pack, MIT licensed, 450,233,079 bytes (about 430 MiB), with its size and SHA-256 pinned. Settings > Engine shows its version and license, progress, and Download, Cancel and Delete. The pack is stored under `~/.unplatform-ai/engines/onnxruntime-cuda/1.31.1/`, survives app updates, and is used only when its version matches the ONNX Runtime version the app ships (1.31.1).
+
+Settings > Engine offers Auto, CPU and GPU (CUDA) where supported, and Engine packs says Only available on Linux x64 on other systems. The GPU check runs the NVIDIA driver, CUDA 12, cuDNN 9, the installed pack and a small benchmark in order. Its stage reasons are `No NVIDIA GPU`, `CUDA 12 not found`, `cuDNN 9 not found`, `GPU pack not installed (Download)` and `GPU benchmark failed`; the last stage gives a Download button. A missing driver or an unsupported system disables GPU (CUDA) with `Not available on this computer`. Auto uses the GPU only when the whole check passes and otherwise runs on CPU. TensorRT is not included. Settings > Storage lists an Engines total for installed packs.
+
 ## What you need
 
 - macOS on Apple Silicon, Windows 10/11, or 64-bit Linux with glibc 2.35+ (Ubuntu 22.04, Debian 12, Fedora 36 or newer).
@@ -80,7 +88,7 @@ The `.deb` and `.rpm` use your system WebKitGTK and GStreamer. The AppImage is a
 
 Pick a model, write a prompt, and press **Generate**. The button shows the price, and you have 10 seconds to cancel before anything is sent. Keep the app running until the result is saved. If you quit, it downloads the result on the next start, within a few hours.
 
-On macOS, the first save asks for keychain access once. Choose **Always Allow**.
+On macOS, the first save asks for keychain access once. The app explains the prompt first and offers **Use a file instead**. Choose **Always Allow**.
 
 ## Updates
 
@@ -90,7 +98,7 @@ The app checks 15 seconds after launch, then every 12 hours, and shows a notice 
 - **Linux AppImage:** the same button replaces the running AppImage.
 - **Linux `.deb` and `.rpm`:** use **Download** to open the [Releases page](https://github.com/jefoce/unplatform-ai/releases/latest), then install with `apt` or `dnf` as before.
 
-After an update on macOS, the first launch asks for keychain access once. Choose **Always Allow**.
+After an update on macOS, the first launch asks for keychain access once. Choose **Always Allow**. The app is ad-hoc signed and not notarized, so the OS asks again after each update.
 
 ## What the statuses mean
 
@@ -116,6 +124,8 @@ Everything is in `.unplatform-ai` in your home folder (hidden, on macOS press Cm
 - `videos`: your videos with a preview and settings for each.
 - `images`: your generated images with a record and file for each.
 - `models`: built-in models downloaded on first use.
+- `engines`: optional GPU engine packs downloaded in Settings > Engine.
+- `secrets.json`: your keys when you choose local file storage.
 - `edits`: the saved version stack and mask edits for each card.
 - `masks`: mask PNGs and drafts.
 - `uploads`: pictures and clips you pasted or dropped. Files picked from your disk are linked, not copied.
@@ -123,14 +133,33 @@ Everything is in `.unplatform-ai` in your home folder (hidden, on macOS press Cm
 - `.cache`: thumbnails. Safe to delete while the app is closed.
 - `runtime`: the app's server copy. Restaged on the next launch.
 
-To back up or move to a new computer, copy the whole folder, then enter your keys again.
+To back up or move to a new computer, copy the whole folder, then enter your keys again or restore them from the system keychain if they are there.
 
-To remove the app completely, quit it, then delete the `.unplatform-ai` folder. That removes your records, downloads and models. Keys stay in your system keychain until you remove them there.
+To remove the app completely, quit it, then delete the `.unplatform-ai` folder. That removes your records, downloads, models, engine packs and any local `secrets.json`. Keys stay in your system keychain until you remove them there.
+
+## Where your keys are stored
+
+Your system keychain is the most secure place for API keys. On macOS and Windows they never touch a plain file.
+
+The app checks the system keychain silently before it reads any saved key, without opening a system prompt. The Keychain access dialog appears only when that check says the system needs access, and lists the keys it found. **Continue** asks the system for access. **Not now** continues without keys and shows: Without keys, Generate and model tests won't work. Add keys in Settings > Keys when you're ready. **Use a file instead** moves storage to a local file.
+
+If the system keychain already holds keys this app has no record of saving, for example after a reinstall, a dialog says Unplatform AI found keys saved earlier in your Keychain (or Credential Manager or keyring): and offers **Restore** or **Not now**. Not now leaves a **Restore keys** button in Settings > Keys until you restore keys or save a key.
+
+If access is denied or the read fails, Settings shows **Keychain access was denied** with **Try again** and **Use a file instead**: Try again, or store keys in a local file instead. Key fields stay unavailable until access works or you choose a file.
+
+Settings > Keys offers **Local file (less secure)** on every OS, and **System keychain (recommended)** (macOS Keychain, Windows Credential Manager or Linux Secret Service) where the system has one. A file needs no keychain access. It is `~/.unplatform-ai/secrets.json`, with mode 0600 on macOS and Linux and permissions limited to your current Windows user account (ACL). Switching stores asks for confirmation first, moves every saved key after you confirm, and leaves the old store unchanged if the move fails. Removing a key asks for confirmation first, and the saved key will be removed when you save.
+
+> [!WARNING]
+> Keys in a file aren't encrypted. Any app or script running under your user account can read them. Use this only if you don't want to give Unplatform AI keychain access.
+
+On Linux without a Secret Service keyring, saving a key never switches silently: a warning says No system keyring was found on this system. Keys will be saved to `~/.unplatform-ai/secrets.json` with owner-only permissions (0600, or a Windows ACL). and offers **Save to file** or **Cancel**. Cancel stops the save. On other systems without a secure store, Settings shows the denied state instead so you can choose **Use a file instead**.
+
+On macOS the system dialog offers **Always Allow**. Choose Always Allow. macOS asks again after an app update, because the app isn't notarized. Always Allow is tied to the app's code signature, and the app is ad-hoc signed and not notarized, so after an update the OS prompts again. On Linux: Your keyring may ask to unlock. On Windows: Credential Manager never prompts.
 
 ## Costs and privacy
 
 - Unplatform AI is free and adds no fee. The wallet pill shows what is left of your key's credit limit, or your account balance when you add an optional read-only management key.
-- No account, no tracking, no telemetry, no server of ours. Keys stay in your system keychain.
+- No account, no tracking, no telemetry, no server of ours. Keys stay in your system keychain, or in a local file if you choose that in Settings > Keys.
 - Your text and pictures go to OpenRouter and the model's provider. Video and sound references go to your own R2 bucket as private links that expire after 2 hours.
 - ComfyUI jobs run on your own computer or network and need no OpenRouter key.
 

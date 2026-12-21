@@ -8,7 +8,7 @@ Single user, local app on macOS, Windows and Linux. It is not a server for a net
 
 | Asset | Where it lives |
 |---|---|
-| OpenRouter keys | macOS Keychain, Windows Credential Manager, Linux Secret Service, or `secrets.json` (0600) on Linux when no keyring exists |
+| OpenRouter keys | macOS Keychain, Windows Credential Manager, Linux Secret Service, or `secrets.json` when local file storage is chosen (0600 on macOS and Linux, current-user ACL on Windows); Linux without a keyring asks before using the file |
 | R2 credentials | Same as above |
 | Custom endpoint tokens | Same keychain or `secrets.json` entry as keys, one compact JSON map `CUSTOM_ENDPOINT_TOKENS` |
 | Prompts and media | `~/.unplatform-ai` and requests to OpenRouter or R2 |
@@ -22,7 +22,7 @@ Single user, local app on macOS, Windows and Linux. It is not a server for a net
 | A website calls the local API (CSRF, DNS rebinding) | Host allowlist (`127.0.0.1`, `localhost`, `::1`), `sec-fetch-site` and origin checks on writes, JSON content type required |
 | A website frames or embeds the app | `frame-ancestors 'none'`, `X-Frame-Options: DENY`, `Cross-Origin-Resource-Policy` on API routes |
 | Another local program calls the API | Per-launch token from a 0600 file in desktop mode, or a browser token minted at boot and stored at `$STORAGE_ROOT/browser-session` (0600). Then an HttpOnly, SameSite=Strict cookie checked on every route except health and session |
-| Another OS user reads app data | Data folder created with mode 0700 on macOS and Linux. Windows relies on the user profile ACL because 0700 has no meaning there. The 0600 `secrets.json` fallback is Linux only. |
+| Another OS user reads app data | Data folder created with mode 0700 on macOS and Linux. Windows relies on the user profile ACL because 0700 has no meaning there. `secrets.json` is 0600 on macOS and Linux and uses a current-user ACL on Windows, and is only used when the user chooses local file storage or confirms the Linux fallback without a keyring. |
 | Keys leak into the page or logs | Secrets stay server-side, status exposes only the last four characters, logs name keys but never values or presigned URLs |
 | Path traversal in media or folder routes | `safe-path` resolution under the allowed root, UUID ids. Export routes write only to a path or folder from the native save dialog, desktop only, after an absolute path check, a real directory check, and symlink and non-file rejection. Copies are exclusive, and a single-file export overwrites only a path the server save dialog returned in the last 10 minutes, once. A single image export uses the same dialog, and its target must keep the stored file extension and be one of png, jpg, jpeg or webp. |
 | The webview gains native powers | Dialog, notification and opener permissions. The opener allows `https://openrouter.ai/*`, `https://dash.cloudflare.com/*`, `https://github.com/jefoce/unplatform-ai` and `https://github.com/jefoce/unplatform-ai/*`, `https://spdx.org/*` and `https://unplatform.app/*`, plus the bundled `$RESOURCE/THIRD_PARTY_NOTICES.md` and `$RESOURCE/LICENSE` files. Ten app commands are allowed through the app manifest: `update_info`, `update_check`, `update_install`, `update_set_auto`, `update_open_release`, `log_client_error`, `choose_export_path`, `choose_export_folder`, `clipboard_write` and `open_third_party_licenses`. The last one resolves the bundled archive itself, writes the decompressed text into the app cache and opens that path, so the webview never supplies a path. A runtime capability grants the sidecar origin only, for the exact bound port. The page has no `updater:*` or `process:*` permission. |
@@ -36,7 +36,7 @@ Single user, local app on macOS, Windows and Linux. It is not a server for a net
 | Provider content checks | Prompts and references go to OpenRouter and the model provider, which run their own content checks. Seedance blocks realistic faces. Nothing is sent before Generate. |
 | Remote media links leak | Presigned links are short lived and scoped to one object, 2 h by default |
 
-The webview never receives key material. In desktop mode the Node server asks the Rust shell for secrets over stdin/stdout, so keychain calls happen in the signed app process.
+The webview never receives key material. In desktop mode the Node server asks the Rust shell for secrets over stdin/stdout, so keychain calls happen in the signed app process. Local file storage on every OS uses mode 0600 on macOS and Linux and a current-user ACL on Windows. Before reading saved keys the app probes keychain access silently, names only, and asks for access or shows the denied panel in Settings when it is needed.
 
 The mask PNGs under `STORAGE_ROOT/masks` and `edits/<record-id>/` are local app-owned files, readable only through the local API. A guide image is rendered from the user's own source image and masks. Neither leaves the device except as part of a generation the user asked for, where the guide goes to the chosen provider as one reference and a native mask goes with the source.
 
@@ -81,7 +81,7 @@ The download state is `absent`, `downloading`, `verifying`, `installed` or `fail
 - The session cookie is host-only (no `Domain`), `HttpOnly` and `SameSite=Strict`. `Secure` is omitted because the origin is plain http on `127.0.0.1`, so the cookie cannot leave the host. The token travels in the URL fragment, which browsers never send, then a page POSTs it to `/api/session` and replaces the URL with `/`.
 - Browser mode mints a token at boot, stores it at `$STORAGE_ROOT/browser-session` with mode 0600, and prints the session URL on every start. A restart keeps the same cookie. Any local process that can read that file or the output can use the token. Use browser mode for development only.
 - Presigned R2 links work for anyone who has the URL until they expire. The app never logs them, but a copied URL is a valid read for the link lifetime.
-- If Linux has no keyring service, keys fall back to `~/.unplatform-ai/secrets.json` with mode 0600. File permissions, not the OS keyring, protect that file. macOS and Windows do not use the file fallback.
+- If Linux has no keyring service, saving a key asks before falling back to `~/.unplatform-ai/secrets.json` with mode 0600, and Cancel never writes. Local file storage can also be chosen in Settings > Keys on any OS. The file is not encrypted, so any process running as the user can read it. macOS and Windows keep keys in their system keychain unless the user chooses a file.
 - The R2 token can read and write the configured bucket. Create a token scoped to that bucket only.
 - Custom endpoints over plain http are unencrypted on the LAN. Use a token and a trusted network.
 - Custom endpoint tokens share the same keychain or file protection as provider keys.
