@@ -80,7 +80,7 @@ describe('mask composite report persistence', () => {
       edge: 'feather',
       blend: 'border',
       color: 'matched',
-      seam: 'skipped',
+      seam: 'structure',
       align: { shiftX: 0, shiftY: 0, scale: 1 },
     })
 

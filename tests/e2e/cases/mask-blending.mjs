@@ -355,7 +355,7 @@ async function maskBlendingCase(context) {
 
     assertIncludes(
       natural.line,
-      ['Edge: feather', 'Blend: border mix', 'Color: matched', 'Seam: skipped'],
+      ['Edge: feather', 'Blend: border mix', 'Color: matched', 'Seam: structure'],
       'the natural detail line',
     )
 

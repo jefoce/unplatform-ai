@@ -161,14 +161,14 @@ describe('mask blending natural', () => {
       edge: 'feather',
       blend: 'border',
       color: 'matched',
-      seam: 'skipped',
+      seam: 'structure',
       align: { shiftX: 0, shiftY: 0, scale: 1 },
     })
 
     expect(parsed.grain).toBeUndefined()
 
     expect(maskCompositeDetailLine(parsed)).toBe(
-      'Edge: feather · Blend: border mix · Align: 0.00px, 0.00px, scale 1.000 · Color: matched · Seam: skipped',
+      'Edge: feather · Blend: border mix · Align: 0.00px, 0.00px, scale 1.000 · Color: matched · Seam: structure',
     )
   })
 })

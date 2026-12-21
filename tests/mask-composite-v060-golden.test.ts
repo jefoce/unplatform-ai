@@ -246,7 +246,7 @@ async function assertNaturalFixture(fixture: MaskV060Fixture): Promise<void> {
     edge: 'feather',
     blend: 'border',
     color,
-    seam: 'skipped',
+    seam: 'structure',
     align: { shiftX: 0, shiftY: 0, scale: 1 },
   })
 
@@ -255,7 +255,7 @@ async function assertNaturalFixture(fixture: MaskV060Fixture): Promise<void> {
   const colorToken = fixture.isGuide ? 'matched' : 'not matched'
 
   expect(maskCompositeDetailLine(run.report)).toBe(
-    `Edge: feather · Blend: border mix · Align: 0.00px, 0.00px, scale 1.000 · Color: ${colorToken} · Seam: skipped`,
+    `Edge: feather · Blend: border mix · Align: 0.00px, 0.00px, scale 1.000 · Color: ${colorToken} · Seam: structure`,
   )
 }
 

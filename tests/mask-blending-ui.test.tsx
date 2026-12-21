@@ -26,7 +26,7 @@ const NATURAL: MaskCompositeReport = {
   edge: 'feather',
   blend: 'border',
   color: 'matched',
-  seam: 'skipped',
+  seam: 'structure',
 }
 
 const SIMPLE: MaskCompositeReport = {
@@ -60,7 +60,7 @@ describe('mask composite details', () => {
     expect(line?.textContent).toBe(maskCompositeDetailLine(NATURAL))
 
     expect(line?.textContent).toBe(
-      'Edge: feather · Blend: border mix · Color: matched · Seam: skipped',
+      'Edge: feather · Blend: border mix · Color: matched · Seam: structure',
     )
   })
 
@@ -71,14 +71,14 @@ describe('mask composite details', () => {
       edgeFallback: 'no matting model installed',
       blend: 'poisson',
       color: 'matched',
-      seam: 'skipped',
+      seam: 'structure',
       seamReason: 'no clean-up model installed',
     }
 
     const { container, rerender } = render(<MaskCompositeDetail report={fallback} />)
 
     expect(container.textContent).toBe(
-      'Edge: feather (Matting unavailable: no matting model installed) · Blend: poisson · Color: matched · Seam: skipped (no clean-up model installed)',
+      'Edge: feather (Matting unavailable: no matting model installed) · Blend: poisson · Color: matched · Seam: structure (no clean-up model installed)',
     )
 
     rerender(<MaskCompositeDetail report={SIMPLE} />)

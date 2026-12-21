@@ -136,7 +136,7 @@ describe('mask natural 2K output', () => {
       expect(first.report.edge).toBe('feather')
       expect(first.report.blend).toBe('border')
       expect(first.report.color).toBe('none')
-      expect(first.report.seam).toBe('skipped')
+      expect(first.report.seam).toBe('structure')
       expect(first.report.grain).toBeUndefined()
     } finally {
       await fs.rm(fixture.root, { recursive: true, force: true })
