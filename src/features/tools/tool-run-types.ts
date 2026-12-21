@@ -56,6 +56,14 @@ export interface ToolRunView {
 }
 
 /**
+ * Client-only source tile shown while a new-item run waits for its record.
+ */
+export interface ToolRunSourcePreview {
+  thumbSrc: string
+  label: string
+}
+
+/**
  * Source metadata a run needs to appear in the panel footer and the Versions strip.
  */
 export interface ToolRunMeta {
@@ -64,6 +72,7 @@ export interface ToolRunMeta {
   kind: ToolKind
   label: string
   body: ToolCreateBody
+  sourcePreview?: ToolRunSourcePreview
 }
 
 interface ToolRunRequestBase {

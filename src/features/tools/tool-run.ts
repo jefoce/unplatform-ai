@@ -21,7 +21,7 @@ import { refreshImages } from '@/lib/image-feed-refresh'
 import { syncToolRunActivity } from './tool-run-activity'
 import { activeRunRecordOf } from './tool-run-guard'
 import { metaOf } from './tool-run-meta'
-import type { ToolRunEntry, ToolRunMeta } from './tool-run-types'
+import type { ToolRunEntry, ToolRunMeta, ToolRunSourcePreview } from './tool-run-types'
 import { isStackNotFound, sourceRecordId, waitForRunVersion } from './tool-run-version'
 import { startToolOnce } from './tool-start-once'
 
@@ -210,12 +210,20 @@ async function pollRun(id: string, role: ToolRole): Promise<void> {
  * Posts one tool run, refreshes both feeds and starts its poll.
  * A repeated start reuses the active run or the in-flight post.
  */
-export function startToolRun(body: ToolCreateBody): Promise<ToolRecord> {
-  return startToolOnce(body, postToolRun)
+export function startToolRun(
+  body: ToolCreateBody,
+  sourcePreview?: ToolRunSourcePreview,
+): Promise<ToolRecord> {
+  return startToolOnce(body, (pendingBody) => {
+    return postToolRun(pendingBody, sourcePreview)
+  })
 }
 
-async function postToolRun(body: ToolCreateBody): Promise<ToolRecord> {
-  const meta = metaOf(body)
+async function postToolRun(
+  body: ToolCreateBody,
+  sourcePreview?: ToolRunSourcePreview,
+): Promise<ToolRecord> {
+  const meta = metaOf(body, sourcePreview)
 
   // Only a record run reuses an active one. Upload runs may stack.
   let activeRecord: ToolRecord | null = null

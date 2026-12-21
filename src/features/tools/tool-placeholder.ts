@@ -10,9 +10,7 @@ import type { GenerationRecord } from '@/core/schemas/generation-record'
 import type { ImageRecord } from '@/core/schemas/image-record'
 import { toolRunLabel } from '@/core/tools/tool-catalog'
 import { toolEngineLine, toolModelIdOf, toolSettingChips } from '@/core/tools/tool-settings'
-import { isVideoToolRole } from '@/core/tools/tool-types'
 import type { HistoryFilters } from '@/core/types'
-import { uploadThumbUrl } from '@/lib/api/media-urls'
 import { type HistoryItem, imageItems, videoItem } from '@/lib/feed/output-items'
 
 import { type ToolPlaceholderRun, toolPlaceholderRuns } from './tool-placeholder-runs'
@@ -39,15 +37,13 @@ function toolPlaceholderView(run: ToolPlaceholderRun): ToolItemView {
     endpointId: body.binding?.endpointId ?? null,
   })
 
-  const thumbSrc = uploadThumbUrl(run.uploadId, 640)
-
   return {
     label: toolPlaceholderLabel(run),
     engine: body.engine,
     engineLine: line.model,
     endpointId: line.endpoint,
-    sourceThumbSrc: thumbSrc,
-    sourceLabel: 'from upload',
+    sourceThumbSrc: run.sourceThumbSrc,
+    sourceLabel: run.sourceLabel,
     settings: toolSettingChips({
       role: run.role,
       engine: body.engine,
@@ -104,7 +100,7 @@ function videoPlaceholderRecord(run: ToolPlaceholderRun, label: string): Generat
   const startFrame = run.tab === 'frames' ? run.uploadId : null
   const references: string[] = []
 
-  if (run.tab === 'references') {
+  if (run.tab === 'references' && !isNil(run.uploadId)) {
     references.push(run.uploadId)
   }
 
@@ -147,10 +143,10 @@ function videoPlaceholderRecord(run: ToolPlaceholderRun, label: string): Generat
 
 function toolPlaceholderItem(run: ToolPlaceholderRun): HistoryItem {
   const label = toolPlaceholderLabel(run)
-  const thumbSrc = uploadThumbUrl(run.uploadId, 640)
+  const thumbSrc = run.sourceThumbSrc
   const tool = toolPlaceholderView(run)
 
-  if (isVideoToolRole(run.role)) {
+  if (run.recordKind === 'video') {
     return {
       ...videoItem(videoPlaceholderRecord(run, label)),
       status: 'pending',
@@ -188,7 +184,7 @@ function isPlaceholderVisible(run: ToolPlaceholderRun, params: ToolPlaceholderPa
     return false
   }
 
-  if (isVideoToolRole(run.role) !== (recordKind === 'video')) {
+  if (run.recordKind !== recordKind) {
     return false
   }
 
@@ -196,7 +192,7 @@ function isPlaceholderVisible(run: ToolPlaceholderRun, params: ToolPlaceholderPa
     return true
   }
 
-  if (!isVideoToolRole(run.role)) {
+  if (run.recordKind === 'image') {
     return imagePlaceholderMatches(filters)
   }
 

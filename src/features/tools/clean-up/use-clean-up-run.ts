@@ -8,8 +8,10 @@ import { combineMasks } from '@/core/tools/mask/masks'
 import type { ToolAvailabilityEntry } from '@/core/tools/tool-types'
 import { useHistoryVersionStore } from '@/features/shared/history-version-store'
 import { startToolRun, trackToolRun } from '@/features/tools/tool-run'
+import type { ToolRunSourcePreview } from '@/features/tools/tool-run-types'
 import { findToolVersion } from '@/features/tools/tool-run-version'
 import { uploadMaskPng } from '@/lib/api/masks'
+import { thumbUrl } from '@/lib/api/media-urls'
 import { cancelTool } from '@/lib/api/tools'
 import { toastError } from '@/lib/notify'
 
@@ -44,6 +46,18 @@ interface RunBuiltinParams {
   onJobId: (jobId: string) => void
 }
 
+function sourcePreviewOf(target: MaskEditorTarget): ToolRunSourcePreview | undefined {
+  if (target.destination !== 'new-item' || isNil(target.recordId)) {
+    return undefined
+  }
+
+  if (isNil(target.backdropRef)) {
+    return { thumbSrc: target.src, label: 'from history' }
+  }
+
+  return { thumbSrc: thumbUrl({ ref: target.backdropRef, w: 640 }), label: 'from history' }
+}
+
 async function runBuiltin(params: RunBuiltinParams): Promise<ToolRecord | null> {
   const { target, selected, masks, onJobId } = params
 
@@ -58,14 +72,17 @@ async function runBuiltin(params: RunBuiltinParams): Promise<ToolRecord | null> 
   const maskId = await uploadMaskPng(encoded)
   const engine = selected.tier === 'quality' ? 'quality' : 'fast'
 
-  const started = await startToolRun({
-    role: 'clean_up',
-    engine: 'builtin',
-    source: toolSourceForCreate(source),
-    fromVersionId: target.versionId,
-    inputs: { engine, maskId },
-    destination: target.destination,
-  })
+  const started = await startToolRun(
+    {
+      role: 'clean_up',
+      engine: 'builtin',
+      source: toolSourceForCreate(source),
+      fromVersionId: target.versionId,
+      inputs: { engine, maskId },
+      destination: target.destination,
+    },
+    sourcePreviewOf(target),
+  )
 
   onJobId(started.id)
 
@@ -98,21 +115,24 @@ async function runCustom(params: RunCustomParams): Promise<ToolRecord | null> {
   const encoded = await encodeMask({ mask, width: target.width, height: target.height })
   const maskId = await uploadMaskPng(encoded)
 
-  const record = await startToolRun({
-    role: 'inpaint',
-    engine: 'custom',
-    source: toolSourceForCreate(source),
-    fromVersionId: target.versionId,
-    inputs: { prompt: CLEAN_UP_PROMPT },
-    masks: [maskId],
-    destination: target.destination,
-    binding: {
-      provider: 'custom',
-      endpointId: selected.endpointId,
-      modelId: selected.modelId,
-      pricing: { mode: 'model', usd: 0 },
+  const record = await startToolRun(
+    {
+      role: 'inpaint',
+      engine: 'custom',
+      source: toolSourceForCreate(source),
+      fromVersionId: target.versionId,
+      inputs: { prompt: CLEAN_UP_PROMPT },
+      masks: [maskId],
+      destination: target.destination,
+      binding: {
+        provider: 'custom',
+        endpointId: selected.endpointId,
+        modelId: selected.modelId,
+        pricing: { mode: 'model', usd: 0 },
+      },
     },
-  })
+    sourcePreviewOf(target),
+  )
 
   onJobId(record.id)
 

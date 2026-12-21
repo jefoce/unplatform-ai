@@ -3,25 +3,66 @@
 import { isNil } from 'lodash-es'
 
 import type { ToolCreateBody } from '@/core/api/tools'
+import { editCoverRef } from '@/core/edits/edit-stack-types'
+import type { RecordKind } from '@/core/feed/grid-item'
 import { isOneOf } from '@/core/guards'
 import { GENERATOR_TABS, type GeneratorTab } from '@/core/schemas/generation-record'
 import { isRecordSource } from '@/core/schemas/tool-record'
 import type { ToolInputs } from '@/core/tools/tool-inputs'
 import type { ToolKind } from '@/core/tools/tool-kind'
-import type { ToolRole } from '@/core/tools/tool-types'
+import { isVideoToolRole, type ToolRole } from '@/core/tools/tool-types'
+import { thumbUrl, uploadThumbUrl } from '@/lib/api/media-urls'
 
 import { runMeta } from './tool-run'
 import { allToolRunViews } from './tool-run-status'
-import type { ToolRunView } from './tool-run-types'
+import type { ToolRunSourcePreview, ToolRunView } from './tool-run-types'
 
 export interface ToolPlaceholderRun {
   view: ToolRunView
   kind: ToolKind
   role: ToolRole
   inputs: ToolInputs
-  uploadId: string
+  recordKind: RecordKind
+  uploadId: string | null
+  recordId: string | null
+  sourceThumbSrc: string
+  sourceLabel: string
   tab: GeneratorTab
   body: ToolCreateBody
+}
+
+interface SourcePreviewParams {
+  body: ToolCreateBody
+  recordId: string
+}
+
+function recordPreview(params: SourcePreviewParams): ToolRunSourcePreview {
+  const { body, recordId } = params
+  const versionId = body.fromVersionId
+
+  if (isNil(versionId)) {
+    return { thumbSrc: '', label: 'from history' }
+  }
+
+  return {
+    thumbSrc: thumbUrl({ ref: editCoverRef({ recordId, versionId }), w: 640 }),
+    label: 'from history',
+  }
+}
+
+function recordKindOf(body: ToolCreateBody): RecordKind {
+  if (
+    isRecordSource(body.source) &&
+    (body.source.recordKind === 'video' || body.source.recordKind === 'image')
+  ) {
+    return body.source.recordKind
+  }
+
+  if (isVideoToolRole(body.role)) {
+    return 'video'
+  }
+
+  return 'image'
 }
 
 function tabOf(options: Record<string, string | number> | undefined): GeneratorTab {
@@ -49,7 +90,28 @@ export function toolPlaceholderRuns(): ToolPlaceholderRun[] {
 
     const { body } = meta
 
-    if (body.destination !== 'new-item' || isRecordSource(body.source)) {
+    if (body.destination !== 'new-item') {
+      continue
+    }
+
+    if (isRecordSource(body.source)) {
+      const recordId = body.source.recordId
+      const preview = meta.sourcePreview ?? recordPreview({ body, recordId })
+
+      runs.push({
+        view,
+        kind: meta.kind,
+        role: body.role,
+        inputs: body.inputs,
+        recordKind: recordKindOf(body),
+        uploadId: null,
+        recordId,
+        sourceThumbSrc: preview.thumbSrc,
+        sourceLabel: preview.label,
+        tab: tabOf(body.origin?.options),
+        body,
+      })
+
       continue
     }
 
@@ -58,7 +120,11 @@ export function toolPlaceholderRuns(): ToolPlaceholderRun[] {
       kind: meta.kind,
       role: body.role,
       inputs: body.inputs,
+      recordKind: recordKindOf(body),
       uploadId: body.source.uploadId,
+      recordId: null,
+      sourceThumbSrc: uploadThumbUrl(body.source.uploadId, 640),
+      sourceLabel: 'from upload',
       tab: tabOf(body.origin?.options),
       body,
     })
