@@ -5,6 +5,7 @@ import {
   frameFailure,
   perfThrottleRate,
   summarizeFrames,
+  withPerfThrottle,
 } from './e2e/lib/perf-vsync.mjs'
 
 const VSYNC_60 = 1000 / 60
@@ -128,6 +129,45 @@ describe('frameFailure under a CPU throttle', () => {
     frames[30] = 40
 
     expect(frameFailure({ frames, vsync: VSYNC_60, isCi: true })).toBeNull()
+  })
+})
+
+describe('withPerfThrottle', () => {
+  it('restores the CPU rate after the case', async () => {
+    const rates: number[] = []
+
+    const driver = {
+      setCpuThrottling: async (rate: number) => {
+        rates.push(rate)
+      },
+    }
+
+    const wrapped = withPerfThrottle(async () => {
+      return 'done'
+    })
+
+    await expect(wrapped({ driver })).resolves.toBe('done')
+    expect(rates).toEqual([perfThrottleRate(), 1])
+  })
+
+  it('keeps the case error when the session vanished before restore', async () => {
+    let calls = 0
+
+    const driver = {
+      setCpuThrottling: async () => {
+        calls += 1
+
+        if (calls === 2) {
+          throw new Error('Session with given id not found')
+        }
+      },
+    }
+
+    const wrapped = withPerfThrottle(async () => {
+      throw new Error('case failed')
+    })
+
+    await expect(wrapped({ driver })).rejects.toThrow('case failed')
   })
 })
 

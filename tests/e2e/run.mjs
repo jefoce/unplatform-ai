@@ -3,6 +3,7 @@ import fs from 'node:fs/promises'
 import path from 'node:path'
 import { pathToFileURL } from 'node:url'
 
+import { acquireE2eLock, E2E_LOCK_GIVE_UP_MS } from '../../scripts/lib/e2e-lock.mjs'
 import {
   assertHoverMedia,
   clearStaleAttachedPages,
@@ -1337,9 +1338,7 @@ async function writeTimings(rows) {
   await fs.writeFile(TIMINGS_FILE, `${JSON.stringify(merged, null, 2)}\n`)
 }
 
-async function main() {
-  process.env.E2E_FAST ||= '1'
-
+async function runMain() {
   const started = Date.now()
   const loaded = await loadCases()
   const changed = changedRefFromArgs(process.argv)
@@ -1545,6 +1544,48 @@ async function main() {
   printSlowWaits(rows)
 
   return failed + failedTasks.length
+}
+
+/**
+ * Direct runs take the shared e2e lock so another process never clears this
+ * run's isolated page context. Serial children already hold it in the parent.
+ */
+async function main() {
+  process.env.E2E_FAST ||= '1'
+
+  if (process.env.E2E_SERIAL_CHILD === '1') {
+    return runMain()
+  }
+
+  const lock = await acquireE2eLock()
+
+  if (lock === null) {
+    console.error(`LOCK timeout after ${String(E2E_LOCK_GIVE_UP_MS / 1000)}s`)
+
+    process.exit(2)
+  }
+
+  console.log(`LOCK wait ${String(lock.waitMs)}`)
+
+  const handleSignal = (signal) => {
+    void lock.release().finally(() => {
+      process.kill(process.pid, signal)
+    })
+  }
+
+  process.once('SIGINT', () => {
+    handleSignal('SIGINT')
+  })
+
+  process.once('SIGTERM', () => {
+    handleSignal('SIGTERM')
+  })
+
+  try {
+    return await runMain()
+  } finally {
+    await lock.release()
+  }
 }
 
 main()

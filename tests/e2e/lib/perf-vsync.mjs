@@ -83,11 +83,25 @@ export function withPerfThrottle(run) {
   return async (context) => {
     await context.driver.setCpuThrottling(perfThrottleRate())
 
+    let result
+    let failure = null
+
     try {
-      return await run(context)
-    } finally {
-      await context.driver.setCpuThrottling(1)
+      result = await run(context)
+    } catch (error) {
+      failure = error
     }
+
+    if (failure !== null) {
+      // Keep the case failure when the session vanished before the restore.
+      await context.driver.setCpuThrottling(1).catch(() => undefined)
+
+      throw failure
+    }
+
+    await context.driver.setCpuThrottling(1)
+
+    return result
   }
 }
 
@@ -198,7 +212,8 @@ export async function startFrameSampler(driver) {
     const perf = {
       frames: [],
       longTasks: [],
-      last: performance.now(),
+      startedAt: performance.now(),
+      last: null,
       running: true,
       handle: 0,
       busyHandle: 0,
@@ -208,8 +223,16 @@ export async function startFrameSampler(driver) {
       if (!perf.running) {
         return
       }
-      perf.frames.push({ at: now, ms: now - perf.last })
-      perf.last = now
+      // A callback installed mid-frame can carry a frame time before startedAt.
+      // Baseline on the first frame that started after the sampler was installed.
+      if (perf.last === null) {
+        if (now >= perf.startedAt) {
+          perf.last = now
+        }
+      } else {
+        perf.frames.push({ at: now, ms: now - perf.last })
+        perf.last = now
+      }
       perf.handle = requestAnimationFrame(tick)
     }
     perf.handle = requestAnimationFrame(tick)
@@ -257,7 +280,7 @@ export async function stopFrameSampler(driver) {
     if (perf.observer !== null) {
       perf.observer.disconnect()
     }
-    return { frames: perf.frames.slice(1), longTasks: perf.longTasks }
+    return { frames: perf.frames, longTasks: perf.longTasks }
   })()`)
 }
 
