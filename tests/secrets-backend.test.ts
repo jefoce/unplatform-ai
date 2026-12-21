@@ -90,14 +90,31 @@ describe('secrets backend selection', () => {
     expect(secrets.getSecret('OPENROUTER_API_KEY')).toBeNull()
   })
 
-  it('falls back to the file backend on linux', async () => {
+  it('falls back to the file backend on linux and requires file consent to save', async () => {
     setPlatform('linux')
     keychainBackendMock.mockResolvedValue(null)
 
     const secrets = await loadSecrets()
 
-    expect(secrets.secretStatus().backend).toBe('file')
+    expect(secrets.secretStatus()).toMatchObject({
+      backend: 'file',
+      probeState: 'no-secure-store',
+      requiresFileConsent: true,
+      prompt: null,
+    })
 
+    await expect(secrets.setSecrets({ OPENROUTER_API_KEY: 'sk-or-v1-test' })).rejects.toMatchObject(
+      {
+        status: 409,
+        message: expect.stringContaining('file-storage-required'),
+      },
+    )
+    await expect(fs.stat(path.join(root, 'secrets.json'))).rejects.toMatchObject({
+      code: 'ENOENT',
+    })
+
+    await secrets.switchSecretStorage('file')
+    expect(secrets.secretStatus().requiresFileConsent).toBe(false)
     await secrets.setSecrets({ OPENROUTER_API_KEY: 'sk-or-v1-test' })
 
     const stats = await fs.stat(path.join(root, 'secrets.json'))
