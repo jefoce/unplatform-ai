@@ -208,5 +208,6 @@ export const folderTileCases = [
   {
     name: 'folder-tile/preview-count',
     run: folderTileCase,
+    serverEnv: { E2E_CAN_CHOOSE_FILES: '1' },
   },
 ]

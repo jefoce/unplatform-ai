@@ -780,11 +780,13 @@ export const submitErrorCases = [
     run: missingReferenceCase,
     needsSeed: false,
     fresh: true,
+    serverEnv: { E2E_CAN_CHOOSE_FILES: '1' },
   },
   {
     name: 'submit-error/missing-video-tiles',
     run: missingVideoTilesCase,
     needsSeed: false,
     fresh: true,
+    serverEnv: { E2E_CAN_CHOOSE_FILES: '1' },
   },
 ]

@@ -1091,6 +1091,7 @@ export const referenceCases = [
     run: linkFolderFileCase,
     needsSeed: false,
     fresh: true,
+    serverEnv: { E2E_CAN_CHOOSE_FILES: '1' },
   },
   {
     name: 'references/video-grid',
