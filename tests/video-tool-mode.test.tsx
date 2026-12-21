@@ -84,6 +84,7 @@ describe('video tool model chip', () => {
 
     expect(button.getAttribute('title')).toBe('FILM Frame Interpolation')
     expect(button.textContent).toContain('FILM Frame Interpolation')
+    expect(button.firstElementChild?.querySelector('[data-endpoint-badge], svg')).not.toBeNull()
     expect(button.querySelector('.truncate')).not.toBeNull()
   })
 })

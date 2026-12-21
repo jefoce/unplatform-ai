@@ -641,7 +641,7 @@ async function smoothChipCase(context) {
   const chip = await driver.evaluate(`(() => {
     const button = document.querySelector('[data-video-tool-settings] [aria-label="Tool model"]')
     if (button === null) return null
-    const span = button.querySelector('span')
+    const span = button.querySelector('span.truncate')
     const style = span === null ? null : getComputedStyle(span)
     return {
       title: button.getAttribute('title'),

@@ -117,12 +117,16 @@ it('shows the upscale scale for a custom engine', () => {
   expect(useVideoToolModeStore.getState().inputs).toEqual({ scale: 4 })
 })
 
-it('shows blur strength and focus sliders', () => {
+it('shows blur strength and focus sliders in the blur chip popover', () => {
   sourceState.current = sourcesOf({})
   enterTool('blur_background')
 
   render(<VideoToolSettings toolKind="blur_background" />)
 
+  const chip = screen.getByRole('button', { name: 'Blur: 50 · Focus Auto' })
+
+  expect(chip.querySelector('svg')).not.toBeNull()
+  fireEvent.click(chip)
   expect(screen.getByRole('slider', { name: 'Blur' })).toBeTruthy()
   expect(screen.getByRole('slider', { name: 'Focus' })).toBeTruthy()
 })
@@ -162,6 +166,11 @@ it('uses a custom blur engine range and default', () => {
 
   render(<VideoToolSettings toolKind="blur_background" />)
 
+  const chip = screen.getByRole('button', { name: 'Blur: 20 · Focus Auto' })
+
+  expect(chip.textContent).toBe('20 · Focus Auto')
+  expect(chip.firstElementChild?.querySelector('svg')).not.toBeNull()
+  fireEvent.click(chip)
   expect(screen.getByRole('slider', { name: 'Blur' }).getAttribute('aria-valuemax')).toBe('80')
   expect(screen.getByRole('slider', { name: 'Blur' }).getAttribute('aria-valuenow')).toBe('20')
   expect(screen.getByRole('slider', { name: 'Focus' }).getAttribute('aria-valuemax')).toBe('80')

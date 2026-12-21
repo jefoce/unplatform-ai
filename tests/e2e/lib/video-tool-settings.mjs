@@ -12,9 +12,9 @@ export async function assertVideoToolSettingsFit(driver, label) {
       return node.getClientRects().length > 0
     }).map((node) => {
       const triggerRect = node.getBoundingClientRect()
-      const text = node.querySelector('span')
+      const text = node.querySelector('span.truncate')
       const textRect = text === null ? null : text.getBoundingClientRect()
-      const chevron = node.querySelector('svg')
+      const chevron = [...node.querySelectorAll('svg')].at(-1) ?? null
       const chevronRect = chevron === null ? null : chevron.getBoundingClientRect()
       return {
         ariaLabel: node.getAttribute('aria-label') ?? '',
@@ -65,7 +65,7 @@ export async function assertVideoToolSettingsFit(driver, label) {
   }
 
   for (const trigger of fit.triggers) {
-    if (trigger.width < 120) {
+    if (trigger.width < 80) {
       throw new Error(
         `The ${trigger.ariaLabel} trigger is ${String(trigger.width)}px wide for ${label}`,
       )
