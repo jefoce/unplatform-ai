@@ -320,6 +320,8 @@ Rejected candidates:
 | `E2E_CAN_CHOOSE_FILES`      | `1` or `0` forces the file chooser capability under `E2E=1`, unset keeps the `$STORAGE_ROOT/e2e-choose.txt` stub behavior                 |
 | `E2E_MODEL_DOWNLOAD`        | Model download mock mode under `E2E=1`: `success` completes without network, `fail` rejects the download                              |
 | `E2E_MOCK_IMAGE_FIXTURE`    | Path to a real image the mock image provider serves under `E2E=1` instead of a solid color                                             |
+| `E2E_MOCK_KEYCHAIN`         | E2E keychain bridge scenario: `has-access`, `no-keys`, `needs-access`, `restore`, `denied` or `no-secure-store`                          |
+| `E2E_MOCK_OS`               | E2E keychain OS override: `macos`, `windows` or `linux`. Also drives the server's Linux no-store fallback under `E2E=1`                |
 | `E2E_SLOW_MEDIA_MS`         | Holds `/api/media` responses for the thumb-first paint e2e check                                                                       |
 | `E2E_MASK_SHOT`             | `1` writes the mask editor screenshots during the mask-mode e2e run                                                                    |
 | `E2E_PERF_BUSY_MS`          | Busy loop per sampler tick in every perf case, to prove the main-thread p95 check catches a regression, default unset                  |
@@ -356,6 +358,8 @@ Rejected candidates:
 | `APP_ORIGIN`                | Origin used by mock remote links                                                                                                       |
 
 Env values override stored keys and are read-only in Settings.
+
+The e2e keychain bridge mock also reads `E2E_MOCK_SECRETS` (a JSON object of initial keys) in `tests/e2e/lib/server.mjs`.
 
 ## 9. Tests
 

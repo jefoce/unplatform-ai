@@ -3,8 +3,15 @@
 import { type ChangeEvent, type ReactNode } from 'react'
 import { isEmpty } from 'lodash-es'
 
+import {
+  KEYCHAIN_CANCEL_LABEL,
+  KEYCHAIN_REMOVE_BODY,
+  KEYCHAIN_REMOVE_CONFIRM_LABEL,
+  keychainRemoveTitle,
+} from '@/core/keychain-copy'
 import { secretError, type SecretName } from '@/core/secret-names'
 import type { SecretKeyStatus } from '@/core/types'
+import { confirmAction } from '@/ui/confirm'
 import { Field } from '@/ui/form/Field'
 import { PasswordInput } from '@/ui/form/PasswordInput'
 
@@ -93,8 +100,30 @@ export function SecretField(props: SecretFieldProps) {
     hint: status.hint,
   })
 
+  const markRemoval = async () => {
+    const isConfirmed = await confirmAction({
+      title: keychainRemoveTitle(label),
+      message: KEYCHAIN_REMOVE_BODY,
+      confirmLabel: KEYCHAIN_REMOVE_CONFIRM_LABEL,
+      cancelLabel: KEYCHAIN_CANCEL_LABEL,
+      tone: 'danger',
+    })
+
+    if (!isConfirmed) {
+      return
+    }
+
+    props.onChange(name, { remove: true })
+  }
+
   const handleRemove = () => {
-    props.onChange(name, { remove: !isRemoved })
+    if (isRemoved) {
+      props.onChange(name, { remove: false })
+
+      return
+    }
+
+    void markRemoval()
   }
 
   const handleValueChange = (event: ChangeEvent<HTMLInputElement>) => {

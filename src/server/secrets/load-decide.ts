@@ -6,6 +6,7 @@ import { type AccessDecision, decideAccess } from './access'
 import { readStored } from './backend'
 import { fileBackend } from './file'
 import { isStale, readWithDecision, resolveOwnership, waitForAction } from './load-read'
+import { secretsOs } from './os'
 import { applyEnvOnly, applyStoredValues, notifySecrets, state } from './state'
 import type { SecretBackend } from './types'
 
@@ -70,7 +71,7 @@ export interface ProbeLoadParams extends BackendGenerationParams {
 
 export async function loadProbe(params: ProbeLoadParams): Promise<void> {
   const { backend, probe, generation } = params
-  const os = process.platform
+  const os = secretsOs()
 
   if (probe.state === 'no-secure-store' && os === 'linux' && backend.kind !== 'file') {
     state.backend = fileBackend()

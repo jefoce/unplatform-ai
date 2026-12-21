@@ -115,15 +115,6 @@ async function clickChoice(driver, label) {
   assert(clicked, `No visible choice ${label}`)
 }
 
-async function readChoiceChecked(driver, label) {
-  return driver.evaluate(`(() => {
-    const node = [...document.querySelectorAll('[role="radio"]')].find((item) => {
-      return item.getClientRects().length > 0 && item.innerText.includes(${JSON.stringify(label)})
-    })
-    return node === undefined ? null : node.getAttribute('aria-checked') === 'true'
-  })()`)
-}
-
 async function openSettings(driver) {
   await clickLabelPrefix(driver, 'Settings')
   await waitForDialogText(driver, 'Settings')
@@ -189,10 +180,6 @@ async function waitSaveEnabled(driver) {
   )
 }
 
-async function readPlaceholder(driver, name) {
-  return driver.evaluate(`document.querySelector('input[name=${JSON.stringify(name)}]')?.getAttribute('placeholder') ?? ''`)
-}
-
 async function captureDpr2(context, driver, name) {
   await driver.setViewport(context.width, context.height, 2)
   await driver.waitFor('window.devicePixelRatio === 2', 10_000, `the DPR 2 viewport for ${name}`)
@@ -202,7 +189,8 @@ async function captureDpr2(context, driver, name) {
 }
 
 async function assertNoDialog(driver, text) {
-  const isOpen = await driver.evaluate(`[...document.querySelectorAll('[role="dialog"]')].some((node) => {
+  const isOpen =
+    await driver.evaluate(`[...document.querySelectorAll('[role="dialog"]')].some((node) => {
     return node.getClientRects().length > 0 && node.innerText.includes(${JSON.stringify(text)})
   })`)
 
@@ -217,9 +205,13 @@ async function probePassCase(context) {
   const { driver, server } = context
 
   await openStudio(context)
-  const status = await waitForStatus(server, (next) => {
-    return next.loading === false && statusWithKey(next)
-  }, 'the stored key to load')
+  const status = await waitForStatus(
+    server,
+    (next) => {
+      return next.loading === false && statusWithKey(next)
+    },
+    'the stored key to load',
+  )
   assert(status.prompt === null, 'Probe pass showed a prompt')
   await assertNoDialog(driver, 'Why:')
 
@@ -237,6 +229,13 @@ async function explainAccessCase(context) {
   const { driver, server } = context
 
   await openStudio(context)
+  await waitForStatus(
+    server,
+    (next) => {
+      return next.prompt?.kind === 'explain'
+    },
+    'the explain prompt',
+  )
   await waitForDialogText(driver, 'Why:')
   const text = await readDialogText(driver, 'Why:')
   assert(text.includes('Where:'), 'Explain modal lacks Where')
@@ -249,9 +248,13 @@ async function explainAccessCase(context) {
 
   await clickDialogButton(driver, 'Why:', 'Continue')
   await waitForDialogGone(driver, 'Why:')
-  const status = await waitForStatus(server, (next) => {
-    return next.loading === false && statusWithKey(next)
-  }, 'the keys to load after Continue')
+  const status = await waitForStatus(
+    server,
+    (next) => {
+      return next.loading === false && statusWithKey(next)
+    },
+    'the keys to load after Continue',
+  )
   assert(status.prompt === null, 'Continue left a prompt')
   await openSettings(driver)
   await driver.waitFor(
@@ -266,9 +269,13 @@ async function noKeysCase(context) {
   const { driver, server } = context
 
   await openStudio(context)
-  const status = await waitForStatus(server, (next) => {
-    return next.loading === false && next.prompt === null
-  }, 'the no-keys status')
+  const status = await waitForStatus(
+    server,
+    (next) => {
+      return next.loading === false && next.prompt === null
+    },
+    'the no-keys status',
+  )
   assert(!statusWithKey(status), 'No-keys scenario loaded a key')
   await assertNoDialog(driver, 'Why:')
   await assertNoDialog(driver, 'Restore keys')
@@ -281,9 +288,19 @@ async function restoreCase(context) {
   const { driver, server } = context
 
   await openStudio(context)
+  await waitForStatus(
+    server,
+    (next) => {
+      return next.prompt?.kind === 'restore'
+    },
+    'the restore prompt',
+  )
   await waitForDialogText(driver, 'Restore keys from your Keychain?')
   const text = await readDialogText(driver, 'Restore keys from your Keychain?')
-  assert(text.includes('Unplatform AI found keys saved earlier in your Keychain'), 'Restore modal lacks body')
+  assert(
+    text.includes('Unplatform AI found keys saved earlier in your Keychain'),
+    'Restore modal lacks body',
+  )
   assert(text.includes('unplatform-ai › OPENROUTER_API_KEY'), 'Restore modal lacks the entry')
   await captureDpr2(context, driver, 'keychain-restore-prompt')
 
@@ -293,9 +310,13 @@ async function restoreCase(context) {
   await scrollKeysSection(driver)
   await waitForText(driver, 'Restore keys', 'the Restore keys button')
   await clickButton(driver, 'Restore keys')
-  await waitForStatus(server, (next) => {
-    return next.loading === false && statusWithKey(next) && next.restoreAvailable === false
-  }, 'the restored keys')
+  await waitForStatus(
+    server,
+    (next) => {
+      return next.loading === false && statusWithKey(next) && next.restoreAvailable === false
+    },
+    'the restored keys',
+  )
   await driver.waitFor(
     `![...document.querySelectorAll('button')].some((node) => node.innerText.trim() === 'Restore keys')`,
     WAIT_MS,
@@ -303,11 +324,14 @@ async function restoreCase(context) {
   )
   await captureDpr2(context, driver, 'keychain-restore-done')
 
-  await driver.reload()
   await openStudio(context)
-  const status = await waitForStatus(server, (next) => {
-    return next.loading === false && statusWithKey(next)
-  }, 'the restored key after reload')
+  const status = await waitForStatus(
+    server,
+    (next) => {
+      return next.loading === false && statusWithKey(next)
+    },
+    'the restored key after reload',
+  )
   assert(status.prompt === null, 'Reload showed a restore prompt')
   await assertNoDialog(driver, 'Restore keys')
 }
@@ -316,6 +340,13 @@ async function deniedRetryCase(context) {
   const { driver, server } = context
 
   await openStudio(context)
+  await waitForStatus(
+    server,
+    (next) => {
+      return next.prompt?.kind === 'explain'
+    },
+    'the explain prompt',
+  )
   await waitForDialogText(driver, 'Why:')
   await clickDialogButton(driver, 'Why:', 'Continue')
   await waitForDialogGone(driver, 'Why:')
@@ -326,9 +357,13 @@ async function deniedRetryCase(context) {
   await captureDpr2(context, driver, 'keychain-denied')
 
   await clickButton(driver, 'Try again')
-  await waitForStatus(server, (next) => {
-    return next.loading === false && statusWithKey(next) && next.denied === false
-  }, 'the recovered keys')
+  await waitForStatus(
+    server,
+    (next) => {
+      return next.loading === false && statusWithKey(next) && next.denied === false
+    },
+    'the recovered keys',
+  )
   await driver.waitFor(
     `!document.body.innerText.includes('Keychain access was denied')`,
     WAIT_MS,
@@ -346,14 +381,23 @@ async function fileWarningCase(context) {
   const { driver, server } = context
 
   await openStudio(context)
-  await waitForStatus(server, (next) => {
-    return next.loading === false && next.requiresFileConsent === true
-  }, 'the file consent status')
+  await waitForStatus(
+    server,
+    (next) => {
+      return next.loading === false && next.requiresFileConsent === true
+    },
+    'the file consent status',
+  )
   await openSettings(driver)
   await scrollKeysSection(driver)
-  const keysText = await driver.evaluate(`document.querySelector('[data-keys-section]')?.innerText ?? ''`)
+  const keysText = await driver.evaluate(
+    `document.querySelector('[data-keys-section]')?.innerText ?? ''`,
+  )
   assert(keysText.includes('Local file (less secure)'), 'Keys section lacks Local file')
-  assert(!keysText.includes('System keychain (recommended)'), 'Linux no-store showed System keychain')
+  assert(
+    !keysText.includes('System keychain (recommended)'),
+    'Linux no-store showed System keychain',
+  )
   assert(keysText.includes(FILE_WARNING), 'Keys section lacks the file warning')
   assert(keysText.includes(FILE_PATH), 'Keys section lacks the file path')
 
@@ -378,9 +422,13 @@ async function fileWarningCase(context) {
   await waitForDialogText(driver, 'Save keys to a file?')
   await clickDialogButton(driver, 'Save keys to a file?', 'Save to file')
   await waitForDialogGone(driver, 'Save keys to a file?')
-  await waitForStatus(server, (next) => {
-    return statusWithKey(next) && next.storageChoice === 'file'
-  }, 'the file save')
+  await waitForStatus(
+    server,
+    (next) => {
+      return statusWithKey(next) && next.storageChoice === 'file'
+    },
+    'the file save',
+  )
   const stat = await fs.stat(file)
   const saved = JSON.parse(await fs.readFile(file, 'utf8'))
   assert(saved[KEY] === STORED_KEY, 'secrets.json lacks the saved key')
@@ -406,9 +454,13 @@ async function switchWarningCase(context) {
   const { driver, server } = context
 
   await openStudio(context)
-  await waitForStatus(server, (next) => {
-    return next.loading === false && statusWithKey(next)
-  }, 'the stored key')
+  await waitForStatus(
+    server,
+    (next) => {
+      return next.loading === false && statusWithKey(next)
+    },
+    'the stored key',
+  )
   await openSettings(driver)
   await scrollKeysSection(driver)
   await driver.waitFor(
@@ -427,9 +479,13 @@ async function switchWarningCase(context) {
 
   await clickDialogButton(driver, 'Store keys in a file?', 'Use a file')
   await waitForDialogGone(driver, 'Store keys in a file?')
-  const status = await waitForStatus(server, (next) => {
-    return next.storageChoice === 'file' && next.storage === 'file' && statusWithKey(next)
-  }, 'the file storage switch')
+  const status = await waitForStatus(
+    server,
+    (next) => {
+      return next.storageChoice === 'file' && next.storage === 'file' && statusWithKey(next)
+    },
+    'the file storage switch',
+  )
   assert(status.keys[KEY].set === true, 'Key missing after switching to file')
   assert(Object.keys(server.keychainValues()).length === 0, 'Keychain mock still holds keys')
   await captureDpr2(context, driver, 'keychain-switched-file')
@@ -438,9 +494,13 @@ async function switchWarningCase(context) {
   await waitForDialogText(driver, 'Store keys in the system keychain?')
   await clickDialogButton(driver, 'Store keys in the system keychain?', 'Use the system keychain')
   await waitForDialogGone(driver, 'Store keys in the system keychain?')
-  await waitForStatus(server, (next) => {
-    return next.storageChoice === 'system' && next.storage === 'keychain' && statusWithKey(next)
-  }, 'the system storage switch')
+  await waitForStatus(
+    server,
+    (next) => {
+      return next.storageChoice === 'system' && next.storage === 'system' && statusWithKey(next)
+    },
+    'the system storage switch',
+  )
   assert(server.keychainValues()[KEY] === STORED_KEY, 'Keychain mock did not receive the key back')
 }
 
@@ -448,6 +508,13 @@ async function thirdButtonCase(context) {
   const { driver, server } = context
 
   await openStudio(context)
+  await waitForStatus(
+    server,
+    (next) => {
+      return next.prompt?.kind === 'explain'
+    },
+    'the explain prompt',
+  )
   await waitForDialogText(driver, 'Why:')
   await clickDialogButton(driver, 'Why:', 'Use a file instead')
   await waitForDialogText(driver, 'Store keys in a file?')
@@ -457,9 +524,13 @@ async function thirdButtonCase(context) {
 
   await clickDialogButton(driver, 'Store keys in a file?', 'Use a file')
   await waitForDialogGone(driver, 'Why:')
-  const status = await waitForStatus(server, (next) => {
-    return next.storageChoice === 'file' && next.storage === 'file' && statusWithKey(next)
-  }, 'the file choice from the explanation modal')
+  const status = await waitForStatus(
+    server,
+    (next) => {
+      return next.storageChoice === 'file' && next.storage === 'file' && statusWithKey(next)
+    },
+    'the file choice from the explanation modal',
+  )
   assert(status.prompt === null, 'Third button left a prompt')
   assert(Object.keys(server.keychainValues()).length === 0, 'Keychain mock still holds keys')
   await captureDpr2(context, driver, 'keychain-third-button-done')

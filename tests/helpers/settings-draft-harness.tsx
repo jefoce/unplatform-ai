@@ -4,6 +4,7 @@ import { SWRConfig } from 'swr'
 import { beforeEach, vi } from 'vitest'
 
 import type { EngineDeviceSetting } from '@/core/settings/engine-device'
+import type { SecretStatus } from '@/core/types'
 import { useSettingsDraft } from '@/features/settings/use-settings-draft'
 import { useGlassStore } from '@/lib/glass-store'
 import { useUpdateStore } from '@/lib/update-store'
@@ -13,6 +14,8 @@ const mocks = vi.hoisted(() => {
     fetchEngineDevice: vi.fn(),
     saveEngineDevice: vi.fn(),
     saveSecrets: vi.fn(),
+    switchSecretStorage: vi.fn(),
+    resolveSecretAccess: vi.fn(),
     setAutoCheck: vi.fn(),
     confirmAction: vi.fn(),
     toastSuccess: vi.fn(),
@@ -53,6 +56,8 @@ vi.mock('@/lib/api/settings', () => {
     fetchEngineDevice: mocks.fetchEngineDevice,
     saveEngineDevice: mocks.saveEngineDevice,
     saveSecrets: mocks.saveSecrets,
+    switchSecretStorage: mocks.switchSecretStorage,
+    resolveSecretAccess: mocks.resolveSecretAccess,
   }
 })
 
@@ -142,11 +147,18 @@ function setSavedAutoCheck(isOn: boolean): void {
 /**
  * Renders the settings draft hook with a fresh SWR cache and mocked saves.
  */
-export function renderDraft(closeSettings = vi.fn()) {
+interface RenderDraftOptions {
+  closeSettings?: () => void
+  status?: SecretStatus
+}
+
+export function renderDraft(options: RenderDraftOptions = {}) {
+  const closeSettings = options.closeSettings ?? vi.fn()
+
   const hook = renderHook(
     () => {
       return useSettingsDraft({
-        status: undefined,
+        status: options.status,
         mock: true,
         isOpen: true,
         closeSettings,
@@ -165,6 +177,8 @@ beforeEach(() => {
   mocks.fetchEngineDevice.mockReset()
   mocks.saveEngineDevice.mockReset()
   mocks.saveSecrets.mockReset()
+  mocks.switchSecretStorage.mockReset()
+  mocks.resolveSecretAccess.mockReset()
   mocks.setAutoCheck.mockReset()
   mocks.confirmAction.mockReset()
   mocks.toastSuccess.mockReset()
@@ -179,6 +193,8 @@ beforeEach(() => {
   })
 
   mocks.saveSecrets.mockResolvedValue(undefined)
+  mocks.switchSecretStorage.mockResolvedValue(undefined)
+  mocks.resolveSecretAccess.mockResolvedValue(undefined)
   mocks.setAutoCheck.mockResolvedValue(undefined)
   mocks.confirmAction.mockResolvedValue(false)
 

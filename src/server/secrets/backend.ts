@@ -12,6 +12,7 @@ import { bridgeBackend, KeychainUnavailableError } from './bridge'
 import { demoBackend } from './demo'
 import { fileBackend } from './file'
 import { keychainBackend } from './keychain'
+import { secretsOs } from './os'
 import type { BackendMode } from './state'
 import type { SecretBackend } from './types'
 
@@ -27,7 +28,7 @@ function wantsFileBackend(): boolean {
     return true
   }
 
-  if (process.platform === 'linux') {
+  if (secretsOs() === 'linux') {
     return true
   }
 
@@ -107,7 +108,7 @@ export async function selectSecretsBackend(): Promise<BackendSelection> {
     }
   }
 
-  if (process.platform === 'linux') {
+  if (secretsOs() === 'linux') {
     return {
       ...base,
       backend: fileBackend(),
@@ -138,7 +139,7 @@ export async function readStored(backend: SecretBackend): Promise<LoadedBackend>
       throw error
     }
 
-    if (process.platform !== 'linux') {
+    if (secretsOs() !== 'linux') {
       throw error
     }
 

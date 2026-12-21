@@ -56,6 +56,3 @@ export const SecretAccessBodySchema = z.object({
 export const SecretStorageBodySchema = z.object({
   storage: SecretStorageSchema,
 })
-
-export const FILE_STORAGE_WARNING =
-  'Keys in a file are not encrypted. Any app or script running as you can read them.'

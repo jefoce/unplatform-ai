@@ -1,5 +1,7 @@
 import 'server-only'
 
+import { isEmpty, isNil } from 'lodash-es'
+
 import { isNonEmptyString } from '@/core/guards'
 import { SECRET_NAMES, type SecretName } from '@/core/secret-names'
 import type { SecretAccessAction } from '@/core/secrets/keychain-access'
@@ -29,8 +31,32 @@ function hasStoredValues(stored: Partial<Record<SecretName, string>>): boolean {
   })
 }
 
+function e2eScenario(): string | null {
+  if (process.env.E2E !== '1') {
+    return null
+  }
+
+  const scenario = process.env.E2E_MOCK_KEYCHAIN?.trim() ?? ''
+
+  if (isEmpty(scenario)) {
+    return null
+  }
+
+  return scenario
+}
+
 export function resolveOwnership(): boolean {
   if (readSecretsOwned()) {
+    return true
+  }
+
+  const scenario = e2eScenario()
+
+  if (scenario === 'restore') {
+    return false
+  }
+
+  if (!isNil(scenario)) {
     return true
   }
 

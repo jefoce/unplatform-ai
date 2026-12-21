@@ -157,6 +157,7 @@ function getDraftFlags(params: DraftFlagsParams): DraftFlags {
 
   const canSave =
     isEmpty(status?.loadError) &&
+    status?.denied !== true &&
     isDirty &&
     isAllValid &&
     isStorageValid &&
@@ -214,6 +215,7 @@ export function useSettingsDraft(params: UseSettingsDraftParams): SettingsDraft 
       isSecretDirty,
       endpoints,
       commitExtras,
+      status,
     })
 
     if (!didSave) {

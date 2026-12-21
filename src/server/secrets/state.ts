@@ -1,9 +1,9 @@
 import 'server-only'
 
 import { isNonEmptyString } from '@/core/guards'
+import { FILE_STORAGE_WARNING } from '@/core/keychain-copy'
 import { SECRET_NAMES, type SecretName } from '@/core/secret-names'
 import {
-  FILE_STORAGE_WARNING,
   type SecretAccessAction,
   type SecretProbeState,
   type SecretPrompt,
@@ -12,6 +12,7 @@ import {
 import type { SecretKeyStatus, SecretSource, SecretStatus } from '@/core/types'
 
 import { globalState } from '../global-state'
+import { secretsOs } from './os'
 import type { SecretBackend } from './types'
 
 export interface Entry {
@@ -174,7 +175,7 @@ export function buildSecretStatus(): SecretStatus {
     requiresFileConsent: state.requiresFileConsent,
     storage: state.storage,
     storageChoice: state.storageChoice,
-    os: process.platform,
+    os: secretsOs(),
     fileWarning,
   }
 }

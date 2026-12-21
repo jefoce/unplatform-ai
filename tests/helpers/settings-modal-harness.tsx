@@ -54,6 +54,8 @@ vi.mock('@/lib/api/settings', () => {
     fetchEngineDevice: mocks.fetchEngineDevice,
     saveEngineDevice: mocks.saveEngineDevice,
     saveSecrets: mocks.saveSecrets,
+    resolveSecretAccess: vi.fn(async () => {}),
+    switchSecretStorage: vi.fn(async () => {}),
   }
 })
 

@@ -4,6 +4,7 @@ import { mutate } from 'swr'
 
 import type { ProviderKindId, StorageProviderId } from '@/core/providers/types'
 import type { SecretName } from '@/core/secret-names'
+import type { SecretAccessAction, SecretStorageChoice } from '@/core/secrets/keychain-access'
 import type { EngineDeviceSetting } from '@/core/settings/engine-device'
 import type { SecretStatus, TestResult } from '@/core/types'
 import { ENGINE_DEVICE_KEY, SECRETS_KEY } from '@/lib/api/swr-keys'
@@ -34,6 +35,31 @@ export async function saveSecrets(
   const next = await apiRequest<SecretStatus>(SECRETS_KEY, {
     method: 'PUT',
     body: JSON.stringify({ values }),
+  })
+
+  await mutate(SECRETS_KEY, next, { revalidate: false })
+
+  return next
+}
+
+/**
+ * Resolves the startup access or restore prompt.
+ */
+export async function resolveSecretAccess(action: SecretAccessAction): Promise<SecretStatus> {
+  const next = await apiPost<SecretStatus>(`${SECRETS_KEY}/access`, { action })
+
+  await mutate(SECRETS_KEY, next, { revalidate: false })
+
+  return next
+}
+
+/**
+ * Moves saved keys to the chosen storage and returns fresh status.
+ */
+export async function switchSecretStorage(storage: SecretStorageChoice): Promise<SecretStatus> {
+  const next = await apiRequest<SecretStatus>(`${SECRETS_KEY}/storage`, {
+    method: 'PUT',
+    body: JSON.stringify({ storage }),
   })
 
   await mutate(SECRETS_KEY, next, { revalidate: false })

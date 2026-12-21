@@ -13,6 +13,8 @@ import { WindowDropOverlay } from '@/features/media-input/WindowDropOverlay'
 import { MediaPicker } from '@/features/media-picker/picker/MediaPicker'
 import { MediaPreviewModal } from '@/features/preview/MediaPreviewModal'
 import type { PreviewItem } from '@/features/preview/preview-store'
+import { KeychainAccessModal } from '@/features/settings/KeychainAccessModal'
+import { RestoreKeysModal } from '@/features/settings/RestoreKeysModal'
 import { SettingsModal } from '@/features/settings/SettingsModal'
 import { EndpointsStatusProvider } from '@/features/shared/EndpointsStatusProvider'
 import { ServerReconnect } from '@/features/shared/ServerReconnect'
@@ -99,6 +101,8 @@ export function Studio() {
           <MediaPreviewModal toolbar={renderPreviewToolbar} />
           <MaskEditMode />
           <SettingsModal appSection={<AppSection />} />
+          <KeychainAccessModal />
+          <RestoreKeysModal />
           <UpdateToast />
           <WebsiteIntroToast />
           <ServerReconnect />
