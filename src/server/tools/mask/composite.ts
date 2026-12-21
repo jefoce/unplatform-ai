@@ -8,6 +8,8 @@ import { fullFrameFor, type MaskFrame } from '@/core/mask/frame'
 import { maskBounds } from '@/core/tools/mask/masks'
 
 import sharp, { sharpQueue } from '../../media/sharp'
+import { alignModelToSource } from './align'
+import type { ModelAlignment } from './align-config'
 import { ensureAligned } from './align-guard'
 import { maskBorderBandPx, maskBorderRegionShortSide, mixMaskBorder } from './border-mix'
 import { fitModelColour } from './colour-fit'
@@ -73,6 +75,7 @@ interface BlendStageParams {
   height: number
   bandPx: number
   isGuide: boolean
+  alignment?: ModelAlignment
 }
 
 interface CompositeStageParams {
@@ -124,20 +127,29 @@ function simpleMaskReport(isGuide: boolean): MaskCompositeReport {
   }
 }
 
-function naturalMaskReport(isGuide: boolean): MaskCompositeReport {
+function naturalMaskReport(isGuide: boolean, alignment?: ModelAlignment): MaskCompositeReport {
   const color = isGuide ? 'matched' : 'none'
 
-  return {
+  const report: MaskCompositeReport = {
     blending: 'natural',
     edge: 'feather',
     blend: 'border',
     color,
     seam: 'skipped',
   }
+
+  if (isNil(alignment)) {
+    return report
+  }
+
+  return {
+    ...report,
+    align: { shiftX: alignment.shiftX, shiftY: alignment.shiftY, scale: alignment.scale },
+  }
 }
 
 async function blendAndEncode(params: BlendStageParams): Promise<Buffer> {
-  const { options, source, model, alpha, width, height, bandPx, isGuide } = params
+  const { options, source, model, alpha, width, height, bandPx, isGuide, alignment } = params
   const blending = maskBlendingOf(options.blending)
   const base = blendPyramid({ source, model, alpha })
 
@@ -149,7 +161,7 @@ async function blendAndEncode(params: BlendStageParams): Promise<Buffer> {
 
   const mixed = mixMaskBorder({ source, base, alpha, width, height, bandPx })
 
-  options.onMaskReport?.(naturalMaskReport(isGuide))
+  options.onMaskReport?.(naturalMaskReport(isGuide, alignment))
 
   return encode(mixed, { width, height })
 }
@@ -196,16 +208,48 @@ function deriveFrame(params: DeriveFrameParams): MaskFrame | null {
   return fullFrameFor({ source: { width, height }, aspect: aspect ?? '' })
 }
 
-async function compositeGuide(params: CompositeStageParams): Promise<Buffer> {
-  const { options, source, model, area, isFullFrame, width, height } = params
+interface NaturalModelParams {
+  options: CompositeMaskResultParams
+  source: RgbaPixels
+  model: RgbaPixels
+  area: Uint8Array
+  width: number
+  height: number
+}
 
-  fitModelColour({ source, model, area, isFullFrame })
+interface NaturalModel {
+  model: RgbaPixels
+  alignment: ModelAlignment | undefined
+}
 
-  if (options.guard === true) {
-    ensureAligned({ source, model, area, width, height })
+/**
+ * Natural mode aligns the raw model to the source outside the mask before
+ * colour matching, guarding and blending. Simple keeps the v0.6.0 pixels.
+ */
+function alignNaturalModel(params: NaturalModelParams): NaturalModel {
+  const { options, source, model, area, width, height } = params
+
+  if (maskBlendingOf(options.blending) !== 'natural') {
+    return { model, alignment: undefined }
   }
 
-  const debug = buildFinalMaskDebug({ source, model, area, isFullFrame })
+  const aligned = alignModelToSource({ source, model, area, width, height })
+
+  return { model: aligned.pixels, alignment: aligned.alignment }
+}
+
+async function compositeGuide(params: CompositeStageParams): Promise<Buffer> {
+  const { options, source, model, area, isFullFrame, width, height } = params
+  const natural = alignNaturalModel({ options, source, model, area, width, height })
+  const alignedModel = natural.model
+
+  fitModelColour({ source, model: alignedModel, area, isFullFrame })
+
+  if (options.guard === true) {
+    ensureAligned({ source, model: alignedModel, area, width, height })
+  }
+
+  const debug = buildFinalMaskDebug({ source, model: alignedModel, area, isFullFrame })
 
   options.onMaskDebug?.(debug)
 
@@ -218,22 +262,25 @@ async function compositeGuide(params: CompositeStageParams): Promise<Buffer> {
   return blendAndEncode({
     options,
     source,
-    model,
+    model: alignedModel,
     alpha: debug.alpha,
     width,
     height,
     bandPx,
     isGuide: true,
+    alignment: natural.alignment,
   })
 }
 
 async function compositePlane(params: CompositeStageParams): Promise<Buffer> {
   const { options, source, model, area, isFullFrame, width, height, featherPx, masks } = params
+  const natural = alignNaturalModel({ options, source, model, area, width, height })
+  const alignedModel = natural.model
 
   // A native or api full frame maps the whole model output back, so the same
   // mapping guard applies when the run asks for it.
   if (options.guard === true && isFullFrame) {
-    ensureAligned({ source, model, area, width, height })
+    ensureAligned({ source, model: alignedModel, area, width, height })
   }
 
   const edgeFeatherPx = Math.max(featherPx, finalFeatherPx(width, height))
@@ -256,12 +303,13 @@ async function compositePlane(params: CompositeStageParams): Promise<Buffer> {
   return blendAndEncode({
     options,
     source,
-    model,
+    model: alignedModel,
     alpha,
     width,
     height,
     bandPx,
     isGuide: false,
+    alignment: natural.alignment,
   })
 }
 

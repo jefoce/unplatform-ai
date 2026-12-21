@@ -24,6 +24,15 @@ const MaskCompositeGrainSchema = z.object({
 })
 
 /**
+ * Estimated model alignment applied before a natural composite.
+ */
+const MaskCompositeAlignSchema = z.object({
+  shiftX: z.number(),
+  shiftY: z.number(),
+  scale: z.number().positive(),
+})
+
+/**
  * Edge decision, blend, seam repair and grain match of the last mask
  * composite, stored for the result details. Absent fields on older records.
  */
@@ -36,10 +45,13 @@ export const MaskCompositeReportSchema = z.object({
   color: z.enum(MASK_COLOR_STATES).optional(),
   seam: z.enum(MASK_SEAM_STATES).optional(),
   seamReason: z.string().optional(),
+  align: MaskCompositeAlignSchema.optional(),
   grain: MaskCompositeGrainSchema.optional(),
 })
 
 export type MaskCompositeReport = z.infer<typeof MaskCompositeReportSchema>
+
+type MaskCompositeAlign = z.infer<typeof MaskCompositeAlignSchema>
 
 function seamStateOf(report: MaskCompositeReport): string {
   // Legacy records stored matched before the seam check existed.
@@ -116,15 +128,33 @@ function colorToken(report: MaskCompositeReport): string {
   return 'matched'
 }
 
+function fixedText(value: number, digits: number): string {
+  const threshold = 0.5 * 10 ** -digits
+  const normalized = Math.abs(value) < threshold ? 0 : value
+
+  return normalized.toFixed(digits)
+}
+
+function alignToken(align: MaskCompositeAlign): string {
+  return `Align: ${fixedText(align.shiftX, 2)}px, ${fixedText(align.shiftY, 2)}px, scale ${fixedText(align.scale, 3)}`
+}
+
 /**
- * Detail tokens for the composite report: Edge, Blend, Color and Seam.
+ * Detail tokens for the composite report: Edge, Blend, Align, Color and Seam.
  */
 export function maskCompositeDetailTokens(report: MaskCompositeReport): string[] {
   const isSimple = report.blending === 'simple'
   const edge = edgeToken({ report, isSimple })
   const blend = blendToken({ report, isSimple })
+  const tokens = [edge, `Blend: ${blend}`]
 
-  return [edge, `Blend: ${blend}`, `Color: ${colorToken(report)}`, seamToken(report)]
+  if (!isNil(report.align)) {
+    tokens.push(alignToken(report.align))
+  }
+
+  tokens.push(`Color: ${colorToken(report)}`, seamToken(report))
+
+  return tokens
 }
 
 export function maskCompositeDetailLine(report: MaskCompositeReport): string {
