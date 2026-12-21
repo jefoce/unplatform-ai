@@ -957,6 +957,258 @@ async function cancelWindowCase(context) {
   }
 }
 
+function jobRowSelector(runId) {
+  return `[data-job-row="image:${runId}"]`
+}
+
+async function waitForJobsCount(driver, count) {
+  await driver.waitFor(
+    `(() => {
+      const trigger = window.__e2e.all('[data-jobs-trigger]').find((node) => node.getClientRects().length > 0)
+      if (trigger === undefined || trigger === null) return false
+      const label = trigger.getAttribute('aria-label') ?? ''
+      return Number(label.split(' ')[0]) === ${String(count)}
+    })()`,
+    WAIT_MS,
+    `the jobs badge reading ${String(count)}`,
+  )
+}
+
+async function openJobsPopover(driver) {
+  const clicked = await driver.evaluate(`(() => {
+    const trigger = window.__e2e.all('[data-jobs-trigger]').find((node) => node.getClientRects().length > 0)
+    if (trigger === undefined || trigger === null) return false
+    trigger.click()
+    return true
+  })()`)
+
+  if (!clicked) {
+    throw new Error('No visible jobs trigger')
+  }
+
+  await driver.waitFor(`window.__e2e.exists('[data-jobs-popover]')`, WAIT_MS, 'the jobs popover')
+}
+
+async function closeJobsPopover(driver) {
+  const isOpen = await driver.evaluate(`window.__e2e.exists('[data-jobs-popover]')`)
+
+  if (!isOpen) {
+    return
+  }
+
+  await driver.pressKey('Escape')
+  await driver.waitFor(
+    `!window.__e2e.exists('[data-jobs-popover]')`,
+    WAIT_MS,
+    'the closed jobs popover',
+  )
+}
+
+async function readJobRow(driver, runId) {
+  return driver.evaluate(`(() => {
+    const row = document.querySelector(${JSON.stringify(jobRowSelector(runId))})
+    if (row === null || row === undefined) return null
+    const img = row.querySelector('img')
+    const title = row.querySelector('.text-xs.truncate')
+    const status = row.querySelector('.text-xxs.truncate')
+    return {
+      title: title?.innerText.trim() ?? '',
+      status: status?.innerText.trim() ?? '',
+      thumbSrc: img?.getAttribute('src') ?? '',
+      hasProgress: row.querySelector('span.tabular-nums') !== null,
+      hasCancel: row.querySelector('button[aria-label^="Cancel "]') !== null,
+      hasRetry: row.querySelector('button[aria-label^="Run again "]') !== null,
+    }
+  })()`)
+}
+
+async function waitForJobRow(driver, runId) {
+  await driver.waitFor(
+    `window.__e2e.exists(${JSON.stringify(jobRowSelector(runId))})`,
+    WAIT_MS,
+    `the job row ${runId}`,
+  )
+}
+
+function assertMaskJobRow(row, params) {
+  const { run, title, sourceId } = params
+
+  if (row === null) {
+    throw new Error(`The mask job ${run.id} has no row`)
+  }
+
+  if (row.title !== title) {
+    throw new Error(`The mask job title is ${JSON.stringify(row.title)}`)
+  }
+
+  const expectedThumb = `/api/thumbs/edits/${sourceId}/${run.attachedTo.versionId}`
+
+  if (!row.thumbSrc.includes(expectedThumb)) {
+    throw new Error(`The mask job thumb is ${JSON.stringify(row.thumbSrc)}`)
+  }
+
+  if (!row.hasProgress) {
+    throw new Error('The running mask job has no progress mark')
+  }
+}
+
+async function jobsMaskRunCase(context) {
+  const { driver, server } = context
+  const record = await seedImageWithVersion(server, 'e2e mask jobs source')
+  const knownRuns = new Set()
+  const title = 'Mask edit · SDXL Image (local)'
+
+  try {
+    await openMaskOnGeneration(context, '[slow] mask jobs')
+    await paintMaskStroke(driver)
+    await applyMaskEditor(driver)
+    await fillMaskAreaText(driver, 'make it natural')
+    await clickGenerate(driver)
+
+    const firstRun = await waitForMaskRun(server, record.id, knownRuns)
+    knownRuns.add(firstRun.id)
+    await waitForSourceStatus(driver, record.id, 'Generating')
+    await waitForJobsCount(driver, 1)
+    await openJobsPopover(driver)
+    await waitForJobRow(driver, firstRun.id)
+
+    const firstRow = await readJobRow(driver, firstRun.id)
+
+    assertMaskJobRow(firstRow, { run: firstRun, title, sourceId: record.id })
+
+    if (!firstRow.status.startsWith('Processing')) {
+      throw new Error(`The mask job status is ${JSON.stringify(firstRow.status)}`)
+    }
+
+    if (!firstRow.hasCancel) {
+      throw new Error('The mask job row has no cancel during grace')
+    }
+
+    const cancelled = await driver.evaluate(`(() => {
+      const row = document.querySelector(${JSON.stringify(jobRowSelector(firstRun.id))})
+      const button = row?.querySelector('button[aria-label^="Cancel "]')
+      if (button === null || button === undefined) return false
+      button.click()
+      return true
+    })()`)
+
+    if (!cancelled) {
+      throw new Error('The mask job row cancel was not clickable')
+    }
+
+    await driver.waitFor(
+      `!window.__e2e.exists(${JSON.stringify(jobRowSelector(firstRun.id))})`,
+      WAIT_MS,
+      'the cancelled mask job row',
+    )
+    await waitForJobsCount(driver, 0)
+    await closeJobsPopover(driver)
+
+    await clickGenerate(driver)
+    const secondRun = await waitForMaskRun(server, record.id, knownRuns)
+    knownRuns.add(secondRun.id)
+    await waitForSourceStatus(driver, record.id, 'Generating')
+    await waitForJobsCount(driver, 1)
+    await openJobsPopover(driver)
+    await waitForJobRow(driver, secondRun.id)
+
+    const secondRow = await readJobRow(driver, secondRun.id)
+
+    assertMaskJobRow(secondRow, { run: secondRun, title, sourceId: record.id })
+
+    await captureDpr2({
+      driver,
+      width: context.width,
+      height: context.height,
+      name: `mask-run-jobs-${String(context.width)}`,
+    })
+
+    const opened = await driver.evaluate(`(() => {
+      const row = document.querySelector(${JSON.stringify(jobRowSelector(secondRun.id))})
+      const button = row?.querySelector('[data-job-open]')
+      if (button === null || button === undefined) return false
+      button.click()
+      return true
+    })()`)
+
+    if (!opened) {
+      throw new Error('The mask job row did not open')
+    }
+
+    await driver.waitFor(
+      `document.querySelector('[data-edit-strip]') !== null`,
+      WAIT_MS,
+      'the source viewer',
+    )
+    await driver.waitFor(
+      `document.querySelector(${JSON.stringify(`[data-edit-version="${secondRun.attachedTo.versionId}"][data-edit-current="true"]`)}) !== null`,
+      WAIT_MS,
+      'the source version selected in the viewer',
+    )
+
+    await driver.pressKey('Escape')
+    await driver.waitFor(`!window.__e2e.exists('[data-edit-strip]')`, WAIT_MS, 'the closed viewer')
+    await waitForJobsCount(driver, 0)
+
+    if (await driver.evaluate(`window.__e2e.exists('[data-jobs-popover]')`)) {
+      await closeJobsPopover(driver)
+    }
+
+    await driver.waitFor(
+      `!window.__e2e.exists(${JSON.stringify(jobRowSelector(secondRun.id))})`,
+      WAIT_MS,
+      'the finished mask job row',
+    )
+
+    await replacePrompt(driver, 'Area 1 (subject): [fail] mask jobs')
+    await driver.waitForIdle()
+    await clickGenerate(driver)
+
+    const failedRun = await waitForMaskRun(server, record.id, knownRuns)
+    knownRuns.add(failedRun.id)
+    await waitForSourceStatus(driver, record.id, 'Failed')
+    await waitForJobsCount(driver, 1)
+    await openJobsPopover(driver)
+    await waitForJobRow(driver, failedRun.id)
+
+    const failedRow = await readJobRow(driver, failedRun.id)
+
+    if (failedRow === null || failedRow.title !== title) {
+      throw new Error(`The failed mask job row is ${JSON.stringify(failedRow)}`)
+    }
+
+    if (!failedRow.status.startsWith('Failed')) {
+      throw new Error(`The failed mask job status is ${JSON.stringify(failedRow.status)}`)
+    }
+
+    if (!failedRow.hasRetry) {
+      throw new Error('The failed mask job row has no retry')
+    }
+
+    const retried = await driver.evaluate(`(() => {
+      const row = document.querySelector(${JSON.stringify(jobRowSelector(failedRun.id))})
+      const button = row?.querySelector('button[aria-label^="Run again "]')
+      if (button === null || button === undefined) return false
+      button.click()
+      return true
+    })()`)
+
+    if (!retried) {
+      throw new Error('The failed mask job retry was not clickable')
+    }
+
+    const retryRun = await waitForMaskRun(server, record.id, knownRuns)
+    knownRuns.add(retryRun.id)
+    await waitForJobRow(driver, retryRun.id)
+
+    const retryRow = await readJobRow(driver, retryRun.id)
+
+    assertMaskJobRow(retryRow, { run: retryRun, title, sourceId: record.id })
+  } finally {
+    await deleteRecord(server, record.id).catch(() => null)
+  }
+}
+
 export const widths = [1440, 2560]
 
 export const globs = [
@@ -964,6 +1216,7 @@ export const globs = [
   'src/lib/feed/output-items.ts',
   'src/features/history/list/*',
   'src/features/history/status/*',
+  'src/features/studio/JobWatcher.tsx',
   'src/features/workspace/image-feed-items.ts',
   'src/features/image-generator/mask-runs.ts',
   'src/features/image-generator/retry-mask-run.ts',
@@ -1002,6 +1255,15 @@ export const maskRunCardCases = [
     name: 'mask/run-card-cancel-window',
     run: cancelWindowCase,
     // The grace window must outlast the first cancel click and the row checks.
+    serverEnv: {
+      OPENROUTER_MOCK: '1',
+      E2E_SUBMIT_GRACE_MS: '8000',
+      E2E_MOCK_IMAGE_FIXTURE: TEXTURED_FIXTURE,
+    },
+  },
+  {
+    name: 'mask/run-card-jobs',
+    run: jobsMaskRunCase,
     serverEnv: {
       OPENROUTER_MOCK: '1',
       E2E_SUBMIT_GRACE_MS: '8000',

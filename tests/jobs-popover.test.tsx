@@ -160,7 +160,9 @@ describe('JobsPopover', () => {
     expect(onOpen.mock.calls[0]?.[0]?.target).toEqual({
       kind: 'history',
       itemId: 'v1',
+      recordId: 'v1',
       recordKind: 'video',
+      versionId: null,
     })
   })
 })
