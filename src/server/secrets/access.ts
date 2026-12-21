@@ -117,8 +117,10 @@ function decideBrokenProbe(params: BrokenProbeParams): AccessDecision | null {
 
 function decideWithNames(params: AccessWithNamesParams): AccessDecision {
   const { probe, base, names, accessParams } = params
+  // Attribute-only probes can report keys that need access without their names.
+  const hasKeys = probe.state === 'needs-access' || !isEmpty(names)
 
-  if (!accessParams.isOwned && !isEmpty(names)) {
+  if (!accessParams.isOwned && hasKeys) {
     if (accessParams.isDismissedRestore) {
       return { ...base, action: 'unavailable', restoreAvailable: true }
     }

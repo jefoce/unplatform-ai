@@ -9,7 +9,14 @@ import type { SecretAccessAction } from '@/core/secrets/keychain-access'
 import { hasExistingDataDir, readSecretsOwned, writeSecretsOwned } from '../settings/store'
 import { DENIED_LOAD_ERROR } from './access'
 import { KeychainUnavailableError } from './bridge'
-import { applyEnvOnly, applyStoredValues, notifySecrets, settleDecisionGate, state } from './state'
+import {
+  applyEnvOnly,
+  applyStoredValues,
+  logSecretOp,
+  notifySecrets,
+  settleDecisionGate,
+  state,
+} from './state'
 import type { SecretBackend } from './types'
 
 export function isStale(generation: number): boolean {
@@ -79,6 +86,7 @@ export async function readWithDecision(params: ReadDecisionParams): Promise<void
   const { backend, generation, isRestore } = params
 
   try {
+    logSecretOp('read')
     const stored = await backend.getAll()
 
     if (isStale(generation)) {

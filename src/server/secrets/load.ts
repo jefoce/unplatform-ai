@@ -11,7 +11,14 @@ import { selectSecretsBackend } from './backend'
 import { loadLegacy, loadProbe, loadSkipped } from './load-decide'
 import { failLoad, isStale, readWithDecision } from './load-read'
 import { secretsOs } from './os'
-import { clearDecisionGate, notifySecrets, openDecisionGate, state, waitForDecision } from './state'
+import {
+  clearDecisionGate,
+  logSecretOp,
+  notifySecrets,
+  openDecisionGate,
+  state,
+  waitForDecision,
+} from './state'
 
 export interface SecretsReadyParams {
   platform?: NodeJS.Platform
@@ -141,6 +148,8 @@ async function loadSecrets(platform: NodeJS.Platform): Promise<void> {
     }
 
     let probe: SecretProbeResult
+
+    logSecretOp('probe')
 
     try {
       probe = await backend.probe()

@@ -13,7 +13,7 @@ import { demoBackend } from './demo'
 import { fileBackend } from './file'
 import { keychainBackend } from './keychain'
 import { secretsOs } from './os'
-import type { BackendMode } from './state'
+import { type BackendMode, logSecretOp } from './state'
 import type { SecretBackend } from './types'
 
 /**
@@ -143,6 +143,8 @@ export async function readStored(
   platform: NodeJS.Platform = secretsOs(),
 ): Promise<LoadedBackend> {
   try {
+    logSecretOp('read')
+
     return { backend, stored: await backend.getAll() }
   } catch (error) {
     if (!(error instanceof KeychainUnavailableError)) {
@@ -154,6 +156,8 @@ export async function readStored(
     }
 
     const fallback = fileBackend()
+
+    logSecretOp('read')
 
     return { backend: fallback, stored: await fallback.getAll() }
   }

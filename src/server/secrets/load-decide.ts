@@ -6,7 +6,14 @@ import { type AccessDecision, decideAccess } from './access'
 import { readStored } from './backend'
 import { fileBackend } from './file'
 import { isStale, readWithDecision, resolveOwnership, waitForAction } from './load-read'
-import { applyEnvOnly, applyStoredValues, notifySecrets, settleDecisionGate, state } from './state'
+import {
+  applyEnvOnly,
+  applyStoredValues,
+  logSecretOp,
+  notifySecrets,
+  settleDecisionGate,
+  state,
+} from './state'
 import type { SecretBackend } from './types'
 
 export interface BackendGenerationParams {
@@ -24,6 +31,7 @@ export async function loadSkipped(params: BackendGenerationParams): Promise<void
     state.requiresFileConsent = state.storageChoice !== 'file'
   }
 
+  logSecretOp('read')
   const stored = await backend.getAll()
 
   if (isStale(generation)) {
@@ -141,6 +149,8 @@ async function applyDecision(params: ApplyDecisionParams): Promise<void> {
 
   if (decision.action === 'fallback-file') {
     const backend = state.backend as SecretBackend
+
+    logSecretOp('read')
     const stored = await backend.getAll()
 
     if (isStale(generation)) {

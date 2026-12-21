@@ -134,6 +134,17 @@ export function notifySecrets(): void {
   }
 }
 
+/**
+ * Dev-only trace of secret backend operations. Never includes values.
+ */
+export function logSecretOp(op: string): void {
+  if (process.env.NODE_ENV !== 'development') {
+    return
+  }
+
+  console.log(`[unplatform-ai] secrets ${op}`)
+}
+
 interface StoredValuesParams {
   backend: SecretBackend | null
   stored: Partial<Record<SecretName, string>>
