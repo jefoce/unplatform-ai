@@ -94,10 +94,14 @@ export function maskBorderBandPx(params: MaskBorderBandPxParams): number {
   return Math.max(1, Math.min(Math.round(marginPx), cap))
 }
 
-function smoothstepWeight(distance: number, bandPx: number): number {
+export function bandSmoothstep(distance: number, bandPx: number): number {
   const t = clamp((distance - 1) / (bandPx - 1), 0, 1)
 
-  return Math.round(t * t * (3 - 2 * t) * 255)
+  return t * t * (3 - 2 * t)
+}
+
+function smoothstepWeight(distance: number, bandPx: number): number {
+  return Math.round(bandSmoothstep(distance, bandPx) * 255)
 }
 
 function mixPixel(params: MixPixelParams): void {

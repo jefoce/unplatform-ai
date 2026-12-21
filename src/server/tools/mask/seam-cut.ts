@@ -1,6 +1,6 @@
 import 'server-only'
 
-import { isNil } from 'lodash-es'
+import { isNil, isUndefined } from 'lodash-es'
 
 import type { BandWidthField } from './band-width'
 import { alphaSupportBox, maskBorderDistances, type SupportBox } from './border-distance'
@@ -28,6 +28,7 @@ export interface StructureSeamWeights {
 
 interface MixMaskBorderSeamParams extends StructureSeamWeightsParams {
   base: Buffer
+  seam?: StructureSeamWeights | null
 }
 
 interface SizeParams {
@@ -171,6 +172,14 @@ export function structureSeamWeights(
   return { box, weights }
 }
 
+function resolveSeamField(params: MixMaskBorderSeamParams): StructureSeamWeights | null {
+  if (isUndefined(params.seam)) {
+    return structureSeamWeights(params)
+  }
+
+  return params.seam
+}
+
 /**
  * Replaces the fixed smooth band mix with a feathered minimum-cost seam
  * between the source and the aligned model. Falls back to the smooth mix
@@ -185,7 +194,7 @@ export function mixMaskBorderSeam(params: MixMaskBorderSeamParams): Buffer {
     return out
   }
 
-  const field = structureSeamWeights(params)
+  const field = resolveSeamField(params)
 
   if (isNil(field)) {
     return mixMaskBorder({

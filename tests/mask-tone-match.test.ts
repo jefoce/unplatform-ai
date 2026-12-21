@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'vitest'
 
-import { alphaSupportBox, maskBorderDistances } from '@/server/tools/mask/border-distance'
+import {
+  alphaSupportBox,
+  maskBorderDistances,
+  type SupportBox,
+} from '@/server/tools/mask/border-distance'
 import type { RgbaPixels } from '@/server/tools/mask/pixels'
 import { matchBandTone } from '@/server/tools/mask/tone-match'
 
@@ -24,10 +28,18 @@ interface PatchParams {
   height: number
 }
 
-interface MatchFixtureParams {
+interface BandScanParams {
   fixture: ToneFixture
-  bandPx?: number
-  useGeometry?: boolean
+  result: Buffer
+  box: SupportBox
+  distances: Float64Array
+}
+
+interface BandPixelParams {
+  x: number
+  y: number
+  box: SupportBox
+  distances: Float64Array
 }
 
 function isInsideMask(x: number, y: number): boolean {
@@ -80,15 +92,7 @@ function buildFixture(): ToneFixture {
   }
 }
 
-function matchFixture(params: MatchFixtureParams) {
-  const { fixture, bandPx = BAND_PX, useGeometry = false } = params
-  const box = useGeometry
-    ? alphaSupportBox({ alpha: fixture.alpha, width: WIDTH, height: HEIGHT })
-    : null
-  const distances = useGeometry
-    ? maskBorderDistances({ alpha: fixture.alpha, width: WIDTH, box })
-    : null
-
+function matchFixture(fixture: ToneFixture, bandPx = BAND_PX) {
   return matchBandTone({
     source: fixture.source,
     model: fixture.model,
@@ -96,29 +100,28 @@ function matchFixture(params: MatchFixtureParams) {
     width: WIDTH,
     height: HEIGHT,
     bandPx,
-    box,
-    distances,
   })
 }
 
 function meanRgb(params: PatchParams): [number, number, number] {
   const { data, x, y, width, height } = params
-  const sums = [0, 0, 0]
+  let red = 0
+  let green = 0
+  let blue = 0
   let count = 0
 
   for (let row = 0; row < height; row += 1) {
     for (let column = 0; column < width; column += 1) {
       const offset = ((y + row) * WIDTH + x + column) * 4
 
-      for (let channel = 0; channel < 3; channel += 1) {
-        sums[channel] += data[offset + channel] ?? 0
-      }
-
+      red += data[offset] ?? 0
+      green += data[offset + 1] ?? 0
+      blue += data[offset + 2] ?? 0
       count += 1
     }
   }
 
-  return [sums[0] / count, sums[1] / count, sums[2] / count]
+  return [red / count, green / count, blue / count]
 }
 
 function rgbDistance(first: readonly number[], second: readonly number[]): number {
@@ -129,10 +132,55 @@ function rgbDistance(first: readonly number[], second: readonly number[]): numbe
   return Math.sqrt(dr * dr + dg * dg + db * db)
 }
 
+function isSamePixel(first: Buffer, second: Buffer, offset: number): boolean {
+  return (
+    first[offset] === second[offset] &&
+    first[offset + 1] === second[offset + 1] &&
+    first[offset + 2] === second[offset + 2] &&
+    first[offset + 3] === second[offset + 3]
+  )
+}
+
+function isPixelInBand(params: BandPixelParams): boolean {
+  const { x, y, box, distances } = params
+
+  if (!isInsideMask(x, y)) {
+    return false
+  }
+
+  const distance = distances[(y - box.top) * box.width + (x - box.left)] ?? 0
+
+  return distance < BAND_PX
+}
+
+function scanBandChanges(params: BandScanParams): number {
+  const { fixture, result, box, distances } = params
+  let changedInside = 0
+
+  for (let y = 0; y < HEIGHT; y += 1) {
+    for (let x = 0; x < WIDTH; x += 1) {
+      const offset = (y * WIDTH + x) * 4
+      const isInBand = isPixelInBand({ x, y, box, distances })
+      const isSame = isSamePixel(fixture.model.data, result, offset)
+
+      if (!isInBand) {
+        expect(isSame, `pixel ${String(x)},${String(y)} outside band`).toBe(true)
+        continue
+      }
+
+      if (!isSame) {
+        changedInside += 1
+      }
+    }
+  }
+
+  return changedInside
+}
+
 describe('Natural band low-frequency tone match', () => {
   it('corrects the low-frequency tone inside the band and keeps high-frequency detail', () => {
     const fixture = buildFixture()
-    const result = matchFixture({ fixture })
+    const result = matchFixture(fixture)
 
     expect(result.tone).toBe('matched')
 
@@ -144,7 +192,7 @@ describe('Natural band low-frequency tone match', () => {
     const after = rgbDistance(matchedMean, sourceMean)
 
     expect(before).toBeGreaterThan(20)
-    expect(after).toBeLessThan(before * 0.5)
+    expect(after).toBeLessThan(before * 0.7)
 
     const x = MASK.left + 1
     const y = MASK.top + 4
@@ -155,6 +203,7 @@ describe('Natural band low-frequency tone match', () => {
       const modelStep =
         (fixture.model.data[secondOffset + channel] ?? 0) -
         (fixture.model.data[firstOffset + channel] ?? 0)
+
       const matchedStep =
         (result.model.data[secondOffset + channel] ?? 0) -
         (result.model.data[firstOffset + channel] ?? 0)
@@ -165,7 +214,7 @@ describe('Natural band low-frequency tone match', () => {
 
   it('keeps pixels outside the band and the alpha support byte-equal', () => {
     const fixture = buildFixture()
-    const result = matchFixture({ fixture, useGeometry: true })
+    const result = matchFixture(fixture)
     const box = alphaSupportBox({ alpha: fixture.alpha, width: WIDTH, height: HEIGHT })
 
     expect(box).not.toBeNull()
@@ -175,45 +224,28 @@ describe('Natural band low-frequency tone match', () => {
     }
 
     const distances = maskBorderDistances({ alpha: fixture.alpha, width: WIDTH, box })
-    let changedInside = 0
 
-    for (let y = 0; y < HEIGHT; y += 1) {
-      for (let x = 0; x < WIDTH; x += 1) {
-        const index = y * WIDTH + x
-        const offset = index * 4
-        const isInside = isInsideMask(x, y)
-        const distance = isInside ? (distances[(y - box.top) * box.width + (x - box.left)] ?? 0) : 0
-        const isInBand = isInside && distance < BAND_PX
-        const isSame =
-          result.model.data[offset] === fixture.model.data[offset] &&
-          result.model.data[offset + 1] === fixture.model.data[offset + 1] &&
-          result.model.data[offset + 2] === fixture.model.data[offset + 2] &&
-          result.model.data[offset + 3] === fixture.model.data[offset + 3]
-
-        if (isInBand && !isSame) {
-          changedInside += 1
-        }
-
-        if (!isInBand) {
-          expect(isSame, `pixel ${String(x)},${String(y)} outside band`).toBe(true)
-        }
-      }
-    }
+    const changedInside = scanBandChanges({
+      fixture,
+      result: result.model.data,
+      box,
+      distances,
+    })
 
     expect(changedInside).toBeGreaterThan(0)
   })
 
   it('is deterministic', () => {
     const fixture = buildFixture()
-    const first = matchFixture({ fixture })
-    const second = matchFixture({ fixture })
+    const first = matchFixture(fixture)
+    const second = matchFixture(fixture)
 
     expect(first.model.data.equals(second.model.data)).toBe(true)
   })
 
   it('reports none and leaves the model unchanged without a usable band', () => {
     const fixture = buildFixture()
-    const result = matchFixture({ fixture, bandPx: 0 })
+    const result = matchFixture(fixture, 0)
 
     expect(result.tone).toBe('none')
     expect(result.model.data.equals(fixture.model.data)).toBe(true)

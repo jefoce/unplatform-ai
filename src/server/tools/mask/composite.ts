@@ -14,15 +14,14 @@ import { ensureAligned } from './align-guard'
 import { maskBorderBandPx, maskBorderRegionShortSide } from './border-mix'
 import { fitModelColour } from './colour-fit'
 import type { MaskDepthMap } from './depth-guard'
-import { applyNaturalDof } from './dof'
 import { finalFeatherPx } from './final-feather'
 import { type ImageSize, type PixelBox, pixelBox, readModelLayer } from './model-layer'
+import { blendNatural } from './natural-blend'
 import { readMaskAlpha, readMaskRaw, readRgba, type RgbaPixels } from './pixels'
 import { buildFinalMaskDebug, type FinalMaskDebug } from './post-process'
 import { blendPyramid } from './pyramid-blend'
 import { naturalMaskReport, simpleMaskReport } from './report'
 import { safeMarginPx } from './safe-margin'
-import { mixMaskBorderSeam } from './seam-cut'
 
 interface CompositeMask {
   png: Buffer
@@ -138,7 +137,7 @@ async function blendAndEncode(params: BlendStageParams): Promise<Buffer> {
     return encode(base, { width, height })
   }
 
-  const dof = await applyNaturalDof({
+  const natural = await blendNatural({
     source,
     model,
     alpha,
@@ -149,24 +148,11 @@ async function blendAndEncode(params: BlendStageParams): Promise<Buffer> {
     depth: options.depth,
   })
 
-  const base = blendPyramid({ source, model: dof.model, alpha })
+  options.onMaskReport?.(
+    naturalMaskReport({ isGuide, alignment, dof: natural.dof, tone: natural.tone }),
+  )
 
-  const mixed = mixMaskBorderSeam({
-    source,
-    model: dof.model,
-    base,
-    alpha,
-    width,
-    height,
-    bandPx,
-    bandField: dof.bandField,
-    box: dof.box,
-    distances: dof.distances,
-  })
-
-  options.onMaskReport?.(naturalMaskReport({ isGuide, alignment, dof: dof.report }))
-
-  return encode(mixed, { width, height })
+  return encode(natural.mixed, { width, height })
 }
 
 interface HardAlphaParams {

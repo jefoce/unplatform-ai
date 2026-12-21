@@ -10,6 +10,9 @@ const MASK_SEAM_STATES = ['repaired', 'clear', 'skipped', 'matched', 'structure'
 const MASK_GRAIN_SKIP_REASONS = ['clean-source', 'tiny-mask', 'no-ring'] as const
 
 const MASK_DOF_DEPTH_STATES = ['guarded', 'skipped', 'unavailable'] as const
+const MASK_TONE_STATES = ['matched', 'none'] as const
+
+export type MaskToneState = (typeof MASK_TONE_STATES)[number]
 
 export type MaskDofDepthState = (typeof MASK_DOF_DEPTH_STATES)[number]
 
@@ -65,6 +68,7 @@ export const MaskCompositeReportSchema = z.object({
   align: MaskCompositeAlignSchema.optional(),
   grain: MaskCompositeGrainSchema.optional(),
   dof: MaskCompositeDofSchema.optional(),
+  tone: z.enum(MASK_TONE_STATES).optional(),
 })
 
 export type MaskCompositeReport = z.infer<typeof MaskCompositeReportSchema>
@@ -164,9 +168,17 @@ function dofToken(dof: MaskCompositeDof): string {
   return `Dof: band ${band}px, blur ${dof.blurPx}px, depth ${dof.depth}`
 }
 
+function toneToken(tone: MaskToneState): string {
+  if (tone === 'none') {
+    return 'not matched'
+  }
+
+  return 'matched'
+}
+
 /**
  * Detail tokens for the composite report: Edge, Blend, Align, Color, Seam
- * and the optional Dof steps.
+ * and the optional Dof and Tone steps.
  */
 export function maskCompositeDetailTokens(report: MaskCompositeReport): string[] {
   const isSimple = report.blending === 'simple'
@@ -182,6 +194,10 @@ export function maskCompositeDetailTokens(report: MaskCompositeReport): string[]
 
   if (!isNil(report.dof)) {
     tokens.push(dofToken(report.dof))
+  }
+
+  if (!isNil(report.tone)) {
+    tokens.push(`Tone: ${toneToken(report.tone)}`)
   }
 
   return tokens

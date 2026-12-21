@@ -526,6 +526,8 @@ Levels are `full`, `light` and `off`. The stored default is `full`. Linux offers
 | `MASK_DOF.blurPx`                  | 2                                                    | Box blur radius used to match a softer source                                  |
 | `MASK_DOF.bandScale`               | 3                                                    | Largest adaptive border band multiplier                                        |
 | `MASK_DOF.depthEdge`               | 0.08                                                 | Normalized depth jump that divides depth layers                                |
+| `MASK_TONE.blurPx`                 | 8                                                    | Box blur radius for the Natural band tone match                               |
+| `MASK_TONE.strength`               | 0.5                                                  | Share of the band low-frequency tone difference applied                       |
 | `MASK_AREA_CONTEXT`                | 0.25                                                 | Minimum context pad each side of a cropped mask request, as a region fraction   |
 | `MASK_GROW_MAX_PX`                | 32                                                   | Largest grow or shrink radius                                                  |
 | `MASK_RUN_POLL_MS`                | 800                                                  | Poll interval while a mask run waits                                           |

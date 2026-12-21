@@ -152,6 +152,11 @@ export const MASK_BAND = { ratio: 0.03, minPx: 16 } as const
 export const MASK_DOF = { tilePx: 8, blurPx: 2, bandScale: 3, depthEdge: 0.08 } as const
 
 /**
+ * Natural band tone match: box blur radius and share of the low-frequency difference.
+ */
+export const MASK_TONE = { blurPx: 8, strength: 0.5 } as const
+
+/**
  * Minimum surrounding context of a cropped mask request, as a fraction of the
  * region side on each side. A 80x70 crop gains 20x18 px per side.
  */
