@@ -180,6 +180,43 @@ describe('video tool placeholder', () => {
   })
 })
 
+describe('record-source new-item placeholders', () => {
+  it('shows a placeholder card for a new-item run on a history item', () => {
+    runMeta.set(RUN, {
+      recordId: 'record-one',
+      itemId: 'output-one',
+      kind: 'upscale',
+      label: 'Upscale 2x',
+      body: body({
+        role: 'upscale',
+        source: { recordKind: 'image', recordId: 'record-one', outputId: 'output-one' },
+        fromVersionId: 'version-one',
+        inputs: { scale: 2 },
+      }),
+    })
+
+    runEntries.set(RUN, {
+      record: {
+        ...toolRecord('running'),
+        role: 'upscale',
+        source: { recordKind: 'image', recordId: 'record-one' },
+      },
+      error: null,
+      isDone: false,
+    })
+
+    const placeholders = toolPlaceholderItems({
+      recordKind: 'image',
+      loadedRecordIds: new Set(),
+    })
+
+    expect(placeholders).toHaveLength(1)
+    expect(placeholders[0]?.toolRunId).toBe(RUN)
+    expect(placeholders[0]?.thumbSrc).toContain('/api/thumbs/edits/record-one/version-one')
+    expect(placeholders[0]?.tool?.sourceLabel).toBe('from history')
+  })
+})
+
 describe('useToolPlaceholderItems subscriptions', () => {
   const params = { recordKind: 'video' as const, loadedRecordIds: new Set<string>() }
 
