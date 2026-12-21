@@ -11,7 +11,7 @@ import sharp, { sharpQueue } from '../../media/sharp'
 import { alignModelToSource } from './align'
 import type { ModelAlignment } from './align-config'
 import { ensureAligned } from './align-guard'
-import { maskBorderBandPx, maskBorderRegionShortSide, mixMaskBorder } from './border-mix'
+import { maskBorderBandPx, maskBorderRegionShortSide } from './border-mix'
 import { fitModelColour } from './colour-fit'
 import { finalFeatherPx } from './final-feather'
 import { type ImageSize, type PixelBox, pixelBox, readModelLayer } from './model-layer'
@@ -19,6 +19,7 @@ import { readMaskAlpha, readMaskRaw, readRgba, type RgbaPixels } from './pixels'
 import { buildFinalMaskDebug, type FinalMaskDebug } from './post-process'
 import { blendPyramid } from './pyramid-blend'
 import { safeMarginPx } from './safe-margin'
+import { mixMaskBorderSeam } from './seam-cut'
 
 interface CompositeMask {
   png: Buffer
@@ -135,7 +136,7 @@ function naturalMaskReport(isGuide: boolean, alignment?: ModelAlignment): MaskCo
     edge: 'feather',
     blend: 'border',
     color,
-    seam: 'skipped',
+    seam: 'structure',
   }
 
   if (isNil(alignment)) {
@@ -159,7 +160,7 @@ async function blendAndEncode(params: BlendStageParams): Promise<Buffer> {
     return encode(base, { width, height })
   }
 
-  const mixed = mixMaskBorder({ source, base, alpha, width, height, bandPx })
+  const mixed = mixMaskBorderSeam({ source, model, base, alpha, width, height, bandPx })
 
   options.onMaskReport?.(naturalMaskReport(isGuide, alignment))
 

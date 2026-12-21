@@ -6,7 +6,7 @@ import { MASK_BLENDING_MODES } from './blending'
 
 const MASK_EDGE_SOURCES = ['matting', 'feather', 'difference'] as const
 const MASK_COLOR_STATES = ['matched', 'none'] as const
-const MASK_SEAM_STATES = ['repaired', 'clear', 'skipped', 'matched'] as const
+const MASK_SEAM_STATES = ['repaired', 'clear', 'skipped', 'matched', 'structure'] as const
 const MASK_GRAIN_SKIP_REASONS = ['clean-source', 'tiny-mask', 'no-ring'] as const
 
 /**

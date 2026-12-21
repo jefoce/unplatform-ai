@@ -7,7 +7,7 @@ export const ALIGN_FIXTURE_WIDTH = 192
 
 export const ALIGN_FIXTURE_HEIGHT = 160
 
-export const ALIGN_FIXTURE_MASK = { left: 56, top: 48, right: 136, bottom: 112 }
+const ALIGN_FIXTURE_MASK = { left: 56, top: 48, right: 136, bottom: 112 }
 
 interface ShiftedModelParams {
   source: RgbaPixels

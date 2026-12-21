@@ -18,7 +18,7 @@ export interface SearchParams {
   height: number
 }
 
-export interface CandidateCoords {
+interface CandidateCoords {
   shiftX: number
   shiftY: number
   scale: number
