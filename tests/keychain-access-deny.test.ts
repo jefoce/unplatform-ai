@@ -88,3 +88,47 @@ describe('secret access retry cases', () => {
     expect(secrets.getSecret('OPENROUTER_API_KEY')).toBeNull()
   })
 })
+
+describe('secret access repeated probe', () => {
+  it('returns to the explain prompt when a retry probe still needs access', async () => {
+    const getAll = vi.fn(async () => {
+      throw new Error('access denied')
+    })
+
+    const { backend, probe } = fakeBackend({
+      probe: async () => {
+        return { state: 'needs-access', names: ['OPENROUTER_API_KEY'] }
+      },
+      getAll,
+    })
+
+    const secrets = await setupInjected(backend)
+    const ready = secrets.secretsReady()
+
+    await until(() => {
+      return secrets.secretStatus().prompt !== null
+    })
+
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    await secrets.resolveSecretAccess('continue')
+    await ready
+
+    expect(secrets.secretStatus()).toMatchObject({
+      denied: true,
+      prompt: null,
+      loading: false,
+    })
+
+    await secrets.reloadSecrets()
+
+    expect(probe).toHaveBeenCalledTimes(2)
+    expect(getAll).toHaveBeenCalledTimes(1)
+
+    expect(secrets.secretStatus()).toMatchObject({
+      denied: false,
+      loadError: null,
+      prompt: { kind: 'explain', names: ['OPENROUTER_API_KEY'] },
+      loading: true,
+    })
+  })
+})
