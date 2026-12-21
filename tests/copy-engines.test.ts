@@ -140,6 +140,30 @@ describe('copyEngines', () => {
     ).rejects.toThrow()
   })
 
+  it('replaces a partial traced package tree with the full package', async () => {
+    const { root, standalone } = await fakeEngineFixture()
+    const partial = path.join(standalone, 'node_modules', 'fake-pkg')
+
+    await fs.mkdir(partial, { recursive: true })
+    await writeManifest(partial, { name: 'fake-pkg', version: '1.0.0' })
+
+    await copyEngines(root)
+
+    const read = (relative: string): Promise<string> => {
+      return fs.readFile(path.join(standalone, relative), 'utf8')
+    }
+
+    await expect(read('node_modules/fake-pkg/dist/index.js')).resolves.toBe('package')
+
+    await expect(
+      read(`node_modules/fake-pkg/bin/napi-v9/${process.platform}/${process.arch}/libfake`),
+    ).resolves.toBe('target')
+
+    await expect(
+      fs.access(path.join(standalone, 'node_modules/fake-pkg/bin/napi-v9/aix')),
+    ).rejects.toThrow()
+  })
+
   it('fails without a standalone build', async () => {
     const root = await tempRoot()
 
