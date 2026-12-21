@@ -716,7 +716,19 @@ export async function seedFailedImage(server, prompt) {
   )
 }
 
-/** Completed video record, created through the real submit route and polled. */
+/**
+ * Creates a video record without waiting for it to finish.
+ */
+export async function createVideoRecord(server, prompt, extra) {
+  return server.api('/api/generations', {
+    method: 'POST',
+    body: JSON.stringify(videoBody(prompt, extra)),
+  })
+}
+
+/**
+ * Completed video record, created through the real submit route and polled.
+ */
 export async function seedVideo(server, prompt, extra) {
   const created = await server.api('/api/generations', {
     method: 'POST',
