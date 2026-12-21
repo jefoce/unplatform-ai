@@ -575,10 +575,21 @@ export async function dragPickerTileToStage(driver, fromSelector, toSelector, fx
 export const PNG_1PX =
   'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=='
 
-/** Clears persisted browser state for the given store names, then reloads. */
+/**
+ * Clears persisted browser state for the given store names, then reloads.
+ * The removal runs at the start of the next document so writes from the
+ * outgoing document during the reload cannot restore a stale draft.
+ */
 export async function resetLocal(driver, names) {
-  await driver.evaluate(`${JSON.stringify(names)}.forEach((name) => localStorage.removeItem(name))`)
-  await driver.reload()
+  const source = `${JSON.stringify(names)}.forEach((name) => localStorage.removeItem(name))`
+  const script = await driver.send('Page.addScriptToEvaluateOnNewDocument', { source })
+
+  try {
+    await driver.reload()
+  } finally {
+    await driver.send('Page.removeScriptToEvaluateOnNewDocument', { identifier: script.identifier })
+  }
+
   await driver.waitFor(
     `window.__e2e.exists('[data-island]') || window.__e2e.exists('[data-generator-panel]')`,
     30_000,

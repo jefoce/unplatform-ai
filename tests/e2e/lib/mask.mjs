@@ -185,6 +185,18 @@ const sleep = (ms) => {
 export async function paintMaskStroke(driver) {
   await driver.clickText('Brush')
 
+  // The dialog content gets pointer-events only after its layer effects run.
+  await driver.waitFor(
+    `(() => {
+      const rect = window.__e2e.rect(${JSON.stringify(CANVAS)})
+      if (rect === null || rect.width < 50 || rect.height < 50) return false
+      const hit = document.elementFromPoint(rect.x + rect.width * 0.3, rect.y + rect.height * 0.3)
+      return hit !== null && hit.getAttribute('aria-label') === 'Mask canvas input'
+    })()`,
+    MODEL_WAIT_MS,
+    'the mask canvas to take pointer input',
+  )
+
   const rect = await driver.evaluate(`window.__e2e.rect(${JSON.stringify(CANVAS)})`)
 
   if (rect === null || rect.width < 50 || rect.height < 50) {

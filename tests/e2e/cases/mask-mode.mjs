@@ -1053,9 +1053,9 @@ async function openMaskOnGenerationWith(params) {
 
   await driver.clickLabel('Open mask')
   await driver.waitFor(
-    `window.__e2e.exists(${JSON.stringify(MASK_EDITOR)})`,
+    `window.__e2e.exists('[data-mask-editor] [data-mask-bar][data-mask-ready="true"]')`,
     WAIT_MS,
-    'the mask editor',
+    'the ready mask editor',
   )
 }
 
