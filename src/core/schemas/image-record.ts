@@ -1,4 +1,4 @@
-import { isNil } from 'lodash-es'
+import { isNil, omit } from 'lodash-es'
 import { z } from 'zod'
 
 import { IMAGE_COUNT_MAX, MASK_LIMIT, SEED_MAX } from '../constants'
@@ -6,7 +6,7 @@ import { isOneOf } from '../guards'
 import { MaskDocValueSchema } from '../mask/areas'
 import { MASK_BLENDING_MODES } from '../mask/blending'
 import { MaskCompositeReportSchema } from '../mask/composite-report'
-import { knownMaskFrame, MaskFrameSchema, StoredMaskFrameSchema } from '../mask/frame'
+import { MaskFrameSchema, StoredMaskFrameSchema } from '../mask/frame'
 import { MaskRegionSchema } from '../mask/regions'
 import { MASK_TRANSPORTS } from '../mask/transport'
 import { IMAGE_BACKGROUNDS, IMAGE_COMPLEXITIES, IMAGE_QUALITIES } from '../presets/image/types'
@@ -159,10 +159,10 @@ export type ImageInput = z.infer<typeof ImageInputSchema>
 export type ImageGenerationInput = z.infer<typeof StoredImageInputSchema>
 
 /**
- * Strict submit input from a stored record, dropping future enum values.
+ * Strict submit input from a stored record, dropping server-derived fields and future enum values.
  */
 export function knownImageInput(input: ImageGenerationInput): ImageInput {
-  const { complexity, maskFrame, maskMode, ...rest } = input
+  const { complexity, maskMode, ...rest } = omit(input, 'maskFrame')
   const quality = input.quality === 'unknown' ? null : input.quality
   const background = input.background === 'unknown' ? null : input.background
   const storedComplexity = complexity ?? null
@@ -182,12 +182,6 @@ export function knownImageInput(input: ImageGenerationInput): ImageInput {
 
   if (!isNil(knownMode)) {
     safe.maskMode = knownMode
-  }
-
-  const knownFrame = knownMaskFrame(maskFrame)
-
-  if (!isNil(knownFrame)) {
-    safe.maskFrame = knownFrame
   }
 
   return safe

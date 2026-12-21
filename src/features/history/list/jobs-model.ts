@@ -8,20 +8,14 @@ import { isRunActive } from '@/core/tools/tool-types'
 import { imageItems, videoItem } from '@/lib/feed/output-items'
 
 import { isCustomActiveRecord, isGraceRecord } from '../status/status-tone'
-import {
-  imageGroup,
-  imageStatusText,
-  toolGroup,
-  toolStatusText,
-  videoGroup,
-  videoStatusText,
-} from './job-status'
+import { imageEntry } from './image-job-entry'
+import { toolGroup, toolStatusText, videoGroup, videoStatusText } from './job-status'
 import type {
   HistoryJobTarget,
   JobCancel,
   JobEntry,
+  JobRetry,
   JobSources,
-  ToolJobRetry,
   ToolJobSource,
   ToolJobTarget,
 } from './job-types'
@@ -43,14 +37,6 @@ function videoProgress(record: GenerationRecord): number | null {
     return progress
   }
 
-  if (record.submit?.stage !== 'uploading') {
-    return null
-  }
-
-  return record.submit.progress ?? null
-}
-
-function imageProgress(record: ImageRecord): number | null {
   if (record.submit?.stage !== 'uploading') {
     return null
   }
@@ -85,7 +71,15 @@ function videoEntry(record: GenerationRecord): JobEntry | null {
   }
 
   const cancel = videoCancel(record)
-  const target: HistoryJobTarget = { kind: 'history', itemId: record.id, recordKind: 'video' }
+
+  const target: HistoryJobTarget = {
+    kind: 'history',
+    itemId: record.id,
+    recordId: record.id,
+    recordKind: 'video',
+    versionId: null,
+  }
+
   const phase: ProgressPhase = group === 'waiting' ? 'waiting' : 'running'
 
   return {
@@ -107,52 +101,6 @@ function videoEntry(record: GenerationRecord): JobEntry | null {
   }
 }
 
-function imageEntry(record: ImageRecord): JobEntry | null {
-  const group = imageGroup(record.status)
-
-  if (isNil(group)) {
-    return null
-  }
-
-  const [first] = imageItems(record)
-  let thumbSrc: string | null = null
-  let cancel: JobCancel | null = null
-
-  if (!isNil(first) && !isEmpty(first.thumbSrc)) {
-    thumbSrc = first.thumbSrc
-  }
-
-  if (record.status === 'submitting' && record.submit?.stage === 'grace') {
-    cancel = { kind: 'image', recordId: record.id }
-  }
-
-  const target: HistoryJobTarget = {
-    kind: 'history',
-    itemId: first?.id ?? record.id,
-    recordKind: 'image',
-  }
-
-  const phase: ProgressPhase = record.status === 'saving' ? 'saving' : 'running'
-
-  return {
-    id: `image:${record.id}`,
-    category: 'image',
-    group,
-    title: record.preset.title,
-    statusText: imageStatusText(record.status),
-    thumbSrc,
-    progress: imageProgress(record),
-    phase,
-    isActive: true,
-    queuePosition: null,
-    createdAt: record.createdAt,
-    finishedAt: record.updatedAt,
-    target,
-    cancel,
-    retry: null,
-  }
-}
-
 function toolEntry(source: ToolJobSource, thumbSrc: string | null): JobEntry | null {
   const { view, recordKind, versionId, createdAt, updatedAt, hasRecord } = source
   const group = toolGroup(view)
@@ -162,7 +110,7 @@ function toolEntry(source: ToolJobSource, thumbSrc: string | null): JobEntry | n
   }
 
   let cancel: JobCancel | null = null
-  let retry: ToolJobRetry | null = null
+  let retry: JobRetry | null = null
 
   if (view.isInterrupted) {
     cancel = { kind: 'tool-dismiss', runId: view.id }

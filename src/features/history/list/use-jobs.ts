@@ -1,12 +1,13 @@
 'use client'
 
-import { isNil } from 'lodash-es'
+import { createContext, useContext } from 'react'
+import { isNil, uniqBy } from 'lodash-es'
 import useSWR from 'swr'
 
 import type { ImageListResult } from '@/core/api/image'
 import type { RecordKind } from '@/core/feed/grid-item'
 import type { ModelInstallView } from '@/core/models/model-types'
-import { type ImageRecord, isAttachedImage } from '@/core/schemas/image-record'
+import { type ImageRecord, isAttachedImage, isImageActive } from '@/core/schemas/image-record'
 import { isRecordSource } from '@/core/schemas/tool-record'
 import { isVideoToolRole } from '@/core/tools/tool-types'
 import { runEntries, runMeta, useToolRunStore } from '@/features/tools/tool-run'
@@ -71,13 +72,24 @@ function toolSources(): ToolJobSource[] {
 }
 
 /**
- * Active image records that belong in Jobs. Attached mask runs never do.
+ * Image records that belong in Jobs: active images and active or failed attached mask runs.
  */
 export function jobImageRecords(items: ImageRecord[]): ImageRecord[] {
-  return items.filter((record) => {
-    return !isAttachedImage(record)
+  return uniqBy(items, 'id').filter((record) => {
+    if (isAttachedImage(record)) {
+      return isImageActive(record) || record.status === 'failed'
+    }
+
+    return isImageActive(record)
   })
 }
+
+const NO_IMAGE_RECORDS: ImageRecord[] = []
+
+/**
+ * Image records the active workspace feed already holds, including mask runs.
+ */
+export const JobsImageRecordsContext = createContext<ImageRecord[]>(NO_IMAGE_RECORDS)
 
 /**
  * Every generation, tool run and model download still running or waiting.
@@ -85,6 +97,7 @@ export function jobImageRecords(items: ImageRecord[]): ImageRecord[] {
  */
 export function useJobs(downloads: ModelInstallView[]): JobEntry[] {
   const { records } = useHistoryFeed()
+  const knownImages = useContext(JobsImageRecordsContext)
 
   useStoppedToolRuns()
 
@@ -100,10 +113,12 @@ export function useJobs(downloads: ModelInstallView[]): JobEntry[] {
     keepPreviousData: true,
   })
 
+  const activeImages = data?.items ?? []
+
   return buildJobEntries({
     sources: {
       videoRecords: records,
-      imageRecords: jobImageRecords(data?.items ?? []),
+      imageRecords: jobImageRecords([...activeImages, ...knownImages]),
       toolRuns: toolSources(),
       downloads,
     },
