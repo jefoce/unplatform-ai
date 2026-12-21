@@ -99,6 +99,36 @@ describe('frameFailure under a CPU throttle', () => {
       frameFailure({ frames: series(120, VSYNC_60), vsync: VSYNC_60, longTasks: [{ ms: 240 }] }),
     ).toContain('long task')
   })
+
+  it('blocks one dropped frame at throttle 1', () => {
+    delete process.env.CI
+    process.env.E2E_CPU_THROTTLE = '1'
+    const frames = series(60, VSYNC_60)
+
+    frames[30] = 40
+
+    expect(frameFailure({ frames, vsync: VSYNC_60, isCi: false })).toContain('dropped')
+  })
+
+  it('does not block one dropped frame at throttle 4', () => {
+    delete process.env.CI
+    process.env.E2E_CPU_THROTTLE = '4'
+    const frames = series(60, VSYNC_60)
+
+    frames[30] = 40
+
+    expect(frameFailure({ frames, vsync: VSYNC_60, isCi: false })).toBeNull()
+  })
+
+  it('does not block one dropped frame in CI', () => {
+    delete process.env.E2E_CPU_THROTTLE
+
+    const frames = series(60, VSYNC_60)
+
+    frames[30] = 40
+
+    expect(frameFailure({ frames, vsync: VSYNC_60, isCi: true })).toBeNull()
+  })
 })
 
 describe('summarizeFrames', () => {
