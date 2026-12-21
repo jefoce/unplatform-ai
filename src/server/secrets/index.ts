@@ -8,6 +8,7 @@ import { globalState } from '../global-state'
 import {
   reloadSecrets as reloadSecretsImpl,
   resolveSecretAccess as resolveSecretAccessImpl,
+  secretsDecided as secretsDecidedImpl,
   secretsReady as secretsReadyImpl,
 } from './load'
 import { getSecret as readSecret, setSecrets as saveSecrets } from './save'
@@ -24,6 +25,13 @@ const registered = globalState<Set<string>>('secretsRegistered', () => {
  */
 export function secretsReady(): Promise<void> {
   return secretsReadyImpl()
+}
+
+/**
+ * Waits for the probe decision without waiting for an interactive key read.
+ */
+export function secretsDecided(): Promise<void> {
+  return secretsDecidedImpl()
 }
 
 /**

@@ -10,7 +10,7 @@ import { withLock } from '../sync/lock'
 import { selectSecretsBackend } from './backend'
 import { loadLegacy, loadProbe, loadSkipped } from './load-decide'
 import { failLoad, isStale, readWithDecision } from './load-read'
-import { notifySecrets, state } from './state'
+import { clearDecisionGate, notifySecrets, openDecisionGate, state, waitForDecision } from './state'
 
 /**
  * Starts or waits for the one-time load.
@@ -22,11 +22,19 @@ export function secretsReady(): Promise<void> {
 }
 
 /**
+ * Resolves once the probe reached a decision, before any interactive read.
+ */
+export function secretsDecided(): Promise<void> {
+  return waitForDecision()
+}
+
+/**
  * Drops a failed load and tries again, for the Settings retry button.
  */
-export function reloadSecrets(): Promise<void> {
+export async function reloadSecrets(): Promise<void> {
   const awaiting = state.awaiting
 
+  clearDecisionGate()
   state.awaiting = null
   awaiting?.('not-now')
   state.generation += 1
@@ -40,8 +48,9 @@ export function reloadSecrets(): Promise<void> {
   state.probeState = null
   state.values.clear()
   notifySecrets()
+  void secretsReady()
 
-  return secretsReady()
+  await waitForDecision()
 }
 
 /**
@@ -85,6 +94,7 @@ export async function resolveSecretAccess(action: SecretAccessAction): Promise<v
 async function loadSecrets(): Promise<void> {
   const generation = state.generation
 
+  openDecisionGate(generation)
   state.loadError = null
   state.denied = false
 

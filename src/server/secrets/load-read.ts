@@ -9,7 +9,7 @@ import type { SecretAccessAction } from '@/core/secrets/keychain-access'
 import { hasExistingDataDir, readSecretsOwned, writeSecretsOwned } from '../settings/store'
 import { DENIED_LOAD_ERROR } from './access'
 import { KeychainUnavailableError } from './bridge'
-import { applyEnvOnly, applyStoredValues, notifySecrets, state } from './state'
+import { applyEnvOnly, applyStoredValues, notifySecrets, settleDecisionGate, state } from './state'
 import type { SecretBackend } from './types'
 
 export function isStale(generation: number): boolean {
@@ -134,4 +134,5 @@ export function failLoad(error: unknown, generation: number): void {
   state.settled = true
   state.prompt = null
   notifySecrets()
+  settleDecisionGate(generation)
 }

@@ -5,7 +5,7 @@ import { SECRET_NAMES, SECRET_SCHEMAS } from '@/core/secret-names'
 import { clearModelCatalog } from '@/server/catalog/model-catalog'
 import { errorResponse, jsonResponse, zodError } from '@/server/http'
 import { assertLocalRequest, readJsonBody } from '@/server/request-guard'
-import { secretsReady, secretStatus, setSecrets } from '@/server/secrets'
+import { secretsDecided, secretsReady, secretStatus, setSecrets } from '@/server/secrets'
 
 const SecretValuesSchema = z.object(
   Object.fromEntries(
@@ -21,6 +21,7 @@ export async function GET(request: Request) {
   try {
     assertLocalRequest(request)
     void secretsReady()
+    await secretsDecided()
 
     return jsonResponse(secretStatus())
   } catch (error) {

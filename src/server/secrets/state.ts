@@ -1,5 +1,7 @@
 import 'server-only'
 
+import { isNil } from 'lodash-es'
+
 import { isNonEmptyString } from '@/core/guards'
 import { FILE_STORAGE_WARNING } from '@/core/keychain-copy'
 import { SECRET_NAMES, type SecretName } from '@/core/secret-names'
@@ -21,6 +23,12 @@ export interface Entry {
 }
 
 export type BackendMode = 'probe' | 'skip' | 'legacy'
+
+interface DecisionGate {
+  generation: number
+  promise: Promise<void>
+  resolve: () => void
+}
 
 export interface SecretsState {
   loaded: boolean
@@ -45,6 +53,7 @@ export interface SecretsState {
   skipState: SecretProbeState | null
   implicitFallback: boolean
   generation: number
+  decisionGate: DecisionGate | null
 }
 
 function initialState(): SecretsState {
@@ -71,10 +80,53 @@ function initialState(): SecretsState {
     skipState: null,
     implicitFallback: false,
     generation: 0,
+    decisionGate: null,
   }
 }
 
 export const state = globalState<SecretsState>('secretsAccessState', initialState)
+
+/**
+ * Resolves and drops the gate status requests wait on.
+ */
+export function clearDecisionGate(): void {
+  const gate = state.decisionGate
+
+  state.decisionGate = null
+  gate?.resolve()
+}
+
+export function openDecisionGate(generation: number): void {
+  clearDecisionGate()
+
+  const { promise, resolve } = Promise.withResolvers<void>()
+
+  state.decisionGate = { generation, promise, resolve }
+}
+
+/**
+ * Releases status requests once the silent probe reached a decision.
+ */
+export function settleDecisionGate(generation: number): void {
+  const gate = state.decisionGate
+
+  if (isNil(gate) || gate.generation !== generation) {
+    return
+  }
+
+  state.decisionGate = null
+  gate.resolve()
+}
+
+export function waitForDecision(): Promise<void> {
+  const gate = state.decisionGate
+
+  if (isNil(gate)) {
+    return Promise.resolve()
+  }
+
+  return gate.promise
+}
 
 export function notifySecrets(): void {
   for (const listener of state.listeners) {
@@ -191,6 +243,7 @@ export function resetSecretsFields(params: ResetSecretsFieldsParams): void {
   const { shouldDropListeners } = params
   const awaiting = state.awaiting
 
+  clearDecisionGate()
   state.awaiting = null
 
   awaiting?.('not-now')

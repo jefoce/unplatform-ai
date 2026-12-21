@@ -7,7 +7,7 @@ import { readStored } from './backend'
 import { fileBackend } from './file'
 import { isStale, readWithDecision, resolveOwnership, waitForAction } from './load-read'
 import { secretsOs } from './os'
-import { applyEnvOnly, applyStoredValues, notifySecrets, state } from './state'
+import { applyEnvOnly, applyStoredValues, notifySecrets, settleDecisionGate, state } from './state'
 import type { SecretBackend } from './types'
 
 export interface BackendGenerationParams {
@@ -38,6 +38,7 @@ export async function loadSkipped(params: BackendGenerationParams): Promise<void
   state.prompt = null
   state.restoreAvailable = false
   notifySecrets()
+  settleDecisionGate(generation)
 }
 
 export async function loadLegacy(params: BackendGenerationParams): Promise<void> {
@@ -63,6 +64,7 @@ export async function loadLegacy(params: BackendGenerationParams): Promise<void>
   state.loadError = null
   state.denied = false
   notifySecrets()
+  settleDecisionGate(generation)
 }
 
 export interface ProbeLoadParams extends BackendGenerationParams {
@@ -133,6 +135,8 @@ async function applyDecision(params: ApplyDecisionParams): Promise<void> {
       isRestore: false,
     })
 
+    settleDecisionGate(generation)
+
     return
   }
 
@@ -151,6 +155,7 @@ async function applyDecision(params: ApplyDecisionParams): Promise<void> {
     state.loadError = null
     state.denied = false
     notifySecrets()
+    settleDecisionGate(generation)
 
     return
   }
@@ -161,6 +166,7 @@ async function applyDecision(params: ApplyDecisionParams): Promise<void> {
     state.settled = true
     state.prompt = null
     notifySecrets()
+    settleDecisionGate(generation)
 
     return
   }
@@ -170,6 +176,7 @@ async function applyDecision(params: ApplyDecisionParams): Promise<void> {
   state.settled = true
   state.prompt = null
   notifySecrets()
+  settleDecisionGate(generation)
 }
 
 async function waitAtPrompt(decision: AccessDecision, generation: number): Promise<void> {
@@ -182,6 +189,7 @@ async function waitAtPrompt(decision: AccessDecision, generation: number): Promi
   state.prompt = prompt
   state.settled = false
   notifySecrets()
+  settleDecisionGate(generation)
 
   const action = await waitForAction()
 

@@ -2,7 +2,7 @@ import 'server-only'
 
 import readline from 'node:readline'
 
-import { isString } from 'lodash-es'
+import { isNil, isString } from 'lodash-es'
 import { z } from 'zod'
 
 import { messageOf } from '@/core/errors'
@@ -10,6 +10,7 @@ import { isNonEmptyString, isRecord } from '@/core/guards'
 import { SECRET_NAMES, type SecretName } from '@/core/secret-names'
 import { type SecretProbeResult, SecretProbeResultSchema } from '@/core/secrets/keychain-access'
 
+import { globalState } from '../global-state'
 import type { SecretBackend } from './types'
 
 export const BRIDGE_PREFIX = '@@upai-secrets '
@@ -60,6 +61,18 @@ interface CallParams {
   value?: string
 }
 
+interface BridgeClient {
+  pending: Map<number, Pending>
+  next: number
+}
+
+const bridgeClients = globalState<WeakMap<NodeJS.ReadableStream, BridgeClient>>(
+  'secretsBridgeClients',
+  () => {
+    return new WeakMap()
+  },
+)
+
 /**
  * Desktop backend: asks the parent app over stdin/stdout. No keychain code in Node.
  */
@@ -67,44 +80,63 @@ export interface ProbedSecretBackend extends SecretBackend {
   probe: () => Promise<SecretProbeResult>
 }
 
-export function bridgeBackend(options: BridgeOptions = {}): ProbedSecretBackend {
-  const pending = new Map<number, Pending>()
-  const output = options.output ?? process.stdout
-  const timeoutMs = options.timeoutMs ?? DEFAULT_TIMEOUT_MS
-  let next = 1
+function deliverReply(client: BridgeClient, line: string): void {
+  const reply = parseReply(line)
 
-  const lines = readline.createInterface({ input: options.input ?? process.stdin })
+  if (!reply) {
+    return
+  }
+
+  const entry = client.pending.get(reply.id)
+
+  if (!entry) {
+    return
+  }
+
+  client.pending.delete(reply.id)
+  clearTimeout(entry.timer)
+  entry.resolve(reply)
+}
+
+function clientFor(input: NodeJS.ReadableStream): BridgeClient {
+  const existing = bridgeClients.get(input)
+
+  if (!isNil(existing)) {
+    return existing
+  }
+
+  const client: BridgeClient = { pending: new Map(), next: 1 }
+  const lines = readline.createInterface({ input })
+
+  bridgeClients.set(input, client)
 
   lines.on('line', (line) => {
-    const reply = parseReply(line)
-
-    if (!reply) {
-      return
-    }
-
-    const entry = pending.get(reply.id)
-
-    if (!entry) {
-      return
-    }
-
-    pending.delete(reply.id)
-    clearTimeout(entry.timer)
-    entry.resolve(reply)
+    deliverReply(client, line)
   })
+
+  return client
+}
+
+export function bridgeBackend(options: BridgeOptions = {}): ProbedSecretBackend {
+  const input = options.input ?? process.stdin
+  const output = options.output ?? process.stdout
+  const timeoutMs = options.timeoutMs ?? DEFAULT_TIMEOUT_MS
+  const client = clientFor(input)
 
   const call = (params: CallParams) => {
     const { op, name, value } = params
 
     return new Promise<Reply>((resolve, reject) => {
-      const id = next++
+      const id = client.next
+
+      client.next += 1
 
       const timer = setTimeout(() => {
-        pending.delete(id)
+        client.pending.delete(id)
         reject(new Error('Keychain did not answer. Check for a macOS keychain prompt.'))
       }, timeoutMs)
 
-      pending.set(id, { resolve, timer })
+      client.pending.set(id, { resolve, timer })
       output.write(`${BRIDGE_PREFIX}${JSON.stringify({ id, op, name, value })}\n`)
     })
   }
