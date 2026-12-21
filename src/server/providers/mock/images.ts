@@ -1,12 +1,10 @@
 import 'server-only'
 
 import { randomUUID } from 'node:crypto'
-import fs from 'node:fs/promises'
-import path from 'node:path'
 
 import { isEmpty, isNil } from 'lodash-es'
 
-import { isKeyOf, isNonEmptyString } from '@/core/guards'
+import { isKeyOf } from '@/core/guards'
 import { aspectSize, type PixelSize } from '@/core/media/geometry'
 import { primaryBinding } from '@/core/presets/common/bindings'
 import { IMAGE_PRESETS } from '@/core/presets/image'
@@ -29,6 +27,7 @@ import type {
   ProviderImageModel,
   ProviderImageModelList,
 } from '../types'
+import { e2eFixtureItem, imageFileItem } from './fixture-image'
 
 const SHORT_SIDE: Record<ImageResolution, number> = {
   '512': 512,
@@ -43,12 +42,6 @@ const SHORT_SIDE: Record<ImageResolution, number> = {
 }
 
 const DEFAULT_SHORT_SIDE = 1024
-
-const MEDIA_TYPE_BY_EXT: Record<string, string> = {
-  '.jpg': 'image/jpeg',
-  '.jpeg': 'image/jpeg',
-  '.webp': 'image/webp',
-}
 
 const failures = globalState<Map<string, number>>('mockImageFailures', () => {
   return new Map()
@@ -168,29 +161,6 @@ export function assertDeclaredFields(params: ImageGenerateParams): void {
 }
 
 /**
- * Returns a real photo from the path in `E2E_MOCK_IMAGE_FIXTURE`.
- * Off outside an E2E run, because the mock normally draws a solid color.
- */
-async function e2eFixtureItem(): Promise<FixtureItem | null> {
-  if (process.env.E2E !== '1') {
-    return null
-  }
-
-  const file = process.env.E2E_MOCK_IMAGE_FIXTURE?.trim()
-
-  if (!isNonEmptyString(file)) {
-    return null
-  }
-
-  const bytes = await fs.readFile(file)
-
-  return {
-    b64: bytes.toString('base64'),
-    mediaType: MEDIA_TYPE_BY_EXT[path.extname(file).toLowerCase()] ?? 'image/png',
-  }
-}
-
-/**
  * Realistic usage block so the mock exercises the same storage path as a paid run.
  */
 function mockUsage(input: ImageGenerationInput, params: ImageGenerateParams): ImageCostUsage {
@@ -272,12 +242,7 @@ async function generate(params: ImageGenerateParams): Promise<ImageResult> {
   return { items, costUsd: 0, usage: mockUsage(input, params) }
 }
 
-interface FixtureItem {
-  b64: string
-  mediaType: string
-}
-
-async function fixtureItem(relative: string | undefined): Promise<FixtureItem | null> {
+async function fixtureItem(relative: string | undefined): Promise<ImageResultItem | null> {
   if (isNil(relative)) {
     return null
   }
@@ -288,9 +253,7 @@ async function fixtureItem(relative: string | undefined): Promise<FixtureItem | 
     return null
   }
 
-  const b64 = (await fs.readFile(file)).toString('base64')
-
-  return { b64, mediaType: MEDIA_TYPE_BY_EXT[path.extname(file).toLowerCase()] ?? 'image/png' }
+  return imageFileItem(file)
 }
 
 function providerModel(preset: ImagePreset): ProviderImageModel {
