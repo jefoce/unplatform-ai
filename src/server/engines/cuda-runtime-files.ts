@@ -146,13 +146,13 @@ async function copyEntries(params: CopyEntriesParams): Promise<void> {
   const { sourceRoot, targetRoot } = params
 
   for (const entry of PACKAGE_ENTRIES) {
-    const source = path.join(sourceRoot, entry)
+    const source = path.join(/*turbopackIgnore: true*/ sourceRoot, entry)
 
     if (!(await pathExists(source))) {
       continue
     }
 
-    const target = path.join(targetRoot, entry)
+    const target = path.join(/*turbopackIgnore: true*/ targetRoot, entry)
 
     await fs.mkdir(path.dirname(target), { recursive: true, mode: 0o700 })
     await fs.cp(source, target, { recursive: true })
