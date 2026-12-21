@@ -1,9 +1,9 @@
-export const ICON_MASK_LUMA = 180
+const ICON_MASK_DELTA = 68
 
 /**
  * Reads one pixel's luma from an RGB raw buffer.
  */
-export function lumaAt(pixels, index) {
+function lumaAt(pixels, index) {
   const offset = index * 3
 
   return (
@@ -14,9 +14,9 @@ export function lumaAt(pixels, index) {
 }
 
 /**
- * Builds the icon mask from pixels brighter than an absolute luma threshold.
+ * Builds the icon mask from pixels that differ from the button fill luma.
  */
-export function maskFromPixels(pixels, threshold) {
+export function maskFromPixels(pixels, fillLuma) {
   const total = pixels.info.width * pixels.info.height
   const mask = new Uint8Array(total)
   let count = 0
@@ -24,7 +24,7 @@ export function maskFromPixels(pixels, threshold) {
   let sumY = 0
 
   for (let index = 0; index < total; index += 1) {
-    if (lumaAt(pixels, index) > threshold) {
+    if (Math.abs(lumaAt(pixels, index) - fillLuma) > ICON_MASK_DELTA) {
       mask[index] = 1
       count += 1
       sumX += index % pixels.info.width

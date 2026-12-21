@@ -1,12 +1,8 @@
 import sharp from 'sharp'
 
+import { clipRect } from '../lib/cdp-limits.mjs'
 import { captureDpr2, gotoTab, openApp, proofPhase, resetLocal, setView } from '../lib/dom.mjs'
-import {
-  buttonBackgroundLuma,
-  ICON_MASK_LUMA,
-  maskDiff,
-  maskFromPixels,
-} from '../lib/icon-mask.mjs'
+import { buttonBackgroundLuma, maskDiff, maskFromPixels } from '../lib/icon-mask.mjs'
 import { STORAGE_KEYS } from '../lib/storage-keys.mjs'
 
 const WAIT_MS = 15_000
@@ -446,17 +442,23 @@ async function readButtonRect(driver, buttonSelector) {
 }
 
 async function captureButtonMask(driver, params) {
-  const { buttonSelector, name, clip, dpr } = params
+  const { buttonSelector, name, dpr } = params
   const buttonRect = await readButtonRect(driver, buttonSelector)
+  const clip = clipRect({
+    x: buttonRect.left - 2,
+    y: buttonRect.top - 2,
+    width: buttonRect.width + 4,
+    height: buttonRect.height + 4,
+  })
   const file = await driver.captureScreenshot(name, clip)
   const pixels = await readShot(file)
-  const mask = maskFromPixels(pixels, ICON_MASK_LUMA)
   const backgroundLuma = buttonBackgroundLuma({
     pixels,
     buttonRect,
-    clipOrigin: { x: Math.round(clip.x), y: Math.round(clip.y) },
+    clipOrigin: { x: clip.x, y: clip.y },
     dpr,
   })
+  const mask = maskFromPixels(pixels, backgroundLuma)
   return { file, buttonRect, mask, backgroundLuma, pixels }
 }
 
@@ -559,18 +561,10 @@ async function measureCardPixels(context, params) {
     )
     await waitTileSettled(driver, tileSelector)
 
-    const restRect = await readButtonRect(driver, buttonSelector)
-    const clip = {
-      x: restRect.left - 2,
-      y: restRect.top - 2,
-      width: restRect.width + 4,
-      height: restRect.height + 4,
-    }
     const prefix = `hover-icon-pixels-${targetName}-${String(width)}-dpr${String(dpr)}`
     const rest = await captureButtonMask(driver, {
       buttonSelector,
       name: `${prefix}-rest`,
-      clip,
       dpr,
     })
 
@@ -589,21 +583,28 @@ async function measureCardPixels(context, params) {
     const hover = await captureButtonMask(driver, {
       buttonSelector,
       name: `${prefix}-hover`,
-      clip,
       dpr,
     })
 
-    const drift = maskDiff(rest.mask, hover.mask)
+    const hasSameShape =
+      rest.mask.width === hover.mask.width && rest.mask.height === hover.mask.height
+    const drift = hasSameShape ? maskDiff(rest.mask, hover.mask) : null
     const tintDelta = Math.abs(rest.backgroundLuma - hover.backgroundLuma)
     console.log(
-      `# hover-icon-pixels ${targetName} width ${String(width)} dpr ${String(dpr)} rest ${JSON.stringify(maskSummary(rest.mask))} hover ${JSON.stringify(maskSummary(hover.mask))} drift ${String(drift)} tint ${tintDelta.toFixed(2)}`,
+      `# hover-icon-pixels ${targetName} width ${String(width)} dpr ${String(dpr)} rest ${JSON.stringify(maskSummary(rest.mask))} hover ${JSON.stringify(maskSummary(hover.mask))} drift ${hasSameShape ? String(drift) : 'size-mismatch'} tint ${tintDelta.toFixed(2)}`,
     )
 
     if (rest.mask.count === 0 || hover.mask.count === 0) {
       failures.push(`${targetName} dpr ${String(dpr)}: icon mask is empty`)
     }
 
-    if (drift !== 0) {
+    if (!hasSameShape) {
+      failures.push(
+        `${targetName} dpr ${String(dpr)}: icon mask sizes differ (rest ${String(rest.mask.width)}x${String(rest.mask.height)}, hover ${String(hover.mask.width)}x${String(hover.mask.height)})`,
+      )
+    }
+
+    if (hasSameShape && drift !== 0) {
       failures.push(
         `${targetName} dpr ${String(dpr)}: icon alpha mask moved ${String(drift)} px (rest ${JSON.stringify(maskSummary(rest.mask))}, hover ${JSON.stringify(maskSummary(hover.mask))})`,
       )

@@ -1,12 +1,17 @@
 import { describe, expect, it } from 'vitest'
 
-import { ICON_MASK_LUMA, maskDiff, maskFromPixels } from './e2e/lib/icon-mask.mjs'
+import { maskDiff, maskFromPixels } from './e2e/lib/icon-mask.mjs'
 
 const FILL_REST = 150
 const FILL_HOVER = 184
 const ICON_LUMA = 255
 
-function syntheticImage(params) {
+interface SyntheticImageParams {
+  fillLuma: number
+  iconLuma: number
+}
+
+function syntheticImage(params: SyntheticImageParams) {
   const { fillLuma, iconLuma } = params
   const size = 8
   const data = new Uint8ClampedArray(size * size * 3)
@@ -30,12 +35,12 @@ describe('hover icon mask extraction', () => {
   it('keeps the icon mask equal when the fill tint crosses the old luma threshold', () => {
     const rest = maskFromPixels(
       syntheticImage({ fillLuma: FILL_REST, iconLuma: ICON_LUMA }),
-      ICON_MASK_LUMA,
+      FILL_REST,
     )
 
     const hover = maskFromPixels(
       syntheticImage({ fillLuma: FILL_HOVER, iconLuma: ICON_LUMA }),
-      ICON_MASK_LUMA,
+      FILL_HOVER,
     )
 
     expect(rest.count).toBe(4)
