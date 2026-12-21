@@ -16,6 +16,7 @@ import { bridgeBackend } from './bridge'
 import { fileBackend } from './file'
 import { keychainBackend } from './keychain'
 import { moveStoredSecrets } from './move'
+import { secretsOs } from './os'
 import { applyStoredValues, notifySecrets, state, storedValuesFromState } from './state'
 import type { SecretBackend } from './types'
 
@@ -128,7 +129,7 @@ async function applyStorageSwitch(target: SecretStorageChoice): Promise<void> {
   let source = state.backend
 
   if (!source) {
-    const selection = await selectSecretsBackend()
+    const selection = await selectSecretsBackend({ platform: secretsOs() })
 
     source = selection.backend
     state.backend = source

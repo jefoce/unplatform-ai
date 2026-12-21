@@ -10,13 +10,20 @@ import { withLock } from '../sync/lock'
 import { selectSecretsBackend } from './backend'
 import { loadLegacy, loadProbe, loadSkipped } from './load-decide'
 import { failLoad, isStale, readWithDecision } from './load-read'
+import { secretsOs } from './os'
 import { clearDecisionGate, notifySecrets, openDecisionGate, state, waitForDecision } from './state'
+
+export interface SecretsReadyParams {
+  platform?: NodeJS.Platform
+}
 
 /**
  * Starts or waits for the one-time load.
  */
-export function secretsReady(): Promise<void> {
-  state.loading ??= loadSecrets()
+export function secretsReady(params: SecretsReadyParams = {}): Promise<void> {
+  const platform = params.platform ?? secretsOs()
+
+  state.loading ??= loadSecrets(platform)
 
   return state.loading
 }
@@ -91,7 +98,7 @@ export async function resolveSecretAccess(action: SecretAccessAction): Promise<v
   throw new HttpError(409, 'No keychain prompt is open')
 }
 
-async function loadSecrets(): Promise<void> {
+async function loadSecrets(platform: NodeJS.Platform): Promise<void> {
   const generation = state.generation
 
   openDecisionGate(generation)
@@ -100,7 +107,7 @@ async function loadSecrets(): Promise<void> {
 
   try {
     if (!state.backend) {
-      const selection = await selectSecretsBackend()
+      const selection = await selectSecretsBackend({ platform })
 
       if (isStale(generation)) {
         return
@@ -122,13 +129,13 @@ async function loadSecrets(): Promise<void> {
     }
 
     if (state.backendMode === 'skip') {
-      await loadSkipped({ backend, generation })
+      await loadSkipped({ backend, generation, platform })
 
       return
     }
 
     if (!backend.probe || state.backendMode === 'legacy') {
-      await loadLegacy({ backend, generation })
+      await loadLegacy({ backend, generation, platform })
 
       return
     }
@@ -145,7 +152,7 @@ async function loadSecrets(): Promise<void> {
       return
     }
 
-    await loadProbe({ backend, probe, generation })
+    await loadProbe({ backend, probe, generation, platform })
   } catch (error) {
     failLoad(error, generation)
   }

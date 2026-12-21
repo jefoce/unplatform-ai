@@ -19,7 +19,7 @@ import type { SecretBackend } from './types'
 /**
  * UPAI_SECRETS_BACKEND=file is a development escape, not a production backend on macOS or Windows.
  */
-function wantsFileBackend(): boolean {
+function wantsFileBackend(platform: NodeJS.Platform): boolean {
   if (process.env.UPAI_SECRETS_BACKEND?.trim() !== 'file') {
     return false
   }
@@ -28,7 +28,7 @@ function wantsFileBackend(): boolean {
     return true
   }
 
-  if (secretsOs() === 'linux') {
+  if (platform === 'linux') {
     return true
   }
 
@@ -49,10 +49,17 @@ export interface BackendSelection {
   requiresFileConsent: boolean
 }
 
+export interface SelectSecretsBackendParams {
+  platform: NodeJS.Platform
+}
+
 /**
  * Selects the backend and whether a silent probe applies.
  */
-export async function selectSecretsBackend(): Promise<BackendSelection> {
+export async function selectSecretsBackend(
+  params: SelectSecretsBackendParams,
+): Promise<BackendSelection> {
+  const { platform } = params
   const storageChoice = readSecretStorage()
   const base = { storageChoice, implicitFileFallback: false, requiresFileConsent: false }
 
@@ -66,7 +73,7 @@ export async function selectSecretsBackend(): Promise<BackendSelection> {
     }
   }
 
-  if (wantsFileBackend()) {
+  if (wantsFileBackend(platform)) {
     return {
       ...base,
       backend: fileBackend(),
@@ -108,7 +115,7 @@ export async function selectSecretsBackend(): Promise<BackendSelection> {
     }
   }
 
-  if (secretsOs() === 'linux') {
+  if (platform === 'linux') {
     return {
       ...base,
       backend: fileBackend(),
@@ -131,7 +138,10 @@ export interface LoadedBackend {
 /**
  * Linux keeps a 0600 file fallback. macOS and Windows fail loudly instead.
  */
-export async function readStored(backend: SecretBackend): Promise<LoadedBackend> {
+export async function readStored(
+  backend: SecretBackend,
+  platform: NodeJS.Platform = secretsOs(),
+): Promise<LoadedBackend> {
   try {
     return { backend, stored: await backend.getAll() }
   } catch (error) {
@@ -139,7 +149,7 @@ export async function readStored(backend: SecretBackend): Promise<LoadedBackend>
       throw error
     }
 
-    if (secretsOs() !== 'linux') {
+    if (platform !== 'linux') {
       throw error
     }
 

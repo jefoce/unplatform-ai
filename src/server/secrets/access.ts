@@ -23,7 +23,7 @@ export interface AccessDecisionParams {
   isOwned: boolean
   isDismissedRestore: boolean
   isDismissedExplain: boolean
-  os: string
+  platform: NodeJS.Platform
 }
 
 type AccessAction = 'read' | 'empty' | 'prompt' | 'fallback-file' | 'failed' | 'unavailable'
@@ -49,14 +49,14 @@ interface AccessBase {
 
 interface PromptForParams {
   kind: SecretPromptKind
-  os: string
+  platform: NodeJS.Platform
   names: string[]
 }
 
 interface BrokenProbeParams {
   probe: SecretProbeResult
   base: AccessBase
-  os: string
+  platform: NodeJS.Platform
 }
 
 interface AccessWithNamesParams {
@@ -67,9 +67,9 @@ interface AccessWithNamesParams {
 }
 
 function promptFor(params: PromptForParams): SecretPrompt {
-  const { kind, os, names } = params
+  const { kind, platform, names } = params
 
-  return { kind, os, names, keyType: 'system' }
+  return { kind, os: platform, names, keyType: 'system' }
 }
 
 function decisionBase(probe: SecretProbeResult): AccessBase {
@@ -84,10 +84,10 @@ function decisionBase(probe: SecretProbeResult): AccessBase {
 }
 
 function decideBrokenProbe(params: BrokenProbeParams): AccessDecision | null {
-  const { probe, base, os } = params
+  const { probe, base, platform } = params
 
   if (probe.state === 'no-secure-store') {
-    if (os === 'linux') {
+    if (platform === 'linux') {
       return { ...base, action: 'fallback-file', requiresFileConsent: true }
     }
 
@@ -126,7 +126,7 @@ function decideWithNames(params: AccessWithNamesParams): AccessDecision {
     return {
       ...base,
       action: 'prompt',
-      prompt: promptFor({ kind: 'restore', os: accessParams.os, names }),
+      prompt: promptFor({ kind: 'restore', platform: accessParams.platform, names }),
       restoreAvailable: true,
     }
   }
@@ -139,7 +139,7 @@ function decideWithNames(params: AccessWithNamesParams): AccessDecision {
     return {
       ...base,
       action: 'prompt',
-      prompt: promptFor({ kind: 'explain', os: accessParams.os, names }),
+      prompt: promptFor({ kind: 'explain', platform: accessParams.platform, names }),
     }
   }
 
@@ -160,7 +160,7 @@ export function decideAccess(params: AccessDecisionParams): AccessDecision {
   )
 
   const base = decisionBase(probe)
-  const broken = decideBrokenProbe({ probe, base, os: params.os })
+  const broken = decideBrokenProbe({ probe, base, platform: params.platform })
 
   if (!isNil(broken)) {
     return broken

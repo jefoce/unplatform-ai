@@ -287,6 +287,10 @@ class PackExtractor {
 
     this.active = null
     await handle.close()
-    await fs.chmod(file, 0o755)
+
+    // Windows ignores POSIX mode bits and files need no exec bit.
+    if (process.platform !== 'win32') {
+      await fs.chmod(file, 0o755)
+    }
   }
 }

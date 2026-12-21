@@ -10,6 +10,7 @@ import {
   resolveSecretAccess as resolveSecretAccessImpl,
   secretsDecided as secretsDecidedImpl,
   secretsReady as secretsReadyImpl,
+  type SecretsReadyParams,
 } from './load'
 import { getSecret as readSecret, setSecrets as saveSecrets } from './save'
 import { buildSecretStatus, resetForInjectedBackend, resetSecretsFields, state } from './state'
@@ -23,8 +24,8 @@ const registered = globalState<Set<string>>('secretsRegistered', () => {
 /**
  * Starts or waits for the one-time load.
  */
-export function secretsReady(): Promise<void> {
-  return secretsReadyImpl()
+export function secretsReady(params: SecretsReadyParams = {}): Promise<void> {
+  return secretsReadyImpl(params)
 }
 
 /**

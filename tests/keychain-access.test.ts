@@ -58,7 +58,7 @@ describe('secret access decisions', () => {
       isOwned: true,
       isDismissedRestore: false,
       isDismissedExplain: false,
-      platform: 'darwin',
+      platform: 'darwin' as const,
     }
 
     expect(
@@ -142,7 +142,7 @@ describe('secret access restore decisions', () => {
     const base = {
       probe: restoreProbe,
       isOwned: false,
-      platform: 'darwin',
+      platform: 'darwin' as const,
       isDismissedRestore: false,
       isDismissedExplain: false,
     }

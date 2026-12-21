@@ -6,13 +6,13 @@ import { type AccessDecision, decideAccess } from './access'
 import { readStored } from './backend'
 import { fileBackend } from './file'
 import { isStale, readWithDecision, resolveOwnership, waitForAction } from './load-read'
-import { secretsOs } from './os'
 import { applyEnvOnly, applyStoredValues, notifySecrets, settleDecisionGate, state } from './state'
 import type { SecretBackend } from './types'
 
 export interface BackendGenerationParams {
   backend: SecretBackend
   generation: number
+  platform: NodeJS.Platform
 }
 
 export async function loadSkipped(params: BackendGenerationParams): Promise<void> {
@@ -42,8 +42,8 @@ export async function loadSkipped(params: BackendGenerationParams): Promise<void
 }
 
 export async function loadLegacy(params: BackendGenerationParams): Promise<void> {
-  const { backend, generation } = params
-  const loaded = await readStored(backend)
+  const { backend, generation, platform } = params
+  const loaded = await readStored(backend, platform)
 
   if (isStale(generation)) {
     return
@@ -72,10 +72,9 @@ export interface ProbeLoadParams extends BackendGenerationParams {
 }
 
 export async function loadProbe(params: ProbeLoadParams): Promise<void> {
-  const { backend, probe, generation } = params
-  const os = secretsOs()
+  const { backend, probe, generation, platform } = params
 
-  if (probe.state === 'no-secure-store' && os === 'linux' && backend.kind !== 'file') {
+  if (probe.state === 'no-secure-store' && platform === 'linux' && backend.kind !== 'file') {
     state.backend = fileBackend()
     state.backendMode = 'skip'
     state.skipState = 'no-secure-store'
@@ -95,7 +94,7 @@ export async function loadProbe(params: ProbeLoadParams): Promise<void> {
     isOwned,
     isDismissedRestore: state.dismissedRestore,
     isDismissedExplain: state.dismissedExplain,
-    os,
+    platform,
   })
 
   if (isStale(generation)) {
