@@ -79,6 +79,7 @@ describe('mask defocus Natural composite', () => {
     expect(parsed.dof).toBeUndefined()
     expect(withDepth.png.equals(simple.png)).toBe(true)
     expect(maskCompositeDetailLine(parsed)).not.toContain('Dof:')
+    expect(maskCompositeDetailLine(parsed)).not.toContain('Tone:')
   })
 
   it('reports blur match, adaptive band and guarded depth in Natural mode', async () => {
@@ -100,6 +101,7 @@ describe('mask defocus Natural composite', () => {
 
     expect(parsed.dof?.blurTiles ?? 0).toBeGreaterThan(0)
     expect(maskCompositeDetailLine(parsed)).toContain('Dof: band 16-22px, blur 2px, depth guarded')
+    expect(maskCompositeDetailLine(parsed)).toContain('Tone: matched')
   })
 
   it('skips depth cleanly when the Depth model is not installed', async () => {
