@@ -1,10 +1,13 @@
 'use client'
 
+import { isNil } from 'lodash-es'
 import { Minus, Plus } from 'lucide-react'
 
 import { cn } from '@/lib/cn'
 import { BAR_CONTROL_CLASSES } from '@/ui/Chip'
 import { Tooltip } from '@/ui/Tooltip'
+
+import { useImageGeneratorStore } from './store'
 
 interface ImageCountStepperProps {
   count: number
@@ -16,10 +19,19 @@ const STEP_BUTTON_CLASSES =
   'flex size-7 shrink-0 items-center justify-center rounded-control-inner text-fg-2 transition hover:bg-hover-strong hover:text-fg active:bg-hover-strong disabled:pointer-events-none disabled:opacity-40'
 
 /**
- * `- 1/N +` count chip, capped by `max`.
+ * `- 1/N +` count chip, capped by `max`. Hidden when the model allows one
+ * image or a mask is staged.
  */
 export function ImageCountStepper(props: ImageCountStepperProps) {
   const { count, max } = props
+
+  const maskPrimaryImageId = useImageGeneratorStore((state) => {
+    return state.maskPrimaryImageId
+  })
+
+  if (max <= 1 || !isNil(maskPrimaryImageId)) {
+    return null
+  }
 
   const handleDecrease = (): void => {
     props.onChange(count - 1)
