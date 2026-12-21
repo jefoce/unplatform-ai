@@ -1,6 +1,3 @@
-import fs from 'node:fs/promises'
-
-import sharp from 'sharp'
 import { describe, expect, it } from 'vitest'
 
 import { ImageSubmitSchema } from '@/core/api/image'
@@ -11,16 +8,15 @@ import {
   MASK_BLENDING_MODES,
   maskBlendingOf,
 } from '@/core/mask/blending'
-import { maskCompositeDetailLine, MaskCompositeReportSchema } from '@/core/mask/composite-report'
+import {
+  maskCompositeDetailLine,
+  type MaskCompositeReport,
+  MaskCompositeReportSchema,
+} from '@/core/mask/composite-report'
 import { SEEDREAM_5_FLASH } from '@/core/presets/image/seedream/seedream-5-0-flash'
 import { compositeMaskResult } from '@/server/tools/mask/composite'
-import { finalFeatherPx } from '@/server/tools/mask/final-feather'
-import { readMaskAlpha, readRgba } from '@/server/tools/mask/pixels'
-import { blendPyramid } from '@/server/tools/mask/pyramid-blend'
 
-import { FEATHER_PX, objectAlpha, writeEdgeFixture } from './helpers/mask-matting-edge-fixture'
-
-const SIZE = 96
+import { loadMaskV060Fixtures } from './helpers/mask-v060-fixture'
 
 const SUBMIT_BASE = {
   presetId: SEEDREAM_5_FLASH.id,
@@ -39,10 +35,6 @@ const LEGACY_DOC = {
   primaryImageId: 'upload-one',
   primaryVersionId: null,
   areas: [],
-}
-
-async function rawPixels(png: Buffer): Promise<Buffer> {
-  return Buffer.from(await sharp(png).ensureAlpha().raw().toBuffer())
 }
 
 describe('mask blending schema', () => {
@@ -89,135 +81,93 @@ describe('mask blending schema', () => {
   })
 })
 
+async function runComposite(
+  name: string,
+  blending: 'natural' | 'simple',
+): Promise<{ png: Buffer; report: MaskCompositeReport }> {
+  const fixtures = await loadMaskV060Fixtures()
+
+  const fixture = fixtures.find((entry) => {
+    return entry.name === name
+  })
+
+  if (fixture === undefined) {
+    throw new Error(`missing fixture ${name}`)
+  }
+
+  let report: MaskCompositeReport | null = null
+
+  const png = await compositeMaskResult({
+    sourceFile: fixture.sourceFile,
+    result: fixture.result,
+    masks: fixture.masks,
+    featherPx: fixture.featherPx,
+    isGuide: fixture.isGuide,
+    frame: fixture.frame,
+    blending,
+    onMaskReport: (snapshot) => {
+      report = snapshot
+    },
+  })
+
+  if (report === null) {
+    throw new Error('mask composite report was not emitted')
+  }
+
+  return { png, report }
+}
+
 describe('mask blending simple', () => {
-  it('reproduces legacy feather pixels for simple and reports the simple tokens', async () => {
-    const fixture = await writeEdgeFixture()
+  it('reproduces the v0.6.0 golden pixels and reports the simple tokens', async () => {
+    const fixture = (await loadMaskV060Fixtures()).find((entry) => {
+      return entry.name === 'plane'
+    })
 
-    try {
-      let mattingCalls = 0
-      let seamCalls = 0
-      let report: ReturnType<typeof MaskCompositeReportSchema.parse> | null = null
-
-      const png = await compositeMaskResult({
-        sourceFile: fixture.sourceFile,
-        result: fixture.modelPng,
-        masks: [{ png: fixture.maskPng }],
-        featherPx: FEATHER_PX,
-        isGuide: false,
-        blending: 'simple',
-        mattingEdge: async (params) => {
-          mattingCalls += 1
-
-          return objectAlpha(params)
-        },
-        seamExecutor: {
-          run: () => {
-            seamCalls += 1
-
-            return Promise.reject(new Error('simple must not repair seams'))
-          },
-        },
-        onMaskReport: (snapshot) => {
-          report = snapshot
-        },
-      })
-
-      const source = await readRgba(fixture.sourceFile)
-      const model = await readRgba(fixture.modelPng)
-      const featherPx = Math.max(FEATHER_PX, finalFeatherPx(SIZE, SIZE))
-
-      const geometric = await readMaskAlpha({
-        png: fixture.maskPng,
-        width: SIZE,
-        height: SIZE,
-        featherPx,
-      })
-
-      const legacyRaw = blendPyramid({ source, model, alpha: geometric })
-
-      const legacyPng = await sharp(legacyRaw, {
-        raw: { width: SIZE, height: SIZE, channels: 4 },
-      })
-        .png()
-        .toBuffer()
-
-      expect((await rawPixels(png)).equals(await rawPixels(legacyPng))).toBe(true)
-      expect(mattingCalls).toBe(0)
-      expect(seamCalls).toBe(0)
-
-      const parsed = MaskCompositeReportSchema.parse(report)
-
-      expect(parsed).toMatchObject({
-        blending: 'simple',
-        edge: 'feather',
-        blend: 'feather',
-        color: 'none',
-        seam: 'skipped',
-      })
-
-      expect(parsed.grain).toBeUndefined()
-
-      expect(maskCompositeDetailLine(parsed)).toBe(
-        'Edge: feather · Blend: feather · Color: not matched · Seam: skipped (simple mode)',
-      )
-    } finally {
-      await fs.rm(fixture.root, { recursive: true, force: true })
+    if (fixture === undefined) {
+      throw new Error('missing plane fixture')
     }
+
+    const simple = await runComposite('plane', 'simple')
+    const parsed = MaskCompositeReportSchema.parse(simple.report)
+
+    expect(simple.png.equals(fixture.expected)).toBe(true)
+
+    expect(parsed).toMatchObject({
+      blending: 'simple',
+      edge: 'feather',
+      blend: 'feather',
+      color: 'none',
+      seam: 'skipped',
+    })
+
+    expect(parsed.grain).toBeUndefined()
+
+    expect(maskCompositeDetailLine(parsed)).toBe(
+      'Edge: feather · Blend: feather · Color: not matched · Seam: skipped (simple mode)',
+    )
   })
 })
 
 describe('mask blending natural', () => {
-  it('runs every natural step by default and reports the natural tokens', async () => {
-    const fixture = await writeEdgeFixture()
+  it('adds only the border mix and reports the natural tokens', async () => {
+    const simple = await runComposite('guide', 'simple')
+    const natural = await runComposite('guide', 'natural')
+    const parsed = MaskCompositeReportSchema.parse(natural.report)
 
-    try {
-      let report: ReturnType<typeof MaskCompositeReportSchema.parse> | null = null
-      let seamCalls = 0
+    expect(simple.png.equals(natural.png)).toBe(false)
 
-      await compositeMaskResult({
-        sourceFile: fixture.sourceFile,
-        result: fixture.modelPng,
-        masks: [{ png: fixture.maskPng }],
-        featherPx: FEATHER_PX,
-        isGuide: false,
-        mattingEdge: objectAlpha,
-        seamExecutor: {
-          run: (input) => {
-            seamCalls += 1
+    expect(parsed).toMatchObject({
+      blending: 'natural',
+      edge: 'feather',
+      blend: 'border',
+      color: 'matched',
+      seam: 'skipped',
+    })
 
-            return Promise.resolve({
-              data: new Uint8ClampedArray(input.image.data),
-              width: input.image.width,
-              height: input.image.height,
-              channels: input.image.channels,
-            })
-          },
-        },
-        onMaskReport: (snapshot) => {
-          report = snapshot
-        },
-      })
+    expect(parsed.grain).toBeUndefined()
 
-      const parsed = MaskCompositeReportSchema.parse(report)
-
-      // The smooth matting band clears the edge below the stricter seam check.
-      expect(parsed).toMatchObject({
-        blending: 'natural',
-        edge: 'matting',
-        edgeModel: 'birefnet-lite',
-        blend: 'poisson',
-        color: 'matched',
-        seam: 'clear',
-      })
-
-      expect(seamCalls).toBe(0)
-      expect(parsed.grain).toBeDefined()
-
-      expect(maskCompositeDetailLine(parsed)).toBe(
-        'Edge: matting · Blend: poisson · Color: matched · Seam: clear',
-      )
-    } finally {
-      await fs.rm(fixture.root, { recursive: true, force: true })
-    }
+    expect(maskCompositeDetailLine(parsed)).toBe(
+      'Edge: feather · Blend: border mix · Color: matched · Seam: skipped',
+    )
   })
 })

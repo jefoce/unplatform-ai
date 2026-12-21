@@ -35,20 +35,6 @@ interface RectParams {
   y: number
 }
 
-interface MattingPixelSize {
-  width: number
-  height: number
-}
-
-interface MattingEdgeParams {
-  pixels: MattingPixelSize
-}
-
-interface MattingEdgeResult {
-  alpha: Float32Array
-  modelId: string
-}
-
 interface PixelParams {
   source: Buffer
   model: Buffer
@@ -135,19 +121,6 @@ function loadFixture(): Promise<FixtureFiles> {
   return fixturePromise
 }
 
-function mattingEdge(params: MattingEdgeParams): Promise<MattingEdgeResult> {
-  const { pixels } = params
-  const alpha = new Float32Array(pixels.width * pixels.height)
-
-  for (let y = OBJECT.y; y < OBJECT.y + OBJECT.height; y += 1) {
-    for (let x = OBJECT.x; x < OBJECT.x + OBJECT.width; x += 1) {
-      alpha[y * pixels.width + x] = 1
-    }
-  }
-
-  return Promise.resolve({ alpha, modelId: 'bench-matting' })
-}
-
 export async function runMaskCompositeBench(): Promise<BenchResult> {
   const fixture = await loadFixture()
   const runs: number[] = []
@@ -162,17 +135,6 @@ export async function runMaskCompositeBench(): Promise<BenchResult> {
       masks: [{ png: fixture.maskPng }],
       featherPx: 3,
       blending: 'natural',
-      mattingEdge,
-      seamExecutor: {
-        run: (input) => {
-          return Promise.resolve({
-            data: new Uint8ClampedArray(input.image.data),
-            width: input.image.width,
-            height: input.image.height,
-            channels: input.image.channels,
-          })
-        },
-      },
       onMaskReport: (snapshot) => {
         report = snapshot
       },

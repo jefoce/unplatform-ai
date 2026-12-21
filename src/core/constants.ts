@@ -141,34 +141,10 @@ export const MASK_FEATHER_MAX_PX = 32
 export const MASK_COMPOSITE_FEATHER_PX = 3
 
 /**
- * Final smoothstep band: five percent of the region short side, at least
- * 24 px and never wider than the safe margin.
+ * Border mix band: three percent of the region short side, at least 16 px
+ * and never wider than the safe margin.
  */
-export const MASK_BAND = { ratio: 0.05, minPx: 24 } as const
-
-/** Difference support: box blur radius, RGB floor and MAD multiplier. */
-export const MASK_CHANGE = { blurPx: 2, minDiff: 4, madFactor: 5 } as const
-
-/** Smallest matting foreground coverage of the region that keeps matting. */
-export const MASK_MATTING_MIN_COVERAGE = 0.05
-
-/** Band pixel count above which Poisson solves at half resolution. */
-export const MASK_POISSON_HALF_MIN_PX = 48000
-
-/**
- * Grain match: ring 4-16 px, threshold 8 skips both clean sides (0.17); the
- * GPT record (9.58 vs 7.19) runs, the noisy 15.47 fixture needed 1.55x grain
- * and 0.8 unsharp; tiny 4x4 masks skip under 64 px.
- */
-export const MASK_GRAIN = { ring: 16, gap: 4, noise: 8, max: 1.6, sharpen: 0.8, min: 64 } as const
-
-/**
- * Seam check: mean cross-edge Lab difference vector jump between composite
- * and source, repaired above 0.75 deltaE/px. Clean fixtures measure 0, the
- * GPT result 3.84, the FLUX result 0.90, a hard 3 px +120 halo 51.83; the smooth
- * band leaves 0 to 0.27. The repair ring is 3 px each side with a 2 px feather.
- */
-export const MASK_SEAM = { deltaE: 0.75, ring: 3, feather: 2 } as const
+export const MASK_BAND = { ratio: 0.03, minPx: 16 } as const
 
 /**
  * Minimum surrounding context of a cropped mask request, as a fraction of the

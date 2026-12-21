@@ -23,11 +23,10 @@ const DOC: MaskDoc = {
 
 const NATURAL: MaskCompositeReport = {
   blending: 'natural',
-  edge: 'matting',
-  edgeModel: 'birefnet-lite',
-  blend: 'poisson',
+  edge: 'feather',
+  blend: 'border',
   color: 'matched',
-  seam: 'repaired',
+  seam: 'skipped',
 }
 
 const SIMPLE: MaskCompositeReport = {
@@ -61,11 +60,11 @@ describe('mask composite details', () => {
     expect(line?.textContent).toBe(maskCompositeDetailLine(NATURAL))
 
     expect(line?.textContent).toBe(
-      'Edge: matting · Blend: poisson · Color: matched · Seam: repaired',
+      'Edge: feather · Blend: border mix · Color: matched · Seam: skipped',
     )
   })
 
-  it('renders fallback reasons and the simple tokens', () => {
+  it('renders legacy fallback reasons and the simple tokens', () => {
     const fallback: MaskCompositeReport = {
       blending: 'natural',
       edge: 'feather',
@@ -95,7 +94,7 @@ describe('mask composite details', () => {
     )
 
     expect(container.querySelector('[data-mask-composite-detail]')?.textContent).toContain(
-      'Edge: matting',
+      'Edge: feather',
     )
 
     rerender(<DetailsPanel item={imageItem({})} />)

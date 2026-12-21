@@ -6,7 +6,7 @@ import {
   MaskCompositeReportSchema,
 } from '@/core/mask/composite-report'
 
-describe('mask composite report details', () => {
+describe('legacy mask composite report details', () => {
   it('parses and renders legacy matting, poisson and grain reports', () => {
     const report = MaskCompositeReportSchema.parse({
       edge: 'matting',
@@ -28,6 +28,7 @@ describe('mask composite report details', () => {
 
     expect(report.grain?.skipReason).toBe('clean-source')
     expect(report.edgeModel).toBe('birefnet-lite')
+
     expect(maskCompositeDetailLine(report)).toBe(
       'Edge: matting · Blend: poisson · Color: matched · Seam: clear',
     )
@@ -71,7 +72,9 @@ describe('mask composite report details', () => {
       'Edge: feather · Blend: poisson · Color: matched · Seam: clear',
     )
   })
+})
 
+describe('mask composite report blending tokens', () => {
   it('renders simple mode as plain feather with its reason', () => {
     const report = MaskCompositeReportSchema.parse({
       blending: 'simple',
@@ -95,6 +98,7 @@ describe('mask composite report details', () => {
       color: 'matched',
       seam: 'skipped',
     })
+
     const plane = MaskCompositeReportSchema.parse({
       blending: 'natural',
       edge: 'feather',
@@ -109,9 +113,11 @@ describe('mask composite report details', () => {
       'Color: matched',
       'Seam: skipped',
     ])
+
     expect(maskCompositeDetailLine(guide)).toBe(
       'Edge: feather · Blend: border mix · Color: matched · Seam: skipped',
     )
+
     expect(maskCompositeDetailLine(plane)).toBe(
       'Edge: feather · Blend: border mix · Color: not matched · Seam: skipped',
     )

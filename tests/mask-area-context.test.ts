@@ -14,16 +14,20 @@ const HEIGHT = 120
 const REGION = { x: 40, y: 30, width: 80, height: 70 }
 const MASK = { x: 50, y: 40, width: 60, height: 50 }
 
-async function writeFiles(root: string): Promise<{
-  sourceFile: string
-  modelFile: string
-  maskFile: string
-}> {
-  const sourceFile = path.join(root, 'source.png')
-  const modelFile = path.join(root, 'model.png')
-  const maskFile = path.join(root, 'mask.png')
+interface AreaBox {
+  x: number
+  y: number
+  width: number
+  height: number
+}
+
+interface ModelPixelsParams {
+  source: Buffer
+  box: AreaBox
+}
+
+function makeSourcePixels(): Buffer {
   const pixels = Buffer.alloc(WIDTH * HEIGHT * 4)
-  const mask = Buffer.alloc(WIDTH * HEIGHT)
 
   for (let y = 0; y < HEIGHT; y += 1) {
     for (let x = 0; x < WIDTH; x += 1) {
@@ -33,13 +37,68 @@ async function writeFiles(root: string): Promise<{
       pixels[offset + 1] = (y * 5) % 256
       pixels[offset + 2] = ((x + y) * 7) % 256
       pixels[offset + 3] = 255
-
-      mask[y * WIDTH + x] =
-        x >= MASK.x && x < MASK.x + MASK.width && y >= MASK.y && y < MASK.y + MASK.height ? 255 : 0
     }
   }
 
+  return pixels
+}
+
+function makeModelPixels(params: ModelPixelsParams): Buffer {
+  const { source, box } = params
+  const pixels = Buffer.alloc(WIDTH * HEIGHT * 4)
+
+  for (let y = box.y; y < box.y + box.height; y += 1) {
+    for (let x = box.x; x < box.x + box.width; x += 1) {
+      const offset = (y * WIDTH + x) * 4
+
+      pixels[offset] = source[offset] ?? 0
+      pixels[offset + 1] = source[offset + 1] ?? 0
+      pixels[offset + 2] = source[offset + 2] ?? 0
+      pixels[offset + 3] = 255
+    }
+  }
+
+  return pixels
+}
+
+function makeMaskPlane(): Buffer {
+  const mask = Buffer.alloc(WIDTH * HEIGHT)
+
+  for (let y = 0; y < HEIGHT; y += 1) {
+    for (let x = 0; x < WIDTH; x += 1) {
+      const isInside =
+        x >= MASK.x && x < MASK.x + MASK.width && y >= MASK.y && y < MASK.y + MASK.height
+
+      if (isInside) {
+        mask[y * WIDTH + x] = 255
+      }
+    }
+  }
+
+  return mask
+}
+
+async function writeFiles(root: string): Promise<{
+  sourceFile: string
+  modelFile: string
+  maskFile: string
+}> {
+  const sourceFile = path.join(root, 'source.png')
+  const modelFile = path.join(root, 'model.png')
+  const maskFile = path.join(root, 'mask.png')
+  const frame = areaFrameFor({ source: { width: WIDTH, height: HEIGHT }, box: REGION })
+  const box = frame.box ?? REGION
+  const pixels = makeSourcePixels()
+  const model = makeModelPixels({ source: pixels, box })
+  const mask = makeMaskPlane()
+
   const png = await sharp(pixels, { raw: { width: WIDTH, height: HEIGHT, channels: 4 } })
+    .png()
+    .toBuffer()
+
+  const modelPng = await sharp(model, {
+    raw: { width: WIDTH, height: HEIGHT, channels: 4 },
+  })
     .png()
     .toBuffer()
 
@@ -48,7 +107,7 @@ async function writeFiles(root: string): Promise<{
     .toBuffer()
 
   await fs.writeFile(sourceFile, png)
-  await fs.writeFile(modelFile, png)
+  await fs.writeFile(modelFile, modelPng)
   await fs.writeFile(maskFile, maskPng)
 
   return { sourceFile, modelFile, maskFile }
@@ -102,7 +161,7 @@ async function fullFrameComposite(params: {
 }
 
 describe('area crop context composite', () => {
-  it('composites an area crop identically to a full frame for an unchanged model', async () => {
+  it('composites an area crop identically to a full frame for a model inside the crop box', async () => {
     const root = await fs.mkdtemp(path.join(os.tmpdir(), 'mask-area-context-'))
 
     try {

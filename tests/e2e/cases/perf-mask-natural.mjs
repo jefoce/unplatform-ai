@@ -12,7 +12,7 @@ async function perfMaskNaturalCase(context) {
       .join(', ')} ms median ${median.toFixed(1)} ms`,
   )
 
-  if (report === null || report.blending !== 'natural' || report.blend !== 'poisson') {
+  if (report === null || report.blending !== 'natural' || report.blend !== 'border') {
     throw new Error(`Unexpected mask composite report: ${JSON.stringify(report)}`)
   }
 

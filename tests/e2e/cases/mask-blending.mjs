@@ -353,16 +353,9 @@ async function maskBlendingCase(context) {
       )
     }
 
-    if (
-      !natural.line.includes('Edge: matting') &&
-      !natural.line.includes('Edge: feather (Matting unavailable: ')
-    ) {
-      throw new Error(`The natural detail line has no edge token: ${natural.line}`)
-    }
-
     assertIncludes(
       natural.line,
-      ['Blend: poisson', 'Color: matched', 'Seam: '],
+      ['Edge: feather', 'Blend: border mix', 'Color: matched', 'Seam: skipped'],
       'the natural detail line',
     )
 
@@ -396,7 +389,11 @@ async function maskBlendingCase(context) {
       throw new Error(`The simple report blending is ${String(simple.run.maskComposite?.blending)}`)
     }
 
-    if (simple.line.includes('poisson') || simple.line.includes('matting')) {
+    if (
+      simple.line.includes('poisson') ||
+      simple.line.includes('matting') ||
+      simple.line.includes('border mix')
+    ) {
       throw new Error(`The simple detail line still names natural steps: ${simple.line}`)
     }
 

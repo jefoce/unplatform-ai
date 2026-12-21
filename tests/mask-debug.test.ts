@@ -73,9 +73,8 @@ describe('mask debug numbers', () => {
       isFullFrame: true,
     })
 
-    expect(debug.featherPx).toBeLessThanOrEqual(24)
-    // Smoothstep is 0 on the region boundary and 255 at the inner band edge.
-    expect(transitionWidth(debug.alpha, 50)).toBe(debug.featherPx - 2)
+    expect(debug.featherPx).toBeLessThanOrEqual(12)
+    expect(transitionWidth(debug.alpha, 50)).toBe(debug.featherPx)
   })
 
   it('reports the safe margin, the growth band and the confined feather', () => {

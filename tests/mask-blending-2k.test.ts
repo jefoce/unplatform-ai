@@ -8,9 +8,7 @@ import { describe, expect, it } from 'vitest'
 import { MASK_COMPOSITE_FEATHER_PX } from '@/core/constants'
 import type { MaskCompositeReport } from '@/core/mask/composite-report'
 
-import type { CleanUpExecutor } from '../src/server/tools/clean-up/engine'
 import { compositeMaskResult } from '../src/server/tools/mask/composite'
-import type { MaskMattingEdge } from '../src/server/tools/mask/matting-edge'
 
 const SIDE = 2048
 const MASK = { x: 500, y: 400, width: 1000, height: 1200 }
@@ -100,29 +98,6 @@ async function writeFixture(): Promise<{
   }
 }
 
-const mattingEdge: MaskMattingEdge = async () => {
-  const alpha = new Float32Array(SIDE * SIDE)
-
-  for (let y = OBJECT.y; y < OBJECT.y + OBJECT.height; y += 1) {
-    for (let x = OBJECT.x; x < OBJECT.x + OBJECT.width; x += 1) {
-      alpha[y * SIDE + x] = 1
-    }
-  }
-
-  return { alpha, modelId: 'bench-matting' }
-}
-
-const seamExecutor: CleanUpExecutor = {
-  run: (input) => {
-    return Promise.resolve({
-      data: new Uint8ClampedArray(input.image.data),
-      width: input.image.width,
-      height: input.image.height,
-      channels: input.image.channels,
-    })
-  },
-}
-
 async function runComposite(fixture: Awaited<ReturnType<typeof writeFixture>>): Promise<{
   png: Buffer
   report: MaskCompositeReport
@@ -136,8 +111,6 @@ async function runComposite(fixture: Awaited<ReturnType<typeof writeFixture>>): 
     featherPx: FEATHER_PX,
     isGuide: false,
     blending: 'natural',
-    mattingEdge,
-    seamExecutor,
     onMaskReport: (snapshot) => {
       report = snapshot
     },
@@ -160,11 +133,11 @@ describe('mask natural 2K output', () => {
 
       expect(second.png.equals(first.png)).toBe(true)
       expect(first.report.blending).toBe('natural')
-      expect(first.report.edge).toBe('matting')
-      expect(first.report.blend).toBe('poisson')
-      expect(first.report.color).toBe('matched')
-      expect(first.report.seam).toBe('clear')
-      expect(first.report.grain?.skipReason).toBe('clean-source')
+      expect(first.report.edge).toBe('feather')
+      expect(first.report.blend).toBe('border')
+      expect(first.report.color).toBe('none')
+      expect(first.report.seam).toBe('skipped')
+      expect(first.report.grain).toBeUndefined()
     } finally {
       await fs.rm(fixture.root, { recursive: true, force: true })
     }

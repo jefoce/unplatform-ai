@@ -78,20 +78,9 @@ describe('mask composite report persistence', () => {
     expect(saved?.maskComposite).toEqual({
       blending: 'natural',
       edge: 'feather',
-      edgeFallback: 'no matting model installed',
-      blend: 'poisson',
+      blend: 'border',
       color: 'matched',
-      seam: 'clear',
-      grain: {
-        isMatched: false,
-        skipReason: 'clean-source',
-        sourceNoise: 0,
-        sourceSharpness: 0,
-        modelNoise: 0,
-        modelSharpness: 0,
-        grainSigma: 0,
-        sharpenAmount: 0,
-      },
+      seam: 'skipped',
     })
 
     const withReport = ImageRecordSchema.parse({

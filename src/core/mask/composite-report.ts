@@ -9,8 +9,6 @@ const MASK_COLOR_STATES = ['matched', 'none'] as const
 const MASK_SEAM_STATES = ['repaired', 'clear', 'skipped', 'matched'] as const
 const MASK_GRAIN_SKIP_REASONS = ['clean-source', 'tiny-mask', 'no-ring'] as const
 
-export type MaskSeamState = (typeof MASK_SEAM_STATES)[number]
-
 /**
  * Grain and sharpness measurements of the last mask composite.
  */
@@ -24,10 +22,6 @@ const MaskCompositeGrainSchema = z.object({
   grainSigma: z.number(),
   sharpenAmount: z.number(),
 })
-
-export type MaskCompositeGrain = z.infer<typeof MaskCompositeGrainSchema>
-
-export type MaskGrainSkipReason = (typeof MASK_GRAIN_SKIP_REASONS)[number]
 
 /**
  * Edge decision, blend, seam repair and grain match of the last mask
@@ -66,30 +60,71 @@ function seamToken(report: MaskCompositeReport): string {
   return `Seam: ${state} (${report.seamReason})`
 }
 
+interface EdgeTokenParams {
+  report: MaskCompositeReport
+  isSimple: boolean
+}
+
+interface BlendTokenParams {
+  report: MaskCompositeReport
+  isSimple: boolean
+}
+
+function edgeToken(params: EdgeTokenParams): string {
+  const { report, isSimple } = params
+
+  if (isSimple) {
+    return 'Edge: feather'
+  }
+
+  if (report.edge === 'matting') {
+    return 'Edge: matting'
+  }
+
+  if (report.edge === 'difference') {
+    return 'Edge: difference'
+  }
+
+  if (!isNil(report.edgeFallback)) {
+    return `Edge: feather (Matting unavailable: ${report.edgeFallback})`
+  }
+
+  return 'Edge: feather'
+}
+
+function blendToken(params: BlendTokenParams): string {
+  const { report, isSimple } = params
+
+  if (isSimple) {
+    return 'feather'
+  }
+
+  const storedBlend = report.blend ?? MASK_BLEND_METHOD
+
+  if (storedBlend === 'border') {
+    return 'border mix'
+  }
+
+  return storedBlend
+}
+
+function colorToken(report: MaskCompositeReport): string {
+  if (report.color === 'none') {
+    return 'not matched'
+  }
+
+  return 'matched'
+}
+
 /**
  * Detail tokens for the composite report: Edge, Blend, Color and Seam.
  */
 export function maskCompositeDetailTokens(report: MaskCompositeReport): string[] {
   const isSimple = report.blending === 'simple'
-  let edge = 'Edge: feather'
+  const edge = edgeToken({ report, isSimple })
+  const blend = blendToken({ report, isSimple })
 
-  if (!isSimple && report.edge === 'matting') {
-    edge = 'Edge: matting'
-  } else if (!isSimple && report.edge === 'difference') {
-    edge = 'Edge: difference'
-  } else if (!isSimple && !isNil(report.edgeFallback)) {
-    edge = `Edge: feather (Matting unavailable: ${report.edgeFallback})`
-  }
-
-  const storedBlend = report.blend ?? MASK_BLEND_METHOD
-  const blend = isSimple ? 'feather' : storedBlend
-  let color = 'matched'
-
-  if (report.color === 'none') {
-    color = 'not matched'
-  }
-
-  return [edge, `Blend: ${blend}`, `Color: ${color}`, seamToken(report)]
+  return [edge, `Blend: ${blend}`, `Color: ${colorToken(report)}`, seamToken(report)]
 }
 
 export function maskCompositeDetailLine(report: MaskCompositeReport): string {

@@ -5,10 +5,7 @@ import sharp from 'sharp'
 import { describe, expect, it } from 'vitest'
 
 import { areaRingDeltaE, matchColorInArea } from '@/server/tools/mask/color-match'
-import { fitModelColour } from '@/server/tools/mask/colour-fit'
 import { readMaskRaw, readRgba } from '@/server/tools/mask/pixels'
-
-import { baseRaw, modelRaw, writeFixture } from './helpers/mask-seam-fixture'
 
 const FIXTURES = path.join(import.meta.dirname, 'fixtures', 'mask-guide')
 const WIDTH = 96
@@ -95,39 +92,5 @@ describe('mask color match', () => {
     }
 
     expect(differing).toBe(0)
-  })
-
-  it('lowers the area ring deltaE after a non-guide colour fit', async () => {
-    const root = await writeFixture('blurred')
-
-    try {
-      const reference = await baseRaw(root)
-      const raw = await modelRaw(root)
-      const target = { ...raw, data: Buffer.from(raw.data) }
-      const mask = new Uint8Array(reference.width * reference.height)
-
-      for (let y = 39; y < 51; y += 1) {
-        for (let x = 74; x < 86; x += 1) {
-          mask[y * reference.width + x] = 255
-        }
-      }
-
-      const before = areaRingDeltaE({ reference, target, mask })
-
-      fitModelColour({
-        source: reference,
-        model: target,
-        area: mask,
-        isFullFrame: true,
-        isGuide: false,
-      })
-
-      const after = areaRingDeltaE({ reference, target, mask })
-
-      expect(before).toBeGreaterThan(3)
-      expect(after).toBeLessThanOrEqual(before * 0.7)
-    } finally {
-      await fs.rm(root, { recursive: true, force: true })
-    }
   })
 })

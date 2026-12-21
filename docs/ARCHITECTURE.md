@@ -510,22 +510,8 @@ Levels are `full`, `light` and `off`. The stored default is `full`. Linux offers
 | `MASK_COMPOSITE_FEATHER_PX`       | 3                                                    | Soft edge when a mask result is composited back                                |
 | `MASK_STAMP_CACHE_LIMIT`          | 24                                                   | Brush stamps kept in the raster cache                                          |
 | `MASK_FEATHER_MAX_PX`             | 32                                                   | Largest feather radius                                                         |
-| `MASK_GRAIN.max`                   | 1.6                                                  | Cap on grain sigma relative to source ring noise                               |
-| `MASK_GRAIN.min`                   | 64                                                   | Smallest mask pixel count that gets grain matching                             |
-| `MASK_GRAIN.gap`                   | 4                                                    | Gap between the mask band and the source texture ring                          |
-| `MASK_GRAIN.ring`                  | 16                                                   | Outer radius of the source texture ring outside the mask                       |
-| `MASK_GRAIN.noise`                 | 8                                                    | Noise floor below which both source and model count as clean                  |
-| `MASK_GRAIN.sharpen`               | 0.8                                                  | Cap on unsharp or soften amount inside the mask                                |
-| `MASK_SEAM.deltaE`                 | 0.75                                                 | Cross-edge Lab difference jump repaired above this deltaE per px               |
-| `MASK_SEAM.feather`                | 2                                                    | Feather blending the repaired seam ring back                                   |
-| `MASK_SEAM.ring`                   | 3                                                    | Half-width of the repair ring on each side of the mask edge                    |
-| `MASK_BAND.ratio`                  | 0.05                                                 | Final smoothstep band share of the region short side                           |
-| `MASK_BAND.minPx`                  | 24                                                   | Smallest final smoothstep band before the margin cap                           |
-| `MASK_CHANGE.blurPx`               | 2                                                    | Blur radius of the model-source difference support                             |
-| `MASK_CHANGE.madFactor`            | 5                                                    | Noise MAD multiplier for the blurred change threshold                          |
-| `MASK_CHANGE.minDiff`              | 4                                                    | RGB distance floor for the blurred change support                              |
-| `MASK_MATTING_MIN_COVERAGE`        | 0.05                                                 | Foreground coverage below which matting yields to the difference band         |
-| `MASK_POISSON_HALF_MIN_PX`         | 48000                                                | Band pixel count above which Poisson solves at half resolution                 |
+| `MASK_BAND.ratio`                  | 0.03                                                 | Border mix band share of the region short side                                 |
+| `MASK_BAND.minPx`                  | 16                                                   | Smallest border mix band before the margin cap                                 |
 | `MASK_AREA_CONTEXT`                | 0.25                                                 | Minimum context pad each side of a cropped mask request, as a region fraction   |
 | `MASK_GROW_MAX_PX`                | 32                                                   | Largest grow or shrink radius                                                  |
 | `MASK_RUN_POLL_MS`                | 800                                                  | Poll interval while a mask run waits                                           |

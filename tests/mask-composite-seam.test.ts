@@ -99,8 +99,7 @@ describe('mask composite seams', () => {
         expect(metrics.seam).toBeLessThanOrEqual(metrics.base * 1.2 + 1)
 
         if (isOneOf(SMOOTH_KINDS, kind)) {
-          // Smoothstep peaks at 1.5x the linear slope: 12 * 1.5 / 8 px band = 3 levels.
-          expect(metrics.step).toBeLessThanOrEqual(metrics.baseStep + 2)
+          expect(metrics.step).toBeLessThanOrEqual(metrics.baseStep + 1)
         }
       } finally {
         await fs.rm(root, { recursive: true, force: true })
@@ -131,7 +130,6 @@ describe('mask composite seams', () => {
         model: await modelRaw(root),
         area: await maskRaw(root),
         isFullFrame: true,
-        isGuide: true,
       })
 
       const expectedGain = 1 / 1.1
@@ -160,7 +158,6 @@ describe('mask composite seams', () => {
           model: await modelRaw(root),
           area: await maskRaw(root),
           isFullFrame: true,
-          isGuide: true,
         })
 
         await saveMetrics(`metrics-fit-${kind}.json`, { kind, fitted, clamped })
