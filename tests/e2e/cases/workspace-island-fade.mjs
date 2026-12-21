@@ -54,6 +54,18 @@ async function mouseClickAt(driver, x, y) {
   })
 }
 
+async function pressEnter(driver) {
+  const enter = {
+    key: 'Enter',
+    code: 'Enter',
+    windowsVirtualKeyCode: 13,
+    nativeVirtualKeyCode: 13,
+  }
+
+  await driver.send('Input.dispatchKeyEvent', { ...enter, type: 'keyDown', text: '\r' })
+  await driver.send('Input.dispatchKeyEvent', { ...enter, type: 'keyUp' })
+}
+
 async function waitForIsland(driver, mode, message) {
   const opacityCheck =
     mode === 'faded'
@@ -64,7 +76,10 @@ async function waitForIsland(driver, mode, message) {
     `(() => {
       const island = document.querySelector(${JSON.stringify(ISLAND)})
       if (island === null) return false
-      return ${opacityCheck}
+      const isSettled = island
+        .getAnimations()
+        .every((animation) => animation.playState !== 'running')
+      return ${opacityCheck} && isSettled
     })()`,
     10_000,
     message,
@@ -163,7 +178,7 @@ async function fadePopupCase(context, trigger) {
       'visible',
       `the workspace island to stay visible while the ${key} popover is reopened`,
     )
-    await mouseClickAt(driver, 4, 4)
+    await mouseClickAt(driver, 2, 2)
     await waitForPopoverClosed(driver, key)
     await waitForIsland(
       driver,
@@ -240,6 +255,23 @@ async function tabFocusKeepsVisible(context) {
       'visible',
       `the workspace island to show while keyboard focus is on ${matched.key}`,
     )
+
+    if (matched.key === 'filter') {
+      await pressEnter(driver)
+      await driver.waitFor(TRIGGERS[1].open, WAIT_MS, 'the filter popover from the keyboard')
+      await driver.pressKey('Escape')
+      await waitForPopoverClosed(driver, 'filter')
+      await driver.waitFor(
+        `document.activeElement === document.querySelector(${JSON.stringify(TRIGGERS[1].selector)})`,
+        10_000,
+        'the filter trigger to keep keyboard focus after Escape',
+      )
+      await waitForIsland(
+        driver,
+        'visible',
+        'the workspace island to stay visible after closing the filter popover from the keyboard',
+      )
+    }
   }
 
   if (reached.size !== triggers.length) {
