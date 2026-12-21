@@ -30,8 +30,26 @@ afterAll(async () => {
   await fs.rm(ROOT, { recursive: true, force: true })
 })
 
+describe('storage scan engines', () => {
+  it('totals installed engine packs and skips cache and temp folders', async () => {
+    await putFile('engines/onnxruntime-cuda/1.31.1/libonnxruntime_providers_cuda.so', 'cuda')
+    await putFile('engines/onnxruntime-cuda/1.31.1/libonnxruntime_providers_shared.so', 'shared')
+    await putFile('engines/.cache/onnxruntime-cuda/1.31.1/archive.tgz.part', 'partial')
+
+    await putFile(
+      'engines/onnxruntime-cuda/.1.31.1.tmp-temp/libonnxruntime_providers_cuda.so',
+      'tmp',
+    )
+
+    const result = await scan.scanStorage()
+
+    expect(result.engines).toEqual({ files: 2, bytes: 10 })
+  })
+})
+
 describe('storage scan', () => {
   it('totals models, edit stacks and caches without writing', async () => {
+    await fs.rm(path.join(ROOT, 'engines'), { recursive: true, force: true })
     const model = await putFile('models/realesr/abc/model.onnx', 'abcd')
     const edit = await putFile('edits/stack-1/mask.png', 'abc')
     const edit2 = await putFile('edits/stack-1/source.png', 'de')
@@ -71,20 +89,6 @@ describe('storage scan', () => {
         return stats.mtimeMs
       }),
     )
-  })
-
-  it('totals installed engine packs and skips cache and temp folders', async () => {
-    await putFile('engines/onnxruntime-cuda/1.31.1/libonnxruntime_providers_cuda.so', 'cuda')
-    await putFile('engines/onnxruntime-cuda/1.31.1/libonnxruntime_providers_shared.so', 'shared')
-    await putFile('engines/.cache/onnxruntime-cuda/1.31.1/archive.tgz.part', 'partial')
-    await putFile(
-      'engines/onnxruntime-cuda/.1.31.1.tmp-temp/libonnxruntime_providers_cuda.so',
-      'tmp',
-    )
-
-    const result = await scan.scanStorage()
-
-    expect(result.engines).toEqual({ files: 2, bytes: 10 })
   })
 
   it('skips symlinked cache folders', async () => {

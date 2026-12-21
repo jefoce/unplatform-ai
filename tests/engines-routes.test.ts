@@ -62,12 +62,14 @@ describe('engine pack routes', () => {
       expect(response.status).toBe(200)
       expect(body.platform).toBe('darwin-arm64')
       expect(body.supported).toBe(false)
+
       expect(body.probe).toMatchObject({
         supported: false,
         available: false,
         ready: false,
         reason: 'Not available on this computer',
       })
+
       expect(body.packs).toEqual([])
     } finally {
       restore()
@@ -86,7 +88,13 @@ describe('engine pack routes', () => {
       expect(body.platform).toBe('linux-x64')
       expect(body.supported).toBe(true)
       expect(body.probe.supported).toBe(true)
-      expect(body.packs.map((pack) => pack.id)).toContain('onnxruntime-cuda')
+
+      expect(
+        body.packs.map((pack) => {
+          return pack.id
+        }),
+      ).toContain('onnxruntime-cuda')
+
       expect(body.packs[0]?.state).toBe('absent')
     } finally {
       restore()
@@ -98,7 +106,9 @@ describe('engine pack routes', () => {
 
     expect(response.status).toBe(403)
   })
+})
 
+describe('engine pack route actions', () => {
   it('validates ids and platform before queueing a download', async () => {
     const restore = stubPlatform('darwin', 'arm64')
 
@@ -123,6 +133,7 @@ describe('engine pack routes', () => {
       )
 
       expect(unsupported.status).toBe(400)
+
       expect(((await unsupported.json()) as { error: string }).error).toBe(
         'Only available on Linux x64',
       )
@@ -136,6 +147,7 @@ describe('engine pack routes', () => {
       request('POST', '/api/engines/packs/onnxruntime-unknown/cancel'),
       context('onnxruntime-unknown'),
     )
+
     const remove = await PackRoute.DELETE(
       request('DELETE', '/api/engines/packs/onnxruntime-unknown'),
       context('onnxruntime-unknown'),
@@ -150,6 +162,7 @@ describe('engine pack routes', () => {
       request('POST', '/api/engines/packs/onnxruntime-cuda/cancel'),
       context('onnxruntime-cuda'),
     )
+
     const remove = await PackRoute.DELETE(
       request('DELETE', '/api/engines/packs/onnxruntime-cuda'),
       context('onnxruntime-cuda'),

@@ -7,7 +7,7 @@ import { z } from 'zod'
 
 import { MAX_IMAGE_PIXELS } from '@/core/constants'
 
-import { engineModuleEntry } from './engine-process'
+import { engineModuleEntry } from './engine-spawn'
 
 export interface SourceMeta {
   width: number

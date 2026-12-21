@@ -62,6 +62,31 @@ async function notFoundFetch(): Promise<Response> {
   return new Response('not found', { status: 404 })
 }
 
+const engineMismatchFetch: typeof fetch = async () => {
+  return new Response(
+    JSON.stringify({ assets: [engineAsset({ digest: `sha256:${'c'.repeat(64)}` })] }),
+    { status: 200 },
+  )
+}
+
+function mixedFetch(urls: string[]): typeof fetch {
+  return async (input) => {
+    const url = input instanceof Request ? input.url : String(input)
+
+    urls.push(url)
+
+    if (url.includes('/repos/microsoft/onnxruntime/')) {
+      return new Response(JSON.stringify({ assets: [engineAsset()] }), { status: 200 })
+    }
+
+    if (url.includes('/repos/jefoce/unplatform-ai/')) {
+      return new Response(JSON.stringify({ assets: [asset()] }), { status: 200 })
+    }
+
+    return new Response('not found', { status: 404 })
+  }
+}
+
 describe('models:verify-release', () => {
   it('passes when every pinned archive matches its asset', () => {
     expect(comparePinnedToAssets([pin()], [asset()])).toEqual({ isOk: true, lines: [] })
@@ -151,23 +176,7 @@ describe('engine packs in models:verify-release', () => {
   it('verifies model and engine packs across their own releases', async () => {
     const urls: string[] = []
 
-    const fetchImpl: typeof fetch = async (input) => {
-      const url = input instanceof Request ? input.url : String(input)
-
-      urls.push(url)
-
-      if (url.includes('/repos/microsoft/onnxruntime/')) {
-        return new Response(JSON.stringify({ assets: [engineAsset()] }), { status: 200 })
-      }
-
-      if (url.includes('/repos/jefoce/unplatform-ai/')) {
-        return new Response(JSON.stringify({ assets: [asset()] }), { status: 200 })
-      }
-
-      return new Response('not found', { status: 404 })
-    }
-
-    const result = await verifyPins([pin(), enginePin()], fetchImpl)
+    const result = await verifyPins([pin(), enginePin()], mixedFetch(urls))
 
     expect(result).toEqual({ isOk: true, lines: [] })
     expect(urls).toHaveLength(2)
@@ -176,14 +185,7 @@ describe('engine packs in models:verify-release', () => {
   })
 
   it('reports an engine asset mismatch from its own release', async () => {
-    const fetchImpl: typeof fetch = async () => {
-      return new Response(
-        JSON.stringify({ assets: [engineAsset({ digest: `sha256:${'c'.repeat(64)}` })] }),
-        { status: 200 },
-      )
-    }
-
-    const result = await verifyPins([enginePin()], fetchImpl)
+    const result = await verifyPins([enginePin()], engineMismatchFetch)
 
     expect(result.isOk).toBe(false)
     expect(result.lines[0]).toContain('onnxruntime-cuda')

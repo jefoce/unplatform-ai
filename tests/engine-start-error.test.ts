@@ -6,7 +6,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { HttpError } from '@/server/errors'
 import { errorResponse } from '@/server/http'
-import { spawnEngine } from '@/server/tools/onnx/engine-process'
+import { spawnEngine } from '@/server/tools/onnx/engine-spawn'
 import { createInferClient } from '@/server/tools/onnx/infer-client'
 
 const roots: string[] = []

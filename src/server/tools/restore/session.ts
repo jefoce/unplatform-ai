@@ -2,7 +2,8 @@ import 'server-only'
 
 import { RESTORE_DENOISE_MODEL_SIDE_PX } from '@/core/constants'
 
-import { engineEntry, type EngineWorker, spawnEngine } from '../onnx/engine-process'
+import { type EngineWorker } from '../onnx/engine-process'
+import { engineEntry, spawnEngine } from '../onnx/engine-spawn'
 import { rgbBuffer, rgbBytes } from '../onnx/image-bytes.mjs'
 import { requestImageJob } from '../onnx/image-job'
 import { createInferClient, type InferClient } from '../onnx/infer-client'
@@ -16,10 +17,10 @@ import { type ColorizeExecutor, resizeRgba, type RgbaImage } from './image'
 
 export interface RestoreExecutorParams {
   modelPath: string
-  spawn?: () => EngineWorker
+  spawn?: () => EngineWorker | Promise<EngineWorker>
 }
 
-function spawnSessionWorker(): EngineWorker {
+function spawnSessionWorker(): Promise<EngineWorker> {
   return spawnEngine(engineEntry('restore'))
 }
 

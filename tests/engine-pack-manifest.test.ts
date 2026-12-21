@@ -8,21 +8,22 @@ import {
   ENGINE_PACKS,
   EnginePackIdSchema,
   EnginePackSchema,
-  ONNXRUNTIME_VERSION,
   enginePacksForPlatform,
   enginePlatformKey,
   findEnginePack,
   isEnginePlatformSupported,
+  ONNXRUNTIME_VERSION,
 } from '@/core/engines/engine-pack'
 import {
   CUDA_REASONS,
   ENGINE_DEVICE_OPTION_LABEL,
-  type EngineDeviceProbe,
   engineDeviceOption,
+  type EngineDeviceProbe,
 } from '@/core/engines/engine-types'
 
 const EXPECTED_URL =
   'https://github.com/microsoft/onnxruntime/releases/download/v1.31.1/onnxruntime-linux-x64-gpu_cuda12-1.31.1.tgz'
+
 const EXPECTED_BYTES = 450_233_079
 const EXPECTED_SHA = '57cd51f677eca19a269cdba31b0c16c15d73a8feea41f170aa8b750447ab1f70'
 
@@ -82,6 +83,7 @@ describe('engine pack manifest', () => {
     expect(cuda?.archiveUrl).toBe(EXPECTED_URL)
     expect(cuda?.archiveBytes).toBe(EXPECTED_BYTES)
     expect(cuda?.archiveSha256).toBe(EXPECTED_SHA)
+
     expect(cuda?.files).toEqual([
       'libonnxruntime_providers_cuda.so',
       'libonnxruntime_providers_shared.so',
@@ -136,7 +138,13 @@ describe('engine pack manifest', () => {
     expect(enginePlatformKey('linux', 'x64')).toBe('linux-x64')
     expect(isEnginePlatformSupported('linux-x64')).toBe(true)
     expect(isEnginePlatformSupported('darwin-arm64')).toBe(false)
-    expect(enginePacksForPlatform('linux-x64').map((pack) => pack.id)).toContain('onnxruntime-cuda')
+
+    expect(
+      enginePacksForPlatform('linux-x64').map((pack) => {
+        return pack.id
+      }),
+    ).toContain('onnxruntime-cuda')
+
     expect(enginePacksForPlatform('darwin-arm64')).toEqual([])
     expect(findEnginePack('missing-pack')).toBeNull()
   })

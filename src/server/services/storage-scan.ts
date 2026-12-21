@@ -19,7 +19,15 @@ import { readJson } from '../fs/json-file'
 import { isUuid } from '../fs/media-ref'
 import { listRecordFileNames } from '../fs/record-files'
 import { modelsRoot } from '../models/store'
-import { CACHE_DIR, EDITS_DIR, IMAGES_DIR, TOOLS_DIR, UPLOADS_DIR, VIDEOS_DIR } from '../paths'
+import {
+  CACHE_DIR,
+  EDITS_DIR,
+  ENGINES_DIR,
+  IMAGES_DIR,
+  TOOLS_DIR,
+  UPLOADS_DIR,
+  VIDEOS_DIR,
+} from '../paths'
 
 interface UnreadableCounts {
   images: number
@@ -34,9 +42,10 @@ interface UnreadableCounts {
  * Symlinks are skipped so a scan never leaves the storage root.
  */
 export async function scanStorage(): Promise<StorageScan> {
-  const [models, edits, cacheEntries, unreadable] = await Promise.all([
+  const [models, edits, engines, cacheEntries, unreadable] = await Promise.all([
     scanDir(modelsRoot()),
     scanDir(EDITS_DIR),
+    scanEngines(),
     scanCaches(),
     countUnreadableRecords(),
   ])
@@ -45,6 +54,7 @@ export async function scanStorage(): Promise<StorageScan> {
     models,
     edits,
     caches: sumSections(cacheEntries),
+    engines,
     cacheEntries,
     unreadableRecords: totalUnreadable(unreadable),
     unreadableImages: unreadable.images,
@@ -178,6 +188,33 @@ async function scanDir(dir: string): Promise<StorageSection> {
 
     files += 1
     bytes += stats.size
+  }
+
+  return { files, bytes }
+}
+
+async function scanEngines(): Promise<StorageSection> {
+  const ids = await readDir(ENGINES_DIR)
+  let files = 0
+  let bytes = 0
+
+  for (const id of ids) {
+    if (!id.isDirectory() || id.isSymbolicLink() || id.name.startsWith('.')) {
+      continue
+    }
+
+    const versions = await readDir(path.join(ENGINES_DIR, id.name))
+
+    for (const version of versions) {
+      if (!version.isDirectory() || version.isSymbolicLink() || version.name.startsWith('.')) {
+        continue
+      }
+
+      const section = await scanDir(path.join(ENGINES_DIR, id.name, version.name))
+
+      files += section.files
+      bytes += section.bytes
+    }
   }
 
   return { files, bytes }

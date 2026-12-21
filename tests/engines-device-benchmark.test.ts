@@ -3,8 +3,8 @@ import { createRequire } from 'node:module'
 import { describe, expect, it } from 'vitest'
 
 import {
-  type DeviceBenchmarkOrt,
   buildIdentityModel,
+  type DeviceBenchmarkOrt,
   runDeviceBenchmark,
 } from '@/server/engines/device-benchmark'
 
@@ -24,9 +24,11 @@ describe('device benchmark', () => {
 
   it('runs the generated model on the CPU session', async () => {
     const ort = realOrt()
+
     const session = await ort.InferenceSession.create(buildIdentityModel(), {
       executionProviders: ['cpu'],
     })
+
     const input = new ort.Tensor('float32', Float32Array.from([2.5]), [1, 1])
     const output = await session.run({ input })
 
@@ -37,9 +39,11 @@ describe('device benchmark', () => {
   it('measures one identity run from the injected runtime and clock', async () => {
     const ort = realOrt()
     const times = [100, 112.5]
+
     const now = () => {
       return times.shift() ?? 112.5
     }
+
     const elapsed = await runDeviceBenchmark({
       ort,
       providers: ['cpu'],

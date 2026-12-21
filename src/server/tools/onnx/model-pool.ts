@@ -45,8 +45,8 @@ interface ModelPoolStats {
 interface ModelPoolSpec<TClient = InferClient> {
   tool: string
   modelPath: string
-  spawn: () => EngineWorker
-  createClient: (spawn: () => EngineWorker) => TClient
+  spawn: () => EngineWorker | Promise<EngineWorker>
+  createClient: (spawn: () => EngineWorker | Promise<EngineWorker>) => TClient
   onUnload?: () => void
 }
 
@@ -89,7 +89,7 @@ async function loadModel(params: LoadParams, options: ModelPoolOptions): Promise
   const { modelId, spec, loaded } = params
 
   const memory = await options.modelMemory(modelId)
-  const worker = spec.spawn()
+  const worker = await spec.spawn()
 
   worker.unref()
 

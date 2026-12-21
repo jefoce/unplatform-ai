@@ -128,6 +128,7 @@ export interface StorageScan {
   models: StorageSection
   edits: StorageSection
   caches: StorageSection
+  engines: StorageSection
   cacheEntries: StorageCacheEntry[]
   unreadableRecords: number
   unreadableImages: number

@@ -3,11 +3,12 @@ import './early-priority.mjs'
 
 import { parentPort } from 'node:worker_threads'
 
+import { onnxModuleSpecifier } from './onnx-module.mjs'
 import { assertLoadedRuntime } from './runtime-guard.mjs'
 import { messageOf, runWithFallback } from './session.mjs'
 import { createOnnxSessionServer } from './session-server.mjs'
 
-const ort = await import('onnxruntime-node')
+const ort = await import(onnxModuleSpecifier())
 
 assertLoadedRuntime()
 

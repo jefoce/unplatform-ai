@@ -5,7 +5,8 @@ import { z } from 'zod'
 
 import { MAX_IMAGE_PIXELS } from '@/core/constants'
 
-import { engineEntry, type EngineWorker, spawnEngine } from '../onnx/engine-process'
+import { type EngineWorker } from '../onnx/engine-process'
+import { engineEntry, spawnEngine } from '../onnx/engine-spawn'
 import { createInferClient, type InferClient } from '../onnx/infer-client'
 import { modelPool, withModel } from '../onnx/model-pool'
 import { type Sam2Embeddings, type Sam2Encoded, segmentEmbeddings } from './embeddings'
@@ -63,7 +64,7 @@ export interface Sam2DecodeParams {
 export interface Sam2ClientParams {
   encoderPath: string
   decoderPath: string
-  spawn?: () => EngineWorker
+  spawn?: () => EngineWorker | Promise<EngineWorker>
 }
 
 export interface Sam2Client {
@@ -115,7 +116,7 @@ function parseMask(reply: z.infer<typeof MaskReplySchema>): Sam2Mask {
   return { png, width: reply.width, height: reply.height, score: reply.score }
 }
 
-function defaultWorker(): EngineWorker {
+function defaultWorker(): Promise<EngineWorker> {
   return spawnEngine(engineEntry('segment'))
 }
 

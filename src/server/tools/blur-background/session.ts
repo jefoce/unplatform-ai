@@ -4,7 +4,8 @@ import { isNil } from 'lodash-es'
 
 import type { DepthMode } from '@/core/models/model-constants'
 
-import { engineEntry, type EngineWorker, spawnEngine } from '../onnx/engine-process'
+import { type EngineWorker } from '../onnx/engine-process'
+import { engineEntry, spawnEngine } from '../onnx/engine-spawn'
 import { rgbBytes } from '../onnx/image-bytes.mjs'
 import { requestImageJob } from '../onnx/image-job'
 import { createInferClient, type InferClient } from '../onnx/infer-client'
@@ -76,10 +77,10 @@ export interface DepthExecutorParams {
   resample: number
   mean: readonly number[]
   std: readonly number[]
-  spawn?: () => EngineWorker
+  spawn?: () => EngineWorker | Promise<EngineWorker>
 }
 
-function spawnSessionWorker(): EngineWorker {
+function spawnSessionWorker(): Promise<EngineWorker> {
   return spawnEngine(engineEntry('blur-background'))
 }
 

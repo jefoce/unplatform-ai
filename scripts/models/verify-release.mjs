@@ -34,6 +34,26 @@ export function assetNameOf(archiveUrl) {
 }
 
 /**
+ * Owner, repo and tag from one pinned archive URL.
+ */
+export function releaseRefFromArchive(archiveUrl) {
+  const segments = new URL(archiveUrl).pathname.split('/').filter(Boolean)
+  const [owner, repo, kind, download, tag] = segments
+
+  if (
+    owner === undefined ||
+    repo === undefined ||
+    kind !== 'releases' ||
+    download !== 'download' ||
+    tag === undefined
+  ) {
+    throw new Error(`Cannot read the release from ${archiveUrl}`)
+  }
+
+  return { owner, repo, tag }
+}
+
+/**
  * Owner, repo and tag shared by the pinned archive URLs.
  */
 export function releaseRefFromArchives(pinned) {
@@ -43,14 +63,44 @@ export function releaseRefFromArchives(pinned) {
     throw new Error('No pinned model archives')
   }
 
-  const segments = new URL(first.archiveUrl).pathname.split('/').filter(Boolean)
-  const [owner, repo, kind, download, tag] = segments
+  return releaseRefFromArchive(first.archiveUrl)
+}
 
-  if (kind !== 'releases' || download !== 'download' || tag === undefined) {
-    throw new Error(`Cannot read the release from ${first.archiveUrl}`)
+/**
+ * Unique release refs in first-seen order.
+ */
+export function releaseRefsFromArchives(pinned) {
+  const seen = new Map()
+
+  for (const item of pinned) {
+    const ref = releaseRefFromArchive(item.archiveUrl)
+    const key = `${ref.owner}/${ref.repo}/${ref.tag}`
+
+    if (!seen.has(key)) {
+      seen.set(key, ref)
+    }
   }
 
-  return { owner, repo, tag }
+  return [...seen.values()]
+}
+
+function groupPinsByRef(pinned) {
+  const groups = new Map()
+
+  for (const item of pinned) {
+    const ref = releaseRefFromArchive(item.archiveUrl)
+    const key = `${ref.owner}/${ref.repo}/${ref.tag}`
+    const group = groups.get(key)
+
+    if (group === undefined) {
+      groups.set(key, { ref, pins: [item] })
+      continue
+    }
+
+    group.pins.push(item)
+  }
+
+  return [...groups.values()]
 }
 
 export function digestShaOf(digest) {
@@ -132,27 +182,52 @@ export async function fetchReleaseAssets(params) {
   return parsed.data.assets
 }
 
+/**
+ * Checks every pinned archive against the release its URL points at.
+ */
+export async function verifyPins(pinned, fetchImpl) {
+  const lines = []
+
+  for (const group of groupPinsByRef(pinned)) {
+    const assets = await fetchReleaseAssets({ ref: group.ref, fetchImpl })
+    const result = comparePinnedToAssets(group.pins, assets)
+
+    lines.push(...result.lines)
+  }
+
+  return { isOk: lines.length === 0, lines }
+}
+
 async function main() {
   register(new URL('./ts-resolve-hook.mjs', import.meta.url))
   const modelsUrl = new URL('../../src/core/models/builtin-models.ts', import.meta.url)
-  const { BUILTIN_MODELS } = await import(modelsUrl.href)
-  const ref = releaseRefFromArchives(BUILTIN_MODELS)
-  const assets = await fetchReleaseAssets({ ref })
-  const { isOk, lines } = comparePinnedToAssets(BUILTIN_MODELS, assets)
+  const enginesUrl = new URL('../../src/core/engines/engine-pack.ts', import.meta.url)
+  const [{ BUILTIN_MODELS }, { ENGINE_PACKS }] = await Promise.all([
+    import(modelsUrl.href),
+    import(enginesUrl.href),
+  ])
+  const pinned = [...BUILTIN_MODELS, ...ENGINE_PACKS]
+  let isOk = true
 
-  for (const line of lines) {
-    console.error(line)
+  for (const group of groupPinsByRef(pinned)) {
+    const assets = await fetchReleaseAssets({ ref: group.ref })
+    const result = comparePinnedToAssets(group.pins, assets)
+
+    for (const line of result.lines) {
+      console.error(line)
+    }
+
+    if (result.isOk) {
+      console.log(
+        `verify-release: ${String(group.pins.length)} pinned packs match ${group.ref.owner}/${group.ref.repo} ${group.ref.tag}`,
+      )
+      continue
+    }
+
+    isOk = false
   }
 
-  if (isOk) {
-    console.log(
-      `verify-release: ${String(BUILTIN_MODELS.length)} pinned packs match ${ref.owner}/${ref.repo} ${ref.tag}`,
-    )
-
-    return 0
-  }
-
-  return 1
+  return isOk ? 0 : 1
 }
 
 const invokedPath = process.argv[1]

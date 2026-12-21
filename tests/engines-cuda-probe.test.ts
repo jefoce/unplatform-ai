@@ -1,8 +1,8 @@
-import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it } from 'vitest'
 
-import { ENGINE_PACKS, ONNXRUNTIME_VERSION } from '@/core/engines/engine-pack'
-import { CUDA_REASONS, engineDeviceOption } from '@/core/engines/engine-types'
 import { ENGINE_PROBE_CACHE_MS } from '@/core/constants'
+import { ENGINE_PACKS, ONNXRUNTIME_VERSION } from '@/core/engines/engine-pack'
+import { CUDA_REASONS, ENGINE_PROBE_STEPS, engineDeviceOption } from '@/core/engines/engine-types'
 import {
   type CudaProbeDeps,
   getCudaProbe,
@@ -23,6 +23,7 @@ interface DepOptions {
 
 function makeDeps(options: DepOptions = {}) {
   const calls: string[] = []
+
   const depends: CudaProbeDeps = {
     platform: options.platform ?? 'linux',
     arch: options.arch ?? 'x64',
@@ -69,6 +70,16 @@ beforeEach(() => {
 
 describe('CUDA device probe chain', () => {
   it('reports unsupported platforms without probing', async () => {
+    expect(ENGINE_PROBE_STEPS).toEqual([
+      'platform',
+      'driver',
+      'cuda',
+      'cudnn',
+      'pack',
+      'benchmark',
+      'ready',
+    ])
+
     const { calls, depends } = makeDeps({ platform: 'darwin', arch: 'arm64' })
     const result = await probeCudaDevice(depends)
 
@@ -82,6 +93,7 @@ describe('CUDA device probe chain', () => {
       benchmarkMs: null,
       checkedAt: null,
     })
+
     expect(calls).toEqual([])
   })
 
@@ -100,6 +112,7 @@ describe('CUDA device probe chain', () => {
       benchmarkMs: null,
       checkedAt: '2026-01-02T03:04:05.000Z',
     })
+
     expect(calls).toEqual(['driver'])
     expect(engineDeviceOption(result).reason).toBe('Not available on this computer')
   })
@@ -115,6 +128,7 @@ describe('CUDA device probe chain', () => {
       reason: 'CUDA 12 not found',
       optionReason: CUDA_REASONS.noCuda,
     })
+
     expect(calls).toEqual(['driver', 'cuda'])
   })
 
@@ -128,9 +142,12 @@ describe('CUDA device probe chain', () => {
       reason: 'cuDNN 9 not found',
       optionReason: CUDA_REASONS.noCudnn,
     })
+
     expect(calls).toEqual(['driver', 'cuda', 'cudnn'])
   })
+})
 
+describe('CUDA device probe readiness', () => {
   it('stops at the pack step and asks for the download', async () => {
     const { calls, depends } = makeDeps({ pack: false })
     const result = await probeCudaDevice(depends)
@@ -142,6 +159,7 @@ describe('CUDA device probe chain', () => {
       optionReason: CUDA_REASONS.noPack,
       needsPack: true,
     })
+
     expect(calls).toEqual(['driver', 'cuda', 'cudnn', 'pack'])
   })
 
@@ -157,6 +175,7 @@ describe('CUDA device probe chain', () => {
       needsPack: false,
       benchmarkMs: null,
     })
+
     expect(calls).toEqual(['driver', 'cuda', 'cudnn', 'pack', 'benchmark'])
   })
 
@@ -176,6 +195,7 @@ describe('CUDA device probe chain', () => {
       benchmarkMs: 7.5,
       checkedAt: '2026-01-02T03:04:05.000Z',
     })
+
     expect(calls).toEqual(['driver', 'cuda', 'cudnn', 'pack', 'benchmark'])
     expect(engineDeviceOption(result).isDisabled).toBe(false)
   })
@@ -190,23 +210,72 @@ describe('CUDA probe cache', () => {
     const { calls, depends } = makeDeps({ benchmark: 5 })
     let now = 1_000
 
-    const first = await getCudaProbe({ deps: depends, clock: () => now })
-    const second = await getCudaProbe({ deps: depends, clock: () => now })
+    const first = await getCudaProbe({
+      deps: depends,
+      clock: () => {
+        return now
+      },
+    })
+
+    const second = await getCudaProbe({
+      deps: depends,
+      clock: () => {
+        return now
+      },
+    })
 
     expect(first.ready).toBe(true)
     expect(second.ready).toBe(true)
-    expect(calls.filter((name) => name === 'benchmark')).toHaveLength(1)
+
+    expect(
+      calls.filter((name) => {
+        return name === 'benchmark'
+      }),
+    ).toHaveLength(1)
 
     now += ENGINE_PROBE_CACHE_MS - 1
-    await getCudaProbe({ deps: depends, clock: () => now })
-    expect(calls.filter((name) => name === 'benchmark')).toHaveLength(1)
+
+    await getCudaProbe({
+      deps: depends,
+      clock: () => {
+        return now
+      },
+    })
+
+    expect(
+      calls.filter((name) => {
+        return name === 'benchmark'
+      }),
+    ).toHaveLength(1)
 
     now += 1
-    await getCudaProbe({ deps: depends, clock: () => now })
-    expect(calls.filter((name) => name === 'benchmark')).toHaveLength(2)
+
+    await getCudaProbe({
+      deps: depends,
+      clock: () => {
+        return now
+      },
+    })
+
+    expect(
+      calls.filter((name) => {
+        return name === 'benchmark'
+      }),
+    ).toHaveLength(2)
 
     invalidateCudaProbeCache()
-    await getCudaProbe({ deps: depends, clock: () => now })
-    expect(calls.filter((name) => name === 'benchmark')).toHaveLength(3)
+
+    await getCudaProbe({
+      deps: depends,
+      clock: () => {
+        return now
+      },
+    })
+
+    expect(
+      calls.filter((name) => {
+        return name === 'benchmark'
+      }),
+    ).toHaveLength(3)
   })
 })

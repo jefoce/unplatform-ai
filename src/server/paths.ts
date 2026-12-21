@@ -17,6 +17,16 @@ const defaultRoot = path.join(os.homedir(), '.unplatform-ai')
 export const STORAGE_ROOT = storageRoot()
 
 /**
+ * Installed engine packs and their download cache.
+ */
+export const ENGINES_DIR = path.join(STORAGE_ROOT, 'engines')
+
+/**
+ * Runtime overlays built beside the installed packs.
+ */
+export const RUNTIME_DIR = path.join(STORAGE_ROOT, 'runtime')
+
+/**
  * Stored file refs always use forward slashes, even when built with win32 paths.
  */
 export function toPosixRef(file: string): string {

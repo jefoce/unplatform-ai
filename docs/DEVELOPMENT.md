@@ -347,6 +347,7 @@ Rejected candidates:
 | `GITHUB_STEP_SUMMARY`       | GitHub Actions summary file. When set, the perf e2e appends its metric table here                                                      |
 | `TMPDIR`                    | Temp root for scratch files, including the `pnpm engines:smoke` output                                                                 |
 | `UNPLATFORM_ENGINE_DEVICE`  | Device setting the server passes to the engine child, JSON like `{"device":"coreml"}`                                                  |
+| `UNPLATFORM_ORT_MODULE`     | Overlay `onnxruntime-node` module entry the engine child loads for the CUDA provider                                                        |
 | `UNPLATFORM_ENGINES_OUT`    | Output directory for `pnpm engines:smoke`, default `$TMPDIR/unplatform-engines-smoke`                                                  |
 | `UNPLATFORM_MODELS_DIR`     | Models root for `pnpm engines:smoke`, used to run against a reduced set                                                                |
 | `UNPLATFORM_FFMPEG`         | ffmpeg binary for `pnpm engines:smoke`, preferred over `FFMPEG_PATH`                                                                   |

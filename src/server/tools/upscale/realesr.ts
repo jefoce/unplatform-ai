@@ -5,7 +5,8 @@ import { z } from 'zod'
 import type { PixelBuffer } from '@/core/tools/tiling/seam'
 import { ModelMissingError as CoreModelMissingError } from '@/core/tools/tool-errors'
 
-import { engineEntry, type EngineWorker, spawnEngine } from '../onnx/engine-process'
+import { type EngineWorker } from '../onnx/engine-process'
+import { engineEntry, spawnEngine } from '../onnx/engine-spawn'
 import { requestImageJob } from '../onnx/image-job'
 import { createInferClient, type InferClient } from '../onnx/infer-client'
 import { modelPool, withModel } from '../onnx/model-pool'
@@ -38,7 +39,7 @@ interface SessionClient {
 
 export interface RealEsrParams {
   modelPath: string
-  spawn?: () => EngineWorker
+  spawn?: () => EngineWorker | Promise<EngineWorker>
 }
 
 export class ModelMissingError extends CoreModelMissingError {
@@ -51,12 +52,12 @@ export class ModelMissingError extends CoreModelMissingError {
   }
 }
 
-function spawnSessionWorker(): EngineWorker {
+function spawnSessionWorker(): Promise<EngineWorker> {
   return spawnEngine(engineEntry('upscale'))
 }
 
 interface SessionClientParams {
-  spawn: () => EngineWorker
+  spawn: () => EngineWorker | Promise<EngineWorker>
   modelPath: string
   isMock?: boolean
 }

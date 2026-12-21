@@ -29,6 +29,7 @@ async function extract(entries: Parameters<typeof buildTar>[0], maxExtractedByte
   const destDir = path.join(root, 'out')
 
   await fs.mkdir(destDir, { recursive: true })
+
   await extractEnginePackArchive({
     archivePath,
     destDir,

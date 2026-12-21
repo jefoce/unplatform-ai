@@ -534,6 +534,16 @@ export const ENGINE_START_STDERR_LINES = 20
 export const ENGINE_START_STDERR_CHARS = 64 * 1024
 
 /**
+ * Extracted bytes allowed for one engine pack archive.
+ */
+export const ENGINE_PACK_MAX_EXTRACTED_BYTES = 1024 * 1024 * 1024
+
+/**
+ * Cached CUDA readiness result age before the probe runs again.
+ */
+export const ENGINE_PROBE_CACHE_MS = 10_000
+
+/**
  * Longest one engine inference may run before the child counts as hung.
  */
 export const INFER_DEADLINE_MS = 5 * 60_000

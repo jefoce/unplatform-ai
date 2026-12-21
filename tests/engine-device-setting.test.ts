@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import { ToolCreateSchema } from '@/core/api/tools'
 import { readEngineDevice, writeEngineDevice } from '@/server/settings/store'
-import { engineDeviceEnv } from '@/server/tools/onnx/engine-process'
+import { engineDeviceEnv } from '@/server/tools/onnx/engine-env'
 
 const BODY = {
   role: 'upscale',
