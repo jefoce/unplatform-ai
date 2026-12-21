@@ -18,7 +18,7 @@ const ISLAND_CLASSES =
 const REST_CLASSES = 'opacity-100'
 
 const SCROLLED_CLASSES =
-  'opacity-10 focus-within:opacity-100 hover:opacity-100 has-data-[state=open]:opacity-100 pointer-coarse:opacity-100'
+  'opacity-10 hover:opacity-100 has-data-[state=open]:opacity-100 has-[[aria-expanded=true]]:opacity-100 has-[:focus-visible]:opacity-100 pointer-coarse:opacity-100'
 
 function handleOpenSettings(): void {
   openSettings()
