@@ -7,10 +7,14 @@ import { cn } from '@/lib/cn'
 import { accentSurfaceClass } from '@/ui/accent-button'
 import { Tooltip } from '@/ui/Tooltip'
 
+import {
+  anchorClassOf,
+  buttonClassOf,
+  type GenerateButtonVariant,
+  wrapperClassOf,
+} from './generate-button-classes'
 import { buttonContent, isPriceBlocking, priceHint } from './generate-button-content'
 import { isPriceReason } from './price-reason'
-
-type GenerateButtonVariant = 'panel' | 'compact'
 
 /**
  * Demo hook kind and whether this button runs a tool.
@@ -38,27 +42,6 @@ interface GenerateButtonProps {
   price: number | null
   listPrice?: number | null
   priceFlags?: GenerateButtonPriceFlags
-}
-
-const WRAPPER_CLASSES: Record<GenerateButtonVariant, string> = {
-  panel: 'block w-full',
-  compact: 'block shrink-0',
-}
-
-const TOOL_WRAPPER_CLASSES: Record<GenerateButtonVariant, string> = {
-  panel: 'flex w-full items-center gap-2',
-  compact: 'flex shrink-0 items-center gap-3 self-center',
-}
-
-const BUTTON_CLASSES: Record<GenerateButtonVariant, string> = {
-  panel:
-    'h-12 w-full gap-2 rounded-control px-4 text-base font-semibold disabled:pointer-events-none',
-  compact: '-mt-6 h-12.5 min-w-8 gap-1.5 rounded-control px-2.5 text-xs',
-}
-
-const TOOL_BUTTON_CLASSES: Record<GenerateButtonVariant, string> = {
-  panel: 'min-w-0 flex-1',
-  compact: '',
 }
 
 interface TooltipTextParams {
@@ -126,22 +109,6 @@ function hintElement(text: string | null | undefined, hintId: string) {
       {text}
     </span>
   )
-}
-
-function wrapperClassOf(isTool: boolean, variant: GenerateButtonVariant): string {
-  if (isTool) {
-    return TOOL_WRAPPER_CLASSES[variant]
-  }
-
-  return WRAPPER_CLASSES[variant]
-}
-
-function buttonClassOf(isTool: boolean, variant: GenerateButtonVariant): string {
-  if (!isTool) {
-    return ''
-  }
-
-  return TOOL_BUTTON_CLASSES[variant]
 }
 
 interface ContentParams {
@@ -277,34 +244,35 @@ export function GenerateButton(props: GenerateButtonProps) {
   }
 
   return (
-    <Tooltip content={tooltipText({ isDisabled, error: shownError, hint })} side="top">
-      <span className={wrapperClassOf(isTool, variant)} data-landmark="generate-action">
-        <button
-          type="button"
-          onClick={props.onGenerate}
-          disabled={buttonDisabled({ isBlocked, isTool, isGenerating })}
-          data-demo-generate={demo?.kind}
-          data-tool-bar-primary={toolBarPrimary}
-          aria-busy={busyValue(isWorking)}
-          aria-describedby={describedBy(describedIds)}
-          className={cn(
-            'flex items-center justify-center transition-transform duration-200',
-            BUTTON_CLASSES[variant],
-            buttonClassOf(isTool, variant),
-            surfaceClass,
-          )}
-        >
-          {contentOf({
-            buttonProps: props,
-            variant,
-            isWorking,
-            isBlocked,
-            isPriceVisible,
-          })}
-        </button>
-        {hintElement(shownError, errorId)}
-        {hintElement(hint, hintId)}
-      </span>
-    </Tooltip>
+    <span className={wrapperClassOf(isTool, variant)} data-landmark="generate-action">
+      <Tooltip content={tooltipText({ isDisabled, error: shownError, hint })} side="top">
+        <span className={anchorClassOf(isTool, variant)}>
+          <button
+            type="button"
+            onClick={props.onGenerate}
+            disabled={buttonDisabled({ isBlocked, isTool, isGenerating })}
+            data-demo-generate={demo?.kind}
+            data-tool-bar-primary={toolBarPrimary}
+            aria-busy={busyValue(isWorking)}
+            aria-describedby={describedBy(describedIds)}
+            className={cn(
+              'flex items-center justify-center transition-transform duration-200',
+              buttonClassOf(isTool, variant),
+              surfaceClass,
+            )}
+          >
+            {contentOf({
+              buttonProps: props,
+              variant,
+              isWorking,
+              isBlocked,
+              isPriceVisible,
+            })}
+          </button>
+        </span>
+      </Tooltip>
+      {hintElement(shownError, errorId)}
+      {hintElement(hint, hintId)}
+    </span>
   )
 }
