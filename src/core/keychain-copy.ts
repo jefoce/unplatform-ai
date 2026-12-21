@@ -8,6 +8,23 @@ export const FILE_STORAGE_PATH = '~/.unplatform-ai/secrets.json'
 export const FILE_STORAGE_WARNING =
   "Keys in a file aren't encrypted. Any app or script running under your user account can read them. Use this only if you don't want to give Unplatform AI keychain access."
 
+export const KEYCHAIN_FILE_COMPARE_SYSTEM_TITLE = 'System keychain'
+
+export const KEYCHAIN_FILE_COMPARE_SYSTEM_BODY = "Encrypted by your OS. Other apps can't read it."
+
+export const KEYCHAIN_FILE_COMPARE_FILE_TITLE = 'File'
+
+export const KEYCHAIN_FILE_COMPARE_FILE_BODY = 'Not encrypted. Any app running as you can read it.'
+
+export const KEYCHAIN_FILE_CONFIRM_LINE =
+  "Choose this only if you don't want to allow keychain access."
+
+export const KEYCHAIN_KEEP_KEYCHAIN_LABEL = 'Keep keychain'
+
+export const KEYCHAIN_FILE_PATH_COPY_LABEL = 'Copy file path'
+
+export const KEYCHAIN_FILE_PATH_COPIED = 'Path copied'
+
 export const KEYCHAIN_WHY =
   'Your system keychain is the most secure place for API keys. On macOS and Windows they never touch a plain file.'
 
@@ -74,8 +91,6 @@ export const KEYCHAIN_SYSTEM_CONFIRM_TITLE = 'Store keys in the system keychain?
 
 export const KEYCHAIN_SYSTEM_CONFIRM_MESSAGE =
   'Keys will be moved from the local file to the system keychain.'
-
-export const KEYCHAIN_FILE_CONFIRM_MESSAGE = `${FILE_STORAGE_WARNING}\n\nKeys will be saved to ${FILE_STORAGE_PATH}.`
 
 const KEYCHAIN_FILE_SAVE_NOTE = `No system keyring was found on this system. Keys will be saved to ${FILE_STORAGE_PATH} with owner-only permissions (0600, or a Windows ACL).`
 

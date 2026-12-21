@@ -8,6 +8,7 @@ import { z } from 'zod'
 import { isNonEmptyString } from '@/core/guards'
 import { r2TestText } from '@/core/provider-errors/r2'
 import { STORAGE_PROVIDER_IDS } from '@/core/providers/types'
+import type { SecretStorageChoice } from '@/core/secrets/keychain-access'
 import type { SecretBackendKind, SecretStatus, TestResult } from '@/core/types'
 import { fetchSecrets } from '@/lib/api/settings'
 import { SECRETS_KEY } from '@/lib/api/swr-keys'
@@ -93,13 +94,22 @@ export function testLine(target: SettingsSection, result: TestResult): TestMessa
   return { tone: 'ok', text }
 }
 
-/** Footer text for the active backend. */
-export function backendNote(backend: SecretBackendKind | undefined): string | null {
+/**
+ * Footer text for the active backend.
+ */
+export function backendNote(
+  backend: SecretBackendKind | undefined,
+  storageChoice: SecretStorageChoice | undefined,
+): string | null {
   if (backend === 'keychain') {
     return `Stored in ${keychainLabel()}`
   }
 
   if (backend === 'file') {
+    if (storageChoice === 'file') {
+      return 'Stored in a file'
+    }
+
     return 'Stored in a file: no system keychain found'
   }
 

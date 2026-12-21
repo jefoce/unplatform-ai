@@ -54,6 +54,7 @@ interface ApplyChangeParams {
   current: Edits
   name: SecretName
   change: SecretChange
+  status: SecretStatus | undefined
 }
 
 export interface SettingsDraft {
@@ -81,18 +82,33 @@ interface CountSetSecretsParams {
 }
 
 function applyChange(params: ApplyChangeParams): Edits {
-  const { current, name, change } = params
-  const next = { ...current }
+  const { current, name, change, status } = params
 
   if (change.remove === true) {
-    next[name] = null
-  } else if (isEmpty(change.value)) {
-    delete next[name]
-  } else {
-    next[name] = change.value
+    if (status?.keys[name].set !== true || isNull(current[name])) {
+      return current
+    }
+
+    return { ...current, [name]: null }
   }
 
-  return next
+  if (isEmpty(change.value)) {
+    if (isUndefined(current[name])) {
+      return current
+    }
+
+    const next = { ...current }
+
+    delete next[name]
+
+    return next
+  }
+
+  if (current[name] === change.value) {
+    return current
+  }
+
+  return { ...current, [name]: change.value }
 }
 
 function countSetSecrets(params: CountSetSecretsParams): number {
@@ -241,7 +257,7 @@ export function useSettingsDraft(params: UseSettingsDraftParams): SettingsDraft 
 
   const onFieldChange = (name: SecretName, change: SecretChange) => {
     setEdits((current) => {
-      return applyChange({ current, name, change })
+      return applyChange({ current, name, change, status })
     })
   }
 

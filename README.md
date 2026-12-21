@@ -152,6 +152,8 @@ Settings > Keys offers **Local file (less secure)** on every OS, and **System ke
 > [!WARNING]
 > Keys in a file aren't encrypted. Any app or script running under your user account can read them. Use this only if you don't want to give Unplatform AI keychain access.
 
+Before switching to a file, a dialog titled Store keys in a file? compares System keychain (Encrypted by your OS. Other apps can't read it.) with File (Not encrypted. Any app running as you can read it.). It shows the file path `~/.unplatform-ai/secrets.json` with a copy button and says Choose this only if you don't want to allow keychain access. Keep keychain is the default focused button. Use a file is the danger action.
+
 On Linux without a Secret Service keyring, saving a key never switches silently: a warning says No system keyring was found on this system. Keys will be saved to `~/.unplatform-ai/secrets.json` with owner-only permissions (0600, or a Windows ACL). and offers **Save to file** or **Cancel**. Cancel stops the save. On other systems without a secure store, Settings shows the denied state instead so you can choose **Use a file instead**.
 
 On macOS the system dialog offers **Always Allow**. Choose Always Allow. macOS asks again after an app update, because the app isn't notarized. Always Allow is tied to the app's code signature, and the app is ad-hoc signed and not notarized, so after an update the OS prompts again. On Linux: Your keyring may ask to unlock. On Windows: Credential Manager never prompts.

@@ -65,7 +65,7 @@ export function SettingsModal(props: SettingsModalProps) {
     return createSectionRefs()
   }, [])
 
-  const note = backendNote(status?.backend)
+  const note = backendNote(status?.backend, status?.storageChoice)
   const { onClose } = draft
 
   const handleClose = () => {

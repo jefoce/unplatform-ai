@@ -1,5 +1,6 @@
 'use client'
 
+import { useState } from 'react'
 import { toast } from 'sonner'
 import { mutate } from 'swr'
 
@@ -19,6 +20,8 @@ import { useAsyncAction } from '@/lib/use-async-action'
 import { confirmFileStorage, confirmSystemStorage } from './file-storage-confirm'
 
 export function useKeysStorageActions(selectedStorage: SecretStorageChoice) {
+  const [isSwitching, setIsSwitching] = useState(false)
+
   const switchAction = useAsyncAction(async (target: SecretStorageChoice) => {
     let isConfirmed = false
 
@@ -32,12 +35,16 @@ export function useKeysStorageActions(selectedStorage: SecretStorageChoice) {
       return
     }
 
+    setIsSwitching(true)
+
     try {
       await switchSecretStorage(target)
       await mutate(SECRETS_KEY)
       toast.success(KEYCHAIN_MOVED_TOAST)
     } catch (error) {
       toastError(error, KEYCHAIN_SWITCH_ERROR)
+    } finally {
+      setIsSwitching(false)
     }
   })
 
@@ -65,7 +72,7 @@ export function useKeysStorageActions(selectedStorage: SecretStorageChoice) {
 
   return {
     isBusy: switchAction.isRunning || restoreAction.isRunning,
-    isSwitching: switchAction.isRunning,
+    isSwitching,
     isRestoring: restoreAction.isRunning,
     handleSelect,
     handleRestore,

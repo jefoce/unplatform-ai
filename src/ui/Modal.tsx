@@ -22,8 +22,11 @@ interface ModalProps {
   /** Round close control in the top-right corner. */
   showClose?: boolean
 
-  /** Keeps docked panels open while this dialog is used. */
+  /**
+   * Keeps docked panels open while this dialog is used.
+   */
   keepPanels?: boolean
+  onOpenAutoFocus?: (event: Event) => void
   label: string
 }
 
@@ -59,6 +62,7 @@ export function Modal(props: ModalProps) {
           aria-modal="true"
           aria-describedby={undefined}
           data-keep-panels={keepPanelsValue}
+          onOpenAutoFocus={props.onOpenAutoFocus}
           className={cn(
             'fixed top-1/2 left-1/2 z-50 max-h-[85vh] w-[min(900px,90vw)] -translate-1/2',
             'rounded-panel shadow-float outline-none',
