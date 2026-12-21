@@ -73,12 +73,12 @@ export type JobCancel =
   | MaskJobDismiss
   | DownloadJobCancel
 
-export interface ToolJobRetry {
+interface ToolJobRetry {
   kind: 'tool'
   runId: string
 }
 
-export interface MaskJobRetry {
+interface MaskJobRetry {
   kind: 'mask'
   recordId: string
 }
