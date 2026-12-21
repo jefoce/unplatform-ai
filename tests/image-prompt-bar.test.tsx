@@ -6,6 +6,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testi
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { DEFAULT_IMAGE_PRESET_ID } from '@/core/presets/image'
+import { SEEDREAM_5_LITE } from '@/core/presets/image/seedream/seedream-5-0-lite'
 import type { UploadItem } from '@/core/schemas/upload-item'
 import { PromptField } from '@/features/generator/prompt/PromptField'
 import { imageDefaults } from '@/features/image-generator/image-draft'
@@ -522,5 +523,38 @@ describe('external prompt sync', () => {
     await waitFor(() => {
       expect(screen.getByRole('textbox', { name: 'Prompt' }).textContent).toContain('Area 1')
     })
+  })
+})
+
+describe('image count stepper visibility', () => {
+  it('is not rendered on a max-count-1 model', () => {
+    render(<ImagePromptBar activeCount={0} />)
+
+    expect(screen.queryByRole('button', { name: 'Decrease image count' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Increase image count' })).toBeNull()
+  })
+
+  it('is hidden in mask mode and returns when the mask is cleared', () => {
+    const preset = currentImagePreset(SEEDREAM_5_LITE.id)
+
+    act(() => {
+      useImageGeneratorStore.setState({ ...imageDefaults(preset), presetId: preset.id })
+    })
+
+    render(<ImagePromptBar activeCount={0} />)
+
+    expect(screen.getByRole('button', { name: 'Increase image count' })).toBeTruthy()
+
+    act(() => {
+      useImageGeneratorStore.setState({ maskPrimaryImageId: 'primary' })
+    })
+
+    expect(screen.queryByRole('button', { name: 'Increase image count' })).toBeNull()
+
+    act(() => {
+      useImageGeneratorStore.setState({ maskPrimaryImageId: null })
+    })
+
+    expect(screen.getByRole('button', { name: 'Increase image count' })).toBeTruthy()
   })
 })

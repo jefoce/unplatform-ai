@@ -86,7 +86,7 @@ beforeEach(() => {
   })
 
   useImageGeneratorStore.setState({
-    presetId: SEEDREAM_5_FLASH.id,
+    presetId: PRESET.id,
     prompt: '',
     count: 1,
     seed: null,
@@ -125,7 +125,7 @@ describe('image bar controls', () => {
       return node.tagName !== 'SPAN'
     })
 
-    expect(controls.length).toBe(8)
+    expect(controls.length).toBe(7)
     expect(screen.getByRole('button', { name: 'Mask' })).toBe(controls[0])
     expect(screen.getByRole('button', { name: 'Add references' })).toBe(controls[1])
     expect(controls).toContain(screen.getByRole('button', { name: /^Background:/ }))

@@ -895,11 +895,29 @@ async function hoverIcons(context) {
   }
 }
 
+async function selectImageModel(driver, id) {
+  await driver.click('[data-image-prompt-bar] [data-model-chip]')
+  await driver.waitFor(
+    `document.querySelector('[data-model-menu] [data-demo-model=${JSON.stringify(id)}]') !== null`,
+    30_000,
+    `${id} model row`,
+  )
+  await driver.evaluate(
+    `document.querySelector('[data-model-menu] [data-demo-model=${JSON.stringify(id)}]').click()`,
+  )
+  await driver.waitFor(
+    `!window.__e2e.exists('[aria-label="Search models"]')`,
+    30_000,
+    'the model picker to close',
+  )
+}
+
 async function countStepper(context) {
   const { driver } = context
 
   await openApp(context)
   await gotoTab(driver, 'Image')
+  await selectImageModel(driver, 'muse-image-2')
   await driver.waitFor(
     `window.__e2e.exists('[data-demo-image-count]')`,
     20_000,

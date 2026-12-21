@@ -163,6 +163,13 @@ async function imageChipTooltips(context) {
     })
     await closeTooltip(driver)
 
+    await selectModel(context, 'image', 'gpt-image-2.6-flare')
+    await driver.waitFor(
+      `window.__e2e.exists('[data-image-controls] button[aria-label^="Quality:"]')`,
+      WAIT_MS,
+      'the image quality chip',
+    )
+
     const countSelector = '[data-demo-image-count]'
     const count = await driver.evaluate(
       `document.querySelector(${JSON.stringify(countSelector)})?.dataset.demoImageCount ?? null`,
@@ -178,13 +185,6 @@ async function imageChipTooltips(context) {
       label: `image ${String(width)} count`,
     })
     await closeTooltip(driver)
-
-    await selectModel(context, 'image', 'gpt-image-2.6-flare')
-    await driver.waitFor(
-      `window.__e2e.exists('[data-image-controls] button[aria-label^="Quality:"]')`,
-      WAIT_MS,
-      'the image quality chip',
-    )
 
     const qualitySelector = '[data-image-controls] button[aria-label^="Quality:"]'
     await assertTooltip(driver, {
