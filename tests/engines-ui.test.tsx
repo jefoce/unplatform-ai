@@ -4,16 +4,19 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-li
 import { SWRConfig } from 'swr'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import type {
-  EngineDeviceProbe,
-  EnginePackView,
-  EnginePacksResponse,
-} from '@/core/engines/engine-types'
-import { CUDA_REASONS } from '@/core/engines/engine-types'
+import type { EnginePacksResponse } from '@/core/engines/engine-types'
 import { EngineSection } from '@/features/settings/EngineSection'
 import type { SettingsDraft } from '@/features/settings/use-settings-draft'
 import type * as EnginesApi from '@/lib/api/engines'
 import type * as SystemApi from '@/lib/api/system'
+
+import {
+  driverMissingProbe,
+  makeCapabilities,
+  makePack,
+  makeResponse,
+  packMissingProbe,
+} from './helpers/engines-fixture'
 
 const mocks = vi.hoisted(() => {
   return {
@@ -48,90 +51,19 @@ vi.mock('@/ui/confirm', () => {
   return { confirmAction: mocks.confirmAction }
 })
 
-function readyProbe(overrides: Partial<EngineDeviceProbe> = {}): EngineDeviceProbe {
-  return {
-    supported: true,
-    available: true,
-    ready: true,
-    step: 'ready',
-    reason: null,
-    optionReason: null,
-    label: 'GPU (CUDA)',
-    needsPack: false,
-    benchmarkMs: 12,
-    checkedAt: '2026-01-02T03:04:05.000Z',
-    ...overrides,
-  }
-}
-
-function driverMissingProbe(): EngineDeviceProbe {
-  return readyProbe({
-    available: false,
-    ready: false,
-    step: 'driver',
-    reason: CUDA_REASONS.noGpu,
-    optionReason: CUDA_REASONS.unavailable,
-    benchmarkMs: null,
-  })
-}
-
-function packMissingProbe(): EngineDeviceProbe {
-  return readyProbe({
-    ready: false,
-    step: 'pack',
-    reason: CUDA_REASONS.noPack,
-    optionReason: CUDA_REASONS.noPack,
-    needsPack: true,
-    benchmarkMs: null,
-  })
-}
-
-function makePack(overrides: Partial<EnginePackView> = {}): EnginePackView {
-  return {
-    id: 'onnxruntime-cuda',
-    name: 'NVIDIA CUDA runtime',
-    version: '1.31.1',
-    provider: 'cuda',
-    platforms: ['linux-x64'],
-    license: { id: 'MIT', url: 'https://spdx.org/licenses/MIT.html' },
-    state: 'absent',
-    bytesOnDisk: 0,
-    totalBytes: 450_233_079,
-    error: null,
-    errorKind: null,
-    description: null,
-    docsUrl: null,
-    ...overrides,
-  }
-}
-
-function makeResponse(params: Partial<EnginePacksResponse> = {}): EnginePacksResponse {
-  return {
-    platform: 'linux-x64',
-    supported: true,
-    probe: readyProbe(),
-    packs: [makePack()],
-    ...params,
-  }
-}
-
 function renderSection(params: {
   platform?: string
   response?: EnginePacksResponse
   device?: string
 }) {
-  mocks.fetchSystemCapabilities.mockResolvedValue({
-    chooseFiles: false,
-    chooseFolder: false,
-    platform: params.platform ?? 'linux',
-    mockTools: false,
-  })
+  mocks.fetchSystemCapabilities.mockResolvedValue(makeCapabilities(params.platform ?? 'linux'))
 
   if (params.response !== undefined) {
     mocks.fetchEnginePacks.mockResolvedValue(params.response)
   }
 
   const onChange = vi.fn()
+
   const draft = {
     engine: { value: { device: params.device ?? 'auto' }, onChange },
   } as unknown as SettingsDraft
@@ -161,12 +93,9 @@ beforeEach(() => {
   mocks.deleteEnginePack.mockReset()
   mocks.confirmAction.mockReset()
   mocks.fetchEnginePacks.mockResolvedValue(makeResponse())
-  mocks.fetchSystemCapabilities.mockResolvedValue({
-    chooseFiles: false,
-    chooseFolder: false,
-    platform: 'linux',
-    mockTools: false,
-  })
+
+  mocks.fetchSystemCapabilities.mockResolvedValue(makeCapabilities('linux'))
+
   mocks.downloadEnginePack.mockResolvedValue(makePack())
   mocks.cancelEnginePack.mockResolvedValue(undefined)
   mocks.deleteEnginePack.mockResolvedValue(undefined)
@@ -311,6 +240,7 @@ describe('engine pack list', () => {
 
   it('asks before deleting an installed pack', async () => {
     mocks.confirmAction.mockResolvedValue(true)
+
     renderSection({
       response: makeResponse({
         packs: [makePack({ state: 'installed', bytesOnDisk: 1000 })],

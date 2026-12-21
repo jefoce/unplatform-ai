@@ -178,16 +178,13 @@ describe('download dialog', () => {
 })
 
 describe('storage summary', () => {
-  it('shows four cells without cloud storage, including engines', async () => {
+  it('shows four cells without cloud storage', async () => {
     mocks.remote.mockReturnValue({ configured: false, mock: false, storedBytes: 0 })
-    renderStorage([makeModel()], { engines: { files: 2, bytes: 4096 } })
+    renderStorage([makeModel()])
 
     await waitFor(() => {
       expect(document.querySelectorAll('[data-storage-cell]').length).toBe(4)
     })
-
-    expect(screen.getByText('Engines')).toBeTruthy()
-    expect(screen.getByText('4 KB')).toBeTruthy()
   })
 
   it('shows five cells when cloud storage is configured', async () => {

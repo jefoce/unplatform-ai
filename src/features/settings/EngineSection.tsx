@@ -4,91 +4,102 @@ import { type RefObject } from 'react'
 import { isNil } from 'lodash-es'
 import useSWR from 'swr'
 
-import { DEFAULT_ENGINE_DEVICE, type EngineDeviceSetting } from '@/core/settings/engine-device'
+import type { EnginePacksResponse, EnginePackView } from '@/core/engines/engine-types'
+import type { EngineDeviceSetting } from '@/core/settings/engine-device'
 import { SYSTEM_CAPABILITIES_KEY } from '@/lib/api/swr-keys'
 import { fetchSystemCapabilities } from '@/lib/api/system'
 import { OptionPopover } from '@/ui/OptionPopover'
 
+import {
+  type EngineDeviceChoice,
+  engineDeviceControls,
+  findCurrentChoice,
+} from './engine-device-options'
+import { EngineDeviceReason } from './EngineDeviceReason'
+import { EnginePackList } from './EnginePackList'
+import { useEnginePacks } from './use-engine-packs'
 import type { SettingsDraft } from './use-settings-draft'
 
-interface DeviceOption {
-  id: string
-  label: string
-  setting: EngineDeviceSetting
-}
-
-const AUTO_OPTION: DeviceOption = { id: 'auto', label: 'Auto', setting: DEFAULT_ENGINE_DEVICE }
-const CPU_OPTION: DeviceOption = { id: 'cpu', label: 'CPU', setting: { device: 'cpu' } }
-
-/**
- * Device choices for the platform.
- * A GPU row appears only where the runtime has a provider for it.
- */
-function deviceOptions(platform: string | undefined): DeviceOption[] {
-  if (platform === 'darwin') {
-    return [
-      AUTO_OPTION,
-      CPU_OPTION,
-      { id: 'coreml', label: 'CoreML', setting: { device: 'coreml' } },
-    ]
-  }
-
-  if (platform === 'win32') {
-    return [
-      AUTO_OPTION,
-      CPU_OPTION,
-      { id: 'dml:0', label: 'DirectML GPU 0', setting: { device: 'dml', deviceId: 0 } },
-    ]
-  }
-
-  return [AUTO_OPTION, CPU_OPTION]
-}
+const CUDA_PACK_ID = 'onnxruntime-cuda'
 
 interface EngineSectionProps {
   sectionRef: RefObject<HTMLElement | null>
   draft: SettingsDraft
 }
 
+function hasActivePack(engineData: EnginePacksResponse | undefined): boolean {
+  if (isNil(engineData)) {
+    return false
+  }
+
+  return engineData.packs.some((pack) => {
+    if (pack.id !== CUDA_PACK_ID) {
+      return false
+    }
+
+    return pack.state === 'downloading' || pack.state === 'verifying'
+  })
+}
+
+function deviceChoiceFor(
+  choices: readonly EngineDeviceChoice[],
+  id: string,
+): EngineDeviceSetting | null {
+  const next = choices.find((choice) => {
+    return choice.id === id
+  })
+
+  if (isNil(next)) {
+    return null
+  }
+
+  return next.setting
+}
+
 /**
- * Engine device picker inside the settings modal.
+ * Engine device picker and GPU engine packs inside the settings modal.
  */
 export function EngineSection(props: EngineSectionProps) {
   const { sectionRef, draft } = props
   const setting = draft.engine.value
 
-  const { data } = useSWR(SYSTEM_CAPABILITIES_KEY, fetchSystemCapabilities, {
+  const { data: capabilities } = useSWR(SYSTEM_CAPABILITIES_KEY, fetchSystemCapabilities, {
     revalidateOnFocus: false,
   })
 
-  const options = deviceOptions(data?.platform)
+  const controller = useEnginePacks()
+  const engineData = controller.data
+  const controls = engineDeviceControls(capabilities?.platform, engineData)
+  const current = findCurrentChoice(controls.choices, setting)
 
-  const current =
-    options.find((option) => {
-      return (
-        option.setting.device === setting.device && option.setting.deviceId === setting.deviceId
-      )
-    }) ?? AUTO_OPTION
-
-  const ids = options.map((option) => {
-    return option.id
+  const ids = controls.choices.map((choice) => {
+    return choice.id
   })
 
   const labels = Object.fromEntries(
-    options.map((option) => {
-      return [option.id, option.label]
+    controls.choices.map((choice) => {
+      return [choice.id, choice.label]
     }),
   )
 
   const handleDeviceChange = (id: string) => {
-    const next = options.find((option) => {
-      return option.id === id
-    })
+    const next = deviceChoiceFor(controls.choices, id)
 
-    if (isNil(next)) {
-      return
+    if (!isNil(next)) {
+      draft.engine.onChange(next)
     }
+  }
 
-    draft.engine.onChange(next.setting)
+  const handleDownloadPack = (): void => {
+    void controller.start(CUDA_PACK_ID)
+  }
+
+  let isSupported: boolean | undefined
+  let packViews: EnginePackView[] = []
+
+  if (!isNil(engineData)) {
+    isSupported = engineData.supported
+    packViews = engineData.packs
   }
 
   return (
@@ -105,13 +116,35 @@ export function EngineSection(props: EngineSectionProps) {
           labels={labels}
           value={current.id}
           onValueChange={handleDeviceChange}
+          optionDisabled={controls.optionDisabled}
+          optionReason={controls.optionReason}
+          optionDetail={controls.optionDetail}
         />
       </div>
+      {!isNil(controls.reasonProbe) && (
+        <EngineDeviceReason
+          probe={controls.reasonProbe}
+          isDownloading={hasActivePack(engineData)}
+          onDownload={handleDownloadPack}
+        />
+      )}
       {setting.device !== 'auto' && (
         <p className="text-xxs text-fg-3">
           Falls back to CPU when the chosen device is unavailable.
         </p>
       )}
+      <div className="space-y-2">
+        <h4 className="text-xs font-medium text-fg-2">Engine packs</h4>
+        <EnginePackList
+          isSupported={isSupported}
+          packs={packViews}
+          isLoading={controller.isLoading}
+          hasError={!isNil(controller.error)}
+          onDownload={controller.start}
+          onCancel={controller.cancel}
+          onDelete={controller.remove}
+        />
+      </div>
     </section>
   )
 }

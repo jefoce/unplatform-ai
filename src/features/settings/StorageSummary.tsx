@@ -17,13 +17,17 @@ const VALUE_CLASSES = 'text-sm font-semibold text-fg tabular-nums'
 export function StorageSummary(props: StorageSummaryProps) {
   const { scan, remote } = props
   const isRemoteConfigured = remote?.configured === true
-  const columns = isRemoteConfigured ? 'grid-cols-4' : 'grid-cols-3'
+  const columns = isRemoteConfigured ? 'grid-cols-5' : 'grid-cols-4'
 
   return (
     <dl className={cn('grid gap-3 rounded-card glass-control px-4 py-3', columns)}>
       <div data-storage-cell="" className="space-y-0.5">
         <dt className={LABEL_CLASSES}>Models</dt>
         <dd className={VALUE_CLASSES}>{formatBytes(scan.models.bytes)}</dd>
+      </div>
+      <div data-storage-cell="" className="space-y-0.5">
+        <dt className={LABEL_CLASSES}>Engines</dt>
+        <dd className={VALUE_CLASSES}>{formatBytes(scan.engines.bytes)}</dd>
       </div>
       <div data-storage-cell="" className="space-y-0.5">
         <dt className={LABEL_CLASSES}>Edit stacks</dt>
