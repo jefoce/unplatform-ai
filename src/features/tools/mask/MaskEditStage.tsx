@@ -7,7 +7,7 @@ import { MediaStage, type StageBackdrop } from '@/ui/MediaStage'
 
 import { EditStage } from './EditStage'
 import { findAreaAt } from './mask-area-hit'
-import type { MaskEditorState } from './mask-editor-state'
+import { isMaskEditorReady, type MaskEditorState } from './mask-editor-state'
 import { CLEAN_UP_TINT, TINT } from './mask-raster'
 import { MaskCanvas } from './MaskCanvas'
 import { MaskEditorOverlays } from './MaskEditorOverlays'
@@ -65,6 +65,7 @@ export function MaskEditStage(props: MaskEditStageProps) {
           <MaskCanvas
             width={editor.width}
             height={editor.height}
+            isReady={isMaskEditorReady(editor)}
             mask={editor.mask}
             radius={editor.radius}
             hardness={editor.hardness}

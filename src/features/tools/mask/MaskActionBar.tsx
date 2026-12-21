@@ -1,14 +1,10 @@
 'use client'
 
-import type { MaskEditorState } from './mask-editor-state'
+import { isMaskEditorReady, type MaskEditorState } from './mask-editor-state'
 import { MaskToolbar } from './MaskToolbar'
 
 interface MaskActionBarProps {
   editor: MaskEditorState
-}
-
-function isMaskEditorReady(editor: MaskEditorState): boolean {
-  return editor.isAreasReady && !editor.isLoading
 }
 
 /**

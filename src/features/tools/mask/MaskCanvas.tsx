@@ -45,6 +45,7 @@ function cursorClassOf(tool: MaskEditTool, isPanMode: boolean): string {
 interface MaskCanvasProps {
   width: number
   height: number
+  isReady: boolean
   mask: Uint8Array | null
   radius: number
   hardness: number
@@ -101,7 +102,8 @@ export function MaskCanvas(props: MaskCanvasProps) {
     onBoxPreview: props.onBoxPreview,
   })
 
-  const onPointerDown = isTextOpen ? undefined : handlers.onPointerDown
+  const canHandlePointer = !isTextOpen && props.isReady
+  const onPointerDown = canHandlePointer ? handlers.onPointerDown : undefined
 
   return (
     <div

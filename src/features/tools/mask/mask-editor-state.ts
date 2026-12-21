@@ -25,6 +25,13 @@ import type { MaskOperationsState } from './use-mask-operations'
 import type { MaskSegmentState } from './use-mask-segment'
 import type { MaskEditorTarget } from './use-mask-target'
 
+/**
+ * True once the areas for the current target finished loading.
+ */
+export function isMaskEditorReady(editor: MaskEditorState): boolean {
+  return editor.isAreasReady && !editor.isLoading
+}
+
 export interface MaskEditorState {
   src: string
   mode: MaskEditorMode
