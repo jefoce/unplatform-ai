@@ -16,6 +16,9 @@ export function demoBackend(): SecretBackend {
 
   return {
     kind: 'file',
+    probe: async () => {
+      return { state: 'has-access', names: [] }
+    },
     getAll: async () => {
       return Object.fromEntries(values)
     },

@@ -3,16 +3,21 @@ import 'server-only'
 import { isNil } from 'lodash-es'
 
 import type { SecretName } from '@/core/secret-names'
+import type { SecretProbeState, SecretStorageChoice } from '@/core/secrets/keychain-access'
 
 import { isDemoMode } from '../config/mock-mode'
 import { desktopMode } from '../session'
+import { readSecretStorage } from '../settings/store'
 import { bridgeBackend, KeychainUnavailableError } from './bridge'
 import { demoBackend } from './demo'
 import { fileBackend } from './file'
 import { keychainBackend } from './keychain'
+import type { BackendMode } from './state'
 import type { SecretBackend } from './types'
 
-/** UPAI_SECRETS_BACKEND=file is a development escape, not a production backend on macOS or Windows. */
+/**
+ * UPAI_SECRETS_BACKEND=file is a development escape, not a production backend on macOS or Windows.
+ */
 function wantsFileBackend(): boolean {
   if (process.env.UPAI_SECRETS_BACKEND?.trim() !== 'file') {
     return false
@@ -33,27 +38,85 @@ function wantsFileBackend(): boolean {
   return false
 }
 
-export async function pickBackend(): Promise<SecretBackend> {
+export interface BackendSelection {
+  backend: SecretBackend
+  mode: BackendMode
+  skipState: SecretProbeState | null
+  storage: SecretStorageChoice
+  storageChoice: SecretStorageChoice
+  implicitFileFallback: boolean
+  requiresFileConsent: boolean
+}
+
+/**
+ * Selects the backend and whether a silent probe applies.
+ */
+export async function selectSecretsBackend(): Promise<BackendSelection> {
+  const storageChoice = readSecretStorage()
+  const base = { storageChoice, implicitFileFallback: false, requiresFileConsent: false }
+
   if (isDemoMode()) {
-    return demoBackend()
+    return {
+      ...base,
+      backend: demoBackend(),
+      mode: 'skip',
+      skipState: 'has-access',
+      storage: 'file',
+    }
   }
 
   if (wantsFileBackend()) {
-    return fileBackend()
+    return {
+      ...base,
+      backend: fileBackend(),
+      mode: 'skip',
+      skipState: 'has-access',
+      storage: 'file',
+    }
+  }
+
+  if (storageChoice === 'file') {
+    return {
+      ...base,
+      backend: fileBackend(),
+      mode: 'skip',
+      skipState: 'has-access',
+      storage: 'file',
+    }
   }
 
   if (desktopMode()) {
-    return bridgeBackend()
+    return {
+      ...base,
+      backend: bridgeBackend(),
+      mode: 'probe',
+      skipState: null,
+      storage: 'system',
+    }
   }
 
   const backend = await keychainBackend()
 
   if (!isNil(backend)) {
-    return backend
+    return {
+      ...base,
+      backend,
+      mode: 'probe',
+      skipState: null,
+      storage: 'system',
+    }
   }
 
   if (process.platform === 'linux') {
-    return fileBackend()
+    return {
+      ...base,
+      backend: fileBackend(),
+      mode: 'skip',
+      skipState: 'no-secure-store',
+      storage: 'file',
+      implicitFileFallback: true,
+      requiresFileConsent: true,
+    }
   }
 
   throw new KeychainUnavailableError()
@@ -64,7 +127,9 @@ export interface LoadedBackend {
   stored: Partial<Record<SecretName, string>>
 }
 
-/** Linux keeps a 0600 file fallback. macOS and Windows fail loudly instead. */
+/**
+ * Linux keeps a 0600 file fallback. macOS and Windows fail loudly instead.
+ */
 export async function readStored(backend: SecretBackend): Promise<LoadedBackend> {
   try {
     return { backend, stored: await backend.getAll() }

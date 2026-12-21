@@ -46,6 +46,9 @@ tauri = { version = "2.12.4", features = ["test"] }
 objc2 = "0.6.5"
 objc2-app-kit = { version = "0.3.2", default-features = false, features = ["NSPasteboard"] }
 objc2-foundation = { version = "0.3.2", default-features = false, features = ["std", "NSData", "NSString"] }
+security-framework = "3.7.0"
+security-framework-sys = "2.17.0"
+core-foundation = "0.10.1"
 
 [target.'cfg(target_os = "windows")'.dependencies]
 windows-sys = { version = "0.61.2", features = [
@@ -59,3 +62,4 @@ windows-sys = { version = "0.61.2", features = [
 [target.'cfg(target_os = "linux")'.dependencies]
 gtk = "0.18.2"
 webkit2gtk = { version = "2", features = ["v2_40"] }
+dbus-secret-service = "4.1.0"

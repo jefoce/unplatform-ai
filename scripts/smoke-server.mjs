@@ -360,7 +360,13 @@ async function main() {
 
       const { id } = request
       let reply
-      if (request.op === 'getAll') {
+      if (request.op === 'probe') {
+        reply = {
+          id,
+          ok: true,
+          value: JSON.stringify({ state: 'has-access', names: [] }),
+        }
+      } else if (request.op === 'getAll') {
         reply = { id, ok: true, value: JSON.stringify(Object.fromEntries(bridgeValues)) }
       } else if (request.op === 'get') {
         reply = { id, ok: true, value: bridgeValues.get(request.name) ?? null }

@@ -3,6 +3,7 @@ import 'server-only'
 import type { Entry } from '@napi-rs/keyring'
 import { isEmpty, isNil, isString } from 'lodash-es'
 
+import { messageOf } from '@/core/errors'
 import { isNonEmptyString, isRecord } from '@/core/guards'
 import { SECRET_NAMES, type SecretName } from '@/core/secret-names'
 
@@ -10,14 +11,18 @@ import type { SecretBackend } from './types'
 
 const SERVICE = 'unplatform-ai'
 
-/** One keychain item holds every key as a JSON object. */
+/**
+ * One keychain item holds every key as a JSON object.
+ */
 const ACCOUNT = 'secrets'
 
 type Values = Partial<Record<SecretName, string>>
 
 type EntryCtor = typeof Entry
 
-/** Keychain backend with one shared item, or null when the module is missing. */
+/**
+ * Keychain backend with one shared item, or null when the module is missing.
+ */
 export async function keychainBackend(): Promise<SecretBackend | null> {
   let Entry: EntryCtor
 
@@ -30,6 +35,19 @@ export async function keychainBackend(): Promise<SecretBackend | null> {
 
   return {
     kind: 'keychain' as const,
+    probe: async () => {
+      try {
+        const names = Object.keys(readAll(Entry)) as SecretName[]
+
+        if (isEmpty(names)) {
+          return { state: 'no-keys', names }
+        }
+
+        return { state: 'has-access', names }
+      } catch (error) {
+        return { state: 'failed' as const, names: [], error: messageOf(error) }
+      }
+    },
     getAll: async () => {
       return readAll(Entry)
     },
@@ -85,7 +103,9 @@ function writeAll(Entry: EntryCtor, values: Values): void {
   new Entry(SERVICE, ACCOUNT).setPassword(JSON.stringify(values))
 }
 
-/** Folds old per-key items into the shared item, then deletes them. */
+/**
+ * Folds old per-key items into the shared item, then deletes them.
+ */
 function migrate(Entry: EntryCtor): Values {
   const values: Values = {}
   const old: Entry[] = []

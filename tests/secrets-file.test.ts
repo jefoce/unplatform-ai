@@ -56,7 +56,7 @@ describe('secrets file backend', () => {
   })
 
   it('builds a current-user-only icacls grant command', async () => {
-    const { buildIcaclsGrantArgs } = await import('@/server/secrets/file-acl')
+    const { buildIcaclsGrantArgs, buildIcaclsReadArgs } = await import('@/server/secrets/file-acl')
 
     expect(buildIcaclsGrantArgs('alice', 'C:/Users/alice/secrets.json')).toEqual([
       'C:/Users/alice/secrets.json',
@@ -64,11 +64,16 @@ describe('secrets file backend', () => {
       '/grant:r',
       'alice:F',
     ])
+
+    expect(buildIcaclsReadArgs('C:/Users/alice/secrets.json')).toEqual([
+      'C:/Users/alice/secrets.json',
+    ])
   })
 
   it('parses icacls output and rejects broadened principals', async () => {
     const { isCurrentUserOnlyAcl, parseIcaclsPrincipals } =
       await import('@/server/secrets/file-acl')
+
     const allowed = [
       'C:\\Users\\alice\\secrets.json HOST\\alice:(F)',
       'C:\\Users\\alice\\secrets.json NT AUTHORITY\\SYSTEM:(F)',
@@ -80,19 +85,25 @@ describe('secrets file backend', () => {
       'NT AUTHORITY\\SYSTEM',
       'BUILTIN\\Administrators',
     ])
+
     expect(isCurrentUserOnlyAcl(allowed, 'alice')).toBe(true)
+
     expect(isCurrentUserOnlyAcl('C:\\Users\\alice\\secrets.json HOST\\alice:(F)', 'alice')).toBe(
       true,
     )
+
     expect(
       isCurrentUserOnlyAcl(`${allowed}\r\nC:\\Users\\alice\\secrets.json Everyone:(F)`, 'alice'),
     ).toBe(false)
+
     expect(isCurrentUserOnlyAcl('C:\\Users\\alice\\secrets.json BUILTIN\\Users:(F)', 'alice')).toBe(
       false,
     )
+
     expect(isCurrentUserOnlyAcl('C:\\Users\\alice\\secrets.json HOST\\bob:(F)', 'alice')).toBe(
       false,
     )
+
     expect(isCurrentUserOnlyAcl('C:\\Users\\alice\\secrets.json', 'alice')).toBe(false)
   })
 })

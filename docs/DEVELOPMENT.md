@@ -311,6 +311,7 @@ Rejected candidates:
 | `PARENT_PID`                | Tauri process id, set by Tauri. The server exits when it disappears.                                                                   |
 | `PORT`, `HOSTNAME`          | Server bind address                                                                                                                    |
 | `UPAI_SECRETS_BACKEND`      | `file` forces the file backend, for debugging keychain issues                                                                          |
+| `USERNAME`                  | Windows account name used to restrict and verify the secrets file ACL                                                                  |
 | `UPAI_UPDATE_ENDPOINT`      | Updater manifest URL, for packaged rc tests                                                                                            |
 | `LIVE_CATALOG`              | `1` runs the live OpenRouter catalog test                                                                                              |
 | `MEASURE_FACETS`            | `1` runs the 4000-record history facets measurement                                                                                    |

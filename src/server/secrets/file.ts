@@ -3,13 +3,14 @@ import 'server-only'
 import fs from 'node:fs/promises'
 import path from 'node:path'
 
-import { isNil, isString } from 'lodash-es'
+import { isFunction, isNil, isString } from 'lodash-es'
 import { z } from 'zod'
 
 import { SECRET_NAMES, SECRET_SCHEMAS, type SecretName } from '@/core/secret-names'
 
 import { readJson, writeJsonAtomic } from '../fs/json-file'
 import { STORAGE_ROOT } from '../paths'
+import { assertWindowsFileAcl, grantWindowsFileAcl } from './file-acl'
 import type { SecretBackend } from './types'
 
 const FILE = path.join(STORAGE_ROOT, 'secrets.json')
@@ -17,10 +18,15 @@ const SecretsFileSchema = z.record(z.string(), z.unknown())
 
 type Values = Partial<Record<SecretName, string>>
 
-/** 0600 JSON fallback used when no OS keychain is available. */
+/**
+ * 0600 JSON fallback used when no OS keychain is available.
+ */
 export function fileBackend(): SecretBackend {
   return {
     kind: 'file' as const,
+    probe: async () => {
+      return { state: 'has-access', names: [] }
+    },
     getAll: readAll,
     get: async (name: SecretName): Promise<string | null> => {
       return (await readAll())[name] ?? null
@@ -44,20 +50,42 @@ export function fileBackend(): SecretBackend {
   }
 }
 
-/** Missing or group/other-readable files are treated as empty. */
+function assertPosixPermissions(mode: number, uid: number): void {
+  if ((mode & 0o077) !== 0) {
+    throw new Error('Secrets file permissions are too open')
+  }
+
+  let currentUid: number | null = null
+
+  if (isFunction(process.getuid)) {
+    currentUid = process.getuid()
+  }
+
+  if (!isNil(currentUid) && uid !== currentUid) {
+    throw new Error('Secrets file is owned by another user')
+  }
+}
+
+/**
+ * Missing files read as empty. Broadened permissions throw.
+ */
 async function readAll(): Promise<Values> {
-  const stats = await fs.stat(FILE).catch(() => {
-    return null
+  const stats = await fs.stat(FILE).catch((error: unknown) => {
+    if (error instanceof Error && 'code' in error && error.code === 'ENOENT') {
+      return null
+    }
+
+    throw error
   })
 
   if (!stats) {
     return {}
   }
 
-  if (process.platform !== 'win32' && (stats.mode & 0o077) !== 0) {
-    console.warn('[unplatform-ai] secrets file is readable by others, ignoring it')
-
-    return {}
+  if (process.platform === 'win32') {
+    await assertWindowsFileAcl(FILE)
+  } else {
+    assertPosixPermissions(stats.mode, stats.uid)
   }
 
   const raw = await readJson(FILE, SecretsFileSchema)
@@ -87,4 +115,8 @@ async function readAll(): Promise<Values> {
 
 async function writeAll(values: Values): Promise<void> {
   await writeJsonAtomic({ file: FILE, data: values, opts: { mode: 0o600 } })
+
+  if (process.platform === 'win32') {
+    await grantWindowsFileAcl(FILE)
+  }
 }

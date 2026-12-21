@@ -266,7 +266,9 @@ export async function startServer(options = {}) {
 
         if (marker !== null) {
           const message = JSON.parse(marker[1])
-          next.stdin.write(`${JSON.stringify({ id: message.id, ok: true, value: '{}' })}\n`)
+          const value =
+            message.op === 'probe' ? JSON.stringify({ state: 'has-access', names: [] }) : '{}'
+          next.stdin.write(`${JSON.stringify({ id: message.id, ok: true, value })}\n`)
         }
       }
     })

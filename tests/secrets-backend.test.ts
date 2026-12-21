@@ -109,6 +109,7 @@ describe('secrets backend selection', () => {
         message: expect.stringContaining('file-storage-required'),
       },
     )
+
     await expect(fs.stat(path.join(root, 'secrets.json'))).rejects.toMatchObject({
       code: 'ENOENT',
     })

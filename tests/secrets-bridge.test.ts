@@ -103,7 +103,9 @@ describe('secrets bridge', () => {
 
     await expect(pending).resolves.toEqual({ OPENROUTER_API_KEY: 'abc12345', R2_BUCKET: 'bucket' })
   })
+})
 
+describe('secrets bridge probe', () => {
   it('asks for a silent probe and parses its state', async () => {
     const { input, sent, backend } = setup()
 
@@ -111,6 +113,7 @@ describe('secrets bridge', () => {
     const line = request(sent)
 
     expect(line).toMatchObject({ op: 'probe', name: '' })
+
     reply(input, {
       id: line.id,
       ok: true,
@@ -122,13 +125,16 @@ describe('secrets bridge', () => {
       names: ['OPENROUTER_API_KEY'],
     })
   })
+})
 
+describe('secrets bridge probe replies', () => {
   it('maps probe failures and bad values to failed', async () => {
     const failedReply = setup()
     const pendingReply = failedReply.backend.probe()
     const replyLine = request(failedReply.sent)
 
     reply(failedReply.input, { id: replyLine.id, ok: false, error: 'probe denied' })
+
     await expect(pendingReply).resolves.toMatchObject({
       state: 'failed',
       names: [],
@@ -149,7 +155,9 @@ describe('secrets bridge', () => {
       names: [],
     })
   })
+})
 
+describe('secrets bridge load probe', () => {
   it('probes before getAll during server load', async () => {
     const { input, sent, backend } = setup()
 
@@ -159,6 +167,7 @@ describe('secrets bridge', () => {
     const probeLine = request(sent)
 
     expect(probeLine).toMatchObject({ op: 'probe', name: '' })
+
     reply(input, {
       id: probeLine.id,
       ok: true,
@@ -172,11 +181,13 @@ describe('secrets bridge', () => {
     const getAllLine = request(sent)
 
     expect(getAllLine).toMatchObject({ op: 'getAll', name: '' })
+
     reply(input, {
       id: getAllLine.id,
       ok: true,
       value: JSON.stringify({ OPENROUTER_API_KEY: 'abc12345' }),
     })
+
     await loading
 
     expect(secretStatus().keys.OPENROUTER_API_KEY.set).toBe(true)

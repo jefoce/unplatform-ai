@@ -5,8 +5,10 @@ import readline from 'node:readline'
 import { isString } from 'lodash-es'
 import { z } from 'zod'
 
+import { messageOf } from '@/core/errors'
 import { isNonEmptyString, isRecord } from '@/core/guards'
 import { SECRET_NAMES, type SecretName } from '@/core/secret-names'
+import { type SecretProbeResult, SecretProbeResultSchema } from '@/core/secrets/keychain-access'
 
 import type { SecretBackend } from './types'
 
@@ -33,7 +35,9 @@ const BridgeReplySchema = z.object({
 
 type Reply = z.infer<typeof BridgeReplySchema>
 
-/** Raised when the parent app reports no usable OS keychain. */
+/**
+ * Raised when the parent app reports no usable OS keychain.
+ */
 export class KeychainUnavailableError extends Error {
   readonly code = 'unavailable'
 
@@ -48,7 +52,7 @@ interface Pending {
   timer: NodeJS.Timeout
 }
 
-type Op = 'get' | 'set' | 'remove' | 'getAll'
+type Op = 'get' | 'set' | 'remove' | 'getAll' | 'probe'
 
 interface CallParams {
   op: Op
@@ -56,8 +60,14 @@ interface CallParams {
   value?: string
 }
 
-/** Desktop backend: asks the parent app over stdin/stdout. No keychain code in Node. */
-export function bridgeBackend(options: BridgeOptions = {}): SecretBackend {
+/**
+ * Desktop backend: asks the parent app over stdin/stdout. No keychain code in Node.
+ */
+export interface ProbedSecretBackend extends SecretBackend {
+  probe: () => Promise<SecretProbeResult>
+}
+
+export function bridgeBackend(options: BridgeOptions = {}): ProbedSecretBackend {
   const pending = new Map<number, Pending>()
   const output = options.output ?? process.stdout
   const timeoutMs = options.timeoutMs ?? DEFAULT_TIMEOUT_MS
@@ -101,6 +111,15 @@ export function bridgeBackend(options: BridgeOptions = {}): SecretBackend {
 
   return {
     kind: 'keychain',
+    probe: async () => {
+      try {
+        const reply = unwrap(await call({ op: 'probe', name: '' }))
+
+        return parseProbe(reply.value)
+      } catch (error) {
+        return { state: 'failed', names: [], error: messageOf(error, 'Keychain probe failed') }
+      }
+    },
     getAll: async () => {
       return parseAll(unwrap(await call({ op: 'getAll', name: '' })).value)
     },
@@ -162,6 +181,28 @@ function parseAll(raw: string | null | undefined): Partial<Record<SecretName, st
   }
 
   return values
+}
+
+function parseProbe(raw: string | null | undefined): SecretProbeResult {
+  if (!isNonEmptyString(raw)) {
+    return { state: 'failed', names: [], error: 'Keychain probe returned an empty value' }
+  }
+
+  let parsed: unknown
+
+  try {
+    parsed = JSON.parse(raw)
+  } catch {
+    return { state: 'failed', names: [], error: 'Keychain probe returned a bad value' }
+  }
+
+  const result = SecretProbeResultSchema.safeParse(parsed)
+
+  if (!result.success) {
+    return { state: 'failed', names: [], error: 'Keychain probe returned a bad value' }
+  }
+
+  return result.data
 }
 
 function unwrap(reply: Reply): Reply {
