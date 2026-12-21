@@ -58,7 +58,7 @@ export function SelectionCheckbox(props: SelectionCheckboxProps) {
       ref={checkboxRef}
       onMouseDown={handleStopPropagation}
       className={cn(
-        'absolute top-3 left-3 z-30 transition-opacity will-change-transform',
+        'absolute top-3 left-3 z-40 transition-opacity will-change-transform',
         isSelecting && 'opacity-100',
         !isSelecting &&
           'pointer-events-none opacity-0 group-hover/card:pointer-events-auto group-hover/card:opacity-100 group-has-[:focus-visible]/card:pointer-events-auto group-has-[:focus-visible]/card:opacity-100 has-focus-visible:pointer-events-auto has-focus-visible:opacity-100 pointer-coarse:pointer-events-auto pointer-coarse:opacity-100',
