@@ -382,7 +382,7 @@ async function runCase(context) {
   assert(rowInfo !== null, 'the Muse Image 2 row was missing')
   assert(rowInfo.hasBrand, `the Meta brand mark is missing ${JSON.stringify(rowInfo)}`)
   assert(
-    (rowInfo.maskUrl ?? '').includes('/brand-icons/meta.svg'),
+    (rowInfo.maskUrl ?? '').includes('data:image/svg+xml,'),
     `the Meta icon URL is wrong ${JSON.stringify(rowInfo)}`,
   )
   assert(

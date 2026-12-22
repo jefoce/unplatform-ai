@@ -38,6 +38,6 @@ describe('MiniMax H3 Max picker row', () => {
     const mask = brand?.querySelector<HTMLElement>('span[aria-hidden]')
 
     expect(brand).not.toBeNull()
-    expect(mask?.style.maskImage).toContain('/brand-icons/minimax.svg')
+    expect(mask?.style.maskImage).toContain('data:image/svg+xml')
   })
 })

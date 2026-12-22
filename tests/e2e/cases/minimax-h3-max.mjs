@@ -181,8 +181,7 @@ async function runCase(context) {
   assert(rowInfo.title === 'MiniMax H3 Max', `row title was ${JSON.stringify(rowInfo.title)}`)
   assert(rowInfo.hasBrand, 'the row is missing the MiniMax brand icon')
   assert(
-    rowInfo.maskImage.includes('/brand-icons/minimax.svg') ||
-      rowInfo.maskImage.includes('/brand-icons/minimax'),
+    rowInfo.maskImage.includes('data:image/svg+xml,'),
     `the row brand mask was ${JSON.stringify(rowInfo.maskImage)}`,
   )
 

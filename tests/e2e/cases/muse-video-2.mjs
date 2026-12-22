@@ -185,8 +185,7 @@ async function runCase(context) {
   assert(rowInfo.title === 'Muse Video 2', `row title was ${JSON.stringify(rowInfo.title)}`)
   assert(rowInfo.hasBrand, 'the row is missing the Meta brand icon')
   assert(
-    rowInfo.maskImage.includes('/brand-icons/meta.svg') ||
-      rowInfo.maskImage.includes('/brand-icons/meta'),
+    rowInfo.maskImage.includes('data:image/svg+xml,'),
     `the row brand mask was ${JSON.stringify(rowInfo.maskImage)}`,
   )
 

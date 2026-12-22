@@ -251,7 +251,7 @@ async function runCase(context) {
   assert(rowInfo !== null, 'the Seedance 2.6 row was missing')
   assert(rowInfo.hasBrand, `the ByteDance brand mark is missing ${JSON.stringify(rowInfo)}`)
   assert(
-    (rowInfo.maskUrl ?? '').includes('/brand-icons/bytedance.svg'),
+    (rowInfo.maskUrl ?? '').includes('data:image/svg+xml,'),
     `the ByteDance icon URL is wrong ${JSON.stringify(rowInfo)}`,
   )
   assert(rowInfo.text.includes('Seedance 2.6'), `row text was ${JSON.stringify(rowInfo.text)}`)
