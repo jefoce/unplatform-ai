@@ -36,27 +36,27 @@ describe('mask border mix edge cases', () => {
     expect(out.equals(base.data)).toBe(true)
   })
 
-  it('counts image borders as zero alpha on tiny images', () => {
-    expectSourcePixel(runMix(1, 1, alphaOf(1, 1, 255), 3), 1, 0, 0)
+  it('keeps the photo edge inside the support on tiny images', () => {
+    expectBasePixel(runMix(1, 1, alphaOf(1, 1, 255), 3), 1, 0, 0)
 
     const twoByTwo = runMix(2, 2, alphaOf(2, 2, 255), 3)
 
     for (let y = 0; y < 2; y += 1) {
       for (let x = 0; x < 2; x += 1) {
-        expectSourcePixel(twoByTwo, 2, x, y)
+        expectBasePixel(twoByTwo, 2, x, y)
       }
     }
 
     const row = runMix(5, 1, alphaOf(5, 1, 255), 2)
 
     for (let x = 0; x < 5; x += 1) {
-      expectSourcePixel(row, 5, x, 0)
+      expectBasePixel(row, 5, x, 0)
     }
 
     const column = runMix(1, 5, alphaOf(1, 5, 255), 2)
 
     for (let y = 0; y < 5; y += 1) {
-      expectSourcePixel(column, 1, 0, y)
+      expectBasePixel(column, 1, 0, y)
     }
   })
 

@@ -71,24 +71,34 @@ describe('mask border mix', () => {
   })
 
   it('applies the smoothstep weight and stays symmetric', () => {
-    const fixture = mixFixture(9, 9, filledAlpha(9, 9, 255), 4)
-    const { out, width } = fixture
+    const width = 11
+    const height = 11
+    const alpha = new Uint8Array(width * height)
 
-    expect(channelAt(out, 0, 4, width, 0)).toBe(SOURCE[0])
+    for (let y = 1; y < 10; y += 1) {
+      for (let x = 1; x < 10; x += 1) {
+        alpha[y * width + x] = 255
+      }
+    }
 
-    expect(channelAt(out, 1, 4, width, 0)).toBe(
+    const fixture = mixFixture(width, height, alpha, 4)
+    const { out } = fixture
+
+    expect(channelAt(out, 1, 5, width, 0)).toBe(SOURCE[0])
+
+    expect(channelAt(out, 2, 5, width, 0)).toBe(
       mixExpectedChannel({ source: SOURCE[0], base: BASE[0], weight: 66 }),
     )
 
-    expect(channelAt(out, 2, 4, width, 0)).toBe(
+    expect(channelAt(out, 3, 5, width, 0)).toBe(
       mixExpectedChannel({ source: SOURCE[0], base: BASE[0], weight: 189 }),
     )
 
-    expect(channelAt(out, 3, 4, width, 0)).toBe(BASE[0])
-    expect(channelAt(out, 8, 4, width, 1)).toBe(channelAt(out, 0, 4, width, 1))
-    expect(channelAt(out, 4, 0, width, 2)).toBe(channelAt(out, 4, 8, width, 2))
-    expect(channelAt(out, 1, 1, width, 0)).toBe(channelAt(out, 7, 1, width, 0))
-    expect(channelAt(out, 1, 1, width, 0)).toBe(channelAt(out, 1, 7, width, 0))
+    expect(channelAt(out, 4, 5, width, 0)).toBe(BASE[0])
+    expect(channelAt(out, 9, 5, width, 1)).toBe(channelAt(out, 1, 5, width, 1))
+    expect(channelAt(out, 5, 1, width, 2)).toBe(channelAt(out, 5, 9, width, 2))
+    expect(channelAt(out, 2, 2, width, 0)).toBe(channelAt(out, 8, 2, width, 0))
+    expect(channelAt(out, 2, 2, width, 0)).toBe(channelAt(out, 2, 8, width, 0))
   })
 
   it('uses euclidean distance around a zero hole', () => {
