@@ -1,3 +1,5 @@
+import path from 'node:path'
+
 import {
   clickGenerate,
   gotoTab,
@@ -15,6 +17,14 @@ import { STORAGE_KEYS } from '../lib/storage-keys.mjs'
 import { realDragTo } from './mask-mode.mjs'
 
 const WAIT_MS = 30_000
+const TEXTURED_FIXTURE = path.join(
+  import.meta.dirname,
+  '..',
+  '..',
+  'fixtures',
+  'engines',
+  'gray.jpg',
+)
 
 async function closePicker(driver) {
   if (await driver.evaluate(`window.__e2e.exists('[aria-label="Close picker"]')`)) {
@@ -219,5 +229,6 @@ export const maskRefListCases = [
   {
     name: 'mask-refs/mask-clears-regular-refs',
     run: maskRefListsCase,
+    serverEnv: { OPENROUTER_MOCK: '1', E2E_MOCK_IMAGE_FIXTURE: TEXTURED_FIXTURE },
   },
 ]
