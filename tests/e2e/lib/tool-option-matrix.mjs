@@ -1,11 +1,11 @@
 import fs from 'node:fs/promises'
 
-import { gotoTab, openApp, pickerTab, setView, waitForLabel, waitPicker } from '../lib/dom.mjs'
-import { seedImage, seedVideo } from '../lib/server.mjs'
-import { assertVideoToolSettingsFit } from '../lib/video-tool-settings.mjs'
+import { gotoTab, openApp, pickerTab, setView, waitForLabel, waitPicker } from './dom.mjs'
+import { seedImage, seedVideo } from './server.mjs'
+import { assertVideoToolSettingsFit } from './video-tool-settings.mjs'
 
 const WAIT_MS = 60_000
-const POLL_MS = 200
+const POLL_MS = 50
 const IMAGE = await fs.readFile(new URL('../../fixtures/media/sample.png', import.meta.url))
 const VIDEO = await fs.readFile(new URL('../../fixtures/media/sample.mp4', import.meta.url))
 const TERMINAL = new Set(['completed', 'failed', 'cancelled'])
@@ -198,7 +198,10 @@ async function installToolCapture(driver) {
   await driver.evaluate(`(() => {
     window.__optionMatrixPosts = []
     window.__optionMatrixPostErrors = []
-    const original = window.fetch
+    if (typeof window.__optionMatrixBaseFetch !== 'function') {
+      window.__optionMatrixBaseFetch = window.fetch
+    }
+    const original = window.__optionMatrixBaseFetch
     window.fetch = async function (...args) {
       const response = await original.apply(this, args)
       const input = args[0]
@@ -217,6 +220,16 @@ async function installToolCapture(driver) {
       }
       return response
     }
+    return true
+  })()`)
+}
+
+async function restoreToolCapture(driver) {
+  await driver.evaluate(`(() => {
+    if (typeof window.__optionMatrixBaseFetch === 'function') {
+      window.fetch = window.__optionMatrixBaseFetch
+    }
+    delete window.__optionMatrixBaseFetch
     return true
   })()`)
 }
@@ -783,8 +796,8 @@ async function openViewerTool(driver, itemId, menuLabel, panelSelector) {
   )
 }
 
-async function toolOptionMatrixCase(context) {
-  const { server, width } = context
+export async function runToolOptionMatrixCase(context, targetKind) {
+  const { driver, server, width } = context
   const imageUpload = await uploadFile({
     server,
     name: 'tool-options.png',
@@ -800,44 +813,43 @@ async function toolOptionMatrixCase(context) {
 
   context.imageUpload = imageUpload
   context.videoUpload = videoUpload
+  const tools = TOOLS.filter((entry) => {
+    return entry.kind === targetKind
+  })
 
-  for (const tool of TOOLS) {
-    for (const tab of ['image', 'video']) {
-      const options = tool.options[tab]
+  if (tools.length === 0) {
+    throw new Error(`Unknown tool option matrix kind: ${targetKind}`)
+  }
 
-      if (options.length === 0) {
-        continue
-      }
+  try {
+    for (const tool of tools) {
+      for (const tab of ['image', 'video']) {
+        const options = tool.options[tab]
 
-      const surfaces = tab === 'image' ? ['bar', 'popover'] : ['panel', 'popover']
-      const engines = ['builtin', ...(tool.engines[tab] ?? [])]
+        if (options.length === 0) {
+          continue
+        }
 
-      for (const engine of engines) {
-        for (const surface of surfaces) {
-          await testSurface({
-            context,
-            tab,
-            surface,
-            tool,
-            engine,
-            options,
-          })
+        const surfaces = tab === 'image' ? ['bar', 'popover'] : ['panel', 'popover']
+        const engines = ['builtin', ...(tool.engines[tab] ?? [])]
+
+        for (const engine of engines) {
+          for (const surface of surfaces) {
+            await testSurface({
+              context,
+              tab,
+              surface,
+              tool,
+              engine,
+              options,
+            })
+          }
         }
       }
     }
+  } finally {
+    await restoreToolCapture(driver)
   }
 
-  console.log(`tool option matrix done at ${String(width)}`)
+  console.log(`tool option matrix ${targetKind} done at ${String(width)}`)
 }
-
-export const widths = [1440, 2560]
-
-export const globs = ['src/features/tools/**', 'src/features/generator/**']
-
-export const toolOptionMatrixCases = [
-  {
-    name: 'tools/option-matrix',
-    run: toolOptionMatrixCase,
-    solo: true,
-  },
-]

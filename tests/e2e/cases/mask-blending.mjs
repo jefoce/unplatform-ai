@@ -90,7 +90,7 @@ async function waitForNewMaskVersion(server, recordId, known) {
       return version
     }
 
-    await sleep(250)
+    await sleep(100)
   }
 
   throw new Error('No Mask edit version appeared on the source record')
@@ -107,7 +107,7 @@ async function waitRunSettled(server, generationId) {
       return run
     }
 
-    await sleep(250)
+    await sleep(100)
   }
 
   throw new Error('The mask run did not finish')
@@ -432,6 +432,10 @@ export const maskBlendingCases = [
   {
     name: 'mask/blending-settings',
     run: maskBlendingCase,
-    serverEnv: { OPENROUTER_MOCK: '1', E2E_MOCK_IMAGE_FIXTURE: TEXTURED_FIXTURE },
+    serverEnv: {
+      OPENROUTER_MOCK: '1',
+      E2E_SUBMIT_GRACE_MS: '0',
+      E2E_MOCK_IMAGE_FIXTURE: TEXTURED_FIXTURE,
+    },
   },
 ]

@@ -301,7 +301,7 @@ export async function waitForMaskedRun(params) {
       }
     }
 
-    await sleep(250)
+    await sleep(100)
   }
 
   throw new Error('No new mask run attached to the source')

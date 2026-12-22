@@ -6,7 +6,7 @@ import { gotoTab, openApp, pickerTab, setView, waitForLabel, waitPicker } from '
 import { seedImage, seedVideo } from '../lib/server.mjs'
 
 const WAIT_MS = 60_000
-const POLL_MS = 250
+const POLL_MS = 100
 const IMAGE = await sharp({
   create: {
     width: 16,

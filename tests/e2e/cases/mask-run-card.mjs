@@ -124,7 +124,7 @@ async function waitForMaskRun(server, sourceId, known) {
       return run
     }
 
-    await sleep(250)
+    await sleep(100)
   }
 
   throw new Error('No new mask run appeared')
@@ -166,7 +166,7 @@ async function waitForNewMaskVersion(server, recordId, known) {
       return version
     }
 
-    await sleep(250)
+    await sleep(100)
   }
 
   throw new Error('No Mask edit version appeared on the source record')
@@ -736,7 +736,7 @@ async function waitForTerminalRecord(server, prompt) {
     seen = items.map((entry) => {
       return `${entry.id}:${entry.status}:${entry.input?.prompt ?? ''}`
     })
-    await sleep(250)
+    await sleep(100)
   }
 
   throw new Error(`No finished mask record for ${prompt}: ${seen.join(' | ')}`)
@@ -1003,7 +1003,7 @@ async function waitForLeavingGrace(server, runId) {
       return run
     }
 
-    await sleep(200)
+    await sleep(100)
   }
 
   throw new Error(`The mask run ${runId} never left grace`)
@@ -1418,7 +1418,7 @@ export const maskRunCardCases = [
     run: jobsMaskRunCase,
     serverEnv: {
       OPENROUTER_MOCK: '1',
-      E2E_SUBMIT_GRACE_MS: '8000',
+      E2E_SUBMIT_GRACE_MS: '4000',
       E2E_MOCK_IMAGE_FIXTURE: TEXTURED_FIXTURE,
     },
   },

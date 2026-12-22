@@ -264,6 +264,12 @@ export const skeletonCases = [
     needsSeed: false,
     fresh: true,
     // The case seeds before the app interacts, so the cancel window is not observed.
-    serverEnv: { E2E_SUBMIT_GRACE_MS: '0' },
+    serverEnv: {
+      E2E_SUBMIT_GRACE_MS: '0',
+      E2E_MOCK_QUEUE_MS: '20',
+      E2E_MOCK_GENERATE_MS: '80',
+      E2E_POLL_INTERVAL_MS: '50',
+      E2E_HISTORY_POLL_MS: '50',
+    },
   },
 ]
