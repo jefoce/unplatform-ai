@@ -11,6 +11,7 @@ import { findBuiltinModel } from '../../models/manifest'
 import { findModelFilePath, isModelInstalled } from '../../models/store'
 import { type CleanUpExecutor, cleanUpPixels } from '../clean-up/engine'
 import { createCleanUpExecutor } from '../clean-up/session'
+import { dilateMask } from './dilate'
 import type { RgbaPixels } from './pixels'
 import { byteAt } from './read-at'
 import { meanRingGradient } from './ring-gradient'
@@ -26,7 +27,7 @@ export interface MaskRingParams {
   ringPx: number
 }
 
-interface MaskRingFeatherParams {
+export interface MaskRingFeatherParams {
   ring: Uint8Array
   width: number
   height: number
@@ -107,21 +108,30 @@ export function seamRingMask(params: MaskRingParams): Uint8Array {
   return out
 }
 
-/**
- * Feathered alpha for the repaired ring, zero outside the ring so pixels
- * past it stay unchanged.
- */
-function seamFeatherAlpha(params: MaskRingFeatherParams): Uint8Array {
+interface SeamFeather {
+  mask: Uint8Array
+  alpha: Uint8Array
+}
+
+function seamFeather(params: MaskRingFeatherParams): SeamFeather {
   const { ring, width, height, featherPx } = params
+  const mask = dilateMask({ mask: ring, width, height, radius: featherPx })
   const alpha = featherMask({ mask: ring, width, height, px: featherPx })
 
   for (let index = 0; index < alpha.length; index += 1) {
-    if (readByte(ring, index) === 0) {
+    if (readByte(mask, index) === 0) {
       alpha[index] = 0
     }
   }
 
-  return alpha
+  return { mask, alpha }
+}
+
+/**
+ * Feathered alpha for the repaired ring, faded across its feather halo.
+ */
+export function seamFeatherAlpha(params: MaskRingFeatherParams): Uint8Array {
+  return seamFeather(params).alpha
 }
 
 /**
@@ -208,13 +218,18 @@ export async function repairMaskSeam(params: MaskRingRepairParams): Promise<Mask
   }
 
   try {
-    const alpha = seamFeatherAlpha({ ring, width, height, featherPx: MASK_RING_REPAIR.featherPx })
+    const feather = seamFeather({
+      ring,
+      width,
+      height,
+      featherPx: MASK_RING_REPAIR.featherPx,
+    })
 
     const pixels = await cleanUpPixels({
       source: { data: composite.data, width, height },
-      mask: ring,
+      mask: feather.mask,
       executor: cleanUp,
-      alpha,
+      alpha: feather.alpha,
     })
 
     return { pixels, repair: { state: 'lama' }, metric }

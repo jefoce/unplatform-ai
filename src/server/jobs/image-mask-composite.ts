@@ -187,6 +187,8 @@ async function compositeOrNull(params: CompositeOrNullParams): Promise<Buffer | 
       source,
       bytes,
     })
+
+    throw error
   }
 
   return null

@@ -14,6 +14,7 @@ import { writeImageOutput } from '../media/image-files'
 import { providerStatusOf } from '../providers/provider-error'
 import type { ImageResultItem, JobRef } from '../providers/types'
 import { removeImageOutputFile } from '../repos/images'
+import { MASK_FRAMING_MESSAGE, MaskAlignmentError } from '../tools/mask/align-guard'
 import { deleteFinishedResult } from './delete-finished-result'
 import { type CallOutcome, errorText, seedForImage } from './image-calls'
 import { maskComposite } from './image-mask-composite'
@@ -52,17 +53,30 @@ async function saveItem(params: SaveItemParams): Promise<ImageOutput> {
   }
 
   const raw = Buffer.from(item.b64, 'base64')
+  let bytes: Uint8Array = raw
+  let mediaType = item.mediaType
 
-  // The composite lands in the edit stack. The generation record keeps the
-  // provider's own file for debugging, never as a version.
-  await maskComposite({ record, index, bytes: raw })
+  try {
+    const composite = await maskComposite({ record, index, bytes: raw })
+
+    if (!isNil(composite)) {
+      bytes = composite.bytes
+      mediaType = composite.mediaType
+    }
+  } catch (error) {
+    if (error instanceof MaskAlignmentError) {
+      return failedOutput({ id: outputId, index, error: MASK_FRAMING_MESSAGE })
+    }
+
+    throw error
+  }
 
   const saved = await writeImageOutput({
     recordId: record.id,
     outputId,
     index,
-    bytes: raw,
-    mediaType: item.mediaType,
+    bytes,
+    mediaType,
   })
 
   return { ...saved, seed: seedForImage(record.seedUsed, index) }

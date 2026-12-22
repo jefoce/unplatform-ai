@@ -18,11 +18,16 @@ import { openRecordAtVersion } from '@/lib/open-record-at-version'
 
 import { type MaskRun, type MaskRunFailParams, useMaskRunStore } from './mask-runs'
 
+interface MaskVersionTarget {
+  versionId: string | null
+  error: string | null
+}
+
 /**
  * Version the finished run wrote into the source stack.
  * Falls back to the source version when the stack has no matching entry.
  */
-async function maskVersionIdOf(run: MaskRun): Promise<string> {
+async function maskVersionIdOf(run: MaskRun): Promise<MaskVersionTarget> {
   const stack = await getEditStack(run.attachedTo.recordId).catch(() => {
     return null
   })
@@ -36,7 +41,15 @@ async function maskVersionIdOf(run: MaskRun): Promise<string> {
     await mutate(editStackKey(run.attachedTo.recordId), stack, { revalidate: false })
   }
 
-  return version?.id ?? run.attachedTo.versionId
+  if (isNil(version)) {
+    return { versionId: run.attachedTo.versionId, error: null }
+  }
+
+  if (version.status !== 'completed') {
+    return { versionId: null, error: version.error ?? null }
+  }
+
+  return { versionId: version.id, error: null }
 }
 
 function openMaskVersion(attached: AttachedTo, versionId: string): void {
@@ -121,10 +134,17 @@ async function checkMaskRun(params: CheckMaskRunParams): Promise<void> {
     return
   }
 
-  const versionId = await maskVersionIdOf(run)
+  const version = await maskVersionIdOf(run)
+
+  if (isNil(version.versionId)) {
+    fail({ id: run.id, error: version.error })
+    await refreshImages()
+
+    return
+  }
 
   remove(run.id)
-  announceReady(run.attachedTo, versionId)
+  announceReady(run.attachedTo, version.versionId)
   void refreshCredits(true)
   await refreshImages()
 }
