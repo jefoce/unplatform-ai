@@ -1,21 +1,21 @@
 'use client'
 
-import { isEmpty } from 'lodash-es'
-
-import { KEYCHAIN_SERVICE } from '@/core/keychain-copy'
-import { SECRET_NAMES } from '@/core/secret-names'
+import { KEYCHAIN_SERVICE, KEYCHAIN_SINGLE_ACCOUNT } from '@/core/keychain-copy'
 
 interface KeychainEntryListProps {
   names: readonly string[]
 }
 
-/** Lists the keychain service and key names, never values. */
+/**
+ * Lists the real keychain item and any key names the probe returned. Never values.
+ */
 export function KeychainEntryList(props: KeychainEntryListProps) {
-  let names = props.names
-
-  if (isEmpty(props.names)) {
-    names = SECRET_NAMES
-  }
+  const names = [
+    KEYCHAIN_SINGLE_ACCOUNT,
+    ...props.names.filter((name) => {
+      return name !== KEYCHAIN_SINGLE_ACCOUNT
+    }),
+  ]
 
   return (
     <ul className="space-y-1 rounded-control border border-line bg-surface-2 px-3 py-2 font-mono text-xs text-fg-2">
