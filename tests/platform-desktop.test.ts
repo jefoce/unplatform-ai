@@ -483,7 +483,7 @@ describe('desktop media picker', () => {
     const items = await desktopPlatform.chooseFiles({ kinds: ['image'], multiple: true })
 
     expect(mocks.invoke).toHaveBeenCalledWith('choose_media_files', {
-      extensions: ['jpg', 'jpeg', 'png', 'webp'],
+      extensions: ['jpg', 'jpeg', 'png', 'webp', 'heic', 'heif'],
       multiple: true,
     })
 
@@ -497,7 +497,7 @@ describe('desktop media picker', () => {
     const items = await desktopPlatform.chooseFiles({ kinds: ['image'], multiple: false })
 
     expect(mocks.invoke).toHaveBeenCalledWith('choose_media_files', {
-      extensions: ['jpg', 'jpeg', 'png', 'webp'],
+      extensions: ['jpg', 'jpeg', 'png', 'webp', 'heic', 'heif'],
       multiple: false,
     })
 
