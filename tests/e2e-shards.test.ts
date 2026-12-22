@@ -161,4 +161,17 @@ describe('timings', () => {
     expect(parseTimings(rows)).toEqual([{ file: 'a.mjs', case: 'a/one', width: 1440, ms: 10 }])
     expect(parseTimings({})).toEqual([])
   })
+
+  it('normalizes Windows paths in parsed timing rows', () => {
+    const rows = [{ file: 'tests\\e2e\\cases\\a.mjs', case: 'a/one', width: 1440, ms: 10 }]
+
+    expect(parseTimings(rows)[0].file).toBe('tests/e2e/cases/a.mjs')
+  })
+
+  it('merges Windows and POSIX timing rows for one case', () => {
+    const previous = [{ file: 'tests/e2e/cases/a.mjs', case: 'a/one', width: 1440, ms: 10 }]
+    const rows = [{ file: 'tests\\e2e\\cases\\a.mjs', case: 'a/one', width: 1440, ms: 20 }]
+
+    expect(mergeTimings(previous, rows)).toHaveLength(1)
+  })
 })
