@@ -17,6 +17,11 @@ import { EnginePackError } from './errors'
 
 const PACK_MARKER_FILE = '.pack.json'
 
+/**
+ * Turbopack ignores this path. Otherwise it traces the repo's own .cache folder into the build.
+ */
+const PACK_CACHE_ROOT = path.join(/*turbopackIgnore: true*/ ENGINES_DIR, '.cache')
+
 export const InstalledPackMarkerSchema = z.object({
   id: z.string().min(1),
   version: z.string().min(1),
@@ -36,7 +41,7 @@ export function packDir(pack: EnginePack): string {
 }
 
 export function packCacheDir(pack: EnginePack): string {
-  return path.join(ENGINES_DIR, '.cache', pack.id, pack.version)
+  return path.join(PACK_CACHE_ROOT, pack.id, pack.version)
 }
 
 export function packPartPath(pack: EnginePack): string {
@@ -213,8 +218,8 @@ export async function deleteEnginePackFiles(pack: EnginePack): Promise<void> {
   await removeTreeIn({ root: ENGINES_DIR, dir })
   await removeTreeIn({ root: ENGINES_DIR, dir: packCacheDir(pack) })
   await rmdirIfEmpty(path.join(ENGINES_DIR, pack.id))
-  await rmdirIfEmpty(path.join(ENGINES_DIR, '.cache', pack.id))
-  await rmdirIfEmpty(path.join(ENGINES_DIR, '.cache'))
+  await rmdirIfEmpty(path.join(PACK_CACHE_ROOT, pack.id))
+  await rmdirIfEmpty(PACK_CACHE_ROOT)
 }
 
 async function rmdirIfEmpty(dir: string): Promise<void> {
