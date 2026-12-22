@@ -15,6 +15,7 @@ import {
 } from '@/features/media-picker/picker/store'
 import { closePreview, usePreviewStore } from '@/features/preview/preview-store'
 
+import { installPickerFetchStub, SwrTestProvider } from './helpers/swr-test'
 import { upload, uploadsOf } from './helpers/validation-fixtures'
 
 const mocks = vi.hoisted(() => {
@@ -41,6 +42,7 @@ function currentRequest(): PickerRequest | null {
 
 beforeEach(() => {
   mocks.useMediaQuery.mockReturnValue(true)
+  installPickerFetchStub()
   vi.stubGlobal('ResizeObserver', Observer)
 
   useGeneratorStore.setState({
@@ -118,10 +120,10 @@ describe('picker request reuse', () => {
 describe('picker opener keys', () => {
   it('keeps the id, opener, mode and rendered body when the add control is clicked again', async () => {
     render(
-      <>
+      <SwrTestProvider>
         <ReferencesBox />
         <MediaPicker />
-      </>,
+      </SwrTestProvider>,
     )
 
     const add = screen.getByRole('button', { name: /^Add references/ })

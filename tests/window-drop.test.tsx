@@ -12,6 +12,7 @@ import { linkPaths } from '@/lib/platform/link-paths'
 import { Modal } from '@/ui/Modal'
 
 import { required } from './helpers/required'
+import { installPickerFetchStub, SwrTestProvider } from './helpers/swr-test'
 import { upload } from './helpers/validation-fixtures'
 
 const mocks = vi.hoisted(() => {
@@ -65,6 +66,7 @@ function DockedHarness(props: DockedHarnessProps) {
 
 beforeEach(() => {
   vi.clearAllMocks()
+  installPickerFetchStub()
 })
 
 afterEach(() => {
@@ -111,7 +113,11 @@ describe('WindowDropOverlay', () => {
 
     vi.stubGlobal('ResizeObserver', Observer)
 
-    const view = render(<DockedHarness isDragging={false} />)
+    const view = render(
+      <SwrTestProvider>
+        <DockedHarness isDragging={false} />
+      </SwrTestProvider>,
+    )
 
     act(() => {
       openMediaPicker({
@@ -123,7 +129,11 @@ describe('WindowDropOverlay', () => {
 
     expect(screen.getByText('Modal body')).toBeDefined()
 
-    view.rerender(<DockedHarness isDragging />)
+    view.rerender(
+      <SwrTestProvider>
+        <DockedHarness isDragging />
+      </SwrTestProvider>,
+    )
 
     expect(document.body.lastElementChild).toBe(overlayElement())
   })

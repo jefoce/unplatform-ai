@@ -20,6 +20,7 @@ import {
 } from '@/features/media-picker/picker/store'
 
 import { required } from './helpers/required'
+import { installPickerFetchStub, SwrTestProvider } from './helpers/swr-test'
 import { upload, uploadsOf } from './helpers/validation-fixtures'
 
 const mocks = vi.hoisted(() => {
@@ -40,13 +41,13 @@ const image = upload('image-1', 'image')
 
 function renderPanel(body: ReactNode): void {
   render(
-    <>
+    <SwrTestProvider>
       <div>
         {body}
         <button type="button">Outside</button>
       </div>
       <MediaPicker />
-    </>,
+    </SwrTestProvider>,
   )
 }
 
@@ -70,6 +71,7 @@ async function settlePicker(): Promise<void> {
 
 beforeEach(() => {
   mocks.useMediaQuery.mockReturnValue(true)
+  installPickerFetchStub()
   vi.stubGlobal('ResizeObserver', Observer)
 
   useGeneratorStore.setState({
@@ -235,11 +237,11 @@ function removeReferenceButton(): HTMLElement {
 describe('picker keeps open while removing a reference', () => {
   it('keeps the picker open when the references box sits outside the opener', async () => {
     render(
-      <>
+      <SwrTestProvider>
         <AnchorHarness anchorKey="generator" />
         <ReferencesBox />
         <MediaPicker />
-      </>,
+      </SwrTestProvider>,
     )
 
     await openAtAnchor('generator')
@@ -261,12 +263,12 @@ describe('picker keeps open while removing a reference', () => {
     })
 
     render(
-      <>
+      <SwrTestProvider>
         <AnchorHarness anchorKey="image-prompt">
           <ImageReferences />
         </AnchorHarness>
         <MediaPicker />
-      </>,
+      </SwrTestProvider>,
     )
 
     await act(async () => {
