@@ -225,3 +225,30 @@ it('shortens the depth model chip label while keeping the full name in the picke
   expect(screen.getByRole('button', { name: 'Detail: Standard' })).toBeTruthy()
   expect(screen.getByRole('button', { name: 'Depth: Near bright' })).toBeTruthy()
 })
+
+it('shortens a custom model chip label while keeping the full name in the picker', () => {
+  const engine = entryOf({
+    role: 'upscale',
+    kind: 'video',
+    modelId: 'core-upscale-video',
+    title: 'SeedVR2 Video Upscale',
+  })
+
+  sourceState.current = sourcesOf({ upscaleSources: [engine] })
+  enterTool('upscale')
+
+  act(() => {
+    useVideoToolModeStore.getState().setSource(engine)
+  })
+
+  render(<VideoToolSettings toolKind="upscale" />)
+
+  const chip = screen.getByRole('button', { name: 'Tool model' })
+
+  expect(chip.textContent).toBe('SeedVR2')
+  expect(chip.getAttribute('title')).toBe('SeedVR2 Video Upscale')
+
+  fireEvent.click(chip)
+
+  expect(screen.getByRole('radio', { name: /SeedVR2 Video Upscale/ })).toBeTruthy()
+})

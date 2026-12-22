@@ -133,18 +133,18 @@ export function modelOptionLabel(source: ToolAvailabilityEntry): string {
 
 /**
  * Short model name for a narrow settings chip.
- * An untiered built-in pack uses the first word of its title.
+ * A custom engine or an untiered built-in pack uses the first word of its title.
  */
 export function modelChipLabel(source: ToolAvailabilityEntry): string {
   const label = modelOptionLabel(source)
 
-  if (source.engine === 'builtin' && isNil(source.tier)) {
-    const [firstWord] = label.split(' ')
-
-    return firstWord ?? label
+  if (source.engine === 'builtin' && !isNil(source.tier)) {
+    return label
   }
 
-  return label
+  const [firstWord] = label.split(' ')
+
+  return firstWord ?? label
 }
 
 export function toolOptionDescription(source: ToolAvailabilityEntry): string | null {
