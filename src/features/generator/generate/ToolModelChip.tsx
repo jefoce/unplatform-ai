@@ -76,7 +76,7 @@ export function ToolModelChip(props: ToolModelChipProps) {
       <SettingIconChip
         ariaLabel="Tool model"
         title={label}
-        tooltip={`Tool model: ${chipLabel}`}
+        tooltip={`Tool model: ${label}`}
         icon={icon}
         label={chipLabel}
       />
