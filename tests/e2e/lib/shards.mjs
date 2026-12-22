@@ -1,3 +1,5 @@
+import { normalizeCasePath } from './case-path.mjs'
+
 /**
  * Splits one width's cases into shards.
  * Files stay whole and keep their order inside a shard. Files go to the least
@@ -169,16 +171,20 @@ export function parseTimings(value) {
     return []
   }
 
-  return value.filter((row) => {
-    return (
-      typeof row?.file === 'string' &&
-      typeof row?.case === 'string' &&
-      Number.isFinite(row?.width) &&
-      Number.isFinite(row?.ms)
-    )
-  })
+  return value
+    .filter((row) => {
+      return (
+        typeof row?.file === 'string' &&
+        typeof row?.case === 'string' &&
+        Number.isFinite(row?.width) &&
+        Number.isFinite(row?.ms)
+      )
+    })
+    .map((row) => {
+      return { ...row, file: normalizeCasePath(row.file) }
+    })
 }
 
 function timingKey(row) {
-  return `${String(row.width)}|${row.file}|${row.case}`
+  return `${String(row.width)}|${normalizeCasePath(row.file)}|${row.case}`
 }

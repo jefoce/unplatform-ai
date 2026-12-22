@@ -15,6 +15,7 @@ import {
   TEMP_BASE,
 } from './lib/cdp.mjs'
 import { describeBootState, formatBootState, probeBootState } from './lib/boot-state.mjs'
+import { isKeychainRealFile, normalizeCasePath } from './lib/case-path.mjs'
 import { CHANGED_EMPTY_WARNING, changedRefFromArgs, pickChangedBase } from './lib/changed.mjs'
 import { exitCodeFor } from './lib/exit-code.mjs'
 import { formatFailureDiagnostics } from './lib/failure-report.mjs'
@@ -182,7 +183,7 @@ async function loadCases() {
   const files = []
 
   for await (const relative of fs.glob(CASE_GLOB, { cwd: REPO_ROOT })) {
-    files.push(relative)
+    files.push(normalizeCasePath(relative))
   }
 
   const order = new Map(
@@ -224,7 +225,7 @@ async function loadCases() {
     const globs = Array.isArray(fileModule.globs) ? fileModule.globs : []
 
     for (const entry of entries) {
-      if (entry.allowsOutbound === true && !file.endsWith('/keychain-real.mjs')) {
+      if (entry.allowsOutbound === true && !isKeychainRealFile(file)) {
         throw new Error(`Only keychain-real cases may allow outbound calls: ${entry.name}`)
       }
 
