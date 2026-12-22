@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vitest'
 import { keychainRoot, mapBackend, setupInjected } from './helpers/secrets-access'
 
 describe('empty file storage option', () => {
-  it('starts with an empty file without reading or clearing the keychain item', async () => {
+  it('uses keys already in secrets.json instead of clearing the file', async () => {
     const source = mapBackend({
       kind: 'keychain',
       values: { OPENROUTER_API_KEY: 'stored-key' },
@@ -31,13 +31,33 @@ describe('empty file storage option', () => {
       loaded: true,
     })
 
-    expect(secrets.secretStatus().keys.OPENROUTER_API_KEY.set).toBe(false)
+    expect(secrets.secretStatus().keys.OPENROUTER_API_KEY.set).toBe(true)
+    expect(secrets.getSecret('OPENROUTER_API_KEY')).toBe('old')
+
+    const fileRaw = JSON.parse(
+      await fs.readFile(path.join(keychainRoot(), 'secrets.json'), 'utf8'),
+    ) as Record<string, unknown>
+
+    expect(fileRaw).toEqual({ OPENROUTER_API_KEY: 'old' })
+  })
+
+  it('creates an empty secrets.json when the file has no keys', async () => {
+    const source = mapBackend({
+      kind: 'keychain',
+      values: { OPENROUTER_API_KEY: 'stored-key' },
+    })
+
+    const secrets = await setupInjected(source.backend)
+
+    await secrets.secretsReady()
+    await secrets.switchSecretStorage('file', { isEmpty: true })
 
     const fileRaw = JSON.parse(
       await fs.readFile(path.join(keychainRoot(), 'secrets.json'), 'utf8'),
     ) as Record<string, unknown>
 
     expect(fileRaw).toEqual({})
+    expect(secrets.secretStatus().keys.OPENROUTER_API_KEY.set).toBe(false)
   })
 
   it('rejects a denied move with 403 so the UI can offer an empty file', async () => {
