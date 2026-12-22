@@ -208,6 +208,10 @@ async function loadCases() {
     const globs = Array.isArray(fileModule.globs) ? fileModule.globs : []
 
     for (const entry of entries) {
+      if (entry.allowsOutbound === true && !file.endsWith('/keychain-real.mjs')) {
+        throw new Error(`Only keychain-real cases may allow outbound calls: ${entry.name}`)
+      }
+
       cases.push({ ...entry, file, widths, globs })
     }
   }
@@ -1127,7 +1131,7 @@ async function runShard(params) {
       logIndex = server.logs.length
       outbound += blocked.length
 
-      if (blocked.length > 0) {
+      if (blocked.length > 0 && entry.allowsOutbound !== true) {
         const url = blocked[0].slice(OUTBOUND_MARKER.length + 1)
         const violation = `Outbound request blocked in mock mode: ${url}`
         error = error === undefined ? violation : `${error}\n${violation}`

@@ -253,6 +253,9 @@ export async function startServer(options = {}) {
   const mockSecrets = new Map(Object.entries(parseMockSecrets(env.E2E_MOCK_SECRETS)))
   let hasDeniedRead = false
   let isNeedsAccessAllowed = false
+  let getAllCount = 0
+  let lastKeychainReplyAt = 0
+  const keychainDelayMs = Number(env.E2E_MOCK_KEYCHAIN_DELAY_MS ?? 0) || 0
 
   const replyToSecretsBridge = (message) => {
     const { id, op } = message
@@ -271,7 +274,7 @@ export async function startServer(options = {}) {
         return { id, ok: true, value: JSON.stringify({ state: 'needs-access', names }) }
       }
 
-      if (scenario === 'needs-access' && !isNeedsAccessAllowed) {
+      if ((scenario === 'needs-access' || scenario === 'deny-switch') && !isNeedsAccessAllowed) {
         return { id, ok: true, value: JSON.stringify({ state: 'needs-access', names }) }
       }
 
@@ -284,11 +287,17 @@ export async function startServer(options = {}) {
       return { id, ok: false, error: 'Keychain access was denied' }
     }
 
-    if (scenario === 'needs-access' && op === 'getAll') {
-      isNeedsAccessAllowed = true
-    }
-
     if (op === 'getAll') {
+      getAllCount += 1
+
+      if (scenario === 'deny-switch' && getAllCount > 1) {
+        return { id, ok: false, error: 'Keychain access was denied' }
+      }
+
+      if (scenario === 'needs-access' || scenario === 'deny-switch') {
+        isNeedsAccessAllowed = true
+      }
+
       return { id, ok: true, value: JSON.stringify(Object.fromEntries(mockSecrets)) }
     }
 
@@ -345,7 +354,16 @@ export async function startServer(options = {}) {
         if (marker !== null) {
           const message = JSON.parse(marker[1])
           const reply = replyToSecretsBridge(message)
-          next.stdin.write(`${JSON.stringify(reply)}\n`)
+          const send = () => {
+            lastKeychainReplyAt = Date.now()
+            next.stdin.write(`${JSON.stringify(reply)}\n`)
+          }
+
+          if (keychainDelayMs > 0 && message.op !== 'probe') {
+            setTimeout(send, keychainDelayMs)
+          } else {
+            send()
+          }
         }
       }
     })
@@ -487,6 +505,9 @@ export async function startServer(options = {}) {
     sessionUrl,
     keychainValues: () => {
       return Object.fromEntries(mockSecrets)
+    },
+    keychainReplyAt: () => {
+      return lastKeychainReplyAt
     },
   }
 
