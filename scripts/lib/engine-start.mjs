@@ -99,6 +99,24 @@ function isReadyMessage(message) {
 }
 
 /**
+ * Kills a child with SIGKILL and resolves after its exit event.
+ * @param {{ exitCode: number | null, signalCode: string | null, kill: (signal?: NodeJS.Signals | number) => boolean, once: (event: string, listener: () => void) => unknown }} child
+ * @returns {Promise<void>}
+ */
+export function stopChildAndWait(child) {
+  if (child.exitCode !== null || child.signalCode !== null) {
+    return Promise.resolve()
+  }
+
+  return new Promise((resolve) => {
+    child.once('exit', () => {
+      resolve()
+    })
+    child.kill('SIGKILL')
+  })
+}
+
+/**
  * @param {string} file
  * @param {string} cwd
  * @returns {Promise<{ ok: boolean, ms: number, stderr: string }>}
@@ -120,8 +138,9 @@ function probeEngine(file, cwd) {
 
     /**
      * @param {boolean} ok
+     * @param {boolean} isDead
      */
-    function finish(ok) {
+    function finish(ok, isDead = false) {
       if (settled) {
         return
       }
@@ -132,8 +151,11 @@ function probeEngine(file, cwd) {
         clearTimeout(timer)
       }
 
-      child.kill('SIGKILL')
-      resolve({ ok, ms: Math.round(performance.now() - started), stderr })
+      const stopped = isDead ? Promise.resolve() : stopChildAndWait(child)
+
+      stopped.then(() => {
+        resolve({ ok, ms: Math.round(performance.now() - started), stderr })
+      })
     }
 
     child.stderr?.setEncoding('utf8')
@@ -154,11 +176,11 @@ function probeEngine(file, cwd) {
 
     child.on('error', (error) => {
       stderr += `\n${error.message}`
-      finish(false)
+      finish(false, true)
     })
 
     child.on('exit', () => {
-      finish(false)
+      finish(false, true)
     })
 
     timer = setTimeout(() => {
@@ -213,7 +235,7 @@ export async function withIsolatedServer(dir, callback) {
 
     return await callback(root)
   } finally {
-    await fs.rm(parent, { recursive: true, force: true })
+    await fs.rm(parent, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 })
   }
 }
 
