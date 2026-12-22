@@ -10,7 +10,7 @@ import { isEmpty, isNil, orderBy } from 'lodash-es'
 
 import type { FolderDir, FolderFile, FolderListing } from '@/core/api/folders'
 import { isNonEmptyString } from '@/core/guards'
-import { kindFromName } from '@/core/media/media-kinds'
+import { importKindFromName } from '@/core/media/media-kinds'
 import type { MediaKind } from '@/core/media/media-types'
 import { type FolderItem, FoldersFileSchema } from '@/core/schemas/folder-item'
 
@@ -323,7 +323,7 @@ interface FileEntryParams {
 
 async function toFileEntry(params: FileEntryParams): Promise<FolderFile | null> {
   const { full, name, rel, kinds } = params
-  const kind = kindFromName(name)
+  const kind = importKindFromName(name)
 
   if (isNil(kind)) {
     return null

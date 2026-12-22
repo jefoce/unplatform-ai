@@ -195,9 +195,34 @@ export async function hashPathCached(file: string): Promise<string> {
   return digest.sha256Hex
 }
 
-/** Serializes work per size so two uploads of the same bytes cannot race. */
+/**
+ * Serializes work per size so two uploads of the same bytes cannot race.
+ */
 export function runWithHashLock<T>(size: number, task: () => Promise<T>): Promise<T> {
   return withLock(`uploadSize:${size}`, task)
+}
+
+interface ReuseOrStoreUploadParams {
+  sha256: string
+  size: number
+  store: () => Promise<UploadItem>
+}
+
+/**
+ * Returns an upload with the same bytes, otherwise runs store under the size lock.
+ */
+export async function reuseOrStoreUpload(params: ReuseOrStoreUploadParams): Promise<UploadItem> {
+  const { sha256, size, store } = params
+
+  return runWithHashLock(size, async () => {
+    const existing = await matchByHash({ sha256, size })
+
+    if (existing) {
+      return existing
+    }
+
+    return store()
+  })
 }
 
 async function digestOf(record: UploadItem): Promise<DigestEntry | null> {

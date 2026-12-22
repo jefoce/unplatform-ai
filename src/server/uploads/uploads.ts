@@ -8,9 +8,9 @@ import { isNil, uniq } from 'lodash-es'
 
 import { type UploadsById } from '@/core/api/uploads'
 import { isNonEmptyString } from '@/core/guards'
-import { extWithDot, mimeFromExt } from '@/core/media/media-kinds'
+import { extWithDot, isImportExt, mimeFromExt } from '@/core/media/media-kinds'
 import type { GenerationInput } from '@/core/schemas/generation-record'
-import { type LinkMode, type UploadItem } from '@/core/schemas/upload-item'
+import { type UploadItem } from '@/core/schemas/upload-item'
 import { inputIds } from '@/core/submit-state'
 
 import { UploadError } from '../errors'
@@ -32,9 +32,12 @@ import {
   hasSizeCandidate,
   matchByHash,
   rememberUpload as rememberUploadSize,
+  reuseOrStoreUpload,
   runWithHashLock,
 } from './upload-hash'
+import { importHeicBytes, importHeicFile } from './upload-import-image'
 import { isUploadBusy } from './upload-in-use'
+import { linkOrCopy } from './upload-link'
 import { assertSupported, probe } from './upload-probe'
 import { findLinkedUpload, isLinkIdentityChanged, resolveUploadTarget } from './upload-target'
 
@@ -52,36 +55,41 @@ interface LinkUploadParams {
   sourceOutputId?: string
 }
 
-/** Reuses an upload with the same bytes, otherwise probes and stores them. */
+/**
+ * Reuses an upload with the same bytes, otherwise probes and stores them.
+ */
 export async function createFileUpload(params: CreateFileUploadParams): Promise<UploadItem> {
   const { bytes, originalName } = params
   const ext = extWithDot(originalName)
   const kind = assertSupported(ext)
+
+  if (isImportExt(ext)) {
+    return importHeicBytes({ bytes, originalName, ext })
+  }
+
   const sha256 = createHash('sha256').update(bytes).digest('hex')
   const size = bytes.length
 
-  return runWithHashLock(size, async () => {
-    const existing = await matchByHash({ sha256, size })
+  return reuseOrStoreUpload({
+    sha256,
+    size,
+    store: async () => {
+      const temp = path.join(STORAGE_TMP_DIR, `upload-probe${tempSuffix()}${ext}`)
 
-    if (existing) {
-      return existing
-    }
+      await fs.mkdir(STORAGE_TMP_DIR, { recursive: true, mode: 0o700 })
+      await fs.writeFile(temp, bytes, { mode: 0o600 })
 
-    const temp = path.join(STORAGE_TMP_DIR, `upload-probe${tempSuffix()}${ext}`)
+      try {
+        const meta = await probe(temp, kind)
+        const item = await saveFileUpload({ bytes, originalName, sha256, ...meta })
 
-    await fs.mkdir(STORAGE_TMP_DIR, { recursive: true, mode: 0o700 })
-    await fs.writeFile(temp, bytes, { mode: 0o600 })
+        rememberUploadSize({ id: item.id, size })
 
-    try {
-      const meta = await probe(temp, kind)
-      const item = await saveFileUpload({ bytes, originalName, sha256, ...meta })
-
-      rememberUploadSize({ id: item.id, size })
-
-      return item
-    } finally {
-      await fs.unlink(temp).catch(() => {})
-    }
+        return item
+      } finally {
+        await fs.unlink(temp).catch(() => {})
+      }
+    },
   })
 }
 
@@ -124,8 +132,14 @@ export async function createLinkUpload(params: LinkUploadParams): Promise<Upload
     throw new UploadError(400, 'Not a file')
   }
 
-  const ext = extWithDot(path.basename(requested.path))
+  const originalName = path.basename(requested.path)
+  const ext = extWithDot(originalName)
   const kind = assertSupported(ext)
+
+  if (isImportExt(ext)) {
+    return importHeicFile({ source: requested.real, originalName })
+  }
+
   const mime = mimeFromExt(ext)
 
   if (!isNonEmptyString(mime)) {
@@ -169,7 +183,7 @@ export async function createLinkUpload(params: LinkUploadParams): Promise<Upload
       kind,
       mime,
       ext,
-      originalName: path.basename(requested.path),
+      originalName,
       target,
       linkMode,
       sizeBytes: size,
@@ -289,27 +303,6 @@ export async function removeUpload(id: string): Promise<void> {
       await deleteRemote(record.remote.key)
     }
   })
-}
-
-/** Symlink first, then hard link, then copy. Windows often denies symlinks. */
-async function linkOrCopy(target: string, media: string): Promise<LinkMode> {
-  try {
-    await fs.symlink(target, media, 'file')
-
-    return 'symlink'
-  } catch {
-    // EPERM without Developer Mode or EXDEV across volumes.
-  }
-
-  try {
-    await fs.link(target, media)
-
-    return 'hardlink'
-  } catch {
-    await fs.copyFile(target, media)
-
-    return 'copy'
-  }
 }
 
 async function sharesRemote(item: UploadItem): Promise<boolean> {

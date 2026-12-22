@@ -20,5 +20,5 @@
 --enable-muxer=mp4,mov,ipod,image2,null,rawvideo
 --enable-parser=h264,hevc,av1,vp8,vp9,mpeg4video,dnxhd,aac,mpegaudio,opus,vorbis,flac,png,mjpeg,webp
 --enable-bsf=h264_mp4toannexb,hevc_mp4toannexb,aac_adtstoasc,extract_extradata,vp9_superframe_split
---enable-filter=scale,format,null,anull,aformat,aresample,trim,atrim,setpts,asetpts,copy,acopy,testsrc2,sine,color,split,drawbox,overlay,transpose,hflip,vflip,fps
+--enable-filter=scale,format,null,anull,aformat,aresample,trim,atrim,setpts,asetpts,copy,acopy,testsrc2,sine,color,split,drawbox,overlay,transpose,hflip,vflip,fps,xstack,crop
 --enable-indev=lavfi

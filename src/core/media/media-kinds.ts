@@ -28,11 +28,18 @@ const EXTENSIONS: Record<MediaKind, readonly string[]> = {
   unknown: [],
 }
 
+/**
+ * Import-only formats, converted to JPEG before storage.
+ */
+export const IMPORT_EXTENSIONS: KindExtensions = { image: ['heic', 'heif'] }
+
 const MIME_TYPES: Dict<string> = {
   jpg: 'image/jpeg',
   jpeg: 'image/jpeg',
   png: 'image/png',
   webp: 'image/webp',
+  heic: 'image/heic',
+  heif: 'image/heif',
   mp4: 'video/mp4',
   mov: 'video/quicktime',
   webm: 'video/webm',
@@ -47,6 +54,26 @@ const normalizeExt = (ext: string): string => {
   return ext.trim().toLowerCase().replace(/^\./, '')
 }
 
+export function isImportExt(ext: string): boolean {
+  const normalized = normalizeExt(ext)
+
+  return MEDIA_KINDS.some((kind) => {
+    const list = IMPORT_EXTENSIONS[kind]
+
+    return !isNil(list) && list.includes(normalized)
+  })
+}
+
+function importKindFromNormalized(normalized: string): MediaKind | null {
+  return (
+    MEDIA_KINDS.find((kind) => {
+      const list = IMPORT_EXTENSIONS[kind]
+
+      return !isNil(list) && list.includes(normalized)
+    }) ?? null
+  )
+}
+
 export function kindFromExt(ext: string): MediaKind | null {
   const normalized = normalizeExt(ext)
 
@@ -57,6 +84,15 @@ export function kindFromExt(ext: string): MediaKind | null {
   )
 }
 
+/**
+ * App formats first, then import-only formats.
+ */
+export function importKindFromExt(ext: string): MediaKind | null {
+  const normalized = normalizeExt(ext)
+
+  return kindFromExt(normalized) ?? importKindFromNormalized(normalized)
+}
+
 export function kindFromName(name: string): MediaKind | null {
   const dot = name.lastIndexOf('.')
 
@@ -65,6 +101,19 @@ export function kindFromName(name: string): MediaKind | null {
   }
 
   return kindFromExt(name.slice(dot + 1))
+}
+
+/**
+ * App formats first, then import-only formats.
+ */
+export function importKindFromName(name: string): MediaKind | null {
+  const dot = name.lastIndexOf('.')
+
+  if (dot < 0) {
+    return null
+  }
+
+  return importKindFromExt(name.slice(dot + 1))
 }
 
 interface ExtensionAllowedParams {
@@ -78,9 +127,11 @@ interface FileInfo {
   type: string
 }
 
-/** Kind from the file name, then from the MIME type. */
+/**
+ * Kind from the file name, then from the MIME type.
+ */
 export function kindFromFile(file: FileInfo): MediaKind | null {
-  const byName = kindFromName(file.name)
+  const byName = importKindFromName(file.name)
 
   if (!isNil(byName)) {
     return byName
@@ -94,18 +145,28 @@ export function kindFromFile(file: FileInfo): MediaKind | null {
     return null
   }
 
-  return kindFromExt(ext)
+  return importKindFromExt(ext)
 }
 
-/** True when the kind has no filter or the extension is listed. */
+/**
+ * True when the kind has no filter or the extension is listed.
+ */
 export function extensionAllowed(params: ExtensionAllowedParams): boolean {
   const { kind, ext, extensions } = params
+  const normalized = normalizeExt(ext)
+
+  if (importKindFromNormalized(normalized) === kind) {
+    return true
+  }
+
   const allowed = extensions?.[kind]
 
-  return isNil(allowed) || isEmpty(allowed) || allowed.includes(normalizeExt(ext))
+  return isNil(allowed) || isEmpty(allowed) || allowed.includes(normalized)
 }
 
-/** Splits files into accepted ones and a skip count for a toast. */
+/**
+ * Splits files into accepted ones and a skip count for a toast.
+ */
 interface AcceptFilesParams<T> {
   files: T[]
   kinds: readonly MediaKind[]
@@ -145,7 +206,9 @@ export function acceptForKinds(kinds: readonly MediaKind[], extensions?: KindExt
     .join(',')
 }
 
-/** Dialog extensions for the kinds, without dots. */
+/**
+ * Dialog extensions for the kinds, without dots.
+ */
 export function extensionsForKinds(
   kinds: readonly MediaKind[],
   extensions?: KindExtensions,
@@ -155,12 +218,15 @@ export function extensionsForKinds(
     const isList = !isNil(custom) && !isEmpty(custom)
 
     const list = isList ? custom : EXTENSIONS[kind]
+    const imports = IMPORT_EXTENSIONS[kind] ?? []
 
-    return list.map(normalizeExt)
+    return [...list, ...imports].map(normalizeExt)
   })
 }
 
-/** Name extension, else one derived from the MIME type. */
+/**
+ * Name extension, else one derived from the MIME type.
+ */
 function extensionOf(file: FileInfo): string {
   const dot = file.name.lastIndexOf('.')
 

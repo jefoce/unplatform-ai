@@ -6,7 +6,7 @@ import path from 'node:path'
 import { isEmpty, isNil } from 'lodash-es'
 
 import { EDIT_STACK_FILE_NAME } from '@/core/edits/edit-stack-types'
-import { kindFromExt, kindFromName } from '@/core/media/media-kinds'
+import { importKindFromName, kindFromExt, kindFromName } from '@/core/media/media-kinds'
 import type { MediaKind } from '@/core/media/media-types'
 import { EditStackSchema } from '@/core/schemas/edit-stack'
 import { FoldersFileSchema } from '@/core/schemas/folder-item'
@@ -171,7 +171,7 @@ async function resolveFolder(rest: string[], ref: string): Promise<ResolvedMedia
     throw new MediaRefError(404, `Folder not found: ${folderId}`)
   }
 
-  const kind = kindFromName(rel.at(-1) ?? '')
+  const kind = importKindFromName(rel.at(-1) ?? '')
 
   if (isNil(kind)) {
     throw new MediaRefError(400, `Unsupported media type: ${ref}`)

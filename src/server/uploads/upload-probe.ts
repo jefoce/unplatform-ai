@@ -3,7 +3,7 @@ import 'server-only'
 import { isNil } from 'lodash-es'
 
 import { MAX_IMAGE_PIXELS } from '@/core/constants'
-import { kindFromExt } from '@/core/media/media-kinds'
+import { importKindFromExt } from '@/core/media/media-kinds'
 import type { MediaKind } from '@/core/media/media-types'
 import type { UploadItem } from '@/core/schemas/upload-item'
 
@@ -12,11 +12,7 @@ import { probeMedia } from '../media/ffmpeg'
 import sharp, { sharpQueue } from '../media/sharp'
 
 export function assertSupported(ext: string): MediaKind {
-  if (ext === '.heic' || ext === '.heif') {
-    throw new UploadError(400, 'HEIC images are not supported')
-  }
-
-  const kind = kindFromExt(ext)
+  const kind = importKindFromExt(ext)
 
   if (isNil(kind)) {
     throw new UploadError(400, `Unsupported file type: ${ext}`)

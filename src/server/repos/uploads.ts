@@ -21,6 +21,7 @@ interface SaveFileUploadParams {
   bytes: Uint8Array
   originalName: string
   sha256: string
+  storedExt?: string
   width?: number
   height?: number
   durationSec?: number
@@ -36,10 +37,12 @@ interface DeleteUploadFilesParams {
   ext: string
 }
 
-/** Copies bytes into uploads/ and writes the json record last. */
+/**
+ * Copies bytes into uploads/ and writes the json record last.
+ */
 export async function saveFileUpload(params: SaveFileUploadParams): Promise<UploadItem> {
-  const { bytes, originalName, sha256, width, height, durationSec } = params
-  const ext = extWithDot(originalName)
+  const { bytes, originalName, sha256, width, height, durationSec, storedExt } = params
+  const ext = storedExt ?? extWithDot(originalName)
   const kind = kindFromExt(ext)
   const mime = mimeFromExt(ext)
 
@@ -101,15 +104,18 @@ interface SaveStagedUploadParams {
   originalName: string
   sha256: string
   sizeBytes: number
+  storedExt?: string
   width?: number
   height?: number
   durationSec?: number
 }
 
-/** Moves an already-written temp file into uploads/ and writes the json record last. */
+/**
+ * Moves an already-written temp file into uploads/ and writes the json record last.
+ */
 export async function saveStagedUpload(params: SaveStagedUploadParams): Promise<UploadItem> {
-  const { temp, originalName, sha256, sizeBytes, width, height, durationSec } = params
-  const ext = extWithDot(originalName)
+  const { temp, originalName, sha256, sizeBytes, width, height, durationSec, storedExt } = params
+  const ext = storedExt ?? extWithDot(originalName)
   const kind = kindFromExt(ext)
   const mime = mimeFromExt(ext)
 
@@ -189,7 +195,9 @@ export async function getUpload(id: string): Promise<UploadItem | null> {
   return null
 }
 
-/** Unlinks the media file and the json, then forgets the index entry. */
+/**
+ * Unlinks the media file and the json, then forgets the index entry.
+ */
 export async function deleteUploadFiles(params: DeleteUploadFilesParams): Promise<void> {
   const { id, ext } = params
   const paths = uploadPaths(id, ext)
