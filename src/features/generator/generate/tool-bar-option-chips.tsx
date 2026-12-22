@@ -54,6 +54,16 @@ function labelsOf(choices: ResolvedToolChoice[]): Record<string, string> {
   const labels: Record<string, string> = {}
 
   for (const choice of choices) {
+    labels[choice.value] = choice.label
+  }
+
+  return labels
+}
+
+function chipLabelsOf(choices: ResolvedToolChoice[]): Record<string, string> {
+  const labels: Record<string, string> = {}
+
+  for (const choice of choices) {
     labels[choice.value] = choice.chipLabel
   }
 
@@ -85,6 +95,7 @@ function choiceChip(params: ChoiceChipParams): ReactNode {
         return choice.value
       })}
       labels={labelsOf(choices)}
+      chipLabels={chipLabelsOf(choices)}
       value={value}
       onValueChange={onValueChange}
       icon={icon}

@@ -62,9 +62,11 @@ function depthPopover(params: DepthPopoverParams): ReactNode {
   }
 
   const labels: Record<string, string> = {}
+  const chipLabels: Record<string, string> = {}
 
   for (const choice of choices) {
-    labels[choice.value] = choice.chipLabel
+    labels[choice.value] = choice.label
+    chipLabels[choice.value] = choice.chipLabel
   }
 
   const optionDetail = (option: string): string | null => {
@@ -78,6 +80,7 @@ function depthPopover(params: DepthPopoverParams): ReactNode {
         return choice.value
       })}
       labels={labels}
+      chipLabels={chipLabels}
       value={resolvedChoiceValue({ spec, source, inputs })}
       onValueChange={onValueChange}
       icon={icon}

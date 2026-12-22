@@ -15,6 +15,7 @@ interface OptionPopoverProps<T extends string> {
   label: string
   options: readonly T[]
   labels?: Readonly<Partial<Record<T, string>>>
+  chipLabels?: Readonly<Partial<Record<T, string>>>
   value: T
   onValueChange: (value: T) => void
   icon?: ReactNode
@@ -67,13 +68,13 @@ export function OptionPopover<T extends string>(props: OptionPopoverProps<T>) {
     value,
     icon,
     disabled: isDisabled = false,
-    className,
     contentClassName,
     trigger,
   } = props
 
   const [isOpen, setIsOpen] = useState(false)
   const current = labels?.[value] ?? value
+  const chip = props.chipLabels?.[value] ?? current
 
   const handleSelect = (next: string) => {
     if (!isOneOf(options, next)) {
@@ -101,12 +102,12 @@ export function OptionPopover<T extends string>(props: OptionPopoverProps<T>) {
             size="bar"
             aria-label={`${label}: ${current}`}
             disabled={isDisabled}
-            className={className}
+            className={props.className}
           >
             {!isNil(icon) && (
               <span className="flex size-4 shrink-0 items-center justify-center">{icon}</span>
             )}
-            {current}
+            {chip}
           </Chip>
         </PopoverTrigger>
       </Tooltip>

@@ -20,7 +20,7 @@ export function SettingIconChip(props: SettingIconChipProps) {
   const { ariaLabel, tooltip, icon, label, title } = props
 
   return (
-    <SettingsTrigger ariaLabel={ariaLabel} title={title} tooltip={tooltip}>
+    <SettingsTrigger ariaLabel={ariaLabel} title={title} tooltip={tooltip} className="px-2">
       <span className="flex size-4 shrink-0 items-center justify-center">{icon}</span>
       <span className="min-w-0 truncate">{label}</span>
       <ChevronDown size={12} aria-hidden className="ml-auto shrink-0" />

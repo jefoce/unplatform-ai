@@ -22,9 +22,11 @@ export function VideoToolChoiceSetting(props: VideoToolChoiceSettingProps) {
   const { spec, inputs, source } = props
   const choices = resolvedChoices(spec, source)
   const labels: Record<string, string> = {}
+  const chipLabels: Record<string, string> = {}
 
   for (const choice of choices) {
-    labels[choice.value] = choice.chipLabel
+    labels[choice.value] = choice.label
+    chipLabels[choice.value] = choice.chipLabel
   }
 
   const handleValueChange = (value: string): void => {
@@ -38,6 +40,7 @@ export function VideoToolChoiceSetting(props: VideoToolChoiceSettingProps) {
         return choice.value
       })}
       labels={labels}
+      chipLabels={chipLabels}
       value={resolvedChoiceValue({ spec, source, inputs })}
       icon={toolChoiceIcon(spec.id)}
       onValueChange={handleValueChange}
