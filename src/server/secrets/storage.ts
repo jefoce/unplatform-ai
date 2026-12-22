@@ -1,6 +1,6 @@
 import 'server-only'
 
-import { isNil } from 'lodash-es'
+import { isEmpty, isNil } from 'lodash-es'
 
 import type { SecretName } from '@/core/secret-names'
 import type { SecretStorageChoice } from '@/core/secrets/keychain-access'
@@ -135,10 +135,14 @@ async function closeOpenPrompt(): Promise<void> {
 
 async function switchToEmptyFile(): Promise<void> {
   const targetBackend = fileBackend()
+  const stored = await targetBackend.getAll()
 
-  await clearSecretsFile()
+  if (isEmpty(stored)) {
+    await clearSecretsFile()
+  }
+
   writeSecretStorage('file')
-  finishStorageSwitch({ storage: 'file', backend: targetBackend, stored: {} })
+  finishStorageSwitch({ storage: 'file', backend: targetBackend, stored })
 }
 
 async function applyStorageSwitch(
