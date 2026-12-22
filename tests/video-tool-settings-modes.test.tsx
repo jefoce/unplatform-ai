@@ -193,3 +193,35 @@ it('shows depth detail and invert choices', () => {
 
   expect(useVideoToolModeStore.getState().inputs).toEqual({ invert: true, detail: 'high' })
 })
+
+it('shortens the depth model chip label while keeping the full name in the picker', () => {
+  const engine = entryOf({
+    role: 'depth_map',
+    kind: 'video',
+    engine: 'builtin',
+    endpointId: null,
+    modelId: 'depth-anything-3-small',
+    title: 'Depth Anything V3 Small',
+    tier: null,
+  })
+
+  sourceState.current = sourcesOf({ depthSources: [engine] })
+  enterTool('depth_map')
+
+  act(() => {
+    useVideoToolModeStore.getState().setSource(engine)
+  })
+
+  render(<VideoToolSettings toolKind="depth_map" />)
+
+  const chip = screen.getByRole('button', { name: 'Tool model' })
+
+  expect(chip.textContent).toBe('Depth')
+  expect(chip.getAttribute('title')).toBe('Depth Anything V3 Small')
+
+  fireEvent.click(chip)
+
+  expect(screen.getByRole('radio', { name: /Depth Anything V3 Small/ })).toBeTruthy()
+  expect(screen.getByRole('button', { name: 'Detail: Standard' })).toBeTruthy()
+  expect(screen.getByRole('button', { name: 'Depth: Near bright' })).toBeTruthy()
+})

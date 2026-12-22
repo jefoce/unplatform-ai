@@ -24,6 +24,9 @@ export async function assertVideoToolSettingsFit(driver, label) {
         top: triggerRect.top,
         bottom: triggerRect.bottom,
         hasTruncateLabel: text !== null && text.className.includes('min-w-0') && text.className.includes('truncate'),
+        labelText: text === null ? null : (text.textContent ?? ''),
+        labelScrollWidth: text === null ? null : text.scrollWidth,
+        labelClientWidth: text === null ? null : text.clientWidth,
         labelLeft: textRect === null ? null : textRect.left,
         labelRight: textRect === null ? null : textRect.right,
         labelTop: textRect === null ? null : textRect.top,
@@ -80,6 +83,16 @@ export async function assertVideoToolSettingsFit(driver, label) {
     if (!trigger.hasTruncateLabel) {
       throw new Error(
         `The ${trigger.ariaLabel} trigger label is not a min-w-0 truncate span for ${label}`,
+      )
+    }
+
+    if (
+      trigger.labelScrollWidth === null ||
+      trigger.labelClientWidth === null ||
+      trigger.labelScrollWidth > trigger.labelClientWidth + 1
+    ) {
+      throw new Error(
+        `The ${trigger.ariaLabel} trigger label ${JSON.stringify(trigger.labelText)} is truncated (${String(trigger.labelScrollWidth)} > ${String(trigger.labelClientWidth)}) for ${label}`,
       )
     }
 
