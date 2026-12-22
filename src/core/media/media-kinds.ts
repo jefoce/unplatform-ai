@@ -31,7 +31,7 @@ const EXTENSIONS: Record<MediaKind, readonly string[]> = {
 /**
  * Import-only formats, converted to JPEG before storage.
  */
-export const IMPORT_EXTENSIONS: KindExtensions = { image: ['heic', 'heif'] }
+const IMPORT_EXTENSIONS: KindExtensions = { image: ['heic', 'heif'] }
 
 const MIME_TYPES: Dict<string> = {
   jpg: 'image/jpeg',

@@ -18,7 +18,7 @@ interface StoreConvertedImageParams {
   height: number
 }
 
-export async function storeConvertedImage(params: StoreConvertedImageParams): Promise<UploadItem> {
+async function storeConvertedImage(params: StoreConvertedImageParams): Promise<UploadItem> {
   const { bytes, originalName, width, height } = params
   const sha256 = createHash('sha256').update(bytes).digest('hex')
   const size = bytes.length
