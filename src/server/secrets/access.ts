@@ -13,6 +13,8 @@ import type {
 
 export const DENIED_LOAD_ERROR = 'Keychain access was denied or timed out'
 
+export const KEYCHAIN_SAVE_DENIED_ERROR = "Keys weren't saved. Allow keychain access first."
+
 export const FILE_STORAGE_REQUIRED_MESSAGE =
   'Confirm file storage before saving keys (file-storage-required)'
 

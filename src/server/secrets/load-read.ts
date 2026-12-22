@@ -32,7 +32,7 @@ export function waitForAction(): Promise<SecretAccessAction> {
   })
 }
 
-function hasStoredValues(stored: Partial<Record<SecretName, string>>): boolean {
+export function hasStoredValues(stored: Partial<Record<SecretName, string>>): boolean {
   return SECRET_NAMES.some((name) => {
     return isNonEmptyString(stored[name])
   })

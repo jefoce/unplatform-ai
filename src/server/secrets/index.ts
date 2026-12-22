@@ -11,6 +11,7 @@ import {
   secretsDecided as secretsDecidedImpl,
   secretsReady as secretsReadyImpl,
   secretsReadyForRead as secretsReadyForReadImpl,
+  secretsReadyForWrite as secretsReadyForWriteImpl,
   type SecretsReadyParams,
 } from './load'
 import { getSecret as readSecret, setSecrets as saveSecrets } from './save'
@@ -44,6 +45,13 @@ export function secretsDecided(): Promise<void> {
  */
 export function secretsReadyForRead(params: SecretsReadyParams = {}): Promise<void> {
   return secretsReadyForReadImpl(params)
+}
+
+/**
+ * Waits for loaded keys and reads them interactively first when a write needs them.
+ */
+export function secretsReadyForWrite(): Promise<void> {
+  return secretsReadyForWriteImpl()
 }
 
 /**

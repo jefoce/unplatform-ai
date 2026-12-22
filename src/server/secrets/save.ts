@@ -2,14 +2,13 @@ import 'server-only'
 
 import { isNil } from 'lodash-es'
 
-import { isNonEmptyString } from '@/core/guards'
 import { R2_NAMES, type SecretName } from '@/core/secret-names'
 
 import { HttpError } from '../errors'
 import { writeSecretsOwned } from '../settings/store'
 import { withLock } from '../sync/lock'
 import { FILE_STORAGE_REQUIRED_MESSAGE } from './access'
-import { secretsReady } from './load'
+import { secretsReady, secretsReadyForWrite } from './load'
 import { type Entry, notifySecrets, state } from './state'
 import type { SecretBackend } from './types'
 
@@ -32,11 +31,7 @@ export async function setSecrets(
 }
 
 async function applySecrets(changes: Partial<Record<SecretName, string | null>>): Promise<void> {
-  await secretsReady()
-
-  if (isNonEmptyString(state.loadError)) {
-    throw new HttpError(409, 'Keychain not loaded')
-  }
+  await secretsReadyForWrite()
 
   const backend = state.backend
 

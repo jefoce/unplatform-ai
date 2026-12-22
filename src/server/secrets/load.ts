@@ -3,15 +3,19 @@ import 'server-only'
 import { isNil } from 'lodash-es'
 
 import { messageOf } from '@/core/errors'
+import { isNonEmptyString } from '@/core/guards'
 import type { SecretAccessAction, SecretProbeResult } from '@/core/secrets/keychain-access'
 
 import { HttpError } from '../errors'
+import { writeSecretsOwned } from '../settings/store'
 import { withLock } from '../sync/lock'
+import { KEYCHAIN_SAVE_DENIED_ERROR } from './access'
 import { selectSecretsBackend } from './backend'
 import { loadLegacy, loadProbe, loadSkipped } from './load-decide'
-import { failLoad, isStale, readWithDecision } from './load-read'
+import { failLoad, hasStoredValues, isStale, readWithDecision } from './load-read'
 import { secretsOs } from './os'
 import {
+  applyStoredValues,
   clearDecisionGate,
   logSecretOp,
   notifySecrets,
@@ -48,6 +52,95 @@ export function secretsDecided(): Promise<void> {
 export async function secretsReadyForRead(params: SecretsReadyParams = {}): Promise<void> {
   void secretsReady(params)
   await waitForDecision()
+}
+
+function canReadStoredKeys(): boolean {
+  return (
+    state.restoreAvailable ||
+    state.probeState === 'needs-access' ||
+    state.probeState === 'has-access'
+  )
+}
+
+async function readForWrite(generation: number): Promise<void> {
+  const backend = state.backend
+
+  if (isNil(backend)) {
+    throw new HttpError(409, 'Keychain not loaded')
+  }
+
+  state.isReading = true
+
+  try {
+    logSecretOp('read')
+    const stored = await backend.getAll()
+
+    if (isStale(generation)) {
+      throw new HttpError(409, 'Keychain not loaded')
+    }
+
+    applyStoredValues({ backend, stored })
+    state.loaded = true
+    state.isReading = false
+    state.settled = true
+    state.denied = false
+    state.loadError = null
+    state.prompt = null
+
+    if (hasStoredValues(stored)) {
+      writeSecretsOwned(true)
+      state.restoreAvailable = false
+    }
+
+    notifySecrets()
+  } catch (error) {
+    state.isReading = false
+
+    if (error instanceof HttpError) {
+      throw error
+    }
+
+    console.error('[unplatform-ai] secrets load failed', error)
+
+    throw new HttpError(409, KEYCHAIN_SAVE_DENIED_ERROR)
+  }
+}
+
+/**
+ * Waits for loaded keys and reads them interactively first when a write needs them.
+ */
+export async function secretsReadyForWrite(): Promise<void> {
+  await secretsReady()
+
+  if (isNonEmptyString(state.loadError)) {
+    throw new HttpError(409, 'Keychain not loaded')
+  }
+
+  if (state.loaded) {
+    return
+  }
+
+  if (!canReadStoredKeys()) {
+    throw new HttpError(409, 'Keychain not loaded')
+  }
+
+  if (!isNil(state.writeRead)) {
+    await state.writeRead
+
+    return
+  }
+
+  const read = readForWrite(state.generation)
+
+  state.writeRead = read
+
+  try {
+    await read
+  } finally {
+    if (state.writeRead === read) {
+      state.writeRead = null
+    }
+  }
 }
 
 /**

@@ -55,6 +55,7 @@ export interface SecretsState {
   implicitFallback: boolean
   generation: number
   decisionGate: DecisionGate | null
+  writeRead: Promise<void> | null
 }
 
 function initialState(): SecretsState {
@@ -83,6 +84,7 @@ function initialState(): SecretsState {
     implicitFallback: false,
     generation: 0,
     decisionGate: null,
+    writeRead: null,
   }
 }
 
@@ -283,6 +285,7 @@ export function resetSecretsFields(params: ResetSecretsFieldsParams): void {
   state.requiresFileConsent = next.requiresFileConsent
   state.storageChoice = next.storageChoice
   state.storage = next.storage
+  state.writeRead = next.writeRead
   state.dismissedRestore = next.dismissedRestore
   state.dismissedExplain = next.dismissedExplain
   state.backendInjected = next.backendInjected
