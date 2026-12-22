@@ -149,6 +149,87 @@ async function scrollKeysSection(driver) {
   })()`)
 }
 
+async function waitForSaveEnabled(driver) {
+  await driver.waitFor(
+    `[...document.querySelectorAll('[role="dialog"]')].some((dialog) => {
+      if (!dialog.innerText.includes('Settings')) return false
+      return [...dialog.querySelectorAll('button')].some((button) => {
+        return button.innerText.trim() === 'Save' && !button.disabled
+      })
+    })`,
+    WAIT_MS,
+    'the enabled Save button',
+  )
+}
+
+async function typeSecret(driver, name, value) {
+  await driver.waitFor(
+    `document.querySelector('input[name=${JSON.stringify(name)}]') !== null`,
+    WAIT_MS,
+    `the ${name} input`,
+  )
+
+  const changed = await driver.evaluate(`(() => {
+    const input = document.querySelector('input[name=${JSON.stringify(name)}]')
+    if (input === null || input.disabled) return false
+    const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set
+    setter.call(input, ${JSON.stringify(value)})
+    input.dispatchEvent(new Event('input', { bubbles: true }))
+    return true
+  })()`)
+
+  assert(changed, `Could not type into ${name}`)
+}
+
+async function typeSettingsField(driver, labelText, value) {
+  await driver.waitFor(
+    `[...document.querySelectorAll('[role="dialog"]')].some((dialog) => {
+      if (!dialog.innerText.includes('Settings')) return false
+      return [...dialog.querySelectorAll('label')].some((label) => {
+        return label.innerText.trim() === ${JSON.stringify(labelText)}
+      })
+    })`,
+    WAIT_MS,
+    `the ${labelText} field`,
+  )
+
+  const changed = await driver.evaluate(`(() => {
+    const dialog = [...document.querySelectorAll('[role="dialog"]')].find((node) => {
+      return node.getClientRects().length > 0 && node.innerText.includes('Settings')
+    })
+    if (dialog === undefined) return false
+    const label = [...dialog.querySelectorAll('label')].find((node) => {
+      return node.innerText.trim() === ${JSON.stringify(labelText)}
+    })
+    const input = label === undefined ? null : document.getElementById(label.htmlFor)
+    if (!(input instanceof HTMLInputElement) || input.disabled) return false
+    const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set
+    setter.call(input, ${JSON.stringify(value)})
+    input.dispatchEvent(new Event('input', { bubbles: true }))
+    return true
+  })()`)
+
+  assert(changed, `Could not type into ${labelText}`)
+}
+
+async function waitForEndpointTokens(server) {
+  const deadline = Date.now() + WAIT_MS
+
+  while (Date.now() < deadline) {
+    const raw = server.keychainValues().CUSTOM_ENDPOINT_TOKENS
+    const tokens = raw === undefined ? {} : JSON.parse(raw)
+    const values = Object.values(tokens)
+
+    if (values.includes('token-a') && values.includes('token-b')) {
+      return tokens
+    }
+
+    await sleep(POLL_MS)
+  }
+
+  throw new Error('Endpoint tokens were not merged after the save')
+}
+
 async function shot(context, name) {
   const { driver } = context
 
@@ -488,6 +569,113 @@ async function denySwitchCase(context) {
   await shot(context, 'keychain-real-deny-switch')
 }
 
+async function notNowEndpointSaveCase(context) {
+  const { driver, server } = context
+
+  await waitForPrompt(context)
+  await clickDialogButton(driver, 'Why:', 'Not now')
+  await waitForDialogGone(driver, 'Why:', 2000)
+  await waitForStatus(
+    server,
+    (next) => {
+      return next.loading === false && next.prompt === null && next.probeState === 'needs-access'
+    },
+    'the dismissed prompt',
+  )
+  await openSettings(driver)
+  await driver.waitFor(
+    `[...document.querySelectorAll('[role="dialog"]')].some((dialog) => {
+      if (!dialog.innerText.includes('Settings')) return false
+      return [...dialog.querySelectorAll('button')].some((button) => {
+        return button.innerText.trim() === '+ Add endpoint' && !button.disabled
+      })
+    })`,
+    WAIT_MS,
+    'the enabled Add endpoint button',
+  )
+  await clickDialogButton(driver, 'Settings', '+ Add endpoint')
+  await typeSettingsField(driver, 'Label', 'Studio')
+  await typeSettingsField(driver, 'URL', 'http://127.0.0.1:8188')
+  await typeSettingsField(driver, 'Token (optional)', 'token-b')
+  await waitForSaveEnabled(driver)
+  await clickDialogButton(driver, 'Settings', 'Save')
+
+  const tokens = await waitForEndpointTokens(server)
+
+  assert(
+    Object.keys(tokens).length === 2,
+    `Endpoint tokens were merged to ${JSON.stringify(tokens)}`,
+  )
+  assert(
+    server.keychainValues()[KEY] === STORED_KEY,
+    'Saving an endpoint changed the other stored key',
+  )
+  await waitForStatus(
+    server,
+    (next) => {
+      return (
+        next.loading === false &&
+        next.loaded === true &&
+        next.keys[KEY].set === true &&
+        next.keys.CUSTOM_ENDPOINT_TOKENS.set === true
+      )
+    },
+    'the keys after saving an endpoint',
+  )
+  await shot(context, 'keychain-real-not-now-endpoint')
+}
+
+async function saveDeniedCase(context) {
+  const { driver, server } = context
+
+  await openStudio(context)
+  await waitForStatus(
+    server,
+    (next) => {
+      return next.loading === false && next.loaded === true && next.keys[KEY].set === true
+    },
+    'the loaded key',
+  )
+  await openSettings(driver)
+  await scrollKeysSection(driver)
+  await typeSecret(driver, KEY, 'sk-or-v1-new-5678')
+  await waitForSaveEnabled(driver)
+  await clickDialogButton(driver, 'Settings', 'Save')
+  await driver.waitFor(
+    `document.body.innerText.includes('Could not save to the keychain')`,
+    WAIT_MS,
+    'the save error toast',
+  )
+  await driver.waitFor(
+    `[...document.querySelectorAll('[role="dialog"]')].some((dialog) => {
+      if (!dialog.innerText.includes('Settings')) return false
+      const save = [...dialog.querySelectorAll('button')].find((button) => {
+        return button.innerText.trim() === 'Save'
+      })
+      return save !== undefined && save.getAttribute('aria-busy') !== 'true'
+    })`,
+    WAIT_MS,
+    'the Save button to stop loading',
+  )
+
+  const status = await waitForStatus(
+    server,
+    (next) => {
+      return (
+        next.loading === false &&
+        next.loaded === true &&
+        next.keys[KEY].set === true &&
+        next.keys[KEY].hint === '1234'
+      )
+    },
+    'the old key after the failed save',
+  )
+
+  assert(status.denied === false, 'The failed save hid the key form')
+  assert(server.keychainValues()[KEY] === STORED_KEY, 'The failed save changed the stored key')
+  await shot(context, 'keychain-real-save-denied')
+}
+
 export const keychainRealCases = [
   {
     name: 'keychain-real/reads',
@@ -550,6 +738,30 @@ export const keychainRealCases = [
     allowsOutbound: true,
     serverEnv: baseEnv({
       E2E_MOCK_KEYCHAIN: 'denied',
+    }),
+  },
+  {
+    name: 'keychain-real/not-now-endpoint',
+    run: notNowEndpointSaveCase,
+    needsSeed: false,
+    fresh: true,
+    allowsOutbound: true,
+    serverEnv: baseEnv({
+      E2E_MOCK_KEYCHAIN: 'needs-access',
+      E2E_MOCK_SECRETS: JSON.stringify({
+        [KEY]: STORED_KEY,
+        CUSTOM_ENDPOINT_TOKENS: JSON.stringify({ 'existing-a': 'token-a' }),
+      }),
+    }),
+  },
+  {
+    name: 'keychain-real/save-denied',
+    run: saveDeniedCase,
+    needsSeed: false,
+    fresh: true,
+    allowsOutbound: true,
+    serverEnv: baseEnv({
+      E2E_MOCK_KEYCHAIN: 'deny-save',
     }),
   },
 ]

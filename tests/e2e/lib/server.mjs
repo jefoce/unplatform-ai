@@ -306,6 +306,10 @@ export async function startServer(options = {}) {
     }
 
     if (op === 'set') {
+      if (scenario === 'deny-save') {
+        return { id, ok: false, error: 'Keychain access was denied' }
+      }
+
       if (typeof message.value === 'string' && message.value.length > 0) {
         mockSecrets.set(message.name, message.value)
       }
