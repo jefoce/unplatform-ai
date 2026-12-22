@@ -10,16 +10,24 @@ import { renderStrip, STACK } from './helpers/version-list-fixtures'
 vi.mock('../src/lib/api/edits')
 vi.mock('../src/features/history/actions/edit-version-actions')
 
+class FakeClipboardItem {}
+
 beforeEach(() => {
   vi.mocked(getEditStack).mockResolvedValue(STACK)
   vi.mocked(setCover).mockResolvedValue(true)
   vi.mocked(deleteVersion).mockResolvedValue(true)
+  vi.stubGlobal('ClipboardItem', FakeClipboardItem)
+  vi.stubGlobal('navigator', {
+    userAgent: 'Chrome',
+    clipboard: { write: vi.fn(async () => {}) },
+  })
 })
 
 afterEach(() => {
   cleanup()
   useHistoryVersionStore.getState().clear()
   vi.clearAllMocks()
+  vi.unstubAllGlobals()
 })
 
 describe('original version delete slot', () => {
