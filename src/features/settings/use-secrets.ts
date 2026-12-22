@@ -61,8 +61,10 @@ export function useSecrets() {
     isLoading,
     mutate: refresh,
   } = useSWR<SecretStatus>(SECRETS_KEY, fetchSecrets, {
+    // Poll past the app-wide dedupe window and keep polling in a hidden tab.
+    dedupingInterval: 0,
     revalidateOnFocus: false,
-    // Poll while the parent app waits on a keychain prompt.
+    refreshWhenHidden: true,
     refreshInterval: (latest) => {
       const interval = latest?.loading === true ? 500 : 0
 
