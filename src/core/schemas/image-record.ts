@@ -1,12 +1,7 @@
 import { isNil, omit } from 'lodash-es'
 import { z } from 'zod'
 
-import {
-  IMAGE_COUNT_MAX,
-  IMAGE_RECORD_COUNT_MAX,
-  MASK_LIMIT,
-  SEED_MAX,
-} from '../constants'
+import { IMAGE_COUNT_MAX, IMAGE_RECORD_COUNT_MAX, MASK_LIMIT, SEED_MAX } from '../constants'
 import { isOneOf } from '../guards'
 import { MaskDocValueSchema } from '../mask/areas'
 import { MASK_BLENDING_MODES } from '../mask/blending'

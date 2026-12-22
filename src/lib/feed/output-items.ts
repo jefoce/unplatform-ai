@@ -1,12 +1,7 @@
 /* eslint-disable max-lines -- output adapters share one item shape */
 import { isEmpty, isNil } from 'lodash-es'
 
-import {
-  IMAGE_RECORD_COUNT_MAX,
-  POSTER_WIDTHS,
-  PREVIEW_WIDTH,
-  THUMB_WIDTH,
-} from '@/core/constants'
+import { IMAGE_RECORD_COUNT_MAX, POSTER_WIDTHS, PREVIEW_WIDTH, THUMB_WIDTH } from '@/core/constants'
 import { editCoverRef } from '@/core/edits/edit-stack-types'
 import type { GridItem, GridItemStatus, ToolItemView } from '@/core/feed/grid-item'
 import { pixelAspect, videoRecordAspectNumber } from '@/core/media/aspect'
