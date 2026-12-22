@@ -14,7 +14,8 @@ function stubBrowser(params: {
     userAgent: params.userAgent ?? 'Mozilla/5.0',
     clipboard: params.clipboard,
   })
-  vi.stubGlobal('ClipboardItem', params.hasClipboardItem ? FakeClipboardItem : undefined)
+
+  vi.stubGlobal('ClipboardItem', params.hasClipboardItem === true ? FakeClipboardItem : undefined)
 }
 
 function setDesktop(): void {

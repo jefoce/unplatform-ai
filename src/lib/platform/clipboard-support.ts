@@ -1,3 +1,5 @@
+import { isFunction } from 'lodash-es'
+
 import type { ClipboardOs, ClipboardSupport } from '@/core/clipboard'
 
 function isDesktop(): boolean {
@@ -32,7 +34,7 @@ function detectOs(): ClipboardOs {
 export function canWriteBrowserClipboard(): boolean {
   return (
     typeof navigator !== 'undefined' &&
-    typeof navigator.clipboard?.write === 'function' &&
+    isFunction(navigator.clipboard?.write) &&
     typeof ClipboardItem !== 'undefined'
   )
 }
