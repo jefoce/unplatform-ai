@@ -30,7 +30,20 @@ import {
   settleGenerations,
   startServer,
 } from './lib/server.mjs'
-import { mergeTimings, parseTimings, planShards, timingsByFile } from './lib/shards.mjs'
+import {
+  matchesCaseFilters,
+  parseCaseFilters,
+  parsePart,
+  parseRepeat,
+  selectSoloForPart,
+} from './lib/selection.mjs'
+import {
+  mergeTimings,
+  parseTimings,
+  planShards,
+  selectPartEntries,
+  timingsByFile,
+} from './lib/shards.mjs'
 import { STORAGE_KEY_LIST, STORAGE_KEYS } from './lib/storage-keys.mjs'
 import { isTracingCase } from './lib/trace-lock.mjs'
 import { selectRunWidths } from './lib/widths.mjs'
@@ -38,6 +51,7 @@ import { selectRunWidths } from './lib/widths.mjs'
 const REPO_ROOT = path.resolve(import.meta.dirname, '..', '..')
 const CASE_GLOB = 'tests/e2e/cases/**/*.mjs'
 const TIMINGS_FILE = path.join(REPO_ROOT, 'tests/e2e', '.timings.json')
+const BASELINE_TIMINGS_FILE = path.join(REPO_ROOT, 'tests/e2e', 'timings.json')
 const DEFAULT_WIDTHS = [1440]
 const FULL_WIDTHS = [1440, 2560]
 const DEFAULT_SHARDS = 3
@@ -137,7 +151,9 @@ function argValue(prefix) {
 
 const requestedWidths = parseList(argValue('--width='))
 const requestedHeight = argValue('--height=')
-const caseFilter = argValue('--case=')
+const caseFilters = parseCaseFilters(argValue('--case='))
+const repeatCount = parseRepeat(argValue('--repeat='))
+const part = parsePart(argValue('--part='))
 const isPerfSuite = argValue('--suite=') === 'perf'
 const runWidths = requestedWidths === null ? FULL_WIDTHS : requestedWidths.map(Number)
 const height = requestedHeight === undefined ? HEIGHT : Number(requestedHeight)
@@ -1297,8 +1313,8 @@ async function settleTasks(tasks, limit) {
   return outcomes
 }
 
-async function readTimings() {
-  const raw = await fs.readFile(TIMINGS_FILE, 'utf8').catch(() => null)
+async function readTimingsFile(file) {
+  const raw = await fs.readFile(file, 'utf8').catch(() => null)
 
   if (raw === null) {
     return []
@@ -1311,8 +1327,15 @@ async function readTimings() {
   }
 }
 
+async function readTimings() {
+  const baseline = await readTimingsFile(BASELINE_TIMINGS_FILE)
+  const local = await readTimingsFile(TIMINGS_FILE)
+
+  return mergeTimings(baseline, local)
+}
+
 async function writeTimings(rows) {
-  const previous = await readTimings()
+  const previous = await readTimingsFile(TIMINGS_FILE)
   const current = rows.map((row) => {
     return { file: row.file, case: row.name, width: row.width, ms: row.ms, retries: row.retries }
   })
@@ -1334,7 +1357,7 @@ async function runMain() {
 
     // An explicit --case may still target a perf case. The default run and
     // --skip-perf leave the perf cases out of the whole-suite run.
-    if (caseFilter !== undefined) {
+    if (caseFilters !== null) {
       return true
     }
 
@@ -1347,20 +1370,20 @@ async function runMain() {
   }
 
   const cases =
-    caseFilter === undefined
+    caseFilters === null
       ? matched
       : matched.filter((entry) => {
-          return entry.name.includes(caseFilter)
+          return matchesCaseFilters(entry.name, caseFilters)
         })
 
   if (cases.length === 0) {
-    throw new Error(`No case matches --case=${String(caseFilter)}`)
+    throw new Error(`No case matches --case=${caseFilters === null ? '' : caseFilters.join(',')}`)
   }
 
   const selectedWidths = selectRunWidths({
     runWidths,
     cases,
-    hasCaseFilter: caseFilter !== undefined || isPerfSuite,
+    hasCaseFilter: caseFilters !== null || isPerfSuite,
   })
 
   if (process.argv.includes('--list')) {
@@ -1416,23 +1439,50 @@ async function runMain() {
   const rows = []
   const shardWalls = []
   const tasks = []
-  const soloCases = cases.filter((entry) => {
-    return isTracingCase(entry)
+  const runCases =
+    repeatCount === 1
+      ? cases
+      : cases.flatMap((entry) => {
+          return Array.from({ length: repeatCount }, () => {
+            return entry
+          })
+        })
+  const soloCases = selectSoloForPart({
+    entries: runCases.filter((entry) => {
+      return isTracingCase(entry)
+    }),
+    part,
   })
-  const plannedCases = cases.filter((entry) => {
+  const plannedCases = runCases.filter((entry) => {
     return !isTracingCase(entry)
   })
 
   // One build. Every width runs at once, each split into shards by last duration.
   for (const width of selectedWidths) {
-    const entries = plannedCases.filter((entry) => {
+    const plannedForWidth = plannedCases.filter((entry) => {
       return entry.widths.includes(width)
     })
+    const entries =
+      part === null
+        ? plannedForWidth
+        : selectPartEntries({
+            entries: plannedForWidth,
+            partIndex: part.index,
+            partCount: part.count,
+            durations: timingsByFile(timings, width),
+          })
 
     if (entries.length === 0) {
       const hasSoloAtWidth = soloCases.some((entry) => {
         return entry.widths.includes(width)
       })
+
+      if (part !== null) {
+        console.log(
+          `# part ${String(part.index + 1)}/${String(part.count)} has no planned cases at ${String(width)}`,
+        )
+        continue
+      }
 
       if (hasSoloAtWidth) {
         continue

@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest'
 
-import { mergeTimings, parseTimings, planShards, timingsByFile } from './e2e/lib/shards.mjs'
+import {
+  mergeTimings,
+  parseTimings,
+  planShards,
+  selectPartEntries,
+  timingsByFile,
+} from './e2e/lib/shards.mjs'
 
 interface Entry {
   file: string
@@ -13,6 +19,12 @@ interface Shard {
 
 function entry(file: string, name: string): Entry {
   return { file, name }
+}
+
+function namesOf(entries: Entry[]): string[] {
+  return entries.map((item) => {
+    return item.name
+  })
 }
 
 function shardNames(shards: Shard[]): string[][] {
@@ -61,6 +73,58 @@ describe('planShards', () => {
     })
 
     expect(withA).toEqual([['a/one', 'a/two']])
+  })
+})
+
+describe('selectPartEntries', () => {
+  it('balances whole files across parts by duration', () => {
+    const entries = [entry('a.mjs', 'a/one'), entry('b.mjs', 'b/one'), entry('c.mjs', 'c/one')]
+
+    const durations = new Map([
+      ['a.mjs', 900],
+      ['b.mjs', 800],
+      ['c.mjs', 100],
+    ])
+
+    const first = selectPartEntries({
+      entries,
+      partIndex: 0,
+      partCount: 2,
+      durations,
+    })
+
+    const second = selectPartEntries({
+      entries,
+      partIndex: 1,
+      partCount: 2,
+      durations,
+    })
+
+    expect(namesOf(first)).toEqual(['a/one'])
+    expect(namesOf(second)).toEqual(['b/one', 'c/one'])
+  })
+
+  it('keeps every case of one file in the same part', () => {
+    const entries = [entry('a.mjs', 'a/one'), entry('b.mjs', 'b/one'), entry('a.mjs', 'a/two')]
+
+    const withA = []
+
+    for (const partIndex of [0, 1, 2]) {
+      const selected = selectPartEntries({
+        entries,
+        partIndex,
+        partCount: 3,
+        durations: new Map(),
+      })
+
+      const hasA = namesOf(selected).includes('a/one')
+
+      if (hasA) {
+        withA.push(partIndex)
+      }
+    }
+
+    expect(withA).toHaveLength(1)
   })
 })
 
