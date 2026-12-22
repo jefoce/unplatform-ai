@@ -16,7 +16,7 @@ vi.mock('@/lib/api/tools', () => {
     cancelTool: vi.fn(),
     createTool: vi.fn(),
     getTool: vi.fn(),
-    removeTool: vi.fn(),
+    removeTool: vi.fn(async () => {}),
   }
 })
 

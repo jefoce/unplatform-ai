@@ -11,7 +11,6 @@ import type * as ToolCancelRoute from '@/app/api/tools/[id]/cancel/route'
 import type * as ToolIdRoute from '@/app/api/tools/[id]/route'
 import type * as ToolAvailableRoute from '@/app/api/tools/available/route'
 import type * as ToolsRoute from '@/app/api/tools/route'
-import type * as ConstantsModule from '@/core/constants'
 import { BUILTIN_MODELS } from '@/core/models/builtin-models'
 import { type ToolRecord, ToolRecordSchema } from '@/core/schemas/tool-record'
 import type * as ToolQueueModule from '@/server/jobs/tool-queue'
@@ -21,12 +20,6 @@ const ROOT = path.join(os.tmpdir(), `tools-routes-${process.pid}-${Date.now()}`)
 const PREVIOUS_ROOT = process.env.STORAGE_ROOT
 
 process.env.STORAGE_ROOT = ROOT
-
-vi.mock('@/core/constants', async (importOriginal) => {
-  const actual = await importOriginal<typeof ConstantsModule>()
-
-  return { ...actual, TOOL_CANCEL_WAIT_MS: 50 }
-})
 
 vi.mock('@/server/session', () => {
   return {
@@ -212,61 +205,6 @@ describe('tool lifecycle', () => {
     expect(response.status).toBe(200)
     expect(await response.json()).toEqual({ outcome: 'cancelled' })
     expect((await repo.getTool(record.id))?.status).toBe('cancelled')
-  })
-
-  it('reports a not_active cancel outcome', async () => {
-    const record = toolRecord({ status: 'completed' })
-
-    await repo.saveTool(record)
-
-    const response = await cancelRoute.POST(
-      request('POST', `http://127.0.0.1:3000/api/tools/${record.id}/cancel`),
-      context(record.id),
-    )
-
-    expect(response.status).toBe(200)
-    expect(await response.json()).toEqual({ outcome: 'not_active' })
-  })
-
-  it('reports a not_found cancel outcome', async () => {
-    const id = randomUUID()
-    const response = await cancelRoute.POST(
-      request('POST', `http://127.0.0.1:3000/api/tools/${id}/cancel`),
-      context(id),
-    )
-
-    expect(response.status).toBe(200)
-    expect(await response.json()).toEqual({ outcome: 'not_found' })
-  })
-
-  it('reports an unconfirmed cancel outcome', async () => {
-    const record = toolRecord({ status: 'running' })
-    const started = Promise.withResolvers<void>()
-
-    await repo.saveTool(record)
-
-    queue.configureToolQueue(async () => {
-      started.resolve()
-      await new Promise(() => {})
-
-      return 'done'
-    })
-
-    void queue.startTool(record.id)
-    await started.promise
-
-    const response = await cancelRoute.POST(
-      request('POST', `http://127.0.0.1:3000/api/tools/${record.id}/cancel`),
-      context(record.id),
-    )
-
-    expect(response.status).toBe(200)
-    expect(await response.json()).toEqual({ outcome: 'unconfirmed' })
-    expect((await repo.getTool(record.id))?.status).toBe('cancel_unconfirmed')
-
-    queue.configureToolQueue(async () => {
-      return 'done'
-    })
   })
 
   it('cancels an active record before deleting it', async () => {

@@ -57,7 +57,7 @@ beforeEach(() => {
   runMeta.clear()
   cancelTool.mockClear()
   removeTool.mockClear()
-  removeTool.mockResolvedValue()
+  removeTool.mockResolvedValue(undefined)
   useToolActivityStore.setState({ byKey: {} })
 })
 

@@ -71,6 +71,7 @@ describe('useStoppedToolRuns', () => {
 
   it('adopts cancel_unconfirmed runs and app-closed cancelled runs', async () => {
     const unconfirmed = stoppedRecord({ id: 'tool-unconfirmed', status: 'cancel_unconfirmed' })
+
     const appClosed = stoppedRecord({
       id: 'tool-closed',
       status: 'cancelled',
