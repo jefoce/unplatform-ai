@@ -107,7 +107,8 @@ function stripeSimilarity(params: OutputParams): number {
       const boxIndex = (y - geometry.box.top) * geometry.box.width + (x - geometry.box.left)
       const distance = geometry.distances[boxIndex] ?? 0
 
-      if (distance >= fixture.bandPx) {
+      // The fade to one covers the outer half of the band, so seam routing is measured in the inner half.
+      if (distance >= fixture.bandPx / 2) {
         continue
       }
 
@@ -147,7 +148,7 @@ function ruleCost(params: OutputParams): number {
       const boxIndex = (y - geometry.box.top) * geometry.box.width + (x - geometry.box.left)
       const distance = geometry.distances[boxIndex] ?? 0
 
-      if (distance >= bandPx) {
+      if (distance >= bandPx / 2) {
         continue
       }
 
