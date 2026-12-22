@@ -8,7 +8,7 @@ import { HttpError } from '../errors'
 import { writeSecretsOwned } from '../settings/store'
 import { withLock } from '../sync/lock'
 import { FILE_STORAGE_REQUIRED_MESSAGE } from './access'
-import { secretsReady, secretsReadyForWrite } from './load'
+import { secretsReadyForWrite } from './load'
 import { type Entry, notifySecrets, state } from './state'
 import type { SecretBackend } from './types'
 
@@ -94,7 +94,7 @@ async function persistEntries(params: PersistEntriesParams): Promise<void> {
       await persistEntry({ name, value, backend })
     }
   } catch (error) {
-    await recoverFromSaveFailure(error)
+    recoverFromSaveFailure(error)
   }
 }
 
@@ -120,12 +120,8 @@ async function persistEntry(params: PersistEntryParams): Promise<void> {
   await backend.remove(name)
 }
 
-async function recoverFromSaveFailure(error: unknown): Promise<never> {
+function recoverFromSaveFailure(error: unknown): never {
   console.error('[unplatform-ai] secret save failed', error)
-  state.loading = null
-  state.values.clear()
-  await secretsReady()
-  notifySecrets()
 
   throw new HttpError(500, 'Could not save to the keychain')
 }
