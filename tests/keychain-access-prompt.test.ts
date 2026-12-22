@@ -105,7 +105,7 @@ describe('secret access restore decision', () => {
     expect(getAll).not.toHaveBeenCalled()
 
     await secrets.reloadSecrets()
-    expect(secrets.secretStatus().prompt).toBeNull()
+    expect(secrets.secretStatus().prompt).toMatchObject({ kind: 'restore' })
     expect(secrets.secretStatus().restoreAvailable).toBe(true)
     expect(getAll).not.toHaveBeenCalled()
 

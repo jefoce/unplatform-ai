@@ -32,6 +32,7 @@ interface DecisionGate {
 
 export interface SecretsState {
   loaded: boolean
+  isReading: boolean
   settled: boolean
   backend: SecretBackend | null
   values: Map<SecretName, Entry>
@@ -59,6 +60,7 @@ export interface SecretsState {
 function initialState(): SecretsState {
   return {
     loaded: false,
+    isReading: false,
     settled: false,
     backend: null,
     values: new Map(),
@@ -229,6 +231,8 @@ export function buildSecretStatus(): SecretStatus {
   return {
     backend: state.backend?.kind ?? null,
     loading: !state.settled,
+    loaded: state.loaded,
+    isReading: state.isReading,
     loadError: state.loadError,
     keys,
     probeState: state.probeState,
@@ -266,6 +270,7 @@ export function resetSecretsFields(params: ResetSecretsFieldsParams): void {
   const next = initialState()
 
   state.loaded = next.loaded
+  state.isReading = next.isReading
   state.settled = next.settled
   state.backend = next.backend
   state.values.clear()
@@ -295,6 +300,7 @@ export function resetForInjectedBackend(backend: SecretBackend | null): void {
   state.backend = backend
   state.backendInjected = true
   state.loaded = false
+  state.isReading = false
   state.settled = false
   state.loading = null
   state.loadError = null

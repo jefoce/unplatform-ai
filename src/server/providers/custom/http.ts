@@ -9,7 +9,7 @@ import { CUSTOM_FORBIDDEN_MESSAGE, CUSTOM_QUOTA_MESSAGE } from '@/core/providers
 import type { CustomEndpoint } from '@/core/schemas/custom-endpoint'
 import type { Dict } from '@/core/utility-types'
 
-import { secretsReady } from '../../secrets'
+import { secretsReadyForRead } from '../../secrets'
 import type { ProviderError, ProviderErrorKind } from '../provider-error'
 import { assertMockOnly } from '../real-provider-guard'
 import { getEndpointToken } from './endpoint-source'
@@ -208,7 +208,7 @@ export interface CustomRequestParams {
 export async function customRequest(params: CustomRequestParams): Promise<Response> {
   const { endpoint, path, init, timeoutMs, phase = 'before_submit' } = params
 
-  await secretsReady()
+  await secretsReadyForRead()
 
   const url = new URL(`${endpointBaseUrl(endpoint)}${path}`)
 

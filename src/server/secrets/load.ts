@@ -43,6 +43,14 @@ export function secretsDecided(): Promise<void> {
 }
 
 /**
+ * Starts the load and resolves after the probe decides, never during an interactive key read.
+ */
+export async function secretsReadyForRead(params: SecretsReadyParams = {}): Promise<void> {
+  void secretsReady(params)
+  await waitForDecision()
+}
+
+/**
  * Drops a failed load and tries again, for the Settings retry button.
  */
 export async function reloadSecrets(): Promise<void> {
@@ -58,6 +66,8 @@ export async function reloadSecrets(): Promise<void> {
   state.loadError = null
   state.denied = false
   state.prompt = null
+  state.dismissedExplain = false
+  state.dismissedRestore = false
   state.restoreAvailable = false
   state.probeState = null
   state.values.clear()
@@ -75,7 +85,7 @@ export async function resolveSecretAccess(action: SecretAccessAction): Promise<v
 
   if (!isNil(awaiting)) {
     awaiting(action)
-    await state.loading
+    await Promise.resolve()
 
     return
   }

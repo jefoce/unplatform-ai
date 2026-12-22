@@ -16,7 +16,7 @@ import {
   customMockEndpoint,
   customMockInstances,
 } from '../providers/mock/custom-mock'
-import { secretsReady } from '../secrets'
+import { secretsReadyForRead } from '../secrets'
 import { listEnabledCustomEndpoints } from './endpoint-model-cache'
 import { emptyEndpointNotice, loadEndpointCatalog } from './model-catalog-custom-endpoint'
 import {
@@ -99,7 +99,7 @@ function mockCatalogs(): KindCatalog[] {
 }
 
 async function liveCatalogs(isForce: boolean): Promise<KindCatalog[]> {
-  await secretsReady()
+  await secretsReadyForRead()
 
   const endpoints = await listEnabledCustomEndpoints()
 

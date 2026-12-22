@@ -206,9 +206,9 @@ async function waitAtPrompt(decision: AccessDecision, generation: number): Promi
     return
   }
 
-  state.prompt = null
-
   if (action === 'not-now') {
+    state.prompt = null
+
     if (prompt.kind === 'restore') {
       state.dismissedRestore = true
     } else {
@@ -222,6 +222,9 @@ async function waitAtPrompt(decision: AccessDecision, generation: number): Promi
 
     return
   }
+
+  state.isReading = true
+  notifySecrets()
 
   await readWithDecision({
     backend: state.backend as SecretBackend,

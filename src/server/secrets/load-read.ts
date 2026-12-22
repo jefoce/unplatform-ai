@@ -95,6 +95,7 @@ export async function readWithDecision(params: ReadDecisionParams): Promise<void
 
     applyStoredValues({ backend, stored })
     state.loaded = true
+    state.isReading = false
     state.settled = true
     state.denied = false
     state.loadError = null
@@ -115,6 +116,7 @@ export async function readWithDecision(params: ReadDecisionParams): Promise<void
     applyEnvOnly()
     state.prompt = null
     state.loaded = false
+    state.isReading = false
     state.settled = true
     state.denied = true
     state.loadError = DENIED_LOAD_ERROR
@@ -139,6 +141,7 @@ export function failLoad(error: unknown, generation: number): void {
 
   state.denied = !isUnavailable
   state.loaded = false
+  state.isReading = false
   state.settled = true
   state.prompt = null
   notifySecrets()

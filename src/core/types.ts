@@ -104,6 +104,8 @@ export type SecretBackendKind = Exclude<SecretSource, 'env'> | null
 export interface SecretStatus {
   backend: SecretBackendKind
   loading: boolean
+  loaded: boolean
+  isReading: boolean
   loadError: string | null
   keys: Record<SecretName, SecretKeyStatus>
   probeState: SecretProbeState | null

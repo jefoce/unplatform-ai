@@ -22,6 +22,7 @@ import { jsonResponse, zodError } from '../http'
 import { startTool } from '../jobs/tool-queue'
 import { saveTool } from '../repos/tools'
 import { readJsonBody } from '../request-guard'
+import { secretsReady } from '../secrets'
 import { assertToolAvailable } from '../tools/availability'
 import { toolErrorResponse } from '../tools/common'
 import { idempotencyKeyOf, withIdempotency } from './idempotency'
@@ -66,6 +67,7 @@ function maskIdsFor(body: ToolCreateBody): string[] | undefined {
  */
 export async function createToolFromRequest(request: Request): Promise<Response> {
   try {
+    await secretsReady()
     const body = ToolCreateSchema.safeParse(await readJsonBody(request))
 
     if (!body.success) {

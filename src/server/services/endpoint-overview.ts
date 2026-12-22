@@ -29,7 +29,7 @@ import {
 import { readEndpointFile } from '../repos/endpoints'
 import { listGenerations } from '../repos/generations'
 import { listImages } from '../repos/images'
-import { secretsReady } from '../secrets'
+import { secretsReadyForRead } from '../secrets'
 import { readTokenMap } from './endpoint-tokens'
 
 interface OverviewParams {
@@ -49,7 +49,7 @@ export async function getEndpointOverview(): Promise<EndpointOverview> {
     listImages(),
   ])
 
-  await secretsReady()
+  await secretsReadyForRead()
   const tokenMap = readTokenMap()
   const runningJobs = countRunningJobs(generations, images)
 

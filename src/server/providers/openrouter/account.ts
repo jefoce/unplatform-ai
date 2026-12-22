@@ -8,7 +8,7 @@ import { messageOf } from '@/core/errors'
 import { isNonEmptyString } from '@/core/guards'
 import { OPENROUTER_UNREACHABLE_REASON } from '@/core/providers/openrouter'
 
-import { getSecret, registerSecretsListener, secretsReady } from '../../secrets'
+import { getSecret, registerSecretsListener, secretsReadyForRead } from '../../secrets'
 import { createTtlCache, type TtlLoadResult } from '../../sync/ttl-cache'
 import type { AccountLookupParams, ProviderAccount } from '../types'
 import { isFetchFailure } from './errors'
@@ -83,7 +83,7 @@ interface LoadedAccount {
 }
 
 async function loadCredits(previous: ProviderAccount | undefined): Promise<LoadedAccount> {
-  await secretsReady()
+  await secretsReadyForRead()
   const fetchedAt = new Date().toISOString()
   const key = getSecret('OPENROUTER_API_KEY')
 

@@ -16,7 +16,7 @@ import { globalState } from '../global-state'
 import { loadLivePricing } from '../pricing/live'
 import { getImageProvider, getVideoProvider } from '../providers/registry'
 import type { ProviderModel } from '../providers/types'
-import { secretsReady } from '../secrets'
+import { secretsReadyForRead } from '../secrets'
 import type { TtlLoadResult } from '../sync/ttl-cache'
 import { catalogStatus } from './catalog-status'
 
@@ -44,7 +44,7 @@ function isBindingConfigured(binding: ProviderBinding): boolean {
 
 /** Builds the openrouter catalog entries from the static presets. */
 export async function loadStaticEntries(): Promise<TtlLoadResult<CatalogEntry[]>> {
-  await secretsReady()
+  await secretsReadyForRead()
 
   const [videoEntries, imageEntries] = await Promise.all([
     Promise.all(VIDEO_PRESETS.map(buildEntry)),

@@ -21,6 +21,7 @@ import { chargedUnknownError, jobFailureError, protocolError } from '../provider
 import { requestHeaders, requestJson } from '../providers/custom/http'
 import { getMockToolError } from '../providers/mock/custom-mock'
 import { loadTool, updateTool } from '../repos/tools'
+import { secretsReady } from '../secrets'
 import { maskWireFor, mockMaskRunOutputs, saveMaskRunResult } from '../tools/mask/run'
 import { sourceReferenceFor } from '../tools/source-ref'
 import { outputsOf } from '../tools/tool-run-outputs'
@@ -299,6 +300,8 @@ export async function runRemoteTool(id: string, signal: AbortSignal): Promise<To
   if (isNil(record) || record.engine !== 'custom') {
     return 'done'
   }
+
+  await secretsReady()
 
   if (record.status === 'saving') {
     await completeSaving(id)

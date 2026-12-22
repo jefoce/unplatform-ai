@@ -10,11 +10,15 @@ import {
   resolveSecretAccess as resolveSecretAccessImpl,
   secretsDecided as secretsDecidedImpl,
   secretsReady as secretsReadyImpl,
+  secretsReadyForRead as secretsReadyForReadImpl,
   type SecretsReadyParams,
 } from './load'
 import { getSecret as readSecret, setSecrets as saveSecrets } from './save'
 import { buildSecretStatus, resetForInjectedBackend, resetSecretsFields, state } from './state'
-import { switchSecretStorage as switchStorageImpl } from './storage'
+import {
+  switchSecretStorage as switchStorageImpl,
+  type SwitchSecretStorageOptions,
+} from './storage'
 import type { SecretBackend } from './types'
 
 const registered = globalState<Set<string>>('secretsRegistered', () => {
@@ -36,6 +40,13 @@ export function secretsDecided(): Promise<void> {
 }
 
 /**
+ * Starts the load and waits only for the probe decision, never an interactive read.
+ */
+export function secretsReadyForRead(params: SecretsReadyParams = {}): Promise<void> {
+  return secretsReadyForReadImpl(params)
+}
+
+/**
  * Drops a failed load and tries again, for the Settings retry button.
  */
 export function reloadSecrets(): Promise<void> {
@@ -52,8 +63,11 @@ export function resolveSecretAccess(action: SecretAccessAction): Promise<void> {
 /**
  * Moves saved keys to the selected store and persists the choice after success.
  */
-export function switchSecretStorage(target: SecretStorageChoice): Promise<void> {
-  return switchStorageImpl(target)
+export function switchSecretStorage(
+  target: SecretStorageChoice,
+  options: SwitchSecretStorageOptions = {},
+): Promise<void> {
+  return switchStorageImpl(target, options)
 }
 
 /**

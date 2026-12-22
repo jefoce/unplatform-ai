@@ -59,7 +59,7 @@ describe('secret access retry cases', () => {
     })
   })
 
-  it('suppresses the explain prompt after not-now for the session', async () => {
+  it('asks again after not-now on reload', async () => {
     const { backend } = fakeBackend({
       probe: async () => {
         return { state: 'needs-access', names: [] }
@@ -84,7 +84,7 @@ describe('secret access retry cases', () => {
     expect(secrets.getSecret('OPENROUTER_API_KEY')).toBeNull()
 
     await secrets.reloadSecrets()
-    expect(secrets.secretStatus().prompt).toBeNull()
+    expect(secrets.secretStatus().prompt).toMatchObject({ kind: 'explain' })
     expect(secrets.getSecret('OPENROUTER_API_KEY')).toBeNull()
   })
 })

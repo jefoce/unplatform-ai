@@ -6,7 +6,7 @@ import { z } from 'zod'
 import { SECRET_VALUE_MAX_CHARS } from '@/core/secret-names'
 
 import { HttpError } from '../errors'
-import { getSecret, secretsReady, setSecrets } from '../secrets'
+import { getSecret, secretsReadyForRead, setSecrets } from '../secrets'
 
 const TokenMapSchema = z.record(z.string(), z.string().max(SECRET_VALUE_MAX_CHARS))
 
@@ -109,7 +109,7 @@ async function saveTokenValue(serialized: string): Promise<void> {
 export async function planEndpointTokens(
   params: ApplyEndpointTokensParams,
 ): Promise<EndpointTokenPlan> {
-  await secretsReady()
+  await secretsReadyForRead()
   const next = nextTokenValues({ ...params, current: readTokenMap() })
   const serialized = JSON.stringify(next)
 
