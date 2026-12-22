@@ -13,7 +13,6 @@ const READ_PATHS = [
   'src/server/catalog/model-catalog-custom.ts',
   'src/server/providers/openrouter/account.ts',
   'src/server/services/endpoint-overview.ts',
-  'src/server/services/endpoint-tokens.ts',
   'src/server/providers/custom/http.ts',
   'src/server/providers/custom/health.ts',
 ]
