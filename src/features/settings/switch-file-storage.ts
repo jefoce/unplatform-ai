@@ -22,7 +22,7 @@ export type SwitchToFileOutcome = 'moved' | 'empty' | 'cancelled' | 'failed'
 /**
  * True when switching to a file reads saved keys from the macOS keychain.
  */
-export function isMacKeychainMove(status: SecretStatus | undefined): boolean {
+function isMacKeychainMove(status: SecretStatus | undefined): boolean {
   if (!status || keychainOsKind(status.os) !== 'macos') {
     return false
   }
