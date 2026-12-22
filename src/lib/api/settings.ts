@@ -55,13 +55,31 @@ export async function resolveSecretAccess(action: SecretAccessAction): Promise<S
   return next
 }
 
+export interface SwitchSecretStorageParams {
+  isEmpty?: boolean
+}
+
 /**
  * Moves saved keys to the chosen storage and returns fresh status.
  */
-export async function switchSecretStorage(storage: SecretStorageChoice): Promise<SecretStatus> {
+interface SecretStorageRequestBody {
+  storage: SecretStorageChoice
+  empty?: boolean
+}
+
+export async function switchSecretStorage(
+  storage: SecretStorageChoice,
+  params: SwitchSecretStorageParams = {},
+): Promise<SecretStatus> {
+  const body: SecretStorageRequestBody = { storage }
+
+  if (params.isEmpty === true) {
+    body.empty = true
+  }
+
   const next = await apiRequest<SecretStatus>(`${SECRETS_KEY}/storage`, {
     method: 'PUT',
-    body: JSON.stringify({ storage }),
+    body: JSON.stringify(body),
   })
 
   await mutate(SECRETS_KEY, next, { revalidate: false })

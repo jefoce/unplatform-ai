@@ -113,6 +113,10 @@ async function readAll(): Promise<Values> {
   return values
 }
 
+export async function clearSecretsFile(): Promise<void> {
+  await writeAll({})
+}
+
 async function writeAll(values: Values): Promise<void> {
   await writeJsonAtomic({ file: FILE, data: values, opts: { mode: 0o600 } })
 

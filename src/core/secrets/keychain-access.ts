@@ -55,4 +55,5 @@ export const SecretAccessBodySchema = z.object({
 
 export const SecretStorageBodySchema = z.object({
   storage: SecretStorageSchema,
+  empty: z.boolean().optional(),
 })

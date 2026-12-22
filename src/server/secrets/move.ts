@@ -6,6 +6,7 @@ import { isNonEmptyString } from '@/core/guards'
 import { SECRET_NAMES, type SecretName } from '@/core/secret-names'
 
 import { HttpError } from '../errors'
+import { DENIED_LOAD_ERROR } from './access'
 import type { SecretBackend } from './types'
 
 type Values = Partial<Record<SecretName, string>>
@@ -137,7 +138,19 @@ export async function moveStoredSecrets(
   source: SecretBackend,
   target: SecretBackend,
 ): Promise<Values> {
-  const oldValues = storedValues(await source.getAll())
+  let raw: Partial<Record<SecretName, string>>
+
+  try {
+    raw = await source.getAll()
+  } catch (error) {
+    if (source.kind === 'keychain') {
+      throw new HttpError(403, DENIED_LOAD_ERROR)
+    }
+
+    throw error
+  }
+
+  const oldValues = storedValues(raw)
   const targetBefore = storedValues(await target.getAll())
   const touched: SecretName[] = []
   const deleted: SecretName[] = []

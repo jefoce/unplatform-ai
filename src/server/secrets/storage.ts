@@ -13,7 +13,7 @@ import { withLock } from '../sync/lock'
 import { NO_SECURE_STORE_MESSAGE } from './access'
 import { selectSecretsBackend } from './backend'
 import { bridgeBackend } from './bridge'
-import { fileBackend } from './file'
+import { clearSecretsFile, fileBackend } from './file'
 import { keychainBackend } from './keychain'
 import { moveStoredSecrets } from './move'
 import { secretsOs } from './os'
@@ -115,15 +115,42 @@ async function restoreChoiceOnFailure(params: RestoreChoiceParams): Promise<void
   }
 }
 
-async function applyStorageSwitch(target: SecretStorageChoice): Promise<void> {
-  if (state.awaiting) {
-    const loading = state.loading
+export interface SwitchSecretStorageOptions {
+  isEmpty?: boolean
+}
 
-    state.awaiting('not-now')
+async function closeOpenPrompt(): Promise<void> {
+  if (!state.awaiting) {
+    return
+  }
 
-    if (loading) {
-      await loading
-    }
+  const loading = state.loading
+
+  state.awaiting('not-now')
+
+  if (loading) {
+    await loading
+  }
+}
+
+async function switchToEmptyFile(): Promise<void> {
+  const targetBackend = fileBackend()
+
+  await clearSecretsFile()
+  writeSecretStorage('file')
+  finishStorageSwitch({ storage: 'file', backend: targetBackend, stored: {} })
+}
+
+async function applyStorageSwitch(
+  target: SecretStorageChoice,
+  options: SwitchSecretStorageOptions,
+): Promise<void> {
+  await closeOpenPrompt()
+
+  if (options.isEmpty === true && target === 'file') {
+    await switchToEmptyFile()
+
+    return
   }
 
   let source = state.backend
@@ -189,8 +216,11 @@ async function applyStorageSwitch(target: SecretStorageChoice): Promise<void> {
 /**
  * Moves saved keys to the selected store and persists the choice after success.
  */
-export async function switchSecretStorage(target: SecretStorageChoice): Promise<void> {
+export async function switchSecretStorage(
+  target: SecretStorageChoice,
+  options: SwitchSecretStorageOptions = {},
+): Promise<void> {
   await withLock('secrets', () => {
-    return applyStorageSwitch(target)
+    return applyStorageSwitch(target, options)
   })
 }

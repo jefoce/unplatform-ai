@@ -11,6 +11,7 @@ import {
   KEYCHAIN_FILE_COMPARE_SYSTEM_TITLE,
   KEYCHAIN_FILE_CONFIRM_LINE,
   KEYCHAIN_FILE_CONFIRM_TITLE,
+  KEYCHAIN_FILE_MOVE_WARNING,
   KEYCHAIN_FILE_PATH_COPIED,
   KEYCHAIN_FILE_PATH_COPY_LABEL,
   KEYCHAIN_KEEP_KEYCHAIN_LABEL,
@@ -22,6 +23,7 @@ import { Modal } from '@/ui/Modal'
 
 interface FileStorageWarningModalProps {
   open: boolean
+  isKeychainMove: boolean
   onOpenChange: (isOpen: boolean) => void
   onKeepKeychain: () => void
   onUseFile: () => void
@@ -77,6 +79,7 @@ export function FileStorageWarningModal(props: FileStorageWarningModalProps) {
           </Button>
         </div>
         <p className="text-xs text-fg-2">{KEYCHAIN_FILE_CONFIRM_LINE}</p>
+        {props.isKeychainMove && <p className="text-xs text-fg-2">{KEYCHAIN_FILE_MOVE_WARNING}</p>}
         <div className="flex justify-end gap-2">
           <Button ref={keepRef} autoFocus size="sm" variant="soft" onClick={props.onKeepKeychain}>
             {KEYCHAIN_KEEP_KEYCHAIN_LABEL}

@@ -15,7 +15,7 @@ export async function PUT(request: Request) {
       return zodError(body.error)
     }
 
-    await switchSecretStorage(body.data.storage)
+    await switchSecretStorage(body.data.storage, { isEmpty: body.data.empty === true })
 
     return jsonResponse(secretStatus())
   } catch (error) {

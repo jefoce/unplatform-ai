@@ -19,6 +19,7 @@ import { FileStorageWarningModal } from './FileStorageWarningModal'
 
 interface PendingFileWarning {
   id: number
+  isKeychainMove: boolean
   resolve: (value: boolean) => void
 }
 
@@ -70,6 +71,7 @@ function showNext(): void {
     createElement(FileStorageWarningModal, {
       key: current.id,
       open: true,
+      isKeychainMove: current.isKeychainMove,
       onOpenChange: (isOpen: boolean) => {
         if (!isOpen) {
           settle(false)
@@ -85,13 +87,22 @@ function showNext(): void {
   )
 }
 
+interface ConfirmFileStorageParams {
+  isKeychainMove?: boolean
+}
+
 /**
  * Asks before storing keys in a plain file. Renders outside the caller's tree,
  * so non-React callers can await the answer too.
  */
-export function confirmFileStorage(): Promise<boolean> {
+export function confirmFileStorage(params: ConfirmFileStorageParams = {}): Promise<boolean> {
   return new Promise((resolve) => {
-    pending.push({ id: nextId, resolve })
+    pending.push({
+      id: nextId,
+      isKeychainMove: params.isKeychainMove === true,
+      resolve,
+    })
+
     nextId += 1
     showNext()
   })

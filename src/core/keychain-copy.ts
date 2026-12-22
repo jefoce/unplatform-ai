@@ -1,5 +1,7 @@
 export const KEYCHAIN_SERVICE = 'unplatform-ai'
 
+export const KEYCHAIN_SINGLE_ACCOUNT = 'secrets'
+
 export const KEYCHAIN_README_URL =
   'https://github.com/jefoce/unplatform-ai/blob/HEAD/README.md#where-your-keys-are-stored'
 
@@ -49,6 +51,24 @@ export const KEYCHAIN_NOT_NOW_WARNING =
   "Without keys, Generate and model tests won't work. Add keys in Settings > Keys when you're ready."
 
 export const KEYCHAIN_CONTINUE_LABEL = 'Continue'
+
+export const KEYCHAIN_WAITING_MESSAGE = 'Waiting for macOS. Answer the system dialog.'
+
+export const KEYCHAIN_ALLOW_ACCESS_LABEL = 'Allow keychain access'
+
+export const KEYCHAIN_FILE_MOVE_WARNING =
+  'macOS will still ask because moving keys reads the keychain.'
+
+export const KEYCHAIN_EMPTY_FILE_TITLE = 'Start with an empty file?'
+
+export const KEYCHAIN_EMPTY_FILE_BODY =
+  'Keychain access was denied. The keychain item will be left untouched, and you can add keys later and save them to the file.'
+
+export const KEYCHAIN_EMPTY_FILE_CONFIRM_LABEL = 'Start with an empty file'
+
+export const KEYCHAIN_EMPTY_FILE_TOAST = 'Started with an empty file'
+
+export const KEYCHAIN_EMPTY_FILE_ERROR = 'Could not start with an empty file'
 
 export const KEYCHAIN_NOT_NOW_LABEL = 'Not now'
 
