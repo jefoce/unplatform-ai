@@ -30,6 +30,16 @@ vi.mock('@/server/session', () => {
   }
 })
 
+vi.mock('@/server/secrets', () => {
+  return {
+    getSecret: () => {
+      return null
+    },
+    secretsReady: async () => {},
+    secretsReadyForRead: async () => {},
+  }
+})
+
 const recordId = randomUUID()
 const outputId = randomUUID()
 const width = 8
