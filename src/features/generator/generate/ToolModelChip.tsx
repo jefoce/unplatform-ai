@@ -6,7 +6,11 @@ import { ChevronDown, Cpu, Download } from 'lucide-react'
 
 import type { ToolAvailabilityEntry } from '@/core/tools/tool-types'
 import { ModelOptionList } from '@/features/tools/ModelOptionList'
-import { modelOptionLabel, toolSourceKeyOrNull } from '@/features/tools/tool-sources'
+import {
+  modelChipLabel,
+  modelOptionLabel,
+  toolSourceKeyOrNull,
+} from '@/features/tools/tool-sources'
 import { Chip } from '@/ui/Chip'
 import { EndpointBadge } from '@/ui/EndpointBadge'
 import { Popover, PopoverContent, PopoverTrigger } from '@/ui/Popover'
@@ -30,9 +34,11 @@ export function ToolModelChip(props: ToolModelChipProps) {
   const [isOpen, setIsOpen] = useState(false)
 
   let label = 'Model'
+  let chipLabel = label
 
   if (!isNil(selected)) {
     label = modelOptionLabel(selected)
+    chipLabel = modelChipLabel(selected)
   }
 
   const badge = selected?.badge ?? null
@@ -70,9 +76,9 @@ export function ToolModelChip(props: ToolModelChipProps) {
       <SettingIconChip
         ariaLabel="Tool model"
         title={label}
-        tooltip={`Tool model: ${label}`}
+        tooltip={`Tool model: ${chipLabel}`}
         icon={icon}
-        label={label}
+        label={chipLabel}
       />
     )
   }

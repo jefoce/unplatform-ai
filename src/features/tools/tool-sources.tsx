@@ -131,6 +131,22 @@ export function modelOptionLabel(source: ToolAvailabilityEntry): string {
   return modelTierLabel(source.tier) ?? source.title
 }
 
+/**
+ * Short model name for a narrow settings chip.
+ * An untiered built-in pack uses the first word of its title.
+ */
+export function modelChipLabel(source: ToolAvailabilityEntry): string {
+  const label = modelOptionLabel(source)
+
+  if (source.engine === 'builtin' && isNil(source.tier)) {
+    const [firstWord] = label.split(' ')
+
+    return firstWord ?? label
+  }
+
+  return label
+}
+
 export function toolOptionDescription(source: ToolAvailabilityEntry): string | null {
   if (isRestoreSource(source)) {
     const choice = RESTORE_KIND_SPEC.choices.find((candidate) => {

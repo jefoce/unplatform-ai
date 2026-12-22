@@ -8,7 +8,7 @@ import { QualityPopover } from '../options/QualityPopover'
 import { ResolutionPopover } from '../options/ResolutionPopover'
 
 export const SETTINGS_CHIPS_CLASSES =
-  'flex gap-2 [&:has(>button:nth-child(4))]:grid [&:has(>button:nth-child(4))]:grid-cols-2'
+  'flex gap-2 [&:has(>button:nth-child(3))]:grid [&:has(>button:nth-child(3))]:grid-cols-2'
 
 /**
  * Duration, aspect ratio, resolution and quality controls.
