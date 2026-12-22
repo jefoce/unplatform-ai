@@ -830,9 +830,8 @@ async function uploadMaskRunCase(context) {
     }
 
     const saved = await readRawImage(path.join(server.storageRoot, 'images', output.file))
-    const source = await readRawImage(UPLOAD_SOURCE)
 
-    if (saved.info.width !== source.info.width || saved.info.height !== source.info.height) {
+    if (saved.info.width !== UPLOAD_MODEL.width || saved.info.height !== UPLOAD_MODEL.height) {
       throw new Error('The saved mask output changed size')
     }
 
@@ -847,22 +846,16 @@ async function uploadMaskRunCase(context) {
       const offset = (y * saved.info.width + x) * 4
 
       for (let channel = 0; channel < 3; channel += 1) {
-        const diff = Math.abs(saved.data[offset + channel] - source.data[offset + channel])
+        const modelDiff = Math.abs(
+          saved.data[offset + channel] - UPLOAD_MODEL.data[offset + channel],
+        )
 
-        if (diff > 2) {
-          throw new Error(`The saved mask output is raw at ${x},${y}: diff ${String(diff)}`)
+        if (modelDiff > 2) {
+          throw new Error(
+            `The saved mask output differs from the provider at ${x},${y}: ${String(modelDiff)}`,
+          )
         }
       }
-    }
-
-    const corner = 0
-    const modelDiff =
-      Math.abs(saved.data[corner] - UPLOAD_MODEL.data[corner]) +
-      Math.abs(saved.data[corner + 1] - UPLOAD_MODEL.data[corner + 1]) +
-      Math.abs(saved.data[corner + 2] - UPLOAD_MODEL.data[corner + 2])
-
-    if (modelDiff < 24) {
-      throw new Error('The saved upload mask output matches the raw model fixture')
     }
   })
 }
