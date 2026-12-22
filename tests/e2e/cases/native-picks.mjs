@@ -1,7 +1,7 @@
 import fs from 'node:fs/promises'
 import path from 'node:path'
 
-import { openImagePicker } from '../lib/dom.mjs'
+import { captureDpr2, openImagePicker } from '../lib/dom.mjs'
 
 const WAIT_MS = 30_000
 const SHELL =
@@ -167,6 +167,8 @@ async function nativePicksCase(context) {
     throw new Error(`No upload linked for dropped path ${realDropped}`)
   }
 
+  await captureDpr2({ driver, width, height, name: `native-picks-drop-${String(width)}` })
+
   const realFolder = await fs.realpath(pickedFolder)
 
   await openImagePicker(driver)
@@ -208,6 +210,8 @@ async function nativePicksCase(context) {
   if (added === undefined) {
     throw new Error(`No folder connected for ${realFolder}`)
   }
+
+  await captureDpr2({ driver, width, height, name: `native-picks-folder-${String(width)}` })
 }
 
 export const widths = [1440]
