@@ -189,7 +189,7 @@ export const DEPTH_DETAIL_SPEC: ToolChoiceSpec = {
     {
       value: 'standard',
       label: 'Standard',
-      chipLabel: 'Std',
+      chipLabel: 'Fast',
       detail: 'Faster, fewer depth steps',
     },
     {
@@ -222,8 +222,8 @@ export const DEPTH_INVERT_SPEC: ToolChoiceSpec = {
   label: 'Depth',
   protocolName: null,
   choices: [
-    { value: 'bright', label: 'Near bright', chipLabel: 'Near', detail: '' },
-    { value: 'dark', label: 'Near dark', chipLabel: 'Near', detail: '' },
+    { value: 'bright', label: 'Near bright', chipLabel: 'Bright', detail: '' },
+    { value: 'dark', label: 'Near dark', chipLabel: 'Dark', detail: '' },
   ],
   defaultValue: 'bright',
   inputValue: (inputs) => {
