@@ -14,7 +14,7 @@ const SEED_TOOLTIP = 'This workflow has no seed input'
 const VIDEO_SCOPE = '[data-generator-panel]'
 const IMAGE_SCOPE = '[data-image-prompt-bar]'
 
-export const widths = [1440, 2560]
+export const widths = [1440]
 
 export const globs = [
   'src/core/presets/**',

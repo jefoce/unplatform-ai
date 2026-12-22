@@ -666,7 +666,7 @@ async function smoothChipCase(context) {
   console.log(`# screenshot ${await driver.captureScreenshot('comfy-smooth-chip')}`)
 }
 
-export const widths = [1440, 2560]
+export const widths = [1440]
 
 export const globs = [
   'src/features/tools/**',

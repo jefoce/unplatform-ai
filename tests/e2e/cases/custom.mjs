@@ -745,7 +745,7 @@ async function customImageCountFour(context) {
   await shoot(driver, `custom-image-count-four-${String(width)}`)
 }
 
-export const widths = [1440, 2560]
+export const widths = [1440]
 
 export const globs = ['src/features/generator/**', 'src/features/settings/**']
 

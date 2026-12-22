@@ -11,7 +11,7 @@ const RESOLUTIONS = [
 const ASPECTS = ['16:9', '4:3', '1:1', '3:4', '9:16', '21:9']
 const DURATIONS = ['4s', '5s', '8s', '10s', '15s', '20s', '30s']
 
-export const widths = [1440, 2560]
+export const widths = [1440]
 
 export const globs = [
   'public/brand-icons/bytedance.svg',

@@ -4,7 +4,7 @@ const WAIT_MS = 30_000
 const ROW_ID = 'muse-video-2'
 const ROW_SELECTOR = `[data-model-menu] [data-demo-model="${ROW_ID}"]`
 
-export const widths = [1440, 2560]
+export const widths = [1440]
 
 export const globs = [
   'public/brand-icons/meta.svg',

@@ -2828,13 +2828,6 @@
     "retries": 0
   },
   {
-    "file": "tests/e2e/cases/tool-option-matrix.mjs",
-    "case": "tools/option-matrix",
-    "width": 1440,
-    "ms": 54997,
-    "retries": 0
-  },
-  {
     "file": "tests/e2e/cases/tool-options.mjs",
     "case": "tools/option-isolation",
     "width": 1440,
@@ -3206,13 +3199,6 @@
     "retries": 0
   },
   {
-    "file": "tests/e2e/cases/audio-chip.mjs",
-    "case": "options/audio-chip",
-    "width": 2560,
-    "ms": 7066,
-    "retries": 0
-  },
-  {
     "file": "tests/e2e/cases/blur-preview-box.mjs",
     "case": "blur/preview-box",
     "width": 2560,
@@ -3224,13 +3210,6 @@
     "case": "blur/preview-box-fast-switch",
     "width": 2560,
     "ms": 2601,
-    "retries": 0
-  },
-  {
-    "file": "tests/e2e/cases/brand-icons.mjs",
-    "case": "brand-icons/menus",
-    "width": 2560,
-    "ms": 1290,
     "retries": 0
   },
   {
@@ -3308,27 +3287,6 @@
     "case": "tools/segment-tool-version",
     "width": 2560,
     "ms": 1922,
-    "retries": 0
-  },
-  {
-    "file": "tests/e2e/cases/clipboard-copy.mjs",
-    "case": "clipboard/copy-media",
-    "width": 2560,
-    "ms": 18666,
-    "retries": 0
-  },
-  {
-    "file": "tests/e2e/cases/comfy-tool-fixes.mjs",
-    "case": "tools/comfy-smooth-chip-tooltip",
-    "width": 2560,
-    "ms": 656,
-    "retries": 0
-  },
-  {
-    "file": "tests/e2e/cases/comfy-tool-models.mjs",
-    "case": "tools/comfy-tool-models",
-    "width": 2560,
-    "ms": 17676,
     "retries": 0
   },
   {
@@ -3427,69 +3385,6 @@
     "case": "control-heights/video-tool-bar",
     "width": 2560,
     "ms": 3225,
-    "retries": 0
-  },
-  {
-    "file": "tests/e2e/cases/custom.mjs",
-    "case": "custom-endpoint/generate",
-    "width": 2560,
-    "ms": 4217,
-    "retries": 0
-  },
-  {
-    "file": "tests/e2e/cases/custom.mjs",
-    "case": "custom-endpoint/image-count-four",
-    "width": 2560,
-    "ms": 7195,
-    "retries": 0
-  },
-  {
-    "file": "tests/e2e/cases/custom.mjs",
-    "case": "custom-endpoint/image-resolution-labels",
-    "width": 2560,
-    "ms": 1791,
-    "retries": 0
-  },
-  {
-    "file": "tests/e2e/cases/custom.mjs",
-    "case": "custom-endpoint/mask-run",
-    "width": 2560,
-    "ms": 7385,
-    "retries": 0
-  },
-  {
-    "file": "tests/e2e/cases/custom.mjs",
-    "case": "custom-endpoint/picker-rows",
-    "width": 2560,
-    "ms": 1154,
-    "retries": 0
-  },
-  {
-    "file": "tests/e2e/cases/custom.mjs",
-    "case": "custom-endpoint/reference-label",
-    "width": 2560,
-    "ms": 7252,
-    "retries": 0
-  },
-  {
-    "file": "tests/e2e/cases/custom.mjs",
-    "case": "custom-endpoint/resolution-labels",
-    "width": 2560,
-    "ms": 675,
-    "retries": 0
-  },
-  {
-    "file": "tests/e2e/cases/custom.mjs",
-    "case": "custom-endpoint/resolution-popover-height",
-    "width": 2560,
-    "ms": 4812,
-    "retries": 0
-  },
-  {
-    "file": "tests/e2e/cases/custom.mjs",
-    "case": "custom-endpoint/video-reference-label",
-    "width": 2560,
-    "ms": 8675,
     "retries": 0
   },
   {
@@ -3633,31 +3528,10 @@
     "retries": 0
   },
   {
-    "file": "tests/e2e/cases/flux-video-reference-price.mjs",
-    "case": "pricing/flux-video-reference-draft",
-    "width": 2560,
-    "ms": 4885,
-    "retries": 0
-  },
-  {
     "file": "tests/e2e/cases/folder-tile.mjs",
     "case": "folder-tile/preview-count",
     "width": 2560,
     "ms": 2327,
-    "retries": 0
-  },
-  {
-    "file": "tests/e2e/cases/gemini-storage-off.mjs",
-    "case": "gemini/provider-failing-warning",
-    "width": 2560,
-    "ms": 10973,
-    "retries": 0
-  },
-  {
-    "file": "tests/e2e/cases/gemini-storage-off.mjs",
-    "case": "gemini/storage-off-error",
-    "width": 2560,
-    "ms": 3367,
     "retries": 0
   },
   {
@@ -3759,20 +3633,6 @@
     "retries": 0
   },
   {
-    "file": "tests/e2e/cases/image-count-stepper.mjs",
-    "case": "image/count-stepper-mask",
-    "width": 2560,
-    "ms": 5570,
-    "retries": 0
-  },
-  {
-    "file": "tests/e2e/cases/image-count-stepper.mjs",
-    "case": "image/count-stepper-prompt",
-    "width": 2560,
-    "ms": 6881,
-    "retries": 0
-  },
-  {
     "file": "tests/e2e/cases/jobs.mjs",
     "case": "jobs/button-and-popover",
     "width": 2560,
@@ -3791,76 +3651,6 @@
     "case": "jobs/video-prompt-tool",
     "width": 2560,
     "ms": 4257,
-    "retries": 0
-  },
-  {
-    "file": "tests/e2e/cases/keychain.mjs",
-    "case": "keychain/denied-retry",
-    "width": 2560,
-    "ms": 924,
-    "retries": 0
-  },
-  {
-    "file": "tests/e2e/cases/keychain.mjs",
-    "case": "keychain/explain-access",
-    "width": 2560,
-    "ms": 940,
-    "retries": 0
-  },
-  {
-    "file": "tests/e2e/cases/keychain.mjs",
-    "case": "keychain/file-warning",
-    "width": 2560,
-    "ms": 5175,
-    "retries": 0
-  },
-  {
-    "file": "tests/e2e/cases/keychain.mjs",
-    "case": "keychain/no-keys",
-    "width": 2560,
-    "ms": 709,
-    "retries": 0
-  },
-  {
-    "file": "tests/e2e/cases/keychain.mjs",
-    "case": "keychain/non-key-save",
-    "width": 2560,
-    "ms": 4890,
-    "retries": 0
-  },
-  {
-    "file": "tests/e2e/cases/keychain.mjs",
-    "case": "keychain/probe-pass",
-    "width": 2560,
-    "ms": 733,
-    "retries": 0
-  },
-  {
-    "file": "tests/e2e/cases/keychain.mjs",
-    "case": "keychain/restore",
-    "width": 2560,
-    "ms": 5357,
-    "retries": 0
-  },
-  {
-    "file": "tests/e2e/cases/keychain.mjs",
-    "case": "keychain/switch-cycle-empty",
-    "width": 2560,
-    "ms": 1262,
-    "retries": 0
-  },
-  {
-    "file": "tests/e2e/cases/keychain.mjs",
-    "case": "keychain/switch-warning",
-    "width": 2560,
-    "ms": 5814,
-    "retries": 0
-  },
-  {
-    "file": "tests/e2e/cases/keychain.mjs",
-    "case": "keychain/third-button",
-    "width": 2560,
-    "ms": 900,
     "retries": 0
   },
   {
@@ -3927,13 +3717,6 @@
     "retries": 0
   },
   {
-    "file": "tests/e2e/cases/linked-references.mjs",
-    "case": "references/linked-delete",
-    "width": 2560,
-    "ms": 13906,
-    "retries": 0
-  },
-  {
     "file": "tests/e2e/cases/linux-field-shots.mjs",
     "case": "linux/audio-chip-card",
     "width": 2560,
@@ -3945,13 +3728,6 @@
     "case": "linux/image-field",
     "width": 2560,
     "ms": 712,
-    "retries": 0
-  },
-  {
-    "file": "tests/e2e/cases/linux-menu-shots.mjs",
-    "case": "linux/menu-panel",
-    "width": 2560,
-    "ms": 1778,
     "retries": 0
   },
   {
@@ -4018,13 +3794,6 @@
     "retries": 0
   },
   {
-    "file": "tests/e2e/cases/mask-delete.mjs",
-    "case": "tools/mask-delete",
-    "width": 2560,
-    "ms": 6857,
-    "retries": 0
-  },
-  {
     "file": "tests/e2e/cases/mask-drag-outline.mjs",
     "case": "mask-reuse/drag-outline",
     "width": 2560,
@@ -4078,13 +3847,6 @@
     "case": "mask-guide/api-model",
     "width": 2560,
     "ms": 9502,
-    "retries": 0
-  },
-  {
-    "file": "tests/e2e/cases/mask-highlight.mjs",
-    "case": "mask/drop-highlight",
-    "width": 2560,
-    "ms": 3640,
     "retries": 0
   },
   {
@@ -4148,83 +3910,6 @@
     "case": "mask-mode/use-mask-from-tool",
     "width": 2560,
     "ms": 7590,
-    "retries": 0
-  },
-  {
-    "file": "tests/e2e/cases/mask-model-switch.mjs",
-    "case": "mask/model-switch",
-    "width": 2560,
-    "ms": 6067,
-    "retries": 0
-  },
-  {
-    "file": "tests/e2e/cases/mask-pack-models.mjs",
-    "case": "mask/no-prompt",
-    "width": 2560,
-    "ms": 2894,
-    "retries": 0
-  },
-  {
-    "file": "tests/e2e/cases/mask-pack-models.mjs",
-    "case": "mask/pack-models",
-    "width": 2560,
-    "ms": 7801,
-    "retries": 0
-  },
-  {
-    "file": "tests/e2e/cases/mask-ref-lists.mjs",
-    "case": "mask-refs/mask-clears-regular-refs",
-    "width": 2560,
-    "ms": 7528,
-    "retries": 0
-  },
-  {
-    "file": "tests/e2e/cases/mask-ref-remove.mjs",
-    "case": "mask-refs/remove-reference",
-    "width": 2560,
-    "ms": 13528,
-    "retries": 0
-  },
-  {
-    "file": "tests/e2e/cases/mask-ref-remove.mjs",
-    "case": "mask-refs/unlink-area-text",
-    "width": 2560,
-    "ms": 6485,
-    "retries": 0
-  },
-  {
-    "file": "tests/e2e/cases/mask-ref-replace.mjs",
-    "case": "mask-ref-replace/drop",
-    "width": 2560,
-    "ms": 2720,
-    "retries": 0
-  },
-  {
-    "file": "tests/e2e/cases/mask-ref-replace.mjs",
-    "case": "mask-ref-replace/paste",
-    "width": 2560,
-    "ms": 2313,
-    "retries": 0
-  },
-  {
-    "file": "tests/e2e/cases/mask-ref-replace.mjs",
-    "case": "mask-ref-replace/picker",
-    "width": 2560,
-    "ms": 2363,
-    "retries": 0
-  },
-  {
-    "file": "tests/e2e/cases/mask-ref-replace.mjs",
-    "case": "mask-ref-replace/reference",
-    "width": 2560,
-    "ms": 2352,
-    "retries": 0
-  },
-  {
-    "file": "tests/e2e/cases/mask-ref-replace.mjs",
-    "case": "mask-ref-replace/reuse",
-    "width": 2560,
-    "ms": 2128,
     "retries": 0
   },
   {
@@ -4312,76 +3997,6 @@
     "retries": 0
   },
   {
-    "file": "tests/e2e/cases/mask-stream.mjs",
-    "case": "mask-stream/card-menu-open",
-    "width": 2560,
-    "ms": 9399,
-    "retries": 0
-  },
-  {
-    "file": "tests/e2e/cases/mask-stream.mjs",
-    "case": "mask-stream/details-run-prompt",
-    "width": 2560,
-    "ms": 7448,
-    "retries": 0
-  },
-  {
-    "file": "tests/e2e/cases/mask-stream.mjs",
-    "case": "mask-stream/edit-mask-fields",
-    "width": 2560,
-    "ms": 8347,
-    "retries": 0
-  },
-  {
-    "file": "tests/e2e/cases/mask-stream.mjs",
-    "case": "mask-stream/replace-mask-source",
-    "width": 2560,
-    "ms": 5799,
-    "retries": 0
-  },
-  {
-    "file": "tests/e2e/cases/mask-stream.mjs",
-    "case": "mask-stream/reuse-mask-doc",
-    "width": 2560,
-    "ms": 7977,
-    "retries": 0
-  },
-  {
-    "file": "tests/e2e/cases/mask-stream.mjs",
-    "case": "mask-stream/second-record-editor",
-    "width": 2560,
-    "ms": 4873,
-    "retries": 0
-  },
-  {
-    "file": "tests/e2e/cases/mask-stream.mjs",
-    "case": "mask-stream/switch-viewed-version",
-    "width": 2560,
-    "ms": 10009,
-    "retries": 0
-  },
-  {
-    "file": "tests/e2e/cases/mask-stream.mjs",
-    "case": "mask-stream/tool-menu-open",
-    "width": 2560,
-    "ms": 8291,
-    "retries": 0
-  },
-  {
-    "file": "tests/e2e/cases/mask-stream.mjs",
-    "case": "mask-stream/unlinked-area-handles",
-    "width": 2560,
-    "ms": 3388,
-    "retries": 0
-  },
-  {
-    "file": "tests/e2e/cases/mask-stream.mjs",
-    "case": "mask-stream/viewer-version-mask",
-    "width": 2560,
-    "ms": 10845,
-    "retries": 0
-  },
-  {
     "file": "tests/e2e/cases/mask-zoom.mjs",
     "case": "clean-up/zoom-clip",
     "width": 2560,
@@ -4435,13 +4050,6 @@
     "case": "tools/matting-mask-seed",
     "width": 2560,
     "ms": 2213,
-    "retries": 0
-  },
-  {
-    "file": "tests/e2e/cases/minimax-h3-max.mjs",
-    "case": "models/picker-minimax-h3-max",
-    "width": 2560,
-    "ms": 5478,
     "retries": 0
   },
   {
@@ -4508,13 +4116,6 @@
     "retries": 0
   },
   {
-    "file": "tests/e2e/cases/muse-video-2.mjs",
-    "case": "models/picker-muse-video-2",
-    "width": 2560,
-    "ms": 5539,
-    "retries": 0
-  },
-  {
     "file": "tests/e2e/cases/option-chip-heights.mjs",
     "case": "options/chip-heights-image",
     "width": 2560,
@@ -4526,20 +4127,6 @@
     "case": "options/chip-heights-video",
     "width": 2560,
     "ms": 701,
-    "retries": 0
-  },
-  {
-    "file": "tests/e2e/cases/option-chip-tooltips.mjs",
-    "case": "options/chip-tooltips-image",
-    "width": 2560,
-    "ms": 9407,
-    "retries": 0
-  },
-  {
-    "file": "tests/e2e/cases/option-chip-tooltips.mjs",
-    "case": "options/chip-tooltips-video",
-    "width": 2560,
-    "ms": 1746,
     "retries": 0
   },
   {
@@ -4561,13 +4148,6 @@
     "case": "status/pending-effect-budget",
     "width": 2560,
     "ms": 4574,
-    "retries": 0
-  },
-  {
-    "file": "tests/e2e/cases/pending-static-images.mjs",
-    "case": "motion/pending-static-images",
-    "width": 2560,
-    "ms": 899,
     "retries": 0
   },
   {
@@ -4606,83 +4186,6 @@
     "retries": 0
   },
   {
-    "file": "tests/e2e/cases/price-display.mjs",
-    "case": "pricing/flux-31-low-1k-price",
-    "width": 2560,
-    "ms": 1261,
-    "retries": 0
-  },
-  {
-    "file": "tests/e2e/cases/price-display.mjs",
-    "case": "pricing/flux-mask-live-price",
-    "width": 2560,
-    "ms": 6098,
-    "retries": 0
-  },
-  {
-    "file": "tests/e2e/cases/price-display.mjs",
-    "case": "pricing/image-bar-no-discount",
-    "width": 2560,
-    "ms": 702,
-    "retries": 0
-  },
-  {
-    "file": "tests/e2e/cases/price-display.mjs",
-    "case": "pricing/image-discounted-generate",
-    "width": 2560,
-    "ms": 835,
-    "retries": 0
-  },
-  {
-    "file": "tests/e2e/cases/price-display.mjs",
-    "case": "pricing/local-upscale-card",
-    "width": 2560,
-    "ms": 2755,
-    "retries": 0
-  },
-  {
-    "file": "tests/e2e/cases/price-display.mjs",
-    "case": "pricing/sunburst-low-1-1-price",
-    "width": 2560,
-    "ms": 4655,
-    "retries": 0
-  },
-  {
-    "file": "tests/e2e/cases/price-display.mjs",
-    "case": "pricing/token-learned-price",
-    "width": 2560,
-    "ms": 2410,
-    "retries": 0
-  },
-  {
-    "file": "tests/e2e/cases/price-display.mjs",
-    "case": "pricing/video-panel-generate",
-    "width": 2560,
-    "ms": 691,
-    "retries": 0
-  },
-  {
-    "file": "tests/e2e/cases/price-display.mjs",
-    "case": "pricing/video-panel-no-discount",
-    "width": 2560,
-    "ms": 698,
-    "retries": 0
-  },
-  {
-    "file": "tests/e2e/cases/price-pending.mjs",
-    "case": "pricing/pending-estimate-image",
-    "width": 2560,
-    "ms": 1950,
-    "retries": 0
-  },
-  {
-    "file": "tests/e2e/cases/price-pending.mjs",
-    "case": "pricing/pending-estimate-video",
-    "width": 2560,
-    "ms": 1711,
-    "retries": 0
-  },
-  {
     "file": "tests/e2e/cases/prompt.mjs",
     "case": "prompt/clear-undo",
     "width": 2560,
@@ -4701,13 +4204,6 @@
     "case": "prompt/placeholders",
     "width": 2560,
     "ms": 645,
-    "retries": 0
-  },
-  {
-    "file": "tests/e2e/cases/queue.mjs",
-    "case": "tools/queue",
-    "width": 2560,
-    "ms": 16843,
     "retries": 0
   },
   {
@@ -4795,115 +4291,10 @@
     "retries": 0
   },
   {
-    "file": "tests/e2e/cases/seed-ui.mjs",
-    "case": "seed/comfyui-image-seeded",
-    "width": 2560,
-    "ms": 2607,
-    "retries": 0
-  },
-  {
-    "file": "tests/e2e/cases/seed-ui.mjs",
-    "case": "seed/comfyui-image-seedless",
-    "width": 2560,
-    "ms": 2956,
-    "retries": 0
-  },
-  {
-    "file": "tests/e2e/cases/seed-ui.mjs",
-    "case": "seed/comfyui-video-seeded",
-    "width": 2560,
-    "ms": 4484,
-    "retries": 0
-  },
-  {
-    "file": "tests/e2e/cases/seed-ui.mjs",
-    "case": "seed/comfyui-video-seedless",
-    "width": 2560,
-    "ms": 8542,
-    "retries": 0
-  },
-  {
-    "file": "tests/e2e/cases/seed-ui.mjs",
-    "case": "seed/openrouter-image-seeded",
-    "width": 2560,
-    "ms": 2439,
-    "retries": 0
-  },
-  {
-    "file": "tests/e2e/cases/seed-ui.mjs",
-    "case": "seed/openrouter-image-seedless",
-    "width": 2560,
-    "ms": 2703,
-    "retries": 0
-  },
-  {
-    "file": "tests/e2e/cases/seed-ui.mjs",
-    "case": "seed/openrouter-video-seeded",
-    "width": 2560,
-    "ms": 5462,
-    "retries": 0
-  },
-  {
-    "file": "tests/e2e/cases/seed-ui.mjs",
-    "case": "seed/openrouter-video-seedless",
-    "width": 2560,
-    "ms": 5655,
-    "retries": 0
-  },
-  {
-    "file": "tests/e2e/cases/seedance-2-6.mjs",
-    "case": "models/picker-seedance-2-6",
-    "width": 2560,
-    "ms": 3017,
-    "retries": 0
-  },
-  {
     "file": "tests/e2e/cases/selection-fit.mjs",
     "case": "selection/toolbar-fit",
     "width": 2560,
     "ms": 2653,
-    "retries": 0
-  },
-  {
-    "file": "tests/e2e/cases/selection-upscale-close.mjs",
-    "case": "selection/upscale-closes-bar",
-    "width": 2560,
-    "ms": 3755,
-    "retries": 0
-  },
-  {
-    "file": "tests/e2e/cases/selection.mjs",
-    "case": "selection/batch-reference",
-    "width": 2560,
-    "ms": 16751,
-    "retries": 0
-  },
-  {
-    "file": "tests/e2e/cases/selection.mjs",
-    "case": "selection/batch-upscale",
-    "width": 2560,
-    "ms": 3912,
-    "retries": 0
-  },
-  {
-    "file": "tests/e2e/cases/selection.mjs",
-    "case": "selection/exact-actions",
-    "width": 2560,
-    "ms": 8784,
-    "retries": 0
-  },
-  {
-    "file": "tests/e2e/cases/selection.mjs",
-    "case": "selection/mixed-download-delete",
-    "width": 2560,
-    "ms": 9905,
-    "retries": 0
-  },
-  {
-    "file": "tests/e2e/cases/settings-draft.mjs",
-    "case": "settings/draft",
-    "width": 2560,
-    "ms": 5941,
     "retries": 0
   },
   {
@@ -4949,34 +4340,6 @@
     "retries": 0
   },
   {
-    "file": "tests/e2e/cases/tool-card-parity.mjs",
-    "case": "tools/card-parity-grid",
-    "width": 2560,
-    "ms": 9854,
-    "retries": 0
-  },
-  {
-    "file": "tests/e2e/cases/tool-card-parity.mjs",
-    "case": "tools/card-parity-image",
-    "width": 2560,
-    "ms": 8181,
-    "retries": 0
-  },
-  {
-    "file": "tests/e2e/cases/tool-card-parity.mjs",
-    "case": "tools/card-parity-list",
-    "width": 2560,
-    "ms": 10552,
-    "retries": 0
-  },
-  {
-    "file": "tests/e2e/cases/tool-card-parity.mjs",
-    "case": "tools/card-parity-masonry",
-    "width": 2560,
-    "ms": 10208,
-    "retries": 0
-  },
-  {
     "file": "tests/e2e/cases/tool-details-chips.mjs",
     "case": "details/tool-chips",
     "width": 2560,
@@ -4995,34 +4358,6 @@
     "case": "tools/error-layout-panel",
     "width": 2560,
     "ms": 7757,
-    "retries": 0
-  },
-  {
-    "file": "tests/e2e/cases/tool-escape.mjs",
-    "case": "tools/escape-clean-up",
-    "width": 2560,
-    "ms": 5180,
-    "retries": 0
-  },
-  {
-    "file": "tests/e2e/cases/tool-escape.mjs",
-    "case": "tools/escape-mask",
-    "width": 2560,
-    "ms": 3048,
-    "retries": 0
-  },
-  {
-    "file": "tests/e2e/cases/tool-escape.mjs",
-    "case": "tools/escape-matting",
-    "width": 2560,
-    "ms": 1892,
-    "retries": 0
-  },
-  {
-    "file": "tests/e2e/cases/tool-escape.mjs",
-    "case": "tools/escape-upscale",
-    "width": 2560,
-    "ms": 2361,
     "retries": 0
   },
   {
@@ -5061,111 +4396,6 @@
     "retries": 0
   },
   {
-    "file": "tests/e2e/cases/tool-option-matrix.mjs",
-    "case": "tools/option-matrix",
-    "width": 2560,
-    "ms": 53578,
-    "retries": 0
-  },
-  {
-    "file": "tests/e2e/cases/tool-options.mjs",
-    "case": "tools/option-isolation",
-    "width": 2560,
-    "ms": 2006,
-    "retries": 0
-  },
-  {
-    "file": "tests/e2e/cases/tool-placeholder.mjs",
-    "case": "tools/placeholder-fail-image",
-    "width": 2560,
-    "ms": 1478,
-    "retries": 0
-  },
-  {
-    "file": "tests/e2e/cases/tool-placeholder.mjs",
-    "case": "tools/placeholder-fail-video",
-    "width": 2560,
-    "ms": 993,
-    "retries": 0
-  },
-  {
-    "file": "tests/e2e/cases/tool-placeholder.mjs",
-    "case": "tools/placeholder-image",
-    "width": 2560,
-    "ms": 6672,
-    "retries": 0
-  },
-  {
-    "file": "tests/e2e/cases/tool-placeholder.mjs",
-    "case": "tools/placeholder-video",
-    "width": 2560,
-    "ms": 9905,
-    "retries": 0
-  },
-  {
-    "file": "tests/e2e/cases/tool-progress.mjs",
-    "case": "tools/progress",
-    "width": 2560,
-    "ms": 7859,
-    "retries": 0
-  },
-  {
-    "file": "tests/e2e/cases/tool-reference.mjs",
-    "case": "references/tool-reference",
-    "width": 2560,
-    "ms": 10236,
-    "retries": 0
-  },
-  {
-    "file": "tests/e2e/cases/tool-reference.mjs",
-    "case": "references/video-reference",
-    "width": 2560,
-    "ms": 12487,
-    "retries": 0
-  },
-  {
-    "file": "tests/e2e/cases/tool-registry.mjs",
-    "case": "tools/registry-menus",
-    "width": 2560,
-    "ms": 4922,
-    "retries": 0
-  },
-  {
-    "file": "tests/e2e/cases/tool-run-history.mjs",
-    "case": "tool/history-new-item-placeholder",
-    "width": 2560,
-    "ms": 4672,
-    "retries": 0
-  },
-  {
-    "file": "tests/e2e/cases/tool-run-history.mjs",
-    "case": "tool/history-version-image",
-    "width": 2560,
-    "ms": 7019,
-    "retries": 0
-  },
-  {
-    "file": "tests/e2e/cases/tool-run-history.mjs",
-    "case": "tool/history-version-video-list",
-    "width": 2560,
-    "ms": 10036,
-    "retries": 0
-  },
-  {
-    "file": "tests/e2e/cases/tool-upload-models.mjs",
-    "case": "tools/blur-upload-preview",
-    "width": 2560,
-    "ms": 12929,
-    "retries": 0
-  },
-  {
-    "file": "tests/e2e/cases/tool-upload-models.mjs",
-    "case": "tools/clean-up-upload-result",
-    "width": 2560,
-    "ms": 15629,
-    "retries": 0
-  },
-  {
     "file": "tests/e2e/cases/toolbar-align.mjs",
     "case": "toolbar/rects",
     "width": 2560,
@@ -5187,34 +4417,6 @@
     "retries": 0
   },
   {
-    "file": "tests/e2e/cases/upscale-result-size.mjs",
-    "case": "selection/upscale-result-size-mixed",
-    "width": 2560,
-    "ms": 2829,
-    "retries": 0
-  },
-  {
-    "file": "tests/e2e/cases/upscale-result-size.mjs",
-    "case": "tools/upscale-result-size",
-    "width": 2560,
-    "ms": 3195,
-    "retries": 0
-  },
-  {
-    "file": "tests/e2e/cases/upscale-result-size.mjs",
-    "case": "tools/upscale-result-size-video-2x",
-    "width": 2560,
-    "ms": 5089,
-    "retries": 0
-  },
-  {
-    "file": "tests/e2e/cases/upscale-result-size.mjs",
-    "case": "tools/upscale-result-size-video-4x",
-    "width": 2560,
-    "ms": 4872,
-    "retries": 0
-  },
-  {
     "file": "tests/e2e/cases/upscale.mjs",
     "case": "tools/upscale",
     "width": 2560,
@@ -5233,20 +4435,6 @@
     "case": "history/version-cover-column-narrow",
     "width": 2560,
     "ms": 3207,
-    "retries": 0
-  },
-  {
-    "file": "tests/e2e/cases/video-card-hover.mjs",
-    "case": "card/video-hover-play",
-    "width": 2560,
-    "ms": 4212,
-    "retries": 0
-  },
-  {
-    "file": "tests/e2e/cases/video-run-media.mjs",
-    "case": "video/run-media",
-    "width": 2560,
-    "ms": 18084,
     "retries": 0
   },
   {
@@ -5310,41 +4498,6 @@
     "case": "viewer/zoomed-pan",
     "width": 2560,
     "ms": 1345,
-    "retries": 0
-  },
-  {
-    "file": "tests/e2e/cases/workspace-island-fade.mjs",
-    "case": "workspace-island/fade-credits",
-    "width": 2560,
-    "ms": 5057,
-    "retries": 0
-  },
-  {
-    "file": "tests/e2e/cases/workspace-island-fade.mjs",
-    "case": "workspace-island/fade-filter",
-    "width": 2560,
-    "ms": 5048,
-    "retries": 0
-  },
-  {
-    "file": "tests/e2e/cases/workspace-island-fade.mjs",
-    "case": "workspace-island/fade-jobs",
-    "width": 2560,
-    "ms": 5060,
-    "retries": 0
-  },
-  {
-    "file": "tests/e2e/cases/workspace-island-fade.mjs",
-    "case": "workspace-island/fade-slider",
-    "width": 2560,
-    "ms": 4103,
-    "retries": 0
-  },
-  {
-    "file": "tests/e2e/cases/workspace-island-fade.mjs",
-    "case": "workspace-island/tab-focus",
-    "width": 2560,
-    "ms": 3878,
     "retries": 0
   }
 ]

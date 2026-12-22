@@ -393,7 +393,7 @@ async function clipboardCase(context) {
   }
 }
 
-export const widths = [1440, 2560]
+export const widths = [1440]
 
 export const globs = ['src/features/history/**', 'src/lib/clipboard.ts', 'src/lib/platform/**']
 

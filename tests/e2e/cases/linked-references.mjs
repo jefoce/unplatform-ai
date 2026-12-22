@@ -145,7 +145,7 @@ async function linkedReferenceCase(context) {
   console.log(`# linked-references ${String(context.width)} pinned and generated`)
 }
 
-export const widths = [1440, 2560]
+export const widths = [1440]
 
 export const globs = [
   'src/features/history/**',

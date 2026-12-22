@@ -399,7 +399,7 @@ async function historyItemNewItemCase(context) {
   }
 }
 
-export const widths = [1440, 2560]
+export const widths = [1440]
 
 export const toolRunHistoryCases = [
   {

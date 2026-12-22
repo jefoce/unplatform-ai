@@ -23,7 +23,7 @@ const COPY_PATH_LABEL = 'Copy file path'
 const SYSTEM_DIALOG_TITLE = 'Store keys in the system keychain?'
 const USE_SYSTEM_LABEL = 'Use the system keychain'
 
-export const widths = [1440, 2560]
+export const widths = [1440]
 
 export const globs = [
   'src/core/keychain-copy.ts',

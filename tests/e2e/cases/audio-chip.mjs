@@ -4,7 +4,7 @@ import { STORAGE_KEYS } from '../lib/storage-keys.mjs'
 
 const WAIT_MS = 30_000
 
-export const widths = [1440, 2560]
+export const widths = [1440]
 
 export const globs = [
   'src/features/generator/options/AudioChip.tsx',

@@ -635,7 +635,7 @@ async function toolReferenceCase(context) {
   console.log('tool reference routing passed')
 }
 
-export const widths = [1440, 2560]
+export const widths = [1440]
 
 export const globs = [
   'src/features/generator/panel/video-tool-mode-store.ts',

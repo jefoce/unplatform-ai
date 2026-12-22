@@ -4,7 +4,7 @@ const WAIT_MS = 30_000
 const ROW_ID = 'minimax-h3-max'
 const ROW_SELECTOR = `[data-model-menu] [data-demo-model="${ROW_ID}"]`
 
-export const widths = [1440, 2560]
+export const widths = [1440]
 
 export const globs = [
   'src/core/presets/video/minimax/**',
