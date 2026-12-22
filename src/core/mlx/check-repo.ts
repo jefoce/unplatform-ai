@@ -5,6 +5,7 @@ import type { MlxLayout } from './mlx-layouts'
 import { withoutSpareFiles } from './repo-evidence'
 import type { RepoFacts, RepoFile } from './repo-facts'
 import {
+  findClosedLayout,
   findLayout,
   type Refusal,
   refuseFormat,
@@ -34,6 +35,12 @@ interface CheckRepoParams {
  */
 export function checkRepo(params: CheckRepoParams): MlxRepoCheck {
   const { facts, memoryBytes } = params
+  const closedLayout = findClosedLayout(facts)
+
+  if (!isNil(closedLayout)) {
+    return accept({ facts, layout: closedLayout, memoryBytes })
+  }
+
   const formatRefusal = refuseFormat(facts)
 
   if (!isNil(formatRefusal)) {
@@ -52,6 +59,18 @@ export function checkRepo(params: CheckRepoParams): MlxRepoCheck {
     return refuse({ facts, ...layoutRefusal })
   }
 
+  return accept({ facts, layout, memoryBytes })
+}
+
+interface AcceptParams {
+  facts: RepoFacts
+  layout: MlxLayout
+  memoryBytes: number
+}
+
+/** The engine can load the repo. Memory and limits decide the rest. */
+function accept(params: AcceptParams): MlxRepoCheck {
+  const { facts, layout, memoryBytes } = params
   const match = matchOf(facts, layout)
 
   if (match.memoryBytes > memoryBytes * MEMORY_LIMIT_SHARE) {
@@ -129,24 +148,20 @@ function memoryOf(files: readonly RepoFile[], layout: MlxLayout): number {
     return sumBytes(weights) + WORKING_BYTES
   }
 
-  const isStage = (file: RepoFile): boolean => {
-    return /^(?:transformer|connector)[.-]/.test(file.path)
+  const stages = { transformer: 0, prompt: layout.companion?.bytes ?? 0 }
+  let sharedBytes = 0
+
+  for (const file of weights) {
+    if (/^transformer[/.-]/.test(file.path)) {
+      stages.transformer += file.bytes
+    } else if (/^(?:text_encoder|connector)[/.]/.test(file.path)) {
+      stages.prompt += file.bytes
+    } else {
+      sharedBytes += file.bytes
+    }
   }
 
-  // The prompt stage holds the companion encoder and the connector together.
-  const stageBytes = weights.filter(isStage).map((file) => {
-    if (!file.path.startsWith('connector')) {
-      return file.bytes
-    }
-
-    return file.bytes + (layout.companion?.bytes ?? 0)
-  })
-
-  const others = weights.filter((file) => {
-    return !isStage(file)
-  })
-
-  return Math.max(0, ...stageBytes) + sumBytes(others) + WORKING_BYTES
+  return Math.max(stages.transformer, stages.prompt) + sharedBytes + WORKING_BYTES
 }
 
 interface LimitsParams {
@@ -164,6 +179,10 @@ function limitsOf(params: LimitsParams): string[] {
     limits.push(`Needs about ${gb(match.memoryBytes)} of memory. Close other apps first.`)
   }
 
+  if (isEmpty(facts.headers)) {
+    limits.push('Accept the terms on the repo page and add your Hugging Face token first.')
+  }
+
   if (!isNil(layout.companion)) {
     limits.push(
       `Also downloads its text encoder (${gb(layout.companion.bytes)}), shared by all ${layout.title} models.`,
@@ -175,7 +194,9 @@ function limitsOf(params: LimitsParams): string[] {
   }
 
   if (!isNil(layout.sourceLicense)) {
-    limits.push(`The original license restricts use (${layout.sourceLicense}). Read it first.`)
+    limits.push(
+      layout.licenseNote ?? `The original license restricts use (${layout.sourceLicense}).`,
+    )
   } else if (hasRestrictedLicense(facts)) {
     limits.push('The license restricts use. Read it before you download.')
   }

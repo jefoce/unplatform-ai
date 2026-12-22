@@ -73,6 +73,35 @@ describe('mlx repo check', () => {
     expect(checkRepo({ facts, memoryBytes: 64e9 }).refusal).toBeNull()
   })
 
+  it('names what is missing before a repo with terms can be checked fully', () => {
+    const paths = [
+      ...PATHS,
+      'audio_vae/0.safetensors',
+      'model_index.json',
+      'tokenizer/tokenizer.json',
+    ]
+
+    const facts: RepoFacts = {
+      ...qwenFacts('x', {}),
+      isGated: true,
+      headers: [],
+      tags: ['mlx', 'base_model:MiniMaxAI/MiniMax-H3'],
+      files: paths.map((path) => {
+        return { path, bytes: 1e9, sha256: null }
+      }),
+    }
+
+    const check = checkRepo({ facts, memoryBytes: 64e9 })
+
+    expect(check.result).toBe('limited')
+    expect(check.limits.join()).toContain('Hugging Face token')
+    expect(check.limits.join()).toContain('EU')
+
+    expect(checkRepo({ facts: { ...facts, tags: ['mlx'] }, memoryBytes: 64e9 }).refusal).toBe(
+      'gated',
+    )
+  })
+
   it('refuses the same model saved for another runtime', () => {
     const facts = { ...qwenFacts('modulation.1.weight', {}), libraryName: 'mlx-serve' }
     const check = checkRepo({ facts, memoryBytes: 64e9 })
@@ -86,7 +115,9 @@ describe('mlx repo check', () => {
 
     expect(checkRepo({ facts, memoryBytes: 64e9 }).refusal).toBe('not-mlx')
   })
+})
 
+describe('mlx repo layouts', () => {
   it('keeps only the distilled transformer the LTX runtime picks', () => {
     const files = [
       'transformer-dev.safetensors',

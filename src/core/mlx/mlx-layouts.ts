@@ -2,7 +2,7 @@ export const MLX_MODEL_KINDS = ['image', 'video', 'audio'] as const
 
 export type MlxModelKind = (typeof MLX_MODEL_KINDS)[number]
 
-export const MLX_RUNTIMES = ['mflux', 'ltx-2-mlx', 'mlx-audio'] as const
+export const MLX_RUNTIMES = ['mflux', 'mlx-gen', 'ltx-2-mlx', 'mlx-audio'] as const
 
 export type MlxRuntime = (typeof MLX_RUNTIMES)[number]
 
@@ -37,6 +37,12 @@ export interface MlxLayout {
 
   /** `model_type` in the root config.json, or null for repos without one. */
   modelType: string | null
+
+  /**
+   * `base_model` tag of repos that name no type. Together with the file names it also
+   * recognizes a repo whose weights stay unreadable until the user accepts its terms.
+   */
+  baseModel?: RegExp
   parts: readonly MlxPartRule[]
 
   /** Names that must all be in the transformer headers. They pick the layout when `modelType` is null. */
@@ -46,6 +52,9 @@ export interface MlxLayout {
 
   /** Restricted license of the original model. Re-uploads sometimes claim a free one. */
   sourceLicense?: string
+
+  /** What the license forbids, in plain words. */
+  licenseNote?: string
 
   /** Encoder and transformer load one after the other, so only the larger one counts. */
   isStaged: boolean
@@ -80,6 +89,30 @@ export const MLX_LAYOUTS: readonly MlxLayout[] = [
     // 4B and 9B. The larger dev model has another text encoder.
     width: { tensor: 'x_embedder.weight', widths: [3072, 4096] },
     isStaged: false,
+  },
+  {
+    id: 'flux3-klein',
+    title: 'FLUX 3 Image klein',
+    kind: 'image',
+    runtime: 'mflux',
+    modelType: null,
+    parts: [...MFLUX_PARTS, { part: 'tokenizer', path: /^text_encoder\/tokenizer\.json$/ }],
+    tensors: ['early_stream_modulations.image.linear.weight', 'x_embedders.image.weight'],
+    isStaged: false,
+    sourceLicense: 'flux-kommunity-license',
+  },
+  {
+    id: 'ideogram-4.6',
+    title: 'Ideogram 4.6',
+    kind: 'image',
+    runtime: 'mflux',
+    modelType: null,
+    parts: [...MFLUX_PARTS, TOKENIZER],
+    // Ideogram 4 has no projection for reference images.
+    tensors: ['ref_latent_proj.weight', 'llm_cond_proj.weight', 'adaln_proj.weight'],
+    isStaged: false,
+    sourceLicense: 'ideogram-4-6-non-commercial',
+    licenseNote: 'Only for non-commercial use.',
   },
   {
     id: 'z-image',
@@ -128,6 +161,47 @@ export const MLX_LAYOUTS: readonly MlxLayout[] = [
     tensors: ['blocks.0.attn.wk.weight', 'txtmlp.linear_out.weight'],
     sourceLicense: 'krea-2-community-license',
     isStaged: false,
+  },
+  {
+    id: 'ltx-2.5',
+    title: 'LTX-2.5',
+    kind: 'video',
+    runtime: 'ltx-2-mlx',
+    modelType: null,
+    baseModel: /LTX-2\.5/i,
+    parts: [
+      { part: 'distilled transformer', path: /^transformer-distilled(?:-[\d.]+)?\.safetensors$/ },
+      { part: 'connector', path: /^connector\.safetensors$/ },
+      { part: 'text encoder', path: /^text_encoder\.safetensors$/ },
+      { part: 'text encoder settings', path: /^text_encoder_config\.json$/ },
+      { part: 'tokenizer', path: /^tokenizer\.json$/ },
+      { part: 'VAE decoder', path: /^vae_decoder_conv\.safetensors$/ },
+      { part: 'VAE encoder', path: /^vae_encoder_conv\.safetensors$/ },
+      { part: 'audio VAE', path: /^audio_vae\.safetensors$/ },
+      { part: 'vocoder', path: /^vocoder\.safetensors$/ },
+      { part: 'upscaler', path: /^spatial_upscaler_x2_v1_0\.safetensors$/ },
+    ],
+    tensors: ['transformer.adaln_single.linear.weight'],
+    sourceLicense: 'ltx-2-community-license-agreement',
+    isStaged: true,
+  },
+  {
+    id: 'h3-video',
+    title: 'MiniMax-H3',
+    kind: 'video',
+    runtime: 'mlx-gen',
+    modelType: null,
+    baseModel: /MiniMax-H3$/i,
+    parts: [
+      ...MFLUX_PARTS,
+      { part: 'audio VAE', path: /^audio_vae\/\d+\.safetensors$/ },
+      { part: 'model index', path: /^model_index\.json$/ },
+      TOKENIZER,
+    ],
+    tensors: ['proj_in.weight', 'audio_proj_in.weight'],
+    sourceLicense: 'minimax-h3-community-license-agreement',
+    licenseNote: 'Not licensed for use in the EU, the UK, South Korea or the US.',
+    isStaged: true,
   },
   {
     id: LTX_LAYOUT_ID,

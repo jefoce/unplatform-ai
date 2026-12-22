@@ -54,7 +54,8 @@ export function refuseFormat(facts: RepoFacts): Refusal | null {
   if (facts.isGated) {
     return {
       refusal: 'gated',
-      reason: 'The author has to approve access first. The app has no Hugging Face sign-in yet.',
+      reason:
+        'The author asks you to accept terms first, and this layout is not one the engine knows.',
     }
   }
 
@@ -96,6 +97,12 @@ export function findLayout(facts: RepoFacts): MlxLayout | null {
 
   return (
     MLX_LAYOUTS.find((layout) => {
+      if (!isNil(layout.baseModel)) {
+        return (
+          isNil(modelType) && hasBaseModel(facts, layout.baseModel) && hasTensors(facts, layout)
+        )
+      }
+
       if (isNil(layout.modelType)) {
         return isMfluxSave && hasTensors(facts, layout)
       }
@@ -103,6 +110,42 @@ export function findLayout(facts: RepoFacts): MlxLayout | null {
       return !isMfluxSave && layout.modelType === modelType
     }) ?? null
   )
+}
+
+/**
+ * Layout of a repo whose weights stay closed until the user accepts its terms.
+ * File names and the base model have to match. The tensors are checked after sign-in.
+ */
+export function findClosedLayout(facts: RepoFacts): MlxLayout | null {
+  if (!facts.isGated || !isEmpty(facts.headers) || !claimsMlx(facts)) {
+    return null
+  }
+
+  return (
+    MLX_LAYOUTS.find((layout) => {
+      return (
+        !isNil(layout.baseModel) &&
+        hasBaseModel(facts, layout.baseModel) &&
+        isEmpty(missingParts(facts, layout))
+      )
+    }) ?? null
+  )
+}
+
+function hasBaseModel(facts: RepoFacts, pattern: RegExp): boolean {
+  return facts.tags.some((tag) => {
+    return tag.startsWith('base_model:') && pattern.test(tag)
+  })
+}
+
+function missingParts(facts: RepoFacts, layout: MlxLayout): string[] {
+  return layout.parts
+    .filter((rule) => {
+      return !hasFile(facts, rule.path)
+    })
+    .map((rule) => {
+      return rule.part
+    })
 }
 
 export function refuseUnknown(facts: RepoFacts): Refusal {
@@ -139,23 +182,17 @@ function runtimeOf(facts: RepoFacts): string {
 }
 
 export function refuseLayout(facts: RepoFacts, layout: MlxLayout): Refusal | null {
-  // Every LTX release shares one type. The 2.5 packs without approval are saved for other apps.
+  // Every LTX release shares one type. A 2.5 pack for this engine has no config.json.
   if (layout.id === LTX_LAYOUT_ID && !String(facts.config?.model_version ?? '').startsWith('2.3')) {
     return { refusal: 'other-layout', reason: otherLayoutReason(facts) }
   }
 
-  const missing = layout.parts.filter((rule) => {
-    return !hasFile(facts, rule.path)
-  })
+  const missing = missingParts(facts, layout)
 
   if (!isEmpty(missing)) {
-    const names = missing.map((rule) => {
-      return rule.part
-    })
-
     return {
       refusal: 'incomplete',
-      reason: `Looks like ${layout.title}, but these files are missing or named differently: ${names.join(', ')}.`,
+      reason: `Looks like ${layout.title}, but these files are missing or named differently: ${missing.join(', ')}.`,
     }
   }
 
