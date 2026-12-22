@@ -33,7 +33,10 @@ interface EdgeCheckParams {
 interface ZeroNeighborParams {
   alpha: Uint8Array
   index: number
+  x: number
+  y: number
   width: number
+  height: number
 }
 
 export interface BoundarySeedParams {
@@ -76,39 +79,32 @@ function isZeroAlpha(params: ZeroAlphaParams): boolean {
   return isNil(params.value) || params.value === 0
 }
 
-function isImageEdge(params: EdgeCheckParams): boolean {
-  const { x, y, width, height } = params
-
-  return x <= 0 || y <= 0 || x >= width - 1 || y >= height - 1
-}
-
 function touchesZeroAlpha(params: ZeroNeighborParams): boolean {
-  const { alpha, index, width } = params
+  const { alpha, index, x, y, width, height } = params
 
-  if (isZeroAlpha({ value: alpha[index - 1] })) {
+  if (x > 0 && isZeroAlpha({ value: alpha[index - 1] })) {
     return true
   }
 
-  if (isZeroAlpha({ value: alpha[index + 1] })) {
+  if (x < width - 1 && isZeroAlpha({ value: alpha[index + 1] })) {
     return true
   }
 
-  if (isZeroAlpha({ value: alpha[index - width] })) {
+  if (y > 0 && isZeroAlpha({ value: alpha[index - width] })) {
     return true
   }
 
-  return isZeroAlpha({ value: alpha[index + width] })
+  return y < height - 1 && isZeroAlpha({ value: alpha[index + width] })
 }
 
 function isBoundaryPixel(params: EdgeCheckParams): boolean {
-  if (isImageEdge(params)) {
-    return true
-  }
-
   return touchesZeroAlpha({
     alpha: params.alpha,
     index: params.index,
+    x: params.x,
+    y: params.y,
     width: params.width,
+    height: params.height,
   })
 }
 
