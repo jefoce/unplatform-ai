@@ -13,6 +13,7 @@ import {
   fetchSystemCapabilities,
 } from '@/lib/api/system'
 
+import { canWriteBrowserClipboard } from './clipboard-support'
 import type { ImageSaveRef, Platform, UpdateListener } from './types'
 import type { AppInfo, InstallResult } from './update-schemas'
 
@@ -133,7 +134,7 @@ export const browserPlatform: Platform = {
   },
 
   copyClipboard: async (payload: ClipboardPayload) => {
-    if (payload.surface !== 'browser') {
+    if (payload.surface !== 'browser' || !canWriteBrowserClipboard()) {
       throw new Error('Copy is not supported in the browser')
     }
 

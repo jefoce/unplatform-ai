@@ -27,13 +27,29 @@ function detectOs(): ClipboardOs {
 }
 
 /**
+ * True when the browser exposes the asynchronous image clipboard APIs.
+ */
+export function canWriteBrowserClipboard(): boolean {
+  return (
+    typeof navigator !== 'undefined' &&
+    typeof navigator.clipboard?.write === 'function' &&
+    typeof ClipboardItem !== 'undefined'
+  )
+}
+
+/**
  * Copy capabilities of the current surface, chosen by the platform bridge.
  */
 export function clipboardSupport(): ClipboardSupport {
   const os = detectOs()
 
   if (!isDesktop()) {
-    return { surface: 'browser', os, canCopyImage: true, canCopyFile: false }
+    return {
+      surface: 'browser',
+      os,
+      canCopyImage: canWriteBrowserClipboard(),
+      canCopyFile: false,
+    }
   }
 
   return { surface: 'desktop', os, canCopyImage: true, canCopyFile: true }
