@@ -115,6 +115,7 @@ describe.skipIf(isNil(builtFfmpeg))('HEIC import', () => {
     expect(item.mime).toBe('image/jpeg')
     expect(item.ext).toBe('.jpg')
     expect(item.originalName).toBe('IMG_1234.HEIC')
+
     expect(
       await fs.stat(temp).catch(() => {
         return null
@@ -125,7 +126,9 @@ describe.skipIf(isNil(builtFfmpeg))('HEIC import', () => {
 
     expect(storedMeta.format).toBe('jpeg')
   })
+})
 
+describe.skipIf(isNil(builtFfmpeg))('HEIC folder import', () => {
   it('lists folder HEIC photos and serves a cached thumbnail', async () => {
     const folderDir = path.join(ROOT, 'photos')
     const photo = path.join(folderDir, 'IMG_0001.HEIC')
