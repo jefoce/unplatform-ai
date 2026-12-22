@@ -153,6 +153,7 @@ async function readChips(driver) {
       return {
         ariaLabel: button.getAttribute('aria-label') ?? '',
         text: (button.innerText ?? '').trim(),
+        title: button.getAttribute('title') ?? '',
         height: Math.round(rect.height * 100) / 100,
         width: Math.round(rect.width * 100) / 100,
         gap: row === null ? null : Number.parseFloat(getComputedStyle(row).columnGap),
@@ -204,7 +205,9 @@ async function assertToolChips(driver, params) {
     }
 
     const expectedTooltip =
-      chip.ariaLabel === 'Tool model' ? `Tool model: ${chip.text}` : chip.ariaLabel
+      chip.ariaLabel === 'Tool model'
+        ? `Tool model: ${chip.title === '' ? chip.text : chip.title}`
+        : chip.ariaLabel
 
     if (!/^[^:]+: .+/.test(expectedTooltip)) {
       throw new Error(`${tool.kind}: chip ${chip.ariaLabel} has no setting value tooltip`)
@@ -256,9 +259,13 @@ async function switchModel(driver, pick) {
     WAIT_MS,
     `the ${pick} model chip`,
   )
+  const title = await driver.evaluate(`(() => {
+    const button = document.querySelector('[data-video-tool-settings] [aria-label="Tool model"]')
+    return button === null ? '' : (button.getAttribute('title') ?? '')
+  })()`)
   await assertChipTooltip(driver, {
     ariaLabel: 'Tool model',
-    expected: `Tool model: ${pick}`,
+    expected: `Tool model: ${title === '' ? pick : title}`,
     label: `video tool model after picking ${pick}`,
   })
 }

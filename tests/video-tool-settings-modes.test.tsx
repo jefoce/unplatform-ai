@@ -226,7 +226,7 @@ it('shortens the depth model chip label while keeping the full name in the picke
   expect(screen.getByRole('button', { name: 'Depth: Near bright' })).toBeTruthy()
 })
 
-it('shortens a custom model chip label while keeping the full name in the picker', () => {
+it('shortens a custom model chip label while keeping the full name in the picker', async () => {
   const engine = entryOf({
     role: 'upscale',
     kind: 'video',
@@ -247,6 +247,10 @@ it('shortens a custom model chip label while keeping the full name in the picker
 
   expect(chip.textContent).toBe('SeedVR2')
   expect(chip.getAttribute('title')).toBe('SeedVR2 Video Upscale')
+
+  fireEvent.focus(chip)
+
+  expect((await screen.findByRole('tooltip')).textContent).toBe('Tool model: SeedVR2 Video Upscale')
 
   fireEvent.click(chip)
 

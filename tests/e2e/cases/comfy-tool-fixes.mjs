@@ -652,8 +652,17 @@ async function smoothChipCase(context) {
 
   assert(chip !== null, 'The smooth motion engine chip is missing')
   assert(chip.title === 'FILM Frame Interpolation', `The chip title is ${String(chip.title)}`)
-  assert(chip.text.includes('FILM Frame Interpolation'), `The chip text is ${String(chip.text)}`)
+  assert(chip.text.includes('FILM'), `The chip text is ${String(chip.text)}`)
+  assert(!chip.text.includes('Frame Interpolation'), `The chip text is ${String(chip.text)}`)
   assert(chip.hasEllipsis, 'The chip label cannot ellipsize')
+
+  await driver.hover('[data-video-tool-settings] [aria-label="Tool model"]')
+  await driver.waitFor(
+    `window.__e2e.all('[role="tooltip"]').some((node) => (node.textContent ?? '').includes('Tool model: FILM Frame Interpolation'))`,
+    WAIT_MS,
+    'the smooth motion model chip tooltip',
+  )
+  await pressEscape(driver)
   console.log(`# screenshot ${await driver.captureScreenshot('comfy-smooth-chip')}`)
 }
 
