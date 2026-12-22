@@ -134,6 +134,16 @@ describe('CUDA runtime overlay', () => {
     expect(runtimePlan.appBinDir).toBe(path.join(appPackageRoot, 'bin', 'napi-v6', 'linux', 'x64'))
     expect(runtimePlan.providerFiles).toEqual([CUDA_FILE, SHARED_FILE])
   })
+
+  it.each([
+    { platform: 'darwin', arch: 'arm64' },
+    { platform: 'win32', arch: 'x64' },
+    { platform: 'linux', arch: 'arm64' },
+  ])('rejects the CUDA runtime on $platform $arch', async ({ platform, arch }) => {
+    await expect(runtime.ensureCudaRuntime({ pack, platform, arch })).rejects.toThrow(
+      'CUDA runtime is only built for linux-x64',
+    )
+  })
 })
 
 describe('CUDA runtime overlay files', () => {

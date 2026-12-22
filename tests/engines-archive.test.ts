@@ -3,7 +3,7 @@ import os from 'node:os'
 import path from 'node:path'
 import { gzipSync } from 'node:zlib'
 
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { CUDA_PROVIDER_FILES } from '@/core/engines/engine-pack'
 import { extractEnginePackArchive } from '@/server/engines/archive'
@@ -73,6 +73,26 @@ describe('engine pack archive', () => {
     if (process.platform !== 'win32') {
       expect(cuda.mode & 0o777).toBe(0o755)
       expect(shared.mode & 0o777).toBe(0o755)
+    }
+  })
+
+  it('skips chmod on win32', async () => {
+    const original = Object.getOwnPropertyDescriptor(process, 'platform')
+
+    if (!original) {
+      throw new Error('process.platform has no descriptor')
+    }
+
+    const chmod = vi.spyOn(fs, 'chmod')
+
+    Object.defineProperty(process, 'platform', { value: 'win32', configurable: true })
+
+    try {
+      await extract(validEntries())
+      expect(chmod).not.toHaveBeenCalled()
+    } finally {
+      chmod.mockRestore()
+      Object.defineProperty(process, 'platform', original)
     }
   })
 

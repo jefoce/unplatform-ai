@@ -97,6 +97,26 @@ describe('CUDA device probe chain', () => {
     expect(calls).toEqual([])
   })
 
+  it.each([
+    { platform: 'win32', arch: 'x64' },
+    { platform: 'linux', arch: 'arm64' },
+  ])('reports $platform $arch as unsupported without probing', async ({ platform, arch }) => {
+    const { calls, depends } = makeDeps({ platform, arch })
+    const result = await probeCudaDevice(depends)
+
+    expect(result).toMatchObject({
+      supported: false,
+      available: false,
+      ready: false,
+      step: 'platform',
+      reason: 'Not available on this computer',
+      benchmarkMs: null,
+      checkedAt: null,
+    })
+
+    expect(calls).toEqual([])
+  })
+
   it('stops at the driver step with No NVIDIA GPU', async () => {
     const { calls, depends } = makeDeps({ driver: false })
     const result = await probeCudaDevice(depends)
