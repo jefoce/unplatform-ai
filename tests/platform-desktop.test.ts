@@ -116,6 +116,30 @@ describe('desktop external links', () => {
   })
 })
 
+describe('desktop copyClipboard', () => {
+  it('writes the files and png path through the native bridge', async () => {
+    mocks.invoke.mockResolvedValue(undefined)
+
+    await desktopPlatform.copyClipboard({
+      surface: 'desktop',
+      kind: 'image',
+      files: ['/tmp/a.png'],
+      pngPath: '/tmp/a.png',
+    })
+
+    expect(mocks.invoke).toHaveBeenCalledWith('clipboard_write', {
+      files: ['/tmp/a.png'],
+      pngPath: '/tmp/a.png',
+    })
+  })
+
+  it('rejects a browser payload on the desktop surface', async () => {
+    await expect(
+      desktopPlatform.copyClipboard({ surface: 'browser', kind: 'image', pngUrl: '/api/x/png' }),
+    ).rejects.toThrow('Copy is not supported here')
+  })
+})
+
 describe('desktop third-party licenses', () => {
   it('opens the bundled licenses through the shell command', async () => {
     mocks.invoke.mockResolvedValue(undefined)
