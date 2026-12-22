@@ -195,21 +195,24 @@ export async function rawComposite(root: string): Promise<Buffer> {
  * Pixels where the final mask is zero must still equal the base exactly.
  */
 export async function countOutsideMismatch(root: string): Promise<number> {
-  let final: Uint8Array | null = null
+  const captured: { alpha: Uint8Array | null } = { alpha: null }
+
   const composite = await sharp(
     await compositeSynthetic(root, (debug) => {
-      final = debug.alpha
+      captured.alpha = debug.alpha
     }),
   )
     .ensureAlpha()
     .raw()
     .toBuffer()
+
   const source = await readRgba(path.join(root, 'base.png'))
 
-  if (final === null) {
+  if (captured.alpha === null) {
     throw new Error('mask guide composite did not report its final mask')
   }
 
+  const final = captured.alpha
   let differing = 0
 
   for (const [index, value] of final.entries()) {

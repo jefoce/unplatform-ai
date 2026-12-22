@@ -42,6 +42,18 @@ function filledAlpha(width: number, height: number, value: number): Uint8Array {
   return new Uint8Array(width * height).fill(value)
 }
 
+function innerAlpha(width: number, height: number, margin: number): Uint8Array {
+  const alpha = new Uint8Array(width * height)
+
+  for (let y = margin; y < height - margin; y += 1) {
+    for (let x = margin; x < width - margin; x += 1) {
+      alpha[y * width + x] = 255
+    }
+  }
+
+  return alpha
+}
+
 describe('mask border band width', () => {
   it('follows the short-side ratio floor and margin cap', () => {
     expect(maskBorderBandPx({ shortSide: 100, marginPx: 100 })).toBe(16)
@@ -73,14 +85,7 @@ describe('mask border mix', () => {
   it('applies the smoothstep weight and stays symmetric', () => {
     const width = 11
     const height = 11
-    const alpha = new Uint8Array(width * height)
-
-    for (let y = 1; y < 10; y += 1) {
-      for (let x = 1; x < 10; x += 1) {
-        alpha[y * width + x] = 255
-      }
-    }
-
+    const alpha = innerAlpha(width, height, 1)
     const fixture = mixFixture(width, height, alpha, 4)
     const { out } = fixture
 

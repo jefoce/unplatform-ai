@@ -223,7 +223,12 @@ describe('Natural band low-frequency tone match', () => {
       return
     }
 
-    const distances = maskBorderDistances({ alpha: fixture.alpha, width: WIDTH, height: HEIGHT, box })
+    const distances = maskBorderDistances({
+      alpha: fixture.alpha,
+      width: WIDTH,
+      height: HEIGHT,
+      box,
+    })
 
     const changedInside = scanBandChanges({
       fixture,

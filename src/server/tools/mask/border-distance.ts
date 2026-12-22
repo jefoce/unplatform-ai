@@ -61,6 +61,47 @@ const DISTANCE_INFINITE = 1e12
  * Crops the alpha support and pads it with a zero ring, copying the edge pixel
  * on sides that touch the photo edge so the photo border is not a mask edge.
  */
+interface PaddingCopyParams {
+  mask: Uint8Array
+  width: number
+  height: number
+  box: SupportBox
+  imageWidth: number
+  imageHeight: number
+}
+
+function copySidePadding(params: PaddingCopyParams): void {
+  const { mask, width, height, box, imageWidth } = params
+
+  if (box.left === 0) {
+    for (let y = 1; y <= height - 2; y += 1) {
+      mask[y * width] = mask[y * width + 1] ?? 0
+    }
+  }
+
+  if (box.left + box.width === imageWidth) {
+    for (let y = 1; y <= height - 2; y += 1) {
+      mask[y * width + width - 1] = mask[y * width + width - 2] ?? 0
+    }
+  }
+}
+
+function copyRowPadding(params: PaddingCopyParams): void {
+  const { mask, width, height, box, imageHeight } = params
+
+  if (box.top === 0) {
+    for (let x = 0; x < width; x += 1) {
+      mask[x] = mask[width + x] ?? 0
+    }
+  }
+
+  if (box.top + box.height === imageHeight) {
+    for (let x = 0; x < width; x += 1) {
+      mask[(height - 1) * width + x] = mask[(height - 2) * width + x] ?? 0
+    }
+  }
+}
+
 function paddedMask(params: PaddedMaskParams): Uint8Array {
   const { alpha, imageWidth, imageHeight, box } = params
   const width = box.width + 2
@@ -78,29 +119,10 @@ function paddedMask(params: PaddedMaskParams): Uint8Array {
     }
   }
 
-  if (box.left === 0) {
-    for (let y = 1; y <= box.height; y += 1) {
-      mask[y * width] = mask[y * width + 1] ?? 0
-    }
-  }
+  const copyParams = { mask, width, height, box, imageWidth, imageHeight }
 
-  if (box.left + box.width === imageWidth) {
-    for (let y = 1; y <= box.height; y += 1) {
-      mask[y * width + width - 1] = mask[y * width + width - 2] ?? 0
-    }
-  }
-
-  if (box.top === 0) {
-    for (let x = 0; x < width; x += 1) {
-      mask[x] = mask[width + x] ?? 0
-    }
-  }
-
-  if (box.top + box.height === imageHeight) {
-    for (let x = 0; x < width; x += 1) {
-      mask[(height - 1) * width + x] = mask[(height - 2) * width + x] ?? 0
-    }
-  }
+  copySidePadding(copyParams)
+  copyRowPadding(copyParams)
 
   return mask
 }

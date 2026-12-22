@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest'
 
+import { blurModelToMatch } from '@/server/tools/mask/blur-match'
 import { alphaSupportBox, maskBorderDistances } from '@/server/tools/mask/border-distance'
 import { mixMaskBorder } from '@/server/tools/mask/border-mix'
-import { blurModelToMatch } from '@/server/tools/mask/blur-match'
 import { structureSeamWeights } from '@/server/tools/mask/seam-cut'
 import { measureSharpness } from '@/server/tools/mask/sharpness'
 import { matchBandTone } from '@/server/tools/mask/tone-match'
@@ -33,11 +33,46 @@ const HEIGHT = 120
 const BAND_PX = 8
 
 const EDGE_CASES: readonly EdgeCase[] = [
-  { name: 'left', rect: { left: 0, top: 36, width: 48, height: 48 }, edgeX: 0, edgeY: 60, maskEdgeX: 47, maskEdgeY: 60 },
-  { name: 'right', rect: { left: 112, top: 36, width: 48, height: 48 }, edgeX: 159, edgeY: 60, maskEdgeX: 112, maskEdgeY: 60 },
-  { name: 'top', rect: { left: 56, top: 0, width: 48, height: 48 }, edgeX: 80, edgeY: 0, maskEdgeX: 80, maskEdgeY: 47 },
-  { name: 'bottom', rect: { left: 56, top: 72, width: 48, height: 48 }, edgeX: 80, edgeY: 119, maskEdgeX: 80, maskEdgeY: 72 },
-  { name: 'corner', rect: { left: 112, top: 72, width: 48, height: 48 }, edgeX: 159, edgeY: 119, maskEdgeX: 112, maskEdgeY: 72 },
+  {
+    name: 'left',
+    rect: { left: 0, top: 36, width: 48, height: 48 },
+    edgeX: 0,
+    edgeY: 60,
+    maskEdgeX: 47,
+    maskEdgeY: 60,
+  },
+  {
+    name: 'right',
+    rect: { left: 112, top: 36, width: 48, height: 48 },
+    edgeX: 159,
+    edgeY: 60,
+    maskEdgeX: 112,
+    maskEdgeY: 60,
+  },
+  {
+    name: 'top',
+    rect: { left: 56, top: 0, width: 48, height: 48 },
+    edgeX: 80,
+    edgeY: 0,
+    maskEdgeX: 80,
+    maskEdgeY: 47,
+  },
+  {
+    name: 'bottom',
+    rect: { left: 56, top: 72, width: 48, height: 48 },
+    edgeX: 80,
+    edgeY: 119,
+    maskEdgeX: 80,
+    maskEdgeY: 72,
+  },
+  {
+    name: 'corner',
+    rect: { left: 112, top: 72, width: 48, height: 48 },
+    edgeX: 159,
+    edgeY: 119,
+    maskEdgeX: 112,
+    maskEdgeY: 72,
+  },
 ]
 
 function rectAlpha(rect: SideRect): Uint8Array {
@@ -58,13 +93,23 @@ describe('mask photo edge', () => {
       const alpha = rectAlpha(item.rect)
       const source = solidPixels({ width: WIDTH, height: HEIGHT, color: SOURCE })
       const base = solidPixels({ width: WIDTH, height: HEIGHT, color: MODEL })
-      const out = mixMaskBorder({ source, base: base.data, alpha, width: WIDTH, height: HEIGHT, bandPx: BAND_PX })
+
+      const out = mixMaskBorder({
+        source,
+        base: base.data,
+        alpha,
+        width: WIDTH,
+        height: HEIGHT,
+        bandPx: BAND_PX,
+      })
 
       expect(channelAt(out, item.edgeX, item.edgeY, WIDTH, 0)).toBe(MODEL[0])
       expect(channelAt(out, item.maskEdgeX, item.maskEdgeY, WIDTH, 0)).toBe(SOURCE[0])
     })
   }
+})
 
+describe('mask photo edge tone', () => {
   it('keeps the model tone at the photo edge', () => {
     const width = 40
     const height = 32
@@ -78,6 +123,7 @@ describe('mask photo edge', () => {
 
     const source = solidPixels({ width, height, color: [10, 10, 10, 255] })
     const model = solidPixels({ width, height, color: [200, 200, 200, 255] })
+
     const result = matchBandTone({
       source,
       model,
@@ -89,7 +135,9 @@ describe('mask photo edge', () => {
 
     expect(channelAt(result.model.data, width - 1, 16, width, 0)).toBe(200)
   })
+})
 
+describe('mask photo edge seam weights', () => {
   it('keeps the seam weight at the model and smooth moving in from a photo edge', () => {
     const width = 192
     const height = 144
@@ -120,6 +168,7 @@ describe('mask photo edge', () => {
     }
 
     const distances = maskBorderDistances({ alpha, width, height, box })
+
     const field = structureSeamWeights({
       source: { data: sourceData, width, height },
       model: { data: modelData, width, height },
@@ -146,14 +195,18 @@ describe('mask photo edge', () => {
 
     for (let x = width - 2; x >= width - 16; x -= 1) {
       const weight = weightAt(x, row)
+
       expect(Math.abs(weight - previous)).toBeLessThanOrEqual(8)
       previous = weight
     }
 
     const edgeIndex = (row - box.top) * box.width + box.width - 1
+
     expect(distances[edgeIndex]).toBeGreaterThan(16)
   })
+})
 
+describe('mask photo edge blur', () => {
   it('does not blur the model at the photo edge', () => {
     const width = 80
     const height = 100
@@ -192,12 +245,14 @@ describe('mask photo edge', () => {
 
     const sharpness = measureSharpness({ source, model, box })
     const distances = maskBorderDistances({ alpha, width, height, box })
+
     const bandField = {
       box,
       basePx: 16,
       maxPx: 16,
       values: new Uint16Array(box.width * box.height).fill(16),
     }
+
     const result = blurModelToMatch({ model, alpha, sharpness, bandField, distances })
     const edgeOffset = (50 * width + width - 1) * 4
 

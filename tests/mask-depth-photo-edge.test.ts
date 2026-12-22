@@ -13,6 +13,7 @@ describe('mask depth guard photo edge', () => {
     for (let y = 0; y < height; y += 1) {
       for (let x = 0; x < width; x += 1) {
         const index = y * width + x
+
         depthData[index] = x < 70 ? 0.2 : 0.8
 
         if (x >= 40 && y >= 20 && y < 40) {
@@ -42,6 +43,7 @@ describe('mask depth guard photo edge', () => {
     }
 
     const edgeIndex = (30 - box.top) * box.width + (width - 1 - box.left)
+
     expect(guard.layerDistance[edgeIndex] ?? 0).toBeGreaterThan(0)
   })
 })
