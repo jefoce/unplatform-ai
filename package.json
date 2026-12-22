@@ -14,6 +14,7 @@
     "deps:graph": "depcruise src --config .dependency-cruiser.cjs --output-type mermaid > docs/deps.mmd",
     "e2e": "node scripts/e2e-serial.mjs --skip-perf",
     "e2e:perf": "node tests/e2e/run.mjs --suite=perf",
+    "e2e:timings": "node scripts/refresh-e2e-timings.mjs",
     "e2e:real-upscale": "node scripts/e2e-real-upscale.mjs",
     "test": "vitest run",
     "catalog:snapshot": "node scripts/catalog-snapshot.mjs",

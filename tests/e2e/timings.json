@@ -1,0 +1,5350 @@
+[
+  {
+    "file": "tests/e2e/cases/landmarks.mjs",
+    "case": "landmarks/boxes-hold",
+    "width": 1280,
+    "ms": 2002,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/a11y-sweep.mjs",
+    "case": "a11y/surface-sweep",
+    "width": 1440,
+    "ms": 8959,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/alpha-checker.mjs",
+    "case": "history/alpha-checker-card-viewer-thumb",
+    "width": 1440,
+    "ms": 2657,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/alpha-surfaces.mjs",
+    "case": "alpha/checker-surfaces",
+    "width": 1440,
+    "ms": 13061,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/app-closed.mjs",
+    "case": "tools/app-closed-run",
+    "width": 1440,
+    "ms": 2507,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/audio-chip.mjs",
+    "case": "options/audio-chip",
+    "width": 1440,
+    "ms": 8626,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/blur-background.mjs",
+    "case": "tools/blur-background",
+    "width": 1440,
+    "ms": 2134,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/blur-background.mjs",
+    "case": "tools/blur-focus",
+    "width": 1440,
+    "ms": 2636,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/blur-bar-preview.mjs",
+    "case": "tools/blur-bar-preview",
+    "width": 1440,
+    "ms": 6203,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/blur-version-preview.mjs",
+    "case": "blur/preview-version-switch",
+    "width": 1440,
+    "ms": 5052,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/boot-fetch.mjs",
+    "case": "boot/fetch-once",
+    "width": 1440,
+    "ms": 2378,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/brand-icons.mjs",
+    "case": "brand-icons/menus",
+    "width": 1440,
+    "ms": 1967,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/card-actions.mjs",
+    "case": "card-actions/compact",
+    "width": 1440,
+    "ms": 6530,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/card-actions.mjs",
+    "case": "card-actions/video-row-size",
+    "width": 1440,
+    "ms": 5650,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/card-stacking.mjs",
+    "case": "card/stacking-under-header",
+    "width": 1440,
+    "ms": 6094,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/centering.mjs",
+    "case": "centering/image",
+    "width": 1440,
+    "ms": 2329,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/centering.mjs",
+    "case": "centering/video",
+    "width": 1440,
+    "ms": 4138,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/clean-up.mjs",
+    "case": "tools/clean-up",
+    "width": 1440,
+    "ms": 5693,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/clean-up.mjs",
+    "case": "tools/clean-up-custom-mask",
+    "width": 1440,
+    "ms": 3778,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/clean-up.mjs",
+    "case": "tools/clean-up-empty-mask",
+    "width": 1440,
+    "ms": 4807,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/clean-up.mjs",
+    "case": "tools/clean-up-pending-model",
+    "width": 1440,
+    "ms": 5544,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/clean-up.mjs",
+    "case": "tools/segment-linked-upload",
+    "width": 1440,
+    "ms": 5819,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/clean-up.mjs",
+    "case": "tools/segment-mask-composite",
+    "width": 1440,
+    "ms": 3047,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/clean-up.mjs",
+    "case": "tools/segment-original",
+    "width": 1440,
+    "ms": 3513,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/clean-up.mjs",
+    "case": "tools/segment-tool-version",
+    "width": 1440,
+    "ms": 3001,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/clipboard-copy.mjs",
+    "case": "clipboard/copy-media",
+    "width": 1440,
+    "ms": 20761,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/cold-viewer.mjs",
+    "case": "viewer/cold-open",
+    "width": 1440,
+    "ms": 3173,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/color-audit.mjs",
+    "case": "color-audit/dialogs",
+    "width": 1440,
+    "ms": 2629,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/color-audit.mjs",
+    "case": "color-audit/mask",
+    "width": 1440,
+    "ms": 3588,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/color-audit.mjs",
+    "case": "color-audit/relations",
+    "width": 1440,
+    "ms": 1393,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/color-audit.mjs",
+    "case": "color-audit/tabs",
+    "width": 1440,
+    "ms": 1283,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/color-audit.mjs",
+    "case": "color-audit/viewer",
+    "width": 1440,
+    "ms": 1070,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/comfy-tool-fixes.mjs",
+    "case": "tools/comfy-bar-error-indicator",
+    "width": 1440,
+    "ms": 2827,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/comfy-tool-fixes.mjs",
+    "case": "tools/comfy-node-error-readable",
+    "width": 1440,
+    "ms": 3601,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/comfy-tool-fixes.mjs",
+    "case": "tools/comfy-smooth-chip-tooltip",
+    "width": 1440,
+    "ms": 658,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/comfy-tool-fixes.mjs",
+    "case": "tools/comfy-tool-details-endpoint",
+    "width": 1440,
+    "ms": 1575,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/comfy-tool-fixes.mjs",
+    "case": "tools/comfy-upscale-result-size",
+    "width": 1440,
+    "ms": 2072,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/comfy-tool-fixes.mjs",
+    "case": "tools/comfy-video-tool-version",
+    "width": 1440,
+    "ms": 484,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/comfy-tool-models.mjs",
+    "case": "tools/comfy-tool-models",
+    "width": 1440,
+    "ms": 22695,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/control-accent.mjs",
+    "case": "status/control-accent",
+    "width": 1440,
+    "ms": 7494,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/control-heights.mjs",
+    "case": "control-heights/clean-up",
+    "width": 1440,
+    "ms": 2395,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/control-heights.mjs",
+    "case": "control-heights/count-stepper",
+    "width": 1440,
+    "ms": 945,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/control-heights.mjs",
+    "case": "control-heights/header-actions",
+    "width": 1440,
+    "ms": 858,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/control-heights.mjs",
+    "case": "control-heights/history-toolbar",
+    "width": 1440,
+    "ms": 884,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/control-heights.mjs",
+    "case": "control-heights/hover-icons",
+    "width": 1440,
+    "ms": 4029,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/control-heights.mjs",
+    "case": "control-heights/image-tool-bar",
+    "width": 1440,
+    "ms": 960,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/control-heights.mjs",
+    "case": "control-heights/mask",
+    "width": 1440,
+    "ms": 2180,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/control-heights.mjs",
+    "case": "control-heights/picker-header",
+    "width": 1440,
+    "ms": 777,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/control-heights.mjs",
+    "case": "control-heights/prompt-bar",
+    "width": 1440,
+    "ms": 634,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/control-heights.mjs",
+    "case": "control-heights/settings-row",
+    "width": 1440,
+    "ms": 635,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/control-heights.mjs",
+    "case": "control-heights/toast-anchor",
+    "width": 1440,
+    "ms": 1538,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/control-heights.mjs",
+    "case": "control-heights/tool-panel",
+    "width": 1440,
+    "ms": 2057,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/control-heights.mjs",
+    "case": "control-heights/tools-pill",
+    "width": 1440,
+    "ms": 4229,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/control-heights.mjs",
+    "case": "control-heights/video-tool-bar",
+    "width": 1440,
+    "ms": 3867,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/control-surface.mjs",
+    "case": "control-surface/disabled",
+    "width": 1440,
+    "ms": 1088,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/control-surface.mjs",
+    "case": "control-surface/field-green",
+    "width": 1440,
+    "ms": 1957,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/credits.mjs",
+    "case": "credits/newest-after-popover-close",
+    "width": 1440,
+    "ms": 759,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/csp.mjs",
+    "case": "csp/no-securitypolicyviolation",
+    "width": 1440,
+    "ms": 11093,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/cursor.mjs",
+    "case": "selection/cursors",
+    "width": 1440,
+    "ms": 4071,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/custom-health.mjs",
+    "case": "custom-health/checking",
+    "width": 1440,
+    "ms": 923,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/custom-health.mjs",
+    "case": "custom-health/down",
+    "width": 1440,
+    "ms": 2031,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/custom-health.mjs",
+    "case": "custom-health/empty",
+    "width": 1440,
+    "ms": 982,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/custom-health.mjs",
+    "case": "custom-health/stale-refresh",
+    "width": 1440,
+    "ms": 1069,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/custom-health.mjs",
+    "case": "custom-health/up",
+    "width": 1440,
+    "ms": 2214,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/custom.mjs",
+    "case": "custom-endpoint/generate",
+    "width": 1440,
+    "ms": 2363,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/custom.mjs",
+    "case": "custom-endpoint/image-count-four",
+    "width": 1440,
+    "ms": 8014,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/custom.mjs",
+    "case": "custom-endpoint/image-resolution-labels",
+    "width": 1440,
+    "ms": 2012,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/custom.mjs",
+    "case": "custom-endpoint/mask-run",
+    "width": 1440,
+    "ms": 4477,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/custom.mjs",
+    "case": "custom-endpoint/picker-rows",
+    "width": 1440,
+    "ms": 2672,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/custom.mjs",
+    "case": "custom-endpoint/reference-label",
+    "width": 1440,
+    "ms": 8182,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/custom.mjs",
+    "case": "custom-endpoint/resolution-labels",
+    "width": 1440,
+    "ms": 1995,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/custom.mjs",
+    "case": "custom-endpoint/resolution-popover-height",
+    "width": 1440,
+    "ms": 6243,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/custom.mjs",
+    "case": "custom-endpoint/video-reference-label",
+    "width": 1440,
+    "ms": 10173,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/delete-complete.mjs",
+    "case": "delete/removes-unreferenced-upload",
+    "width": 1440,
+    "ms": 3344,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/demo.mjs",
+    "case": "demo/comfyui-compare",
+    "width": 1440,
+    "ms": 2472,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/demo.mjs",
+    "case": "demo/comfyui-row",
+    "width": 1440,
+    "ms": 3429,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/demo.mjs",
+    "case": "demo/fixture-generate",
+    "width": 1440,
+    "ms": 1486,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/demo.mjs",
+    "case": "demo/minimax-h3-references",
+    "width": 1440,
+    "ms": 3309,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/demo.mjs",
+    "case": "demo/short-fixture",
+    "width": 1440,
+    "ms": 1171,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/demo.mjs",
+    "case": "demo/tool-run",
+    "width": 1440,
+    "ms": 489,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/destructive-confirms.mjs",
+    "case": "delete/upload-confirm",
+    "width": 1440,
+    "ms": 4560,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/destructive-confirms.mjs",
+    "case": "prompt/clear-confirm",
+    "width": 1440,
+    "ms": 1776,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/destructive-confirms.mjs",
+    "case": "settings/model-pack-delete-confirm",
+    "width": 1440,
+    "ms": 1361,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/details-layout.mjs",
+    "case": "history/details-layout",
+    "width": 1440,
+    "ms": 8074,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/details-time.mjs",
+    "case": "details/time-length",
+    "width": 1440,
+    "ms": 5354,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/details.mjs",
+    "case": "history/chip-icons",
+    "width": 1440,
+    "ms": 5773,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/details.mjs",
+    "case": "history/details-more-button",
+    "width": 1440,
+    "ms": 4476,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/device-metrics.mjs",
+    "case": "device-metrics/reset",
+    "width": 1440,
+    "ms": 1054,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/double-submit.mjs",
+    "case": "image/double-regenerate",
+    "width": 1440,
+    "ms": 3460,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/double-submit.mjs",
+    "case": "image/double-submit",
+    "width": 1440,
+    "ms": 2831,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/double-submit.mjs",
+    "case": "image/repeated-enter",
+    "width": 1440,
+    "ms": 2841,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/double-submit.mjs",
+    "case": "tools/double-submit",
+    "width": 1440,
+    "ms": 4056,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/edit-stack.mjs",
+    "case": "history/delete-version-twice",
+    "width": 1440,
+    "ms": 3650,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/edit-stack.mjs",
+    "case": "history/edit-stack",
+    "width": 1440,
+    "ms": 5230,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/endpoint-backoff.mjs",
+    "case": "endpoints/poll-backoff",
+    "width": 1440,
+    "ms": 8142,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/entry-points.mjs",
+    "case": "tools/card-entry-image-second-output",
+    "width": 1440,
+    "ms": 2322,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/entry-points.mjs",
+    "case": "tools/card-entry-image-stack",
+    "width": 1440,
+    "ms": 2114,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/entry-points.mjs",
+    "case": "tools/card-entry-video-no-version",
+    "width": 1440,
+    "ms": 3584,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/entry-points.mjs",
+    "case": "tools/entry-points",
+    "width": 1440,
+    "ms": 2278,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/entry-points.mjs",
+    "case": "tools/entry-points-video",
+    "width": 1440,
+    "ms": 3457,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/entry-points.mjs",
+    "case": "tools/playback-gate-video",
+    "width": 1440,
+    "ms": 11367,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/faces-resample.mjs",
+    "case": "tools/faces-resample",
+    "width": 1440,
+    "ms": 3647,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/failure.mjs",
+    "case": "failure/translated-retry-delete",
+    "width": 1440,
+    "ms": 2446,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/feed.mjs",
+    "case": "feed/first-load",
+    "width": 1440,
+    "ms": 1534,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/feed.mjs",
+    "case": "feed/grid-zoom-columns",
+    "width": 1440,
+    "ms": 3491,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/feed.mjs",
+    "case": "feed/infinite-scroll-end",
+    "width": 1440,
+    "ms": 5073,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/feed.mjs",
+    "case": "feed/submit-image",
+    "width": 1440,
+    "ms": 2699,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/feed.mjs",
+    "case": "feed/submit-video",
+    "width": 1440,
+    "ms": 5661,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/feed.mjs",
+    "case": "feed/tab-roundtrip-posters",
+    "width": 1440,
+    "ms": 11685,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/feed.mjs",
+    "case": "feed/video-poster-after-complete",
+    "width": 1440,
+    "ms": 5741,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/feed.mjs",
+    "case": "feed/watch-image-on-video-tab",
+    "width": 1440,
+    "ms": 11770,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/flux-video-reference-price.mjs",
+    "case": "pricing/flux-video-reference-draft",
+    "width": 1440,
+    "ms": 5397,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/folder-tile.mjs",
+    "case": "folder-tile/preview-count",
+    "width": 1440,
+    "ms": 2493,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/gemini-storage-off.mjs",
+    "case": "gemini/provider-failing-warning",
+    "width": 1440,
+    "ms": 9768,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/gemini-storage-off.mjs",
+    "case": "gemini/storage-off-error",
+    "width": 1440,
+    "ms": 4034,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/generate-tooltip-fit.mjs",
+    "case": "generate/tooltip-fit",
+    "width": 1440,
+    "ms": 1336,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/glass-radius.mjs",
+    "case": "glass/concentric",
+    "width": 1440,
+    "ms": 2801,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/glass-radius.mjs",
+    "case": "glass/palette-neutral",
+    "width": 1440,
+    "ms": 3786,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/glass-radius.mjs",
+    "case": "shots/glass-radius-after",
+    "width": 1440,
+    "ms": 1982,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/glass-radius.mjs",
+    "case": "shots/glass-radius-before",
+    "width": 1440,
+    "ms": 4731,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/glass-shots.mjs",
+    "case": "glass-shots/disabled",
+    "width": 1440,
+    "ms": 2133,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/glass-shots.mjs",
+    "case": "glass-shots/enabled",
+    "width": 1440,
+    "ms": 2688,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/glass-shots.mjs",
+    "case": "glass-shots/history",
+    "width": 1440,
+    "ms": 3564,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/glass-shots.mjs",
+    "case": "glass-shots/island",
+    "width": 1440,
+    "ms": 1785,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/glass-shots.mjs",
+    "case": "glass-shots/mask-mode",
+    "width": 1440,
+    "ms": 3844,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/glass-shots.mjs",
+    "case": "glass-shots/picker",
+    "width": 1440,
+    "ms": 2223,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/glass-shots.mjs",
+    "case": "glass-shots/settings",
+    "width": 1440,
+    "ms": 800,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/glass-shots.mjs",
+    "case": "glass-shots/tool-mode",
+    "width": 1440,
+    "ms": 4536,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/glass-shots.mjs",
+    "case": "glass-shots/typing",
+    "width": 1440,
+    "ms": 2551,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/glass-shots.mjs",
+    "case": "glass-shots/video",
+    "width": 1440,
+    "ms": 3882,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/glass-shots.mjs",
+    "case": "glass-shots/viewer",
+    "width": 1440,
+    "ms": 1030,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/glass-windows.mjs",
+    "case": "glass/windows-blur",
+    "width": 1440,
+    "ms": 2634,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/glass.mjs",
+    "case": "glass/default-full",
+    "width": 1440,
+    "ms": 2922,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/glass.mjs",
+    "case": "glass/full-blur-budget",
+    "width": 1440,
+    "ms": 1793,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/glass.mjs",
+    "case": "glass/light-tint",
+    "width": 1440,
+    "ms": 1732,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/glass.mjs",
+    "case": "glass/linux-clamp",
+    "width": 1440,
+    "ms": 1515,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/glass.mjs",
+    "case": "glass/off-solid",
+    "width": 1440,
+    "ms": 1671,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/glass.mjs",
+    "case": "glass/reduced-transparency",
+    "width": 1440,
+    "ms": 1685,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/glass.mjs",
+    "case": "glass/tool-input-slot",
+    "width": 1440,
+    "ms": 6935,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/history-activity.mjs",
+    "case": "history/activity-move-stable",
+    "width": 1440,
+    "ms": 18778,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/history-activity.mjs",
+    "case": "history/activity-order",
+    "width": 1440,
+    "ms": 12361,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/history-card-hit.mjs",
+    "case": "history/card-hit-completed",
+    "width": 1440,
+    "ms": 7206,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/history-card-hit.mjs",
+    "case": "history/card-hit-failed",
+    "width": 1440,
+    "ms": 11837,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/history-card-hit.mjs",
+    "case": "history/card-hit-pending",
+    "width": 1440,
+    "ms": 4321,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/history-shots.mjs",
+    "case": "shots/history",
+    "width": 1440,
+    "ms": 9723,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/history-tab-switch.mjs",
+    "case": "history/image-tab-switch",
+    "width": 1440,
+    "ms": 9171,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/history-tab-switch.mjs",
+    "case": "history/image-tab-switch-grid",
+    "width": 1440,
+    "ms": 9633,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/history-tab-switch.mjs",
+    "case": "history/video-poster-reveal",
+    "width": 1440,
+    "ms": 9183,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/hover-icon-anchoring.mjs",
+    "case": "hover-icon-anchoring/buttons",
+    "width": 1440,
+    "ms": 6849,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/hover-icon-anchoring.mjs",
+    "case": "hover-icon-anchoring/pixels",
+    "width": 1440,
+    "ms": 4789,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/idle-cpu.mjs",
+    "case": "cpu/idle",
+    "width": 1440,
+    "ms": 10533,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/image-count-stepper.mjs",
+    "case": "image/count-stepper-mask",
+    "width": 1440,
+    "ms": 5718,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/image-count-stepper.mjs",
+    "case": "image/count-stepper-prompt",
+    "width": 1440,
+    "ms": 10978,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/image-first.mjs",
+    "case": "image-first/first-open",
+    "width": 1440,
+    "ms": 1762,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/image-reload.mjs",
+    "case": "history/no-image-reload-on-resize",
+    "width": 1440,
+    "ms": 12486,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/jobs.mjs",
+    "case": "jobs/button-and-popover",
+    "width": 1440,
+    "ms": 3625,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/jobs.mjs",
+    "case": "jobs/image-prompt-tool",
+    "width": 1440,
+    "ms": 1658,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/jobs.mjs",
+    "case": "jobs/video-prompt-tool",
+    "width": 1440,
+    "ms": 5058,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/keychain.mjs",
+    "case": "keychain/denied-retry",
+    "width": 1440,
+    "ms": 1463,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/keychain.mjs",
+    "case": "keychain/explain-access",
+    "width": 1440,
+    "ms": 1427,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/keychain.mjs",
+    "case": "keychain/file-warning",
+    "width": 1440,
+    "ms": 1957,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/keychain.mjs",
+    "case": "keychain/no-keys",
+    "width": 1440,
+    "ms": 1181,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/keychain.mjs",
+    "case": "keychain/non-key-save",
+    "width": 1440,
+    "ms": 5466,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/keychain.mjs",
+    "case": "keychain/probe-pass",
+    "width": 1440,
+    "ms": 1233,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/keychain.mjs",
+    "case": "keychain/restore",
+    "width": 1440,
+    "ms": 1894,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/keychain.mjs",
+    "case": "keychain/switch-cycle-empty",
+    "width": 1440,
+    "ms": 2145,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/keychain.mjs",
+    "case": "keychain/switch-warning",
+    "width": 1440,
+    "ms": 6464,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/keychain.mjs",
+    "case": "keychain/third-button",
+    "width": 1440,
+    "ms": 1355,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/landmarks.mjs",
+    "case": "landmarks/boxes-hold",
+    "width": 1440,
+    "ms": 3368,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/layout.mjs",
+    "case": "layout/clear-button-placement",
+    "width": 1440,
+    "ms": 1601,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/layout.mjs",
+    "case": "layout/full-row-island",
+    "width": 1440,
+    "ms": 6096,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/layout.mjs",
+    "case": "layout/image-bar-controls",
+    "width": 1440,
+    "ms": 1137,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/layout.mjs",
+    "case": "layout/image-top-bar",
+    "width": 1440,
+    "ms": 5536,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/layout.mjs",
+    "case": "layout/masonry-thumb-width",
+    "width": 1440,
+    "ms": 5078,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/layout.mjs",
+    "case": "layout/picker-card-width",
+    "width": 1440,
+    "ms": 2230,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/layout.mjs",
+    "case": "layout/picker-inside-narrow-window",
+    "width": 1440,
+    "ms": 939,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/layout.mjs",
+    "case": "layout/short-row-one-height",
+    "width": 1440,
+    "ms": 3847,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/leaks.mjs",
+    "case": "leaks/session-growth",
+    "width": 1440,
+    "ms": 9487,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/like.mjs",
+    "case": "likes/card-viewer-filter-picker",
+    "width": 1440,
+    "ms": 2634,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/linked-references.mjs",
+    "case": "references/linked-delete",
+    "width": 1440,
+    "ms": 14321,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/linked-upload-version.mjs",
+    "case": "tool/linked-upload-version",
+    "width": 1440,
+    "ms": 14215,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/linux-field-shots.mjs",
+    "case": "linux/audio-chip-card",
+    "width": 1440,
+    "ms": 734,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/linux-field-shots.mjs",
+    "case": "linux/image-field",
+    "width": 1440,
+    "ms": 1348,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/linux-menu-shots.mjs",
+    "case": "linux/menu-panel",
+    "width": 1440,
+    "ms": 2450,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/liquid-generate.mjs",
+    "case": "liquid/disabled",
+    "width": 1440,
+    "ms": 3478,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/liquid-generate.mjs",
+    "case": "liquid/enabled",
+    "width": 1440,
+    "ms": 3175,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/liquid-generate.mjs",
+    "case": "liquid/mask-mode",
+    "width": 1440,
+    "ms": 1387,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/liquid-generate.mjs",
+    "case": "liquid/submitting",
+    "width": 1440,
+    "ms": 1448,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/liquid-generate.mjs",
+    "case": "liquid/tool-mode",
+    "width": 1440,
+    "ms": 2617,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/mask-blending.mjs",
+    "case": "mask/blending-settings",
+    "width": 1440,
+    "ms": 22427,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/mask-brush-zoom.mjs",
+    "case": "clean-up/brush-zoom",
+    "width": 1440,
+    "ms": 6381,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/mask-brush-zoom.mjs",
+    "case": "mask/brush-zoom",
+    "width": 1440,
+    "ms": 4586,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/mask-button-states.mjs",
+    "case": "mask/button-states",
+    "width": 1440,
+    "ms": 3857,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/mask-cleanup.mjs",
+    "case": "mask-cleanup/clear",
+    "width": 1440,
+    "ms": 9203,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/mask-cleanup.mjs",
+    "case": "mask-cleanup/remove-reference",
+    "width": 1440,
+    "ms": 9580,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/mask-cleanup.mjs",
+    "case": "mask-cleanup/replace-source",
+    "width": 1440,
+    "ms": 8889,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/mask-cleanup.mjs",
+    "case": "mask-cleanup/reuse",
+    "width": 1440,
+    "ms": 9449,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/mask-cleanup.mjs",
+    "case": "mask-cleanup/switch-model",
+    "width": 1440,
+    "ms": 8786,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/mask-clear.mjs",
+    "case": "mask/clear-restores-mask",
+    "width": 1440,
+    "ms": 2469,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/mask-delete.mjs",
+    "case": "tools/mask-delete",
+    "width": 1440,
+    "ms": 8378,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/mask-drag-outline.mjs",
+    "case": "mask-reuse/drag-outline",
+    "width": 1440,
+    "ms": 6659,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/mask-editor-areas.mjs",
+    "case": "mask/area-pill-brush",
+    "width": 1440,
+    "ms": 5545,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/mask-editor-areas.mjs",
+    "case": "mask/area-pill-rect",
+    "width": 1440,
+    "ms": 4974,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/mask-editor-areas.mjs",
+    "case": "mask/area-text-popover",
+    "width": 1440,
+    "ms": 5204,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/mask-editor-areas.mjs",
+    "case": "mask/editor-areas",
+    "width": 1440,
+    "ms": 13186,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/mask-editor-areas.mjs",
+    "case": "mask/escape-cancel",
+    "width": 1440,
+    "ms": 6299,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/mask-file-drop.mjs",
+    "case": "mask/file-drop",
+    "width": 1440,
+    "ms": 4525,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/mask-guide.mjs",
+    "case": "mask-guide/api-model",
+    "width": 1440,
+    "ms": 11781,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/mask-highlight.mjs",
+    "case": "mask/drop-highlight",
+    "width": 1440,
+    "ms": 4003,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/mask-keyboard.mjs",
+    "case": "mask/keyboard-select",
+    "width": 1440,
+    "ms": 6508,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/mask-mode.mjs",
+    "case": "mask-mode/drag-to-refs",
+    "width": 1440,
+    "ms": 3919,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/mask-mode.mjs",
+    "case": "mask-mode/layer-keeps-stroke",
+    "width": 1440,
+    "ms": 5489,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/mask-mode.mjs",
+    "case": "mask-mode/layer-moves-by-badge",
+    "width": 1440,
+    "ms": 6489,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/mask-mode.mjs",
+    "case": "mask-mode/ref-areas",
+    "width": 1440,
+    "ms": 7508,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/mask-mode.mjs",
+    "case": "mask-mode/ref-restore",
+    "width": 1440,
+    "ms": 7064,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/mask-mode.mjs",
+    "case": "mask-mode/reference-card",
+    "width": 1440,
+    "ms": 5942,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/mask-mode.mjs",
+    "case": "mask-mode/session-state",
+    "width": 1440,
+    "ms": 4692,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/mask-mode.mjs",
+    "case": "mask-mode/tool-access",
+    "width": 1440,
+    "ms": 4223,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/mask-mode.mjs",
+    "case": "mask-mode/use-mask-from-tool",
+    "width": 1440,
+    "ms": 10020,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/mask-model-switch.mjs",
+    "case": "mask/model-switch",
+    "width": 1440,
+    "ms": 6341,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/mask-pack-models.mjs",
+    "case": "mask/no-prompt",
+    "width": 1440,
+    "ms": 6462,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/mask-pack-models.mjs",
+    "case": "mask/pack-models",
+    "width": 1440,
+    "ms": 18015,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/mask-ref-lists.mjs",
+    "case": "mask-refs/mask-clears-regular-refs",
+    "width": 1440,
+    "ms": 9118,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/mask-ref-remove.mjs",
+    "case": "mask-refs/remove-reference",
+    "width": 1440,
+    "ms": 9570,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/mask-ref-remove.mjs",
+    "case": "mask-refs/unlink-area-text",
+    "width": 1440,
+    "ms": 9038,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/mask-ref-replace.mjs",
+    "case": "mask-ref-replace/drop",
+    "width": 1440,
+    "ms": 3927,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/mask-ref-replace.mjs",
+    "case": "mask-ref-replace/paste",
+    "width": 1440,
+    "ms": 3643,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/mask-ref-replace.mjs",
+    "case": "mask-ref-replace/picker",
+    "width": 1440,
+    "ms": 3700,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/mask-ref-replace.mjs",
+    "case": "mask-ref-replace/reference",
+    "width": 1440,
+    "ms": 3782,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/mask-ref-replace.mjs",
+    "case": "mask-ref-replace/reuse",
+    "width": 1440,
+    "ms": 3557,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/mask-reuse.mjs",
+    "case": "mask-reuse/restores-mask-mode",
+    "width": 1440,
+    "ms": 12241,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/mask-reuse.mjs",
+    "case": "mask-reuse/restores-own-input",
+    "width": 1440,
+    "ms": 16919,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/mask-reuse.mjs",
+    "case": "mask-reuse/restores-ref-boxes",
+    "width": 1440,
+    "ms": 13837,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/mask-run-card.mjs",
+    "case": "mask/run-card",
+    "width": 1440,
+    "ms": 25905,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/mask-run-card.mjs",
+    "case": "mask/run-card-cancel-window",
+    "width": 1440,
+    "ms": 22769,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/mask-run-card.mjs",
+    "case": "mask/run-card-jobs",
+    "width": 1440,
+    "ms": 32624,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/mask-run-card.mjs",
+    "case": "mask/run-card-open-record",
+    "width": 1440,
+    "ms": 7948,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/mask-run-card.mjs",
+    "case": "mask/run-card-reload",
+    "width": 1440,
+    "ms": 22293,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/mask-run-card.mjs",
+    "case": "mask/run-card-upload",
+    "width": 1440,
+    "ms": 6568,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/mask-run-card.mjs",
+    "case": "mask/run-card-upload-alignment",
+    "width": 1440,
+    "ms": 6587,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/mask-stage-fit.mjs",
+    "case": "clean-up/hand-pan-fit",
+    "width": 1440,
+    "ms": 10123,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/mask-stage-fit.mjs",
+    "case": "mask/hand-pan-fit",
+    "width": 1440,
+    "ms": 10445,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/mask-stream.mjs",
+    "case": "mask-stream/card-menu-open",
+    "width": 1440,
+    "ms": 11599,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/mask-stream.mjs",
+    "case": "mask-stream/details-run-prompt",
+    "width": 1440,
+    "ms": 10272,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/mask-stream.mjs",
+    "case": "mask-stream/edit-mask-fields",
+    "width": 1440,
+    "ms": 11080,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/mask-stream.mjs",
+    "case": "mask-stream/replace-mask-source",
+    "width": 1440,
+    "ms": 7026,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/mask-stream.mjs",
+    "case": "mask-stream/reuse-mask-doc",
+    "width": 1440,
+    "ms": 10395,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/mask-stream.mjs",
+    "case": "mask-stream/second-record-editor",
+    "width": 1440,
+    "ms": 7720,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/mask-stream.mjs",
+    "case": "mask-stream/switch-viewed-version",
+    "width": 1440,
+    "ms": 12796,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/mask-stream.mjs",
+    "case": "mask-stream/tool-menu-open",
+    "width": 1440,
+    "ms": 11126,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/mask-stream.mjs",
+    "case": "mask-stream/unlinked-area-handles",
+    "width": 1440,
+    "ms": 4846,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/mask-stream.mjs",
+    "case": "mask-stream/viewer-version-mask",
+    "width": 1440,
+    "ms": 13379,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/mask-zoom.mjs",
+    "case": "clean-up/zoom-clip",
+    "width": 1440,
+    "ms": 3112,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/mask-zoom.mjs",
+    "case": "mask/zoom-clip",
+    "width": 1440,
+    "ms": 3263,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/mask-zoom.mjs",
+    "case": "preview/zoom-clip",
+    "width": 1440,
+    "ms": 3052,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/mask.mjs",
+    "case": "tools/mask",
+    "width": 1440,
+    "ms": 16408,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/mask.mjs",
+    "case": "tools/mask-aspect",
+    "width": 1440,
+    "ms": 11652,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/mask.mjs",
+    "case": "tools/mask-viewer-entry",
+    "width": 1440,
+    "ms": 2381,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/matting.mjs",
+    "case": "tools/matting",
+    "width": 1440,
+    "ms": 4456,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/matting.mjs",
+    "case": "tools/matting-mask-seed",
+    "width": 1440,
+    "ms": 3287,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/menu.mjs",
+    "case": "menu/hide-after-mouse-action",
+    "width": 1440,
+    "ms": 3021,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/menu.mjs",
+    "case": "menu/keep-focus-after-keyboard-close",
+    "width": 1440,
+    "ms": 2232,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/menu.mjs",
+    "case": "menu/more-safe-action",
+    "width": 1440,
+    "ms": 2372,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/menu.mjs",
+    "case": "menu/more-without-hover",
+    "width": 1440,
+    "ms": 2599,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/minimax-h3-max.mjs",
+    "case": "models/picker-minimax-h3-max",
+    "width": 1440,
+    "ms": 6071,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/missing-image.mjs",
+    "case": "missing-image/placeholder",
+    "width": 1440,
+    "ms": 3388,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/modal-close.mjs",
+    "case": "history/modal-close-image",
+    "width": 1440,
+    "ms": 2986,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/modal-close.mjs",
+    "case": "history/modal-close-mask-version",
+    "width": 1440,
+    "ms": 3001,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/modal-close.mjs",
+    "case": "history/modal-close-video",
+    "width": 1440,
+    "ms": 5496,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/model-lineup.mjs",
+    "case": "models/new-video-families",
+    "width": 1440,
+    "ms": 14437,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/model-lineup.mjs",
+    "case": "models/picker-image-lineup",
+    "width": 1440,
+    "ms": 1378,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/model-lineup.mjs",
+    "case": "models/picker-video-lineup",
+    "width": 1440,
+    "ms": 1296,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/model-lineup.mjs",
+    "case": "models/reuse-nano-banana",
+    "width": 1440,
+    "ms": 2653,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/model-menu-fit.mjs",
+    "case": "models/image-menu-fits",
+    "width": 1440,
+    "ms": 5276,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/model-menu-fit.mjs",
+    "case": "models/video-menu-fits",
+    "width": 1440,
+    "ms": 5105,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/model-options.mjs",
+    "case": "options/image-all",
+    "width": 1440,
+    "ms": 23085,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/model-options.mjs",
+    "case": "options/video-all",
+    "width": 1440,
+    "ms": 21102,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/model-successor.mjs",
+    "case": "models/persisted-deprecated-selection",
+    "width": 1440,
+    "ms": 1891,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/model-successor.mjs",
+    "case": "models/reuse-deprecated-image",
+    "width": 1440,
+    "ms": 2273,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/models.mjs",
+    "case": "models/storage-dialog",
+    "width": 1440,
+    "ms": 1255,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/models.mjs",
+    "case": "models/update-outdated",
+    "width": 1440,
+    "ms": 2280,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/motion.mjs",
+    "case": "motion/generate-accent-frames",
+    "width": 1440,
+    "ms": 8302,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/motion.mjs",
+    "case": "motion/reduced-motion-stills-glow",
+    "width": 1440,
+    "ms": 3196,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/muse-image-2.mjs",
+    "case": "models/picker-muse-image-2",
+    "width": 1440,
+    "ms": 3830,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/muse-video-2.mjs",
+    "case": "models/picker-muse-video-2",
+    "width": 1440,
+    "ms": 6031,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/openrouter-offline.mjs",
+    "case": "openrouter/offline-disables-generate",
+    "width": 1440,
+    "ms": 1587,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/option-chip-heights.mjs",
+    "case": "options/chip-heights-image",
+    "width": 1440,
+    "ms": 10622,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/option-chip-heights.mjs",
+    "case": "options/chip-heights-video",
+    "width": 1440,
+    "ms": 984,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/option-chip-tooltips.mjs",
+    "case": "options/chip-tooltips-image",
+    "width": 1440,
+    "ms": 11636,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/option-chip-tooltips.mjs",
+    "case": "options/chip-tooltips-video",
+    "width": 1440,
+    "ms": 1827,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/option-icons.mjs",
+    "case": "options/option-icons",
+    "width": 1440,
+    "ms": 1250,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/option-layout.mjs",
+    "case": "options/option-fit",
+    "width": 1440,
+    "ms": 5155,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/overlay-edges.mjs",
+    "case": "overlay/edges",
+    "width": 1440,
+    "ms": 17980,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/paid-job.mjs",
+    "case": "paid-job/idempotent-submit",
+    "width": 1440,
+    "ms": 1160,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/paid-job.mjs",
+    "case": "paid-job/one-job-per-click",
+    "width": 1440,
+    "ms": 2333,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/panel-tabs.mjs",
+    "case": "panel/tabs-height",
+    "width": 1440,
+    "ms": 1837,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/pending-effect-budget.mjs",
+    "case": "status/pending-effect-budget",
+    "width": 1440,
+    "ms": 6055,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/pending-static-images.mjs",
+    "case": "motion/pending-static-images",
+    "width": 1440,
+    "ms": 1641,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/perf-history-scroll.mjs",
+    "case": "perf/history-scroll",
+    "width": 1440,
+    "ms": 9436,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/perf-idle.mjs",
+    "case": "perf/idle",
+    "width": 1440,
+    "ms": 68485,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/perf-mask-natural.mjs",
+    "case": "perf/mask-natural-2k",
+    "width": 1440,
+    "ms": 5592,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/perf-tool-run-frames.mjs",
+    "case": "perf/linux-glass-tool-run",
+    "width": 1440,
+    "ms": 20115,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/perf-tool-run-frames.mjs",
+    "case": "perf/tool-run-frames",
+    "width": 1440,
+    "ms": 32817,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/perf-waiting-frames.mjs",
+    "case": "perf/waiting-frames",
+    "width": 1440,
+    "ms": 75393,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/persistence.mjs",
+    "case": "persistence/drafts-reload-reuse",
+    "width": 1440,
+    "ms": 4811,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/persistence.mjs",
+    "case": "persistence/model-title-while-loading",
+    "width": 1440,
+    "ms": 2520,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/persistence.mjs",
+    "case": "persistence/video-filter-reload",
+    "width": 1440,
+    "ms": 5933,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/picker-tile.mjs",
+    "case": "picker-tile/actions",
+    "width": 1440,
+    "ms": 2837,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/picker-tile.mjs",
+    "case": "picker-tile/no-chooser",
+    "width": 1440,
+    "ms": 1977,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/picker-tile.mjs",
+    "case": "picker-tile/upload-progress",
+    "width": 1440,
+    "ms": 2256,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/pointer-drag.mjs",
+    "case": "pointer-drag/history-refs",
+    "width": 1440,
+    "ms": 3026,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/pointer-drag.mjs",
+    "case": "pointer-drag/mask-stage",
+    "width": 1440,
+    "ms": 4779,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/price-display.mjs",
+    "case": "pricing/flux-31-low-1k-price",
+    "width": 1440,
+    "ms": 1902,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/price-display.mjs",
+    "case": "pricing/flux-mask-live-price",
+    "width": 1440,
+    "ms": 7791,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/price-display.mjs",
+    "case": "pricing/image-bar-no-discount",
+    "width": 1440,
+    "ms": 1210,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/price-display.mjs",
+    "case": "pricing/image-discounted-generate",
+    "width": 1440,
+    "ms": 1299,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/price-display.mjs",
+    "case": "pricing/local-upscale-card",
+    "width": 1440,
+    "ms": 3482,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/price-display.mjs",
+    "case": "pricing/sunburst-low-1-1-price",
+    "width": 1440,
+    "ms": 5216,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/price-display.mjs",
+    "case": "pricing/token-learned-price",
+    "width": 1440,
+    "ms": 3644,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/price-display.mjs",
+    "case": "pricing/video-panel-generate",
+    "width": 1440,
+    "ms": 1097,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/price-display.mjs",
+    "case": "pricing/video-panel-no-discount",
+    "width": 1440,
+    "ms": 1079,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/price-pending.mjs",
+    "case": "pricing/pending-estimate-image",
+    "width": 1440,
+    "ms": 2461,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/price-pending.mjs",
+    "case": "pricing/pending-estimate-video",
+    "width": 1440,
+    "ms": 2270,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/prompt.mjs",
+    "case": "prompt/clear-undo",
+    "width": 1440,
+    "ms": 2696,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/prompt.mjs",
+    "case": "prompt/icon-boxes",
+    "width": 1440,
+    "ms": 2543,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/prompt.mjs",
+    "case": "prompt/placeholders",
+    "width": 1440,
+    "ms": 1591,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/queue.mjs",
+    "case": "tools/queue",
+    "width": 1440,
+    "ms": 17448,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/reconnect.mjs",
+    "case": "server/reconnect",
+    "width": 1440,
+    "ms": 16526,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/ref-version.mjs",
+    "case": "tools/ref-version",
+    "width": 1440,
+    "ms": 6402,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/reference-selected-version.mjs",
+    "case": "references/selected-version",
+    "width": 1440,
+    "ms": 22907,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/references.mjs",
+    "case": "references/audio-drag-single",
+    "width": 1440,
+    "ms": 2261,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/references.mjs",
+    "case": "references/cross-kind-drag",
+    "width": 1440,
+    "ms": 2810,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/references.mjs",
+    "case": "references/image-grid",
+    "width": 1440,
+    "ms": 1640,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/references.mjs",
+    "case": "references/link-folder-file",
+    "width": 1440,
+    "ms": 2660,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/references.mjs",
+    "case": "references/picker-preview-image",
+    "width": 1440,
+    "ms": 2429,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/references.mjs",
+    "case": "references/picker-preview-video",
+    "width": 1440,
+    "ms": 2522,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/references.mjs",
+    "case": "references/video-card-viewer",
+    "width": 1440,
+    "ms": 5097,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/references.mjs",
+    "case": "references/video-grid",
+    "width": 1440,
+    "ms": 1595,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/references.mjs",
+    "case": "references/video-paste-generation-picker",
+    "width": 1440,
+    "ms": 1990,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/references.mjs",
+    "case": "references/viewer-card-picker-drop-paste",
+    "width": 1440,
+    "ms": 6121,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/restore-picker.mjs",
+    "case": "tools/restore-picker",
+    "width": 1440,
+    "ms": 4406,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/restore.mjs",
+    "case": "tools/restore",
+    "width": 1440,
+    "ms": 2052,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/run-outcomes.mjs",
+    "case": "run-outcomes/cancelled",
+    "width": 1440,
+    "ms": 4157,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/run-outcomes.mjs",
+    "case": "run-outcomes/failed",
+    "width": 1440,
+    "ms": 4175,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/run-outcomes.mjs",
+    "case": "run-outcomes/no-faces",
+    "width": 1440,
+    "ms": 4019,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/run-outcomes.mjs",
+    "case": "run-outcomes/output",
+    "width": 1440,
+    "ms": 4102,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/run-select.mjs",
+    "case": "run-select/image",
+    "width": 1440,
+    "ms": 14224,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/run-select.mjs",
+    "case": "run-select/video",
+    "width": 1440,
+    "ms": 17103,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/seed-ui.mjs",
+    "case": "seed/comfyui-image-seeded",
+    "width": 1440,
+    "ms": 4175,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/seed-ui.mjs",
+    "case": "seed/comfyui-image-seedless",
+    "width": 1440,
+    "ms": 4095,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/seed-ui.mjs",
+    "case": "seed/comfyui-video-seeded",
+    "width": 1440,
+    "ms": 5782,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/seed-ui.mjs",
+    "case": "seed/comfyui-video-seedless",
+    "width": 1440,
+    "ms": 9952,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/seed-ui.mjs",
+    "case": "seed/openrouter-image-seeded",
+    "width": 1440,
+    "ms": 3686,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/seed-ui.mjs",
+    "case": "seed/openrouter-image-seedless",
+    "width": 1440,
+    "ms": 3650,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/seed-ui.mjs",
+    "case": "seed/openrouter-video-seeded",
+    "width": 1440,
+    "ms": 6722,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/seed-ui.mjs",
+    "case": "seed/openrouter-video-seedless",
+    "width": 1440,
+    "ms": 6572,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/seedance-2-6.mjs",
+    "case": "models/picker-seedance-2-6",
+    "width": 1440,
+    "ms": 3677,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/selection-fit.mjs",
+    "case": "selection/toolbar-fit",
+    "width": 1440,
+    "ms": 3091,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/selection-upscale-close.mjs",
+    "case": "selection/upscale-closes-bar",
+    "width": 1440,
+    "ms": 4267,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/selection.mjs",
+    "case": "selection/batch-reference",
+    "width": 1440,
+    "ms": 17691,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/selection.mjs",
+    "case": "selection/batch-upscale",
+    "width": 1440,
+    "ms": 4607,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/selection.mjs",
+    "case": "selection/exact-actions",
+    "width": 1440,
+    "ms": 8664,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/selection.mjs",
+    "case": "selection/mixed-download-delete",
+    "width": 1440,
+    "ms": 9693,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/session.mjs",
+    "case": "session/browser-mode",
+    "width": 1440,
+    "ms": 4168,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/settings-draft.mjs",
+    "case": "settings/draft",
+    "width": 1440,
+    "ms": 7693,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/settings.mjs",
+    "case": "settings/endpoint-alignment",
+    "width": 1440,
+    "ms": 2316,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/settings.mjs",
+    "case": "settings/endpoint-remove",
+    "width": 1440,
+    "ms": 2032,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/skeleton.mjs",
+    "case": "history/skeleton-layout",
+    "width": 1440,
+    "ms": 11328,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/slot-height.mjs",
+    "case": "tool/slot-height",
+    "width": 1440,
+    "ms": 6736,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/smooth-motion.mjs",
+    "case": "tools/smooth-motion",
+    "width": 1440,
+    "ms": 4168,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/status-accent.mjs",
+    "case": "status/ring-accent-generation",
+    "width": 1440,
+    "ms": 3251,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/status-accent.mjs",
+    "case": "status/ring-accent-run",
+    "width": 1440,
+    "ms": 5059,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/status-accent.mjs",
+    "case": "status/upscale-ring",
+    "width": 1440,
+    "ms": 4836,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/status.mjs",
+    "case": "status/cancel-beside-pill",
+    "width": 1440,
+    "ms": 1422,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/submit-error.mjs",
+    "case": "submit-error/missing-reference",
+    "width": 1440,
+    "ms": 10440,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/submit-error.mjs",
+    "case": "submit-error/missing-video-tiles",
+    "width": 1440,
+    "ms": 4400,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/text-selection.mjs",
+    "case": "selection/details-prompt-selectable",
+    "width": 1440,
+    "ms": 2686,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/text-selection.mjs",
+    "case": "selection/ui-not-selectable",
+    "width": 1440,
+    "ms": 2351,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/tool-card-parity.mjs",
+    "case": "tools/card-parity-grid",
+    "width": 1440,
+    "ms": 10564,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/tool-card-parity.mjs",
+    "case": "tools/card-parity-image",
+    "width": 1440,
+    "ms": 9165,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/tool-card-parity.mjs",
+    "case": "tools/card-parity-list",
+    "width": 1440,
+    "ms": 11190,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/tool-card-parity.mjs",
+    "case": "tools/card-parity-masonry",
+    "width": 1440,
+    "ms": 10244,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/tool-details-chips.mjs",
+    "case": "details/tool-chips",
+    "width": 1440,
+    "ms": 1760,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/tool-error-layout.mjs",
+    "case": "tools/error-layout-bar",
+    "width": 1440,
+    "ms": 7011,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/tool-error-layout.mjs",
+    "case": "tools/error-layout-panel",
+    "width": 1440,
+    "ms": 8334,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/tool-escape.mjs",
+    "case": "tools/escape-clean-up",
+    "width": 1440,
+    "ms": 5622,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/tool-escape.mjs",
+    "case": "tools/escape-mask",
+    "width": 1440,
+    "ms": 4506,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/tool-escape.mjs",
+    "case": "tools/escape-matting",
+    "width": 1440,
+    "ms": 10646,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/tool-escape.mjs",
+    "case": "tools/escape-upscale",
+    "width": 1440,
+    "ms": 10603,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/tool-inline-error.mjs",
+    "case": "tools/inline-error-row",
+    "width": 1440,
+    "ms": 5143,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/tool-mode-bar.mjs",
+    "case": "tools/tool-mode-action-geometry",
+    "width": 1440,
+    "ms": 2959,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/tool-mode-bar.mjs",
+    "case": "tools/tool-mode-bar-image",
+    "width": 1440,
+    "ms": 18825,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/tool-mode-bar.mjs",
+    "case": "tools/tool-mode-bar-video",
+    "width": 1440,
+    "ms": 19877,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/tool-mode-bar.mjs",
+    "case": "tools/tool-mode-source-keeps",
+    "width": 1440,
+    "ms": 4362,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/tool-mode-paste.mjs",
+    "case": "tools/tool-mode-paste-drop",
+    "width": 1440,
+    "ms": 2534,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/tool-mode-prompt.mjs",
+    "case": "tools/depth-details",
+    "width": 1440,
+    "ms": 1198,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/tool-mode-prompt.mjs",
+    "case": "tools/tool-mode-clean-up-chip",
+    "width": 1440,
+    "ms": 1938,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/tool-mode-prompt.mjs",
+    "case": "tools/tool-mode-depth-image",
+    "width": 1440,
+    "ms": 2391,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/tool-mode-prompt.mjs",
+    "case": "tools/tool-mode-depth-video",
+    "width": 1440,
+    "ms": 5678,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/tool-mode-prompt.mjs",
+    "case": "tools/tool-mode-image",
+    "width": 1440,
+    "ms": 3015,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/tool-mode-prompt.mjs",
+    "case": "tools/tool-mode-video",
+    "width": 1440,
+    "ms": 4812,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/tool-mode-prompt.mjs",
+    "case": "tools/tool-mode-video-picker",
+    "width": 1440,
+    "ms": 3265,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/tool-mode-prompt.mjs",
+    "case": "tools/tool-mode-video-settings",
+    "width": 1440,
+    "ms": 3551,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/tool-new-item-destination.mjs",
+    "case": "tool/new-item-destination",
+    "width": 1440,
+    "ms": 2534,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/tool-option-matrix.mjs",
+    "case": "tools/option-matrix",
+    "width": 1440,
+    "ms": 54997,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/tool-options.mjs",
+    "case": "tools/option-isolation",
+    "width": 1440,
+    "ms": 2086,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/tool-placeholder.mjs",
+    "case": "tools/placeholder-fail-image",
+    "width": 1440,
+    "ms": 1970,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/tool-placeholder.mjs",
+    "case": "tools/placeholder-fail-video",
+    "width": 1440,
+    "ms": 1424,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/tool-placeholder.mjs",
+    "case": "tools/placeholder-image",
+    "width": 1440,
+    "ms": 7006,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/tool-placeholder.mjs",
+    "case": "tools/placeholder-video",
+    "width": 1440,
+    "ms": 10149,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/tool-progress.mjs",
+    "case": "tools/progress",
+    "width": 1440,
+    "ms": 8252,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/tool-reference.mjs",
+    "case": "references/tool-reference",
+    "width": 1440,
+    "ms": 13331,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/tool-reference.mjs",
+    "case": "references/video-reference",
+    "width": 1440,
+    "ms": 14646,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/tool-registry.mjs",
+    "case": "tools/registry-menus",
+    "width": 1440,
+    "ms": 5561,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/tool-run-history.mjs",
+    "case": "tool/history-new-item-placeholder",
+    "width": 1440,
+    "ms": 4835,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/tool-run-history.mjs",
+    "case": "tool/history-version-image",
+    "width": 1440,
+    "ms": 6928,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/tool-run-history.mjs",
+    "case": "tool/history-version-video-list",
+    "width": 1440,
+    "ms": 10282,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/tool-upload-models.mjs",
+    "case": "tools/blur-upload-preview",
+    "width": 1440,
+    "ms": 3060,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/tool-upload-models.mjs",
+    "case": "tools/clean-up-upload-result",
+    "width": 1440,
+    "ms": 5603,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/toolbar-align.mjs",
+    "case": "toolbar/rects",
+    "width": 1440,
+    "ms": 1181,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/toolbar-align.mjs",
+    "case": "toolbar/toast-image",
+    "width": 1440,
+    "ms": 1682,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/toolbar-align.mjs",
+    "case": "toolbar/toast-video",
+    "width": 1440,
+    "ms": 1583,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/tools-bar-mode.mjs",
+    "case": "tools/bar-mode-image",
+    "width": 1440,
+    "ms": 2772,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/tools-bar-mode.mjs",
+    "case": "tools/bar-mode-video",
+    "width": 1440,
+    "ms": 3527,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/ui-shots.mjs",
+    "case": "shots/ui",
+    "width": 1440,
+    "ms": 10195,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/upscale-result-size.mjs",
+    "case": "selection/upscale-result-size-mixed",
+    "width": 1440,
+    "ms": 3213,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/upscale-result-size.mjs",
+    "case": "tools/upscale-result-size",
+    "width": 1440,
+    "ms": 4247,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/upscale-result-size.mjs",
+    "case": "tools/upscale-result-size-video-2x",
+    "width": 1440,
+    "ms": 5310,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/upscale-result-size.mjs",
+    "case": "tools/upscale-result-size-video-4x",
+    "width": 1440,
+    "ms": 5528,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/upscale.mjs",
+    "case": "tools/upscale",
+    "width": 1440,
+    "ms": 4019,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/version-cover-column.mjs",
+    "case": "history/version-cover-column",
+    "width": 1440,
+    "ms": 3033,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/version-cover-column.mjs",
+    "case": "history/version-cover-column-narrow",
+    "width": 1440,
+    "ms": 4620,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/version-hover.mjs",
+    "case": "versions/version-hover",
+    "width": 1440,
+    "ms": 3154,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/version-popover.mjs",
+    "case": "versions/picker-popover",
+    "width": 1440,
+    "ms": 2123,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/video-card-hover.mjs",
+    "case": "card/video-hover-play",
+    "width": 1440,
+    "ms": 4464,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/video-run-media.mjs",
+    "case": "video/run-media",
+    "width": 1440,
+    "ms": 18821,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/video-run-overlay.mjs",
+    "case": "tools/run-overlay-video",
+    "width": 1440,
+    "ms": 4460,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/video-tool-open.mjs",
+    "case": "tools/video-tool-open",
+    "width": 1440,
+    "ms": 7456,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/video-tool-progress.mjs",
+    "case": "video-tool-progress/slow-run",
+    "width": 1440,
+    "ms": 5752,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/video-tool-settings-chips.mjs",
+    "case": "tools/video-tool-settings-chips",
+    "width": 1440,
+    "ms": 7798,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/video-tools.mjs",
+    "case": "tools/video",
+    "width": 1440,
+    "ms": 9432,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/viewer.mjs",
+    "case": "viewer/one-use-button-rounded-media",
+    "width": 1440,
+    "ms": 6103,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/viewer.mjs",
+    "case": "viewer/preview-thumb-first-paint",
+    "width": 1440,
+    "ms": 2652,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/viewer.mjs",
+    "case": "viewer/previous-arrow",
+    "width": 1440,
+    "ms": 3405,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/viewer.mjs",
+    "case": "viewer/reuse-closes",
+    "width": 1440,
+    "ms": 5720,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/viewer.mjs",
+    "case": "viewer/stage-sharpness",
+    "width": 1440,
+    "ms": 2912,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/viewer.mjs",
+    "case": "viewer/zoom-clip-corner",
+    "width": 1440,
+    "ms": 1782,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/viewer.mjs",
+    "case": "viewer/zoomed-pan",
+    "width": 1440,
+    "ms": 1869,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/website-intro.mjs",
+    "case": "models/website-intro-once",
+    "width": 1440,
+    "ms": 5072,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/website-intro.mjs",
+    "case": "website-intro/action-focus",
+    "width": 1440,
+    "ms": 1507,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/workspace-island-fade.mjs",
+    "case": "workspace-island/fade-credits",
+    "width": 1440,
+    "ms": 6091,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/workspace-island-fade.mjs",
+    "case": "workspace-island/fade-filter",
+    "width": 1440,
+    "ms": 6200,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/workspace-island-fade.mjs",
+    "case": "workspace-island/fade-jobs",
+    "width": 1440,
+    "ms": 6115,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/workspace-island-fade.mjs",
+    "case": "workspace-island/fade-slider",
+    "width": 1440,
+    "ms": 4982,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/workspace-island-fade.mjs",
+    "case": "workspace-island/tab-focus",
+    "width": 1440,
+    "ms": 4939,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/landmarks.mjs",
+    "case": "landmarks/boxes-hold",
+    "width": 1728,
+    "ms": 2003,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/alpha-checker.mjs",
+    "case": "history/alpha-checker-card-viewer-thumb",
+    "width": 2560,
+    "ms": 2546,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/alpha-surfaces.mjs",
+    "case": "alpha/checker-surfaces",
+    "width": 2560,
+    "ms": 11243,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/audio-chip.mjs",
+    "case": "options/audio-chip",
+    "width": 2560,
+    "ms": 7066,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/blur-preview-box.mjs",
+    "case": "blur/preview-box",
+    "width": 2560,
+    "ms": 2814,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/blur-preview-box.mjs",
+    "case": "blur/preview-box-fast-switch",
+    "width": 2560,
+    "ms": 2601,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/brand-icons.mjs",
+    "case": "brand-icons/menus",
+    "width": 2560,
+    "ms": 1290,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/card-actions.mjs",
+    "case": "card-actions/compact",
+    "width": 2560,
+    "ms": 4820,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/card-actions.mjs",
+    "case": "card-actions/video-row-size",
+    "width": 2560,
+    "ms": 4264,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/card-stacking.mjs",
+    "case": "card/stacking-under-header",
+    "width": 2560,
+    "ms": 4976,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/clean-up.mjs",
+    "case": "tools/clean-up",
+    "width": 2560,
+    "ms": 4594,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/clean-up.mjs",
+    "case": "tools/clean-up-custom-mask",
+    "width": 2560,
+    "ms": 3067,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/clean-up.mjs",
+    "case": "tools/clean-up-empty-mask",
+    "width": 2560,
+    "ms": 3430,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/clean-up.mjs",
+    "case": "tools/clean-up-pending-model",
+    "width": 2560,
+    "ms": 14797,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/clean-up.mjs",
+    "case": "tools/segment-linked-upload",
+    "width": 2560,
+    "ms": 5494,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/clean-up.mjs",
+    "case": "tools/segment-mask-composite",
+    "width": 2560,
+    "ms": 3734,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/clean-up.mjs",
+    "case": "tools/segment-original",
+    "width": 2560,
+    "ms": 1995,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/clean-up.mjs",
+    "case": "tools/segment-tool-version",
+    "width": 2560,
+    "ms": 1922,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/clipboard-copy.mjs",
+    "case": "clipboard/copy-media",
+    "width": 2560,
+    "ms": 18666,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/comfy-tool-fixes.mjs",
+    "case": "tools/comfy-smooth-chip-tooltip",
+    "width": 2560,
+    "ms": 656,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/comfy-tool-models.mjs",
+    "case": "tools/comfy-tool-models",
+    "width": 2560,
+    "ms": 17676,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/control-heights.mjs",
+    "case": "control-heights/clean-up",
+    "width": 2560,
+    "ms": 1689,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/control-heights.mjs",
+    "case": "control-heights/count-stepper",
+    "width": 2560,
+    "ms": 338,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/control-heights.mjs",
+    "case": "control-heights/header-actions",
+    "width": 2560,
+    "ms": 381,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/control-heights.mjs",
+    "case": "control-heights/history-toolbar",
+    "width": 2560,
+    "ms": 384,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/control-heights.mjs",
+    "case": "control-heights/hover-icons",
+    "width": 2560,
+    "ms": 3496,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/control-heights.mjs",
+    "case": "control-heights/image-tool-bar",
+    "width": 2560,
+    "ms": 386,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/control-heights.mjs",
+    "case": "control-heights/mask",
+    "width": 2560,
+    "ms": 1667,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/control-heights.mjs",
+    "case": "control-heights/picker-header",
+    "width": 2560,
+    "ms": 290,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/control-heights.mjs",
+    "case": "control-heights/prompt-bar",
+    "width": 2560,
+    "ms": 436,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/control-heights.mjs",
+    "case": "control-heights/settings-row",
+    "width": 2560,
+    "ms": 264,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/control-heights.mjs",
+    "case": "control-heights/toast-anchor",
+    "width": 2560,
+    "ms": 1142,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/control-heights.mjs",
+    "case": "control-heights/tool-panel",
+    "width": 2560,
+    "ms": 1741,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/control-heights.mjs",
+    "case": "control-heights/tools-pill",
+    "width": 2560,
+    "ms": 3270,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/control-heights.mjs",
+    "case": "control-heights/video-tool-bar",
+    "width": 2560,
+    "ms": 3225,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/custom.mjs",
+    "case": "custom-endpoint/generate",
+    "width": 2560,
+    "ms": 4217,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/custom.mjs",
+    "case": "custom-endpoint/image-count-four",
+    "width": 2560,
+    "ms": 7195,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/custom.mjs",
+    "case": "custom-endpoint/image-resolution-labels",
+    "width": 2560,
+    "ms": 1791,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/custom.mjs",
+    "case": "custom-endpoint/mask-run",
+    "width": 2560,
+    "ms": 7385,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/custom.mjs",
+    "case": "custom-endpoint/picker-rows",
+    "width": 2560,
+    "ms": 1154,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/custom.mjs",
+    "case": "custom-endpoint/reference-label",
+    "width": 2560,
+    "ms": 7252,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/custom.mjs",
+    "case": "custom-endpoint/resolution-labels",
+    "width": 2560,
+    "ms": 675,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/custom.mjs",
+    "case": "custom-endpoint/resolution-popover-height",
+    "width": 2560,
+    "ms": 4812,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/custom.mjs",
+    "case": "custom-endpoint/video-reference-label",
+    "width": 2560,
+    "ms": 8675,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/demo.mjs",
+    "case": "demo/comfyui-compare",
+    "width": 2560,
+    "ms": 1327,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/demo.mjs",
+    "case": "demo/comfyui-row",
+    "width": 2560,
+    "ms": 3452,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/demo.mjs",
+    "case": "demo/fixture-generate",
+    "width": 2560,
+    "ms": 1448,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/demo.mjs",
+    "case": "demo/minimax-h3-references",
+    "width": 2560,
+    "ms": 2844,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/demo.mjs",
+    "case": "demo/short-fixture",
+    "width": 2560,
+    "ms": 1283,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/demo.mjs",
+    "case": "demo/tool-run",
+    "width": 2560,
+    "ms": 446,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/details-layout.mjs",
+    "case": "history/details-layout",
+    "width": 2560,
+    "ms": 6802,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/details.mjs",
+    "case": "history/chip-icons",
+    "width": 2560,
+    "ms": 4324,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/details.mjs",
+    "case": "history/details-more-button",
+    "width": 2560,
+    "ms": 4735,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/edit-stack.mjs",
+    "case": "history/delete-version-twice",
+    "width": 2560,
+    "ms": 2218,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/edit-stack.mjs",
+    "case": "history/edit-stack",
+    "width": 2560,
+    "ms": 3839,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/faces-resample.mjs",
+    "case": "tools/faces-resample",
+    "width": 2560,
+    "ms": 4022,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/feed.mjs",
+    "case": "feed/first-load",
+    "width": 2560,
+    "ms": 583,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/feed.mjs",
+    "case": "feed/grid-zoom-columns",
+    "width": 2560,
+    "ms": 2056,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/feed.mjs",
+    "case": "feed/infinite-scroll-end",
+    "width": 2560,
+    "ms": 3647,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/feed.mjs",
+    "case": "feed/submit-image",
+    "width": 2560,
+    "ms": 2261,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/feed.mjs",
+    "case": "feed/submit-video",
+    "width": 2560,
+    "ms": 5142,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/feed.mjs",
+    "case": "feed/tab-roundtrip-posters",
+    "width": 2560,
+    "ms": 10676,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/feed.mjs",
+    "case": "feed/video-poster-after-complete",
+    "width": 2560,
+    "ms": 5130,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/feed.mjs",
+    "case": "feed/watch-image-on-video-tab",
+    "width": 2560,
+    "ms": 10954,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/flux-video-reference-price.mjs",
+    "case": "pricing/flux-video-reference-draft",
+    "width": 2560,
+    "ms": 4885,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/folder-tile.mjs",
+    "case": "folder-tile/preview-count",
+    "width": 2560,
+    "ms": 2327,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/gemini-storage-off.mjs",
+    "case": "gemini/provider-failing-warning",
+    "width": 2560,
+    "ms": 10973,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/gemini-storage-off.mjs",
+    "case": "gemini/storage-off-error",
+    "width": 2560,
+    "ms": 3367,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/generate-tooltip-fit.mjs",
+    "case": "generate/tooltip-fit",
+    "width": 2560,
+    "ms": 969,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/glass-windows.mjs",
+    "case": "glass/windows-blur",
+    "width": 2560,
+    "ms": 2605,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/glass.mjs",
+    "case": "glass/default-full",
+    "width": 2560,
+    "ms": 1498,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/glass.mjs",
+    "case": "glass/full-blur-budget",
+    "width": 2560,
+    "ms": 3024,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/glass.mjs",
+    "case": "glass/light-tint",
+    "width": 2560,
+    "ms": 555,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/glass.mjs",
+    "case": "glass/linux-clamp",
+    "width": 2560,
+    "ms": 550,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/glass.mjs",
+    "case": "glass/off-solid",
+    "width": 2560,
+    "ms": 590,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/glass.mjs",
+    "case": "glass/reduced-transparency",
+    "width": 2560,
+    "ms": 587,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/glass.mjs",
+    "case": "glass/tool-input-slot",
+    "width": 2560,
+    "ms": 4675,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/history-card-hit.mjs",
+    "case": "history/card-hit-completed",
+    "width": 2560,
+    "ms": 5530,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/history-card-hit.mjs",
+    "case": "history/card-hit-failed",
+    "width": 2560,
+    "ms": 9606,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/history-card-hit.mjs",
+    "case": "history/card-hit-pending",
+    "width": 2560,
+    "ms": 1609,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/hover-icon-anchoring.mjs",
+    "case": "hover-icon-anchoring/buttons",
+    "width": 2560,
+    "ms": 5738,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/hover-icon-anchoring.mjs",
+    "case": "hover-icon-anchoring/pixels",
+    "width": 2560,
+    "ms": 6022,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/image-count-stepper.mjs",
+    "case": "image/count-stepper-mask",
+    "width": 2560,
+    "ms": 5570,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/image-count-stepper.mjs",
+    "case": "image/count-stepper-prompt",
+    "width": 2560,
+    "ms": 6881,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/jobs.mjs",
+    "case": "jobs/button-and-popover",
+    "width": 2560,
+    "ms": 3593,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/jobs.mjs",
+    "case": "jobs/image-prompt-tool",
+    "width": 2560,
+    "ms": 1008,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/jobs.mjs",
+    "case": "jobs/video-prompt-tool",
+    "width": 2560,
+    "ms": 4257,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/keychain.mjs",
+    "case": "keychain/denied-retry",
+    "width": 2560,
+    "ms": 924,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/keychain.mjs",
+    "case": "keychain/explain-access",
+    "width": 2560,
+    "ms": 940,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/keychain.mjs",
+    "case": "keychain/file-warning",
+    "width": 2560,
+    "ms": 5175,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/keychain.mjs",
+    "case": "keychain/no-keys",
+    "width": 2560,
+    "ms": 709,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/keychain.mjs",
+    "case": "keychain/non-key-save",
+    "width": 2560,
+    "ms": 4890,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/keychain.mjs",
+    "case": "keychain/probe-pass",
+    "width": 2560,
+    "ms": 733,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/keychain.mjs",
+    "case": "keychain/restore",
+    "width": 2560,
+    "ms": 5357,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/keychain.mjs",
+    "case": "keychain/switch-cycle-empty",
+    "width": 2560,
+    "ms": 1262,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/keychain.mjs",
+    "case": "keychain/switch-warning",
+    "width": 2560,
+    "ms": 5814,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/keychain.mjs",
+    "case": "keychain/third-button",
+    "width": 2560,
+    "ms": 900,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/landmarks.mjs",
+    "case": "landmarks/boxes-hold",
+    "width": 2560,
+    "ms": 2917,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/layout.mjs",
+    "case": "layout/clear-button-placement",
+    "width": 2560,
+    "ms": 654,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/layout.mjs",
+    "case": "layout/full-row-island",
+    "width": 2560,
+    "ms": 3839,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/layout.mjs",
+    "case": "layout/image-bar-controls",
+    "width": 2560,
+    "ms": 361,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/layout.mjs",
+    "case": "layout/image-top-bar",
+    "width": 2560,
+    "ms": 4273,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/layout.mjs",
+    "case": "layout/masonry-thumb-width",
+    "width": 2560,
+    "ms": 3830,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/layout.mjs",
+    "case": "layout/picker-card-width",
+    "width": 2560,
+    "ms": 1429,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/layout.mjs",
+    "case": "layout/picker-inside-narrow-window",
+    "width": 2560,
+    "ms": 339,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/layout.mjs",
+    "case": "layout/short-row-one-height",
+    "width": 2560,
+    "ms": 2757,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/linked-references.mjs",
+    "case": "references/linked-delete",
+    "width": 2560,
+    "ms": 13906,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/linux-field-shots.mjs",
+    "case": "linux/audio-chip-card",
+    "width": 2560,
+    "ms": 389,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/linux-field-shots.mjs",
+    "case": "linux/image-field",
+    "width": 2560,
+    "ms": 712,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/linux-menu-shots.mjs",
+    "case": "linux/menu-panel",
+    "width": 2560,
+    "ms": 1778,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/liquid-generate.mjs",
+    "case": "liquid/disabled",
+    "width": 2560,
+    "ms": 3601,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/liquid-generate.mjs",
+    "case": "liquid/enabled",
+    "width": 2560,
+    "ms": 2644,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/liquid-generate.mjs",
+    "case": "liquid/mask-mode",
+    "width": 2560,
+    "ms": 2011,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/liquid-generate.mjs",
+    "case": "liquid/submitting",
+    "width": 2560,
+    "ms": 998,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/liquid-generate.mjs",
+    "case": "liquid/tool-mode",
+    "width": 2560,
+    "ms": 1971,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/mask-blending.mjs",
+    "case": "mask/blending-settings",
+    "width": 2560,
+    "ms": 16552,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/mask-brush-zoom.mjs",
+    "case": "clean-up/brush-zoom",
+    "width": 2560,
+    "ms": 8210,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/mask-brush-zoom.mjs",
+    "case": "mask/brush-zoom",
+    "width": 2560,
+    "ms": 8418,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/mask-button-states.mjs",
+    "case": "mask/button-states",
+    "width": 2560,
+    "ms": 2548,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/mask-delete.mjs",
+    "case": "tools/mask-delete",
+    "width": 2560,
+    "ms": 6857,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/mask-drag-outline.mjs",
+    "case": "mask-reuse/drag-outline",
+    "width": 2560,
+    "ms": 4289,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/mask-editor-areas.mjs",
+    "case": "mask/area-pill-brush",
+    "width": 2560,
+    "ms": 8503,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/mask-editor-areas.mjs",
+    "case": "mask/area-pill-rect",
+    "width": 2560,
+    "ms": 3190,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/mask-editor-areas.mjs",
+    "case": "mask/area-text-popover",
+    "width": 2560,
+    "ms": 8869,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/mask-editor-areas.mjs",
+    "case": "mask/editor-areas",
+    "width": 2560,
+    "ms": 10699,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/mask-editor-areas.mjs",
+    "case": "mask/escape-cancel",
+    "width": 2560,
+    "ms": 7983,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/mask-file-drop.mjs",
+    "case": "mask/file-drop",
+    "width": 2560,
+    "ms": 2641,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/mask-guide.mjs",
+    "case": "mask-guide/api-model",
+    "width": 2560,
+    "ms": 9502,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/mask-highlight.mjs",
+    "case": "mask/drop-highlight",
+    "width": 2560,
+    "ms": 3640,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/mask-mode.mjs",
+    "case": "mask-mode/drag-to-refs",
+    "width": 2560,
+    "ms": 2252,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/mask-mode.mjs",
+    "case": "mask-mode/layer-keeps-stroke",
+    "width": 2560,
+    "ms": 2979,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/mask-mode.mjs",
+    "case": "mask-mode/layer-moves-by-badge",
+    "width": 2560,
+    "ms": 4185,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/mask-mode.mjs",
+    "case": "mask-mode/ref-areas",
+    "width": 2560,
+    "ms": 6092,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/mask-mode.mjs",
+    "case": "mask-mode/ref-restore",
+    "width": 2560,
+    "ms": 3281,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/mask-mode.mjs",
+    "case": "mask-mode/reference-card",
+    "width": 2560,
+    "ms": 4301,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/mask-mode.mjs",
+    "case": "mask-mode/session-state",
+    "width": 2560,
+    "ms": 2314,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/mask-mode.mjs",
+    "case": "mask-mode/tool-access",
+    "width": 2560,
+    "ms": 3056,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/mask-mode.mjs",
+    "case": "mask-mode/use-mask-from-tool",
+    "width": 2560,
+    "ms": 7590,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/mask-model-switch.mjs",
+    "case": "mask/model-switch",
+    "width": 2560,
+    "ms": 6067,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/mask-pack-models.mjs",
+    "case": "mask/no-prompt",
+    "width": 2560,
+    "ms": 2894,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/mask-pack-models.mjs",
+    "case": "mask/pack-models",
+    "width": 2560,
+    "ms": 7801,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/mask-ref-lists.mjs",
+    "case": "mask-refs/mask-clears-regular-refs",
+    "width": 2560,
+    "ms": 7528,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/mask-ref-remove.mjs",
+    "case": "mask-refs/remove-reference",
+    "width": 2560,
+    "ms": 13528,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/mask-ref-remove.mjs",
+    "case": "mask-refs/unlink-area-text",
+    "width": 2560,
+    "ms": 6485,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/mask-ref-replace.mjs",
+    "case": "mask-ref-replace/drop",
+    "width": 2560,
+    "ms": 2720,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/mask-ref-replace.mjs",
+    "case": "mask-ref-replace/paste",
+    "width": 2560,
+    "ms": 2313,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/mask-ref-replace.mjs",
+    "case": "mask-ref-replace/picker",
+    "width": 2560,
+    "ms": 2363,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/mask-ref-replace.mjs",
+    "case": "mask-ref-replace/reference",
+    "width": 2560,
+    "ms": 2352,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/mask-ref-replace.mjs",
+    "case": "mask-ref-replace/reuse",
+    "width": 2560,
+    "ms": 2128,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/mask-reuse.mjs",
+    "case": "mask-reuse/restores-mask-mode",
+    "width": 2560,
+    "ms": 9527,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/mask-reuse.mjs",
+    "case": "mask-reuse/restores-own-input",
+    "width": 2560,
+    "ms": 14078,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/mask-reuse.mjs",
+    "case": "mask-reuse/restores-ref-boxes",
+    "width": 2560,
+    "ms": 9809,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/mask-run-card.mjs",
+    "case": "mask/run-card",
+    "width": 2560,
+    "ms": 24318,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/mask-run-card.mjs",
+    "case": "mask/run-card-cancel-window",
+    "width": 2560,
+    "ms": 20884,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/mask-run-card.mjs",
+    "case": "mask/run-card-jobs",
+    "width": 2560,
+    "ms": 31377,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/mask-run-card.mjs",
+    "case": "mask/run-card-open-record",
+    "width": 2560,
+    "ms": 6324,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/mask-run-card.mjs",
+    "case": "mask/run-card-reload",
+    "width": 2560,
+    "ms": 20828,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/mask-run-card.mjs",
+    "case": "mask/run-card-upload",
+    "width": 2560,
+    "ms": 5038,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/mask-run-card.mjs",
+    "case": "mask/run-card-upload-alignment",
+    "width": 2560,
+    "ms": 5054,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/mask-stage-fit.mjs",
+    "case": "clean-up/hand-pan-fit",
+    "width": 2560,
+    "ms": 10810,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/mask-stage-fit.mjs",
+    "case": "mask/hand-pan-fit",
+    "width": 2560,
+    "ms": 7816,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/mask-stream.mjs",
+    "case": "mask-stream/card-menu-open",
+    "width": 2560,
+    "ms": 9399,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/mask-stream.mjs",
+    "case": "mask-stream/details-run-prompt",
+    "width": 2560,
+    "ms": 7448,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/mask-stream.mjs",
+    "case": "mask-stream/edit-mask-fields",
+    "width": 2560,
+    "ms": 8347,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/mask-stream.mjs",
+    "case": "mask-stream/replace-mask-source",
+    "width": 2560,
+    "ms": 5799,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/mask-stream.mjs",
+    "case": "mask-stream/reuse-mask-doc",
+    "width": 2560,
+    "ms": 7977,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/mask-stream.mjs",
+    "case": "mask-stream/second-record-editor",
+    "width": 2560,
+    "ms": 4873,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/mask-stream.mjs",
+    "case": "mask-stream/switch-viewed-version",
+    "width": 2560,
+    "ms": 10009,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/mask-stream.mjs",
+    "case": "mask-stream/tool-menu-open",
+    "width": 2560,
+    "ms": 8291,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/mask-stream.mjs",
+    "case": "mask-stream/unlinked-area-handles",
+    "width": 2560,
+    "ms": 3388,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/mask-stream.mjs",
+    "case": "mask-stream/viewer-version-mask",
+    "width": 2560,
+    "ms": 10845,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/mask-zoom.mjs",
+    "case": "clean-up/zoom-clip",
+    "width": 2560,
+    "ms": 3413,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/mask-zoom.mjs",
+    "case": "mask/zoom-clip",
+    "width": 2560,
+    "ms": 2637,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/mask-zoom.mjs",
+    "case": "preview/zoom-clip",
+    "width": 2560,
+    "ms": 3869,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/mask.mjs",
+    "case": "tools/mask",
+    "width": 2560,
+    "ms": 14379,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/mask.mjs",
+    "case": "tools/mask-aspect",
+    "width": 2560,
+    "ms": 9611,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/mask.mjs",
+    "case": "tools/mask-viewer-entry",
+    "width": 2560,
+    "ms": 1556,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/matting.mjs",
+    "case": "tools/matting",
+    "width": 2560,
+    "ms": 4007,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/matting.mjs",
+    "case": "tools/matting-mask-seed",
+    "width": 2560,
+    "ms": 2213,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/minimax-h3-max.mjs",
+    "case": "models/picker-minimax-h3-max",
+    "width": 2560,
+    "ms": 5478,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/model-menu-fit.mjs",
+    "case": "models/image-menu-fits",
+    "width": 2560,
+    "ms": 5206,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/model-menu-fit.mjs",
+    "case": "models/video-menu-fits",
+    "width": 2560,
+    "ms": 5102,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/model-options.mjs",
+    "case": "options/image-all",
+    "width": 2560,
+    "ms": 22267,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/model-options.mjs",
+    "case": "options/video-all",
+    "width": 2560,
+    "ms": 20833,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/models.mjs",
+    "case": "models/storage-dialog",
+    "width": 2560,
+    "ms": 545,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/models.mjs",
+    "case": "models/update-outdated",
+    "width": 2560,
+    "ms": 2067,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/motion.mjs",
+    "case": "motion/generate-accent-frames",
+    "width": 2560,
+    "ms": 7382,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/motion.mjs",
+    "case": "motion/reduced-motion-stills-glow",
+    "width": 2560,
+    "ms": 2294,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/muse-image-2.mjs",
+    "case": "models/picker-muse-image-2",
+    "width": 2560,
+    "ms": 3378,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/muse-video-2.mjs",
+    "case": "models/picker-muse-video-2",
+    "width": 2560,
+    "ms": 5539,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/option-chip-heights.mjs",
+    "case": "options/chip-heights-image",
+    "width": 2560,
+    "ms": 9055,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/option-chip-heights.mjs",
+    "case": "options/chip-heights-video",
+    "width": 2560,
+    "ms": 701,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/option-chip-tooltips.mjs",
+    "case": "options/chip-tooltips-image",
+    "width": 2560,
+    "ms": 9407,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/option-chip-tooltips.mjs",
+    "case": "options/chip-tooltips-video",
+    "width": 2560,
+    "ms": 1746,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/overlay-edges.mjs",
+    "case": "overlay/edges",
+    "width": 2560,
+    "ms": 17415,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/panel-tabs.mjs",
+    "case": "panel/tabs-height",
+    "width": 2560,
+    "ms": 1607,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/pending-effect-budget.mjs",
+    "case": "status/pending-effect-budget",
+    "width": 2560,
+    "ms": 4574,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/pending-static-images.mjs",
+    "case": "motion/pending-static-images",
+    "width": 2560,
+    "ms": 899,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/picker-tile.mjs",
+    "case": "picker-tile/actions",
+    "width": 2560,
+    "ms": 1190,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/picker-tile.mjs",
+    "case": "picker-tile/no-chooser",
+    "width": 2560,
+    "ms": 756,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/picker-tile.mjs",
+    "case": "picker-tile/upload-progress",
+    "width": 2560,
+    "ms": 976,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/pointer-drag.mjs",
+    "case": "pointer-drag/history-refs",
+    "width": 2560,
+    "ms": 2072,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/pointer-drag.mjs",
+    "case": "pointer-drag/mask-stage",
+    "width": 2560,
+    "ms": 2844,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/price-display.mjs",
+    "case": "pricing/flux-31-low-1k-price",
+    "width": 2560,
+    "ms": 1261,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/price-display.mjs",
+    "case": "pricing/flux-mask-live-price",
+    "width": 2560,
+    "ms": 6098,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/price-display.mjs",
+    "case": "pricing/image-bar-no-discount",
+    "width": 2560,
+    "ms": 702,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/price-display.mjs",
+    "case": "pricing/image-discounted-generate",
+    "width": 2560,
+    "ms": 835,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/price-display.mjs",
+    "case": "pricing/local-upscale-card",
+    "width": 2560,
+    "ms": 2755,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/price-display.mjs",
+    "case": "pricing/sunburst-low-1-1-price",
+    "width": 2560,
+    "ms": 4655,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/price-display.mjs",
+    "case": "pricing/token-learned-price",
+    "width": 2560,
+    "ms": 2410,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/price-display.mjs",
+    "case": "pricing/video-panel-generate",
+    "width": 2560,
+    "ms": 691,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/price-display.mjs",
+    "case": "pricing/video-panel-no-discount",
+    "width": 2560,
+    "ms": 698,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/price-pending.mjs",
+    "case": "pricing/pending-estimate-image",
+    "width": 2560,
+    "ms": 1950,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/price-pending.mjs",
+    "case": "pricing/pending-estimate-video",
+    "width": 2560,
+    "ms": 1711,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/prompt.mjs",
+    "case": "prompt/clear-undo",
+    "width": 2560,
+    "ms": 2689,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/prompt.mjs",
+    "case": "prompt/icon-boxes",
+    "width": 2560,
+    "ms": 2331,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/prompt.mjs",
+    "case": "prompt/placeholders",
+    "width": 2560,
+    "ms": 645,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/queue.mjs",
+    "case": "tools/queue",
+    "width": 2560,
+    "ms": 16843,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/references.mjs",
+    "case": "references/audio-drag-single",
+    "width": 2560,
+    "ms": 1816,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/references.mjs",
+    "case": "references/cross-kind-drag",
+    "width": 2560,
+    "ms": 2402,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/references.mjs",
+    "case": "references/image-grid",
+    "width": 2560,
+    "ms": 1516,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/references.mjs",
+    "case": "references/link-folder-file",
+    "width": 2560,
+    "ms": 1383,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/references.mjs",
+    "case": "references/picker-preview-image",
+    "width": 2560,
+    "ms": 2169,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/references.mjs",
+    "case": "references/picker-preview-video",
+    "width": 2560,
+    "ms": 2230,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/references.mjs",
+    "case": "references/video-card-viewer",
+    "width": 2560,
+    "ms": 4902,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/references.mjs",
+    "case": "references/video-grid",
+    "width": 2560,
+    "ms": 1456,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/references.mjs",
+    "case": "references/video-paste-generation-picker",
+    "width": 2560,
+    "ms": 1876,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/references.mjs",
+    "case": "references/viewer-card-picker-drop-paste",
+    "width": 2560,
+    "ms": 8959,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/run-select.mjs",
+    "case": "run-select/image",
+    "width": 2560,
+    "ms": 13467,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/run-select.mjs",
+    "case": "run-select/video",
+    "width": 2560,
+    "ms": 16626,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/seed-ui.mjs",
+    "case": "seed/comfyui-image-seeded",
+    "width": 2560,
+    "ms": 2607,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/seed-ui.mjs",
+    "case": "seed/comfyui-image-seedless",
+    "width": 2560,
+    "ms": 2956,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/seed-ui.mjs",
+    "case": "seed/comfyui-video-seeded",
+    "width": 2560,
+    "ms": 4484,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/seed-ui.mjs",
+    "case": "seed/comfyui-video-seedless",
+    "width": 2560,
+    "ms": 8542,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/seed-ui.mjs",
+    "case": "seed/openrouter-image-seeded",
+    "width": 2560,
+    "ms": 2439,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/seed-ui.mjs",
+    "case": "seed/openrouter-image-seedless",
+    "width": 2560,
+    "ms": 2703,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/seed-ui.mjs",
+    "case": "seed/openrouter-video-seeded",
+    "width": 2560,
+    "ms": 5462,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/seed-ui.mjs",
+    "case": "seed/openrouter-video-seedless",
+    "width": 2560,
+    "ms": 5655,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/seedance-2-6.mjs",
+    "case": "models/picker-seedance-2-6",
+    "width": 2560,
+    "ms": 3017,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/selection-fit.mjs",
+    "case": "selection/toolbar-fit",
+    "width": 2560,
+    "ms": 2653,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/selection-upscale-close.mjs",
+    "case": "selection/upscale-closes-bar",
+    "width": 2560,
+    "ms": 3755,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/selection.mjs",
+    "case": "selection/batch-reference",
+    "width": 2560,
+    "ms": 16751,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/selection.mjs",
+    "case": "selection/batch-upscale",
+    "width": 2560,
+    "ms": 3912,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/selection.mjs",
+    "case": "selection/exact-actions",
+    "width": 2560,
+    "ms": 8784,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/selection.mjs",
+    "case": "selection/mixed-download-delete",
+    "width": 2560,
+    "ms": 9905,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/settings-draft.mjs",
+    "case": "settings/draft",
+    "width": 2560,
+    "ms": 5941,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/settings.mjs",
+    "case": "settings/endpoint-alignment",
+    "width": 2560,
+    "ms": 1466,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/settings.mjs",
+    "case": "settings/endpoint-remove",
+    "width": 2560,
+    "ms": 5959,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/skeleton.mjs",
+    "case": "history/skeleton-layout",
+    "width": 2560,
+    "ms": 8305,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/status.mjs",
+    "case": "status/cancel-beside-pill",
+    "width": 2560,
+    "ms": 895,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/submit-error.mjs",
+    "case": "submit-error/missing-reference",
+    "width": 2560,
+    "ms": 8576,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/submit-error.mjs",
+    "case": "submit-error/missing-video-tiles",
+    "width": 2560,
+    "ms": 2705,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/tool-card-parity.mjs",
+    "case": "tools/card-parity-grid",
+    "width": 2560,
+    "ms": 9854,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/tool-card-parity.mjs",
+    "case": "tools/card-parity-image",
+    "width": 2560,
+    "ms": 8181,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/tool-card-parity.mjs",
+    "case": "tools/card-parity-list",
+    "width": 2560,
+    "ms": 10552,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/tool-card-parity.mjs",
+    "case": "tools/card-parity-masonry",
+    "width": 2560,
+    "ms": 10208,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/tool-details-chips.mjs",
+    "case": "details/tool-chips",
+    "width": 2560,
+    "ms": 1241,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/tool-error-layout.mjs",
+    "case": "tools/error-layout-bar",
+    "width": 2560,
+    "ms": 6533,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/tool-error-layout.mjs",
+    "case": "tools/error-layout-panel",
+    "width": 2560,
+    "ms": 7757,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/tool-escape.mjs",
+    "case": "tools/escape-clean-up",
+    "width": 2560,
+    "ms": 5180,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/tool-escape.mjs",
+    "case": "tools/escape-mask",
+    "width": 2560,
+    "ms": 3048,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/tool-escape.mjs",
+    "case": "tools/escape-matting",
+    "width": 2560,
+    "ms": 1892,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/tool-escape.mjs",
+    "case": "tools/escape-upscale",
+    "width": 2560,
+    "ms": 2361,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/tool-inline-error.mjs",
+    "case": "tools/inline-error-row",
+    "width": 2560,
+    "ms": 5040,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/tool-mode-bar.mjs",
+    "case": "tools/tool-mode-action-geometry",
+    "width": 2560,
+    "ms": 1779,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/tool-mode-bar.mjs",
+    "case": "tools/tool-mode-bar-image",
+    "width": 2560,
+    "ms": 18496,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/tool-mode-bar.mjs",
+    "case": "tools/tool-mode-bar-video",
+    "width": 2560,
+    "ms": 18176,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/tool-mode-bar.mjs",
+    "case": "tools/tool-mode-source-keeps",
+    "width": 2560,
+    "ms": 3193,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/tool-option-matrix.mjs",
+    "case": "tools/option-matrix",
+    "width": 2560,
+    "ms": 53578,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/tool-options.mjs",
+    "case": "tools/option-isolation",
+    "width": 2560,
+    "ms": 2006,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/tool-placeholder.mjs",
+    "case": "tools/placeholder-fail-image",
+    "width": 2560,
+    "ms": 1478,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/tool-placeholder.mjs",
+    "case": "tools/placeholder-fail-video",
+    "width": 2560,
+    "ms": 993,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/tool-placeholder.mjs",
+    "case": "tools/placeholder-image",
+    "width": 2560,
+    "ms": 6672,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/tool-placeholder.mjs",
+    "case": "tools/placeholder-video",
+    "width": 2560,
+    "ms": 9905,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/tool-progress.mjs",
+    "case": "tools/progress",
+    "width": 2560,
+    "ms": 7859,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/tool-reference.mjs",
+    "case": "references/tool-reference",
+    "width": 2560,
+    "ms": 10236,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/tool-reference.mjs",
+    "case": "references/video-reference",
+    "width": 2560,
+    "ms": 12487,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/tool-registry.mjs",
+    "case": "tools/registry-menus",
+    "width": 2560,
+    "ms": 4922,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/tool-run-history.mjs",
+    "case": "tool/history-new-item-placeholder",
+    "width": 2560,
+    "ms": 4672,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/tool-run-history.mjs",
+    "case": "tool/history-version-image",
+    "width": 2560,
+    "ms": 7019,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/tool-run-history.mjs",
+    "case": "tool/history-version-video-list",
+    "width": 2560,
+    "ms": 10036,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/tool-upload-models.mjs",
+    "case": "tools/blur-upload-preview",
+    "width": 2560,
+    "ms": 12929,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/tool-upload-models.mjs",
+    "case": "tools/clean-up-upload-result",
+    "width": 2560,
+    "ms": 15629,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/toolbar-align.mjs",
+    "case": "toolbar/rects",
+    "width": 2560,
+    "ms": 589,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/toolbar-align.mjs",
+    "case": "toolbar/toast-image",
+    "width": 2560,
+    "ms": 1152,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/toolbar-align.mjs",
+    "case": "toolbar/toast-video",
+    "width": 2560,
+    "ms": 1141,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/upscale-result-size.mjs",
+    "case": "selection/upscale-result-size-mixed",
+    "width": 2560,
+    "ms": 2829,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/upscale-result-size.mjs",
+    "case": "tools/upscale-result-size",
+    "width": 2560,
+    "ms": 3195,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/upscale-result-size.mjs",
+    "case": "tools/upscale-result-size-video-2x",
+    "width": 2560,
+    "ms": 5089,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/upscale-result-size.mjs",
+    "case": "tools/upscale-result-size-video-4x",
+    "width": 2560,
+    "ms": 4872,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/upscale.mjs",
+    "case": "tools/upscale",
+    "width": 2560,
+    "ms": 2349,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/version-cover-column.mjs",
+    "case": "history/version-cover-column",
+    "width": 2560,
+    "ms": 1738,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/version-cover-column.mjs",
+    "case": "history/version-cover-column-narrow",
+    "width": 2560,
+    "ms": 3207,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/video-card-hover.mjs",
+    "case": "card/video-hover-play",
+    "width": 2560,
+    "ms": 4212,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/video-run-media.mjs",
+    "case": "video/run-media",
+    "width": 2560,
+    "ms": 18084,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/video-tool-settings-chips.mjs",
+    "case": "tools/video-tool-settings-chips",
+    "width": 2560,
+    "ms": 7057,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/video-tools.mjs",
+    "case": "tools/video",
+    "width": 2560,
+    "ms": 8633,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/viewer.mjs",
+    "case": "viewer/one-use-button-rounded-media",
+    "width": 2560,
+    "ms": 6041,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/viewer.mjs",
+    "case": "viewer/preview-thumb-first-paint",
+    "width": 2560,
+    "ms": 1931,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/viewer.mjs",
+    "case": "viewer/previous-arrow",
+    "width": 2560,
+    "ms": 2922,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/viewer.mjs",
+    "case": "viewer/reuse-closes",
+    "width": 2560,
+    "ms": 4896,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/viewer.mjs",
+    "case": "viewer/stage-sharpness",
+    "width": 2560,
+    "ms": 2303,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/viewer.mjs",
+    "case": "viewer/zoom-clip-corner",
+    "width": 2560,
+    "ms": 1157,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/viewer.mjs",
+    "case": "viewer/zoomed-pan",
+    "width": 2560,
+    "ms": 1345,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/workspace-island-fade.mjs",
+    "case": "workspace-island/fade-credits",
+    "width": 2560,
+    "ms": 5057,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/workspace-island-fade.mjs",
+    "case": "workspace-island/fade-filter",
+    "width": 2560,
+    "ms": 5048,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/workspace-island-fade.mjs",
+    "case": "workspace-island/fade-jobs",
+    "width": 2560,
+    "ms": 5060,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/workspace-island-fade.mjs",
+    "case": "workspace-island/fade-slider",
+    "width": 2560,
+    "ms": 4103,
+    "retries": 0
+  },
+  {
+    "file": "tests/e2e/cases/workspace-island-fade.mjs",
+    "case": "workspace-island/tab-focus",
+    "width": 2560,
+    "ms": 3878,
+    "retries": 0
+  }
+]
