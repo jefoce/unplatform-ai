@@ -286,6 +286,11 @@ export const ImageRecordSchema = z.object({
   seedUsed: z.number().nullable(),
 
   /**
+   * Live percent of a run on this Mac. Added to responses, never stored.
+   */
+  runPercent: z.number().min(0).max(100).optional(),
+
+  /**
    * True when the requested seed is kept on regenerate.
    */
   seedLocked: z.boolean().optional(),

@@ -1,0 +1,275 @@
+"""Image models through mflux."""
+
+import importlib
+import inspect
+import math
+import os
+
+# Above this many pixels per side these models draw noise. Larger images are made in two passes.
+BASE_SIDE = 2048
+
+# The second pass keeps this much of the enlarged image and redraws only fine detail.
+KEEP = 0.75
+MAX_REDRAW_STEPS = 4
+TILE_OVERLAP = 256
+
+# Original model, lower case: (package, text class, edit class).
+MODELS = {
+    "baidu/ernie-image": ("ernie_image.variants.txt2img.ernie_image", "ErnieImage", None),
+    "baidu/ernie-image-turbo": ("ernie_image.variants.txt2img.ernie_image", "ErnieImage", None),
+    "boogu/boogu-image-0.1-turbo": ("boogu.variants.txt2img.boogu_image", "BooguImage", None),
+    "briaai/fibo": ("fibo.variants.txt2img.fibo", "FIBO", None),
+    "briaai/fibo-lite": ("fibo.variants.txt2img.fibo", "FIBO", None),
+    "briaai/fibo-2.0-dev": ("fibo2.variants.txt2img.fibo2", "Fibo2", None),
+    "circlestone-labs/anima": ("anima.variants.txt2img.anima", "Anima", None),
+    "comfy-org/lens": ("lens.variants.txt2img.lens_image", "LensImage", None),
+    "ideogram-ai/ideogram-4-fp8": ("ideogram4.variants.txt2img.ideogram4", "Ideogram4", None),
+    "inclusionai/ming-image-0.1-design": ("ming_image.variants.ming_image", "MingImage", None),
+    "krea/krea-2-raw": ("krea2.variants.txt2img.krea2", "Krea2", None),
+    "krea/krea-2-turbo": ("krea2.variants.txt2img.krea2", "Krea2", None),
+    "openmoss-team/moss-image-base": ("moss_image.variants.txt2img.moss_image", "MOSSImage", None),
+    "openmoss-team/moss-image-sft": ("moss_image.variants.txt2img.moss_image", "MOSSImage", None),
+    "sensenova/sensenova-u1.5-8b-mot": ("sensenova.variants.txt2img.sensenova", "SenseNova", None),
+    "speridlabs/iris-3b": ("iris.variants.txt2img.iris", "Iris", None),
+    "tongyi-mai/z-image": ("z_image.variants.z_image", "ZImage", None),
+    "tongyi-mai/z-image-turbo": ("z_image.variants.z_image", "ZImage", None),
+    "black-forest-labs/flux.1-dev": ("flux.variants.txt2img.flux", "Flux1", None),
+    "black-forest-labs/flux.1-krea-dev": ("flux.variants.txt2img.flux", "Flux1", None),
+    "black-forest-labs/flux.1-schnell": ("flux.variants.txt2img.flux", "Flux1", None),
+    "qwen/qwen-image": ("qwen.variants.txt2img.qwen_image", "QwenImage", None),
+    "qwen/qwen-image-2512": ("qwen.variants.txt2img.qwen_image", "QwenImage", None),
+}
+
+# Their own docs allow 4096 x 4096 in one pass.
+NATIVE_4K = {"ideogram-ai/ideogram-4.6-dev"}
+
+EDIT_ONLY = {
+    "black-forest-labs/flux.1-kontext-dev": ("flux.variants.kontext.flux_kontext", "Flux1Kontext"),
+    "briaai/fibo-2.0-edit-turbo": ("fibo2.variants.edit.fibo2_edit", "Fibo2Edit"),
+    "qwen/qwen-image-edit": ("qwen.variants.edit.qwen_image_edit", "QwenImageEdit"),
+    "qwen/qwen-image-edit-2509": ("qwen.variants.edit.qwen_image_edit", "QwenImageEdit"),
+    "qwen/qwen-image-edit-2511": ("qwen.variants.edit.qwen_image_edit", "QwenImageEdit"),
+}
+
+for base in ("4b", "9b", "9b-kv", "base-4b", "base-9b"):
+    MODELS[f"black-forest-labs/flux.2-klein-{base}"] = (
+        "flux2.variants.txt2img.flux2_klein",
+        "Flux2Klein",
+        ("flux2.variants.edit.flux2_klein_edit", "Flux2KleinEdit"),
+    )
+
+for base in ("flux-3-image-klein", "flux-3-image-klein-base"):
+    MODELS[f"black-forest-labs/{base}"] = (
+        "flux3.variants.txt2img.flux3_klein",
+        "Flux3Klein",
+        ("flux3.variants.edit.flux3_klein_edit", "Flux3KleinEdit"),
+    )
+
+for base in ("qwen-image-2.1", "qwen-image-2.1-turbo"):
+    MODELS[f"qwen/{base}"] = (
+        "qwen21.variants.txt2img.qwen_image_21",
+        "QwenImage21",
+        ("qwen21.variants.edit.qwen_image_21_edit", "QwenImage21Edit"),
+    )
+
+MODELS["ideogram-ai/ideogram-4.6-dev"] = (
+    "ideogram4_6.variants.txt2img.ideogram4_6",
+    "Ideogram46",
+    ("ideogram4_6.variants.edit.ideogram4_6_edit", "Ideogram46Edit"),
+)
+
+
+class Progress:
+    """mflux calls this once per step. One run can take several passes."""
+
+    def __init__(self, send):
+        self.send = send
+        self.job = None
+        self.done = 0
+        self.total = 1
+
+    def start(self, job, total):
+        self.job, self.total, self.done = job, total, 0
+
+    def call_in_loop(self, *_args, **_kwargs):
+        # The step that starts now, from 1. The app counts only the ones before it as finished.
+        self.done += 1
+        self.send("progress", id=self.job, step=min(self.done, self.total), total=self.total)
+
+
+class Engine:
+    def __init__(self, send):
+        self.send = send
+        self.path = None
+        self.base = None
+        self.is_edit = None
+        self.model = None
+        self.progress = Progress(send)
+
+    def spec(self, is_edit):
+        base = self.base.lower()
+
+        if base in EDIT_ONLY:
+            return EDIT_ONLY[base]
+
+        if base not in MODELS:
+            raise ValueError(f"No runner for {self.base}")
+
+        module, name, edit = MODELS[base]
+
+        if not is_edit:
+            return module, name
+
+        if edit is None:
+            raise ValueError("This model takes no reference images")
+
+        return edit
+
+    def prepare(self, is_edit):
+        import mlx.core as mx
+        from mflux.models.common.config import ModelConfig
+
+        if self.model is not None and self.is_edit == is_edit:
+            return
+
+        # Two copies would double the memory, so drop the old one first.
+        self.model = None
+        mx.clear_cache()
+
+        module, name = self.spec(is_edit)
+        cls = getattr(importlib.import_module(f"mflux.models.{module}"), name)
+        config = ModelConfig.from_name(self.base)
+        self.model = cls(model_path=self.path, model_config=config)
+        self.model.callbacks.register(self.progress)
+        self.is_edit = is_edit
+
+    def load(self, message):
+        self.path = message["path"]
+        self.base = message["base"]
+        self.prepare(self.base.lower() in EDIT_ONLY)
+
+    def generate(self, message):
+        import mlx.core as mx
+        from mflux.cli.defaults.defaults import model_inference_steps
+
+        images = message.get("images") or []
+        is_edit = bool(images) or self.base.lower() in EDIT_ONLY
+
+        if is_edit and not images:
+            raise ValueError("This model needs a reference image")
+
+        self.prepare(is_edit)
+        steps = message.get("steps") or model_inference_steps(self.base)
+        mx.reset_peak_memory()
+
+        options = {
+            "seed": message["seed"],
+            "prompt": message["prompt"],
+            "width": message["width"],
+            "height": message["height"],
+            "num_inference_steps": steps,
+            "image_paths": images,
+        }
+
+        is_large = max(message["width"], message["height"]) > BASE_SIDE * 1.5
+
+        if is_large and self.base.lower() not in NATIVE_4K:
+            self.generate_large(message, options)
+
+            return
+
+        self.progress.start(message["id"], steps)
+        self.run(options, images).save(message["output"], format="PNG")
+
+    def run(self, options, images):
+        accepted = inspect.signature(self.model.generate_image).parameters
+
+        if images and "image_paths" not in accepted:
+            options["image_path"] = images[0]
+
+        options = {key: value for key, value in options.items() if key in accepted}
+
+        # Plain pixels: the app keeps the prompt and seed itself.
+        return self.model.generate_image(**options).image
+
+    def generate_large(self, message, options):
+        """Half size first, then enlarged and redrawn in overlapping tiles by the same model."""
+        import numpy as np
+        from PIL import Image
+
+        width, height = message["width"], message["height"]
+        steps = options["num_inference_steps"]
+        module, name = self.spec(False)
+        cls = getattr(importlib.import_module(f"mflux.models.{module}"), name)
+
+        # Say so now, not after the first pass.
+        if "image_strength" not in inspect.signature(cls.generate_image).parameters:
+            raise ValueError("This model cannot make images this large")
+
+        tiles = [(x, y) for x in spans(width) for y in spans(height)]
+
+        # mflux starts at this step, so what is left is redrawn for every tile.
+        first_step = max(round(steps * KEEP), steps - MAX_REDRAW_STEPS, 1)
+        self.progress.start(message["id"], steps + len(tiles) * (steps - first_step))
+
+        half = {**options, "width": width // 2, "height": height // 2}
+        small = self.run(half, message.get("images") or [])
+        large = small.convert("RGB").resize((width, height), Image.LANCZOS)
+
+        # Reference edits use another class, and tiles need the one that starts from an image.
+        self.prepare(False)
+
+        total = np.zeros((height, width, 3), dtype=np.float32)
+        weights = np.zeros((height, width, 1), dtype=np.float32)
+        source = f"{message['output']}.tile.png"
+
+        try:
+            for (left, tile_width), (top, tile_height) in tiles:
+                box = (left, top, left + tile_width, top + tile_height)
+                large.crop(box).save(source)
+
+                tile = self.model.generate_image(
+                    seed=options["seed"],
+                    prompt=options["prompt"],
+                    num_inference_steps=steps,
+                    width=tile_width,
+                    height=tile_height,
+                    image_path=source,
+                    image_strength=(first_step + 0.01) / steps,
+                ).image
+
+                mask = feather(tile_width, tile_height)
+                area = (slice(top, box[3]), slice(left, box[2]))
+                total[area] += np.asarray(tile.convert("RGB"), dtype=np.float32) * mask
+                weights[area] += mask
+        finally:
+            if os.path.exists(source):
+                os.remove(source)
+
+        pixels = np.clip(total / weights, 0, 255).astype(np.uint8)
+        Image.fromarray(pixels).save(message["output"], format="PNG")
+
+
+def spans(length):
+    """Start and size of tiles along one side, all the same size, in steps of 32."""
+    count = max(1, math.ceil((length - TILE_OVERLAP) / BASE_SIDE))
+
+    if count == 1:
+        return [(0, length)]
+
+    size = math.ceil((length + TILE_OVERLAP * (count - 1)) / count / 32) * 32
+    step = (length - size) / (count - 1)
+
+    return [(round(step * index), size) for index in range(count)]
+
+
+def feather(width, height):
+    """Weights that fall off toward the edges, so neighbours blend without a seam."""
+    import numpy as np
+
+    def ramp(length):
+        distance = np.minimum(np.arange(length) + 1, length - np.arange(length))
+
+        return np.clip(distance / TILE_OVERLAP, 1e-3, 1).astype(np.float32)
+
+    return (ramp(height)[:, None] * ramp(width)[None, :])[:, :, None]

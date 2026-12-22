@@ -7,6 +7,7 @@ OUT="${1:?Usage: build-bundle.sh <output folder>}"
 HERE="$(cd "$(dirname "$0")" && pwd -P)"
 PYTHON_VERSION=3.12
 MFLUX_VERSION=0.25.0
+LTX_COMMIT=8c3558bb09266fe9d3cb5599119b1740c02eb985
 
 if [ -e "$OUT" ]; then
   echo "$OUT already exists. Pick a new folder."
@@ -27,5 +28,10 @@ echo "torch ; sys_platform == 'never'" > "$OVERRIDES"
 uv pip install --quiet --python "$OUT/python/bin/python3.12" --target "$OUT/site-mflux" \
   --only-binary :all: --override "$OVERRIDES" "mflux==$MFLUX_VERSION" "jinja2==3.1.6"
 
-cp "$HERE/worker.py" "$OUT/worker.py"
+# The commit of v0.19.0. Built from source, because it is not on PyPI.
+LTX="git+https://github.com/dgrauet/ltx-2-mlx@$LTX_COMMIT#subdirectory=packages"
+uv pip install --quiet --python "$OUT/python/bin/python3.12" --target "$OUT/site-ltx" \
+  --override "$OVERRIDES" "ltx-core-mlx @ $LTX/ltx-core-mlx" "ltx-pipelines-mlx @ $LTX/ltx-pipelines-mlx"
+
+cp "$HERE"/*.py "$OUT/"
 du -sm "$OUT"

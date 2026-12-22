@@ -9,14 +9,17 @@ import {
   type MlxInstalledModel,
 } from '@/core/mlx/installed-model'
 import { RUNNABLE_BASES } from '@/core/mlx/model-options'
-import { mlxImageSize, upaiModelOf } from '@/core/mlx/upai-model'
+import { isMlxDuration, mlxSize, upaiModelOf } from '@/core/mlx/upai-model'
 import { presetIdFor } from '@/core/presets/custom'
+import { CUSTOM_ERROR_RULES } from '@/core/presets/custom/errors'
 import { UpaiModelSchema } from '@/core/protocol/upai'
+import { friendlyError } from '@/core/provider-errors'
 import { canStopLocalImage } from '@/core/submit-state'
 import { modelFilePath } from '@/server/mlx/installed-models'
 import { mlxStatus } from '@/server/mlx/service'
 import { mlxSystemEndpoint, withMlxEndpoint } from '@/server/mlx/system-endpoint'
 import { startMlxServer } from '@/server/mlx/upai-server'
+import { stepPercent } from '@/server/mlx/worker'
 
 const MODEL: MlxInstalledModel = {
   id: 'owner-model',
@@ -37,7 +40,7 @@ const MODEL: MlxInstalledModel = {
 
 /** Keys of the two model tables in the worker, loops included. */
 function workerBases(): string[] {
-  const text = fs.readFileSync('scripts/mlx/worker.py', 'utf8')
+  const text = fs.readFileSync('scripts/mlx/runner_mflux.py', 'utf8')
   const plain = [...text.matchAll(/^ {4}"([a-z0-9-]+\/[a-z0-9.-]+)": \(/gm)]
 
   const looped = [
@@ -70,19 +73,40 @@ describe('mlx engine', () => {
     expect(parsed.capabilities.references.image.max).toBeGreaterThan(0)
   })
 
-  it('offers sizes in steps of 32 only', () => {
-    const { capabilities } = upaiModelOf(MODEL)
+  it('offers sizes each runtime accepts, and images up to 4K', () => {
+    const steps = { image: 32, video: 64 } as const
 
-    for (const resolution of capabilities.resolutions) {
-      for (const aspect of capabilities.aspect_ratios) {
-        const size = mlxImageSize(resolution, aspect)
+    for (const kind of ['image', 'video'] as const) {
+      const { capabilities } = UpaiModelSchema.parse(upaiModelOf({ ...MODEL, kind }))
 
-        expect((size?.width ?? 1) % 32).toBe(0)
-        expect((size?.height ?? 1) % 32).toBe(0)
+      for (const resolution of capabilities.resolutions) {
+        for (const aspectRatio of capabilities.aspect_ratios) {
+          const size = mlxSize({ kind, base: MODEL.base, resolution, aspectRatio })
+
+          expect((size?.width ?? 1) % steps[kind]).toBe(0)
+          expect((size?.height ?? 1) % steps[kind]).toBe(0)
+        }
       }
     }
 
-    expect(mlxImageSize('8K', '1:1')).toBeNull()
+    const largest = { base: MODEL.base, resolution: '4K', aspectRatio: '1:1' }
+
+    expect(mlxSize({ kind: 'image', ...largest })).toEqual({ width: 4096, height: 4096 })
+    expect(mlxSize({ kind: 'video', ...largest })).toBeNull()
+  })
+
+  it('stops at 2K for a model that cannot make a real 4K image', () => {
+    const base = 'black-forest-labs/flux-3-image-klein'
+    const { capabilities } = upaiModelOf({ ...MODEL, base })
+
+    expect(capabilities.resolutions).toEqual(['512p', '1K', '2K'])
+    expect(mlxSize({ kind: 'image', base, resolution: '4K', aspectRatio: '1:1' })).toBeNull()
+  })
+
+  it('takes whole seconds inside the declared range only', () => {
+    expect(isMlxDuration(5)).toBe(true)
+    expect(isMlxDuration(5.5)).toBe(false)
+    expect(isMlxDuration(60)).toBe(false)
   })
 
   it('keeps repo files inside the model folder', () => {
@@ -98,6 +122,30 @@ describe('mlx engine', () => {
     expect(canStopLocalImage({ status: 'saving', input: local })).toBe(true)
     expect(canStopLocalImage({ status: 'completed', input: local })).toBe(false)
     expect(canStopLocalImage({ status: 'saving', input: remote })).toBe(false)
+  })
+})
+
+describe('mlx run messages', () => {
+  it('names a stopped run and an engine error, not ComfyUI', () => {
+    const titles = ['Job cancelled', 'MLX: ValueError: too large', 'node failed'].map((text) => {
+      const raw = `upai:job_failed: ${text}`
+
+      return friendlyError({ raw, rules: CUSTOM_ERROR_RULES, httpRules: null }).title
+    })
+
+    expect(titles).toEqual([
+      'This run was stopped.',
+      'The MLX engine failed this run.',
+      'ComfyUI failed this job.',
+    ])
+  })
+
+  it('never reports a percent the protocol rejects', () => {
+    const steps = [0, 1, 5, 8, 20].map((step) => {
+      return stepPercent(step, 8)
+    })
+
+    expect(steps).toEqual([0, 0, 50, 88, 100])
   })
 })
 

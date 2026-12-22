@@ -22,7 +22,7 @@ import { hashFile } from '../storage/hash'
 
 const run = promisify(execFile)
 
-const MLX_ENGINE_VERSION = '0.1.0'
+export const MLX_ENGINE_VERSION = '0.2.0'
 
 /** Darwin 24 is macOS 15. */
 const MIN_DARWIN_MAJOR = 24
@@ -35,6 +35,10 @@ const BUNDLE_FILE = path.join(STORAGE_ROOT, 'mlx-bundle.tar.gz')
 const BUNDLE_HASH_FILE = `${BUNDLE_FILE}.sha256`
 
 const ENGINE_ROOT = path.join(ENGINES_DIR, 'mlx')
+
+/** Results and uploads of this session. The app copies a result into History at once. */
+export const MLX_WORK_DIR = path.join(ENGINES_DIR, 'mlx-work')
+export const MLX_BIN_DIR = path.join(MLX_WORK_DIR, 'bin')
 
 interface EngineTask {
   state: Extract<MlxEngineState, 'installing' | 'failed'> | null
@@ -118,6 +122,14 @@ export async function removeMlxEngine(): Promise<void> {
   await removeTreeIn({ root: ENGINES_DIR, dir: ENGINE_ROOT })
 }
 
+async function removeOldVersions(): Promise<void> {
+  for (const name of await fs.readdir(ENGINE_ROOT)) {
+    if (name !== MLX_ENGINE_VERSION) {
+      await removeTreeIn({ root: ENGINES_DIR, dir: path.join(ENGINE_ROOT, name) })
+    }
+  }
+}
+
 async function installEngine(): Promise<void> {
   if (await isMlxEngineInstalled()) {
     return
@@ -141,6 +153,7 @@ async function installEngine(): Promise<void> {
     // The archive is ours and its hash is checked. The system tar keeps folders and mode bits.
     await run('/usr/bin/tar', ['-xzf', BUNDLE_FILE, '-C', temp])
     await renameDir(temp, mlxEngineDir())
+    await removeOldVersions()
   } catch (error) {
     await removeTreeIn({ root: ENGINES_DIR, dir: temp })
 

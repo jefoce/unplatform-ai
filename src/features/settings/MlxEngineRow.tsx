@@ -59,7 +59,7 @@ export function MlxEngineRow(props: MlxEngineRowProps) {
             Apple Silicon (MLX)
             <span className="text-xxs font-normal text-fg-3">v{engine.version}</span>
           </p>
-          <p className="text-xxs text-fg-2">{STATE_TEXT[engine.state]} · 144 MB · MIT</p>
+          <p className="text-xxs text-fg-2">{STATE_TEXT[engine.state]} · 232 MB · MIT</p>
         </div>
         <div className="flex shrink-0 gap-2">
           {canInstall && (

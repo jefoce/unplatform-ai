@@ -56,6 +56,16 @@ function record(id: string, records: ImageOutput[], status: ImageRecord['status'
 }
 
 describe('patchImagePages', () => {
+  it('takes a new percent although the record itself did not change', () => {
+    const local = record('first', [], 'saving')
+    const pages: ImageListResult[] = [{ items: [local], nextCursor: null, activeCount: 1 }]
+    const polled = { items: [{ ...local, runPercent: 50 }], nextCursor: null, activeCount: 1 }
+    const next = patchImagePages({ pages, polled, epoch: currentFavoriteEpoch() })
+
+    expect(next[0]?.items[0]?.runPercent).toBe(50)
+    expect(patchImagePages({ pages: next, polled, epoch: currentFavoriteEpoch() })[0]).toBe(next[0])
+  })
+
   it('patches loaded records by id and keeps every cursor', () => {
     const first = record('first', [output('first-out', false)], 'submitting')
     const second = record('second', [output('second-out', false)], 'submitting')

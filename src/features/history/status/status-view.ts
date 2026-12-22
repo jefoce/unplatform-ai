@@ -17,6 +17,7 @@ import {
   statusHelpKey,
   type StatusKey,
 } from '@/core/status-help'
+import { canStopLocalImage } from '@/core/submit-state'
 import { toolFriendlyError } from '@/core/tools/tool-errors'
 import { isGenerationActiveStatus } from '@/core/types'
 import type { ToolRunView } from '@/features/tools/tool-run-types'
@@ -45,6 +46,9 @@ export interface StatusView {
   /** Grace window start, present only while cancel is still possible. */
   graceNotBefore?: string
   onCancel?: () => void
+
+  /** True while `onCancel` ends a run on this Mac. */
+  canStop?: boolean
 
   /** Failed card body, empty when the status is not red. */
   line?: string | null
@@ -199,8 +203,10 @@ interface ImageProgress {
 
 function imageProgressOf(item: ImageGridItem): ImageProgress {
   const record = item.source
-  const phase: ProgressPhase = item.status === 'saving' ? 'saving' : 'running'
-  let percent: number | undefined
+  // A sent image is stored as saving. A run on this Mac still computes then.
+  const isSaving = item.status === 'saving' && isNil(record.runPercent)
+  const phase: ProgressPhase = isSaving ? 'saving' : 'running'
+  let percent = record.runPercent
 
   if (record.submit?.stage === 'uploading') {
     percent = record.submit.progress
@@ -246,6 +252,7 @@ export function imageStatusView(item: ImageGridItem, onCancel?: () => void): Sta
     line: friendly?.hint ?? null,
     graceNotBefore,
     onCancel,
+    canStop: !isGrace && canStopLocalImage(record),
     onRerun: () => {
       void reuseImagePrompt(item)
     },

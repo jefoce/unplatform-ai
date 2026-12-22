@@ -2,6 +2,8 @@ import 'server-only'
 
 import type { IncomingMessage, ServerResponse } from 'node:http'
 
+export const API = '/upai/api/v1'
+
 interface RouteErrorParams {
   status: number
   code: string

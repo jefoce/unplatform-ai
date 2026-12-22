@@ -2,7 +2,8 @@ import 'server-only'
 
 import { isNil } from 'lodash-es'
 
-import { CUSTOM_VIDEO_MAX_WAIT_MS, PRICING_VERSION } from '@/core/constants'
+import { CUSTOM_VIDEO_MAX_WAIT_MS, MLX_MAX_WAIT_MS, PRICING_VERSION } from '@/core/constants'
+import { MLX_ENDPOINT_ID } from '@/core/endpoints'
 import { isNonEmptyString } from '@/core/guards'
 import type { GenerationRecord, JobStatus, RecordJob } from '@/core/schemas/generation-record'
 import { isGenerationActiveStatus, TERMINAL_STATUSES } from '@/core/types'
@@ -145,8 +146,10 @@ function isVideoDeadlineReached(record: GenerationRecord): boolean {
   }
 
   const createdAt = Date.parse(record.createdAt)
+  const isLocal = instanceIdOf(record) === MLX_ENDPOINT_ID
+  const maxWaitMs = isLocal ? MLX_MAX_WAIT_MS : CUSTOM_VIDEO_MAX_WAIT_MS
 
-  return Number.isFinite(createdAt) && Date.now() - createdAt >= CUSTOM_VIDEO_MAX_WAIT_MS
+  return Number.isFinite(createdAt) && Date.now() - createdAt >= maxWaitMs
 }
 
 async function cancelVideoJob(record: GenerationRecord, job: RecordJob): Promise<void> {

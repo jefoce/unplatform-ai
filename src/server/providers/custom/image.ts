@@ -8,7 +8,9 @@ import {
   FETCH_TIMEOUTS,
   IMAGE_COUNT_MAX,
   IMAGE_OUTPUT_MAX_BYTES,
+  MLX_MAX_WAIT_MS,
 } from '@/core/constants'
+import { MLX_ENDPOINT_ID } from '@/core/endpoints'
 import { isNonEmptyString } from '@/core/guards'
 import {
   type UpaiJob,
@@ -48,7 +50,7 @@ import {
   requestHeaders,
   requestJson,
 } from './http'
-import { trackCustomImageJob, untrackCustomImageJob } from './image-jobs'
+import { noteCustomImagePercent, trackCustomImageJob, untrackCustomImageJob } from './image-jobs'
 import { cancelRemoteJobQuietly, pollRemoteJob } from './job-client'
 import { IMAGE_JOBS_PATH, imageJobPath } from './job-paths'
 import { maskWireFromPngs } from './mask-upload'
@@ -114,6 +116,14 @@ function cancelImageJobQuietly(params: ImageJobParams): Promise<boolean> {
   return cancelRemoteJobQuietly({ endpoint: params.endpoint, path: jobPath(params, '/cancel') })
 }
 
+function maxWaitMs(endpoint: CustomEndpoint): number {
+  if (endpoint.id === MLX_ENDPOINT_ID) {
+    return MLX_MAX_WAIT_MS
+  }
+
+  return CUSTOM_IMAGE_MAX_WAIT_MS
+}
+
 async function waitForJob(params: ImageJobParams): Promise<UpaiJob> {
   return pollRemoteJob({
     read: () => {
@@ -122,14 +132,16 @@ async function waitForJob(params: ImageJobParams): Promise<UpaiJob> {
     isDone: (job) => {
       return isFinalStatus(job.status)
     },
-    deadline: Date.now() + CUSTOM_IMAGE_MAX_WAIT_MS,
+    deadline: Date.now() + maxWaitMs(params.endpoint),
     intervalMs: IMAGE_POLL_INTERVAL_MS,
     beforeRead: () => {
       if (isNil(getEndpointSync(params.endpoint.id))) {
         throw endpointRemovedError()
       }
     },
-    onOk: () => {},
+    onOk: (job) => {
+      noteCustomImagePercent(job.id, job.progress?.percent ?? 0)
+    },
     onError: () => {},
     onFatal: async () => {
       await cancelImageJobQuietly(params)

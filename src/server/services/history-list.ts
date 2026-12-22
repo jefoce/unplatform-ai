@@ -13,6 +13,7 @@ import {
 import { countActive, paginate, sortRecords } from '@/core/feed/history-filters'
 import { type GenerationRecord, GENERATOR_TABS } from '@/core/schemas/generation-record'
 import { type ImageRecord, isImageActive } from '@/core/schemas/image-record'
+import { canStopLocalImage } from '@/core/submit-state'
 import {
   AUDIO_FILTERS,
   HISTORY_MODES,
@@ -22,6 +23,7 @@ import {
 } from '@/core/types'
 
 import { jsonError, jsonResponse, zodError } from '../http'
+import { customImagePercentOf } from '../providers/custom/image-jobs'
 import { generationWriteCount, listGenerations } from '../repos/generations'
 import { listImages, listVisibleImages } from '../repos/images'
 import { sortedHistory } from './history-sort-cache'
@@ -76,11 +78,29 @@ function tooManyIds(ids: readonly string[]): Response | null {
   return jsonError({ status: 400, error: `Too many ids (max ${MAX_IDS})` })
 }
 
+/** A remote image job reports no percent. A run on this Mac does. */
+function withRunPercent(record: ImageRecord): ImageRecord {
+  if (!canStopLocalImage(record)) {
+    return record
+  }
+
+  const runPercent = customImagePercentOf(record.id)
+
+  if (isNil(runPercent)) {
+    return record
+  }
+
+  return { ...record, runPercent }
+}
+
 async function imageActiveResponse(activeCount: number): Promise<Response> {
   // Attached runs still need a poll target while they finish, even though
   // they never become cards.
   const all = await listImages()
-  const items = sortRecords(all.filter(isImageActive)).slice(0, IMAGE_MAX_ACTIVE)
+
+  const items = sortRecords(all.filter(isImageActive))
+    .slice(0, IMAGE_MAX_ACTIVE)
+    .map(withRunPercent)
 
   return jsonResponse({ items, nextCursor: null, activeCount })
 }
@@ -96,7 +116,7 @@ async function imageIdsResponse(ids: readonly string[], activeCount: number): Pr
     }),
   )
 
-  return jsonResponse({ items: found, nextCursor: null, activeCount })
+  return jsonResponse({ items: found.map(withRunPercent), nextCursor: null, activeCount })
 }
 
 export async function listImageHistory(request: Request): Promise<Response> {
@@ -143,7 +163,7 @@ export async function listImageHistory(request: Request): Promise<Response> {
     limit: query.data.limit,
   })
 
-  return jsonResponse({ ...page, activeCount })
+  return jsonResponse({ ...page, items: page.items.map(withRunPercent), activeCount })
 }
 
 interface GenerationHistoryParams {

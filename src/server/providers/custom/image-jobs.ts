@@ -1,5 +1,7 @@
 import 'server-only'
 
+import { isNil, max } from 'lodash-es'
+
 import { globalState } from '../../global-state'
 
 type CancelJob = () => Promise<boolean>
@@ -8,6 +10,7 @@ interface ActiveImageJob {
   jobId: string
   recordId: string | undefined
   cancel: CancelJob
+  percent?: number
 }
 
 interface ShutdownFlag {
@@ -39,6 +42,28 @@ export async function cancelCustomImageJobsOf(recordId: string): Promise<boolean
   )
 
   return results.some(Boolean)
+}
+
+/** Latest percent a job reported, for the card of its record. */
+export function noteCustomImagePercent(jobId: string, percent: number): void {
+  const job = active.get(jobId)
+
+  if (!isNil(job)) {
+    job.percent = percent
+  }
+}
+
+/** Null when the record has no running job. */
+export function customImagePercentOf(recordId: string): number | null {
+  const percents = [...active.values()].flatMap((job) => {
+    if (job.recordId !== recordId) {
+      return []
+    }
+
+    return [job.percent ?? 0]
+  })
+
+  return max(percents) ?? null
 }
 
 export function untrackCustomImageJob(jobId: string): void {

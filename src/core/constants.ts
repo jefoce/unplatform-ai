@@ -561,6 +561,9 @@ export const MODEL_LIST_MAX_PAGES = 20
  */
 export const CUSTOM_IMAGE_MAX_WAIT_MS = 15 * 60_000
 
+/** A long clip on a Mac can take most of an hour, and runs wait for each other. */
+export const MLX_MAX_WAIT_MS = 6 * 60 * 60_000
+
 /**
  * Longest wait for one custom video job or video tool run, then the call fails.
  */

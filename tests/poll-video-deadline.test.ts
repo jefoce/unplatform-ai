@@ -7,6 +7,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vites
 import type { JobSnapshot } from '@/server/providers/types'
 
 import { CUSTOM_VIDEO_MAX_WAIT_MS } from '../src/core/constants'
+import { MLX_ENDPOINT_ID } from '../src/core/endpoints'
 import type { GenerationRecord } from '../src/core/schemas/generation-record'
 import { storedRecord } from './helpers/stored-record'
 
@@ -79,7 +80,7 @@ function snapshot(status: JobSnapshot['status']): JobSnapshot {
   }
 }
 
-async function videoRecord(waitedMs: number): Promise<GenerationRecord> {
+async function videoRecord(waitedMs: number, instanceId = 'cu1'): Promise<GenerationRecord> {
   const now = Date.now()
   const submittedAt = new Date(now - waitedMs).toISOString()
 
@@ -89,7 +90,7 @@ async function videoRecord(waitedMs: number): Promise<GenerationRecord> {
     provider: 'custom',
     source: {
       kind: 'custom',
-      instanceId: 'cu1',
+      instanceId,
       badge: null,
       presetTitle: 'Custom video',
       workflowName: null,
@@ -125,6 +126,17 @@ describe('custom video deadline', () => {
 
   it('keeps waiting under the video deadline', async () => {
     const record = await videoRecord(CUSTOM_VIDEO_MAX_WAIT_MS - 60_000)
+
+    getJob.mockResolvedValue(snapshot('in_progress'))
+
+    await processRecord(record)
+
+    expect(cancel).not.toHaveBeenCalled()
+    expect((await getGeneration(ID))?.status).toBe('in_progress')
+  })
+
+  it('gives a run on this Mac longer than a remote one', async () => {
+    const record = await videoRecord(CUSTOM_VIDEO_MAX_WAIT_MS + 60_000, MLX_ENDPOINT_ID)
 
     getJob.mockResolvedValue(snapshot('in_progress'))
 

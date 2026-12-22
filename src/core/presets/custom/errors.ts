@@ -89,6 +89,18 @@ export const CUSTOM_ERROR_RULES: readonly Rule[] = [
     kind: 'provider',
   },
   {
+    match: /^upai:job_failed: Job cancelled/,
+    title: 'This run was stopped.',
+    kind: 'provider',
+    retry: true,
+  },
+  {
+    match: /^upai:job_failed: MLX: /,
+    title: 'The MLX engine failed this run.',
+    kind: 'provider',
+    retry: true,
+  },
+  {
     match: 'upai:job_failed',
     title: 'ComfyUI failed this job.',
     kind: 'provider',

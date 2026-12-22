@@ -8,23 +8,29 @@ import { isNil } from 'lodash-es'
 
 import { SEED_MAX } from '@/core/constants'
 import { messageOf } from '@/core/errors'
-import type { UpaiJob, UpaiJobStatus } from '@/core/protocol/upai'
+import type { UpaiJob, UpaiJobKind, UpaiJobStatus } from '@/core/protocol/upai'
 
 import { removeTreeIn } from '../fs/remove-tree'
 import { globalState } from '../global-state'
+import { assertFfmpeg } from '../media/ffmpeg'
 import { ENGINES_DIR } from '../paths'
 import { createLimiter } from '../sync/limiter'
+import { MLX_BIN_DIR, MLX_WORK_DIR as WORK_DIR } from './engine'
 import { requireInstalledModel } from './installed-models'
-import { runMlxImage } from './worker'
+import { runMlx } from './worker'
 
-/** Results and uploads of this session. The app copies a result into History at once. */
-const WORK_DIR = path.join(ENGINES_DIR, 'mlx-work')
+/** Path of a kind's jobs under the API root. */
+export const JOB_ROUTES = {
+  image: 'images/jobs',
+  video: 'videos',
+} satisfies Record<UpaiJobKind, string>
 
 const FINAL: readonly UpaiJobStatus[] = ['completed', 'failed', 'cancelled', 'expired']
 
 export interface MlxJob {
   id: string
   model: string
+  kind: UpaiJobKind
   status: UpaiJobStatus
   percent: number
   seed: number
@@ -37,10 +43,14 @@ export interface MlxJob {
 
 interface CreateMlxJobParams {
   model: string
+  kind: UpaiJobKind
   prompt: string
   width: number
   height: number
   seed: number | null
+
+  /** Length of a video, null for an image. */
+  seconds: number | null
   images: readonly string[]
 }
 
@@ -50,8 +60,13 @@ const jobs = globalState('mlxJobs', () => {
 
 const limiter = createLimiter('mlxRun', 1)
 
-export function mlxJobFile(id: string): string {
-  return path.join(WORK_DIR, `${id}.png`)
+const EXTENSIONS = { image: 'png', video: 'mp4' } satisfies Record<UpaiJobKind, string>
+
+/** A job as the protocol names it: its kind picks the route and the file type. */
+export type MlxJobRef = Pick<MlxJob, 'id' | 'kind'>
+
+export function mlxJobFile(job: MlxJobRef): string {
+  return path.join(WORK_DIR, `${job.id}.${EXTENSIONS[job.kind]}`)
 }
 
 export function mlxUploadFile(sha256: string): string {
@@ -61,7 +76,10 @@ export function mlxUploadFile(sha256: string): string {
 /** Jobs live in memory, so files of an earlier session have no owner. */
 export async function resetMlxWorkDir(): Promise<void> {
   await removeTreeIn({ root: ENGINES_DIR, dir: WORK_DIR })
-  await fs.mkdir(WORK_DIR, { recursive: true, mode: 0o700 })
+  await fs.mkdir(MLX_BIN_DIR, { recursive: true, mode: 0o700 })
+
+  // The video runtime looks for a program named ffmpeg. This gives it the app's own.
+  await fs.symlink(assertFfmpeg().path, path.join(MLX_BIN_DIR, 'ffmpeg'))
 }
 
 export function findMlxJob(id: string): MlxJob | null {
@@ -76,6 +94,7 @@ export function createMlxJob(params: CreateMlxJobParams): MlxJob {
   const job: MlxJob = {
     id: randomUUID(),
     model: params.model,
+    kind: params.kind,
     status: 'pending',
     percent: 0,
     seed: params.seed ?? randomInt(SEED_MAX),
@@ -114,7 +133,7 @@ export function cancelMlxJobsOf(modelId: string): void {
 
 export async function deleteMlxJob(job: MlxJob): Promise<void> {
   jobs.delete(job.id)
-  await fs.rm(mlxJobFile(job.id), { force: true })
+  await fs.rm(mlxJobFile(job), { force: true })
 }
 
 async function runJob(job: MlxJob, params: CreateMlxJobParams): Promise<void> {
@@ -126,12 +145,12 @@ async function runJob(job: MlxJob, params: CreateMlxJobParams): Promise<void> {
   job.startedAt = new Date().toISOString()
 
   try {
-    await runMlxImage({
+    await runMlx({
       ...params,
       model: await requireInstalledModel(job.model),
       jobId: job.id,
       seed: job.seed,
-      output: mlxJobFile(job.id),
+      output: mlxJobFile(job),
       signal: job.controller.signal,
       onProgress: (percent) => {
         job.percent = percent
@@ -141,7 +160,8 @@ async function runJob(job: MlxJob, params: CreateMlxJobParams): Promise<void> {
     finish(job, 'completed')
   } catch (error) {
     if (!isMlxJobFinal(job)) {
-      job.error = messageOf(error, 'The run failed')
+      // The prefix picks the error text. Other servers of this protocol run ComfyUI.
+      job.error = `MLX: ${messageOf(error, 'The run failed')}`
       finish(job, 'failed')
     }
   }
@@ -171,7 +191,7 @@ function queuePosition(job: MlxJob): number | null {
 
 export function upaiJobOf(job: MlxJob, origin: string): UpaiJob {
   const isCompleted = job.status === 'completed'
-  const url = `${origin}/upai/api/v1/images/jobs/${job.id}/content?index=0`
+  const url = `${origin}/upai/api/v1/${JOB_ROUTES[job.kind]}/${job.id}/content?index=0`
   const position = queuePosition(job)
   const percent = isCompleted ? 100 : job.percent
   const isWaiting = !isNil(position)
@@ -184,7 +204,7 @@ export function upaiJobOf(job: MlxJob, origin: string): UpaiJob {
 
   return {
     id: job.id,
-    kind: 'image',
+    kind: job.kind,
     model: job.model,
     status: job.status,
     progress: {

@@ -14,7 +14,7 @@ const MULTI_EDIT_ONLY: MlxModelOptions = { referenceMax: 3, needsReference: true
 const MULTI_EDIT: MlxModelOptions = { referenceMax: 4, needsReference: false }
 
 /**
- * Image models scripts/mlx/worker.py can run, by original model in lower case.
+ * Image models scripts/mlx/runner_mflux.py can run, by original model in lower case.
  * A test compares both lists. The reference limits are ours, not the models'.
  */
 const MODEL_OPTIONS: Readonly<Dict<MlxModelOptions>> = {
@@ -58,9 +58,48 @@ const MODEL_OPTIONS: Readonly<Dict<MlxModelOptions>> = {
   'tongyi-mai/z-image-turbo': TEXT_ONLY,
 }
 
+/**
+ * Models that make a real 4K image. Ideogram 4.6 draws it in one pass. The others need a second
+ * pass that starts from an image, and their mflux 0.25.0 class takes one.
+ */
+const LARGE_BASES = new Set([
+  'baidu/ernie-image',
+  'baidu/ernie-image-turbo',
+  'black-forest-labs/flux.1-dev',
+  'black-forest-labs/flux.1-krea-dev',
+  'black-forest-labs/flux.1-schnell',
+  'black-forest-labs/flux.2-klein-4b',
+  'black-forest-labs/flux.2-klein-9b',
+  'black-forest-labs/flux.2-klein-9b-kv',
+  'black-forest-labs/flux.2-klein-base-4b',
+  'black-forest-labs/flux.2-klein-base-9b',
+  'briaai/fibo',
+  'briaai/fibo-lite',
+  'ideogram-ai/ideogram-4.6-dev',
+  'krea/krea-2-raw',
+  'krea/krea-2-turbo',
+  'qwen/qwen-image',
+  'qwen/qwen-image-2.1',
+  'qwen/qwen-image-2.1-turbo',
+  'qwen/qwen-image-2512',
+  'tongyi-mai/z-image',
+  'tongyi-mai/z-image-turbo',
+])
+
+/** Video models with a runner. They take one start image, and need none. */
+const VIDEO_BASES = new Set(['lightricks/ltx-2.5'])
+
 export const RUNNABLE_BASES = Object.keys(MODEL_OPTIONS)
 
-/** Null for a model the worker has no runner for yet. */
+export function isRunnableBase(base: string): boolean {
+  return !isNil(modelOptionsOf(base)) || VIDEO_BASES.has(base.toLowerCase())
+}
+
+export function canMakeLargeImages(base: string): boolean {
+  return LARGE_BASES.has(base.toLowerCase())
+}
+
+/** Null for anything but an image model with a runner. */
 export function modelOptionsOf(base: string): MlxModelOptions | null {
   return MODEL_OPTIONS[base.toLowerCase()] ?? null
 }
@@ -69,7 +108,7 @@ export function modelOptionsOf(base: string): MlxModelOptions | null {
 export function runnableBase(names: readonly string[]): string | null {
   return (
     names.find((name) => {
-      return !isNil(modelOptionsOf(name))
+      return isRunnableBase(name)
     }) ?? null
   )
 }

@@ -14,6 +14,11 @@ interface MergeRecordParams {
 
 /** True when a poll changed nothing the feed can see. */
 function isSameRecord(local: ImageRecord, polled: ImageRecord): boolean {
+  // The server adds the percent of a local run when it answers. It never touches `updatedAt`.
+  if (local.runPercent !== polled.runPercent) {
+    return false
+  }
+
   if (isNil(local.updatedAt) || isNil(polled.updatedAt)) {
     return isEqual(local.status, polled.status) && isEqual(local.cost, polled.cost)
   }

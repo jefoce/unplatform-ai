@@ -6,50 +6,37 @@ import { createServer, type IncomingMessage, type Server, type ServerResponse } 
 import type { AddressInfo } from 'node:net'
 
 import { isNil } from 'lodash-es'
-import { z } from 'zod'
 
-import { SEED_MAX } from '@/core/constants'
-import { modelOptionsOf } from '@/core/mlx/model-options'
-import { mlxImageSize, upaiModelOf } from '@/core/mlx/upai-model'
+import { isRunnableBase } from '@/core/mlx/model-options'
+import { upaiModelOf } from '@/core/mlx/upai-model'
+import type { UpaiJobKind } from '@/core/protocol/upai'
 
 import { globalState } from '../global-state'
 import { sizeOrNull } from '../models/store'
-import { listInstalledModels, requireInstalledModel } from './installed-models'
+import { MLX_ENGINE_VERSION } from './engine'
+import { listInstalledModels } from './installed-models'
 import {
   cancelMlxJob,
-  createMlxJob,
   deleteMlxJob,
   findMlxJob,
   isMlxJobFinal,
+  JOB_ROUTES,
   type MlxJob,
   mlxJobFile,
   upaiJobOf,
 } from './jobs'
 import { mlxSystemEndpoint } from './system-endpoint'
-import { invalid, parseJson, readBody, RouteError, sendError, sendJson } from './upai-http'
-import { MAX_UPLOAD_BYTES, referenceFile, saveUpload, sendUploadState } from './upai-uploads'
+import { createImageJob, createVideoJob } from './upai-create'
+import { API, invalid, RouteError, sendError, sendJson } from './upai-http'
+import { MAX_UPLOAD_BYTES, saveUpload, sendUploadState } from './upai-uploads'
 
-const API = '/upai/api/v1'
-
-/** Inline references arrive as data URLs, so the JSON body can be large. */
-const MAX_BODY_BYTES = 256 * 1024 * 1024
-
-const JOB_PATH = /^\/images\/jobs\/([0-9a-f-]{36})(\/content|\/cancel)?$/
+const JOB_PATH = /^\/(images\/jobs|videos)\/([0-9a-f-]{36})(\/content|\/cancel)?$/
 const UPLOAD_PATH = /^\/uploads\/([0-9a-f]{64})$/
 
-const ImageUrlSchema = z.object({ url: z.string().min(1) })
-
-const ReferenceSchema = z.object({ type: z.literal('image_url'), image_url: ImageUrlSchema })
-
-const ImageJobBodySchema = z.object({
-  model: z.string().min(1),
-  prompt: z.string().trim().min(1).max(4000),
-  n: z.literal(1).optional(),
-  resolution: z.string().default('1K'),
-  aspect_ratio: z.string().default('1:1'),
-  seed: z.number().int().min(0).max(SEED_MAX).nullish(),
-  input_references: z.array(ReferenceSchema).default([]),
-})
+const CONTENT_TYPES = {
+  image: 'image/png',
+  video: 'video/mp4',
+} satisfies Record<UpaiJobKind, string>
 
 interface ServerSlot {
   server: Server | null
@@ -121,11 +108,14 @@ const ROUTES: Readonly<Partial<Record<string, RouteHandler>>> = {
     sendJson({ response, status: 200, data: health() })
   },
   'GET /images/models': async (_request, response) => {
-    sendJson({ response, status: 200, data: { data: await readyModels() } })
+    await sendModels('image', response)
   },
-  'GET /videos/models': sendNoModels,
+  'GET /videos/models': async (_request, response) => {
+    await sendModels('video', response)
+  },
   'GET /tools/models': sendNoModels,
-  'POST /images/jobs': createJob,
+  'POST /images/jobs': createImageJob,
+  'POST /videos': createVideoJob,
   'POST /uploads': saveUpload,
 }
 
@@ -152,9 +142,9 @@ function health(): unknown {
   return {
     protocol: 1,
     server: 'mlx',
-    server_version: '0.1.0',
+    server_version: MLX_ENGINE_VERSION,
     implementation: 'unplatform-ai-mlx',
-    implementation_version: '0.1.0',
+    implementation_version: MLX_ENGINE_VERSION,
     auth_required: true,
     lan_allowed: false,
     max_upload_bytes: MAX_UPLOAD_BYTES,
@@ -165,75 +155,16 @@ function health(): unknown {
   }
 }
 
-async function readyModels(): Promise<unknown[]> {
+async function sendModels(kind: UpaiJobKind, response: ServerResponse): Promise<void> {
   const models = await listInstalledModels()
 
-  return models
+  const data = models
     .filter((model) => {
-      return !isNil(model.installedAt) && !isNil(modelOptionsOf(model.base))
+      return model.kind === kind && !isNil(model.installedAt) && isRunnableBase(model.base)
     })
     .map(upaiModelOf)
-}
 
-async function createJob(request: IncomingMessage, response: ServerResponse): Promise<void> {
-  const text = (await readBody(request, MAX_BODY_BYTES)).toString('utf8')
-  const body = ImageJobBodySchema.safeParse(parseJson(text))
-
-  if (!body.success) {
-    throw invalid(body.error.issues[0]?.message ?? 'Invalid request')
-  }
-
-  const { data } = body
-
-  const model = await requireInstalledModel(data.model).catch(() => {
-    throw new RouteError({
-      status: 404,
-      code: 'model_not_found',
-      message: 'The model is not installed',
-    })
-  })
-
-  const size = mlxImageSize(data.resolution, data.aspect_ratio)
-
-  if (isNil(size)) {
-    throw invalid('Size is not supported')
-  }
-
-  assertReferenceCount(model.base, data.input_references.length)
-
-  const images = await Promise.all(
-    data.input_references.map((reference) => {
-      return referenceFile(reference.image_url.url)
-    }),
-  )
-
-  const job = createMlxJob({
-    model: model.id,
-    prompt: data.prompt,
-    ...size,
-    seed: data.seed ?? null,
-    images,
-  })
-
-  const created = {
-    id: job.id,
-    status: 'pending',
-    polling_url: `${API}/images/jobs/${job.id}`,
-  }
-
-  sendJson({ response, status: 202, data: created })
-}
-
-function assertReferenceCount(base: string, count: number): void {
-  const options = modelOptionsOf(base)
-
-  if (isNil(options) || count > options.referenceMax) {
-    throw invalid('Too many reference images')
-  }
-
-  if (options.needsReference && count === 0) {
-    throw invalid('This model needs a reference image')
-  }
+  sendJson({ response, status: 200, data: { data } })
 }
 
 interface JobRouteParams {
@@ -245,17 +176,28 @@ interface JobRouteParams {
 
 async function jobRoute(params: JobRouteParams): Promise<void> {
   const { request, response, path, origin } = params
-  const [, id = '', action = ''] = JOB_PATH.exec(path) ?? []
+  const [, route = '', id = '', action = ''] = JOB_PATH.exec(path) ?? []
   const job = findMlxJob(id)
 
-  if (isNil(job)) {
+  if (isNil(job) || JOB_ROUTES[job.kind] !== route) {
     throw new RouteError({ status: 404, code: 'job_not_found', message: 'Job not found' })
   }
 
-  const call = `${request.method ?? 'GET'} ${action}`
+  await runJobCall({ job, response, origin, call: `${request.method ?? 'GET'} ${action}` })
+}
+
+interface JobCallParams {
+  job: MlxJob
+  response: ServerResponse
+  origin: string
+  call: string
+}
+
+async function runJobCall(params: JobCallParams): Promise<void> {
+  const { job, response, origin, call } = params
 
   if (call === 'GET /content') {
-    await sendContent(job.id, response)
+    await sendContent(job, response)
 
     return
   }
@@ -282,14 +224,14 @@ async function deleteJob(job: MlxJob, response: ServerResponse): Promise<void> {
   response.writeHead(204).end()
 }
 
-async function sendContent(id: string, response: ServerResponse): Promise<void> {
-  const file = mlxJobFile(id)
+async function sendContent(job: MlxJob, response: ServerResponse): Promise<void> {
+  const file = mlxJobFile(job)
   const size = await sizeOrNull(file)
 
-  if (isNil(size) || findMlxJob(id)?.status !== 'completed') {
+  if (isNil(size) || job.status !== 'completed') {
     throw invalid('The job has no result')
   }
 
-  response.writeHead(200, { 'content-type': 'image/png', 'content-length': size })
+  response.writeHead(200, { 'content-type': CONTENT_TYPES[job.kind], 'content-length': size })
   createReadStream(file).pipe(response)
 }
