@@ -40,6 +40,16 @@ describe('secret startup order', () => {
     vi.stubGlobal('fetch', fetchMock)
     vi.stubEnv('NODE_ENV', 'development')
 
+    const secretLines = () => {
+      return log.mock.calls
+        .map((call) => {
+          return String(call[0])
+        })
+        .filter((line) => {
+          return line.startsWith('[unplatform-ai] secrets')
+        })
+    }
+
     const ready = secrets.secretsReady()
     const { getProviderAccount } = await import('@/server/providers/openrouter/account')
     const credits = getProviderAccount({ fresh: true })
@@ -49,27 +59,23 @@ describe('secret startup order', () => {
     })
 
     await secrets.secretsDecided()
+    const whileOpen = await credits
 
+    expect(whileOpen.error).toBe('OpenRouter key is not set. Open Settings.')
     expect(ops).toEqual(['probe'])
     expect(getAll).not.toHaveBeenCalled()
     expect(fetchMock).not.toHaveBeenCalled()
 
-    expect(
-      log.mock.calls.map((call) => {
-        return String(call[0])
-      }),
-    ).toEqual(['[unplatform-ai] secrets probe'])
+    expect(secretLines()).toEqual(['[unplatform-ai] secrets probe'])
 
     await secrets.resolveSecretAccess('continue')
     await ready
-    await credits
+    await getProviderAccount({ fresh: true })
 
     expect(ops).toEqual(['probe', 'read'])
     expect(fetchMock).toHaveBeenCalled()
 
-    const lines = log.mock.calls.map((call) => {
-      return String(call[0])
-    })
+    const lines = secretLines()
 
     const probeIndex = lines.indexOf('[unplatform-ai] secrets probe')
     const readIndex = lines.indexOf('[unplatform-ai] secrets read')
