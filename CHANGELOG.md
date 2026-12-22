@@ -28,7 +28,7 @@ New models, model options that follow the provider catalog, mask blending, key s
 
 - Preview Blur works on uploaded images and when a model is missing, with one download dialog from the Blur options chip. Clean up runs directly on uploaded images.
 - Card action icons no longer shift on hover, and round buttons keep their icon sizes across History, the viewer, the top bar and selection.
-- Generate shows only its spinner while a price estimate loads, with no price warning or error count. The warning appears only after the quote fails or settles as unknown, and a missing prompt or frame still shows at once.
+- Generate shows only its spinner while a price estimate loads, with no price warning or error count. The warning appears only after the quote fails or settles as unknown, and a missing frame still shows at once. A missing prompt stays in the Generate tooltip until you type and clear the prompt, try to submit, or hit a real error.
 - Submit failures show inline where you are working with the provider's real reason, clear when the issue is fixed and name missing references. Missing reference tiles fit their actions and unuploaded frames block Generate.
 - Google AI Studio storage rejections from Gemini Omni show "Google rejected the request (project storage is off)" with the way forward and the raw text under Details.
 - References stay tied to their record, version and output across deletes, edits and downloads. A tool output is saved before its source version is removed, and an unconfirmed cancel keeps the record and files for retry.

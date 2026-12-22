@@ -12,6 +12,7 @@ import { useProviderReady } from '@/features/generator/use-provider-ready'
 import { registerPickerAnchor } from '@/features/media-picker/picker/anchors'
 import type { ErrorIndicatorMessage } from '@/features/shared/ErrorIndicatorRow'
 import { GenerateButton } from '@/features/shared/GenerateButton'
+import { usePromptBadgeError } from '@/features/shared/use-prompt-badge-error'
 import { priceReasonOf, useSubmitGate } from '@/features/shared/use-submit-gate'
 import { useModelEntry } from '@/lib/api/catalog'
 import { errorTextOf } from '@/lib/submit-error'
@@ -172,7 +173,15 @@ export function GenerateImagePromptBar(props: GenerateImagePromptBarProps) {
 
   const buttonError = buttonErrorOf(error)
 
+  const { shownError: promptError, markSubmitAttempt } = usePromptBadgeError({
+    error,
+    prompt: draft.prompt,
+    scopeKey: 'image',
+  })
+
   const handleGenerate = (): void => {
+    markSubmitAttempt()
+
     if (gate.canSubmit) {
       void submission.submit()
     }
@@ -200,7 +209,7 @@ export function GenerateImagePromptBar(props: GenerateImagePromptBarProps) {
               preset={preset}
               onSubmit={handleGenerate}
               warnings={warnings}
-              error={error}
+              error={promptError}
               priceHint={priceHint}
               quote={{ usd: estimate.usd, listUsd: estimate.listPrice }}
               generate={

@@ -12,6 +12,7 @@ import type { ToolKind } from '@/core/tools/tool-kind'
 import { resolveSubmitError } from '@/core/validation/submit-error'
 import { registerPickerAnchor } from '@/features/media-picker/picker/anchors'
 import { GenerateButton } from '@/features/shared/GenerateButton'
+import { usePromptBadgeError } from '@/features/shared/use-prompt-badge-error'
 import { priceReasonOf, useSubmitGate } from '@/features/shared/use-submit-gate'
 import { useUploadsRefresh } from '@/lib/use-uploads-refresh'
 
@@ -170,11 +171,19 @@ export function GeneratorPanel() {
     revalidateKey: presetId,
   })
 
+  const { shownError: promptError, markSubmitAttempt } = usePromptBadgeError({
+    error,
+    prompt: draft.prompt,
+    scopeKey: tab,
+  })
+
   const handleSubmit = useCallback((): void => {
+    markSubmitAttempt()
+
     if (gate.canSubmit) {
       void generate()
     }
-  }, [gate.canSubmit, generate])
+  }, [gate.canSubmit, generate, markSubmitAttempt])
 
   const handlePanelRef = useCallback((element: HTMLDivElement | null) => {
     if (isNil(element)) {
@@ -254,7 +263,7 @@ export function GeneratorPanel() {
           onChange={draft.setPrompt}
           onSubmit={handleSubmit}
           warnings={draft.validation.warnings}
-          error={error}
+          error={promptError}
         />
         <ModelPicker
           quote={{ usd: price, listUsd: listPrice }}
