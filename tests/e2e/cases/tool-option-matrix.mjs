@@ -830,7 +830,7 @@ async function toolOptionMatrixCase(context) {
   console.log(`tool option matrix done at ${String(width)}`)
 }
 
-export const widths = [1440]
+export const widths = [1440, 2560]
 
 export const globs = ['src/features/tools/**', 'src/features/generator/**']
 
