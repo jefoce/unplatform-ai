@@ -21,13 +21,17 @@ const ENGINE_FILE = 'session-worker.mjs'
  * Dev and tests fall back to the source file next to this module.
  */
 export function engineModuleEntry(relative: string): string {
-  const built = path.resolve(process.cwd(), ENGINE_DIR, relative)
+  const built = path.resolve(/*turbopackIgnore: true*/ process.cwd(), ENGINE_DIR, relative)
 
   if (existsSync(built)) {
     return built
   }
 
-  return path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', relative)
+  return path.resolve(
+    /*turbopackIgnore: true*/ path.dirname(fileURLToPath(import.meta.url)),
+    '..',
+    relative,
+  )
 }
 
 export function engineEntry(tool: string): string {
