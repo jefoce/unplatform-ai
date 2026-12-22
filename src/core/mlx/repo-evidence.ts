@@ -3,8 +3,9 @@ import { isEmpty, isNil } from 'lodash-es'
 import { isOneOf } from '../guards'
 import type { RepoFacts, RepoFile, WeightHeader } from './repo-facts'
 
-const DEV_TRANSFORMER = 'transformer-dev.safetensors'
-const DISTILLED_TRANSFORMER = 'transformer-distilled.safetensors'
+const TRANSFORMER_PATTERN = /^transformer[/._-]|^\d+\.safetensors$/
+const DISTILLED_PATTERN = /^transformer-distilled(?:-[\d.]+)?\.safetensors$/
+const SPARE_PATTERN = /^transformer-|distilled-lora|^spatial_upscaler_x1_5|^temporal_upscaler/
 
 export const MLX_LIBRARIES = [
   'mlx',
@@ -25,11 +26,11 @@ export function headerPathsOf(files: readonly RepoFile[]): string[] {
   })
 
   const transformer = weights.filter((file) => {
-    return /^transformer[/._-]/.test(file.path)
+    return TRANSFORMER_PATTERN.test(file.path)
   })
 
   if (!isEmpty(transformer)) {
-    return withoutSpareTransformer(transformer).map((file) => {
+    return withoutSpareFiles(transformer).map((file) => {
       return file.path
     })
   }
@@ -46,16 +47,29 @@ export function headerPathsOf(files: readonly RepoFile[]): string[] {
 }
 
 /**
- * The engine holds one transformer at a time and prefers the distilled one,
- * so the dev copy beside it is neither checked nor downloaded.
+ * The LTX runtime takes the distilled transformer with the latest version in its name.
+ * Other variants, LoRAs and unused upscalers are neither checked nor downloaded.
  */
-export function withoutSpareTransformer(files: readonly RepoFile[]): RepoFile[] {
-  const hasDistilled = files.some((file) => {
-    return file.path === DISTILLED_TRANSFORMER
-  })
+export function withoutSpareFiles(files: readonly RepoFile[]): RepoFile[] {
+  const used = files
+    .map((file) => {
+      return file.path
+    })
+    .filter((path) => {
+      return DISTILLED_PATTERN.test(path)
+    })
+    // `-1.1.safetensors` sorts before `.safetensors`, so compare without the extension.
+    .toSorted((a, b) => {
+      return a.replace('.safetensors', '').localeCompare(b.replace('.safetensors', ''))
+    })
+    .at(-1)
+
+  if (isNil(used)) {
+    return [...files]
+  }
 
   return files.filter((file) => {
-    return !hasDistilled || file.path !== DEV_TRANSFORMER
+    return file.path === used || !SPARE_PATTERN.test(file.path)
   })
 }
 
@@ -66,7 +80,7 @@ export function claimsMlx(facts: Pick<RepoFacts, 'libraryName' | 'tags'>): boole
 
 /** True when a header was written by MLX: quantized triplets or an MLX tool's metadata. */
 export function isMlxHeader(header: WeightHeader): boolean {
-  if (header.metadata.format === 'mlx' || !isNil(header.metadata.mflux_version)) {
+  if (header.metadata.format === 'mlx' || isMfluxHeader(header)) {
     return true
   }
 
@@ -79,6 +93,11 @@ export function isMlxHeader(header: WeightHeader): boolean {
 
     return !isNil(header.tensors[`${base}.scales`])
   })
+}
+
+/** True when mflux saved the file. mflux only loads its quantized saves with this mark. */
+export function isMfluxHeader(header: WeightHeader): boolean {
+  return !isNil(header.metadata.mflux_version) || !isNil(header.metadata.quantization_level)
 }
 
 export function hasFile(facts: RepoFacts, pattern: RegExp): boolean {

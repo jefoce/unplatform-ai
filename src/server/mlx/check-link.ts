@@ -46,9 +46,8 @@ async function readFacts(model: HubModel): Promise<RepoFacts> {
     return { path: file.rfilename, bytes: file.size ?? 0, sha256: file.lfs?.sha256 ?? null }
   })
 
-  const [config, modelIndex, headers] = await Promise.all([
+  const [config, headers] = await Promise.all([
     readRepoJson({ model, files, path: 'config.json' }),
-    readRepoJson({ model, files, path: 'model_index.json' }),
     readHeaders(model, files),
   ])
 
@@ -68,7 +67,6 @@ async function readFacts(model: HubModel): Promise<RepoFacts> {
     },
     files,
     config,
-    modelIndex,
     headers,
   }
 }

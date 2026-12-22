@@ -1,4 +1,4 @@
-import type { MlxModelKind } from './mlx-layouts'
+import type { MlxCompanion, MlxModelKind, MlxRuntime } from './mlx-layouts'
 import type { RepoFile, RepoLicense } from './repo-facts'
 
 export const MLX_CHECK_RESULTS = ['works', 'limited', 'unsupported'] as const
@@ -23,6 +23,8 @@ export interface MlxRepoMatch {
   layoutId: string
   title: string
   kind: MlxModelKind
+  runtime: MlxRuntime
+  companion: MlxCompanion | null
 
   /** Audio runs in the engine, and the UI does not offer it yet. */
   isHidden: boolean

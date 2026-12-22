@@ -1,9 +1,16 @@
-import { isEmpty, isNil, isString } from 'lodash-es'
+import { isEmpty, isNil } from 'lodash-es'
 
 import { isOneOf } from '../guards'
 import type { MlxRefusal } from './check-types'
 import { LTX_LAYOUT_ID, MLX_LAYOUTS, type MlxLayout } from './mlx-layouts'
-import { claimsMlx, hasFile, hasTensor, isMlxHeader, MLX_LIBRARIES } from './repo-evidence'
+import {
+  claimsMlx,
+  hasFile,
+  hasTensor,
+  isMfluxHeader,
+  isMlxHeader,
+  MLX_LIBRARIES,
+} from './repo-evidence'
 import type { RepoFacts } from './repo-facts'
 
 const MEDIA_TASKS = [
@@ -82,43 +89,20 @@ function notMlxReason(facts: RepoFacts): string {
   return 'Nothing in the weights shows an MLX conversion. The engine only runs models already converted to MLX.'
 }
 
+/** An mflux save is known by its tensors. A config.json beside it is only a note by the uploader. */
 export function findLayout(facts: RepoFacts): MlxLayout | null {
+  const isMfluxSave = facts.headers.some(isMfluxHeader)
   const modelType = facts.config?.model_type
-
-  if (isString(modelType) && !isEmpty(modelType)) {
-    return (
-      MLX_LAYOUTS.find((layout) => {
-        return layout.modelTypes.some((type) => {
-          return isTypeOf(modelType, type)
-        })
-      }) ?? null
-    )
-  }
-
-  const pipelineClass = facts.modelIndex?._class_name
 
   return (
     MLX_LAYOUTS.find((layout) => {
-      if (!isNil(layout.pipelineClass) && layout.pipelineClass === pipelineClass) {
-        return true
+      if (isNil(layout.modelType)) {
+        return isMfluxSave && hasTensors(facts, layout)
       }
 
-      return !isNil(layout.markerTensor) && hasTensor(facts, layout.markerTensor)
+      return !isMfluxSave && layout.modelType === modelType
     }) ?? null
   )
-}
-
-/** `flux2-klein-4b` is a `flux2`, and `minimax_h3_image` is not a `minimax_h3`. */
-function isTypeOf(modelType: string, type: string): boolean {
-  const hasExactLayout = MLX_LAYOUTS.some((layout) => {
-    return layout.modelTypes.includes(modelType)
-  })
-
-  if (hasExactLayout) {
-    return modelType === type
-  }
-
-  return modelType.startsWith(type)
 }
 
 export function refuseUnknown(facts: RepoFacts): Refusal {
@@ -133,21 +117,21 @@ export function refuseUnknown(facts: RepoFacts): Refusal {
 }
 
 function otherLayoutReason(facts: RepoFacts): string {
+  if (facts.headers.some(isMfluxHeader)) {
+    return 'This is an MLX model the engine does not support yet.'
+  }
+
   return `This is an MLX model made for ${runtimeOf(facts)}. The engine cannot load that layout.`
 }
 
 function runtimeOf(facts: RepoFacts): string {
-  const isMflux = facts.headers.some((header) => {
-    return !isNil(header.metadata.mflux_version)
-  })
-
-  if (isMflux) {
-    return 'mflux'
-  }
-
   const library = facts.libraryName
 
-  if (isOneOf(MLX_LIBRARIES, library) && library !== 'mlx' && library !== 'mlx-serve') {
+  if (library === 'mlx-serve' || facts.tags.includes('mlx-serve')) {
+    return 'mlx-serve'
+  }
+
+  if (isOneOf(MLX_LIBRARIES, library) && library !== 'mlx') {
     return library
   }
 
@@ -155,12 +139,9 @@ function runtimeOf(facts: RepoFacts): string {
 }
 
 export function refuseLayout(facts: RepoFacts, layout: MlxLayout): Refusal | null {
-  // The 2.3 release shares the type and needs a text encoder from a second repo.
-  if (layout.id === LTX_LAYOUT_ID && !String(facts.config?.model_version ?? '').startsWith('2.5')) {
-    return {
-      refusal: 'incomplete',
-      reason: 'This LTX version needs a text encoder from another repo.',
-    }
+  // Every LTX release shares one type. The 2.5 packs without approval are saved for other apps.
+  if (layout.id === LTX_LAYOUT_ID && !String(facts.config?.model_version ?? '').startsWith('2.3')) {
+    return { refusal: 'other-layout', reason: otherLayoutReason(facts) }
   }
 
   const missing = layout.parts.filter((rule) => {
@@ -178,17 +159,17 @@ export function refuseLayout(facts: RepoFacts, layout: MlxLayout): Refusal | nul
     }
   }
 
-  const hasAllTensors = layout.tensorGroups.every((group) => {
-    return group.some((name) => {
-      return hasTensor(facts, name)
-    })
-  })
-
-  if (!hasAllTensors || !hasKnownWidth(facts, layout)) {
+  if (!hasTensors(facts, layout) || !hasKnownWidth(facts, layout)) {
     return { refusal: 'other-layout', reason: otherLayoutReason(facts) }
   }
 
   return null
+}
+
+function hasTensors(facts: RepoFacts, layout: MlxLayout): boolean {
+  return layout.tensors.every((name) => {
+    return hasTensor(facts, name)
+  })
 }
 
 function hasKnownWidth(facts: RepoFacts, layout: MlxLayout): boolean {

@@ -1,8 +1,8 @@
 import { isEmpty, isNil } from 'lodash-es'
 
 import type { MlxRepoCheck, MlxRepoMatch } from './check-types'
-import { LTX_LAYOUT_ID, type MlxLayout } from './mlx-layouts'
-import { hasFile, withoutSpareTransformer } from './repo-evidence'
+import type { MlxLayout } from './mlx-layouts'
+import { withoutSpareFiles } from './repo-evidence'
 import type { RepoFacts, RepoFile } from './repo-facts'
 import {
   findLayout,
@@ -101,17 +101,21 @@ function refuse(params: RefuseParams): MlxRepoCheck {
 }
 
 function matchOf(facts: RepoFacts, layout: MlxLayout): MlxRepoMatch {
-  const files = withoutSpareTransformer(facts.files).filter((file) => {
+  const files = withoutSpareFiles(facts.files).filter((file) => {
     return DOWNLOAD_PATTERN.test(file.path)
   })
+
+  const companion = layout.companion ?? null
 
   return {
     layoutId: layout.id,
     title: layout.title,
     kind: layout.kind,
+    runtime: layout.runtime,
     isHidden: layout.kind === 'audio',
     files,
-    downloadBytes: sumBytes(files),
+    companion,
+    downloadBytes: sumBytes(files) + (companion?.bytes ?? 0),
     memoryBytes: memoryOf(files, layout),
   }
 }
@@ -126,11 +130,16 @@ function memoryOf(files: readonly RepoFile[], layout: MlxLayout): number {
   }
 
   const isStage = (file: RepoFile): boolean => {
-    return /^(?:transformer|text_encoder)\.safetensors$/.test(file.path)
+    return /^(?:transformer|connector)[.-]/.test(file.path)
   }
 
+  // The prompt stage holds the companion encoder and the connector together.
   const stageBytes = weights.filter(isStage).map((file) => {
-    return file.bytes
+    if (!file.path.startsWith('connector')) {
+      return file.bytes
+    }
+
+    return file.bytes + (layout.companion?.bytes ?? 0)
   })
 
   const others = weights.filter((file) => {
@@ -155,19 +164,29 @@ function limitsOf(params: LimitsParams): string[] {
     limits.push(`Needs about ${gb(match.memoryBytes)} of memory. Close other apps first.`)
   }
 
-  if (layout.id === LTX_LAYOUT_ID && !hasFile(facts, /^transformer-distilled\.safetensors$/)) {
-    limits.push('Only the slower dev transformer is included. Expect lower quality at few steps.')
+  if (!isNil(layout.companion)) {
+    limits.push(
+      `Also downloads its text encoder (${gb(layout.companion.bytes)}), shared by all ${layout.title} models.`,
+    )
   }
 
-  if (layout.id === LTX_LAYOUT_ID && !hasFile(facts, /^vae_encoder\.safetensors$/)) {
-    limits.push('Text to video only. The part that reads a start image is missing.')
+  if (hasEditBase(facts)) {
+    limits.push('Edits images only. Needs a reference image.')
   }
 
-  if (hasRestrictedLicense(facts)) {
+  if (!isNil(layout.sourceLicense)) {
+    limits.push(`The original license restricts use (${layout.sourceLicense}). Read it first.`)
+  } else if (hasRestrictedLicense(facts)) {
     limits.push('The license restricts use. Read it before you download.')
   }
 
   return limits
+}
+
+function hasEditBase(facts: RepoFacts): boolean {
+  return facts.tags.some((tag) => {
+    return tag.startsWith('base_model:') && /-(?:edit|kontext)\b/i.test(tag)
+  })
 }
 
 function hasRestrictedLicense(facts: RepoFacts): boolean {

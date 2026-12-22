@@ -2,7 +2,11 @@ export const MLX_MODEL_KINDS = ['image', 'video', 'audio'] as const
 
 export type MlxModelKind = (typeof MLX_MODEL_KINDS)[number]
 
-export const LTX_LAYOUT_ID = 'ltx-2.5'
+export const MLX_RUNTIMES = ['mflux', 'ltx-2-mlx', 'mlx-audio'] as const
+
+export type MlxRuntime = (typeof MLX_RUNTIMES)[number]
+
+export const LTX_LAYOUT_ID = 'ltx-2.3'
 
 /** Files of one part. One matching path is enough. */
 interface MlxPartRule {
@@ -16,176 +20,151 @@ interface MlxWidthRule {
   widths: readonly number[]
 }
 
+/** A second repo the runtime loads beside the model, pinned like the model. */
+export interface MlxCompanion {
+  repoId: string
+  revision: string
+  bytes: number
+}
+
 export interface MlxLayout {
   id: string
   title: string
   kind: MlxModelKind
 
-  /** Prefixes of `model_type` in the root config.json. */
-  modelTypes: readonly string[]
+  /** Python package that loads it. */
+  runtime: MlxRuntime
 
-  /** `_class_name` in model_index.json. Read only when config.json names no type. */
-  pipelineClass?: string
-
-  /** Tensor that identifies a repo with neither file. */
-  markerTensor?: string
+  /** `model_type` in the root config.json, or null for repos without one. */
+  modelType: string | null
   parts: readonly MlxPartRule[]
 
-  /** Weights whose headers must hold one name of every group. */
-  weights: RegExp
-  tensorGroups: readonly (readonly string[])[]
+  /** Names that must all be in the transformer headers. They pick the layout when `modelType` is null. */
+  tensors: readonly string[]
   width?: MlxWidthRule
+  companion?: MlxCompanion
+
+  /** Restricted license of the original model. Re-uploads sometimes claim a free one. */
+  sourceLicense?: string
 
   /** Encoder and transformer load one after the other, so only the larger one counts. */
   isStaged: boolean
 }
 
+const MFLUX_PARTS: readonly MlxPartRule[] = [
+  { part: 'transformer', path: /^transformer\/\d+\.safetensors$/ },
+  { part: 'text encoder', path: /^text_encoder\/\d+\.safetensors$/ },
+  { part: 'VAE', path: /^vae\/\d+\.safetensors$/ },
+]
+
+const TOKENIZER: MlxPartRule = { part: 'tokenizer', path: /^tokenizer\/tokenizer\.json$/ }
+
 /**
- * Layouts mlx-serve loads, read from `src/plugins/<name>/config.zig` on main, 2026-12-22,
- * and loaders. https://github.com/ddalcu/mlx-serve/tree/main/src/plugins
- * A new layout is a new row here, checked against the pinned engine version.
+ * Layouts the engine's Python packages load, read from their weight definitions on 2026-12-22.
+ * https://github.com/mflux-community/mflux/tree/v.0.25.0/src/mflux/models
+ * https://github.com/dgrauet/ltx-2-mlx/tree/v0.19.0/packages/ltx-pipelines-mlx
+ * A new layout is a new row here, checked against the pinned package version.
  */
 export const MLX_LAYOUTS: readonly MlxLayout[] = [
   {
     id: 'flux2-klein',
     title: 'FLUX.2 klein',
     kind: 'image',
-    modelTypes: ['flux2'],
-    markerTensor: 'double_stream_modulation_img.linear.weight',
-    parts: [
-      { part: 'transformer', path: /^transformer\/[^/]+\.safetensors$/ },
-      { part: 'text encoder', path: /^text_encoder\/[^/]+\.safetensors$/ },
-      { part: 'VAE', path: /^vae\/[^/]+\.safetensors$/ },
-      { part: 'tokenizer', path: /^tokenizer\/tokenizer\.json$/ },
-    ],
-    weights: /^transformer\/[^/]+\.safetensors$/,
-    tensorGroups: [
-      ['double_stream_modulation_img.linear.weight'],
-      ['single_stream_modulation.linear.weight'],
-      ['single_transformer_blocks.0.attn.to_qkv_mlp_proj.weight'],
+    runtime: 'mflux',
+    modelType: null,
+    parts: [...MFLUX_PARTS, TOKENIZER],
+    tensors: [
+      'double_stream_modulation_img.linear.weight',
+      'single_stream_modulation.linear.weight',
     ],
     // 4B and 9B. The larger dev model has another text encoder.
     width: { tensor: 'x_embedder.weight', widths: [3072, 4096] },
     isStaged: false,
   },
   {
+    id: 'z-image',
+    title: 'Z-Image',
+    kind: 'image',
+    runtime: 'mflux',
+    modelType: null,
+    parts: [...MFLUX_PARTS, TOKENIZER],
+    tensors: ['all_final_layer.2-1.linear.weight', 'x_pad_token'],
+    isStaged: false,
+  },
+  {
     id: 'qwen-image-2.1',
     title: 'Qwen-Image-2.1',
     kind: 'image',
-    modelTypes: ['qwen_image'],
-    pipelineClass: 'QwenImage21Pipeline',
-    parts: [
-      { part: 'transformer', path: /^transformer\/[^/]+\.safetensors$/ },
-      { part: 'text encoder', path: /^text_encoder\/[^/]+\.safetensors$/ },
-      { part: 'VAE', path: /^vae\/[^/]+\.safetensors$/ },
-      { part: 'tokenizer', path: /^processor\/tokenizer\.json$/ },
-    ],
-    weights: /^transformer\/[^/]+\.safetensors$/,
-    // mflux saves `modulation.layers.1`, which the engine's loader does not read.
-    tensorGroups: [['modulation.1.weight', 'modulation.0.weight'], ['txt_in.in_layer.weight']],
+    runtime: 'mflux',
+    modelType: null,
+    parts: [...MFLUX_PARTS, { part: 'tokenizer', path: /^processor\/tokenizer\.json$/ }],
+    tensors: ['modulation.layers.1.weight', 'txt_in.in_layer.weight'],
+    sourceLicense: 'qwen-research',
+    isStaged: false,
+  },
+  {
+    id: 'qwen-image',
+    title: 'Qwen-Image',
+    kind: 'image',
+    runtime: 'mflux',
+    modelType: null,
+    parts: [...MFLUX_PARTS, TOKENIZER],
+    tensors: ['txt_norm.weight', 'txt_in.weight', 'img_in.weight'],
     isStaged: false,
   },
   {
     id: 'krea-2',
     title: 'Krea 2',
     kind: 'image',
-    modelTypes: ['krea2_turbo', 'krea2_raw'],
+    runtime: 'mflux',
+    modelType: null,
     parts: [
-      { part: 'transformer', path: /^transformer_[^/]+\.safetensors$/ },
-      { part: 'text encoder', path: /^text_encoder\/[^/]+\.safetensors$/ },
-      { part: 'VAE', path: /^vae\/[^/]+\.safetensors$/ },
-      { part: 'tokenizer', path: /^tokenizer\/tokenizer\.json$/ },
+      // mflux saves this transformer at the repo root.
+      { part: 'transformer', path: /^\d+\.safetensors$/ },
+      { part: 'text encoder', path: /^text_encoder\/\d+\.safetensors$/ },
+      { part: 'VAE', path: /^vae\/\d+\.safetensors$/ },
+      TOKENIZER,
     ],
-    weights: /^transformer_[^/]+\.safetensors$/,
-    tensorGroups: [['blocks.0.attn.wk.weight'], ['txtmlp.1.weight']],
+    tensors: ['blocks.0.attn.wk.weight', 'txtmlp.linear_out.weight'],
+    sourceLicense: 'krea-2-community-license',
     isStaged: false,
-  },
-  {
-    id: 'h3-image',
-    title: 'MiniMax-H3-Image',
-    kind: 'image',
-    modelTypes: ['minimax_h3_image'],
-    parts: [
-      { part: 'transformer', path: /^transformer\.safetensors$/ },
-      { part: 'text encoder', path: /^text_encoder\.safetensors$/ },
-      { part: 'VAE', path: /^image_vae\.safetensors$/ },
-      { part: 'tokenizer', path: /^tokenizer\.json$/ },
-    ],
-    weights: /^transformer\.safetensors$/,
-    tensorGroups: [['blocks.0.attn.out_proj.weight']],
-    isStaged: true,
   },
   {
     id: LTX_LAYOUT_ID,
-    title: 'LTX-2.5',
+    title: 'LTX-2.3',
     kind: 'video',
-    modelTypes: ['AudioVideo'],
+    runtime: 'ltx-2-mlx',
+    modelType: 'AudioVideo',
     parts: [
-      { part: 'transformer', path: /^transformer-(?:distilled|dev)\.safetensors$/ },
+      { part: 'distilled transformer', path: /^transformer-distilled(?:-[\d.]+)?\.safetensors$/ },
       { part: 'connector', path: /^connector\.safetensors$/ },
-      { part: 'text encoder', path: /^gemma4-12b-ltx-v1\/[^/]+\.safetensors$/ },
-      { part: 'text encoder settings', path: /^gemma4-12b-ltx-v1\/config\.json$/ },
-      { part: 'VAE', path: /^vae_decoder\.safetensors$/ },
+      { part: 'VAE decoder', path: /^vae_decoder\.safetensors$/ },
+      { part: 'VAE encoder', path: /^vae_encoder\.safetensors$/ },
+      { part: 'audio VAE', path: /^audio_vae\.safetensors$/ },
+      { part: 'vocoder', path: /^vocoder\.safetensors$/ },
+      { part: 'upscaler', path: /^spatial_upscaler_x2_v1_1\.safetensors$/ },
     ],
-    weights: /^transformer-(?:distilled|dev)\.safetensors$/,
-    tensorGroups: [['transformer.adaln_single.linear.weight']],
-    isStaged: false,
-  },
-  {
-    id: 'h3-video',
-    title: 'MiniMax-H3',
-    kind: 'video',
-    modelTypes: ['minimax_h3'],
-    parts: [
-      { part: 'transformer', path: /^transformer\.safetensors$/ },
-      { part: 'text encoder', path: /^text_encoder\.safetensors$/ },
-      { part: 'video VAE', path: /^video_vae\.safetensors$/ },
-      { part: 'tokenizer', path: /^tokenizer\.json$/ },
-    ],
-    weights: /^transformer\.safetensors$/,
-    tensorGroups: [['blocks.0.attn.out_proj.weight'], ['video_patch_proj.weight']],
+    tensors: ['transformer.adaln_single.linear.weight'],
+    companion: {
+      repoId: 'mlx-community/gemma-3-12b-it-4bit',
+      revision: '86cc6a8dedbc456dd0e4af01a9d09f396f77e558',
+      bytes: 8_068_021_302,
+    },
+    sourceLicense: 'ltx-2-community-license-agreement',
     isStaged: true,
   },
   {
     id: 'qwen3-tts',
     title: 'Qwen3-TTS',
     kind: 'audio',
-    modelTypes: ['qwen3_tts'],
+    runtime: 'mlx-audio',
+    modelType: 'qwen3_tts',
     parts: [
       { part: 'model', path: /^model\.safetensors$/ },
       { part: 'speech tokenizer', path: /^speech_tokenizer\/model\.safetensors$/ },
       { part: 'tokenizer', path: /^(?:tokenizer|vocab)\.json$/ },
     ],
-    weights: /^model\.safetensors$/,
-    tensorGroups: [],
-    isStaged: false,
-  },
-  {
-    id: 'kokoro',
-    title: 'Kokoro',
-    kind: 'audio',
-    modelTypes: ['kokoro'],
-    parts: [
-      { part: 'model', path: /^model\.safetensors$/ },
-      { part: 'voices', path: /^voices\.safetensors$/ },
-      { part: 'pronunciation dictionary', path: /^g2p\/us_gold\.json$/ },
-    ],
-    weights: /^model\.safetensors$/,
-    tensorGroups: [],
-    isStaged: false,
-  },
-  {
-    id: 'ace-step',
-    title: 'ACE-Step',
-    kind: 'audio',
-    modelTypes: ['acestep'],
-    parts: [
-      { part: 'model', path: /^model\.safetensors$/ },
-      { part: 'text encoder', path: /^text_encoder\/model\.safetensors$/ },
-      { part: 'VAE', path: /^vae\.safetensors$/ },
-    ],
-    weights: /^model\.safetensors$/,
-    tensorGroups: [],
+    tensors: [],
     isStaged: false,
   },
 ]

@@ -2,9 +2,12 @@ import { describe, expect, it } from 'vitest'
 
 import { checkRepo } from '@/core/mlx/check-repo'
 import { MLX_CHECK_RESULTS, MLX_REFUSALS } from '@/core/mlx/check-types'
-import { MLX_LAYOUTS, MLX_MODEL_KINDS } from '@/core/mlx/mlx-layouts'
+import { MLX_LAYOUTS, MLX_MODEL_KINDS, MLX_RUNTIMES } from '@/core/mlx/mlx-layouts'
+import { withoutSpareFiles } from '@/core/mlx/repo-evidence'
 import type { RepoFacts } from '@/core/mlx/repo-facts'
 import { parseRepoLink } from '@/core/mlx/repo-link'
+
+const MFLUX_SAVE = { mflux_version: '0.25.0', quantization_level: '4' }
 
 const PATHS = [
   'transformer/0.safetensors',
@@ -28,7 +31,6 @@ function qwenFacts(modulation: string, metadata: Record<string, string>): RepoFa
       return { path, bytes: 1e9, sha256: null }
     }),
     config: null,
-    modelIndex: { _class_name: 'QwenImage21Pipeline' },
     headers: [
       {
         path: 'transformer/0.safetensors',
@@ -51,33 +53,71 @@ describe('mlx repo check', () => {
     expect(parseRepoLink('https://huggingface.co/datasets/a/b')).toBeNull()
   })
 
-  it('accepts tensor names the engine reads', () => {
-    const facts = qwenFacts('modulation.1.weight', {})
+  it('accepts an mflux save with the names mflux writes', () => {
+    const facts = qwenFacts('modulation.layers.1.weight', MFLUX_SAVE)
 
-    expect(checkRepo({ facts, memoryBytes: 64e9 }).result).toBe('works')
+    const check = checkRepo({ facts, memoryBytes: 64e9 })
+
+    expect(check.match?.runtime).toBe('mflux')
+    // The repo says Apache-2.0, the original model does not.
+    expect(check.limits.join()).toContain('qwen-research')
     expect(checkRepo({ facts, memoryBytes: 7e9 }).refusal).toBe('memory')
   })
 
-  it('refuses the same files saved for another runtime', () => {
-    const facts = qwenFacts('modulation.layers.1.weight', { mflux_version: '0.24.0' })
+  it('ignores a config.json an uploader added to an mflux save', () => {
+    const facts = {
+      ...qwenFacts('modulation.layers.1.weight', MFLUX_SAVE),
+      config: { model_type: 'made-up' },
+    }
+
+    expect(checkRepo({ facts, memoryBytes: 64e9 }).refusal).toBeNull()
+  })
+
+  it('refuses the same model saved for another runtime', () => {
+    const facts = { ...qwenFacts('modulation.1.weight', {}), libraryName: 'mlx-serve' }
     const check = checkRepo({ facts, memoryBytes: 64e9 })
 
     expect(check.refusal).toBe('other-layout')
-    expect(check.reason).toContain('mflux')
+    expect(check.reason).toContain('mlx-serve')
   })
 
   it('refuses PyTorch weights whatever the tags say', () => {
-    const facts = qwenFacts('modulation.1.weight', { format: 'pt' })
+    const facts = qwenFacts('modulation.layers.1.weight', { format: 'pt' })
 
     expect(checkRepo({ facts, memoryBytes: 64e9 }).refusal).toBe('not-mlx')
   })
 
-  it('has one of three results, and covers every media kind', () => {
-    const facts = { ...qwenFacts('modulation.1.weight', {}), files: [] }
+  it('keeps only the distilled transformer the LTX runtime picks', () => {
+    const files = [
+      'transformer-dev.safetensors',
+      'transformer-distilled.safetensors',
+      'transformer-distilled-1.1.safetensors',
+      'connector.safetensors',
+    ].map((path) => {
+      return { path, bytes: 1, sha256: null }
+    })
+
+    const kept = withoutSpareFiles(files).map((file) => {
+      return file.path
+    })
+
+    expect(kept).toEqual(['transformer-distilled-1.1.safetensors', 'connector.safetensors'])
+  })
+
+  it('has one of three results, and covers every media kind and runtime', () => {
+    const facts = { ...qwenFacts('modulation.layers.1.weight', MFLUX_SAVE), files: [] }
     const check = checkRepo({ facts, memoryBytes: 64e9 })
 
     expect(MLX_CHECK_RESULTS).toContain(check.result)
     expect(MLX_REFUSALS).toContain(check.refusal)
+
+    for (const runtime of MLX_RUNTIMES) {
+      expect(
+        MLX_LAYOUTS.some((layout) => {
+          return layout.runtime === runtime
+        }),
+      ).toBe(true)
+    }
 
     for (const kind of MLX_MODEL_KINDS) {
       expect(

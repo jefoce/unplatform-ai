@@ -67,7 +67,6 @@ export interface RepoFacts {
   license: RepoLicense
   files: readonly RepoFile[]
   config: Dict<unknown> | null
-  modelIndex: Dict<unknown> | null
   headers: readonly WeightHeader[]
 }
 
