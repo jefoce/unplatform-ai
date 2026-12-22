@@ -44,12 +44,9 @@ export function createDraftStore<TState extends object, TPersisted extends objec
       name,
       version,
       partialize,
+      // Persist drops mismatched versions without a migrate hook. Merge runs it once.
       migrate: (persisted) => {
-        if (isNil(migrate)) {
-          return persisted
-        }
-
-        return migrate(persisted)
+        return persisted
       },
       merge: (persisted, current) => {
         let migrated: unknown = persisted
