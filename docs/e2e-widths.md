@@ -13,7 +13,6 @@ Moved to 1440 only because these case files check state, flows, labels or API pa
 | `flux-video-reference-price.mjs` | Reference pricing text and generation flow |
 | `gemini-storage-off.mjs` | Provider failure warning text and focus |
 | `image-count-stepper.mjs` | Count stepper presence and value |
-| `keychain.mjs` | Keychain dialog text and focus |
 | `linked-references.mjs` | Linked reference survival across delete |
 | `linux-menu-shots.mjs` | Menu open proof screenshots only |
 | `mask-delete.mjs` | Mask layer delete and version flow |
