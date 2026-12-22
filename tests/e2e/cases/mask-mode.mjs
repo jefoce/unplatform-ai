@@ -1,3 +1,5 @@
+import path from 'node:path'
+
 import {
   clickGenerate,
   clickWhenReady,
@@ -27,6 +29,14 @@ import { STORAGE_KEYS } from '../lib/storage-keys.mjs'
 const WAIT_MS = 30_000
 const MASK_EDITOR = '[data-mask-editor]'
 const CANVAS = '[data-mask-canvas]'
+const TEXTURED_FIXTURE = path.join(
+  import.meta.dirname,
+  '..',
+  '..',
+  'fixtures',
+  'engines',
+  'gray.jpg',
+)
 
 const sleep = (ms) => {
   return new Promise((resolve) => setTimeout(resolve, ms))
@@ -1617,6 +1627,7 @@ export const maskModeCases = [
   {
     name: 'mask-mode/ref-areas',
     run: refAreasCase,
+    serverEnv: { OPENROUTER_MOCK: '1', E2E_MOCK_IMAGE_FIXTURE: TEXTURED_FIXTURE },
   },
   {
     name: 'mask-mode/ref-restore',
