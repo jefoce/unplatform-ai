@@ -58,6 +58,10 @@ function useMattingJob(download: ToolModelDownload): MattingJob {
       }
 
       const failed = find(records, (record) => {
+        if (record.status === 'cancelled' || record.status === 'cancel_unconfirmed') {
+          return false
+        }
+
         return !isMattingDone(record)
       })
 
