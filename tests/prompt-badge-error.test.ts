@@ -1,7 +1,11 @@
 // @vitest-environment jsdom
 import { act, renderHook } from '@testing-library/react'
-import { describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it } from 'vitest'
 
+import { useClearVideoDraft } from '@/features/generator/prompt/use-clear-video-draft'
+import { useGeneratorStore } from '@/features/generator/store/store'
+import { useImageGeneratorStore } from '@/features/image-generator/store'
+import { useClearImageDraft } from '@/features/image-generator/use-clear-image-draft'
 import { usePromptBadgeError } from '@/features/shared/use-prompt-badge-error'
 
 interface HookProps {
@@ -9,6 +13,11 @@ interface HookProps {
   prompt: string
   scopeKey: string
 }
+
+beforeEach(() => {
+  useGeneratorStore.getState().reset()
+  useImageGeneratorStore.setState({ prompt: '', references: [], uploadsById: {} })
+})
 
 describe('usePromptBadgeError', () => {
   it('hides the missing prompt badge until the prompt is touched', () => {
@@ -71,5 +80,80 @@ describe('usePromptBadgeError', () => {
     })
 
     expect(result.current.shownError).toBeUndefined()
+  })
+
+  it('keeps the video badge hidden after Clear and Undo, and shows it after manual delete', () => {
+    useGeneratorStore.setState({
+      tab: 'references',
+      prompts: { frames: '', references: 'a cat', unknown: '' },
+      references: ['ref-1'],
+    })
+
+    const { result } = renderHook(() => {
+      const tab = useGeneratorStore((state) => {
+        return state.tab
+      })
+      const prompt = useGeneratorStore((state) => {
+        return state.prompts[state.tab]
+      })
+      const clear = useClearVideoDraft()
+      const badge = usePromptBadgeError({ error: 'Prompt is required', prompt, scopeKey: tab })
+
+      return { clear, badge }
+    })
+
+    let undo = (): void => {}
+
+    act(() => {
+      undo = result.current.clear.clear()
+    })
+
+    expect(result.current.badge.shownError).toBeUndefined()
+
+    act(() => {
+      undo()
+    })
+
+    expect(result.current.badge.shownError).toBeUndefined()
+
+    act(() => {
+      useGeneratorStore.getState().setPrompt('')
+    })
+
+    expect(result.current.badge.shownError).toBe('Prompt is required')
+  })
+
+  it('keeps the image badge hidden after Clear and Undo, and shows it after manual delete', () => {
+    useImageGeneratorStore.setState({ prompt: 'a cat', references: ['ref-1'] })
+
+    const { result } = renderHook(() => {
+      const prompt = useImageGeneratorStore((state) => {
+        return state.prompt
+      })
+      const clear = useClearImageDraft()
+      const badge = usePromptBadgeError({ error: 'Prompt is required', prompt, scopeKey: 'image' })
+
+      return { clear, badge }
+    })
+
+    let undo = (): void => {}
+
+    act(() => {
+      undo = result.current.clear.clear()
+    })
+
+    expect(result.current.badge.shownError).toBeUndefined()
+
+    act(() => {
+      undo()
+    })
+
+    expect(result.current.badge.shownError).toBeUndefined()
+
+    act(() => {
+      useImageGeneratorStore.getState().setPrompt('')
+    })
+
+    expect(result.current.badge.shownError).toBe('Prompt is required')
   })
 })
