@@ -1404,7 +1404,11 @@ export const maskRunCardCases = [
     name: 'mask/run-card-reload',
     run: reloadStaleCase,
     // The run must still be active after a slow throttle-8 reload.
-    serverEnv: { OPENROUTER_MOCK: '1', E2E_SUBMIT_GRACE_MS: '8000' },
+    serverEnv: {
+      OPENROUTER_MOCK: '1',
+      E2E_SUBMIT_GRACE_MS: '8000',
+      E2E_MOCK_IMAGE_FIXTURE: TEXTURED_FIXTURE,
+    },
   },
   {
     name: 'mask/run-card-cancel-window',
