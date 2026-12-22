@@ -553,7 +553,7 @@ describe('image count stepper visibility', () => {
   it('renders on every model and caps at four images', () => {
     render(<ImagePromptBar activeCount={0} />)
 
-    const increase = screen.getByRole('button', { name: 'Increase image count' })
+    const increase = screen.getByRole<HTMLButtonElement>('button', { name: 'Increase image count' })
 
     for (let step = 1; step < 4; step += 1) {
       fireEvent.click(increase)
