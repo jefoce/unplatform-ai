@@ -67,6 +67,7 @@ function geometryOf(fixture: SeamStructureFixture): Geometry {
   const distances = maskBorderDistances({
     alpha: fixture.alpha,
     width: fixture.width,
+    height: fixture.height,
     box,
   })
 

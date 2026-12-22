@@ -214,7 +214,7 @@ export function mixMaskBorder(params: MixMaskBorderParams): Buffer {
   let distances = params.distances ?? null
 
   if (isNil(distances)) {
-    distances = maskBorderDistances({ alpha, width, box })
+    distances = maskBorderDistances({ alpha, width, height, box })
   }
 
   for (let y = 0; y < box.height; y += 1) {

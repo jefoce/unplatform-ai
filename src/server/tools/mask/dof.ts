@@ -87,7 +87,7 @@ export async function applyNaturalDof(params: NaturalDofParams): Promise<Natural
   }
 
   const sharpness = measureSharpness({ source, model, box })
-  const distances = maskBorderDistances({ alpha, width, box })
+  const distances = maskBorderDistances({ alpha, width, height, box })
   let depthGuard: DepthGuardField | null = null
 
   if (!isNil(resolved.depth)) {

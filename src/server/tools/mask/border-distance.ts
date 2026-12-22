@@ -16,6 +16,7 @@ interface SupportBoxParams {
 interface PaddedMaskParams {
   alpha: Uint8Array
   imageWidth: number
+  imageHeight: number
   box: SupportBox
 }
 
@@ -50,17 +51,18 @@ interface VerticalDistancesParams {
 export interface MaskBorderDistancesParams {
   alpha: Uint8Array
   width: number
+  height: number
   box: SupportBox
 }
 
 const DISTANCE_INFINITE = 1e12
 
 /**
- * Crops the alpha support and pads it with a zero ring so pixels outside the
- * image count as zero alpha in the distance transform.
+ * Crops the alpha support and pads it with a zero ring, copying the edge pixel
+ * on sides that touch the photo edge so the photo border is not a mask edge.
  */
 function paddedMask(params: PaddedMaskParams): Uint8Array {
-  const { alpha, imageWidth, box } = params
+  const { alpha, imageWidth, imageHeight, box } = params
   const width = box.width + 2
   const height = box.height + 2
   const mask = new Uint8Array(width * height)
@@ -73,6 +75,30 @@ function paddedMask(params: PaddedMaskParams): Uint8Array {
       if ((alpha[from + x] ?? 0) > 0) {
         mask[to + x] = 1
       }
+    }
+  }
+
+  if (box.left === 0) {
+    for (let y = 1; y <= box.height; y += 1) {
+      mask[y * width] = mask[y * width + 1] ?? 0
+    }
+  }
+
+  if (box.left + box.width === imageWidth) {
+    for (let y = 1; y <= box.height; y += 1) {
+      mask[y * width + width - 1] = mask[y * width + width - 2] ?? 0
+    }
+  }
+
+  if (box.top === 0) {
+    for (let x = 0; x < width; x += 1) {
+      mask[x] = mask[width + x] ?? 0
+    }
+  }
+
+  if (box.top + box.height === imageHeight) {
+    for (let x = 0; x < width; x += 1) {
+      mask[(height - 1) * width + x] = mask[(height - 2) * width + x] ?? 0
     }
   }
 
@@ -229,8 +255,8 @@ export function alphaSupportBox(params: SupportBoxParams): SupportBox | null {
 }
 
 export function maskBorderDistances(params: MaskBorderDistancesParams): Float64Array {
-  const { alpha, width, box } = params
-  const mask = paddedMask({ alpha, imageWidth: width, box })
+  const { alpha, width, height, box } = params
+  const mask = paddedMask({ alpha, imageWidth: width, imageHeight: height, box })
   const paddedWidth = box.width + 2
   const paddedHeight = box.height + 2
   const vertical = verticalDistances({ mask, width: paddedWidth, height: paddedHeight })

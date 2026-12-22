@@ -181,7 +181,7 @@ function boxDistances(alpha: Uint8Array): BoxDistances {
     top: box.top,
     width: box.width,
     height: box.height,
-    distances: maskBorderDistances({ alpha, width: WIDTH, box }),
+    distances: maskBorderDistances({ alpha, width: WIDTH, height: HEIGHT, box }),
   }
 }
 

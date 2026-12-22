@@ -125,7 +125,7 @@ function resolveLayout(params: ToneLayoutParams): ToneLayout | null {
   let distances = params.distances ?? null
 
   if (isNil(distances)) {
-    distances = maskBorderDistances({ alpha, width, box })
+    distances = maskBorderDistances({ alpha, width, height, box })
   }
 
   return { box, distances, bandPx, bandField }
