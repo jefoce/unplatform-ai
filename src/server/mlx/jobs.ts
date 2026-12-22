@@ -29,7 +29,10 @@ const FINAL: readonly UpaiJobStatus[] = ['completed', 'failed', 'cancelled', 'ex
 
 export interface MlxJob {
   id: string
+
+  /** Picker entry the request named: a model, or a model with a preset. */
   model: string
+  modelId: string
   kind: UpaiJobKind
   status: UpaiJobStatus
   percent: number
@@ -43,11 +46,14 @@ export interface MlxJob {
 
 interface CreateMlxJobParams {
   model: string
+  modelId: string
   kind: UpaiJobKind
   prompt: string
   width: number
   height: number
   seed: number | null
+  steps: number | null
+  guidance: number | null
 
   /** Length of a video, null for an image. */
   seconds: number | null
@@ -94,6 +100,7 @@ export function createMlxJob(params: CreateMlxJobParams): MlxJob {
   const job: MlxJob = {
     id: randomUUID(),
     model: params.model,
+    modelId: params.modelId,
     kind: params.kind,
     status: 'pending',
     percent: 0,
@@ -125,7 +132,7 @@ export function cancelMlxJob(job: MlxJob): void {
 
 export function cancelMlxJobsOf(modelId: string): void {
   for (const job of jobs.values()) {
-    if (job.model === modelId) {
+    if (job.modelId === modelId) {
       cancelMlxJob(job)
     }
   }
@@ -147,7 +154,7 @@ async function runJob(job: MlxJob, params: CreateMlxJobParams): Promise<void> {
   try {
     await runMlx({
       ...params,
-      model: await requireInstalledModel(job.model),
+      model: await requireInstalledModel(job.modelId),
       jobId: job.id,
       seed: job.seed,
       output: mlxJobFile(job),

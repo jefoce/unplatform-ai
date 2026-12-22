@@ -1,11 +1,12 @@
 import 'server-only'
 
-import { isNil } from 'lodash-es'
+import { isNil, uniqBy } from 'lodash-es'
 
-import type { MlxAddBody, MlxEditBody } from '@/core/api/mlx'
+import type { MlxAddBody, MlxEditBody, MlxPresetsBody } from '@/core/api/mlx'
 import type { MlxRepoCheck, MlxRepoMatch } from '@/core/mlx/check-types'
 import type { MlxInstalledModel, MlxStatusResponse } from '@/core/mlx/installed-model'
 import { parseRepoLink } from '@/core/mlx/repo-link'
+import { userPresetIssue } from '@/core/mlx/user-preset'
 
 import { clearModelCatalog } from '../catalog/model-catalog'
 import { HttpError } from '../errors'
@@ -26,6 +27,7 @@ import {
   requireInstalledModel,
 } from './installed-models'
 import { cancelMlxJobsOf, resetMlxWorkDir } from './jobs'
+import { memoryLimitBytes } from './memory-guard'
 import { modelViewOf, startModelDownload, stopModelDownload } from './model-download'
 import { mlxSystemEndpoint } from './system-endpoint'
 import { startMlxServer } from './upai-server'
@@ -51,7 +53,11 @@ export function stopMlx(): void {
 export async function mlxStatus(): Promise<MlxStatusResponse> {
   const [engine, models] = await Promise.all([mlxEngineView(), listInstalledModels()])
 
-  return { engine, models: await Promise.all(models.map(modelViewOf)) }
+  return {
+    engine,
+    models: await Promise.all(models.map(modelViewOf)),
+    memoryLimitBytes: memoryLimitBytes(),
+  }
 }
 
 export function installMlxEngine(): void {
@@ -89,6 +95,7 @@ export async function addMlxModel(body: MlxAddBody): Promise<MlxStatusResponse> 
     licenseName: check.license?.name ?? check.license?.id ?? null,
     acceptedLicenseAt: now,
     addedAt: now,
+    presets: [],
     installedAt: null,
   }
 
@@ -139,6 +146,28 @@ export async function pauseMlxModel(id: string): Promise<MlxStatusResponse> {
 
 export async function editMlxModel(id: string, body: MlxEditBody): Promise<MlxStatusResponse> {
   await patchInstalledModel(id, body)
+  refreshPicker()
+
+  return mlxStatus()
+}
+
+/** Replaces the presets of one model. Images made with a removed one stay in History. */
+export async function saveMlxPresets(id: string, body: MlxPresetsBody): Promise<MlxStatusResponse> {
+  const model = await requireInstalledModel(id)
+
+  for (const preset of body.presets) {
+    const issue = userPresetIssue(preset, model.base)
+
+    if (!isNil(issue)) {
+      throw new HttpError(400, `${preset.name}: ${issue}`)
+    }
+  }
+
+  if (uniqBy(body.presets, 'id').length !== body.presets.length) {
+    throw new HttpError(400, 'Two presets have the same id')
+  }
+
+  await patchInstalledModel(id, { presets: body.presets })
   refreshPicker()
 
   return mlxStatus()

@@ -9,6 +9,11 @@ const COMFY_NODE_TYPES: Readonly<Record<string, string>> = {
   '12': 'SeedVR2VideoUpscaler',
 }
 
+/** The engine writes the numbers into the text itself. */
+function memoryDetail(raw: string): string {
+  return raw.replace(/^.*?Not enough memory\. /, '')
+}
+
 /** Family rules for raw `upai:<code>: <message>` adapter text. */
 export const CUSTOM_ERROR_RULES: readonly Rule[] = [
   {
@@ -93,6 +98,12 @@ export const CUSTOM_ERROR_RULES: readonly Rule[] = [
     title: 'This run was stopped.',
     kind: 'provider',
     retry: true,
+  },
+  {
+    match: /^upai:job_failed: MLX: Not enough memory\. /,
+    title: 'Not enough memory for this run.',
+    hint: memoryDetail,
+    kind: 'input',
   },
   {
     match: /^upai:job_failed: MLX: /,

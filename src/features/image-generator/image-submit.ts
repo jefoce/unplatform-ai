@@ -14,6 +14,7 @@ import type { ImageGenerationInput } from '@/core/schemas/image-record'
 import { issueText } from '@/core/validation/common'
 import { validateImageDraft } from '@/core/validation/image'
 import { validateMaskInput } from '@/core/validation/mask'
+import { confirmMlxMemory, isMlxPreset } from '@/features/shared/confirm-mlx-memory'
 import type { MaskEditorRef } from '@/features/shared/mask-editor-request'
 import { useMaskRegionsStore } from '@/features/shared/mask-regions-store'
 import { requestNotifications } from '@/features/shared/request-notifications'
@@ -100,15 +101,10 @@ function maskSubmitBlock(params: MaskSubmitBlockParams): string | null {
   return maskModelSwitch(preset)?.reason ?? reason
 }
 
-interface PresetForDraftParams {
-  preset: ImagePreset
-  state: MaskSubmitState
-}
-
 /**
  * Preset for the live store id, rechecked when a swap raced the click.
  */
-async function presetForDraft(params: PresetForDraftParams): Promise<ImagePreset | null> {
+async function presetForDraft(params: MaskSubmitBlockParams): Promise<ImagePreset | null> {
   const { preset, state } = params
 
   if (state.presetId === preset.id) {
@@ -266,6 +262,10 @@ export async function submitImageDraft(): Promise<FriendlyError | null> {
 
     if (!isNil(problem)) {
       return blockedSubmit(problem)
+    }
+
+    if (isMlxPreset(submit.presetId) && !(await confirmMlxMemory(submit))) {
+      return null
     }
 
     requestNotifications()

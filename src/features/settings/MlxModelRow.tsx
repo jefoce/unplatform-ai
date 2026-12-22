@@ -11,10 +11,12 @@ import { IconButton } from '@/ui/IconButton'
 import { ProgressBar } from '@/ui/ProgressBar'
 
 import { MlxModelIcon } from './MlxModelIcon'
+import { MlxPresetList } from './MlxPresetList'
 import type { RunMlxAction } from './use-mlx'
 
 interface MlxModelRowProps {
   model: MlxModelView
+  memoryLimitBytes: number
   isBusy: boolean
   onRun: RunMlxAction
   onEdit: (model: MlxModelView) => void
@@ -38,6 +40,16 @@ function stateText(model: MlxModelView): string {
   }
 
   return moved
+}
+
+function confirmDelete(model: MlxModelView): Promise<boolean> {
+  return confirmAction({
+    title: `Delete ${model.name}?`,
+    message: `Frees ${formatBytes(model.bytesDone)}. Its presets go too. What you made with it stays in History.`,
+    confirmLabel: 'Delete',
+    cancelLabel: 'Cancel',
+    tone: 'danger',
+  })
 }
 
 /** One model with its size, progress and actions. */
@@ -64,13 +76,7 @@ export function MlxModelRow(props: MlxModelRowProps) {
   }
 
   const handleDelete = () => {
-    void confirmAction({
-      title: `Delete ${model.name}?`,
-      message: `Frees ${formatBytes(model.bytesDone)}. Images you made with it stay in History.`,
-      confirmLabel: 'Delete',
-      cancelLabel: 'Cancel',
-      tone: 'danger',
-    }).then((isConfirmed) => {
+    void confirmDelete(model).then((isConfirmed) => {
       if (isConfirmed) {
         void props.onRun(() => {
           return deleteMlxModel(model.id)
@@ -112,6 +118,14 @@ export function MlxModelRow(props: MlxModelRowProps) {
           <Trash2 size={14} aria-hidden />
         </IconButton>
       </div>
+      {model.state === 'installed' && (
+        <MlxPresetList
+          model={model}
+          memoryLimitBytes={props.memoryLimitBytes}
+          isBusy={isBusy}
+          onRun={props.onRun}
+        />
+      )}
       {isMoving && <ProgressBar value={ratio} label={`${model.name} download progress`} />}
       {!isNil(model.error) && (
         <p role="alert" className="text-xxs text-danger">

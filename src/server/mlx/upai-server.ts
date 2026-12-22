@@ -8,6 +8,7 @@ import type { AddressInfo } from 'node:net'
 import { isNil } from 'lodash-es'
 
 import { isRunnableBase } from '@/core/mlx/model-options'
+import { variantsOf } from '@/core/mlx/model-variant'
 import { upaiModelOf } from '@/core/mlx/upai-model'
 import type { UpaiJobKind } from '@/core/protocol/upai'
 
@@ -162,6 +163,7 @@ async function sendModels(kind: UpaiJobKind, response: ServerResponse): Promise<
     .filter((model) => {
       return model.kind === kind && !isNil(model.installedAt) && isRunnableBase(model.base)
     })
+    .flatMap(variantsOf)
     .map(upaiModelOf)
 
   sendJson({ response, status: 200, data: { data } })

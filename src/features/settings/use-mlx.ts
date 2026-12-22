@@ -34,7 +34,7 @@ function pickerKey(status: MlxStatusResponse | undefined): string {
         return model.state === 'installed'
       })
       .map((model) => {
-        return [model.id, model.name, model.icon]
+        return [model.id, model.name, model.icon, model.presets]
       }) ?? [],
   )
 }

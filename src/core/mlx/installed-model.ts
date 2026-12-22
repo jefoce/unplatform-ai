@@ -1,9 +1,14 @@
+import { sumBy } from 'lodash-es'
 import { z } from 'zod'
 
 import { BRAND_KEYS } from '../brands'
 import { MLX_MODEL_KINDS, MLX_RUNTIMES, type MlxModelKind } from './mlx-layouts'
-
-export const MLX_NAME_MAX = 40
+import {
+  MLX_PRESETS_MAX,
+  MlxNameSchema,
+  type MlxUserPreset,
+  MlxUserPresetSchema,
+} from './user-preset'
 
 export const MLX_ICON_KEYS = ['mlx', ...BRAND_KEYS] as const
 
@@ -16,8 +21,6 @@ const InstalledFileSchema = z.object({
 })
 
 export type InstalledFile = z.infer<typeof InstalledFileSchema>
-
-export const MlxNameSchema = z.string().trim().min(1).max(MLX_NAME_MAX)
 
 /** `model.json` in the folder of one model. The id never changes on a rename. */
 export const MlxInstalledModelSchema = z.object({
@@ -34,6 +37,7 @@ export const MlxInstalledModelSchema = z.object({
   licenseName: z.string().nullable(),
   acceptedLicenseAt: z.string().nullable(),
   addedAt: z.string(),
+  presets: z.array(MlxUserPresetSchema).max(MLX_PRESETS_MAX).default([]),
 
   /** Set once every file is verified. */
   installedAt: z.string().nullable(),
@@ -51,6 +55,8 @@ export interface MlxModelView {
   name: string
   icon: MlxIconKey
   kind: MlxModelKind
+  base: string
+  presets: readonly MlxUserPreset[]
   state: MlxModelState
   bytesDone: number
   bytesTotal: number
@@ -76,4 +82,11 @@ export interface MlxEngineView {
 export interface MlxStatusResponse {
   engine: MlxEngineView
   models: MlxModelView[]
+
+  /** Most memory one run may take on this Mac. */
+  memoryLimitBytes: number
+}
+
+export function mlxWeightsBytes(files: readonly InstalledFile[]): number {
+  return sumBy(files, 'bytes')
 }

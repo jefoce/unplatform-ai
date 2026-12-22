@@ -1,0 +1,165 @@
+import type { Dict } from '../utility-types'
+import type { MlxModelKind } from './mlx-layouts'
+
+/** What one original model can do, and the settings it runs with. */
+export interface MlxModelPreset {
+  kind: MlxModelKind
+
+  /** Reference images one run takes. The limits are ours, not the models'. */
+  referenceMax: number
+
+  /** An edit model has nothing to do without one. */
+  needsReference: boolean
+
+  /** Largest image its maker documents. Null when no public source gives one. */
+  maxPixels: number | null
+
+  /** The runner can enlarge its largest image and redraw the detail. */
+  canEnlarge: boolean
+
+  /** Default steps. Null when the model has a fixed schedule. */
+  steps: number | null
+
+  /** Default guidance. Null for a distilled model, which ignores or refuses it. */
+  guidance: number | null
+}
+
+const SIDE_1K = 1024 * 1024
+const SIDE_2K = 2048 * 2048
+const SIDE_4K = 4096 * 4096
+
+const IMAGE: MlxModelPreset = {
+  kind: 'image',
+  referenceMax: 0,
+  needsReference: false,
+  maxPixels: null,
+  canEnlarge: false,
+  steps: 4,
+  guidance: null,
+}
+
+/** 896x1200, the largest of the listed sizes: https://huggingface.co/baidu/ERNIE-Image */
+const ERNIE: MlxModelPreset = { ...IMAGE, maxPixels: 896 * 1200 }
+
+/** No maximum found. The model cards need a login. */
+const FLUX_1: MlxModelPreset = { ...IMAGE, steps: 25, guidance: 3.5 }
+
+/** "up to 4MP output": https://docs.bfl.ai/flux_2/flux2_overview */
+const FLUX_2: MlxModelPreset = {
+  ...IMAGE,
+  maxPixels: SIDE_2K,
+  canEnlarge: true,
+  referenceMax: 4,
+}
+
+/** "Max resolution: up to 4K": https://docs.bfl.ai/flux_3/flux3_image_klein */
+const FLUX_3: MlxModelPreset = { ...IMAGE, maxPixels: SIDE_4K, referenceMax: 4 }
+
+/** "trained up to 1k" for Raw, "1k ~ 2k" for Turbo: https://github.com/krea-ai/krea-2 */
+const KREA_2: MlxModelPreset = { ...IMAGE, maxPixels: SIDE_1K, guidance: 1 }
+
+/** "0.25M (512x512) to 4M (2K)": https://github.com/OpenMOSS/MOSS-Image/blob/main/USERGUIDE.md */
+const MOSS: MlxModelPreset = { ...IMAGE, maxPixels: SIDE_2K, steps: 50, guidance: 3 }
+
+/** 1328x1328, the largest of the listed sizes: https://huggingface.co/Qwen/Qwen-Image-2512 */
+const QWEN: MlxModelPreset = { ...IMAGE, maxPixels: 1328 * 1328, steps: 20, guidance: 3.5 }
+
+/** 2400x1792, the largest of the listed sizes: https://huggingface.co/Qwen/Qwen-Image-2.1-Turbo */
+const QWEN_2_1: MlxModelPreset = {
+  ...IMAGE,
+  maxPixels: 2400 * 1792,
+  canEnlarge: true,
+  referenceMax: 4,
+}
+
+const QWEN_EDIT: MlxModelPreset = {
+  ...IMAGE,
+  referenceMax: 3,
+  needsReference: true,
+  steps: 20,
+  guidance: 2.5,
+}
+
+/**
+ * Image models scripts/mlx/runner_mflux.py can run, by original model in lower case.
+ * A test compares both lists. Steps and guidance are what each mflux 0.25.0 command uses,
+ * except FLUX.2 base and Z-Image. Those take the guidance of the example in their README.
+ * https://github.com/mflux-community/mflux/blob/v.0.25.0/src/mflux/cli/defaults/defaults.py
+ */
+export const IMAGE_PRESETS: Readonly<Dict<MlxModelPreset>> = {
+  'baidu/ernie-image': { ...ERNIE, steps: 50, guidance: 4 },
+  'baidu/ernie-image-turbo': { ...ERNIE, steps: 8 },
+  'black-forest-labs/flux-3-image-klein': { ...FLUX_3, steps: 16 },
+  'black-forest-labs/flux-3-image-klein-base': { ...FLUX_3, steps: 50, guidance: 3.5 },
+  'black-forest-labs/flux.1-dev': FLUX_1,
+  // "fixed 1MP resolution": https://help.bfl.ai/articles/8531149640-what-are-the-resolution-limits
+  'black-forest-labs/flux.1-kontext-dev': {
+    ...FLUX_1,
+    maxPixels: SIDE_1K,
+    referenceMax: 1,
+    needsReference: true,
+    guidance: 2.5,
+  },
+  'black-forest-labs/flux.1-krea-dev': FLUX_1,
+  'black-forest-labs/flux.1-schnell': IMAGE,
+  'black-forest-labs/flux.2-klein-4b': FLUX_2,
+  'black-forest-labs/flux.2-klein-9b': FLUX_2,
+  'black-forest-labs/flux.2-klein-9b-kv': FLUX_2,
+  'black-forest-labs/flux.2-klein-base-4b': { ...FLUX_2, steps: 50, guidance: 1.5 },
+  'black-forest-labs/flux.2-klein-base-9b': { ...FLUX_2, steps: 50, guidance: 1.5 },
+  // "Supported resolution: 1K": https://huggingface.co/Boogu/Boogu-Image-0.1-Turbo
+  'boogu/boogu-image-0.1-turbo': { ...IMAGE, maxPixels: SIDE_1K },
+  'briaai/fibo': { ...IMAGE, steps: 50, guidance: 5 },
+  // "trained at ... about one megapixel": the FIBO 2 README of mflux.
+  'briaai/fibo-2.0-dev': { ...IMAGE, maxPixels: SIDE_1K, steps: 50, guidance: 5 },
+  'briaai/fibo-2.0-edit-turbo': {
+    ...IMAGE,
+    maxPixels: SIDE_1K,
+    referenceMax: 3,
+    needsReference: true,
+  },
+  'briaai/fibo-lite': { ...IMAGE, steps: 8, guidance: 1 },
+  // "between 512^2 and 1536^2 pixels": https://huggingface.co/circlestone-labs/Anima
+  'circlestone-labs/anima': { ...IMAGE, maxPixels: 1536 * 1536, steps: 10, guidance: 1 },
+  // "1440x1440 base resolution": the Lens template in Comfy-Org/workflow_templates.
+  'comfy-org/lens': { ...IMAGE, maxPixels: 1440 * 1440 },
+  // Sides in [256, 2048]: the Ideogram 4 README of mflux.
+  'ideogram-ai/ideogram-4-fp8': { ...IMAGE, maxPixels: SIDE_2K, steps: 20, guidance: 7 },
+  // "at most 4096 x 4096 pixels in total": the Ideogram 4.6 README of mflux.
+  'ideogram-ai/ideogram-4.6-dev': { ...IMAGE, maxPixels: SIDE_4K, referenceMax: 4, steps: 12 },
+  // "2048 x 2048 (recommended)": https://huggingface.co/inclusionAI/Ming-Image-0.1-Design
+  'inclusionai/ming-image-0.1-design': { ...IMAGE, maxPixels: SIDE_2K, steps: 12, guidance: 1 },
+  'krea/krea-2-raw': { ...KREA_2, steps: 25 },
+  'krea/krea-2-turbo': { ...KREA_2, maxPixels: SIDE_2K, canEnlarge: true, steps: 8 },
+  'openmoss-team/moss-image-base': MOSS,
+  'openmoss-team/moss-image-sft': MOSS,
+  'qwen/qwen-image': QWEN,
+  'qwen/qwen-image-2.1': { ...QWEN_2_1, steps: 40, guidance: 1 },
+  'qwen/qwen-image-2.1-turbo': { ...QWEN_2_1, steps: 8 },
+  'qwen/qwen-image-2512': QWEN,
+  'qwen/qwen-image-edit': QWEN_EDIT,
+  'qwen/qwen-image-edit-2509': QWEN_EDIT,
+  'qwen/qwen-image-edit-2511': QWEN_EDIT,
+  // "native 4K generation": https://huggingface.co/sensenova/SenseNova-U1.5-8B-MoT
+  'sensenova/sensenova-u1.5-8b-mot': { ...IMAGE, maxPixels: SIDE_4K, steps: 50, guidance: 4 },
+  // "about one megapixel": https://huggingface.co/speridlabs/iris-3b
+  'speridlabs/iris-3b': { ...IMAGE, maxPixels: SIDE_1K },
+  // "512x512 to 2048x2048": https://huggingface.co/Tongyi-MAI/Z-Image
+  'tongyi-mai/z-image': {
+    ...IMAGE,
+    maxPixels: SIDE_2K,
+    canEnlarge: true,
+    steps: 50,
+    guidance: 4,
+  },
+  'tongyi-mai/z-image-turbo': { ...IMAGE, steps: 9 },
+}
+
+/**
+ * Video models with a runner. The distilled pipeline runs a fixed list of steps, up to 1088x1920.
+ * LTX-2.5 reaches 3840x2176 only in the DFR pipeline, which needs extra files.
+ * https://github.com/Lightricks/LTX-2/blob/main/packages/ltx-pipelines/docs/pipelines.md
+ */
+export const VIDEO_PRESETS: Readonly<Dict<MlxModelPreset>> = {
+  'lightricks/ltx-2.5': { ...IMAGE, kind: 'video', maxPixels: 1920 * 1088, steps: null },
+}

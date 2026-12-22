@@ -54,6 +54,7 @@ export function MlxSection() {
             <MlxModelRow
               key={model.id}
               model={model}
+              memoryLimitBytes={status.memoryLimitBytes}
               isBusy={mlx.isRunning}
               onRun={mlx.run}
               onEdit={setEdited}

@@ -14,13 +14,19 @@ import { knownImageInput } from '@/core/schemas/image-record'
 import { useGeneratorStore } from '@/features/generator/store/store'
 import { watchMaskRun } from '@/features/image-generator/mask-runs'
 import { useImageGeneratorStore } from '@/features/image-generator/store'
+import { confirmMlxMemory, isMlxPreset } from '@/features/shared/confirm-mlx-memory'
 import { showReuseSwap } from '@/features/shared/reuse-swap'
 import { closeViewers } from '@/features/viewers/close-viewers'
 import { refreshCredits } from '@/lib/api/credits'
 import { createGeneration } from '@/lib/api/generations'
 import { newIdempotencyKey } from '@/lib/api/idempotency'
 import { createImage } from '@/lib/api/images'
-import { type HistoryItem, isVideoItem } from '@/lib/feed/history-item'
+import {
+  type HistoryItem,
+  type ImageGridItem,
+  isVideoItem,
+  type VideoGridItem,
+} from '@/lib/feed/history-item'
 import { refreshHistoryFeeds } from '@/lib/history-feed-refresh'
 import { refreshImages } from '@/lib/image-feed-refresh'
 import { toastError } from '@/lib/notify'
@@ -94,6 +100,98 @@ function toastReuse(params: ReuseToastParams): void {
 
 const inFlightRegenerates = new Set<string>()
 
+async function regenerateVideo(item: VideoGridItem): Promise<void> {
+  const presetId = item.source.input.presetId
+
+  if (isCustomPresetId(presetId) && isNil(findPreset(presetId))) {
+    await rerunRecord(item.source)
+    closeViewers()
+
+    return
+  }
+
+  const reused = reuseInputFor(item.source.input)
+  const preset = findPreset(reused.result.presetId)
+  let normalizedInput = reused.input
+  let normalizedNotes: string[] = []
+
+  if (!isNil(preset)) {
+    const normalized = normalizeForPreset({
+      input: reused.input,
+      preset,
+      uploads: uploadsFromRecord(item.source),
+    })
+
+    normalizedInput = normalized.input
+    normalizedNotes = normalized.notes
+  }
+
+  const notice = joinNotice(
+    reuseModelNotice(reused.result, item.source.input.presetId),
+    normalizedNotes,
+  )
+
+  const submit = inputForSubmit(normalizedInput)
+
+  if (isMlxPreset(submit.presetId) && !(await confirmMlxMemory(submit))) {
+    return
+  }
+
+  await createGeneration(submit, newIdempotencyKey())
+  await Promise.all([refreshHistoryFeeds(), refreshCredits(true)])
+
+  toastReuse({
+    notice,
+    fallback: 'Generation starts in 10s',
+    draftKey: 'video',
+    presetId: reused.result.presetId,
+    onUndo: () => {
+      useGeneratorStore.getState().setPreset(item.source.input.presetId)
+    },
+  })
+
+  closeViewers()
+}
+
+async function regenerateImage(item: ImageGridItem): Promise<void> {
+  if (
+    isCustomPresetId(item.source.input.presetId) &&
+    isNil(findImagePreset(item.source.input.presetId))
+  ) {
+    await reuseImagePrompt(item)
+
+    return
+  }
+
+  const reused = reuseInputFor(item.source.input)
+  let input = reused.input
+
+  if (item.source.seedLocked === false) {
+    input = { ...input, seed: null }
+  }
+
+  if (isMlxPreset(input.presetId) && !(await confirmMlxMemory(input))) {
+    return
+  }
+
+  const created = await createImage(knownImageInput(input), newIdempotencyKey())
+
+  watchMaskRun(created)
+  await Promise.all([refreshImages(), refreshCredits(true)])
+
+  toastReuse({
+    notice: reuseModelNotice(reused.result, item.source.input.presetId),
+    fallback: generatingMessage(item.source.input.count),
+    draftKey: 'image',
+    presetId: reused.result.presetId,
+    onUndo: () => {
+      useImageGeneratorStore.getState().setPreset(item.source.input.presetId)
+    },
+  })
+
+  closeViewers()
+}
+
 /**
  * Resubmits the item input as a new grace record, with a fresh estimate.
  * A second confirm while the first request is in flight is ignored.
@@ -109,86 +207,12 @@ export async function regenerateItem(item: HistoryItem): Promise<void> {
 
   try {
     if (isVideoItem(item)) {
-      const presetId = item.source.input.presetId
-
-      if (isCustomPresetId(presetId) && isNil(findPreset(presetId))) {
-        await rerunRecord(item.source)
-        closeViewers()
-
-        return
-      }
-
-      const reused = reuseInputFor(item.source.input)
-      const preset = findPreset(reused.result.presetId)
-      let normalizedInput = reused.input
-      let normalizedNotes: string[] = []
-
-      if (!isNil(preset)) {
-        const normalized = normalizeForPreset({
-          input: reused.input,
-          preset,
-          uploads: uploadsFromRecord(item.source),
-        })
-
-        normalizedInput = normalized.input
-        normalizedNotes = normalized.notes
-      }
-
-      const notice = joinNotice(
-        reuseModelNotice(reused.result, item.source.input.presetId),
-        normalizedNotes,
-      )
-
-      await createGeneration(inputForSubmit(normalizedInput), newIdempotencyKey())
-      await Promise.all([refreshHistoryFeeds(), refreshCredits(true)])
-
-      toastReuse({
-        notice,
-        fallback: 'Generation starts in 10s',
-        draftKey: 'video',
-        presetId: reused.result.presetId,
-        onUndo: () => {
-          useGeneratorStore.getState().setPreset(item.source.input.presetId)
-        },
-      })
-
-      closeViewers()
+      await regenerateVideo(item)
 
       return
     }
 
-    if (
-      isCustomPresetId(item.source.input.presetId) &&
-      isNil(findImagePreset(item.source.input.presetId))
-    ) {
-      await reuseImagePrompt(item)
-
-      return
-    }
-
-    const reused = reuseInputFor(item.source.input)
-    let input = reused.input
-
-    if (item.source.seedLocked === false) {
-      input = { ...input, seed: null }
-    }
-
-    const created = await createImage(knownImageInput(input), newIdempotencyKey())
-
-    watchMaskRun(created)
-    await Promise.all([refreshImages(), refreshCredits(true)])
-
-    toastReuse({
-      notice: reuseModelNotice(reused.result, item.source.input.presetId),
-      fallback: generatingMessage(item.source.input.count),
-      draftKey: 'image',
-      presetId: reused.result.presetId,
-      onUndo: () => {
-        useImageGeneratorStore.getState().setPreset(item.source.input.presetId)
-      },
-    })
-
-    closeViewers()
+    await regenerateImage(item)
   } catch (error) {
     toastError(error)
   } finally {

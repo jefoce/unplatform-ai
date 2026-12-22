@@ -2,7 +2,8 @@
 
 import type { ChangeEvent } from 'react'
 
-import { MLX_ICON_KEYS, MLX_NAME_MAX, type MlxIconKey } from '@/core/mlx/installed-model'
+import { MLX_ICON_KEYS, type MlxIconKey } from '@/core/mlx/installed-model'
+import { MLX_NAME_MAX } from '@/core/mlx/user-preset'
 import { Field } from '@/ui/form/Field'
 import { Input } from '@/ui/form/Input'
 

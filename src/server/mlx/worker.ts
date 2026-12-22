@@ -5,44 +5,23 @@ import path from 'node:path'
 import { createInterface } from 'node:readline'
 
 import { clamp, isNil } from 'lodash-es'
-import { z } from 'zod'
 
-import type { MlxInstalledModel } from '@/core/mlx/installed-model'
+import { type MlxInstalledModel, mlxWeightsBytes } from '@/core/mlx/installed-model'
 
 import { globalState } from '../global-state'
 import { MLX_BIN_DIR, mlxEngineDir } from './engine'
 import { modelFilesDir } from './installed-models'
+import {
+  assertNoSwap,
+  isSwapAllowed,
+  outOfMemoryError,
+  runShapeOf,
+  watchMemoryPressure,
+} from './memory-guard'
+import { parseMessage, type WorkerMessage } from './worker-messages'
 
 const IDLE_MS = 5 * 60 * 1000
 const STDERR_TAIL_CHARS = 2000
-
-const ReadySchema = z.object({ type: z.literal('ready') })
-const LoadedSchema = z.object({ type: z.literal('loaded') })
-
-const ProgressSchema = z.object({
-  type: z.literal('progress'),
-  id: z.string(),
-  step: z.number().int(),
-  total: z.number().int().positive(),
-})
-
-const DoneSchema = z.object({ type: z.literal('done'), id: z.string(), peakBytes: z.number() })
-
-const ErrorSchema = z.object({
-  type: z.literal('error'),
-  id: z.string().nullable(),
-  message: z.string(),
-})
-
-const WorkerMessageSchema = z.discriminatedUnion('type', [
-  ReadySchema,
-  LoadedSchema,
-  ProgressSchema,
-  DoneSchema,
-  ErrorSchema,
-])
-
-type WorkerMessage = z.infer<typeof WorkerMessageSchema>
 
 type IdleTimer = ReturnType<typeof setTimeout>
 
@@ -53,6 +32,9 @@ interface Waiter {
 
 interface Worker {
   modelId: string
+
+  /** Weights that stay loaded between runs. */
+  residentBytes: number
   child: ChildProcessWithoutNullStreams
   waiter: Waiter | null
   stderr: string
@@ -75,6 +57,8 @@ export interface RunMlxParams {
   width: number
   height: number
   seed: number
+  steps: number | null
+  guidance: number | null
   seconds: number | null
   images: readonly string[]
   output: string
@@ -88,8 +72,29 @@ export async function runMlx(params: RunMlxParams): Promise<void> {
   signal.throwIfAborted()
   clearIdle()
 
+  // Someone who accepted swap keeps the run, also under pressure. Stop is on the card.
+  const canSwap = isSwapAllowed(params)
+
+  if (!canSwap) {
+    await assertNoSwap(params, loadedModelBytes())
+  }
+
+  // A stop can arrive while the memory is read.
+  signal.throwIfAborted()
+
+  let isOutOfMemory = false
+
   // Ending the process stops the run at once and gives all memory back.
   signal.addEventListener('abort', stopMlxWorker, { once: true })
+
+  const stopWatching = watchMemoryPressure(() => {
+    if (canSwap) {
+      return
+    }
+
+    isOutOfMemory = true
+    stopMlxWorker()
+  })
 
   try {
     const worker = await workerFor(model)
@@ -102,6 +107,9 @@ export async function runMlx(params: RunMlxParams): Promise<void> {
         width: params.width,
         height: params.height,
         seed: params.seed,
+        steps: params.steps,
+        guidance: params.guidance,
+        enlarge: runShapeOf(params).isEnlarged,
         seconds: params.seconds,
         images: params.images,
         output: params.output,
@@ -111,10 +119,22 @@ export async function runMlx(params: RunMlxParams): Promise<void> {
       },
       onProgress,
     })
+  } catch (error) {
+    if (isOutOfMemory) {
+      throw outOfMemoryError()
+    }
+
+    throw error
   } finally {
+    stopWatching()
     signal.removeEventListener('abort', stopMlxWorker)
     startIdle()
   }
+}
+
+/** Weights the loaded model holds. The next run reuses them or gets them back. */
+export function loadedModelBytes(): number {
+  return slot.worker?.residentBytes ?? 0
 }
 
 export function stopMlxWorker(): void {
@@ -170,7 +190,13 @@ function startWorker(model: MlxInstalledModel): Worker {
     },
   )
 
-  const worker: Worker = { modelId: model.id, child, waiter: null, stderr: '' }
+  const worker: Worker = {
+    modelId: model.id,
+    residentBytes: residentBytesOf(model),
+    child,
+    waiter: null,
+    stderr: '',
+  }
 
   createInterface({ input: child.stdout }).on('line', (line) => {
     const message = parseMessage(line)
@@ -205,12 +231,13 @@ function startWorker(model: MlxInstalledModel): Worker {
   return worker
 }
 
-function parseMessage(line: string): WorkerMessage | null {
-  try {
-    return WorkerMessageSchema.safeParse(JSON.parse(line)).data ?? null
-  } catch {
-    return null
+/** The video runtime drops its parts after a run, so nothing of it stays. */
+function residentBytesOf(model: MlxInstalledModel): number {
+  if (model.kind === 'video') {
+    return 0
   }
+
+  return mlxWeightsBytes(model.files)
 }
 
 /**

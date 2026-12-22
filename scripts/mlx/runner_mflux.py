@@ -5,8 +5,11 @@ import inspect
 import math
 import os
 
-# Above this many pixels per side these models draw noise. Larger images are made in two passes.
+# Tiles of the second pass are about this large.
 BASE_SIDE = 2048
+
+# MLX keeps freed memory for reuse. Without a limit that pile grows to many times the model.
+CACHE_LIMIT_BYTES = 2 * 1024**3
 
 # The second pass keeps this much of the enlarged image and redraws only fine detail.
 KEEP = 0.75
@@ -39,9 +42,6 @@ MODELS = {
     "qwen/qwen-image": ("qwen.variants.txt2img.qwen_image", "QwenImage", None),
     "qwen/qwen-image-2512": ("qwen.variants.txt2img.qwen_image", "QwenImage", None),
 }
-
-# Their own docs allow 4096 x 4096 in one pass.
-NATIVE_4K = {"ideogram-ai/ideogram-4.6-dev"}
 
 EDIT_ONLY = {
     "black-forest-labs/flux.1-kontext-dev": ("flux.variants.kontext.flux_kontext", "Flux1Kontext"),
@@ -150,7 +150,6 @@ class Engine:
 
     def generate(self, message):
         import mlx.core as mx
-        from mflux.cli.defaults.defaults import model_inference_steps
 
         images = message.get("images") or []
         is_edit = bool(images) or self.base.lower() in EDIT_ONLY
@@ -159,7 +158,8 @@ class Engine:
             raise ValueError("This model needs a reference image")
 
         self.prepare(is_edit)
-        steps = message.get("steps") or model_inference_steps(self.base)
+        steps = message["steps"]
+        mx.set_cache_limit(CACHE_LIMIT_BYTES)
         mx.reset_peak_memory()
 
         options = {
@@ -171,9 +171,12 @@ class Engine:
             "image_paths": images,
         }
 
-        is_large = max(message["width"], message["height"]) > BASE_SIDE * 1.5
+        # The app sends one only to models that use it.
+        if message.get("guidance") is not None:
+            options["guidance"] = message["guidance"]
 
-        if is_large and self.base.lower() not in NATIVE_4K:
+        # Set by the app when the size is above what the model can draw itself.
+        if message["enlarge"]:
             self.generate_large(message, options)
 
             return
@@ -212,12 +215,13 @@ class Engine:
         first_step = max(round(steps * KEEP), steps - MAX_REDRAW_STEPS, 1)
         self.progress.start(message["id"], steps + len(tiles) * (steps - first_step))
 
-        half = {**options, "width": width // 2, "height": height // 2}
+        half = {**options, "width": round(width / 64) * 32, "height": round(height / 64) * 32}
         small = self.run(half, message.get("images") or [])
         large = small.convert("RGB").resize((width, height), Image.LANCZOS)
 
         # Reference edits use another class, and tiles need the one that starts from an image.
         self.prepare(False)
+        self.tile_encoder()
 
         total = np.zeros((height, width, 3), dtype=np.float32)
         weights = np.zeros((height, width, 1), dtype=np.float32)
@@ -228,15 +232,16 @@ class Engine:
                 box = (left, top, left + tile_width, top + tile_height)
                 large.crop(box).save(source)
 
-                tile = self.model.generate_image(
-                    seed=options["seed"],
-                    prompt=options["prompt"],
-                    num_inference_steps=steps,
-                    width=tile_width,
-                    height=tile_height,
-                    image_path=source,
-                    image_strength=(first_step + 0.01) / steps,
-                ).image
+                tile = self.run(
+                    {
+                        **options,
+                        "width": tile_width,
+                        "height": tile_height,
+                        "image_path": source,
+                        "image_strength": (first_step + 0.01) / steps,
+                    },
+                    [],
+                )
 
                 mask = feather(tile_width, tile_height)
                 area = (slice(top, box[3]), slice(left, box[2]))
@@ -248,6 +253,16 @@ class Engine:
 
         pixels = np.clip(total / weights, 0, 255).astype(np.uint8)
         Image.fromarray(pixels).save(message["output"], format="PNG")
+
+    def tile_encoder(self):
+        """Reading a 2K tile whole takes four times the memory of drawing it."""
+        from mflux.models.common.vae.tiling_config import TilingConfig
+
+        # Models that also decode by this setting would show colour shifts, so they keep theirs.
+        implicit = getattr(getattr(self.model, "vae", None), "supports_implicit_tiling", True)
+
+        if hasattr(self.model, "tiling_config") and not implicit:
+            self.model.tiling_config = TilingConfig()
 
 
 def spans(length):

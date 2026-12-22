@@ -6,12 +6,12 @@ import { isNil } from 'lodash-es'
 import { z } from 'zod'
 
 import { SEED_MAX } from '@/core/constants'
-import type { MlxInstalledModel } from '@/core/mlx/installed-model'
-import { modelOptionsOf } from '@/core/mlx/model-options'
-import { isMlxDuration, mlxSize } from '@/core/mlx/upai-model'
+import { modelPresetOf } from '@/core/mlx/model-options'
+import { type MlxVariant, variantSettings, variantSize } from '@/core/mlx/model-variant'
+import { isMlxDuration } from '@/core/mlx/sizes'
 import type { UpaiJobKind } from '@/core/protocol/upai'
 
-import { requireInstalledModel } from './installed-models'
+import { requireVariant } from './installed-models'
 import { createMlxJob, JOB_ROUTES } from './jobs'
 import { API, invalid, parseJson, readBody, RouteError, sendJson } from './upai-http'
 import { referenceFile } from './upai-uploads'
@@ -51,9 +51,9 @@ export async function createImageJob(
   response: ServerResponse,
 ): Promise<void> {
   const body = await parseBody(request, ImageJobBodySchema)
-  const model = await modelFor(body.model, 'image')
+  const variant = await variantFor(body.model, 'image')
 
-  assertReferenceCount(model.base, body.input_references.length)
+  assertReferenceCount(variant.model.base, body.input_references.length)
 
   const images = await Promise.all(
     body.input_references.map((reference) => {
@@ -61,7 +61,7 @@ export async function createImageJob(
     }),
   )
 
-  startJob({ response, model, body, kind: 'image', seconds: null, images })
+  startJob({ response, variant, body, kind: 'image', seconds: null, images })
 }
 
 export async function createVideoJob(
@@ -69,7 +69,7 @@ export async function createVideoJob(
   response: ServerResponse,
 ): Promise<void> {
   const body = await parseBody(request, VideoJobBodySchema)
-  const model = await modelFor(body.model, 'video')
+  const variant = await variantFor(body.model, 'video')
 
   if (!isMlxDuration(body.duration)) {
     throw invalid('Duration is not supported')
@@ -81,7 +81,7 @@ export async function createVideoJob(
     }),
   )
 
-  startJob({ response, model, body, kind: 'video', seconds: body.duration, images })
+  startJob({ response, variant, body, kind: 'video', seconds: body.duration, images })
 }
 
 async function parseBody<T>(request: IncomingMessage, schema: z.ZodType<T>): Promise<T> {
@@ -95,12 +95,12 @@ async function parseBody<T>(request: IncomingMessage, schema: z.ZodType<T>): Pro
   return parsed.data
 }
 
-async function modelFor(id: string, kind: UpaiJobKind): Promise<MlxInstalledModel> {
-  const model = await requireInstalledModel(id).catch(() => {
+async function variantFor(id: string, kind: UpaiJobKind): Promise<MlxVariant> {
+  const variant = await requireVariant(id).catch(() => {
     return null
   })
 
-  if (model?.kind !== kind) {
+  if (isNil(variant) || variant.model.kind !== kind) {
     throw new RouteError({
       status: 404,
       code: 'model_not_found',
@@ -108,12 +108,12 @@ async function modelFor(id: string, kind: UpaiJobKind): Promise<MlxInstalledMode
     })
   }
 
-  return model
+  return variant
 }
 
 interface StartJobParams {
   response: ServerResponse
-  model: MlxInstalledModel
+  variant: MlxVariant
   body: z.infer<typeof SharedJobBodySchema>
   kind: UpaiJobKind
   seconds: number | null
@@ -121,19 +121,21 @@ interface StartJobParams {
 }
 
 function startJob(params: StartJobParams): void {
-  const { response, model, body, kind, seconds, images } = params
+  const { response, variant, body, kind, seconds, images } = params
   const { resolution, aspect_ratio: aspectRatio } = body
-  const size = mlxSize({ kind, base: model.base, resolution, aspectRatio })
+  const size = variantSize({ variant, resolution, aspectRatio })
 
   if (isNil(size)) {
     throw invalid('Size is not supported')
   }
 
   const job = createMlxJob({
-    model: model.id,
+    model: body.model,
+    modelId: variant.model.id,
     kind,
     prompt: body.prompt,
     ...size,
+    ...variantSettings(variant),
     seed: body.seed ?? null,
     seconds,
     images,
@@ -149,7 +151,7 @@ function startJob(params: StartJobParams): void {
 }
 
 function assertReferenceCount(base: string, count: number): void {
-  const options = modelOptionsOf(base)
+  const options = modelPresetOf(base)
 
   if (isNil(options) || count > options.referenceMax) {
     throw invalid('Too many reference images')

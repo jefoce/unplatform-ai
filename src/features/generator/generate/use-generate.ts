@@ -11,6 +11,7 @@ import { primaryBinding } from '@/core/presets/common/bindings'
 import type { FriendlyError } from '@/core/provider-errors/types'
 import type { ProviderKindId } from '@/core/providers/types'
 import { openSettings } from '@/features/settings/settings-store'
+import { confirmMlxMemory, isMlxPreset } from '@/features/shared/confirm-mlx-memory'
 import { requestNotifications } from '@/features/shared/request-notifications'
 import { refreshCredits } from '@/lib/api/credits'
 import { freshPresetReason } from '@/lib/api/endpoints-status'
@@ -108,6 +109,13 @@ function notifyStarted(recordId: string): void {
   })
 }
 
+/** Shows why the draft cannot start and returns the error to keep with it. */
+function refusedDraft(reason: string): StoredError {
+  toast.error(reason)
+
+  return { draftKey: currentDraftKey(), error: plainError(reason) }
+}
+
 /**
  * Submits the draft, refreshes generation lists and credits. Returns the
  * record id.
@@ -136,8 +144,7 @@ export function useGenerate(options: GenerateOptions = {}) {
       const fresh = await freshPresetReason(state.presetId)
 
       if (!isNil(fresh)) {
-        setStoredError({ draftKey: currentDraftKey(), error: plainError(fresh) })
-        toast.error(fresh)
+        setStoredError(refusedDraft(fresh))
 
         return
       }
@@ -145,12 +152,7 @@ export function useGenerate(options: GenerateOptions = {}) {
       const preset = findPreset(state.presetId)
 
       if (isNil(preset)) {
-        setStoredError({
-          draftKey: currentDraftKey(),
-          error: plainError(CATALOG_MISSING_REASON),
-        })
-
-        toast.error(CATALOG_MISSING_REASON)
+        setStoredError(refusedDraft(CATALOG_MISSING_REASON))
 
         return
       }
@@ -169,6 +171,11 @@ export function useGenerate(options: GenerateOptions = {}) {
       requestNotifications()
 
       const input = inputForSubmit(normalized.input)
+
+      if (isMlxPreset(input.presetId) && !(await confirmMlxMemory(input))) {
+        return
+      }
+
       const record = await createGeneration(input, newIdempotencyKey())
 
       resultId.current = record.id

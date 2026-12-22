@@ -1,6 +1,7 @@
-import type { MlxAddBody, MlxEditBody } from '@/core/api/mlx'
+import type { MlxAddBody, MlxEditBody, MlxMemoryBody, MlxPresetsBody } from '@/core/api/mlx'
 import type { MlxRepoCheck } from '@/core/mlx/check-types'
 import type { MlxStatusResponse } from '@/core/mlx/installed-model'
+import type { MlxMemoryView } from '@/core/mlx/memory'
 import { apiDelete, apiPatch, apiPost, fetcher } from '@/lib/fetcher'
 
 import { MLX_KEY } from './swr-keys'
@@ -28,12 +29,20 @@ export function checkMlxRepo(link: string): Promise<MlxRepoCheck> {
   return apiPost<MlxRepoCheck>(`${MLX_KEY}/check`, { link })
 }
 
+export function checkMlxMemory(body: MlxMemoryBody): Promise<MlxMemoryView> {
+  return apiPost<MlxMemoryView>(`${MLX_KEY}/memory`, body)
+}
+
 export function addMlxModel(body: MlxAddBody): Promise<MlxStatusResponse> {
   return apiPost<MlxStatusResponse>(MODELS_PATH, body)
 }
 
 export function editMlxModel(id: string, body: MlxEditBody): Promise<MlxStatusResponse> {
   return apiPatch<MlxStatusResponse>(modelPath(id), body)
+}
+
+export function saveMlxPresets(id: string, body: MlxPresetsBody): Promise<MlxStatusResponse> {
+  return apiPatch<MlxStatusResponse>(modelPath(id, '/presets'), body)
 }
 
 export function pauseMlxModel(id: string): Promise<MlxStatusResponse> {

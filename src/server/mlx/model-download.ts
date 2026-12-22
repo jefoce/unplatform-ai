@@ -54,6 +54,8 @@ export async function modelViewOf(model: MlxInstalledModel): Promise<MlxModelVie
     name: model.name,
     icon: model.icon,
     kind: model.kind,
+    base: model.base,
+    presets: model.presets,
     state: record?.state ?? idleState,
     bytesDone,
     bytesTotal,
