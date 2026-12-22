@@ -51,6 +51,9 @@ export const createGeneratorState: StateCreator<
     focusSlot: (slot, occurrence) => {
       return slotFocuser?.(slot, occurrence)
     },
+    setLocal: (local) => {
+      set({ local })
+    },
     setSeed: (seed) => {
       set({ seed: clampSeed(seed) })
     },

@@ -1,0 +1,84 @@
+import 'server-only'
+
+import type { MlxInstalledModel, MlxLoadBits } from '@/core/mlx/installed-model'
+import { decoderOf } from '@/core/mlx/memory'
+import type { MlxRunChoice } from '@/core/mlx/model-variant'
+import type { MlxRunSettings } from '@/core/mlx/run-settings'
+
+import { modelFilePath, modelFilesDir } from './installed-models'
+import { type MlxRun, runShapeOf } from './memory-guard'
+
+export interface MlxRunRequest extends MlxRun {
+  jobId: string
+  prompt: string
+  seed: number
+  choice: MlxRunChoice
+  settings: MlxRunSettings
+  images: readonly string[]
+  endImage: string | null
+  output: string
+}
+
+interface WorkerLora {
+  path: string
+  scale: number
+}
+
+interface MlxLoadMessage {
+  type: 'load'
+  path: string
+  base: string
+  bits: MlxLoadBits | null
+  loras: WorkerLora[]
+}
+
+/** Every setting is there. Null means the runner leaves it to the library. */
+interface MlxGenerateMessage extends MlxRunSettings {
+  type: 'generate'
+  id: string
+  prompt: string
+  width: number
+  height: number
+  seed: number
+  enlarge: boolean
+  seconds: number | null
+  images: readonly string[]
+  endImage: string | null
+  output: string
+}
+
+/** What the worker loads. A run that needs something else starts a new worker. */
+export function loadMessageOf(model: MlxInstalledModel, choice: MlxRunChoice): MlxLoadMessage {
+  return {
+    type: 'load',
+    path: modelFilesDir(model.id),
+    base: model.base,
+    bits: model.loadBits,
+    loras: choice.loras.map((lora) => {
+      const [file] = lora.model.files
+
+      return { path: modelFilePath(lora.model.id, file?.path ?? ''), scale: lora.scale }
+    }),
+  }
+}
+
+export function generateMessageOf(params: MlxRunRequest): MlxGenerateMessage {
+  const { settings } = params
+  const shape = runShapeOf(params)
+
+  return {
+    type: 'generate',
+    id: params.jobId,
+    prompt: params.prompt,
+    width: params.width,
+    height: params.height,
+    seed: params.seed,
+    ...settings,
+    decoder: decoderOf(shape),
+    enlarge: shape.isEnlarged,
+    seconds: params.seconds,
+    images: params.images,
+    endImage: params.endImage,
+    output: params.output,
+  }
+}

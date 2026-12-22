@@ -3,50 +3,36 @@ import { isNil } from 'lodash-es'
 import type { MlxModelView } from '@/core/mlx/installed-model'
 import { estimateMlxMemoryBytes, gbText } from '@/core/mlx/memory'
 import { isEnlargedSize, modelPresetOf, pixelLimitOf } from '@/core/mlx/model-options'
+import { NO_SETTINGS } from '@/core/mlx/run-settings'
 import { MLX_VIDEO_SECONDS } from '@/core/mlx/sizes'
 import {
   megapixelText,
   type MlxSize,
   type MlxUserPreset,
   MlxUserPresetSchema,
-  snapSide,
   userPresetIssue,
 } from '@/core/mlx/user-preset'
 
 const ID_CHARS = 8
 
 const START_SIZES = {
-  image: { width: 1024, height: 1024 },
-  video: { width: 832, height: 448 },
+  image: { width: 1920, height: 1088 },
+  video: { width: 1024, height: 576 },
   audio: { width: 0, height: 0 },
 }
 
 export function newMlxPreset(model: MlxModelView): MlxUserPreset {
   return {
+    ...NO_SETTINGS,
     id: crypto.randomUUID().replaceAll('-', '').slice(0, ID_CHARS),
-    name: `${model.name} preset`,
-    size: startSizeOf(model),
-    steps: null,
-    guidance: null,
+    name: `Preset ${model.presets.length + 1}`,
+    resolution: null,
+    loras: [],
   }
 }
 
 export function startSizeOf(model: MlxModelView): MlxSize {
   return START_SIZES[model.kind]
-}
-
-/** Sides move to the nearest value the model accepts. */
-export function snappedPreset(preset: MlxUserPreset, model: MlxModelView): MlxUserPreset {
-  if (isNil(preset.size)) {
-    return preset
-  }
-
-  const { width, height } = preset.size
-
-  return {
-    ...preset,
-    size: { width: snapSide(width, model.kind), height: snapSide(height, model.kind) },
-  }
 }
 
 /** Why the preset cannot be saved, or null. */
@@ -62,34 +48,30 @@ export function presetError(preset: MlxUserPreset, model: MlxModelView): string 
   return `${String(issue?.path.at(-1) ?? 'Preset')}: ${issue?.message ?? 'not valid'}`
 }
 
-interface PresetMemory {
-  text: string
-  isTooMuch: boolean
-}
-
-interface PresetMemoryParams {
-  preset: MlxUserPreset
+interface SizeMemoryParams {
+  size: MlxSize
   model: MlxModelView
   limitBytes: number
 }
 
-/** Memory one run of an exact size takes, next to what this Mac can give. */
-export function presetMemory(params: PresetMemoryParams): PresetMemory | null {
-  const { preset, model, limitBytes } = params
+interface SizeMemory {
+  text: string
+  isTooMuch: boolean
+}
 
-  if (isNil(preset.size)) {
-    return null
-  }
-
+/** Memory one run of this size takes, next to what this Mac can give. */
+export function sizeMemory(params: SizeMemoryParams): SizeMemory {
+  const { size, model, limitBytes } = params
   const isVideo = model.kind === 'video'
   const seconds = isVideo ? MLX_VIDEO_SECONDS.default : null
 
   const bytes = estimateMlxMemoryBytes({
-    ...preset.size,
+    ...size,
     kind: model.kind,
     weightsBytes: model.bytesTotal,
     seconds,
-    isEnlarged: isEnlargedSize(model.base, preset.size.width * preset.size.height),
+    decoder: model.settings.decoder,
+    isEnlarged: isEnlargedSize(model.base, size.width * size.height),
   })
 
   const length = isVideo ? ` for ${MLX_VIDEO_SECONDS.default} seconds` : ''

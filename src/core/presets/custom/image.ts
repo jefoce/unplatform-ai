@@ -12,6 +12,7 @@ import { CUSTOM_ERROR_RULES } from './errors'
 import { presetIdFor } from './index'
 import {
   customPricing,
+  localOptionsOf,
   mapOutputSizes,
   mapReferenceLabels,
   mergeSizeOverrides,
@@ -125,6 +126,7 @@ export function mapImageModel(ctx: MappedImageContext): MappedCustomModel {
     aspectRatios: values.aspectRatios,
     defaultAspectRatio: values.defaultAspectRatio,
     outputSizes: sizes.sizes,
+    local: localOptionsOf(caps),
     qualities: null,
     defaultQuality: null,
     backgrounds: null,

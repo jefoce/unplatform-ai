@@ -198,7 +198,8 @@ function keyInput(overrides: Partial<ImageGenerationInput> = {}): ImageGeneratio
   }
 }
 
-const OPTIONAL_MASK_KEYS = new Set(['maskDoc', 'maskMode', 'maskPrimaryImageId', 'maskRefIds'])
+/** Sent only when used. Runs with `local` choices stay on this Mac and cost nothing. */
+const OPTIONAL_KEYS = /^(?:local|maskDoc|maskMode|maskPrimaryImageId|maskRefIds)$/
 
 describe('image estimate key', () => {
   it('carries every estimate input field, reference count included', () => {
@@ -206,7 +207,7 @@ describe('image estimate key', () => {
 
     const expected = Object.keys(ImageEstimateSchema.shape)
       .filter((key) => {
-        return !OPTIONAL_MASK_KEYS.has(key)
+        return !OPTIONAL_KEYS.test(key)
       })
       .sort()
 

@@ -6,19 +6,19 @@ import { Chip } from '@/ui/Chip'
 interface MlxRecommendedChipProps {
   model: RecommendedModel
   isSelected: boolean
-  onSelect: (repoId: string) => void
+  onSelect: (model: RecommendedModel) => void
 }
 
-/** One pinned model that fills the link and checks it. */
+/** One suggested model. Its versions show below. */
 export function MlxRecommendedChip(props: MlxRecommendedChipProps) {
   const { model, isSelected } = props
 
   const handleSelect = () => {
-    props.onSelect(model.repoId)
+    props.onSelect(model)
   }
 
   return (
-    <Chip aria-pressed={isSelected} onClick={handleSelect}>
+    <Chip size="sm" aria-pressed={isSelected} onClick={handleSelect}>
       {model.title}
     </Chip>
   )

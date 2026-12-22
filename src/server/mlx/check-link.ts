@@ -2,7 +2,7 @@ import 'server-only'
 
 import os from 'node:os'
 
-import { isEmpty, isNil } from 'lodash-es'
+import { isEmpty, isNil, map } from 'lodash-es'
 
 import { checkRepo } from '@/core/mlx/check-repo'
 import type { MlxRepoCheck } from '@/core/mlx/check-types'
@@ -12,9 +12,13 @@ import type { RepoLink } from '@/core/mlx/repo-link'
 import type { Dict } from '@/core/utility-types'
 
 import { fetchHubJson, fetchHubModel, fetchWeightHeader } from './hub'
+import { listInstalledModels } from './installed-models'
 
 /** Shards of one transformer. More than this is not a model for one Mac. */
 const MAX_HEADERS = 12
+
+/** Smaller files, such as a VAE, are shared by different models. */
+const SHARED_FILE_BYTES = 1e9
 
 /**
  * Reads the facts of one repo at a pinned commit and checks them.
@@ -33,12 +37,47 @@ export async function checkMlxLink(link: RepoLink): Promise<MlxRepoCheck> {
       limits: [],
       license: null,
       match: null,
+      fallback: null,
+      installedAs: null,
     }
   }
 
   const facts = await readFacts(model)
+  const check = checkRepo({ facts, memoryBytes: os.totalmem() })
 
-  return checkRepo({ facts, memoryBytes: os.totalmem() })
+  return { ...check, installedAs: await installedNameOf(check) }
+}
+
+/** The same repo, or another one with the same weights: a re-upload is the same download. */
+async function installedNameOf(check: MlxRepoCheck): Promise<string | null> {
+  const files = check.match?.files ?? check.fallback?.files ?? []
+
+  const weights = files.filter((file) => {
+    return !isNil(file.sha256) && file.bytes > SHARED_FILE_BYTES
+  })
+
+  const models = await listInstalledModels()
+
+  const same = models.find((model) => {
+    if (!isNil(model.lora)) {
+      return false
+    }
+
+    if (model.repoId.toLowerCase() === check.repoId.toLowerCase()) {
+      return true
+    }
+
+    const known = new Set(map(model.files, 'sha256'))
+
+    return (
+      !isEmpty(weights) &&
+      weights.every((file) => {
+        return known.has(file.sha256)
+      })
+    )
+  })
+
+  return same?.name ?? null
 }
 
 async function readFacts(model: HubModel): Promise<RepoFacts> {

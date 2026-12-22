@@ -4,6 +4,8 @@ import { execFile } from 'node:child_process'
 import os from 'node:os'
 import { promisify } from 'node:util'
 
+import { sumBy } from 'lodash-es'
+
 import { type MlxInstalledModel, mlxWeightsBytes } from '@/core/mlx/installed-model'
 import {
   estimateMlxMemoryBytes,
@@ -12,11 +14,16 @@ import {
   type MlxRunShape,
 } from '@/core/mlx/memory'
 import { isEnlargedSize } from '@/core/mlx/model-options'
+import { type MlxRunChoice, runSettingsOf } from '@/core/mlx/model-variant'
 
 import { globalState } from '../global-state'
 import { readFreeMemory } from '../tools/onnx/memory-probe'
 
 const run = promisify(execFile)
+
+/** Precision of a model as published. */
+const FULL_BITS = 16
+
 const PRESSURE_CHECK_MS = 2000
 
 /** macOS reports 1 normal, 2 warning, 4 critical. */
@@ -31,6 +38,7 @@ export interface MlxRun {
   width: number
   height: number
   seconds: number | null
+  choice: MlxRunChoice
 }
 
 /** Runs whose swap warning the user accepted. In memory only, so a restart asks again. */
@@ -57,12 +65,25 @@ export function runShapeOf(params: MlxRun): MlxRunShape {
 
   return {
     kind: model.kind,
-    weightsBytes: mlxWeightsBytes(model.files),
+    weightsBytes: loadedBytes(params),
     isEnlarged: isEnlargedSize(model.base, width * height),
     width,
     height,
     seconds,
+    decoder: runSettingsOf(model, params.choice).decoder,
   }
+}
+
+/** Precision is reduced while loading, so the files can be larger than what stays in memory. */
+function loadedBytes(params: MlxRun): number {
+  const { model, choice } = params
+  const share = (model.loadBits ?? FULL_BITS) / FULL_BITS
+
+  const loraBytes = sumBy(choice.loras, (lora) => {
+    return mlxWeightsBytes(lora.model.files)
+  })
+
+  return mlxWeightsBytes(model.files) * share + loraBytes
 }
 
 /** Above this a Mac has to swap whatever else runs. */

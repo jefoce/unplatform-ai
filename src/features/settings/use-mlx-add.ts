@@ -6,17 +6,23 @@ import { isNil } from 'lodash-es'
 import { type BrandKey, brandOf } from '@/core/brands'
 import { messageOf } from '@/core/errors'
 import type { MlxRepoCheck } from '@/core/mlx/check-types'
-import type { MlxIconKey } from '@/core/mlx/installed-model'
+import { type MlxIconKey, UNKNOWN_BASE } from '@/core/mlx/installed-model'
+import { MLX_NAME_MAX } from '@/core/mlx/user-preset'
 import { addMlxModel, checkMlxRepo } from '@/lib/api/mlx'
 import { useBoolean } from '@/lib/use-boolean'
 
-import { mlxBlockReason } from './mlx-block-reason'
+import { isMlxProven, mlxBlockReason } from './mlx-block-reason'
 import type { RunMlxAction } from './use-mlx'
 
 function iconOf(title: string): MlxIconKey {
   const key: BrandKey | null = brandOf({ title })?.key ?? null
 
   return key ?? 'mlx'
+}
+
+/** The repo name without its owner, for a model nobody titled. */
+function titleOf(repoId: string): string {
+  return (repoId.split('/').at(-1) ?? repoId).slice(0, MLX_NAME_MAX)
 }
 
 /** Draft of the Add model window: link, check result, name, icon and license. */
@@ -26,6 +32,7 @@ export function useMlxAdd(onRun: RunMlxAction) {
   const [error, setError] = useState<string | null>(null)
   const [name, setName] = useState('')
   const [icon, setIcon] = useState<MlxIconKey>('mlx')
+  const [runAs, setRunAs] = useState(UNKNOWN_BASE)
   const checking = useBoolean(false)
   const license = useBoolean(false)
 
@@ -42,11 +49,12 @@ export function useMlxAdd(onRun: RunMlxAction) {
 
     try {
       const next = await checkMlxRepo(value)
-      const title = next.match?.title ?? ''
+      const title = next.match?.title ?? titleOf(next.repoId)
 
       setCheck(next)
       setName(title)
       setIcon(iconOf(title))
+      setRunAs(next.fallback?.base ?? UNKNOWN_BASE)
     } catch (failure) {
       setError(messageOf(failure, 'Could not check the link'))
     } finally {
@@ -66,7 +74,7 @@ export function useMlxAdd(onRun: RunMlxAction) {
     }
 
     const isDone = await onRun(() => {
-      return addMlxModel({ link, revision, name, icon, hasAcceptedLicense: license.value })
+      return addMlxModel({ link, revision, name, icon, hasAcceptedLicense: license.value, runAs })
     })
 
     if (isDone) {
@@ -77,6 +85,7 @@ export function useMlxAdd(onRun: RunMlxAction) {
   }
 
   const blockReason = mlxBlockReason(check)
+  const isProven = isMlxProven(check)
   const isAllowed = !isNil(check) && isNil(blockReason)
 
   return {
@@ -88,6 +97,9 @@ export function useMlxAdd(onRun: RunMlxAction) {
     icon,
     isChecking: checking.value,
     isAllowed,
+    isProven,
+    runAs,
+    setRunAs,
     canAdd: isAllowed && license.value && name.trim() !== '',
     license,
     setName,

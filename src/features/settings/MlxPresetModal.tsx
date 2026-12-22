@@ -4,34 +4,37 @@ import { type ChangeEvent, useState } from 'react'
 import { isNil } from 'lodash-es'
 
 import type { MlxModelView } from '@/core/mlx/installed-model'
-import { MLX_NAME_MAX, type MlxSize, type MlxUserPreset } from '@/core/mlx/user-preset'
-import { cn } from '@/lib/cn'
+import { modelSizes } from '@/core/mlx/model-variant'
+import type { MlxRunSettings } from '@/core/mlx/run-settings'
+import { MLX_NAME_MAX, type MlxUserPreset } from '@/core/mlx/user-preset'
+import type { LocalLora } from '@/core/schemas/local-run'
 import { useBoolean } from '@/lib/use-boolean'
-import { Button } from '@/ui/Button'
 import { Field } from '@/ui/form/Field'
 import { Input } from '@/ui/form/Input'
 import { Modal } from '@/ui/Modal'
+import { ModalActions } from '@/ui/ModalActions'
 
-import { presetError, presetMemory, snappedPreset } from './mlx-preset-draft'
+import { presetError } from './mlx-preset-draft'
+import { MlxChoiceField } from './MlxChoiceField'
+import { MlxPresetLoras } from './MlxPresetLoras'
 import { MlxPresetSettings } from './MlxPresetSettings'
-import { MlxPresetSize } from './MlxPresetSize'
+
+const KEEP = 'keep'
 
 interface MlxPresetModalProps {
   model: MlxModelView
+  loras: readonly MlxModelView[]
   preset: MlxUserPreset
-  memoryLimitBytes: number
   onSave: (preset: MlxUserPreset) => Promise<boolean>
   onClose: () => void
 }
 
-/** Size, steps and guidance of one preset, with the memory a run takes. */
+/** A saved resolution, LoRA mix and settings of one model. */
 export function MlxPresetModal(props: MlxPresetModalProps) {
-  const { model } = props
+  const { model, loras } = props
   const [draft, setDraft] = useState(props.preset)
   const saving = useBoolean(false)
-  const preset = snappedPreset(draft, model)
-  const error = presetError(preset, model)
-  const memory = presetMemory({ preset, model, limitBytes: props.memoryLimitBytes })
+  const error = presetError(draft, model)
 
   const handleOpenChange = (isOpen: boolean) => {
     if (!isOpen) {
@@ -43,18 +46,24 @@ export function MlxPresetModal(props: MlxPresetModalProps) {
     setDraft({ ...draft, name: event.target.value })
   }
 
-  const handleSizeChange = (size: MlxSize | null) => {
-    setDraft({ ...draft, size })
+  const handleResolutionChange = (value: string) => {
+    const resolution = value === KEEP ? null : value
+
+    setDraft({ ...draft, resolution })
   }
 
-  const handleSettingsChange = (settings: Pick<MlxUserPreset, 'steps' | 'guidance'>) => {
+  const handleLorasChange = (next: LocalLora[]) => {
+    setDraft({ ...draft, loras: next })
+  }
+
+  const handleSettingsChange = (settings: MlxRunSettings) => {
     setDraft({ ...draft, ...settings })
   }
 
   const handleSave = () => {
     saving.on()
 
-    void props.onSave(preset).then((isDone) => {
+    void props.onSave(draft).then((isDone) => {
       saving.off()
 
       if (isDone) {
@@ -68,45 +77,37 @@ export function MlxPresetModal(props: MlxPresetModalProps) {
       open
       onOpenChange={handleOpenChange}
       label="Model preset"
-      className="w-[min(440px,90vw)] space-y-4 p-6"
+      className="max-h-[85vh] w-[min(460px,90vw)] space-y-4 overflow-y-auto p-6"
     >
       <h2 className="text-sm font-semibold text-fg">Preset for {model.name}</h2>
-      <Field label="Name" hint="Shown in the model picker.">
+      <Field label="Name" hint="Shown in the Preset menu of the tab.">
         <Input value={draft.name} maxLength={MLX_NAME_MAX} onChange={handleNameChange} />
       </Field>
-      <MlxPresetSize model={model} size={draft.size} onChange={handleSizeChange} />
+      <MlxChoiceField
+        label="Resolution"
+        options={[KEEP, ...Object.keys(modelSizes(model))]}
+        labels={{ [KEEP]: 'Keep the one in the tab' }}
+        value={draft.resolution ?? KEEP}
+        onChange={handleResolutionChange}
+      />
+      <MlxPresetLoras loras={loras} value={draft.loras} onChange={handleLorasChange} />
       <MlxPresetSettings
         base={model.base}
-        steps={draft.steps}
-        guidance={draft.guidance}
+        settings={draft}
+        inherited={model.settings}
         onChange={handleSettingsChange}
       />
-      {!isNil(memory) && (
-        <p
-          data-mlx-preset-memory
-          className={cn('text-xxs text-fg-2', memory.isTooMuch && 'text-danger')}
-        >
-          {memory.text}
-        </p>
-      )}
       {!isNil(error) && (
         <p role="alert" className="text-xxs text-danger">
           {error}
         </p>
       )}
-      <div className="flex justify-end gap-2">
-        <Button size="sm" variant="ghost" onClick={props.onClose}>
-          Cancel
-        </Button>
-        <Button
-          size="sm"
-          variant="primary"
-          disabled={!isNil(error) || saving.value}
-          onClick={handleSave}
-        >
-          Save
-        </Button>
-      </div>
+      <ModalActions
+        confirmLabel="Save"
+        disabled={!isNil(error) || saving.value}
+        onCancel={props.onClose}
+        onConfirm={handleSave}
+      />
     </Modal>
   )
 }

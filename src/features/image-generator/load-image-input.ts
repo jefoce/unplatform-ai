@@ -105,6 +105,7 @@ export function loadImageInput(params: LoadImageInputParams): void {
   store.setBackground(resolved.options.background)
   store.setComplexity(resolved.options.complexity)
   store.setSeed(input.seed)
+  store.setLocal(input.local)
 
   store.replaceReferences(
     uploads.filter((upload) => {

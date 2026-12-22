@@ -2,6 +2,7 @@ import type { MediaKind, MediaKindCounts } from '../../media/media-types'
 import type { Rule } from '../../provider-errors/types'
 import type { ProviderBinding } from '../common/binding'
 import type { PresetIcon } from '../common/icon'
+import type { LocalOptions } from '../common/local-options'
 import type { OutputSizes } from '../common/output-sizes'
 import type { PresetReferenceLimits } from '../common/reference-limits'
 
@@ -103,6 +104,9 @@ export interface VideoPreset {
   refLabel: string
   refLabels?: Partial<Record<MediaKind, string>>
   outputSizes?: OutputSizes
+
+  /** LoRAs and saved mixes of a model on this Mac. */
+  local?: LocalOptions
   bindings: readonly [ProviderBinding, ...ProviderBinding[]]
   errors: readonly Rule[]
 

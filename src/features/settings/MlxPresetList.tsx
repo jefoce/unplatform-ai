@@ -17,7 +17,7 @@ import type { RunMlxAction } from './use-mlx'
 
 interface MlxPresetListProps {
   model: MlxModelView
-  memoryLimitBytes: number
+  loras: readonly MlxModelView[]
   isBusy: boolean
   onRun: RunMlxAction
 }
@@ -35,7 +35,7 @@ function withPreset(presets: readonly MlxUserPreset[], preset: MlxUserPreset): M
   return presets.with(index, preset)
 }
 
-/** The user's presets of one model. Each is its own entry in the model picker. */
+/** The user's presets of one model. The tab offers them in its Preset menu. */
 export function MlxPresetList(props: MlxPresetListProps) {
   const { model, isBusy } = props
   const [edited, setEdited] = useState<MlxUserPreset | null>(null)
@@ -103,7 +103,7 @@ export function MlxPresetList(props: MlxPresetListProps) {
         <MlxPresetModal
           model={model}
           preset={edited}
-          memoryLimitBytes={props.memoryLimitBytes}
+          loras={props.loras}
           onSave={handleSave}
           onClose={handleClose}
         />

@@ -3,10 +3,12 @@ import 'server-only'
 import { isEmpty, isNil } from 'lodash-es'
 
 import { primaryBinding } from '@/core/presets/common/bindings'
+import { localRunFor } from '@/core/presets/common/local-options'
 import type { ImagePreset } from '@/core/presets/image/types'
 import type { VideoPreset } from '@/core/presets/video/types'
 import { renderPromptForApi } from '@/core/prompt-tokens'
 import type { MaskWire } from '@/core/protocol/upai'
+import type { LocalLora, LocalRun } from '@/core/schemas/local-run'
 import type { Dict } from '@/core/utility-types'
 
 import type { ImageGenerateParams, ResolvedMedia, SubmitJobParams } from '../types'
@@ -46,7 +48,13 @@ export interface UpaiToolBody {
   tool_options?: Record<string, string | number>
 }
 
-export interface UpaiVideoBody {
+/** Choices for a model that offers LoRAs or presets. Never sent to another one. */
+interface UpaiLocalFields {
+  preset?: string
+  loras?: readonly LocalLora[]
+}
+
+export interface UpaiVideoBody extends UpaiLocalFields {
   model: string
   prompt: string
   duration: number
@@ -57,7 +65,7 @@ export interface UpaiVideoBody {
   input_references?: UpaiReference[]
 }
 
-export interface UpaiImageBody {
+export interface UpaiImageBody extends UpaiLocalFields {
   model: string
   prompt: string
   n?: number
@@ -132,6 +140,24 @@ function promptForBody(preset: VideoPreset | ImagePreset, prompt: string): strin
   return renderPromptForApi(prompt.trim(), preset)
 }
 
+function localFields(
+  preset: VideoPreset | ImagePreset,
+  run: LocalRun | null | undefined,
+): UpaiLocalFields {
+  const chosen = localRunFor(run, preset.local)
+  const fields: UpaiLocalFields = {}
+
+  if (!isNil(chosen?.preset)) {
+    fields.preset = chosen.preset
+  }
+
+  if (!isNil(chosen) && !isEmpty(chosen.loras)) {
+    fields.loras = chosen.loras
+  }
+
+  return fields
+}
+
 /** Same slots and order as the OpenRouter body, minus the fields upai does not take. */
 export function buildVideoBody(params: SubmitJobParams): UpaiVideoBody {
   const { input, preset } = params
@@ -141,6 +167,7 @@ export function buildVideoBody(params: SubmitJobParams): UpaiVideoBody {
     prompt: promptForBody(preset, input.prompt),
     duration: input.duration,
     resolution: input.resolution,
+    ...localFields(preset, input.local),
   }
 
   if (input.aspectRatio !== 'auto') {
@@ -175,6 +202,7 @@ export function buildImageBody(params: ImageGenerateParams, masks?: MaskWire[]):
   const body: UpaiImageBody = {
     model: primaryBinding(preset).modelId,
     prompt: promptForBody(preset, input.prompt),
+    ...localFields(preset, input.local),
   }
 
   const aspectRatio = input.aspectRatio === 'auto' ? null : input.aspectRatio

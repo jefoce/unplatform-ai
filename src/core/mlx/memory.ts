@@ -1,4 +1,7 @@
+import { isNil } from 'lodash-es'
+
 import type { MlxModelKind } from './mlx-layouts'
+import type { MlxDecoder } from './run-settings'
 import type { MlxSize } from './user-preset'
 
 const GB = 1_000_000_000
@@ -18,6 +21,12 @@ const VIDEO_WEIGHT_SHARE = 0.42
 const VIDEO_BYTES_PER_MEGAPIXEL_FRAME = 0.175 * GB
 const VIDEO_FPS = 24
 
+/** The better decoder holds the whole clip at once. Measured: 51 GB for 5 seconds at 720p. */
+const BEST_DECODER_BYTES_PER_MEGAPIXEL_FRAME = 0.47 * GB
+
+/** 5 seconds at 480p. Up to here the better decoder needs no more than the rest of the run. */
+const BEST_DECODER_FREE_MEGAPIXEL_FRAMES = 46
+
 export interface MlxRunShape extends MlxSize {
   kind: MlxModelKind
   weightsBytes: number
@@ -27,6 +36,9 @@ export interface MlxRunShape extends MlxSize {
 
   /** Length of a video, null for an image. */
   seconds: number | null
+
+  /** Chosen for a video. Null lets the app choose. */
+  decoder: MlxDecoder | null
 }
 
 /**
@@ -38,14 +50,36 @@ export function estimateMlxMemoryBytes(shape: MlxRunShape): number {
   const megapixels = (width * height) / 1_000_000
 
   if (kind === 'video') {
-    const frames = (seconds ?? 0) * VIDEO_FPS
+    const volume = megapixels * (seconds ?? 0) * VIDEO_FPS
+    const drawing = weightsBytes * VIDEO_WEIGHT_SHARE + volume * VIDEO_BYTES_PER_MEGAPIXEL_FRAME
 
-    return weightsBytes * VIDEO_WEIGHT_SHARE + megapixels * frames * VIDEO_BYTES_PER_MEGAPIXEL_FRAME
+    if (decoderOf(shape) === 'fast') {
+      return drawing
+    }
+
+    // The two never run at the same time, so the larger one counts.
+    return Math.max(drawing, volume * BEST_DECODER_BYTES_PER_MEGAPIXEL_FRAME)
   }
 
   const pass = isEnlarged ? ENLARGED_PASS_MEGAPIXELS : megapixels
 
   return weightsBytes + IMAGE_FIXED_BYTES + pass * IMAGE_BYTES_PER_MEGAPIXEL
+}
+
+/** The decoder of a clip: the user's choice, or the better one while it costs no extra memory. */
+export function decoderOf(shape: MlxRunShape): MlxDecoder {
+  const { width, height, seconds, decoder } = shape
+  const volume = ((width * height) / 1_000_000) * (seconds ?? 0) * VIDEO_FPS
+
+  if (!isNil(decoder)) {
+    return decoder
+  }
+
+  if (volume <= BEST_DECODER_FREE_MEGAPIXEL_FRAMES) {
+    return 'best'
+  }
+
+  return 'fast'
 }
 
 /** Above this a run has to swap, even with every other app closed. */

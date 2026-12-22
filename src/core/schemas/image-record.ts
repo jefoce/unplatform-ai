@@ -21,6 +21,7 @@ import {
   RecordPresetSchema,
   RecordSubmitSchema,
 } from './generation-record'
+import { LocalRunSchema } from './local-run'
 import { PresetSnapshotSchema } from './preset-snapshot'
 import { RecordSourceSchema } from './record-source'
 import { storedEnum } from './stored-enum'
@@ -107,6 +108,7 @@ export const ImageInputSchema = z.object({
   maskDoc: MaskDocValueSchema.nullable().optional(),
   maskFrame: MaskFrameSchema.optional(),
   seed: z.number().int().min(0).max(SEED_MAX).nullable(),
+  local: LocalRunSchema.nullish(),
 })
 
 const StoredImageMaskModeSchema = z.object({
@@ -152,6 +154,7 @@ export const StoredImageInputSchema = z.object({
   maskDoc: MaskDocValueSchema.nullable().optional(),
   maskFrame: StoredMaskFrameSchema.optional(),
   seed: z.number().int().min(0).max(SEED_MAX).nullable(),
+  local: LocalRunSchema.nullish(),
 })
 
 export type ImageInput = z.infer<typeof ImageInputSchema>

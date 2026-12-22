@@ -1,34 +1,18 @@
-import { isNil } from 'lodash-es'
+import { compact, isNil } from 'lodash-es'
 
 import { MLX_ENDPOINT_ID } from '../endpoints'
 import { customPresetPrefix } from '../presets/custom'
 import type { UpaiSizeMap } from '../protocol/upai'
+import type { LocalRun } from '../schemas/local-run'
 import type { MlxInstalledModel } from './installed-model'
+import type { MlxModelKind } from './mlx-layouts'
 import { modelPresetOf } from './model-options'
-import { sizeTableOf } from './sizes'
-import type { MlxSize, MlxUserPreset } from './user-preset'
-
-/** One picker entry: a model, alone or with one of the user's presets. */
-export interface MlxVariant {
-  model: MlxInstalledModel
-  preset: MlxUserPreset | null
-}
-
-/** A model id never holds two dashes in a row. */
-const PRESET_SEPARATOR = '--'
-
-export function variantIdOf(variant: MlxVariant): string {
-  const { model, preset } = variant
-
-  if (isNil(preset)) {
-    return model.id
-  }
-
-  return `${model.id}${PRESET_SEPARATOR}${preset.id}`
-}
+import { mergeSettings, type MlxRunSettings, NO_SETTINGS } from './run-settings'
+import { ASPECTS_1K, sizeTableOf, VIDEO_ASPECTS } from './sizes'
+import { type MlxSize, type MlxUserPreset, sizeLabelOf } from './user-preset'
 
 /** Id the engine knows, from a picker id. Null for a model that runs elsewhere. */
-export function mlxVariantIdOf(presetId: string): string | null {
+export function mlxModelIdOf(presetId: string): string | null {
   const prefix = customPresetPrefix(MLX_ENDPOINT_ID)
 
   if (!presetId.startsWith(prefix)) {
@@ -38,92 +22,127 @@ export function mlxVariantIdOf(presetId: string): string | null {
   return presetId.slice(prefix.length)
 }
 
-export interface VariantRef {
-  modelId: string
-  presetId: string | null
+interface SizedModel {
+  base: string
+  kind: MlxModelKind
+  resolutions: readonly MlxSize[]
 }
 
-export function parseVariantId(id: string): VariantRef {
-  const [modelId = '', presetId] = id.split(PRESET_SEPARATOR)
-
-  return { modelId, presetId: presetId ?? null }
-}
-
-export function variantsOf(model: MlxInstalledModel): MlxVariant[] {
-  return [null, ...model.presets].map((preset) => {
-    return { model, preset }
-  })
-}
-
-/** Every size of one entry. Memory never hides one: the app warns before the run. */
-export function variantSizes(variant: MlxVariant): UpaiSizeMap {
-  const { model, preset } = variant
+/** The model's own sizes, then the ones the user added. Memory never hides one. */
+export function modelSizes(model: SizedModel): UpaiSizeMap {
   const own = modelPresetOf(model.base)
-
-  if (!isNil(preset?.size)) {
-    return customSizeTable(preset.size)
-  }
 
   if (isNil(own)) {
     return {}
   }
 
-  return sizeTableOf(own)
-}
+  const table = sizeTableOf(own)
+  const shapes = model.kind === 'video' ? VIDEO_ASPECTS : ASPECTS_1K
+  const aspects = Object.keys(shapes)
 
-/** An exact size is one resolution with one shape. */
-function customSizeTable(size: MlxSize): UpaiSizeMap {
-  const { width, height } = size
-  const divisor = greatestDivisor(width, height)
-  const aspect = `${width / divisor}:${height / divisor}`
+  for (const size of model.resolutions) {
+    const text = `${size.width}x${size.height}`
 
-  return { [`${width}×${height}`]: { [aspect]: `${width}x${height}` } }
-}
-
-function greatestDivisor(a: number, b: number): number {
-  if (b === 0) {
-    return a
+    // An exact size has one shape, so it stands for every aspect the menu can hold.
+    table[sizeLabelOf(size)] = Object.fromEntries(
+      aspects.map((aspect) => {
+        return [aspect, text]
+      }),
+    )
   }
 
-  return greatestDivisor(b, a % b)
+  return table
 }
 
-function parseMlxSize(text: string): MlxSize {
-  const [width = 0, height = 0] = text.split('x').map(Number)
-
-  return { width, height }
-}
-
-interface VariantSizeParams {
-  variant: MlxVariant
+interface ModelSizeParams {
+  model: MlxInstalledModel
   resolution: string
   aspectRatio: string
 }
 
-/** Null for a pair the entry does not offer. */
-export function variantSize(params: VariantSizeParams): MlxSize | null {
-  const { variant, resolution, aspectRatio } = params
-  const text = variantSizes(variant)[resolution]?.[aspectRatio]
+/** Null for a pair the model does not offer. */
+export function modelSize(params: ModelSizeParams): MlxSize | null {
+  const { model, resolution, aspectRatio } = params
+  const text = modelSizes(model)[resolution]?.[aspectRatio]
 
   if (isNil(text)) {
     return null
   }
 
-  return parseMlxSize(text)
+  const [width = 0, height = 0] = text.split('x').map(Number)
+
+  return { width, height }
 }
 
-export interface VariantSettings {
-  steps: number | null
-  guidance: number | null
+interface MlxActiveLora {
+  model: MlxInstalledModel
+  scale: number
 }
 
-/** The user's value first, then the model's own. */
-export function variantSettings(variant: MlxVariant): VariantSettings {
-  const { model, preset } = variant
+export interface MlxRunChoice {
+  preset: MlxUserPreset | null
+  loras: readonly MlxActiveLora[]
+}
+
+interface RunChoiceParams {
+  run: LocalRun
+  installed: readonly MlxInstalledModel[]
+}
+
+/** The preset and LoRAs one run names, from what is installed. Unknown ones are an error. */
+export function runChoiceOf(model: MlxInstalledModel, params: RunChoiceParams): MlxRunChoice {
+  const { run, installed } = params
+  let preset: MlxUserPreset | null = null
+
+  if (!isNil(run.preset)) {
+    preset =
+      model.presets.find((item) => {
+        return item.id === run.preset
+      }) ?? null
+
+    if (isNil(preset)) {
+      throw new Error('The preset no longer exists')
+    }
+  }
+
+  const used = run.loras.filter((item) => {
+    return item.strength > 0
+  })
+
+  const loras = used.map((item) => {
+    const found = installed.find((other) => {
+      return other.id === item.id && !isNil(other.lora) && !isNil(other.installedAt)
+    })
+
+    if (isNil(found?.lora)) {
+      throw new Error('A LoRA of this run is not installed')
+    }
+
+    return { model: found, scale: (found.lora.scale * item.strength) / 100 }
+  })
+
+  return { preset, loras }
+}
+
+/** The preset wins, then what a LoRA needs, then the model's settings, then its standard ones. */
+export function runSettingsOf(model: MlxInstalledModel, choice: MlxRunChoice): MlxRunSettings {
   const own = modelPresetOf(model.base)
 
-  return {
-    steps: preset?.steps ?? own?.steps ?? null,
-    guidance: preset?.guidance ?? own?.guidance ?? null,
+  const needs = compact(
+    choice.loras.map((lora) => {
+      return lora.model.lora
+    }),
+  ).map((lora) => {
+    const { steps, guidance, scheduler } = lora
+
+    return { ...NO_SETTINGS, steps, guidance, scheduler }
+  })
+
+  const standard: MlxRunSettings = {
+    ...NO_SETTINGS,
+    steps: own?.steps ?? null,
+    guidance: own?.guidance ?? null,
   }
+
+  return mergeSettings([...compact([choice.preset]), ...needs, model.settings, standard])
 }

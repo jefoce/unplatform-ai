@@ -1,4 +1,11 @@
-import type { MlxAddBody, MlxEditBody, MlxMemoryBody, MlxPresetsBody } from '@/core/api/mlx'
+import type {
+  MlxAddBody,
+  MlxAddLoraBody,
+  MlxEditBody,
+  MlxLoraCheck,
+  MlxMemoryBody,
+  MlxPresetsBody,
+} from '@/core/api/mlx'
 import type { MlxRepoCheck } from '@/core/mlx/check-types'
 import type { MlxStatusResponse } from '@/core/mlx/installed-model'
 import type { MlxMemoryView } from '@/core/mlx/memory'
@@ -43,6 +50,14 @@ export function editMlxModel(id: string, body: MlxEditBody): Promise<MlxStatusRe
 
 export function saveMlxPresets(id: string, body: MlxPresetsBody): Promise<MlxStatusResponse> {
   return apiPatch<MlxStatusResponse>(modelPath(id, '/presets'), body)
+}
+
+export function checkMlxLora(link: string): Promise<MlxLoraCheck> {
+  return apiPost<MlxLoraCheck>(`${MLX_KEY}/loras`, { link })
+}
+
+export function addMlxLora(id: string, body: MlxAddLoraBody): Promise<MlxStatusResponse> {
+  return apiPost<MlxStatusResponse>(modelPath(id, '/loras'), body)
 }
 
 export function pauseMlxModel(id: string): Promise<MlxStatusResponse> {

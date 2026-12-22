@@ -12,6 +12,7 @@ import { isCustomPresetId } from '@/core/presets/custom'
 import { reuseInputFor } from '@/core/presets/reuse-input'
 import { VIDEO_QUALITIES } from '@/core/presets/video/types'
 import { FrameSlotsSchema, GENERATOR_TABS } from '@/core/schemas/generation-record'
+import { LocalRunSchema } from '@/core/schemas/local-run'
 import { storedEnum } from '@/core/schemas/stored-enum'
 import { createDraftStore } from '@/lib/create-draft-store'
 import { STORAGE_KEYS } from '@/lib/storage-keys'
@@ -38,6 +39,7 @@ const DraftSchema = z.object({
   frames: FrameSlotsSchema,
   references: z.array(z.string()),
   seed: z.number().nullable(),
+  local: LocalRunSchema.nullable().default(null),
   modelTitle: z.string().nullable().default(null),
   modelBadge: z.string().nullable().default(null),
   modelIcon: z.enum(PRESET_ICONS).default('sparkles'),

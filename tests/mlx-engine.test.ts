@@ -3,24 +3,13 @@ import fs from 'node:fs'
 import { describe, expect, it } from 'vitest'
 
 import { MLX_ENDPOINT_ID } from '@/core/endpoints'
-import {
-  MLX_ENGINE_STATES,
-  MLX_MODEL_STATES,
-  type MlxInstalledModel,
-} from '@/core/mlx/installed-model'
-import { estimateMlxMemoryBytes } from '@/core/mlx/memory'
+import { MLX_ENGINE_STATES, MLX_MODEL_STATES } from '@/core/mlx/installed-model'
 import { isEnlargedSize, modelPresetOf } from '@/core/mlx/model-options'
 import { IMAGE_PRESETS } from '@/core/mlx/model-presets'
-import {
-  type MlxVariant,
-  mlxVariantIdOf,
-  parseVariantId,
-  variantSettings,
-  variantSize,
-} from '@/core/mlx/model-variant'
+import { modelSize } from '@/core/mlx/model-variant'
 import { isMlxDuration } from '@/core/mlx/sizes'
 import { upaiModelOf } from '@/core/mlx/upai-model'
-import { type MlxSize, type MlxUserPreset, userPresetIssue } from '@/core/mlx/user-preset'
+import type { MlxSize } from '@/core/mlx/user-preset'
 import { presetIdFor } from '@/core/presets/custom'
 import { CUSTOM_ERROR_RULES } from '@/core/presets/custom/errors'
 import { UpaiModelSchema } from '@/core/protocol/upai'
@@ -32,60 +21,22 @@ import { mlxSystemEndpoint, withMlxEndpoint } from '@/server/mlx/system-endpoint
 import { startMlxServer } from '@/server/mlx/upai-server'
 import { stepPercent } from '@/server/mlx/worker'
 
-const MODEL: MlxInstalledModel = {
-  id: 'owner-model',
-  repoId: 'owner/model',
-  revision: 'a'.repeat(40),
-  layoutId: 'flux2-klein',
-  runtime: 'mflux',
-  base: 'black-forest-labs/FLUX.2-klein-4B',
-  kind: 'image',
-  name: 'My model',
-  icon: 'bfl',
-  files: [{ path: 'transformer/0.safetensors', bytes: 1, sha256: null }],
-  licenseName: 'apache-2.0',
-  acceptedLicenseAt: null,
-  addedAt: '2026-12-22T00:00:00.000Z',
-  presets: [],
-  installedAt: '2026-12-22T00:00:00.000Z',
-}
-
-const PLAIN: MlxVariant = { model: MODEL, preset: null }
-
-const WIDE: MlxUserPreset = {
-  id: 'wide',
-  name: 'Wide banner',
-  size: { width: 1920, height: 640 },
-  steps: 8,
-  guidance: null,
-}
-
-const GB = 1_000_000_000
-
-function variantFor(base: string): MlxVariant {
-  const kind = modelPresetOf(base)?.kind ?? 'image'
-
-  return { model: { ...MODEL, base, kind }, preset: null }
-}
+import { MLX_MODEL as MODEL, mlxModelFor as modelFor } from './helpers/mlx-model'
 
 function tiersOf(base: string): string[] {
-  return upaiModelOf(variantFor(base)).capabilities.resolutions
+  return upaiModelOf(modelFor(base)).capabilities.resolutions
 }
 
 /** Every size the picker offers for a model. */
 function sizesOf(base: string): MlxSize[] {
-  const variant = variantFor(base)
-  const { resolutions, aspect_ratios: aspects } = upaiModelOf(variant).capabilities
+  const model = modelFor(base)
+  const { resolutions, aspect_ratios: aspects } = upaiModelOf(model).capabilities
 
   return resolutions.flatMap((resolution) => {
     return aspects.map((aspectRatio) => {
-      return variantSize({ variant, resolution, aspectRatio }) ?? { width: 1, height: 1 }
+      return modelSize({ model, resolution, aspectRatio }) ?? { width: 1, height: 1 }
     })
   })
-}
-
-function issueOf(patch: Partial<MlxUserPreset>, base = MODEL.base): string | null {
-  return userPresetIssue({ ...WIDE, ...patch }, base)
 }
 
 /** Keys of the two model tables in the worker, loops included. */
@@ -117,7 +68,7 @@ describe('mlx engine', () => {
   })
 
   it('describes a model the picker accepts, under the name the user gave', () => {
-    const parsed = UpaiModelSchema.parse(upaiModelOf(PLAIN))
+    const parsed = UpaiModelSchema.parse(upaiModelOf(MODEL))
 
     expect(parsed.name).toBe('My model')
     expect(parsed.capabilities.references.image.max).toBeGreaterThan(0)
@@ -127,7 +78,7 @@ describe('mlx engine', () => {
     const bases = [...Object.keys(IMAGE_PRESETS), 'Lightricks/LTX-2.5']
 
     for (const base of bases) {
-      const { capabilities } = UpaiModelSchema.parse(upaiModelOf(variantFor(base)))
+      const { capabilities } = UpaiModelSchema.parse(upaiModelOf(modelFor(base)))
       const max = modelPresetOf(base)?.maxPixels ?? 1024 * 1024
 
       expect(capabilities.resolutions).toContain(capabilities.default_resolution)
@@ -146,44 +97,6 @@ describe('mlx engine', () => {
     expect(tiersOf('black-forest-labs/FLUX.2-klein-4B').at(-1)).toBe('4K enlarged')
     expect(tiersOf('circlestone-labs/Anima')).toEqual(['512p', '1K', '1.5K'])
     expect(tiersOf('baidu/ERNIE-Image')).toEqual(['512p', '1K'])
-  })
-
-  it('makes a user preset its own entry with an exact size and its own steps', () => {
-    const variant: MlxVariant = { model: MODEL, preset: WIDE }
-    const entry = UpaiModelSchema.parse(upaiModelOf(variant))
-
-    expect(entry.id).toBe('owner-model--wide')
-    expect(entry.name).toBe('Wide banner')
-    expect(parseVariantId(entry.id)).toEqual({ modelId: 'owner-model', presetId: 'wide' })
-    expect(mlxVariantIdOf(presetIdFor(MLX_ENDPOINT_ID, entry.id))).toBe(entry.id)
-    expect(entry.capabilities.sizes).toEqual({ '1920×640': { '3:1': '1920x640' } })
-    expect(variantSettings(variant)).toEqual({ steps: 8, guidance: null })
-    expect(variantSettings(PLAIN)).toEqual({ steps: 4, guidance: null })
-  })
-
-  it('refuses preset values the model cannot use', () => {
-    expect(issueOf({})).toBeNull()
-    expect(issueOf({ size: { width: 1001, height: 640 } })).toContain('multiples of 32')
-    expect(issueOf({ guidance: 3 })).toContain('guidance')
-    expect(issueOf({ size: { width: 8192, height: 8192 } })).toContain('at most')
-    expect(issueOf({ steps: 8 }, 'Lightricks/LTX-2.5')).toContain('fixed')
-  })
-
-  it('estimates memory close to what was measured', () => {
-    const image = { kind: 'image', weightsBytes: 4.6 * GB, seconds: null } as const
-    const video = { kind: 'video', weightsBytes: 30.2 * GB, seconds: 5, isEnlarged: false } as const
-
-    const runs = [
-      [{ ...image, width: 1024, height: 1024, isEnlarged: false }, 7.4],
-      [{ ...image, width: 2048, height: 2048, isEnlarged: false }, 10],
-      [{ ...image, width: 4096, height: 4096, isEnlarged: true }, 12],
-      [{ ...video, width: 832, height: 448 }, 20],
-      [{ ...video, width: 1280, height: 704 }, 31],
-    ] as const
-
-    for (const [shape, measured] of runs) {
-      expect(Math.abs(estimateMlxMemoryBytes(shape) / GB / measured - 1)).toBeLessThan(0.1)
-    }
   })
 
   it('takes whole seconds inside the declared range only', () => {

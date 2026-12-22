@@ -4,6 +4,7 @@ import { cn } from '@/lib/cn'
 
 import { AspectRatioPopover } from '../options/AspectRatioPopover'
 import { DurationPopover } from '../options/DurationPopover'
+import { LocalSettings } from '../options/LocalSettings'
 import { QualityPopover } from '../options/QualityPopover'
 import { ResolutionPopover } from '../options/ResolutionPopover'
 
@@ -20,6 +21,7 @@ export function SettingsRow() {
       <AspectRatioPopover />
       <ResolutionPopover />
       <QualityPopover />
+      <LocalSettings />
     </div>
   )
 }

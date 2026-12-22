@@ -7,6 +7,7 @@ import { UPAI_WAITING_ON } from '../protocol/upai'
 import { PROVIDER_KIND_IDS } from '../providers/types'
 import { ToolOriginSchema } from '../tools/tool-origin'
 import { EditsSummarySchema } from './edit-stack'
+import { LocalRunSchema } from './local-run'
 import { PresetSnapshotSchema } from './preset-snapshot'
 import { RecordSourceSchema } from './record-source'
 import { storedEnum } from './stored-enum'
@@ -61,6 +62,7 @@ const GenerationInputSchema = z.object({
   frames: FrameSlotsSchema,
   references: z.array(z.string()),
   seed: z.number().nullable(),
+  local: LocalRunSchema.nullish(),
 })
 
 export type GenerationInput = z.infer<typeof GenerationInputSchema>

@@ -1,7 +1,11 @@
 import { isNil } from 'lodash-es'
 
 import { gbText, type MlxMemoryView } from '@/core/mlx/memory'
-import { mlxVariantIdOf } from '@/core/mlx/model-variant'
+import { mlxModelIdOf } from '@/core/mlx/model-variant'
+import { findPreset } from '@/core/presets'
+import { type LocalOptions, localRunFor } from '@/core/presets/common/local-options'
+import { findImagePreset } from '@/core/presets/image'
+import type { LocalRun } from '@/core/schemas/local-run'
 import { checkMlxMemory } from '@/lib/api/mlx'
 import { confirmAction } from '@/ui/confirm'
 
@@ -10,6 +14,11 @@ interface MlxRunInput {
   resolution: string | null
   aspectRatio: string
   duration?: number
+  local?: LocalRun | null
+}
+
+function optionsOf(presetId: string): LocalOptions | undefined {
+  return findImagePreset(presetId)?.local ?? findPreset(presetId)?.local
 }
 
 function swapMessage(view: MlxMemoryView): string {
@@ -26,12 +35,12 @@ function swapMessage(view: MlxMemoryView): string {
 
 /** Checked first, so a run on any other provider starts without a delay. */
 export function isMlxPreset(presetId: string): boolean {
-  return !isNil(mlxVariantIdOf(presetId))
+  return !isNil(mlxModelIdOf(presetId))
 }
 
 /** Asks before a run on this Mac would use swap. True when it may start. */
 export async function confirmMlxMemory(input: MlxRunInput): Promise<boolean> {
-  const model = mlxVariantIdOf(input.presetId)
+  const model = mlxModelIdOf(input.presetId)
 
   if (isNil(model)) {
     return true
@@ -42,6 +51,7 @@ export async function confirmMlxMemory(input: MlxRunInput): Promise<boolean> {
     resolution: input.resolution ?? '',
     aspectRatio: input.aspectRatio,
     seconds: input.duration ?? null,
+    local: localRunFor(input.local, optionsOf(input.presetId)),
   }
 
   const view = await checkMlxMemory({ ...run, isAccepted: false })

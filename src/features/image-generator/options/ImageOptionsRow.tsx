@@ -18,6 +18,7 @@ import { RatioIcon } from '@/ui/RatioIcon'
 
 import { useImageGeneratorStore } from '../store'
 import { ComplexityChip } from './ComplexityChip'
+import { ImageLocalOptions } from './ImageLocalOptions'
 import { ImageSeedChip } from './ImageSeedChip'
 
 const BACKGROUND_ICONS: Record<ImageBackground, ReactNode> = {
@@ -190,6 +191,7 @@ export function ImageOptionsRow(props: ImageOptionsRowProps) {
       )}
 
       {!isNil(preset.complexities) && <ComplexityChip options={preset.complexities} />}
+      {!isNil(preset.local) && <ImageLocalOptions options={preset.local} />}
       <ImageSeedChip />
     </>
   )

@@ -6,18 +6,17 @@ import { createInterface } from 'node:readline'
 
 import { clamp, isNil } from 'lodash-es'
 
-import { type MlxInstalledModel, mlxWeightsBytes } from '@/core/mlx/installed-model'
-
 import { globalState } from '../global-state'
 import { MLX_BIN_DIR, mlxEngineDir } from './engine'
-import { modelFilesDir } from './installed-models'
 import {
   assertNoSwap,
   isSwapAllowed,
+  type MlxRun,
   outOfMemoryError,
   runShapeOf,
   watchMemoryPressure,
 } from './memory-guard'
+import { generateMessageOf, loadMessageOf, type MlxRunRequest } from './run-message'
 import { parseMessage, type WorkerMessage } from './worker-messages'
 
 const IDLE_MS = 5 * 60 * 1000
@@ -32,6 +31,9 @@ interface Waiter {
 
 interface Worker {
   modelId: string
+
+  /** Everything that was loaded: model, precision and LoRAs. */
+  loadKey: string
 
   /** Weights that stay loaded between runs. */
   residentBytes: number
@@ -50,24 +52,13 @@ const slot = globalState<WorkerSlot>('mlxWorker', () => {
   return { worker: null, idle: null }
 })
 
-export interface RunMlxParams {
-  model: MlxInstalledModel
-  jobId: string
-  prompt: string
-  width: number
-  height: number
-  seed: number
-  steps: number | null
-  guidance: number | null
-  seconds: number | null
-  images: readonly string[]
-  output: string
+export interface RunMlxParams extends MlxRunRequest {
   signal: AbortSignal
   onProgress: (percent: number) => void
 }
 
 export async function runMlx(params: RunMlxParams): Promise<void> {
-  const { model, signal, onProgress } = params
+  const { signal, onProgress } = params
 
   signal.throwIfAborted()
   clearIdle()
@@ -97,23 +88,10 @@ export async function runMlx(params: RunMlxParams): Promise<void> {
   })
 
   try {
-    const worker = await workerFor(model)
+    const worker = await workerFor(params)
 
     await request(worker, {
-      message: {
-        type: 'generate',
-        id: params.jobId,
-        prompt: params.prompt,
-        width: params.width,
-        height: params.height,
-        seed: params.seed,
-        steps: params.steps,
-        guidance: params.guidance,
-        enlarge: runShapeOf(params).isEnlarged,
-        seconds: params.seconds,
-        images: params.images,
-        output: params.output,
-      },
+      message: generateMessageOf(params),
       isDone: (message) => {
         return message.type === 'done'
       },
@@ -150,28 +128,33 @@ export function stopMlxWorkerOf(modelId: string): void {
   }
 }
 
-async function workerFor(model: MlxInstalledModel): Promise<Worker> {
-  if (!isNil(slot.worker) && slot.worker.modelId === model.id) {
+async function workerFor(params: RunMlxParams): Promise<Worker> {
+  const { model, choice } = params
+  const message = loadMessageOf(model, choice)
+  const loadKey = JSON.stringify(message)
+
+  if (!isNil(slot.worker) && slot.worker.loadKey === loadKey) {
     return slot.worker
   }
 
   stopMlxWorker()
 
-  const worker = startWorker(model)
+  const worker = startWorker(params, loadKey)
 
   slot.worker = worker
 
   await request(worker, {
-    message: { type: 'load', path: modelFilesDir(model.id), base: model.base },
-    isDone: (message) => {
-      return message.type === 'loaded'
+    message,
+    isDone: (reply) => {
+      return reply.type === 'loaded'
     },
   })
 
   return worker
 }
 
-function startWorker(model: MlxInstalledModel): Worker {
+function startWorker(params: RunMlxParams, loadKey: string): Worker {
+  const { model } = params
   const root = mlxEngineDir()
 
   const child = spawn(
@@ -192,7 +175,8 @@ function startWorker(model: MlxInstalledModel): Worker {
 
   const worker: Worker = {
     modelId: model.id,
-    residentBytes: residentBytesOf(model),
+    loadKey,
+    residentBytes: residentBytesOf(params),
     child,
     waiter: null,
     stderr: '',
@@ -232,12 +216,12 @@ function startWorker(model: MlxInstalledModel): Worker {
 }
 
 /** The video runtime drops its parts after a run, so nothing of it stays. */
-function residentBytesOf(model: MlxInstalledModel): number {
-  if (model.kind === 'video') {
+function residentBytesOf(run: MlxRun): number {
+  if (run.model.kind === 'video') {
     return 0
   }
 
-  return mlxWeightsBytes(model.files)
+  return runShapeOf(run).weightsBytes
 }
 
 /**

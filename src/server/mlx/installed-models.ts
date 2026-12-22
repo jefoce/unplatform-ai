@@ -6,7 +6,6 @@ import path from 'node:path'
 import { isNil } from 'lodash-es'
 
 import { type MlxInstalledModel, MlxInstalledModelSchema } from '@/core/mlx/installed-model'
-import { type MlxVariant, parseVariantId } from '@/core/mlx/model-variant'
 
 import { HttpError } from '../errors'
 import { readJsonStrict, writeJsonAtomic } from '../fs/json-file'
@@ -83,26 +82,6 @@ export async function requireInstalledModel(id: string): Promise<MlxInstalledMod
   return model
 }
 
-/** The model and preset behind one picker entry. */
-export async function requireVariant(id: string): Promise<MlxVariant> {
-  const { modelId, presetId } = parseVariantId(id)
-  const model = await requireInstalledModel(modelId)
-
-  if (isNil(presetId)) {
-    return { model, preset: null }
-  }
-
-  const preset = model.presets.find((item) => {
-    return item.id === presetId
-  })
-
-  if (isNil(preset)) {
-    throw new HttpError(404, 'Preset not found')
-  }
-
-  return { model, preset }
-}
-
 export async function createInstalledModel(model: MlxInstalledModel): Promise<void> {
   await withLock(`mlx-model:${model.id}`, async () => {
     if (!isNil(await readInstalledModel(model.id))) {
@@ -114,7 +93,21 @@ export async function createInstalledModel(model: MlxInstalledModel): Promise<vo
   })
 }
 
-type ModelPatch = Partial<Pick<MlxInstalledModel, 'name' | 'icon' | 'installedAt' | 'presets'>>
+type ModelPatch = Partial<
+  Pick<
+    MlxInstalledModel,
+    | 'name'
+    | 'icon'
+    | 'installedAt'
+    | 'presets'
+    | 'resolutions'
+    | 'settings'
+    | 'loadBits'
+    | 'base'
+    | 'kind'
+    | 'runtime'
+  >
+>
 
 export async function patchInstalledModel(
   id: string,

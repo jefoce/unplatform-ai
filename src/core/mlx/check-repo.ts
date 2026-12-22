@@ -6,6 +6,7 @@ import type { MlxLayout } from './mlx-layouts'
 import { isRunnableBase, runnableBase } from './model-options'
 import { withoutSpareFiles } from './repo-evidence'
 import type { RepoFacts, RepoFile } from './repo-facts'
+import { fallbackOf } from './repo-fallback'
 import {
   findClosedLayout,
   findLayout,
@@ -75,17 +76,6 @@ function accept(params: AcceptParams): MlxRepoCheck {
   const { facts, layout, memoryBytes } = params
   const match = matchOf(facts, layout)
 
-  if (match.memoryBytes > memoryBytes * MEMORY_LIMIT_SHARE) {
-    return {
-      ...refuse({
-        facts,
-        refusal: 'memory',
-        reason: `Needs about ${gb(match.memoryBytes)} for the model alone. This Mac has ${gb(memoryBytes)} in total.`,
-      }),
-      match,
-    }
-  }
-
   const limits = limitsOf({ facts, layout, match, memoryBytes })
   const hasNoLimits = isEmpty(limits)
   const result = hasNoLimits ? 'works' : 'limited'
@@ -99,6 +89,8 @@ function accept(params: AcceptParams): MlxRepoCheck {
     limits,
     license: facts.license,
     match,
+    fallback: fallbackOf(facts),
+    installedAs: null,
   }
 }
 
@@ -118,6 +110,8 @@ function refuse(params: RefuseParams): MlxRepoCheck {
     limits: [],
     license: facts.license,
     match: null,
+    fallback: fallbackOf(facts),
+    installedAs: null,
   }
 }
 
@@ -180,7 +174,11 @@ function limitsOf(params: LimitsParams): string[] {
   const { facts, layout, match, memoryBytes } = params
   const limits: string[] = []
 
-  if (match.memoryBytes > memoryBytes * MEMORY_TIGHT_SHARE) {
+  if (match.memoryBytes > memoryBytes * MEMORY_LIMIT_SHARE) {
+    limits.push(
+      `Needs about ${gb(match.memoryBytes)} of memory. This Mac has ${gb(memoryBytes)}, so it will use swap: slow, and it wears the SSD.`,
+    )
+  } else if (match.memoryBytes > memoryBytes * MEMORY_TIGHT_SHARE) {
     limits.push(`Needs about ${gb(match.memoryBytes)} of memory. Close other apps first.`)
   }
 

@@ -3,9 +3,13 @@ import { z } from 'zod'
 
 import { BRAND_KEYS } from '../brands'
 import { MLX_MODEL_KINDS, MLX_RUNTIMES, type MlxModelKind } from './mlx-layouts'
+import { type MlxRunSettings, MlxRunSettingsSchema, NO_SETTINGS } from './run-settings'
 import {
   MLX_PRESETS_MAX,
+  MLX_RESOLUTIONS_MAX,
   MlxNameSchema,
+  type MlxSize,
+  MlxSizeSchema,
   type MlxUserPreset,
   MlxUserPresetSchema,
 } from './user-preset'
@@ -21,6 +25,27 @@ const InstalledFileSchema = z.object({
 })
 
 export type InstalledFile = z.infer<typeof InstalledFileSchema>
+
+/** Bits a full-precision model is reduced to while it loads. The files stay as they are. */
+export const MLX_LOAD_BITS = [3, 4, 5, 6, 8] as const
+
+export type MlxLoadBits = (typeof MLX_LOAD_BITS)[number]
+
+/** `base` of a model nobody told us how to run. */
+export const UNKNOWN_BASE = 'unknown'
+
+/** Present when the download is a LoRA for another model, with what it needs to work. */
+const InstalledLoraSchema = z.object({
+  base: z.string().min(1),
+
+  /** LoRA scale at 100% strength. */
+  scale: z.number().min(0).max(2),
+  steps: z.number().int().min(1).nullable(),
+  guidance: z.number().min(0).nullable(),
+  scheduler: z.string().nullable(),
+})
+
+export type InstalledLora = z.infer<typeof InstalledLoraSchema>
 
 /** `model.json` in the folder of one model. The id never changes on a rename. */
 export const MlxInstalledModelSchema = z.object({
@@ -38,6 +63,13 @@ export const MlxInstalledModelSchema = z.object({
   acceptedLicenseAt: z.string().nullable(),
   addedAt: z.string(),
   presets: z.array(MlxUserPresetSchema).max(MLX_PRESETS_MAX).default([]),
+  resolutions: z.array(MlxSizeSchema).max(MLX_RESOLUTIONS_MAX).default([]),
+  settings: MlxRunSettingsSchema.default(NO_SETTINGS),
+  loadBits: z.literal(MLX_LOAD_BITS).nullable().default(null),
+  lora: InstalledLoraSchema.nullable().default(null),
+
+  /** The check could not prove the engine loads it. The user chose how to run it. */
+  isUnverified: z.boolean().default(false),
 
   /** Set once every file is verified. */
   installedAt: z.string().nullable(),
@@ -57,6 +89,11 @@ export interface MlxModelView {
   kind: MlxModelKind
   base: string
   presets: readonly MlxUserPreset[]
+  resolutions: readonly MlxSize[]
+  settings: MlxRunSettings
+  loadBits: MlxLoadBits | null
+  lora: InstalledLora | null
+  isUnverified: boolean
   state: MlxModelState
   bytesDone: number
   bytesTotal: number

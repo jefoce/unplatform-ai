@@ -1,10 +1,12 @@
 import { DEFAULT_VIDEO_PRESET_ID, getPreset } from '@/core/presets'
 import type { PresetIcon } from '@/core/presets/common/icon'
 import type { GenerationInput, GeneratorTab } from '@/core/schemas/generation-record'
+import type { LocalRun } from '@/core/schemas/local-run'
 
 type PromptMap = Record<GeneratorTab, string>
 
-export interface GeneratorDraft extends Omit<GenerationInput, 'prompt'> {
+export interface GeneratorDraft extends Omit<GenerationInput, 'prompt' | 'local'> {
+  local: LocalRun | null
   prompts: PromptMap
   modelTitle: string | null
   modelBadge: string | null
@@ -25,6 +27,7 @@ export function inputFromState(state: GeneratorDraft): GenerationInput {
     frames: { ...state.frames },
     references: [...state.references],
     seed: state.seed,
+    local: state.local,
   }
 }
 
@@ -44,6 +47,7 @@ export function defaults(): GeneratorDraft {
     frames: { start: null, end: null },
     references: [],
     seed: null,
+    local: null,
     modelTitle: null,
     modelBadge: null,
     modelIcon: 'sparkles',

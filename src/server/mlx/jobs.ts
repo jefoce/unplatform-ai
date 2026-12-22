@@ -8,6 +8,8 @@ import { isNil } from 'lodash-es'
 
 import { SEED_MAX } from '@/core/constants'
 import { messageOf } from '@/core/errors'
+import type { MlxRunChoice } from '@/core/mlx/model-variant'
+import type { MlxRunSettings } from '@/core/mlx/run-settings'
 import type { UpaiJob, UpaiJobKind, UpaiJobStatus } from '@/core/protocol/upai'
 
 import { removeTreeIn } from '../fs/remove-tree'
@@ -29,10 +31,7 @@ const FINAL: readonly UpaiJobStatus[] = ['completed', 'failed', 'cancelled', 'ex
 
 export interface MlxJob {
   id: string
-
-  /** Picker entry the request named: a model, or a model with a preset. */
   model: string
-  modelId: string
   kind: UpaiJobKind
   status: UpaiJobStatus
   percent: number
@@ -46,18 +45,20 @@ export interface MlxJob {
 
 interface CreateMlxJobParams {
   model: string
-  modelId: string
+  choice: MlxRunChoice
+  settings: MlxRunSettings
   kind: UpaiJobKind
   prompt: string
   width: number
   height: number
   seed: number | null
-  steps: number | null
-  guidance: number | null
 
   /** Length of a video, null for an image. */
   seconds: number | null
   images: readonly string[]
+
+  /** Last frame of a video. */
+  endImage: string | null
 }
 
 const jobs = globalState('mlxJobs', () => {
@@ -100,7 +101,6 @@ export function createMlxJob(params: CreateMlxJobParams): MlxJob {
   const job: MlxJob = {
     id: randomUUID(),
     model: params.model,
-    modelId: params.modelId,
     kind: params.kind,
     status: 'pending',
     percent: 0,
@@ -132,7 +132,7 @@ export function cancelMlxJob(job: MlxJob): void {
 
 export function cancelMlxJobsOf(modelId: string): void {
   for (const job of jobs.values()) {
-    if (job.modelId === modelId) {
+    if (job.model === modelId) {
       cancelMlxJob(job)
     }
   }
@@ -154,7 +154,7 @@ async function runJob(job: MlxJob, params: CreateMlxJobParams): Promise<void> {
   try {
     await runMlx({
       ...params,
-      model: await requireInstalledModel(job.modelId),
+      model: await requireInstalledModel(job.model),
       jobId: job.id,
       seed: job.seed,
       output: mlxJobFile(job),

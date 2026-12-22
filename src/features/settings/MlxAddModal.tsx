@@ -1,22 +1,23 @@
 'use client'
 
 import { isNil } from 'lodash-es'
-import type { ChangeEvent } from 'react'
 
-import { Button } from '@/ui/Button'
-import { Field } from '@/ui/form/Field'
-import { Input } from '@/ui/form/Input'
+import type { MlxModelView } from '@/core/mlx/installed-model'
 import { Switch } from '@/ui/form/Switch'
 import { Modal } from '@/ui/Modal'
+import { ModalActions } from '@/ui/ModalActions'
 
 import { MlxCheckDetails } from './MlxCheckDetails'
+import { MlxLinkField } from './MlxLinkField'
 import { MlxNameFields } from './MlxNameFields'
 import { MlxRecommendedList } from './MlxRecommendedList'
+import { MlxUnprovenDetails } from './MlxUnprovenDetails'
 import type { RunMlxAction } from './use-mlx'
 import { useMlxAdd } from './use-mlx-add'
 
 interface MlxAddModalProps {
   isOpen: boolean
+  installed: readonly MlxModelView[]
   onOpenChange: (isOpen: boolean) => void
   onRun: RunMlxAction
 }
@@ -25,10 +26,6 @@ interface MlxAddModalProps {
 export function MlxAddModal(props: MlxAddModalProps) {
   const draft = useMlxAdd(props.onRun)
   const { check, match } = draft
-
-  const handleLinkChange = (event: ChangeEvent<HTMLInputElement>) => {
-    draft.reset(event.target.value)
-  }
 
   const handleCheck = () => {
     draft.select(draft.link)
@@ -51,37 +48,29 @@ export function MlxAddModal(props: MlxAddModalProps) {
       open={props.isOpen}
       onOpenChange={props.onOpenChange}
       label="Add model"
-      className="w-[min(520px,90vw)] space-y-4 overflow-y-auto p-6"
+      className="max-h-[85vh] w-[min(520px,90vw)] space-y-4 overflow-y-auto p-6"
     >
       <h2 className="text-sm font-semibold text-fg">Add model</h2>
-      <MlxRecommendedList selected={draft.link} onSelect={draft.select} />
-      <Field
-        label="Hugging Face link"
-        hint="any model already converted to MLX"
+      <MlxRecommendedList
+        selected={draft.link}
+        installed={props.installed}
+        onSelect={draft.select}
+      />
+      <MlxLinkField
+        link={draft.link}
+        hint="any image or video model"
+        placeholder="huggingface.co/owner/model"
         error={draft.error}
-        trailing={
-          <Button
-            size="sm"
-            variant="soft"
-            className="h-9"
-            disabled={draft.link.trim() === ''}
-            loading={draft.isChecking}
-            onClick={handleCheck}
-          >
-            Check
-          </Button>
-        }
-      >
-        <Input
-          value={draft.link}
-          placeholder="huggingface.co/owner/model"
-          spellCheck={false}
-          onChange={handleLinkChange}
-        />
-      </Field>
-      {draft.isAllowed && !isNil(check) && !isNil(match) && (
+        isChecking={draft.isChecking}
+        onChange={draft.reset}
+        onCheck={handleCheck}
+      />
+      {draft.isAllowed && !isNil(check) && (
         <>
-          <MlxCheckDetails check={check} match={match} />
+          {draft.isProven && !isNil(match) && <MlxCheckDetails check={check} match={match} />}
+          {!draft.isProven && (
+            <MlxUnprovenDetails check={check} runAs={draft.runAs} onRunAsChange={draft.setRunAs} />
+          )}
           <MlxNameFields
             name={draft.name}
             icon={draft.icon}
@@ -95,14 +84,12 @@ export function MlxAddModal(props: MlxAddModalProps) {
           />
         </>
       )}
-      <div className="flex justify-end gap-2">
-        <Button size="sm" variant="ghost" onClick={handleClose}>
-          Cancel
-        </Button>
-        <Button size="sm" variant="primary" disabled={!draft.canAdd} onClick={handleAdd}>
-          Download
-        </Button>
-      </div>
+      <ModalActions
+        confirmLabel="Download"
+        disabled={!draft.canAdd}
+        onCancel={handleClose}
+        onConfirm={handleAdd}
+      />
     </Modal>
   )
 }

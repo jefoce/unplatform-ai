@@ -68,11 +68,11 @@ export function refuseFormat(facts: RepoFacts): Refusal | null {
 
 function noWeightsReason(facts: RepoFacts): string {
   if (hasFile(facts, /\.gguf$/)) {
-    return 'This is a GGUF model. The engine only runs models already converted to MLX.'
+    return 'This is a GGUF model. The engine has no reader for these files yet.'
   }
 
   if (hasFile(facts, /\.onnx$/)) {
-    return 'This is an ONNX model. The engine only runs models already converted to MLX.'
+    return 'This is an ONNX model. The engine cannot read these files.'
   }
 
   if (hasFile(facts, /\.(?:bin|pt|pth|ckpt|npz)$/)) {
@@ -88,10 +88,10 @@ function notMlxReason(facts: RepoFacts): string {
   }
 
   if (facts.libraryName === 'diffusers' || hasFile(facts, /^model_index\.json$/)) {
-    return 'This is a PyTorch (diffusers) model. The engine only runs models already converted to MLX.'
+    return 'This is a full PyTorch model, not an MLX one. The engine can load many of these if you choose what to run it as.'
   }
 
-  return 'Nothing in the weights shows an MLX conversion. The engine only runs models already converted to MLX.'
+  return 'Nothing in the weights shows an MLX conversion. It may still load if you choose what to run it as.'
 }
 
 /** An mflux save is known by its tensors. A config.json beside it is only a note by the uploader. */

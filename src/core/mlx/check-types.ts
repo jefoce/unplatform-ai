@@ -41,6 +41,15 @@ export interface MlxRepoMatch {
   memoryBytes: number
 }
 
+/** Files to fetch when nothing proves that the engine loads the repo. */
+export interface MlxRepoFallback {
+  files: readonly RepoFile[]
+  downloadBytes: number
+
+  /** Our best guess of how to run it. Null when there is none. */
+  base: string | null
+}
+
 export interface MlxRepoCheck {
   repoId: string
   revision: string | null
@@ -50,4 +59,8 @@ export interface MlxRepoCheck {
   limits: readonly string[]
   license: RepoLicense | null
   match: MlxRepoMatch | null
+  fallback: MlxRepoFallback | null
+
+  /** Name of a model on this Mac with the same weights. */
+  installedAs: string | null
 }

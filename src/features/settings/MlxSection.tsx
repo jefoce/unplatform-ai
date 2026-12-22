@@ -1,7 +1,7 @@
 'use client'
 
 import { useState } from 'react'
-import { isEmpty, isNil } from 'lodash-es'
+import { isEmpty, isNil, partition } from 'lodash-es'
 
 import type { MlxModelView } from '@/core/mlx/installed-model'
 import { useBoolean } from '@/lib/use-boolean'
@@ -31,6 +31,10 @@ export function MlxSection() {
 
   const isInstalled = status.engine.state === 'installed'
 
+  const [loras, models] = partition(status.models, (item) => {
+    return !isNil(item.lora)
+  })
+
   return (
     <section data-mlx-section className="space-y-3">
       <div className="space-y-1">
@@ -45,15 +49,18 @@ export function MlxSection() {
         onRun={mlx.run}
         onAdd={addModal.on}
       />
-      {isInstalled && isEmpty(status.models) && (
-        <p className="text-xxs text-fg-3">No models yet.</p>
-      )}
+      {isInstalled && isEmpty(models) && <p className="text-xxs text-fg-3">No models yet.</p>}
       {isInstalled &&
-        status.models.map((model) => {
+        models.map((model) => {
+          const own = loras.filter((lora) => {
+            return lora.lora?.base.toLowerCase() === model.base.toLowerCase()
+          })
+
           return (
             <MlxModelRow
               key={model.id}
               model={model}
+              loras={own}
               memoryLimitBytes={status.memoryLimitBytes}
               isBusy={mlx.isRunning}
               onRun={mlx.run}
@@ -61,7 +68,12 @@ export function MlxSection() {
             />
           )
         })}
-      <MlxAddModal isOpen={addModal.value} onOpenChange={addModal.set} onRun={mlx.run} />
+      <MlxAddModal
+        installed={models}
+        isOpen={addModal.value}
+        onOpenChange={addModal.set}
+        onRun={mlx.run}
+      />
       {!isNil(edited) && <MlxEditModal model={edited} onClose={handleEditClose} onRun={mlx.run} />}
     </section>
   )

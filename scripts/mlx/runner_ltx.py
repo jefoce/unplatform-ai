@@ -1,5 +1,7 @@
 """LTX video with sound through ltx-2-mlx."""
 
+import os
+
 FRAME_RATE = 24
 
 
@@ -34,10 +36,13 @@ class Engine:
         """The pipeline loads its parts one after the other during a run."""
         use_plain_pipes()
         self.path = message["path"]
+        self.loras = message.get("loras") or []
 
     def generate(self, message):
         import mlx.core as mx
+        from ltx_core_mlx.guidance.nag import NAGConfig
         from ltx_pipelines_mlx.distilled import DistilledPipeline
+        from ltx_pipelines_mlx.utils.types import ImageConditioningInput
 
         send, job = self.send, message["id"]
 
@@ -57,12 +62,34 @@ class Engine:
                 return on_step
 
         mx.reset_peak_memory()
-        images = message.get("images") or []
+        anchors = [ImageConditioningInput.at(path, 0, 1.0) for path in message.get("images") or []]
+
+        if message.get("endImage"):
+            anchors.append(ImageConditioningInput.last(message["endImage"], 1.0))
 
         # The video VAE works in groups of eight frames plus one.
         frames = round(message["seconds"] * FRAME_RATE / 8) * 8 + 1
 
-        Pipeline(model_dir=self.path, low_memory=True).generate_and_save(
+        pipeline = Pipeline(model_dir=self.path, low_memory=True)
+
+        # The diffusion decoder draws finer hair and skin. By default it cuts a clip into tiles above
+        # half of the Mac's memory, which takes many times longer. The app checked the memory before.
+        os.environ.pop("LTX2_VAE_DECODE_BUDGET_GB", None)
+
+        if message.get("decoder") == "best":
+            os.environ["LTX2_VAE_DECODE_BUDGET_GB"] = "1000"
+            pipeline.video_decoder = "diffusion"
+
+        if self.loras:
+            pipeline._pending_loras = [(lora["path"], lora["scale"]) for lora in self.loras]
+
+        options = {}
+
+        # There is no guidance pass here, so a negative prompt acts inside the attention.
+        if message.get("negativePrompt"):
+            options = {"negative_prompt": message["negativePrompt"], "nag": NAGConfig()}
+
+        pipeline.generate_and_save(
             prompt=message["prompt"],
             output_path=message["output"],
             width=message["width"],
@@ -70,7 +97,8 @@ class Engine:
             num_frames=frames,
             frame_rate=FRAME_RATE,
             seed=message["seed"],
-            image=images[0] if images else None,
+            images=anchors or None,
+            **options,
         )
 
         mx.clear_cache()

@@ -13,6 +13,7 @@ import type {
   ImageComplexity,
   ImageQuality,
 } from '@/core/presets/image/types'
+import type { LocalRun } from '@/core/schemas/local-run'
 import type { UploadItem } from '@/core/schemas/upload-item'
 import type { RememberModelParams } from '@/features/generator/store/store-state'
 import { moveOrder } from '@/features/shared/references/move-order'
@@ -49,6 +50,7 @@ export interface ImageGeneratorState extends ImageDraft, MaskActions {
   setBackground: (background: ImageBackground | null) => void
   setComplexity: (complexity: ImageComplexity | null) => void
   setSeed: (seed: number | null) => void
+  setLocal: (local: LocalRun | null | undefined) => void
   addReferences: (items: UploadItem[]) => void
   replaceReferences: (items: UploadItem[]) => void
   removeReference: (id: string) => void
@@ -162,6 +164,9 @@ export const useImageGeneratorStore = createDraftStore<ImageGeneratorState, Imag
       },
       setComplexity: (complexity) => {
         set({ complexity })
+      },
+      setLocal: (local) => {
+        set({ local })
       },
       setSeed: (seed) => {
         set({ seed })

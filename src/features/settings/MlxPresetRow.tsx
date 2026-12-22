@@ -1,6 +1,6 @@
 'use client'
 
-import { isNil } from 'lodash-es'
+import { isEmpty, isNil } from 'lodash-es'
 import { Pencil, Trash2 } from 'lucide-react'
 
 import type { MlxUserPreset } from '@/core/mlx/user-preset'
@@ -14,13 +14,11 @@ interface MlxPresetRowProps {
 }
 
 function summaryOf(preset: MlxUserPreset): string {
-  const { size, steps, guidance } = preset
-  const parts: string[] = []
+  const { resolution, loras, steps, guidance } = preset
+  const parts = [resolution ?? 'Any resolution']
 
-  if (isNil(size)) {
-    parts.push('Standard sizes')
-  } else {
-    parts.push(`${size.width} × ${size.height}`)
+  if (!isEmpty(loras)) {
+    parts.push(`${loras.length} LoRA`)
   }
 
   if (!isNil(steps)) {
@@ -31,7 +29,7 @@ function summaryOf(preset: MlxUserPreset): string {
     parts.push(`guidance ${guidance}`)
   }
 
-  return parts.join(' · ')
+  return `Preset · ${parts.join(' · ')}`
 }
 
 /** One preset the user saved for a model. */

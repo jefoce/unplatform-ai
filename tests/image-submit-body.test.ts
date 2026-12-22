@@ -67,8 +67,9 @@ const BASE_KEYS = [
 
 describe('image submit body', () => {
   // Mask keys are optional, so a mask draft sends every schema key and a plain draft omits them.
-  it('sends every schema key for a mask draft', () => {
-    const body = imageInputFromState(MASK_STATE)
+  it('sends every schema key for a mask draft with a LoRA', () => {
+    const local = { preset: null, loras: [{ id: 'lora', strength: 50 }] }
+    const body = imageInputFromState({ ...MASK_STATE, local })
 
     expect(Object.keys(body).sort()).toEqual(Object.keys(ImageSubmitSchema.shape).sort())
     expect(ImageSubmitSchema.safeParse(body).success).toBe(true)

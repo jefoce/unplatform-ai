@@ -23,7 +23,11 @@ MODELS = {
     "boogu/boogu-image-0.1-turbo": ("boogu.variants.txt2img.boogu_image", "BooguImage", None),
     "briaai/fibo": ("fibo.variants.txt2img.fibo", "FIBO", None),
     "briaai/fibo-lite": ("fibo.variants.txt2img.fibo", "FIBO", None),
-    "briaai/fibo-2.0-dev": ("fibo2.variants.txt2img.fibo2", "Fibo2", None),
+    "briaai/fibo-2.0-dev": (
+        "fibo2.variants.txt2img.fibo2",
+        "Fibo2",
+        ("fibo2.variants.edit.fibo2_edit", "Fibo2Edit"),
+    ),
     "circlestone-labs/anima": ("anima.variants.txt2img.anima", "Anima", None),
     "comfy-org/lens": ("lens.variants.txt2img.lens_image", "LensImage", None),
     "ideogram-ai/ideogram-4-fp8": ("ideogram4.variants.txt2img.ideogram4", "Ideogram4", None),
@@ -41,6 +45,17 @@ MODELS = {
     "black-forest-labs/flux.1-schnell": ("flux.variants.txt2img.flux", "Flux1", None),
     "qwen/qwen-image": ("qwen.variants.txt2img.qwen_image", "QwenImage", None),
     "qwen/qwen-image-2512": ("qwen.variants.txt2img.qwen_image", "QwenImage", None),
+}
+
+# Its limit is 20480 tokens of 16 x 16 pixels. A little less leaves room for rounding.
+IDEOGRAM_REFERENCE_PIXELS = 20480 * 256 * 0.9
+
+# Setting of the app: argument of mflux.
+OPTIONS = {
+    "guidance": "guidance",
+    "negativePrompt": "negative_prompt",
+    "scheduler": "scheduler",
+    "stepCache": "step_cache_ratio",
 }
 
 EDIT_ONLY = {
@@ -102,6 +117,8 @@ class Engine:
         self.send = send
         self.path = None
         self.base = None
+        self.bits = None
+        self.loras = []
         self.is_edit = None
         self.model = None
         self.progress = Progress(send)
@@ -138,20 +155,34 @@ class Engine:
 
         module, name = self.spec(is_edit)
         cls = getattr(importlib.import_module(f"mflux.models.{module}"), name)
-        config = ModelConfig.from_name(self.base)
-        self.model = cls(model_path=self.path, model_config=config)
+        config = ModelConfig.from_name(known_name(self.base))
+        accepted = inspect.signature(cls.__init__).parameters
+        extra = {}
+
+        if self.bits is not None:
+            extra["quantize"] = self.bits
+
+        # Kept as separate layers. Merged into reduced weights, a LoRA loses part of its effect.
+        if self.loras and "lora_paths" in accepted:
+            extra["lora_paths"] = [lora["path"] for lora in self.loras]
+            extra["lora_scales"] = [lora["scale"] for lora in self.loras]
+            extra["bake_lora"] = False
+
+        self.model = cls(model_path=self.path, model_config=config, **extra)
         self.model.callbacks.register(self.progress)
         self.is_edit = is_edit
 
     def load(self, message):
         self.path = message["path"]
         self.base = message["base"]
+        self.bits = message.get("bits")
+        self.loras = message.get("loras") or []
         self.prepare(self.base.lower() in EDIT_ONLY)
 
     def generate(self, message):
         import mlx.core as mx
 
-        images = message.get("images") or []
+        images = fit_references(message.get("images") or [], self.base, message["output"])
         is_edit = bool(images) or self.base.lower() in EDIT_ONLY
 
         if is_edit and not images:
@@ -171,9 +202,10 @@ class Engine:
             "image_paths": images,
         }
 
-        # The app sends one only to models that use it.
-        if message.get("guidance") is not None:
-            options["guidance"] = message["guidance"]
+        # The app sends each one only to models that use it.
+        for name, option in OPTIONS.items():
+            if message.get(name) is not None:
+                options[option] = message[name]
 
         # Set by the app when the size is above what the model can draw itself.
         if message["enlarge"]:
@@ -263,6 +295,37 @@ class Engine:
 
         if hasattr(self.model, "tiling_config") and not implicit:
             self.model.tiling_config = TilingConfig()
+
+
+def known_name(base):
+    """The name as mflux writes it. Tags on repos differ in case, and mflux compares exactly."""
+    from mflux.models.common.config.model_config import AVAILABLE_MODELS
+
+    for config in AVAILABLE_MODELS.values():
+        if (config.model_name or "").lower() == base.lower():
+            return config.model_name
+
+    return base
+
+
+def fit_references(paths, base, output):
+    """Ideogram 4.6 has one budget for all its references. Share it, so none is refused."""
+    from PIL import Image, ImageOps
+
+    if base.lower() != "ideogram-ai/ideogram-4.6-dev" or not paths:
+        return list(paths)
+
+    limit = IDEOGRAM_REFERENCE_PIXELS / len(paths)
+    fitted = []
+
+    for index, path in enumerate(paths):
+        image = ImageOps.exif_transpose(Image.open(path)).convert("RGB")
+        scale = min(1.0, math.sqrt(limit / (image.width * image.height)))
+        target = f"{output}.reference-{index}.png"
+        image.resize((int(image.width * scale), int(image.height * scale)), Image.LANCZOS).save(target)
+        fitted.append(target)
+
+    return fitted
 
 
 def spans(length):

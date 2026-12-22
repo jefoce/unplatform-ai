@@ -62,7 +62,12 @@ describe('mlx repo check', () => {
     expect(check.match?.runtime).toBe('mflux')
     // The repo says Apache-2.0, the original model does not.
     expect(check.limits.join()).toContain('qwen-research')
-    expect(checkRepo({ facts, memoryBytes: 7e9 }).refusal).toBe('memory')
+
+    const tight = checkRepo({ facts, memoryBytes: 7e9 })
+
+    // Too little memory is a warning. The user decides.
+    expect(tight.result).toBe('limited')
+    expect(tight.limits.join()).toContain('swap')
   })
 
   it('ignores a config.json an uploader added to an mflux save', () => {
@@ -175,10 +180,29 @@ describe('mlx repos beyond the recommended list', () => {
     )
   })
 
+  it('still offers the files of a repo it cannot prove, without pickle files', () => {
+    const facts = {
+      ...qwenFacts('some.other.weight', {}),
+      repoId: 'black-forest-labs/FLUX.2-klein-4B',
+      files: ['transformer/a.safetensors', 'model.safetensors', 'vae/b.bin', 'config.json'].map(
+        (path) => {
+          return { path, bytes: 1, sha256: null }
+        },
+      ),
+    }
+
+    const { fallback } = checkRepo({ facts, memoryBytes: 64e9 })
+
+    expect(fallback?.base).toBe('black-forest-labs/FLUX.2-klein-4B')
+    expect(fallback?.files).toHaveLength(2)
+  })
+
   it('pins every recommended model to a commit', () => {
-    for (const model of RECOMMENDED_MODELS) {
-      expect(parseRepoLink(`https://huggingface.co/${model.repoId}`)).not.toBeNull()
-      expect(model.revision).toMatch(/^[0-9a-f]{40}$/)
+    for (const build of RECOMMENDED_MODELS.flatMap((model) => {
+      return model.builds
+    })) {
+      expect(parseRepoLink(`https://huggingface.co/${build.repoId}`)).not.toBeNull()
+      expect(build.revision).toMatch(/^[0-9a-f]{40}$/)
     }
   })
 })

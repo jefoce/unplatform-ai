@@ -2,27 +2,23 @@ import { isNil } from 'lodash-es'
 
 import type { MlxRepoCheck } from '@/core/mlx/check-types'
 
-const NOT_RUNNABLE = 'The engine recognizes this model, but cannot run it yet.'
-const HIDDEN = 'Audio models are not available in the app yet.'
+/** True when the check proved that the engine runs this model. */
+export function isMlxProven(check: MlxRepoCheck | null): boolean {
+  return check?.result !== 'unsupported' && check?.match?.isRunnable === true
+}
 
-/** Why the repo cannot be added, or null when it can. */
+/** Why there is nothing to download, or null when there is. */
 export function mlxBlockReason(check: MlxRepoCheck | null): string | null {
   if (isNil(check)) {
     return null
   }
 
-  const { match } = check
-
-  if (check.result === 'unsupported' || isNil(match)) {
-    return check.reason ?? 'This model is not supported.'
+  if (!isNil(check.installedAs)) {
+    return `You already have these files, as ${check.installedAs}.`
   }
 
-  if (match.isHidden) {
-    return HIDDEN
-  }
-
-  if (!match.isRunnable) {
-    return NOT_RUNNABLE
+  if (!isMlxProven(check) && isNil(check.fallback)) {
+    return check.reason ?? 'The repo has no model weights.'
   }
 
   return null

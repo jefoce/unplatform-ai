@@ -1,8 +1,9 @@
-import { isNil } from 'lodash-es'
+import { isNil, pick } from 'lodash-es'
 
 import type { UpaiCapabilities, UpaiModel, UpaiReferenceCounts } from '../protocol/upai'
+import type { MlxInstalledModel } from './installed-model'
 import { modelPresetOf } from './model-options'
-import { type MlxVariant, variantIdOf, variantSizes } from './model-variant'
+import { modelSizes } from './model-variant'
 import { MLX_VIDEO_SECONDS } from './sizes'
 
 const PROMPT_MAX_CHARS = 4000
@@ -18,40 +19,43 @@ const NO_REFERENCES: UpaiReferenceCounts = {
   audio: { max: 0, required: 0 },
 }
 
-/** One picker entry in `upai/1`. */
-export function upaiModelOf(variant: MlxVariant): UpaiModel {
-  const { model, preset } = variant
+/** One picker entry in `upai/1`. `loras` are the installed ones made for this model. */
+export function upaiModelOf(
+  model: MlxInstalledModel,
+  loras: readonly MlxInstalledModel[] = [],
+): UpaiModel {
   const kind = model.kind === 'video' ? 'video' : 'image'
-  let description = `${model.repoId} on this Mac`
-
-  if (!isNil(preset)) {
-    description = `Your preset for ${model.name}, on this Mac`
-  }
 
   return {
-    id: variantIdOf(variant),
-    name: preset?.name ?? model.name,
-    description,
+    id: model.id,
+    name: model.name,
+    description: `${model.repoId} on this Mac`,
     kind,
     status: 'ready',
     status_reason: null,
     updated_at: model.installedAt ?? model.addedAt,
     pricing: { per_run_usd: 0 },
     icon: model.icon,
-    capabilities: capabilitiesOf(variant),
+    capabilities: capabilitiesOf(model, loras),
   }
 }
 
-function capabilitiesOf(variant: MlxVariant): UpaiCapabilities {
-  const { model } = variant
+function capabilitiesOf(
+  model: MlxInstalledModel,
+  loras: readonly MlxInstalledModel[],
+): UpaiCapabilities {
   const kind = model.kind === 'video' ? 'video' : 'image'
-  const sizes = variantSizes(variant)
+  const sizes = modelSizes(model)
   const [firstTier = {}] = Object.values(sizes)
   const resolutions = Object.keys(sizes)
   const aspects = Object.keys(firstTier)
 
   const shared: UpaiCapabilities = {
-    prompt: { required: true, max_chars: PROMPT_MAX_CHARS },
+    prompt: {
+      required: true,
+      max_chars: PROMPT_MAX_CHARS,
+      reference_label: modelPresetOf(model.base)?.referenceLabel ?? null,
+    },
     negative_prompt: false,
     references: referencesOf(model.base),
     resolutions,
@@ -63,6 +67,16 @@ function capabilitiesOf(variant: MlxVariant): UpaiCapabilities {
     reference_limits: {
       image: { max_bytes: REFERENCE_MAX_BYTES, formats: ['png', 'jpeg', 'webp'] },
     },
+    presets: model.presets.map((preset) => {
+      return pick(preset, ['id', 'name', 'resolution', 'loras'])
+    }),
+  }
+
+  // Absent for a model without LoRA support, so the tab shows no picker.
+  if (modelPresetOf(model.base)?.hasLoras === true) {
+    shared.loras = loras.map((lora) => {
+      return { id: lora.id, name: lora.name }
+    })
   }
 
   if (kind === 'image') {
@@ -71,11 +85,21 @@ function capabilitiesOf(variant: MlxVariant): UpaiCapabilities {
 
   return {
     ...shared,
-    frames: { start: true, end: false, start_required: false, end_required: false },
+    frames: { start: true, end: true, start_required: false, end_required: false },
     duration: MLX_VIDEO_SECONDS,
     fps: VIDEO_FPS,
     audio_output: true,
   }
+}
+
+/** LoRAs made for the same original model. */
+export function lorasFor(
+  model: MlxInstalledModel,
+  installed: readonly MlxInstalledModel[],
+): MlxInstalledModel[] {
+  return installed.filter((item) => {
+    return item.lora?.base.toLowerCase() === model.base.toLowerCase() && !isNil(item.installedAt)
+  })
 }
 
 function referencesOf(base: string): UpaiReferenceCounts {

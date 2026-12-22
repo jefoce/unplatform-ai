@@ -4,10 +4,10 @@ import { isNil } from 'lodash-es'
 
 import type { MlxMemoryBody } from '@/core/api/mlx'
 import { estimateMlxMemoryBytes, type MlxMemoryView } from '@/core/mlx/memory'
-import { variantSize } from '@/core/mlx/model-variant'
+import { modelSize, runChoiceOf } from '@/core/mlx/model-variant'
 
 import { HttpError } from '../errors'
-import { requireVariant } from './installed-models'
+import { listInstalledModels, requireInstalledModel } from './installed-models'
 import { allowSwap, freeForMlxBytes, type MlxRun, runShapeOf } from './memory-guard'
 import { loadedModelBytes } from './worker'
 
@@ -27,19 +27,21 @@ export async function acceptMlxSwap(body: MlxMemoryBody): Promise<void> {
 }
 
 async function runOf(body: MlxMemoryBody): Promise<MlxRun> {
-  const variant = await requireVariant(body.model)
+  const model = await requireInstalledModel(body.model)
   const { resolution, aspectRatio } = body
-  const size = variantSize({ variant, resolution, aspectRatio })
+  const size = modelSize({ model, resolution, aspectRatio })
 
   if (isNil(size)) {
     throw new HttpError(400, 'Size is not supported')
   }
 
+  const installed = await listInstalledModels()
+  const run = body.local ?? { preset: null, loras: [] }
   let seconds: number | null = null
 
-  if (variant.model.kind === 'video') {
+  if (model.kind === 'video') {
     seconds = body.seconds
   }
 
-  return { model: variant.model, ...size, seconds }
+  return { model, ...size, seconds, choice: runChoiceOf(model, { run, installed }) }
 }

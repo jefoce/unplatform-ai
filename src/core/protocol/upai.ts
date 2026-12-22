@@ -5,6 +5,7 @@ import { z } from 'zod'
 
 import { SEED_MAX } from '../constants'
 import { isOneOf, isRecord } from '../guards'
+import { LocalLoraSchema } from '../schemas/local-run'
 import { UpaiCountSchema } from './upai-count'
 import { UpaiMasksSchema } from './upai-masks'
 import { UpaiJobOutputSchema, UpaiRestoreLabelSchema, UpaiToolOptionSchema } from './upai-tools'
@@ -155,6 +156,19 @@ export const UpaiSizeMapSchema = z.record(z.string(), z.record(z.string(), z.str
 
 export type UpaiSizeMap = z.infer<typeof UpaiSizeMapSchema>
 
+/** A LoRA the server can apply to this model. */
+const UpaiLoraSchema = z.object({ id: z.string(), name: z.string() }).loose()
+
+/** A saved mix the client can offer in one click. The server applies its other settings. */
+const UpaiPresetSchema = z
+  .object({
+    id: z.string(),
+    name: z.string(),
+    resolution: z.string().nullable(),
+    loras: z.array(LocalLoraSchema),
+  })
+  .loose()
+
 export const UpaiCapabilitiesSchema = z
   .object({
     prompt: UpaiPromptSchema,
@@ -177,6 +191,8 @@ export const UpaiCapabilitiesSchema = z
     masks: UpaiMasksSchema.optional(),
     tool_options: z.array(UpaiToolOptionSchema).optional(),
     restore: UpaiRestoreLabelSchema.optional(),
+    loras: z.array(UpaiLoraSchema).optional(),
+    presets: z.array(UpaiPresetSchema).optional(),
   })
   .loose()
 

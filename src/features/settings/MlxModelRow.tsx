@@ -10,12 +10,13 @@ import { confirmAction } from '@/ui/confirm'
 import { IconButton } from '@/ui/IconButton'
 import { ProgressBar } from '@/ui/ProgressBar'
 
+import { MlxModelExtras } from './MlxModelExtras'
 import { MlxModelIcon } from './MlxModelIcon'
-import { MlxPresetList } from './MlxPresetList'
 import type { RunMlxAction } from './use-mlx'
 
 interface MlxModelRowProps {
   model: MlxModelView
+  loras: readonly MlxModelView[]
   memoryLimitBytes: number
   isBusy: boolean
   onRun: RunMlxAction
@@ -119,8 +120,9 @@ export function MlxModelRow(props: MlxModelRowProps) {
         </IconButton>
       </div>
       {model.state === 'installed' && (
-        <MlxPresetList
+        <MlxModelExtras
           model={model}
+          loras={props.loras}
           memoryLimitBytes={props.memoryLimitBytes}
           isBusy={isBusy}
           onRun={props.onRun}

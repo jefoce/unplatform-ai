@@ -28,6 +28,7 @@ export function DurationPopover() {
         frames: state.frames,
         references: state.references,
         seed: state.seed,
+        local: state.local,
         modelTitle: state.modelTitle,
         modelBadge: state.modelBadge,
         modelIcon: state.modelIcon,

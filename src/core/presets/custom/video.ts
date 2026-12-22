@@ -10,6 +10,7 @@ import type { VideoPreset } from '../video/types'
 import { CUSTOM_ERROR_RULES } from './errors'
 import { presetIdFor } from './index'
 import {
+  localOptionsOf,
   mapDuration,
   mapOutputSizes,
   mapReferenceLabels,
@@ -120,6 +121,9 @@ function buildVideoPreset(params: BuildVideoParams): VideoPreset {
     perRunUsd,
   } = params
 
+  // The protocol has no switch for it, so a model with sound always makes it.
+  const hasAudio = caps.audio_output === true
+
   return {
     id: presetIdFor(endpointId, modelId),
     title,
@@ -136,7 +140,7 @@ function buildVideoPreset(params: BuildVideoParams): VideoPreset {
     defaultResolution: caps.default_resolution,
     qualities: null,
     defaultQuality: null,
-    audio: { supported: false, default: false, canDisable: false },
+    audio: { supported: hasAudio, default: hasAudio, canDisable: false },
     frames: {
       start: caps.frames?.start ?? false,
       end: caps.frames?.end ?? false,
@@ -158,6 +162,7 @@ function buildVideoPreset(params: BuildVideoParams): VideoPreset {
     refLabel,
     refLabels,
     outputSizes: sizes,
+    local: localOptionsOf(caps),
     bindings: [
       {
         provider: 'custom',

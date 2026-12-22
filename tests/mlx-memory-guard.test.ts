@@ -1,6 +1,7 @@
 import { afterAll, describe, expect, it } from 'vitest'
 
 import type { MlxInstalledModel } from '@/core/mlx/installed-model'
+import { NO_SETTINGS } from '@/core/mlx/run-settings'
 import { allowSwap, assertNoSwap, isSwapAllowed, type MlxRun } from '@/server/mlx/memory-guard'
 import { availableMemoryBytes } from '@/server/system/available-memory'
 import { setFreeMemoryProbe } from '@/server/tools/onnx/memory-probe'
@@ -22,10 +23,21 @@ const MODEL: MlxInstalledModel = {
   acceptedLicenseAt: null,
   addedAt: '2026-12-22T00:00:00.000Z',
   presets: [],
+  resolutions: [],
+  settings: NO_SETTINGS,
+  loadBits: null,
+  lora: null,
+  isUnverified: false,
   installedAt: '2026-12-22T00:00:00.000Z',
 }
 
-const RUN: MlxRun = { model: MODEL, width: 1024, height: 1024, seconds: null }
+const RUN: MlxRun = {
+  model: MODEL,
+  width: 1024,
+  height: 1024,
+  seconds: null,
+  choice: { preset: null, loras: [] },
+}
 
 function setFree(bytes: number): void {
   setFreeMemoryProbe(() => {
