@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { checkRepo } from '@/core/mlx/check-repo'
 import { MLX_CHECK_RESULTS, MLX_REFUSALS } from '@/core/mlx/check-types'
 import { MLX_LAYOUTS, MLX_MODEL_KINDS, MLX_RUNTIMES } from '@/core/mlx/mlx-layouts'
+import { RECOMMENDED_MODELS } from '@/core/mlx/recommended-models'
 import { withoutSpareFiles } from '@/core/mlx/repo-evidence'
 import type { RepoFacts } from '@/core/mlx/repo-facts'
 import { parseRepoLink } from '@/core/mlx/repo-link'
@@ -156,6 +157,28 @@ describe('mlx repo layouts', () => {
           return layout.kind === kind
         }),
       ).toBe(true)
+    }
+  })
+})
+
+describe('mlx repos beyond the recommended list', () => {
+  it('accepts any mflux save of a model mflux knows', () => {
+    const facts = {
+      ...qwenFacts('x', MFLUX_SAVE),
+      tags: ['mlx', 'base_model:quantized:speridlabs/iris-3b'],
+    }
+
+    expect(checkRepo({ facts, memoryBytes: 64e9 }).match?.title).toBe('Iris')
+
+    expect(checkRepo({ facts: { ...facts, tags: ['mlx'] }, memoryBytes: 64e9 }).refusal).toBe(
+      'other-layout',
+    )
+  })
+
+  it('pins every recommended model to a commit', () => {
+    for (const model of RECOMMENDED_MODELS) {
+      expect(parseRepoLink(`https://huggingface.co/${model.repoId}`)).not.toBeNull()
+      expect(model.revision).toMatch(/^[0-9a-f]{40}$/)
     }
   })
 })

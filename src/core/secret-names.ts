@@ -8,6 +8,7 @@ export const SECRET_NAMES = [
   'R2_SECRET_ACCESS_KEY',
   'R2_BUCKET',
   'CUSTOM_ENDPOINT_TOKENS',
+  'HUGGINGFACE_TOKEN',
 ] as const
 
 export type SecretName = (typeof SECRET_NAMES)[number]
@@ -41,6 +42,7 @@ export const SECRET_SCHEMAS: Record<SecretName, z.ZodString> = {
     '3-63 lowercase letters, digits or hyphens',
   ),
   CUSTOM_ENDPOINT_TOKENS: SecretValueSchema,
+  HUGGINGFACE_TOKEN: SecretValueSchema.regex(/^hf_[A-Za-z0-9]+$/, 'Tokens start with hf_'),
 }
 
 /** First schema error for a value, or null when valid. */

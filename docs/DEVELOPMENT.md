@@ -295,6 +295,7 @@ Rejected candidates:
 | `R2_SECRET_ACCESS_KEY`      | R2 token secret. Dev and browser server only.                                                                                          |
 | `R2_BUCKET`                 | Bucket name. Dev and browser server only.                                                                                              |
 | `CUSTOM_ENDPOINT_TOKENS`    | Custom endpoint auth tokens, stored as JSON                                                                                            |
+| `HUGGINGFACE_TOKEN`         | Optional read token for models behind terms on Hugging Face                                                                            |
 | `REMOTE_MOCK`               | Local R2 mock, `1` or `fail`                                                                                                           |
 | `REMOTE_MOCK_MBPS`          | Mock upload speed                                                                                                                      |
 | `UPSCALE_MOCK`              | `1` runs the upscaler with a sharp resize instead of the model pack                                                                    |

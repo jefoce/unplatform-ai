@@ -11,6 +11,7 @@ import { Button } from '@/ui/Button'
 
 import { CustomEndpointSection } from './CustomEndpointSection'
 import { EngineSection } from './EngineSection'
+import { HuggingFaceSection } from './HuggingFaceSection'
 import { KeyLimitHint } from './KeyLimitHint'
 import { KeysDeniedPanel } from './KeysDeniedPanel'
 import { KeysStorageSection } from './KeysStorageSection'
@@ -112,6 +113,8 @@ export function SettingsBody(props: SettingsBodyProps) {
       <StorageSection sectionRef={sectionRefs.storage} />
 
       <EngineSection sectionRef={sectionRefs.engine} draft={draft} />
+
+      <HuggingFaceSection keys={status.keys} values={edits} onChange={handleFieldChange} />
 
       {appSection}
     </>

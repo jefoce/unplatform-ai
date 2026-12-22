@@ -13,8 +13,10 @@ import type { RepoLink } from '@/core/mlx/repo-link'
 import type { Dict } from '@/core/utility-types'
 
 import { HttpError } from '../errors'
+import { getSecret } from '../secrets'
 
-const HUB_ORIGIN = 'https://huggingface.co'
+const HUB_HOST = 'huggingface.co'
+const HUB_ORIGIN = `https://${HUB_HOST}`
 const TIMEOUT_MS = 20_000
 const MAX_REDIRECTS = 3
 const MAX_JSON_BYTES = 4 * 1024 * 1024
@@ -39,7 +41,13 @@ export async function fetchHubModel(link: RepoLink): Promise<HubModel | null> {
   const url = `${HUB_ORIGIN}/api/models/${link.repoId}/revision/${revision}?blobs=true`
   const response = await hubFetch(url)
 
-  // Hugging Face answers 401 for a missing repo too, so the two look the same.
+  if (response.status === 401 && !isNil(getSecret('HUGGINGFACE_TOKEN'))) {
+    await response.body?.cancel()
+
+    throw new HttpError(400, 'Hugging Face does not accept your token. Add a new one in Settings.')
+  }
+
+  // Without a token, Hugging Face answers 401 for a missing repo too.
   if ([401, 403, 404].includes(response.status)) {
     await response.body?.cancel()
 
@@ -150,7 +158,7 @@ async function hubFetch(url: string, headers: Dict<string> = {}): Promise<Respon
     assertHubUrl(current)
 
     const response = await fetch(current, {
-      headers,
+      headers: { ...headers, ...authHeaders(current) },
       redirect: 'manual',
       cache: 'no-store',
       signal: AbortSignal.timeout(TIMEOUT_MS),
@@ -171,9 +179,20 @@ async function hubFetch(url: string, headers: Dict<string> = {}): Promise<Respon
   throw new HttpError(502, 'Hugging Face redirected too many times')
 }
 
+/** The token goes to Hugging Face itself only, never to the file host a download redirects to. */
+function authHeaders(url: string): Dict<string> {
+  const token = getSecret('HUGGINGFACE_TOKEN')
+
+  if (isNil(token) || new URL(url).hostname !== HUB_HOST) {
+    return {}
+  }
+
+  return { authorization: `Bearer ${token}` }
+}
+
 function assertHubUrl(value: string): void {
   const url = new URL(value)
-  const isHubHost = url.hostname === 'huggingface.co' || url.hostname.endsWith('.hf.co')
+  const isHubHost = url.hostname === HUB_HOST || url.hostname.endsWith('.hf.co')
 
   if (url.protocol !== 'https:' || !isHubHost) {
     throw new HttpError(502, 'Hugging Face redirected to a host the app does not allow')

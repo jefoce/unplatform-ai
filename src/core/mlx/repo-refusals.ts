@@ -1,6 +1,7 @@
 import { isEmpty, isNil } from 'lodash-es'
 
 import { isOneOf } from '../guards'
+import { baseModelLayout } from './base-models'
 import type { MlxRefusal } from './check-types'
 import { LTX_LAYOUT_ID, MLX_LAYOUTS, type MlxLayout } from './mlx-layouts'
 import {
@@ -24,6 +25,9 @@ const MEDIA_TASKS = [
   'text-to-speech',
   'text-to-audio',
 ] as const
+
+const CONTROL_REASON =
+  'This model needs a mask, pose or depth input, which the app does not offer for local models yet.'
 
 export interface Refusal {
   refusal: MlxRefusal
@@ -95,21 +99,23 @@ export function findLayout(facts: RepoFacts): MlxLayout | null {
   const isMfluxSave = facts.headers.some(isMfluxHeader)
   const modelType = facts.config?.model_type
 
-  return (
-    MLX_LAYOUTS.find((layout) => {
-      if (!isNil(layout.baseModel)) {
-        return (
-          isNil(modelType) && hasBaseModel(facts, layout.baseModel) && hasTensors(facts, layout)
-        )
-      }
+  const layout = MLX_LAYOUTS.find((entry) => {
+    if (!isNil(entry.baseModel)) {
+      return isNil(modelType) && hasBaseModel(facts, entry.baseModel) && hasTensors(facts, entry)
+    }
 
-      if (isNil(layout.modelType)) {
-        return isMfluxSave && hasTensors(facts, layout)
-      }
+    if (isNil(entry.modelType)) {
+      return isMfluxSave && hasTensors(facts, entry)
+    }
 
-      return !isMfluxSave && layout.modelType === modelType
-    }) ?? null
-  )
+    return !isMfluxSave && entry.modelType === modelType
+  })
+
+  if (!isNil(layout) || !isMfluxSave) {
+    return layout ?? null
+  }
+
+  return baseModelLayout(facts)
 }
 
 /**
@@ -128,7 +134,25 @@ export function findClosedLayout(facts: RepoFacts): MlxLayout | null {
         hasBaseModel(facts, layout.baseModel) &&
         isEmpty(missingParts(facts, layout))
       )
-    }) ?? null
+    }) ?? closedBaseLayout(facts)
+  )
+}
+
+function closedBaseLayout(facts: RepoFacts): MlxLayout | null {
+  const layout = baseModelLayout(facts)
+
+  // Only mflux and MLX-Gen write numbered transformer shards, so the names say who saved it.
+  if (isNil(layout) || hasControl(facts) || !isEmpty(missingParts(facts, layout))) {
+    return null
+  }
+
+  return layout
+}
+
+/** Control and fill models need a pose, depth or mask input. */
+function hasControl(facts: RepoFacts): boolean {
+  return (
+    hasFile(facts, /controlnet/i) || /controlnet|catvton|-(?:fill|depth|redux)-/i.test(facts.repoId)
   )
 }
 
@@ -149,6 +173,10 @@ function missingParts(facts: RepoFacts, layout: MlxLayout): string[] {
 }
 
 export function refuseUnknown(facts: RepoFacts): Refusal {
+  if (hasControl(facts)) {
+    return { refusal: 'wrong-task', reason: CONTROL_REASON }
+  }
+
   if (!isNil(facts.pipelineTag) && !isOneOf(MEDIA_TASKS, facts.pipelineTag)) {
     return {
       refusal: 'wrong-task',
@@ -161,7 +189,7 @@ export function refuseUnknown(facts: RepoFacts): Refusal {
 
 function otherLayoutReason(facts: RepoFacts): string {
   if (facts.headers.some(isMfluxHeader)) {
-    return 'This is an MLX model the engine does not support yet.'
+    return 'The engine does not know this model, or the repo does not name the original model.'
   }
 
   return `This is an MLX model made for ${runtimeOf(facts)}. The engine cannot load that layout.`
@@ -182,6 +210,10 @@ function runtimeOf(facts: RepoFacts): string {
 }
 
 export function refuseLayout(facts: RepoFacts, layout: MlxLayout): Refusal | null {
+  if (hasControl(facts)) {
+    return { refusal: 'wrong-task', reason: CONTROL_REASON }
+  }
+
   // Every LTX release shares one type. A 2.5 pack for this engine has no config.json.
   if (layout.id === LTX_LAYOUT_ID && !String(facts.config?.model_version ?? '').startsWith('2.3')) {
     return { refusal: 'other-layout', reason: otherLayoutReason(facts) }
