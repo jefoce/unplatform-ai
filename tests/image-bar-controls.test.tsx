@@ -125,10 +125,15 @@ describe('image bar controls', () => {
       return node.tagName !== 'SPAN'
     })
 
-    expect(controls.length).toBe(7)
+    expect(controls.length).toBe(8)
     expect(screen.getByRole('button', { name: 'Mask' })).toBe(controls[0])
     expect(screen.getByRole('button', { name: 'Add references' })).toBe(controls[1])
     expect(controls).toContain(screen.getByRole('button', { name: /^Background:/ }))
+
+    expect(controls).toContain(
+      required(container.querySelector('[data-demo-image-count]'), 'count stepper'),
+    )
+
     expect(screen.queryByRole('button', { name: 'Random' })).toBeNull()
 
     for (const control of controls) {
