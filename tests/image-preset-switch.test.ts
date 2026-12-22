@@ -181,7 +181,7 @@ describe('image preset switch seed and complexity notes', () => {
     expect(useImageGeneratorStore.getState().count).toBe(IMAGE_COUNT_MAX)
 
     resetDraft({ presetId: GEMINI_25_FLASH_IMAGE.id, count: 1 })
-    useImageGeneratorStore.getState().setCount(2)
+    useImageGeneratorStore.getState().setCount(5)
 
     expect(useImageGeneratorStore.getState().count).toBe(IMAGE_COUNT_MAX)
   })

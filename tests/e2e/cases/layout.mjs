@@ -326,7 +326,7 @@ async function imageBarControls(context) {
       })
   })()`)
 
-  if (controls === null || controls.length !== 7) {
+  if (controls === null || controls.length !== 8) {
     throw new Error(`Image bar has ${String(controls?.length)} controls`)
   }
 
@@ -353,8 +353,8 @@ async function imageBarControls(context) {
     }
   }
 
-  if (await driver.evaluate(`window.__e2e.exists('[data-demo-image-count]')`)) {
-    throw new Error('Image bar shows the count stepper for a single-image model')
+  if (!(await driver.evaluate(`window.__e2e.exists('[data-demo-image-count]')`))) {
+    throw new Error('Image bar is missing the count stepper')
   }
 
   console.log(

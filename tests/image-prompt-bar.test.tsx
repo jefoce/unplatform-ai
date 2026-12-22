@@ -206,7 +206,7 @@ describe('ImageCountStepper', () => {
     expect((await screen.findByRole('tooltip')).textContent).toBe('Count: 3')
   })
 
-  it('caps the stepper at the Muse Image 2 preset maximum of 10', () => {
+  it('caps the stepper at four for Muse Image 2', () => {
     useImageGeneratorStore.setState({
       presetId: 'muse-image-2',
       count: 1,
@@ -224,14 +224,14 @@ describe('ImageCountStepper', () => {
       name: 'Increase image count',
     })
 
-    for (let step = 1; step < 10; step += 1) {
+    for (let step = 1; step < 4; step += 1) {
       fireEvent.click(increase)
     }
 
-    expect(screen.getByText('10')).toBeTruthy()
-    expect(screen.getByText('/10')).toBeTruthy()
+    expect(screen.getByText('4')).toBeTruthy()
+    expect(screen.getByText('/4')).toBeTruthy()
     expect(increase.disabled).toBe(true)
-    expect(increase.title).toBe('At most 10 images')
+    expect(increase.title).toBe('At most 4 images')
   })
 })
 

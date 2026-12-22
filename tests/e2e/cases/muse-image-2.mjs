@@ -490,16 +490,8 @@ async function runCase(context) {
   )
   await waitForPrice(driver, '$0.04', 'muse n=4')
 
-  for (let index = 0; index < 6; index += 1) {
-    await clickButtonLabel(driver, 'Increase image count')
-  }
-
-  await driver.waitFor(
-    `document.querySelector('[data-demo-image-count]')?.getAttribute('data-demo-image-count') === '10'`,
-    WAIT_MS,
-    'the image count to reach 10',
-  )
-  await waitForPrice(driver, '$0.10', 'muse n=10')
+  await clickButtonLabel(driver, 'Increase image count')
+  await waitForPrice(driver, '$0.04', 'muse n=4 at the limit')
 
   const countInfo = await driver.evaluate(`(() => {
     const chip = document.querySelector('[data-demo-image-count]')
@@ -514,17 +506,17 @@ async function runCase(context) {
 
   assert(countInfo !== null, 'the image count control is missing')
   assert(
-    countInfo.text.includes('10/10') && countInfo.increaseDisabled,
+    countInfo.text.includes('4/4') && countInfo.increaseDisabled,
     `the count control did not stop at its bound ${JSON.stringify(countInfo)}`,
   )
   assert(
-    countInfo.title === 'At most 10 images',
+    countInfo.title === 'At most 4 images',
     `the count control title was ${JSON.stringify(countInfo.title)}`,
   )
 
-  await captureDpr2(context, driver, 'muse-image-count-10')
+  await captureDpr2(context, driver, 'muse-image-count-4')
 
-  for (let index = 0; index < 9; index += 1) {
+  for (let index = 0; index < 3; index += 1) {
     await clickButtonLabel(driver, 'Decrease image count')
   }
 
