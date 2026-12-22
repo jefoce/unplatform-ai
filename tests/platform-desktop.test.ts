@@ -20,7 +20,6 @@ const mocks = vi.hoisted(() => {
     invoke: vi.fn(),
     linkPaths: vi.fn(),
     onDragDropEvent: vi.fn(),
-    open: vi.fn(),
     openPath: vi.fn(),
     openUrl: vi.fn(),
     resolveResource: vi.fn(),
@@ -49,10 +48,6 @@ vi.mock('@tauri-apps/api/webview', () => {
       return { onDragDropEvent: mocks.onDragDropEvent }
     },
   }
-})
-
-vi.mock('@tauri-apps/plugin-dialog', () => {
-  return { ask: vi.fn(), open: mocks.open, save: vi.fn() }
 })
 
 vi.mock('@tauri-apps/plugin-notification', () => {
