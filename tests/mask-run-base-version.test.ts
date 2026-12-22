@@ -1,4 +1,6 @@
 import { createHash, randomUUID } from 'node:crypto'
+import fs from 'node:fs/promises'
+import path from 'node:path'
 
 import { isNil } from 'lodash-es'
 import sharp from 'sharp'
@@ -126,5 +128,13 @@ describe('the mask run base version', () => {
     expect(visible?.parentId).toBe(upscaled.id)
     expect(visible?.width).toBe(upscaled.width)
     expect(visible?.height).toBe(upscaled.height)
+
+    if (isNil(visible)) {
+      throw new Error('Expected the visible mask version')
+    }
+
+    const versionBytes = await fs.readFile(path.join(root, visible.file))
+
+    expect(versionBytes.equals(composite.bytes)).toBe(true)
   })
 })

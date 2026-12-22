@@ -168,7 +168,7 @@ async function runJob(record: ImageRecord, modelBytes: Buffer) {
 }
 
 describe('image mask outputs', () => {
-  it('saves the composite bytes for a fresh upload mask run', async () => {
+  it('keeps the provider file for a fresh upload mask run', async () => {
     const uploadBytes = await solidPng({ width: 8, height: 8, rgb: [220, 40, 60] })
 
     const upload = await saveUpload({
@@ -204,9 +204,9 @@ describe('image mask outputs', () => {
 
     const { data } = await sharp(file).ensureAlpha().raw().toBuffer({ resolveWithObject: true })
 
-    expect(data[0]).toBeCloseTo(220, -1)
-    expect(data[1]).toBeCloseTo(40, -1)
-    expect(data[2]).toBeCloseTo(60, -1)
+    expect(data[0]).toBeCloseTo(20, -1)
+    expect(data[1]).toBeCloseTo(200, -1)
+    expect(data[2]).toBeCloseTo(40, -1)
     expect(stored.maskComposite).toBeDefined()
   })
 
