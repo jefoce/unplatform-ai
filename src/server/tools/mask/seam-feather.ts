@@ -49,7 +49,6 @@ interface WeightsParams {
 function blurRows(params: BlurParams): Float32Array {
   const { values, columns, rows, radius } = params
   const out = new Float32Array(columns * rows)
-  const window = radius * 2 + 1
   const prefix = new Float64Array(columns + 1)
 
   for (let row = 0; row < rows; row += 1) {
@@ -62,8 +61,9 @@ function blurRows(params: BlurParams): Float32Array {
     for (let column = 0; column < columns; column += 1) {
       const start = Math.max(0, column - radius)
       const end = Math.min(columns, column + radius + 1)
+      const realWindow = end - start
 
-      out[offset + column] = ((prefix[end] ?? 0) - (prefix[start] ?? 0)) / window
+      out[offset + column] = ((prefix[end] ?? 0) - (prefix[start] ?? 0)) / realWindow
     }
   }
 
@@ -73,7 +73,6 @@ function blurRows(params: BlurParams): Float32Array {
 function blurColumns(params: AxisBlurParams): Float32Array {
   const { values, columns, rows, radius } = params
   const out = new Float32Array(columns * rows)
-  const window = radius * 2 + 1
   const prefix = new Float64Array(rows + 1)
 
   for (let column = 0; column < columns; column += 1) {
@@ -84,8 +83,9 @@ function blurColumns(params: AxisBlurParams): Float32Array {
     for (let row = 0; row < rows; row += 1) {
       const start = Math.max(0, row - radius)
       const end = Math.min(rows, row + radius + 1)
+      const realWindow = end - start
 
-      out[row * columns + column] = ((prefix[end] ?? 0) - (prefix[start] ?? 0)) / window
+      out[row * columns + column] = ((prefix[end] ?? 0) - (prefix[start] ?? 0)) / realWindow
     }
   }
 
@@ -175,8 +175,13 @@ function fillWeightRow(params: WeightRowParams): void {
 
     const blended = wideValue * (1 - amount) + narrowValue * amount
     const value = Math.min(1, Math.max(0, blended))
+    const smooth = value * value * (3 - 2 * value)
+    // Fade the blurred weight to one by the local band end so the inner edge cannot step.
+    const t = Math.min(1, Math.max(0, (distance / localBandPx - 0.5) / 0.5))
+    const fade = t * t * (3 - 2 * t)
+    const weight = smooth + (1 - smooth) * fade
 
-    weights[boxIndex] = Math.round(value * value * (3 - 2 * value) * 255)
+    weights[boxIndex] = Math.round(weight * 255)
   }
 }
 
