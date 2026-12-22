@@ -8,6 +8,8 @@ import { desktopPlatform } from '@/lib/platform/desktop'
 import { messageOf } from '../src/core/errors'
 import { record } from './helpers/history'
 
+function noop(): void {}
+
 const mocks = vi.hoisted(() => {
   return {
     createFolder: vi.fn(),
@@ -484,6 +486,7 @@ describe('desktop media picker', () => {
       extensions: ['jpg', 'jpeg', 'png', 'webp'],
       multiple: true,
     })
+
     expect(mocks.linkPaths).toHaveBeenCalledWith(paths)
     expect(items).toEqual([])
   })
@@ -497,6 +500,7 @@ describe('desktop media picker', () => {
       extensions: ['jpg', 'jpeg', 'png', 'webp'],
       multiple: false,
     })
+
     expect(items).toEqual([])
     expect(mocks.linkPaths).not.toHaveBeenCalled()
   })
@@ -528,12 +532,12 @@ describe('desktop media picker', () => {
 
 describe('desktop window drops', () => {
   it('claims the dropped paths from the shell instead of the event paths', async () => {
-    let dropHandler: ((event: unknown) => void) | null = null
+    const dropHandlers: Array<(event: unknown) => void> = []
 
     mocks.onDragDropEvent.mockImplementation((callback: (event: unknown) => void) => {
-      dropHandler = callback
+      dropHandlers.push(callback)
 
-      return Promise.resolve(() => {})
+      return Promise.resolve(noop)
     })
 
     const handler = vi.fn()
@@ -542,7 +546,8 @@ describe('desktop window drops', () => {
 
     await desktopPlatform.onFileDrop(handler)
     mocks.invoke.mockResolvedValue(['/tmp/claimed.png'])
-    dropHandler?.({
+
+    dropHandlers[0]?.({
       payload: { type: 'drop', paths: ['/tmp/event.png'], position: { x: 100, y: 200 } },
     })
 

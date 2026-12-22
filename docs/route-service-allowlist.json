@@ -5,7 +5,6 @@
   "folders/[id]/files/route.ts",
   "folders/[id]/route.ts",
   "folders/route.ts",
-  "fs/browse/route.ts",
   "generations/[id]/cancel/route.ts",
   "generations/[id]/download/route.ts",
   "generations/[id]/export/route.ts",

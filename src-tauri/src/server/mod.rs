@@ -6,6 +6,7 @@ mod shutdown_waits;
 mod supervisor;
 
 use std::{
+    path::PathBuf,
     sync::{
         atomic::{AtomicBool, AtomicU16, AtomicU64, Ordering},
         Arc, Mutex,
@@ -37,6 +38,8 @@ pub struct State {
     pub(crate) launch: Mutex<Option<boot::Launch>>,
     /// Shared with the sidecar, so the webview cannot register export paths.
     pub(crate) parent_secret: Mutex<Option<String>>,
+    /// Paths from the last OS drop, claimed once by the webview after registration.
+    pub(crate) dropped_paths: Mutex<Option<Vec<PathBuf>>>,
     /// Port the webview may navigate to. Updated when the sidecar respawns.
     pub(crate) allowed_port: Arc<AtomicU16>,
     /// Increments per sidecar spawn so replies meant for an older one are dropped.

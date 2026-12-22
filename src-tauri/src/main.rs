@@ -5,6 +5,7 @@ mod export;
 #[cfg(target_os = "macos")]
 mod fps;
 mod licenses;
+mod picks;
 mod quit;
 mod secrets;
 mod server;
@@ -37,6 +38,9 @@ fn main() {
             clipboard::clipboard_write,
             export::choose_export_path,
             export::choose_export_folder,
+            picks::choose_media_files,
+            picks::choose_media_folder,
+            picks::claim_dropped_paths,
             updater::update_info,
             updater::update_check,
             updater::update_install,

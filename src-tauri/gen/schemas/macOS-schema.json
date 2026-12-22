@@ -567,6 +567,24 @@
           "markdownDescription": "Enables the choose_export_path command without any pre-configured scope."
         },
         {
+          "description": "Enables the choose_media_files command without any pre-configured scope.",
+          "type": "string",
+          "const": "allow-choose-media-files",
+          "markdownDescription": "Enables the choose_media_files command without any pre-configured scope."
+        },
+        {
+          "description": "Enables the choose_media_folder command without any pre-configured scope.",
+          "type": "string",
+          "const": "allow-choose-media-folder",
+          "markdownDescription": "Enables the choose_media_folder command without any pre-configured scope."
+        },
+        {
+          "description": "Enables the claim_dropped_paths command without any pre-configured scope.",
+          "type": "string",
+          "const": "allow-claim-dropped-paths",
+          "markdownDescription": "Enables the claim_dropped_paths command without any pre-configured scope."
+        },
+        {
           "description": "Enables the clipboard_write command without any pre-configured scope.",
           "type": "string",
           "const": "allow-clipboard-write",
@@ -625,6 +643,24 @@
           "type": "string",
           "const": "deny-choose-export-path",
           "markdownDescription": "Denies the choose_export_path command without any pre-configured scope."
+        },
+        {
+          "description": "Denies the choose_media_files command without any pre-configured scope.",
+          "type": "string",
+          "const": "deny-choose-media-files",
+          "markdownDescription": "Denies the choose_media_files command without any pre-configured scope."
+        },
+        {
+          "description": "Denies the choose_media_folder command without any pre-configured scope.",
+          "type": "string",
+          "const": "deny-choose-media-folder",
+          "markdownDescription": "Denies the choose_media_folder command without any pre-configured scope."
+        },
+        {
+          "description": "Denies the claim_dropped_paths command without any pre-configured scope.",
+          "type": "string",
+          "const": "deny-claim-dropped-paths",
+          "markdownDescription": "Denies the claim_dropped_paths command without any pre-configured scope."
         },
         {
           "description": "Denies the clipboard_write command without any pre-configured scope.",

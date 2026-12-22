@@ -2,7 +2,6 @@
 import { Channel, invoke, type InvokeArgs } from '@tauri-apps/api/core'
 import { resolveResource } from '@tauri-apps/api/path'
 import { getCurrentWebview } from '@tauri-apps/api/webview'
-import { open } from '@tauri-apps/plugin-dialog'
 import {
   isPermissionGranted,
   requestPermission,
@@ -22,6 +21,7 @@ import type { UploadItem } from '@/core/schemas/upload-item'
 import { createFolder } from '@/lib/api/folders'
 import { exportBatch, exportRecord } from '@/lib/api/generations'
 import { exportImage, exportImageBatch } from '@/lib/api/images'
+import { toastError } from '@/lib/notify'
 
 import { installContextMenuGuard } from './context-menu'
 import { friendlyText } from './desktop-errors'
@@ -161,26 +161,22 @@ export const desktopPlatform: Platform = {
   chooseFiles: async (params): Promise<UploadItem[]> => {
     const { kinds, multiple: isMultiple, extensions } = params
 
-    const selected = await open({
+    const selected = await invokeChecked<string[] | null>('choose_media_files', {
+      extensions: extensionsForKinds(kinds, extensions),
       multiple: isMultiple,
-      filters: [{ name: 'Media', extensions: extensionsForKinds(kinds, extensions) }],
     })
 
     if (isNil(selected)) {
       return []
     }
 
-    if (Array.isArray(selected)) {
-      return linkPaths(selected)
-    }
-
-    return linkPaths([selected])
+    return linkPaths(selected)
   },
 
   chooseFolder: async (): Promise<FolderItem | null> => {
-    const selected = await open({ directory: true, multiple: false })
+    const selected = await invokeChecked<string | null>('choose_media_folder')
 
-    if (isNil(selected) || Array.isArray(selected)) {
+    if (isNil(selected)) {
       return null
     }
 
@@ -328,10 +324,20 @@ export const desktopPlatform: Platform = {
       const y = payload.position.y / ratio
 
       if (payload.type === 'drop') {
-        handler({ type: 'drop', x, y, paths: payload.paths })
-      } else {
-        handler({ type: 'over', x, y })
+        void (async () => {
+          try {
+            const paths = (await invokeChecked<string[] | null>('claim_dropped_paths')) ?? []
+
+            handler({ type: 'drop', x, y, paths })
+          } catch (error) {
+            toastError(error)
+          }
+        })()
+
+        return
       }
+
+      handler({ type: 'over', x, y })
     })
   },
 

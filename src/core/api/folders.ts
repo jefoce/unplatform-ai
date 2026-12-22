@@ -19,15 +19,3 @@ export interface FolderListing {
   dirs: FolderDir[]
   files: FolderFile[]
 }
-
-export interface BrowseDir {
-  name: string
-  path: string
-}
-
-/** Directory browser result for the add-folder dialog. */
-export interface BrowseResult {
-  path: string
-  parent: string | null
-  dirs: BrowseDir[]
-}

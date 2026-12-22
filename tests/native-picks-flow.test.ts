@@ -64,6 +64,7 @@ beforeAll(async () => {
   process.env.APP_TOKEN_FILE = path.join(ROOT, 'session.json')
 
   await fs.mkdir(ROOT, { recursive: true })
+
   await fs.writeFile(
     process.env.APP_TOKEN_FILE,
     JSON.stringify({ token: TOKEN, parentSecret: PARENT_SECRET, bootNonce: 'test' }),
@@ -110,7 +111,7 @@ afterAll(async () => {
 describe('POST /api/system/native-picks', () => {
   it('registers a file and a folder so the link and folder routes accept them', async () => {
     const folder = path.join(ROOT, 'media')
-    const file = await writeFixture(path.join(folder, 'picked.png'))
+    const file = await writeFixture(path.join(ROOT, 'loose', 'picked.png'))
 
     await fs.mkdir(folder, { recursive: true })
 

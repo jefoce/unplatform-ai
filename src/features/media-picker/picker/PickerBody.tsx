@@ -1,13 +1,14 @@
 'use client'
 
 import { type ReactNode, useState } from 'react'
+import { toast } from 'sonner'
 import useSWR from 'swr'
 
 import { fetchFolders } from '@/lib/api/folders'
+import { toastError } from '@/lib/notify'
 import { getPlatform } from '@/lib/platform'
-import { useBoolean } from '@/lib/use-boolean'
+import { useAsyncAction } from '@/lib/use-async-action'
 
-import { AddFolderDialog } from '../folders/AddFolderDialog'
 import { useFolderBrowse } from '../folders/use-folder-browse'
 import { pickerTabList } from './picker-tab-list'
 import { PickerContent } from './PickerContent'
@@ -53,52 +54,54 @@ export function PickerBody(props: PickerBodyProps) {
   })
 
   const upload = usePickerUpload({ request })
-  const addFolderDialog = useBoolean()
 
-  const handleAddOpenChange = (isOpen: boolean): void => {
-    addFolderDialog.set(isOpen)
-  }
+  const addingFolder = useAsyncAction(async () => {
+    try {
+      const folder = await (await getPlatform()).chooseFolder()
+
+      if (!folder) {
+        return
+      }
+
+      toast.success('Folder connected')
+      foldersState.handleAdded(folder)
+    } catch (error) {
+      toastError(error)
+    }
+  })
 
   const activeFolder = foldersState.activeFolder
 
   usePauseAudioOnUnmount()
 
   return (
-    <>
-      <div className="flex size-full min-h-0 flex-col">
-        {props.header}
+    <div className="flex size-full min-h-0 flex-col">
+      {props.header}
 
-        <PickerTabs
-          tabs={pickerTabList(request)}
-          folders={folders}
-          activeTab={activeTab}
-          canAddFolder={canChooseFiles === true}
-          onTabChange={handleTabChange}
-          onAddFolder={addFolderDialog.on}
-          onClose={onClose}
-          onDisconnectFolder={foldersState.handleDisconnect}
-        />
-
-        <div
-          className="mt-2 flex min-h-0 flex-1 flex-col overflow-hidden rounded-control glass-control"
-          data-landmark="picker-content"
-        >
-          <PickerContent
-            request={request}
-            activeTab={activeTab}
-            activeFolder={activeFolder}
-            upload={upload}
-            folderSub={folderSub}
-            onFolderNavigate={handleNavigate}
-          />
-        </div>
-      </div>
-
-      <AddFolderDialog
-        open={addFolderDialog.value}
-        onOpenChange={handleAddOpenChange}
-        onAdded={foldersState.handleAdded}
+      <PickerTabs
+        tabs={pickerTabList(request)}
+        folders={folders}
+        activeTab={activeTab}
+        canAddFolder={canChooseFiles === true}
+        onTabChange={handleTabChange}
+        onAddFolder={addingFolder.run}
+        onClose={onClose}
+        onDisconnectFolder={foldersState.handleDisconnect}
       />
-    </>
+
+      <div
+        className="mt-2 flex min-h-0 flex-1 flex-col overflow-hidden rounded-control glass-control"
+        data-landmark="picker-content"
+      >
+        <PickerContent
+          request={request}
+          activeTab={activeTab}
+          activeFolder={activeFolder}
+          upload={upload}
+          folderSub={folderSub}
+          onFolderNavigate={handleNavigate}
+        />
+      </div>
+    </div>
   )
 }

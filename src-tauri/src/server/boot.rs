@@ -24,8 +24,8 @@ use std::{
     time::{Duration, Instant},
 };
 use tauri::{
-    async_runtime::Receiver, utils::config::BackgroundThrottlingPolicy, AppHandle, Manager,
-    WebviewUrl, WebviewWindow, WebviewWindowBuilder, WindowEvent, Wry,
+    async_runtime::Receiver, utils::config::BackgroundThrottlingPolicy, AppHandle, DragDropEvent,
+    Manager, WebviewUrl, WebviewWindow, WebviewWindowBuilder, WindowEvent, Wry,
 };
 use tauri_plugin_dialog::{DialogExt, MessageDialogKind};
 #[cfg(target_os = "macos")]
@@ -329,6 +329,10 @@ fn create_window(
         }
         WindowEvent::Moved(_) | WindowEvent::Resized(_) => {
             settings::schedule_window_save(handle.clone());
+        }
+        WindowEvent::DragDrop(DragDropEvent::Drop { paths, .. }) => {
+            let state = handle.app_handle().state::<State>();
+            crate::picks::remember_dropped_paths(&state, paths.clone());
         }
         _ => {}
     });
