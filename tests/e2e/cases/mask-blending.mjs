@@ -347,7 +347,7 @@ async function maskBlendingCase(context) {
 
     const naturalParts = natural.line.split(' · ')
 
-    if (naturalParts.length !== 6) {
+    if (naturalParts.length !== 7) {
       throw new Error(
         `The natural detail line has ${String(naturalParts.length)} tokens: ${natural.line}`,
       )
@@ -358,6 +358,7 @@ async function maskBlendingCase(context) {
       [
         'Edge: feather',
         'Blend: border mix',
+        'Align: 0.00px, 0.00px, scale 1.000',
         'Color: matched',
         'Seam: structure',
         'Dof: band ',
