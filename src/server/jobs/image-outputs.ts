@@ -53,16 +53,11 @@ async function saveItem(params: SaveItemParams): Promise<ImageOutput> {
   }
 
   const raw = Buffer.from(item.b64, 'base64')
-  let bytes: Uint8Array = raw
-  let mediaType = item.mediaType
 
   try {
-    const composite = await maskComposite({ record, index, bytes: raw })
-
-    if (!isNil(composite)) {
-      bytes = composite.bytes
-      mediaType = composite.mediaType
-    }
+    // The composite lands in the edit stack. The generation record keeps the
+    // provider's own file for debugging, never as a version.
+    await maskComposite({ record, index, bytes: raw })
   } catch (error) {
     if (error instanceof MaskAlignmentError) {
       return failedOutput({ id: outputId, index, error: MASK_FRAMING_MESSAGE })
@@ -75,8 +70,8 @@ async function saveItem(params: SaveItemParams): Promise<ImageOutput> {
     recordId: record.id,
     outputId,
     index,
-    bytes,
-    mediaType,
+    bytes: raw,
+    mediaType: item.mediaType,
   })
 
   return { ...saved, seed: seedForImage(record.seedUsed, index) }
