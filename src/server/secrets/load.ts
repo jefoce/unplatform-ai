@@ -147,6 +147,12 @@ export async function secretsReadyForWrite(): Promise<void> {
  * Drops a failed load and tries again, for the Settings retry button.
  */
 export async function reloadSecrets(): Promise<void> {
+  if (state.isReading) {
+    notifySecrets()
+
+    return
+  }
+
   const awaiting = state.awaiting
 
   clearDecisionGate()

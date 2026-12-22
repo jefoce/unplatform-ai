@@ -85,6 +85,11 @@ export interface ReadDecisionParams {
 export async function readWithDecision(params: ReadDecisionParams): Promise<void> {
   const { backend, generation, isRestore } = params
 
+  if (!state.isReading) {
+    state.isReading = true
+    notifySecrets()
+  }
+
   try {
     logSecretOp('read')
     const stored = await backend.getAll()
