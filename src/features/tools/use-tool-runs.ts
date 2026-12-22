@@ -21,7 +21,8 @@ import { useHistoryVersionStore } from '@/features/shared/history-version-store'
 import { type HistoryItem, isVideoItem, recordSource } from '@/lib/feed/output-items'
 import { notifyToolQueued, toastError } from '@/lib/notify'
 
-import { startToolRun, trackToolRun } from './tool-run'
+import { startToolRun } from './tool-run'
+import { trackToolRun } from './tool-run-track'
 import { findToolVersion } from './tool-run-version'
 
 type ToolRunKind = 'restore' | 'blur' | 'smooth' | 'depth'

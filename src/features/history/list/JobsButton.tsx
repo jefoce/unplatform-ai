@@ -108,7 +108,7 @@ export function JobsButton() {
     }
 
     if (cancel.kind === 'tool') {
-      cancelToolRun(cancel.runId)
+      void cancelToolRun(cancel.runId)
 
       return
     }

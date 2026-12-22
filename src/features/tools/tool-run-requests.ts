@@ -3,8 +3,8 @@ import { mutate } from 'swr'
 import type { ToolRecord } from '@/core/schemas/tool-record'
 import { editStackKey } from '@/lib/api/swr-keys'
 
-import { trackToolRun } from './tool-run'
 import { cancelToolRun } from './tool-run-status'
+import { trackToolRun } from './tool-run-track'
 
 /**
  * Starts each request through its tool action, then waits for every run.

@@ -240,7 +240,7 @@ export function VersionList(props: VersionListProps) {
       return
     }
 
-    cancelToolRun(id)
+    void cancelToolRun(id)
   }
 
   if (isNil(stack)) {

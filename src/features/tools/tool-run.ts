@@ -79,14 +79,6 @@ export const useToolRunStore = create<ToolRunState>()(
   }),
 )
 
-const NOOP = () => {}
-
-export type ToolProgressHandler = (progress: number | null) => void
-
-export interface ToolRunTracker {
-  onComplete: (handler?: () => void) => Promise<ToolRecord>
-}
-
 function sleep(ms: number): Promise<void> {
   return new Promise((resolve) => {
     setTimeout(resolve, ms)
@@ -155,6 +147,17 @@ function isRunTracked(id: string): boolean {
   return runEntries.has(id)
 }
 
+function updateTrackedRun(id: string, entry: ToolRunEntry): boolean {
+  if (!isRunTracked(id)) {
+    return false
+  }
+
+  useToolRunStore.getState().update(id, entry)
+  syncRunActivity(id)
+
+  return true
+}
+
 async function finishRun(id: string, record: ToolRecord): Promise<void> {
   if (!isRunTracked(id)) {
     return
@@ -185,52 +188,44 @@ async function finishRun(id: string, record: ToolRecord): Promise<void> {
   void Promise.all([refreshHistoryFeeds(), refreshImages()])
 }
 
+async function pollOnce(id: string): Promise<ToolRecord | null> {
+  try {
+    const record = await getTool(id)
+
+    if (!updateTrackedRun(id, entryOf(record, false))) {
+      return null
+    }
+
+    if (isFinished(record)) {
+      await finishRun(id, record)
+
+      return null
+    }
+
+    return record
+  } catch (error) {
+    updateTrackedRun(id, { record: null, error: errorOf(error), isDone: true })
+
+    return null
+  }
+}
+
 async function pollRun(id: string, role: ToolRole): Promise<void> {
   const deadline = Date.now() + toolMaxWaitMs(role)
 
-  for (;;) {
-    if (!isRunTracked(id)) {
-      return
-    }
+  while (isRunTracked(id)) {
+    const record = await pollOnce(id)
 
-    try {
-      const record = await getTool(id)
-
-      if (!isRunTracked(id)) {
-        return
-      }
-
-      useToolRunStore.getState().update(id, entryOf(record, false))
-      syncRunActivity(id)
-
-      if (isFinished(record)) {
-        await finishRun(id, record)
-
-        return
-      }
-    } catch (error) {
-      if (!isRunTracked(id)) {
-        return
-      }
-
-      useToolRunStore.getState().update(id, { record: null, error: errorOf(error), isDone: true })
-      syncRunActivity(id)
-
-      return
-    }
-
-    if (!isRunTracked(id)) {
+    if (isNil(record)) {
       return
     }
 
     if (Date.now() >= deadline) {
-      useToolRunStore.getState().update(id, {
+      updateTrackedRun(id, {
         record: null,
         error: new Error('Tool run did not finish in time'),
         isDone: true,
       })
-
-      syncRunActivity(id)
 
       return
     }
@@ -291,68 +286,4 @@ async function postToolRun(
   void Promise.all([refreshHistoryFeeds(), refreshImages()])
 
   return record
-}
-
-/**
- * Resolves with the finished record once, after its version is selected.
- */
-export function trackToolRun(id: string, onProgress?: ToolProgressHandler): ToolRunTracker {
-  return {
-    onComplete: (handler) => {
-      return new Promise<ToolRecord>((resolve, reject) => {
-        let isSettled = false
-        let unsubscribe = NOOP
-
-        const settle = (entry: ToolRunEntry): void => {
-          if (isSettled) {
-            return
-          }
-
-          if (!isNil(entry.error)) {
-            isSettled = true
-            unsubscribe()
-            reject(entry.error)
-
-            return
-          }
-
-          const { record } = entry
-
-          if (isNil(record)) {
-            return
-          }
-
-          onProgress?.(record.progress ?? null)
-
-          if (!entry.isDone) {
-            return
-          }
-
-          isSettled = true
-          unsubscribe()
-          handler?.()
-          resolve(record)
-        }
-
-        unsubscribe = useToolRunStore.subscribe(
-          (state) => {
-            return state.version
-          },
-          () => {
-            const entry = runEntries.get(id)
-
-            if (!isNil(entry)) {
-              settle(entry)
-            }
-          },
-          { fireImmediately: true },
-        )
-
-        // fireImmediately can settle during subscribe, before the handle exists.
-        if (isSettled) {
-          unsubscribe()
-        }
-      })
-    },
-  }
 }
