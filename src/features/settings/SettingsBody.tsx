@@ -56,7 +56,7 @@ export function SettingsBody(props: SettingsBodyProps) {
   } = draft
 
   if (status?.denied === true) {
-    return <KeysDeniedPanel isRetrying={isRetrying} onRetry={draft.onRetry} />
+    return <KeysDeniedPanel status={status} isRetrying={isRetrying} onRetry={draft.onRetry} />
   }
 
   if (!isEmpty(status?.loadError)) {
@@ -107,7 +107,7 @@ export function SettingsBody(props: SettingsBodyProps) {
         sectionRefs={sectionRefs}
       />
 
-      <KeysStorageSection status={status} />
+      <KeysStorageSection status={status} isRetrying={isRetrying} onRetry={draft.onRetry} />
 
       <StorageSection sectionRef={sectionRefs.storage} />
 

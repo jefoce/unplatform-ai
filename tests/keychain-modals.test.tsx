@@ -62,6 +62,8 @@ function statusWith(overrides: Partial<SecretStatus>): SecretStatus {
   return {
     backend: 'keychain',
     loading: false,
+    loaded: false,
+    isReading: false,
     loadError: null,
     keys,
     probeState: 'needs-access',
@@ -138,7 +140,7 @@ describe('keychain access modal', () => {
 
     render(<KeychainAccessModal />)
 
-    fireEvent.click(screen.getByRole('button', { name: 'Continue' }))
+    fireEvent.click(screen.getByRole('button', { name: /Continue/ }))
 
     await waitFor(() => {
       expect(mocks.resolveSecretAccess).toHaveBeenCalledWith('continue')
@@ -153,6 +155,67 @@ describe('keychain access modal', () => {
     render(<KeychainAccessModal />)
 
     expect(screen.queryByRole('dialog')).toBeNull()
+  })
+})
+
+describe('keychain access modal states', () => {
+  it('shows the waiting state with Continue busy and Not now clickable', () => {
+    mocks.useSecrets.mockReturnValue({
+      status: statusWith({
+        loading: true,
+        isReading: true,
+        os: 'darwin',
+        prompt: {
+          kind: 'explain',
+          os: 'darwin',
+          names: ['OPENROUTER_API_KEY'],
+          keyType: 'system',
+        },
+      }),
+    })
+
+    render(<KeychainAccessModal />)
+
+    expect(screen.getByText('Waiting for macOS. Answer the system dialog.')).toBeTruthy()
+    expect(screen.getByRole('button', { name: /Continue/ }).getAttribute('aria-busy')).toBe('true')
+    expect(screen.getByRole('button', { name: 'Not now' }).hasAttribute('disabled')).toBe(false)
+
+    fireEvent.click(screen.getByRole('button', { name: 'Not now' }))
+
+    expect(screen.queryByRole('dialog')).toBeNull()
+  })
+
+  it('keeps the modal open in the denied state after Deny', async () => {
+    const prompt = {
+      kind: 'explain' as const,
+      os: 'darwin',
+      names: ['OPENROUTER_API_KEY'],
+      keyType: 'system' as const,
+    }
+
+    mocks.useSecrets.mockReturnValue({ status: statusWith({ prompt }) })
+    const view = render(<KeychainAccessModal />)
+
+    fireEvent.click(screen.getByRole('button', { name: /Continue/ }))
+
+    await waitFor(() => {
+      expect(mocks.resolveSecretAccess).toHaveBeenCalledWith('continue')
+    })
+
+    mocks.useSecrets.mockReturnValue({
+      status: statusWith({
+        denied: true,
+        prompt: null,
+        loadError: 'Keychain access was denied or timed out',
+      }),
+    })
+
+    view.rerender(<KeychainAccessModal />)
+
+    expect(screen.getByRole('dialog')).toBeTruthy()
+    expect(screen.getByText('Keychain access was denied')).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Try again' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Use a file instead' })).toBeTruthy()
   })
 })
 

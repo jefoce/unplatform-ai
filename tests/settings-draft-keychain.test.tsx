@@ -27,6 +27,8 @@ function secretStatus(overrides: Partial<SecretStatus> = {}): SecretStatus {
   return {
     backend: 'file',
     loading: false,
+    loaded: false,
+    isReading: false,
     loadError: null,
     keys,
     probeState: 'no-secure-store',

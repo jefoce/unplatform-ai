@@ -60,6 +60,8 @@ function statusWith(overrides: Partial<SecretStatus> = {}): SecretStatus {
   return {
     backend: 'keychain',
     loading: false,
+    loaded: false,
+    isReading: false,
     loadError: null,
     keys,
     probeState: 'has-access',
@@ -116,7 +118,7 @@ describe('key storage switch', () => {
     mocks.confirmFileStorage.mockReturnValue(confirm.promise)
     mocks.switchSecretStorage.mockReturnValue(move.promise)
 
-    render(<KeysStorageSection status={statusWith()} />)
+    render(<KeysStorageSection status={statusWith()} isRetrying={false} onRetry={vi.fn()} />)
 
     fireEvent.click(radioWithName(/Local file/))
 
@@ -158,7 +160,7 @@ describe('key storage switch', () => {
   it('cancels without moving or leaving a busy state', async () => {
     mocks.confirmFileStorage.mockResolvedValue(false)
 
-    render(<KeysStorageSection status={statusWith()} />)
+    render(<KeysStorageSection status={statusWith()} isRetrying={false} onRetry={vi.fn()} />)
 
     fireEvent.click(radioWithName(/Local file/))
 

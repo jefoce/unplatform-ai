@@ -6,39 +6,39 @@ import { mutate } from 'swr'
 import {
   KEYCHAIN_DENIED_BODY,
   KEYCHAIN_DENIED_TITLE,
+  KEYCHAIN_EMPTY_FILE_TOAST,
   KEYCHAIN_MOVED_TOAST,
-  KEYCHAIN_SWITCH_ERROR,
   KEYCHAIN_TRY_AGAIN_LABEL,
   KEYCHAIN_USE_FILE_LABEL,
 } from '@/core/keychain-copy'
-import { switchSecretStorage } from '@/lib/api/settings'
+import type { SecretStatus } from '@/core/types'
 import { SECRETS_KEY } from '@/lib/api/swr-keys'
-import { toastError } from '@/lib/notify'
 import { useAsyncAction } from '@/lib/use-async-action'
 import { Button } from '@/ui/Button'
 
-import { confirmFileStorage } from './file-storage-confirm'
+import { switchToFileWithFallback } from './switch-file-storage'
 
 interface KeysDeniedPanelProps {
+  status: SecretStatus | undefined
   isRetrying: boolean
   onRetry: () => Promise<void>
 }
 
-/** Shown when the OS denied keychain access, with retry and file options. */
+/**
+ * Shown when the OS denied keychain access, with retry and file options.
+ */
 export function KeysDeniedPanel(props: KeysDeniedPanelProps) {
   const switchAction = useAsyncAction(async () => {
-    const isConfirmed = await confirmFileStorage()
+    const outcome = await switchToFileWithFallback({ status: props.status })
 
-    if (!isConfirmed) {
-      return
-    }
-
-    try {
-      await switchSecretStorage('file')
+    if (outcome === 'moved' || outcome === 'empty') {
       await mutate(SECRETS_KEY)
-      toast.success(KEYCHAIN_MOVED_TOAST)
-    } catch (error) {
-      toastError(error, KEYCHAIN_SWITCH_ERROR)
+
+      if (outcome === 'empty') {
+        toast.success(KEYCHAIN_EMPTY_FILE_TOAST)
+      } else {
+        toast.success(KEYCHAIN_MOVED_TOAST)
+      }
     }
   })
 
