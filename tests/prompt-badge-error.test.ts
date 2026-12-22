@@ -2,9 +2,11 @@
 import { act, renderHook } from '@testing-library/react'
 import { beforeEach, describe, expect, it } from 'vitest'
 
+import type { GeneratorTab } from '@/core/schemas/generation-record'
 import { useClearVideoDraft } from '@/features/generator/prompt/use-clear-video-draft'
 import { useGeneratorStore } from '@/features/generator/store/store'
-import { useImageGeneratorStore } from '@/features/image-generator/store'
+import type { GeneratorState } from '@/features/generator/store/store-state'
+import { type ImageGeneratorState, useImageGeneratorStore } from '@/features/image-generator/store'
 import { useClearImageDraft } from '@/features/image-generator/use-clear-image-draft'
 import { usePromptBadgeError } from '@/features/shared/use-prompt-badge-error'
 
@@ -12,6 +14,20 @@ interface HookProps {
   error: string | undefined
   prompt: string
   scopeKey: string
+}
+
+const noopUndo = (): void => {}
+
+const selectVideoTab = (state: GeneratorState): GeneratorTab => {
+  return state.tab
+}
+
+const selectVideoPrompt = (state: GeneratorState): string => {
+  return state.prompts[state.tab]
+}
+
+const selectImagePrompt = (state: ImageGeneratorState): string => {
+  return state.prompt
 }
 
 beforeEach(() => {
@@ -81,7 +97,9 @@ describe('usePromptBadgeError', () => {
 
     expect(result.current.shownError).toBeUndefined()
   })
+})
 
+describe('usePromptBadgeError after Clear', () => {
   it('keeps the video badge hidden after Clear and Undo, and shows it after manual delete', () => {
     useGeneratorStore.setState({
       tab: 'references',
@@ -90,19 +108,15 @@ describe('usePromptBadgeError', () => {
     })
 
     const { result } = renderHook(() => {
-      const tab = useGeneratorStore((state) => {
-        return state.tab
-      })
-      const prompt = useGeneratorStore((state) => {
-        return state.prompts[state.tab]
-      })
+      const tab = useGeneratorStore(selectVideoTab)
+      const prompt = useGeneratorStore(selectVideoPrompt)
       const clear = useClearVideoDraft()
       const badge = usePromptBadgeError({ error: 'Prompt is required', prompt, scopeKey: tab })
 
       return { clear, badge }
     })
 
-    let undo = (): void => {}
+    let undo = noopUndo
 
     act(() => {
       undo = result.current.clear.clear()
@@ -127,16 +141,14 @@ describe('usePromptBadgeError', () => {
     useImageGeneratorStore.setState({ prompt: 'a cat', references: ['ref-1'] })
 
     const { result } = renderHook(() => {
-      const prompt = useImageGeneratorStore((state) => {
-        return state.prompt
-      })
+      const prompt = useImageGeneratorStore(selectImagePrompt)
       const clear = useClearImageDraft()
       const badge = usePromptBadgeError({ error: 'Prompt is required', prompt, scopeKey: 'image' })
 
       return { clear, badge }
     })
 
-    let undo = (): void => {}
+    let undo = noopUndo
 
     act(() => {
       undo = result.current.clear.clear()

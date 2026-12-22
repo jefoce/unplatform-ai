@@ -4,6 +4,7 @@ import { regionsFromCount } from '@/core/mask/regions'
 import { CLEAR_UNDO_MS, type ClearDraftUndo } from '@/features/shared/clear-draft'
 import { useMaskRefsStore } from '@/features/shared/mask-refs-store'
 import { useMaskRegionsStore } from '@/features/shared/mask-regions-store'
+import { usePromptTouchStore } from '@/features/shared/prompt-touch-store'
 
 import { discardMaskFiles } from './mask-doc'
 import { maskPromptLines, resetMaskPromptLines, restoreMaskPromptLines } from './mask-prompt'
@@ -68,6 +69,7 @@ export function clearImageDraft(): ClearDraftUndo {
   resetMaskPromptLines()
   useMaskRefsStore.setState({ items: [] })
   useMaskRegionsStore.setState({ regions: regionsFromCount(1) })
+  usePromptTouchStore.getState().reset('image')
 
   return () => {
     cancelDiscard()
