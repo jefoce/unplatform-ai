@@ -1,6 +1,6 @@
 import { isEmpty, isNil } from 'lodash-es'
 
-import { CUSTOM_IMAGE_COUNT_MAX } from '../../constants'
+import { IMAGE_COUNT_MAX } from '../../constants'
 import type { UpaiCapabilities } from '../../protocol/upai'
 import { MASK_TOOLS_FEATURE, type MaskCapabilityTool } from '../../protocol/upai-masks'
 import type { CustomEndpoint } from '../../schemas/custom-endpoint'
@@ -135,7 +135,7 @@ export function mapImageModel(ctx: MappedImageContext): MappedCustomModel {
       hasSeed: caps.seed,
       maxReferences: caps.references.image.max,
     }),
-    maxN: CUSTOM_IMAGE_COUNT_MAX,
+    maxN: IMAGE_COUNT_MAX,
     referenceMax: caps.references.image.max,
     maskMax: caps.masks?.max ?? 0,
     maskPrompts: caps.masks?.prompts ?? false,

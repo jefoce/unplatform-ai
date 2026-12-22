@@ -1,7 +1,12 @@
 import { isNil, omit } from 'lodash-es'
 import { z } from 'zod'
 
-import { IMAGE_COUNT_MAX, MASK_LIMIT, SEED_MAX } from '../constants'
+import {
+  IMAGE_COUNT_MAX,
+  IMAGE_RECORD_COUNT_MAX,
+  MASK_LIMIT,
+  SEED_MAX,
+} from '../constants'
 import { isOneOf } from '../guards'
 import { MaskDocValueSchema } from '../mask/areas'
 import { MASK_BLENDING_MODES } from '../mask/blending'
@@ -137,7 +142,7 @@ export function knownImageMaskMode(
 export const StoredImageInputSchema = z.object({
   presetId: z.string().min(1),
   prompt: z.string(),
-  count: z.number().int().min(1).max(IMAGE_COUNT_MAX),
+  count: z.number().int().min(1).max(IMAGE_RECORD_COUNT_MAX),
   aspectRatio: z.string(),
   resolution: z.string().nullable(),
   quality: storedEnum(IMAGE_QUALITIES).nullable(),
@@ -170,6 +175,7 @@ export function knownImageInput(input: ImageGenerationInput): ImageInput {
 
   const safe: ImageInput = {
     ...rest,
+    count: Math.min(input.count, IMAGE_COUNT_MAX),
     quality,
     background,
   }

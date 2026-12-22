@@ -29,7 +29,7 @@ export function ImageCountStepper(props: ImageCountStepperProps) {
     return state.maskPrimaryImageId
   })
 
-  if (max <= 1 || !isNil(maskPrimaryImageId)) {
+  if (!isNil(maskPrimaryImageId)) {
     return null
   }
 

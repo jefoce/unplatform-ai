@@ -1,7 +1,12 @@
 /* eslint-disable max-lines -- output adapters share one item shape */
 import { isEmpty, isNil } from 'lodash-es'
 
-import { IMAGE_COUNT_MAX, POSTER_WIDTHS, PREVIEW_WIDTH, THUMB_WIDTH } from '@/core/constants'
+import {
+  IMAGE_RECORD_COUNT_MAX,
+  POSTER_WIDTHS,
+  PREVIEW_WIDTH,
+  THUMB_WIDTH,
+} from '@/core/constants'
 import { editCoverRef } from '@/core/edits/edit-stack-types'
 import type { GridItem, GridItemStatus, ToolItemView } from '@/core/feed/grid-item'
 import { pixelAspect, videoRecordAspectNumber } from '@/core/media/aspect'
@@ -602,7 +607,7 @@ function buildImageItems(record: ImageRecord, isFavoriteOnly: boolean): ImageGri
     })
   }
 
-  const count = Math.max(1, Math.min(record.input.count, IMAGE_COUNT_MAX))
+  const count = Math.max(1, Math.min(record.input.count, IMAGE_RECORD_COUNT_MAX))
   const isPending = isImageActive(record)
 
   if (!isPending) {
