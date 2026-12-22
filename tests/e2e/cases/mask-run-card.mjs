@@ -2,6 +2,9 @@ import { randomUUID } from 'node:crypto'
 import fs from 'node:fs/promises'
 import path from 'node:path'
 
+import sharp from 'sharp'
+
+import { TEMP_BASE } from '../lib/cdp.mjs'
 import {
   clickGenerate,
   fillMaskAreaText,
@@ -34,6 +37,40 @@ const TEXTURED_FIXTURE = path.join(
   'engines',
   'gray.jpg',
 )
+const UPLOAD_SOURCE = path.join(
+  import.meta.dirname,
+  '..',
+  '..',
+  'fixtures',
+  'mask-guide',
+  'source.png',
+)
+
+async function buildUploadModelFixture() {
+  const dir = await fs.mkdtemp(path.join(TEMP_BASE, 'mask-upload-'))
+  const { data, info } = await sharp(await fs.readFile(UPLOAD_SOURCE))
+    .ensureAlpha()
+    .raw()
+    .toBuffer({ resolveWithObject: true })
+
+  for (let offset = 0; offset < data.length; offset += 4) {
+    data[offset] = Math.round((data[offset] ?? 0) * 0.72)
+    data[offset + 1] = Math.round((data[offset + 1] ?? 0) * 0.72)
+    data[offset + 2] = Math.round((data[offset + 2] ?? 0) * 0.72)
+  }
+
+  const file = path.join(dir, 'aligned-model.png')
+
+  await sharp(data, {
+    raw: { width: info.width, height: info.height, channels: 4 },
+  })
+    .png()
+    .toFile(file)
+
+  return { data, file, width: info.width, height: info.height }
+}
+
+const UPLOAD_MODEL = await buildUploadModelFixture()
 
 const sleep = (ms) => {
   return new Promise((resolve) => setTimeout(resolve, ms))
@@ -681,11 +718,38 @@ async function seedMaskUpload(server) {
   return item
 }
 
-async function uploadMaskRunCase(context) {
+async function waitForTerminalRecord(server, prompt) {
+  const deadline = Date.now() + WAIT_MS
+  let seen = []
+
+  while (Date.now() < deadline) {
+    const page = await readImagePage(server)
+    const items = page.items ?? []
+    const record = items.find((entry) => {
+      return (entry.input?.prompt ?? '').includes(prompt)
+    })
+
+    if (record !== undefined && (record.status === 'completed' || record.status === 'failed')) {
+      return record
+    }
+
+    seen = items.map((entry) => {
+      return `${entry.id}:${entry.status}:${entry.input?.prompt ?? ''}`
+    })
+    await sleep(250)
+  }
+
+  throw new Error(`No finished mask record for ${prompt}: ${seen.join(' | ')}`)
+}
+
+async function readRawImage(file) {
+  return sharp(file).ensureAlpha().raw().toBuffer({ resolveWithObject: true })
+}
+
+async function runUploadMaskCase(context, prompt, verify) {
   const { driver, server } = context
   const upload = await seedMaskUpload(server)
   const uploadTile = `[data-upload-id="${upload.id}"]`
-  const prompt = 'upload mask run card'
 
   try {
     await openApp(context)
@@ -728,17 +792,103 @@ async function uploadMaskRunCase(context) {
       WAIT_MS,
       'a new History card for the upload mask run',
     )
+
+    const record = await waitForTerminalRecord(server, prompt)
+
+    await verify({ driver, record, server })
   } finally {
     const page = await readImagePage(server)
 
     for (const record of page.items ?? []) {
-      if (record.input?.prompt === prompt) {
+      if ((record.input?.prompt ?? '').includes(prompt)) {
         await deleteRecord(server, record.id).catch(() => null)
       }
     }
 
     await server.api(`/api/uploads/${upload.id}`, { method: 'DELETE' }).catch(() => null)
   }
+}
+
+async function uploadMaskRunCase(context) {
+  return runUploadMaskCase(context, 'upload mask run card', async (params) => {
+    const { record, server } = params
+
+    if (record.status !== 'completed') {
+      throw new Error(`The upload mask run status is ${String(record.status)}`)
+    }
+
+    const output = (record.outputs ?? []).find((entry) => {
+      return entry.status === 'saved'
+    })
+
+    if (output === undefined) {
+      throw new Error('The upload mask run saved no output')
+    }
+
+    if (record.maskComposite === undefined) {
+      throw new Error('The upload mask run has no composite report')
+    }
+
+    const saved = await readRawImage(path.join(server.storageRoot, 'images', output.file))
+    const source = await readRawImage(UPLOAD_SOURCE)
+
+    if (saved.info.width !== source.info.width || saved.info.height !== source.info.height) {
+      throw new Error('The saved mask output changed size')
+    }
+
+    const samples = [
+      [0, 0],
+      [saved.info.width - 1, 0],
+      [0, saved.info.height - 1],
+      [saved.info.width - 1, saved.info.height - 1],
+    ]
+
+    for (const [x, y] of samples) {
+      const offset = (y * saved.info.width + x) * 4
+
+      for (let channel = 0; channel < 3; channel += 1) {
+        const diff = Math.abs(saved.data[offset + channel] - source.data[offset + channel])
+
+        if (diff > 2) {
+          throw new Error(`The saved mask output is raw at ${x},${y}: diff ${String(diff)}`)
+        }
+      }
+    }
+
+    const corner = 0
+    const modelDiff =
+      Math.abs(saved.data[corner] - UPLOAD_MODEL.data[corner]) +
+      Math.abs(saved.data[corner + 1] - UPLOAD_MODEL.data[corner + 1]) +
+      Math.abs(saved.data[corner + 2] - UPLOAD_MODEL.data[corner + 2])
+
+    if (modelDiff < 24) {
+      throw new Error('The saved upload mask output matches the raw model fixture')
+    }
+  })
+}
+
+async function uploadAlignmentFailureCase(context) {
+  return runUploadMaskCase(context, 'upload mask alignment fail', async (params) => {
+    const { driver, record } = params
+
+    if (record.status !== 'failed') {
+      throw new Error(`The failed upload mask run status is ${String(record.status)}`)
+    }
+
+    const [output] = record.outputs ?? []
+
+    if (output?.status !== 'failed' || !String(output.error ?? '').includes('framing')) {
+      throw new Error(`The failed upload mask output is ${JSON.stringify(output)}`)
+    }
+
+    await waitForSourceStatus(driver, record.id, 'Failed')
+
+    const isReady = await driver.evaluate(`document.body.innerText.includes('Mask edit ready')`)
+
+    if (isReady) {
+      throw new Error('The alignment failure announced Mask edit ready')
+    }
+  })
 }
 
 async function openRecordCase(context) {
@@ -1238,6 +1388,11 @@ export const maskRunCardCases = [
   {
     name: 'mask/run-card-upload',
     run: uploadMaskRunCase,
+    serverEnv: { OPENROUTER_MOCK: '1', E2E_MOCK_IMAGE_FIXTURE: UPLOAD_MODEL.file },
+  },
+  {
+    name: 'mask/run-card-upload-alignment',
+    run: uploadAlignmentFailureCase,
     serverEnv: { OPENROUTER_MOCK: '1' },
   },
   {

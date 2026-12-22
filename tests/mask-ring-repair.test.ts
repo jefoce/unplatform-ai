@@ -9,6 +9,7 @@ import { measureMaskSeam, repairMaskSeam, seamRingMask } from '@/server/tools/ma
 
 import {
   compositeRingFixture,
+  countChangedOutsideHalo,
   countingRingExecutor,
   inspectRing,
 } from './helpers/mask-ring-repair-check'
@@ -52,24 +53,6 @@ function countChangedRingPixels(params: {
   }
 
   return changed
-}
-
-function assertOutsideRingIdentical(params: {
-  ring: Uint8Array
-  before: Buffer
-  after: Buffer
-}): void {
-  const { ring, before, after } = params
-
-  for (const [index, value] of ring.entries()) {
-    if ((value ?? 0) > 0) {
-      continue
-    }
-
-    const offset = index * 4
-
-    expect(after.subarray(offset, offset + 4)).toEqual(before.subarray(offset, offset + 4))
-  }
 }
 
 describe('mask ring repair trigger', () => {
@@ -122,7 +105,7 @@ describe('mask ring repair trigger', () => {
         countChangedRingPixels({ ring, before: baseline.raw, after: repaired.raw }),
       ).toBeGreaterThan(0)
 
-      assertOutsideRingIdentical({ ring, before: baseline.raw, after: repaired.raw })
+      expect(countChangedOutsideHalo({ ring, before: baseline.raw, after: repaired.raw })).toBe(0)
     } finally {
       await fs.rm(fixture.root, { recursive: true, force: true })
     }

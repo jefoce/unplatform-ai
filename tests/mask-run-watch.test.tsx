@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { cleanup, renderHook } from '@testing-library/react'
+import { toast } from 'sonner'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { HISTORY_POLL_MS } from '@/core/constants'
@@ -12,10 +13,22 @@ import { imageRecord } from './helpers/image-record'
 
 const mocks = vi.hoisted(() => {
   return {
+    getEditStack: vi.fn(),
     getImage: vi.fn(),
     refreshImages: vi.fn(async () => {}),
     refreshCredits: vi.fn(async () => {}),
+    toastError: vi.fn(),
+    toastSuccess: vi.fn(),
+    mutate: vi.fn(async () => {}),
   }
+})
+
+vi.mock('@/lib/api/edits', () => {
+  return { getEditStack: mocks.getEditStack }
+})
+
+vi.mock('swr', () => {
+  return { mutate: mocks.mutate }
 })
 
 vi.mock('@/lib/api/images', () => {
@@ -31,7 +44,7 @@ vi.mock('@/lib/api/credits', () => {
 })
 
 vi.mock('sonner', () => {
-  return { toast: { success: vi.fn(), error: vi.fn() } }
+  return { toast: { success: mocks.toastSuccess, error: mocks.toastError } }
 })
 
 const ATTACHED: AttachedTo = { recordId: 'source-record', versionId: 'base-version' }
@@ -53,8 +66,11 @@ function runOf(id: string): MaskRun {
 
 beforeEach(() => {
   useMaskRunStore.setState({ runs: [] })
+  mocks.getEditStack.mockReset()
+  mocks.getEditStack.mockResolvedValue(null)
   mocks.getImage.mockReset()
   mocks.refreshImages.mockClear()
+  mocks.toastSuccess.mockClear()
 })
 
 afterEach(cleanup)
@@ -122,5 +138,50 @@ describe('mask run watch', () => {
 
     expect(mocks.getImage.mock.calls.length).toBe(calls)
     vi.useRealTimers()
+  })
+})
+
+describe('mask run watch failed target version', () => {
+  it('fails the run and does not announce the edit as ready', async () => {
+    useMaskRunStore.getState().add(runOf(FINISHED_ID))
+
+    mocks.getImage.mockResolvedValue(imageRecord({ id: FINISHED_ID, status: 'completed' }))
+
+    mocks.getEditStack.mockResolvedValue({
+      recordId: ATTACHED.recordId,
+      coverId: ATTACHED.versionId,
+      versions: [
+        {
+          id: 'failed-version',
+          parentId: ATTACHED.versionId,
+          toolId: 'mask',
+          file: 'edits/source-record/failed-version.png',
+          width: 8,
+          height: 8,
+          hasAlpha: false,
+          generationId: FINISHED_ID,
+          label: 'Mask edit',
+          createdAt: '2026-01-01T00:00:00.000Z',
+          status: 'failed',
+          error: 'The model changed the framing, so the edit could not be placed.',
+        },
+      ],
+    })
+
+    renderHook(() => {
+      useMaskRunWatch()
+    })
+
+    await vi.waitFor(() => {
+      expect(useMaskRunStore.getState().runs[0]?.isFailed).toBe(true)
+    })
+
+    expect(useMaskRunStore.getState().runs[0]?.error).toBe(
+      'The model changed the framing, so the edit could not be placed.',
+    )
+
+    expect(useMaskRunStore.getState().runs).toHaveLength(1)
+    expect(toast.success).not.toHaveBeenCalled()
+    expect(mocks.refreshImages).toHaveBeenCalled()
   })
 })

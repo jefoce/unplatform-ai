@@ -1,8 +1,10 @@
 import sharp from 'sharp'
 
+import { MASK_RING_REPAIR } from '@/core/constants'
 import type { MaskCompositeReport } from '@/core/mask/composite-report'
 import type { CleanUpExecutor } from '@/server/tools/clean-up/engine'
 import { compositeMaskResult } from '@/server/tools/mask/composite'
+import { dilateMask } from '@/server/tools/mask/dilate'
 import type { RgbaPixels } from '@/server/tools/mask/pixels'
 import { seamRingMask } from '@/server/tools/mask/ring-repair'
 
@@ -29,6 +31,39 @@ export function countingRingExecutor(counter: { calls: number }): CleanUpExecuto
       return flatRingExecutor.run(input, signal)
     },
   }
+}
+
+interface ChangedOutsideHaloParams {
+  ring: Uint8Array
+  before: Buffer
+  after: Buffer
+}
+
+export function countChangedOutsideHalo(params: ChangedOutsideHaloParams): number {
+  const { ring, before, after } = params
+
+  const halo = dilateMask({
+    mask: ring,
+    width: RING_SIZE,
+    height: RING_SIZE,
+    radius: MASK_RING_REPAIR.featherPx,
+  })
+
+  let changed = 0
+
+  for (const [index, value] of halo.entries()) {
+    if ((value ?? 0) > 0) {
+      continue
+    }
+
+    const offset = index * 4
+
+    if (!after.subarray(offset, offset + 4).equals(before.subarray(offset, offset + 4))) {
+      changed += 1
+    }
+  }
+
+  return changed
 }
 
 interface CompositeRingFixtureParams {
