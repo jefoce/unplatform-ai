@@ -70,7 +70,7 @@ describe('video tool model chip', () => {
     fps: null,
   }
 
-  it('truncates the long model label and exposes the full name as a tooltip', () => {
+  it('shows the shortened model label and exposes the full name as a tooltip', () => {
     render(
       <VideoToolModel
         sources={[source]}
@@ -83,7 +83,8 @@ describe('video tool model chip', () => {
     const button = screen.getByRole('button', { name: 'Tool model' })
 
     expect(button.getAttribute('title')).toBe('FILM Frame Interpolation')
-    expect(button.textContent).toContain('FILM Frame Interpolation')
+    expect(button.textContent).toContain('FILM')
+    expect(button.textContent).not.toContain('Frame Interpolation')
     expect(button.firstElementChild?.querySelector('[data-endpoint-badge], svg')).not.toBeNull()
     expect(button.querySelector('.truncate')).not.toBeNull()
   })

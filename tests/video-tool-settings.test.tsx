@@ -121,9 +121,7 @@ it('shows the restore picker groups and no separate mode chip', async () => {
 
   render(<VideoToolSettings toolKind="restore" />)
 
-  expect(screen.getByRole('button', { name: 'Tool model' }).textContent).toContain(
-    'SeedVR2 Detail Restore',
-  )
+  expect(screen.getByRole('button', { name: 'Tool model' }).textContent).toContain('SeedVR2')
 
   expect(screen.queryByRole('button', { name: /^Restore:/ })).toBeNull()
 
