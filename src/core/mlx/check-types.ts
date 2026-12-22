@@ -22,12 +22,18 @@ export type MlxRefusal = (typeof MLX_REFUSALS)[number]
 export interface MlxRepoMatch {
   layoutId: string
   title: string
+
+  /** Original model, which decides variant, steps and inputs. */
+  base: string
   kind: MlxModelKind
   runtime: MlxRuntime
   companion: MlxCompanion | null
 
   /** Audio runs in the engine, and the UI does not offer it yet. */
   isHidden: boolean
+
+  /** False for a layout the engine will load but has no runner for yet. */
+  isRunnable: boolean
   files: readonly RepoFile[]
   downloadBytes: number
 

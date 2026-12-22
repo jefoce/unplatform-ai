@@ -4,11 +4,17 @@ import { globalState } from '../../global-state'
 
 type CancelJob = () => Promise<boolean>
 
+interface ActiveImageJob {
+  jobId: string
+  recordId: string | undefined
+  cancel: CancelJob
+}
+
 interface ShutdownFlag {
   value: boolean
 }
 
-const active = globalState<Map<string, CancelJob>>('customImageJobs', () => {
+const active = globalState<Map<string, ActiveImageJob>>('customImageJobs', () => {
   return new Map()
 })
 
@@ -16,8 +22,23 @@ const registered = globalState<ShutdownFlag>('customImageShutdown', () => {
   return { value: false }
 })
 
-export function trackCustomImageJob(jobId: string, cancel: CancelJob): void {
-  active.set(jobId, cancel)
+export function trackCustomImageJob(job: ActiveImageJob): void {
+  active.set(job.jobId, job)
+}
+
+/** Stops every job of one record. False when none is running. */
+export async function cancelCustomImageJobsOf(recordId: string): Promise<boolean> {
+  const jobs = [...active.values()].filter((job) => {
+    return job.recordId === recordId
+  })
+
+  const results = await Promise.all(
+    jobs.map((job) => {
+      return job.cancel()
+    }),
+  )
+
+  return results.some(Boolean)
 }
 
 export function untrackCustomImageJob(jobId: string): void {
@@ -31,8 +52,8 @@ export async function cancelActiveCustomImageJobs(): Promise<void> {
   active.clear()
 
   await Promise.all(
-    jobs.map((cancel) => {
-      return cancel().catch(() => {})
+    jobs.map((job) => {
+      return job.cancel().catch(() => {})
     }),
   )
 }

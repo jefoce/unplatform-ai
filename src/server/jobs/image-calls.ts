@@ -131,6 +131,7 @@ export async function submitCall(params: SubmitCallParams): Promise<CallOutcome>
       maskSize,
       stopSignal,
       start: call.start,
+      recordId: record.id,
     })
 
     if (record.provider === 'custom') {

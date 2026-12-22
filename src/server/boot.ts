@@ -27,6 +27,7 @@ import { runRemoteTool } from './jobs/tool-run-remote'
 import { installLogTimestamps } from './log-timestamps'
 import { assertFfmpeg } from './media/ffmpeg'
 import { ffmpegCapabilities } from './media/ffmpeg-capabilities'
+import { startMlx } from './mlx/service'
 import { sweepModels } from './models/sweep'
 import { startParentWatch } from './parent-watch'
 import { STORAGE_ROOT } from './paths'
@@ -152,6 +153,11 @@ export async function bootServer(): Promise<void> {
   startPoller()
   startParentWatch()
   await reconcileImages()
+
+  // An optional engine must never keep the app from starting.
+  await startMlx().catch((error) => {
+    console.error('[mlx] start failed', error)
+  })
 
   // Tool runs can take minutes, so schedule the resume and return.
   void resumeTools().catch((error) => {

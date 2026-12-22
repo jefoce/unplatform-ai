@@ -15,6 +15,7 @@ import { HuggingFaceSection } from './HuggingFaceSection'
 import { KeyLimitHint } from './KeyLimitHint'
 import { KeysDeniedPanel } from './KeysDeniedPanel'
 import { KeysStorageSection } from './KeysStorageSection'
+import { MlxSection } from './MlxSection'
 import { SecretSection } from './SecretSection'
 import type { SettingsSection } from './settings-store'
 import { SettingsStorageSections } from './SettingsStorageSections'
@@ -113,6 +114,8 @@ export function SettingsBody(props: SettingsBodyProps) {
       <StorageSection sectionRef={sectionRefs.storage} />
 
       <EngineSection sectionRef={sectionRefs.engine} draft={draft} />
+
+      <MlxSection />
 
       <HuggingFaceSection keys={status.keys} values={edits} onChange={handleFieldChange} />
 

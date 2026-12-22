@@ -45,14 +45,28 @@ const BASE_MODELS: Readonly<Record<string, BaseModel>> = {
 
 const BASE_TAG_PATTERN = /^base_model:(?:[a-z]+:)?([^:]+\/[^:]+)$/
 
+/** Original models a repo names in its `base_model` tags. */
+export function baseNamesOf(facts: RepoFacts): string[] {
+  return facts.tags.flatMap((tag) => {
+    const name = BASE_TAG_PATTERN.exec(tag)?.[1]
+
+    if (isNil(name)) {
+      return []
+    }
+
+    return [name]
+  })
+}
+
 /** Layout for a repo saved by mflux or MLX-Gen from a model they know. */
 export function baseModelLayout(facts: RepoFacts): MlxLayout | null {
-  for (const tag of facts.tags) {
-    const base = BASE_MODELS[BASE_TAG_PATTERN.exec(tag)?.[1]?.toLowerCase() ?? '']
+  for (const name of baseNamesOf(facts)) {
+    const base = BASE_MODELS[name.toLowerCase()]
 
     if (!isNil(base)) {
       return {
         id: base.runtime,
+        defaultBase: name,
         ...base,
         modelType: null,
         parts: [

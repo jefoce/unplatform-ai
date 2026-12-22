@@ -4,12 +4,14 @@ import { isEmpty, isNil } from 'lodash-es'
 
 import { maskUploadIds } from '@/core/mask/areas'
 import { type ImageOutput, type ImageRecord, isImageActive } from '@/core/schemas/image-record'
+import { canStopLocalImage } from '@/core/submit-state'
 
 import { cancelScheduledImageSubmit } from '../jobs/image-submit-queue'
 import { deleteRecordCascade, imageMediaRefs } from '../jobs/record-cascade'
 import { assertNoPendingJobUsesRecord } from '../jobs/record-delete-guard'
 import { assertNoBlockingToolsForRecords, cancelToolsForRecords } from '../jobs/tool-queue'
 import { removeThumbsForRefs } from '../media/thumb-cleanup'
+import { cancelCustomImageJobsOf } from '../providers/custom/image-jobs'
 import {
   deleteImageFiles,
   getImage,
@@ -250,6 +252,13 @@ export async function deleteImage(id: string): Promise<DeleteImageResult> {
 
 /** Removes a record only while its submit is still inside the grace window. */
 export async function cancelImage(id: string): Promise<CancelImageResult> {
+  const current = await getImage(id)
+
+  // Outside the record lock: the run itself writes the record when it stops.
+  if (!isNil(current) && canStopLocalImage(current) && (await cancelCustomImageJobsOf(id))) {
+    return 'cancelled'
+  }
+
   return withLock(id, async () => {
     const record = await getImage(id)
 

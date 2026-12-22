@@ -171,6 +171,8 @@ export interface ImageGenerateParams {
   stopSignal?: AbortSignal
   // Absolute output index of the first item in this call. Direct provider calls default to 0.
   start?: number
+  // History record of this call, so a local run can be stopped by it.
+  recordId?: string
 }
 
 interface ImageResultData {

@@ -7,6 +7,7 @@ import { Clock, Monitor, TriangleAlert, Volume2 } from 'lucide-react'
 import { Tooltip } from '@/ui/Tooltip'
 
 import { customRowView } from './custom-row-view'
+import { CustomRowIcon } from './CustomRowIcon'
 import { MODEL_BADGE_ROW_CLASSES } from './model-row-classes'
 import type { ModelRowProps } from './model-row-props'
 import { ModelBadge } from './ModelBadge'
@@ -16,9 +17,6 @@ import { ModelRowFrame } from './ModelRowFrame'
 import { ModelRowTitle } from './ModelRowTitle'
 import type { PickerRow } from './picker-groups'
 import { ProviderFailingWarning } from './ProviderFailingWarning'
-
-const ENDPOINT_BADGE_CLASSES = 'font-mono font-medium text-fg'
-const ENDPOINT_BADGE_STYLE = { fontSize: '11px', lineHeight: '14px' }
 
 interface ModelCustomRowProps extends ModelRowProps {
   model: PickerRow
@@ -45,13 +43,7 @@ export function ModelCustomRow(props: ModelCustomRowProps) {
         title: view.disabledTitle,
         hasBlockedOpacity: true,
       }}
-      icon={
-        !isNil(model.badge) && (
-          <span data-endpoint-badge className={ENDPOINT_BADGE_CLASSES} style={ENDPOINT_BADGE_STYLE}>
-            {model.badge}
-          </span>
-        )
-      }
+      icon={<CustomRowIcon model={model} />}
       title={
         <ModelRowTitle label={model.title} hint={view.titleHint}>
           {!isNil(view.note) && <span className="ml-1 text-fg-2">{view.note}</span>}
@@ -74,7 +66,9 @@ export function ModelCustomRow(props: ModelCustomRowProps) {
       onSelect={props.onSelect}
     >
       {model.mediaKind === 'image' && <ModelDescription description={model.description} />}
-      {view.hasReasonLine && <ModelReasonLine id={reasonId} reason={model.reason ?? ''} />}
+      {view.hasReasonLine && (
+        <ModelReasonLine id={reasonId} reason={model.reason ?? ''} />
+      )}
       {model.mediaKind === 'video' && (
         <span className={MODEL_BADGE_ROW_CLASSES}>
           <ModelBadge icon={Monitor} text={model.resolutionText} />

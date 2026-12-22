@@ -10,7 +10,7 @@ export interface RecommendedModel {
 }
 
 /**
- * Shown first in the install window. Any other link goes through the same check.
+ * Shown first when adding a model. Any other link goes through the same check.
  */
 export const RECOMMENDED_MODELS: readonly RecommendedModel[] = [
   {

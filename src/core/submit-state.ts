@@ -2,8 +2,10 @@ import { isNil } from 'lodash-es'
 
 import type { UploadsById } from './api/uploads'
 import { GRACE_STALE_MS } from './constants'
+import { MLX_ENDPOINT_ID } from './endpoints'
 import { isNonEmptyString, isOneOf } from './guards'
 import { primaryBinding } from './presets/common/bindings'
+import { endpointIdFromPresetId } from './presets/custom'
 import type { VideoPreset } from './presets/video/types'
 import type { ProviderKindId } from './providers/types'
 import {
@@ -14,6 +16,7 @@ import {
   type JobStatus,
   type RecordSubmit,
 } from './schemas/generation-record'
+import { type ImageRecordStatus, isImageActiveStatus } from './schemas/image-record'
 import { type ResolvedTransport, resolveTransport } from './transport'
 import type { Dict } from './utility-types'
 
@@ -67,6 +70,26 @@ export function canCancelInGrace(
 
 export const RUN_CANCEL_KINDS = ['video', 'image', 'mask', 'tool'] as const
 export type RunCancelKind = (typeof RUN_CANCEL_KINDS)[number]
+
+interface LocalImageRun {
+  status: ImageRecordStatus
+  input: LocalImageInput
+}
+
+interface LocalImageInput {
+  presetId: string
+}
+
+/**
+ * A run on this Mac can stop at any time. Nothing was sent or charged,
+ * and it holds the GPU and the memory until it ends.
+ */
+export function canStopLocalImage(record: LocalImageRun): boolean {
+  return (
+    isImageActiveStatus(record.status) &&
+    endpointIdFromPresetId(record.input.presetId) === MLX_ENDPOINT_ID
+  )
+}
 
 interface CanCancelRunParams {
   kind: RunCancelKind

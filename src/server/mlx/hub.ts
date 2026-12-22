@@ -132,7 +132,7 @@ export async function fetchWeightHeader(ref: HubFileRef): Promise<WeightHeader |
 
 async function fetchRange(ref: HubFileRef, range: ByteRange): Promise<Buffer | null> {
   const headers = { range: `bytes=${range.start}-${range.end}` }
-  const response = await hubFetch(fileUrl(ref), headers)
+  const response = await hubFetch(fileUrl(ref), { headers })
 
   // A 200 would be the whole weight file. Never read it.
   if (response.status !== 206) {
@@ -144,14 +144,37 @@ async function fetchRange(ref: HubFileRef, range: ByteRange): Promise<Buffer | n
   return Buffer.from(await response.arrayBuffer())
 }
 
+interface OpenHubFileParams extends HubFileRef {
+  start: number
+  signal: AbortSignal
+}
+
+/** Opens one file at a pinned commit, from `start` on. The body may take hours. */
+export async function openHubFile(params: OpenHubFileParams): Promise<Response> {
+  const { start, signal } = params
+  const headers: Dict<string> = {}
+
+  if (start > 0) {
+    headers.range = `bytes=${start}-`
+  }
+
+  return hubFetch(fileUrl(params), { headers, signal })
+}
+
 function fileUrl(ref: HubFileRef): string {
   const path = ref.path.split('/').map(encodeURIComponent).join('/')
 
   return `${HUB_ORIGIN}/${ref.repoId}/resolve/${encodeURIComponent(ref.revision)}/${path}`
 }
 
+interface HubFetchOptions {
+  headers?: Dict<string>
+  signal?: AbortSignal
+}
+
 /** Follows redirects by hand, so a repo can never send the app to another host. */
-async function hubFetch(url: string, headers: Dict<string> = {}): Promise<Response> {
+async function hubFetch(url: string, options: HubFetchOptions = {}): Promise<Response> {
+  const { headers = {}, signal = AbortSignal.timeout(TIMEOUT_MS) } = options
   let current = url
 
   for (let hop = 0; hop <= MAX_REDIRECTS; hop += 1) {
@@ -161,7 +184,7 @@ async function hubFetch(url: string, headers: Dict<string> = {}): Promise<Respon
       headers: { ...headers, ...authHeaders(current) },
       redirect: 'manual',
       cache: 'no-store',
-      signal: AbortSignal.timeout(TIMEOUT_MS),
+      signal,
     }).catch(() => {
       throw new HttpError(502, 'Could not reach Hugging Face')
     })

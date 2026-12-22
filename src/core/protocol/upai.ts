@@ -203,6 +203,7 @@ export const UpaiModelSchema = z
     pricing: UpaiPricingSchema,
     capabilities: UpaiCapabilitiesSchema,
     workflow: UpaiWorkflowSchema.nullish(),
+    icon: z.string().optional(), // Brand icon key. Only the MLX engine sends one.
     role: z.string().optional(), // Present only on tool models.
     input_kind: z.string().optional(), // Present only on tool models.
     output_kind: z.string().optional(), // Present only on tool models.

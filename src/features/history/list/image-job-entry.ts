@@ -2,6 +2,7 @@ import { isEmpty, isNil } from 'lodash-es'
 
 import type { ProgressPhase } from '@/core/progress'
 import { type ImageRecord, isAttachedImage } from '@/core/schemas/image-record'
+import { canStopLocalImage } from '@/core/submit-state'
 import { TOOL_CATALOG } from '@/core/tools/tool-catalog'
 import { imageItems } from '@/lib/feed/image-items'
 
@@ -29,7 +30,9 @@ function imageCancel(record: ImageRecord, isMask: boolean): JobCancel | null {
     return { kind: 'mask-dismiss', recordId: record.id }
   }
 
-  if (record.status === 'submitting' && record.submit?.stage === 'grace') {
+  const isGrace = record.status === 'submitting' && record.submit?.stage === 'grace'
+
+  if (isGrace || canStopLocalImage(record)) {
     return { kind: 'image', recordId: record.id }
   }
 

@@ -5,7 +5,7 @@ import { isNil } from 'lodash-es'
 import useSWR from 'swr'
 
 import type { EndpointOverview, EndpointTestResult } from '@/core/api/endpoints'
-import { didEndpointInstanceChange } from '@/core/endpoints'
+import { didEndpointInstanceChange, MLX_ENDPOINT_ID } from '@/core/endpoints'
 import { fetchEndpoints, saveEndpoints } from '@/lib/api/endpoints'
 import { ENDPOINTS_KEY } from '@/lib/api/swr-keys'
 
@@ -73,14 +73,21 @@ function clearTest(row: EndpointRowDraft, patch: EndpointRowPatch): EndpointRowD
   }
 }
 
+/** Engines the app runs itself have their own settings. */
+function userRows(data: EndpointOverview): EndpointRowDraft[] {
+  return data.endpoints
+    .filter((endpoint) => {
+      return endpoint.id !== MLX_ENDPOINT_ID
+    })
+    .map(toRow)
+}
+
 function seedRows(data: EndpointOverview | undefined): EndpointRowDraft[] {
   if (isNil(data)) {
     return []
   }
 
-  return data.endpoints.map((endpoint) => {
-    return toRow(endpoint)
-  })
+  return userRows(data)
 }
 
 function newRow(rows: EndpointRowDraft[], nextBadge: string): EndpointRowDraft {
@@ -213,7 +220,7 @@ export function useEndpointsDraft(params: UseEndpointsDraftParams): EndpointsDra
       }),
     })
 
-    setRows(next.endpoints.map(toRow))
+    setRows(userRows(next))
     setIsDirty(false)
   }
 

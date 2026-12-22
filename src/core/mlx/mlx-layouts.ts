@@ -43,6 +43,9 @@ export interface MlxLayout {
    * recognizes a repo whose weights stay unreadable until the user accepts its terms.
    */
   baseModel?: RegExp
+
+  /** Original model the runtime is told about when the repo names none. */
+  defaultBase: string
   parts: readonly MlxPartRule[]
 
   /** Names that must all be in the transformer headers. They pick the layout when `modelType` is null. */
@@ -77,6 +80,7 @@ const TOKENIZER: MlxPartRule = { part: 'tokenizer', path: /^tokenizer\/tokenizer
 export const MLX_LAYOUTS: readonly MlxLayout[] = [
   {
     id: 'flux2-klein',
+    defaultBase: 'black-forest-labs/FLUX.2-klein-4B',
     title: 'FLUX.2 klein',
     kind: 'image',
     runtime: 'mflux',
@@ -92,6 +96,7 @@ export const MLX_LAYOUTS: readonly MlxLayout[] = [
   },
   {
     id: 'flux3-klein',
+    defaultBase: 'black-forest-labs/flux-3-image-klein',
     title: 'FLUX 3 Image klein',
     kind: 'image',
     runtime: 'mflux',
@@ -103,6 +108,7 @@ export const MLX_LAYOUTS: readonly MlxLayout[] = [
   },
   {
     id: 'ideogram-4.6',
+    defaultBase: 'ideogram-ai/Ideogram-4.6-dev',
     title: 'Ideogram 4.6',
     kind: 'image',
     runtime: 'mflux',
@@ -116,6 +122,7 @@ export const MLX_LAYOUTS: readonly MlxLayout[] = [
   },
   {
     id: 'z-image',
+    defaultBase: 'Tongyi-MAI/Z-Image-Turbo',
     title: 'Z-Image',
     kind: 'image',
     runtime: 'mflux',
@@ -126,6 +133,7 @@ export const MLX_LAYOUTS: readonly MlxLayout[] = [
   },
   {
     id: 'qwen-image-2.1',
+    defaultBase: 'Qwen/Qwen-Image-2.1',
     title: 'Qwen-Image-2.1',
     kind: 'image',
     runtime: 'mflux',
@@ -137,6 +145,7 @@ export const MLX_LAYOUTS: readonly MlxLayout[] = [
   },
   {
     id: 'qwen-image',
+    defaultBase: 'Qwen/Qwen-Image-2512',
     title: 'Qwen-Image',
     kind: 'image',
     runtime: 'mflux',
@@ -147,6 +156,7 @@ export const MLX_LAYOUTS: readonly MlxLayout[] = [
   },
   {
     id: 'krea-2',
+    defaultBase: 'krea/Krea-2-Turbo',
     title: 'Krea 2',
     kind: 'image',
     runtime: 'mflux',
@@ -164,6 +174,7 @@ export const MLX_LAYOUTS: readonly MlxLayout[] = [
   },
   {
     id: 'ltx-2.5',
+    defaultBase: 'Lightricks/LTX-2.5',
     title: 'LTX-2.5',
     kind: 'video',
     runtime: 'ltx-2-mlx',
@@ -187,6 +198,7 @@ export const MLX_LAYOUTS: readonly MlxLayout[] = [
   },
   {
     id: 'h3-video',
+    defaultBase: 'MiniMaxAI/MiniMax-H3',
     title: 'MiniMax-H3',
     kind: 'video',
     runtime: 'mlx-gen',
@@ -205,6 +217,7 @@ export const MLX_LAYOUTS: readonly MlxLayout[] = [
   },
   {
     id: LTX_LAYOUT_ID,
+    defaultBase: 'Lightricks/LTX-2.3',
     title: 'LTX-2.3',
     kind: 'video',
     runtime: 'ltx-2-mlx',
@@ -229,6 +242,7 @@ export const MLX_LAYOUTS: readonly MlxLayout[] = [
   },
   {
     id: 'qwen3-tts',
+    defaultBase: 'Qwen/Qwen3-TTS',
     title: 'Qwen3-TTS',
     kind: 'audio',
     runtime: 'mlx-audio',

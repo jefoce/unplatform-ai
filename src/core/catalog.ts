@@ -1,5 +1,6 @@
 import { isNil } from 'lodash-es'
 
+import type { BrandKey } from './brands'
 import type { ImagePreset } from './presets/image/types'
 import type { VideoPreset } from './presets/video/types'
 import type { PricingInfo } from './pricing/types'
@@ -33,6 +34,9 @@ export interface CatalogEntrySource {
   badge: string | null
   workflowName: string | null
   local: boolean
+
+  /** Icon the user picked for a local model. The badge stands in when unset. */
+  icon?: BrandKey | null
 
   /** Price suffix for the picker. Static presets leave it unset. */
   priceUnit?: 'run' | 'second'

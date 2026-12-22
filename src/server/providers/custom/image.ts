@@ -228,7 +228,7 @@ async function generate(
     return cancelImageJobQuietly({ endpoint, jobId })
   }
 
-  trackCustomImageJob(jobId, cancel)
+  trackCustomImageJob({ jobId, recordId: params.recordId, cancel })
 
   try {
     const job = await waitForJob({ endpoint, jobId })

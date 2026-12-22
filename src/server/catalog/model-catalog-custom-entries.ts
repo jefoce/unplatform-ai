@@ -2,6 +2,7 @@ import 'server-only'
 
 import { isNil, reject } from 'lodash-es'
 
+import { BRAND_KEYS, type BrandKey } from '@/core/brands'
 import {
   CATALOG_CHECKING_REASON,
   CATALOG_MISSING_REASON,
@@ -12,6 +13,7 @@ import {
   type ModelAvailability,
   type ModelStatus,
 } from '@/core/catalog'
+import { isOneOf } from '@/core/guards'
 import { mapCustomModel } from '@/core/presets/custom/from-capabilities'
 import type { ImagePreset } from '@/core/presets/image/types'
 import type { VideoPreset } from '@/core/presets/video/types'
@@ -162,6 +164,14 @@ function availabilityFor(params: AvailabilityParams): ModelAvailability {
   return fallback
 }
 
+function brandIconOf(icon: string | undefined): BrandKey | null {
+  if (!isOneOf(BRAND_KEYS, icon)) {
+    return null
+  }
+
+  return icon
+}
+
 function sourceFor(endpoint: CustomEndpoint, model: UpaiModel): CatalogEntrySource {
   const priceUnit = endpoint.pricing.mode === 'perSecond' ? 'second' : 'run'
 
@@ -171,6 +181,7 @@ function sourceFor(endpoint: CustomEndpoint, model: UpaiModel): CatalogEntrySour
     badge: endpoint.badge,
     workflowName: model.workflow?.name ?? null,
     local: true,
+    icon: brandIconOf(model.icon),
     priceUnit,
   }
 }

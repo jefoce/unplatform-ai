@@ -7,6 +7,7 @@ import { isCustomPresetId } from '@/core/presets/custom'
 import { findImagePreset } from '@/core/presets/image'
 import { ModelIcon } from '@/features/shared/ModelIcon'
 import { toolIcon } from '@/features/tools/tool-menu-items'
+import { BrandMark } from '@/ui/BrandMark'
 
 import type { PickerRow } from './picker-groups'
 import { PRESET_ICONS } from './preset-icon'
@@ -21,7 +22,8 @@ function isLocalRow(row: PickerModel & Partial<PickerRow>): boolean {
 
 /**
  * Row icon: the brand for an OpenRouter model, the tool's own lucide icon for a
- * tool, and nothing for a local endpoint model that keeps its badge.
+ * tool, the picked icon for a model on this Mac, and nothing for other local
+ * models, which keep their badge.
  */
 export function iconFor(
   row: PickerModel & Partial<PickerRow>,
@@ -29,6 +31,10 @@ export function iconFor(
 ): ReactNode {
   if (!isNil(row.toolKind)) {
     return toolIcon(row.toolKind, size)
+  }
+
+  if (!isNil(row.brandKey)) {
+    return <BrandMark brandKey={row.brandKey} size={size} />
   }
 
   if (isLocalRow(row)) {

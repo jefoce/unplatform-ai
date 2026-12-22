@@ -1,7 +1,9 @@
 import { isEmpty, isNil } from 'lodash-es'
 
+import { baseNamesOf } from './base-models'
 import type { MlxRepoCheck, MlxRepoMatch } from './check-types'
 import type { MlxLayout } from './mlx-layouts'
+import { modelOptionsOf, runnableBase } from './model-options'
 import { withoutSpareFiles } from './repo-evidence'
 import type { RepoFacts, RepoFile } from './repo-facts'
 import {
@@ -125,13 +127,16 @@ function matchOf(facts: RepoFacts, layout: MlxLayout): MlxRepoMatch {
   })
 
   const companion = layout.companion ?? null
+  const base = runnableBase(baseNamesOf(facts)) ?? layout.defaultBase
 
   return {
     layoutId: layout.id,
     title: layout.title,
+    base,
     kind: layout.kind,
     runtime: layout.runtime,
     isHidden: layout.kind === 'audio',
+    isRunnable: !isNil(modelOptionsOf(base)),
     files,
     companion,
     downloadBytes: sumBytes(files) + (companion?.bytes ?? 0),
