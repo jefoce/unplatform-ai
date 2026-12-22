@@ -117,21 +117,19 @@ describe('validateImageInput preset gaps', () => {
     ])
   })
 
-  it('accepts the preset max count up to ten and rejects one more', () => {
+  it('accepts up to four images for every preset and rejects five', () => {
     const preset = imagePreset('muse-image-2')
     const valid = base({ resolution: '1K' })
 
-    expect(validateImageInput(preset, { ...valid, count: 10 })).toEqual([])
+    expect(validateImageInput(preset, { ...valid, count: 4 })).toEqual([])
 
-    expect(validateImageInput(preset, { ...valid, count: 11 })).toEqual([
+    expect(validateImageInput(preset, { ...valid, count: 5 })).toEqual([
       issue('Invalid image count'),
     ])
-  })
 
-  it('rejects a count above a single-image preset', () => {
-    const preset = imagePreset('gemini-3.1-flash-image')
+    const one = imagePreset('gemini-3.1-flash-image')
 
-    expect(validateImageInput(preset, base({ count: 2 }))).toEqual([issue('Invalid image count')])
+    expect(validateImageInput(one, base({ count: 4 }))).toEqual([])
   })
 })
 

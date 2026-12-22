@@ -550,11 +550,19 @@ describe('external prompt sync', () => {
 })
 
 describe('image count stepper visibility', () => {
-  it('is not rendered on a max-count-1 model', () => {
+  it('renders on every model and caps at four images', () => {
     render(<ImagePromptBar activeCount={0} />)
 
-    expect(screen.queryByRole('button', { name: 'Decrease image count' })).toBeNull()
-    expect(screen.queryByRole('button', { name: 'Increase image count' })).toBeNull()
+    const increase = screen.getByRole('button', { name: 'Increase image count' })
+
+    for (let step = 1; step < 4; step += 1) {
+      fireEvent.click(increase)
+    }
+
+    expect(screen.getByText('4')).toBeTruthy()
+    expect(screen.getByText('/4')).toBeTruthy()
+    expect(increase.disabled).toBe(true)
+    expect(increase.title).toBe('At most 4 images')
   })
 
   it('is hidden in mask mode and returns when the mask is cleared', () => {
