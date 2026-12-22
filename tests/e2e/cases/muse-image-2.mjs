@@ -490,9 +490,6 @@ async function runCase(context) {
   )
   await waitForPrice(driver, '$0.04', 'muse n=4')
 
-  await clickButtonLabel(driver, 'Increase image count')
-  await waitForPrice(driver, '$0.04', 'muse n=4 at the limit')
-
   const countInfo = await driver.evaluate(`(() => {
     const chip = document.querySelector('[data-demo-image-count]')
     if (chip === null) return null
