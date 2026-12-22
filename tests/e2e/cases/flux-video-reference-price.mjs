@@ -269,15 +269,7 @@ async function fluxReferencePriceCase(context) {
   const emptyState = await readDraftState(driver)
   assert(emptyState.badgeCount === 0, 'empty prompt: expected no prompt error badge yet')
   assert(emptyState.isDisabled, 'empty prompt: Generate should be disabled')
-  await driver.evaluate(`(() => {
-    const action = [...document.querySelectorAll('[data-landmark="generate-action"]')].find((node) => {
-      return node.getClientRects().length > 0 && node.closest('[inert]') === null
-    })
-    const button = action?.querySelector('button')
-    if (button === undefined) return false
-    button.focus()
-    return true
-  })()`)
+  await driver.hover('[data-generator-panel] [data-landmark="generate-action"]')
   await driver.waitFor(
     `window.__e2e.all('[role="tooltip"]').some((node) => node.innerText.includes('Prompt is required'))`,
     WAIT_MS,

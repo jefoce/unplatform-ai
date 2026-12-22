@@ -83,7 +83,9 @@ async function promptErrorLayout(driver, params) {
   const layout = await driver.evaluate(`(() => {
     const field = document.querySelector(${JSON.stringify(fieldSelector)})
     const indicator = field?.querySelector('[data-prompt-error] [data-error-indicator]')
-    const action = document.querySelector('[data-landmark="generate-action"]')
+    const action = [...document.querySelectorAll('[data-landmark="generate-action"]')].find((node) => {
+      return node.getClientRects().length > 0 && node.closest('[inert]') === null
+    })
     if (field === null || field === undefined || indicator === null || indicator === undefined) {
       return { isInsideField: false, isBottomRight: false, isInAction: false }
     }
