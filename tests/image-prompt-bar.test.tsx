@@ -289,6 +289,7 @@ describe('ImagePromptBar validation', () => {
 
     expect((button as HTMLButtonElement).disabled).toBe(true)
     expect(screen.queryByLabelText('1 prompt warnings')).toBeNull()
+    expect(document.querySelector('[data-error-indicator]')).toBeNull()
     expect(within(button).getByText('≈ $0.02')).toBeTruthy()
     expect(mocks.estimateEnabled).toBe(true)
 
@@ -304,6 +305,28 @@ describe('ImagePromptBar validation', () => {
       expect(screen.getByRole<HTMLButtonElement>('button', { name: /Generate/ }).disabled).toBe(
         false,
       )
+    })
+  })
+
+  it('shows the prompt error badge after typing and clearing the prompt', async () => {
+    render(<ImagePromptBar activeCount={0} />)
+
+    expect(document.querySelector('[data-error-indicator]')).toBeNull()
+
+    act(() => {
+      useImageGeneratorStore.setState({ prompt: 'a cat' })
+    })
+
+    await waitFor(() => {
+      expect(document.querySelector('[data-error-indicator]')).toBeNull()
+    })
+
+    act(() => {
+      useImageGeneratorStore.setState({ prompt: '' })
+    })
+
+    await waitFor(() => {
+      expect(document.querySelector('[data-error-indicator]')).not.toBeNull()
     })
   })
 })

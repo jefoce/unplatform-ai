@@ -230,11 +230,14 @@ describe('ImagePromptBar keyboard submit', () => {
     })
 
     expect(screen.getAllByText('Prompt is required').length).toBeGreaterThan(0)
-    expect(document.querySelector('[data-error-indicator]')).not.toBeNull()
+    expect(document.querySelector('[data-error-indicator]')).toBeNull()
 
     const editor = screen.getByRole('textbox', { name: 'Prompt' })
 
     fireEvent.keyDown(editor, { key: 'Enter', metaKey: true })
+    await waitFor(() => {
+      expect(document.querySelector('[data-error-indicator]')).not.toBeNull()
+    })
 
     expect(createPostCount()).toBe(0)
   })

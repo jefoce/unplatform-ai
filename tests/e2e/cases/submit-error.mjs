@@ -2,6 +2,7 @@ import fs from 'node:fs/promises'
 import path from 'node:path'
 
 import {
+  clearPrompt,
   gotoTab,
   openApp,
   openImagePicker,
@@ -88,11 +89,23 @@ async function promptErrorLayout(driver, params) {
     }
     const fieldRect = field.getBoundingClientRect()
     const rect = indicator.getBoundingClientRect()
+    const actionButton = action?.querySelector('button') ?? action
+    const generateRect = actionButton?.getBoundingClientRect() ?? null
     return {
       isInsideField: rect.left >= fieldRect.left - 0.5 && rect.right <= fieldRect.right + 0.5 &&
         rect.top >= fieldRect.top - 0.5 && rect.bottom <= fieldRect.bottom + 0.5,
       isBottomRight: fieldRect.right - rect.right <= 24 && fieldRect.bottom - rect.bottom <= 24,
       isInAction: action !== null && action.contains(indicator),
+      overlapsGenerate: generateRect !== null &&
+        rect.left < generateRect.right - 0.5 && rect.right > generateRect.left + 0.5 &&
+        rect.top < generateRect.bottom - 0.5 && rect.bottom > generateRect.top + 0.5,
+      indicator: { left: rect.left, top: rect.top, right: rect.right, bottom: rect.bottom },
+      generate: generateRect === null ? null : {
+        left: generateRect.left,
+        top: generateRect.top,
+        right: generateRect.right,
+        bottom: generateRect.bottom,
+      },
     }
   })()`)
 
@@ -102,6 +115,10 @@ async function promptErrorLayout(driver, params) {
     `${label}: the error indicator is not at the bottom right of the prompt field`,
   )
   assert(!layout.isInAction, `${label}: the error indicator sits beside Generate`)
+  assert(
+    !layout.overlapsGenerate,
+    `${label}: the error indicator overlaps Generate ${JSON.stringify(layout)}`,
+  )
 }
 
 async function captureDpr2(context, driver, name) {
@@ -323,10 +340,21 @@ async function missingReferenceCase(context) {
       'the image prompt bar',
     )
     await driver.waitFor(
+      `!window.__e2e.exists('[data-image-prompt-input] [data-error-indicator]')`,
+      WAIT_MS,
+      'the untouched image prompt badge',
+    )
+    await setPrompt(driver, 'e2e missing reference touched')
+    await clearPrompt(driver)
+    await driver.waitFor(
       `window.__e2e.exists('[data-image-prompt-input] [data-prompt-error] [data-error-indicator]')`,
       WAIT_MS,
-      'the empty image prompt error',
+      'the touched empty image prompt error',
     )
+    await promptErrorLayout(driver, {
+      fieldSelector: '[data-image-prompt-input]',
+      label: 'image bar touched prompt',
+    })
     await waitGenerateSettled(driver, '[data-image-prompt-bar]')
     const widthWithPromptError = await generateWidth(driver, '[data-image-prompt-bar]')
     await setPrompt(driver, prompt)
@@ -538,9 +566,16 @@ async function missingVideoTilesCase(context) {
       'the start frame slot',
     )
     await driver.waitFor(
+      `!window.__e2e.exists('[data-prompt-card] [data-error-indicator]')`,
+      WAIT_MS,
+      'the untouched video prompt badge',
+    )
+    await setPrompt(driver, 'e2e missing video touched')
+    await clearPrompt(driver)
+    await driver.waitFor(
       `window.__e2e.exists('[data-prompt-card] [data-prompt-error] [data-error-indicator]')`,
       WAIT_MS,
-      'the empty video prompt error',
+      'the touched empty video prompt error',
     )
     await waitGenerateSettled(driver, '[data-generate-footer]')
     const widthWithPromptError = await generateWidth(driver, '[data-generate-footer]')

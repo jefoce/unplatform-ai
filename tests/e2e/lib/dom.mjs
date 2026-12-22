@@ -167,6 +167,24 @@ export async function setPrompt(driver, text) {
 }
 
 /**
+ * Clears the prompt text in place, marking the prompt as touched.
+ */
+export async function clearPrompt(driver) {
+  const isFocused = await focusPrompt(driver)
+
+  if (!isFocused) {
+    throw new Error('The prompt editor could not be focused to clear it')
+  }
+
+  await driver.pressKey('Backspace', 'Backspace')
+  await driver.waitFor(
+    `(window.__e2e.promptText(${JSON.stringify(PROMPT_SELECTOR)}) ?? '') === ''`,
+    10_000,
+    'the cleared prompt text',
+  )
+}
+
+/**
  * Replaces the whole prompt. Selects all first, because a multi-line mask
  * prompt would otherwise append twice. The promptText helper flattens the
  * line breaks, so the check compares the flattened text on both sides.

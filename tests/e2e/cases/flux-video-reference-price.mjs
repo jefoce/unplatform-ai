@@ -1,6 +1,13 @@
 import fs from 'node:fs/promises'
 
-import { dropFile, gotoTab, openApp, replacePrompt, waitForToastsToClear } from '../lib/dom.mjs'
+import {
+  clearPrompt,
+  dropFile,
+  gotoTab,
+  openApp,
+  replacePrompt,
+  waitForToastsToClear,
+} from '../lib/dom.mjs'
 
 const WAIT_MS = 30_000
 const COMPLETE_MS = 60_000
@@ -258,13 +265,39 @@ async function fluxReferencePriceCase(context) {
   await attachReference(driver)
   await selectResolution720p(driver)
 
-  await waitForPrice(driver, 'empty prompt', 1)
+  await waitForPrice(driver, 'empty prompt', 0)
   const emptyState = await readDraftState(driver)
-  assert(emptyState.badgeCount === 1, 'empty prompt: expected one prompt error badge')
+  assert(emptyState.badgeCount === 0, 'empty prompt: expected no prompt error badge yet')
   assert(emptyState.isDisabled, 'empty prompt: Generate should be disabled')
+  await driver.evaluate(`(() => {
+    const action = [...document.querySelectorAll('[data-landmark="generate-action"]')].find((node) => {
+      return node.getClientRects().length > 0 && node.closest('[inert]') === null
+    })
+    const button = action?.querySelector('button')
+    if (button === undefined) return false
+    button.focus()
+    return true
+  })()`)
+  await driver.waitFor(
+    `window.__e2e.all('[role="tooltip"]').some((node) => node.innerText.includes('Prompt is required'))`,
+    WAIT_MS,
+    'the untouched Generate prompt tooltip',
+  )
+  await driver.evaluate(
+    `document.activeElement instanceof HTMLElement && document.activeElement.blur()`,
+  )
+  await replacePrompt(driver, 'e2e touched prompt')
+  await clearPrompt(driver)
+  await driver.waitFor(
+    `window.__e2e.exists('[data-prompt-card] [data-prompt-error] [data-error-indicator]')`,
+    WAIT_MS,
+    'the typed and cleared prompt error',
+  )
+  const touchedState = await readDraftState(driver)
+  assert(touchedState.badgeCount === 1, 'touched prompt: expected one prompt error badge')
   assert(
-    emptyState.badgeLabel === '1 errors',
-    `empty prompt: badge label was ${JSON.stringify(emptyState.badgeLabel)}`,
+    touchedState.badgeLabel === '1 errors',
+    `touched prompt: badge label was ${JSON.stringify(touchedState.badgeLabel)}`,
   )
   await driver.click('[data-prompt-card] [data-prompt-error] [data-error-indicator]')
   await driver.waitFor(
@@ -273,7 +306,7 @@ async function fluxReferencePriceCase(context) {
     'the empty prompt error text',
   )
   console.log(
-    `# flux-video-price ${String(context.width)} empty prompt badge ${String(emptyState.badgeCount)} Prompt is required price ${String(emptyState.finalPrice)} list ${String(emptyState.listPrice)}`,
+    `# flux-video-price ${String(context.width)} touched prompt badge ${String(touchedState.badgeCount)} Prompt is required price ${String(touchedState.finalPrice)} list ${String(touchedState.listPrice)}`,
   )
   await driver.click('[data-prompt-card] [data-prompt-error] [data-error-indicator]')
 
