@@ -1,0 +1,5 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "Unplatform AI Test",
+  "identifier": "com.jefoce.unplatform-ai.test"
+}

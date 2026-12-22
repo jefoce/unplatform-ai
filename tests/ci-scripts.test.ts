@@ -761,6 +761,21 @@ describe('checks built ffmpeg', () => {
     expect(exported).toBeLessThan(checks.indexOf('name: Tests'))
   })
 
+  it('keeps the WebDriver test build out of every release path', () => {
+    const { scripts } = JSON.parse(fs.readFileSync(path.resolve('package.json'), 'utf8')) as {
+      scripts: Record<string, string>
+    }
+
+    const release = fs.readFileSync(path.resolve('.github/workflows/release.yml'), 'utf8')
+    const cargo = fs.readFileSync(path.resolve('src-tauri/Cargo.toml'), 'utf8')
+
+    expect(scripts['desktop:test-build']).toContain('--features e2e')
+    expect(scripts['desktop:build']).not.toMatch(/--features|--profile|test\.conf/)
+    expect(release).not.toMatch(/--features|--all-features|test\.conf|desktop:test-build/)
+    expect(cargo).toMatch(/tauri-plugin-wdio-webdriver = \{[^}]*optional = true/)
+    expect(cargo).not.toMatch(/^default\s*=/m)
+  })
+
   it('restores the built Windows ffmpeg before the Windows tests and e2e', () => {
     const windows = jobOf('windows')
     const restore = windows.indexOf('name: Restore ffmpeg sidecar')

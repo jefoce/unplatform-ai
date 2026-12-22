@@ -18,6 +18,7 @@ pnpm typecheck && pnpm lint && pnpm deps && pnpm format:check && pnpm knip && pn
 Agents run shell commands in a macOS sandbox. These things work differently there:
 
 - `pnpm desktop:build` stops at the DMG step (`hdiutil` cannot run in the sandbox). Build the app with `pnpm tauri build --bundles app`, then pack it with the `dmg_pack` tool. That DMG is plain UDZO, not the styled ULMO release image, so its size is not comparable to `scripts/size-baseline.json`. Report the release DMG and `pnpm size:report` as not verified.
+- Desktop checks in the real app window: `pnpm desktop:test-build`, then the `app_test` tool and `node ~/.config/opencode/scripts/app.mjs help`. Needed for `src-tauri` changes, WebKit-only bugs, file dialogs, clipboard and restarts.
 - Chrome cannot start in the sandbox. Run e2e against the harness Chrome: `E2E_CDP_PORT=9222 node tests/e2e/run.mjs ...`.
 - Temp files go to `$TMPDIR`, never into the repo or `~/.cache`.
 - Never install dependencies. The sandbox can't write some package files (`lib0` ships a `.vscode` folder), so an install fails halfway and leaves `node_modules` half rewritten. In November 2026 every `pnpm <script>` reinstalled 720 packages before running, filling swap and SSD writes for minutes per command. If `node_modules` looks wrong or `ls node_modules | grep pacquet-stage` prints anything, stop and ask the user to run `pnpm install --frozen-lockfile` outside the sandbox.

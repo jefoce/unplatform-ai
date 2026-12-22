@@ -207,7 +207,9 @@ pub async fn boot(app: &AppHandle<Wry>) -> Result<(), String> {
         .navigate(url)
         .map_err(|error| format!("open session url: {error}"))?;
     let _ = window.show();
-    let _ = window.set_focus();
+    if !cfg!(feature = "e2e") {
+        let _ = window.set_focus();
+    }
     Ok(())
 }
 

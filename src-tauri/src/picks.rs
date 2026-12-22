@@ -1,9 +1,10 @@
+use crate::dialogs;
 use crate::export::{register_parent, usable_path, NATIVE_PICKS_ROUTE, UNUSABLE_PATH};
 use crate::server::State;
 use serde_json::json;
 use std::path::PathBuf;
 use tauri::{AppHandle, Manager, Wry};
-use tauri_plugin_dialog::DialogExt;
+use tauri_plugin_dialog::{DialogExt, FilePath};
 
 /// Registers picked paths with the sidecar before the webview may link them.
 fn register_native_picks(app: &AppHandle<Wry>, paths: &[String]) -> Result<(), String> {
@@ -28,10 +29,11 @@ pub async fn choose_media_files(
         dialog = dialog.add_filter("Media", &extension_refs);
     }
 
-    let chosen = if multiple {
-        dialog.blocking_pick_files()
-    } else {
-        dialog.blocking_pick_file().map(|file| vec![file])
+    let chosen = match dialogs::test_answer() {
+        Some(paths) if paths.is_empty() => None,
+        Some(paths) => Some(paths.into_iter().map(FilePath::Path).collect()),
+        None if multiple => dialog.blocking_pick_files(),
+        None => dialog.blocking_pick_file().map(|file| vec![file]),
     };
 
     let Some(files) = chosen else {
@@ -54,7 +56,7 @@ pub async fn choose_media_files(
 /// Opens the folder dialog and registers the chosen folder.
 #[tauri::command]
 pub async fn choose_media_folder(app: AppHandle<Wry>) -> Result<Option<String>, String> {
-    let chosen = app.dialog().file().blocking_pick_folder();
+    let chosen = dialogs::pick_folder(&app);
 
     let Some(folder) = chosen else {
         return Ok(None);

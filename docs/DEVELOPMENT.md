@@ -61,6 +61,7 @@ The desktop app and `pnpm dev` both use `~/.unplatform-ai` by default and share 
 | `pnpm desktop:prepare` | Build and stage the server, Node and ffmpeg sidecars                                                   |
 | `pnpm desktop:dev`     | Tauri window against the dev server, no sidecar                                                        |
 | `pnpm desktop:build`   | Installers for the current platform: dmg on macOS, NSIS on Windows, AppImage, deb and rpm on Linux     |
+| `pnpm desktop:test-build` | macOS app for desktop tests: WebDriver port, scripted file dialogs, own bundle id. Never ship it      |
 | `pnpm ffmpeg:build`    | Build the pinned GPL ffmpeg into the local cache                                                       |
 | `pnpm node:build`      | Build the small-ICU Node sidecar into the local cache                                                  |
 | `pnpm notices`         | Regenerate the notices and `THIRD_PARTY_LICENSES.txt.gz`, copy them and LICENSE into resources         |
@@ -307,6 +308,7 @@ Rejected candidates:
 | `APP_TOKEN`                 | Session token override for dev and smoke runs. Unset reuses `$STORAGE_ROOT/browser-session` (or mints it) and prints the session URL.  |
 | `DEMO_SESSION_TOKEN`        | Fixed session token for demo runs. Unset falls back to `APP_TOKEN` and the browser session file.                                       |
 | `APP_TOKEN_FILE`            | 0600 JSON file the desktop shell writes with the token, parent secret and boot nonce. The server reads it once, then deletes it.       |
+| `APP_TEST_ANSWERS`          | Test build only: JSON file with the next file dialog answer, `{"paths": [...]}` or `{"cancel": true}`. The shell deletes it after one use. |
 | `UPAI_DESKTOP`              | `1` forces desktop mode. The shell normally marks desktop mode with `APP_TOKEN_FILE`. Desktop mode never prints a browser session URL. |
 | `PARENT_PID`                | Tauri process id, set by Tauri. The server exits when it disappears.                                                                   |
 | `PORT`, `HOSTNAME`          | Server bind address                                                                                                                    |
@@ -495,6 +497,18 @@ That policy flip can leave WebKit treating the webview as inactive, which on mac
 WKWebView still caps page rendering near 60 fps on ProMotion. After the window is built, `server/boot.rs` calls `fps::disable_60fps_cap` through `with_webview` and turns off the private `PreferPageRenderingUpdatesNear60FPSEnabled` feature in `WKPreferences`, which allows up to 120 fps. The call is wrapped in `catch_unwind` and writes `120 Hz page rendering ...` to `desktop.log`. Every private selector is checked first, so a missing one leaves rendering at 60 fps instead of crashing.
 
 The private API is direct-distribution only. It is not App Store safe.
+
+### Test build
+
+`pnpm desktop:test-build` builds `Unplatform AI Test.app` with the `e2e` Cargo feature and the `e2e` profile into `target/e2e`, so the size, smoke and release scripts never pick it up. It differs from the release app in these points:
+
+- `tauri-plugin-wdio-webdriver` opens a WebDriver port on 127.0.0.1 (`TAURI_WEBDRIVER_PORT`). Whoever reaches it controls the window, so it must never ship. `tests/ci-scripts.test.ts` checks that no release path sets the feature.
+- `src-tauri/src/dialogs.rs` takes the answer of the next file dialog from the JSON file in `APP_TEST_ANSWERS`: `{"paths": ["/a.png"]}` or `{"cancel": true}`. The file is removed, so it counts once.
+- The sidecar inherits the environment, so mock switches work.
+- It has the bundle id `com.jefoce.unplatform-ai.test` and stays in the background without a Dock icon.
+- The WebDriver plugin replaces the webview's UI delegate, so an HTML file input opens no native panel.
+
+`.opencode/app-test.json` describes the app for the opencode tool `app_test`, which starts it in a sandbox with an empty home folder and mocks on.
 
 Entitlements in `src-tauri/Entitlements.plist`:
 

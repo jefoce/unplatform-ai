@@ -1,9 +1,9 @@
-use crate::server::State;
+use crate::{dialogs, server::State};
 use serde_json::{json, Value};
 use std::path::Path;
 use std::time::Duration;
 use tauri::{AppHandle, Manager, Wry};
-use tauri_plugin_dialog::DialogExt;
+use tauri_plugin_dialog::{DialogExt, FilePath};
 
 const REQUEST_TIMEOUT: Duration = Duration::from_secs(2);
 const SESSION_COOKIE: &str = "upai_session";
@@ -94,12 +94,15 @@ pub async fn choose_export_path(
 ) -> Result<Option<String>, String> {
     let (name, ext) = export_filter(&extension).ok_or_else(|| UNKNOWN_EXTENSION.to_string())?;
 
-    let chosen = app
-        .dialog()
-        .file()
-        .set_file_name(default_name)
-        .add_filter(name, &[ext])
-        .blocking_save_file();
+    let chosen = match dialogs::test_answer() {
+        Some(paths) => paths.into_iter().next().map(FilePath::Path),
+        None => app
+            .dialog()
+            .file()
+            .set_file_name(default_name)
+            .add_filter(name, &[ext])
+            .blocking_save_file(),
+    };
 
     let Some(file) = chosen else {
         return Ok(None);
@@ -121,7 +124,7 @@ pub async fn choose_export_folder(
     app: AppHandle<Wry>,
     uses: u32,
 ) -> Result<Option<String>, String> {
-    let chosen = app.dialog().file().blocking_pick_folder();
+    let chosen = dialogs::pick_folder(&app);
 
     let Some(dir) = chosen else {
         return Ok(None);
