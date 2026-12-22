@@ -10,17 +10,16 @@ interface HookProps {
   scopeKey: string
 }
 
-function hookProps(props: HookProps) {
-  return usePromptBadgeError(props)
-}
-
 describe('usePromptBadgeError', () => {
   it('hides the missing prompt badge until the prompt is touched', () => {
-    const { result, rerender } = renderHook((props: HookProps) => {
-      return hookProps(props)
-    }, {
-      initialProps: { error: 'Prompt is required', prompt: '', scopeKey: 'image' },
-    })
+    const { result, rerender } = renderHook(
+      (props: HookProps) => {
+        return usePromptBadgeError(props)
+      },
+      {
+        initialProps: { error: 'Prompt is required', prompt: '', scopeKey: 'image' },
+      },
+    )
 
     expect(result.current.shownError).toBeUndefined()
 
@@ -46,15 +45,18 @@ describe('usePromptBadgeError', () => {
   })
 
   it('shows real errors on an untouched form and resets untouched state per scope', () => {
-    const { result, rerender } = renderHook((props: HookProps) => {
-      return hookProps(props)
-    }, {
-      initialProps: {
-        error: 'Reference 1 is missing. Relink or remove it.',
-        prompt: '',
-        scopeKey: 'image',
+    const { result, rerender } = renderHook(
+      (props: HookProps) => {
+        return usePromptBadgeError(props)
       },
-    })
+      {
+        initialProps: {
+          error: 'Reference 1 is missing. Relink or remove it.',
+          prompt: '',
+          scopeKey: 'image',
+        },
+      },
+    )
 
     expect(result.current.shownError).toBe('Reference 1 is missing. Relink or remove it.')
 

@@ -235,6 +235,7 @@ describe('ImagePromptBar keyboard submit', () => {
     const editor = screen.getByRole('textbox', { name: 'Prompt' })
 
     fireEvent.keyDown(editor, { key: 'Enter', metaKey: true })
+
     await waitFor(() => {
       expect(document.querySelector('[data-error-indicator]')).not.toBeNull()
     })
