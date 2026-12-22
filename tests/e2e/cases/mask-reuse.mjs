@@ -6,6 +6,7 @@ import { isNil } from 'lodash-es'
 
 import {
   clickGenerate,
+  confirmDialog,
   gotoTab,
   openApp,
   pickerTab,
@@ -22,6 +23,14 @@ const WAIT_MS = 30_000
 const MASK_EDITOR = '[data-mask-editor]'
 const SET_AREA_ATTEMPTS = 4
 const SET_AREA_SETTLE_MS = 400
+const TEXTURED_FIXTURE = path.join(
+  import.meta.dirname,
+  '..',
+  '..',
+  'fixtures',
+  'engines',
+  'gray.jpg',
+)
 
 async function visibleCardCount(server) {
   const page = await readImagePage(server)
@@ -253,6 +262,26 @@ async function dialogText(driver) {
   return driver.evaluate(`document.body.innerText`)
 }
 
+/**
+ * Clicks Reuse inside the open viewer dialog, never a failed card behind it.
+ */
+async function clickViewerReuse(driver) {
+  await driver.waitFor(
+    `(() => {
+      const dialog = document.querySelector('[role="dialog"]')
+      if (dialog === null) return false
+      const button = [...dialog.querySelectorAll('button')].find((node) => {
+        return node.getClientRects().length > 0 && node.innerText.trim() === 'Reuse'
+      })
+      if (button === undefined) return false
+      button.click()
+      return true
+    })()`,
+    WAIT_MS,
+    'the viewer Reuse button',
+  )
+}
+
 async function maskReuseCase(context) {
   const { driver, server } = context
   const record = await seedImageWithVersion(server, 'e2e mask reuse')
@@ -416,7 +445,7 @@ async function maskReuseCase(context) {
     await driver.click(tile)
     await driver.waitFor(`window.__e2e.exists('[role="dialog"]')`, WAIT_MS, 'the image viewer')
     await openVersionRow(driver, secondMask.id)
-    await driver.clickText('Reuse')
+    await clickViewerReuse(driver)
     await driver.waitFor(
       `window.__e2e.exists('[role="dialog"]') && document.body.innerText.includes('Replace your mask edit?')`,
       WAIT_MS,
@@ -431,7 +460,7 @@ async function maskReuseCase(context) {
       throw new Error('The reuse confirm lost its message')
     }
 
-    await driver.clickText('Replace')
+    await confirmDialog(driver, 'Replace your mask edit?', 'Replace')
     await driver.waitFor(
       `!window.__e2e.exists('[role="dialog"]')`,
       WAIT_MS,
@@ -807,7 +836,7 @@ async function reuseCardAndWait(context, recordId, prompt) {
   )
   await driver.click(tile)
   await driver.waitFor(`window.__e2e.exists('[role="dialog"]')`, WAIT_MS, 'the image viewer')
-  await driver.clickText('Reuse')
+  await clickViewerReuse(driver)
 
   await driver.waitFor(
     `document.body.innerText.includes(${JSON.stringify(prompt)})`,
@@ -928,6 +957,7 @@ export const maskReuseCases = [
   {
     name: 'mask-reuse/restores-mask-mode',
     run: maskReuseCase,
+    serverEnv: { OPENROUTER_MOCK: '1', E2E_MOCK_IMAGE_FIXTURE: TEXTURED_FIXTURE },
   },
   {
     name: 'mask-reuse/restores-ref-boxes',
@@ -936,5 +966,6 @@ export const maskReuseCases = [
   {
     name: 'mask-reuse/restores-own-input',
     run: maskReuseRecordCase,
+    serverEnv: { OPENROUTER_MOCK: '1', E2E_MOCK_IMAGE_FIXTURE: TEXTURED_FIXTURE },
   },
 ]
