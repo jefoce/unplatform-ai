@@ -1,9 +1,11 @@
-import type {
-  SaveMaskSetResult,
-  ToolAvailableQuery,
-  ToolCreateBody,
-  ToolSegmentBody,
-  ToolSegmentResult,
+import {
+  type SaveMaskSetResult,
+  type ToolAvailableQuery,
+  type ToolCancelOutcome,
+  ToolCancelResultSchema,
+  type ToolCreateBody,
+  type ToolSegmentBody,
+  type ToolSegmentResult,
 } from '@/core/api/tools'
 import type { ToolRecord } from '@/core/schemas/tool-record'
 import type { BlurPreviewRequest, BlurPreviewResponse } from '@/core/tools/blur-background'
@@ -44,8 +46,10 @@ export function removeTool(id: string): Promise<void> {
   return apiDelete<void>(toolKey(id))
 }
 
-export function cancelTool(id: string): Promise<void> {
-  return apiPost<void>(`${toolKey(id)}/cancel`)
+export async function cancelTool(id: string): Promise<ToolCancelOutcome> {
+  const result = await apiPost<unknown>(`${toolKey(id)}/cancel`)
+
+  return ToolCancelResultSchema.parse(result).outcome
 }
 
 export function availableTools(query: ToolAvailableQuery = {}): Promise<ToolAvailabilityEntry[]> {

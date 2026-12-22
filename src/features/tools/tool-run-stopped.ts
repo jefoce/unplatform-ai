@@ -75,7 +75,7 @@ export function adoptStoppedToolRun(record: ToolRecord): void {
   useToolRunStore.getState().update(record.id, {
     record,
     error: null,
-    isDone: record.status === 'completed',
+    isDone: record.status === 'completed' || record.status === 'cancel_unconfirmed',
   })
 }
 

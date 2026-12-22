@@ -151,7 +151,15 @@ async function refreshRunStack(record: ToolRecord): Promise<void> {
   })
 }
 
+function isRunTracked(id: string): boolean {
+  return runEntries.has(id)
+}
+
 async function finishRun(id: string, record: ToolRecord): Promise<void> {
+  if (!isRunTracked(id)) {
+    return
+  }
+
   if (record.status === 'completed' && record.outcome === 'no-faces') {
     toast.info(RESTORE_NO_FACES_MESSAGE)
   }
@@ -160,7 +168,16 @@ async function finishRun(id: string, record: ToolRecord): Promise<void> {
     await selectCompletedVersion(record)
   }
 
+  if (!isRunTracked(id)) {
+    return
+  }
+
   await refreshRunStack(record)
+
+  if (!isRunTracked(id)) {
+    return
+  }
+
   useToolRunStore.getState().update(id, entryOf(record, true))
   syncRunActivity(id)
 
@@ -172,8 +189,16 @@ async function pollRun(id: string, role: ToolRole): Promise<void> {
   const deadline = Date.now() + toolMaxWaitMs(role)
 
   for (;;) {
+    if (!isRunTracked(id)) {
+      return
+    }
+
     try {
       const record = await getTool(id)
+
+      if (!isRunTracked(id)) {
+        return
+      }
 
       useToolRunStore.getState().update(id, entryOf(record, false))
       syncRunActivity(id)
@@ -184,9 +209,17 @@ async function pollRun(id: string, role: ToolRole): Promise<void> {
         return
       }
     } catch (error) {
+      if (!isRunTracked(id)) {
+        return
+      }
+
       useToolRunStore.getState().update(id, { record: null, error: errorOf(error), isDone: true })
       syncRunActivity(id)
 
+      return
+    }
+
+    if (!isRunTracked(id)) {
       return
     }
 

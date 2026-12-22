@@ -3,6 +3,7 @@
 import { isEmpty, isEqual, isNil } from 'lodash-es'
 import { useStoreWithEqualityFn } from 'zustand/traditional'
 
+import type { ToolCancelOutcome } from '@/core/api/tools'
 import { isOneOf } from '@/core/guards'
 import type { ToolKind } from '@/core/tools/tool-kind'
 import {
@@ -18,6 +19,7 @@ import {
 } from '@/core/tools/tool-types'
 import { type ViewedVersion, viewedVersionIdOf } from '@/features/shared/history-version-store'
 import { cancelTool, removeTool } from '@/lib/api/tools'
+import { toastError } from '@/lib/notify'
 
 import { clearToolActivity } from './tool-activity-store'
 import { runEntries, runMeta, useToolRunStore } from './tool-run'
@@ -315,16 +317,43 @@ export function selectedToolRunFor(
   })
 }
 
+function markCancelUnconfirmed(id: string): void {
+  const entry = runEntries.get(id)
+
+  if (isNil(entry) || isNil(entry.record)) {
+    return
+  }
+
+  useToolRunStore.getState().update(id, {
+    record: { ...entry.record, status: 'cancel_unconfirmed' },
+    error: null,
+    isDone: true,
+  })
+}
+
 /**
  * Cancels one recorded run. Waiting runs are cancellable too.
  */
-export function cancelToolRun(id: string): void {
+export async function cancelToolRun(id: string): Promise<void> {
   const meta = runMeta.get(id)
+  let outcome: ToolCancelOutcome
 
-  void cancelTool(id)
+  try {
+    outcome = await cancelTool(id)
+  } catch (error) {
+    toastError(error, 'Could not cancel the run')
+
+    return
+  }
 
   if (!isNil(meta)) {
     clearToolActivity({ toolKind: meta.kind, recordId: meta.recordId })
+  }
+
+  if (outcome === 'unconfirmed') {
+    markCancelUnconfirmed(id)
+
+    return
   }
 
   dismissToolRun(id)
@@ -341,7 +370,7 @@ export function dismissToolRun(id: string): void {
   }
 
   if (!isNil(entry) && entry.isDone) {
-    void removeTool(id)
+    void removeTool(id).catch(toastError)
   }
 
   runEntries.delete(id)

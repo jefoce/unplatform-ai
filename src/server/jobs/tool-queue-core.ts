@@ -2,6 +2,7 @@ import 'server-only'
 
 import { isNil } from 'lodash-es'
 
+import type { ToolCancelOutcome } from '@/core/api/tools'
 import { TOOL_CANCEL_WAIT_MS } from '@/core/constants'
 import { messageOf } from '@/core/errors'
 import { isOneOf } from '@/core/guards'
@@ -20,7 +21,6 @@ import { dropWaitingTool } from '../tools/tool-waiting'
 import { requestProviderCancel } from './tool-cancel'
 import type {
   CancelToolOptions,
-  ToolCancelOutcome,
   ToolOutcome,
   ToolQueue,
   ToolQueueOptions,

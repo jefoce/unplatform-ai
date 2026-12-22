@@ -10,7 +10,7 @@ import { adoptStoppedToolRun } from './tool-run-stopped'
 let isHydrated = false
 
 /**
- * Loads builtin runs the boot reconcile stopped, once per session.
+ * Loads builtin runs the boot reconcile stopped or left cancel_unconfirmed, once per session.
  */
 export function useStoppedToolRuns(): void {
   useEffect(() => {
@@ -24,7 +24,8 @@ export function useStoppedToolRuns(): void {
       .then((records) => {
         for (const record of records) {
           const isStopped =
-            record.status === 'cancelled' && record.reason === TOOL_APP_CLOSED_REASON
+            record.status === 'cancel_unconfirmed' ||
+            (record.status === 'cancelled' && record.reason === TOOL_APP_CLOSED_REASON)
 
           const isNoFaces = record.status === 'completed' && record.outcome === 'no-faces'
 

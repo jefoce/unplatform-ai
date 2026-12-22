@@ -48,3 +48,11 @@ export type ToolSegmentResult = z.infer<typeof ToolSegmentResultSchema>
 export interface SaveMaskSetResult {
   maskRefs: string[]
 }
+
+export const TOOL_CANCEL_OUTCOMES = ['cancelled', 'unconfirmed', 'not_active', 'not_found'] as const
+
+export type ToolCancelOutcome = (typeof TOOL_CANCEL_OUTCOMES)[number]
+
+export const ToolCancelResultSchema = z.object({ outcome: z.enum(TOOL_CANCEL_OUTCOMES) })
+
+export type ToolCancelResult = z.infer<typeof ToolCancelResultSchema>

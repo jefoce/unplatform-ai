@@ -2,6 +2,7 @@ import 'server-only'
 
 import { isEmpty, isNil } from 'lodash-es'
 
+import type { ToolCancelOutcome } from '@/core/api/tools'
 import { isRecordSource, type ToolRecord } from '@/core/schemas/tool-record'
 import {
   blocksToolDeletion,
@@ -14,7 +15,7 @@ import { HttpError } from '../errors'
 import { getTool, listTools } from '../repos/tools'
 import { isToolOwnedByRecord } from './tool-cancel'
 import { createQueue } from './tool-queue-core'
-import type { ToolCancelOutcome, ToolQueue, ToolQueueOptions, ToolRunner } from './tool-queue-types'
+import type { ToolQueue, ToolQueueOptions, ToolRunner } from './tool-queue-types'
 
 export function createToolQueue(options: ToolQueueOptions): ToolQueue {
   return createQueue(options)

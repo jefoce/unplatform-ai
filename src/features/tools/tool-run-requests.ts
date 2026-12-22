@@ -34,10 +34,12 @@ export function refreshToolStack(recordId: string): Promise<unknown> {
 }
 
 /**
- * Cancels every active run and dismisses its row at once.
+ * Cancels every active run and settles each row from the server outcome.
  */
-export function cancelToolRuns(ids: readonly string[]): void {
-  for (const id of ids) {
-    cancelToolRun(id)
-  }
+export async function cancelToolRuns(ids: readonly string[]): Promise<void> {
+  await Promise.all(
+    ids.map((id) => {
+      return cancelToolRun(id)
+    }),
+  )
 }
