@@ -70,7 +70,7 @@ describe('createDraftStore migration', () => {
     expect(store.getState()).toMatchObject({ count: 4, revision: 2 })
   })
 
-  it('does not migrate a draft with the current version', async () => {
+  it('applies a non-idempotent migration once to a current-version draft', async () => {
     let migrateCalls = 0
 
     const store = await createStoreWithStoredDraft({
@@ -85,7 +85,7 @@ describe('createDraftStore migration', () => {
       },
     })
 
-    expect(migrateCalls).toBe(0)
-    expect(store.getState()).toMatchObject({ count: 4, revision: 1 })
+    expect(migrateCalls).toBe(1)
+    expect(store.getState()).toMatchObject({ count: 4, revision: 2 })
   })
 })
