@@ -68,7 +68,7 @@ beforeEach(() => {
   invalidateCudaProbeCache()
 })
 
-describe('CUDA device probe chain', () => {
+describe('CUDA device platform gate', () => {
   it('reports unsupported platforms without probing', async () => {
     expect(ENGINE_PROBE_STEPS).toEqual([
       'platform',
@@ -80,43 +80,33 @@ describe('CUDA device probe chain', () => {
       'ready',
     ])
 
-    const { calls, depends } = makeDeps({ platform: 'darwin', arch: 'arm64' })
-    const result = await probeCudaDevice(depends)
+    const cases = [
+      { platform: 'darwin', arch: 'arm64' },
+      { platform: 'win32', arch: 'x64' },
+      { platform: 'linux', arch: 'arm64' },
+    ]
 
-    expect(result).toMatchObject({
-      supported: false,
-      available: false,
-      ready: false,
-      step: 'platform',
-      reason: 'Not available on this computer',
-      optionReason: 'Not available on this computer',
-      benchmarkMs: null,
-      checkedAt: null,
-    })
+    for (const { platform, arch } of cases) {
+      const { calls, depends } = makeDeps({ platform, arch })
+      const result = await probeCudaDevice(depends)
 
-    expect(calls).toEqual([])
+      expect(result).toMatchObject({
+        supported: false,
+        available: false,
+        ready: false,
+        step: 'platform',
+        reason: 'Not available on this computer',
+        optionReason: 'Not available on this computer',
+        benchmarkMs: null,
+        checkedAt: null,
+      })
+
+      expect(calls).toEqual([])
+    }
   })
+})
 
-  it.each([
-    { platform: 'win32', arch: 'x64' },
-    { platform: 'linux', arch: 'arm64' },
-  ])('reports $platform $arch as unsupported without probing', async ({ platform, arch }) => {
-    const { calls, depends } = makeDeps({ platform, arch })
-    const result = await probeCudaDevice(depends)
-
-    expect(result).toMatchObject({
-      supported: false,
-      available: false,
-      ready: false,
-      step: 'platform',
-      reason: 'Not available on this computer',
-      benchmarkMs: null,
-      checkedAt: null,
-    })
-
-    expect(calls).toEqual([])
-  })
-
+describe('CUDA device probe chain', () => {
   it('stops at the driver step with No NVIDIA GPU', async () => {
     const { calls, depends } = makeDeps({ driver: false })
     const result = await probeCudaDevice(depends)
