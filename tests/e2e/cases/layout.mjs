@@ -326,7 +326,7 @@ async function imageBarControls(context) {
       })
   })()`)
 
-  if (controls === null || controls.length !== 8) {
+  if (controls === null || controls.length !== 7) {
     throw new Error(`Image bar has ${String(controls?.length)} controls`)
   }
 
@@ -337,16 +337,24 @@ async function imageBarControls(context) {
   const expected = ['Mask', 'Add references', 'Clear prompt and inputs', 'Seedream 5 Flash']
   const prefixes = ['Aspect', 'Resolution', 'Background']
 
-  for (const label of expected) {
-    if (!names.includes(label)) {
-      throw new Error(`Image bar is missing ${label}: ${names.join(', ')}`)
+  for (const [index, label] of expected.entries()) {
+    if (names[index] !== label) {
+      throw new Error(
+        `Image bar control ${String(index)} is ${String(names[index])}, not ${label}: ${names.join(', ')}`,
+      )
     }
   }
 
-  for (const prefix of prefixes) {
-    if (!names.some((name) => name.startsWith(prefix))) {
+  for (const [offset, prefix] of prefixes.entries()) {
+    const name = names[expected.length + offset]
+
+    if (name === undefined || !name.startsWith(prefix)) {
       throw new Error(`Image bar is missing ${prefix}: ${names.join(', ')}`)
     }
+  }
+
+  if (await driver.evaluate(`window.__e2e.exists('[data-demo-image-count]')`)) {
+    throw new Error('Image bar shows the count stepper for a single-image model')
   }
 
   console.log(
