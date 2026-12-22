@@ -353,6 +353,7 @@ Rejected candidates:
 | `UNPLATFORM_FFMPEG`         | ffmpeg binary for `pnpm engines:smoke`, preferred over `FFMPEG_PATH`                                                                   |
 | `WRITE_IMAGE_PRICE_FIXTURE` | `1` rewrites the image price fixture during the drift test                                                                             |
 | `FFMPEG_PATH`               | ffmpeg binary for the dev server, smoke runs and sandbox test runs                                                                     |
+| `XDG_CACHE_HOME`            | Cache root override used by build and test helpers to locate cached tool builds, including built ffmpeg for HEIC tests.                 |
 | `SMOKE_APP`                 | Built app the smoke test extracts, default the newest `src-tauri/target/{release,cargo/release}/bundle/macos` app                      |
 | `SMOKE_STAGED`              | `1` smokes the staged tree from `pnpm desktop:prepare` instead of the bundled app                                                      |
 | `UNPLATFORM_SMOKE_FOLDER`   | Folder the smoke server returns from `chooseFolder`, consumed once like a native pick                                                  |
