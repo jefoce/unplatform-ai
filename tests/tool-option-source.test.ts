@@ -81,6 +81,24 @@ describe('tool option resolution', () => {
   })
 })
 
+describe('tool option chip labels', () => {
+  it('gives every choice of one setting a distinct chip label', () => {
+    for (const kind of TOOL_KINDS) {
+      for (const spec of toolOptionSpecs(kind)) {
+        if (spec.kind !== 'choice') {
+          continue
+        }
+
+        const chipLabels = spec.choices.map((choice) => {
+          return choice.chipLabel
+        })
+
+        expect(new Set(chipLabels).size, `${kind}.${spec.id}`).toBe(chipLabels.length)
+      }
+    }
+  })
+})
+
 describe('tool option requests', () => {
   it('sends the chosen declared option value in tool options', () => {
     const source = entryOf({ toolOptions: [SCALE_OPTION] })

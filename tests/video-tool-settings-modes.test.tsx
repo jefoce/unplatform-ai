@@ -183,14 +183,17 @@ it('shows depth detail and invert choices with the full depth label in the toolt
 
   render(<VideoToolSettings toolKind="depth_map" />)
 
-  fireEvent.click(screen.getByRole('button', { name: 'Detail: Standard' }))
+  const detailChip = screen.getByRole('button', { name: 'Detail: Standard' })
+
+  expect(detailChip.textContent).toBe('Fast')
+  fireEvent.click(detailChip)
   fireEvent.click(screen.getByRole('radio', { name: 'High' }))
 
   expect(useVideoToolModeStore.getState().inputs).toEqual({ invert: false, detail: 'high' })
 
   const depthChip = screen.getByRole('button', { name: 'Depth: Near bright' })
 
-  expect(depthChip.textContent).toBe('Near')
+  expect(depthChip.textContent).toBe('Bright')
   fireEvent.focus(depthChip)
   expect((await screen.findByRole('tooltip')).textContent).toBe('Depth: Near bright')
   fireEvent.blur(depthChip)
@@ -198,6 +201,7 @@ it('shows depth detail and invert choices with the full depth label in the toolt
   fireEvent.click(screen.getByRole('radio', { name: 'Near dark' }))
 
   expect(useVideoToolModeStore.getState().inputs).toEqual({ invert: true, detail: 'high' })
+  expect(screen.getByRole('button', { name: 'Depth: Near dark' }).textContent).toBe('Dark')
 })
 
 it('shortens the depth model chip label while keeping the full name in the picker', () => {

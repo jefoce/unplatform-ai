@@ -191,8 +191,16 @@ async function runCase(context) {
     label: `Depth map settings ${String(width)}`,
   })
 
-  if (!depthChips.some((chip) => chip.ariaLabel === 'Depth: Near bright')) {
-    throw new Error(`Depth map: no full depth tooltip chip in ${JSON.stringify(depthChips)}`)
+  const detailChip = depthChips.find((chip) => chip.ariaLabel === 'Detail: Standard')
+
+  if (detailChip === undefined || detailChip.text !== 'Fast') {
+    throw new Error(`Depth map: detail chip does not show Fast in ${JSON.stringify(depthChips)}`)
+  }
+
+  const brightChip = depthChips.find((chip) => chip.ariaLabel === 'Depth: Near bright')
+
+  if (brightChip === undefined || brightChip.text !== 'Bright') {
+    throw new Error(`Depth map: invert chip does not show Bright in ${JSON.stringify(depthChips)}`)
   }
 
   console.log(

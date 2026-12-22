@@ -202,6 +202,31 @@ describe('tool bar option state', () => {
     })
   })
 
+  it('keeps the full depth labels on the image bar', () => {
+    useToolModeStore.setState({ optionValuesBySource: {} })
+    listSources.depthSources = []
+
+    render(
+      createElement(ToolBarOptions, {
+        toolKind: 'depth_map',
+        inputs: { invert: false, detail: 'standard' },
+        source: null,
+        sourceSize: null,
+        input: null,
+        hasAlpha: false,
+        download: modelDownloadStub(),
+        onInputsChange: () => {},
+        onSourceChange: () => {},
+      }),
+    )
+
+    expect(screen.getByRole('button', { name: 'Detail: Standard' }).textContent).toBe('Standard')
+
+    expect(screen.getByRole('button', { name: 'Depth: Near bright' }).textContent).toBe(
+      'Near bright',
+    )
+  })
+
   it('blocks 4x when the upscale result passes the pixel cap', () => {
     expect(
       upscaleTargetsFor({
