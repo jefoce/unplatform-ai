@@ -726,6 +726,62 @@ describe('checks notices', () => {
   })
 })
 
+describe('checks built ffmpeg', () => {
+  const jobs = workflowJobs('.github/workflows/checks.yml')
+
+  const jobOf = (name: string) => {
+    return (
+      jobs.find((job) => {
+        return job.name === name
+      })?.block ?? ''
+    )
+  }
+
+  it('never uses ffmpeg-static in the checks workflow', () => {
+    const text = fs.readFileSync(path.resolve('.github/workflows/checks.yml'), 'utf8')
+
+    expect(text).not.toContain('ffmpeg-static')
+  })
+
+  it('builds ffmpeg and exports FFMPEG_PATH before the Linux tests and e2e jobs', () => {
+    for (const name of ['checks', 'e2e-parts', 'perf']) {
+      const block = jobOf(name)
+      const build = block.indexOf('pnpm ffmpeg:build')
+      const exported = block.indexOf('echo "FFMPEG_PATH=$binary" >> "$GITHUB_ENV"')
+
+      expect(build, name).toBeGreaterThan(-1)
+      expect(exported, name).toBeGreaterThan(build)
+      expect(block.slice(0, build), name).toContain("hashFiles('scripts/ffmpeg/**')")
+    }
+
+    const checks = jobOf('checks')
+    const exported = checks.indexOf('echo "FFMPEG_PATH=$binary" >> "$GITHUB_ENV"')
+
+    expect(exported).toBeGreaterThan(-1)
+    expect(exported).toBeLessThan(checks.indexOf('name: Tests'))
+  })
+
+  it('restores the built Windows ffmpeg before the Windows tests and e2e', () => {
+    const windows = jobOf('windows')
+    const restore = windows.indexOf('name: Restore ffmpeg sidecar')
+
+    expect(restore).toBeGreaterThan(-1)
+    expect(restore).toBeLessThan(windows.indexOf('name: Tests'))
+
+    expect(windows).toContain(
+      'FFMPEG_PATH: ${{ github.workspace }}/ffmpeg-out/ffmpeg-x86_64-pc-windows-msvc.exe',
+    )
+
+    const e2eWindows = jobOf('e2e-windows')
+
+    expect(e2eWindows).toContain('uses: ./.github/actions/sidecar-restore')
+
+    expect(e2eWindows).toContain(
+      'FFMPEG_PATH=${{ github.workspace }}/ffmpeg-out/ffmpeg-x86_64-pc-windows-msvc.exe',
+    )
+  })
+})
+
 describe('GHCR owner', () => {
   it('comes from github.repository_owner', () => {
     for (const file of CI_YAML_FILES) {

@@ -130,6 +130,23 @@ jobs:
       - name: Notices
         if: github.actor != 'dependabot[bot]' || github.base_ref != 'releases'
         run: pnpm notices --check
+      - name: Linux ffmpeg build tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential nasm pkg-config
+      - name: Cache ffmpeg downloads and build
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/unplatform-ai-build/ffmpeg
+          key: ffmpeg-x86_64-unknown-linux-gnu-${{ hashFiles('scripts/ffmpeg/**') }}
+      - name: Build ffmpeg
+        run: pnpm ffmpeg:build
+      - name: Use the built ffmpeg
+        shell: bash
+        run: |
+          binary=$(find "$HOME/.cache/unplatform-ai-build/ffmpeg" -type f -name 'ffmpeg-x86_64-unknown-linux-gnu' -print -quit)
+          test -n "$binary"
+          echo "FFMPEG_PATH=$binary" >> "$GITHUB_ENV"
       - name: Tests
         env:
           UPAI_PACK_ROOT: ${{ github.workspace }}/pack-repo
@@ -150,8 +167,6 @@ jobs:
       - name: Engine entries
         run: node scripts/engines-smoke.mjs --built .next/standalone --start-only
       - name: Engine memory (slim)
-        env:
-          UNPLATFORM_FFMPEG: ${{ github.workspace }}/node_modules/ffmpeg-static/ffmpeg
         run: pnpm engines:smoke --slim
       - name: Old names
         run: pnpm check:names
@@ -197,14 +212,6 @@ jobs:
         run: cargo fetch --locked --manifest-path src-tauri/Cargo.toml
       - name: Notices
         run: pnpm notices
-      - name: Tests
-        env:
-          UPAI_PACK_ROOT: ${{ github.workspace }}/pack-repo
-          UPAI_PACK_REF: ${{ env.PACK_REF }}
-        run: pnpm test
-      - run: cargo test --manifest-path src-tauri/Cargo.toml
-        env:
-          RUSTFLAGS: '-D warnings'
       - name: Restore ffmpeg sidecar
         id: ffmpeg
         uses: ./.github/actions/sidecar-restore
@@ -222,6 +229,15 @@ jobs:
         run: |
           echo "::error::Missing published ffmpeg sidecar ${KEY}"
           exit 1
+      - name: Tests
+        env:
+          UPAI_PACK_ROOT: ${{ github.workspace }}/pack-repo
+          UPAI_PACK_REF: ${{ env.PACK_REF }}
+          FFMPEG_PATH: ${{ github.workspace }}/ffmpeg-out/ffmpeg-x86_64-pc-windows-msvc.exe
+        run: pnpm test
+      - run: cargo test --manifest-path src-tauri/Cargo.toml
+        env:
+          RUSTFLAGS: '-D warnings'
       - name: Stage server
         shell: bash
         env:
@@ -322,11 +338,23 @@ jobs:
         with:
           name: e2e-build
           path: .next
-      - name: Use the ffmpeg-static binary
+      - name: Linux ffmpeg build tools
         run: |
-          FFMPEG_PATH="$(node -p "require('ffmpeg-static')")"
-          echo "FFMPEG_PATH=$FFMPEG_PATH" >> "$GITHUB_ENV"
-          chmod +x "$FFMPEG_PATH"
+          sudo apt-get update
+          sudo apt-get install -y build-essential nasm pkg-config
+      - name: Cache ffmpeg downloads and build
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/unplatform-ai-build/ffmpeg
+          key: ffmpeg-x86_64-unknown-linux-gnu-${{ hashFiles('scripts/ffmpeg/**') }}
+      - name: Build ffmpeg
+        run: pnpm ffmpeg:build
+      - name: Use the built ffmpeg
+        shell: bash
+        run: |
+          binary=$(find "$HOME/.cache/unplatform-ai-build/ffmpeg" -type f -name 'ffmpeg-x86_64-unknown-linux-gnu' -print -quit)
+          test -n "$binary"
+          echo "FFMPEG_PATH=$binary" >> "$GITHUB_ENV"
       - uses: browser-actions/setup-chrome@48ad923757ca74d66703209fe939badbdf80f2f4 # v2.2.0
         id: chrome
         with:
@@ -395,11 +423,23 @@ jobs:
         with:
           persist-credentials: false
       - uses: ./.github/actions/setup-pnpm
-      - name: Use the ffmpeg-static binary
+      - name: Linux ffmpeg build tools
         run: |
-          FFMPEG_PATH="$(node -p "require('ffmpeg-static')")"
-          echo "FFMPEG_PATH=$FFMPEG_PATH" >> "$GITHUB_ENV"
-          chmod +x "$FFMPEG_PATH"
+          sudo apt-get update
+          sudo apt-get install -y build-essential nasm pkg-config
+      - name: Cache ffmpeg downloads and build
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/unplatform-ai-build/ffmpeg
+          key: ffmpeg-x86_64-unknown-linux-gnu-${{ hashFiles('scripts/ffmpeg/**') }}
+      - name: Build ffmpeg
+        run: pnpm ffmpeg:build
+      - name: Use the built ffmpeg
+        shell: bash
+        run: |
+          binary=$(find "$HOME/.cache/unplatform-ai-build/ffmpeg" -type f -name 'ffmpeg-x86_64-unknown-linux-gnu' -print -quit)
+          test -n "$binary"
+          echo "FFMPEG_PATH=$binary" >> "$GITHUB_ENV"
       - uses: browser-actions/setup-chrome@48ad923757ca74d66703209fe939badbdf80f2f4 # v2.2.0
         id: chrome
         with:
@@ -448,6 +488,9 @@ jobs:
     if: github.actor != 'dependabot[bot]' || github.base_ref != 'releases'
     runs-on: windows-2025
     timeout-minutes: 15
+    permissions:
+      contents: read
+      packages: read
     env:
       # Pinned Chrome for Testing 157, installed by browser-actions/setup-chrome.
       E2E_CHROME_MAJOR: '157'
@@ -456,11 +499,27 @@ jobs:
         with:
           persist-credentials: false
       - uses: ./.github/actions/setup-pnpm
-      - name: Use the ffmpeg-static binary
+      - name: Restore ffmpeg sidecar
+        id: ffmpeg
+        uses: ./.github/actions/sidecar-restore
+        with:
+          name: ffmpeg
+          target: x86_64-pc-windows-msvc
+          runner: ubuntu-22.04
+          profile: minimal
+          token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Require the ffmpeg sidecar
+        if: steps.ffmpeg.outputs.found != 'true'
+        shell: bash
+        env:
+          KEY: ${{ steps.ffmpeg.outputs.key }}
+        run: |
+          echo "::error::Missing published ffmpeg sidecar ${KEY}"
+          exit 1
+      - name: Use the built ffmpeg
         shell: pwsh
         run: |
-          $ffmpeg = node -p "require('ffmpeg-static')"
-          "FFMPEG_PATH=$ffmpeg" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+          "FFMPEG_PATH=${{ github.workspace }}/ffmpeg-out/ffmpeg-x86_64-pc-windows-msvc.exe" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
       - uses: browser-actions/setup-chrome@48ad923757ca74d66703209fe939badbdf80f2f4 # v2.2.0
         id: chrome
         with:
