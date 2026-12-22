@@ -39,6 +39,7 @@ vi.stubEnv('STORAGE_ROOT', ROOT)
 vi.mock('@/server/secrets', () => {
   return {
     secretsReady: async () => {},
+    secretsReadyForRead: async () => {},
     registerSecretsListener: () => {},
     getSecret: () => {
       return null

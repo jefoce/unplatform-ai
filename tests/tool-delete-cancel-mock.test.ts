@@ -51,6 +51,7 @@ vi.mock('@/server/secrets', () => {
       return null
     },
     secretsReady: async () => {},
+    secretsReadyForRead: async () => {},
   }
 })
 

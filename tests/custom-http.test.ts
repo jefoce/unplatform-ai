@@ -17,6 +17,7 @@ vi.mock('@/server/providers/custom/endpoint-source', () => {
 vi.mock('@/server/secrets', () => {
   return {
     secretsReady: async () => {},
+    secretsReadyForRead: async () => {},
   }
 })
 

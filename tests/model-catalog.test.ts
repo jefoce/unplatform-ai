@@ -97,6 +97,7 @@ vi.mock('@/server/providers/registry', () => {
 vi.mock('@/server/secrets', () => {
   return {
     secretsReady: vi.fn(async () => {}),
+    secretsReadyForRead: vi.fn(async () => {}),
   }
 })
 

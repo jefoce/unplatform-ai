@@ -120,6 +120,7 @@ vi.mock('@/core/providers/registry', () => {
 vi.mock('@/server/secrets', () => {
   return {
     secretsReady: async () => {},
+    secretsReadyForRead: async () => {},
     registerSecretsListener: () => {},
   }
 })

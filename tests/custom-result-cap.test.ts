@@ -6,6 +6,7 @@ import type { CustomEndpoint } from '@/core/schemas/custom-endpoint'
 vi.mock('@/server/secrets', () => {
   return {
     secretsReady: async () => {},
+    secretsReadyForRead: async () => {},
   }
 })
 
