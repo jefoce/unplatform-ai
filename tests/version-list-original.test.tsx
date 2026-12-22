@@ -16,7 +16,9 @@ beforeEach(() => {
   vi.mocked(getEditStack).mockResolvedValue(STACK)
   vi.mocked(setCover).mockResolvedValue(true)
   vi.mocked(deleteVersion).mockResolvedValue(true)
+
   vi.stubGlobal('ClipboardItem', FakeClipboardItem)
+
   vi.stubGlobal('navigator', {
     userAgent: 'Chrome',
     clipboard: { write: vi.fn(async () => {}) },
