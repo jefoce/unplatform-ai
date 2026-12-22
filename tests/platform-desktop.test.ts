@@ -1,5 +1,5 @@
 /* eslint-disable max-lines -- save dialog cases stay in one suite */
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { HISTORY_BATCH_MAX } from '@/core/constants'
 import { WEBSITE_URL } from '@/features/updates/links'
@@ -10,11 +10,14 @@ import { record } from './helpers/history'
 
 const mocks = vi.hoisted(() => {
   return {
+    createFolder: vi.fn(),
     exportBatch: vi.fn(),
     exportImage: vi.fn(),
     exportImageBatch: vi.fn(),
     exportRecord: vi.fn(),
     invoke: vi.fn(),
+    linkPaths: vi.fn(),
+    onDragDropEvent: vi.fn(),
     open: vi.fn(),
     openPath: vi.fn(),
     openUrl: vi.fn(),
@@ -26,6 +29,10 @@ beforeEach(() => {
   vi.clearAllMocks()
 })
 
+afterEach(() => {
+  vi.unstubAllGlobals()
+})
+
 vi.mock('@tauri-apps/api/core', () => {
   class Channel {
     onmessage: ((message: unknown) => void) | null = null
@@ -35,7 +42,11 @@ vi.mock('@tauri-apps/api/core', () => {
 })
 
 vi.mock('@tauri-apps/api/webview', () => {
-  return { getCurrentWebview: vi.fn() }
+  return {
+    getCurrentWebview: () => {
+      return { onDragDropEvent: mocks.onDragDropEvent }
+    },
+  }
 })
 
 vi.mock('@tauri-apps/plugin-dialog', () => {
@@ -55,7 +66,11 @@ vi.mock('@tauri-apps/plugin-opener', () => {
 })
 
 vi.mock('@/lib/api/folders', () => {
-  return { createFolder: vi.fn() }
+  return { createFolder: mocks.createFolder }
+})
+
+vi.mock('@/lib/platform/link-paths', () => {
+  return { linkPaths: mocks.linkPaths }
 })
 
 vi.mock('@/lib/api/generations', () => {
@@ -453,5 +468,93 @@ describe('desktop single image export', () => {
       defaultName: 'wan-3-0.jpg',
       extension: 'jpg',
     })
+  })
+})
+
+describe('desktop media picker', () => {
+  it('opens the media file dialog in the shell and links the chosen paths', async () => {
+    const paths = ['/tmp/photo.png']
+
+    mocks.invoke.mockResolvedValue(paths)
+    mocks.linkPaths.mockResolvedValue([])
+
+    const items = await desktopPlatform.chooseFiles({ kinds: ['image'], multiple: true })
+
+    expect(mocks.invoke).toHaveBeenCalledWith('choose_media_files', {
+      extensions: ['jpg', 'jpeg', 'png', 'webp'],
+      multiple: true,
+    })
+    expect(mocks.linkPaths).toHaveBeenCalledWith(paths)
+    expect(items).toEqual([])
+  })
+
+  it('returns no uploads when the media dialog is canceled', async () => {
+    mocks.invoke.mockResolvedValue(null)
+
+    const items = await desktopPlatform.chooseFiles({ kinds: ['image'], multiple: false })
+
+    expect(mocks.invoke).toHaveBeenCalledWith('choose_media_files', {
+      extensions: ['jpg', 'jpeg', 'png', 'webp'],
+      multiple: false,
+    })
+    expect(items).toEqual([])
+    expect(mocks.linkPaths).not.toHaveBeenCalled()
+  })
+
+  it('opens the folder dialog in the shell and connects the chosen folder', async () => {
+    const folder = {
+      id: 'folder-1',
+      name: 'photos',
+      path: '/tmp/photos',
+      addedAt: '2026-01-01T00:00:00.000Z',
+    }
+
+    mocks.invoke.mockResolvedValue('/tmp/photos')
+    mocks.createFolder.mockResolvedValue(folder)
+
+    await expect(desktopPlatform.chooseFolder()).resolves.toEqual(folder)
+
+    expect(mocks.invoke).toHaveBeenCalledWith('choose_media_folder', undefined)
+    expect(mocks.createFolder).toHaveBeenCalledWith('/tmp/photos')
+  })
+
+  it('does not connect a folder when the folder dialog is canceled', async () => {
+    mocks.invoke.mockResolvedValue(null)
+
+    await expect(desktopPlatform.chooseFolder()).resolves.toBeNull()
+    expect(mocks.createFolder).not.toHaveBeenCalled()
+  })
+})
+
+describe('desktop window drops', () => {
+  it('claims the dropped paths from the shell instead of the event paths', async () => {
+    let dropHandler: ((event: unknown) => void) | null = null
+
+    mocks.onDragDropEvent.mockImplementation((callback: (event: unknown) => void) => {
+      dropHandler = callback
+
+      return Promise.resolve(() => {})
+    })
+
+    const handler = vi.fn()
+
+    vi.stubGlobal('window', { devicePixelRatio: 1 })
+
+    await desktopPlatform.onFileDrop(handler)
+    mocks.invoke.mockResolvedValue(['/tmp/claimed.png'])
+    dropHandler?.({
+      payload: { type: 'drop', paths: ['/tmp/event.png'], position: { x: 100, y: 200 } },
+    })
+
+    await vi.waitFor(() => {
+      expect(handler).toHaveBeenCalledWith({
+        type: 'drop',
+        x: 100,
+        y: 200,
+        paths: ['/tmp/claimed.png'],
+      })
+    })
+
+    expect(mocks.invoke).toHaveBeenCalledWith('claim_dropped_paths', undefined)
   })
 })

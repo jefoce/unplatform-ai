@@ -1086,6 +1086,51 @@ mod tests {
     }
 
     #[test]
+    fn claim_dropped_paths_returns_only_the_last_drop_once() {
+        use crate::picks::{claim_dropped_paths_with, remember_dropped_paths};
+        use crate::server::State;
+        use std::cell::RefCell;
+
+        let state = State::default();
+        remember_dropped_paths(&state, vec![PathBuf::from("/tmp/first.png")]);
+        remember_dropped_paths(&state, vec![PathBuf::from("/tmp/second.png")]);
+
+        let registered = RefCell::new(Vec::new());
+        let claimed = claim_dropped_paths_with(&state, |paths| {
+            registered.borrow_mut().push(paths.to_vec());
+            Ok(())
+        })
+        .expect("claim dropped paths");
+
+        assert_eq!(claimed, vec!["/tmp/second.png"]);
+        assert_eq!(
+            *registered.borrow(),
+            vec![vec!["/tmp/second.png".to_string()]]
+        );
+
+        let again = claim_dropped_paths_with(&state, |_| Ok(())).expect("second claim");
+
+        assert!(again.is_empty());
+    }
+
+    #[test]
+    fn claim_dropped_paths_clears_and_fails_when_registration_fails() {
+        use crate::picks::{claim_dropped_paths_with, remember_dropped_paths};
+        use crate::server::State;
+
+        let state = State::default();
+        remember_dropped_paths(&state, vec![PathBuf::from("/tmp/blocked.png")]);
+
+        let failed = claim_dropped_paths_with(&state, |_| Err("register failed".to_string()));
+
+        assert_eq!(failed, Err("register failed".to_string()));
+
+        let again = claim_dropped_paths_with(&state, |_| Ok(())).expect("second claim");
+
+        assert!(again.is_empty());
+    }
+
+    #[test]
     fn keeps_a_restored_window_inside_its_display() {
         let bounds = clamp_bounds(saved_window(), &[display()]);
 

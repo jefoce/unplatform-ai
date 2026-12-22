@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { addBlockReason, referenceRoom } from '@/features/generator/reference-rules'
 import { useGeneratorStore } from '@/features/generator/store/store'
-import { routeFiles, routeUploads } from '@/features/media-input/route-files'
+import { ingestDroppedPaths, routeFiles, routeUploads } from '@/features/media-input/route-files'
 import {
   closeMediaPicker,
   openMediaPicker,
@@ -11,6 +11,7 @@ import {
   type PickerToggleMode,
   useMediaPickerStore,
 } from '@/features/media-picker/picker/store'
+import { linkDroppedPaths } from '@/features/shared/link-dropped'
 import { uploadFiles } from '@/lib/api/uploads'
 
 import { getPreset } from '../src/core/presets'
@@ -27,6 +28,10 @@ vi.mock('sonner', () => {
 
 vi.mock('@/lib/api/uploads', () => {
   return { uploadFiles: vi.fn() }
+})
+
+vi.mock('@/features/shared/link-dropped', () => {
+  return { linkDroppedPaths: vi.fn(async () => []) }
 })
 
 const png = new File(['png'], 'a.png', { type: 'image/png' })
@@ -93,7 +98,10 @@ beforeEach(() => {
   })
 })
 
-afterEach(closeMediaPicker)
+afterEach(() => {
+  closeMediaPicker()
+  document.body.replaceChildren()
+})
 
 describe('routeFiles', () => {
   it('adds references within the preset limits', async () => {
@@ -316,5 +324,99 @@ describe('routeUploads', () => {
 
     expect(useGeneratorStore.getState().references).toContain(item.id)
     expect(uploadFiles).not.toHaveBeenCalled()
+  })
+})
+
+interface DialogAttributes {
+  hidden?: boolean
+  state?: string
+  style?: string
+}
+
+function addDialog(attributes: DialogAttributes = {}): HTMLElement {
+  const dialog = document.createElement('div')
+
+  dialog.setAttribute('role', 'dialog')
+
+  if (attributes.hidden === true) {
+    dialog.hidden = true
+  }
+
+  if (attributes.state !== undefined) {
+    dialog.setAttribute('data-state', attributes.state)
+  }
+
+  if (attributes.style !== undefined) {
+    dialog.setAttribute('style', attributes.style)
+  }
+
+  document.body.append(dialog)
+
+  return dialog
+}
+
+describe('drops with a dialog open', () => {
+  it('toasts when a visible dialog blocks a file drop', async () => {
+    addDialog()
+
+    await routeFiles([png])
+
+    expect(uploadFiles).not.toHaveBeenCalled()
+    expect(toast.skipped).toHaveBeenCalledWith('Close the open window first')
+  })
+
+  it('toasts when a visible dialog blocks a dropped path', async () => {
+    addDialog()
+
+    await ingestDroppedPaths(['/tmp/photo.png'])
+
+    expect(linkDroppedPaths).not.toHaveBeenCalled()
+    expect(toast.skipped).toHaveBeenCalledWith('Close the open window first')
+  })
+
+  it('ignores a closed dialog', async () => {
+    const frame = upload('frame-1', 'image')
+
+    addDialog({ state: 'closed' })
+    vi.mocked(uploadFiles).mockResolvedValue([frame])
+
+    await routeFiles([png])
+
+    expect(uploadFiles).toHaveBeenCalledWith([png])
+    expect(toast.skipped).not.toHaveBeenCalled()
+  })
+
+  it('ignores a hidden dialog', async () => {
+    const frame = upload('frame-1', 'image')
+
+    addDialog({ hidden: true })
+    vi.mocked(uploadFiles).mockResolvedValue([frame])
+
+    await routeFiles([png])
+
+    expect(uploadFiles).toHaveBeenCalledWith([png])
+    expect(toast.skipped).not.toHaveBeenCalled()
+  })
+
+  it('ignores a dialog that is not displayed', async () => {
+    const frame = upload('frame-1', 'image')
+
+    addDialog({ style: 'display: none' })
+    vi.mocked(uploadFiles).mockResolvedValue([frame])
+
+    await routeFiles([png])
+
+    expect(uploadFiles).toHaveBeenCalledWith([png])
+    expect(toast.skipped).not.toHaveBeenCalled()
+  })
+
+  it('links a dropped path while only a closed dialog exists', async () => {
+    addDialog({ state: 'closed' })
+    vi.mocked(linkDroppedPaths).mockResolvedValue([])
+
+    await ingestDroppedPaths(['/tmp/photo.png'])
+
+    expect(linkDroppedPaths).toHaveBeenCalledTimes(1)
+    expect(toast.skipped).not.toHaveBeenCalled()
   })
 })
