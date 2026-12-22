@@ -257,12 +257,10 @@ describe('secrets bridge failures', () => {
     await expect(pending).rejects.toBeInstanceOf(KeychainUnavailableError)
   })
 
-  it('rejects when the parent app does not answer', async () => {
+  it('keeps the timeout for probe', async () => {
     const { backend } = setup(20)
 
-    await expect(backend.get('OPENROUTER_API_KEY')).rejects.toThrow(
-      'Keychain did not answer. Check for a macOS keychain prompt.',
-    )
+    await expect(backend.probe()).resolves.toMatchObject({ state: 'failed', names: [] })
   })
 
   it('ignores a malformed reply', async () => {

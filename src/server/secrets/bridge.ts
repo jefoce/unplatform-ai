@@ -50,7 +50,7 @@ export class KeychainUnavailableError extends Error {
 
 interface Pending {
   resolve(reply: Reply): void
-  timer: NodeJS.Timeout
+  timer: NodeJS.Timeout | null
 }
 
 type Op = 'get' | 'set' | 'remove' | 'getAll' | 'probe'
@@ -94,7 +94,11 @@ function deliverReply(client: BridgeClient, line: string): void {
   }
 
   client.pending.delete(reply.id)
-  clearTimeout(entry.timer)
+
+  if (!isNil(entry.timer)) {
+    clearTimeout(entry.timer)
+  }
+
   entry.resolve(reply)
 }
 
@@ -125,16 +129,21 @@ export function bridgeBackend(options: BridgeOptions = {}): ProbedSecretBackend 
 
   const call = (params: CallParams) => {
     const { op, name, value } = params
+    const isProbe = op === 'probe'
 
     return new Promise<Reply>((resolve, reject) => {
       const id = client.next
 
       client.next += 1
 
-      const timer = setTimeout(() => {
-        client.pending.delete(id)
-        reject(new Error('Keychain did not answer. Check for a macOS keychain prompt.'))
-      }, timeoutMs)
+      let timer: NodeJS.Timeout | null = null
+
+      if (isProbe) {
+        timer = setTimeout(() => {
+          client.pending.delete(id)
+          reject(new Error('Keychain did not answer. Check for a macOS keychain prompt.'))
+        }, timeoutMs)
+      }
 
       client.pending.set(id, { resolve, timer })
       output.write(`${BRIDGE_PREFIX}${JSON.stringify({ id, op, name, value })}\n`)
