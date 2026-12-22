@@ -1,0 +1,45 @@
+import type { MlxModelKind } from './mlx-layouts'
+import type { RepoFile, RepoLicense } from './repo-facts'
+
+export const MLX_CHECK_RESULTS = ['works', 'limited', 'unsupported'] as const
+
+type MlxCheckResult = (typeof MLX_CHECK_RESULTS)[number]
+
+export const MLX_REFUSALS = [
+  'not-found',
+  'gated',
+  'no-weights',
+  'not-mlx',
+  'wrong-task',
+  'other-layout',
+  'incomplete',
+  'memory',
+] as const
+
+export type MlxRefusal = (typeof MLX_REFUSALS)[number]
+
+/** A repo the pinned engine can load. The files are what a download would fetch. */
+export interface MlxRepoMatch {
+  layoutId: string
+  title: string
+  kind: MlxModelKind
+
+  /** Audio runs in the engine, and the UI does not offer it yet. */
+  isHidden: boolean
+  files: readonly RepoFile[]
+  downloadBytes: number
+
+  /** Estimate from file sizes, not a measurement. */
+  memoryBytes: number
+}
+
+export interface MlxRepoCheck {
+  repoId: string
+  revision: string | null
+  result: MlxCheckResult
+  refusal: MlxRefusal | null
+  reason: string | null
+  limits: readonly string[]
+  license: RepoLicense | null
+  match: MlxRepoMatch | null
+}
