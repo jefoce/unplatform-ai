@@ -22,6 +22,7 @@ const MANIFEST_LIST = /commands\(&\[([\s\S]*?)\]\)/g
 const INVOKE_CALL = /invoke(?:Checked)?(?:<[^>]*>)?\(\s*'([a-z0-9_]+)'/g
 const QUOTED_COMMAND = /"([a-z0-9_]+)"/g
 const ALLOW_IDENTIFIER = /identifier\s*=\s*"allow-([a-z0-9-]+)"/g
+
 const MEDIA_PICK_COMMANDS = [
   'choose_media_files',
   'choose_media_folder',
