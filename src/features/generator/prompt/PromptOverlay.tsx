@@ -18,7 +18,7 @@ export function PromptOverlay(props: PromptOverlayProps) {
   return (
     <div
       data-prompt-overlay
-      className="pointer-events-none absolute right-1 bottom-1 z-10 flex max-w-[70%] items-center gap-1"
+      className="pointer-events-none absolute right-1 bottom-3 z-10 flex max-w-[70%] items-center gap-1"
     >
       <PromptWarnings
         warnings={props.warnings}
