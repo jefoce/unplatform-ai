@@ -47,6 +47,8 @@ jobs:
       - name: Notices
         run: pnpm notices
       - run: cargo test --manifest-path src-tauri/Cargo.toml
+        env:
+          RUSTFLAGS: '-D warnings'
 
   desktop:
     runs-on: ubuntu-22.04
@@ -201,6 +203,8 @@ jobs:
           UPAI_PACK_REF: ${{ env.PACK_REF }}
         run: pnpm test
       - run: cargo test --manifest-path src-tauri/Cargo.toml
+        env:
+          RUSTFLAGS: '-D warnings'
       - name: Restore ffmpeg sidecar
         id: ffmpeg
         uses: ./.github/actions/sidecar-restore

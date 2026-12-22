@@ -334,6 +334,7 @@ const ERR_SEC_INTERACTION_NOT_ALLOWED: i32 = -25308;
 const ERR_SEC_AUTH_FAILED: i32 = -25293;
 const ERR_SEC_USER_CANCELED: i32 = -128;
 const ERR_SEC_ITEM_NOT_FOUND: i32 = -25300;
+#[cfg_attr(not(any(target_os = "macos", test)), allow(dead_code))]
 const AUTH_UI_FAIL: &str = "u_AuthUIFail";
 
 #[cfg_attr(not(any(target_os = "macos", test)), allow(dead_code))]
@@ -1480,7 +1481,6 @@ mod tests {
         assert!(query.find(attributes_key).is_some());
     }
 
-    #[cfg(target_os = "macos")]
     #[test]
     fn mac_probe_marks_found_items_as_needing_access() {
         let single = probe_from_accounts(&[SINGLE_ACCOUNT.to_string()]);
