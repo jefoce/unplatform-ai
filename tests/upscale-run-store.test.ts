@@ -137,10 +137,10 @@ describe('useUpscaleRun run state', () => {
     expect(result.current.progress).toBe(73)
   })
 
-  it('dismisses a cancelled run immediately', async () => {
+  it('dismisses a cancelled run after the outcome', async () => {
     vi.mocked(createTool).mockResolvedValue(toolRecord('running', 10))
     vi.mocked(getTool).mockReturnValue(new Promise(() => {}))
-    vi.mocked(cancelTool).mockResolvedValue(undefined)
+    vi.mocked(cancelTool).mockResolvedValue('cancelled')
 
     await startToolRun(body())
 
@@ -152,6 +152,55 @@ describe('useUpscaleRun run state', () => {
       await result.current.cancel(['record-one'])
     })
 
+    expect(activeToolRunsFor('record-one')).toEqual([])
+  })
+
+  it('keeps an unconfirmed cancel visible as cancel_unconfirmed', async () => {
+    vi.mocked(createTool).mockResolvedValue(toolRecord('running', 10))
+    vi.mocked(getTool).mockReturnValue(new Promise(() => {}))
+    vi.mocked(cancelTool).mockResolvedValue('unconfirmed')
+
+    await startToolRun(body())
+
+    const { result } = renderHook(() => {
+      return useUpscaleRun(downloadStub())
+    })
+
+    await act(async () => {
+      await result.current.cancel(['record-one'])
+    })
+
+    const [view] = activeToolRunsFor('record-one')
+
+    expect(view?.status).toBe('cancel_unconfirmed')
+  })
+
+  it('does not re-add a dismissed run when a poll response lands', async () => {
+    const poll = Promise.withResolvers<ToolRecord>()
+
+    vi.mocked(createTool).mockResolvedValue(toolRecord('running', 10))
+    vi.mocked(getTool).mockReturnValue(poll.promise)
+    vi.mocked(cancelTool).mockResolvedValue('cancelled')
+
+    await startToolRun(body())
+
+    const { result } = renderHook(() => {
+      return useUpscaleRun(downloadStub())
+    })
+
+    await act(async () => {
+      await result.current.cancel(['record-one'])
+    })
+
+    expect(runEntries.has('tool-one')).toBe(false)
+
+    await act(async () => {
+      poll.resolve(toolRecord('running', 60))
+      await Promise.resolve()
+    })
+
+    expect(runEntries.has('tool-one')).toBe(false)
+    expect(runMeta.has('tool-one')).toBe(false)
     expect(activeToolRunsFor('record-one')).toEqual([])
   })
 })

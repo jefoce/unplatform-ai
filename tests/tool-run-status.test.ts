@@ -4,7 +4,11 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import type { ToolCreateBody } from '@/core/api/tools'
 import type { ToolRecord } from '@/core/schemas/tool-record'
-import { TOOL_APP_CLOSED_REASON, TOOL_STOPPED_MESSAGE } from '@/core/tools/tool-types'
+import {
+  TOOL_APP_CLOSED_REASON,
+  TOOL_CANCEL_UNCONFIRMED_MESSAGE,
+  TOOL_STOPPED_MESSAGE,
+} from '@/core/tools/tool-types'
 import { setToolActivity, useToolActivityStore } from '@/features/tools/tool-activity-store'
 import { retryConfirmDescription } from '@/features/tools/tool-retry'
 import { runEntries, runMeta } from '@/features/tools/tool-run'
@@ -19,7 +23,12 @@ import {
 } from '@/features/tools/tool-run-status'
 import { adoptStoppedToolRun } from '@/features/tools/tool-run-stopped'
 import { useStoppedToolRuns } from '@/features/tools/use-stopped-tool-runs'
-import { listTools, removeTool } from '@/lib/api/tools'
+import { cancelTool, listTools, removeTool } from '@/lib/api/tools'
+import { toast } from 'sonner'
+
+vi.mock('sonner', () => {
+  return { toast: { error: vi.fn(), info: vi.fn(), success: vi.fn() } }
+})
 
 vi.mock('@/lib/api/tools', () => {
   return {
@@ -91,6 +100,10 @@ describe('tool run views', () => {
   beforeEach(() => {
     runEntries.clear()
     runMeta.clear()
+    vi.mocked(cancelTool).mockReset()
+    vi.mocked(removeTool).mockReset()
+    vi.mocked(removeTool).mockResolvedValue()
+    vi.mocked(toast.error).mockReset()
   })
 
   it('reports an active run with no percent as indeterminate', () => {
@@ -166,7 +179,7 @@ describe('tool run views', () => {
     expect(activeToolRunsFor('record-one')).toHaveLength(0)
   })
 
-  it('drops a cancelled waiting run and its activity at once', () => {
+  it('drops a cancelled waiting run and its activity after the outcome', async () => {
     seedRun({
       record: { ...toolRecord('waiting'), waitingFor: 'Upscale' },
       error: null,
@@ -179,10 +192,58 @@ describe('tool run views', () => {
       activity: { phase: 'waiting', position: 1, updatedAt: Date.now() },
     })
 
-    cancelToolRun('run-one')
+    vi.mocked(cancelTool).mockResolvedValue('cancelled')
+
+    await cancelToolRun('run-one')
 
     expect(toolRunViewsFor('record-one')).toHaveLength(0)
     expect(useToolActivityStore.getState().byKey).toEqual({})
+  })
+
+  it('keeps an unconfirmed run visible with its cancel_unconfirmed state', async () => {
+    seedRun({ record: toolRecord('running'), error: null, isDone: false })
+
+    vi.mocked(cancelTool).mockResolvedValue('unconfirmed')
+
+    await cancelToolRun('run-one')
+
+    const [view] = toolRunViewsFor('record-one')
+
+    expect(view?.status).toBe('cancel_unconfirmed')
+    expect(view?.error?.message).toBe(TOOL_CANCEL_UNCONFIRMED_MESSAGE)
+    expect(view?.isFailed).toBe(true)
+    expect(view?.canCancel).toBe(false)
+    expect(activeToolRunsFor('record-one')).toHaveLength(1)
+    expect(runMeta.has('run-one')).toBe(true)
+  })
+
+  it('keeps a run when the cancel request fails and reports the error', async () => {
+    seedRun({ record: toolRecord('running'), error: null, isDone: false })
+
+    vi.mocked(cancelTool).mockRejectedValue(new Error('Network down'))
+
+    await expect(cancelToolRun('run-one')).resolves.toBeUndefined()
+
+    expect(toolRunViewsFor('record-one')).toHaveLength(1)
+    expect(runMeta.has('run-one')).toBe(true)
+    expect(toast.error).toHaveBeenCalledWith('Network down')
+  })
+
+  it('catches a remove failure when dismissing a done run', async () => {
+    seedRun({
+      record: toolRecord('failed'),
+      error: new Error('The tool run failed'),
+      isDone: true,
+    })
+
+    vi.mocked(removeTool).mockRejectedValue(new Error('Cancel not confirmed'))
+
+    dismissToolRun('run-one')
+
+    await Promise.resolve()
+
+    expect(toolRunViewsFor('record-one')).toHaveLength(0)
+    expect(toast.error).toHaveBeenCalled()
   })
 
   it('removes a dismissed run from every read', () => {

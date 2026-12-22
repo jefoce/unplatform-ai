@@ -57,6 +57,7 @@ beforeEach(() => {
   runMeta.clear()
   cancelTool.mockClear()
   removeTool.mockClear()
+  removeTool.mockResolvedValue()
   useToolActivityStore.setState({ byKey: {} })
 })
 
@@ -141,13 +142,15 @@ function seedRun(id: string, recordId: string) {
 }
 
 describe('scoped run cancel', () => {
-  it('cancels only the runs of the requested records', () => {
+  it('cancels only the runs of the requested records', async () => {
     seedRun('run-a', 'record-a')
     seedRun('run-b', 'record-b')
 
     const ids = activeToolRunIdsOfKind('upscale', ['record-b'])
 
-    cancelToolRuns(ids)
+    vi.mocked(cancelTool).mockResolvedValue('cancelled')
+
+    await cancelToolRuns(ids)
 
     expect(ids).toEqual(['run-b'])
     expect(cancelTool).toHaveBeenCalledWith('run-b')

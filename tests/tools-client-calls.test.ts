@@ -13,7 +13,7 @@ describe('tool client', () => {
 
         if (init?.method === 'DELETE' || init?.method === 'POST') {
           if (url.endsWith('/cancel')) {
-            return new Response(null, { status: 204 })
+            return new Response(JSON.stringify({ outcome: 'unconfirmed' }))
           }
 
           return new Response(JSON.stringify({}))
@@ -37,7 +37,10 @@ describe('tool client', () => {
       inputs: { scale: 2 },
     })
 
-    await client.cancelTool(id)
+    const outcome = await client.cancelTool(id)
+
+    expect(outcome).toBe('unconfirmed')
+
     await client.removeTool(id)
     await client.availableTools({ role: 'upscale', kind: 'image' })
 
