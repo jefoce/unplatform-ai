@@ -8,7 +8,6 @@ import type { SecretStatus } from '@/core/types'
 import { refreshCatalog } from '@/lib/api/catalog'
 import { refreshCredits } from '@/lib/api/credits'
 import { refreshEndpoints } from '@/lib/api/endpoints'
-import { refreshRemoteStatus } from '@/lib/api/remote'
 import { saveSecrets, switchSecretStorage } from '@/lib/api/settings'
 import { isEstimateKey } from '@/lib/api/swr-keys'
 import { ApiError } from '@/lib/fetcher'
@@ -105,7 +104,7 @@ export async function commitDraft(params: CommitDraftParams): Promise<boolean> {
     }
 
     await commitExtras()
-    await Promise.all([refreshCredits(), refreshRemoteStatus(), refreshCatalog()])
+    await Promise.all([refreshCredits(), refreshCatalog()])
     await refreshEndpoints()
 
     if (isSecretDirty || endpoints.isDirty) {

@@ -38,6 +38,7 @@ export async function saveSecrets(
   })
 
   await mutate(SECRETS_KEY, next, { revalidate: false })
+  await refreshRemoteStatus()
 
   return next
 }
@@ -49,6 +50,7 @@ export async function resolveSecretAccess(action: SecretAccessAction): Promise<S
   const next = await apiPost<SecretStatus>(`${SECRETS_KEY}/access`, { action })
 
   await mutate(SECRETS_KEY, next, { revalidate: false })
+  await refreshRemoteStatus()
 
   return next
 }
@@ -63,6 +65,7 @@ export async function switchSecretStorage(storage: SecretStorageChoice): Promise
   })
 
   await mutate(SECRETS_KEY, next, { revalidate: false })
+  await refreshRemoteStatus()
 
   return next
 }
