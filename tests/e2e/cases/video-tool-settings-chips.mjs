@@ -33,7 +33,7 @@ const TOOLS = [
   {
     kind: 'remove_background',
     prefixes: ['Tool model', 'Edge:'],
-    switches: [{ prefix: 'Edge:', pick: 'Hard', expected: 'Edge: Hard' }],
+    switches: [{ prefix: 'Edge:', pick: 'Hard', expected: 'Edge: Hard edge' }],
   },
 ]
 

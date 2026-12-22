@@ -177,7 +177,7 @@ it('uses a custom blur engine range and default', () => {
   expect(screen.getByRole('slider', { name: 'Focus' }).getAttribute('aria-valuenow')).toBe('30')
 })
 
-it('shows depth detail and invert choices', () => {
+it('shows depth detail and invert choices with the full depth label in the tooltip', async () => {
   sourceState.current = sourcesOf({})
   enterTool('depth_map')
 
@@ -188,7 +188,13 @@ it('shows depth detail and invert choices', () => {
 
   expect(useVideoToolModeStore.getState().inputs).toEqual({ invert: false, detail: 'high' })
 
-  fireEvent.click(screen.getByRole('button', { name: 'Depth: Near bright' }))
+  const depthChip = screen.getByRole('button', { name: 'Depth: Near bright' })
+
+  expect(depthChip.textContent).toBe('Near')
+  fireEvent.focus(depthChip)
+  expect((await screen.findByRole('tooltip')).textContent).toBe('Depth: Near bright')
+  fireEvent.blur(depthChip)
+  fireEvent.click(depthChip)
   fireEvent.click(screen.getByRole('radio', { name: 'Near dark' }))
 
   expect(useVideoToolModeStore.getState().inputs).toEqual({ invert: true, detail: 'high' })
