@@ -2,7 +2,7 @@ import sharp from 'sharp'
 
 import { clipRect } from '../lib/cdp-limits.mjs'
 import { captureDpr2, gotoTab, openApp, proofPhase, resetLocal, setView } from '../lib/dom.mjs'
-import { buttonBackgroundLuma, maskDiff, maskFromPixels } from '../lib/icon-mask.mjs'
+import { alphaMatteFromPixels, buttonLevels, compareAlphaMasks } from '../lib/icon-mask.mjs'
 import { STORAGE_KEYS } from '../lib/storage-keys.mjs'
 
 const WAIT_MS = 15_000
@@ -348,6 +348,7 @@ async function hoverIconAnchoring(context) {
 const PIXEL_PROOF_PHASE = proofPhase()
 const FRACTIONAL_CARD_OFFSET = 0.6
 const TINT_DELTA_MIN = 3
+const CENTROID_SHIFT_MAX_PX = 0.25
 
 function readyStateSource(buttonSelector, state) {
   return `(() => {
@@ -452,14 +453,14 @@ async function captureButtonMask(driver, params) {
   })
   const file = await driver.captureScreenshot(name, clip)
   const pixels = await readShot(file)
-  const backgroundLuma = buttonBackgroundLuma({
+  const levels = buttonLevels({
     pixels,
     buttonRect,
     clipOrigin: { x: clip.x, y: clip.y },
     dpr,
   })
-  const mask = maskFromPixels(pixels, backgroundLuma)
-  return { file, buttonRect, mask, backgroundLuma, pixels }
+  const mask = alphaMatteFromPixels(pixels, levels)
+  return { file, buttonRect, mask, levels, pixels }
 }
 
 async function pauseRevealAtEnd(driver, params) {
@@ -588,10 +589,10 @@ async function measureCardPixels(context, params) {
 
     const hasSameShape =
       rest.mask.width === hover.mask.width && rest.mask.height === hover.mask.height
-    const drift = hasSameShape ? maskDiff(rest.mask, hover.mask) : null
-    const tintDelta = Math.abs(rest.backgroundLuma - hover.backgroundLuma)
+    const comparison = hasSameShape ? compareAlphaMasks(rest.mask, hover.mask) : null
+    const tintDelta = Math.abs(rest.levels.fill - hover.levels.fill)
     console.log(
-      `# hover-icon-pixels ${targetName} width ${String(width)} dpr ${String(dpr)} rest ${JSON.stringify(maskSummary(rest.mask))} hover ${JSON.stringify(maskSummary(hover.mask))} drift ${hasSameShape ? String(drift) : 'size-mismatch'} tint ${tintDelta.toFixed(2)}`,
+      `# hover-icon-pixels ${targetName} width ${String(width)} dpr ${String(dpr)} rest ${JSON.stringify(maskSummary(rest.mask))} hover ${JSON.stringify(maskSummary(hover.mask))} levels ${JSON.stringify({ rest: rest.levels, hover: hover.levels })} shift ${comparison === null || comparison.centroidShift === null ? 'none' : comparison.centroidShift.toFixed(3)} differ ${comparison === null ? 'size-mismatch' : String(comparison.differingAtHalf)} maxAlpha ${comparison === null ? 'size-mismatch' : comparison.maxAlphaDelta.toFixed(3)} tint ${tintDelta.toFixed(2)}`,
     )
 
     if (rest.mask.count === 0 || hover.mask.count === 0) {
@@ -604,10 +605,22 @@ async function measureCardPixels(context, params) {
       )
     }
 
-    if (hasSameShape && drift !== 0) {
-      failures.push(
-        `${targetName} dpr ${String(dpr)}: icon alpha mask moved ${String(drift)} px (rest ${JSON.stringify(maskSummary(rest.mask))}, hover ${JSON.stringify(maskSummary(hover.mask))})`,
-      )
+    if (comparison !== null && comparison.centroidShift === null) {
+      failures.push(`${targetName} dpr ${String(dpr)}: icon alpha mask has no centroid`)
+    }
+
+    if (comparison !== null && comparison.centroidShift !== null) {
+      if (comparison.centroidShift > CENTROID_SHIFT_MAX_PX) {
+        failures.push(
+          `${targetName} dpr ${String(dpr)}: icon centroid moved ${comparison.centroidShift.toFixed(3)} px (limit ${String(CENTROID_SHIFT_MAX_PX)} px, rest ${JSON.stringify(maskSummary(rest.mask))}, hover ${JSON.stringify(maskSummary(hover.mask))})`,
+        )
+      }
+
+      if (comparison.differingAtHalf > 0) {
+        failures.push(
+          `${targetName} dpr ${String(dpr)}: icon alpha mask differed at ${String(comparison.differingAtHalf)} pixels at alpha 0.5 (rest ${JSON.stringify(maskSummary(rest.mask))}, hover ${JSON.stringify(maskSummary(hover.mask))})`,
+        )
+      }
     }
 
     if (tintDelta < TINT_DELTA_MIN) {
