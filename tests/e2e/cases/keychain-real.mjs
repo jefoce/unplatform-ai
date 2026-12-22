@@ -455,7 +455,8 @@ async function denySwitchCase(context) {
     },
     'the loaded key',
   )
-  await openSettings(context)
+  await openSettings(driver)
+  await scrollKeysSection(driver)
   const picked = await driver.evaluate(`(() => {
     const node = [...document.querySelectorAll('[data-keys-section] [role="radio"]')].find((item) => {
       return item.getClientRects().length > 0 && item.innerText.includes('Local file (less secure)')
