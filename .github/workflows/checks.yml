@@ -239,27 +239,85 @@ jobs:
         shell: bash
         run: node scripts/engines-smoke.mjs --built "${{ runner.temp }}/staged-runtime"
 
-  e2e:
+  e2e-build:
     if: github.actor != 'dependabot[bot]' || github.base_ref != 'releases'
-    name: e2e (${{ matrix.width }})
+    name: e2e build
     runs-on: ubuntu-24.04
-    # The 1440 job hit the 25 min cap at 25m16s. The suite stays sharded so a
-    # slow case cannot cancel the run, and the extra headroom covers it.
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-pnpm
+      - name: Build
+        shell: bash
+        env:
+          OPENROUTER_MOCK: '1'
+          REMOTE_MOCK: '1'
+          NEXT_PUBLIC_E2E_FAST: '1'
+          NEXT_PUBLIC_E2E_BUILD: '1'
+          NEXT_PUBLIC_E2E_TIME_SCALE: '6'
+        run: |
+          pnpm build
+          node --input-type=module -e "import('./scripts/lib/e2e-guard.mjs').then((m) => m.writeFastRecord('.next', process.env))"
+      - name: Upload build
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: e2e-build
+          path: |
+            .next/standalone
+            .next/static
+            .next/e2e-fast.json
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 1
+
+  e2e-parts:
+    if: github.actor != 'dependabot[bot]' || github.base_ref != 'releases'
+    name: e2e (${{ matrix.width }} part ${{ matrix.part }}/${{ matrix.parts }})
+    needs: e2e-build
+    runs-on: ubuntu-24.04
     timeout-minutes: 35
     strategy:
       fail-fast: false
       matrix:
-        width: [1440, 2560]
+        include:
+          - width: 1440
+            part: 1
+            parts: 4
+          - width: 1440
+            part: 2
+            parts: 4
+          - width: 1440
+            part: 3
+            parts: 4
+          - width: 1440
+            part: 4
+            parts: 4
+          - width: 2560
+            part: 1
+            parts: 3
+          - width: 2560
+            part: 2
+            parts: 3
+          - width: 2560
+            part: 3
+            parts: 3
     env:
       # Pinned Chrome for Testing 157, installed by browser-actions/setup-chrome.
       E2E_CHROME_MAJOR: '157'
-      # Three shards per width run in this job, balanced by the last durations.
+      # Three shards per part, balanced by the committed timings baseline.
       E2E_SHARDS: '3'
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - uses: ./.github/actions/setup-pnpm
+      - name: Download build
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: e2e-build
+          path: .next
       - name: Use the ffmpeg-static binary
         run: |
           FFMPEG_PATH="$(node -p "require('ffmpeg-static')")"
@@ -272,17 +330,6 @@ jobs:
           install-dependencies: true
       - name: Use the pinned Chrome
         run: echo "CHROME_PATH=${{ steps.chrome.outputs.chrome-path }}" >> "$GITHUB_ENV"
-      - name: Build
-        shell: bash
-        env:
-          OPENROUTER_MOCK: '1'
-          REMOTE_MOCK: '1'
-          NEXT_PUBLIC_E2E_FAST: '1'
-          NEXT_PUBLIC_E2E_BUILD: '1'
-          NEXT_PUBLIC_E2E_TIME_SCALE: '6'
-        run: |
-          pnpm build
-          node --input-type=module -e "import('./scripts/lib/e2e-guard.mjs').then((m) => m.writeFastRecord('.next', process.env))"
       - name: Allow user namespaces for the pinned Chrome
         # Ubuntu 24.04 blocks the Chrome sandbox for binaries without an AppArmor
         # profile. The runner is ephemeral.
@@ -295,25 +342,41 @@ jobs:
           OPENROUTER_MOCK: '1'
           REMOTE_MOCK: '1'
           CUSTOM_ENDPOINT_MOCK: '1'
-          E2E_TMPDIR: ${{ runner.temp }}/e2e-${{ matrix.width }}
-        run: node tests/e2e/run.mjs --width=${{ matrix.width }} 2>&1 | tee "${{ runner.temp }}/e2e-${{ matrix.width }}.log"
+          E2E_TMPDIR: ${{ runner.temp }}/e2e-${{ matrix.width }}-p${{ matrix.part }}
+        run: node tests/e2e/run.mjs --width=${{ matrix.width }} --part=${{ matrix.part }}/${{ matrix.parts }} 2>&1 | tee "${{ runner.temp }}/e2e-${{ matrix.width }}-p${{ matrix.part }}.log"
       - name: Upload e2e artifacts
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: e2e-${{ matrix.width }}
+          name: e2e-${{ matrix.width }}-p${{ matrix.part }}
           path: |
-            ${{ runner.temp }}/e2e-${{ matrix.width }}
-            ${{ runner.temp }}/e2e-${{ matrix.width }}.log
+            ${{ runner.temp }}/e2e-${{ matrix.width }}-p${{ matrix.part }}
+            ${{ runner.temp }}/e2e-${{ matrix.width }}-p${{ matrix.part }}.log
             tests/e2e/.timings.json
+          include-hidden-files: true
           if-no-files-found: ignore
       - name: Upload e2e failure dumps
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: e2e-failures-${{ matrix.width }}
-          path: ${{ runner.temp }}/e2e-${{ matrix.width }}/e2e-failures
+          name: e2e-failures-${{ matrix.width }}-p${{ matrix.part }}
+          path: ${{ runner.temp }}/e2e-${{ matrix.width }}-p${{ matrix.part }}/e2e-failures
           if-no-files-found: ignore
+
+  e2e:
+    if: always() && (github.actor != 'dependabot[bot]' || github.base_ref != 'releases')
+    name: e2e
+    needs: [e2e-build, e2e-parts]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Check e2e part results
+        shell: bash
+        run: |
+          if [ "${{ needs.e2e-build.result }}" != "success" ] || [ "${{ needs.e2e-parts.result }}" != "success" ]; then
+            echo "::error::e2e failed: build=${{ needs.e2e-build.result }} parts=${{ needs.e2e-parts.result }}"
+            exit 1
+          fi
 
   perf:
     if: github.actor != 'dependabot[bot]' || github.base_ref != 'releases'
