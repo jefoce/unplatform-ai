@@ -113,6 +113,10 @@ export async function secretsReadyForWrite(): Promise<void> {
   await secretsReady()
 
   if (isNonEmptyString(state.loadError)) {
+    if (state.denied) {
+      throw new HttpError(409, KEYCHAIN_SAVE_DENIED_ERROR)
+    }
+
     throw new HttpError(409, 'Keychain not loaded')
   }
 

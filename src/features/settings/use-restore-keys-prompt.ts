@@ -68,13 +68,22 @@ export function useRestoreKeysPrompt(params: RestoreKeysPromptParams) {
 
   const isWaiting = !isDismissedReading && (isReading || pendingAction === 'restore')
   const wasReading = useRef(false)
+  const didRequestRestore = useRef(false)
 
   useEffect(() => {
     const didFinish = wasReading.current && !isReading
 
     wasReading.current = isReading
 
-    if (!didFinish || status?.loaded !== true || status.denied === true) {
+    if (!didFinish) {
+      return
+    }
+
+    const didRestore = didRequestRestore.current
+
+    didRequestRestore.current = false
+
+    if (!didRestore || status?.loaded !== true || status.denied === true) {
       return
     }
 
@@ -87,6 +96,10 @@ export function useRestoreKeysPrompt(params: RestoreKeysPromptParams) {
     try {
       await resolveSecretAccess(kind)
     } catch (error) {
+      if (kind === 'restore') {
+        didRequestRestore.current = false
+      }
+
       toastError(error, errorFallback(kind))
     } finally {
       setPendingAction(null)
@@ -94,6 +107,7 @@ export function useRestoreKeysPrompt(params: RestoreKeysPromptParams) {
   })
 
   const handleRestore = () => {
+    didRequestRestore.current = true
     void action.run('restore')
   }
 
