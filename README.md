@@ -37,14 +37,6 @@ Local models from ComfyUI appear in the picker when you add an endpoint in Setti
 
 Prices come live from OpenRouter.
 
-## Linux NVIDIA GPU pack
-
-On 64-bit Linux with an NVIDIA GPU, built-in tools can use CUDA instead of CPU. This GPU path needs an NVIDIA driver you install yourself, CUDA 12 runtime libraries and cuDNN 9. There is no GPU path for AMD or Intel GPUs.
-
-The NVIDIA CUDA runtime pack is an optional download in Settings > Engine, not part of the installer. It is the ONNX Runtime 1.31.1 CUDA 12 provider pack, MIT licensed, 450,233,079 bytes (about 430 MiB), with its size and SHA-256 pinned. Settings > Engine shows its version and license, progress, and Download, Cancel and Delete. The pack is stored under `~/.unplatform-ai/engines/onnxruntime-cuda/1.31.1/`, survives app updates, and is used only when its version matches the ONNX Runtime version the app ships (1.31.1).
-
-Settings > Engine offers Auto, CPU and GPU (CUDA) where supported, and Engine packs says Only available on Linux x64 on other systems. The GPU check runs the NVIDIA driver, CUDA 12, cuDNN 9, the installed pack and a small benchmark in order. Its stage reasons are `No NVIDIA GPU`, `CUDA 12 not found`, `cuDNN 9 not found`, `GPU pack not installed (Download)` and `GPU benchmark failed`; the last stage gives a Download button. A missing driver or an unsupported system disables GPU (CUDA) with `Not available on this computer`. Auto uses the GPU only when the whole check passes and otherwise runs on CPU. TensorRT is not included. Settings > Storage lists an Engines total for installed packs.
-
 ## What you need
 
 - macOS on Apple Silicon, Windows 10/11, or 64-bit Linux with glibc 2.35+ (Ubuntu 22.04, Debian 12, Fedora 36 or newer).
@@ -79,6 +71,9 @@ The `.deb` and `.rpm` use your system WebKitGTK and GStreamer. The AppImage is a
 - **Debian or Ubuntu:** `sudo apt install ./unplatform-ai-*-linux-x64.deb`
 - **Fedora or openSUSE:** `sudo dnf install ./unplatform-ai-*-linux-x64.rpm`
 - **AppImage:** `chmod +x unplatform-ai-*-linux-x64.AppImage`, then run it. If FUSE 2 is missing, install `libfuse2` (Ubuntu 22.04, Debian 12) or `libfuse2t64` (Ubuntu 24.04 or newer).
+
+> [!NOTE]
+> **NVIDIA GPU (optional):** built-in tools run on the CPU by default. To use the GPU, install the NVIDIA driver, CUDA 12 and cuDNN 9, then download the CUDA runtime (about 430 MB) in Settings > **Engine**.
 
 ## First run
 
