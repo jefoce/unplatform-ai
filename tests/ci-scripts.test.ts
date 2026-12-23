@@ -630,6 +630,22 @@ function workflowJobs(file: string) {
   })
 }
 
+describe('full history for the test suite', () => {
+  it.each(['checks', 'release'])('fetches it before pnpm test in %s.yml', (name) => {
+    const tested = workflowJobs(`.github/workflows/${name}.yml`).filter((job) => {
+      return /run: pnpm test\s*$/m.test(job.block)
+    })
+
+    expect(tested).not.toHaveLength(0)
+
+    for (const job of tested) {
+      const [checkout = ''] = /- uses: actions\/checkout@[\s\S]*?(?=\n {6}- )/.exec(job.block) ?? []
+
+      expect(checkout, job.name).toContain('fetch-depth: 0')
+    }
+  })
+})
+
 describe('release signing key', () => {
   const text = fs.readFileSync(path.resolve('.github/workflows/release.yml'), 'utf8')
   const jobs = workflowJobs('.github/workflows/release.yml')

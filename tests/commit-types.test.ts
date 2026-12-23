@@ -6,6 +6,9 @@ const BASE_REF = 'v0.6.0'
 const ALLOWED_TYPES = new Set(['FIX', 'FEAT', 'TEST', 'CODE', 'DOCS', 'PERF', 'STYLE'])
 const LEGACY_EXEMPT = '04be94b32'
 
+// Merging a version branch squashes it into one commit titled X.Y.Z, checked by release-version.sh.
+const RELEASE_SUBJECT = /^\d+\.\d+\.\d+$/
+
 interface CommitLine {
   hash: string
   parents: string[]
@@ -26,7 +29,7 @@ function parseCommits(log: string): CommitLine[] {
 }
 
 function isExempt(commit: CommitLine): boolean {
-  return commit.hash.startsWith(LEGACY_EXEMPT)
+  return commit.hash.startsWith(LEGACY_EXEMPT) || RELEASE_SUBJECT.test(commit.subject)
 }
 
 function subjectType(subject: string): string {
@@ -116,6 +119,16 @@ describe('commit subject types', () => {
     ]
 
     expect(commitOffenders(commits)).toEqual(['ccccccc31 REFACTOR: 0.6.1 Another move'])
+  })
+
+  it('accepts only an exact version as a release commit', () => {
+    const commits: CommitLine[] = [
+      { hash: 'ddddddd41', parents: ['0'], subject: '0.6.1' },
+      { hash: 'ddddddd42', parents: ['0'], subject: '0.6.1 Fix a thing' },
+      { hash: 'ddddddd43', parents: ['0'], subject: 'v0.6.1' },
+    ]
+
+    expect(commitOffenders(commits)).toEqual(['ddddddd42 0.6.1 Fix a thing', 'ddddddd43 v0.6.1'])
   })
 
   it('uses only allowed subject types from the release tag to HEAD', () => {
