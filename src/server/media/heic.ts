@@ -1,18 +1,25 @@
 import 'server-only'
 
-import { randomUUID } from 'node:crypto'
+import { createHash, randomUUID } from 'node:crypto'
 import fs from 'node:fs/promises'
 import path from 'node:path'
 import { crc32, deflateSync } from 'node:zlib'
 
 import { isNil } from 'lodash-es'
 
-import { FFMPEG_TIMEOUTS, MAX_IMAGE_PIXELS } from '@/core/constants'
+import {
+  FFMPEG_TIMEOUTS,
+  MAX_IMAGE_PIXELS,
+  THUMB_ENCODER_VERSION,
+  THUMB_TOUCH_MS,
+} from '@/core/constants'
 
 import { UploadError } from '../errors'
-import { STORAGE_TMP_DIR } from '../paths'
+import { writeFileAtomic } from '../fs/atomic-file'
+import { STORAGE_TMP_DIR, THUMBS_DIR } from '../paths'
 import { runFfmpeg } from './ffmpeg'
 import sharp, { SHARP_INPUT_OPTIONS, sharpQueue } from './sharp'
+import { thumbCachePath } from './thumb-ref'
 
 const HEIC_READ_FAILED = "This HEIC photo can't be read"
 
@@ -146,4 +153,78 @@ export async function convertHeicToJpeg(source: string): Promise<ConvertedHeic> 
   }
 
   return { bytes, width, height }
+}
+
+interface HeicPreviewParams {
+  ref: string
+  absolutePath: string
+  mtimeMs: number
+}
+
+interface HeicPreview {
+  filePath: string
+}
+
+interface PreviewCacheKeyParams {
+  ref: string
+  mtimeMs: number
+}
+
+interface CreateHeicPreviewParams {
+  absolutePath: string
+  filePath: string
+}
+
+const previewInFlight = new Map<string, Promise<HeicPreview>>()
+
+function previewCacheKey(params: PreviewCacheKeyParams): string {
+  const { ref, mtimeMs } = params
+
+  return createHash('sha1').update(`heic:${ref}:${mtimeMs}:${THUMB_ENCODER_VERSION}`).digest('hex')
+}
+
+async function createHeicPreview(params: CreateHeicPreviewParams): Promise<HeicPreview> {
+  const { absolutePath, filePath } = params
+  const converted = await convertHeicToJpeg(absolutePath)
+
+  await writeFileAtomic(filePath, converted.bytes)
+
+  return { filePath }
+}
+
+/**
+ * Cached JPEG for a folder HEIC photo, next to its thumbnails.
+ */
+export async function getHeicPreview(params: HeicPreviewParams): Promise<HeicPreview> {
+  const { ref, absolutePath, mtimeMs } = params
+  const hash = previewCacheKey({ ref, mtimeMs })
+  const filePath = thumbCachePath({ dir: THUMBS_DIR, ref, hash, ext: 'jpg' })
+
+  await fs.mkdir(THUMBS_DIR, { recursive: true })
+
+  const stats = await fs.stat(filePath).catch(() => {
+    return null
+  })
+
+  if (!isNil(stats)) {
+    if (Date.now() - stats.mtimeMs >= THUMB_TOUCH_MS) {
+      await fs.utimes(filePath, new Date(), new Date()).catch(() => {})
+    }
+
+    return { filePath }
+  }
+
+  const shared = previewInFlight.get(hash)
+
+  if (!isNil(shared)) {
+    return shared
+  }
+
+  const task = createHeicPreview({ absolutePath, filePath }).finally(() => {
+    previewInFlight.delete(hash)
+  })
+
+  previewInFlight.set(hash, task)
+
+  return task
 }
