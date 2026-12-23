@@ -13,7 +13,7 @@ import type { RepoLink } from '@/core/mlx/repo-link'
 import type { Dict } from '@/core/utility-types'
 
 import { HttpError } from '../errors'
-import { getSecret } from '../secrets'
+import { hasSiteAccess, siteToken } from '../model-sites/access'
 import { assertRemoteOk, readRemoteText, remoteFetch, type RemoteSite } from './remote-fetch'
 
 const HUB_HOST = 'huggingface.co'
@@ -41,10 +41,13 @@ export async function fetchHubModel(link: RepoLink): Promise<HubModel | null> {
   const url = `${HUB_ORIGIN}/api/models/${link.repoId}/revision/${revision}?blobs=true`
   const response = await hubFetch(url)
 
-  if (response.status === 401 && !isNil(getSecret('HUGGINGFACE_TOKEN'))) {
+  if (response.status === 401 && hasSiteAccess('huggingface')) {
     await response.body?.cancel()
 
-    throw new HttpError(400, 'Hugging Face does not accept your token. Add a new one in Settings.')
+    throw new HttpError(
+      400,
+      'Hugging Face does not accept your account or token. Connect again in Settings.',
+    )
   }
 
   // Without a token, Hugging Face answers 401 for a missing repo too.
@@ -184,10 +187,14 @@ function hubFetch(url: string, options: HubFetchOptions = {}): Promise<Response>
 }
 
 /** The token goes to Hugging Face itself only, never to the file host a download redirects to. */
-function authHeaders(url: string): Dict<string> {
-  const token = getSecret('HUGGINGFACE_TOKEN')
+async function authHeaders(url: string): Promise<Dict<string>> {
+  if (new URL(url).hostname !== HUB_HOST) {
+    return {}
+  }
 
-  if (isNil(token) || new URL(url).hostname !== HUB_HOST) {
+  const token = await siteToken('huggingface')
+
+  if (isNil(token)) {
     return {}
   }
 

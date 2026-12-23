@@ -164,7 +164,7 @@ describe('civitai key', () => {
       return Promise.resolve(new Response('', { status: 401 }))
     })
 
-    await expect(assertCivitaiAccess(ref)).rejects.toThrow('Check your API key')
+    await expect(assertCivitaiAccess(ref)).rejects.toThrow('connect again in Settings')
   })
 })
 

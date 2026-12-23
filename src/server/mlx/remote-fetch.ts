@@ -11,7 +11,7 @@ const MAX_REDIRECTS = 3
 /** One site models come from: its name for errors, its key and the hosts it may send us to. */
 export interface RemoteSite {
   name: string
-  authHeaders: (url: string) => Dict<string>
+  authHeaders: (url: string) => Promise<Dict<string>>
   isAllowedHost: (host: string) => boolean
 }
 
@@ -30,8 +30,10 @@ export async function remoteFetch(params: RemoteFetchParams): Promise<Response> 
   for (let hop = 0; hop <= MAX_REDIRECTS; hop += 1) {
     assertHost(current, site)
 
+    const auth = await site.authHeaders(current)
+
     const response = await fetch(current, {
-      headers: { ...headers, ...site.authHeaders(current) },
+      headers: { ...headers, ...auth },
       redirect: 'manual',
       cache: 'no-store',
       signal,

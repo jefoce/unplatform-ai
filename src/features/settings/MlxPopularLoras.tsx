@@ -54,8 +54,8 @@ export function MlxPopularLoras(props: MlxPopularLorasProps) {
       })}
       {hasKeyed && (
         <p className="flex items-center gap-1.5 text-xxs text-fg-2">
-          <KeyRound size={12} aria-hidden /> Needs your own Civitai or Hugging Face key. Add it in
-          Settings.
+          <KeyRound size={12} aria-hidden /> Needs your own Civitai or Hugging Face account. Connect
+          it in Settings.
         </p>
       )}
     </div>

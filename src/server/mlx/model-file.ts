@@ -28,7 +28,7 @@ export function downloadError(repoId: string, status: number): string {
   }
 
   if (status === 401 || status === 403) {
-    return 'Hugging Face refused the download. Accept the terms on the repo page and check your token.'
+    return 'Hugging Face refused the download. Accept the terms on the repo page, and connect Hugging Face in Settings.'
   }
 
   return `Hugging Face answered with status ${status}`

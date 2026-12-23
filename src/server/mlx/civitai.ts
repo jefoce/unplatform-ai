@@ -6,7 +6,7 @@ import { type CivitaiModel, CivitaiModelSchema } from '@/core/mlx/civitai'
 import type { Dict } from '@/core/utility-types'
 
 import { HttpError } from '../errors'
-import { getSecret } from '../secrets'
+import { hasSiteAccess, siteToken } from '../model-sites/access'
 import { assertRemoteOk, readRemoteText, remoteFetch, type RemoteSite } from './remote-fetch'
 
 const CIVITAI_HOST = 'civitai.com'
@@ -98,18 +98,22 @@ export function civitaiDownloadError(status: number): string {
     return `Civitai answered with status ${status}`
   }
 
-  if (isNil(getSecret('CIVITAI_TOKEN'))) {
-    return 'The author allows this download only with a Civitai account. Add your Civitai API key in Settings.'
+  if (!hasSiteAccess('civitai')) {
+    return 'The author allows this download only with a Civitai account. Connect Civitai in Settings.'
   }
 
-  return 'Civitai refused the download. Check your API key in Settings, and that the file is free on its page.'
+  return 'Civitai refused the download. Check on its page that your account may download it, or connect again in Settings.'
 }
 
 /** The key goes to Civitai itself only, never to the file host a download redirects to. */
-function authHeaders(url: string): Dict<string> {
-  const token = getSecret('CIVITAI_TOKEN')
+async function authHeaders(url: string): Promise<Dict<string>> {
+  if (new URL(url).hostname !== CIVITAI_HOST) {
+    return {}
+  }
 
-  if (isNil(token) || new URL(url).hostname !== CIVITAI_HOST) {
+  const token = await siteToken('civitai')
+
+  if (isNil(token)) {
     return {}
   }
 

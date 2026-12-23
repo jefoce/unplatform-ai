@@ -297,6 +297,8 @@ Rejected candidates:
 | `CUSTOM_ENDPOINT_TOKENS`    | Custom endpoint auth tokens, stored as JSON                                                                                            |
 | `HUGGINGFACE_TOKEN`         | Optional read token for models behind terms on Hugging Face                                                                            |
 | `CIVITAI_TOKEN`             | Optional API key for LoRAs whose author asks you to sign in to Civitai                                                                 |
+| `HUGGINGFACE_SIGN_IN`       | Written by "Connect Hugging Face". Never set it by hand                                                                                |
+| `CIVITAI_SIGN_IN`           | Written by "Connect Civitai". Never set it by hand                                                                                     |
 | `REMOTE_MOCK`               | Local R2 mock, `1` or `fail`                                                                                                           |
 | `REMOTE_MOCK_MBPS`          | Mock upload speed                                                                                                                      |
 | `UPSCALE_MOCK`              | `1` runs the upscaler with a sharp resize instead of the model pack                                                                    |
@@ -907,3 +909,14 @@ The run now drops the frame store buffers, the two rgba source images, the outpu
 The peak itself remains. Each frame crosses the Node IPC channel as a copy: `EngineProcess.postMessage` passes only the message, so the transfer list is dropped and the matting batch and the RIFE pair are serialized into the child and back. A 1080p frame is about 6.2 MB of rgb24 and 8.3 MB of rgba, so one smooth motion pair costs two input copies plus one reply copy at the same time as the decoder window.
 
 The 0.6.1 plan moves ffmpeg decode and encode into the engine child. The child would read the source, keep the frame window and write the output itself, and the main process would hold only the model tensors and the final path. That removes the per-frame IPC copy holder and the decode pages from main RSS.
+
+## 22. Sign-in to Hugging Face and Civitai
+
+The Connect buttons need a public app on each site, registered once by the owner of the build. Both ids go into `MODEL_SITE_SIGN_IN` in `src/core/model-sites.ts`. They are not secret. Until then the buttons say that sign-in is not set up, and tokens still work.
+
+| Field        | Hugging Face                                      | Civitai                                                                                                       |
+| ------------ | ------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| Page         | https://huggingface.co/settings/applications/new  | https://civitai.com/user/account, card "OAuth Apps"                                                           |
+| Type         | Without a client secret                           | Public                                                                                                        |
+| Redirect URI | `http://localhost/callback`, any port is accepted | `http://localhost:47811/callback`, `http://localhost:47812/callback` and `http://localhost:47813/callback`    |
+| Permissions  | `openid`, `profile`, `gated-repos`                | Profile: read. Models: read                                                                                   |
