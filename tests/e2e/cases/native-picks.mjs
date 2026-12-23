@@ -449,12 +449,13 @@ export const nativePicksCases = [
     run: nativePicksCase,
     needsSeed: false,
     fresh: true,
+    serverEnv: { E2E_CAN_CHOOSE_FILES: '1' },
   },
   {
     name: 'native-picks/folder-picker',
     run: folderPickerCase,
     needsSeed: false,
     fresh: true,
-    serverEnv: { HOME: FOLDER_PICKER_HOME },
+    serverEnv: { HOME: FOLDER_PICKER_HOME, E2E_CAN_CHOOSE_FILES: '1' },
   },
 ]
