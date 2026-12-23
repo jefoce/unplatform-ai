@@ -23,6 +23,7 @@ const mocks = vi.hoisted(() => {
     openPath: vi.fn(),
     openUrl: vi.fn(),
     resolveResource: vi.fn(),
+    toast: vi.fn(),
   }
 })
 
@@ -56,6 +57,10 @@ vi.mock('@tauri-apps/plugin-notification', () => {
 
 vi.mock('@tauri-apps/api/path', () => {
   return { resolveResource: mocks.resolveResource }
+})
+
+vi.mock('sonner', () => {
+  return { toast: { error: mocks.toast } }
 })
 
 vi.mock('@tauri-apps/plugin-opener', () => {
@@ -535,12 +540,21 @@ describe('desktop window drops', () => {
       return Promise.resolve(noop)
     })
 
-    const handler = vi.fn()
+    const order: string[] = []
+
+    const handler = vi.fn((event: { type: string }) => {
+      order.push(`handler:${event.type}`)
+    })
 
     vi.stubGlobal('window', { devicePixelRatio: 1 })
 
     await desktopPlatform.onFileDrop(handler)
-    mocks.invoke.mockResolvedValue(['/tmp/claimed.png'])
+
+    mocks.invoke.mockImplementation((command: string) => {
+      order.push(`invoke:${command}`)
+
+      return Promise.resolve(['/tmp/claimed.png'])
+    })
 
     dropHandlers[0]?.({
       payload: { type: 'drop', paths: ['/tmp/event.png'], position: { x: 100, y: 200 } },
@@ -555,6 +569,52 @@ describe('desktop window drops', () => {
       })
     })
 
+    expect(order).toEqual(['handler:leave', 'invoke:claim_dropped_paths', 'handler:drop'])
     expect(mocks.invoke).toHaveBeenCalledWith('claim_dropped_paths', undefined)
+  })
+
+  it('ends drag state first and toasts a plain message when claiming fails', async () => {
+    const dropHandlers: Array<(event: unknown) => void> = []
+
+    mocks.onDragDropEvent.mockImplementation((callback: (event: unknown) => void) => {
+      dropHandlers.push(callback)
+
+      return Promise.resolve(noop)
+    })
+
+    const handler = vi.fn()
+
+    vi.stubGlobal('window', { devicePixelRatio: 1 })
+
+    await desktopPlatform.onFileDrop(handler)
+
+    mocks.invoke.mockImplementation((command: string) => {
+      if (command === 'claim_dropped_paths') {
+        return Promise.reject(new Error('disk claim exploded'))
+      }
+
+      return Promise.resolve(undefined)
+    })
+
+    dropHandlers[0]?.({
+      payload: { type: 'drop', paths: ['/tmp/event.png'], position: { x: 100, y: 200 } },
+    })
+
+    await vi.waitFor(() => {
+      expect(mocks.toast).toHaveBeenCalledWith("Couldn't add the dropped files. Try again.")
+    })
+
+    expect(handler.mock.calls[0]).toEqual([{ type: 'leave' }])
+
+    expect(
+      handler.mock.calls.every((call) => {
+        return (call[0] as { type: string }).type !== 'drop'
+      }),
+    ).toBe(true)
+
+    expect(mocks.invoke).toHaveBeenCalledWith('log_client_error', {
+      resource: 'claim_dropped_paths',
+      message: 'disk claim exploded',
+    })
   })
 })
