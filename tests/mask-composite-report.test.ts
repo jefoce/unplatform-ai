@@ -140,6 +140,61 @@ describe('mask composite report blending tokens', () => {
   })
 })
 
+describe('mask composite light token', () => {
+  it('renders the literal spread and unchanged light tokens for natural reports', () => {
+    const spread = MaskCompositeReportSchema.parse({
+      blending: 'natural',
+      edge: 'feather',
+      blend: 'border',
+      color: 'matched',
+      seam: 'structure',
+      light: 'spread',
+    })
+
+    expect(spread).toMatchObject({ light: 'spread' })
+    expect(maskCompositeDetailTokens(spread)).toContain('Light: spread')
+    expect(maskCompositeDetailLine(spread)).toContain('Light: spread')
+
+    const unchanged = MaskCompositeReportSchema.parse({
+      blending: 'natural',
+      edge: 'feather',
+      blend: 'border',
+      color: 'matched',
+      seam: 'structure',
+      light: 'unchanged',
+    })
+
+    expect(unchanged).toMatchObject({ light: 'unchanged' })
+    expect(maskCompositeDetailTokens(unchanged)).toContain('Light: unchanged')
+    expect(maskCompositeDetailLine(unchanged)).toContain('Light: unchanged')
+  })
+
+  it('omits the light token in simple mode and in older records without the field', () => {
+    const simple = MaskCompositeReportSchema.parse({
+      blending: 'simple',
+      edge: 'feather',
+      blend: 'feather',
+      color: 'none',
+      seam: 'skipped',
+      seamReason: 'simple mode',
+      light: 'spread',
+    })
+
+    expect(maskCompositeDetailLine(simple)).not.toContain('Light:')
+
+    const legacy = MaskCompositeReportSchema.parse({
+      blending: 'natural',
+      edge: 'feather',
+      blend: 'border',
+      color: 'matched',
+      seam: 'structure',
+    })
+
+    expect(legacy).not.toHaveProperty('light')
+    expect(maskCompositeDetailLine(legacy)).not.toContain('Light:')
+  })
+})
+
 describe('mask composite align token', () => {
   it('renders the optional alignment token and keeps legacy reports without it', () => {
     const aligned = MaskCompositeReportSchema.parse({

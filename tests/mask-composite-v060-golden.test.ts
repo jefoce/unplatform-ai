@@ -259,7 +259,7 @@ async function assertNaturalFixture(fixture: MaskV060Fixture): Promise<void> {
 
   expect(maskCompositeDetailLine(run.report)).toMatch(
     new RegExp(
-      `^Edge: feather · Blend: border mix · Align: 0\\.00px, 0\\.00px, scale 1\\.000 · Color: ${colorToken} · Seam: structure · Dof: band \\d+(?:-\\d+)?px, blur \\d+px, depth (?:guarded|skipped|unavailable) · Tone: matched$`,
+      `^Edge: feather · Blend: border mix · Align: 0\\.00px, 0\\.00px, scale 1\\.000 · Color: ${colorToken} · Seam: structure · Dof: band \\d+(?:-\\d+)?px, blur \\d+px, depth (?:guarded|skipped|unavailable) · Tone: matched(?: · Light: (?:spread|unchanged))?$`,
     ),
   )
 }

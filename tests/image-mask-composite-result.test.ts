@@ -7,11 +7,11 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
 import { SEEDREAM_5_FLASH } from '@/core/presets/image/seedream/seedream-5-0-flash'
 import { compositeFor } from '@/server/jobs/image-mask-composite'
-import { fitModelColour } from '@/server/tools/mask/colour-fit'
 import { compositeMaskResult } from '@/server/tools/mask/composite'
-import { buildFinalMask } from '@/server/tools/mask/post-process'
+import type { FinalMaskDebug } from '@/server/tools/mask/post-process'
 
 import { imageRecord } from './helpers/image-record'
+import { checkLightOutsideRule } from './helpers/mask-light-rule'
 import { maskUnion } from './helpers/mask-synthetic'
 
 interface Rect {
@@ -268,11 +268,12 @@ describe('native mask composite', () => {
 })
 
 describe('recorded guide result', () => {
-  it('keeps the recorded base outside the area for a square result', async () => {
+  it('lets soft light change pixels outside the final region only within the light reach', async () => {
     const sourceFile = path.join(import.meta.dirname, 'fixtures', 'mask-guide', 'source.png')
 
     const masks = [await readMask('mask-1.png'), await readMask('mask-2.png')]
     const result = await solid({ width: 72, height: 72, rgb: [235, 167, 64] })
+    const captured: { debug: FinalMaskDebug | null } = { debug: null }
 
     const out = await compositeMaskResult({
       sourceFile,
@@ -280,31 +281,30 @@ describe('recorded guide result', () => {
       masks,
       featherPx: 0,
       isGuide: true,
+      onMaskDebug: (snapshot) => {
+        captured.debug = snapshot
+      },
     })
 
-    const [image, base] = await Promise.all([rgba(out), rgba(sourceFile)])
-    const area = await maskUnion(masks, image)
+    const finalDebug = captured.debug
 
-    const model = await rgba(
-      await sharp(result)
-        .resize({ width: base.width, height: base.height, fit: 'fill' })
-        .png()
-        .toBuffer(),
-    )
-
-    fitModelColour({ source: base, model, area, isFullFrame: true })
-
-    const final = buildFinalMask({ source: base, model, area, isFullFrame: true })
-
-    for (const [index, value] of final.entries()) {
-      if (value !== 0) {
-        continue
-      }
-
-      const x = index % image.width
-      const y = Math.floor(index / image.width)
-
-      expect(pixel(image, x, y)).toEqual(pixel(base, x, y))
+    if (finalDebug === null) {
+      throw new Error('mask guide composite did not report its final mask')
     }
+
+    const [image, base] = await Promise.all([rgba(out), rgba(sourceFile)])
+
+    const rule = checkLightOutsideRule({
+      composite: image.data,
+      source: base.data,
+      finalAlpha: finalDebug.alpha,
+      area: await maskUnion(masks, image),
+      width: base.width,
+      height: base.height,
+      marginPx: finalDebug.marginPx,
+    })
+
+    expect(rule.beyondReachDiff).toBe(0)
+    expect(rule.changedOutsideRegion).toBeGreaterThan(0)
   })
 })

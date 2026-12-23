@@ -169,7 +169,7 @@ describe('mask blending natural', () => {
     expect(parsed.grain).toBeUndefined()
 
     expect(maskCompositeDetailLine(parsed)).toMatch(
-      /^Edge: feather · Blend: border mix · Align: 0\.00px, 0\.00px, scale 1\.000 · Color: matched · Seam: structure · Dof: band \d+(?:-\d+)?px, blur \d+px, depth (?:guarded|skipped|unavailable) · Tone: matched$/,
+      /^Edge: feather · Blend: border mix · Align: 0\.00px, 0\.00px, scale 1\.000 · Color: matched · Seam: structure · Dof: band \d+(?:-\d+)?px, blur \d+px, depth (?:guarded|skipped|unavailable) · Tone: matched · Light: (?:spread|unchanged)$/,
     )
   })
 })
