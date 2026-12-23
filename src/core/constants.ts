@@ -1,50 +1,4 @@
-import { isFastTiming } from './fast-timing-gate.ts'
-import type { Dict } from './utility-types'
-
-interface FastTimingParams {
-  name: string
-  normal: number
-  fast: number
-  env?: Dict<string | undefined>
-}
-
-/**
- * Release build preparation scans the bundle for this string.
- */
-export const E2E_FAST_MARKER = '__UPAI_E2E_FAST_TIMINGS__'
-
-/**
- * True only when Next inlined both public e2e build flags.
- */
-export const IS_INLINED_E2E =
-  process.env.NEXT_PUBLIC_E2E_FAST === '1' && process.env.NEXT_PUBLIC_E2E_BUILD === '1'
-
-/**
- * Picks the normal or the e2e fast value for one timing or bound constant.
- * E2E_FAST=0 forces normal before the mock gate or the build flag.
- * E2E_<NAME>_MS overrides both behind the same gate.
- */
-export function fastTiming(params: FastTimingParams): number {
-  const { name, normal, fast, env = process.env } = params
-
-  if (!isFastTiming(env, IS_INLINED_E2E)) {
-    return normal
-  }
-
-  const override = env[`E2E_${name}_MS`]
-
-  if (Boolean(override) && Number.isFinite(Number(override))) {
-    return Number(override)
-  }
-
-  // A runtime check keeps the marker in an e2e bundle, a release build drops it.
-  // Timing values are always finite, so this never throws.
-  if (IS_INLINED_E2E && !Number.isFinite(fast)) {
-    throw new Error(E2E_FAST_MARKER)
-  }
-
-  return fast
-}
+import { fastTiming } from './fast-timing-gate.ts'
 
 /**
  * Active video generations. Image uses IMAGE_MAX_ACTIVE.
@@ -76,7 +30,11 @@ export const TOOL_SEGMENT_TIMEOUT_MS = 2_000
 /**
  * Progress poll interval for one running tool.
  */
-export const TOOL_RUN_POLL_MS = fastTiming({ name: 'TOOL_RUN_POLL', normal: 750, fast: 250 })
+export const TOOL_RUN_POLL_MS = fastTiming({
+  name: 'TOOL_RUN_POLL',
+  normal: 750,
+  fast: 250,
+})
 
 /**
  * Longest a delete waits for a tool cancel to be acknowledged and the run to settle.
@@ -320,7 +278,11 @@ export const IMAGE_OUTPUT_MAX_BYTES = 48 * 1024 * 1024
 /** Space kept for the JSON body and prompt around inline media. */
 export const REQUEST_RESERVE_MB = 1
 
-export const POLL_INTERVAL_MS = fastTiming({ name: 'POLL_INTERVAL', normal: 8000, fast: 500 })
+export const POLL_INTERVAL_MS = fastTiming({
+  name: 'POLL_INTERVAL',
+  normal: 8000,
+  fast: 500,
+})
 
 export const POLL_PARALLEL = 3
 export const MAX_JOB_AGE_MIN = 360
@@ -333,7 +295,11 @@ export const AUTOPLAY_DELAY_MS = 500
 export const HISTORY_PAGE_SIZE = 20
 export const HISTORY_MAX_PAGE_SIZE = 50
 
-export const HISTORY_POLL_MS = fastTiming({ name: 'HISTORY_POLL', normal: 4000, fast: 500 })
+export const HISTORY_POLL_MS = fastTiming({
+  name: 'HISTORY_POLL',
+  normal: 4000,
+  fast: 500,
+})
 
 /**
  * Baseline floor between live progress store updates.

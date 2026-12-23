@@ -16,17 +16,14 @@ import { maskBorderBandPx, maskBorderRegionShortSide } from './border-mix'
 import { fitModelColour } from './colour-fit'
 import type { MaskDepthMap } from './depth-guard'
 import { finalFeatherPx } from './final-feather'
+import { type CompositeMask, hardAlpha, unionAlpha } from './mask-alpha'
 import { type ImageSize, type PixelBox, pixelBox, readModelLayer } from './model-layer'
 import { blendNatural } from './natural-blend'
-import { rawMaskAlpha, readMaskAlpha, readMaskRaw, readRgba, type RgbaPixels } from './pixels'
+import { rawMaskAlpha, readMaskAlpha, readRgba, type RgbaPixels } from './pixels'
 import { buildFinalMaskDebug, type FinalMaskDebug } from './post-process'
 import { blendPyramid } from './pyramid-blend'
 import { naturalMaskReport, simpleMaskReport } from './report'
 import { safeMarginPx } from './safe-margin'
-
-interface CompositeMask {
-  png: Buffer
-}
 
 export interface CompositeMaskResultParams {
   sourceFile: string
@@ -108,22 +105,6 @@ interface CompositeStageParams {
   masks: readonly CompositeMask[]
 }
 
-/**
- * Union alpha of every mask, one byte per pixel.
- */
-function unionAlpha(masks: readonly Uint8Array[]): Uint8Array {
-  const first = masks[0] ?? new Uint8Array(0)
-  const out = new Uint8Array(first.length)
-
-  for (const mask of masks) {
-    for (const [index, value] of mask.entries()) {
-      out[index] = Math.max(out[index] ?? 0, value)
-    }
-  }
-
-  return out
-}
-
 function encode(out: Buffer, size: ImageSize): Promise<Buffer> {
   return sharpQueue.run(() => {
     return sharp(out, { raw: { width: size.width, height: size.height, channels: 4 } })
@@ -134,6 +115,7 @@ function encode(out: Buffer, size: ImageSize): Promise<Buffer> {
 
 async function blendAndEncode(params: BlendStageParams): Promise<Buffer> {
   const { options, source, model, alpha, width, height, bandPx, marginPx, isGuide } = params
+  const { alignment } = params
   const blending = maskBlendingOf(options.blending)
 
   if (blending === 'simple') {
@@ -162,7 +144,7 @@ async function blendAndEncode(params: BlendStageParams): Promise<Buffer> {
   options.onMaskReport?.(
     naturalMaskReport({
       isGuide,
-      alignment: params.alignment,
+      alignment,
       dof: natural.dof,
       tone: natural.tone,
       light: natural.light,
@@ -173,25 +155,25 @@ async function blendAndEncode(params: BlendStageParams): Promise<Buffer> {
   return encode(natural.mixed, { width, height })
 }
 
-interface HardAlphaParams {
-  masks: readonly CompositeMask[]
+interface DeriveFrameParams {
+  isGuide?: boolean
+  aspect?: string
   width: number
   height: number
 }
 
 /**
- * Hard one-byte alpha of every mask, before any feather.
+ * A legacy guide record has no stored frame, so derive it from the requested
+ * aspect and the source size. Other transports keep the size-based fallback.
  */
-async function hardAlpha(params: HardAlphaParams): Promise<Uint8Array> {
-  const { masks, width, height } = params
+function deriveFrame(params: DeriveFrameParams): MaskFrame | null {
+  const { isGuide, aspect, width, height } = params
 
-  const raws = await Promise.all(
-    masks.map((mask) => {
-      return readMaskRaw({ png: mask.png, width, height })
-    }),
-  )
+  if (isGuide !== true) {
+    return null
+  }
 
-  return unionAlpha(raws)
+  return fullFrameFor({ source: { width, height }, aspect: aspect ?? '' })
 }
 
 interface NaturalModelParams {
@@ -325,14 +307,7 @@ export async function compositeMaskResult(params: CompositeMaskResultParams): Pr
     box = pixelBox({ rect: bounds, width, height })
   }
 
-  // A legacy guide record has no stored frame, so derive it from the requested
-  // aspect and the source size. Other transports keep the size-based fallback.
-  let frame = params.frame ?? null
-
-  if (isNil(frame) && isGuide === true) {
-    frame = fullFrameFor({ source: { width, height }, aspect: params.aspect ?? '' })
-  }
-
+  const frame = params.frame ?? deriveFrame({ isGuide, aspect: params.aspect, width, height })
   const layer = await readModelLayer({ result, box, size: { width, height }, frame })
 
   const stage: CompositeStageParams = {

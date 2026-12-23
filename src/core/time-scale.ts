@@ -1,4 +1,4 @@
-import { IS_INLINED_E2E } from './constants.ts'
+import { IS_INLINED_E2E } from './fast-timing-gate.ts'
 
 /**
  * Largest divisor an e2e build may request.

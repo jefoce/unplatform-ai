@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { fastTiming } from '../src/core/constants'
+import { fastTiming } from '../src/core/fast-timing-gate'
 
 const MOCK_E2E = { E2E: '1', E2E_FAST: '1', OPENROUTER_MOCK: '1' }
 const BUILD_E2E = { NEXT_PUBLIC_E2E_FAST: '1', NEXT_PUBLIC_E2E_BUILD: '1' }
