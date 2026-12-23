@@ -27,6 +27,8 @@ const ACTION_RUNTIMES: Record<string, ActionRuntime> = {
   '9000827ccba6bdab643e8b6fd33ac0654aef8333': 'node24',
   // browser-actions/setup-chrome v2.2.0
   '48ad923757ca74d66703209fe939badbdf80f2f4': 'node24',
+  // github/codeql-action v4.39.7
+  '536ab0cf61cdc964bbc218ac93b5274e7c297b2c': 'node24',
 }
 
 function workflowFiles(): string[] {
