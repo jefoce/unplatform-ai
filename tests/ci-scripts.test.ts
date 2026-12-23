@@ -726,6 +726,16 @@ describe('checks notices', () => {
   })
 })
 
+const FFMPEG_JOB_TARGETS = ['x86_64-unknown-linux-gnu', 'x86_64-pc-windows-msvc'] as const
+
+const FFMPEG_ARTIFACT_JOBS = [
+  { name: 'windows', target: 'x86_64-pc-windows-msvc', runStep: 'name: Tests' },
+  { name: 'e2e-windows', target: 'x86_64-pc-windows-msvc', runStep: 'name: Image first open' },
+  { name: 'checks', target: 'x86_64-unknown-linux-gnu', runStep: 'name: Tests' },
+  { name: 'e2e-parts', target: 'x86_64-unknown-linux-gnu', runStep: 'name: End-to-end flows' },
+  { name: 'perf', target: 'x86_64-unknown-linux-gnu', runStep: 'name: Performance checks' },
+] as const
+
 describe('checks built ffmpeg', () => {
   const jobs = workflowJobs('.github/workflows/checks.yml')
 
@@ -743,22 +753,56 @@ describe('checks built ffmpeg', () => {
     expect(text).not.toContain('ffmpeg-static')
   })
 
-  it('builds ffmpeg and exports FFMPEG_PATH before the Linux tests and e2e jobs', () => {
-    for (const name of ['checks', 'e2e-parts', 'perf']) {
-      const block = jobOf(name)
-      const build = block.indexOf('pnpm ffmpeg:build')
-      const exported = block.indexOf('echo "FFMPEG_PATH=$binary" >> "$GITHUB_ENV"')
+  it('restores or builds both ffmpeg targets in one job', () => {
+    const block = jobOf('ffmpeg')
 
-      expect(build, name).toBeGreaterThan(-1)
-      expect(exported, name).toBeGreaterThan(build)
-      expect(block.slice(0, build), name).toContain("hashFiles('scripts/ffmpeg/**')")
+    expect(block).not.toBe('')
+    expect(block).toContain('runs-on: ubuntu-22.04')
+
+    for (const target of FFMPEG_JOB_TARGETS) {
+      expect(block, target).toContain(`target: ${target}`)
     }
 
-    const checks = jobOf('checks')
-    const exported = checks.indexOf('echo "FFMPEG_PATH=$binary" >> "$GITHUB_ENV"')
+    expect(block).toContain('uses: ./.github/actions/sidecar-restore')
+    expect(block).toContain('runner: ubuntu-22.04')
+    expect(block).toContain('profile: minimal')
+    expect(block).toContain("if: steps.restore.outputs.found != 'true'")
+    expect(block).toContain('uses: actions/cache@')
+    expect(block).toContain("hashFiles('scripts/ffmpeg/**')")
+    expect(block).toContain('scripts/ffmpeg/build-unix.sh')
+    expect(block).toContain('scripts/ffmpeg/build-windows.sh')
+    expect(block).toContain('mingw-w64')
+    expect(block).toContain('update-alternatives --set x86_64-w64-mingw32-gcc')
+    expect(block).toContain('wine64')
+    expect(block).toContain('uses: actions/upload-artifact@')
+    expect(block).toContain('name: ffmpeg-${{ matrix.target }}')
+  })
 
-    expect(exported).toBeGreaterThan(-1)
-    expect(exported).toBeLessThan(checks.indexOf('name: Tests'))
+  it.each(FFMPEG_ARTIFACT_JOBS)('$name needs ffmpeg and downloads the $target artifact', (item) => {
+    const block = jobOf(item.name)
+    const download = block.indexOf(`name: ffmpeg-${item.target}`)
+    const runStep = block.indexOf(item.runStep)
+
+    expect(block, item.name).not.toBe('')
+    expect(block, item.name).toMatch(/^ {4}needs:.*\bffmpeg\b/m)
+    expect(block, item.name).toContain('uses: actions/download-artifact@')
+    expect(download, item.name).toBeGreaterThan(-1)
+    expect(runStep, item.name).toBeGreaterThan(-1)
+    expect(download, item.name).toBeLessThan(runStep)
+    expect(block, item.name).not.toContain('pnpm ffmpeg:build')
+    expect(block, item.name).not.toContain('./.github/actions/sidecar-restore')
+    expect(block, item.name).not.toContain('Cache ffmpeg downloads and build')
+    expect(block, item.name).toContain('FFMPEG_PATH')
+  })
+
+  it('exports FFMPEG_PATH before the checks tests run', () => {
+    const block = jobOf('checks')
+    const downloaded = block.indexOf('name: ffmpeg-x86_64-unknown-linux-gnu')
+    const exported = block.indexOf('echo "FFMPEG_PATH=$FFMPEG_BINARY" >> "$GITHUB_ENV"')
+
+    expect(downloaded).toBeGreaterThan(-1)
+    expect(exported).toBeGreaterThan(downloaded)
+    expect(exported).toBeLessThan(block.indexOf('name: Tests'))
   })
 
   it('keeps the WebDriver test build out of every release path', () => {
@@ -776,23 +820,39 @@ describe('checks built ffmpeg', () => {
     expect(cargo).not.toMatch(/^default\s*=/m)
   })
 
-  it('restores the built Windows ffmpeg before the Windows tests and e2e', () => {
-    const windows = jobOf('windows')
-    const restore = windows.indexOf('name: Restore ffmpeg sidecar')
+  it('never requires a published sidecar from the checks workflow', () => {
+    const text = fs.readFileSync(path.resolve('.github/workflows/checks.yml'), 'utf8')
 
-    expect(restore).toBeGreaterThan(-1)
-    expect(restore).toBeLessThan(windows.indexOf('name: Tests'))
+    expect(text).not.toContain('Require the ffmpeg sidecar')
+    expect(text).not.toContain('Missing published ffmpeg sidecar')
+    expect(text).not.toContain('sidecar-publish')
+    expect(text).not.toContain('ghcr-push.sh')
 
-    expect(windows).toContain(
-      'FFMPEG_PATH: ${{ github.workspace }}/ffmpeg-out/ffmpeg-x86_64-pc-windows-msvc.exe',
-    )
+    const restores = jobs.filter((job) => {
+      return job.block.includes('./.github/actions/sidecar-restore')
+    })
 
-    const e2eWindows = jobOf('e2e-windows')
+    expect(
+      restores.map((job) => {
+        return job.name
+      }),
+    ).toEqual(['ffmpeg'])
+  })
 
-    expect(e2eWindows).toContain('uses: ./.github/actions/sidecar-restore')
+  it('runs release tests after staging the ffmpeg sidecar with FFMPEG_PATH', () => {
+    const releaseJobs = workflowJobs('.github/workflows/release.yml')
 
-    expect(e2eWindows).toContain(
-      'FFMPEG_PATH=${{ github.workspace }}/ffmpeg-out/ffmpeg-x86_64-pc-windows-msvc.exe',
+    const build =
+      releaseJobs.find((job) => {
+        return job.name === 'build'
+      })?.block ?? ''
+    const staged = build.indexOf('name: Stage ffmpeg sidecar')
+    const tested = build.indexOf('pnpm test')
+
+    expect(staged).toBeGreaterThan(-1)
+    expect(tested).toBeGreaterThan(staged)
+    expect(build).toContain(
+      'FFMPEG_PATH: ${{ github.workspace }}/ffmpeg-out/ffmpeg-${{ matrix.target }}${{ matrix.exe }}',
     )
   })
 })
