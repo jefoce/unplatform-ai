@@ -775,12 +775,12 @@ describe('checks built ffmpeg', () => {
     expect(block).toContain('update-alternatives --set x86_64-w64-mingw32-gcc')
     expect(block).toContain('wine64')
     expect(block).toContain('uses: actions/upload-artifact@')
-    expect(block).toContain('name: ffmpeg-${{ matrix.target }}')
+    expect(block).toContain('name: checks-ffmpeg-${{ matrix.target }}')
   })
 
   it.each(FFMPEG_ARTIFACT_JOBS)('$name needs ffmpeg and downloads the $target artifact', (item) => {
     const block = jobOf(item.name)
-    const download = block.indexOf(`name: ffmpeg-${item.target}`)
+    const download = block.indexOf(`name: checks-ffmpeg-${item.target}`)
     const runStep = block.indexOf(item.runStep)
 
     expect(block, item.name).not.toBe('')
@@ -797,7 +797,7 @@ describe('checks built ffmpeg', () => {
 
   it('exports FFMPEG_PATH before the checks tests run', () => {
     const block = jobOf('checks')
-    const downloaded = block.indexOf('name: ffmpeg-x86_64-unknown-linux-gnu')
+    const downloaded = block.indexOf('name: checks-ffmpeg-x86_64-unknown-linux-gnu')
     const exported = block.indexOf('echo "FFMPEG_PATH=$FFMPEG_BINARY" >> "$GITHUB_ENV"')
 
     expect(downloaded).toBeGreaterThan(-1)
