@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.6.1 - unreleased
+## 0.6.1 - 2026-12-23
 
 New models, model options that follow the provider catalog, mask blending, key storage controls, the Linux NVIDIA GPU pack, calmer waiting states and Copy for media.
 
