@@ -23,6 +23,8 @@ function isWaiting(status: ModelSitesResponse | undefined): boolean {
 /** Sign-in state of the model sites, polled while the browser is open. */
 export function useModelSites() {
   const { data, mutate } = useSWR<ModelSitesResponse>(MODEL_SITES_KEY, fetchModelSites, {
+    // The app-wide limit is longer than the poll, and would swallow most of it.
+    dedupingInterval: POLL_MS / 2,
     refreshInterval: (latest) => {
       if (!isWaiting(latest)) {
         return 0

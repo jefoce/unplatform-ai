@@ -64,8 +64,14 @@ export function ModelSiteRow(props: ModelSiteRowProps) {
         {!isNull(error) && <p className="text-xxs text-danger">{error}</p>}
       </div>
       {canConnect && (
-        <Button size="sm" variant="soft" loading={connecting.isRunning} onClick={connecting.run}>
-          Connect {name}
+        <Button
+          size="sm"
+          variant="soft"
+          aria-label={`Connect ${name}`}
+          loading={connecting.isRunning}
+          onClick={connecting.run}
+        >
+          Connect
         </Button>
       )}
       {!canConnect && (

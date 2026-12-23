@@ -2,6 +2,7 @@
 
 import { isEmpty, isNil } from 'lodash-es'
 import { ScrollText } from 'lucide-react'
+import type { ReactNode } from 'react'
 
 import type { MlxTerms } from '@/core/mlx/repo-terms'
 
@@ -42,6 +43,9 @@ function lineOf(terms: MlxTerms): string {
 
 interface MlxTermsBoxProps {
   terms: MlxTermsDraft
+
+  /** The button that agrees, when the box has its own. A window has it at the bottom. */
+  children?: ReactNode
 }
 
 /** What the author asks for before a download. Nothing is agreed to until the main button. */
@@ -87,7 +91,9 @@ export function MlxTermsBox(props: MlxTermsBoxProps) {
             />
           )
         })}
-      <MlxTermsActions data={data} terms={terms} />
+      <MlxTermsActions data={data} terms={terms}>
+        {props.children}
+      </MlxTermsActions>
     </section>
   )
 }

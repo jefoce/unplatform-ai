@@ -47,6 +47,8 @@ export function useMlx() {
 
   const { data, error, mutate } = useSWR<MlxStatusResponse>(MLX_KEY, fetchMlxStatus, {
     revalidateOnFocus: false,
+    // The app-wide limit is longer than the poll, and would swallow most of it.
+    dedupingInterval: POLL_MS / 2,
     refreshInterval: (latest) => {
       if (!isBusy(latest)) {
         return 0

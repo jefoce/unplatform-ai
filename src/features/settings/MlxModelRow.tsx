@@ -9,6 +9,7 @@ import { confirmAction } from '@/ui/confirm'
 import { IconButton } from '@/ui/IconButton'
 import { ProgressBar } from '@/ui/ProgressBar'
 
+import { isMlxMoving, mlxStateText } from './mlx-state-text'
 import { MlxModelExtras } from './MlxModelExtras'
 import { MlxModelIcon } from './MlxModelIcon'
 import { MlxRowProblem } from './MlxRowProblem'
@@ -20,26 +21,6 @@ interface MlxModelRowProps {
   isBusy: boolean
   onRun: RunMlxAction
   onEdit: (model: MlxModelView) => void
-}
-
-function stateText(model: MlxModelView): string {
-  const total = formatBytes(model.bytesTotal)
-
-  if (model.state === 'installed') {
-    return total
-  }
-
-  const moved = `${formatBytes(model.bytesDone)} of ${total}`
-
-  if (model.state === 'paused') {
-    return `Paused · ${moved}`
-  }
-
-  if (model.state === 'queued') {
-    return `Waiting · ${moved}`
-  }
-
-  return moved
 }
 
 function confirmDelete(model: MlxModelView): Promise<boolean> {
@@ -55,7 +36,7 @@ function confirmDelete(model: MlxModelView): Promise<boolean> {
 /** One model with its size, progress and actions. */
 export function MlxModelRow(props: MlxModelRowProps) {
   const { model, isBusy } = props
-  const isMoving = model.state === 'downloading' || model.state === 'queued'
+  const isMoving = isMlxMoving(model)
   const canResume = model.state === 'paused' || model.state === 'failed'
   const ratio = model.bytesTotal > 0 ? model.bytesDone / model.bytesTotal : 0
 
@@ -98,7 +79,7 @@ export function MlxModelRow(props: MlxModelRowProps) {
         <div className="min-w-0 flex-1 space-y-0.5">
           <p className="truncate text-xs font-semibold text-fg">{model.name}</p>
           <p className="truncate text-xxs text-fg-2">
-            {stateText(model)} · {model.repoId}
+            {mlxStateText(model)} · {model.repoId}
           </p>
         </div>
         {isMoving && (

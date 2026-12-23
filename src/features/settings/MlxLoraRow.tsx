@@ -10,6 +10,7 @@ import { confirmAction } from '@/ui/confirm'
 import { IconButton } from '@/ui/IconButton'
 import { ProgressBar } from '@/ui/ProgressBar'
 
+import { isMlxMoving, mlxStateText } from './mlx-state-text'
 import { MlxRowProblem } from './MlxRowProblem'
 import type { RunMlxAction } from './use-mlx'
 
@@ -22,7 +23,7 @@ interface MlxLoraRowProps {
 /** One LoRA of a model, with its download. */
 export function MlxLoraRow(props: MlxLoraRowProps) {
   const { lora, isBusy } = props
-  const isMoving = lora.state === 'downloading' || lora.state === 'queued'
+  const isMoving = isMlxMoving(lora)
   const canResume = lora.state === 'paused' || lora.state === 'failed'
 
   const handleResume = () => {
@@ -53,7 +54,7 @@ export function MlxLoraRow(props: MlxLoraRowProps) {
         <div className="min-w-0 flex-1">
           <p className="truncate text-xs text-fg">{lora.name}</p>
           <p className="truncate text-xxs text-fg-2">
-            LoRA · {formatBytes(lora.bytesTotal)} · {repoLabelOf(lora.repoId)}
+            LoRA · {mlxStateText(lora)} · {repoLabelOf(lora.repoId)}
           </p>
         </div>
         {canResume && (

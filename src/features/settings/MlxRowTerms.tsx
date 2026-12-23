@@ -45,8 +45,7 @@ export function MlxRowTerms(props: MlxRowTermsProps) {
   }
 
   return (
-    <div className="space-y-2">
-      <MlxTermsBox terms={terms} />
+    <MlxTermsBox terms={terms}>
       {terms.canAgree && (
         <Button
           size="sm"
@@ -57,6 +56,6 @@ export function MlxRowTerms(props: MlxRowTermsProps) {
           {terms.confirmLabel}
         </Button>
       )}
-    </div>
+    </MlxTermsBox>
   )
 }

@@ -297,8 +297,8 @@ Rejected candidates:
 | `CUSTOM_ENDPOINT_TOKENS`    | Custom endpoint auth tokens, stored as JSON                                                                                            |
 | `HUGGINGFACE_TOKEN`         | Optional read token for models behind terms on Hugging Face                                                                            |
 | `CIVITAI_TOKEN`             | Optional API key for LoRAs whose author asks you to sign in to Civitai                                                                 |
-| `HUGGINGFACE_SIGN_IN`       | Written by "Connect Hugging Face". Never set it by hand                                                                                |
-| `CIVITAI_SIGN_IN`           | Written by "Connect Civitai". Never set it by hand                                                                                     |
+| `HUGGINGFACE_SIGN_IN`       | Written by "Connect" for Hugging Face. Never set it by hand                                                                                |
+| `CIVITAI_SIGN_IN`           | Written by "Connect" for Civitai. Never set it by hand                                                                                     |
 | `REMOTE_MOCK`               | Local R2 mock, `1` or `fail`                                                                                                           |
 | `REMOTE_MOCK_MBPS`          | Mock upload speed                                                                                                                      |
 | `UPSCALE_MOCK`              | `1` runs the upscaler with a sharp resize instead of the model pack                                                                    |
@@ -912,7 +912,7 @@ The 0.6.1 plan moves ffmpeg decode and encode into the engine child. The child w
 
 ## 22. Sign-in to Hugging Face and Civitai
 
-The Connect buttons need a public app on each site, registered once by the owner of the build. Both ids go into `MODEL_SITE_SIGN_IN` in `src/core/model-sites.ts`. They are not secret. A fork needs its own. With `null` the button says that sign-in is not set up, and tokens still work.
+The Connect buttons need a public app on each site, registered once by the owner of the build. Both ids go into `MODEL_SITE_SIGN_IN` in `src/core/model-sites.ts`. They are not secret. A fork needs its own. With `null` the button says that sign-in is not set up, and tokens still work. A connected site offers no token field, because its sign-in is used first.
 
 | Field        | Hugging Face                                      | Civitai                                                                                                       |
 | ------------ | ------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
