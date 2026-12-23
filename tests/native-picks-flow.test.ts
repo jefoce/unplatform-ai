@@ -58,6 +58,14 @@ async function writeFixture(target: string): Promise<string> {
   return fs.realpath(target)
 }
 
+function outsideLimitFolder(): string {
+  if (process.platform === 'win32') {
+    return path.join(path.parse(os.homedir()).root, 'Windows')
+  }
+
+  return '/etc'
+}
+
 beforeAll(async () => {
   process.env.STORAGE_ROOT = ROOT
   process.env.APP_TOKEN = ''
@@ -111,12 +119,13 @@ afterAll(async () => {
 describe('POST /api/system/native-picks', () => {
   it('registers a file and a folder so the link and folder routes accept them', async () => {
     const folder = path.join(ROOT, 'media')
+    const outside = outsideLimitFolder()
     const file = await writeFixture(path.join(ROOT, 'loose', 'picked.png'))
 
     await fs.mkdir(folder, { recursive: true })
 
     const registered = await picksRoute.POST(
-      request('/api/system/native-picks', { paths: [file, folder] }, PARENT_SECRET),
+      request('/api/system/native-picks', { paths: [file, folder, outside] }, PARENT_SECRET),
     )
 
     expect(registered.status).toBe(204)
@@ -140,9 +149,13 @@ describe('POST /api/system/native-picks', () => {
 
     expect(secondLink.status).toBe(403)
 
-    const secondFolder = await foldersRoute.POST(request('/api/folders', { path: folder }))
+    const addedOutside = await foldersRoute.POST(request('/api/folders', { path: outside }))
 
-    expect(secondFolder.status).toBe(403)
+    expect(addedOutside.status).toBe(201)
+
+    const secondOutside = await foldersRoute.POST(request('/api/folders', { path: outside }))
+
+    expect(secondOutside.status).toBe(403)
   })
 
   it('refuses a registration without the parent secret and leaves the path unlinked', async () => {

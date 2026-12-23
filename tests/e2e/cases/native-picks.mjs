@@ -1,11 +1,132 @@
 import fs from 'node:fs/promises'
 import path from 'node:path'
 
+import { TEMP_BASE } from '../lib/cdp.mjs'
 import { captureDpr2, openImagePicker } from '../lib/dom.mjs'
 
 const WAIT_MS = 30_000
 const SHELL =
   "window.__e2e.exists('[data-island]') || window.__e2e.exists('[data-generator-panel]')"
+const FIXTURE = new URL('../../fixtures/media/sample.png', import.meta.url)
+const FOLDER_PICKER_HOME = path.join(TEMP_BASE, 'native-picker-home')
+
+await fs.mkdir(FOLDER_PICKER_HOME, { recursive: true })
+
+function activeDialogExpression() {
+  return `[...document.querySelectorAll('[role="dialog"][aria-modal="true"]')].find((node) => node.getClientRects().length > 0)`
+}
+
+async function waitForDialog(driver, label) {
+  await driver.waitFor(`${activeDialogExpression()} !== undefined`, WAIT_MS, label)
+}
+
+async function waitForDialogGone(driver) {
+  await driver.waitFor(
+    `${activeDialogExpression()} === undefined`,
+    WAIT_MS,
+    'the add folder dialog to close',
+  )
+}
+
+async function waitForDialogButton(driver, text) {
+  await driver.waitFor(
+    `(() => {
+      const dialog = ${activeDialogExpression()}
+      if (dialog === undefined) return false
+      return [...dialog.querySelectorAll('button')].some((node) => {
+        return node.innerText.trim() === ${JSON.stringify(text)} && !node.disabled
+      })
+    })()`,
+    WAIT_MS,
+    `the ${text} button`,
+  )
+}
+
+async function waitForDialogButtonStart(driver, prefix) {
+  await driver.waitFor(
+    `(() => {
+      const dialog = ${activeDialogExpression()}
+      if (dialog === undefined) return false
+      return [...dialog.querySelectorAll('button')].some((node) => {
+        return node.innerText.trim().startsWith(${JSON.stringify(prefix)}) && !node.disabled
+      })
+    })()`,
+    WAIT_MS,
+    `the ${prefix} button`,
+  )
+}
+
+async function clickDialogButton(driver, text) {
+  const clicked = await driver.evaluate(`(() => {
+    const dialog = ${activeDialogExpression()}
+    if (dialog === undefined) return false
+    const button = [...dialog.querySelectorAll('button')].find((node) => {
+      return node.innerText.trim() === ${JSON.stringify(text)}
+    })
+    if (button === undefined || button.disabled) return false
+    button.click()
+    return true
+  })()`)
+
+  if (!clicked) {
+    throw new Error(`No dialog button ${text}`)
+  }
+}
+
+async function clickDialogButtonStart(driver, prefix) {
+  const clicked = await driver.evaluate(`(() => {
+    const dialog = ${activeDialogExpression()}
+    if (dialog === undefined) return false
+    const button = [...dialog.querySelectorAll('button')].find((node) => {
+      return node.innerText.trim().startsWith(${JSON.stringify(prefix)})
+    })
+    if (button === undefined || button.disabled) return false
+    button.click()
+    return true
+  })()`)
+
+  if (!clicked) {
+    throw new Error(`No dialog button starting with ${prefix}`)
+  }
+}
+
+async function clickAddFolderTab(driver) {
+  const clicked = await driver.evaluate(`(() => {
+    const button = window.__e2e.all('button').find((node) => {
+      return node.innerText.trim() === 'Add folder'
+    })
+    if (button === undefined) return false
+    button.click()
+    return true
+  })()`)
+
+  if (!clicked) {
+    throw new Error('No Add folder button in the picker')
+  }
+}
+
+async function openDesktopPicker(context) {
+  const { driver, server, width, height } = context
+
+  await driver.send('Page.addScriptToEvaluateOnNewDocument', {
+    source: fakeRustScript(server.parentSecret),
+  })
+  await driver.setViewport(width, height)
+  await driver.setSessionCookie(server.token, new URL(server.baseUrl).origin)
+  await driver.navigate(`${server.baseUrl}/?e2e-desktop=1&tab=image`)
+  await driver.waitFor(SHELL, WAIT_MS, 'the app shell')
+  await driver.waitFor(
+    `window.__e2e.exists('[data-image-prompt-bar]')`,
+    WAIT_MS,
+    'the image workspace',
+  )
+
+  const installed = await driver.evaluate(`typeof window.__e2eRust === 'object'`)
+
+  if (!installed) {
+    throw new Error('The fake Tauri runtime did not install')
+  }
+}
 
 /**
  * Minimal Tauri bridge for one document load. Commands register paths through
@@ -120,31 +241,13 @@ async function nativePicksCase(context) {
   const dropDir = path.join(server.storageRoot, 'e2e-native-drop')
   const pickedFolder = path.join(server.storageRoot, 'e2e-native-folder')
   const droppedFile = path.join(dropDir, 'dropped.png')
-  const fixture = new URL('../../fixtures/media/sample.png', import.meta.url)
 
   await fs.mkdir(dropDir, { recursive: true })
   await fs.mkdir(pickedFolder, { recursive: true })
-  await fs.copyFile(fixture, droppedFile)
-  await fs.copyFile(fixture, path.join(pickedFolder, 'folder.png'))
+  await fs.copyFile(FIXTURE, droppedFile)
+  await fs.copyFile(FIXTURE, path.join(pickedFolder, 'folder.png'))
 
-  await driver.send('Page.addScriptToEvaluateOnNewDocument', {
-    source: fakeRustScript(server.parentSecret),
-  })
-  await driver.setViewport(width, height)
-  await driver.setSessionCookie(server.token, new URL(server.baseUrl).origin)
-  await driver.navigate(`${server.baseUrl}/?e2e-desktop=1&tab=image`)
-  await driver.waitFor(SHELL, WAIT_MS, 'the app shell')
-  await driver.waitFor(
-    `window.__e2e.exists('[data-image-prompt-bar]')`,
-    WAIT_MS,
-    'the image workspace',
-  )
-
-  const installed = await driver.evaluate(`typeof window.__e2eRust === 'object'`)
-
-  if (!installed) {
-    throw new Error('The fake Tauri runtime did not install')
-  }
+  await openDesktopPicker(context)
 
   await driver.evaluate(
     `window.__e2eRust.emitDrop(${JSON.stringify([droppedFile])}, { x: ${String(
@@ -173,19 +276,10 @@ async function nativePicksCase(context) {
 
   await openImagePicker(driver)
   await driver.evaluate(`window.__e2eRust.setFolder(${JSON.stringify(realFolder)})`)
-
-  const clicked = await driver.evaluate(`(() => {
-    const button = window.__e2e.all('button').find((node) => {
-      return node.innerText.trim() === 'Add folder'
-    })
-    if (button === undefined) return false
-    button.click()
-    return true
-  })()`)
-
-  if (!clicked) {
-    throw new Error('No Add folder button in the picker')
-  }
+  await clickAddFolderTab(driver)
+  await waitForDialog(driver, 'the add folder dialog')
+  await waitForDialogButtonStart(driver, 'Choose in ')
+  await clickDialogButtonStart(driver, 'Choose in ')
 
   const folderName = path.basename(pickedFolder)
 
@@ -214,12 +308,138 @@ async function nativePicksCase(context) {
   await captureDpr2({ driver, width, height, name: `native-picks-folder-${String(width)}` })
 }
 
+async function folderPickerCase(context) {
+  const { driver, server, width, height } = context
+  const homeDir = FOLDER_PICKER_HOME
+  const browsedFolder = path.join(homeDir, 'photos')
+  const hiddenFolder = path.join(homeDir, '.hidden-photos')
+  const chosenFolder = path.join(server.storageRoot, 'e2e-chosen-photos')
+
+  await fs.rm(homeDir, { recursive: true, force: true })
+  await fs.mkdir(browsedFolder, { recursive: true })
+  await fs.mkdir(hiddenFolder, { recursive: true })
+  await fs.mkdir(chosenFolder, { recursive: true })
+  await fs.copyFile(FIXTURE, path.join(browsedFolder, 'sample.png'))
+  await fs.copyFile(FIXTURE, path.join(hiddenFolder, 'hidden.png'))
+  await fs.copyFile(FIXTURE, path.join(chosenFolder, 'chosen.png'))
+
+  await openDesktopPicker(context)
+  await openImagePicker(driver)
+
+  await clickAddFolderTab(driver)
+  await waitForDialog(driver, 'the add folder dialog')
+  await waitForDialogButton(driver, 'photos')
+  await clickDialogButton(driver, 'photos')
+  await waitForDialogButton(driver, 'Add this folder')
+  await clickDialogButton(driver, 'Add this folder')
+
+  await driver.waitFor(
+    `window.__e2e.all('button[aria-pressed]').some((node) => node.innerText.trim() === 'photos')`,
+    WAIT_MS,
+    'the browsed folder tab',
+  )
+  await driver.waitFor(
+    `window.__e2e.exists('[aria-label="Preview sample.png"]')`,
+    WAIT_MS,
+    'the browsed folder preview',
+  )
+
+  const realBrowsed = await fs.realpath(browsedFolder)
+  const folders = await server.api('/api/folders')
+  const browsedAdded = folders.find((item) => {
+    return item.path === realBrowsed
+  })
+
+  if (browsedAdded === undefined) {
+    throw new Error(`No folder connected for browsed path ${realBrowsed}`)
+  }
+
+  await captureDpr2({
+    driver,
+    width,
+    height,
+    name: `native-picks-browse-${String(width)}`,
+  })
+
+  await clickAddFolderTab(driver)
+  await waitForDialog(driver, 'the add folder dialog again')
+  await driver.waitFor(
+    `(() => {
+      const dialog = ${activeDialogExpression()}
+      return dialog !== undefined && dialog.querySelector('[role="switch"]') !== null
+    })()`,
+    WAIT_MS,
+    'the show hidden switch',
+  )
+  await driver.evaluate(`(() => {
+    const dialog = ${activeDialogExpression()}
+    const toggle = dialog.querySelector('[role="switch"]')
+    if (toggle === null) return false
+    toggle.click()
+    return true
+  })()`)
+  await waitForDialogButton(driver, '.hidden-photos')
+  await captureDpr2({
+    driver,
+    width,
+    height,
+    name: `native-picks-hidden-${String(width)}`,
+  })
+
+  await waitForDialogButton(driver, 'Cancel')
+  await clickDialogButton(driver, 'Cancel')
+  await waitForDialogGone(driver)
+
+  await clickAddFolderTab(driver)
+  await waitForDialog(driver, 'the add folder dialog for the native pick')
+  const realChosen = await fs.realpath(chosenFolder)
+
+  await driver.evaluate(`window.__e2eRust.setFolder(${JSON.stringify(realChosen)})`)
+  await waitForDialogButtonStart(driver, 'Choose in ')
+  await clickDialogButtonStart(driver, 'Choose in ')
+
+  const chosenName = path.basename(chosenFolder)
+
+  await driver.waitFor(
+    `window.__e2e.all('button[aria-pressed]').some((node) => node.innerText.trim() === ${JSON.stringify(
+      chosenName,
+    )})`,
+    WAIT_MS,
+    'the natively picked folder tab',
+  )
+  await driver.waitFor(
+    `window.__e2e.exists('[aria-label="Preview chosen.png"]')`,
+    WAIT_MS,
+    'the natively picked folder preview',
+  )
+
+  const picked = await server.api('/api/folders')
+  const chosenAdded = picked.find((item) => {
+    return item.path === realChosen
+  })
+
+  if (chosenAdded === undefined) {
+    throw new Error(`No folder connected for native pick ${realChosen}`)
+  }
+
+  await captureDpr2({
+    driver,
+    width,
+    height,
+    name: `native-picks-choose-${String(width)}`,
+  })
+
+  await fs.rm(homeDir, { recursive: true, force: true })
+}
+
 export const widths = [1440]
 
 export const globs = [
+  'src/app/api/fs/browse/**',
   'src/app/api/system/native-picks/**',
   'src/features/media-picker/**',
   'src/lib/platform/**',
+  'src/server/fs/browse.ts',
   'src-tauri/src/picks.rs',
 ]
 
@@ -229,5 +449,12 @@ export const nativePicksCases = [
     run: nativePicksCase,
     needsSeed: false,
     fresh: true,
+  },
+  {
+    name: 'native-picks/folder-picker',
+    run: folderPickerCase,
+    needsSeed: false,
+    fresh: true,
+    serverEnv: { HOME: FOLDER_PICKER_HOME },
   },
 ]
