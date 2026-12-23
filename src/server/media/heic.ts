@@ -37,8 +37,9 @@ export function pngChunk(type: string, data: Buffer): Buffer {
 
   const body = Buffer.concat([head, data])
   const crc = Buffer.alloc(4)
+  const covered = Buffer.concat([head.subarray(4), data])
 
-  crc.writeUInt32BE(crc32(body) >>> 0, 0)
+  crc.writeUInt32BE(crc32(covered) >>> 0, 0)
 
   return Buffer.concat([body, crc])
 }
