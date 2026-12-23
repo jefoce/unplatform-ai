@@ -11,6 +11,7 @@ import { confirmAction } from '@/ui/confirm'
 import { IconButton } from '@/ui/IconButton'
 import { ProgressBar } from '@/ui/ProgressBar'
 
+import { MlxRowTerms } from './MlxRowTerms'
 import type { RunMlxAction } from './use-mlx'
 
 interface MlxLoraRowProps {
@@ -76,6 +77,7 @@ export function MlxLoraRow(props: MlxLoraRowProps) {
           {lora.error}
         </p>
       )}
+      {lora.state === 'failed' && <MlxRowTerms model={lora} isBusy={isBusy} onRun={props.onRun} />}
     </li>
   )
 }

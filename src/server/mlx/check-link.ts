@@ -36,6 +36,7 @@ export async function checkMlxLink(link: RepoLink): Promise<MlxRepoCheck> {
       reason: 'The repo does not exist, or it is private.',
       limits: [],
       license: null,
+      isGated: false,
       match: null,
       fallback: null,
       installedAs: null,

@@ -89,6 +89,9 @@ export interface MlxLoraCheck {
   license: RepoLicense
   files: readonly MlxLoraFile[]
 
+  /** The author asks the user to agree to terms before the files open. */
+  isGated: boolean
+
   /** Set when the page names another model. */
   warning: string | null
 }

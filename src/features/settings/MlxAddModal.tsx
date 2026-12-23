@@ -11,9 +11,11 @@ import { MlxCheckDetails } from './MlxCheckDetails'
 import { MlxLinkField } from './MlxLinkField'
 import { MlxNameFields } from './MlxNameFields'
 import { MlxRecommendedList } from './MlxRecommendedList'
+import { MlxTermsBox } from './MlxTermsBox'
 import { MlxUnprovenDetails } from './MlxUnprovenDetails'
 import type { RunMlxAction } from './use-mlx'
 import { useMlxAdd } from './use-mlx-add'
+import { gatedRepoOf, useMlxTerms } from './use-mlx-terms'
 
 interface MlxAddModalProps {
   isOpen: boolean
@@ -26,6 +28,7 @@ interface MlxAddModalProps {
 export function MlxAddModal(props: MlxAddModalProps) {
   const draft = useMlxAdd(props.onRun)
   const { check, match } = draft
+  const terms = useMlxTerms(gatedRepoOf(check))
 
   const handleCheck = () => {
     draft.select(draft.link)
@@ -36,7 +39,7 @@ export function MlxAddModal(props: MlxAddModalProps) {
   }
 
   const handleAdd = () => {
-    void draft.add().then((isDone) => {
+    void draft.add(terms.agree).then((isDone) => {
       if (isDone) {
         handleClose()
       }
@@ -78,6 +81,7 @@ export function MlxAddModal(props: MlxAddModalProps) {
             onNameChange={draft.setName}
             onIconChange={draft.setIcon}
           />
+          <MlxTermsBox terms={terms} />
           <Switch
             label="I have read the license"
             checked={draft.license.value}
@@ -86,8 +90,8 @@ export function MlxAddModal(props: MlxAddModalProps) {
         </>
       )}
       <ModalActions
-        confirmLabel="Download"
-        disabled={!draft.canAdd}
+        confirmLabel={terms.confirmLabel}
+        disabled={!draft.canAdd || !terms.isReady}
         onCancel={handleClose}
         onConfirm={handleAdd}
       />

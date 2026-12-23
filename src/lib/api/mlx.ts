@@ -10,9 +10,11 @@ import type {
 import type { MlxRepoCheck } from '@/core/mlx/check-types'
 import type { MlxStatusResponse } from '@/core/mlx/installed-model'
 import type { MlxMemoryView } from '@/core/mlx/memory'
+import type { MlxTerms, MlxTermsBody } from '@/core/mlx/repo-terms'
 import { apiDelete, apiPatch, apiPost, fetcher } from '@/lib/fetcher'
 
-import { MLX_KEY } from './swr-keys'
+import { withQuery } from './query'
+import { MLX_KEY, MLX_TERMS_KEY } from './swr-keys'
 
 const RUNTIME_PATH = `${MLX_KEY}/runtime`
 const MODELS_PATH = `${MLX_KEY}/models`
@@ -39,6 +41,14 @@ export function checkMlxRepo(link: string): Promise<MlxRepoCheck> {
 
 export function checkMlxMemory(body: MlxMemoryBody): Promise<MlxMemoryView> {
   return apiPost<MlxMemoryView>(`${MLX_KEY}/memory`, body)
+}
+
+export function fetchMlxTerms(repoId: string): Promise<MlxTerms> {
+  return fetcher<MlxTerms>(withQuery(MLX_TERMS_KEY, { repoId }))
+}
+
+export function acceptMlxTerms(body: MlxTermsBody): Promise<MlxTerms> {
+  return apiPost<MlxTerms>(MLX_TERMS_KEY, body)
 }
 
 export function addMlxModel(body: MlxAddBody): Promise<MlxStatusResponse> {

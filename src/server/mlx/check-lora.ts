@@ -69,6 +69,7 @@ async function checkHubLora(link: RepoLink): Promise<MlxLoraCheck> {
       url: `https://huggingface.co/${model.id}`,
     },
     files,
+    isGated: model.gated !== false,
     warning: null,
   }
 }

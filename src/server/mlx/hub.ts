@@ -17,7 +17,8 @@ import { hasSiteAccess, siteToken } from '../model-sites/access'
 import { assertRemoteOk, readRemoteText, remoteFetch, type RemoteSite } from './remote-fetch'
 
 const HUB_HOST = 'huggingface.co'
-const HUB_ORIGIN = `https://${HUB_HOST}`
+
+export const HUB_ORIGIN = `https://${HUB_HOST}`
 const TIMEOUT_MS = 20_000
 const MAX_JSON_BYTES = 4 * 1024 * 1024
 const MAX_HEADER_BYTES = 16 * 1024 * 1024
@@ -201,7 +202,7 @@ async function authHeaders(url: string): Promise<Dict<string>> {
   return { authorization: `Bearer ${token}` }
 }
 
-const HUB_SITE: RemoteSite = {
+export const HUB_SITE: RemoteSite = {
   name: 'Hugging Face',
   authHeaders,
   isAllowedHost: (host) => {

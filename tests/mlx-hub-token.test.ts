@@ -63,6 +63,6 @@ describe('hugging face token', () => {
 
   it('tells a missing account from missing access', () => {
     expect(downloadError('a/b', 401)).toContain('Connect it in Settings')
-    expect(downloadError('a/b', 403)).toContain('Accept the terms')
+    expect(downloadError('a/b', 403)).toContain('Agree to the terms')
   })
 })

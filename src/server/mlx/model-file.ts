@@ -33,7 +33,7 @@ export function downloadError(repoId: string, status: number): string {
 
   // Signed in, and the owner of the repo has not let this account in.
   if (status === 403) {
-    return 'Hugging Face knows your account, but you have no access yet. Accept the terms on the repo page, then try again.'
+    return 'Hugging Face knows your account, but you have no access yet. Agree to the terms of the author, then resume.'
   }
 
   return `Hugging Face answered with status ${status}`

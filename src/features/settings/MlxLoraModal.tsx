@@ -10,8 +10,10 @@ import { ModalActions } from '@/ui/ModalActions'
 import { MlxLinkField } from './MlxLinkField'
 import { MlxLoraFile } from './MlxLoraFile'
 import { MlxPopularLoras } from './MlxPopularLoras'
+import { MlxTermsBox } from './MlxTermsBox'
 import type { RunMlxAction } from './use-mlx'
 import { useMlxLora } from './use-mlx-lora'
+import { gatedRepoOf, useMlxTerms } from './use-mlx-terms'
 
 interface MlxLoraModalProps {
   model: MlxModelView
@@ -25,6 +27,7 @@ export function MlxLoraModal(props: MlxLoraModalProps) {
   const { model } = props
   const draft = useMlxLora(model.base)
   const { check, file } = draft
+  const terms = useMlxTerms(gatedRepoOf(check))
 
   const handleOpenChange = (isOpen: boolean) => {
     if (!isOpen) {
@@ -46,7 +49,9 @@ export function MlxLoraModal(props: MlxLoraModalProps) {
     const body = { link, path, name, revision, hasAcceptedLicense: license.value }
 
     void props
-      .onRun(() => {
+      .onRun(async () => {
+        await terms.agree()
+
         return addMlxLora(model.id, body)
       })
       .then((isDone) => {
@@ -86,9 +91,10 @@ export function MlxLoraModal(props: MlxLoraModalProps) {
           onLicenseChange={draft.license.set}
         />
       )}
+      <MlxTermsBox terms={terms} />
       <ModalActions
-        confirmLabel="Download"
-        disabled={!draft.canAdd}
+        confirmLabel={terms.confirmLabel}
+        disabled={!draft.canAdd || !terms.isReady}
         onCancel={props.onClose}
         onConfirm={handleAdd}
       />

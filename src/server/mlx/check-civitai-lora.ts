@@ -52,6 +52,7 @@ export async function checkCivitaiLora(link: CivitaiLink, base: string): Promise
       url: civitaiPageUrl(repoId, file.revision),
     },
     files,
+    isGated: false,
     warning: warningOf(first, base),
   }
 }

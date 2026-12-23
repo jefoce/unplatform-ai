@@ -88,6 +88,7 @@ function accept(params: AcceptParams): MlxRepoCheck {
     reason: null,
     limits,
     license: facts.license,
+    isGated: facts.isGated,
     match,
     fallback: fallbackOf(facts),
     installedAs: null,
@@ -109,6 +110,7 @@ function refuse(params: RefuseParams): MlxRepoCheck {
     reason,
     limits: [],
     license: facts.license,
+    isGated: facts.isGated,
     match: null,
     fallback: fallbackOf(facts),
     installedAs: null,
@@ -183,7 +185,9 @@ function limitsOf(params: LimitsParams): string[] {
   }
 
   if (isEmpty(facts.headers)) {
-    limits.push('Accept the terms on the repo page and connect Hugging Face in Settings first.')
+    limits.push(
+      'The files open after you agree to the terms of the author, so they were not checked yet.',
+    )
   }
 
   if (!isNil(layout.companion)) {

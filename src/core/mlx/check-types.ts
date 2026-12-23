@@ -58,6 +58,9 @@ export interface MlxRepoCheck {
   reason: string | null
   limits: readonly string[]
   license: RepoLicense | null
+
+  /** The author asks the user to agree to terms before the files open. */
+  isGated: boolean
   match: MlxRepoMatch | null
   fallback: MlxRepoFallback | null
 

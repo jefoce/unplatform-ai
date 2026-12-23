@@ -66,14 +66,17 @@ export function useMlxAdd(onRun: RunMlxAction) {
     void runCheck(value)
   }
 
-  const add = async (): Promise<boolean> => {
+  /** `prepare` runs first. When it fails, nothing is added. */
+  const add = async (prepare: () => Promise<void>): Promise<boolean> => {
     const revision = check?.revision
 
     if (isNil(revision)) {
       return false
     }
 
-    const isDone = await onRun(() => {
+    const isDone = await onRun(async () => {
+      await prepare()
+
       return addMlxModel({ link, revision, name, icon, hasAcceptedLicense: license.value, runAs })
     })
 

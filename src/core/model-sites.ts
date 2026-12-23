@@ -42,8 +42,8 @@ export const MODEL_SITE_SIGN_IN: Readonly<Record<ModelSite, ModelSiteSignIn>> = 
     tokenUrl: 'https://huggingface.co/oauth/token',
     userUrl: 'https://huggingface.co/oauth/userinfo',
     revokeUrl: 'https://huggingface.co/oauth/revoke',
-    // Name, and models behind terms the user was granted. No private repos.
-    scope: 'openid profile gated-repos',
+    // Name, models behind terms, and asking for access to them. No private repos.
+    scope: 'openid profile gated-repos request-gated-repos',
     secret: 'HUGGINGFACE_SIGN_IN',
   },
   // https://developer.civitai.com/site/oauth/endpoints

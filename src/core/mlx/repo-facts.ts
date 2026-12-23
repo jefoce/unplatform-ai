@@ -14,6 +14,9 @@ const HubCardSchema = z.object({
   license: z.union([z.string(), z.array(z.string())]).nullish(),
   license_name: z.string().nullish(),
   license_link: z.string().nullish(),
+  extra_gated_prompt: z.string().nullish().catch(null),
+  extra_gated_description: z.string().nullish().catch(null),
+  extra_gated_fields: z.unknown().optional(),
 })
 
 /** `GET /api/models/<repo>/revision/<rev>?blobs=true`, only the fields the check reads. */

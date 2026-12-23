@@ -919,4 +919,8 @@ The Connect buttons need a public app on each site, registered once by the owner
 | Page         | https://huggingface.co/settings/applications/new  | https://civitai.com/user/account, card "OAuth Apps"                                                           |
 | Type         | Without a client secret                           | Public                                                                                                        |
 | Redirect URI | `http://localhost/callback`, any port is accepted | `http://localhost:47811/callback`, `http://localhost:47812/callback` and `http://localhost:47813/callback`    |
-| Permissions  | `openid`, `profile`, `gated-repos`                | Profile: read. Models: read                                                                                   |
+| Permissions  | `openid`, `profile`, `gated-repos`, `request-gated-repos`                | Profile: read. Models: read                                                                                   |
+
+Without `request-gated-repos` ticked on the site, Connect fails with `invalid_scope`. A sign-in made before that scope was added can still download, and has to connect again before it can ask for access.
+
+Models behind terms show the author's text in the app, read from the model card (`extra_gated_*`). Only the "Agree and download" button sends the request, and the app never agrees by itself. Text, choice and checkbox questions are asked in the app. Any other kind, such as a country or a birth date, sends the user to the page. The code is `src/core/mlx/repo-terms.ts` and `src/server/mlx/repo-terms.ts`. Civitai has no terms per model.

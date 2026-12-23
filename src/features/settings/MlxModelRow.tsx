@@ -12,6 +12,7 @@ import { ProgressBar } from '@/ui/ProgressBar'
 
 import { MlxModelExtras } from './MlxModelExtras'
 import { MlxModelIcon } from './MlxModelIcon'
+import { MlxRowTerms } from './MlxRowTerms'
 import type { RunMlxAction } from './use-mlx'
 
 interface MlxModelRowProps {
@@ -126,6 +127,9 @@ export function MlxModelRow(props: MlxModelRowProps) {
         <p role="alert" className="text-xxs text-danger">
           {model.error}
         </p>
+      )}
+      {model.state === 'failed' && (
+        <MlxRowTerms model={model} isBusy={isBusy} onRun={props.onRun} />
       )}
     </div>
   )

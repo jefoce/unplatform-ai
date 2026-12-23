@@ -30,6 +30,8 @@
         { "url": "https://openrouter.ai/*" },
         { "url": "https://dash.cloudflare.com/*" },
         { "url": "https://huggingface.co/*" },
+        { "url": "https://static.lightricks.com/*" },
+        { "url": "https://bfl.ai/*" },
         { "url": "https://civitai.com/*" },
         { "url": "https://auth.civitai.com/*" },
         { "url": "https://github.com/jefoce/unplatform-ai" },

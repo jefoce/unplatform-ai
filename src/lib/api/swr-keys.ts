@@ -9,6 +9,7 @@ export const SECRETS_KEY = '/api/settings/secrets'
 export const ENGINE_DEVICE_KEY = '/api/settings/engine-device'
 export const ENGINE_PACKS_KEY = '/api/engines/packs'
 export const MLX_KEY = '/api/mlx'
+export const MLX_TERMS_KEY = `${MLX_KEY}/terms`
 export const MODEL_SITES_KEY = '/api/model-sites'
 export const MODELS_KEY = '/api/models'
 export const BUILTIN_MODELS_KEY = '/api/models/builtin'

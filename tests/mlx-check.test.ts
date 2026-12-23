@@ -100,7 +100,7 @@ describe('mlx repo check', () => {
     const check = checkRepo({ facts, memoryBytes: 64e9 })
 
     expect(check.result).toBe('limited')
-    expect(check.limits.join()).toContain('connect Hugging Face')
+    expect(check.limits.join()).toContain('after you agree to the terms')
     expect(check.limits.join()).toContain('EU')
 
     expect(checkRepo({ facts: { ...facts, tags: ['mlx'] }, memoryBytes: 64e9 }).refusal).toBe(
