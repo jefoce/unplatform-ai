@@ -7,7 +7,7 @@ import { isNil } from 'lodash-es'
 import sharp from 'sharp'
 import { afterAll, describe, expect, it, vi } from 'vitest'
 
-import { convertHeicToJpeg } from '@/server/media/heic'
+import { convertHeicToJpeg, pngChunk } from '@/server/media/heic'
 import { STORAGE_TMP_DIR } from '@/server/paths'
 
 import { findBuiltFfmpeg } from './helpers/built-ffmpeg'
@@ -22,20 +22,6 @@ const MEDIA = path.join(process.cwd(), 'tests', 'fixtures', 'media')
 const P3 = path.join(MEDIA, 'sample-heic-p3.heic')
 const ROTATED = path.join(MEDIA, 'sample-heic-rotated.heic')
 const SOURCE = path.join(MEDIA, 'sample-heic-p3-source.png')
-
-function pngChunk(type: string, data: Buffer): Buffer {
-  const head = Buffer.alloc(8)
-
-  head.writeUInt32BE(data.length, 0)
-  head.write(type, 4, 'latin1')
-
-  const body = Buffer.concat([head, data])
-  const crc = Buffer.alloc(4)
-
-  crc.writeUInt32BE(crc32(body) >>> 0, 0)
-
-  return Buffer.concat([body, crc])
-}
 
 function pngWithIcc(png: Buffer, icc: Buffer): Buffer {
   const ihdrLength = png.readUInt32BE(8)
@@ -87,6 +73,18 @@ async function heicTemps(): Promise<string[]> {
 
 afterAll(() => {
   vi.unstubAllEnvs()
+})
+
+describe('pngChunk', () => {
+  it('writes a CRC over the chunk type and data only', () => {
+    const data = Buffer.from([1, 2, 3, 4])
+    const chunk = pngChunk('iCCP', data)
+    const covered = Buffer.concat([Buffer.from('iCCP', 'latin1'), data])
+
+    expect(chunk.readUInt32BE(0)).toBe(data.length)
+    expect(chunk.toString('latin1', 4, 8)).toBe('iCCP')
+    expect(chunk.readUInt32BE(8 + data.length)).toBe(crc32(covered) >>> 0)
+  })
 })
 
 describe.skipIf(isNil(builtFfmpeg))('convertHeicToJpeg', () => {

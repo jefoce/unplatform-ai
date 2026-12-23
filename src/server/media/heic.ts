@@ -29,7 +29,7 @@ export interface ConvertedHeic {
   height: number
 }
 
-function pngChunk(type: string, data: Buffer): Buffer {
+export function pngChunk(type: string, data: Buffer): Buffer {
   const head = Buffer.alloc(8)
 
   head.writeUInt32BE(data.length, 0)
