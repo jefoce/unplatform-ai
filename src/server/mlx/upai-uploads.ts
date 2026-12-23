@@ -16,20 +16,8 @@ const UPLOAD_REF = /^upai-upload:([0-9a-f]{64})$/
 
 /** Data URLs and uploads only. The engine never opens a link. */
 export async function referenceFile(url: string): Promise<string> {
-  const uploaded = UPLOAD_REF.exec(url)?.[1]
-
-  if (!isNil(uploaded)) {
-    const file = mlxUploadFile(uploaded)
-
-    if (isNil(await sizeOrNull(file))) {
-      throw new RouteError({
-        status: 404,
-        code: 'upload_not_found',
-        message: 'The reference image is gone',
-      })
-    }
-
-    return file
+  if (UPLOAD_REF.test(url)) {
+    return uploadedFile(url)
   }
 
   const base64 = DATA_URL.exec(url)?.[1]
@@ -39,6 +27,27 @@ export async function referenceFile(url: string): Promise<string> {
   }
 
   return storeUpload(Buffer.from(base64, 'base64'))
+}
+
+/** A file the app sent to this server before the run. */
+export async function uploadedFile(url: string): Promise<string> {
+  const sha256 = UPLOAD_REF.exec(url)?.[1]
+
+  if (isNil(sha256)) {
+    throw invalid('Upload the file first')
+  }
+
+  const file = mlxUploadFile(sha256)
+
+  if (isNil(await sizeOrNull(file))) {
+    throw new RouteError({
+      status: 404,
+      code: 'upload_not_found',
+      message: 'The uploaded file is gone',
+    })
+  }
+
+  return file
 }
 
 async function storeUpload(bytes: Buffer): Promise<string> {

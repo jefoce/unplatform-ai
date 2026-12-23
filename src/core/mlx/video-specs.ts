@@ -12,6 +12,9 @@ export interface MlxVideoSpec {
   seconds: SecondsRange
   hasEndFrame: boolean
 
+  /** Makes the clip to a given audio track. */
+  hasAudioTrack: boolean
+
   /** Can choose between the fast and the finer picture decoder. */
   hasDecoderChoice: boolean
 }
@@ -23,8 +26,10 @@ export const LTX_VIDEO: MlxVideoSpec = {
     '720p': { '16:9': '1280x704', '9:16': '704x1280', '1:1': '960x960' },
     '1080p': { '16:9': '1920x1088', '9:16': '1088x1920', '1:1': '1408x1408' },
   },
-  seconds: { min: 2, max: 10, default: 5, step: 1 },
+  // Lightricks offers up to 20 seconds, which is also where its engine stops on its own.
+  seconds: { min: 2, max: 20, default: 5, step: 1 },
   hasEndFrame: true,
+  hasAudioTrack: true,
   hasDecoderChoice: true,
 }
 
@@ -36,5 +41,7 @@ export const H3_VIDEO: MlxVideoSpec = {
   },
   seconds: { min: 5, max: 14, default: 5, step: 1 },
   hasEndFrame: false,
+  // The model itself knows audio references. Its engine for Macs does not take any yet.
+  hasAudioTrack: false,
   hasDecoderChoice: false,
 }

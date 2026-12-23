@@ -88,6 +88,7 @@ export function thumbItems(record: GenerationRecord): ThumbItem[] {
     for (const [label, id] of [
       ['Start frame', frames.start],
       ['End frame', frames.end],
+      ['Audio track', frames.audio],
     ] as const) {
       if (isFilled(id)) {
         items.push(thumbItem({ snapshot, id, label }))

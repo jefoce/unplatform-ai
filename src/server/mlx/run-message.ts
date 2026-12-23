@@ -19,6 +19,7 @@ export interface MlxRunRequest extends MlxRun {
   settings: MlxRunSettings
   images: readonly string[]
   endImage: string | null
+  audio: string | null
   output: string
 }
 
@@ -59,6 +60,7 @@ interface MlxGenerateMessage extends MlxRunSettings {
   seconds: number | null
   images: readonly string[]
   endImage: string | null
+  audio: string | null
   output: string
 }
 
@@ -103,6 +105,7 @@ export function generateMessageOf(params: MlxRunRequest): MlxGenerateMessage {
     seconds: params.seconds,
     images: params.images,
     endImage: params.endImage,
+    audio: params.audio,
     output: params.output,
   }
 }

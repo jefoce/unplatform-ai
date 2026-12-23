@@ -63,11 +63,20 @@ async function applyRecord(
 }
 
 function applyUploadFrame(upload: UploadItem): ReferenceOutcome {
+  const store = useGeneratorStore.getState()
+
+  if (upload.kind === 'audio' && getPreset(store.presetId).frames.audio === true) {
+    store.setAudioTrack(upload)
+    toast.success('Audio track set')
+
+    return 'added'
+  }
+
   if (upload.kind !== 'image') {
     return 'blocked'
   }
 
-  useGeneratorStore.getState().setFrame('start', upload)
+  store.setFrame('start', upload)
   toast.success('Start frame set')
 
   return 'added'

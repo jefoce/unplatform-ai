@@ -1,6 +1,6 @@
 'use client'
 
-import { compact, isEmpty, isNil, uniq } from 'lodash-es'
+import { isEmpty, isNil } from 'lodash-es'
 import { toast } from 'sonner'
 
 import { extWithDot } from '@/core/media/media-kinds'
@@ -10,6 +10,7 @@ import { reuseModelNotice } from '@/core/presets/reuse-notice'
 import { snapshotTitle } from '@/core/record-source'
 import type { GenerationRecord } from '@/core/schemas/generation-record'
 import type { UploadItem } from '@/core/schemas/upload-item'
+import { inputIds } from '@/core/submit-state'
 import { focusGenerator } from '@/features/generator/focus-generator'
 import { rememberPresetTitle } from '@/features/generator/model/preset-title'
 import { useGeneratorStore } from '@/features/generator/store/store'
@@ -175,9 +176,7 @@ function joinNotice(notice: string | null, notes: string[]): string | null {
  * Copies a record input into the generator, reusing the seed actually sent.
  */
 export async function rerunRecord(record: GenerationRecord, presetId?: string): Promise<boolean> {
-  const ids = uniq(
-    compact([record.input.frames.start, record.input.frames.end, ...record.input.references]),
-  )
+  const ids = inputIds(record.input)
 
   const requestedId = presetId ?? record.input.presetId
 

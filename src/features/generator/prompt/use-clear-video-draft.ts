@@ -1,7 +1,7 @@
 'use client'
 
 import { useCallback } from 'react'
-import { isEmpty, isNil, noop } from 'lodash-es'
+import { compact, isEmpty, noop } from 'lodash-es'
 import { useShallow } from 'zustand/react/shallow'
 
 import type { ClearedDraft } from '@/features/shared/clear-draft'
@@ -31,7 +31,7 @@ export function useClearVideoDraft(): ClearVideoDraft {
   let isDisabled = prompt === '' && isEmpty(references)
 
   if (isFrames) {
-    isDisabled = prompt === '' && isNil(frames.start) && isNil(frames.end)
+    isDisabled = prompt === '' && isEmpty(compact(Object.values(frames)))
   }
 
   const clear = useCallback((): ClearedDraft => {

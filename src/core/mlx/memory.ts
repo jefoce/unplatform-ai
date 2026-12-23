@@ -16,15 +16,18 @@ const IMAGE_BYTES_PER_MEGAPIXEL = GB
 /** One tile of an enlarged image, and the finished picture around it. */
 const ENLARGED_PASS_MEGAPIXELS = 6
 
-/** LTX-2.5 loads its parts one after another, so its weights are never in memory together. */
-const VIDEO_WEIGHT_SHARE = 0.42
-const VIDEO_BYTES_PER_MEGAPIXEL_FRAME = 0.175 * GB
+/**
+ * LTX-2.5 loads its parts one after another, so its weights are never in memory together.
+ * Measured from 5 s at 480p (18.5 GB) to 5 s at 1080p (29.9 GB), with the fast decoder in tiles.
+ */
+const VIDEO_WEIGHT_SHARE = 0.5
+const VIDEO_BYTES_PER_MEGAPIXEL_FRAME = 0.059 * GB
 const VIDEO_FPS = 24
 
 /** The better decoder holds the whole clip at once. Measured: 51 GB for 5 seconds at 720p. */
-const BEST_DECODER_BYTES_PER_MEGAPIXEL_FRAME = 0.47 * GB
+const BEST_DECODER_BYTES_PER_MEGAPIXEL_FRAME = 0.5 * GB
 
-/** 5 seconds at 480p. Up to here the better decoder needs no more than the rest of the run. */
+/** 5 seconds at 480p. Up to here the better decoder needs only a little more than the rest of the run. */
 const BEST_DECODER_FREE_MEGAPIXEL_FRAMES = 46
 
 export function isH3Base(base: string): boolean {

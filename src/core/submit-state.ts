@@ -118,7 +118,7 @@ export function canCancelRun(params: CanCancelRunParams): boolean {
  * Every upload id referenced by a normalized input, in order, deduplicated.
  */
 export function inputIds(input: GenerationInput): string[] {
-  const ids = [input.frames.start, input.frames.end, ...input.references]
+  const ids = [input.frames.start, input.frames.end, input.frames.audio, ...input.references]
 
   return [
     ...new Set(

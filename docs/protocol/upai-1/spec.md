@@ -338,6 +338,7 @@ Capabilities present for video models:
 | `frames.end` | boolean | A last frame is accepted. |
 | `frames.start_required` | boolean | A first frame is mandatory. |
 | `frames.end_required` | boolean | A last frame is mandatory. |
+| `frames.audio` | boolean | Optional. One audio track is accepted together with frames, or without any. The clip follows it and keeps it as its sound. A job sends it as one `audio_url` item in `input_references`. |
 | `duration.min` | number | Minimum duration in seconds. |
 | `duration.max` | number | Maximum duration in seconds. |
 | `duration.default` | number | Duration used when the request omits `duration`. |

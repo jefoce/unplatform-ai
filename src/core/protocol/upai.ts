@@ -130,6 +130,9 @@ export const UpaiFramesSchema = z
     end: z.boolean(),
     start_required: z.boolean(),
     end_required: z.boolean(),
+
+    /** One audio file the clip is made to, sent as an `audio_url` reference beside the frames. */
+    audio: z.boolean().optional(),
   })
   .loose()
 

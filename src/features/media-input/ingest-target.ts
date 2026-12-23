@@ -24,11 +24,15 @@ export interface IngestTarget {
 function allowedKinds(): MediaKind[] {
   const state = useGeneratorStore.getState()
 
+  const preset = getPreset(state.presetId)
+
   if (state.tab !== 'references') {
+    if (preset.frames.audio === true) {
+      return ['image', 'audio']
+    }
+
     return ['image']
   }
-
-  const preset = getPreset(state.presetId)
 
   const { counts } = referenceSlots(state.references, (id) => {
     return state.uploadsById[id]?.kind

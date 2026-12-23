@@ -35,6 +35,9 @@ export interface GeneratorState extends GeneratorDraft {
   setResolution: (resolution: string) => void
   setQuality: (quality: VideoQuality | null) => void
   setFrame: (slot: 'start' | 'end', upload: UploadItem | null) => void
+
+  /** The clip gets the length of the track, as far as the model goes. */
+  setAudioTrack: (upload: UploadItem | null) => void
   addReferences: (uploads: UploadItem[]) => void
   replaceReference: (id: string, upload: UploadItem) => void
   removeReference: (id: string) => void

@@ -11,13 +11,14 @@ import type { MlxInstalledModel } from '@/core/mlx/installed-model'
 import { modelPresetOf } from '@/core/mlx/model-options'
 import { type MlxRunChoice, modelSize, runChoiceOf, runSettingsOf } from '@/core/mlx/model-variant'
 import { isMlxDuration } from '@/core/mlx/sizes'
+import type { MlxVideoSpec } from '@/core/mlx/video-specs'
 import type { UpaiJobKind } from '@/core/protocol/upai'
 import { LOCAL_LORAS_MAX, LocalLoraSchema } from '@/core/schemas/local-run'
 
 import { listInstalledModels, requireInstalledModel } from './installed-models'
 import { createMlxJob, JOB_ROUTES } from './jobs'
 import { API, invalid, parseJson, readBody, RouteError, sendJson } from './upai-http'
-import { referenceFile } from './upai-uploads'
+import { referenceFile, uploadedFile } from './upai-uploads'
 
 /** Inline references arrive as data URLs, so the JSON body can be large. */
 const MAX_BODY_BYTES = 256 * 1024 * 1024
@@ -30,6 +31,9 @@ const ReferenceSchema = z.object({ type: z.literal('image_url'), image_url: Imag
 const FrameSchema = ReferenceSchema.extend({
   frame_type: z.enum(['first_frame', 'last_frame']).default('first_frame'),
 })
+
+const AudioUrlSchema = z.object({ url: z.string().min(1) })
+const AudioTrackSchema = z.object({ type: z.literal('audio_url'), audio_url: AudioUrlSchema })
 
 const SharedJobBodySchema = z.object({
   model: z.string().min(1),
@@ -53,6 +57,7 @@ const VideoJobBodySchema = SharedJobBodySchema.extend({
   resolution: z.string().default('480p'),
   aspect_ratio: z.string().default('16:9'),
   frame_images: z.array(FrameSchema).max(2).default([]),
+  input_references: z.array(AudioTrackSchema).max(1).default([]),
 })
 
 export async function createImageJob(
@@ -70,7 +75,16 @@ export async function createImageJob(
     }),
   )
 
-  await startJob({ response, model, body, kind: 'image', seconds: null, images, endImage: null })
+  await startJob({
+    response,
+    model,
+    body,
+    kind: 'image',
+    seconds: null,
+    images,
+    endImage: null,
+    audio: null,
+  })
 }
 
 export async function createVideoJob(
@@ -105,7 +119,27 @@ export async function createVideoJob(
     throw invalid('This model takes no end frame')
   }
 
-  await startJob({ response, model, body, kind: 'video', seconds: body.duration, images, endImage })
+  const audio = await trackFile(body, video)
+  const inputs = { images, endImage, audio }
+
+  await startJob({ response, model, body, kind: 'video', seconds: body.duration, ...inputs })
+}
+
+async function trackFile(
+  body: z.infer<typeof VideoJobBodySchema>,
+  video: MlxVideoSpec,
+): Promise<string | null> {
+  const [track] = body.input_references
+
+  if (isNil(track)) {
+    return null
+  }
+
+  if (!video.hasAudioTrack) {
+    throw invalid('This model takes no audio track')
+  }
+
+  return uploadedFile(track.audio_url.url)
 }
 
 async function parseBody<T>(request: IncomingMessage, schema: z.ZodType<T>): Promise<T> {
@@ -143,10 +177,11 @@ interface StartJobParams {
   seconds: number | null
   images: readonly string[]
   endImage: string | null
+  audio: string | null
 }
 
 async function startJob(params: StartJobParams): Promise<void> {
-  const { response, model, body, kind, seconds, images, endImage } = params
+  const { response, model, body, kind, seconds, images, endImage, audio } = params
   const { resolution, aspect_ratio: aspectRatio } = body
   const size = modelSize({ model, resolution, aspectRatio })
 
@@ -167,6 +202,7 @@ async function startJob(params: StartJobParams): Promise<void> {
     seconds,
     images,
     endImage,
+    audio,
   })
 
   const created = {

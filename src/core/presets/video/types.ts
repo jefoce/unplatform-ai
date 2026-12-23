@@ -55,11 +55,14 @@ interface PresetAudio {
   canDisable: boolean
 }
 
-interface PresetFrames {
+export interface PresetFrames {
   start: boolean
   end: boolean
   startRequired?: boolean
   endRequired?: boolean
+
+  /** Takes one audio track together with frames. No OpenRouter model does: frames win there. */
+  audio?: boolean
 }
 
 export interface PresetReferences extends MediaKindCounts {

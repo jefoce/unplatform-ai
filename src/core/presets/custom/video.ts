@@ -6,7 +6,7 @@ import type { UpaiCapabilities } from '../../protocol/upai'
 import type { PresetIcon } from '../common/icon'
 import type { OutputSizes } from '../common/output-sizes'
 import type { PresetReferenceLimits } from '../common/reference-limits'
-import type { VideoPreset } from '../video/types'
+import type { PresetFrames, VideoPreset } from '../video/types'
 import { endpointErrorRules } from './errors'
 import { presetIdFor } from './index'
 import {
@@ -141,12 +141,7 @@ function buildVideoPreset(params: BuildVideoParams): VideoPreset {
     qualities: null,
     defaultQuality: null,
     audio: { supported: hasAudio, default: hasAudio, canDisable: false },
-    frames: {
-      start: caps.frames?.start ?? false,
-      end: caps.frames?.end ?? false,
-      startRequired: caps.frames?.start_required ?? false,
-      endRequired: caps.frames?.end_required ?? false,
-    },
+    frames: framesOf(caps),
     references: {
       image: caps.references.image.max,
       video: caps.references.video.max,
@@ -177,6 +172,27 @@ function buildVideoPreset(params: BuildVideoParams): VideoPreset {
     ],
     errors: endpointErrorRules(endpointId),
   }
+}
+
+function framesOf(caps: UpaiCapabilities): PresetFrames {
+  const { frames } = caps
+
+  if (isNil(frames)) {
+    return { start: false, end: false, startRequired: false, endRequired: false }
+  }
+
+  const slots: PresetFrames = {
+    start: frames.start,
+    end: frames.end,
+    startRequired: frames.start_required,
+    endRequired: frames.end_required,
+  }
+
+  if (frames.audio === true) {
+    slots.audio = true
+  }
+
+  return slots
 }
 
 function referencesRequiredFor(caps: UpaiCapabilities): MediaKindCounts {

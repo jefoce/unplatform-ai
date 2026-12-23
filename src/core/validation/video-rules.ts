@@ -144,6 +144,21 @@ const checkFrameKind = (params: CheckFrameKindParams): void => {
   }
 }
 
+/** Never blocks the other tab, where the track is not sent. */
+function checkAudioTrack(params: CheckFrameOrderParams): void {
+  const { input, uploads, preset, errors } = params
+  const id = input.frames.audio ?? null
+  const upload = checkUpload({ id, role: 'Audio track', uploads, errors })
+
+  if (isNonEmptyString(id) && preset.frames.audio !== true) {
+    errors.push('An audio track is not supported by this model')
+  }
+
+  if (!isNil(upload) && upload.kind !== 'audio') {
+    errors.push('Audio track must be an audio file')
+  }
+}
+
 export function validateFrames(params: ValidateFramesParams): RuleResult {
   const { input, uploads, preset } = params
   const errors: string[] = []
@@ -155,6 +170,7 @@ export function validateFrames(params: ValidateFramesParams): RuleResult {
 
   if (isFramesTab) {
     checkFrameOrder({ input, uploads, preset, errors })
+    checkAudioTrack({ input, uploads, preset, errors })
   }
 
   const startUpload = checkUpload({

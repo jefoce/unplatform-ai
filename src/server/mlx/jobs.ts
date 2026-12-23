@@ -60,6 +60,9 @@ interface CreateMlxJobParams {
 
   /** Last frame of a video. */
   endImage: string | null
+
+  /** Sound a video is made to. */
+  audio: string | null
 }
 
 const jobs = globalState('mlxJobs', () => {

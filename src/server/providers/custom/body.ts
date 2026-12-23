@@ -185,6 +185,12 @@ export function buildVideoBody(params: SubmitJobParams): UpaiVideoBody {
       body.frame_images = frames
     }
 
+    const { audio } = input.frames
+
+    if (preset.frames.audio === true && !isNil(audio)) {
+      body.input_references = [referencePart(mediaPayload(params.media, audio))]
+    }
+
     return body
   }
 

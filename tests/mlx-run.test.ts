@@ -224,8 +224,11 @@ describe('mlx sizes, LoRAs and memory', () => {
       [{ ...image, width: 1024, height: 1024, isEnlarged: false }, 7.4],
       [{ ...image, width: 2048, height: 2048, isEnlarged: false }, 10],
       [{ ...image, width: 4096, height: 4096, isEnlarged: true }, 12],
-      [{ ...video, width: 832, height: 448 }, 20],
-      [{ ...video, width: 1280, height: 704 }, 31],
+      [{ ...video, width: 832, height: 448 }, 23.4],
+      [{ ...video, width: 832, height: 448, seconds: 10 }, 19.4],
+      [{ ...video, width: 1280, height: 704 }, 20.6],
+      [{ ...video, width: 1280, height: 704, seconds: 10 }, 27.4],
+      [{ ...video, width: 1920, height: 1088 }, 29.9],
       [{ ...video, width: 1280, height: 704, decoder: 'best' }, 51],
     ] as const
 

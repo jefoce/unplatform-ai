@@ -16,6 +16,7 @@ import { usePromptBadgeError } from '@/features/shared/use-prompt-badge-error'
 import { priceReasonOf, useSubmitGate } from '@/features/shared/use-submit-gate'
 import { useUploadsRefresh } from '@/lib/use-uploads-refresh'
 
+import { AudioTrackSlot } from '../frames/AudioTrackSlot'
 import { FrameSlots } from '../frames/FrameSlots'
 import { useGenerate } from '../generate/use-generate'
 import { usePanelPrice } from '../generate/use-panel-price'
@@ -166,7 +167,7 @@ export function GeneratorPanel() {
   )
 
   const isUploadsLoading = useUploadsRefresh({
-    ids: compact([frames.start, frames.end, ...references]),
+    ids: compact([frames.start, frames.end, frames.audio, ...references]),
     upsert: upsertUploads,
     revalidateKey: presetId,
   })
@@ -253,6 +254,7 @@ export function GeneratorPanel() {
             </div>
           </div>
         )}
+        <AudioTrackSlot />
         {!isFrames && (
           <div className="mb-4">
             <ReferencesBox isUploadsLoading={isUploadsLoading} />

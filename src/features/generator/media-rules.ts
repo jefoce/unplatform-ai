@@ -29,6 +29,7 @@ export type MediaTarget = UploadMediaTarget | RecordMediaTarget
 interface MediaFrames {
   start: string | null
   end: string | null
+  audio?: string | null
 }
 
 export interface MediaUseState {
@@ -144,6 +145,14 @@ function frameRecordUse(context: UseContext): MediaUse {
 
 function frameUploadUse(context: UseContext, upload: UploadItem): MediaUse {
   const { label, preset, state } = context
+
+  if (upload.kind === 'audio' && preset.frames.audio === true) {
+    if (state.frames.audio === upload.id) {
+      return disabled('Audio track', 'Already the audio track')
+    }
+
+    return enabled('Audio track')
+  }
 
   if (upload.kind !== 'image') {
     return disabled(label, 'Start frame takes an image')

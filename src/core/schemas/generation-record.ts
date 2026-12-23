@@ -43,6 +43,9 @@ export type PriceSource = (typeof PRICE_SOURCES)[number]
 export const FrameSlotsSchema = z.object({
   start: z.string().nullable(),
   end: z.string().nullable(),
+
+  /** Sound the clip follows and keeps. Only for a model that takes it along with frames. */
+  audio: z.string().nullish(),
 })
 
 const AspectChoiceSchema = z.string()

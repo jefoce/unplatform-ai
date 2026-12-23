@@ -1,8 +1,56 @@
 """LTX video with sound through ltx-2-mlx."""
 
 import os
+import subprocess
+import tempfile
+import wave
 
 FRAME_RATE = 24
+
+# Part of every macOS. The app's small ffmpeg cannot write the raw samples the library asks it for.
+AFCONVERT = "/usr/bin/afconvert"
+
+# Enough for tiles of the size the makers use, and less than drawing the clip takes.
+FAST_DECODE_BUDGET_GB = "16"
+
+# The model reads sound in short pieces, and a clip needs its last one whole.
+SPARE_SOUND_SECONDS = 0.5
+
+
+def load_track(path, target_sample_rate=16000, start_time=0.0, max_duration=None, mono=False):
+    """Stands in for the library's reader. A track shorter than the clip goes on as silence."""
+    import mlx.core as mx
+    import numpy as np
+    from ltx_core_mlx.utils.audio import AudioData
+
+    channels = 1 if mono else 2
+
+    with tempfile.TemporaryDirectory() as folder:
+        plain = os.path.join(folder, "track.wav")
+        sound = ["-f", "WAVE", "-d", f"LEI16@{target_sample_rate}", "-c", str(channels)]
+        result = subprocess.run([AFCONVERT, *sound, str(path), plain], capture_output=True, timeout=120)
+
+        if result.returncode != 0:
+            raise ValueError("The audio track could not be read. Try a WAV or MP3 file.")
+
+        with wave.open(plain, "rb") as file:
+            file.setpos(min(int(start_time * target_sample_rate), file.getnframes()))
+            wanted = file.getnframes()
+
+            if max_duration is not None:
+                wanted = int((max_duration + SPARE_SOUND_SECONDS) * target_sample_rate)
+
+            raw = file.readframes(wanted)
+
+    samples = np.frombuffer(raw, dtype="<i2").reshape(-1, channels).T.astype(np.float32) / 32768
+
+    if not samples.any():
+        raise ValueError("The audio track is silent.")
+
+    if max_duration is not None and samples.shape[1] < wanted:
+        samples = np.pad(samples, ((0, 0), (0, wanted - samples.shape[1])))
+
+    return AudioData(waveform=mx.array(samples)[None, :, :], sample_rate=target_sample_rate)
 
 
 def use_plain_pipes():
@@ -89,6 +137,8 @@ class Engine:
     def generate(self, message):
         import mlx.core as mx
         from ltx_core_mlx.guidance.nag import NAGConfig
+        from ltx_pipelines_mlx import a2vid_two_stage
+        from ltx_pipelines_mlx.a2vid_distilled import A2VidDistilledPipeline
         from ltx_pipelines_mlx.distilled import DistilledPipeline
         from ltx_pipelines_mlx.utils.types import ImageConditioningInput
 
@@ -97,7 +147,18 @@ class Engine:
         total = first_steps + REFINE_STEPS + SAVE_STEPS
         first_pass_loras = FirstPassLoras(self.loras)
 
-        class Pipeline(DistilledPipeline):
+        audio = message.get("audio")
+        guidance = {}
+
+        # There is no guidance pass here, so a negative prompt acts inside the attention.
+        if message.get("negativePrompt"):
+            guidance = {"negative_prompt": message["negativePrompt"], "nag": NAGConfig()}
+
+        class Pipeline(A2VidDistilledPipeline if audio else DistilledPipeline):
+            def generate_two_stage(self, *args, **kwargs):
+                """The audio pipeline does not pass a negative prompt on, so it joins here for both."""
+                return super().generate_two_stage(*args, **{**kwargs, **guidance})
+
             def _stepwise_hook(self, *args, stage=1, **kwargs):
                 """The library calls this once per stage and the result after every step."""
                 state = {"done": 0 if stage == 1 else first_steps}
@@ -126,11 +187,11 @@ class Engine:
 
         pipeline = Pipeline(model_dir=self.path, low_memory=True)
 
-        # The diffusion decoder draws finer hair and skin. By default it cuts a clip into tiles above
-        # half of the Mac's memory, which takes many times longer. The app checked the memory before.
-        os.environ.pop("LTX2_VAE_DECODE_BUDGET_GB", None)
+        # Without a budget a decoder takes up to half of the Mac's memory, far more than the rest of the run.
+        os.environ["LTX2_VAE_DECODE_BUDGET_GB"] = FAST_DECODE_BUDGET_GB
 
         if message.get("decoder") == "best":
+            # Finer hair and skin. In tiles it takes many times longer, so the app checked the memory before.
             os.environ["LTX2_VAE_DECODE_BUDGET_GB"] = "1000"
             pipeline.video_decoder = "diffusion"
 
@@ -141,9 +202,9 @@ class Engine:
 
         options = {}
 
-        # There is no guidance pass here, so a negative prompt acts inside the attention.
-        if message.get("negativePrompt"):
-            options = {"negative_prompt": message["negativePrompt"], "nag": NAGConfig()}
+        if audio:
+            a2vid_two_stage.load_audio = load_track
+            options = {"audio_path": audio}
 
         pipeline.generate_and_save(
             prompt=message["prompt"],

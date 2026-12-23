@@ -86,7 +86,13 @@ function capabilitiesOf(
 
   return {
     ...shared,
-    frames: { start: true, end: video.hasEndFrame, start_required: false, end_required: false },
+    frames: {
+      start: true,
+      end: video.hasEndFrame,
+      start_required: false,
+      end_required: false,
+      audio: video.hasAudioTrack,
+    },
     duration: { ...video.seconds },
     fps: VIDEO_FPS,
     audio_output: true,

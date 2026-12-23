@@ -5,10 +5,10 @@ import { durationLimitFor } from './duration-limits'
 import { isNonEmptyString } from './guards'
 import { MEDIA_KINDS, type MediaKindCounts } from './media/media-types'
 import { aspectAllowed } from './media/output-size'
+import { normalizeFrames } from './normalize-frames'
 import { minDuration } from './presets'
 import type { AspectChoice, VideoPreset, VideoQuality } from './presets/video/types'
 import type { GenerationInput } from './schemas/generation-record'
-import type { FrameSlots } from './types'
 
 /** Drop media belonging to the inactive tab. Returns a new object. */
 export function inputForSubmit(input: GenerationInput): GenerationInput {
@@ -19,7 +19,7 @@ export function inputForSubmit(input: GenerationInput): GenerationInput {
   const hasStart = isNonEmptyString(input.frames.start)
   const end = hasStart ? input.frames.end : null
 
-  return { ...input, references: [], frames: { start: input.frames.start, end } }
+  return { ...input, references: [], frames: { ...input.frames, end } }
 }
 
 interface ClampDurationParams {
@@ -66,48 +66,6 @@ function normalizeAspect(params: NormalizeAspectParams): AspectChoice {
   }
 
   return preset.defaultAspectRatio
-}
-
-interface NormalizeFramesParams {
-  frames: FrameSlots
-  preset: VideoPreset
-  notes: string[]
-}
-
-function normalizeFrames(params: NormalizeFramesParams): FrameSlots {
-  const { frames, preset, notes } = params
-  const hasStart = isNonEmptyString(frames.start)
-  const hasEnd = isNonEmptyString(frames.end)
-
-  if (!preset.frames.start) {
-    if (hasStart || hasEnd) {
-      notes.push(`Frames not supported by ${preset.title}`)
-    }
-
-    return { start: null, end: null }
-  }
-
-  if (!hasStart) {
-    if (hasEnd) {
-      notes.push('End frame removed without a start frame')
-    }
-
-    return { start: null, end: null }
-  }
-
-  if (!preset.frames.end) {
-    if (hasEnd) {
-      notes.push(`End frame not supported by ${preset.title}`)
-    }
-
-    return { start: frames.start, end: null }
-  }
-
-  if (!hasEnd) {
-    return { start: frames.start, end: null }
-  }
-
-  return { start: frames.start, end: frames.end }
 }
 
 interface NormalizeQualityParams {

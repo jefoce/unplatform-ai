@@ -1,4 +1,4 @@
-import { isNil, uniqBy } from 'lodash-es'
+import { find, isNil, uniqBy } from 'lodash-es'
 import { toast } from 'sonner'
 
 import { isNonEmptyString } from '@/core/guards'
@@ -138,27 +138,31 @@ function routeToTool(items: UploadItem[], workspace: WorkspaceTab): void {
     .catch(toastError)
 }
 
+/** One image goes to the next free frame, and one audio file becomes the track. */
 function routeToFrame(items: UploadItem[]): void {
   const state = useGeneratorStore.getState()
   const preset = getPreset(state.presetId)
-  let slot: 'start' | 'end' = 'start'
+  const image = find(items, { kind: 'image' })
+  const hasTrack = preset.frames.audio === true
+  const track = find(items, { kind: 'audio' })
+  const isTrackSet = hasTrack && !isNil(track)
 
-  const hasStart = isNonEmptyString(state.frames.start)
-  const hasEnd = isNonEmptyString(state.frames.end)
-
-  if (hasStart && preset.frames.end && !hasEnd) {
-    slot = 'end'
+  if (isTrackSet) {
+    state.setAudioTrack(track)
   }
 
-  const image = items.find((item) => {
-    return item.kind === 'image'
-  })
-
-  if (!image) {
-    toast.error('Frames need an image')
+  if (isNil(image)) {
+    if (!isTrackSet) {
+      toast.error('Frames need an image')
+    }
 
     return
   }
+
+  const hasStart = isNonEmptyString(state.frames.start)
+  const hasEnd = isNonEmptyString(state.frames.end)
+  const isEnd = hasStart && preset.frames.end && !hasEnd
+  const slot = isEnd ? 'end' : 'start'
 
   state.setFrame(slot, image)
 }
