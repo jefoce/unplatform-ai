@@ -9,7 +9,7 @@ export interface MlxModelPreset {
   /** Reference images one run takes, from the engine or the maker. */
   referenceMax: number
 
-  /** How the model expects a reference to be named in the prompt. `{n}` is its number. */
+  /** How the model expects a reference to be named in the prompt. `{n}` is its number, `{Kind}` what it is. */
   referenceLabel: string
 
   /** An edit model has nothing to do without one. */
@@ -280,6 +280,7 @@ export const VIDEO_PRESETS: Readonly<Dict<MlxModelPreset>> = {
     kind: 'video',
     maxPixels: 1920 * 1088,
     hasNegativePrompt: true,
+    referenceLabel: '{Kind} {n}',
     video: LTX_VIDEO,
     steps: null,
   },
@@ -290,6 +291,8 @@ export const VIDEO_PRESETS: Readonly<Dict<MlxModelPreset>> = {
     sideStep: 32,
     maxPixels: 1344 * 768,
     maxAspect: 4,
+    // The runner names them, because the sound of a video takes a sound number too.
+    referenceLabel: '@{Kind} {n}',
     video: H3_VIDEO,
     steps: 50,
   },

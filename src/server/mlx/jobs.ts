@@ -20,6 +20,7 @@ import { ENGINES_DIR } from '../paths'
 import { createLimiter } from '../sync/limiter'
 import { MLX_BIN_DIR, MLX_WORK_DIR as WORK_DIR } from './engine'
 import { listInstalledModels, requireInstalledModel } from './installed-models'
+import type { MlxReference } from './run-message'
 import { runMlx } from './worker'
 
 /** Path of a kind's jobs under the API root. */
@@ -63,6 +64,9 @@ interface CreateMlxJobParams {
 
   /** Sound a video is made to. */
   audio: string | null
+
+  /** Files the prompt of a video names. */
+  references: readonly MlxReference[]
 }
 
 const jobs = globalState('mlxJobs', () => {

@@ -1,4 +1,4 @@
-import { isNil } from 'lodash-es'
+import { isEmpty, isNil } from 'lodash-es'
 
 import { gbText, type MlxMemoryView } from '@/core/mlx/memory'
 import { mlxModelIdOf } from '@/core/mlx/model-variant'
@@ -14,6 +14,10 @@ interface MlxRunInput {
   resolution: string | null
   aspectRatio: string
   duration?: number
+
+  /** Tab of a video. References of the other tab stay out of the run. */
+  tab?: string
+  references?: readonly string[]
   local?: LocalRun | null
 }
 
@@ -51,6 +55,7 @@ export async function confirmMlxMemory(input: MlxRunInput): Promise<boolean> {
     resolution: input.resolution ?? '',
     aspectRatio: input.aspectRatio,
     seconds: input.duration ?? null,
+    hasReferences: input.tab !== 'frames' && !isEmpty(input.references),
     local: localRunFor(input.local, optionsOf(input.presetId)),
   }
 

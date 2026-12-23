@@ -64,9 +64,17 @@ export function isSwapAllowed(params: MlxRun): boolean {
 /** MiniMax-H3 on a Mac where the usual way would swap: a few percent slower, a third of the memory. */
 export function runShapeOf(params: MlxRun): MlxRunShape {
   const shape = residentShapeOf(params)
-  const isStreamed = shape.isH3 && estimateMlxMemoryBytes(shape) > memoryLimitBytes()
+  const canStream = shape.isH3 && !hasReferenceModel(params)
+  const isStreamed = canStream && estimateMlxMemoryBytes(shape) > memoryLimitBytes()
 
   return { ...shape, isStreamed }
+}
+
+/** The version for references is read in another way, which always keeps it in memory. */
+function hasReferenceModel(params: MlxRun): boolean {
+  return params.choice.addOns.some((addOn) => {
+    return addOn.lora?.role === 'reference-model'
+  })
 }
 
 function residentShapeOf(params: MlxRun): MlxRunShape {

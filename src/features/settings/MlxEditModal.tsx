@@ -12,6 +12,9 @@ interface MlxEditModalProps {
 
   /** Model whose pencil was clicked. Null while no window is open. */
   model: MlxModelView | null
+
+  /** Every installed or loading LoRA and add-on. */
+  loras: readonly MlxModelView[]
   onClose: () => void
   onRun: RunMlxAction
 }

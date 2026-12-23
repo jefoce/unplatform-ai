@@ -1,6 +1,7 @@
 import { isNil, pick } from 'lodash-es'
 
 import type { UpaiCapabilities, UpaiModel, UpaiReferenceCounts } from '../protocol/upai'
+import { referenceSpecOf } from './add-ons'
 import type { MlxInstalledModel } from './installed-model'
 import { modelPresetOf } from './model-options'
 import { modelSizes } from './model-variant'
@@ -9,13 +10,17 @@ const PROMPT_MAX_CHARS = 4000
 const REFERENCE_MAX_BYTES = 50 * 1024 * 1024
 const VIDEO_FPS = 24
 
-const DEFAULT_RESOLUTIONS = { image: '1K', video: '480p' } as const
+const DEFAULT_IMAGE_RESOLUTION = '1K'
 const DEFAULT_ASPECTS = { image: '1:1', video: '16:9' } as const
 
 const NO_REFERENCES: UpaiReferenceCounts = {
   image: { max: 0, required: 0 },
   video: { max: 0, required: 0 },
   audio: { max: 0, required: 0 },
+}
+
+function startResolutionOf(base: string): string {
+  return modelPresetOf(base)?.video?.defaultResolution ?? DEFAULT_IMAGE_RESOLUTION
 }
 
 /** One picker entry in `upai/1`. `loras` are the installed ones made for this model. */
@@ -56,9 +61,9 @@ function capabilitiesOf(
       reference_label: modelPresetOf(model.base)?.referenceLabel ?? null,
     },
     negative_prompt: false,
-    references: referencesOf(model.base),
+    references: referencesOf(model, loras),
     resolutions,
-    default_resolution: preferred(resolutions, DEFAULT_RESOLUTIONS[kind]),
+    default_resolution: preferred(resolutions, startResolutionOf(model.base)),
     aspect_ratios: aspects,
     default_aspect_ratio: preferred(aspects, DEFAULT_ASPECTS[kind]),
     sizes,
@@ -73,7 +78,12 @@ function capabilitiesOf(
 
   // Absent for a model without LoRA support, so the tab shows no picker.
   if (modelPresetOf(model.base)?.hasLoras === true) {
-    shared.loras = loras.map((lora) => {
+    // An add-on with a role of its own is switched on in the model's settings instead.
+    const plain = loras.filter((lora) => {
+      return isNil(lora.lora?.role)
+    })
+
+    shared.loras = plain.map((lora) => {
       return { id: lora.id, name: lora.name, trigger: lora.lora?.trigger ?? null }
     })
   }
@@ -109,8 +119,17 @@ export function lorasFor(
   })
 }
 
-function referencesOf(base: string): UpaiReferenceCounts {
-  const preset = modelPresetOf(base)
+function referencesOf(
+  model: MlxInstalledModel,
+  loras: readonly MlxInstalledModel[],
+): UpaiReferenceCounts {
+  const spec = referenceSpecOf(model, loras)
+
+  if (!isNil(spec)) {
+    return spec.counts
+  }
+
+  const preset = modelPresetOf(model.base)
   const required = preset?.needsReference === true ? 1 : 0
 
   return { ...NO_REFERENCES, image: { max: preset?.referenceMax ?? 0, required } }

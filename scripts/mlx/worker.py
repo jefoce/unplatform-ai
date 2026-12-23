@@ -3,11 +3,11 @@
 Usage: worker.py mflux|ltx-2-mlx|mlx-gen
 
 in:  {"type": "load", "path": "...", "base": "owner/model", "bits": null,
-      "loras": [{"path": "...", "scale": 1.0}], "workDir": "..."}
+      "loras": [{"path": "...", "scale": 1.0, "role": null, "isRenoised": false}], "workDir": "..."}
 in:  {"type": "generate", "id": "...", "prompt": "...", "width": 1024, "height": 1024, "seed": 1,
       "steps": 4, "guidance": null, "negativePrompt": null, "scheduler": null, "stepCache": null,
       "decoder": null, "enlarge": false, "seconds": null, "images": [], "endImage": null, "audio": null,
-      "output": "/path/out.png"}
+      "references": [{"kind": "image", "path": "..."}], "output": "/path/out.png"}
 out: ready, loaded, progress, done, error
 
 The app cancels a run by ending this process, which also frees the memory.

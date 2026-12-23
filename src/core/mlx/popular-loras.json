@@ -1,5 +1,60 @@
 [
   {
+    "title": "Custom: Multiple Subject Reference",
+    "group": "reference",
+    "bases": ["lightricks/ltx-2.5"],
+    "repoId": "LiconStudio/LTX-2.5-Multiple-Subject-Reference",
+    "revision": "aa19b48f845995525d8ace60cdc89b842e951ce6",
+    "path": "LTX-2.5-Licon-MSR-V2.safetensors",
+    "bytes": 2215094328,
+    "role": "slots"
+  },
+  {
+    "title": "Official: Ingredients",
+    "group": "reference",
+    "bases": ["lightricks/ltx-2.5"],
+    "repoId": "Lightricks/LTX-2.5-22b-IC-LoRA-Ingredients",
+    "revision": "e7ab724d46630b9f8b974c7ed807826ab040f4e6",
+    "path": "ltx-2.5-22b-ic-lora-ingredients-0.9.safetensors",
+    "bytes": 1308787472,
+    "role": "sheet",
+    "needsKey": true
+  },
+  {
+    "title": "Refine details",
+    "group": "detail",
+    "bases": ["lightricks/ltx-2.5"],
+    "repoId": "Lightricks/LTX-2.5-22b-IC-LoRA-Refine-Details",
+    "revision": "92ff73686c0d6c69a7202caad7e22d1aaa309b9d",
+    "path": "ltx-2.5-22b-ic-lora-refine-details-1.0.safetensors",
+    "bytes": 1308787534,
+    "role": "detail",
+    "needsKey": true
+  },
+  {
+    "title": "References for MiniMax-H3",
+    "group": "reference",
+    "bases": ["minimaxai/minimax-h3"],
+    "repoId": "Sawfwair/MiniMax-H3-Ref2VA-MLX-8bit",
+    "revision": "61dc387ef1a7166425cdacd63c2340598dcc364f",
+    "path": "transformer.safetensors",
+    "bytes": 36024412656,
+    "role": "reference-model"
+  },
+  {
+    "title": "Pika H3 Flex, 6 steps",
+    "group": "reference",
+    "bases": ["minimaxai/minimax-h3"],
+    "repoId": "Pika-Labs/Pika-H3-Flex",
+    "revision": "ca45d99f9b1d1859ffb9dc1cd6bfaaa994257f56",
+    "path": "comfy/loras/pika_h3_flex_ref2va_comfy_bf16.safetensors",
+    "bytes": 1956172176,
+    "steps": 6,
+    "sigmas": [1.0, 0.75, 0.5, 0.25, 0.1, 0.04, 0],
+    "role": "reference-speed",
+    "isRenoised": true
+  },
+  {
     "title": "Hyper, 8 steps",
     "group": "speed",
     "bases": [

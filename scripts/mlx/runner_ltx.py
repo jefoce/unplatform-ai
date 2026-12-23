@@ -5,6 +5,8 @@ import subprocess
 import tempfile
 import wave
 
+import ltx_detail
+import ltx_references as refs
 from inputs import InputError
 
 FRAME_RATE = 24
@@ -72,6 +74,9 @@ REFINE_STEPS = 3
 # Saving decodes video and sound, which takes about as long as two refine steps.
 SAVE_STEPS = 2
 
+# The detail pass draws the whole clip again.
+DETAIL_STEPS = 8
+
 
 def first_pass(sigmas):
     """Sets the noise levels of the first pass and returns its number of steps."""
@@ -88,9 +93,9 @@ class FirstPassLoras:
 
     def __init__(self, loras):
         self.paths = {lora["path"] for lora in loras if lora.get("isFirstPass")}
-        self.handles = []
+        self.handles, self.others = [], []
 
-    def watch(self, pipeline):
+    def watch(self, pipeline, keep_others=False):
         """The pipeline attaches all LoRAs in one call and forgets them. This keeps ours apart."""
         from ltx_pipelines_mlx.utils import _orchestration as parts
 
@@ -98,7 +103,7 @@ class FirstPassLoras:
         parts.attach_all_loras = attach
         parts.attach_pending_loras = attach
 
-        if not self.paths:
+        if not self.paths and not keep_others:
             return
 
         def attach_apart(dit, loras):
@@ -106,11 +111,12 @@ class FirstPassLoras:
             others = [lora for lora in loras if lora[0] not in self.paths]
 
             if others:
-                attach(dit, others)
+                self.others.append(attach(dit, others))
 
-            self.handles.append(attach(dit, first))
+            if first:
+                self.handles.append(attach(dit, first))
 
-            return self.handles[-1]
+            return (self.handles or self.others)[-1]
 
         parts.attach_pending_loras = attach_apart
 
@@ -120,6 +126,12 @@ class FirstPassLoras:
     def remove(self):
         while self.handles:
             self.handles.pop().detach()
+
+    def remove_all(self):
+        self.remove()
+
+        while self.others:
+            self.others.pop().detach()
 
 
 class Engine:
@@ -133,6 +145,22 @@ class Engine:
         self.path = message["path"]
         self.loras = message.get("loras") or []
 
+    def references_of(self, message):
+        """The pictures and voices of the prompt, for the add-on that reads them."""
+        files = message.get("references") or []
+        add_on = next((lora for lora in self.loras if lora.get("role") in ("slots", "sheet")), None)
+
+        if not files:
+            return refs.References()
+
+        if add_on is None:
+            raise InputError("LTX-2.5 needs an add-on for reference pictures. Choose one in the model settings.")
+
+        def paths(kind):
+            return [file["path"] for file in files if file["kind"] == kind]
+
+        return refs.References(add_on["role"], add_on["path"], paths("image"), paths("audio"))
+
     def generate(self, message):
         import mlx.core as mx
         from ltx_core_mlx.guidance.nag import NAGConfig
@@ -143,8 +171,9 @@ class Engine:
 
         send, job = self.send, message["id"]
         first_steps = first_pass(message.get("sigmas"))
-        total = first_steps + REFINE_STEPS + SAVE_STEPS
-        first_pass_loras = FirstPassLoras(self.loras)
+        detail = next((lora for lora in self.loras if lora.get("role") == "detail"), None)
+        loras = [lora for lora in self.loras if lora is not detail]
+        first_pass_loras = FirstPassLoras(loras)
 
         audio = message.get("audio")
         guidance = {}
@@ -153,14 +182,29 @@ class Engine:
         if message.get("negativePrompt"):
             guidance = {"negative_prompt": message["negativePrompt"], "nag": NAGConfig()}
 
-        class Pipeline(A2VidDistilledPipeline if audio else DistilledPipeline):
-            def generate_two_stage(self, *args, **kwargs):
+        base = A2VidDistilledPipeline if audio else DistilledPipeline
+        references = self.references_of(message)
+
+        if references.images:
+            refs.check(references)
+            base = refs.with_references(base, references, load_track)
+
+        # A sheet of references is drawn at the full size, in one pass.
+        drawing_steps = first_steps + (0 if references.mode == "sheet" else REFINE_STEPS)
+        total = drawing_steps + SAVE_STEPS
+
+        if detail:
+            total += DETAIL_STEPS
+            base = ltx_detail.with_detail(base, detail, first_pass_loras.remove_all)
+
+        class Pipeline(base):
+            def generate_two_stage(self, **kwargs):
                 """The audio pipeline does not pass a negative prompt on, so it joins here for both."""
-                return super().generate_two_stage(*args, **{**kwargs, **guidance})
+                return super().generate_two_stage(**{**kwargs, **guidance})
 
             def _stepwise_hook(self, *args, stage=1, **kwargs):
                 """The library calls this once per stage and the result after every step."""
-                state = {"done": 0 if stage == 1 else first_steps}
+                state = {"done": {1: 0, 2: first_steps}.get(stage, drawing_steps)}
 
                 if stage != 1:
                     first_pass_loras.remove()
@@ -194,10 +238,10 @@ class Engine:
             os.environ["LTX2_VAE_DECODE_BUDGET_GB"] = "1000"
             pipeline.video_decoder = "diffusion"
 
-        first_pass_loras.watch(pipeline)
+        first_pass_loras.watch(pipeline, keep_others=bool(detail))
 
-        if self.loras:
-            pipeline._pending_loras = [(lora["path"], lora["scale"]) for lora in self.loras]
+        if loras:
+            pipeline._pending_loras = [(lora["path"], lora["scale"]) for lora in loras]
 
         options = {}
 

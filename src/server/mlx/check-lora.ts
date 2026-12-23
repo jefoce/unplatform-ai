@@ -4,13 +4,14 @@ import { isEmpty, isNil } from 'lodash-es'
 
 import type { MlxLoraCheck, MlxLoraCheckBody } from '@/core/api/mlx'
 import { parseCivitaiLink } from '@/core/mlx/civitai'
+import { popularLoraOf } from '@/core/mlx/lora-recipes'
 import { parseRepoLink, type RepoLink } from '@/core/mlx/repo-link'
 
 import { HttpError } from '../errors'
 import { checkCivitaiLora } from './check-civitai-lora'
 import { fetchHubModel } from './hub'
 
-/** A LoRA is small next to a model. A larger file is a whole model. */
+/** A LoRA is small next to a model. A larger file is a whole model, except for one the app knows. */
 const LORA_MAX_BYTES = 4e9
 
 /** LoRA files behind a pasted link. Whether one fits the model shows only when it loads. */
@@ -42,7 +43,10 @@ async function checkHubLora(link: RepoLink): Promise<MlxLoraCheck> {
 
   const files = model.siblings
     .filter((file) => {
-      return file.rfilename.endsWith('.safetensors') && (file.size ?? 0) < LORA_MAX_BYTES
+      const isKnown = !isNil(popularLoraOf(model.id, file.rfilename))
+      const isSmall = (file.size ?? 0) < LORA_MAX_BYTES
+
+      return file.rfilename.endsWith('.safetensors') && (isSmall || isKnown)
     })
     .map((file) => {
       return {

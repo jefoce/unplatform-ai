@@ -236,15 +236,19 @@ describe('pinned LoRAs', () => {
     expect(new Set(keys).size).toBe(keys.length)
 
     for (const lora of POPULAR_LORAS) {
-      expect([lora.title, isNil(lora.steps)]).toEqual([lora.title, lora.group !== 'speed'])
+      expect([lora.title, isNil(lora.steps)]).toEqual([
+        lora.title,
+        lora.group !== 'speed' && lora.role !== 'reference-speed',
+      ])
     }
   })
 
   it('uses the noise levels only with the number of steps they are for', () => {
     const sigmas = [1, 0.5, 0]
     const needs = { scale: 1, steps: 2, guidance: 1, scheduler: null, trigger: null, sigmas }
-    const model = { ...MLX_MODEL, lora: { base: MLX_MODEL.base, ...needs } }
-    const choice = { preset: null, loras: [{ model, scale: 1 }] }
+    const plain = { role: null, isRenoised: false }
+    const model = { ...MLX_MODEL, lora: { base: MLX_MODEL.base, ...needs, ...plain } }
+    const choice = { preset: null, loras: [{ model, scale: 1 }], addOns: [] }
 
     expect(runSigmasOf(choice, 2)).toEqual(sigmas)
     expect(runSigmasOf(choice, 4)).toBeNull()

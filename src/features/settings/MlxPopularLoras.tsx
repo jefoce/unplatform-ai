@@ -10,6 +10,7 @@ import { LORA_GROUPS, type LoraGroup, type PopularLora } from '@/core/mlx/popula
 import { MlxLoraGroup } from './MlxLoraGroup'
 
 const GROUP_TITLES = {
+  reference: 'References: let the model see your own pictures',
   speed: 'Faster, fewer steps. Use one at a time.',
   realism: 'Realism',
   detail: 'Quality and detail',

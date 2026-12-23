@@ -4,6 +4,7 @@ import { MLX_ENDPOINT_ID } from '../endpoints'
 import { customPresetPrefix } from '../presets/custom'
 import type { UpaiSizeMap } from '../protocol/upai'
 import type { LocalRun } from '../schemas/local-run'
+import { runAddOnsOf } from './add-ons'
 import type { MlxInstalledModel } from './installed-model'
 import type { MlxModelKind } from './mlx-layouts'
 import { modelPresetOf } from './model-options'
@@ -84,16 +85,20 @@ interface MlxActiveLora {
 export interface MlxRunChoice {
   preset: MlxUserPreset | null
   loras: readonly MlxActiveLora[]
+
+  /** Add-ons that are on in the model's settings and that this run needs. */
+  addOns: readonly MlxInstalledModel[]
 }
 
 interface RunChoiceParams {
   run: LocalRun
   installed: readonly MlxInstalledModel[]
+  hasReferences: boolean
 }
 
 /** The preset and LoRAs one run names, from what is installed. Unknown ones are an error. */
 export function runChoiceOf(model: MlxInstalledModel, params: RunChoiceParams): MlxRunChoice {
-  const { run, installed } = params
+  const { run, installed, hasReferences } = params
   let preset: MlxUserPreset | null = null
 
   if (!isNil(run.preset)) {
@@ -123,27 +128,63 @@ export function runChoiceOf(model: MlxInstalledModel, params: RunChoiceParams): 
     return { model: found, scale: (found.lora.scale * item.strength) / 100 }
   })
 
-  return { preset, loras }
+  const ready = installed.filter((item) => {
+    return !isNil(item.installedAt)
+  })
+
+  const addOns = runAddOnsOf({ model, installed: ready }, hasReferences)
+
+  return { preset, loras: withoutOtherSpeed(loras, addOns), addOns }
+}
+
+/** Two speed LoRAs spoil a clip. The one made for references wins over the one made without. */
+function withoutOtherSpeed(
+  loras: readonly MlxActiveLora[],
+  addOns: readonly MlxInstalledModel[],
+): readonly MlxActiveLora[] {
+  const hasSpeed = addOns.some((addOn) => {
+    return addOn.lora?.role === 'reference-speed'
+  })
+
+  if (!hasSpeed) {
+    return loras
+  }
+
+  return loras.filter((lora) => {
+    return isNil(lora.model.lora?.steps)
+  })
 }
 
 /** Noise levels of the speed LoRA that set the number of steps. Null when the user changed it. */
 export function runSigmasOf(choice: MlxRunChoice, steps: number | null): readonly number[] | null {
-  const speed = choice.loras.find((lora) => {
-    return lora.model.lora?.sigmas?.length === (steps ?? 0) + 1
+  const models = [
+    ...choice.addOns,
+    ...choice.loras.map((lora) => {
+      return lora.model
+    }),
+  ]
+
+  const speed = models.find((model) => {
+    return model.lora?.sigmas?.length === (steps ?? 0) + 1
   })
 
-  return speed?.model.lora?.sigmas ?? null
+  return speed?.lora?.sigmas ?? null
 }
 
 /** The preset wins, then what a LoRA needs, then the model's settings, then its standard ones. */
 export function runSettingsOf(model: MlxInstalledModel, choice: MlxRunChoice): MlxRunSettings {
   const own = modelPresetOf(model.base)
 
-  const needs = compact(
-    choice.loras.map((lora) => {
+  const parts = [
+    ...choice.addOns.map((addOn) => {
+      return addOn.lora
+    }),
+    ...choice.loras.map((lora) => {
       return lora.model.lora
     }),
-  ).map((lora) => {
+  ]
+
+  const needs = compact(parts).map((lora) => {
     const { steps, guidance, scheduler } = lora
 
     return { ...NO_SETTINGS, steps, guidance, scheduler }

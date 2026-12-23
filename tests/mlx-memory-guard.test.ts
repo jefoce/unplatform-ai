@@ -36,7 +36,7 @@ const RUN: MlxRun = {
   width: 1024,
   height: 1024,
   seconds: null,
-  choice: { preset: null, loras: [] },
+  choice: { preset: null, loras: [], addOns: [] },
 }
 
 function setFree(bytes: number): void {

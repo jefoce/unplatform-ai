@@ -1,9 +1,11 @@
 import { z } from 'zod'
 
+import { LORA_ROLES } from './lora-roles'
 import data from './popular-loras.json'
 
 /** Groups of the Add LoRA window, in its order. */
 export const LORA_GROUPS = [
+  'reference',
   'speed',
   'realism',
   'detail',
@@ -40,6 +42,11 @@ const PopularLoraSchema = z.object({
 
   /** Noise levels it was trained on, down to 0. Null keeps the model's own. */
   sigmas: z.array(z.number()).readonly().nullable().default(null),
+
+  role: z.enum(LORA_ROLES).nullable().default(null),
+
+  /** Adds fresh noise after every step, the way its author trained it. */
+  isRenoised: z.boolean().default(false),
 
   /** The site gives the file only to a signed-in user, so its content was never checked. */
   needsKey: z.boolean().default(false),

@@ -58,6 +58,7 @@ export const MlxMemoryBodySchema = z.object({
   resolution: z.string().max(40),
   aspectRatio: z.string().max(40),
   seconds: z.number().min(0).max(60).nullable(),
+  hasReferences: z.boolean(),
   local: LocalRunSchema.nullable(),
   isAccepted: z.boolean(),
 })

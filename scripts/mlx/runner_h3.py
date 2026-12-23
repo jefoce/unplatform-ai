@@ -51,12 +51,36 @@ class Engine:
         self.model = None
 
     def load(self, message):
+        self.loras = message.get("loras") or []
+        self.reference_path = next((lora["path"] for lora in self.loras if lora.get("role") == "reference-model"), None)
+
+        if self.reference_path:
+            self.load_with_references(message)
+        else:
+            self.load_plain(message)
+
+    def load_with_references(self, message):
+        """The transformer made for references. The other parts stay those of the installed model."""
+        import mlx.core as mx
+        from h3_ref_model import ReferenceH3
+
+        mx.set_cache_limit(CACHE_LIMIT_BYTES)
+        loras = [lora for lora in self.loras if lora["path"] != self.reference_path]
+
+        self.model = ReferenceH3(
+            self.reference_path,
+            model_path=message["path"],
+            lora_paths=[lora["path"] for lora in loras] or None,
+            lora_scales=[lora["scale"] for lora in loras] or None,
+        )
+
+    def load_plain(self, message):
         import mlx.core as mx
         from mflux.models.common.config import ModelConfig
         from mflux.models.minimax_h3.variants.minimax_h3 import MiniMaxH3
 
         mx.set_cache_limit(CACHE_LIMIT_BYTES)
-        loras = message.get("loras") or []
+        loras = self.loras
 
         self.model = MiniMaxH3(
             model_config=ModelConfig.minimax_h3(),
@@ -69,6 +93,41 @@ class Engine:
         )
 
     def generate(self, message):
+        if self.reference_path:
+            self.generate_with_references(message)
+        else:
+            self.generate_plain(message)
+
+    def generate_with_references(self, message):
+        import h3_references as refs
+        import mlx.core as mx
+
+        width, height, steps = message["width"], message["height"], message["steps"]
+        total = steps + SAVE_STEPS
+        use_bundled_encoder()
+        mx.reset_peak_memory()
+
+        def on_step(step):
+            self.send("progress", id=message["id"], step=step + 1, total=total)
+
+        speed = next((lora for lora in self.loras if lora.get("role") == "reference-speed"), {})
+        frames, audio = self.model.generate_from(
+            refs.read(message["references"], width, height, message["seconds"]),
+            prompt=message["prompt"],
+            width=width,
+            height=height,
+            frames=frames_for(message["seconds"]),
+            seed=message["seed"],
+            steps=steps,
+            knots=message.get("sigmas"),
+            is_renoised=speed.get("isRenoised") is True and bool(message.get("sigmas")),
+            on_step=on_step,
+        )
+
+        self.save(self.model.video_of(frames, audio, message), message["output"])
+        mx.clear_cache()
+
+    def generate_plain(self, message):
         import mlx.core as mx
 
         if message.get("endImage"):

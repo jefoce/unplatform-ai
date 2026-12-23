@@ -2,6 +2,7 @@ import { sumBy } from 'lodash-es'
 import { z } from 'zod'
 
 import { BRAND_KEYS } from '../brands'
+import { LORA_ROLES } from './lora-roles'
 import { MLX_MODEL_KINDS, MLX_RUNTIMES, type MlxModelKind } from './mlx-layouts'
 import { type MlxRunSettings, MlxRunSettingsSchema, NO_SETTINGS } from './run-settings'
 import {
@@ -52,6 +53,12 @@ const InstalledLoraSchema = z.object({
 
   /** Noise levels a speed LoRA was trained on, down to 0. Null keeps the model's own. */
   sigmas: z.array(z.number().min(0).max(1)).min(2).max(33).readonly().nullable().default(null),
+
+  /** Set for an add-on the engine runs in its own way. Null for a plain LoRA. */
+  role: z.enum(LORA_ROLES).nullable().default(null),
+
+  /** Adds fresh noise after every step, the way its author trained it. */
+  isRenoised: z.boolean().default(false),
 })
 
 export type InstalledLora = z.infer<typeof InstalledLoraSchema>

@@ -2,7 +2,7 @@ import 'server-only'
 
 import type { IncomingMessage, ServerResponse } from 'node:http'
 
-import { compact, isNil } from 'lodash-es'
+import { compact, isEmpty, isNil } from 'lodash-es'
 import { z } from 'zod'
 
 import { SEED_MAX } from '@/core/constants'
@@ -11,29 +11,30 @@ import type { MlxInstalledModel } from '@/core/mlx/installed-model'
 import { modelPresetOf } from '@/core/mlx/model-options'
 import { type MlxRunChoice, modelSize, runChoiceOf, runSettingsOf } from '@/core/mlx/model-variant'
 import { isMlxDuration } from '@/core/mlx/sizes'
-import type { MlxVideoSpec } from '@/core/mlx/video-specs'
 import type { UpaiJobKind } from '@/core/protocol/upai'
 import { LOCAL_LORAS_MAX, LocalLoraSchema } from '@/core/schemas/local-run'
 
 import { listInstalledModels, requireInstalledModel } from './installed-models'
 import { createMlxJob, JOB_ROUTES } from './jobs'
+import type { MlxReference } from './run-message'
 import { API, invalid, parseJson, readBody, RouteError, sendJson } from './upai-http'
-import { referenceFile, uploadedFile } from './upai-uploads'
+import {
+  AnyReferenceSchema,
+  assertVideoReferences,
+  ReferenceSchema,
+  splitReferences,
+  trackFile,
+  videoReferenceOf,
+} from './upai-references'
+import { referenceFile } from './upai-uploads'
 
 /** Inline references arrive as data URLs, so the JSON body can be large. */
 const MAX_BODY_BYTES = 256 * 1024 * 1024
-
-const ImageUrlSchema = z.object({ url: z.string().min(1) })
-
-const ReferenceSchema = z.object({ type: z.literal('image_url'), image_url: ImageUrlSchema })
 
 /** A frame of a video says which end it is. Without that it is the start. */
 const FrameSchema = ReferenceSchema.extend({
   frame_type: z.enum(['first_frame', 'last_frame']).default('first_frame'),
 })
-
-const AudioUrlSchema = z.object({ url: z.string().min(1) })
-const AudioTrackSchema = z.object({ type: z.literal('audio_url'), audio_url: AudioUrlSchema })
 
 const SharedJobBodySchema = z.object({
   model: z.string().min(1),
@@ -57,7 +58,7 @@ const VideoJobBodySchema = SharedJobBodySchema.extend({
   resolution: z.string().default('480p'),
   aspect_ratio: z.string().default('16:9'),
   frame_images: z.array(FrameSchema).max(2).default([]),
-  input_references: z.array(AudioTrackSchema).max(1).default([]),
+  input_references: z.array(AnyReferenceSchema).max(20).default([]),
 })
 
 export async function createImageJob(
@@ -84,6 +85,7 @@ export async function createImageJob(
     images,
     endImage: null,
     audio: null,
+    references: [],
   })
 }
 
@@ -119,27 +121,15 @@ export async function createVideoJob(
     throw invalid('This model takes no end frame')
   }
 
-  const audio = await trackFile(body, video)
-  const inputs = { images, endImage, audio }
+  const { track, references } = splitReferences(body)
+  const audio = await trackFile(track, video)
+
+  await assertVideoReferences(model, references)
+
+  const files = await Promise.all(references.map(videoReferenceOf))
+  const inputs = { images, endImage, audio, references: files }
 
   await startJob({ response, model, body, kind: 'video', seconds: body.duration, ...inputs })
-}
-
-async function trackFile(
-  body: z.infer<typeof VideoJobBodySchema>,
-  video: MlxVideoSpec,
-): Promise<string | null> {
-  const [track] = body.input_references
-
-  if (isNil(track)) {
-    return null
-  }
-
-  if (!video.hasAudioTrack) {
-    throw invalid('This model takes no audio track')
-  }
-
-  return uploadedFile(track.audio_url.url)
 }
 
 async function parseBody<T>(request: IncomingMessage, schema: z.ZodType<T>): Promise<T> {
@@ -178,10 +168,11 @@ interface StartJobParams {
   images: readonly string[]
   endImage: string | null
   audio: string | null
+  references: readonly MlxReference[]
 }
 
 async function startJob(params: StartJobParams): Promise<void> {
-  const { response, model, body, kind, seconds, images, endImage, audio } = params
+  const { response, model, body, kind, seconds, images, endImage, audio, references } = params
   const { resolution, aspect_ratio: aspectRatio } = body
   const size = modelSize({ model, resolution, aspectRatio })
 
@@ -189,7 +180,7 @@ async function startJob(params: StartJobParams): Promise<void> {
     throw invalid('Size is not supported')
   }
 
-  const choice = await choiceFor(model, body)
+  const choice = await choiceFor({ model, body, hasReferences: !isEmpty(references) })
 
   const job = createMlxJob({
     model: model.id,
@@ -203,6 +194,7 @@ async function startJob(params: StartJobParams): Promise<void> {
     images,
     endImage,
     audio,
+    references,
   })
 
   const created = {
@@ -214,15 +206,19 @@ async function startJob(params: StartJobParams): Promise<void> {
   sendJson({ response, status: 202, data: created })
 }
 
-async function choiceFor(
-  model: MlxInstalledModel,
-  body: z.infer<typeof SharedJobBodySchema>,
-): Promise<MlxRunChoice> {
+interface ChoiceParams {
+  model: MlxInstalledModel
+  body: z.infer<typeof SharedJobBodySchema>
+  hasReferences: boolean
+}
+
+async function choiceFor(params: ChoiceParams): Promise<MlxRunChoice> {
+  const { model, body, hasReferences } = params
   const installed = await listInstalledModels()
   const run = { preset: body.preset ?? null, loras: body.loras }
 
   try {
-    return runChoiceOf(model, { run, installed })
+    return runChoiceOf(model, { run, installed, hasReferences })
   } catch (error) {
     throw invalid(messageOf(error, 'The preset or a LoRA is missing'))
   }

@@ -8,6 +8,7 @@ import { editMlxModel } from '@/lib/api/mlx'
 import { Modal } from '@/ui/Modal'
 import { ModalActions } from '@/ui/ModalActions'
 
+import { MlxAddOnFields } from './MlxAddOnFields'
 import { MlxNameFields } from './MlxNameFields'
 import { MlxPrecisionField } from './MlxPrecisionField'
 import { MlxPresetSettings } from './MlxPresetSettings'
@@ -17,6 +18,7 @@ import type { RunMlxAction } from './use-mlx'
 
 interface MlxSettingsModalProps {
   model: MlxModelView
+  loras: readonly MlxModelView[]
   memoryLimitBytes: number
   onClose: () => void
   onRun: RunMlxAction
@@ -76,6 +78,12 @@ export function MlxSettingsModal(props: MlxSettingsModalProps) {
         base={base}
         settings={settings}
         inherited={NO_SETTINGS}
+        onChange={setSettings}
+      />
+      <MlxAddOnFields
+        model={model}
+        loras={props.loras}
+        settings={settings}
         onChange={setSettings}
       />
       {isKnown && (

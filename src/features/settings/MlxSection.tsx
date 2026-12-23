@@ -75,6 +75,7 @@ export function MlxSection() {
       />
       <MlxEditModal
         model={edited}
+        loras={loras}
         memoryLimitBytes={status.memoryLimitBytes}
         onClose={handleEditClose}
         onRun={mlx.run}

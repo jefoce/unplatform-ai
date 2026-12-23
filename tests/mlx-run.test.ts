@@ -35,6 +35,8 @@ const LORA = {
   scheduler: null,
   sigmas: null,
   trigger: 'fairy',
+  role: null,
+  isRenoised: false,
 }
 
 const FANTASY: MlxInstalledModel = { ...MODEL, id: 'owner-lora', name: 'Fantasy', lora: LORA }
@@ -131,16 +133,30 @@ describe('mlx run choices', () => {
     const model = { ...MODEL, presets: [{ ...WIDE, steps: 6 }] }
     const installed = [model, FANTASY]
     const loras = [{ id: FANTASY.id, strength: 50 }]
-    const mixed = runChoiceOf(model, { run: { preset: null, loras }, installed })
-    const saved = runChoiceOf(model, { run: { preset: 'wide', loras }, installed })
+
+    const mixed = runChoiceOf(model, {
+      run: { preset: null, loras },
+      installed,
+      hasReferences: false,
+    })
+
+    const saved = runChoiceOf(model, {
+      run: { preset: 'wide', loras },
+      installed,
+      hasReferences: false,
+    })
 
     expect(mixed.loras[0]?.scale).toBe(0.25)
     expect(runSettingsOf(model, mixed).steps).toBe(8)
     expect(runSettingsOf(model, saved).steps).toBe(6)
-    expect(runSettingsOf(model, { preset: null, loras: [] }).steps).toBe(4)
+    expect(runSettingsOf(model, { preset: null, loras: [], addOns: [] }).steps).toBe(4)
 
     expect(() => {
-      return runChoiceOf(model, { run: { preset: 'gone', loras: [] }, installed })
+      return runChoiceOf(model, {
+        run: { preset: 'gone', loras: [] },
+        installed,
+        hasReferences: false,
+      })
     }).toThrow('no longer exists')
   })
 

@@ -40,9 +40,26 @@ type NewModel = Omit<
   | 'loadBits'
 >
 
-const LORA_FIELDS = ['scale', 'steps', 'guidance', 'scheduler', 'sigmas', 'trigger'] as const
+const LORA_FIELDS = [
+  'scale',
+  'steps',
+  'guidance',
+  'scheduler',
+  'sigmas',
+  'trigger',
+  'role',
+  'isRenoised',
+] as const
 
-const PLAIN_LORA = { scale: 1, steps: null, guidance: null, scheduler: null, sigmas: null }
+const PLAIN_LORA = {
+  scale: 1,
+  steps: null,
+  guidance: null,
+  scheduler: null,
+  sigmas: null,
+  role: null,
+  isRenoised: false,
+}
 
 export async function addMlxModel(body: MlxAddBody): Promise<void> {
   assertLicense(body.hasAcceptedLicense)

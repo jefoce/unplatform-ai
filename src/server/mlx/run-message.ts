@@ -1,8 +1,9 @@
 import 'server-only'
 
-import { isNil } from 'lodash-es'
+import { isNil, omit } from 'lodash-es'
 
-import type { MlxLoadBits } from '@/core/mlx/installed-model'
+import type { MlxInstalledModel, MlxLoadBits } from '@/core/mlx/installed-model'
+import type { LoraRole } from '@/core/mlx/lora-roles'
 import { decoderOf } from '@/core/mlx/memory'
 import { type MlxRunChoice, runSigmasOf } from '@/core/mlx/model-variant'
 import type { MlxRunSettings } from '@/core/mlx/run-settings'
@@ -10,6 +11,12 @@ import type { MlxRunSettings } from '@/core/mlx/run-settings'
 import { MLX_WORK_DIR } from './engine'
 import { modelFilePath, modelFilesDir } from './installed-models'
 import { type MlxRun, runShapeOf } from './memory-guard'
+
+/** A picture, video or sound the prompt names, in the order the user gave them. */
+export interface MlxReference {
+  kind: 'image' | 'video' | 'audio'
+  path: string
+}
 
 export interface MlxRunRequest extends MlxRun {
   jobId: string
@@ -20,6 +27,7 @@ export interface MlxRunRequest extends MlxRun {
   images: readonly string[]
   endImage: string | null
   audio: string | null
+  references: readonly MlxReference[]
   output: string
 }
 
@@ -29,6 +37,10 @@ interface WorkerLora {
 
   /** Video only: made for the first pass, so the refine pass runs without it. */
   isFirstPass: boolean
+
+  /** Set for an add-on the runner uses in its own way. */
+  role: LoraRole | null
+  isRenoised: boolean
 }
 
 interface MlxLoadMessage {
@@ -46,7 +58,7 @@ interface MlxLoadMessage {
 }
 
 /** Every setting is there. Null means the runner leaves it to the library. */
-interface MlxGenerateMessage extends MlxRunSettings {
+interface MlxGenerateMessage extends Omit<MlxRunSettings, 'addOns'> {
   type: 'generate'
   id: string
 
@@ -61,6 +73,7 @@ interface MlxGenerateMessage extends MlxRunSettings {
   images: readonly string[]
   endImage: string | null
   audio: string | null
+  references: readonly MlxReference[]
   output: string
 }
 
@@ -75,15 +88,29 @@ export function loadMessageOf(run: MlxRun): MlxLoadMessage {
     bits: model.loadBits,
     stream: runShapeOf(run).isStreamed,
     workDir: MLX_WORK_DIR,
-    loras: choice.loras.map((lora) => {
-      const [file] = lora.model.files
+    loras: [
+      ...choice.addOns.map((addOn) => {
+        return workerLoraOf(addOn, { scale: addOn.lora?.scale ?? 1, isFirstPass: false })
+      }),
+      ...choice.loras.map((lora) => {
+        const isFirstPass = model.kind === 'video' && !isNil(lora.model.lora?.sigmas)
 
-      return {
-        path: modelFilePath(lora.model.id, file?.path ?? ''),
-        scale: lora.scale,
-        isFirstPass: model.kind === 'video' && !isNil(lora.model.lora?.sigmas),
-      }
-    }),
+        return workerLoraOf(lora.model, { scale: lora.scale, isFirstPass })
+      }),
+    ],
+  }
+}
+
+type LoraUse = Pick<WorkerLora, 'scale' | 'isFirstPass'>
+
+function workerLoraOf(model: MlxInstalledModel, use: LoraUse): WorkerLora {
+  const [file] = model.files
+
+  return {
+    ...use,
+    path: modelFilePath(model.id, file?.path ?? ''),
+    role: model.lora?.role ?? null,
+    isRenoised: model.lora?.isRenoised === true,
   }
 }
 
@@ -98,7 +125,7 @@ export function generateMessageOf(params: MlxRunRequest): MlxGenerateMessage {
     width: params.width,
     height: params.height,
     seed: params.seed,
-    ...settings,
+    ...omit(settings, 'addOns'),
     sigmas: runSigmasOf(params.choice, settings.steps),
     decoder: decoderOf(shape),
     enlarge: shape.isEnlarged,
@@ -106,6 +133,7 @@ export function generateMessageOf(params: MlxRunRequest): MlxGenerateMessage {
     images: params.images,
     endImage: params.endImage,
     audio: params.audio,
+    references: params.references,
     output: params.output,
   }
 }

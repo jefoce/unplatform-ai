@@ -12,6 +12,15 @@ export const MLX_DECODERS = ['best', 'fast'] as const
 
 export type MlxDecoder = (typeof MLX_DECODERS)[number]
 
+/** Id of the chosen add-on per menu. Null turns one off, and a missing menu keeps its default. */
+const AddOnSettingsSchema = z.object({
+  references: z.string().nullable().optional(),
+  'reference-speed': z.string().nullable().optional(),
+  detail: z.string().nullable().optional(),
+})
+
+export type AddOnSettings = z.infer<typeof AddOnSettingsSchema>
+
 /** Settings of a model, a preset or a LoRA. Null means "not set here". */
 export const MlxRunSettingsSchema = z.object({
   steps: z.number().int().min(1).max(MLX_STEPS_MAX).nullable().default(null),
@@ -22,6 +31,7 @@ export const MlxRunSettingsSchema = z.object({
   /** Share of steps that reuse the step before. */
   stepCache: z.number().min(0).max(MLX_STEP_CACHE_MAX).nullable().default(null),
   decoder: z.enum(MLX_DECODERS).nullable().default(null),
+  addOns: AddOnSettingsSchema.nullable().default(null),
 })
 
 export type MlxRunSettings = z.infer<typeof MlxRunSettingsSchema>
@@ -33,6 +43,7 @@ export const NO_SETTINGS: MlxRunSettings = {
   scheduler: null,
   stepCache: null,
   decoder: null,
+  addOns: null,
 }
 
 interface SettingRule {
@@ -96,6 +107,7 @@ export function mergeSettings(layers: readonly MlxRunSettings[]): MlxRunSettings
     merged.scheduler ??= layer.scheduler
     merged.stepCache ??= layer.stepCache
     merged.decoder ??= layer.decoder
+    merged.addOns ??= layer.addOns
   }
 
   return merged

@@ -44,6 +44,7 @@ describe('MiniMax-H3', () => {
 
     expect(capabilities.frames).toMatchObject({ start: true, end: false })
     expect(capabilities.duration).toMatchObject({ min: 5, max: 14 })
-    expect(Object.keys(capabilities.sizes ?? {})).toEqual(['544p', '768p'])
+    expect(Object.keys(capabilities.sizes ?? {})).toEqual(['480p', '544p', '768p'])
+    expect(capabilities.default_resolution).toBe('544p')
   })
 })

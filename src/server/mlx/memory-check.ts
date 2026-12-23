@@ -43,5 +43,7 @@ async function runOf(body: MlxMemoryBody): Promise<MlxRun> {
     seconds = body.seconds
   }
 
-  return { model, ...size, seconds, choice: runChoiceOf(model, { run, installed }) }
+  const choice = runChoiceOf(model, { run, installed, hasReferences: body.hasReferences })
+
+  return { model, ...size, seconds, choice }
 }
