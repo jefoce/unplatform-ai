@@ -2,45 +2,45 @@
 
 ## 0.6.1 - 2026-12-23
 
-New models, model options that follow the provider catalog, mask blending, key storage controls, the Linux NVIDIA GPU pack, calmer waiting states and Copy for media.
+New models, options and prices that follow the provider catalog, softer mask edges, control over where keys are stored, an optional NVIDIA pack for Linux, HEIC photos and Copy.
 
 ### Added
 
-- **Copy.** Copy in the card and viewer More menu, right after Download, with a copy icon and the platform shortcut hint, and a copy icon over each version thumbnail in details when you hover or focus it. The version copy button shows a Copy to clipboard tooltip and reads the same to screen readers. On desktop, an image puts a PNG image and a file reference on the clipboard, converting JPEG and WebP to PNG and keeping transparency, and a video puts a file reference only. The copied file uses the name Download would give it. On Linux without file references in the clipboard, the menu says Copy image and copies the image only. In the browser, images copy as PNG and video hides Copy. A toast says Copied or Copied file, and a failure explains why and offers Download.
-- **HEIC and HEIF photos.** HEIC and HEIF photos import as JPEG, including from connected folders, where they list with thumbnails and preview as JPEG.
-- **Mask blending.** A mask edit blends back into the image in one of two ways, chosen in the mask result settings on the prompt bar. The Blending chip shows an icon with Natural or Simple, and its tooltip reads Blending: Natural (smooth edges) or Blending: Simple (plain feather). Natural (the default) uses the 0.6.0 mask composite, adds a smooth border blend: pixels within 3% of the short side of the edited region (at least 16 px) mix back toward the source, so the edge fades without a hard border, and blends the model's light softly into the photo around the mask, up to 18% of the short side and never over 55% of the mask short side, while detail fades at the edge. No light change outside the mask keeps the border blend alone, and new objects are not spread. Simple is the 0.6.0 mask composite exactly and never changes pixels outside the mask. The mask result in Details names what ran in Edge, Blend, Color, Seam and Light (spread or unchanged). Blending cannot add new shadows or reflections for an inserted object; only the generative model can.
-- **Key storage.** The Keychain access dialog shows only when access is missing. Before reading saved keys the app checks keychain access silently. With access, keys load with no dialog and no toast. When the system needs access, the dialog lists the keys found and explains why keys live in the system keychain, with Continue, Not now and Use a file instead. Continue closes the dialog, and Keys restored appears only after Restore. After a reinstall with keys still in the keychain, a dialog offers Restore or Not now, and Settings > Keys keeps Restore keys available until you restore keys or save a key. Settings > Keys offers Local file (less secure) on every OS, and System keychain (recommended) where the system has one. The file is ~/.unplatform-ai/secrets.json with mode 0600 on macOS and Linux and current-user permissions on Windows, and shows the warning that keys in a file aren't encrypted. Switching stores asks for confirmation, moves saved keys after you confirm and keeps the old store unchanged if the move fails. On Linux without a keyring, saving shows Save to file and Cancel and never switches silently. Denied or failed access shows Keychain access was denied in Settings with Try again and Use a file instead. Removing a key asks for confirmation first. On macOS choose Always Allow: Always Allow is tied to the app's code signature, and because the app is ad-hoc signed and not notarized, macOS asks again after an update. On Linux your keyring may ask to unlock, and Windows Credential Manager never prompts.
-- **Linux NVIDIA GPU pack.** On 64-bit Linux with an NVIDIA GPU, Settings > Engine offers an optional NVIDIA CUDA runtime pack, not included in the installer. It needs your installed NVIDIA driver, CUDA 12 and cuDNN 9, and there is no GPU path for AMD or Intel GPUs. The pack is MIT licensed, version 1.31.1, pinned to its size and SHA-256, shows Download, Cancel, Delete and progress, and is stored under ~/.unplatform-ai/engines/onnxruntime-cuda/1.31.1/ so it survives app updates and is used only by the matching ONNX Runtime version. Settings > Engine offers Auto, CPU and GPU (CUDA), and the readiness check reports No NVIDIA GPU, CUDA 12 not found, cuDNN 9 not found, GPU pack not installed (Download) with a Download button, or GPU benchmark failed. A missing driver or an unsupported system disables GPU (CUDA) with Not available on this computer. Settings > Storage shows an Engines total. TensorRT is not included.
-- **New models.** Video: Seedance 2.6, Muse Video 2 from Meta and MiniMax H3 Max. Image: Muse Image 2 from Meta.
-- **Failing models.** When a model's last two submits within an hour failed at the provider, its picker row and Model card show "Failing at the provider right now" with the last reason on hover. It clears after a success or an hour and never blocks Generate.
-- **Audio chip.** The Video prompt chip reads On or Off with the speaker icon, while Details, cards and the viewer keep Audio on and Audio off.
+- **New models.** Video: Seedance 2.6, Muse Video 2 and MiniMax H3 Max. Image: Muse Image 2.
+- **Copy.** Copy an image or a video from the card menu, the viewer menu or a version in details, then paste it into another app. Images copy as PNG and keep transparency. The browser copies images only, and so does Linux when file copy is not available.
+- **HEIC and HEIF photos** import as JPEG, also from connected folders.
+- **Mask blending.** Choose Natural or Simple in the mask result settings. Natural (the default) fades the edge of the edit and spreads its light softly into the photo around it. Simple blends as in 0.6.0 and never changes pixels outside the mask. Blending cannot add shadows or reflections for a new object, only the model can.
+- **Key storage.** Settings > Keys lets you choose the system keychain or a local file, and moves saved keys when you switch. Keys in the file are not encrypted. The app explains the keychain prompt before the system shows it, and offers to restore keys it finds after a reinstall. On Linux without a keyring, it asks before it saves keys to a file.
+- **NVIDIA GPU on Linux.** Settings > Engine offers an optional CUDA runtime download (about 430 MB) for built-in tools. It needs an NVIDIA driver, CUDA 12 and cuDNN 9, and Settings shows what is missing.
+- **Failing models.** A model whose last two runs failed at the provider within an hour shows a warning in the picker and on the Model card. You can still generate.
 
 ### Changed
 
-- **Model options** follow the provider catalog. FLUX 3.1 Image and FLUX 3.1 Video gain Low and High quality, default High, using the shared quality chip. FLUX 3.1 Video gains 2:1 and 9:21 aspects, takes a start frame only and drops seed. FLUX 3 Klein gains seed. Wan, Seedance, Gemini Omni, MiniMax H3, Nano Banana 3, Seedream and GPT Image match their model options for durations, aspects, resolutions, backgrounds, audio support and reference limits. Image count is 4 for every model, including ComfyUI, with the price scaled by count, and each call keeps its own seed when the model takes one. Seed shows only where the catalog supports it, and every ComfyUI model shows the control. A workflow with no seed input shows it disabled and sends no seed. Drafts, model switches, reuse and regenerate explain when a stored option is removed or reset.
-- **Option chips** match the height of the other controls in their row, fit their text, and show their name and current value in a tooltip.
-- **Prices** come from the provider's billing lines. Exact live lines price exact-price models, including mask runs. Estimates are marked approximate, and a learned price from your last run applies only to approximate token pricing; each learned price carries the provider-line fingerprint it came from and stops applying when live rates change. An estimate learns from actual charges per model when it is off by more than 10%. The Reuse and Regenerate confirmations use live prices. Built-in preset prices show at once without waiting on custom endpoints, and the discount chip appears on the image bar model trigger.
-- **Settings Save.** Engine device, Glass level and update checks wait for Save with every other setting. Closing with unsaved changes asks first, and Discard restores the previous values.
-- **Quit protection.** Cmd+Q, Dock Quit and in-app quit share one guard when work remains, including queued and waiting tools. Quit continues only after Quit anyway, and Keep running or Cancel stays in the app.
-- **Waiting states.** Spinners, pending rings and the generating glow animate on the compositor as static images, so the pending glow stays smooth in the desktop app instead of dropping to about 4 frames per second. The clock tick no longer re-renders the card around it, and the generating glow fades out inside the card at its largest scale instead of clipping.
-- **Picker and uploads.** Picker tabs and Add folder stay visible, the upload screen waits while a file is uploading, folder tiles no longer overlap their badges, and the Blur focus Auto button hides while Auto is active.
+- **Model options** match what each provider supports now: durations, aspects, resolutions, backgrounds, audio and reference limits.
+  - FLUX 3.1 Image and FLUX 3.1 Video gain Low and High quality. FLUX 3.1 Video gains 2:1 and 9:21, and drops the end frame and seed.
+  - Nano Banana 3 gains 8K, and MiniMax H3 Image gains 4K.
+  - The app tells you when a draft, Reuse or Regenerate had an option the model no longer takes.
+- **ComfyUI images.** Every ComfyUI image model can make up to 4 images per run. The seed control always shows, and is disabled when the workflow has no seed input.
+- **Prices** use the provider's current rates, including mask runs. Estimates are marked approximate and adjust to what you were really charged.
+- **Settings.** Engine device, Glass and update checks now wait for Save like every other setting.
+- **Option chips** share one height per row and show their name and value in a tooltip. Video tool settings are now icon chips.
+- **Waiting animations** stay smooth in the desktop app, and History stays responsive while several tools run.
 
 ### Fixed
 
-- Finder drops, Choose from disk and Add folder were refused in the desktop app since 0.6.0.
-- Preview Blur works on uploaded images and when a model is missing, with one download dialog from the Blur options chip. Clean up runs directly on uploaded images.
-- Card action icons no longer shift on hover, and round buttons keep their icon sizes across History, the viewer, the top bar and selection.
-- Generate shows only its spinner while a price estimate loads, with no price warning or error count. The warning appears only after the quote fails or settles as unknown, and a missing frame still shows at once. A missing prompt stays in the Generate tooltip until you type and clear the prompt, try to submit, or hit a real error, and the prompt error chip stays clear of Generate on the Image bar.
-- Submit failures show inline where you are working with the provider's real reason, clear when the issue is fixed and name missing references. Missing reference tiles fit their actions and unuploaded frames block Generate.
-- Google AI Studio storage rejections from Gemini Omni show "Google rejected the request (project storage is off)" with the way forward and the raw text under Details.
-- References stay tied to their record, version and output across deletes, edits and downloads. A tool output is saved before its source version is removed, and an unconfirmed cancel keeps the record and files for retry.
-- The Based on your last run tooltip sits centered above Generate in the prompt panel and bar.
-- Model download progress updates on time instead of waiting on a 10 second cache window.
-- Tool progress in History re-renders only the runs and placeholders that changed, so it stays responsive while several tools run.
-- Error messages and Details popovers open above their control and stay inside the window.
-- Settings storage counts only record files and names what it cannot read.
-- Long prompts wrap inside the details panel instead of clipping at the right edge.
-- The active picker folder tab scrolls into view, and video tool setting labels and chevrons stay inside the sidebar.
+- Dropping files, Choose from disk and Add folder were refused in the desktop app.
+- Cmd+Q and Dock Quit skipped the warning about unfinished work on macOS.
+- The Blur preview and Clean up did not run on uploaded images.
+- Mask runs were missing from the Jobs menu.
+- Submit errors now show where you work, with the provider's real reason, and name missing references. Google's "project storage is off" error explains what to do.
+- Generate no longer shows a price warning while the estimate loads, or a missing prompt error before you type.
+- References keep pointing to the right version after you edit or delete the source item.
+- Deleting an item with a running tool waits until the tool has stopped, so its files are not lost.
+- Card and viewer icons no longer shift on hover.
+- The selection checkbox works on failed cards.
+- Model download progress updates every second instead of about every 10.
+- Settings > Storage no longer reports upload files as unreadable records.
+- Long words in details, error popovers and picker tabs no longer run out of view.
 
 ## 0.6.0 - 2026-12-16
 
