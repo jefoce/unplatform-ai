@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { fetchHubModel, fetchWeightHeader } from '@/server/mlx/hub'
+import { downloadError } from '@/server/mlx/model-file'
 
 const FILE_HOST = 'https://us.aws.cdn.hf.co/file'
 
@@ -58,5 +59,10 @@ describe('hugging face token', () => {
     })
 
     await expect(fetchHubModel({ repoId: 'a/b', revision: 'main' })).rejects.toThrow('token')
+  })
+
+  it('tells a missing account from missing access', () => {
+    expect(downloadError('a/b', 401)).toContain('Connect it in Settings')
+    expect(downloadError('a/b', 403)).toContain('Accept the terms')
   })
 })

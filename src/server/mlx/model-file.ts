@@ -27,8 +27,13 @@ export function downloadError(repoId: string, status: number): string {
     return civitaiDownloadError(status)
   }
 
-  if (status === 401 || status === 403) {
-    return 'Hugging Face refused the download. Accept the terms on the repo page, and connect Hugging Face in Settings.'
+  if (status === 401) {
+    return 'This download needs a Hugging Face account. Connect it in Settings.'
+  }
+
+  // Signed in, and the owner of the repo has not let this account in.
+  if (status === 403) {
+    return 'Hugging Face knows your account, but you have no access yet. Accept the terms on the repo page, then try again.'
   }
 
   return `Hugging Face answered with status ${status}`

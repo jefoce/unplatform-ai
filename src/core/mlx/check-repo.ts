@@ -183,7 +183,7 @@ function limitsOf(params: LimitsParams): string[] {
   }
 
   if (isEmpty(facts.headers)) {
-    limits.push('Accept the terms on the repo page and add your Hugging Face token first.')
+    limits.push('Accept the terms on the repo page and connect Hugging Face in Settings first.')
   }
 
   if (!isNil(layout.companion)) {
