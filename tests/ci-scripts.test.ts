@@ -736,7 +736,7 @@ const FFMPEG_ARTIFACT_JOBS = [
   { name: 'perf', target: 'x86_64-unknown-linux-gnu', runStep: 'name: Performance checks' },
 ] as const
 
-describe('checks built ffmpeg', () => {
+describe('checks ffmpeg job', () => {
   const jobs = workflowJobs('.github/workflows/checks.yml')
 
   const jobOf = (name: string) => {
@@ -804,6 +804,10 @@ describe('checks built ffmpeg', () => {
     expect(exported).toBeGreaterThan(downloaded)
     expect(exported).toBeLessThan(block.indexOf('name: Tests'))
   })
+})
+
+describe('workflow ffmpeg wiring', () => {
+  const jobs = workflowJobs('.github/workflows/checks.yml')
 
   it('keeps the WebDriver test build out of every release path', () => {
     const { scripts } = JSON.parse(fs.readFileSync(path.resolve('package.json'), 'utf8')) as {
@@ -846,11 +850,13 @@ describe('checks built ffmpeg', () => {
       releaseJobs.find((job) => {
         return job.name === 'build'
       })?.block ?? ''
+
     const staged = build.indexOf('name: Stage ffmpeg sidecar')
     const tested = build.indexOf('pnpm test')
 
     expect(staged).toBeGreaterThan(-1)
     expect(tested).toBeGreaterThan(staged)
+
     expect(build).toContain(
       'FFMPEG_PATH: ${{ github.workspace }}/ffmpeg-out/ffmpeg-${{ matrix.target }}${{ matrix.exe }}',
     )
