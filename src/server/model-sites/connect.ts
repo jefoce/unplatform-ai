@@ -99,6 +99,14 @@ export function cancelConnect(): void {
   connect.attempt = null
 }
 
+function refusalText(name: string, code: string): string {
+  if (code === 'invalid_scope') {
+    return `${name} refused the sign-in: this app is not registered there for a permission it asks for.`
+  }
+
+  return `${name} refused the sign-in (${code.replaceAll(/[^a-z_]/g, '').slice(0, 40)}).`
+}
+
 /** Handles the visit from the browser. Only the attempt that sent the user there may finish. */
 async function finish(params: URLSearchParams): Promise<string> {
   const { attempt } = connect
@@ -113,6 +121,13 @@ async function finish(params: URLSearchParams): Promise<string> {
   const code = params.get('code')
 
   try {
+    const refusal = params.get('error')
+
+    // The user's own no needs no explanation.
+    if (!isNil(refusal) && refusal !== 'access_denied') {
+      throw new Error(refusalText(name, refusal))
+    }
+
     if (isNil(code)) {
       return `${name} was not connected. You can close this tab.`
     }

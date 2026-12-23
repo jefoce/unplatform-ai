@@ -33,6 +33,20 @@ const TOKEN_NAMES = {
   civitai: 'CIVITAI_TOKEN',
 } satisfies Record<ModelSite, SecretName>
 
+/**
+ * True or false for a sign-in that says what it may do. Null when nobody knows: a pasted token,
+ * or a sign-in from before this was kept.
+ */
+export function hasSiteScope(site: ModelSite, scope: string): boolean | null {
+  const granted = storedSignIn(site)?.scope
+
+  if (isNil(granted)) {
+    return null
+  }
+
+  return granted.split(/[\s,]+/).includes(scope)
+}
+
 /** Short-lived tokens stay in memory only. */
 const live = globalState('modelSiteTokens', () => {
   return new Map<ModelSite, LiveToken>()
@@ -109,7 +123,13 @@ async function renew(site: ModelSite, signIn: RenewableSignIn): Promise<string> 
   })
 
   // A site may keep the refresh token instead of sending a new one.
-  await keepSignIn({ site, user: signIn.user, reply, previous: signIn.refreshToken })
+  await keepSignIn({
+    site,
+    user: signIn.user,
+    reply,
+    previous: signIn.refreshToken,
+    scope: signIn.scope,
+  })
 
   return reply.access_token
 }
@@ -119,6 +139,9 @@ interface KeepSignInParams {
   user: string | null
   reply: TokenReply
   previous: string | null
+
+  /** Known from before, for a site that does not repeat it. */
+  scope?: string | null
 }
 
 /** Saves what outlives the app, and keeps the short-lived token in memory. */
@@ -126,7 +149,8 @@ export async function keepSignIn(params: KeepSignInParams): Promise<void> {
   const { site, user, reply, previous } = params
   const expiresAt = Date.now() + (reply.expires_in ?? DEFAULT_LIFE_SECONDS) * 1000
   const refreshToken = reply.refresh_token ?? previous
-  const signIn: StoredSignIn = { user, refreshToken, accessToken: null, expiresAt: null }
+  const scope = reply.scope ?? params.scope ?? null
+  const signIn: StoredSignIn = { user, refreshToken, accessToken: null, expiresAt: null, scope }
 
   if (isNil(refreshToken)) {
     signIn.accessToken = reply.access_token
@@ -135,7 +159,9 @@ export async function keepSignIn(params: KeepSignInParams): Promise<void> {
 
   live.set(site, { token: reply.access_token, expiresAt })
 
-  if (refreshToken !== previous || isNil(refreshToken)) {
+  const isSame = refreshToken === previous && scope === (params.scope ?? null)
+
+  if (!isSame || isNil(refreshToken)) {
     await setSecrets({ [MODEL_SITE_SIGN_IN[site].secret]: packSignIn(signIn) })
   }
 }

@@ -4,7 +4,7 @@ import { z } from 'zod'
 import { isOneOf } from '../guards'
 import { parseRepoLink } from './repo-link'
 
-/** `open` means signed in and not asked yet. `pending` waits for the author. */
+/** `open` means signed in and not asked yet. `reconnect` is a sign-in that may not ask. `pending` waits for the author. */
 export type TermsState = MlxTerms['state']
 
 type TermsFieldType = 'text' | 'checkbox' | 'select'
@@ -28,10 +28,21 @@ export interface TermsCard {
   extra_gated_fields?: unknown
 }
 
+/** Why Hugging Face kept a file closed. Rows show the terms instead of these. */
+export const ACCESS_ERRORS = {
+  account: 'This download needs a Hugging Face account. Connect it in Settings.',
+  terms:
+    'Hugging Face knows your account, but you have no access yet. Agree to the terms of the author, then resume.',
+} as const
+
+export function isAccessError(message: string): boolean {
+  return isOneOf(Object.values(ACCESS_ERRORS), message)
+}
+
 export interface MlxTerms {
   repoId: string
   url: string
-  state: 'granted' | 'sign-in' | 'open' | 'pending' | 'rejected'
+  state: 'granted' | 'sign-in' | 'reconnect' | 'open' | 'pending' | 'rejected'
 
   /** Text of the author, one entry per paragraph. */
   text: readonly string[]

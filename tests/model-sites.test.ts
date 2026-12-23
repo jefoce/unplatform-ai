@@ -148,6 +148,13 @@ describe('connect a model site', () => {
     expect(JSON.stringify(modelSitesStatus())).not.toMatch(/access-1|refresh-1/)
   })
 
+  it('says why the site itself refused', async () => {
+    const page = await connectSite('huggingface')
+
+    await visit(wayBack(page, { error: 'invalid_scope' }))
+    expect(modelSitesStatus().sites[0]?.error).toContain('not registered there for a permission')
+  })
+
   it('ignores a visitor who does not know the state, or uses another name', async () => {
     stubSite(tokens('access-1', 'refresh-1'))
     const page = await connectSite('huggingface')
@@ -170,7 +177,13 @@ describe('connect a model site', () => {
 })
 
 describe('tokens of a connected site', () => {
-  const signIn = { user: 'ada', refreshToken: 'refresh-1', accessToken: null, expiresAt: null }
+  const signIn = {
+    user: 'ada',
+    refreshToken: 'refresh-1',
+    accessToken: null,
+    expiresAt: null,
+    scope: null,
+  }
 
   it('are renewed once for many downloads, and the new refresh token is kept', async () => {
     stubSite(tokens('access-2', 'refresh-2'))

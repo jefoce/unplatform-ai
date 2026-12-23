@@ -16,7 +16,10 @@ interface MlxTermsActionsProps {
 export function MlxTermsActions(props: MlxTermsActionsProps) {
   const { data, terms } = props
   const isWaiting = terms.sites.statusOf('huggingface')?.isWaiting === true
+  const isReconnect = data.state === 'reconnect'
+  const shouldConnect = isReconnect || data.state === 'sign-in'
   const isOutside = data.state === 'pending' || data.isOnPage
+  const connectLabel = isReconnect ? 'Connect again' : 'Connect Hugging Face'
 
   const connecting = useAsyncAction(() => {
     return terms.sites.connect('huggingface')
@@ -24,17 +27,17 @@ export function MlxTermsActions(props: MlxTermsActionsProps) {
 
   return (
     <div className="flex items-center gap-3">
-      {data.state === 'sign-in' && (
+      {shouldConnect && (
         <Button
           size="sm"
           variant="soft"
           loading={connecting.isRunning || isWaiting}
           onClick={connecting.run}
         >
-          Connect Hugging Face
+          {connectLabel}
         </Button>
       )}
-      {data.state !== 'sign-in' && isOutside && (
+      {!shouldConnect && isOutside && (
         <Button size="sm" variant="soft" loading={terms.isChecking} onClick={terms.recheck}>
           Check again
         </Button>

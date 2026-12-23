@@ -1,6 +1,5 @@
 'use client'
 
-import { isNil } from 'lodash-es'
 import { Play, Trash2 } from 'lucide-react'
 
 import { repoLabelOf } from '@/core/mlx/civitai'
@@ -11,7 +10,7 @@ import { confirmAction } from '@/ui/confirm'
 import { IconButton } from '@/ui/IconButton'
 import { ProgressBar } from '@/ui/ProgressBar'
 
-import { MlxRowTerms } from './MlxRowTerms'
+import { MlxRowProblem } from './MlxRowProblem'
 import type { RunMlxAction } from './use-mlx'
 
 interface MlxLoraRowProps {
@@ -72,12 +71,7 @@ export function MlxLoraRow(props: MlxLoraRowProps) {
           label={`${lora.name} download progress`}
         />
       )}
-      {!isNil(lora.error) && (
-        <p role="alert" className="text-xxs text-danger">
-          {lora.error}
-        </p>
-      )}
-      {lora.state === 'failed' && <MlxRowTerms model={lora} isBusy={isBusy} onRun={props.onRun} />}
+      <MlxRowProblem model={lora} isBusy={isBusy} onRun={props.onRun} />
     </li>
   )
 }

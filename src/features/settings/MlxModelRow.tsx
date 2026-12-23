@@ -1,6 +1,5 @@
 'use client'
 
-import { isNil } from 'lodash-es'
 import { Pause, Pencil, Play, Trash2 } from 'lucide-react'
 
 import type { MlxModelView } from '@/core/mlx/installed-model'
@@ -12,7 +11,7 @@ import { ProgressBar } from '@/ui/ProgressBar'
 
 import { MlxModelExtras } from './MlxModelExtras'
 import { MlxModelIcon } from './MlxModelIcon'
-import { MlxRowTerms } from './MlxRowTerms'
+import { MlxRowProblem } from './MlxRowProblem'
 import type { RunMlxAction } from './use-mlx'
 
 interface MlxModelRowProps {
@@ -123,14 +122,7 @@ export function MlxModelRow(props: MlxModelRowProps) {
         <MlxModelExtras model={model} loras={props.loras} isBusy={isBusy} onRun={props.onRun} />
       )}
       {isMoving && <ProgressBar value={ratio} label={`${model.name} download progress`} />}
-      {!isNil(model.error) && (
-        <p role="alert" className="text-xxs text-danger">
-          {model.error}
-        </p>
-      )}
-      {model.state === 'failed' && (
-        <MlxRowTerms model={model} isBusy={isBusy} onRun={props.onRun} />
-      )}
+      <MlxRowProblem model={model} isBusy={isBusy} onRun={props.onRun} />
     </div>
   )
 }

@@ -33,6 +33,9 @@ export const SIGN_IN_PORTS = [47811, 47812, 47813] as const
 
 export const SIGN_IN_PATH = '/callback'
 
+/** Lets the app ask an author for access after the user agreed to the terms. */
+export const ASK_ACCESS_SCOPE = 'request-gated-repos'
+
 export const MODEL_SITE_SIGN_IN: Readonly<Record<ModelSite, ModelSiteSignIn>> = {
   // https://huggingface.co/docs/hub/oauth
   huggingface: {
@@ -43,7 +46,7 @@ export const MODEL_SITE_SIGN_IN: Readonly<Record<ModelSite, ModelSiteSignIn>> = 
     userUrl: 'https://huggingface.co/oauth/userinfo',
     revokeUrl: 'https://huggingface.co/oauth/revoke',
     // Name, models behind terms, and asking for access to them. No private repos.
-    scope: 'openid profile gated-repos request-gated-repos',
+    scope: `openid profile gated-repos ${ASK_ACCESS_SCOPE}`,
     secret: 'HUGGINGFACE_SIGN_IN',
   },
   // https://developer.civitai.com/site/oauth/endpoints
@@ -68,6 +71,9 @@ const StoredSignInSchema = z.object({
 
   /** Milliseconds since 1970, for `accessToken`. */
   expiresAt: z.number().nullable(),
+
+  /** Permissions the user gave. Null for a sign-in from before this was kept. */
+  scope: z.string().nullable().default(null),
 })
 
 export type StoredSignIn = z.infer<typeof StoredSignInSchema>
@@ -93,6 +99,7 @@ export const TokenReplySchema = z.object({
   access_token: z.string().min(1),
   refresh_token: z.string().min(1).nullish(),
   expires_in: z.number().positive().nullish(),
+  scope: z.string().nullish(),
 })
 
 export type TokenReply = z.infer<typeof TokenReplySchema>

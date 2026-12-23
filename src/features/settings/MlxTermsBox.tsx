@@ -21,6 +21,10 @@ function lineOf(terms: MlxTerms): string {
     return 'The author did not give you access.'
   }
 
+  if (terms.state === 'reconnect') {
+    return `Connect Hugging Face again first. Your sign-in does not let the app ask for access yet. ${SHARED_TEXT}`
+  }
+
   if (terms.isOnPage) {
     return 'The author asks for details the app cannot send. Open the page, agree there, then come back.'
   }

@@ -1,6 +1,7 @@
 import 'server-only'
 
 import { isCivitaiRepo } from '@/core/mlx/civitai'
+import { ACCESS_ERRORS } from '@/core/mlx/repo-terms'
 
 import { civitaiDownloadError, openCivitaiFile } from './civitai'
 import { openHubFile } from './hub'
@@ -28,12 +29,12 @@ export function downloadError(repoId: string, status: number): string {
   }
 
   if (status === 401) {
-    return 'This download needs a Hugging Face account. Connect it in Settings.'
+    return ACCESS_ERRORS.account
   }
 
   // Signed in, and the owner of the repo has not let this account in.
   if (status === 403) {
-    return 'Hugging Face knows your account, but you have no access yet. Agree to the terms of the author, then resume.'
+    return ACCESS_ERRORS.terms
   }
 
   return `Hugging Face answered with status ${status}`

@@ -11,17 +11,29 @@ import {
   termsOfCard,
   termsParts,
 } from '@/core/mlx/repo-terms'
+import { packSignIn } from '@/core/model-sites'
 import { acceptTerms, readTerms } from '@/server/mlx/repo-terms'
 
 const REPO = 'owner/lora'
 
 let token: string | null = 'hf_test'
+let signInScope: string | null = null
 
 vi.mock('@/server/secrets', () => {
   return {
     getSecret: (name: string) => {
       if (name === 'HUGGINGFACE_TOKEN') {
         return token
+      }
+
+      if (name === 'HUGGINGFACE_SIGN_IN' && !isNil(signInScope)) {
+        return packSignIn({
+          user: 'ada',
+          refreshToken: null,
+          accessToken: 'hf_test',
+          expiresAt: Date.now() + 3_600_000,
+          scope: signInScope,
+        })
       }
 
       return null
@@ -81,6 +93,7 @@ function agree(answers: Record<string, string | boolean> = {}) {
 
 beforeEach(() => {
   token = 'hf_test'
+  signInScope = null
   asked = []
 })
 
@@ -96,7 +109,7 @@ describe('terms of a repo', () => {
     stubHub({ access: [CLOSED] })
     expect((await readTerms(REPO)).state).toBe('open')
 
-    stubHub({ access: ['Your request to access model x is awaiting a review from the authors.'] })
+    stubHub({ access: ['Your request to access model x is awaiting approval.'] })
     expect((await readTerms(REPO)).state).toBe('pending')
 
     stubHub({ access: ['Your request to access model x has been rejected by the authors.'] })
@@ -161,7 +174,17 @@ describe('terms of a repo', () => {
 
   it('says to connect again when the sign-in may not ask', async () => {
     stubHub({ access: [CLOSED], askStatus: 403 })
-    await expect(agree()).rejects.toThrow('connect Hugging Face again')
+    expect((await agree()).state).toBe('reconnect')
+
+    signInScope = 'openid profile gated-repos'
+    stubHub({ access: [CLOSED] })
+    asked = []
+    expect((await agree()).state).toBe('reconnect')
+    expect(asked).toEqual([])
+
+    signInScope = 'openid gated-repos request-gated-repos'
+    stubHub({ access: [CLOSED], askStatus: 403 })
+    await expect(agree()).rejects.toThrow('refused the request')
   })
 })
 

@@ -9,10 +9,11 @@ import {
   termsOfCard,
   type TermsState,
 } from '@/core/mlx/repo-terms'
+import { ASK_ACCESS_SCOPE } from '@/core/model-sites'
 import type { Dict } from '@/core/utility-types'
 
 import { HttpError } from '../errors'
-import { hasSiteAccess, siteToken } from '../model-sites/access'
+import { hasSiteAccess, hasSiteScope, siteToken } from '../model-sites/access'
 import { fetchHubModel, HUB_ORIGIN, HUB_SITE } from './hub'
 import { assertRemoteOk, remoteFetch } from './remote-fetch'
 
@@ -51,7 +52,9 @@ export async function acceptTerms(body: MlxTermsBody): Promise<MlxTerms> {
     return terms
   }
 
-  await askAccess(body.repoId, answersOf(terms, body))
+  if (!(await askAccess(body.repoId, answersOf(terms, body)))) {
+    return { ...terms, state: 'reconnect' }
+  }
 
   return { ...terms, state: await settledState(body.repoId) }
 }
@@ -77,8 +80,11 @@ function answersOf(terms: MlxTerms, body: MlxTermsBody): Dict<string | true> {
   return answers
 }
 
-/** https://huggingface.co/docs/hub/oauth, scope `request-gated-repos`. */
-async function askAccess(repoId: string, answers: Dict<string | true>): Promise<void> {
+/**
+ * https://huggingface.co/docs/hub/oauth, scope `request-gated-repos`.
+ * False when the sign-in is from before the app asked for that permission.
+ */
+async function askAccess(repoId: string, answers: Dict<string | true>): Promise<boolean> {
   const token = await siteToken('huggingface')
 
   if (isNil(token)) {
@@ -100,10 +106,11 @@ async function askAccess(repoId: string, answers: Dict<string | true>): Promise<
   await response.body?.cancel()
 
   if (response.status === 401 || response.status === 403) {
-    throw new HttpError(
-      400,
-      `Your sign-in does not let the app ask for access. Disconnect and connect Hugging Face again in Settings. Or: ${PAGE_HINT}`,
-    )
+    if (hasSiteScope('huggingface', ASK_ACCESS_SCOPE) !== true) {
+      return false
+    }
+
+    throw refusedRequest(response)
   }
 
   if (response.status === 400 || response.status === 422) {
@@ -113,6 +120,14 @@ async function askAccess(repoId: string, answers: Dict<string | true>): Promise<
   if (response.status >= 400) {
     assertRemoteOk(response, HUB_SITE)
   }
+
+  return true
+}
+
+function refusedRequest(response: Response): HttpError {
+  const reason = response.headers.get('x-error-message')?.slice(0, 200) ?? 'no reason given'
+
+  return new HttpError(400, `Hugging Face refused the request: ${reason}. ${PAGE_HINT}`)
 }
 
 async function settledState(repoId: string): Promise<TermsState> {
@@ -160,7 +175,13 @@ async function termsState(repoId: string): Promise<TermsState> {
     assertRemoteOk(response, HUB_SITE)
   }
 
-  return refusedState(response.headers.get('x-error-message') ?? '')
+  const state = refusedState(response.headers.get('x-error-message') ?? '')
+
+  if (state === 'open' && hasSiteScope('huggingface', ASK_ACCESS_SCOPE) === false) {
+    return 'reconnect'
+  }
+
+  return state
 }
 
 /** Hugging Face tells a waiting request from a missing one only in words. */

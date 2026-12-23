@@ -14,6 +14,7 @@ import { useModelSites } from './use-model-sites'
 const REFUSED_TEXT = {
   granted: '',
   'sign-in': `Connect ${MODEL_SITE_SIGN_IN.huggingface.name} first.`,
+  reconnect: 'Connect Hugging Face again, then agree. Your sign-in does not let the app ask yet.',
   open: 'Hugging Face did not confirm the access. Open the page and agree there.',
   pending: 'Your request was sent. The author has to approve it before you can download.',
   rejected: 'The author did not give you access.',
@@ -62,7 +63,7 @@ function isReadyFor(terms: MlxTerms | undefined, answers: TermsAnswers): boolean
 export function useMlxTerms(repoId: string | null) {
   const [given, setGiven] = useState<RepoAnswers>({ repoId: null, values: {} })
   const sites = useModelSites()
-  const isConnected = sites.statusOf('huggingface')?.isConnected === true
+  const site = sites.statusOf('huggingface')
 
   const { data, error, isValidating, mutate } = useSWR<MlxTerms, unknown>(
     // A new sign-in changes the answer, so it is part of the key.
@@ -71,7 +72,7 @@ export function useMlxTerms(repoId: string | null) {
         return null
       }
 
-      return [MLX_TERMS_KEY, repoId, isConnected]
+      return [MLX_TERMS_KEY, repoId, site?.isConnected, site?.isWaiting]
     },
     () => {
       return fetchMlxTerms(repoId ?? '')

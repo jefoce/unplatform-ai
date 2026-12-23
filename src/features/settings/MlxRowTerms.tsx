@@ -2,7 +2,6 @@
 
 import { isNil } from 'lodash-es'
 
-import { isCivitaiRepo } from '@/core/mlx/civitai'
 import type { MlxModelView } from '@/core/mlx/installed-model'
 import { resumeMlxModel } from '@/lib/api/mlx'
 import { Button } from '@/ui/Button'
@@ -17,11 +16,11 @@ interface MlxRowTermsProps {
   onRun: RunMlxAction
 }
 
-/** Terms under a failed download, when they are what stopped it. */
+/** Terms under a download that stopped for lack of access. Without them, the reason itself. */
 export function MlxRowTerms(props: MlxRowTermsProps) {
   const { model, isBusy } = props
   const { repoId } = model
-  const terms = useMlxTerms(gatedRepoOf({ repoId, isGated: !isCivitaiRepo(repoId) }))
+  const terms = useMlxTerms(gatedRepoOf({ repoId, isGated: true }))
 
   const handleAgree = () => {
     void props.onRun(async () => {
@@ -31,9 +30,18 @@ export function MlxRowTerms(props: MlxRowTermsProps) {
     })
   }
 
-  // A download can fail for other reasons, so nothing shows until the terms are known.
-  if (isNil(terms.data) || !terms.isNeeded) {
+  const isLoading = terms.isNeeded && isNil(terms.data) && isNil(terms.error)
+
+  if (isLoading) {
     return null
+  }
+
+  if (isNil(terms.data) || !terms.isNeeded) {
+    return (
+      <p role="alert" className="text-xxs text-danger">
+        {model.error}
+      </p>
+    )
   }
 
   return (
