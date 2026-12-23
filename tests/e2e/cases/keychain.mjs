@@ -420,6 +420,58 @@ async function probePassCase(context) {
   await captureDpr2(context, driver, 'keychain-probe-pass')
 }
 
+async function assertNoDialogOrToastFor(driver, durationMs, label) {
+  const deadline = Date.now() + durationMs
+
+  while (Date.now() < deadline) {
+    const state = await driver.evaluate(`(() => {
+      const dialogs = [...document.querySelectorAll('[role="dialog"]')].filter((node) => {
+        return node.getClientRects().length > 0
+      }).map((node) => node.innerText)
+      const toasts = [...document.querySelectorAll('[data-sonner-toast]')].filter((node) => {
+        return node.getClientRects().length > 0
+      }).map((node) => node.innerText)
+      return { dialogs, toasts }
+    })()`)
+
+    assert(state.dialogs.length === 0, `${label} showed a dialog: ${state.dialogs[0] ?? ''}`)
+    assert(state.toasts.length === 0, `${label} showed a toast: ${state.toasts[0] ?? ''}`)
+    await sleep(250)
+  }
+}
+
+async function hasAccessRestartCase(context) {
+  const { driver, server } = context
+
+  await openStudio(context)
+  const status = await waitForStatus(
+    server,
+    (next) => {
+      return next.loading === false && statusWithKey(next)
+    },
+    'the stored key on first start',
+  )
+
+  assert(status.prompt === null, 'Has-access start showed a prompt')
+  await assertNoDialogOrToastFor(driver, 5000, 'Has-access start')
+  await assertNoDialog(driver, 'Why:')
+  await assertNoDialog(driver, 'Restore keys')
+
+  await server.restart()
+  const restarted = await waitForStatus(
+    server,
+    (next) => {
+      return next.loading === false && statusWithKey(next)
+    },
+    'the stored key after restart',
+  )
+
+  assert(restarted.prompt === null, 'Has-access restart showed a prompt')
+  await assertNoDialogOrToastFor(driver, 5000, 'Has-access restart')
+  await assertNoDialog(driver, 'Why:')
+  await assertNoDialog(driver, 'Restore keys')
+}
+
 async function explainAccessCase(context) {
   const { driver, server } = context
 
@@ -799,6 +851,17 @@ export const keychainCases = [
     fresh: true,
     serverEnv: {
       E2E_MOCK_KEYCHAIN: 'has-access',
+      E2E_MOCK_SECRETS: JSON.stringify({ [KEY]: STORED_KEY }),
+    },
+  },
+  {
+    name: 'keychain/has-access-restart',
+    run: hasAccessRestartCase,
+    needsSeed: false,
+    fresh: true,
+    serverEnv: {
+      E2E_MOCK_KEYCHAIN: 'has-access',
+      E2E_MOCK_OS: 'macos',
       E2E_MOCK_SECRETS: JSON.stringify({ [KEY]: STORED_KEY }),
     },
   },

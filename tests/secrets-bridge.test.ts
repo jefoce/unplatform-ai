@@ -238,7 +238,7 @@ describe('secrets bridge failures', () => {
 
     await expect(setSecrets({ OPENROUTER_API_KEY: 'abc12345' })).rejects.toMatchObject({
       status: 409,
-      message: 'Keychain not loaded',
+      message: "Keys weren't saved. Allow keychain access first.",
     })
   })
 

@@ -185,6 +185,44 @@ describe('denied interactive reads during key writes', () => {
     })
   })
 
+  it('refuses an endpoint save with the keychain access message after a denied load', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+
+    const { backend } = fakeBackend({
+      kind: 'keychain',
+      probe: async () => {
+        return { state: 'needs-access', names: ['CUSTOM_ENDPOINT_TOKENS'] }
+      },
+      getAll: async () => {
+        throw new Error('Keychain access was denied')
+      },
+    })
+
+    const secrets = await setupInjected(backend)
+    const ready = secrets.secretsReady()
+
+    await until(() => {
+      return secrets.secretStatus().prompt !== null
+    })
+
+    await secrets.resolveSecretAccess('continue')
+    await ready
+
+    expect(secrets.secretStatus()).toMatchObject({ loaded: false, denied: true })
+
+    const service = await import('@/server/services/endpoint-save')
+
+    await expect(
+      service.saveEndpoints({ endpoints: [endpoint('Studio', 'token-b')] }),
+    ).rejects.toMatchObject({
+      message: "Keys weren't saved. Allow keychain access first.",
+    })
+
+    await expect(
+      fs.stat(path.join(keychainRoot(), 'data', 'endpoints.json')),
+    ).rejects.toMatchObject({ code: 'ENOENT' })
+  })
+
   it('writes no endpoints when the interactive read for an endpoint save is denied', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => {})
 

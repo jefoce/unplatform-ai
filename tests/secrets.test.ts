@@ -179,7 +179,7 @@ describe('secrets backend', () => {
 
     await expect(secrets.setSecrets({ OPENROUTER_MANAGEMENT_KEY: 'next' })).rejects.toMatchObject({
       status: 409,
-      message: 'Keychain not loaded',
+      message: "Keys weren't saved. Allow keychain access first.",
     })
   })
 
