@@ -912,7 +912,7 @@ The 0.6.1 plan moves ffmpeg decode and encode into the engine child. The child w
 
 ## 22. Sign-in to Hugging Face and Civitai
 
-The Connect buttons need a public app on each site, registered once by the owner of the build. Both ids go into `MODEL_SITE_SIGN_IN` in `src/core/model-sites.ts`. They are not secret. Until then the buttons say that sign-in is not set up, and tokens still work.
+The Connect buttons need a public app on each site, registered once by the owner of the build. Both ids go into `MODEL_SITE_SIGN_IN` in `src/core/model-sites.ts`. They are not secret. A fork needs its own. With `null` the button says that sign-in is not set up, and tokens still work.
 
 | Field        | Hugging Face                                      | Civitai                                                                                                       |
 | ------------ | ------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |

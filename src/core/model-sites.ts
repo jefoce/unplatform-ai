@@ -37,7 +37,7 @@ export const MODEL_SITE_SIGN_IN: Readonly<Record<ModelSite, ModelSiteSignIn>> = 
   // https://huggingface.co/docs/hub/oauth
   huggingface: {
     name: 'Hugging Face',
-    clientId: null,
+    clientId: 'ebaa3676-32ec-4f48-bf4a-e72530f0dd90',
     authorizeUrl: 'https://huggingface.co/oauth/authorize',
     tokenUrl: 'https://huggingface.co/oauth/token',
     userUrl: 'https://huggingface.co/oauth/userinfo',
@@ -49,7 +49,7 @@ export const MODEL_SITE_SIGN_IN: Readonly<Record<ModelSite, ModelSiteSignIn>> = 
   // https://developer.civitai.com/site/oauth/endpoints
   civitai: {
     name: 'Civitai',
-    clientId: null,
+    clientId: '1854abad-55aa-47b4-8f77-48f300a37260',
     authorizeUrl: 'https://auth.civitai.com/api/auth/oauth/authorize',
     tokenUrl: 'https://auth.civitai.com/api/auth/oauth/token',
     userUrl: 'https://auth.civitai.com/api/auth/oauth/userinfo',
