@@ -141,7 +141,7 @@ To remove the app completely, quit it, then delete the `.unplatform-ai` folder. 
 
 Your system keychain is the most secure place for API keys. On macOS and Windows they never touch a plain file.
 
-The app checks the system keychain silently before it reads any saved key, without opening a system prompt. The Keychain access dialog appears only when that check says the system needs access, and lists the keys it found. **Continue** asks the system for access. **Not now** continues without keys and shows: Without keys, Generate and model tests won't work. Add keys in Settings > Keys when you're ready. **Use a file instead** moves storage to a local file.
+The app checks the system keychain silently before it reads any saved key, without opening a system prompt. With access, keys load with no dialog and no toast. The Keychain access dialog appears only when that check says the system needs access, and lists the keys it found. **Continue** asks the system for access and closes the dialog, and **Keys restored** appears only after **Restore**. **Not now** continues without keys and shows: Without keys, Generate and model tests won't work. Add keys in Settings > Keys when you're ready. **Use a file instead** moves storage to a local file.
 
 If the system keychain already holds keys this app has no record of saving, for example after a reinstall, a dialog says Unplatform AI found keys saved earlier in your Keychain (or Credential Manager or keyring): and offers **Restore** or **Not now**. Not now leaves a **Restore keys** button in Settings > Keys until you restore keys or save a key.
 
