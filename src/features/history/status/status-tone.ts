@@ -39,15 +39,19 @@ export const PILL_LABEL_SHOWN_CLASSES = 'not-sr-only min-w-0 truncate'
 
 const CANCELLED_TEXT = 'Not sent, not charged.'
 
+export function queueLabel(ahead: number | null | undefined): string {
+  if (isNil(ahead)) {
+    return 'In queue'
+  }
+
+  return `In queue, ${ahead} ahead`
+}
+
 function baseLabel(record: GenerationRecord, key: StatusKey): string {
   const queuePosition = record.progress?.queuePosition
 
   if (key === 'queued_n') {
-    if (isNil(queuePosition)) {
-      return 'In queue'
-    }
-
-    return `In queue, ${queuePosition} ahead`
+    return queueLabel(queuePosition)
   }
 
   if (key === 'unknown') {

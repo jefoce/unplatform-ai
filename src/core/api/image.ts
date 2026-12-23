@@ -39,6 +39,9 @@ export interface ImageListResult {
   items: ImageRecord[]
   nextCursor: string | null
   activeCount: number
+
+  /** How many of them run or wait on this Mac. */
+  localActiveCount?: number
 }
 
 /** Per-output PATCH body. */

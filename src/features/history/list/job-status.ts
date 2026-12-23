@@ -1,7 +1,11 @@
 import { isNil } from 'lodash-es'
 
 import type { GenerationRecord, JobStatus } from '@/core/schemas/generation-record'
-import { type ImageRecordStatus, isImageActiveStatus } from '@/core/schemas/image-record'
+import {
+  type ImageRecord,
+  type ImageRecordStatus,
+  isImageActiveStatus,
+} from '@/core/schemas/image-record'
 import { STATUS_HELP, statusHelpKey } from '@/core/status-help'
 import { isRunActive, TOOL_STOPPED_MESSAGE, type ToolStatus } from '@/core/tools/tool-types'
 import type { ToolRunView } from '@/features/tools/tool-run-types'
@@ -32,8 +36,9 @@ const IMAGE_STATUS_TEXT = {
   unknown: 'Unknown',
 } satisfies Record<ImageRecordStatus, string>
 
-export function videoGroup(status: JobStatus): JobGroup | null {
-  if (status === 'pending') {
+export function videoGroup(status: JobStatus, isLocal: boolean): JobGroup | null {
+  // This Mac runs one job at a time, so one that is about to be sent waits like the others.
+  if (status === 'pending' || (isLocal && status === 'submitting')) {
     return 'waiting'
   }
 
@@ -44,7 +49,11 @@ export function videoGroup(status: JobStatus): JobGroup | null {
   return null
 }
 
-export function imageGroup(status: ImageRecordStatus): JobGroup | null {
+export function imageGroup(status: ImageRecordStatus, isQueued: boolean): JobGroup | null {
+  if (isQueued) {
+    return 'waiting'
+  }
+
   if (isImageActiveStatus(status)) {
     return 'running'
   }
@@ -83,8 +92,17 @@ export function videoStatusText(record: GenerationRecord): string {
   return STATUS_HELP[key].label
 }
 
-export function imageStatusText(status: ImageRecordStatus): string {
-  return IMAGE_STATUS_TEXT[status]
+export function imageStatusText(record: ImageRecord): string {
+  if (!isNil(record.queueAhead)) {
+    return 'In queue'
+  }
+
+  // Stored as saving from the moment it is sent, while a run on this Mac still computes.
+  if (!isNil(record.runPercent)) {
+    return 'Generating'
+  }
+
+  return IMAGE_STATUS_TEXT[record.status]
 }
 
 export function toolStatusText(view: ToolRunView): string {

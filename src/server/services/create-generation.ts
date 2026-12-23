@@ -4,6 +4,7 @@ import { randomInt, randomUUID } from 'node:crypto'
 
 import { isNil } from 'lodash-es'
 
+import { activeLimitFor } from '@/core/active-runs'
 import type { UploadsById } from '@/core/api/uploads'
 import { CATALOG_UNREACHABLE_REASON } from '@/core/catalog'
 import {
@@ -38,7 +39,7 @@ import { getEndpoint } from '../providers/custom/endpoint-source'
 import { resolveCustomRunPrice } from '../providers/custom/pricing'
 import { customRecordSource } from '../providers/custom/record-source'
 import { getVideoProvider } from '../providers/registry'
-import { getActiveCount, saveGeneration } from '../repos/generations'
+import { listActiveGenerations, saveGeneration } from '../repos/generations'
 import { withLock } from '../sync/lock'
 import { estimateGeneration, loadDraft } from './estimate-generation'
 import { snapshotItem } from './upload-snapshot'
@@ -125,20 +126,27 @@ export async function createGeneration(raw: GenerationInput): Promise<Generation
     })
   }
 
-  const saved = await withLock('active-generations', async () => {
-    if ((await getActiveCount()) >= MAX_ACTIVE_JOBS) {
-      throw new HttpError(
-        429,
-        `${MAX_ACTIVE_JOBS} videos already generating. Wait for one to finish.`,
-      )
-    }
-
-    return saveGeneration(record)
-  })
+  const saved = await saveWithinLimit(record)
 
   await startSubmit(saved.id)
 
   return saved
+}
+
+async function saveWithinLimit(record: GenerationRecord): Promise<GenerationRecord> {
+  return withLock('active-generations', async () => {
+    const { count, max } = activeLimitFor({
+      presetId: record.input.presetId,
+      active: await listActiveGenerations(),
+      cloudMax: MAX_ACTIVE_JOBS,
+    })
+
+    if (count >= max) {
+      throw new HttpError(429, `${max} videos already generating. Wait for one to finish.`)
+    }
+
+    return saveGeneration(record)
+  })
 }
 
 interface PriceResult {

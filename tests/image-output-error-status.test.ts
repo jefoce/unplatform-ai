@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { imageStatusView } from '@/features/history/status/status-view'
+import { imageStatusView } from '@/features/history/status/image-status-view'
 
 import type { ImageRecord } from '../src/core/schemas/image-record'
 import { imageItems } from '../src/lib/feed/image-items'

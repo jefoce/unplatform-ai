@@ -3,7 +3,7 @@ import { randomUUID } from 'node:crypto'
 import type { GenerationRecord } from '@/core/schemas/generation-record'
 import type { ImageRecord } from '@/core/schemas/image-record'
 import { STATUS_HELP, statusHelpKey } from '@/core/status-help'
-import { imageStatusView } from '@/features/history/status/status-view'
+import { imageStatusView } from '@/features/history/status/image-status-view'
 import { imageItems } from '@/lib/feed/image-items'
 
 import { storedRecord } from './stored-record'

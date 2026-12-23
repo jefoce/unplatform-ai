@@ -184,7 +184,11 @@ async function jobRoute(params: JobRouteParams): Promise<void> {
   const job = findMlxJob(id)
 
   if (isNil(job) || JOB_ROUTES[job.kind] !== route) {
-    throw new RouteError({ status: 404, code: 'job_not_found', message: 'Job not found' })
+    throw new RouteError({
+      status: 404,
+      code: 'job_not_found',
+      message: 'Job not found',
+    })
   }
 
   await runJobCall({ job, response, origin, call: `${request.method ?? 'GET'} ${action}` })

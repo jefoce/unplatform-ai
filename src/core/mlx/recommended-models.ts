@@ -194,4 +194,28 @@ export const RECOMMENDED_MODELS: readonly RecommendedModel[] = [
       },
     ],
   },
+  {
+    title: 'MiniMax-H3',
+    kind: 'video',
+    builds: [
+      {
+        bits: 4,
+        repoId: 'AbstractFramework/minimax-h3-4bit',
+        revision: '49f35d7c06e79c3be3048e34c5d6ba875a48780f',
+        bytes: 48175935542,
+      },
+      {
+        bits: 8,
+        repoId: 'AbstractFramework/minimax-h3-8bit',
+        revision: 'bbe22953c7e08315523ed58eb643d3ab7acd1006',
+        bytes: 69022447124,
+      },
+      {
+        bits: 16,
+        repoId: 'AbstractFramework/minimax-h3-bf16',
+        revision: '3fa65eaa09a1fde5ecc0409fabb4d071d5ab35e1',
+        bytes: 123611620696,
+      },
+    ],
+  },
 ]

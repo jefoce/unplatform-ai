@@ -7,6 +7,7 @@ OUT="${1:?Usage: build-bundle.sh <output folder>}"
 HERE="$(cd "$(dirname "$0")" && pwd -P)"
 PYTHON_VERSION=3.12
 MFLUX_VERSION=0.25.0
+MLXGEN_VERSION=0.41.1
 LTX_COMMIT=8c3558bb09266fe9d3cb5599119b1740c02eb985
 
 if [ -e "$OUT" ]; then
@@ -32,6 +33,14 @@ uv pip install --quiet --python "$OUT/python/bin/python3.12" --target "$OUT/site
 LTX="git+https://github.com/dgrauet/ltx-2-mlx@$LTX_COMMIT#subdirectory=packages"
 uv pip install --quiet --python "$OUT/python/bin/python3.12" --target "$OUT/site-ltx" \
   --override "$OVERRIDES" "ltx-core-mlx @ $LTX/ltx-core-mlx" "ltx-pipelines-mlx @ $LTX/ltx-pipelines-mlx"
+
+# MiniMax-H3. It never uses the packages left out here: OpenCV alone is 120 MB.
+H3_OVERRIDES="$OUT/.h3-overrides.txt"
+for package in torch opencv-python matplotlib; do
+  echo "$package ; sys_platform == 'never'"
+done > "$H3_OVERRIDES"
+uv pip install --quiet --python "$OUT/python/bin/python3.12" --target "$OUT/site-mlxgen" \
+  --only-binary :all: --override "$H3_OVERRIDES" "mlx-gen==$MLXGEN_VERSION"
 
 cp "$HERE"/*.py "$OUT/"
 du -sm "$OUT"

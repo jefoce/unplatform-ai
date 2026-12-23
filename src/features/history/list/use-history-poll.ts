@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useRef } from 'react'
-import { isEmpty, uniq } from 'lodash-es'
+import { isEmpty, pick, uniq } from 'lodash-es'
 
 import { type GenerationListResult } from '@/core/api/video'
 import { HIDDEN_POLL_MS, HISTORY_POLL_MS } from '@/core/constants'
@@ -22,6 +22,8 @@ interface HistoryPagesMutator {
     shouldRevalidate: boolean,
   ): Promise<GenerationListResult[] | undefined>
 }
+
+const COUNT_FIELDS = ['activeCount', 'localActiveCount'] as const
 
 interface HistoryPollParams {
   activeCount: number
@@ -143,7 +145,7 @@ export function useHistoryPoll(params: HistoryPollParams): void {
         )
 
         await mutate((pages) => {
-          return patchPages({ pages, byId, activeCount: result.activeCount, epoch })
+          return patchPages({ ...pick(result, COUNT_FIELDS), pages, byId, epoch })
         }, false)
       } catch {
         // Next tick retries, polling does not surface transient errors.

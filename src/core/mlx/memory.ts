@@ -27,6 +27,10 @@ const BEST_DECODER_BYTES_PER_MEGAPIXEL_FRAME = 0.47 * GB
 /** 5 seconds at 480p. Up to here the better decoder needs no more than the rest of the run. */
 const BEST_DECODER_FREE_MEGAPIXEL_FRAMES = 46
 
+export function isH3Base(base: string): boolean {
+  return base.toLowerCase() === 'minimaxai/minimax-h3'
+}
+
 export interface MlxRunShape extends MlxSize {
   kind: MlxModelKind
   weightsBytes: number
@@ -39,6 +43,12 @@ export interface MlxRunShape extends MlxSize {
 
   /** Chosen for a video. Null lets the app choose. */
   decoder: MlxDecoder | null
+
+  /** The MiniMax-H3 engine, which reads most of the model from disk while it runs. */
+  isH3: boolean
+
+  /** Reads every block from disk at each step. Only for that engine. */
+  isStreamed: boolean
 }
 
 /**
@@ -46,8 +56,12 @@ export interface MlxRunShape extends MlxSize {
  * Measured on an M4 Max with FLUX.2 klein 4B and LTX-2.5, both 4-bit.
  */
 export function estimateMlxMemoryBytes(shape: MlxRunShape): number {
-  const { kind, weightsBytes, width, height, seconds, isEnlarged } = shape
+  const { kind, weightsBytes, width, height, seconds, isEnlarged, isH3 } = shape
   const megapixels = (width * height) / 1_000_000
+
+  if (isH3) {
+    return h3Bytes(shape)
+  }
 
   if (kind === 'video') {
     const volume = megapixels * (seconds ?? 0) * VIDEO_FPS
@@ -64,6 +78,27 @@ export function estimateMlxMemoryBytes(shape: MlxRunShape): number {
   const pass = isEnlarged ? ENLARGED_PASS_MEGAPIXELS : megapixels
 
   return weightsBytes + IMAGE_FIXED_BYTES + pass * IMAGE_BYTES_PER_MEGAPIXEL
+}
+
+/**
+ * MiniMax-H3 through MLX-Gen, from the peaks its author measured at 5 seconds: 35, 40 and 58 GB for
+ * the 4, 8 and 16-bit files, or 12 GB with streamed blocks. Not measured by us.
+ */
+const H3_FIXED_BYTES = 18.6 * GB
+const H3_WEIGHT_SHARE = 0.31
+const H3_STREAMED_BYTES = 11 * GB
+const H3_BYTES_PER_MEGAPIXEL_FRAME = 0.022 * GB
+
+function h3Bytes(shape: MlxRunShape): number {
+  const { weightsBytes, width, height, seconds, isStreamed } = shape
+  const volume = ((width * height) / 1_000_000) * (seconds ?? 0) * VIDEO_FPS
+  const work = volume * H3_BYTES_PER_MEGAPIXEL_FRAME
+
+  if (isStreamed) {
+    return H3_STREAMED_BYTES + work
+  }
+
+  return H3_FIXED_BYTES + weightsBytes * H3_WEIGHT_SHARE + work
 }
 
 /** The decoder of a clip: the user's choice, or the better one while it costs no extra memory. */

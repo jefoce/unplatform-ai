@@ -6,7 +6,8 @@ import { AlphaChecker } from '@/ui/AlphaChecker'
 import { RetryImage } from '@/ui/RetryImage'
 
 import { cancelImageGrace } from '../actions/image-actions'
-import { endpointOfflineView, imageStatusView } from '../status/status-view'
+import { imageStatusView } from '../status/image-status-view'
+import { endpointOfflineView } from '../status/status-view'
 import { StatusOverlay } from '../status/StatusOverlay'
 import { useImageRecordOffline } from '../status/use-record-offline'
 

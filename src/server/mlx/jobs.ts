@@ -9,6 +9,7 @@ import { isNil } from 'lodash-es'
 import { SEED_MAX } from '@/core/constants'
 import { messageOf } from '@/core/errors'
 import type { MlxRunChoice } from '@/core/mlx/model-variant'
+import { MLX_MAX_RUN_MS } from '@/core/mlx/run-limits'
 import type { MlxRunSettings } from '@/core/mlx/run-settings'
 import type { UpaiJob, UpaiJobKind, UpaiJobStatus } from '@/core/protocol/upai'
 
@@ -151,6 +152,8 @@ async function runJob(job: MlxJob, params: CreateMlxJobParams): Promise<void> {
   job.status = 'in_progress'
   job.startedAt = new Date().toISOString()
 
+  const limit = AbortSignal.timeout(MLX_MAX_RUN_MS)
+
   try {
     await runMlx({
       ...params,
@@ -158,7 +161,7 @@ async function runJob(job: MlxJob, params: CreateMlxJobParams): Promise<void> {
       jobId: job.id,
       seed: job.seed,
       output: mlxJobFile(job),
-      signal: job.controller.signal,
+      signal: AbortSignal.any([job.controller.signal, limit]),
       onProgress: (percent) => {
         job.percent = percent
       },
@@ -168,10 +171,18 @@ async function runJob(job: MlxJob, params: CreateMlxJobParams): Promise<void> {
   } catch (error) {
     if (!isMlxJobFinal(job)) {
       // The prefix picks the error text. Other servers of this protocol run ComfyUI.
-      job.error = `MLX: ${messageOf(error, 'The run failed')}`
+      job.error = `MLX: ${runErrorOf(error, limit)}`
       finish(job, 'failed')
     }
   }
+}
+
+function runErrorOf(error: unknown, limit: AbortSignal): string {
+  if (limit.aborted) {
+    return 'The run took longer than 6 hours, so the app stopped it. Try a smaller size.'
+  }
+
+  return messageOf(error, 'The run failed')
 }
 
 function finish(job: MlxJob, status: UpaiJobStatus): void {

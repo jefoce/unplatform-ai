@@ -2,9 +2,11 @@ import 'server-only'
 
 import { isNil } from 'lodash-es'
 
+import { activeLimitFor } from '@/core/active-runs'
 import type { UploadsById } from '@/core/api/uploads'
 import type { GenerationEstimate } from '@/core/api/video'
 import type { CatalogEntry } from '@/core/catalog'
+import { MAX_ACTIVE_JOBS } from '@/core/constants'
 import { referenceVideoSeconds } from '@/core/duration-limits'
 import { inputForSubmit } from '@/core/normalize-input'
 import type { ProviderBinding } from '@/core/presets/common/binding'
@@ -24,7 +26,7 @@ import { findVideoPresetAny, getModelCatalog } from '../catalog/model-catalog'
 import { ValidationError } from '../errors'
 import { type LivePricing, loadLivePricing } from '../pricing/live'
 import { getVideoProvider } from '../providers/registry'
-import { getActiveCount, listGenerations } from '../repos/generations'
+import { listActiveGenerations, listGenerations } from '../repos/generations'
 import { getObjectStore } from '../storage/registry'
 import { loadUploads } from '../uploads/uploads'
 import { liveQuoteLines, videoRateStamp } from './estimate-price-lines'
@@ -106,12 +108,19 @@ export async function loadDraft(raw: GenerationInput): Promise<GenerationDraft> 
   const uploads = await loadUploads(base)
   const input = withCanonicalPrompt(base, uploads)
 
+  const { count, max } = activeLimitFor({
+    presetId: preset.id,
+    active: await listActiveGenerations(),
+    cloudMax: MAX_ACTIVE_JOBS,
+  })
+
   const validation = validateInput({
     input,
     uploads,
     preset,
     ctx: {
-      activeCount: await getActiveCount(),
+      activeCount: count,
+      activeMax: max,
       remoteConfigured: !isNil(getObjectStore()),
       modelStatus: entry?.status ?? 'unverified',
       modelReason: entry?.reason ?? null,

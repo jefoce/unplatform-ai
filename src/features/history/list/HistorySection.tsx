@@ -34,8 +34,17 @@ export function renderHistoryToolbar(item: HistoryItem): ReactNode {
 
 /** Video feed: toolbar, list or grid, infinite scroll and grid details modal. */
 export function HistorySection() {
-  const { records, activeCount, isLoading, isValidating, hasMore, error, loadMore, retry } =
-    useHistoryFeed()
+  const {
+    records,
+
+    cloudActiveCount,
+    isLoading,
+    isValidating,
+    hasMore,
+    error,
+    loadMore,
+    retry,
+  } = useHistoryFeed()
 
   const view = useHistoryViewStore((state) => {
     return state.view
@@ -70,8 +79,8 @@ export function HistorySection() {
   const items = useStableItems([...placeholders, ...loadedItems])
 
   useEffect(() => {
-    setActiveCount(activeCount)
-  }, [activeCount, setActiveCount])
+    setActiveCount(cloudActiveCount)
+  }, [cloudActiveCount, setActiveCount])
 
   return (
     <FeedSection

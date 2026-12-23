@@ -8,7 +8,6 @@ import {
   FETCH_TIMEOUTS,
   IMAGE_COUNT_MAX,
   IMAGE_OUTPUT_MAX_BYTES,
-  MLX_MAX_WAIT_MS,
 } from '@/core/constants'
 import { MLX_ENDPOINT_ID } from '@/core/endpoints'
 import { isNonEmptyString } from '@/core/guards'
@@ -50,7 +49,7 @@ import {
   requestHeaders,
   requestJson,
 } from './http'
-import { noteCustomImagePercent, trackCustomImageJob, untrackCustomImageJob } from './image-jobs'
+import { noteCustomImageProgress, trackCustomImageJob, untrackCustomImageJob } from './image-jobs'
 import { cancelRemoteJobQuietly, pollRemoteJob } from './job-client'
 import { IMAGE_JOBS_PATH, imageJobPath } from './job-paths'
 import { maskWireFromPngs } from './mask-upload'
@@ -118,7 +117,8 @@ function cancelImageJobQuietly(params: ImageJobParams): Promise<boolean> {
 
 function maxWaitMs(endpoint: CustomEndpoint): number {
   if (endpoint.id === MLX_ENDPOINT_ID) {
-    return MLX_MAX_WAIT_MS
+    // The engine ends a run that takes too long, and waiting for its turn is fine.
+    return Number.POSITIVE_INFINITY
   }
 
   return CUSTOM_IMAGE_MAX_WAIT_MS
@@ -140,7 +140,10 @@ async function waitForJob(params: ImageJobParams): Promise<UpaiJob> {
       }
     },
     onOk: (job) => {
-      noteCustomImagePercent(job.id, job.progress?.percent ?? 0)
+      noteCustomImageProgress(job.id, {
+        percent: job.progress?.percent ?? 0,
+        queueAhead: job.progress?.queue_position ?? null,
+      })
     },
     onError: () => {},
     onFatal: async () => {

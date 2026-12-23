@@ -3,16 +3,20 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { fitsCivitaiBase, parseCivitaiLink } from '@/core/mlx/civitai'
 import { LORA_REVISION } from '@/core/mlx/installed-model'
-import { linkOfLora, POPULAR_LORAS } from '@/core/mlx/lora-recipes'
+import { linkOfLora } from '@/core/mlx/lora-recipes'
 import { firstSettingsOf, modelPresetOf } from '@/core/mlx/model-options'
 import { IMAGE_PRESETS, VIDEO_PRESETS } from '@/core/mlx/model-presets'
 import { runSigmasOf } from '@/core/mlx/model-variant'
+import { POPULAR_LORAS } from '@/core/mlx/popular-loras'
 import { NO_SETTINGS } from '@/core/mlx/run-settings'
-import { SPEED_LORAS } from '@/core/mlx/speed-loras'
 import { checkMlxLora } from '@/server/mlx/check-lora'
 import { assertCivitaiAccess } from '@/server/mlx/civitai'
 
 import { MLX_MODEL } from './helpers/mlx-model'
+
+const SPEED_LORAS = POPULAR_LORAS.filter((lora) => {
+  return lora.group === 'speed'
+})
 
 const ANIMA = 'circlestone-labs/anima'
 const BUCKET = `https://civitai-delivery-worker-prod.${'a'.repeat(32)}.r2.cloudflarestorage.com/x`
@@ -217,6 +221,22 @@ describe('pinned LoRAs', () => {
       if (model.hasLoras && (model.steps ?? 0) > 16) {
         expect([base, covered.has(base)]).toEqual([base, true])
       }
+    }
+  })
+
+  it('sets steps only for speed LoRAs, and never pins one file twice for a model', () => {
+    const keys: string[] = []
+
+    for (const lora of POPULAR_LORAS) {
+      for (const base of lora.bases) {
+        keys.push(`${base} ${lora.repoId} ${lora.path}`)
+      }
+    }
+
+    expect(new Set(keys).size).toBe(keys.length)
+
+    for (const lora of POPULAR_LORAS) {
+      expect([lora.title, isNil(lora.steps)]).toEqual([lora.title, lora.group !== 'speed'])
     }
   })
 

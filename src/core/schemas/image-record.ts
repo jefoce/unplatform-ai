@@ -294,6 +294,11 @@ export const ImageRecordSchema = z.object({
   runPercent: z.number().min(0).max(100).optional(),
 
   /**
+   * Runs on this Mac that go first while this one waits. Added to responses, never stored.
+   */
+  queueAhead: z.number().int().min(0).optional(),
+
+  /**
    * True when the requested seed is kept on regenerate.
    */
   seedLocked: z.boolean().optional(),

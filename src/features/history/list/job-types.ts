@@ -85,9 +85,14 @@ interface MaskJobRetry {
 
 export type JobRetry = ToolJobRetry | MaskJobRetry
 
+export type JobLine = JobCategory | 'mlx'
+
 export interface JobEntry {
   id: string
   category: JobCategory
+
+  /** Waiting jobs of one line start one after the other. */
+  line: JobLine
   group: JobGroup
   title: string
   statusText: string

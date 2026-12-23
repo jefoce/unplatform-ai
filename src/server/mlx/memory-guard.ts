@@ -10,6 +10,7 @@ import { type MlxInstalledModel, mlxWeightsBytes } from '@/core/mlx/installed-mo
 import {
   estimateMlxMemoryBytes,
   gbText,
+  isH3Base,
   mlxMemoryLimitBytes,
   type MlxRunShape,
 } from '@/core/mlx/memory'
@@ -60,7 +61,15 @@ export function isSwapAllowed(params: MlxRun): boolean {
   return accepted.has(runKey(params))
 }
 
+/** MiniMax-H3 on a Mac where the usual way would swap: a few percent slower, a third of the memory. */
 export function runShapeOf(params: MlxRun): MlxRunShape {
+  const shape = residentShapeOf(params)
+  const isStreamed = shape.isH3 && estimateMlxMemoryBytes(shape) > memoryLimitBytes()
+
+  return { ...shape, isStreamed }
+}
+
+function residentShapeOf(params: MlxRun): MlxRunShape {
   const { model, width, height, seconds } = params
 
   return {
@@ -71,6 +80,8 @@ export function runShapeOf(params: MlxRun): MlxRunShape {
     height,
     seconds,
     decoder: runSettingsOf(model, params.choice).decoder,
+    isH3: isH3Base(model.base),
+    isStreamed: false,
   }
 }
 

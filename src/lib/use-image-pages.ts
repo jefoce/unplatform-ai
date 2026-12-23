@@ -29,6 +29,7 @@ interface UseImagePagesParams {
 interface ImagePages {
   records: ImageRecord[]
   activeCount: number
+  localActiveCount: number
   isLoading: boolean
   isLoadingMore: boolean
   hasMore: boolean
@@ -99,6 +100,8 @@ function useImagePoll(params: ImagePollParams): void {
   }, [interval, isPaused, mutate, pageOneKey])
 }
 
+const NO_COUNTS: Pick<ImageListResult, 'activeCount' | 'localActiveCount'> = { activeCount: 0 }
+
 /** Image feed pages until the cursor ends, polled when the caller asks for it. */
 export function useImagePages(params: UseImagePagesParams): ImagePages {
   const { filters, refreshInterval, isPaused = false } = params
@@ -154,7 +157,7 @@ export function useImagePages(params: UseImagePagesParams): ImagePages {
   }, [data])
 
   const nextCursor = data?.at(-1)?.nextCursor ?? null
-  const activeCount = data?.[0]?.activeCount ?? 0
+  const { activeCount, localActiveCount = 0 } = data?.[0] ?? NO_COUNTS
 
   const loadMore = useCallback(() => {
     if (!isNonEmptyString(nextCursor) || isValidating) {
@@ -167,6 +170,7 @@ export function useImagePages(params: UseImagePagesParams): ImagePages {
   return {
     records,
     activeCount,
+    localActiveCount,
     isLoading,
     isLoadingMore: isValidating,
     hasMore: Boolean(nextCursor),

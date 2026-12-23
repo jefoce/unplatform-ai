@@ -8,7 +8,7 @@ import type { MlxInstalledModel } from './installed-model'
 import type { MlxModelKind } from './mlx-layouts'
 import { modelPresetOf } from './model-options'
 import { mergeSettings, type MlxRunSettings, NO_SETTINGS } from './run-settings'
-import { ASPECTS_1K, sizeTableOf, VIDEO_ASPECTS } from './sizes'
+import { ASPECTS_1K, sizeTableOf } from './sizes'
 import { type MlxSize, type MlxUserPreset, sizeLabelOf } from './user-preset'
 
 /** Id the engine knows, from a picker id. Null for a model that runs elsewhere. */
@@ -37,7 +37,9 @@ export function modelSizes(model: SizedModel): UpaiSizeMap {
   }
 
   const table = sizeTableOf(own)
-  const shapes = model.kind === 'video' ? VIDEO_ASPECTS : ASPECTS_1K
+  const [firstTier = {}] = Object.values(own.video?.sizes ?? {})
+  const isImage = isNil(own.video)
+  const shapes = isImage ? ASPECTS_1K : firstTier
   const aspects = Object.keys(shapes)
 
   for (const size of model.resolutions) {

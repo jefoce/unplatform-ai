@@ -67,8 +67,8 @@ vi.mock('@/server/providers/custom/endpoint-source', () => {
 
 vi.mock('@/server/repos/generations', () => {
   return {
-    getActiveCount: async () => {
-      return 0
+    listActiveGenerations: () => {
+      return Promise.resolve([])
     },
     saveGeneration: mocks.saveGeneration,
   }

@@ -43,6 +43,9 @@ export interface GenerationListResult {
   nextCursor: string | null
   activeCount: number
 
+  /** How many of them run or wait on this Mac. */
+  localActiveCount?: number
+
   /**
    * Set when the cursor's seen records changed, so the feed reloads page 1.
    */

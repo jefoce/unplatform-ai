@@ -1,16 +1,22 @@
 import 'server-only'
 
-import { isNil, max } from 'lodash-es'
+import { compact, isEmpty, isNil, maxBy, minBy } from 'lodash-es'
 
 import { globalState } from '../../global-state'
 
 type CancelJob = () => Promise<boolean>
 
+/** What a job last reported. `queueAhead` is null once it runs. */
+interface ImageJobProgress {
+  percent: number
+  queueAhead: number | null
+}
+
 interface ActiveImageJob {
   jobId: string
   recordId: string | undefined
   cancel: CancelJob
-  percent?: number
+  progress?: ImageJobProgress
 }
 
 interface ShutdownFlag {
@@ -44,26 +50,43 @@ export async function cancelCustomImageJobsOf(recordId: string): Promise<boolean
   return results.some(Boolean)
 }
 
-/** Latest percent a job reported, for the card of its record. */
-export function noteCustomImagePercent(jobId: string, percent: number): void {
+/** Keeps the latest report of a job, for the card of its record. */
+export function noteCustomImageProgress(jobId: string, progress: ImageJobProgress): void {
   const job = active.get(jobId)
 
   if (!isNil(job)) {
-    job.percent = percent
+    job.progress = progress
   }
 }
 
-/** Null when the record has no running job. */
-export function customImagePercentOf(recordId: string): number | null {
-  const percents = [...active.values()].flatMap((job) => {
-    if (job.recordId !== recordId) {
-      return []
-    }
+/**
+ * One report for a record with several jobs: the running one, or else the first in the queue.
+ * Null when it has none.
+ */
+export function customImageProgressOf(recordId: string): ImageJobProgress | null {
+  const reports = compact(
+    [...active.values()].map((job) => {
+      if (job.recordId !== recordId) {
+        return null
+      }
 
-    return [job.percent ?? 0]
+      return job.progress ?? { percent: 0, queueAhead: 0 }
+    }),
+  )
+
+  if (isEmpty(reports)) {
+    return null
+  }
+
+  const running = reports.filter((report) => {
+    return isNil(report.queueAhead)
   })
 
-  return max(percents) ?? null
+  if (isEmpty(running)) {
+    return minBy(reports, 'queueAhead') ?? null
+  }
+
+  return maxBy(running, 'percent') ?? null
 }
 
 export function untrackCustomImageJob(jobId: string): void {

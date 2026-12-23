@@ -26,6 +26,10 @@ interface MlxVideoAndPromptFieldsProps {
   onChange: (settings: MlxRunSettings) => void
 }
 
+function hasDecoderChoice(model: MlxModelPreset): boolean {
+  return model.video?.hasDecoderChoice === true
+}
+
 /** Decoder, scheduler and negative prompt, where the model has them. */
 export function MlxVideoAndPromptFields(props: MlxVideoAndPromptFieldsProps) {
   const { model, settings, inherited } = props
@@ -54,7 +58,7 @@ export function MlxVideoAndPromptFields(props: MlxVideoAndPromptFieldsProps) {
 
   return (
     <>
-      {model.kind === 'video' && (
+      {hasDecoderChoice(model) && (
         <MlxChoiceField
           label="Decoder"
           options={[AUTO, ...MLX_DECODERS]}

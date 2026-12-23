@@ -80,7 +80,9 @@ export async function createVideoJob(
   const body = await parseBody(request, VideoJobBodySchema)
   const model = await modelFor(body.model, 'video')
 
-  if (!isMlxDuration(body.duration)) {
+  const video = modelPresetOf(model.base)?.video
+
+  if (isNil(video) || !isMlxDuration(video, body.duration)) {
     throw invalid('Duration is not supported')
   }
 
@@ -98,6 +100,10 @@ export async function createVideoJob(
 
   const [start, endImage] = [await frameFile('first_frame'), await frameFile('last_frame')]
   const images = compact([start])
+
+  if (!isNil(endImage) && !video.hasEndFrame) {
+    throw invalid('This model takes no end frame')
+  }
 
   await startJob({ response, model, body, kind: 'video', seconds: body.duration, images, endImage })
 }

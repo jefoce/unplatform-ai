@@ -1,7 +1,8 @@
-import { mapValues } from 'lodash-es'
+import { isNil, mapValues } from 'lodash-es'
 
 import type { UpaiSizeMap } from '../protocol/upai'
 import type { MlxModelPreset } from './model-presets'
+import type { MlxVideoSpec } from './video-specs'
 
 /** Width and height per aspect, multiples of 32 near one megapixel. */
 export const ASPECTS_1K = {
@@ -27,21 +28,10 @@ const TIERS = [
   { label: '4K', side: 4096 },
 ] as const
 
-/** Multiples of 64: the first pass of the video pipeline runs at half size. */
-export const VIDEO_ASPECTS = { '16:9': '832x448', '9:16': '448x832', '1:1': '640x640' } as const
-
-const VIDEO_SIZES: UpaiSizeMap = {
-  '480p': { ...VIDEO_ASPECTS },
-  '720p': { '16:9': '1280x704', '9:16': '704x1280', '1:1': '960x960' },
-  '1080p': { '16:9': '1920x1088', '9:16': '1088x1920', '1:1': '1408x1408' },
-}
-
-export const MLX_VIDEO_SECONDS = { min: 2, max: 10, default: 5, step: 1 }
-
 /** Standard sizes of a model, up to what its maker documents. */
 export function sizeTableOf(preset: MlxModelPreset): UpaiSizeMap {
-  if (preset.kind === 'video') {
-    return { ...VIDEO_SIZES }
+  if (!isNil(preset.video)) {
+    return { ...preset.video.sizes }
   }
 
   // Without a documented maximum only the size every image model is made for is safe to offer.
@@ -83,8 +73,8 @@ function scaledSizes(side: number, longest: number): Record<string, string> {
 }
 
 /** True for a duration the model declares. */
-export function isMlxDuration(seconds: number): boolean {
-  const { min, max } = MLX_VIDEO_SECONDS
+export function isMlxDuration(video: MlxVideoSpec, seconds: number): boolean {
+  const { min, max } = video.seconds
 
   return Number.isInteger(seconds) && seconds >= min && seconds <= max
 }

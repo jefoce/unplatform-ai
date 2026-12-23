@@ -93,7 +93,7 @@ export function Studio() {
           >
             <ImageWorkspace
               {...imageWorkspace}
-              promptBar={<ImagePromptBar activeCount={imageWorkspace.activeCount} />}
+              promptBar={<ImagePromptBar activeCount={imageWorkspace.cloudActiveCount} />}
             />
           </main>
           <WindowDropOverlay isDragging={isDragging} hint={hint} />

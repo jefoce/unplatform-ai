@@ -1,6 +1,6 @@
 """Runs one MLX model for the app. One JSON message per line on stdin and stdout.
 
-Usage: worker.py mflux|ltx-2-mlx
+Usage: worker.py mflux|ltx-2-mlx|mlx-gen
 
 in:  {"type": "load", "path": "...", "base": "owner/model", "bits": null,
       "loras": [{"path": "...", "scale": 1.0}], "workDir": "..."}
@@ -24,6 +24,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 RUNTIMES = {
     "mflux": ("site-mflux", "runner_mflux"),
     "ltx-2-mlx": ("site-ltx", "runner_ltx"),
+    "mlx-gen": ("site-mlxgen", "runner_h3"),
 }
 
 # Only the app downloads. A missing file must fail here, not fetch from the network.

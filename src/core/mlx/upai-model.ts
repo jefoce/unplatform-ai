@@ -4,7 +4,6 @@ import type { UpaiCapabilities, UpaiModel, UpaiReferenceCounts } from '../protoc
 import type { MlxInstalledModel } from './installed-model'
 import { modelPresetOf } from './model-options'
 import { modelSizes } from './model-variant'
-import { MLX_VIDEO_SECONDS } from './sizes'
 
 const PROMPT_MAX_CHARS = 4000
 const REFERENCE_MAX_BYTES = 50 * 1024 * 1024
@@ -79,14 +78,16 @@ function capabilitiesOf(
     })
   }
 
-  if (kind === 'image') {
+  const video = modelPresetOf(model.base)?.video
+
+  if (kind === 'image' || isNil(video)) {
     return shared
   }
 
   return {
     ...shared,
-    frames: { start: true, end: true, start_required: false, end_required: false },
-    duration: MLX_VIDEO_SECONDS,
+    frames: { start: true, end: video.hasEndFrame, start_required: false, end_required: false },
+    duration: { ...video.seconds },
     fps: VIDEO_FPS,
     audio_output: true,
   }

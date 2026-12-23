@@ -198,6 +198,15 @@ function sourceOf(check: MlxRepoCheck, runAs: string | null): ModelSource {
 
 type RunTarget = Pick<MlxInstalledModel, 'base' | 'kind' | 'runtime'>
 
+/** LTX has its own runtime. The others come from MLX-Gen. */
+function videoRuntimeOf(base: string): MlxRuntime {
+  if (/ltx/i.test(base)) {
+    return 'ltx-2-mlx'
+  }
+
+  return 'mlx-gen'
+}
+
 /** Runtime and kind that go with the original model a user names. */
 export function runtimeOf(runAs: string | null): RunTarget {
   const base = runAs ?? UNKNOWN_BASE
@@ -207,7 +216,7 @@ export function runtimeOf(runAs: string | null): RunTarget {
   }
 
   if (modelPresetOf(base)?.kind === 'video') {
-    return { base, kind: 'video', runtime: 'ltx-2-mlx' }
+    return { base, kind: 'video', runtime: videoRuntimeOf(base) }
   }
 
   return { base, kind: 'image', runtime: 'mflux' }

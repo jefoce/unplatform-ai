@@ -4,10 +4,12 @@ import { useMemo } from 'react'
 
 import type { HistoryItem } from '@/lib/feed/history-item'
 
-/** Percent of an image run on this Mac. It moves while `updatedAt` stays the same. */
-function runPercentOf(item: HistoryItem): number | '' {
-  if ('runPercent' in item.source) {
-    return item.source.runPercent ?? ''
+/** Progress of an image run on this Mac. It moves while `updatedAt` stays the same. */
+function runProgressOf(item: HistoryItem): string {
+  if ('outputs' in item.source) {
+    const { runPercent, queueAhead } = item.source
+
+    return `${runPercent ?? ''}/${queueAhead ?? ''}`
   }
 
   return ''
@@ -23,7 +25,7 @@ const itemKey = (item: HistoryItem): string => {
     String(item.favorite),
     String(item.canSelect),
     item.source.updatedAt,
-    runPercentOf(item),
+    runProgressOf(item),
     item.maskRun?.id ?? '',
     String(item.maskRun?.isFailed ?? false),
   ].join(':')

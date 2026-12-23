@@ -3,6 +3,8 @@ import 'server-only'
 import { isEmpty, isNil } from 'lodash-es'
 
 import { ENDPOINT_CAPACITY_MAX_AGE_MS } from '@/core/constants'
+import { MLX_ENDPOINT_ID } from '@/core/endpoints'
+import { MLX_QUEUE_MAX } from '@/core/mlx/run-limits'
 
 import { endpointQueueKey, getEndpointsSync } from '../providers/custom/endpoint-source'
 import { type HealthEntry, now, store } from './health-store'
@@ -48,6 +50,11 @@ export function isCapacityExpired(endpointId: string): boolean {
  * An expired cap is ignored, and with none left the limit is one.
  */
 export function getMaxRunning(instanceKey: string): number {
+  // One queue for images and videos keeps their order, and every card knows its real place.
+  if (instanceKey === MLX_ENDPOINT_ID) {
+    return MLX_QUEUE_MAX
+  }
+
   const endpoints = getEndpointsSync().filter((endpoint) => {
     return endpointQueueKey(endpoint) === instanceKey
   })

@@ -22,6 +22,7 @@ import { startMlxServer } from '@/server/mlx/upai-server'
 import { stepPercent } from '@/server/mlx/worker'
 
 import { MLX_MODEL as MODEL, mlxModelFor as modelFor } from './helpers/mlx-model'
+import { required } from './helpers/required'
 
 function tiersOf(base: string): string[] {
   return upaiModelOf(modelFor(base)).capabilities.resolutions
@@ -62,6 +63,9 @@ function workerBases(): string[] {
   ].toSorted()
 }
 
+const LTX = required(modelPresetOf('lightricks/ltx-2.5')?.video, 'video')
+const H3 = required(modelPresetOf('minimaxai/minimax-h3')?.video, 'video')
+
 describe('mlx engine', () => {
   it('offers exactly the models the worker can run', () => {
     expect(workerBases()).toEqual(Object.keys(IMAGE_PRESETS).toSorted())
@@ -100,9 +104,11 @@ describe('mlx engine', () => {
   })
 
   it('takes whole seconds inside the declared range only', () => {
-    expect(isMlxDuration(5)).toBe(true)
-    expect(isMlxDuration(5.5)).toBe(false)
-    expect(isMlxDuration(60)).toBe(false)
+    expect(isMlxDuration(LTX, 5)).toBe(true)
+    expect(isMlxDuration(LTX, 5.5)).toBe(false)
+    expect(isMlxDuration(LTX, 60)).toBe(false)
+    expect(isMlxDuration(H3, 3)).toBe(false)
+    expect(isMlxDuration(H3, 14)).toBe(true)
   })
 
   it('keeps repo files inside the model folder', () => {

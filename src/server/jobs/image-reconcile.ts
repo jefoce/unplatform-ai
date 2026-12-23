@@ -5,28 +5,23 @@ import path from 'node:path'
 
 import { isNil } from 'lodash-es'
 
-import { INTERRUPT_SENDING_TEXT } from '@/core/provider-errors/app'
 import type {
   ImageCost,
   ImageOutput,
   ImageOutputMediaType,
   ImageRecord,
 } from '@/core/schemas/image-record'
-import { isStaleGrace } from '@/core/submit-state'
+import { isLocalPreset, isStaleGrace } from '@/core/submit-state'
 
 import sharp, { SHARP_INPUT_OPTIONS, sharpQueue } from '../media/sharp'
 import { IMAGES_DIR } from '../paths'
 import { getImage, listImages } from '../repos/images'
 import { seedForImage } from './image-calls'
+import { interruptText, savingTextOf } from './image-interrupt'
 import { imageStatusFor, mergeRecovered } from './image-output-helpers'
 import { updateImage } from './image-record'
 import { isImageSubmitOwned, resumeImageSubmits } from './image-submit-queue'
 import { GRACE_EXPIRED_TEXT } from './reconcile'
-
-const INTERRUPT_TEXT = {
-  uploading: 'Interrupted while preparing images',
-  saving: 'Interrupted while saving images',
-} as const
 
 const SAVE_FAILED_TEXT = 'Could not save the images. The saved files may still be on disk.'
 
@@ -46,14 +41,6 @@ function needsInterrupt(record: ImageRecord): boolean {
   const isSending = stage === 'uploading' || stage === 'sending'
 
   return record.status === 'submitting' && isSending && !isImageSubmitOwned(record.id)
-}
-
-function interruptText(record: ImageRecord): string {
-  if (record.submit?.stage === 'sending') {
-    return INTERRUPT_SENDING_TEXT
-  }
-
-  return INTERRUPT_TEXT.uploading
 }
 
 /** A send cut off by a crash may have reached the provider. */
@@ -112,7 +99,7 @@ async function recoverOutput(params: RecoverOutputParams): Promise<ImageOutput> 
     }
   }
 
-  return { id: output.id, index: output.index, status: 'failed', error: INTERRUPT_TEXT.saving }
+  return { id: output.id, index: output.index, status: 'failed', error: savingTextOf(record) }
 }
 
 async function recoverSaving(record: ImageRecord): Promise<ImageOutput[]> {
@@ -150,7 +137,8 @@ async function saveRecovered(params: SaveRecoveredParams): Promise<void> {
 
     const outputs = mergeRecovered(current.outputs, recovered)
     const status = imageStatusFor(outputs)
-    const error = status === 'completed' ? undefined : INTERRUPT_TEXT.saving
+    const text = savingTextOf(record)
+    const error = status === 'completed' ? undefined : text
 
     return {
       ...current,
@@ -159,7 +147,7 @@ async function saveRecovered(params: SaveRecoveredParams): Promise<void> {
       error,
       errorStatus: undefined,
       submit: undefined,
-      cost: { ...current.cost, mayHaveBeenCharged: true },
+      cost: { ...current.cost, mayHaveBeenCharged: !isLocalPreset(current.input.presetId) },
     }
   })
 }

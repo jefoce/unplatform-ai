@@ -230,7 +230,11 @@ describe('mlx sizes, LoRAs and memory', () => {
     ] as const
 
     for (const [shape, measured] of runs) {
-      expect(Math.abs(estimateMlxMemoryBytes(shape) / GB / measured - 1)).toBeLessThan(0.1)
+      expect(
+        Math.abs(
+          estimateMlxMemoryBytes({ ...shape, isH3: false, isStreamed: false }) / GB / measured - 1,
+        ),
+      ).toBeLessThan(0.1)
     }
   })
 })

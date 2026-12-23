@@ -71,6 +71,11 @@ export function canCancelInGrace(
 export const RUN_CANCEL_KINDS = ['video', 'image', 'mask', 'tool'] as const
 export type RunCancelKind = (typeof RUN_CANCEL_KINDS)[number]
 
+/** True for a model of the MLX engine, which runs inside the app. */
+export function isLocalPreset(presetId: string): boolean {
+  return endpointIdFromPresetId(presetId) === MLX_ENDPOINT_ID
+}
+
 interface LocalImageRun {
   status: ImageRecordStatus
   input: LocalImageInput
@@ -85,10 +90,7 @@ interface LocalImageInput {
  * and it holds the GPU and the memory until it ends.
  */
 export function canStopLocalImage(record: LocalImageRun): boolean {
-  return (
-    isImageActiveStatus(record.status) &&
-    endpointIdFromPresetId(record.input.presetId) === MLX_ENDPOINT_ID
-  )
+  return isImageActiveStatus(record.status) && isLocalPreset(record.input.presetId)
 }
 
 interface CanCancelRunParams {

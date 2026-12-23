@@ -170,17 +170,46 @@ def with_new_names(weights, metadata, names):
     return result
 
 
+def split_fused(weights, is_known):
+    """Some tools store query, key and value of one attention as one layer. Models with three get three."""
+    result, is_split = {}, False
+
+    for key, value in weights.items():
+        layer, fused, ending = key.partition(".qkv.")
+
+        if not fused or is_known(key) or not is_known(f"{layer}.q.{ending}".replace(".alpha", ".lora_A.weight")):
+            result[key] = value
+            continue
+
+        is_split = True
+        parts = parts_of(key)
+
+        for index, name in enumerate("qkv"):
+            rows = value
+
+            # The down matrix is shared. The up matrix holds the three outputs one below the other.
+            if parts is not None and parts[1] == "up":
+                size = value.shape[0] // 3
+                rows = value[index * size : (index + 1) * size]
+
+            result[f"{layer}.{name}.{ending}"] = rows
+
+    return result, is_split
+
+
 def readable(path, targets, folder):
     """Path of a file mflux can read in full: the original, or a renamed copy in the work folder."""
     import mlx.core as mx
 
-    weights, metadata = mx.load(path, return_metadata=True)
-    names = renamed(list(weights), known_by(targets))
+    source, metadata = mx.load(path, return_metadata=True)
+    is_known = known_by(targets)
+    weights, is_split = split_fused(source, is_known)
+    names = renamed(list(weights), is_known)
 
-    if names is None:
+    if names is None and not is_split:
         return path
 
-    names = {key: names.get(key, key) for key in weights}
+    names = {key: (names or {}).get(key, key) for key in weights}
     stamp = hashlib.sha256(f"{path}:{os.path.getsize(path)}".encode()).hexdigest()[:16]
     copy = os.path.join(folder, f"lora-{stamp}.safetensors")
 

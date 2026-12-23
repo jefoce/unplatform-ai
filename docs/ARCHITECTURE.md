@@ -439,7 +439,6 @@ Levels are `full`, `light` and `off`. The stored default is `full`. Linux offers
 | `CUSTOM_DURATION_MAX_SEC`         | 120                                                  | Longest duration a custom model may advertise                                  |
 | `CUSTOM_DURATION_OPTIONS_MAX`     | 64                                                   | Most quick-pick duration options kept from one custom model                    |
 | `CUSTOM_IMAGE_MAX_WAIT_MS`        | 900000                                               | Longest wait for one custom image job                                          |
-| `MLX_MAX_WAIT_MS`                 | 21600000                                             | Longest wait for one job on this Mac                                           |
 | `CUSTOM_MISSING_KEEP_DAYS`        | 30                                                   | Days a missing custom model stays in the cache                                 |
 | `CUSTOM_REF_TOTAL_SEC`            | 30                                                   | Combined reference seconds custom presets advertise                            |
 | `CUSTOM_TOOL_IMAGE_MAX_BYTES` | 268435456 | Largest image accepted from a custom tool |

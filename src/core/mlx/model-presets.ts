@@ -1,5 +1,6 @@
 import type { Dict } from '../utility-types'
 import type { MlxModelKind } from './mlx-layouts'
+import { H3_VIDEO, LTX_VIDEO, type MlxVideoSpec } from './video-specs'
 
 /** What one original model can do, and the settings it runs with. */
 export interface MlxModelPreset {
@@ -39,6 +40,9 @@ export interface MlxModelPreset {
   /** Other sampling schedules besides the standard one. */
   schedulers: readonly string[]
 
+  /** Set for a video model. */
+  video: MlxVideoSpec | null
+
   /** Default steps. Null when the model has a fixed schedule. */
   steps: number | null
 
@@ -64,6 +68,7 @@ const IMAGE: MlxModelPreset = {
   hasNegativePrompt: false,
   hasStepCache: false,
   schedulers: [],
+  video: null,
   steps: 4,
   guidance: null,
 }
@@ -275,6 +280,17 @@ export const VIDEO_PRESETS: Readonly<Dict<MlxModelPreset>> = {
     kind: 'video',
     maxPixels: 1920 * 1088,
     hasNegativePrompt: true,
+    video: LTX_VIDEO,
     steps: null,
+  },
+  // Sizes, 5 to 15 seconds and 50 steps: https://github.com/lpalbou/mlx-gen/blob/v0.41.1/docs/minimax-h3.md
+  'minimaxai/minimax-h3': {
+    ...IMAGE,
+    kind: 'video',
+    sideStep: 32,
+    maxPixels: 1344 * 768,
+    maxAspect: 4,
+    video: H3_VIDEO,
+    steps: 50,
   },
 }

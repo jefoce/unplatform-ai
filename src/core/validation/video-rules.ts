@@ -233,8 +233,10 @@ export function validateLimits(params: ValidateWithContextParams): RuleResult {
     warnings.push({ type: 'text', text: 'Low resolution input, output may look soft' })
   }
 
-  if ((ctx.activeCount ?? 0) >= MAX_ACTIVE_JOBS) {
-    errors.push(`${MAX_ACTIVE_JOBS} videos already generating. Wait for one to finish.`)
+  const activeMax = ctx.activeMax ?? MAX_ACTIVE_JOBS
+
+  if ((ctx.activeCount ?? 0) >= activeMax) {
+    errors.push(`${activeMax} videos already generating. Wait for one to finish.`)
   }
 
   return { errors, warnings }

@@ -1,8 +1,5 @@
 import { civitaiPageUrl, isCivitaiRepo } from './civitai'
-import { type PopularLora, STYLE_LORAS } from './popular-loras'
-import { SPEED_LORAS } from './speed-loras'
-
-export const POPULAR_LORAS: readonly PopularLora[] = [...SPEED_LORAS, ...STYLE_LORAS]
+import { POPULAR_LORAS, type PopularLora } from './popular-loras'
 
 /** Popular LoRAs made for one original model. */
 export function popularLorasOf(base: string): PopularLora[] {

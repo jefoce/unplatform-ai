@@ -73,8 +73,8 @@ export function settingsIssue(settings: MlxRunSettings, model: MlxModelPreset): 
     },
     {
       isSet: !isNil(settings.decoder),
-      isKnown: model.kind === 'video',
-      issue: 'Only video models have a decoder choice',
+      isKnown: model.video?.hasDecoderChoice === true,
+      issue: 'This model has no decoder choice',
     },
   ]
 

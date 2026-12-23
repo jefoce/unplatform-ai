@@ -23,7 +23,7 @@ export function MlxRecipeChip(props: MlxRecipeChipProps) {
   return (
     <Chip size="sm" title={linkOfLora(recipe)} disabled={isInstalled} onClick={handleSelect}>
       {recipe.title}
-      {recipe.needsKey && !isInstalled && <KeyRound size={12} aria-label="Needs a Civitai key" />}
+      {recipe.needsKey && !isInstalled && <KeyRound size={12} aria-label="Needs your key" />}
       {isInstalled && <Check size={12} aria-label="Installed" />}
     </Chip>
   )

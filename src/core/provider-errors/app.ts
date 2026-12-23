@@ -5,6 +5,13 @@ import type { Rule } from './types'
 export const INTERRUPT_SENDING_TEXT =
   'Interrupted while sending. Check OpenRouter activity before rerun, the job may exist.'
 
+export const ENDPOINT_REMOVED_TEXT = 'upai:endpoint_removed: Endpoint removed'
+
+export const VIDEO_TIMEOUT_TEXT = 'upai:timeout: Video job did not finish in time'
+
+/** Local runs live in memory, so they end with the app. */
+export const MLX_INTERRUPTED_TEXT = 'MLX: The app closed during this run. Run it again.'
+
 export const COPY_EXPIRED_TEXT = 'OpenRouter copy expired before download'
 
 export const APP_RULES: readonly Rule[] = [

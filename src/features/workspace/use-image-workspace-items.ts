@@ -17,6 +17,9 @@ import { useImageViewStore } from './image-view-store'
 interface ImageWorkspaceItems {
   records: ImageRecord[]
   activeCount: number
+
+  /** Without the runs on this Mac, which have their own limit. */
+  cloudActiveCount: number
   items: HistoryItem[]
   isLoading: boolean
   hasMore: boolean
@@ -53,6 +56,7 @@ export function useImageWorkspaceItems(): ImageWorkspaceItems {
   const {
     records,
     activeCount: serverActiveCount,
+    localActiveCount,
     isLoading,
     isLoadingMore,
     hasMore,
@@ -90,6 +94,7 @@ export function useImageWorkspaceItems(): ImageWorkspaceItems {
   return {
     records,
     activeCount,
+    cloudActiveCount: Math.max(0, activeCount - localActiveCount),
     items,
     isLoading,
     hasMore,

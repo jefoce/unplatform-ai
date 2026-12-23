@@ -1,10 +1,9 @@
 import { isNil } from 'lodash-es'
 
 import type { MlxModelView } from '@/core/mlx/installed-model'
-import { estimateMlxMemoryBytes, gbText } from '@/core/mlx/memory'
+import { estimateMlxMemoryBytes, gbText, isH3Base } from '@/core/mlx/memory'
 import { isEnlargedSize, modelPresetOf, pixelLimitOf } from '@/core/mlx/model-options'
 import { NO_SETTINGS } from '@/core/mlx/run-settings'
-import { MLX_VIDEO_SECONDS } from '@/core/mlx/sizes'
 import {
   megapixelText,
   type MlxSize,
@@ -62,8 +61,7 @@ interface SizeMemory {
 /** Memory one run of this size takes, next to what this Mac can give. */
 export function sizeMemory(params: SizeMemoryParams): SizeMemory {
   const { size, model, limitBytes } = params
-  const isVideo = model.kind === 'video'
-  const seconds = isVideo ? MLX_VIDEO_SECONDS.default : null
+  const seconds = modelPresetOf(model.base)?.video?.seconds.default ?? null
 
   const bytes = estimateMlxMemoryBytes({
     ...size,
@@ -72,9 +70,12 @@ export function sizeMemory(params: SizeMemoryParams): SizeMemory {
     seconds,
     decoder: model.settings.decoder,
     isEnlarged: isEnlargedSize(model.base, size.width * size.height),
+    isH3: isH3Base(model.base),
+    isStreamed: false,
   })
 
-  const length = isVideo ? ` for ${MLX_VIDEO_SECONDS.default} seconds` : ''
+  const isImage = isNil(seconds)
+  const length = isImage ? '' : ` for ${seconds} seconds`
   const isTooMuch = bytes > limitBytes
   let text = `A run takes about ${gbText(bytes)} of memory${length}.`
 

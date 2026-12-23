@@ -47,6 +47,9 @@ export interface RuleResult {
 
 export interface ValidationContext {
   activeCount?: number
+
+  /** Most active runs of this kind. Unset means the cloud limit. */
+  activeMax?: number
   remoteConfigured?: boolean
   modelStatus: ModelStatus
   modelReason: string | null

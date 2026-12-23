@@ -2,9 +2,14 @@ import 'server-only'
 
 import { isNil } from 'lodash-es'
 
-import { CUSTOM_VIDEO_MAX_WAIT_MS, MLX_MAX_WAIT_MS, PRICING_VERSION } from '@/core/constants'
+import { CUSTOM_VIDEO_MAX_WAIT_MS, PRICING_VERSION } from '@/core/constants'
 import { MLX_ENDPOINT_ID } from '@/core/endpoints'
 import { isNonEmptyString } from '@/core/guards'
+import {
+  ENDPOINT_REMOVED_TEXT,
+  MLX_INTERRUPTED_TEXT,
+  VIDEO_TIMEOUT_TEXT,
+} from '@/core/provider-errors/app'
 import type { GenerationRecord, JobStatus, RecordJob } from '@/core/schemas/generation-record'
 import { isGenerationActiveStatus, TERMINAL_STATUSES } from '@/core/types'
 
@@ -24,10 +29,6 @@ import { writeTransientOffline } from './transient-offline'
 
 const RETRY_KINDS: readonly ProviderErrorKind[] = ['timeout', 'rate_limit', 'server']
 
-const ENDPOINT_REMOVED_TEXT = 'upai:endpoint_removed: Endpoint removed'
-
-const VIDEO_TIMEOUT_TEXT = 'upai:timeout: Video job did not finish in time'
-
 /**
  * Fetches the latest job, then merges it under the record lock.
  */
@@ -46,7 +47,7 @@ export async function processRecord(record: GenerationRecord): Promise<void> {
 
   if (isVideoDeadlineReached(record) && !TERMINAL_STATUSES.includes(job.status)) {
     await cancelVideoJob(record, current)
-    await failVideoTimedOut(record.id)
+    await failActive(record.id, VIDEO_TIMEOUT_TEXT)
 
     return
   }
@@ -90,7 +91,7 @@ async function pollJob(params: PollJobParams): Promise<JobSnapshot | null> {
   const instanceId = instanceIdOf(record)
 
   if (record.provider === 'custom' && isNil(getEndpointSync(instanceId))) {
-    await failEndpointRemoved(record.id)
+    await failEndpointRemoved(record)
 
     return null
   }
@@ -145,11 +146,14 @@ function isVideoDeadlineReached(record: GenerationRecord): boolean {
     return false
   }
 
-  const createdAt = Date.parse(record.createdAt)
-  const isLocal = instanceIdOf(record) === MLX_ENDPOINT_ID
-  const maxWaitMs = isLocal ? MLX_MAX_WAIT_MS : CUSTOM_VIDEO_MAX_WAIT_MS
+  // The MLX engine stops a run that takes too long. A long queue is no reason to fail.
+  if (instanceIdOf(record) === MLX_ENDPOINT_ID) {
+    return false
+  }
 
-  return Number.isFinite(createdAt) && Date.now() - createdAt >= maxWaitMs
+  const createdAt = Date.parse(record.createdAt)
+
+  return Number.isFinite(createdAt) && Date.now() - createdAt >= CUSTOM_VIDEO_MAX_WAIT_MS
 }
 
 async function cancelVideoJob(record: GenerationRecord, job: RecordJob): Promise<void> {
@@ -166,24 +170,22 @@ async function cancelVideoJob(record: GenerationRecord, job: RecordJob): Promise
   }
 }
 
-async function failVideoTimedOut(id: string): Promise<void> {
+async function failActive(id: string, error: string): Promise<void> {
   await updateGeneration(id, (latest) => {
     if (!isGenerationActiveStatus(latest.status)) {
       return null
     }
 
-    return { ...latest, status: 'failed', error: VIDEO_TIMEOUT_TEXT, errorStatus: undefined }
+    return { ...latest, status: 'failed', error, errorStatus: undefined }
   })
 }
 
-async function failEndpointRemoved(id: string): Promise<void> {
-  await updateGeneration(id, (latest) => {
-    if (!isGenerationActiveStatus(latest.status)) {
-      return null
-    }
+function failEndpointRemoved(record: GenerationRecord): Promise<void> {
+  const isLocal = instanceIdOf(record) === MLX_ENDPOINT_ID
 
-    return { ...latest, status: 'failed', error: ENDPOINT_REMOVED_TEXT, errorStatus: undefined }
-  })
+  const error = isLocal ? MLX_INTERRUPTED_TEXT : ENDPOINT_REMOVED_TEXT
+
+  return failActive(record.id, error)
 }
 
 interface FinishFinalParams {
@@ -297,6 +299,13 @@ async function handleJobError(record: GenerationRecord, error: unknown): Promise
   }
 
   if (error.kind === 'not_found') {
+    // The local engine forgets its jobs when the app closes.
+    if (instanceIdOf(record) === MLX_ENDPOINT_ID) {
+      await failEndpointRemoved(record)
+
+      return true
+    }
+
     await updateGeneration(record.id, (latest) => {
       if (!isGenerationActiveStatus(latest.status)) {
         return null

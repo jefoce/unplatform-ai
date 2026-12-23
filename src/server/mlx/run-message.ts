@@ -2,7 +2,7 @@ import 'server-only'
 
 import { isNil } from 'lodash-es'
 
-import type { MlxInstalledModel, MlxLoadBits } from '@/core/mlx/installed-model'
+import type { MlxLoadBits } from '@/core/mlx/installed-model'
 import { decoderOf } from '@/core/mlx/memory'
 import { type MlxRunChoice, runSigmasOf } from '@/core/mlx/model-variant'
 import type { MlxRunSettings } from '@/core/mlx/run-settings'
@@ -35,6 +35,9 @@ interface MlxLoadMessage {
   path: string
   base: string
   bits: MlxLoadBits | null
+
+  /** Read the blocks from disk at every step. Only for MiniMax-H3. */
+  stream: boolean
   loras: WorkerLora[]
 
   /** Folder for renamed copies of LoRAs. */
@@ -60,12 +63,15 @@ interface MlxGenerateMessage extends MlxRunSettings {
 }
 
 /** What the worker loads. A run that needs something else starts a new worker. */
-export function loadMessageOf(model: MlxInstalledModel, choice: MlxRunChoice): MlxLoadMessage {
+export function loadMessageOf(run: MlxRun): MlxLoadMessage {
+  const { model, choice } = run
+
   return {
     type: 'load',
     path: modelFilesDir(model.id),
     base: model.base,
     bits: model.loadBits,
+    stream: runShapeOf(run).isStreamed,
     workDir: MLX_WORK_DIR,
     loras: choice.loras.map((lora) => {
       const [file] = lora.model.files

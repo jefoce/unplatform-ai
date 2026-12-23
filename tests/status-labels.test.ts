@@ -110,9 +110,6 @@ vi.mock('@/server/repos/generations', () => {
     listActiveGenerations: async () => {
       return [...mock.videoById.values()]
     },
-    getActiveCount: async () => {
-      return 0
-    },
     deleteGenerationFiles: async () => {},
   }
 })

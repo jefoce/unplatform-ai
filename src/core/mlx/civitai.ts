@@ -163,7 +163,11 @@ const CIVITAI_BASES: Readonly<Dict<readonly string[]>> = {
   anima: ['circlestone-labs/anima'],
   'ideogram 4.0': ['ideogram-ai/ideogram-4-fp8'],
   'fibo 2.0': ['briaai/fibo-2.0-dev', 'briaai/fibo-2.0-edit-turbo'],
+  // LoRAs of LTX-2 and 2.3 fit every layer of 2.5. Camera, style and realism ones were tried on it.
   'ltxv 2.5': ['lightricks/ltx-2.5'],
+  'ltxv 2.3': ['lightricks/ltx-2.5'],
+  ltxv2: ['lightricks/ltx-2.5'],
+  'minimax h3': ['minimaxai/minimax-h3'],
 }
 
 /** Whether Civitai lists the version for this original model. */

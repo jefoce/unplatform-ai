@@ -129,8 +129,7 @@ export function stopMlxWorkerOf(modelId: string): void {
 }
 
 async function workerFor(params: RunMlxParams): Promise<Worker> {
-  const { model, choice } = params
-  const message = loadMessageOf(model, choice)
+  const message = loadMessageOf(params)
   const loadKey = JSON.stringify(message)
 
   if (!isNil(slot.worker) && slot.worker.loadKey === loadKey) {

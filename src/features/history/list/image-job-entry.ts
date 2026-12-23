@@ -2,16 +2,17 @@ import { isEmpty, isNil } from 'lodash-es'
 
 import type { ProgressPhase } from '@/core/progress'
 import { type ImageRecord, isAttachedImage } from '@/core/schemas/image-record'
-import { canStopLocalImage } from '@/core/submit-state'
+import { canStopLocalImage, isLocalPreset } from '@/core/submit-state'
 import { TOOL_CATALOG } from '@/core/tools/tool-catalog'
 import { imageItems } from '@/lib/feed/image-items'
 
+import { jobLineOf } from './job-line'
 import { imageGroup, imageStatusText } from './job-status'
 import type { HistoryJobTarget, JobCancel, JobEntry, JobGroup, JobRetry } from './job-types'
 
 function imageProgress(record: ImageRecord): number | null {
   if (record.submit?.stage !== 'uploading') {
-    return null
+    return record.runPercent ?? null
   }
 
   return record.submit.progress ?? null
@@ -22,7 +23,9 @@ function imageGroupOf(record: ImageRecord, isMask: boolean): JobGroup | null {
     return 'waiting'
   }
 
-  return imageGroup(record.status)
+  const isStarting = record.status === 'submitting' && isLocalPreset(record.input.presetId)
+
+  return imageGroup(record.status, isStarting || !isNil(record.queueAhead))
 }
 
 function imageCancel(record: ImageRecord, isMask: boolean): JobCancel | null {
@@ -60,7 +63,7 @@ function imagePhase(record: ImageRecord, group: JobGroup): ProgressPhase {
     return 'waiting'
   }
 
-  if (record.status === 'saving') {
+  if (record.status === 'saving' && isNil(record.runPercent)) {
     return 'saving'
   }
 
@@ -112,13 +115,14 @@ export function imageEntry(record: ImageRecord): JobEntry | null {
   return {
     id: `image:${record.id}`,
     category: 'image',
+    line: jobLineOf(record.input.presetId, 'image'),
     group,
     title: imageTitle(record, isMask),
-    statusText: imageStatusText(record.status),
+    statusText: imageStatusText(record),
     thumbSrc,
     progress: imageProgress(record),
     phase: imagePhase(record, group),
-    isActive: group === 'running',
+    isActive: group === 'running' || !isNil(record.queueAhead),
     queuePosition: null,
     createdAt: record.createdAt,
     finishedAt: record.updatedAt,
