@@ -1,5 +1,13 @@
 # Decisions
 
+## 2026-12-23 - Natural mask edits spread light beyond the mask and keep detail at the edge
+
+Decision: `Natural` keeps the 0.6.0 composite and border seam, then `spreadLight` fits an edge-aware weighted guided filter of the model minus the source measured outside the painted mask on `MASK_LIGHT.cell` = 360 px short-side cells. Detail fades inside the region edge over `MASK_LIGHT.ramp` = 0.028 of the short side, at least the border band, while light fades outside the mask up to `MASK_LIGHT.reach` = 0.18 of the short side, never over `MASK_LIGHT.reachMask` = 0.55 of the mask short side. New objects, strong detail and large colour changes are down-weighted (`MASK_LIGHT.object` = 100, `MASK_LIGHT.hf` = 14). A 90th percentile light level outside the mask below `MASK_LIGHT.gate` = 6 returns the old composite (`Light: unchanged`), otherwise the spill applies (`Light: spread`); reports include the optional Light token and Simple omits it. Simple returns the 0.6.0 composite exactly with no pixel changed outside the mask, and native transports and plane runs are unchanged.
+
+Why: the region border band covers only 3% of the short side at the edge, cutting light change (a highlight or shadow cast by the edit) exactly where it needs to fall off gradually, while structural detail must stop close to the mask so it does not smear. Light and detail need different distances, and the gate on measured outside light keeps photos with no light spill untouched.
+
+Rejected: extending the border band (moves detail as far as light and changes the edge), spreading every change without a gate (leaks texture and new objects), a per-pixel blend without down-weighting new objects or strong detail, and applying the spread to Simple or native masks (changes the 0.6.0 bytes users can choose).
+
 ## 2026-12-21 - Linux GPU engine packs use the official ONNX Runtime CUDA 12 archive in a runtime overlay
 
 Decision: `ENGINE_PACKS` pins `onnxruntime-cuda` to the official GitHub release asset `https://github.com/microsoft/onnxruntime/releases/download/v1.31.1/onnxruntime-linux-x64-gpu_cuda12-1.31.1.tgz` with 450,233,079 bytes and sha256 `57cd51f677eca19a269cdba31b0c16c15d73a8feea41f170aa8b750447ab1f70`. Downloads resume on `engines/.cache`, verify the pinned byte count and hash, extract only `libonnxruntime_providers_cuda.so` and `libonnxruntime_providers_shared.so` from the nested archive paths to `engines/onnxruntime-cuda/1.31.1/` with mode 0755, write `.pack.json`, and rename the temp folder into place atomically. The manifest version must equal the shipped `onnxruntime-node` version (`1.31.1`); another version is not usable.
