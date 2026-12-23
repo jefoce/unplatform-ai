@@ -193,12 +193,13 @@ class ReferenceH3(MiniMaxH3):
     def generate_from(self, references, *, prompt, width, height, frames, seed, steps, knots, is_renoised, on_step):
         import mlx.core as mx
 
-        if self.transformer is None:
-            MiniMaxH3Initializer.load_transformer(self)
+        if any(reference.kind == "video" for reference in references):
+            # Reading a video takes about as much memory as the transformer, which comes back in seconds.
+            self.release_transformer()
 
         plan = self._plan(width, height, frames, steps, None, None)
         words, tags = self.encode_words(composed(refs.name_tags(prompt, references)), references)
-        patch, noise_keys = self.transformer.patch_size, mx.random.split(mx.random.key(seed), 4)
+        (patch, channels), noise_keys = self.transformer_geometry, mx.random.split(mx.random.key(seed), 4)
         blocks, picture_rows, sound_rows = [], [], []
 
         for index, reference in enumerate(references):
@@ -215,9 +216,15 @@ class ReferenceH3(MiniMaxH3):
                 clean = layout.KEYFRAME_NOISE_AUG
                 picture_rows.append(layout.patchify_video_latents(clean * picture + (1 - clean) * noise, patch))
 
+        mx.eval(picture_rows, sound_rows)
+        mx.clear_cache()
+
+        if self.transformer is None:
+            MiniMaxH3Initializer.load_transformer(self)
+
         clip = (plan.num_latent_frames, plan.latent_height, plan.latent_width, plan.num_audio_latents)
         places = packed_layout(tags, blocks, clip, patch)
-        shape = (1, self.transformer.in_channels, *clip[:3])
+        shape = (1, channels, *clip[:3])
         video = layout.patchify_video_latents(mx.random.normal(shape, key=noise_keys[1]), patch)
         audio = mx.random.normal((clip[3] * 2, self.transformer.audio_in_channels), key=noise_keys[2])
         video_levels, audio_levels = self.levels(steps, knots, (plan.video_shift, plan.audio_shift))
