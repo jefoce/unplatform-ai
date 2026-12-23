@@ -65,7 +65,7 @@ export function SettingsModal(props: SettingsModalProps) {
     return createSectionRefs()
   }, [])
 
-  const note = backendNote(status?.backend)
+  const note = backendNote(status?.backend, status?.storageChoice)
   const { onClose } = draft
 
   const handleClose = () => {
@@ -101,7 +101,7 @@ export function SettingsModal(props: SettingsModalProps) {
           onClick={handleClose}
           className="flex size-7 items-center justify-center rounded-control text-fg-2 hover:bg-hover hover:text-fg"
         >
-          <X size={15} />
+          <X size={14} />
         </button>
       </header>
 

@@ -1,6 +1,7 @@
 import { Download, Heart, ImagePlus, RefreshCw } from 'lucide-react'
 
-import { addReferenceToActiveBar } from '@/features/generator/add-reference-to-active-bar'
+import type { PricingInfo } from '@/core/pricing/types'
+import { addReferenceToActiveBar } from '@/features/image-generator/add-reference-to-active-bar'
 import type { VideoGridItem } from '@/lib/feed/output-items'
 
 import type { CardAction } from './card-action'
@@ -9,7 +10,17 @@ import { regenerateItem } from './regenerate-actions'
 import { videoRegenerateDescription } from './regenerate-confirm'
 
 /** Heart and download for a completed video, regenerate for a failed record. */
-export function videoCardActions(item: VideoGridItem, isPinHeart = false): CardAction[] {
+interface VideoCardActionOptions {
+  isPinHeart?: boolean
+  pricing?: PricingInfo | null
+}
+
+export function videoCardActions(
+  item: VideoGridItem,
+  options: VideoCardActionOptions = {},
+): CardAction[] {
+  const { isPinHeart = false, pricing } = options
+
   if (item.status !== 'completed') {
     return [
       {
@@ -19,7 +30,7 @@ export function videoCardActions(item: VideoGridItem, isPinHeart = false): CardA
         confirm: {
           label: 'Regenerate video',
           title: 'Regenerate?',
-          description: videoRegenerateDescription(item.source),
+          description: videoRegenerateDescription(item.source, pricing),
           confirmLabel: 'Regenerate',
           isDanger: false,
           successMessage: null,

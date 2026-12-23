@@ -188,12 +188,37 @@ describe('ModelPicker unavailable rows', () => {
 describe('Model card', () => {
   it('keeps the percent off and drops the struck list rate', () => {
     useEntries([entry(PRICING)])
-    render(<ModelPicker />)
+    render(<ModelPicker quote={{ usd: 0.0425, listUsd: 0.05 }} />)
     const trigger = screen.getByRole('button', { name: /Model/ })
 
     // The struck list rate lives on Generate only.
     expect(trigger.querySelector('.line-through')).toBeNull()
     expect(within(trigger).getByText('15% off').className).toContain('text-accent')
+  })
+
+  it('derives the chip from the quote, not the catalog discount', () => {
+    useEntries([entry({ ...PRICING, discount: 0.4 })])
+    render(<ModelPicker quote={{ usd: 0.05, listUsd: 0.05 }} />)
+    const trigger = screen.getByRole('button', { name: /Model/ })
+
+    expect(within(trigger).queryByText(/% off/)).toBeNull()
+  })
+
+  it('keeps tool rows without a discount', () => {
+    useEntries([entry(PRICING)])
+
+    render(
+      <ModelPicker
+        activeTool="mask"
+        kind="image"
+        models={[{ id: 'mask', title: 'Mask', icon: 'sparkles', description: '', priceText: '' }]}
+        quote={{ usd: 0.5, listUsd: 1 }}
+      />,
+    )
+
+    const trigger = screen.getByRole('button', { name: /Tool/ })
+
+    expect(within(trigger).queryByText(/% off/)).toBeNull()
   })
 })
 
@@ -236,6 +261,15 @@ describe('Price', () => {
     expect(screen.getByText('$0.05/s').className).toContain('line-through')
     expect(screen.getByText('$0.043/s').className).toContain('text-on-accent')
     expect(screen.getByText('15% off').className).toContain('text-on-accent/80')
+  })
+
+  it('hides the discount when the list amount is below the current amount', () => {
+    render(
+      <Price current={0.06} list={0.05} discount={0.5} format={formatRate} showDiscountLabel />,
+    )
+
+    expect(screen.queryByText(/% off/)).toBeNull()
+    expect(screen.queryByText('$0.05/s')).toBeNull()
   })
 
   it('hides the struck price when list and current match', () => {

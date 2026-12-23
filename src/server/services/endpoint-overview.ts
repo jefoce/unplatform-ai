@@ -1,6 +1,6 @@
 import 'server-only'
 
-import { isNil } from 'lodash-es'
+import { isEmpty, isNil } from 'lodash-es'
 
 import type {
   EndpointHealthView,
@@ -14,7 +14,13 @@ import { type ImageRecord, isImageActive } from '@/core/schemas/image-record'
 import { generationModels } from '@/core/tools/generation-models'
 import { isGenerationActiveStatus } from '@/core/types'
 
+import { readEndpointModels } from '../catalog/endpoint-model-cache'
+import {
+  type EndpointModelCache,
+  servesNoModels as isCacheServingNoModels,
+} from '../catalog/endpoint-model-file'
 import { isCustomEndpointMockMode } from '../config/mock-mode'
+import { endpointPhase, getEndpointFeatureWarnings } from '../health/endpoint-health'
 import {
   customMockCatalogForInstance,
   customMockEndpoint,
@@ -23,13 +29,7 @@ import {
 import { readEndpointFile } from '../repos/endpoints'
 import { listGenerations } from '../repos/generations'
 import { listImages } from '../repos/images'
-import { secretsReady } from '../secrets'
-import { endpointPhase, getEndpointFeatureWarnings } from './endpoint-health'
-import { readEndpointModels } from './endpoint-model-cache'
-import {
-  type EndpointModelCache,
-  servesNoModels as isCacheServingNoModels,
-} from './endpoint-model-file'
+import { secretsReadyForRead } from '../secrets'
 import { readTokenMap } from './endpoint-tokens'
 
 interface OverviewParams {
@@ -49,7 +49,7 @@ export async function getEndpointOverview(): Promise<EndpointOverview> {
     listImages(),
   ])
 
-  await secretsReady()
+  await secretsReadyForRead()
   const tokenMap = readTokenMap()
   const runningJobs = countRunningJobs(generations, images)
 
@@ -92,7 +92,7 @@ function warningsOf(
   endpoint: CustomEndpoint,
   runtimeWarnings: readonly string[],
 ): readonly string[] {
-  if (runtimeWarnings.length > 0) {
+  if (!isEmpty(runtimeWarnings)) {
     return runtimeWarnings
   }
 

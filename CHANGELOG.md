@@ -1,5 +1,47 @@
 # Changelog
 
+## 0.6.1 - 2026-12-23
+
+New models, options and prices that follow the provider catalog, softer mask edges, control over where keys are stored, an optional NVIDIA pack for Linux, HEIC photos and Copy.
+
+### Added
+
+- **New models.** Video: Seedance 2.6, Muse Video 2 and MiniMax H3 Max. Image: Muse Image 2.
+- **Copy.** Copy an image or a video from the card menu, the viewer menu or a version in details, then paste it into another app. Images copy as PNG and keep transparency. The browser copies images only, and so does Linux when file copy is not available.
+- **HEIC and HEIF photos** import as JPEG, also from connected folders.
+- **Mask blending.** Choose Natural or Simple in the mask result settings. Natural (the default) fades the edge of the edit and spreads its light softly into the photo around it. Simple blends as in 0.6.0 and never changes pixels outside the mask. Blending cannot add shadows or reflections for a new object, only the model can.
+- **Key storage.** Settings > Keys lets you choose the system keychain or a local file, and moves saved keys when you switch. Keys in the file are not encrypted. The app explains the keychain prompt before the system shows it, and offers to restore keys it finds after a reinstall. On Linux without a keyring, it asks before it saves keys to a file.
+- **NVIDIA GPU on Linux.** Settings > Engine offers an optional CUDA runtime download (about 430 MB) for built-in tools. It needs an NVIDIA driver, CUDA 12 and cuDNN 9, and Settings shows what is missing.
+- **Failing models.** A model whose last two runs failed at the provider within an hour shows a warning in the picker and on the Model card. You can still generate.
+
+### Changed
+
+- **Model options** match what each provider supports now: durations, aspects, resolutions, backgrounds, audio and reference limits.
+  - FLUX 3.1 Image and FLUX 3.1 Video gain Low and High quality. FLUX 3.1 Video gains 2:1 and 9:21, and drops the end frame and seed.
+  - Nano Banana 3 gains 8K, and MiniMax H3 Image gains 4K.
+  - The app tells you when a draft, Reuse or Regenerate had an option the model no longer takes.
+- **ComfyUI images.** Every ComfyUI image model can make up to 4 images per run. The seed control always shows, and is disabled when the workflow has no seed input.
+- **Prices** use the provider's current rates, including mask runs. Estimates are marked approximate and adjust to what you were really charged.
+- **Settings.** Engine device, Glass and update checks now wait for Save like every other setting.
+- **Option chips** share one height per row and show their name and value in a tooltip. Video tool settings are now icon chips.
+- **Waiting animations** stay smooth in the desktop app, and History stays responsive while several tools run.
+
+### Fixed
+
+- Dropping files, Choose from disk and Add folder were refused in the desktop app.
+- Cmd+Q and Dock Quit skipped the warning about unfinished work on macOS.
+- The Blur preview and Clean up did not run on uploaded images.
+- Mask runs were missing from the Jobs menu.
+- Submit errors now show where you work, with the provider's real reason, and name missing references. Google's "project storage is off" error explains what to do.
+- Generate no longer shows a price warning while the estimate loads, or a missing prompt error before you type.
+- References keep pointing to the right version after you edit or delete the source item.
+- Deleting an item with a running tool waits until the tool has stopped, so its files are not lost.
+- Card and viewer icons no longer shift on hover.
+- The selection checkbox works on failed cards.
+- Model download progress updates every second instead of about every 10.
+- Settings > Storage no longer reports upload files as unreadable records.
+- Long words in details, error popovers and picker tabs no longer run out of view.
+
 ## 0.6.0 - 2026-12-16
 
 Local image and video tools, a version stack for every edit, mask editing with any model, and many new models.

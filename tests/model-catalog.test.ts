@@ -2,9 +2,9 @@
 import { isNil } from 'lodash-es'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
+import { clearModelCatalog, getModelCatalog } from '@/server/catalog/model-catalog'
 import { listModels as mockListModels } from '@/server/providers/mock/models'
 import type { EndpointSignal, ProviderModel, ProviderModelList } from '@/server/providers/types'
-import { clearModelCatalog, getModelCatalog } from '@/server/services/model-catalog'
 
 import { VIDEO_PRESETS } from '../src/core/presets'
 import { activeBinding, primaryBinding } from '../src/core/presets/common/bindings'
@@ -97,6 +97,7 @@ vi.mock('@/server/providers/registry', () => {
 vi.mock('@/server/secrets', () => {
   return {
     secretsReady: vi.fn(async () => {}),
+    secretsReadyForRead: vi.fn(async () => {}),
   }
 })
 

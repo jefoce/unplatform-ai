@@ -67,7 +67,7 @@ const {
   probeEnabledEndpoints,
   recordHealthOk,
   setEndpointHealth,
-} = await import('@/server/services/endpoint-health')
+} = await import('@/server/health/endpoint-health')
 
 beforeEach(() => {
   resetHealth()

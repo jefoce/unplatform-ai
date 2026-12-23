@@ -121,7 +121,22 @@ export async function fetcher<T>(url: string, init?: RequestInit): Promise<T> {
   return readJson<T>(response)
 }
 
-/** JSON request helper. Adds JSON headers unless the body is FormData. */
+/**
+ * GET that returns the raw body as a Blob, for images and other binary payloads.
+ */
+export async function apiBlob(url: string): Promise<Blob> {
+  const response = await fetch(url, { method: 'GET', credentials: 'same-origin' })
+
+  if (!response.ok) {
+    return throwApiError(response, url)
+  }
+
+  return response.blob()
+}
+
+/**
+ * JSON request helper. Adds JSON headers unless the body is FormData.
+ */
 export async function apiRequest<T>(url: string, init?: RequestInit): Promise<T> {
   const headers = new Headers(init?.headers)
   const body = init?.body

@@ -8,10 +8,10 @@ import { generationModels } from '@/core/tools/generation-models'
 import { toolKindForRole } from '@/core/tools/tool-catalog'
 import { isToolModel } from '@/core/tools/tool-types'
 import { isSourceUnavailable } from '@/features/tools/tool-sources'
+import { derivedToolEntries } from '@/server/catalog/custom-tool-availability'
+import { catalogFromModels } from '@/server/catalog/model-catalog-custom-entries'
 import { CUSTOM_MOCK_STALE_REASON } from '@/server/providers/mock/custom-model-shapes'
 import pack from '@/server/providers/mock/models-core-tools-pack.json'
-import { derivedToolEntries } from '@/server/services/custom-tool-availability'
-import { catalogFromModels } from '@/server/services/model-catalog-custom-entries'
 
 import qwen from './fixtures/custom/qwen-image-models.json'
 

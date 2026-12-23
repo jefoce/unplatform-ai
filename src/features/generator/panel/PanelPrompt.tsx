@@ -2,8 +2,9 @@
 
 import { findPreset } from '@/core/presets'
 import type { ValidationIssue } from '@/core/validation/common'
+import { ClearDraftButton } from '@/features/shared/ClearDraftButton'
+import type { ErrorIndicatorMessage } from '@/features/shared/ErrorIndicatorRow'
 
-import { ClearDraftButton } from '../prompt/ClearDraftButton'
 import {
   PromptField,
   VIDEO_FRAMES_PROMPT_PLACEHOLDER,
@@ -18,6 +19,7 @@ interface PanelPromptProps {
   onChange: (value: string) => void
   onSubmit: () => void
   warnings: ValidationIssue[]
+  error: ErrorIndicatorMessage | undefined
 }
 
 /** Video prompt field wired to the active tab and its mention source. */
@@ -42,6 +44,7 @@ export function PanelPrompt(props: PanelPromptProps) {
       onChange={props.onChange}
       onSubmit={props.onSubmit}
       warnings={warnings}
+      error={props.error}
       placeholder={placeholder}
       isDisabled={isPromptDisabled}
       footerEnd={<ClearDraftButton isDisabled={clear.isDisabled} onClear={clear.clear} />}

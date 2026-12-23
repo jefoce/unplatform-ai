@@ -197,7 +197,7 @@ const { waitForDownloadsDone } = await import('@/server/jobs/download-queue')
 const { runImageSubmit } = await import('@/server/jobs/image-run')
 const { saveGeneration, getGeneration } = await import('@/server/repos/generations')
 const { saveImage } = await import('@/server/repos/images')
-const { createFileUpload } = await import('@/server/services/uploads')
+const { createFileUpload } = await import('@/server/uploads/uploads')
 
 beforeAll(async () => {
   await fs.mkdir(ROOT, { recursive: true })

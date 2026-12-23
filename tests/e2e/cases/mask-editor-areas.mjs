@@ -13,7 +13,7 @@ import {
   setPrompt,
   waitPicker,
 } from '../lib/dom.mjs'
-import { seedImage } from '../lib/server.mjs'
+import { seedImage, waitRecord } from '../lib/server.mjs'
 import { STORAGE_KEYS } from '../lib/storage-keys.mjs'
 
 const WAIT_MS = 30_000
@@ -900,6 +900,16 @@ async function editorAreasCase(context) {
     if (String(sent.input?.prompt ?? '').includes('make it blue')) {
       throw new Error(`The default area prompt is ${JSON.stringify(sent.input?.prompt)}`)
     }
+
+    await waitRecord(
+      server,
+      '/api/images',
+      sent.id,
+      (record) => {
+        return record.status === 'completed'
+      },
+      'completed mask run',
+    )
 
     console.log(`mask-editor: area controls at ${current}, preview ${sent.id}`)
   } finally {

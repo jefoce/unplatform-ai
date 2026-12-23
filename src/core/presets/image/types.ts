@@ -7,7 +7,18 @@ import type { PresetIcon } from '../common/icon'
 import type { OutputSizes } from '../common/output-sizes'
 import type { PresetReferenceLimits } from '../common/reference-limits'
 
-export const IMAGE_RESOLUTIONS = ['512', '768', '1K', '1.5K', '2K', '4K'] as const
+export const IMAGE_RESOLUTIONS = [
+  '512',
+  '768',
+  '1K',
+  '1.5K',
+  '2K',
+  '2.5K',
+  '3.5K',
+  '4K',
+  '8K',
+] as const
+
 export type ImageResolution = (typeof IMAGE_RESOLUTIONS)[number]
 
 export const IMAGE_ASPECT_RATIOS = [
@@ -34,6 +45,10 @@ export const IMAGE_ASPECT_RATIOS = [
   '19.5:9',
   '9:20',
   '20:9',
+  '1:3',
+  '3:1',
+  '2.35:1',
+  '5:2',
 ] as const
 
 export type ImageAspectRatio = (typeof IMAGE_ASPECT_RATIOS)[number]
@@ -44,15 +59,24 @@ export type ImageAspectRatio = (typeof IMAGE_ASPECT_RATIOS)[number]
 export type ImageAspectChoice = string
 
 export const IMAGE_QUALITIES = ['auto', 'low', 'medium', 'high', 'xhigh', 'max'] as const
-export type ImageQuality = (typeof IMAGE_QUALITIES)[number]
+export type ImageQuality = (typeof IMAGE_QUALITIES)[number] | 'unknown'
 
 export const IMAGE_BACKGROUNDS = ['auto', 'opaque', 'transparent'] as const
-export type ImageBackground = (typeof IMAGE_BACKGROUNDS)[number]
+export type ImageBackground = (typeof IMAGE_BACKGROUNDS)[number] | 'unknown'
 
 export const IMAGE_COMPLEXITIES = ['low', 'medium', 'high'] as const
-export type ImageComplexity = (typeof IMAGE_COMPLEXITIES)[number]
+export type ImageComplexity = (typeof IMAGE_COMPLEXITIES)[number] | 'unknown'
 
-export const IMAGE_FAMILIES = ['gemini', 'openai', 'seedream', 'flux', 'minimax', 'custom'] as const
+export const IMAGE_FAMILIES = [
+  'gemini',
+  'openai',
+  'seedream',
+  'flux',
+  'minimax',
+  'meta',
+  'custom',
+] as const
+
 export type ImageFamily = (typeof IMAGE_FAMILIES)[number]
 
 export const IMAGE_PARAMS = [

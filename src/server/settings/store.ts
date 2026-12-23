@@ -1,16 +1,21 @@
 import 'server-only'
 
-import { mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
 
 import { isRecord } from '@/core/guards'
-import { type EngineDeviceSetting, EngineDeviceSettingSchema } from '@/core/settings/engine-device'
+import { type SecretStorageChoice, SecretStorageSchema } from '@/core/secrets/keychain-access'
+import {
+  DEFAULT_ENGINE_DEVICE,
+  type EngineDeviceSetting,
+  EngineDeviceSettingSchema,
+} from '@/core/settings/engine-device'
 
 import { DATA_DIR, SETTINGS_FILE } from '../paths'
 
-const DEFAULT_ENGINE_DEVICE: EngineDeviceSetting = { device: 'auto' }
-
 interface SettingsFile {
   engineDevice?: unknown
+  secretStorage?: unknown
+  secretsOwned?: unknown
 }
 
 function readSettings(): SettingsFile {
@@ -25,6 +30,23 @@ function readSettings(): SettingsFile {
   } catch {
     return {}
   }
+}
+
+function writeSettings(patch: Partial<SettingsFile>): void {
+  const next: SettingsFile = { ...readSettings(), ...patch }
+  const temp = `${SETTINGS_FILE}.tmp`
+
+  mkdirSync(DATA_DIR, { recursive: true })
+  writeFileSync(temp, JSON.stringify(next, null, 2))
+  renameSync(temp, SETTINGS_FILE)
+}
+
+/**
+ * True when the storage folder existed before this launch.
+ * Upgrades with local data keep ownership of keys they already had.
+ */
+export function hasExistingDataDir(): boolean {
+  return existsSync(DATA_DIR)
 }
 
 /**
@@ -42,10 +64,34 @@ export function readEngineDevice(): EngineDeviceSetting {
 }
 
 export function writeEngineDevice(setting: EngineDeviceSetting): void {
-  const next: SettingsFile = { ...readSettings(), engineDevice: setting }
-  const temp = `${SETTINGS_FILE}.tmp`
+  writeSettings({ engineDevice: setting })
+}
 
-  mkdirSync(DATA_DIR, { recursive: true })
-  writeFileSync(temp, JSON.stringify(next, null, 2))
-  renameSync(temp, SETTINGS_FILE)
+/**
+ * Chosen secret storage, defaulting to the system keychain.
+ */
+export function readSecretStorage(): SecretStorageChoice {
+  const parsed = SecretStorageSchema.safeParse(readSettings().secretStorage)
+
+  if (parsed.success) {
+    return parsed.data
+  }
+
+  return 'system'
+}
+
+export function writeSecretStorage(storage: SecretStorageChoice): void {
+  writeSettings({ secretStorage: storage })
+}
+
+/**
+ * True after this app saved or restored keys in its own storage.
+ * A missing or false marker means keys found in the OS store came from elsewhere.
+ */
+export function readSecretsOwned(): boolean {
+  return readSettings().secretsOwned === true
+}
+
+export function writeSecretsOwned(isOwned: boolean): void {
+  writeSettings({ secretsOwned: isOwned })
 }

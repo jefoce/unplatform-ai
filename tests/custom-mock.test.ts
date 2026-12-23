@@ -43,7 +43,7 @@ const { lastHealthOf } = await import('../src/server/services/endpoint-test-mock
 const { __resetCustomMockDeletesForTests: resetDeletes, deletedCustomMockResults } =
   await import('../src/server/providers/mock/custom-job-deletes')
 
-const { catalogStatus } = await import('../src/server/services/catalog-status')
+const { catalogStatus } = await import('../src/server/catalog/catalog-status')
 
 const START = Date.parse('2026-11-07T00:00:00.000Z')
 const PRESET = VIDEO_PRESETS[0]
@@ -75,6 +75,7 @@ function videoInput(prompt: string): GenerationInput {
     duration: 5,
     aspectRatio: '16:9',
     resolution: '720p',
+    quality: null,
     frames: { start: null, end: null },
     references: [],
     seed: null,
@@ -105,7 +106,7 @@ describe('custom mock fixtures', () => {
     const ready = customMockCatalog({ scenario: 'ready' })
 
     expect(fixtures.health.protocol).toBe(1)
-    expect(ready.video).toHaveLength(5)
+    expect(ready.video).toHaveLength(6)
 
     expect(
       ready.image.map((model) => {
@@ -174,6 +175,7 @@ describe('custom mock fixtures', () => {
       image: '<{kind}_{n}>',
       video: '<{kind}_{n}>',
       audio: '<{kind}_{n}>',
+      unknown: '<{kind}_{n}>',
     })
   })
 
@@ -196,6 +198,7 @@ describe('custom mock fixtures', () => {
       image: '<Picture {n}>',
       video: '<Video {n}>',
       audio: '<Audio {n}>',
+      unknown: '<{kind}_{n}>',
     })
   })
 
@@ -204,7 +207,7 @@ describe('custom mock fixtures', () => {
     const stale = catalog.video[0]
 
     expect(stale).toMatchObject({ status: 'stale', status_reason: CUSTOM_MOCK_STALE_REASON })
-    expect(catalog.video).toHaveLength(5)
+    expect(catalog.video).toHaveLength(6)
   })
 
   it('adds the invalid fixture model and keeps its reason', () => {
@@ -227,7 +230,7 @@ describe('custom mock fixtures', () => {
     const list = await provider.listModels()
     const status = await catalogStatus({ provider, binding: BINDING, label: 'ComfyUI' })
 
-    expect(list.models).toHaveLength(5)
+    expect(list.models).toHaveLength(6)
     expect(list.isFresh).toBe(false)
     expect(status.status).toBe('unverified')
     expect(await provider.testConnection()).toMatchObject({ ok: false })

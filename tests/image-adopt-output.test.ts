@@ -6,7 +6,7 @@ import path from 'node:path'
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import type { CallOutcome } from '@/server/jobs/image-calls'
-import type * as ImageFilesModule from '@/server/services/image-files'
+import type * as ImageFilesModule from '@/server/media/image-files'
 
 import type { ImageRecord } from '../src/core/schemas/image-record'
 
@@ -20,8 +20,8 @@ const control = vi.hoisted(() => {
   return { onWrite: null as null | (() => Promise<void>) }
 })
 
-vi.mock('@/server/services/image-files', async () => {
-  const actual = await vi.importActual<typeof ImageFilesModule>('@/server/services/image-files')
+vi.mock('@/server/media/image-files', async () => {
+  const actual = await vi.importActual<typeof ImageFilesModule>('@/server/media/image-files')
 
   return {
     ...actual,
@@ -114,6 +114,7 @@ function record(): ImageRecord {
     outputs: [{ id: randomUUID(), index: 0, status: 'pending' }],
     seedUsed: null,
     cost: {
+      pricingVersion: 0,
       currency: 'USD',
       unit: 'image',
       estimatedUsd: 0.02,

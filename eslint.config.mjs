@@ -10,10 +10,15 @@ import unicorn from 'eslint-plugin-unicorn'
 import tseslint from 'typescript-eslint'
 
 import callbackProps from './eslint-rules/callback-props.mjs'
+import envAllowlist from './eslint-rules/env-allowlist.mjs'
+import featureFolderNames from './eslint-rules/feature-folder-names.mjs'
 import inlineHookCallbacks from './eslint-rules/inline-hook-callbacks.mjs'
 import noCustomPresetLiteral from './eslint-rules/no-custom-preset-literal.mjs'
 import noDashedBorders from './eslint-rules/no-dashed-borders.mjs'
 import paddingAroundFunctions from './eslint-rules/padding-around-functions.mjs'
+import pascalcaseComponent from './eslint-rules/pascalcase-component.mjs'
+import preferIsEmpty from './eslint-rules/prefer-is-empty.mjs'
+import useFileHook from './eslint-rules/use-file-hook.mjs'
 import {
   INLINE_FUNCTION_SELECTORS,
   MODULE_SELECTORS,
@@ -30,10 +35,15 @@ import {
 const localPlugin = {
   rules: {
     'callback-props': callbackProps,
+    'env-allowlist': envAllowlist,
+    'feature-folder-names': featureFolderNames,
     'inline-hook-callbacks': inlineHookCallbacks,
     'no-custom-preset-literal': noCustomPresetLiteral,
     'no-dashed-borders': noDashedBorders,
     'padding-around-functions': paddingAroundFunctions,
+    'pascalcase-component': pascalcaseComponent,
+    'prefer-is-empty': preferIsEmpty,
+    'use-file-hook': useFileHook,
   },
 }
 
@@ -63,6 +73,30 @@ const restrictedImports = (patterns = []) => {
       ],
     },
   ]
+}
+
+const NODE_GLOBALS = {
+  AbortController: 'readonly',
+  AbortSignal: 'readonly',
+  Buffer: 'readonly',
+  URL: 'readonly',
+  URLSearchParams: 'readonly',
+  WebAssembly: 'readonly',
+  atob: 'readonly',
+  btoa: 'readonly',
+  clearInterval: 'readonly',
+  clearTimeout: 'readonly',
+  console: 'readonly',
+  crypto: 'readonly',
+  fetch: 'readonly',
+  global: 'readonly',
+  globalThis: 'readonly',
+  performance: 'readonly',
+  process: 'readonly',
+  queueMicrotask: 'readonly',
+  setInterval: 'readonly',
+  setTimeout: 'readonly',
+  structuredClone: 'readonly',
 }
 
 // Fresh records and callers that already hold withLock may write their own record.
@@ -422,6 +456,24 @@ export default defineConfig([
     },
   },
 
+  // Engine worker modules run outside the TypeScript build, so they need the same size caps.
+  {
+    files: ['src/server/tools/**/*.mjs'],
+    languageOptions: {
+      parserOptions: { ecmaVersion: 'latest', sourceType: 'module' },
+      globals: NODE_GLOBALS,
+    },
+    plugins: { sonarjs },
+    rules: {
+      'max-depth': ['error', 3],
+      'max-nested-callbacks': ['error', 3],
+      complexity: ['error', 10],
+      'max-lines-per-function': ['error', { max: 80, skipBlankLines: true, skipComments: true }],
+      'max-lines': ['error', { max: 250, skipBlankLines: true, skipComments: true }],
+      'sonarjs/cognitive-complexity': ['error', 12],
+    },
+  },
+
   // Exceptions
   {
     files: ['src/lib/platform/desktop.ts'],
@@ -437,6 +489,25 @@ export default defineConfig([
     rules: { '@typescript-eslint/explicit-module-boundary-types': 'error' },
   },
   {
+    // Server-sized /api/thumbs and /api/media sources use <img> intentionally in these components.
+    // next/image stays banned elsewhere and every other image keeps the no-img-element rule.
+    files: [
+      'src/ui/RetryImage.tsx',
+      'src/ui/MediaImage.tsx',
+      'src/features/player/LazyVideoPlayer.tsx',
+      'src/features/generator/generate/BlurPreviewLayer.tsx',
+      'src/features/tools/mask/MaskLayerReference.tsx',
+      'src/features/tools/mask/RectRefThumb.tsx',
+      'src/features/history/list/JobRow.tsx',
+      'src/features/tools/mask/MaskAreaBrush.tsx',
+      'src/features/history/list/FocusBandOverlay.tsx',
+      'src/features/media-picker/tool-input/ToolBarInput.tsx',
+    ],
+    rules: { '@next/next/no-img-element': 'off' },
+  },
+  {
+    // Tests pass arbitrary fixture arguments, leave promises asserted later unawaited and use raw
+    // syntax the app rules forbid. See docs/ARCHITECTURE.md "Lint and test exemptions".
     files: ['tests/**'],
     rules: {
       '@typescript-eslint/max-params': 'off',
@@ -529,6 +600,19 @@ export default defineConfig([
     rules: {
       'local/callback-props': 'error',
       'local/inline-hook-callbacks': 'error',
+    },
+  },
+
+  {
+    // File naming and env access stay inside the project conventions.
+    files: ['src/**/*.{ts,tsx,mjs}'],
+    plugins: { local: localPlugin },
+    rules: {
+      'local/env-allowlist': 'error',
+      'local/feature-folder-names': 'error',
+      'local/pascalcase-component': 'error',
+      'local/prefer-is-empty': 'error',
+      'local/use-file-hook': 'error',
     },
   },
 

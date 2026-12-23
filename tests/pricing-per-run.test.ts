@@ -8,9 +8,10 @@ import { getPreset } from '../src/core/presets'
 import { primaryBinding } from '../src/core/presets/common/bindings'
 import type { ImagePreset } from '../src/core/presets/image/types'
 import type { VideoPreset } from '../src/core/presets/video/types'
-import { quote, type VideoQuoteContext } from '../src/core/pricing/quote'
+import { quote } from '../src/core/pricing/quote'
 import type { PricingConfig } from '../src/core/pricing/types'
 import { imagePreset } from './helpers/image-presets'
+import { testVideoContext } from './helpers/video-context'
 
 const ROOT = path.join(os.tmpdir(), `cf-pricing-per-run-${process.pid}-${Date.now()}`)
 const DATA = path.join(ROOT, 'data')
@@ -18,7 +19,7 @@ const PREVIOUS_ROOT = process.env.STORAGE_ROOT
 
 process.env.STORAGE_ROOT = ROOT
 
-vi.mock('@/server/services/model-catalog', async () => {
+vi.mock('@/server/catalog/model-catalog', async () => {
   const { findPreset } = await import('@/core/presets')
 
   return {
@@ -81,16 +82,8 @@ function withImagePricing(pricing: PricingConfig): ImagePreset {
   }
 }
 
-function videoContext(duration = 5): VideoQuoteContext {
-  return {
-    kind: 'video',
-    resolution: '720p',
-    aspect: '16:9',
-    audio: true,
-    hasVideoInput: false,
-    duration,
-    referenceSeconds: 0,
-  }
+function videoContext(duration = 5) {
+  return testVideoContext({ preset: getPreset('wan-3.0'), duration })
 }
 
 async function writeEndpoints(mode: string, usd: number): Promise<void> {
@@ -191,6 +184,7 @@ describe('perRun quote', () => {
           duration: 5,
           aspectRatio: '16:9',
           resolution: '1080p',
+          quality: null,
           frames: { start: null, end: null },
           references: [],
           seed: null,
@@ -216,7 +210,7 @@ describe('endpoint override', () => {
   it('uses the model price in model mode', async () => {
     await writeEndpoints('model', 9)
 
-    const { resolveRunPricing } = await import('../src/server/pricing/endpoints')
+    const { resolveRunPricing } = await import('@/server/services/run-pricing')
 
     const pricing = await resolveRunPricing({
       presetId: 'custom.ep-1.wf.model',
@@ -230,7 +224,7 @@ describe('endpoint override', () => {
   it('hides the price in free mode', async () => {
     await writeEndpoints('free', 9)
 
-    const { resolveRunPricing } = await import('../src/server/pricing/endpoints')
+    const { resolveRunPricing } = await import('@/server/services/run-pricing')
 
     const pricing = await resolveRunPricing({
       presetId: 'custom.ep-1.wf.model',
@@ -244,7 +238,7 @@ describe('endpoint override', () => {
   it('prefers the perRun override over the model price', async () => {
     await writeEndpoints('perRun', 2)
 
-    const { resolveRunPricing } = await import('../src/server/pricing/endpoints')
+    const { resolveRunPricing } = await import('@/server/services/run-pricing')
 
     const pricing = await resolveRunPricing({
       presetId: 'custom.ep-1.wf.model',
@@ -262,7 +256,7 @@ describe('endpoint override', () => {
   it('scales a perSecond override by billed seconds', async () => {
     await writeEndpoints('perSecond', 0.25)
 
-    const { resolveRunPricing } = await import('../src/server/pricing/endpoints')
+    const { resolveRunPricing } = await import('@/server/services/run-pricing')
 
     const pricing = await resolveRunPricing({
       presetId: 'custom.ep-1.wf.model',
@@ -274,7 +268,7 @@ describe('endpoint override', () => {
   })
 
   it('keeps the model price when the endpoint file or endpoint is missing', async () => {
-    const { resolveRunPricing } = await import('../src/server/pricing/endpoints')
+    const { resolveRunPricing } = await import('@/server/services/run-pricing')
 
     const missingFile = await resolveRunPricing({
       presetId: 'custom.ep-1.wf.model',
@@ -297,7 +291,7 @@ describe('endpoint override', () => {
   it('leaves other formulas untouched', async () => {
     await writeEndpoints('free', 0)
 
-    const { resolveRunPricing } = await import('../src/server/pricing/endpoints')
+    const { resolveRunPricing } = await import('@/server/services/run-pricing')
     const perSecond: PricingConfig = { formula: 'perSecond', skuRules: [], fallback: { x: 1 } }
 
     const pricing = await resolveRunPricing({

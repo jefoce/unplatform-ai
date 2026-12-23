@@ -11,6 +11,7 @@ import type { ToolRecord, ToolRecordOutput } from '@/core/schemas/tool-record'
 
 import { isCustomEndpointMockMode } from '../config/mock-mode'
 import { makeTestVideo } from '../media/ffmpeg'
+import { BodyTooLargeError } from '../media/read-capped-body'
 import sharp, { SHARP_INPUT_OPTIONS, sharpQueue } from '../media/sharp'
 import { STORAGE_TMP_DIR } from '../paths'
 import { getEndpoint } from '../providers/custom/endpoint-source'
@@ -142,7 +143,15 @@ export async function downloadToolOutput(
   if (isMockResult(output)) {
     buffer = await mockResultBuffer(output)
   } else {
-    buffer = await fetchCustomResultBuffer({ endpoint, url: output.file, signal })
+    try {
+      buffer = await fetchCustomResultBuffer({ endpoint, url: output.file, signal })
+    } catch (error) {
+      if (error instanceof BodyTooLargeError) {
+        throw new Error('Tool result is larger than the limit')
+      }
+
+      throw error
+    }
   }
 
   if (buffer.byteLength > CUSTOM_VIDEO_DOWNLOAD_MAX_BYTES) {

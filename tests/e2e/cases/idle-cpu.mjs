@@ -228,7 +228,7 @@ async function idleCpuCase(context) {
   assert(paints <= 30, `the image tab painted ${String(paints)} times in 5 s`)
   console.log(`image tab paint events ${String(paints)}`)
 
-  await driver.captureScreenshot('pass12-idle-cpu')
+  await driver.captureScreenshot('idle-cpu')
 
   console.log(
     `idle work image ${String(image.style)} style ${String(image.layout)} layout ` +

@@ -12,6 +12,7 @@ import { BeautifulMentionsPlugin, createBeautifulMentionNode } from 'lexical-bea
 import { isNil } from 'lodash-es'
 
 import type { ValidationIssue } from '@/core/validation/common'
+import type { ErrorIndicatorMessage } from '@/features/shared/ErrorIndicatorRow'
 import { cn } from '@/lib/cn'
 
 import { AudioChip } from '../options/AudioChip'
@@ -27,6 +28,7 @@ import {
   serializeEditor,
 } from './prompt-convert'
 import { PromptEditorBridge } from './PromptEditorBridge'
+import { PromptErrorSlot } from './PromptErrorSlot'
 import { PromptMentionsProvider } from './PromptMentionsProvider'
 import { PromptWarnings } from './PromptWarnings'
 
@@ -87,6 +89,7 @@ interface PromptFieldProps {
   onSubmit: () => void
   onChange: (value: string) => void
   warnings?: ValidationIssue[]
+  error?: ErrorIndicatorMessage
   placeholder?: string
   editorClassName?: string
   isInline?: boolean
@@ -252,6 +255,7 @@ export function PromptField(props: PromptFieldProps) {
         <div className="ml-auto flex min-w-0 items-center gap-1">
           <PromptWarnings warnings={warnings} onFocus={props.onFocusSlot} className="ml-0" />
           {props.footerEnd}
+          <PromptErrorSlot error={props.error} />
         </div>
       </div>
     </div>

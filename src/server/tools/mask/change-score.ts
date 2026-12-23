@@ -1,5 +1,7 @@
 import 'server-only'
 
+import { isEmpty } from 'lodash-es'
+
 import { deltaE76, rgbToLab } from './color-lab'
 import { dilateMask } from './dilate'
 import type { RgbaPixels } from './pixels'
@@ -48,7 +50,7 @@ interface MedianParams {
 function medianOf(params: MedianParams): number {
   const { values } = params
 
-  if (values.length === 0) {
+  if (isEmpty(values)) {
     return 0
   }
 

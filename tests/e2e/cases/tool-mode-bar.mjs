@@ -6,7 +6,7 @@ import { gotoTab, openApp, pickerTab, setView, waitForLabel, waitPicker } from '
 import { seedImage, seedVideo } from '../lib/server.mjs'
 
 const WAIT_MS = 60_000
-const POLL_MS = 250
+const POLL_MS = 100
 const IMAGE = await sharp({
   create: {
     width: 16,
@@ -408,6 +408,7 @@ async function imageBarCase(context) {
     // A title distinct from the default record keeps the picker label unique.
     seedImage(server, `e2e tool bar C ${String(Date.now())}`, {
       presetId: 'gemini-nano-banana-3',
+      background: 'auto',
     }),
     seedImage(server, `e2e tool bar D ${String(Date.now())}`, {
       presetId: 'gemini-3-pro-image',
@@ -544,15 +545,25 @@ async function imageBarCase(context) {
       // this run reached the client store.
       await driver.waitFor(
         `(() => {
-          const trigger = document.querySelector('[data-jobs-trigger]')
-          return trigger !== null && Number(trigger.innerText.trim().split('\\n')[0]) >= ${String(index + 1)}
+          const trigger = window.__e2e.all('[data-jobs-trigger]').find((node) => node.getClientRects().length > 0)
+          return trigger !== undefined && Number(trigger.innerText.trim().split('\\n')[0]) >= ${String(index + 1)}
         })()`,
         WAIT_MS,
         `the jobs counter at ${String(index + 1)}`,
       )
     }
 
-    await driver.click('[data-jobs-trigger]')
+    const clicked = await driver.evaluate(`(() => {
+      const trigger = window.__e2e.all('[data-jobs-trigger]').find((node) => node.getClientRects().length > 0)
+      if (trigger === undefined) return false
+      trigger.click()
+      return true
+    })()`)
+
+    if (!clicked) {
+      throw new Error('No visible jobs trigger')
+    }
+
     await driver.waitFor(`window.__e2e.exists('[data-jobs-popover]')`, WAIT_MS, 'the jobs popover')
 
     const queuedRows = await driver.evaluate(

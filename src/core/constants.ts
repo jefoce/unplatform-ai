@@ -1,51 +1,4 @@
-import { isFastTiming } from './fast-timing-gate.ts'
-import { isNonEmptyString } from './guards.ts'
-import type { Dict } from './utility-types'
-
-interface FastTimingParams {
-  name: string
-  normal: number
-  fast: number
-  env?: Dict<string | undefined>
-}
-
-/**
- * Release build preparation scans the bundle for this string.
- */
-export const E2E_FAST_MARKER = '__UPAI_E2E_FAST_TIMINGS__'
-
-/**
- * True only when Next inlined both public e2e build flags.
- */
-export const IS_INLINED_E2E =
-  process.env.NEXT_PUBLIC_E2E_FAST === '1' && process.env.NEXT_PUBLIC_E2E_BUILD === '1'
-
-/**
- * Picks the normal or the e2e fast value for one timing or bound constant.
- * E2E_FAST=0 forces normal before the mock gate or the build flag.
- * E2E_<NAME>_MS overrides both behind the same gate.
- */
-export function fastTiming(params: FastTimingParams): number {
-  const { name, normal, fast, env = process.env } = params
-
-  if (!isFastTiming(env, IS_INLINED_E2E)) {
-    return normal
-  }
-
-  const override = env[`E2E_${name}_MS`]
-
-  if (isNonEmptyString(override) && Number.isFinite(Number(override))) {
-    return Number(override)
-  }
-
-  // A runtime check keeps the marker in an e2e bundle, a release build drops it.
-  // Timing values are always finite, so this never throws.
-  if (IS_INLINED_E2E && !Number.isFinite(fast)) {
-    throw new Error(E2E_FAST_MARKER)
-  }
-
-  return fast
-}
+import { fastTiming } from './fast-timing-gate.ts'
 
 /**
  * Active video generations. Image uses IMAGE_MAX_ACTIVE.
@@ -82,6 +35,11 @@ export const TOOL_RUN_POLL_MS = fastTiming({
   normal: 750,
   fast: 250,
 })
+
+/**
+ * Longest a delete waits for a tool cancel to be acknowledged and the run to settle.
+ */
+export const TOOL_CANCEL_WAIT_MS = fastTiming({ name: 'TOOL_CANCEL', normal: 10_000, fast: 1_000 })
 
 /**
  * SAM 2.1 tiny takes a square 1024 px tensor.
@@ -135,6 +93,52 @@ export const MASK_FEATHER_MAX_PX = 32
  * Soft edge used when a mask result is composited back.
  */
 export const MASK_COMPOSITE_FEATHER_PX = 3
+
+/**
+ * Border mix band: three percent of the region short side, at least 16 px
+ * and never wider than the safe margin.
+ */
+export const MASK_BAND = { ratio: 0.03, minPx: 16 } as const
+
+/**
+ * Defocus-aware Natural border tile size, blur radius and band cap.
+ */
+export const MASK_DOF = { tilePx: 8, blurPx: 2, bandScale: 3, depthEdge: 0.08 } as const
+
+/**
+ * Natural band tone match: box blur radius and share of the low-frequency difference.
+ */
+export const MASK_TONE = { blurPx: 8, strength: 0.5 } as const
+
+/**
+ * Light spill repair: cell size, reach, weight window and fit constants.
+ */
+export const MASK_LIGHT = {
+  cell: 360,
+  reach: 0.18,
+  reachMask: 0.55,
+  window: 0.055,
+  eps: 0.0025,
+  dead: 1.5,
+  ramp: 0.028,
+  close: 0.011,
+  hf: 14,
+  object: 100,
+  gate: 6,
+} as const
+
+/**
+ * Natural last-resort ring repair: mean Lab gradient excess over the source
+ * in a 5 px edge ring. Measured 0 to 0.005 on the five fixtures.
+ * Above 0.25 the ring is repaired with a 2 px feather.
+ */
+export const MASK_RING_REPAIR = { threshold: 0.25, ringPx: 5, featherPx: 2 } as const
+
+/**
+ * Minimum surrounding context of a cropped mask request, as a fraction of the
+ * region side on each side. A 80x70 crop gains 20x18 px per side.
+ */
+export const MASK_AREA_CONTEXT = 0.25
 
 /**
  * Guide color match: Reinhard strength and the ring band outside an area.
@@ -333,6 +337,11 @@ export const CREDITS_SETTLE_WINDOW_MS = 120_000
 
 /** Focus or tab-visible refresh only when the last credits fetch is older than this. */
 export const CREDITS_FOCUS_STALE_MS = 30_000
+
+/**
+ * Two provider failures inside this window mark a model as failing.
+ */
+export const PROVIDER_FAILING_WINDOW_MS = 60 * 60_000
 export const UPDATE_CHECK_DELAY_MS = 15000
 export const UPDATE_CHECK_INTERVAL_MS = 43200000
 
@@ -379,8 +388,13 @@ export const IMAGE_STEPS = [
   { maxSidePx: 1536, jpegQuality: 80 },
 ] as const
 
-/** Image workspace: count stepper cap, call fan-out, masonry and reference bounds. */
+/**
+ * Image workspace: image count ceiling, call fan-out, masonry and reference bounds.
+ */
 export const IMAGE_COUNT_MAX = 4
+
+/** Largest image count a stored record can hold from older versions. */
+export const IMAGE_RECORD_COUNT_MAX = 10
 export const IMAGE_SUBMIT_PARALLEL = 2
 export const IMAGE_GRID_GAP = 4
 
@@ -438,17 +452,9 @@ export const THUMBS_TARGET_BYTES = 800 * 1024 ** 2
 /** A cache hit refreshes the file mtime at most once a day. */
 export const THUMB_TOUCH_MS = 86_400_000
 
-export const MOCK_QUEUE_MS = fastTiming({
-  name: 'MOCK_QUEUE',
-  normal: 3000,
-  fast: 300,
-})
+export const MOCK_QUEUE_MS = fastTiming({ name: 'MOCK_QUEUE', normal: 3000, fast: 300 })
 
-export const MOCK_GENERATE_MS = fastTiming({
-  name: 'MOCK_GENERATE',
-  normal: 6000,
-  fast: 700,
-})
+export const MOCK_GENERATE_MS = fastTiming({ name: 'MOCK_GENERATE', normal: 6000, fast: 700 })
 
 export const SEED_MAX = 2147483647
 
@@ -516,6 +522,16 @@ export const ENGINE_START_STDERR_LINES = 20
 export const ENGINE_START_STDERR_CHARS = 64 * 1024
 
 /**
+ * Extracted bytes allowed for one engine pack archive.
+ */
+export const ENGINE_PACK_MAX_EXTRACTED_BYTES = 1024 * 1024 * 1024
+
+/**
+ * Cached CUDA readiness result age before the probe runs again.
+ */
+export const ENGINE_PROBE_CACHE_MS = 10_000
+
+/**
  * Longest one engine inference may run before the child counts as hung.
  */
 export const INFER_DEADLINE_MS = 5 * 60_000
@@ -523,6 +539,13 @@ export const INFER_DEADLINE_MS = 5 * 60_000
 export const PRICE_DEBOUNCE_MS = 500
 export const PRICING_FALLBACK_TTL_MS = 5 * 60_000
 export const PRICING_LIVE_TTL_MS = 3_600_000
+
+/**
+ * Version of the pricing formula that wrote a stored cost.
+ * Version 1 is the line-based engine. Bump when a formula changes so
+ * calibration ignores actual charges from older formulas.
+ */
+export const PRICING_VERSION = 1
 
 /** Model catalog cache lifetime. Settings saves clear it. */
 export const MODEL_CATALOG_TTL_MS = 60_000

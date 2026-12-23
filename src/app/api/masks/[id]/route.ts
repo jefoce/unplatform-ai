@@ -1,7 +1,7 @@
 import { isNil } from 'lodash-es'
 
 import { errorResponse, type IdRouteContext, jsonError } from '@/server/http'
-import { readMaskPng } from '@/server/masks/files'
+import { readMaskPng } from '@/server/mask-files'
 import { assertLocalRequest } from '@/server/request-guard'
 
 export async function GET(request: Request, { params }: IdRouteContext) {

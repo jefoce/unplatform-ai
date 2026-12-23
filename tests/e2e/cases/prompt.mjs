@@ -1,9 +1,12 @@
+import fs from 'node:fs/promises'
+
 import {
+  captureDpr2,
+  clearPrompt,
   confirmDialog,
   dropFile,
   gotoTab,
   openApp,
-  PNG_1PX,
   resetLocal,
   setPrompt,
 } from '../lib/dom.mjs'
@@ -11,6 +14,13 @@ import { STORAGE_KEYS } from '../lib/storage-keys.mjs'
 
 const CHIP =
   'main[data-landmark="studio-main"]:not([hidden]) [data-prompt-editor] [data-beautiful-mention]'
+const IMAGE_BADGE = '[data-image-prompt-input] [data-prompt-error] [data-error-indicator]'
+const IMAGE_ERROR_SLOT = '[data-image-prompt-input] [data-prompt-error]'
+const VIDEO_BADGE = '[data-prompt-card] [data-prompt-error] [data-error-indicator]'
+const VIDEO_ERROR_SLOT = '[data-prompt-card] [data-prompt-error]'
+const REF_BASE64 = (
+  await fs.readFile(new URL('../../fixtures/matting/subject-320.png', import.meta.url))
+).toString('base64')
 
 function removeSelector(box) {
   return `${box} [aria-label^="Remove "]`
@@ -24,7 +34,7 @@ async function waitReady(driver, options) {
   const { box, prompt } = options
 
   await setPrompt(driver, prompt)
-  await dropFile(driver, 'clear-ref.png', 'image/png', PNG_1PX)
+  await dropFile(driver, 'clear-ref.png', 'image/png', REF_BASE64)
   await driver.waitFor(
     `document.querySelectorAll(${JSON.stringify(removeSelector(box))}).length === 1`,
     30_000,
@@ -75,14 +85,55 @@ async function waitRestored(driver, options) {
   )
 }
 
-async function clearAndUndo(driver, box) {
+async function waitNoPromptError(driver, options) {
+  const { badgeSelector, slotSelector, state, label } = options
+
+  await driver.waitFor(
+    `!window.__e2e.exists(${JSON.stringify(badgeSelector)})`,
+    10_000,
+    `the ${state} ${label} prompt badge`,
+  )
+  await driver.waitFor(
+    `!window.__e2e.exists(${JSON.stringify(slotSelector)})`,
+    10_000,
+    `the ${state} ${label} prompt error slot`,
+  )
+}
+
+async function waitManualPromptBadge(driver, options) {
+  const { badgeSelector, label } = options
+  const condition = `(() => {
+    const badge = document.querySelector(${JSON.stringify(badgeSelector)})
+    return badge?.getAttribute('aria-label') === '1 errors' && badge.textContent?.trim() === '1'
+  })()`
+
+  await driver.waitFor(condition, 10_000, `the manually cleared ${label} prompt badge`)
+}
+
+async function clearAndUndo(context, options) {
+  const { driver, width, height } = context
+  const { box, badgeSelector, slotSelector, label, prompt } = options
+
+  await driver.clickLabel('Clear prompt and inputs')
+  await confirmDialog(driver, 'Clear prompt and inputs?', 'Clear')
+  await waitCleared(driver, box)
+  await waitNoPromptError(driver, { badgeSelector, slotSelector, state: 'cleared', label })
+  await captureDpr2({ driver, width, height, name: `prompt-clear-${label}-${String(width)}` })
+
+  // The proof capture waits out the clear toast, so refill the draft to test Undo.
+  await waitReady(driver, { box, prompt })
   const before = await promptText(driver)
 
   await driver.clickLabel('Clear prompt and inputs')
   await confirmDialog(driver, 'Clear prompt and inputs?', 'Clear')
   await waitCleared(driver, box)
+  await waitNoPromptError(driver, { badgeSelector, slotSelector, state: 'cleared', label })
   await driver.clickText('Undo')
   await waitRestored(driver, { box, before })
+  await waitNoPromptError(driver, { badgeSelector, slotSelector, state: 'restored', label })
+
+  await clearPrompt(driver)
+  await waitManualPromptBadge(driver, { badgeSelector, label })
 }
 
 async function clearUndoBothTabs(context) {
@@ -96,7 +147,13 @@ async function clearUndoBothTabs(context) {
     box: '[data-image-references]',
     prompt: 'e2e clear image @Image 1',
   })
-  await clearAndUndo(driver, '[data-image-references]')
+  await clearAndUndo(context, {
+    box: '[data-image-references]',
+    badgeSelector: IMAGE_BADGE,
+    slotSelector: IMAGE_ERROR_SLOT,
+    label: 'image',
+    prompt: 'e2e clear image @Image 1',
+  })
 
   await gotoTab(driver, 'Video')
   await driver.clickText('References')
@@ -104,7 +161,13 @@ async function clearUndoBothTabs(context) {
     box: '[data-references-box]',
     prompt: 'e2e clear video @Image 1',
   })
-  await clearAndUndo(driver, '[data-references-box]')
+  await clearAndUndo(context, {
+    box: '[data-references-box]',
+    badgeSelector: VIDEO_BADGE,
+    slotSelector: VIDEO_ERROR_SLOT,
+    label: 'video',
+    prompt: 'e2e clear video @Image 1',
+  })
 }
 
 async function placeholderOf(driver) {
@@ -229,7 +292,14 @@ async function iconBoxes(context) {
 
 export const widths = [1440, 2560]
 
-export const globs = ['src/features/generator/prompt/**', 'src/features/image-generator/**']
+export const globs = [
+  'src/features/generator/prompt/**',
+  'src/features/image-generator/**',
+  'src/features/shared/ClearDraftButton.tsx',
+  'src/features/shared/GenerateButton.tsx',
+  'src/features/shared/generate-button-content.tsx',
+  'src/features/shared/use-submit-gate.ts',
+]
 
 export const promptCases = [
   {

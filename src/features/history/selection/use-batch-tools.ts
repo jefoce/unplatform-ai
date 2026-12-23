@@ -7,9 +7,9 @@ import { HISTORY_BATCH_MAX } from '@/core/constants'
 import type { MediaKind } from '@/core/media/media-types'
 import { builtinModelName } from '@/core/models/model-names'
 import { DEFAULT_MODEL_ID_BY_ROLE } from '@/core/models/model-types'
-import { addReferenceToActiveBar } from '@/features/generator/add-reference-to-active-bar'
 import { useVideoToolModeStore } from '@/features/generator/panel/video-tool-mode-store'
-import { useToolModeStore } from '@/features/image-generator/tool-mode-store'
+import { addReferenceToActiveBar } from '@/features/image-generator/add-reference-to-active-bar'
+import { useToolModeStore } from '@/features/shared/tool-mode-store'
 import { useWorkspaceTab } from '@/features/shared/use-workspace-tab'
 import { useToolRunKindState } from '@/features/tools/tool-run-status'
 import { pickToolSource } from '@/features/tools/tool-sources'
@@ -158,7 +158,7 @@ export function useBatchTools(items: HistoryItem[]): BatchToolsState {
 
   useSelectedEditVersions({ recordIds: editedRecordIds })
 
-  const canUpscale = isAllImages && targets.length > 0 && !isNil(upscaleSource)
+  const canUpscale = isAllImages && !isEmpty(targets) && !isNil(upscaleSource)
 
   const upscaleReason = upscaleBlockReason({
     count: items.length,

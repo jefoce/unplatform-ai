@@ -1,14 +1,16 @@
-use crate::server::State;
+use crate::{dialogs, server::State};
 use serde_json::{json, Value};
 use std::path::Path;
 use std::time::Duration;
 use tauri::{AppHandle, Manager, Wry};
-use tauri_plugin_dialog::DialogExt;
+use tauri_plugin_dialog::{DialogExt, FilePath};
 
 const REQUEST_TIMEOUT: Duration = Duration::from_secs(2);
 const SESSION_COOKIE: &str = "upai_session";
 const PARENT_HEADER: &str = "X-Unplatform-AI-Parent";
-const UNUSABLE_PATH: &str =
+const EXPORT_ROUTE: &str = "/api/system/export-path";
+pub(crate) const NATIVE_PICKS_ROUTE: &str = "/api/system/native-picks";
+pub(crate) const UNUSABLE_PATH: &str =
     "The chosen path contains characters the app cannot use. Pick another name.";
 const UNKNOWN_EXTENSION: &str = "This file type cannot be saved from the app.";
 
@@ -21,11 +23,11 @@ struct ExportHandshake {
     parent: String,
 }
 
-/// Builds the export-path request. Pure so the names stay testable.
-fn export_handshake(port: u16, token: &str, secret: &str) -> ExportHandshake {
+/// Builds one parent-only route request. Pure so the names stay testable.
+fn parent_handshake(port: u16, token: &str, secret: &str, route: &str) -> ExportHandshake {
     let origin = format!("http://127.0.0.1:{port}");
     ExportHandshake {
-        url: format!("{origin}/api/system/export-path"),
+        url: format!("{origin}{route}"),
         origin,
         cookie: format!("{SESSION_COOKIE}={token}"),
         parent: secret.to_string(),
@@ -33,7 +35,7 @@ fn export_handshake(port: u16, token: &str, secret: &str) -> ExportHandshake {
 }
 
 /// Absolute UTF-8 path, or the plain message shown when the sidecar cannot use it.
-fn usable_path(path: &Path) -> Result<String, String> {
+pub(crate) fn usable_path(path: &Path) -> Result<String, String> {
     path.to_str()
         .map(str::to_string)
         .ok_or_else(|| UNUSABLE_PATH.to_string())
@@ -51,27 +53,36 @@ fn export_filter(extension: &str) -> Option<(&'static str, &'static str)> {
     }
 }
 
-/// Registers a dialog choice with the sidecar before the webview may write there.
-fn register_export(app: &AppHandle<Wry>, body: Value) -> Result<(), String> {
+/// Posts a parent-only body to one sidecar route before the webview may use it.
+pub(crate) fn register_parent(
+    app: &AppHandle<Wry>,
+    route: &str,
+    body: Value,
+) -> Result<(), String> {
     let state = app.state::<State>();
     let runtime = state.runtime.lock().unwrap().clone();
     let parent_secret = state.parent_secret.lock().unwrap().clone();
 
-    if let (Some(runtime), Some(secret)) = (runtime, parent_secret) {
-        let handshake = export_handshake(runtime.port, &runtime.token, &secret);
-        let response = ureq::post(&handshake.url)
-            .timeout(REQUEST_TIMEOUT)
-            .set("Cookie", &handshake.cookie)
-            .set("Origin", &handshake.origin)
-            .set(PARENT_HEADER, &handshake.parent)
-            .send_json(body);
+    let (Some(runtime), Some(secret)) = (runtime, parent_secret) else {
+        return Err(format!("register {route}: the server is not running"));
+    };
 
-        if let Err(error) = response {
-            return Err(format!("register export path: {error}"));
-        }
-    }
+    let handshake = parent_handshake(runtime.port, &runtime.token, &secret, route);
+
+    ureq::post(&handshake.url)
+        .timeout(REQUEST_TIMEOUT)
+        .set("Cookie", &handshake.cookie)
+        .set("Origin", &handshake.origin)
+        .set(PARENT_HEADER, &handshake.parent)
+        .send_json(body)
+        .map_err(|error| format!("register {route}: {error}"))?;
 
     Ok(())
+}
+
+/// Registers a dialog choice with the sidecar before the webview may write there.
+fn register_export(app: &AppHandle<Wry>, body: Value) -> Result<(), String> {
+    register_parent(app, EXPORT_ROUTE, body)
 }
 
 /// Opens the save dialog and registers the chosen file path with the sidecar.
@@ -83,12 +94,15 @@ pub async fn choose_export_path(
 ) -> Result<Option<String>, String> {
     let (name, ext) = export_filter(&extension).ok_or_else(|| UNKNOWN_EXTENSION.to_string())?;
 
-    let chosen = app
-        .dialog()
-        .file()
-        .set_file_name(default_name)
-        .add_filter(name, &[ext])
-        .blocking_save_file();
+    let chosen = match dialogs::test_answer() {
+        Some(paths) => paths.into_iter().next().map(FilePath::Path),
+        None => app
+            .dialog()
+            .file()
+            .set_file_name(default_name)
+            .add_filter(name, &[ext])
+            .blocking_save_file(),
+    };
 
     let Some(file) = chosen else {
         return Ok(None);
@@ -110,7 +124,7 @@ pub async fn choose_export_folder(
     app: AppHandle<Wry>,
     uses: u32,
 ) -> Result<Option<String>, String> {
-    let chosen = app.dialog().file().blocking_pick_folder();
+    let chosen = dialogs::pick_folder(&app);
 
     let Some(dir) = chosen else {
         return Ok(None);
@@ -129,8 +143,8 @@ pub async fn choose_export_folder(
 #[cfg(test)]
 mod tests {
     use super::{
-        export_filter, export_handshake, usable_path, ExportHandshake, PARENT_HEADER,
-        SESSION_COOKIE,
+        export_filter, parent_handshake, usable_path, ExportHandshake, EXPORT_ROUTE,
+        NATIVE_PICKS_ROUTE, PARENT_HEADER, SESSION_COOKIE,
     };
     use std::path::Path;
 
@@ -153,13 +167,17 @@ mod tests {
     #[test]
     fn builds_the_names_the_sidecar_route_reads() {
         assert_eq!(
-            export_handshake(4123, "abc", "secret"),
+            parent_handshake(4123, "abc", "secret", EXPORT_ROUTE),
             ExportHandshake {
                 url: "http://127.0.0.1:4123/api/system/export-path".into(),
                 origin: "http://127.0.0.1:4123".into(),
                 cookie: "upai_session=abc".into(),
                 parent: "secret".into(),
             }
+        );
+        assert_eq!(
+            parent_handshake(4123, "abc", "secret", NATIVE_PICKS_ROUTE).url,
+            "http://127.0.0.1:4123/api/system/native-picks"
         );
         assert_eq!(SESSION_COOKIE, "upai_session");
         assert_eq!(PARENT_HEADER, "X-Unplatform-AI-Parent");

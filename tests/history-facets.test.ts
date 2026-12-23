@@ -116,6 +116,7 @@ function videoRecord(params: VideoParams): GenerationRecord {
       duration: 5,
       aspectRatio,
       resolution,
+      quality: null,
       frames: { start: null, end: null },
       references: [],
       seed: null,
@@ -125,6 +126,7 @@ function videoRecord(params: VideoParams): GenerationRecord {
     seedUsed: null,
     favorite: false,
     cost: {
+      pricingVersion: 0,
       currency: 'USD',
       pricePerSec: 0,
       priceSource: 'fallback',
@@ -179,6 +181,7 @@ function imageRecord(params: ImageParams): ImageRecord {
     outputs: [],
     seedUsed: null,
     cost: {
+      pricingVersion: 0,
       currency: 'USD',
       unit: 'image',
       estimatedUsd: 0,
@@ -636,7 +639,7 @@ describe('tool upload facets', () => {
 
     const endpointId = 'facet-tools'
     const endpointsRepo = await import('@/server/repos/endpoints')
-    const endpointCache = await import('@/server/services/endpoint-model-cache')
+    const endpointCache = await import('@/server/catalog/endpoint-model-cache')
 
     await endpointsRepo.applyEndpoints({
       entries: [

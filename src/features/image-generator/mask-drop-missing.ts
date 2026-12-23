@@ -7,7 +7,7 @@ import type { UploadsById } from '@/core/api/uploads'
 import { type MaskDoc, maskRefUsages } from '@/core/mask/areas'
 import { regionsFromCount } from '@/core/mask/regions'
 import type { ImagePreset } from '@/core/presets/image/types'
-import type { ImageMaskMode } from '@/core/schemas/image-record'
+import type { StoredImageMaskMode } from '@/core/schemas/image-record'
 import { useMaskRefsStore } from '@/features/shared/mask-refs-store'
 import { useMaskRegionsStore } from '@/features/shared/mask-regions-store'
 
@@ -34,7 +34,7 @@ interface MaskDropState {
   maskPrimaryImageId: string | null
   maskSourceRecordId?: string | null
   maskDoc: MaskDoc | null
-  maskMode?: ImageMaskMode
+  maskMode?: StoredImageMaskMode
   masks: string[]
   maskSavedPrompt: string | null
   uploadsById: UploadsById
@@ -95,7 +95,7 @@ interface RefreshedMaskFieldsParams {
 
 interface RefreshedMaskFields {
   prompt: string
-  maskMode: ImageMaskMode | undefined
+  maskMode: StoredImageMaskMode | undefined
 }
 
 function refreshedMaskFields(params: RefreshedMaskFieldsParams): RefreshedMaskFields {

@@ -1,8 +1,9 @@
 'use client'
 
-import { isNil } from 'lodash-es'
+import { isEmpty, isNil } from 'lodash-es'
 
 import type { KindExtensions } from '@/core/media/media-kinds'
+import type { MediaKind } from '@/core/media/media-types'
 import { type RefSlot, slotLabel } from '@/core/prompt-tokens'
 import type { UploadItem } from '@/core/schemas/upload-item'
 import { pickerAnchor } from '@/features/media-picker/picker/anchors'
@@ -13,6 +14,16 @@ import { openUploadVersion } from '@/features/shared/open-record-at-version'
 import { ReferenceThumb } from './ReferenceThumb'
 import { SortableReference } from './SortableReference'
 
+interface ReferencePreviewOptions {
+  previewUploads: UploadItem[]
+  slots: Map<string, RefSlot>
+}
+
+interface ReferenceReplaceOptions {
+  extensions?: KindExtensions
+  relinkKinds?: MediaKind[]
+}
+
 interface ReferenceItemProps {
   id: string
   upload?: UploadItem
@@ -20,15 +31,16 @@ interface ReferenceItemProps {
   note?: string
   isLifted?: boolean
   isUploadsLoading?: boolean
-  previewUploads: UploadItem[]
-  slots: Map<string, RefSlot>
-  extensions?: KindExtensions
+  preview: ReferencePreviewOptions
+  replace?: ReferenceReplaceOptions
   onSelectSlot: (slot: RefSlot) => void
   onReplace: (id: string, upload: UploadItem) => void
   onRemove: (id: string) => void
 }
 
-/** Slot label for a reference id, or null when the id has no slot. */
+/**
+ * Slot label for a reference id, or null when the id has no slot.
+ */
 function referenceLabel(slots: Map<string, RefSlot>, item: UploadItem): string | null {
   const slot = slots.get(item.id)
 
@@ -63,12 +75,63 @@ function openReferencePreview(params: ReferencePreviewParams): void {
   openPreview({ items: previewUploads, index, allowUse: false, actions })
 }
 
-/**
- * One reference cell with preview, replace and remove handlers.
- */
-export function ReferenceItem(props: ReferenceItemProps) {
-  const { id, upload, label, note, isLifted, isUploadsLoading, previewUploads, slots, extensions } =
-    props
+interface ReplaceReferenceParams {
+  mode: 'replace' | 'relink'
+  id: string
+  kinds: MediaKind[]
+  extensions?: KindExtensions
+  onReplace: (id: string, upload: UploadItem) => void
+}
+
+function replaceReferenceWith(params: ReplaceReferenceParams): void {
+  const { mode, id, kinds, extensions, onReplace } = params
+
+  const handlePick = (upload: UploadItem): void => {
+    onReplace(id, upload)
+  }
+
+  openMediaPicker({
+    openerKey: `references:${mode}:${id}`,
+    kinds,
+    extensions,
+    anchor: pickerAnchor('references'),
+    mode: { kind: 'pick', onPick: handlePick },
+  })
+}
+
+function relinkKindsOf(props: ReferenceItemProps): MediaKind[] {
+  const kinds = props.replace?.relinkKinds
+
+  if (!isNil(kinds)) {
+    return kinds
+  }
+
+  if (isNil(props.upload)) {
+    return []
+  }
+
+  return [props.upload.kind]
+}
+
+interface ReferenceHandlers {
+  handleOpenPreview?: () => void
+  handleRelink: () => void
+  handleRemove: () => void
+  handleVersionReplace: (upload: UploadItem) => void
+}
+
+function previewHandlerOf(upload: UploadItem | undefined, onPreview: () => void) {
+  if (isNil(upload)) {
+    return
+  }
+
+  return onPreview
+}
+
+function referenceHandlersOf(props: ReferenceItemProps): ReferenceHandlers {
+  const { id, upload, preview, replace } = props
+  const { previewUploads, slots } = preview
+  const extensions = replace?.extensions
 
   const handleInsert = (item: UploadItem): void => {
     const slot = slots.get(item.id)
@@ -79,16 +142,28 @@ export function ReferenceItem(props: ReferenceItemProps) {
   }
 
   const handleReplace = (item: UploadItem): void => {
-    const handleReplacePick = (next: UploadItem): void => {
-      props.onReplace(item.id, next)
-    }
-
-    openMediaPicker({
-      openerKey: `references:replace:${id}`,
+    replaceReferenceWith({
+      mode: 'replace',
+      id: item.id,
       kinds: [item.kind],
       extensions,
-      anchor: pickerAnchor('references'),
-      mode: { kind: 'pick', onPick: handleReplacePick },
+      onReplace: props.onReplace,
+    })
+  }
+
+  const handleRelink = (): void => {
+    const kinds = relinkKindsOf(props)
+
+    if (isEmpty(kinds)) {
+      return
+    }
+
+    replaceReferenceWith({
+      mode: 'relink',
+      id,
+      kinds,
+      extensions,
+      onReplace: props.onReplace,
     })
   }
 
@@ -122,8 +197,22 @@ export function ReferenceItem(props: ReferenceItemProps) {
     })
   }
 
-  const canPreview = !isNil(upload)
-  const handleOpenPreview = canPreview ? handlePreview : undefined
+  return {
+    handleOpenPreview: previewHandlerOf(upload, handlePreview),
+    handleRelink,
+    handleRemove,
+    handleVersionReplace,
+  }
+}
+
+/**
+ * One reference cell with preview, replace and remove handlers.
+ */
+export function ReferenceItem(props: ReferenceItemProps) {
+  const { id, upload, label, note, isLifted, isUploadsLoading } = props
+
+  const { handleOpenPreview, handleRelink, handleRemove, handleVersionReplace } =
+    referenceHandlersOf(props)
 
   if (isLifted === true) {
     return (
@@ -133,6 +222,7 @@ export function ReferenceItem(props: ReferenceItemProps) {
         note={note}
         isUploadsLoading={isUploadsLoading}
         onOpenPreview={handleOpenPreview}
+        onRelink={handleRelink}
         onRemove={handleRemove}
         onVersionReplace={handleVersionReplace}
         lifted
@@ -148,6 +238,7 @@ export function ReferenceItem(props: ReferenceItemProps) {
       note={note}
       isUploadsLoading={isUploadsLoading}
       onOpenPreview={handleOpenPreview}
+      onRelink={handleRelink}
       onRemove={handleRemove}
       onVersionReplace={handleVersionReplace}
     />

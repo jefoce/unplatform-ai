@@ -1,10 +1,10 @@
 import { z } from 'zod'
 
 import { HISTORY_BATCH_MAX } from '@/core/constants'
-import { errorResponse, jsonError, zodError } from '@/server/http'
-import { assertLocalRequest, readJsonBody } from '@/server/request-guard'
+import { errorResponse } from '@/server/http'
+import { parentJsonRoute } from '@/server/parent-guard'
+import { assertLocalRequest } from '@/server/request-guard'
 import { rememberExportFolder, rememberExportPath } from '@/server/services/export-tokens'
-import { desktopMode, parentSecretMatches } from '@/server/session'
 
 const ExportFileSchema = z.object({ path: z.string().trim().min(1) })
 
@@ -15,32 +15,26 @@ const ExportFolderSchema = z.object({
 
 const BodySchema = z.union([ExportFileSchema, ExportFolderSchema])
 
-/** Desktop parent only: registers the path or folder its dialog returned. */
+/**
+ * Desktop parent only: registers the path or folder its dialog returned.
+ */
 export async function POST(request: Request) {
   try {
     assertLocalRequest(request)
 
-    if (!desktopMode()) {
-      return jsonError({ status: 404, error: 'Not found' })
-    }
+    return await parentJsonRoute({
+      request,
+      schema: BodySchema,
+      apply: (body) => {
+        if ('folder' in body) {
+          rememberExportFolder(body.folder, body.uses)
 
-    if (!parentSecretMatches(request.headers.get('x-unplatform-ai-parent'))) {
-      return jsonError({ status: 403, error: 'Forbidden' })
-    }
+          return
+        }
 
-    const body = BodySchema.safeParse(await readJsonBody(request))
-
-    if (!body.success) {
-      return zodError(body.error)
-    }
-
-    if ('folder' in body.data) {
-      rememberExportFolder(body.data.folder, body.data.uses)
-    } else {
-      rememberExportPath(body.data.path)
-    }
-
-    return new Response(null, { status: 204 })
+        rememberExportPath(body.path)
+      },
+    })
   } catch (error) {
     return errorResponse(error)
   }

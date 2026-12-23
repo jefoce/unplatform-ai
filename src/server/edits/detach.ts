@@ -6,6 +6,7 @@ import path from 'node:path'
 
 import { isNil } from 'lodash-es'
 
+import { PRICING_VERSION } from '@/core/constants'
 import type { EditStack, EditVersion } from '@/core/schemas/edit-stack'
 import type { GenerationRecord } from '@/core/schemas/generation-record'
 import type {
@@ -181,6 +182,7 @@ async function buildRecord(params: DetachRecordParams): Promise<DetachedRecordFi
       actualUsd: 0,
       priceSource: 'local',
       billed: false,
+      pricingVersion: PRICING_VERSION,
     },
   }
 

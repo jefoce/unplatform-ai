@@ -3,7 +3,7 @@
 import { isNil } from 'lodash-es'
 
 import type { ToolCreateBody } from '@/core/api/tools'
-import type { ToolRecord } from '@/core/schemas/tool-record'
+import { type ToolRecord, toolSourceForCreate } from '@/core/schemas/tool-record'
 import type { ToolEdgeMode } from '@/core/tools/tool-inputs'
 import { buildToolOptions } from '@/core/tools/tool-option-request'
 import type { ToolOptionValue } from '@/core/tools/tool-option-spec-types'
@@ -44,7 +44,7 @@ export function mattingBody(request: MattingRunRequest): ToolCreateBody {
   if (source.engine === 'custom') {
     const custom: ToolCreateBody = {
       role,
-      source: recordSource(item),
+      source: toolSourceForCreate(recordSource(item)),
       fromVersionId: toolParentVersion({ item, fromVersionId }),
       inputs: { edge },
       engine: 'custom',
@@ -65,7 +65,7 @@ export function mattingBody(request: MattingRunRequest): ToolCreateBody {
 
   return {
     role,
-    source: recordSource(item),
+    source: toolSourceForCreate(recordSource(item)),
     fromVersionId: toolParentVersion({ item, fromVersionId }),
     inputs: { edge, modelId: source.modelId },
     engine: 'builtin',

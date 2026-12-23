@@ -11,18 +11,13 @@ import { CUSTOM_PROTOCOL_MESSAGE } from '@/core/providers/custom-messages'
 import type { CustomEndpoint } from '@/core/schemas/custom-endpoint'
 import type { TestResult } from '@/core/types'
 
-import { secretsReady } from '../../secrets'
+import { secretsReadyForRead } from '../../secrets'
 import { ProviderError } from '../provider-error'
 import { getEndpointToken } from './endpoint-source'
 import { healthStateOf, protocolError } from './errors'
 import { type CustomHealthOutcome, emitCustomHealth } from './health-events'
-import {
-  customRequest,
-  endpointOrigin,
-  providerErrorFromResponse,
-  readCustomJson,
-  requestHeaders,
-} from './http'
+import { customRequest, endpointOrigin, providerErrorFromResponse, requestHeaders } from './http'
+import { readCustomJson } from './read-custom-json'
 
 interface HealthProbeOk {
   ok: true
@@ -65,8 +60,7 @@ async function probeKey(endpoint: CustomEndpoint): Promise<string | null> {
     return null
   }
 
-  await secretsReady()
-
+  await secretsReadyForRead()
   const token = getEndpointToken(endpoint.id)
 
   if (isNil(token)) {

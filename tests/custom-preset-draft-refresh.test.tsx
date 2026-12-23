@@ -102,7 +102,7 @@ function seedVideoDraft(): void {
   useGeneratorStore.setState({
     presetId: CHANGED_VIDEO.id,
     tab: 'references',
-    prompts: { frames: '', references: 'a cat' },
+    prompts: { frames: '', references: 'a cat', unknown: '' },
     audio: false,
     duration: CHANGED_VIDEO.duration.default,
     aspectRatio: '9:16',
@@ -125,7 +125,7 @@ function seedImageDraft(): void {
     background: null,
     references: ['r1', 'r2', 'r3'],
     seed: null,
-    uploadsById: {},
+    uploadsById: uploadsOf(upload('r1', 'image'), upload('r2', 'image'), upload('r3', 'image')),
   })
 }
 

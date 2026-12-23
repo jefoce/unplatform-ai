@@ -8,6 +8,18 @@ const records = vi.hoisted(() => {
   return { list: [] as GenerationRecord[] }
 })
 
+const tools = vi.hoisted(() => {
+  return { list: [] as unknown[] }
+})
+
+vi.mock('@/server/repos/tools', () => {
+  return {
+    listActiveTools: async () => {
+      return tools.list
+    },
+  }
+})
+
 vi.mock('@/server/jobs/download-queue', () => {
   return {
     downloadQueueIds: () => {
@@ -82,6 +94,7 @@ const HealthSchema = z
     imageSending: z.number(),
     uploading: z.number(),
     grace: z.number(),
+    tools: z.number(),
     rssMb: z.number(),
     childRssMb: z.number(),
   })
@@ -109,6 +122,7 @@ async function readHealth(): Promise<z.infer<typeof HealthSchema>> {
 
 afterEach(() => {
   records.list = []
+  tools.list = []
   session.has = true
 
   if (originalVersion === undefined) {
@@ -158,6 +172,18 @@ describe('health route', () => {
     const body = await readHealth()
 
     expect(body.version).toBeNull()
+  })
+
+  it('counts queued, waiting and running tools in the tools field', async () => {
+    tools.list = [
+      { id: 'tool-queued', status: 'queued' },
+      { id: 'tool-waiting', status: 'waiting' },
+      { id: 'tool-running', status: 'running' },
+    ]
+
+    const body = await readHealth()
+
+    expect(body.tools).toBe(3)
   })
 
   it('counts custom work apart from the OpenRouter generating count', async () => {

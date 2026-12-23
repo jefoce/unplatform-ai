@@ -10,7 +10,7 @@ const SOURCE_EXTENSIONS = new Set(['.css', '.js', '.jsx', '.mjs', '.ts', '.tsx']
 const REDUCED_MOTION = /prefers-reduced-motion(?!: no-preference)|motion-reduce:|motion-safe:/
 
 const ALLOWED = new Set([
-  'features/tools/mask/mask-magic-outline.tsx',
+  'features/tools/mask/MaskMagicOutline.tsx',
   // The Blur depth scan is a canvas sweep, so it reads the media query in JS.
   'features/generator/generate/blur-depth-field.ts',
   // The Blur photo dim crossfade must not animate for a reduced-motion reader.

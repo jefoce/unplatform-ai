@@ -23,7 +23,7 @@ import { upload, uploadsOf } from './helpers/validation-fixtures'
 const ROOT = process.env.STORAGE_ROOT ?? ''
 const FIXTURE_DIR = path.join(ROOT, 'demo-fixtures')
 const MEDIA_DIR = path.join(ROOT, 'media')
-const PROMPT = 'round32 minimax h3 image reference'
+const PROMPT = 'minimax h3 image reference'
 const REFERENCE_ID = 'reference-image'
 
 const ENDPOINT = CustomEndpointSchema.parse({
@@ -130,6 +130,7 @@ function referenceInput(preset: VideoPreset): GenerationInput {
     duration: 5,
     aspectRatio: preset.defaultAspectRatio,
     resolution: preset.defaultResolution,
+    quality: null,
     frames: { start: null, end: null },
     references: [REFERENCE_ID],
     seed: null,

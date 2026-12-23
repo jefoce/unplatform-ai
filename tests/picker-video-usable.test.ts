@@ -23,6 +23,7 @@ function record(
       duration: 4,
       aspectRatio: '16:9',
       resolution: '720p',
+      quality: null,
       frames: { start: null, end: null },
       references: [],
       seed: null,
@@ -31,6 +32,7 @@ function record(
     seedUsed: null,
     favorite: false,
     cost: {
+      pricingVersion: 0,
       currency: 'USD',
       pricePerSec: 0,
       priceSource: 'unknown',

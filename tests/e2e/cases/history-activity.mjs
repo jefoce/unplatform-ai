@@ -83,10 +83,10 @@ async function deleteVideos(server, records) {
 async function historyActivity(context) {
   const { driver, server } = context
 
-  const oldest = await seedVideo(server, 'round44 oldest video')
-  const tail = await seedVideo(server, 'round44 tail video')
-  const second = await seedVideo(server, 'round44 second video')
-  const latest = await seedVideo(server, 'round44 latest video')
+  const oldest = await seedVideo(server, 'page oldest video')
+  const tail = await seedVideo(server, 'page tail video')
+  const second = await seedVideo(server, 'page second video')
+  const latest = await seedVideo(server, 'page latest video')
   const seeded = [oldest, tail, second, latest]
 
   try {
@@ -195,8 +195,10 @@ async function cardImageProblems(driver, ids, sources) {
           problems.push(id + ': image node changed')
           continue
         }
-        if (image.getAttribute('src') !== sources[id]) {
-          problems.push(id + ': src ' + String(image.getAttribute('src')) + ' expected ' + sources[id])
+        const before = new URL(sources[id], location.origin)
+        const after = new URL(image.getAttribute('src') ?? '', location.origin)
+        if (after.pathname !== before.pathname || after.searchParams.get('v') !== before.searchParams.get('v')) {
+          problems.push(id + ': src ' + String(image.getAttribute('src')) + ' expected same record as ' + sources[id])
         }
       }
       return problems
@@ -218,12 +220,74 @@ async function waitForLoadedCards(driver, ids) {
   )
 }
 
+function sleep(ms) {
+  return new Promise((resolve) => {
+    setTimeout(resolve, ms)
+  })
+}
+
+async function readCardSources(driver, ids) {
+  return driver.evaluate(`((ids) => {
+    const sources = {}
+    for (const id of ids) {
+      const image = document.querySelector('#history-item-' + id + ' [data-player-root] img')
+      if (!(image instanceof HTMLImageElement)) return null
+      sources[id] = image.getAttribute('src')
+    }
+    return sources
+  })(${JSON.stringify(ids)})`)
+}
+
+async function waitForFeedWidth(driver, label) {
+  const view = label.toLowerCase()
+
+  await driver.waitFor(
+    `(() => {
+      const feed = document.querySelector('[data-feed-view="${view}"]')
+      if (feed === null) return false
+      const measured = feed.getAttribute('data-grid-width')
+      if (measured === null) return true
+      const style = getComputedStyle(feed)
+      const padding = Number.parseFloat(style.paddingLeft) + Number.parseFloat(style.paddingRight)
+      const content = feed.getBoundingClientRect().width - padding
+      return Math.abs(Number(measured) - content) <= 0.5
+    })()`,
+    WAIT_MS,
+    `${label} feed width`,
+  )
+}
+
+async function waitForStableView(driver, label, ids) {
+  await waitForFeedWidth(driver, label)
+
+  const deadline = Date.now() + WAIT_MS
+  let previous = null
+  let stableSince = Date.now()
+
+  while (Date.now() < deadline) {
+    const current = await readCardSources(driver, ids)
+
+    if (current !== null && JSON.stringify(current) === JSON.stringify(previous)) {
+      if (Date.now() - stableSince >= 500) {
+        return
+      }
+    } else {
+      previous = current
+      stableSince = Date.now()
+    }
+
+    await sleep(100)
+  }
+
+  throw new Error(`${label} card images did not settle`)
+}
+
 async function moveKeepsCards(context) {
   const { driver, server } = context
-  const oldest = await seedVideo(server, 'round48 oldest video')
-  const tail = await seedVideo(server, 'round48 tail video')
-  const second = await seedVideo(server, 'round48 second video')
-  const latest = await seedVideo(server, 'round48 latest video')
+  const oldest = await seedVideo(server, 'move oldest video')
+  const tail = await seedVideo(server, 'move tail video')
+  const second = await seedVideo(server, 'move second video')
+  const latest = await seedVideo(server, 'move latest video')
   const seeded = [oldest, tail, second, latest]
   const ids = idsOf(seeded)
   const steps = [
@@ -250,6 +314,7 @@ async function moveKeepsCards(context) {
       )
       await waitForLoadedCards(driver, ids)
       await driver.waitForIdle()
+      await waitForStableView(driver, step.label, ids)
 
       const sources = await captureCardImages(driver, ids)
       const requests = new Map()

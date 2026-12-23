@@ -19,18 +19,35 @@ interface ModelVideoPriceProps {
 function videoRowPrice(params: ModelVideoPriceProps) {
   const { preset, entry } = params
 
-  if (entry?.status === 'missing') {
+  if (isNil(entry)) {
+    return fromPrice({ kind: 'video', preset })
+  }
+
+  if (entry.status === 'missing') {
     return null
   }
 
-  return fromPrice({ kind: 'video', preset, skus: entry?.pricing?.skus })
+  const pricing = entry.pricing
+
+  if (isNil(pricing)) {
+    return fromPrice({ kind: 'video', preset })
+  }
+
+  return fromPrice({
+    kind: 'video',
+    preset,
+    skus: pricing.skus,
+    listSkus: pricing.listSkus,
+    lines: pricing.lines,
+    listLines: pricing.listLines,
+    source: pricing.source,
+  })
 }
 
 /**
  * Video row price slot: the short starting rate or the unknown label.
  */
 export function ModelVideoPrice(props: ModelVideoPriceProps) {
-  const { entry } = props
   const price = videoRowPrice(props)
 
   if (isNil(price)) {
@@ -43,16 +60,12 @@ export function ModelVideoPrice(props: ModelVideoPriceProps) {
 
   const unit = price.isPerSecond ? 'second' : 'image'
   const params = { usd: price.usd, isApproximate: price.isApproximate, unit } as const
-  const isDiscounted = (entry?.pricing?.discount ?? 0) > 0
-  const tone = isDiscounted ? 'text-accent' : 'text-fg-2'
+  const label = formatStartPriceLabel(params)
+  const tone = price.discount > 0 ? 'text-accent' : 'text-fg-2'
 
   return (
-    <Tooltip content="Starting price">
-      <span
-        className={cn(PRICE_CLASSES, tone)}
-        data-price-slot
-        aria-label={formatStartPriceLabel(params)}
-      >
+    <Tooltip content={label}>
+      <span className={cn(PRICE_CLASSES, tone)} data-price-slot aria-label={label}>
         {formatStartPrice(params)}
       </span>
     </Tooltip>

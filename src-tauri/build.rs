@@ -12,6 +12,10 @@ fn main() {
             "log_client_error",
             "choose_export_path",
             "choose_export_folder",
+            "choose_media_files",
+            "choose_media_folder",
+            "claim_dropped_paths",
+            "clipboard_write",
             "open_third_party_licenses",
         ]));
     tauri_build::try_build(attributes).expect("failed to run tauri-build");

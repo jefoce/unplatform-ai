@@ -5,11 +5,11 @@ import { isNil } from 'lodash-es'
 import { isCoverable } from '@/core/edits/version-tree'
 import type { EditStack, EditVersion } from '@/core/schemas/edit-stack'
 
+import { removeEditStackFiles } from '../fs/edit-files'
 import { readEditStack, saveEditStack, updateEditStack } from '../repos/edit-stacks'
 import { loadGeneration } from '../repos/generations'
 import { loadImage } from '../repos/images'
 import { withLock } from '../sync/lock'
-import { removeEditStackFiles } from './edit-files'
 import { syncRecordEditSummary } from './record-summary'
 
 export interface AppendEditVersionParams {

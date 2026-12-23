@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { Sparkles } from 'lucide-react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { CheckItem } from '@/ui/CheckItem'
@@ -239,6 +240,29 @@ function renderResolution(): HTMLButtonElement {
 
   return screen.getByRole('button', { name: 'Resolution: 1K' })
 }
+
+describe('OptionPopover chip trigger', () => {
+  it('shows an icon chip with the current value only and keeps the full aria label', () => {
+    render(
+      <OptionPopover
+        label="Quality"
+        options={['low', 'high']}
+        labels={{ low: 'Low', high: 'High' }}
+        value="high"
+        onValueChange={vi.fn()}
+        icon={<Sparkles size={14} aria-hidden />}
+      />,
+    )
+
+    const trigger = required(screen.getByRole('button', { name: 'Quality: High' }), 'trigger')
+    const icon = required(trigger.querySelector('svg.lucide-sparkles'), 'icon')
+
+    expect(trigger.textContent).toBe('High')
+    expect(trigger.querySelector('span')?.className).toContain('size-4')
+    expect(icon.getAttribute('aria-hidden')).toBe('true')
+    expect(icon.getAttribute('stroke')).toBe('currentColor')
+  })
+})
 
 describe('OptionPopover close focus', () => {
   it('returns focus to the trigger on Escape', async () => {

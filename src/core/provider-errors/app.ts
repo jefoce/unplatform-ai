@@ -10,6 +10,13 @@ export const COPY_EXPIRED_TEXT = 'OpenRouter copy expired before download'
 export const APP_RULES: readonly Rule[] = [
   ...R2_RULES,
   {
+    match:
+      /audio\s+(?:off|disabled?)\b.*(?:not\s+supported|unsupported)|(?:not\s+supported|unsupported).*audio\s+(?:off|disabled?)\b|audio\s+cannot\s+be\s+(?:turned\s+)?(?:off|disabled?)|generate_audio\s*(?:=|:)?\s*false.*(?:not\s+supported|unsupported)|(?:not\s+supported|unsupported).*generate_audio/i,
+    title: 'This model always generates audio.',
+    hint: 'Audio cannot be turned off.',
+    kind: 'input',
+  },
+  {
     match: 'Interrupted while sending',
     title: 'The app closed while sending.',
     hint: 'Check OpenRouter activity before rerun, the job may exist.',

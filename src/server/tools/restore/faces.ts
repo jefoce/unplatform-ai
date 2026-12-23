@@ -1,5 +1,7 @@
 import 'server-only'
 
+import { isEmpty } from 'lodash-es'
+
 import {
   RESTORE_FACE_DETECT_MAX_SIDE_PX,
   RESTORE_FACE_ERODE_PX,
@@ -245,7 +247,7 @@ export async function restoreFaces(params: RestoreFacesParams): Promise<RestoreF
     return scaleFace(face, detection.factor)
   })
 
-  if (faces.length === 0) {
+  if (isEmpty(faces)) {
     return { image: cloneRgba(image), faces }
   }
 
@@ -278,5 +280,5 @@ export async function restoreFaces(params: RestoreFacesParams): Promise<RestoreF
  * True when a detector returned no usable face.
  */
 export function hasNoFaces(result: RestoreFacesResult): boolean {
-  return result.faces.length === 0
+  return isEmpty(result.faces)
 }

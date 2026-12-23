@@ -41,8 +41,8 @@ export function commitPreview(params: CommitPreviewParams): void {
   }
 
   useBlurPreviewStore.getState().show({
-    recordId: request.recordId,
-    versionId: request.versionId,
+    recordId: request.recordId ?? null,
+    versionId: request.versionId ?? null,
     band,
     ...snapshot,
   })

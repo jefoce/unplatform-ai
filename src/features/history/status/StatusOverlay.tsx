@@ -3,10 +3,8 @@
 import { isNil } from 'lodash-es'
 import type { ReactNode } from 'react'
 
-import { graceDelayMs } from '@/core/submit-state'
 import { useLiveProgressStore } from '@/features/history/list/live-progress-store'
 import { cn } from '@/lib/cn'
-import { useNow } from '@/lib/use-now'
 
 import { ActiveStatus } from './ActiveStatus'
 import { FailedStatus } from './FailedStatus'
@@ -32,10 +30,7 @@ function progressLayer(percent: number | undefined, hasEdgeProgress: boolean) {
       aria-hidden
       className="absolute inset-x-0 bottom-0 h-0.5 bg-hover-strong"
     >
-      <div
-        className="h-full bg-accent transition-[width] duration-500"
-        style={{ width: `${percent}%` }}
-      />
+      <div className="h-full bg-accent" style={{ width: `${percent}%` }} />
     </div>
   )
 }
@@ -82,10 +77,6 @@ export function StatusOverlay(props: StatusOverlayProps) {
   const livePercent = useLivePercent(recordId)
   const statusView = statusViewWithPercent(view, livePercent)
   const percent = effectivePercent(view, livePercent)
-  const now = useNow(view.isLive === true)
-  const remainingMs = graceDelayMs(view.graceNotBefore, now)
-  const graceSeconds = Math.ceil(remainingMs / 1000)
-  const canCancel = remainingMs > 0 && !isNil(view.onCancel)
   const aspectStyle = { aspectRatio: boxAspect ?? view.aspect ?? '1 / 1', margin: '0 auto' }
   const boxStyle = isFill ? undefined : aspectStyle
 
@@ -101,9 +92,7 @@ export function StatusOverlay(props: StatusOverlayProps) {
       <PendingEffect tone={view.tone} />
 
       {view.tone === 'red' && <FailedStatus view={view} />}
-      {view.tone !== 'red' && (
-        <ActiveStatus view={statusView} canCancel={canCancel} graceSeconds={graceSeconds} />
-      )}
+      {view.tone !== 'red' && <ActiveStatus view={statusView} isLive={view.isLive === true} />}
       {menuLayer(props.menu)}
       {progressLayer(percent, hasEdgeProgress)}
     </div>

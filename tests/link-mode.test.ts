@@ -6,7 +6,7 @@ import { isNil } from 'lodash-es'
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import type * as Uploads from '@/server/repos/uploads'
-import type { createLinkUpload as CreateLinkUpload } from '@/server/services/uploads'
+import type { createLinkUpload as CreateLinkUpload } from '@/server/uploads/uploads'
 
 import { MAX_IMAGE_PIXELS } from '../src/core/constants'
 import { required } from './helpers/required'
@@ -32,7 +32,7 @@ beforeAll(async () => {
 
   uploads = await import('@/server/repos/uploads')
 
-  const services = await import('@/server/services/uploads')
+  const services = await import('@/server/uploads/uploads')
 
   createLinkUpload = services.createLinkUpload
 })

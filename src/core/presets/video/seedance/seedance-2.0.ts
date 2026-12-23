@@ -1,6 +1,11 @@
 import { videoTokenPricing } from '../../common/pricing'
 import type { VideoPreset } from '../types'
-import { SEEDANCE_FAMILY, SEEDANCE_UNKNOWN_LIMITS, seedanceImageLimits } from './family'
+import {
+  SEEDANCE_BILLING,
+  SEEDANCE_FAMILY,
+  SEEDANCE_UNKNOWN_LIMITS,
+  seedanceImageLimits,
+} from './family'
 
 const SIZES = {
   '480p': {
@@ -39,13 +44,8 @@ const SIZES = {
 } as const
 
 const PRICING = videoTokenPricing({
-  skuRules: [
-    { when: { hasVideoInput: true }, key: 'video_tokens{tier}_with_video_input' },
-    { when: { hasTier: true }, key: 'video_tokens{tier}' },
-    { when: { audio: true }, key: 'video_tokens' },
-    { when: {}, key: 'video_tokens_without_audio' },
-  ],
   tiers: { '1080p': '_1080p', '4K': '_4k' },
+  billing: SEEDANCE_BILLING,
   fallback: {
     video_tokens: 0.000007,
     video_tokens_without_audio: 0.000007,

@@ -111,7 +111,7 @@ describe('mask estimate matches the measured run price', () => {
     expect(within(estimate, actual)).toBe(true)
   })
 
-  it('shows flux 3.1 image 1K mask as unknown, not the low SKU line', () => {
+  it('prices a flux 3.1 image 1K mask from the output line', () => {
     const preset = findImagePreset('flux-3-1-image')
 
     const input = maskInput({
@@ -125,15 +125,14 @@ describe('mask estimate matches the measured run price', () => {
       throw new Error('Missing flux preset')
     }
 
-    // The SKU has only flat output lines (0.010 at 1K) and no input line. Five
-    // records billed 0.015, so the estimate must not ship 0.010 as the price.
     const result = quote({
       preset,
       binding: preset.bindings[0],
       ctx: imagePriceContext({ preset, input }),
     })
 
-    expect(result).toBeNull()
+    expect(result).not.toBeNull()
+    expect(result?.total).toBeCloseTo(0.0225)
   })
 
   it('prices a flux 3 image klein 1K mask at the flat run price', () => {

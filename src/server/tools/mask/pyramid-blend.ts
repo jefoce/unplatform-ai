@@ -1,6 +1,6 @@
 import 'server-only'
 
-import { clamp, isNil } from 'lodash-es'
+import { isNil } from 'lodash-es'
 
 import type { RgbaPixels } from './pixels'
 import {
@@ -12,6 +12,10 @@ import {
   type Plane,
   upsample,
 } from './pyramid-planes'
+import { byteAt, floatAt } from './read-at'
+
+const readByte = byteAt
+const readFloat = floatAt
 
 interface BlendChannelParams {
   source: RgbaPixels
@@ -27,24 +31,7 @@ export interface BlendPyramidParams {
   alpha: Uint8Array
 }
 
-interface WritePixelParams {
-  source: RgbaPixels
-  model: RgbaPixels
-  out: Buffer
-  blended: Plane[]
-  alpha: Uint8Array
-  index: number
-}
-
-interface ChannelValueParams {
-  source: RgbaPixels
-  model: RgbaPixels
-  blended: Plane[]
-  mask: number
-  layer: number
-  index: number
-  channel: number
-}
+const CHANNELS = [0, 1, 2] as const
 
 interface BlendPlanesParams {
   first: Plane
@@ -132,37 +119,39 @@ function blendLaplacians(params: BlendChannelParams): Plane {
   return acc
 }
 
-function channelValue(params: ChannelValueParams): number {
-  const { source, model, blended, mask, layer, index, channel } = params
-  const offset = index * 4 + channel
-  const sourceValue = source.data[offset] ?? 0
-  const modelValue = model.data[offset] ?? 0
-
-  if (mask === 255 && layer === 255) {
-    return modelValue
-  }
-
-  if (mask > 0 && layer > 0) {
-    return clamp(Math.round((blended[channel] as Plane).data[index] ?? sourceValue), 0, 255)
-  }
-
-  return sourceValue
+interface WriteChannelParams {
+  sourceData: Buffer
+  modelData: Buffer
+  out: Buffer
+  alpha: Uint8Array
+  plane: Plane
+  channel: number
+  pixelCount: number
 }
 
-/**
- * Final pixel from the model at full mask, the blend in the feather, the
- * source outside it. Keeps the area outside the feather byte-identical.
- */
-function writePixel(params: WritePixelParams): void {
-  const { source, model, out, blended, alpha, index } = params
-  const offset = index * 4
-  const mask = alpha[index] ?? 0
-  const layer = model.data[offset + 3] ?? 255
+function writeBlendedChannel(params: WriteChannelParams): void {
+  const { sourceData, modelData, out, alpha, plane, channel, pixelCount } = params
 
-  out[offset + 3] = source.data[offset + 3] ?? 255
+  for (let index = 0; index < pixelCount; index += 1) {
+    const offset = index * 4 + channel
+    const mask = readByte(alpha, index)
+    const layer = modelData[index * 4 + 3] ?? 255
+    const sourceValue = sourceData[offset] ?? 0
+    const modelValue = modelData[offset] ?? 0
 
-  for (const channel of [0, 1, 2]) {
-    out[offset + channel] = channelValue({ source, model, blended, mask, layer, index, channel })
+    if (mask === 255 && layer === 255) {
+      out[offset] = modelValue
+      continue
+    }
+
+    if (mask > 0 && layer > 0) {
+      const value = Math.round(readFloat(plane.data, index))
+
+      out[offset] = Math.min(255, Math.max(0, value))
+      continue
+    }
+
+    out[offset] = sourceValue
   }
 }
 
@@ -177,14 +166,31 @@ export function blendPyramid(params: BlendPyramidParams): Buffer {
   const levels = levelsFor(width, height)
   const weightPyramid = gaussianPyramid(weightPlane(params), levels)
 
-  const blended = [0, 1, 2].map((channel) => {
-    return blendLaplacians({ source, model, weightPyramid, levels, channel })
-  })
+  const blended: [Plane, Plane, Plane] = [
+    blendLaplacians({ source, model, weightPyramid, levels, channel: 0 }),
+    blendLaplacians({ source, model, weightPyramid, levels, channel: 1 }),
+    blendLaplacians({ source, model, weightPyramid, levels, channel: 2 }),
+  ]
 
   const out = Buffer.alloc(source.data.length)
+  const pixelCount = width * height
 
-  for (let index = 0; index < width * height; index += 1) {
-    writePixel({ source, model, out, blended, alpha, index })
+  for (let index = 0; index < pixelCount; index += 1) {
+    const offset = index * 4 + 3
+
+    out[offset] = source.data[offset] ?? 255
+  }
+
+  for (const channel of CHANNELS) {
+    writeBlendedChannel({
+      sourceData: source.data,
+      modelData: model.data,
+      out,
+      alpha,
+      plane: blended[channel],
+      channel,
+      pixelCount,
+    })
   }
 
   return out

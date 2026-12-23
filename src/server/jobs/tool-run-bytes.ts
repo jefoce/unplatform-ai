@@ -6,8 +6,8 @@ import { isNil } from 'lodash-es'
 
 import type { BytesToolOutput, ToolOutput as RunOutput } from '@/core/tools/tool-output'
 
-import { editMaskFileName, editVersionRef } from '../edits/edit-files'
 import { writeFileAtomic } from '../fs/atomic-file'
+import { editMaskFileName, editVersionRef } from '../fs/edit-files'
 import sharp, { SHARP_INPUT_OPTIONS, sharpQueue } from '../media/sharp'
 
 /**

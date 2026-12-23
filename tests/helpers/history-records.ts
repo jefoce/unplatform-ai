@@ -40,6 +40,7 @@ export function record(options: RecordOptions): GenerationRecord {
     origin: options.origin,
     edits: options.edits,
     cost: {
+      pricingVersion: 0,
       currency: 'USD',
       pricePerSec: 0.2,
       priceSource: 'fallback',
@@ -60,6 +61,7 @@ function inputFor(options: RecordOptions): GenerationRecord['input'] {
     duration: 5,
     aspectRatio: options.aspect ?? '16:9',
     resolution: options.resolution ?? '1080p',
+    quality: null,
     frames: options.frames ?? { start: null, end: null },
     references: options.references ?? [],
     seed: null,

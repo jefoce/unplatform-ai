@@ -4,8 +4,10 @@ import { getPreset } from '../src/core/presets'
 import { primaryBinding } from '../src/core/presets/common/bindings'
 import type { Resolution, VideoPreset } from '../src/core/presets/video/types'
 import { formatRate } from '../src/core/pricing/format'
-import { type PriceContext, pricePerSec, quoteWithFallback } from '../src/core/pricing/quote'
+import { quoteWithFallback } from '../src/core/pricing/quote'
 import type { PricingConfig } from '../src/core/pricing/types'
+import { type VideoQuoteContext, videoQuoteContext } from '../src/core/pricing/video-context'
+import { pricePerSec } from '../src/core/pricing/video-rate'
 
 const wan = getPreset('wan-3.0')
 const prime = getPreset('wan-3.0-prime')
@@ -13,14 +15,31 @@ const seedance = getPreset('seedance-2.0')
 const seedance25 = getPreset('seedance-2.5')
 const minimax = getPreset('minimax-h3')
 
-const ctx = (resolution: Resolution, overrides: Partial<PriceContext> = {}): PriceContext => {
-  return {
-    resolution,
-    aspect: '16:9',
-    audio: true,
-    hasVideoInput: false,
-    ...overrides,
-  }
+interface ContextOverrides {
+  aspect?: string
+  audio?: boolean
+  hasVideoInput?: boolean
+}
+
+const ctx = (resolution: Resolution, overrides: ContextOverrides = {}): VideoQuoteContext => {
+  return videoQuoteContext({
+    preset: wan,
+    input: {
+      resolution,
+      aspect: overrides.aspect ?? '16:9',
+      quality: null,
+      audio: overrides.audio ?? true,
+      duration: wan.duration.default,
+      promptChars: 0,
+      references: {
+        image: 0,
+        video: overrides.hasVideoInput === true ? 1 : 0,
+        audio: 0,
+      },
+      frameImages: 0,
+      referenceSeconds: 0,
+    },
+  })
 }
 
 const withPricing = (pricing: PricingConfig, overrides: Partial<VideoPreset> = {}): VideoPreset => {
@@ -61,7 +80,7 @@ describe('pricePerSec Wan', () => {
 
     expect(pricePerSec({ preset, ctx: ctx('1080p') })).toBe(0.3)
     expect(pricePerSec({ preset, ctx: ctx('1080p', { audio: false }) })).toBe(0.2)
-    const silent = { ...preset, audio: { supported: false, default: false } }
+    const silent = { ...preset, audio: { supported: false, default: false, canDisable: false } }
 
     expect(pricePerSec({ preset: silent, ctx: ctx('1080p') })).toBe(0.2)
   })
@@ -139,14 +158,29 @@ describe('pricePerSec MiniMax H3', () => {
 
 function videoQuote(
   preset: VideoPreset,
-  context: PriceContext,
+  context: VideoQuoteContext,
   duration: number,
   referenceSeconds: number,
 ) {
+  const ctx = videoQuoteContext({
+    preset,
+    input: {
+      resolution: context.resolution,
+      aspect: context.aspect,
+      quality: context.quality,
+      audio: context.audio,
+      duration,
+      promptChars: context.promptChars,
+      references: context.references,
+      frameImages: context.frameImages,
+      referenceSeconds,
+    },
+  })
+
   return quoteWithFallback({
     preset,
     binding: primaryBinding(preset),
-    ctx: { kind: 'video', ...context, duration, referenceSeconds },
+    ctx,
   })
 }
 

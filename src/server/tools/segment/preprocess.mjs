@@ -1,4 +1,5 @@
 // @ts-check
+import { isEmpty } from 'lodash-es'
 import * as ort from 'onnxruntime-node'
 
 import { decodeRgb, encodePng, resizeRaw } from '../onnx/image-decode.mjs'
@@ -165,6 +166,38 @@ async function runEncode(core, message) {
 }
 
 /**
+ * @param {import('onnxruntime-node').InferenceSession} decoder
+ * @param {EmbeddedMap[]} embeddings
+ * @returns {Record<string, import('onnxruntime-node').Tensor>}
+ */
+function embeddingFeed(decoder, embeddings) {
+  const names = decoder.inputNames
+    .filter((name) => {
+      return name.startsWith('image_embeddings')
+    })
+    .sort()
+
+  if (names.length !== EMBEDDING_INPUTS || embeddings.length !== EMBEDDING_INPUTS) {
+    throw new Error('The segmentation decoder needs three embeddings')
+  }
+
+  /** @type {Record<string, import('onnxruntime-node').Tensor>} */
+  const feed = {}
+
+  names.forEach((name, index) => {
+    const map = embeddings[index]
+
+    if (map === undefined) {
+      throw new Error('The segmentation decoder embedding is missing')
+    }
+
+    feed[name] = new ort.Tensor('float32', new Float32Array(map.data), map.dims)
+  })
+
+  return feed
+}
+
+/**
  * @param {DecodeRequest} message
  * @param {import('onnxruntime-node').InferenceSession} decoder
  * @param {EmbeddedMap[]} embeddings
@@ -180,7 +213,7 @@ function promptFeed(message, decoder, embeddings) {
     throw new Error('The segmentation prompt does not match its points')
   }
 
-  if (box.length !== 0 && box.length !== 4) {
+  if (!isEmpty(box) && box.length !== 4) {
     throw new Error('The segmentation prompt box needs zero or four values')
   }
 
@@ -198,30 +231,26 @@ function promptFeed(message, decoder, embeddings) {
       }),
       [1, 1, pointCount],
     ),
-    input_boxes: new ort.Tensor('float32', box, box.length === 0 ? [1, 0, 4] : [1, 1, 4]),
+    input_boxes: new ort.Tensor('float32', box, isEmpty(box) ? [1, 0, 4] : [1, 1, 4]),
   }
 
-  const names = decoder.inputNames
-    .filter((name) => {
-      return name.startsWith('image_embeddings')
-    })
-    .sort()
+  return Object.assign(feed, embeddingFeed(decoder, embeddings))
+}
 
-  if (names.length !== EMBEDDING_INPUTS || embeddings.length !== EMBEDDING_INPUTS) {
-    throw new Error('The segmentation decoder needs three embeddings')
-  }
+/**
+ * @param {Float32Array} scoreData
+ * @returns {number}
+ */
+function bestScoreIndex(scoreData) {
+  let best = 0
 
-  names.forEach((name, index) => {
-    const map = embeddings[index]
-
-    if (map === undefined) {
-      throw new Error('The segmentation decoder embedding is missing')
+  for (let index = 1; index < scoreData.length; index += 1) {
+    if ((scoreData[index] ?? 0) > (scoreData[best] ?? 0)) {
+      best = index
     }
+  }
 
-    feed[name] = new ort.Tensor('float32', new Float32Array(map.data), map.dims)
-  })
-
-  return feed
+  return best
 }
 
 /**
@@ -247,13 +276,7 @@ function bestMask(outputs) {
   const stride = width * height
   const maskData = /** @type {Float32Array} */ (masks.data)
   const scoreData = /** @type {Float32Array} */ (scores.data)
-  let best = 0
-
-  for (let index = 1; index < scoreData.length; index += 1) {
-    if ((scoreData[index] ?? 0) > (scoreData[best] ?? 0)) {
-      best = index
-    }
-  }
+  const best = bestScoreIndex(scoreData)
 
   const start = best * stride
   const slice = maskData.subarray(start, start + stride)

@@ -37,9 +37,34 @@ const RENDERED_VIDEO_PROMPTS: Dict<string> = {
   'seedance-2.0-mini': '@Image 1 with @Video 1 and @Audio 1',
   'seedance-2.5': '@Image 1 with @Video 1 and @Audio 1',
   'seedance-2.5-flash': '@Image 1 with @Video 1 and @Audio 1',
+  'seedance-2.6': '@Image 1 with @Video 1 and @Audio 1',
   'flux-3-1-video': 'Image 1 with Video 1 and Audio 1',
   'gemini-omni-1.2-flash': 'Image 1 with Video 1 and Audio 1',
   'minimax-h3': 'Image 1 with Video 1 and Audio 1',
+  'minimax-h3-max': 'Image 1 with Video 1 and Audio 1',
+  'muse-video-2': 'Image 1 with Video 1 and Audio 1',
+}
+
+const RENDERED_IMAGE_PROMPTS: Dict<string> = {
+  'gemini-nano-banana-3': 'A image 1 next to image 2',
+  'gemini-nano-banana-2.1': 'A image 1 next to image 2',
+  'gemini-3.1-flash-lite-image': 'A image 1 next to image 2',
+  'gemini-3.1-flash-image': 'A image 1 next to image 2',
+  'gemini-3-pro-image': 'A image 1 next to image 2',
+  'gemini-2.5-flash-image': 'A image 1 next to image 2',
+  'minimax-h3-image': 'A image 1 next to image 2',
+  'seedream-5-5': 'A image 1 next to image 2',
+  'seedream-5-0-flash': 'A image 1 next to image 2',
+  'seedream-5-0-lite': 'A image 1 next to image 2',
+  'seedream-5-0-pro': 'A image 1 next to image 2',
+  'gpt-image-2.6-sunburst': 'A image 1 next to image 2',
+  'gpt-image-2.6-flare': 'A image 1 next to image 2',
+  'gpt-image-2.5-sunburst': 'A image 1 next to image 2',
+  'gpt-image-2.5-flare': 'A image 1 next to image 2',
+  'gpt-image-2': 'A image 1 next to image 2',
+  'flux-3-1-image': 'A image 1 next to image 2',
+  'flux-3-image-klein': 'A image 1 next to image 2',
+  'muse-image-2': 'A image 1 next to image 2',
 }
 
 function imageInput(preset: ImagePreset): ImageGenerationInput {
@@ -70,6 +95,7 @@ function videoInput(
     duration: preset.duration.default,
     aspectRatio: preset.defaultAspectRatio,
     resolution: preset.defaultResolution,
+    quality: null,
     frames: { start: null, end: null },
     references: ['img', 'vid', 'aud'],
     seed: null,
@@ -114,7 +140,7 @@ describe('image prompt contract', () => {
         references: IMAGE_REFERENCES,
       })
 
-      expect(body.prompt, preset.id).toBe('A image 1 next to image 2')
+      expect(body.prompt, preset.id).toBe(RENDERED_IMAGE_PROMPTS[preset.id])
     }
   })
 
@@ -148,7 +174,7 @@ describe('video prompt contract', () => {
     }
   })
 
-  it('sends start and end frames first and last for every video preset', () => {
+  it('sends the supported start and end frames for every video preset', () => {
     for (const preset of VIDEO_PRESETS) {
       const body = buildRequestBody({
         input: videoInput(preset, {
@@ -161,19 +187,29 @@ describe('video prompt contract', () => {
         media: VIDEO_MEDIA,
       })
 
-      expect(body.frame_images, preset.id).toEqual([
+      if (!preset.frames.start) {
+        expect(body.frame_images, preset.id).toBeUndefined()
+        expect(body.input_references, preset.id).toBeUndefined()
+        continue
+      }
+
+      const expected = [
         {
           type: 'image_url',
           image_url: { url: 'data:image/png;base64,START' },
           frame_type: 'first_frame',
         },
-        {
+      ]
+
+      if (preset.frames.end) {
+        expected.push({
           type: 'image_url',
           image_url: { url: 'data:image/png;base64,END' },
           frame_type: 'last_frame',
-        },
-      ])
+        })
+      }
 
+      expect(body.frame_images, preset.id).toEqual(expected)
       expect(body.input_references, preset.id).toBeUndefined()
     }
   })

@@ -36,11 +36,11 @@ vi.mock('@/server/secrets', () => {
   return { secretsReady: async () => {} }
 })
 
-vi.mock('@/server/services/uploads', () => {
+vi.mock('@/server/uploads/uploads', () => {
   return { loadUploads }
 })
 
-vi.mock('@/server/services/model-catalog', async () => {
+vi.mock('@/server/catalog/model-catalog', async () => {
   const { findPreset } = await import('@/core/presets')
 
   return {
@@ -163,6 +163,7 @@ function input(overrides: Partial<GenerationRecord['input']> = {}): GenerationRe
     duration: 5,
     aspectRatio: 'auto',
     resolution: '720p',
+    quality: null,
     frames: { start: null, end: null },
     references: [],
     seed: null,
@@ -198,6 +199,7 @@ function makeRecord(overrides: Partial<GenerationRecord> = {}): GenerationRecord
     seedUsed: null,
     favorite: false,
     cost: {
+      pricingVersion: 0,
       currency: 'USD',
       pricePerSec: 0,
       priceSource: 'mock',

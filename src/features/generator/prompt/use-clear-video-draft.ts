@@ -4,8 +4,10 @@ import { useCallback } from 'react'
 import { isEmpty, isNil } from 'lodash-es'
 import { useShallow } from 'zustand/react/shallow'
 
+import type { ClearDraftUndo } from '@/features/shared/clear-draft'
+import { usePromptTouchStore } from '@/features/shared/prompt-touch-store'
+
 import { useGeneratorStore } from '../store/store'
-import type { ClearDraftUndo } from './ClearDraftButton'
 
 interface ClearVideoDraft {
   clear: () => ClearDraftUndo
@@ -51,6 +53,8 @@ export function useClearVideoDraft(): ClearVideoDraft {
         references: [],
       })
     }
+
+    usePromptTouchStore.getState().reset(state.tab)
 
     return () => {
       const current = useGeneratorStore.getState()

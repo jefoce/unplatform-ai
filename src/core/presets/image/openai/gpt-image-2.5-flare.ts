@@ -1,7 +1,9 @@
 import { tokenPricing } from '../../common/options'
 import type { ImagePreset } from '../types'
 import {
+  GPT_IMAGE_25_OUTPUT_PLAN,
   GPT_IMAGE_25_OUTPUT_TOKEN_RULES,
+  gptBilling,
   OPENAI_BACKGROUNDS_25,
   OPENAI_FAMILY,
   OPENAI_QUALITIES_25,
@@ -29,6 +31,12 @@ export const GPT_IMAGE_25_FLARE: ImagePreset = {
         inputTextUsd: 0.000005,
         outputTokenRules: GPT_IMAGE_25_OUTPUT_TOKEN_RULES,
         referenceTokens: 1024,
+        billing: gptBilling({
+          outputTokens: GPT_IMAGE_25_OUTPUT_PLAN,
+          referenceTokens: 1024,
+          referenceApproximateReason:
+            'GPT Image reference token count is an estimated 1024 tokens per image',
+        }),
       }),
     },
   ],

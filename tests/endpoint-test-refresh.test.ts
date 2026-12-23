@@ -29,7 +29,7 @@ const registry = vi.hoisted(() => {
   return { resetCustomProviders: vi.fn() }
 })
 
-vi.mock('@/server/services/model-catalog', () => {
+vi.mock('@/server/catalog/model-catalog', () => {
   return { clearModelCatalog: catalog.clearModelCatalog }
 })
 
@@ -56,10 +56,10 @@ const { testEndpoint } = await import('@/server/services/endpoint-test')
 const { saveGeneration } = await import('@/server/repos/generations')
 
 const { clearEndpointModelCache, readEndpointModels } =
-  await import('@/server/services/endpoint-model-cache')
+  await import('@/server/catalog/endpoint-model-cache')
 
 const { __resetEndpointHealthForTests: resetEndpointHealth, getHealth } =
-  await import('@/server/services/endpoint-health')
+  await import('@/server/health/endpoint-health')
 
 const {
   __resetEndpointTestsForTests: resetEndpointTests,

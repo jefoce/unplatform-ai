@@ -1,9 +1,9 @@
-import { isNil, sumBy } from 'lodash-es'
+import { isEmpty, isNil, sumBy } from 'lodash-es'
 
 import type { UploadsById } from '../api/uploads'
 import { maxDurationFor } from '../duration-limits'
 import { KIND_TITLE } from '../media/media-kinds'
-import { MEDIA_KINDS, type MediaKind, type MediaKindCounts } from '../media/media-types'
+import { MEDIA_KINDS, type MediaKindCounts } from '../media/media-types'
 import { primaryBinding } from '../presets/common/bindings'
 import type { VideoPreset } from '../presets/video/types'
 import { missingSlots, referenceSlots } from '../prompt-tokens'
@@ -18,8 +18,9 @@ import {
   type ValidationContext,
 } from './common'
 import { checkReferenceLimits, seconds } from './media'
+import { missingReferenceText } from './references'
 
-const REMOTE_REF_KINDS: readonly MediaKind[] = ['video', 'audio']
+const REMOTE_REF_KINDS = ['video', 'audio'] as const
 
 interface CheckRefDurationsParams {
   kind: 'video' | 'audio'
@@ -39,18 +40,18 @@ const collectReferences = (params: CollectReferencesParams): UploadItem[] => {
   const { input, uploads, preset, errors } = params
   const attached: UploadItem[] = []
 
-  for (const id of input.references) {
+  for (const [index, id] of input.references.entries()) {
     const upload = uploads[id]
 
     if (isNil(upload)) {
-      errors.push('Reference file not found')
+      errors.push(missingReferenceText(index))
       continue
     }
 
     attached.push(upload)
 
     if (upload.missing === true) {
-      errors.push(`File missing: ${upload.originalName}`)
+      errors.push(missingReferenceText(index))
       continue
     }
 
@@ -120,7 +121,7 @@ const checkAudioVisual = (params: CheckAudioVisualParams): void => {
   const { audio, counts, preset, errors } = params
   const refs = preset.references
 
-  if (refs.audioNeedsVisual !== true || audio.length === 0) {
+  if (refs.audioNeedsVisual !== true || isEmpty(audio)) {
     return
   }
 
@@ -178,7 +179,7 @@ interface CheckMaxInputParams extends ValidateFramesParams {
 const checkMaxInputPlusOutput = (params: CheckMaxInputParams): void => {
   const { input, uploads, preset, videos, videoTotal, errors } = params
 
-  if (isNil(preset.maxInputPlusOutputSec) || videos.length === 0) {
+  if (isNil(preset.maxInputPlusOutputSec) || isEmpty(videos)) {
     return
   }
 
@@ -251,9 +252,14 @@ function checkRefDurations(params: CheckRefDurationsParams): void {
   }
 }
 
-export function validateReferences(params: ValidateWithContextParams): RuleResult {
+export interface ReferencesValidationResult extends RuleResult {
+  mentions: string[]
+}
+
+export function validateReferences(params: ValidateWithContextParams): ReferencesValidationResult {
   const { input, uploads, preset, ctx } = params
   const errors: string[] = []
+  const mentions: string[] = []
 
   if (input.tab !== 'references') {
     checkReferenceCounts({
@@ -262,7 +268,7 @@ export function validateReferences(params: ValidateWithContextParams): RuleResul
       errors,
     })
 
-    return { errors, warnings: [] }
+    return { errors, warnings: [], mentions }
   }
 
   if (
@@ -272,7 +278,7 @@ export function validateReferences(params: ValidateWithContextParams): RuleResul
   ) {
     errors.push(`References are not supported by ${preset.title}`)
 
-    return { errors, warnings: [] }
+    return { errors, warnings: [], mentions }
   }
 
   const attached = collectReferences({ input, uploads, preset, errors })
@@ -300,8 +306,12 @@ export function validateReferences(params: ValidateWithContextParams): RuleResul
   checkMaxInputPlusOutput({ input, uploads, preset, videos, videoTotal, errors })
 
   for (const slot of missingSlots(input.prompt, counts)) {
-    errors.push(issueText({ type: 'missing-slot', slot, attached: counts[slot.kind] }))
+    const attached = slot.kind === 'unknown' ? 0 : counts[slot.kind]
+    const text = issueText({ type: 'missing-slot', slot, attached })
+
+    errors.push(text)
+    mentions.push(text)
   }
 
-  return { errors, warnings: [] }
+  return { errors, warnings: [], mentions }
 }

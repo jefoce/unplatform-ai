@@ -1,28 +1,14 @@
 import 'server-only'
 
-import { type ChildProcess, type Serializable, spawn } from 'node:child_process'
-import { existsSync } from 'node:fs'
-import path from 'node:path'
-import { fileURLToPath } from 'node:url'
+import type { ChildProcess, Serializable } from 'node:child_process'
 import type { Transferable } from 'node:worker_threads'
 
-import { isNil } from 'lodash-es'
+import { isEmpty, isNil } from 'lodash-es'
 
 import { ENGINE_START_STDERR_CHARS, ENGINE_START_STDERR_LINES } from '@/core/constants'
 import { isRecord } from '@/core/guards'
-import { engineExitText } from '@/core/tools/tool-errors'
-import { readEngineDevice } from '@/server/settings/store'
 
-import { HttpError } from '../../errors'
 import { logToolEngine } from '../../tool-log'
-import { engineRecordId } from './engine-context'
-import { lowerEnginePriority, niceSpawnPlan } from './process-priority'
-
-/**
- * ONNX Runtime logs a telemetry warning on every new session.
- * Disable it in the child env so one bootstrap warning stays one per boot.
- */
-const ENGINE_TELEMETRY_ENV = { ORT_DISABLE_TELEMETRY: '1' } as const
 
 /**
  * A pooled engine host. A child process, not a worker thread, so evicting a
@@ -48,7 +34,7 @@ interface EngineProcessParams {
   recordId: string | undefined
 }
 
-class EngineProcess implements EngineWorker {
+export class EngineProcess implements EngineWorker {
   readonly child: ChildProcess
   rssBytes = 0
 
@@ -189,7 +175,7 @@ class EngineProcess implements EngineWorker {
 
     this.ready = true
 
-    if (this.startupStderr.length > 0) {
+    if (!isEmpty(this.startupStderr)) {
       process.stderr.write(this.startupStderr)
       this.startupStderr = ''
     }
@@ -207,7 +193,7 @@ class EngineProcess implements EngineWorker {
     const lines = this.startupStderr
       .split(/\r?\n/)
       .filter((line) => {
-        return line.trim().length > 0
+        return !isEmpty(line.trim())
       })
       .slice(0, ENGINE_START_STDERR_LINES)
 
@@ -233,84 +219,6 @@ class EngineProcess implements EngineWorker {
   }
 }
 
-const ENGINE_DIR = 'engines'
-const ENGINE_FILE = 'session-worker.mjs'
-
-/**
- * Worker entry for a tool. A built server keeps copies under engines/ beside server.js.
- * Dev and tests fall back to the source file next to this module.
- */
-export function engineModuleEntry(relative: string): string {
-  const built = path.resolve(process.cwd(), ENGINE_DIR, relative)
-
-  if (existsSync(built)) {
-    return built
-  }
-
-  return path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', relative)
-}
-
-export function engineEntry(tool: string): string {
-  return engineModuleEntry(path.join(tool, ENGINE_FILE))
-}
-
-interface EngineExitParams {
-  isReady: boolean
-}
-
-/**
- * User-facing reason for an engine process that exited.
- * The exit code stays in the engine log, the text offers a next step.
- */
-export function exitError(params: EngineExitParams): HttpError {
-  return new HttpError(500, engineExitText(params))
-}
-
 function isReadyMessage(message: unknown): boolean {
   return isRecord(message) && message.type === 'ready'
-}
-
-/**
- * Environment for a new engine child.
- * The saved device setting is read here, and ONNX telemetry stays off.
- */
-export function engineDeviceEnv(base: NodeJS.ProcessEnv = process.env): NodeJS.ProcessEnv {
-  const setting = readEngineDevice()
-
-  if (setting.device === 'auto') {
-    return { ...base, ...ENGINE_TELEMETRY_ENV }
-  }
-
-  return {
-    ...base,
-    UNPLATFORM_ENGINE_DEVICE: JSON.stringify(setting),
-    ...ENGINE_TELEMETRY_ENV,
-  }
-}
-
-/**
- * Spawns the worker entry as an engine process with advanced IPC,
- * so ArrayBuffers cross without base64. On POSIX it starts under nice so
- * every engine thread inherits the lowered priority before ONNX pools exist.
- */
-export function spawnEngine(entry: string, recordId?: string): EngineWorker {
-  const tool = path.basename(path.dirname(entry))
-
-  const plan = niceSpawnPlan({
-    command: process.execPath,
-    args: [...process.execArgv, entry],
-  })
-
-  const child = spawn(plan.command, plan.args, {
-    serialization: 'advanced',
-    stdio: ['ipc', 'pipe', 'pipe'],
-    env: engineDeviceEnv(),
-  })
-
-  // Windows and the no-nice fallback lower the whole process after spawn.
-  if (!plan.isWrapped) {
-    lowerEnginePriority(child.pid)
-  }
-
-  return new EngineProcess({ child, tool, recordId: recordId ?? engineRecordId() })
 }

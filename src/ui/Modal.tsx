@@ -1,10 +1,11 @@
 'use client'
 
+import { type ReactNode, useRef } from 'react'
 import { X } from 'lucide-react'
 import { Dialog as DialogPrimitive } from 'radix-ui'
-import type { ReactNode } from 'react'
 
 import { cn } from '@/lib/cn'
+import { usePixelSnap } from '@/lib/use-pixel-snap'
 
 import { MENU_SURFACE_CLASSES } from './menu-surface'
 
@@ -21,8 +22,11 @@ interface ModalProps {
   /** Round close control in the top-right corner. */
   showClose?: boolean
 
-  /** Keeps docked panels open while this dialog is used. */
+  /**
+   * Keeps docked panels open while this dialog is used.
+   */
   keepPanels?: boolean
+  onOpenAutoFocus?: (event: Event) => void
   label: string
 }
 
@@ -39,6 +43,10 @@ export function Modal(props: ModalProps) {
     label,
   } = props
 
+  const closeRef = useRef<HTMLButtonElement>(null)
+
+  usePixelSnap(closeRef, shouldShowClose === true)
+
   const keepPanelsValue = shouldKeepPanels === true ? '' : undefined
 
   return (
@@ -54,6 +62,7 @@ export function Modal(props: ModalProps) {
           aria-modal="true"
           aria-describedby={undefined}
           data-keep-panels={keepPanelsValue}
+          onOpenAutoFocus={props.onOpenAutoFocus}
           className={cn(
             'fixed top-1/2 left-1/2 z-50 max-h-[85vh] w-[min(900px,90vw)] -translate-1/2',
             'rounded-panel shadow-float outline-none',
@@ -65,9 +74,10 @@ export function Modal(props: ModalProps) {
           {shouldShowClose === true && (
             <DialogPrimitive.Close asChild>
               <button
+                ref={closeRef}
                 type="button"
                 aria-label="Close"
-                className="absolute top-3 right-3 z-20 flex size-9 items-center justify-center rounded-full glass-control text-fg transition-colors hover:[--glass-control-tint:var(--color-hover-strong)] focus-visible:[--glass-control-tint:var(--color-hover-strong)]"
+                className="absolute top-3 right-3 z-20 flex size-9 items-center justify-center rounded-full glass-control text-fg transition-colors will-change-transform hover:[--glass-control-tint:var(--color-hover-strong)] focus-visible:[--glass-control-tint:var(--color-hover-strong)]"
               >
                 <X size={18} aria-hidden />
               </button>

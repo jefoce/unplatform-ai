@@ -3,6 +3,7 @@
 import { type ReactNode } from 'react'
 
 import type { KindExtensions } from '@/core/media/media-kinds'
+import { MEDIA_KINDS, type MediaKind } from '@/core/media/media-types'
 import type { VideoPreset } from '@/core/presets/video/types'
 import {
   type ReferenceTileItem,
@@ -31,6 +32,10 @@ export function ReferencesGrid(props: ReferencesGridProps) {
 
   const grid = useReferencesGrid(preset)
 
+  const relinkKinds: MediaKind[] = MEDIA_KINDS.filter((kind) => {
+    return preset.references[kind] > 0
+  })
+
   const tileItems = grid.reorder.order.map((id) => {
     return { id }
   })
@@ -46,9 +51,8 @@ export function ReferencesGrid(props: ReferencesGridProps) {
         label={labelFor(grid.slots, id)}
         note={noteFor({ id, planned: grid.planned })}
         isUploadsLoading={isUploadsLoading}
-        previewUploads={grid.previewUploads}
-        slots={grid.slots}
-        extensions={extensions}
+        preview={{ previewUploads: grid.previewUploads, slots: grid.slots }}
+        replace={{ extensions, relinkKinds }}
         onSelectSlot={grid.insertMention}
         onReplace={grid.replaceReference}
         onRemove={grid.removeReference}

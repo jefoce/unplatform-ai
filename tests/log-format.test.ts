@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { TOOL_APP_CLOSED_REASON, toolCancelledReasonOf } from '@/core/tools/tool-types'
 import { clientErrorLog, redactLogText } from '@/server/log-format'
 import { logToolStatus } from '@/server/tool-log'
-import { engineDeviceEnv } from '@/server/tools/onnx/engine-process'
+import { engineDeviceEnv } from '@/server/tools/onnx/engine-env'
 
 let lines: string[]
 

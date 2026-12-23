@@ -1,6 +1,6 @@
 import 'server-only'
 
-import { clamp, isNil } from 'lodash-es'
+import { clamp, isEmpty, isNil } from 'lodash-es'
 
 import type { DepthMode } from '@/core/models/model-constants'
 
@@ -141,7 +141,7 @@ export function orientDepth(data: Float32Array, mode: DepthMode): Float32Array {
  * Depth at the 90th percentile, the in-focus subject.
  */
 export function focusDepth(data: Float32Array): number {
-  if (data.length === 0) {
+  if (isEmpty(data)) {
     return 0
   }
 

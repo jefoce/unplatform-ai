@@ -34,6 +34,12 @@ export function getSystem(): SystemAdapter {
 
   return {
     canChooseFiles: async () => {
+      const canChooseFilesOverride = e2eCanChooseFiles()
+
+      if (!isNil(canChooseFilesOverride)) {
+        return canChooseFilesOverride
+      }
+
       if (process.env.E2E === '1' && !isEmpty(await readE2EChooser())) {
         return true
       }
@@ -81,7 +87,30 @@ export function getSystem(): SystemAdapter {
   }
 }
 
-/** E2E chooser paths, one absolute path per line. Empty outside E2E or with no file. */
+/**
+ * Explicit file chooser capability for e2e, undefined keeps the stub file behavior.
+ */
+function e2eCanChooseFiles(): boolean | undefined {
+  if (process.env.E2E !== '1') {
+    return undefined
+  }
+
+  const value = process.env.E2E_CAN_CHOOSE_FILES?.trim()
+
+  if (value === '1') {
+    return true
+  }
+
+  if (value === '0') {
+    return false
+  }
+
+  return undefined
+}
+
+/**
+ * E2E chooser paths, one absolute path per line. Empty outside E2E or with no file.
+ */
 async function readE2EChooser(): Promise<string[]> {
   const text = await fs.readFile(path.join(STORAGE_ROOT, 'e2e-choose.txt'), 'utf8').catch(() => {
     return null

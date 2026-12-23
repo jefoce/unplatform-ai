@@ -10,10 +10,30 @@ export class BodyTooLargeError extends Error {
   }
 }
 
-/** Reads at most `capBytes`, so an unbounded body never reaches the parser. */
+/**
+ * Reads at most `capBytes`, so an unbounded body never reaches the parser.
+ */
 export async function readCappedBody(res: Response, capBytes: number): Promise<Buffer> {
+  const declared = res.headers.get('content-length')
+
+  if (!isNil(declared)) {
+    const size = Number(declared)
+
+    if (Number.isFinite(size) && size > capBytes) {
+      await res.body?.cancel().catch(() => {})
+
+      throw new BodyTooLargeError()
+    }
+  }
+
   if (isNil(res.body)) {
-    return Buffer.from(await res.arrayBuffer())
+    const bytes = Buffer.from(await res.arrayBuffer())
+
+    if (bytes.byteLength > capBytes) {
+      throw new BodyTooLargeError()
+    }
+
+    return bytes
   }
 
   const chunks: Buffer[] = []
@@ -30,7 +50,7 @@ export async function readCappedBody(res: Response, capBytes: number): Promise<B
     total += value.byteLength
 
     if (total > capBytes) {
-      await reader.cancel()
+      await reader.cancel().catch(() => {})
 
       throw new BodyTooLargeError()
     }

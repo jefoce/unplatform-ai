@@ -5,6 +5,7 @@ import { randomUUID } from 'node:crypto'
 import sharp from 'sharp'
 
 import {
+  captureDpr2,
   clickGenerate,
   gotoTab,
   openApp,
@@ -170,7 +171,7 @@ async function clickStackUse(driver, recordId) {
 }
 
 async function refVersionCase(context) {
-  const { driver, server } = context
+  const { driver, server, width, height } = context
   const seeded = await seedThreeVersions(server)
   const plain = await seedImage(server, `e2e single version ${String(Date.now())}`)
   const plainOutput = plain.outputs.find((entry) => {
@@ -231,6 +232,12 @@ async function refVersionCase(context) {
       WAIT_MS,
       'the generation tile',
     )
+    await captureDpr2({
+      driver,
+      width,
+      height,
+      name: `reference-version-chip-${String(width)}`,
+    })
     await clickStackUse(driver, seeded.record.id)
     await driver.waitFor(
       `window.__e2e.exists('[data-image-references] [aria-label^="Remove "]')`,

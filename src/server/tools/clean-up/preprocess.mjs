@@ -26,6 +26,48 @@ const SIDE = 512
  */
 
 /**
+ * @typedef {{ isTensor: false } | { isTensor: true, type: string, shape: readonly (number | string)[] }} InputMetadata
+ */
+
+/**
+ * @param {InputMetadata | undefined} metadata
+ * @returns {readonly (number | string)[]}
+ */
+function inputShape(metadata) {
+  return metadata?.isTensor ? metadata.shape : []
+}
+
+/**
+ * @param {InputMetadata | undefined} metadata
+ * @returns {'float32' | 'uint8'}
+ */
+function inputDtype(metadata) {
+  return metadata?.isTensor && metadata.type === 'uint8' ? 'uint8' : 'float32'
+}
+
+/**
+ * @param {readonly (number | string)[]} shape
+ * @returns {'nchw' | 'nhwc'}
+ */
+function inputLayout(shape) {
+  const second = shape[1]
+  const fourth = shape[3]
+
+  return typeof fourth === 'number' && typeof second !== 'number' ? 'nhwc' : 'nchw'
+}
+
+/**
+ * @param {'nchw' | 'nhwc'} layout
+ * @param {readonly (number | string)[]} shape
+ * @returns {number}
+ */
+function inputChannels(layout, shape) {
+  const declared = layout === 'nchw' ? shape[1] : shape[3]
+
+  return typeof declared === 'number' && declared > 0 ? declared : 3
+}
+
+/**
  * Reads name, channel count, layout and dtype from the session metadata.
  * @param {import('../onnx/worker-core.mjs').ModelSession} model
  * @returns {InputInfo[]}
@@ -33,15 +75,15 @@ const SIDE = 512
 function inputInfos(model) {
   return model.session.inputNames.map((name, index) => {
     const metadata = model.session.inputMetadata?.[index]
-    const shape = metadata?.isTensor ? metadata.shape : []
-    const dtype = metadata?.isTensor && metadata.type === 'uint8' ? 'uint8' : 'float32'
-    const second = shape[1]
-    const fourth = shape[3]
-    const layout = typeof fourth === 'number' && typeof second !== 'number' ? 'nhwc' : 'nchw'
-    const declared = layout === 'nchw' ? second : fourth
-    const channels = typeof declared === 'number' && declared > 0 ? declared : 3
+    const shape = inputShape(metadata)
+    const layout = inputLayout(shape)
 
-    return { name, channels, layout, dtype }
+    return {
+      name,
+      channels: inputChannels(layout, shape),
+      layout,
+      dtype: inputDtype(metadata),
+    }
   })
 }
 
@@ -74,6 +116,37 @@ function putPixel(data, index, channel, plane, channels, layout, value) {
 }
 
 /**
+ * @param {Uint8ClampedArray} image
+ * @param {number} index
+ * @param {number} channel
+ * @param {'float32' | 'uint8'} dtype
+ * @returns {number}
+ */
+function pixelChannel(image, index, channel, dtype) {
+  const byte = image[index * 3 + channel] ?? 0
+
+  return dtype === 'uint8' ? byte : byte / 255
+}
+
+/**
+ * @param {Uint8ClampedArray} mask
+ * @param {number} index
+ * @param {'float32' | 'uint8'} dtype
+ * @param {boolean} isZeroHole
+ * @returns {number}
+ */
+function maskValue(mask, index, dtype, isZeroHole) {
+  const hit = (mask[index] ?? 0) > 127
+  const filled = isZeroHole ? !hit : hit
+
+  if (!filled) {
+    return 0
+  }
+
+  return dtype === 'uint8' ? 255 : 1
+}
+
+/**
  * Image planes: 0..1 for float models, raw bytes for uint8 models.
  * @param {Uint8ClampedArray} image
  * @param {number} plane
@@ -85,8 +158,7 @@ function imageData(image, plane, info) {
 
   for (let index = 0; index < plane; index += 1) {
     for (let channel = 0; channel < 3; channel += 1) {
-      const byte = image[index * 3 + channel] ?? 0
-      const value = info.dtype === 'uint8' ? byte : byte / 255
+      const value = pixelChannel(image, index, channel, info.dtype)
 
       putPixel(data, index, channel, plane, 3, info.layout, value)
     }
@@ -108,9 +180,7 @@ function maskData(mask, plane, info, isZeroHole) {
   const data = info.dtype === 'uint8' ? new Uint8Array(plane) : new Float32Array(plane)
 
   for (let index = 0; index < plane; index += 1) {
-    const hit = (mask[index] ?? 0) > 127
-    const filled = isZeroHole ? !hit : hit
-    const value = info.dtype === 'uint8' ? (filled ? 255 : 0) : filled ? 1 : 0
+    const value = maskValue(mask, index, info.dtype, isZeroHole)
 
     putPixel(data, index, 0, plane, 1, info.layout, value)
   }
@@ -132,15 +202,12 @@ function stackedData(image, mask, plane, info, isZeroHole) {
 
   for (let index = 0; index < plane; index += 1) {
     for (let channel = 0; channel < 3; channel += 1) {
-      const byte = image[index * 3 + channel] ?? 0
-      const value = info.dtype === 'uint8' ? byte : byte / 255
+      const value = pixelChannel(image, index, channel, info.dtype)
 
       putPixel(data, index, channel, plane, 4, info.layout, value)
     }
 
-    const hit = (mask[index] ?? 0) > 127
-    const filled = isZeroHole ? !hit : hit
-    const value = info.dtype === 'uint8' ? (filled ? 255 : 0) : filled ? 1 : 0
+    const value = maskValue(mask, index, info.dtype, isZeroHole)
 
     putPixel(data, index, 3, plane, 4, info.layout, value)
   }
@@ -205,6 +272,68 @@ function outputRange(data) {
 }
 
 /**
+ * @param {InputInfo} info
+ * @param {{ image: Uint8ClampedArray, mask: Uint8ClampedArray, plane: number, isZeroHole: boolean }} params
+ * @returns {import('onnxruntime-node').Tensor}
+ */
+function inputTensor(info, params) {
+  const { image, mask, plane, isZeroHole } = params
+
+  if (info.channels === 4) {
+    return toTensor(stackedData(image, mask, plane, info, isZeroHole), inputDims(info.layout, 4))
+  }
+
+  if (info.channels === 1) {
+    return toTensor(maskData(mask, plane, info, isZeroHole), inputDims(info.layout, 1))
+  }
+
+  return toTensor(imageData(image, plane, info), inputDims(info.layout, 3))
+}
+
+/**
+ * @param {InputInfo} info
+ * @param {{ image: Uint8ClampedArray, mask: Uint8ClampedArray, plane: number, isZeroHole: boolean }} params
+ * @returns {import('onnxruntime-node').Tensor}
+ */
+function multiInputTensor(info, params) {
+  const { image, mask, plane, isZeroHole } = params
+
+  if (info.channels === 1) {
+    return toTensor(maskData(mask, plane, info, isZeroHole), inputDims(info.layout, 1))
+  }
+
+  return toTensor(imageData(image, plane, info), inputDims(info.layout, 3))
+}
+
+/**
+ * @param {{ infos: InputInfo[], image: Uint8ClampedArray, mask: Uint8ClampedArray, plane: number, isZeroHole: boolean }} params
+ * @returns {Record<string, import('onnxruntime-node').Tensor>}
+ */
+function buildFeeds(params) {
+  const { infos, image, mask, plane, isZeroHole } = params
+  /** @type {Record<string, import('onnxruntime-node').Tensor>} */
+  const feeds = {}
+
+  if (infos.length === 1) {
+    const [info] = infos
+
+    if (!info) {
+      throw new Error('Clean up model has no input name')
+    }
+
+    feeds[info.name] = inputTensor(info, { image, mask, plane, isZeroHole })
+
+    return feeds
+  }
+
+  for (const info of infos) {
+    feeds[info.name] = multiInputTensor(info, { image, mask, plane, isZeroHole })
+  }
+
+  return feeds
+}
+
+/**
  * Feeds exactly the inputs the session declares, in its declared dtype.
  * @param {CleanUpRequest} request
  * @param {import('../onnx/worker-core.mjs').ModelSession} model
@@ -223,42 +352,7 @@ async function infer(request, model) {
     throw new Error('Clean up model has no output name')
   }
 
-  /** @type {Record<string, import('onnxruntime-node').Tensor>} */
-  const feeds = {}
-
-  if (infos.length === 1) {
-    const [info] = infos
-
-    if (!info) {
-      throw new Error('Clean up model has no input name')
-    }
-
-    if (info.channels === 4) {
-      feeds[info.name] = toTensor(
-        stackedData(image, mask, plane, info, isZeroHole),
-        inputDims(info.layout, 4),
-      )
-    } else if (info.channels === 1) {
-      feeds[info.name] = toTensor(
-        maskData(mask, plane, info, isZeroHole),
-        inputDims(info.layout, 1),
-      )
-    } else {
-      feeds[info.name] = toTensor(imageData(image, plane, info), inputDims(info.layout, 3))
-    }
-  } else {
-    for (const info of infos) {
-      if (info.channels === 1) {
-        feeds[info.name] = toTensor(
-          maskData(mask, plane, info, isZeroHole),
-          inputDims(info.layout, 1),
-        )
-      } else {
-        feeds[info.name] = toTensor(imageData(image, plane, info), inputDims(info.layout, 3))
-      }
-    }
-  }
-
+  const feeds = buildFeeds({ infos, image, mask, plane, isZeroHole })
   const outputs = await model.session.run(feeds)
   const output = outputs[outputName]
 

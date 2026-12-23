@@ -10,7 +10,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vites
 import type * as ImagePresets from '@/core/presets/image'
 import type * as LivePricingModule from '@/server/pricing/live'
 
-import { IMAGE_MAX_ACTIVE } from '../src/core/constants'
+import { IMAGE_MAX_ACTIVE, MAX_IDS } from '../src/core/constants'
 import type { ImagePreset } from '../src/core/presets/image/types'
 import { type ImageOutput, type ImageRecord, isImageActive } from '../src/core/schemas/image-record'
 import { withLock } from '../src/server/sync/lock'
@@ -36,7 +36,7 @@ const catalog = vi.hoisted(() => {
   return { missingPresetId: null as string | null }
 })
 
-vi.mock('@/server/services/model-catalog', async () => {
+vi.mock('@/server/catalog/model-catalog', async () => {
   const { findImagePreset } = await import('../src/core/presets/image')
 
   return {
@@ -163,7 +163,7 @@ beforeAll(async () => {
 
   pngBytes = png
   repo = await import('@/server/repos/images')
-  files = await import('@/server/services/image-files')
+  files = await import('@/server/media/image-files')
   listRoute = await import('@/app/api/images/route')
   idRoute = await import('@/app/api/images/[id]/route')
   frameRoute = await import('@/app/api/images/[id]/outputs/[output-id]/frame/route')
@@ -237,6 +237,7 @@ function record(params: {
     outputs,
     seedUsed: null,
     cost: {
+      pricingVersion: 0,
       currency: 'USD',
       unit: 'image',
       estimatedUsd: 0,
@@ -285,6 +286,8 @@ const submitBody = {
   references: [],
   seed: null,
 }
+
+const countTwoBody = { ...submitBody, presetId: 'minimax-h3-image', count: 2 }
 
 describe('GET /api/images', () => {
   it('lists records and filters by output favorite', async () => {
@@ -365,6 +368,103 @@ describe('GET /api/images', () => {
   })
 })
 
+describe('GET /api/images ids and validation', () => {
+  it('returns only the requested ids', async () => {
+    const first = record({ id: randomUUID(), createdAt: '2026-01-01T00:00:00.000Z' })
+    const second = record({ id: randomUUID(), createdAt: '2026-01-02T00:00:00.000Z' })
+
+    await repo.saveImage(first)
+    await repo.saveImage(second)
+
+    const response = await listRoute.GET(
+      request('GET', `http://127.0.0.1:3000/api/images?ids=${first.id}`),
+    )
+
+    const body = (await response.json()) as {
+      items: ImageRecord[]
+      nextCursor: string | null
+      activeCount: number
+    }
+
+    expect(response.status).toBe(200)
+
+    expect(
+      body.items.map((item) => {
+        return item.id
+      }),
+    ).toEqual([first.id])
+
+    expect(body.nextCursor).toBeNull()
+    expect(body.activeCount).toBe(0)
+  })
+
+  it('rejects too many ids and an invalid query value', async () => {
+    const ids = Array.from({ length: MAX_IDS + 1 }, () => {
+      return randomUUID()
+    }).join(',')
+
+    const tooMany = await listRoute.GET(
+      request('GET', `http://127.0.0.1:3000/api/images?ids=${ids}`),
+    )
+
+    expect(tooMany.status).toBe(400)
+    expect(await tooMany.json()).toEqual({ error: `Too many ids (max ${MAX_IDS})` })
+
+    const invalid = await listRoute.GET(
+      request('GET', 'http://127.0.0.1:3000/api/images?active=maybe'),
+    )
+
+    expect(invalid.status).toBe(400)
+    expect(await invalid.json()).toMatchObject({ error: 'Invalid request' })
+  })
+})
+
+describe('POST /api/images missing reference', () => {
+  it('rejects before creating a record with the named reason', async () => {
+    const before = await repo.listImages()
+
+    const response = await listRoute.POST(
+      request('POST', 'http://127.0.0.1:3000/api/images', {
+        ...submitBody,
+        references: ['00000000-0000-4000-8000-000000000099'],
+      }),
+    )
+
+    const body = (await response.json()) as { error: string }
+
+    expect(response.status).toBe(400)
+    expect(body.error).toBe('Reference 1 is missing. Relink or remove it.')
+    expect(await repo.listImages()).toHaveLength(before.length)
+  })
+})
+
+describe('POST /api/images idempotency', () => {
+  it('rejects a repeated Idempotency-Key without creating a second record', async () => {
+    const key = `image-${randomUUID()}`
+
+    const send = () => {
+      return new Request('http://127.0.0.1:3000/api/images', {
+        method: 'POST',
+        headers: {
+          host: '127.0.0.1:3000',
+          'content-type': 'application/json',
+          'sec-fetch-site': 'same-origin',
+          'Idempotency-Key': key,
+        },
+        body: JSON.stringify(submitBody),
+      })
+    }
+
+    const first = await listRoute.POST(send())
+    const second = await listRoute.POST(send())
+
+    expect(first.status).toBe(201)
+    expect(second.status).toBe(409)
+    expect(await second.json()).toEqual({ error: 'This Generate was already submitted' })
+    expect(await repo.listImages()).toHaveLength(1)
+  })
+})
+
 describe('POST /api/images', () => {
   it('returns 400 before creating a record when the key is missing', async () => {
     getSecret.mockReturnValue(null)
@@ -384,7 +484,7 @@ describe('POST /api/images', () => {
 
   it('creates a submitting record with one pending id per output and queues it', async () => {
     const response = await listRoute.POST(
-      request('POST', 'http://127.0.0.1:3000/api/images', { ...submitBody, count: 2 }),
+      request('POST', 'http://127.0.0.1:3000/api/images', countTwoBody),
     )
 
     const body = (await response.json()) as ImageRecord
@@ -490,7 +590,7 @@ async function addCustomImagePreset(isPromptOptional: boolean): Promise<string> 
   })
 
   const endpointId = file.endpoints[0]?.id ?? ''
-  const { recordHealthOk } = await import('@/server/services/endpoint-health')
+  const { recordHealthOk } = await import('@/server/health/endpoint-health')
 
   recordHealthOk(endpointId)
 

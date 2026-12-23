@@ -6,7 +6,7 @@ import { z } from 'zod'
 
 import * as PreviewRoute from '@/app/api/tools/clean-up/preview/route'
 import { MAX_JSON_BODY_BYTES } from '@/core/constants'
-import { writeMaskPng } from '@/server/masks/files'
+import { writeMaskPng } from '@/server/mask-files'
 import type * as SourceModule from '@/server/tools/source'
 
 const mocks = vi.hoisted(() => {
@@ -37,7 +37,7 @@ vi.mock('@/server/tools/clean-up/run', () => {
   }
 })
 
-vi.mock('@/server/jobs/tool-local-task', () => {
+vi.mock('@/server/tools/tool-local-task', () => {
   return {
     runLocalToolTask: (task: () => Promise<unknown>) => {
       return task()

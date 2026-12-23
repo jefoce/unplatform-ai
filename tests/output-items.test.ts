@@ -49,6 +49,7 @@ function imageRecord(overrides: Partial<ImageRecord> = {}): ImageRecord {
     outputs: [savedOutput('3f2504e0-4f89-41d3-9a0c-0305e82c3302', 0)],
     seedUsed: null,
     cost: {
+      pricingVersion: 0,
       currency: 'USD',
       unit: 'image',
       estimatedUsd: 0.02,

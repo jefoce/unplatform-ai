@@ -6,11 +6,11 @@ import { mapCustomModel } from '@/core/presets/custom/from-capabilities'
 import { UpaiHealthSchema, UpaiModelListSchema } from '@/core/protocol/upai'
 import { CustomEndpointSchema } from '@/core/schemas/custom-endpoint'
 import { isToolModel } from '@/core/tools/tool-types'
-import { customToolEntries, derivedToolEntries } from '@/server/services/custom-tool-availability'
-import { recordHealthOk } from '@/server/services/endpoint-health'
+import { customToolEntries, derivedToolEntries } from '@/server/catalog/custom-tool-availability'
+import { catalogFromModels } from '@/server/catalog/model-catalog-custom-entries'
+import { recordHealthOk } from '@/server/health/endpoint-health'
 import { lastHealthOf } from '@/server/services/endpoint-test-mock'
 import { testSucceeded } from '@/server/services/endpoint-test-result'
-import { catalogFromModels } from '@/server/services/model-catalog-custom-entries'
 
 import currentHealthFixture from './fixtures/custom/comfy-current-health.json'
 import currentImagesFixture from './fixtures/custom/comfy-current-images-models.json'
@@ -96,7 +96,7 @@ describe('the real ComfyUI catalog', () => {
 
     const { preset } = mapCustomModel({ endpoint: ENDPOINT, model: maskArea })
 
-    if (preset === null || !('qualities' in preset)) {
+    if (preset === null || !('maxN' in preset)) {
       throw new Error('The mask-areas model maps to no image preset')
     }
 

@@ -4,7 +4,7 @@ import { randomUUID } from 'node:crypto'
 import fs from 'node:fs/promises'
 import path from 'node:path'
 
-import { isNil } from 'lodash-es'
+import { isEmpty, isNil } from 'lodash-es'
 
 import { TOOL_OUTPUT_MIN_BYTES } from '@/core/constants'
 import type { EditVersion } from '@/core/schemas/edit-stack'
@@ -14,23 +14,24 @@ import type { BytesToolOutput, ToolOutput } from '@/core/tools/tool-output'
 import { isVideoToolRole } from '@/core/tools/tool-types'
 
 import { appendEditVersion } from '../edits/append-version'
+import { writeFileAtomic } from '../fs/atomic-file'
 import {
   editMaskFileName,
   editRecordDir,
   editVersionFileName,
   editVersionRef,
-} from '../edits/edit-files'
-import { writeFileAtomic } from '../fs/atomic-file'
+} from '../fs/edit-files'
 import { copyAtomic } from '../fs/export-files'
 import { removeTempDir } from '../fs/temp-dir'
 import sharp, { SHARP_INPUT_OPTIONS, sharpQueue } from '../media/sharp'
 import { toolRunId } from '../tools/common'
 import { resolveToolSource, rootVersion, type SourceImage } from '../tools/source'
+import { runTempDirPath, writeRunTempFile } from '../tools/tool-run-outputs'
 import { probeVideo } from '../tools/video/frames'
 import type { SourceVideo } from '../tools/video/source'
 import { toolOutputRef } from './tool-output-files'
 import { assertImageBytes, isBytesOutput, writeMaskBytes } from './tool-run-bytes'
-import { runTempDirPath, writeRunTempFile } from './tool-run-outputs'
+import { existingRunOutput } from './tool-run-version'
 
 function isSourceVideo(source: SourceImage | SourceVideo): source is SourceVideo {
   return 'durationSec' in source
@@ -46,7 +47,7 @@ interface CopyMasksParams {
 async function copyMasks(params: CopyMasksParams): Promise<string[] | undefined> {
   const { recordId, versionId, dir, masks } = params
 
-  if (isNil(masks) || masks.length === 0) {
+  if (isNil(masks) || isEmpty(masks)) {
     return undefined
   }
 
@@ -213,6 +214,18 @@ async function saveRecordOutput(params: SaveRecordOutputParams): Promise<SavedRe
   return { name, file, masks }
 }
 
+function runDurationSec(output: ToolOutput, source: SourceImage | SourceVideo): number | undefined {
+  if (!isNil(output.durationSec)) {
+    return output.durationSec
+  }
+
+  if (isSourceVideo(source)) {
+    return source.durationSec
+  }
+
+  return undefined
+}
+
 /**
  * Stores the result of one local run as one edit version under its lock.
  */
@@ -225,6 +238,12 @@ export async function writeRunOutputs(params: WriteRunOutputsParams): Promise<To
   }
 
   signal.throwIfAborted()
+
+  const existing = await existingRunOutput(record)
+
+  if (!isNil(existing)) {
+    return existing
+  }
 
   const output = await checkRunOutput(raw)
 
@@ -244,11 +263,7 @@ export async function writeRunOutputs(params: WriteRunOutputsParams): Promise<To
 
   const width = output.width ?? source.width
   const height = output.height ?? source.height
-  let durationSec = output.durationSec
-
-  if (isNil(durationSec) && isSourceVideo(source)) {
-    durationSec = source.durationSec
-  }
+  const durationSec = runDurationSec(output, source)
 
   const version: EditVersion = {
     id: versionId,

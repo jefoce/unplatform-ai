@@ -81,6 +81,11 @@ export function useReferenceCap(kind: MediaKind | null): ReferenceCap {
   }
 
   const preset = getPreset(videoPresetId)
+
+  if (kind === 'unknown') {
+    return { free: 0, max: 0, title: preset.title, reason: null }
+  }
+
   const max = preset.references[kind]
   const room = referenceRoom({ preset, references: videoReferences, uploadsById: videoUploads })
   const free = room[kind]

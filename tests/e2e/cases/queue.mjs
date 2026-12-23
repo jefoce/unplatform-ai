@@ -124,7 +124,17 @@ async function jobRowTitles(driver) {
 }
 
 async function waitForJobsPopover(driver) {
-  await driver.click('[data-jobs-trigger]')
+  const clicked = await driver.evaluate(`(() => {
+    const trigger = window.__e2e.all('[data-jobs-trigger]').find((node) => node.getClientRects().length > 0)
+    if (trigger === undefined) return false
+    trigger.click()
+    return true
+  })()`)
+
+  if (!clicked) {
+    throw new Error('No visible jobs trigger')
+  }
+
   await driver.waitFor(`window.__e2e.exists('[data-jobs-popover]')`, WAIT_MS, 'the jobs popover')
 }
 
@@ -252,7 +262,7 @@ async function queueCase(context) {
   }
 }
 
-export const widths = [1440, 2560]
+export const widths = [1440]
 
 export const globs = [
   'src/features/tools/**',

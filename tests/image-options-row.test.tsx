@@ -6,10 +6,13 @@ import { ImageOptionsRow } from '@/features/image-generator/options/ImageOptions
 import { useImageGeneratorStore } from '@/features/image-generator/store'
 
 import { imageBackgroundOptions, imageResolutionOptions } from '../src/core/presets/common/options'
+import { FLUX_3_KLEIN } from '../src/core/presets/image/flux/flux-3-image-klein'
 import { GPT_IMAGE_2 } from '../src/core/presets/image/openai/gpt-image-2'
+import { GPT_IMAGE_26_FLARE } from '../src/core/presets/image/openai/gpt-image-2.6-flare'
 import { SEEDREAM_5_LITE } from '../src/core/presets/image/seedream/seedream-5-0-lite'
 import { IMAGE_RESOLUTIONS, type ImagePreset } from '../src/core/presets/image/types'
 import { Observer } from './helpers/history'
+import { QUALITY_CHIP_CLASS } from './helpers/quality-chip'
 import { required } from './helpers/required'
 
 const RESOLUTION_DETAILS = {
@@ -18,7 +21,10 @@ const RESOLUTION_DETAILS = {
   '1K': '1024px',
   '1.5K': '1536px',
   '2K': '2048px',
+  '2.5K': '2560px',
+  '3.5K': '3584px',
   '4K': '4096px',
+  '8K': '8192px',
 } as const
 
 const PRESET: ImagePreset = {
@@ -85,6 +91,98 @@ describe('ImageOptionsRow icon chips', () => {
     expect(trigger.className).toContain('whitespace-nowrap')
     expect(trigger.className).toContain('shrink-0')
     expect(trigger.firstElementChild?.className).toContain('size-4')
+  })
+
+  it('uses the shared Sparkles chip for quality', () => {
+    render(<ImageOptionsRow preset={PRESET} />)
+
+    const trigger = required(screen.getByRole('button', { name: 'Quality: High' }), 'quality chip')
+    const icon = required(trigger.querySelector('svg.lucide-sparkles'), 'quality icon')
+
+    expect(trigger.getAttribute('aria-label')).toBe('Quality: High')
+    expect(trigger.textContent).toBe('High')
+    expect(trigger.className).toBe(QUALITY_CHIP_CLASS)
+    expect(trigger.querySelectorAll('svg')).toHaveLength(1)
+    expect(icon.getAttribute('aria-hidden')).toBe('true')
+    expect(icon.getAttribute('stroke')).toBe('currentColor')
+    expect(icon.getAttribute('width')).toBe('14')
+    expect(icon.getAttribute('height')).toBe('14')
+    expect(trigger.firstElementChild?.className).toContain('size-4')
+  })
+
+  it('shows the default quality when the current quality is null', () => {
+    useImageGeneratorStore.setState({ quality: null })
+
+    render(<ImageOptionsRow preset={PRESET} />)
+
+    const trigger = required(screen.getByRole('button', { name: 'Quality: Auto' }), 'quality chip')
+
+    expect(trigger.textContent).toBe('Auto')
+    expect(trigger.querySelector('svg.lucide-sparkles')).not.toBeNull()
+  })
+
+  it('shows every quality label for GPT Image 2.6 when stored quality is null', async () => {
+    useImageGeneratorStore.setState({ quality: null })
+
+    render(<ImageOptionsRow preset={GPT_IMAGE_26_FLARE} />)
+
+    const trigger = required(screen.getByRole('button', { name: 'Quality: Auto' }), 'quality chip')
+
+    expect(trigger.textContent).toBe('Auto')
+    expect(trigger.querySelector('svg.lucide-sparkles')).not.toBeNull()
+
+    const menu = await openMenu(/^Quality:/, 'Quality')
+
+    const labels = [...menu.querySelectorAll('button[role="radio"]')].map((row) => {
+      return row.querySelector('[class~="text-sm/5"]')?.textContent ?? ''
+    })
+
+    expect(labels).toEqual(['Auto', 'Low', 'Medium', 'High', 'Extra High', 'Max'])
+
+    expect(within(menu).getByRole('radio', { name: 'Auto' }).getAttribute('aria-checked')).toBe(
+      'true',
+    )
+  })
+
+  it('shows the deprecated GPT Image 2 background and aspect choices', async () => {
+    useImageGeneratorStore.setState({ background: 'auto' })
+
+    render(<ImageOptionsRow preset={GPT_IMAGE_2} />)
+
+    const background = await openMenu(/^Background:/, 'Background')
+
+    const labels = [...background.querySelectorAll('button[role="radio"]')].map((row) => {
+      return row.querySelector('[class~="text-sm/5"]')?.textContent ?? ''
+    })
+
+    expect(labels).toEqual(['Auto', 'Opaque'])
+
+    cleanup()
+    render(<ImageOptionsRow preset={GPT_IMAGE_2} />)
+
+    const aspect = await openMenu(/^Aspect:/, 'Aspect')
+
+    expect(aspect.textContent).toContain('3:1')
+  })
+
+  it('keeps the seed control for the deprecated FLUX 3 Image Klein', () => {
+    useImageGeneratorStore.setState({ presetId: FLUX_3_KLEIN.id, seed: 7 })
+
+    render(<ImageOptionsRow preset={FLUX_3_KLEIN} />)
+
+    expect(screen.getByRole('button', { name: '7' })).not.toBeNull()
+  })
+})
+
+describe('ImageOptionsRow chip tooltips', () => {
+  it.each(CHIPS)('shows the $control name and value in its tooltip', async (chip) => {
+    render(<ImageOptionsRow preset={PRESET} />)
+
+    const trigger = required(screen.getByRole('button', { name: chip.name }), chip.control)
+
+    fireEvent.focus(trigger)
+
+    expect((await screen.findByRole('tooltip')).textContent).toBe(`${chip.control}: ${chip.value}`)
   })
 })
 

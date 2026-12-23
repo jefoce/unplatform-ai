@@ -18,7 +18,7 @@ const PRESETS = new Map<string, ImagePreset>(
   UpaiModelListSchema.parse(packFixture).data.map((model) => {
     const { preset } = mapCustomModel({ endpoint: ENDPOINT, model })
 
-    if (preset === null || !('qualities' in preset)) {
+    if (preset === null || !('maxN' in preset)) {
       throw new Error(`Expected an image preset for ${model.id}`)
     }
 

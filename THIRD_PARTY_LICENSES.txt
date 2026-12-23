@@ -133,7 +133,6 @@ Package                                   | Version          | Text
 @tauri-apps/api                           | 2.12.4           |    4
 @tauri-apps/api                           | 2.12.4           |   23
 @tauri-apps/api                           | 2.12.4           |   26
-@tauri-apps/plugin-dialog                 | 2.8.3            |   68
 @tauri-apps/plugin-notification           | 2.7.0            |   68
 @tauri-apps/plugin-opener                 | 2.7.2            |   68
 @types/trusted-types                      | 2.0.7            |   51
@@ -745,34 +744,22 @@ windows-result                            | 0.4.1            |   10
 windows-result                            | 0.4.1            |   51
 windows-strings                           | 0.5.1            |   10
 windows-strings                           | 0.5.1            |   51
-windows-sys                               | 0.45.0           |   10
-windows-sys                               | 0.45.0           |   51
 windows-sys                               | 0.48.0           |   10
 windows-sys                               | 0.48.0           |   51
-windows-sys                               | 0.52.0           |   10
-windows-sys                               | 0.52.0           |   51
 windows-sys                               | 0.60.2           |   10
 windows-sys                               | 0.60.2           |   51
 windows-sys                               | 0.61.2           |   10
 windows-sys                               | 0.61.2           |   51
-windows-targets                           | 0.42.2           |   10
-windows-targets                           | 0.42.2           |   51
 windows-targets                           | 0.48.5           |   10
 windows-targets                           | 0.48.5           |   51
-windows-targets                           | 0.52.6           |   10
-windows-targets                           | 0.52.6           |   51
 windows-targets                           | 0.53.5           |   10
 windows-targets                           | 0.53.5           |   51
 windows-threading                         | 0.2.1            |   10
 windows-threading                         | 0.2.1            |   51
 windows-version                           | 0.1.7            |   10
 windows-version                           | 0.1.7            |   51
-windows_x86_64_msvc                       | 0.42.2           |   10
-windows_x86_64_msvc                       | 0.42.2           |   51
 windows_x86_64_msvc                       | 0.48.5           |   10
 windows_x86_64_msvc                       | 0.48.5           |   51
-windows_x86_64_msvc                       | 0.52.6           |   10
-windows_x86_64_msvc                       | 0.52.6           |   51
 windows_x86_64_msvc                       | 0.53.1           |   10
 windows_x86_64_msvc                       | 0.53.1           |   51
 winnow                                    | 1.0.4            |    8
@@ -2361,21 +2348,13 @@ Packages:
     Copyright (c) Microsoft Corporation.
   windows-strings 0.5.1
     Copyright (c) Microsoft Corporation.
-  windows-sys 0.45.0
-    Copyright (c) Microsoft Corporation.
   windows-sys 0.48.0
-    Copyright (c) Microsoft Corporation.
-  windows-sys 0.52.0
     Copyright (c) Microsoft Corporation.
   windows-sys 0.60.2
     Copyright (c) Microsoft Corporation.
   windows-sys 0.61.2
     Copyright (c) Microsoft Corporation.
-  windows-targets 0.42.2
-    Copyright (c) Microsoft Corporation.
   windows-targets 0.48.5
-    Copyright (c) Microsoft Corporation.
-  windows-targets 0.52.6
     Copyright (c) Microsoft Corporation.
   windows-targets 0.53.5
     Copyright (c) Microsoft Corporation.
@@ -2383,11 +2362,7 @@ Packages:
     Copyright (c) Microsoft Corporation.
   windows-version 0.1.7
     Copyright (c) Microsoft Corporation.
-  windows_x86_64_msvc 0.42.2
-    Copyright (c) Microsoft Corporation.
   windows_x86_64_msvc 0.48.5
-    Copyright (c) Microsoft Corporation.
-  windows_x86_64_msvc 0.52.6
     Copyright (c) Microsoft Corporation.
   windows_x86_64_msvc 0.53.1
     Copyright (c) Microsoft Corporation.
@@ -5625,21 +5600,13 @@ Packages:
     Copyright (c) Microsoft Corporation.
   windows-strings 0.5.1
     Copyright (c) Microsoft Corporation.
-  windows-sys 0.45.0
-    Copyright (c) Microsoft Corporation.
   windows-sys 0.48.0
-    Copyright (c) Microsoft Corporation.
-  windows-sys 0.52.0
     Copyright (c) Microsoft Corporation.
   windows-sys 0.60.2
     Copyright (c) Microsoft Corporation.
   windows-sys 0.61.2
     Copyright (c) Microsoft Corporation.
-  windows-targets 0.42.2
-    Copyright (c) Microsoft Corporation.
   windows-targets 0.48.5
-    Copyright (c) Microsoft Corporation.
-  windows-targets 0.52.6
     Copyright (c) Microsoft Corporation.
   windows-targets 0.53.5
     Copyright (c) Microsoft Corporation.
@@ -5647,11 +5614,7 @@ Packages:
     Copyright (c) Microsoft Corporation.
   windows-version 0.1.7
     Copyright (c) Microsoft Corporation.
-  windows_x86_64_msvc 0.42.2
-    Copyright (c) Microsoft Corporation.
   windows_x86_64_msvc 0.48.5
-    Copyright (c) Microsoft Corporation.
-  windows_x86_64_msvc 0.52.6
     Copyright (c) Microsoft Corporation.
   windows_x86_64_msvc 0.53.1
     Copyright (c) Microsoft Corporation.
@@ -7718,7 +7681,6 @@ copied, modified, or distributed except according to those terms.
 ================================================================================
 
 Packages:
-  @tauri-apps/plugin-dialog 2.8.3
   @tauri-apps/plugin-notification 2.7.0
   @tauri-apps/plugin-opener 2.7.2
   tauri-plugin-dialog 2.8.3

@@ -54,6 +54,7 @@ function imageRecord(overrides: Partial<ImageRecord> = {}): ImageRecord {
     outputs: [savedOutput(OUTPUT_A, 0, true), savedOutput(OUTPUT_B, 1, false)],
     seedUsed: null,
     cost: {
+      pricingVersion: 0,
       currency: 'USD',
       unit: 'image',
       estimatedUsd: 0.02,
@@ -150,7 +151,11 @@ describe('image grid items', () => {
       items.map((item) => {
         return item.id
       }),
-    ).toEqual([`${RECORD_ID}:0`, `${RECORD_ID}:1`, `${RECORD_ID}:2`, `${RECORD_ID}:3`])
+    ).toEqual(
+      Array.from({ length: IMAGE_COUNT_MAX }, (_, index) => {
+        return `${RECORD_ID}:${index}`
+      }),
+    )
   })
 
   it('uses a square placeholder for auto', () => {
@@ -253,6 +258,18 @@ describe('itemAspect', () => {
 
     expect(image === undefined ? 0 : itemAspect(image)).toBeCloseTo(4 / 3)
     expect(itemAspect(video)).toBeCloseTo(16 / 9)
+  })
+
+  it('reads the requested video ratio when output pixels are absent', () => {
+    const base = record('video-2')
+
+    const source = {
+      ...base,
+      input: { ...base.input, aspectRatio: '9:16' },
+      output: { video: 'video-2.mp4', preview: 'video-2.png' },
+    }
+
+    expect(itemAspect(videoItem(source))).toBeCloseTo(9 / 16)
   })
 })
 

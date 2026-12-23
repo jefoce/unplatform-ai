@@ -1,6 +1,5 @@
 'use client'
 
-import { useState } from 'react'
 import { isNil } from 'lodash-es'
 
 import type { MaskRunBadge } from '@/core/feed/grid-item'
@@ -8,7 +7,7 @@ import { formatUsd } from '@/core/pricing/format'
 import { STATUS_HELP } from '@/core/status-help'
 import { handleRetryMaskRun } from '@/features/image-generator/retry-mask-run'
 
-import { RegenerateDialog } from '../actions/RegenerateDialog'
+import { confirmRegenerateAction } from '../actions/confirm-regenerate'
 import type { StatusView } from '../status/status-view'
 import { StatusOverlay } from '../status/StatusOverlay'
 
@@ -22,21 +21,24 @@ interface MaskRunFailedProps {
  */
 export function MaskRunFailed(props: MaskRunFailedProps) {
   const { badge, radius } = props
-  const [isConfirmOpen, setIsConfirmOpen] = useState(false)
 
-  const handleOpen = () => {
-    setIsConfirmOpen(true)
+  let description = 'Retry this mask edit?'
+
+  if (!isNil(badge.estimatedUsd)) {
+    description = `Retry this mask edit for about ${formatUsd(badge.estimatedUsd)}?`
   }
 
-  const handleOpenChange = (isOpen: boolean) => {
-    if (!isOpen) {
-      setIsConfirmOpen(false)
-    }
-  }
-
-  const handleConfirm = async () => {
+  const handleConfirmRetry = () => {
     handleRetryMaskRun(badge.id)
-    setIsConfirmOpen(false)
+
+    return Promise.resolve()
+  }
+
+  const handleRetry = () => {
+    void confirmRegenerateAction({
+      description,
+      onConfirm: handleConfirmRetry,
+    })
   }
 
   const view: StatusView = {
@@ -50,25 +52,9 @@ export function MaskRunFailed(props: MaskRunFailedProps) {
       raw: badge.id,
     },
     line: null,
-    onRetry: handleOpen,
+    onRetry: handleRetry,
     retryLabel: 'Retry',
   }
 
-  let description = 'Retry this mask edit?'
-
-  if (!isNil(badge.estimatedUsd)) {
-    description = `Retry this mask edit for about ${formatUsd(badge.estimatedUsd)}?`
-  }
-
-  return (
-    <>
-      <StatusOverlay view={view} fill className={radius} />
-      <RegenerateDialog
-        open={isConfirmOpen}
-        onOpenChange={handleOpenChange}
-        description={description}
-        onConfirm={handleConfirm}
-      />
-    </>
-  )
+  return <StatusOverlay view={view} fill className={radius} />
 }

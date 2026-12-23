@@ -13,6 +13,7 @@ import {
   THUMBS_MAX_BYTES,
   THUMBS_TARGET_BYTES,
 } from '@/core/constants'
+import { extWithDot, isImportExt } from '@/core/media/media-kinds'
 import type { MediaKind } from '@/core/media/media-types'
 
 import { HttpError } from '../errors'
@@ -20,6 +21,7 @@ import { writeFileAtomic } from '../fs/atomic-file'
 import { isOwnedName, removeOwnedFile } from '../fs/json-file'
 import { THUMBS_DIR } from '../paths'
 import { createLimiter } from '../sync/limiter'
+import { convertHeicToJpeg } from './heic'
 import { posterFrameFor } from './poster-cache'
 import { posterWidthFor } from './poster-width'
 import { thumbCachePath } from './thumb-ref'
@@ -126,7 +128,15 @@ async function createThumb(params: CreateThumbParams): Promise<ThumbResult> {
 }
 
 async function renderImage(absPath: string, width: number): Promise<Buffer> {
-  const capped = await encodeWebpUnderCap({ input: absPath, width })
+  let input: string | Buffer = absPath
+
+  if (isImportExt(extWithDot(absPath))) {
+    const converted = await convertHeicToJpeg(absPath)
+
+    input = converted.bytes
+  }
+
+  const capped = await encodeWebpUnderCap({ input, width })
 
   return capped.buffer
 }

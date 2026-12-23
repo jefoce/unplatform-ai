@@ -4,12 +4,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import type { EndpointOverviewEntry } from '@/core/api/endpoints'
 import { DetailsSource } from '@/features/history/details/DetailsSource'
-import type * as EndpointsContextModule from '@/features/shared/endpoints-status-context'
-import { useEndpointsSnapshot } from '@/features/shared/endpoints-status-context'
+import type * as EndpointsContextModule from '@/features/shared/EndpointsStatusProvider'
+import { useEndpointsSnapshot } from '@/features/shared/EndpointsStatusProvider'
 
 import { storedRecord } from './helpers/stored-record'
 
-vi.mock('@/features/shared/endpoints-status-context', async (importOriginal) => {
+vi.mock('@/features/shared/EndpointsStatusProvider', async (importOriginal) => {
   const actual = await importOriginal<typeof EndpointsContextModule>()
 
   return { ...actual, useEndpointsSnapshot: vi.fn() }

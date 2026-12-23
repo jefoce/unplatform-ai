@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
+import { networkError } from '@/server/providers/custom/errors'
 import { ProviderError, type ProviderErrorKind } from '@/server/providers/provider-error'
 
 import { INTERRUPT_SENDING_TEXT } from '../src/core/provider-errors/app'
@@ -97,6 +98,21 @@ describe('runSubmit uncertain failure', () => {
     expect(control.current?.error).toBe(INTERRUPT_SENDING_TEXT)
   })
 
+  it('stores the interrupt text for a custom post-submit timeout while sending', async () => {
+    const record = makeRecord()
+    const timeout = new Error('slow')
+
+    timeout.name = 'TimeoutError'
+    record.provider = 'custom'
+    control.current = record
+    submitVideo.mockRejectedValueOnce(networkError(timeout, 'after_submit'))
+
+    await runSubmit(record.id)
+
+    expect(control.current?.status).toBe('failed')
+    expect(control.current?.error).toBe(INTERRUPT_SENDING_TEXT)
+  })
+
   it('stores the provider message when the provider answers 400 while sending', async () => {
     control.current = makeRecord()
     submitVideo.mockRejectedValueOnce(providerError({ kind: 'input', status: 400 }))
@@ -144,6 +160,7 @@ function makeRecord(): GenerationRecord {
       duration: 5,
       aspectRatio: 'auto',
       resolution: '720p',
+      quality: null,
       frames: { start: null, end: null },
       references: [],
       seed: null,
@@ -154,6 +171,7 @@ function makeRecord(): GenerationRecord {
     seedUsed: null,
     favorite: false,
     cost: {
+      pricingVersion: 0,
       currency: 'USD',
       pricePerSec: 0,
       priceSource: 'mock',

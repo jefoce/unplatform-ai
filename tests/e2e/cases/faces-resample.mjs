@@ -9,7 +9,7 @@ import { TEMP_BASE } from '../lib/cdp.mjs'
 import { installBuiltinModel } from '../lib/server.mjs'
 
 const WAIT_MS = 90_000
-const SCREENSHOT = path.join(TEMP_BASE, 'r29-tools-c.png')
+const SCREENSHOT = path.join(TEMP_BASE, 'tools-c.png')
 const FIXTURE = fileURLToPath(new URL('../../fixtures/engines/face-16x9.jpg', import.meta.url))
 
 function headers(server) {

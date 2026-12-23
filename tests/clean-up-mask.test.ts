@@ -25,7 +25,11 @@ const mocks = vi.hoisted(() => {
 })
 
 vi.mock('@/features/tools/tool-run', () => {
-  return { startToolRun: mocks.startToolRun, trackToolRun: mocks.trackToolRun }
+  return { startToolRun: mocks.startToolRun }
+})
+
+vi.mock('@/features/tools/tool-run-track', () => {
+  return { trackToolRun: mocks.trackToolRun }
 })
 
 vi.mock('@/features/tools/tool-run-version', () => {

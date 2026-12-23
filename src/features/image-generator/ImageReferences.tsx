@@ -1,31 +1,30 @@
 'use client'
 
 import { type ReactNode, useRef } from 'react'
-import { isNil } from 'lodash-es'
+import { isEmpty, isNil } from 'lodash-es'
 
 import type { UploadsById } from '@/core/api/uploads'
 import type { MaskArea } from '@/core/mask/areas'
-import { isMediaDragPayload } from '@/core/media/drag-payload'
 import { canCarryAlpha } from '@/core/media/media-kinds'
 import type { UploadItem } from '@/core/schemas/upload-item'
-import { MaskLinkedRefs } from '@/features/generator/references/MaskLinkedRefs'
-import { MaskReferenceCard } from '@/features/generator/references/MaskReferenceCard'
 import {
   type MaskEditorOpenRequest,
   type MaskEditorRef,
   requestMaskEditor,
 } from '@/features/shared/mask-editor-request'
 import { syncMaskRegionCount } from '@/features/shared/mask-regions-store'
+import { ReferenceDropTarget } from '@/features/shared/references/ReferenceDropTarget'
 import { ReferenceTileList } from '@/features/shared/references/ReferenceTileList'
 import { maskFileUrl } from '@/lib/api/masks'
 import { mediaUrl } from '@/lib/api/media-urls'
-import { usePointerDropTarget } from '@/ui/use-pointer-drag'
 
 import { dropImageReference } from './drop-image-reference'
 import { ImageReferenceItem } from './ImageReferenceItem'
 import { maskCardState } from './mask-card-state'
 import { maskDocFiles, maskRefIdsOf } from './mask-doc'
 import { maskRefsBridge } from './mask-refs-bridge'
+import { MaskLinkedRefs } from './MaskLinkedRefs'
+import { MaskReferenceCard } from './MaskReferenceCard'
 import { useImageGeneratorStore } from './store'
 import { useImageReferencesDnd } from './use-image-references-dnd'
 import { type ReferenceTile, visibleTiles } from './visible-reference-tiles'
@@ -204,19 +203,13 @@ export function ImageReferences(props: ImageReferencesProps) {
 
   const rowRef = useRef<HTMLDivElement>(null)
 
-  usePointerDropTarget({
-    ref: rowRef,
-    accepts: isMediaDragPayload,
-    onDrop: dropImageReference,
-  })
-
   const isMaskMode = !isNil(maskPrimaryImageId)
   const maskModeAttr = isMaskMode ? 'true' : undefined
   const maskUpload = uploadOf(maskPrimaryImageId, uploadsById)
 
   const { linkedRefIds, maskWarning } = maskCardState({ maskDoc, presetId })
 
-  if (!isMaskMode && references.length === 0) {
+  if (!isMaskMode && isEmpty(references)) {
     return null
   }
 
@@ -255,13 +248,15 @@ export function ImageReferences(props: ImageReferencesProps) {
   const reorder = isMaskMode ? undefined : dnd
 
   return (
-    <ReferenceTileList
-      layout="row"
-      items={items}
-      renderTile={handleRenderTile}
-      dataAttrs={{ 'data-image-references': '', 'data-mask-mode': maskModeAttr }}
-      reorder={reorder}
-      containerRef={rowRef}
-    />
+    <ReferenceDropTarget containerRef={rowRef} onDrop={dropImageReference}>
+      <ReferenceTileList
+        layout="row"
+        items={items}
+        renderTile={handleRenderTile}
+        dataAttrs={{ 'data-image-references': '', 'data-mask-mode': maskModeAttr }}
+        reorder={reorder}
+        containerRef={rowRef}
+      />
+    </ReferenceDropTarget>
   )
 }

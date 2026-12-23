@@ -1,10 +1,12 @@
-import { isNil } from 'lodash-es'
+import { isNil, omit } from 'lodash-es'
 import { z } from 'zod'
 
-import { IMAGE_COUNT_MAX, MASK_LIMIT, SEED_MAX } from '../constants'
+import { IMAGE_COUNT_MAX, IMAGE_RECORD_COUNT_MAX, MASK_LIMIT, SEED_MAX } from '../constants'
 import { isOneOf } from '../guards'
 import { MaskDocValueSchema } from '../mask/areas'
-import { MaskFrameSchema } from '../mask/frame'
+import { MASK_BLENDING_MODES } from '../mask/blending'
+import { MaskCompositeReportSchema } from '../mask/composite-report'
+import { MaskFrameSchema, StoredMaskFrameSchema } from '../mask/frame'
 import { MaskRegionSchema } from '../mask/regions'
 import { MASK_TRANSPORTS } from '../mask/transport'
 import { IMAGE_BACKGROUNDS, IMAGE_COMPLEXITIES, IMAGE_QUALITIES } from '../presets/image/types'
@@ -21,6 +23,7 @@ import {
 } from './generation-record'
 import { PresetSnapshotSchema } from './preset-snapshot'
 import { RecordSourceSchema } from './record-source'
+import { storedEnum } from './stored-enum'
 import { ToolItemMetaSchema } from './tool-item-meta'
 
 export const IMAGE_RECORD_STATUSES = [
@@ -32,7 +35,7 @@ export const IMAGE_RECORD_STATUSES = [
   'cancelled',
 ] as const
 
-export type ImageRecordStatus = (typeof IMAGE_RECORD_STATUSES)[number]
+export type ImageRecordStatus = (typeof IMAGE_RECORD_STATUSES)[number] | 'unknown'
 
 export const IMAGE_OUTPUT_STATUSES = ['pending', 'saved', 'failed'] as const
 export type ImageOutputStatus = (typeof IMAGE_OUTPUT_STATUSES)[number]
@@ -52,7 +55,7 @@ const ImagePendingOutputSchema = ImageOutputBaseSchema.extend({
 const ImageSavedOutputSchema = ImageOutputBaseSchema.extend({
   status: z.literal('saved'),
   file: z.string(),
-  mediaType: z.enum(IMAGE_OUTPUT_MEDIA_TYPES),
+  mediaType: storedEnum(IMAGE_OUTPUT_MEDIA_TYPES),
   width: z.number(),
   height: z.number(),
   bytes: z.number(),
@@ -81,6 +84,7 @@ const ImageMaskModeSchema = z.object({
   regions: z.array(MaskRegionSchema).max(MASK_LIMIT),
   transport: z.enum(MASK_TRANSPORTS),
   feather: z.number().int().min(0).optional(),
+  blending: z.enum(MASK_BLENDING_MODES).optional(),
 })
 
 export type ImageMaskMode = z.infer<typeof ImageMaskModeSchema>
@@ -105,7 +109,84 @@ export const ImageInputSchema = z.object({
   seed: z.number().int().min(0).max(SEED_MAX).nullable(),
 })
 
-export type ImageGenerationInput = z.infer<typeof ImageInputSchema>
+const StoredImageMaskModeSchema = z.object({
+  regions: z.array(MaskRegionSchema).max(MASK_LIMIT),
+  transport: storedEnum(MASK_TRANSPORTS),
+  feather: z.number().int().min(0).optional(),
+  blending: storedEnum(MASK_BLENDING_MODES).optional(),
+})
+
+export type StoredImageMaskMode = z.infer<typeof StoredImageMaskModeSchema>
+
+export function knownImageMaskMode(
+  mode: StoredImageMaskMode | undefined,
+): ImageMaskMode | undefined {
+  if (isNil(mode) || mode.transport === 'unknown') {
+    return undefined
+  }
+
+  const { blending, ...rest } = mode
+
+  if (isNil(blending) || blending === 'unknown') {
+    return { ...rest, transport: mode.transport }
+  }
+
+  return { ...rest, transport: mode.transport, blending }
+}
+
+export const StoredImageInputSchema = z.object({
+  presetId: z.string().min(1),
+  prompt: z.string(),
+  count: z.number().int().min(1).max(IMAGE_RECORD_COUNT_MAX),
+  aspectRatio: z.string(),
+  resolution: z.string().nullable(),
+  quality: storedEnum(IMAGE_QUALITIES).nullable(),
+  background: storedEnum(IMAGE_BACKGROUNDS).nullable(),
+  complexity: storedEnum(IMAGE_COMPLEXITIES).nullable().optional(),
+  references: z.array(z.string()),
+  maskPrimaryImageId: z.string().nullable().optional(),
+  maskRefIds: z.array(z.string()).optional(),
+  masks: z.array(z.string()).optional(),
+  maskMode: StoredImageMaskModeSchema.optional(),
+  maskSourceRecordId: z.string().nullable().optional(),
+  maskDoc: MaskDocValueSchema.nullable().optional(),
+  maskFrame: StoredMaskFrameSchema.optional(),
+  seed: z.number().int().min(0).max(SEED_MAX).nullable(),
+})
+
+export type ImageInput = z.infer<typeof ImageInputSchema>
+
+export type ImageGenerationInput = z.infer<typeof StoredImageInputSchema>
+
+/**
+ * Strict submit input from a stored record, dropping server-derived fields and future enum values.
+ */
+export function knownImageInput(input: ImageGenerationInput): ImageInput {
+  const { complexity, maskMode, ...rest } = omit(input, 'maskFrame')
+  const quality = input.quality === 'unknown' ? null : input.quality
+  const background = input.background === 'unknown' ? null : input.background
+  const storedComplexity = complexity ?? null
+  const safeComplexity = storedComplexity === 'unknown' ? null : storedComplexity
+
+  const safe: ImageInput = {
+    ...rest,
+    count: Math.min(input.count, IMAGE_COUNT_MAX),
+    quality,
+    background,
+  }
+
+  if ('complexity' in input) {
+    safe.complexity = safeComplexity
+  }
+
+  const knownMode = knownImageMaskMode(maskMode)
+
+  if (!isNil(knownMode)) {
+    safe.maskMode = knownMode
+  }
+
+  return safe
+}
 
 /**
  * Token usage a provider reports for one paid image call.
@@ -124,13 +205,23 @@ export type ImageCostUsage = z.infer<typeof ImageCostUsageSchema>
 
 const ImageCostSchema = z.object({
   currency: z.literal('USD'),
-  unit: z.enum(PRICE_UNITS),
+  unit: storedEnum(PRICE_UNITS),
   estimatedUsd: z.number().nullable(),
   actualUsd: z.number().nullable(),
-  priceSource: z.enum(PRICE_SOURCES),
+  priceSource: storedEnum(PRICE_SOURCES),
   billed: z.boolean().nullable(),
   perImageUsd: z.number().optional(),
   isApproximate: z.boolean().optional(),
+
+  /**
+   * Pricing formula version that wrote this cost. Old records read 0.
+   */
+  pricingVersion: z.number().default(0),
+
+  /**
+   * Fingerprint of the provider lines used for the estimate. Missing on old records.
+   */
+  rateStamp: z.string().optional(),
 
   /**
    * True when an uncertain call may have reached the provider.
@@ -182,12 +273,12 @@ export const ImageRecordSchema = z.object({
    * Latest activity time, kept in sync from the newest edit version.
    */
   activityAt: z.string().optional(),
-  status: z.enum(IMAGE_RECORD_STATUSES),
-  provider: z.enum(PROVIDER_KIND_IDS).default('openrouter'),
+  status: storedEnum(IMAGE_RECORD_STATUSES),
+  provider: storedEnum(PROVIDER_KIND_IDS).default('openrouter'),
   source: RecordSourceSchema.optional(),
   preset: RecordPresetSchema,
   presetSnapshot: PresetSnapshotSchema.optional(),
-  input: ImageInputSchema,
+  input: StoredImageInputSchema,
   inputsSnapshot: InputSnapshotSchema.optional(),
   submit: RecordSubmitSchema.optional(),
   job: RecordJobSchema.optional(),
@@ -208,6 +299,11 @@ export const ImageRecordSchema = z.object({
    * Margin, growth and feather of the last mask composite, with its debug PNGs.
    */
   maskDebug: MaskDebugSchema.optional(),
+
+  /**
+   * Edge decision of the last mask composite for the result details.
+   */
+  maskComposite: MaskCompositeReportSchema.optional(),
 
   /**
    * Source record id when this card was saved from one of its versions.

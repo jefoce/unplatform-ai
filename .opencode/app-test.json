@@ -1,0 +1,39 @@
+{
+  "targets": {
+    "default": {
+      "app": [
+        "src-tauri/target/e2e/bundle/macos/*Test.app",
+        "src-tauri/target/cargo/e2e/bundle/macos/*Test.app"
+      ],
+      "appId": "com.jefoce.unplatform-ai.test",
+      "driver": "webdriver",
+      "build": "pnpm desktop:test-build",
+      "window": "main",
+      "env": {
+        "OPENROUTER_MOCK": "1",
+        "MATTING_MOCK": "1",
+        "VIDEO_TOOL_MOCK": "1",
+        "SEGMENT_MOCK": "1",
+        "CLEAN_UP_MOCK": "1",
+        "BLUR_MOCK": "1",
+        "RESTORE_MOCK": "1",
+        "SMOOTH_MOTION_MOCK": "1"
+      },
+      "files": {
+        ".unplatform-ai/desktop.json": {
+          "port": "{APP_PORT}",
+          "close_hint_shown": true,
+          "auto_check_updates": false
+        },
+        ".unplatform-ai/data/settings.json": {
+          "secretStorage": "file",
+          "secretsOwned": true
+        }
+      },
+      "logs": ["{HOME}/.unplatform-ai/logs/*.log"],
+      "ready": {
+        "js": "location.hostname === '127.0.0.1' && document.readyState === 'complete'"
+      }
+    }
+  }
+}

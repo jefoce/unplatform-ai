@@ -1,6 +1,14 @@
 // @vitest-environment jsdom
 /* eslint-disable max-lines, max-lines-per-function -- the cleanup table covers every mask action */
-import { cleanup, fireEvent, render, renderHook, screen, waitFor } from '@testing-library/react'
+import {
+  act,
+  cleanup,
+  fireEvent,
+  render,
+  renderHook,
+  screen,
+  waitFor,
+} from '@testing-library/react'
 import type { ReactNode } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -15,14 +23,14 @@ import { maskRefIdsOf } from '@/features/image-generator/mask-doc'
 import { chooseMaskPrimary } from '@/features/image-generator/mask-picker'
 import { startMaskPrompt } from '@/features/image-generator/mask-prompt'
 import { useImageGeneratorStore } from '@/features/image-generator/store'
-import { useToolModeStore } from '@/features/image-generator/tool-mode-store'
 import { useMaskApplyRequest } from '@/features/image-generator/use-mask-apply-request'
 import { useMaskRefsStore } from '@/features/shared/mask-refs-store'
 import { useMaskRegionsStore } from '@/features/shared/mask-regions-store'
 import { resetReuseSwaps } from '@/features/shared/reuse-swap'
+import { useToolModeStore } from '@/features/shared/tool-mode-store'
 import { setWorkspaceTab } from '@/features/shared/use-workspace-tab'
-import { MaskEditMode } from '@/features/tools/mask/edit-mode'
 import { useMaskEditorStore } from '@/features/tools/mask/mask-editor-store'
+import { MaskEditMode } from '@/features/tools/mask/MaskEditMode'
 import { closeViewers } from '@/features/viewers/close-viewers'
 import type { ImageGridItem } from '@/lib/feed/output-items'
 
@@ -68,7 +76,7 @@ vi.mock('@/features/tools/mask/mask-raster', () => {
   }
 })
 
-vi.mock('@/features/tools/mask/mask-canvas', () => {
+vi.mock('@/features/tools/mask/MaskCanvas', () => {
   return {
     MaskCanvas: () => {
       return <div data-testid="mask-canvas" />
@@ -84,7 +92,7 @@ vi.mock('@/features/media-picker/picker/PickerBody', () => {
   }
 })
 
-vi.mock('@/features/tools/tool-download-section', () => {
+vi.mock('@/features/tools/ToolDownloadSection', () => {
   return {
     ToolDownloadSection: () => {
       return null
@@ -125,7 +133,7 @@ vi.mock('@/lib/image-feed-refresh', () => {
   return { refreshImages: mocks.refreshImages }
 })
 
-vi.mock('@/features/generator/media-actions', () => {
+vi.mock('@/features/image-generator/media-actions', () => {
   return { applyImageOutputReference: vi.fn() }
 })
 
@@ -134,7 +142,7 @@ vi.mock('@/ui/confirm', () => {
 })
 
 vi.mock('sonner', () => {
-  return { toast: { success: vi.fn(), error: vi.fn(), info: vi.fn() } }
+  return { toast: Object.assign(vi.fn(), { success: vi.fn(), error: vi.fn(), info: vi.fn() }) }
 })
 
 class ResizeObserverStub {
@@ -569,6 +577,8 @@ describe('mask cleanup table', () => {
     openSeededEditor()
 
     await screen.findByRole('button', { name: 'Delete layer 2' })
+    // The key handler learns the active layer in an effect, which can run after the button shows.
+    await act(async () => {})
     fireEvent.keyDown(window, { key: 'Delete' })
 
     await waitFor(() => {

@@ -1,5 +1,6 @@
 'use client'
 
+import { isEmpty } from 'lodash-es'
 import { Inbox } from 'lucide-react'
 
 import {
@@ -36,7 +37,7 @@ interface JobsPopoverProps {
 export function JobsPopover(props: JobsPopoverProps) {
   const { entries } = props
 
-  if (entries.length === 0) {
+  if (isEmpty(entries)) {
     return (
       <div
         data-jobs-popover=""
@@ -56,7 +57,7 @@ export function JobsPopover(props: JobsPopoverProps) {
           return entry.category === category
         })
 
-        if (categoryEntries.length === 0) {
+        if (isEmpty(categoryEntries)) {
           return null
         }
 
@@ -71,7 +72,7 @@ export function JobsPopover(props: JobsPopoverProps) {
                 return entry.group === group
               })
 
-              if (groupEntries.length === 0) {
+              if (isEmpty(groupEntries)) {
                 return null
               }
 

@@ -82,7 +82,7 @@ function fluxMaskInput(): ImageGenerationInput {
 }
 
 describe('image create price', () => {
-  it('stores the preset fallback price when no live table is available', async () => {
+  it('stores the preset fallback price and rate stamp when no live table is available', async () => {
     const preset = imagePreset('seedream-5-0-flash')
     const imageInput = input()
     const price = await priceImage({ preset, input: imageInput })
@@ -93,22 +93,25 @@ describe('image create price', () => {
     expect(record.cost.estimatedUsd).toBeGreaterThan(0)
     expect(record.cost.perImageUsd).toBeCloseTo(required(price.quote.perImageUsd, 'perImageUsd'))
     expect(record.cost.isApproximate).toBe(price.quote.isApproximate)
+    expect(record.cost.rateStamp).toBe(required(price.rateStamp, 'rateStamp'))
   })
 
-  it('creates a FLUX 3.1 mask run with a null estimate', async () => {
+  it('prices a FLUX 3.1 mask run from the fallback output line', async () => {
     const preset = imagePreset('flux-3-1-image')
     const imageInput = fluxMaskInput()
     const price = await priceImage({ preset, input: imageInput })
 
-    expect(price.estimatedUsd).toBeNull()
-    expect(price.priceSource).toBe('unknown')
-    expect(price.quote.usd).toBeNull()
-    expect(price.quote.perImageUsd).toBeNull()
+    expect(price.estimatedUsd).toBeCloseTo(0.0225)
+    expect(price.priceSource).toBe('fallback')
+    expect(price.quote.usd).toBeCloseTo(0.0225)
+    expect(price.quote.perImageUsd).toBeCloseTo(0.0225)
+    expect(price.quote.isLearned).toBe(false)
 
     const record: ImageRecord = await createImage({ preset, input: imageInput, price })
 
-    expect(record.cost.estimatedUsd).toBeNull()
-    expect(record.cost.perImageUsd).toBeUndefined()
+    expect(record.cost.estimatedUsd).toBeCloseTo(0.0225)
+    expect(record.cost.perImageUsd).toBeCloseTo(0.0225)
+    expect(record.cost.rateStamp).toBe(required(price.rateStamp, 'rateStamp'))
   })
 
   it('still refuses an unpriced preset', async () => {

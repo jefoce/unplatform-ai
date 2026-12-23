@@ -13,9 +13,11 @@ import {
   Trash2,
 } from 'lucide-react'
 
+import { type ClipboardKind, clipboardMenuItem } from '@/core/clipboard'
 import type { ToolAvailability } from '@/core/edits/tool-availability'
 import type { ToolKind } from '@/core/tools/tool-kind'
 import { ALL_ENABLED_TOOLS } from '@/features/tools/tool-menu-items'
+import { clipboardSupport } from '@/lib/platform/clipboard-support'
 
 import type { MenuEntry, MenuRow } from './MoreMenuContent'
 import { toolMenuRows } from './tool-entries'
@@ -28,6 +30,7 @@ export interface MenuActions {
   onRemove: () => void
   onCaptureLast: () => void
   onCaptureFirst: () => void
+  onCopy: () => void
   onCopyPrompt: () => void
   onCopySeed: () => void
   onExportVersions: () => void
@@ -73,6 +76,37 @@ function downloadEntries(isVideo: boolean, actions: MenuActions): MenuEntry[] {
       label: 'Download',
       icon: <Download size={14} aria-hidden />,
       onSelect: actions.onDownload,
+    },
+  ]
+}
+
+interface CopyEntriesParams {
+  isVideo: boolean
+  isCompleted: boolean
+  actions: MenuActions
+}
+
+function copyEntries(params: CopyEntriesParams): MenuEntry[] {
+  const { isVideo, isCompleted, actions } = params
+  const kind: ClipboardKind = isVideo ? 'video' : 'image'
+
+  const entry = clipboardMenuItem({
+    kind,
+    isCompleted,
+    support: clipboardSupport(),
+  })
+
+  if (isNil(entry)) {
+    return []
+  }
+
+  return [
+    {
+      key: 'copy',
+      label: entry.label,
+      icon: <Copy size={14} aria-hidden />,
+      shortcut: entry.shortcut,
+      onSelect: actions.onCopy,
     },
   ]
 }
@@ -151,6 +185,7 @@ export function menuEntries(params: MenuEntriesParams): MenuEntry[] {
     })
 
     entries.push(...downloadEntries(isVideo, actions))
+    entries.push(...copyEntries({ isVideo, isCompleted, actions }))
     entries.push(...exportVersionEntries(versionCount, actions))
 
     entries.push(

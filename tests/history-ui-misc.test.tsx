@@ -201,7 +201,7 @@ describe('prompt chips', () => {
 
     const chips = [
       screen.getByRole('button', { name: '1 prompt warnings' }),
-      screen.getByRole('button', { name: 'On' }),
+      screen.getByRole('button', { name: 'Audio on' }),
       screen.getByRole('button', { name: 'Random' }),
     ]
 

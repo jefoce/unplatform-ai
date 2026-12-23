@@ -1,4 +1,4 @@
-import { gotoTab, openApp, openImagePicker, pickerTab, resetLocal } from '../lib/dom.mjs'
+import { gotoTab, openApp, openImagePicker, pickerTab, resetLocal, setPrompt } from '../lib/dom.mjs'
 import { seedImage } from '../lib/server.mjs'
 import { STORAGE_KEYS } from '../lib/storage-keys.mjs'
 
@@ -76,9 +76,9 @@ async function selectImagePreset(driver, title) {
     'the image model picker to close',
   )
   await driver.waitFor(
-    `window.__e2e.all('[data-image-controls] button').some((node) => node.innerText.trim() === 'Random')`,
+    `window.__e2e.all('[data-image-controls] button').some((node) => (node.getAttribute('aria-label') ?? '').startsWith('Background'))`,
     10_000,
-    'the Random seed control',
+    'the Background control',
   )
 }
 
@@ -278,6 +278,12 @@ async function clearButtonPlacement(context) {
   }
 
   await gotoTab(driver, 'Video')
+  await setPrompt(driver, 'layout clear placement')
+  await driver.waitFor(
+    `window.__e2e.exists('[data-prompt-footer] [data-clear-draft]') && !window.__e2e.exists('[data-prompt-footer] [data-prompt-error]')`,
+    15_000,
+    'the prompt footer without an error',
+  )
 
   const footer = await rectOf(driver, '[data-prompt-footer]')
   const videoClear = await rectOf(driver, '[data-prompt-footer] [data-clear-draft]')
@@ -328,25 +334,27 @@ async function imageBarControls(context) {
   const names = controls.map((control) => {
     return control.name
   })
-  const expected = [
-    'Mask',
-    'Add references',
-    'Clear prompt and inputs',
-    'Seedream 5 Flash',
-    'Random',
-  ]
-  const prefixes = ['Aspect', 'Resolution']
+  const expected = ['Mask', 'Add references', 'Clear prompt and inputs', 'Seedream 5 Flash']
+  const prefixes = ['Aspect', 'Resolution', 'Background']
 
-  for (const label of expected) {
-    if (!names.includes(label)) {
-      throw new Error(`Image bar is missing ${label}: ${names.join(', ')}`)
+  for (const [index, label] of expected.entries()) {
+    if (names[index] !== label) {
+      throw new Error(
+        `Image bar control ${String(index)} is ${String(names[index])}, not ${label}: ${names.join(', ')}`,
+      )
     }
   }
 
-  for (const prefix of prefixes) {
-    if (!names.some((name) => name.startsWith(prefix))) {
+  for (const [offset, prefix] of prefixes.entries()) {
+    const name = names[expected.length + offset]
+
+    if (name === undefined || !name.startsWith(prefix)) {
       throw new Error(`Image bar is missing ${prefix}: ${names.join(', ')}`)
     }
+  }
+
+  if (!(await driver.evaluate(`window.__e2e.exists('[data-demo-image-count]')`))) {
+    throw new Error('Image bar is missing the count stepper')
   }
 
   console.log(
@@ -416,12 +424,14 @@ async function imageTopBar(context) {
   await seedImage(server, `e2e top bar a ${suffix}`, {
     count: 4,
     aspectRatio: '9:16',
-    resolution: '1K',
+    presetId: 'seedream-5-0-lite',
+    resolution: '2K',
   })
   await seedImage(server, `e2e top bar b ${suffix}`, {
     count: 4,
     aspectRatio: '9:16',
-    resolution: '1K',
+    presetId: 'seedream-5-0-lite',
+    resolution: '2K',
   })
 
   await openApp(context)
@@ -780,7 +790,7 @@ export const globs = [
 
 export const layoutCases = [
   {
-    name: 'layout/u4-full-row-u5-island',
+    name: 'layout/full-row-island',
     run: layoutMetrics,
   },
   {

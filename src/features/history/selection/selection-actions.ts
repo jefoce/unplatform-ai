@@ -3,7 +3,7 @@ import { toast } from 'sonner'
 
 import type { ImageOutputRef } from '@/core/api/image'
 import { isNonEmptyString } from '@/core/guards'
-import { modelBase, promptSlug } from '@/core/media/file-names'
+import { downloadBase } from '@/core/media/file-names'
 import { plural } from '@/core/text'
 import {
   type HistoryItem,
@@ -50,12 +50,7 @@ export function imageSaveRefs(items: ImageGridItem[]): ImageSaveRef[] {
       return []
     }
 
-    const base = modelBase(item.source)
-    let name = base
-
-    if (isEmpty(name)) {
-      name = promptSlug(item.source)
-    }
+    const name = downloadBase(item.source)
 
     return [{ recordId: item.recordId, outputId: item.id, file: item.output.file, name }]
   })
@@ -73,11 +68,11 @@ export function isDownloadable(item: HistoryItem): boolean {
 async function refreshSelection(split: SelectionSplit): Promise<void> {
   const tasks: Promise<unknown>[] = []
 
-  if (split.videos.length > 0) {
+  if (!isEmpty(split.videos)) {
     tasks.push(refreshHistoryFeeds())
   }
 
-  if (split.images.length > 0) {
+  if (!isEmpty(split.images)) {
     tasks.push(refreshImages())
   }
 
@@ -136,7 +131,7 @@ interface SaveCompletedParams {
 async function saveSingleVideo(params: SaveCompletedParams): Promise<boolean> {
   const { split, isSingleSelection } = params
 
-  if (!isSingleSelection || split.images.length > 0 || split.videos.length !== 1) {
+  if (!isSingleSelection || !isEmpty(split.images) || split.videos.length !== 1) {
     return false
   }
 
@@ -162,7 +157,7 @@ async function saveCompleted(params: SaveCompletedParams): Promise<void> {
     return
   }
 
-  if (split.videos.length > 0) {
+  if (!isEmpty(split.videos)) {
     const records = split.videos.map((item) => {
       return item.source
     })
@@ -170,7 +165,7 @@ async function saveCompleted(params: SaveCompletedParams): Promise<void> {
     reportSaveResult(await platform.saveVideos(records), 'video')
   }
 
-  if (split.images.length > 0) {
+  if (!isEmpty(split.images)) {
     reportSaveResult(await platform.saveImages(imageSaveRefs(split.images)), 'image')
   }
 }
@@ -184,7 +179,7 @@ export async function downloadSelected(items: HistoryItem[]): Promise<void> {
     toast(`${skipped} not finished, skipped`)
   }
 
-  if (completed.length === 0) {
+  if (isEmpty(completed)) {
     return
   }
 
@@ -201,7 +196,7 @@ export async function downloadSelected(items: HistoryItem[]): Promise<void> {
 export function confirmDelete(items: HistoryItem[]): Promise<boolean> {
   const { videos, images } = splitSelection(items)
   const count = items.length
-  const isImageSelection = images.length > 0 && videos.length === 0
+  const isImageSelection = !isEmpty(images) && isEmpty(videos)
   const noun = isImageSelection ? 'image' : 'video'
 
   return confirmAction({
@@ -236,15 +231,15 @@ export async function deleteSelected(items: HistoryItem[]): Promise<void> {
   const verb = skippedActive === 1 ? 'was' : 'were'
   const skippedText = `${skippedActive} still generating ${verb} skipped`
 
-  if (done.length > 0) {
+  if (isEmpty(done)) {
+    const errorText = skippedActive > 0 ? `Nothing deleted. ${skippedText}.` : 'Nothing deleted'
+
+    toast.error(errorText)
+  } else {
     const successText =
       skippedActive > 0 ? `Deleted ${done.length}. ${skippedText}.` : `Deleted ${done.length}`
 
     toast.success(successText)
-  } else {
-    const errorText = skippedActive > 0 ? `Nothing deleted. ${skippedText}.` : 'Nothing deleted'
-
-    toast.error(errorText)
   }
 
   await refreshSelection(split)

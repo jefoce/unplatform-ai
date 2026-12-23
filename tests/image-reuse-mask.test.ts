@@ -27,7 +27,7 @@ vi.mock('@/features/shared/use-workspace-tab', () => {
   return { setWorkspaceTab: mocks.setWorkspaceTab }
 })
 
-vi.mock('@/features/generator/media-actions', () => {
+vi.mock('@/features/image-generator/media-actions', () => {
   return { applyImageOutputReference: vi.fn() }
 })
 

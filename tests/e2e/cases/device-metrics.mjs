@@ -24,7 +24,7 @@ async function deviceMetricsResetCase(context) {
 
 export const widths = [1440]
 
-export const globs = ['tests/e2e/run.mjs', 'tests/e2e/cases/pass12-shots.mjs']
+export const globs = ['tests/e2e/run.mjs', 'tests/e2e/cases/history-shots.mjs']
 
 export const deviceMetricsCases = [
   {

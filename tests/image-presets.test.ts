@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import { DEFAULT_IMAGE_PRESET_ID, findImagePreset, IMAGE_PRESETS } from '../src/core/presets/image'
 import type { ImageOption, ImagePreset } from '../src/core/presets/image/types'
-import type { PricingConfig } from '../src/core/pricing/types'
+import { hasBilling, isVideoBillingModel, type PricingConfig } from '../src/core/pricing/types'
 import { imagePreset } from './helpers/image-presets'
 
 const isInSet = <T extends string>(
@@ -29,8 +29,14 @@ const labelOf = <T extends string>(
 
 const tokenRule = (preset: ImagePreset): PricingConfig | null => {
   for (const binding of preset.bindings) {
-    if (binding.pricing.formula === 'imageTokens') {
-      return binding.pricing
+    const pricing = binding.pricing
+
+    if (
+      hasBilling(pricing) &&
+      !isVideoBillingModel(pricing.billing) &&
+      pricing.billing.kind === 'imageTokens'
+    ) {
+      return pricing
     }
   }
 
@@ -38,7 +44,7 @@ const tokenRule = (preset: ImagePreset): PricingConfig | null => {
 }
 
 describe('image presets', () => {
-  it('ships the 18 models in family order', () => {
+  it('ships the 19 models in family order', () => {
     expect(
       IMAGE_PRESETS.map((preset) => {
         return preset.id
@@ -62,6 +68,7 @@ describe('image presets', () => {
       'gpt-image-2',
       'flux-3-1-image',
       'flux-3-image-klein',
+      'muse-image-2',
     ])
   })
 
@@ -84,6 +91,36 @@ describe('image presets', () => {
       expect(preset.referenceMax, preset.id).toBeLessThanOrEqual(16)
       expect(preset.promptMaxChars, preset.id).toBeGreaterThan(0)
     }
+  })
+
+  it('declares the max count for every image preset', () => {
+    const maxCounts = Object.fromEntries(
+      IMAGE_PRESETS.map((preset) => {
+        return [preset.id, preset.maxN]
+      }),
+    )
+
+    expect(maxCounts).toEqual({
+      'gemini-nano-banana-3': 1,
+      'gemini-nano-banana-2.1': 1,
+      'gemini-3.1-flash-lite-image': 1,
+      'gemini-3.1-flash-image': 1,
+      'gemini-3-pro-image': 1,
+      'gemini-2.5-flash-image': 1,
+      'minimax-h3-image': 10,
+      'seedream-5-5': 1,
+      'seedream-5-0-flash': 1,
+      'seedream-5-0-lite': 4,
+      'seedream-5-0-pro': 1,
+      'gpt-image-2.6-sunburst': 10,
+      'gpt-image-2.6-flare': 10,
+      'gpt-image-2.5-sunburst': 10,
+      'gpt-image-2.5-flare': 10,
+      'gpt-image-2': 10,
+      'flux-3-1-image': 1,
+      'flux-3-image-klein': 1,
+      'muse-image-2': 10,
+    })
   })
 })
 
@@ -128,18 +165,16 @@ describe('image preset options and pricing', () => {
     const flux = imagePreset('flux-3-image-klein')
     const pricing = flux.bindings[0].pricing
 
-    expect(pricing.formula).toBe('perImage')
-
     expect(
-      pricing.skuRules.map((rule) => {
-        return rule.key
-      }),
-    ).toEqual([
-      'output_image_768_image',
-      'output_image_1k_image',
+      hasBilling(pricing) && !isVideoBillingModel(pricing.billing) ? pricing.billing.kind : null,
+    ).toBe('imagePerImage')
+
+    expect(Object.keys(pricing.fallback).sort()).toEqual([
       'output_image_1.5k_image',
+      'output_image_1k_image',
       'output_image_2k_image',
       'output_image_4k_image',
+      'output_image_768_image',
     ])
 
     const seedream = imagePreset('seedream-5-0-pro')

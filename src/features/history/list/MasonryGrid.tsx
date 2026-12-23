@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useMemo, useRef } from 'react'
-import { isNil, keyBy } from 'lodash-es'
+import { isEmpty, isNil, keyBy } from 'lodash-es'
 
 import { type HistoryItem, itemAspect } from '@/lib/feed/output-items'
 import { useMasonryWindow } from '@/lib/use-masonry-window'
@@ -42,14 +42,14 @@ export function MasonryGrid(props: MasonryGridProps) {
   const range = useMasonryWindow(rows, containerRef)
 
   useEffect(() => {
-    if (isNil(onNearEnd) || rows.length === 0) {
+    if (isNil(onNearEnd) || isEmpty(rows)) {
       return
     }
 
     if (range.end >= rows.length - 1 - NEAR_END_ROWS) {
       onNearEnd()
     }
-  }, [onNearEnd, range.end, rows.length])
+  }, [onNearEnd, range.end, rows])
 
   const byId = useMemo(() => {
     return keyBy(items, 'id')

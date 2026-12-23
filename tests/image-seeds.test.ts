@@ -64,6 +64,7 @@ function record(params: RecordParams): ImageRecord {
     outputs: [],
     seedUsed,
     cost: {
+      pricingVersion: 0,
       currency: 'USD',
       unit: 'image',
       estimatedUsd: 0,
@@ -83,7 +84,7 @@ function seedAt(callIndex: number): number | null {
 
 describe('image seeds', () => {
   it('sends one distinct sequential seed per Seedream image', async () => {
-    const preset = imagePreset('seedream-5-0-flash')
+    const preset = imagePreset('seedream-5-0-pro')
     const source = record({ presetId: preset.id, seedUsed: 1000 })
     const prepared = { record: source, preset, references: [], masks: [], prompt: null }
 
@@ -109,6 +110,29 @@ describe('image seeds', () => {
     expect(seeds).toEqual([1000, 1001, 1002, 1003])
   })
 
+  it('sends four distinct seeds for a custom seeded image count', async () => {
+    const base = imagePreset('seedream-5-0-pro')
+    const preset = { ...base, id: 'custom.ep-runs.sdxl', family: 'custom' as const, maxN: 4 }
+    const source = record({ presetId: preset.id, seedUsed: 2100 })
+    const prepared = { record: source, preset, references: [], masks: [], prompt: null }
+
+    generate.mockResolvedValue({ items: [{ b64: '', mediaType: 'image/png' }], costUsd: null })
+
+    const calls = plannedCalls(source, preset)
+
+    for (const call of calls) {
+      await submitCall({ prepared, call })
+    }
+
+    expect(calls).toHaveLength(4)
+
+    expect(
+      Array.from({ length: calls.length }, (_, index) => {
+        return seedAt(index)
+      }),
+    ).toEqual([2100, 2101, 2102, 2103])
+  })
+
   it('wraps the offset at SEED_MAX', () => {
     expect(seedForImage(SEED_MAX, 0)).toBe(SEED_MAX)
     expect(seedForImage(SEED_MAX, 1)).toBe(0)
@@ -116,7 +140,7 @@ describe('image seeds', () => {
   })
 
   it('sends no seed for a preset without seed support', async () => {
-    const preset = imagePreset('flux-3-image-klein')
+    const preset = imagePreset('seedream-5-0-flash')
     const source = record({ presetId: preset.id, seedUsed: 5, seed: 99 })
     const prepared = { record: source, preset, references: [], masks: [], prompt: null }
 

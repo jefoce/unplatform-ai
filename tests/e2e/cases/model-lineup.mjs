@@ -1,11 +1,17 @@
-import { gotoTab, openApp, setView } from '../lib/dom.mjs'
+import { captureDpr2, gotoTab, openApp, setView } from '../lib/dom.mjs'
 import { seedImage, seedVideo } from '../lib/server.mjs'
 
 const WAIT_MS = 30_000
 const IMAGE_CHIP = '[data-demo-model-trigger="image"]'
 const VIDEO_CHIP = '[data-demo-model-trigger="video"]'
 
-const NEW_IMAGE_IDS = ['gemini-nano-banana-3', 'flux-3-1-image', 'seedream-5-5', 'minimax-h3-image']
+const NEW_IMAGE_IDS = [
+  'gemini-nano-banana-3',
+  'flux-3-1-image',
+  'seedream-5-5',
+  'minimax-h3-image',
+  'muse-image-2',
+]
 const DEPRECATED_IMAGE_IDS = [
   'gemini-3.1-flash-image',
   'gemini-2.5-flash-image',
@@ -16,9 +22,12 @@ const NEW_VIDEO_IDS = [
   'flux-3-1-video',
   'happywan',
   'seedance-2.5-flash',
+  'seedance-2.6',
   'seedance-2.0-mini',
   'gemini-omni-1.2-flash',
   'minimax-h3',
+  'minimax-h3-max',
+  'muse-video-2',
 ]
 const DEPRECATED_VIDEO_IDS = ['wan-3.0-prime']
 
@@ -71,22 +80,34 @@ async function assertPickerIds(driver, present, absent) {
 }
 
 async function pickerImage(context) {
-  const { driver } = context
+  const { driver, width, height } = context
 
   await openApp(context)
   await gotoTab(driver, 'Image')
   await openPicker(driver, IMAGE_CHIP)
   await assertPickerIds(driver, NEW_IMAGE_IDS, DEPRECATED_IMAGE_IDS)
+  await captureDpr2({
+    driver,
+    width,
+    height,
+    name: `model-picker-image-${String(width)}`,
+  })
   await closePicker(driver)
 }
 
 async function pickerVideo(context) {
-  const { driver } = context
+  const { driver, width, height } = context
 
   await openApp(context)
   await gotoTab(driver, 'Video')
   await openPicker(driver, VIDEO_CHIP)
   await assertPickerIds(driver, NEW_VIDEO_IDS, DEPRECATED_VIDEO_IDS)
+  await captureDpr2({
+    driver,
+    width,
+    height,
+    name: `model-picker-video-${String(width)}`,
+  })
   await closePicker(driver)
 }
 
@@ -143,14 +164,20 @@ async function reuseNanoBanana(context) {
  */
 async function newVideoFamilies(context) {
   const { server } = context
-  const presets = ['flux-3-1-video', 'happywan', 'gemini-omni-1.2-flash', 'minimax-h3']
+  const presets = [
+    { presetId: 'flux-3-1-video', quality: 'high', resolution: '720p' },
+    { presetId: 'happywan', quality: null, resolution: '720p' },
+    { presetId: 'gemini-omni-1.2-flash', quality: null, resolution: '720p' },
+    { presetId: 'minimax-h3', quality: null, resolution: '2K' },
+  ]
   const created = []
 
   try {
-    for (const presetId of presets) {
+    for (const { presetId, quality, resolution } of presets) {
       const record = await seedVideo(server, `e2e ${presetId} ${String(Date.now())}`, {
         presetId,
-        resolution: '720p',
+        quality,
+        resolution,
         duration: 5,
       })
 

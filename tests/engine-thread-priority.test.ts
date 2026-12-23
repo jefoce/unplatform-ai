@@ -4,7 +4,7 @@ import path from 'node:path'
 
 import { afterEach, describe, expect, it } from 'vitest'
 
-import { spawnEngine } from '../src/server/tools/onnx/engine-process'
+import { spawnEngine } from '../src/server/tools/onnx/engine-spawn'
 
 const BELOW_NORMAL = os.constants.priority.PRIORITY_BELOW_NORMAL
 
@@ -58,7 +58,7 @@ setInterval(() => {}, 1000)
 
     await fs.writeFile(entry, source)
 
-    const worker = spawnEngine(entry)
+    const worker = await spawnEngine(entry)
     const pid = worker.pid
 
     try {

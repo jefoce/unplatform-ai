@@ -1,6 +1,6 @@
 import 'server-only'
 
-import { isNil } from 'lodash-es'
+import { isEmpty, isNil } from 'lodash-es'
 import { z } from 'zod'
 
 import {
@@ -152,7 +152,7 @@ async function fetchEndpointSignal(modelId: string): Promise<TtlLoadResult<Endpo
       return { value: { state: 'unknown', reason: 'invalid response' }, isOk: false }
     }
 
-    if (items.length === 0) {
+    if (isEmpty(items)) {
       return { value: { state: 'not_found', reason: 'no endpoints' }, isOk: false }
     }
 

@@ -89,6 +89,15 @@ describe('folder file tile', () => {
     expect(screen.getByRole('button', { name: 'Preview clip.png' })).toBeTruthy()
   })
 
+  it('pads the filename clear of the selection badge', () => {
+    renderFolderTile()
+
+    const name = screen.getByText('clip.png')
+
+    expect(name.className).toContain('pl-8')
+    expect(name.className).toContain('truncate')
+  })
+
   it('selects and previews from the same controls as an upload tile', () => {
     const onSelect = vi.fn<(rel: string) => void>()
     const onExpand = vi.fn<(file: FolderFile) => void>()

@@ -3,12 +3,13 @@ import { isEmpty, isNil } from 'lodash-es'
 import { ImageEstimateSchema } from '@/core/api/image'
 import type { ImageGenerationInput } from '@/core/schemas/image-record'
 import { issueText } from '@/core/validation/common'
-import { validateImageInput } from '@/core/validation/image'
+import { validateImageDraft } from '@/core/validation/image'
+import { findImagePresetAny } from '@/server/catalog/model-catalog'
 import { ValidationError } from '@/server/errors'
 import { errorResponse, jsonError, jsonResponse, zodError } from '@/server/http'
 import { assertLocalRequest, readJsonBody } from '@/server/request-guard'
 import { priceImage } from '@/server/services/image-price'
-import { findImagePresetAny } from '@/server/services/model-catalog'
+import { loadUploadsByIds } from '@/server/uploads/uploads'
 
 export const dynamic = 'force-dynamic'
 
@@ -40,7 +41,13 @@ export async function POST(request: Request) {
     }
 
     // The estimate carries prompt length, not text, so validate a bounded stand-in.
-    const problems = validateImageInput(preset, { ...input, prompt: 'x'.repeat(promptLength) })
+    const uploads = await loadUploadsByIds(input.references)
+
+    const problems = validateImageDraft({
+      preset,
+      input: { ...input, prompt: 'x'.repeat(promptLength) },
+      uploads,
+    })
 
     if (!isEmpty(problems)) {
       throw new ValidationError(problems.map(issueText))

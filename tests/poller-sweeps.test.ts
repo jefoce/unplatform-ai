@@ -14,7 +14,7 @@ const mocks = vi.hoisted(() => {
   }
 })
 
-vi.mock('@/server/services/remote-inputs', () => {
+vi.mock('@/server/remote/remote-inputs', () => {
   return { sweepRemote: mocks.sweepRemote }
 })
 

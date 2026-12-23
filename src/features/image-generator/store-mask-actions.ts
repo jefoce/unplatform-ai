@@ -1,6 +1,6 @@
 'use client'
 
-import { flatMap, isNil, keyBy, omit } from 'lodash-es'
+import { flatMap, isEmpty, isNil, keyBy, omit } from 'lodash-es'
 import { toast } from 'sonner'
 
 import type { MaskDoc } from '@/core/mask/areas'
@@ -86,7 +86,7 @@ function addMaskRefsAction(params: AddMaskRefsStateParams): void {
     max: imageMaskRefMax(preset),
   })
 
-  if (accepted.length > 0) {
+  if (!isEmpty(accepted)) {
     const uploads = { ...state.uploadsById, ...keyBy(accepted, 'id') }
 
     const doc: MaskDoc = {

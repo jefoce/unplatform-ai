@@ -1,5 +1,51 @@
 # Decisions
 
+## 2026-12-23 - Natural mask edits spread light beyond the mask and keep detail at the edge
+
+Decision: `Natural` keeps the 0.6.0 composite and border seam, then `spreadLight` fits an edge-aware weighted guided filter of the model minus the source measured outside the painted mask on `MASK_LIGHT.cell` = 360 px short-side cells. Detail fades inside the region edge over `MASK_LIGHT.ramp` = 0.028 of the short side, at least the border band, while light fades outside the mask up to `MASK_LIGHT.reach` = 0.18 of the short side, never over `MASK_LIGHT.reachMask` = 0.55 of the mask short side. New objects, strong detail and large colour changes are down-weighted (`MASK_LIGHT.object` = 100, `MASK_LIGHT.hf` = 14). A 90th percentile light level outside the mask below `MASK_LIGHT.gate` = 6 returns the old composite (`Light: unchanged`), otherwise the spill applies (`Light: spread`); reports include the optional Light token and Simple omits it. Simple returns the 0.6.0 composite exactly with no pixel changed outside the mask, and native transports and plane runs are unchanged.
+
+Why: the region border band covers only 3% of the short side at the edge, cutting light change (a highlight or shadow cast by the edit) exactly where it needs to fall off gradually, while structural detail must stop close to the mask so it does not smear. Light and detail need different distances, and the gate on measured outside light keeps photos with no light spill untouched.
+
+Rejected: extending the border band (moves detail as far as light and changes the edge), spreading every change without a gate (leaks texture and new objects), a per-pixel blend without down-weighting new objects or strong detail, and applying the spread to Simple or native masks (changes the 0.6.0 bytes users can choose).
+
+## 2026-12-21 - Linux GPU engine packs use the official ONNX Runtime CUDA 12 archive in a runtime overlay
+
+Decision: `ENGINE_PACKS` pins `onnxruntime-cuda` to the official GitHub release asset `https://github.com/microsoft/onnxruntime/releases/download/v1.31.1/onnxruntime-linux-x64-gpu_cuda12-1.31.1.tgz` with 450,233,079 bytes and sha256 `57cd51f677eca19a269cdba31b0c16c15d73a8feea41f170aa8b750447ab1f70`. Downloads resume on `engines/.cache`, verify the pinned byte count and hash, extract only `libonnxruntime_providers_cuda.so` and `libonnxruntime_providers_shared.so` from the nested archive paths to `engines/onnxruntime-cuda/1.31.1/` with mode 0755, write `.pack.json`, and rename the temp folder into place atomically. The manifest version must equal the shipped `onnxruntime-node` version (`1.31.1`); another version is not usable.
+
+Why this archive and not the NuGet package: `onnxruntime-node` 1.31.1's install script uses NuGet `Microsoft.ML.OnnxRuntime.Gpu.Linux` 1.31.1 (244,926,281 bytes, SHA-512 `iB4gKnPUwfeJN01l5Yeuz40Uy1IM/8v1pj/DTrvslbqYNsMEBhw4Mp8LcJgDAGo7zkLlkSFqgJCV9zWXkMgdjQ==`, no SHA-256 published and no size or hash check in the install script). The GitHub release publishes a real SHA-256 and byte count we can verify locally. The tradeoff is a different package size and URL (450,233,079 bytes vs 244,926,281 bytes; CUDA 13 archive 244,573,709 bytes, sha256 `b2146862e691f7e338f5aff9c7a9a5567c2ca57cf01442a1adb3a13bf62d9095`, is not used). Both archives ship the two provider libraries the legacy CUDA provider needs.
+
+Why a runtime overlay: in ONNX Runtime 1.31.1 the legacy CUDA provider loads `GetRuntimePath() + "libonnxruntime_providers_cuda.so"` and `libonnxruntime_providers_shared.so`, where `GetRuntimePath()` is the `dladdr` folder of `libonnxruntime.so` (the binding has `$ORIGIN/` rpath, as ONNX Runtime documents libs beside `libonnxruntime.so`). `onnxruntime-node` exposes no provider path option. The server therefore builds `runtime/onnxruntime/1.31.1/` with copied JS package parts, the common package, hardlinked or copied `onnxruntime_binding.node` and `libonnxruntime.so.1`, and symlinks to the two provider libs in the pack. The engine child imports that overlay through `UNPLATFORM_ORT_MODULE`; the installed app package stays read-only. The overlay stays under `STORAGE_ROOT/runtime`, separate from the pack bytes that Storage > Engines counts.
+
+Decision: the CUDA device chain on Linux x64 is NVIDIA driver (`/proc/driver/nvidia` or `nvidia-smi`), CUDA 12 (`libcudart.so.12`, `libcublas.so.12`, `libcublasLt.so.12` from `ldconfig -p` or known dirs), cuDNN 9 (`libcudnn.so.9`), the matching installed pack, then a benchmark. The benchmark creates the overlay module, runs one tiny generated ONNX Identity model with `executionProviders: ['cuda', 'cpu']`, and measures elapsed ms. Results cache for `ENGINE_PROBE_CACHE_MS` = 10 s and invalidate on pack install or delete. The device row is disabled with `Not available on this computer` when the driver is missing; other stages show `CUDA 12 not found`, `cuDNN 9 not found`, `GPU pack not installed (Download)` or `GPU benchmark failed`. A saved explicit `cuda` setting fails engine start with that reason instead of silently using CPU; Auto falls back to CPU when the chain is not ready.
+
+Runtime loading on Linux was checked against the ORT 1.31.1 source and the downloaded package layout, not compiled or run on a Linux NVIDIA host in this workspace. TensorRT was skipped: it is another provider library and another download, not part of the CUDA pack this item ships. Linux NVIDIA users still install the NVIDIA driver, CUDA 12 runtime libraries and cuDNN 9 themselves, then download the pack in Settings > Engine. `scripts/engines-bench.mjs` stays the existing CLI bench; the device benchmark lives in the server for the probe.
+
+Rejected: copying provider libs into the app package (breaks read-only packaged installs and is lost on updates), downloading the NuGet archive without a SHA-256, extracting the whole archive, and silently switching an explicit GPU setting to CPU.
+
+## 2026-12-21 - Mask blending restores the 0.6.0 composite and adds a border mix for Natural
+
+Decision: `compositeMaskResult` always builds the 0.6.0 composite first: `blendPyramid` over the guide change-aware region or plane feathered alpha, with the guide colour match. `Simple` returns that result unchanged. `Natural` (the default) runs `mixMaskBorder` over the inward border band of the final alpha: `maskBorderBandPx` uses `MASK_BAND.ratio` = 3% of the alpha support short side, at least `MASK_BAND.minPx` = 16, capped by the safe margin, and a smoothstep weight mixes the source back into the composite inside that band only. New reports emit `Edge: feather`, `Blend: border mix` (Natural) or `Blend: feather` (Simple), `Color: matched` / `not matched` and `Seam: skipped`; stored legacy reports still render their old tokens. The Round 54/55 matting edge replacement, Poisson seam solve, grain and sharpness matching and LaMa ring repair are removed.
+
+Why: Round 54/55 changed the mask edges away from the 0.6.0 result. Users wanted smoother edges without a new pipeline, so Simple reproduces the 0.6.0 bytes exactly and Natural adds only a 3% border mix rooted in the alpha region.
+
+Rejected: keeping the extra pipeline behind Natural (slower, changed 0.6.0 output and needed extra models), a wider or image-wide blend (changes interior pixels the model did not touch).
+
+## 2026-12-21 - Learned prices are stamped with the provider lines they came from
+
+Decision: every quote computes `rateStampOf` over the sorted provider billing lines, and records store the optional additive `cost.rateStamp`. Exact-line quotes always use live lines, including mask runs, and the mask pricing blacklist is removed. Learned totals apply only to approximate formulas, only while the stored stamp matches the current lines; legacy approximate records without a stamp keep learning, while stamped approximate records require a match. The estimate API strips the stamp.
+
+Why: a real-key FLUX 3.1 Image high 1K mask run charged the live output line (0.0225 USD) while the old mask quote lost the exact price, and stale learned prices hid live rate changes.
+
+Rejected: keeping a per-preset mask blacklist (dead code once exact lines cover masks), and using a learned value without a fingerprint of the live lines.
+
+## 2026-12-21 - Key storage probes silently and offers a local file on every OS
+
+Decision: before reading keys, the system backend probes names only (`has-access`, `needs-access`, `no-keys`, `no-secure-store`, `failed`). `needs-access` shows the explain modal (Continue, Not now, Use a file instead). Unowned keys show Restore or Not now and keep `restoreAvailable` so Settings > Keys offers Restore keys until keys are restored or saved. `failed` sets `denied` and `loadError` and Settings shows the denied panel with Try again and Use a file instead. On Linux with no Secret Service the server selects the file backend with `requiresFileConsent`; saving waits for Save to file or Cancel, and Cancel never writes. Settings > Keys chooses `system` or `file` on every OS. The file is `~/.unplatform-ai/secrets.json`, mode 0600 on macOS and Linux and current-user ACL on Windows. `switchSecretStorage` runs under the `secrets` lock, verifies the target, deletes the source, and restores both sides on failure before persisting the choice.
+
+Why: macOS prompts had no explanation before the OS dialog, keychain denial left key fields stuck, and users needed a fallback that does not depend on a keyring. README `#where-your-keys-are-stored` and in-app copy share the same facts.
+
+Rejected: silently accepting keychain denial or falling back to a file, hiding the file path and its read warning, and moving keys without verification and rollback.
+
 ## 2026-12-15 - Engine work runs below normal with one shared thread cap
 
 Decision: `ENGINE_THREAD_CAP = 4` in `src/server/tools/onnx/execution-providers.mjs` caps ONNX intra-op threads, engine sharp concurrency, server sharp concurrency and ffmpeg `-threads`. On POSIX `spawnEngine` starts Node through `nice -n <PRIORITY_BELOW_NORMAL>`, and every engine entry imports `early-priority.mjs` before tool or ONNX modules so the main thread is niced before worker threads exist. On Windows `spawnEngine` lowers the process priority class to `BELOW_NORMAL` right after spawn. `E2E=1 E2E_ENGINE_PRIORITY=normal` skips both. ffmpeg follows the same spawn plan and lowers process priority on Windows or when the wrapper is missing. The server keeps normal priority on every OS during local tool runs. Server sharp stays at the shared cap.
@@ -262,7 +308,7 @@ Rejected: side-effect imports and dynamic imports scattered through server modul
 
 ## 2026-10-25 - Services layer
 
-Decision: `src/server/services` orchestrates adapters, repos, media and sync for routes and jobs. It holds `credits`, `model-catalog`, `remote-inputs`, `upload-probe`, `uploads` and `connection-test`.
+Decision: `src/server/services` orchestrates adapters, repos, media and sync for routes and jobs. It holds `credits`, `connection-test`, `create-generation`, `estimate-generation`, `image-create`, `image-actions`, `endpoint-overview`, `endpoint-save`, `endpoint-tokens` and `history-facets`. Catalog, upload, remote and health helpers live in `src/server/catalog`, `src/server/uploads`, `src/server/remote` and `src/server/health`.
 
 Why: routes stay thin, jobs keep one dependency direction, and provider and storage adapters never import services.
 

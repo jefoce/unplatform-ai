@@ -2,7 +2,7 @@
 import { cleanup, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it } from 'vitest'
 
-import { buttonContent } from '@/features/generator/generate/generate-button-content'
+import { buttonContent, priceHint } from '@/features/shared/generate-button-content'
 
 afterEach(cleanup)
 
@@ -84,6 +84,22 @@ describe('price formatting', () => {
     expect(screen.queryByText(/≈/u)).toBeNull()
   })
 
+  it('uses the estimate mark when the quote is approximate', () => {
+    render(
+      buttonContent({
+        isCompact: false,
+        isBusy: false,
+        isBlocked: false,
+        price: 1.5,
+        listPrice: null,
+        isPriceVisible: true,
+        isApproximate: true,
+      }),
+    )
+
+    expect(screen.getByText('≈ $1.50')).toBeTruthy()
+  })
+
   it('keeps one final price beside the struck list', () => {
     render(
       buttonContent({
@@ -98,5 +114,29 @@ describe('price formatting', () => {
 
     expect(screen.getByText('$0.50').className).toContain('line-through')
     expect(screen.getAllByText('$0.30')).toHaveLength(1)
+  })
+})
+
+describe('priceHint', () => {
+  it('labels a learned estimate', () => {
+    expect(
+      priceHint({
+        isPriceLoading: false,
+        price: 0.5,
+        isPriceUnknown: false,
+        isLearned: true,
+      }),
+    ).toBe('Based on your last run')
+  })
+
+  it('keeps the unknown label for an unknown price', () => {
+    expect(
+      priceHint({
+        isPriceLoading: false,
+        price: null,
+        isPriceUnknown: true,
+        isLearned: false,
+      }),
+    ).toBe('Price unknown')
   })
 })

@@ -42,11 +42,11 @@ vi.mock('@/server/providers/custom/job-client', () => {
   }
 })
 
-vi.mock('@/server/services/endpoint-health', () => {
+vi.mock('@/server/health/endpoint-health', () => {
   return { recordHealthFromError: vi.fn(), recordHealthOk: vi.fn() }
 })
 
-vi.mock('@/server/services/instance-limiter', () => {
+vi.mock('@/server/health/instance-limiter', () => {
   return {
     instanceLimiter: () => {
       return {
@@ -74,7 +74,7 @@ vi.mock('@/server/jobs/tool-reconcile', () => {
   return { completeSaving: vi.fn() }
 })
 
-vi.mock('@/server/jobs/tool-run-outputs', () => {
+vi.mock('@/server/tools/tool-run-outputs', () => {
   return { outputsOf: vi.fn() }
 })
 
@@ -152,7 +152,7 @@ beforeEach(() => {
   mocks.maskWireFor.mockResolvedValue([])
   mocks.sourceReferenceFor.mockResolvedValue(SOURCE)
   mocks.pollRemoteJob.mockResolvedValue(completedJob)
-  mocks.cancelRemoteJobQuietly.mockResolvedValue(undefined)
+  mocks.cancelRemoteJobQuietly.mockResolvedValue(true)
 
   mocks.requestJson.mockResolvedValue({
     id: completedJob.id,

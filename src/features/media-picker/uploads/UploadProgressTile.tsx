@@ -5,8 +5,7 @@ import { X } from 'lucide-react'
 
 import { isNonEmptyString } from '@/core/guards'
 import { cn } from '@/lib/cn'
-
-import { ProgressRing } from './ProgressRing'
+import { ProgressRing } from '@/ui/ProgressRing'
 
 export interface UploadProgressItem {
   id: string
@@ -64,7 +63,7 @@ export function UploadProgressTile(props: UploadProgressTileProps) {
       )}
       {!hasError && (
         <>
-          <ProgressRing value={item.progress} />
+          <ProgressRing value={item.progress} size={36} variant="upload" />
           <span className="line-clamp-2 text-xxs break-all text-fg-2">{item.file.name}</span>
         </>
       )}

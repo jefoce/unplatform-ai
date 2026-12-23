@@ -1,22 +1,31 @@
 import { isNil } from 'lodash-es'
 
+import { PRICING_VERSION } from '../constants'
 import { maskInputImageCount } from '../mask/input-images'
+import { primaryBinding } from '../presets/common/bindings'
 import { imageResolutionPixels } from '../presets/common/display'
-import type { ImagePreset } from '../presets/image/types'
+import type { ImagePreset, ImageQuality } from '../presets/image/types'
+import { renderPromptForApi } from '../prompt-tokens'
 import {
   type ImageGenerationInput,
   type ImageRecord,
   isImageActiveStatus,
 } from '../schemas/image-record'
+import { hasExactLinePricing, isRateStampValid } from './rate-stamp'
 
 type PriceMode = 'mask' | 'plain'
 
-interface ImagePriceSignature {
+export interface ImagePriceSignature {
   modelId: string
   mode: PriceMode
   size: string | null
+  aspectRatio: string
+  quality: ImageQuality | null
+  background: string | null
   count: number
   inputImages: number
+  references: number
+  promptChars: number
 }
 
 interface ImagePriceSignatureParams {
@@ -33,6 +42,8 @@ interface PriceCandidateParams {
   preset: ImagePreset
   wanted: ImagePriceSignature
   record: ImageRecord
+  currentStamp: string | null
+  isExactLine: boolean
 }
 
 interface CandidatePick {
@@ -63,26 +74,39 @@ function priceModeOf(input: ImageGenerationInput): PriceMode {
 /**
  * Request dimensions that make two image runs comparable for a learned price.
  */
-function imagePriceSignature(params: ImagePriceSignatureParams): ImagePriceSignature {
+export function imagePriceSignature(params: ImagePriceSignatureParams): ImagePriceSignature {
   const { preset, input } = params
 
   return {
     modelId: preset.id,
     mode: priceModeOf(input),
     size: input.resolution,
+    aspectRatio: input.aspectRatio,
+    quality: input.quality ?? preset.defaultQuality ?? null,
+    background: input.background ?? preset.defaultBackground ?? null,
     count: input.count,
     inputImages: maskInputImageCount({ preset, input }),
+    references: input.references.length,
+    promptChars: renderPromptForApi(input.prompt.trim(), preset).length,
   }
 }
 
-function isSameSignature(left: ImagePriceSignature, right: ImagePriceSignature): boolean {
+export function isSameImageRecipe(left: ImagePriceSignature, right: ImagePriceSignature): boolean {
   return (
     left.modelId === right.modelId &&
     left.mode === right.mode &&
     left.size === right.size &&
-    left.count === right.count &&
-    left.inputImages === right.inputImages
+    left.aspectRatio === right.aspectRatio &&
+    left.quality === right.quality &&
+    left.background === right.background &&
+    left.inputImages === right.inputImages &&
+    left.references === right.references &&
+    left.promptChars === right.promptChars
   )
+}
+
+function isSameImagePriceSignature(left: ImagePriceSignature, right: ImagePriceSignature): boolean {
+  return isSameImageRecipe(left, right) && left.count === right.count
 }
 
 function hasActualPrice(record: ImageRecord): boolean {
@@ -96,13 +120,27 @@ function hasActualPrice(record: ImageRecord): boolean {
 }
 
 function priceCandidateOf(params: PriceCandidateParams): PriceCandidate | null {
-  const { preset, wanted, record } = params
+  const { preset, wanted, record, currentStamp, isExactLine } = params
 
   if (isImageActiveStatus(record.status)) {
     return null
   }
 
   if (record.preset.id !== preset.id) {
+    return null
+  }
+
+  if (record.cost.pricingVersion !== PRICING_VERSION) {
+    return null
+  }
+
+  if (
+    !isRateStampValid({
+      storedStamp: record.cost.rateStamp,
+      currentStamp,
+      isExactLine,
+    })
+  ) {
     return null
   }
 
@@ -184,6 +222,7 @@ interface LastActualImagePriceParams {
   preset: ImagePreset
   input: ImageGenerationInput
   records: readonly ImageRecord[]
+  rateStamp: string | null
 }
 
 /**
@@ -191,12 +230,19 @@ interface LastActualImagePriceParams {
  * or the nearest comparable run when no exact signature exists.
  */
 export function lastActualImagePrice(params: LastActualImagePriceParams): number | null {
-  const { preset, input, records } = params
+  const { preset, input, records, rateStamp } = params
+  const isExactLine = hasExactLinePricing(primaryBinding(preset).pricing)
   const wanted = imagePriceSignature({ preset, input })
   const candidates: PriceCandidate[] = []
 
   for (const record of records) {
-    const candidate = priceCandidateOf({ preset, wanted, record })
+    const candidate = priceCandidateOf({
+      preset,
+      wanted,
+      record,
+      currentStamp: rateStamp,
+      isExactLine,
+    })
 
     if (!isNil(candidate)) {
       candidates.push(candidate)
@@ -205,7 +251,7 @@ export function lastActualImagePrice(params: LastActualImagePriceParams): number
 
   const exact = latestCandidate(
     candidates.filter((candidate) => {
-      return isSameSignature(wanted, candidate.signature)
+      return isSameImagePriceSignature(wanted, candidate.signature)
     }),
   )
 

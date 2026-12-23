@@ -12,6 +12,7 @@ import { useCatalog } from '@/lib/api/catalog'
 import { useBoolean } from '@/lib/use-boolean'
 import { useMediaQuery } from '@/lib/use-media-query'
 import { Popover } from '@/ui/Popover'
+import type { QuotePriceValues } from '@/ui/Price'
 
 import type { RememberModelParams } from '../store/store-state'
 import { ModelPickerContent } from './ModelPickerContent'
@@ -25,7 +26,7 @@ import {
 } from './picker-groups'
 import { currentRow, fallbackRow } from './picker-view'
 import { useCatalogRefresh } from './use-catalog-refresh'
-import { resolvedModel, usePickerDraft } from './use-model-picker'
+import { type PickerDraft, resolvedModel, useVideoPickerDraft } from './use-model-picker'
 import { useToolModelReset } from './use-tool-model-reset'
 import { videoPickerModel } from './video-picker-model'
 
@@ -35,8 +36,8 @@ const VIDEO_MODELS = VIDEO_PRESETS.filter((preset) => {
   return videoPickerModel(preset, null)
 })
 
-function pickerAspect(kind: PickerKind, aspect: string): string | undefined {
-  if (kind === 'image') {
+function pickerAspect(kind: PickerKind, aspect: string | null): string | undefined {
+  if (kind === 'image' || isNil(aspect)) {
     return undefined
   }
 
@@ -102,7 +103,7 @@ function useRememberedModel(params: RememberedModelParams): void {
   ])
 }
 
-interface ModelPickerProps {
+export interface ModelPickerProps {
   models?: readonly PickerModel[]
   selectedId?: string
   onSelect?: (id: string) => void
@@ -110,21 +111,24 @@ interface ModelPickerProps {
   activeTool?: ToolKind
   variant?: ModelPickerVariant
   kind?: PickerKind
+  draft?: PickerDraft
   priceHint?: string | null
   toolError?: string | null
+  quote?: QuotePriceValues | null
 }
 
 /**
  * Preset picker with search, provider groups, prices and a refresh control.
  */
-/* eslint-disable-next-line max-lines-per-function, complexity -- one picker owns both draft stores */
+/* eslint-disable-next-line max-lines-per-function, complexity -- one picker owns its draft, menu and catalog state */
 export function ModelPicker(props: ModelPickerProps) {
   const modelMenu = useBoolean()
   const refresh = useCatalogRefresh()
   const isWide = useMediaQuery('(min-width: 900px)')
+  const videoDraft = useVideoPickerDraft()
 
   const kind = props.kind ?? 'video'
-  const draft = usePickerDraft(kind === 'image')
+  const draft = props.draft ?? videoDraft
   const { catalog, isValidating } = useCatalog()
 
   const selectedId = props.selectedId ?? draft.presetId
@@ -222,10 +226,11 @@ export function ModelPicker(props: ModelPickerProps) {
     modelMenu.off()
   }
 
-  let discount = entry?.pricing?.discount ?? 0
+  const isToolRow = !isNil(activeRow) || !isNil(current.toolKind)
+  let quote: QuotePriceValues | null = props.quote ?? null
 
-  if (!isNil(activeRow)) {
-    discount = 0
+  if (isToolRow) {
+    quote = null
   }
 
   const picker = (
@@ -233,7 +238,7 @@ export function ModelPicker(props: ModelPickerProps) {
       <ModelPickerTrigger
         model={current}
         title={triggerTitle(current, isCatalogLoading)}
-        discount={discount}
+        quote={quote}
         kind={kind}
         variant={props.variant}
         priceHint={props.priceHint}

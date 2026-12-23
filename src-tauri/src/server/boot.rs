@@ -24,8 +24,8 @@ use std::{
     time::{Duration, Instant},
 };
 use tauri::{
-    async_runtime::Receiver, utils::config::BackgroundThrottlingPolicy, AppHandle, Manager,
-    WebviewUrl, WebviewWindow, WebviewWindowBuilder, WindowEvent, Wry,
+    async_runtime::Receiver, utils::config::BackgroundThrottlingPolicy, AppHandle, DragDropEvent,
+    Manager, WebviewUrl, WebviewWindow, WebviewWindowBuilder, WindowEvent, Wry,
 };
 use tauri_plugin_dialog::{DialogExt, MessageDialogKind};
 #[cfg(target_os = "macos")]
@@ -72,6 +72,8 @@ pub(crate) struct Health {
     pub(crate) uploading: u32,
     #[serde(default)]
     pub(crate) grace: u32,
+    #[serde(default)]
+    pub(crate) tools: u32,
 }
 
 /// Starts the sidecar, waits for readiness, then opens the session URL.
@@ -205,7 +207,9 @@ pub async fn boot(app: &AppHandle<Wry>) -> Result<(), String> {
         .navigate(url)
         .map_err(|error| format!("open session url: {error}"))?;
     let _ = window.show();
-    let _ = window.set_focus();
+    if !cfg!(feature = "e2e") {
+        let _ = window.set_focus();
+    }
     Ok(())
 }
 
@@ -327,6 +331,10 @@ fn create_window(
         }
         WindowEvent::Moved(_) | WindowEvent::Resized(_) => {
             settings::schedule_window_save(handle.clone());
+        }
+        WindowEvent::DragDrop(DragDropEvent::Drop { paths, .. }) => {
+            let state = handle.app_handle().state::<State>();
+            crate::picks::remember_dropped_paths(&state, paths.clone());
         }
         _ => {}
     });
@@ -717,10 +725,10 @@ fn extract_archive(archive: &Path, staging: &Path) -> io::Result<u64> {
     fs::create_dir_all(staging)?;
     let decoder = zstd::stream::read::Decoder::new(File::open(archive)?)?;
     let mut archive = tar::Archive::new(decoder);
-    let mut entries = archive.entries()?;
+    let entries = archive.entries()?;
     let mut bytes = 0;
     let mut dirs = HashSet::new();
-    while let Some(entry) = entries.next() {
+    for entry in entries {
         let mut entry = entry?;
         let path = entry.path()?.into_owned();
         if !is_safe_path(&path) {
@@ -1017,6 +1025,37 @@ pub(crate) fn health(port: u16) -> Option<Health> {
     response.into_json().ok()
 }
 
+/// One-time hint: the close button hides the window, it does not quit.
+#[cfg(target_os = "macos")]
+fn notify_close_hint(app: &AppHandle<Wry>) {
+    let _ = app
+        .notification()
+        .builder()
+        .title("Unplatform AI is still running")
+        .body("Videos keep generating and download in the background. Quit from the menu or with Cmd+Q.")
+        .show();
+}
+
+fn ffmpeg_path() -> Result<PathBuf, String> {
+    let exe = std::env::current_exe().map_err(|error| format!("find current exe: {error}"))?;
+    let dir = exe
+        .parent()
+        .ok_or_else(|| "The app binary has no parent directory".to_string())?;
+    let path = ffmpeg_sidecar(dir);
+    if !path.exists() {
+        return Err("Missing bundled ffmpeg sidecar. Run pnpm desktop:prepare first.".to_string());
+    }
+    Ok(path)
+}
+
+/// Resolves the ffmpeg sidecar next to the app binary.
+fn ffmpeg_sidecar(dir: &Path) -> PathBuf {
+    let path = dir.join("unplatform-ai-ffmpeg");
+    #[cfg(windows)]
+    let path = path.with_extension("exe");
+    path
+}
+
 #[cfg(test)]
 mod tests {
     use super::{
@@ -1050,6 +1089,51 @@ mod tests {
             width: 1920.0,
             height: 1080.0,
         }
+    }
+
+    #[test]
+    fn claim_dropped_paths_returns_only_the_last_drop_once() {
+        use crate::picks::{claim_dropped_paths_with, remember_dropped_paths};
+        use crate::server::State;
+        use std::cell::RefCell;
+
+        let state = State::default();
+        remember_dropped_paths(&state, vec![PathBuf::from("/tmp/first.png")]);
+        remember_dropped_paths(&state, vec![PathBuf::from("/tmp/second.png")]);
+
+        let registered = RefCell::new(Vec::new());
+        let claimed = claim_dropped_paths_with(&state, |paths| {
+            registered.borrow_mut().push(paths.to_vec());
+            Ok(())
+        })
+        .expect("claim dropped paths");
+
+        assert_eq!(claimed, vec!["/tmp/second.png"]);
+        assert_eq!(
+            *registered.borrow(),
+            vec![vec!["/tmp/second.png".to_string()]]
+        );
+
+        let again = claim_dropped_paths_with(&state, |_| Ok(())).expect("second claim");
+
+        assert!(again.is_empty());
+    }
+
+    #[test]
+    fn claim_dropped_paths_clears_and_fails_when_registration_fails() {
+        use crate::picks::{claim_dropped_paths_with, remember_dropped_paths};
+        use crate::server::State;
+
+        let state = State::default();
+        remember_dropped_paths(&state, vec![PathBuf::from("/tmp/blocked.png")]);
+
+        let failed = claim_dropped_paths_with(&state, |_| Err("register failed".to_string()));
+
+        assert_eq!(failed, Err("register failed".to_string()));
+
+        let again = claim_dropped_paths_with(&state, |_| Ok(())).expect("second claim");
+
+        assert!(again.is_empty());
     }
 
     #[test]
@@ -1855,10 +1939,12 @@ mod tests {
         let archive = resolve_staged_archive(PathBuf::from(raw));
         let dest = PathBuf::from(dest);
 
-        let _ = fs::metadata(&archive).expect(&format!(
-            "the staged archive does not exist at {}",
-            archive.display()
-        ));
+        let _ = fs::metadata(&archive).unwrap_or_else(|_| {
+            panic!(
+                "the staged archive does not exist at {}",
+                archive.display()
+            )
+        });
         let _ = fs::remove_dir_all(&dest);
         if let Err(error) = extract_archive(&archive, &dest) {
             panic!("{}", extract_failure(&error, &archive, &dest));
@@ -1877,35 +1963,4 @@ mod tests {
             .expect("src-tauri has a workspace root");
         root.join(raw)
     }
-}
-
-/// One-time hint: the close button hides the window, it does not quit.
-#[cfg(target_os = "macos")]
-fn notify_close_hint(app: &AppHandle<Wry>) {
-    let _ = app
-        .notification()
-        .builder()
-        .title("Unplatform AI is still running")
-        .body("Videos keep generating and download in the background. Quit from the menu or with Cmd+Q.")
-        .show();
-}
-
-fn ffmpeg_path() -> Result<PathBuf, String> {
-    let exe = std::env::current_exe().map_err(|error| format!("find current exe: {error}"))?;
-    let dir = exe
-        .parent()
-        .ok_or_else(|| "The app binary has no parent directory".to_string())?;
-    let path = ffmpeg_sidecar(dir);
-    if !path.exists() {
-        return Err("Missing bundled ffmpeg sidecar. Run pnpm desktop:prepare first.".to_string());
-    }
-    Ok(path)
-}
-
-/// Resolves the ffmpeg sidecar next to the app binary.
-fn ffmpeg_sidecar(dir: &Path) -> PathBuf {
-    let path = dir.join("unplatform-ai-ffmpeg");
-    #[cfg(windows)]
-    let path = path.with_extension("exe");
-    path
 }

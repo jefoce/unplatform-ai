@@ -1,4 +1,4 @@
-import { isNil } from 'lodash-es'
+import { isEmpty, isNil } from 'lodash-es'
 
 import { CLEAN_UP_MAX_SIZE, ENCODER_MAX_SIDE_PX } from '../constants'
 import type { PixelSize } from '../media/geometry'
@@ -173,7 +173,7 @@ function stateFor(kind: ToolKind, context: AvailabilityContext): ToolAvailabilit
       return target.scale
     })
 
-  if (scales.length === 0) {
+  if (isEmpty(scales)) {
     const [first] = targets
 
     return { enabled: false, reason: first?.reason ?? TOOL_ENCODER_LIMIT_REASON, scales }

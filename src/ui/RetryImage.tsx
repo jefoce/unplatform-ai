@@ -88,7 +88,6 @@ export function RetryImage(props: RetryImageProps) {
   return (
     <>
       {!isLoaded && cover}
-      {/* eslint-disable-next-line @next/next/no-img-element -- posters are pre-sized thumbs */}
       <img
         ref={imageRef}
         src={imageSrc}

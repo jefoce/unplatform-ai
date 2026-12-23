@@ -11,8 +11,14 @@ import {
   ENDPOINT_BADGE_PATTERN,
 } from '@/core/schemas/custom-endpoint'
 
+import { clearModelCatalog } from '../catalog/model-catalog'
 import { HttpError } from '../errors'
 import { isUuid } from '../fs/media-ref'
+import {
+  forgetEndpointHealth,
+  probeEnabledEndpoints,
+  setEndpointHealth,
+} from '../health/endpoint-health'
 import { resetCustomProviders } from '../providers/registry'
 import {
   applyEndpoints,
@@ -21,10 +27,9 @@ import {
   listEndpoints,
   normalizeBaseUrl,
 } from '../repos/endpoints'
-import { secretsReady } from '../secrets'
+import { secretsReadyForWrite } from '../secrets'
 import { withLock } from '../sync/lock'
 import { pruneEndpointCaches } from './endpoint-cache-prune'
-import { forgetEndpointHealth, probeEnabledEndpoints, setEndpointHealth } from './endpoint-health'
 import { getEndpointOverview } from './endpoint-overview'
 import { clearEndpointTests, lastTestAt, lastTestFor } from './endpoint-test-cache'
 import { isBlockedEndpointUrl } from './endpoint-test-http'
@@ -34,7 +39,6 @@ import {
   restoreEndpointTokens,
   writeEndpointTokens,
 } from './endpoint-tokens'
-import { clearModelCatalog } from './model-catalog'
 
 interface PreparedEndpoint {
   entry: EndpointEntry
@@ -71,15 +75,17 @@ export async function saveEndpoints(params: SaveEndpointsParams): Promise<Endpoi
   })
 
   assertBadges(prepared)
-  await secretsReady()
 
   return withLock('endpoint-save', () => {
     return saveLocked(prepared)
   })
 }
 
-/** Serialized under one save lock so the token map and the endpoint file come from one save. */
+/**
+ * Serialized under one save lock so the token map and the endpoint file come from one save.
+ */
 async function saveLocked(prepared: PreparedEndpoint[]): Promise<EndpointOverview> {
+  await secretsReadyForWrite()
   const current = await listEndpoints()
   const previousById = keyBy(current, 'id')
   const tokenMap = readTokenMap()

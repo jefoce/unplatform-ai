@@ -1,4 +1,5 @@
 import { confirmDialog, gotoTab, openApp, setPrompt } from '../lib/dom.mjs'
+import { assertFullyHittable } from '../lib/hit-test.mjs'
 
 const TOLERANCE = 1
 const VISIBLE_MAIN = 'main[data-landmark="studio-main"]:not([hidden])'
@@ -47,14 +48,36 @@ async function waitForToolbar(driver, label) {
   )
 }
 
+async function assertTopBarHittable(driver, rootSelector, label) {
+  const selector = `${rootSelector} button, ${rootSelector} [role="tab"], ${rootSelector} [role="slider"]`
+  const count = await driver.evaluate(`(() => {
+    return [...document.querySelectorAll(${JSON.stringify(selector)})].filter((node) => {
+      return node.getClientRects().length > 0
+    }).length
+  })()`)
+
+  if (count === 0) {
+    throw new Error(`${label}: no top bar controls found`)
+  }
+
+  for (let index = 0; index < count; index += 1) {
+    await assertFullyHittable(driver, selector, {
+      index,
+      label: `${label} top bar control ${String(index)}`,
+    })
+  }
+}
+
 async function toolbarRects(context) {
   const { driver, width } = context
 
   await openApp(context)
   await waitForToolbar(driver, 'Video')
+  await assertTopBarHittable(driver, `${VISIBLE_MAIN} [data-landmark="history-toolbar"]`, 'Video')
   const video = await readControls(driver)
 
   await waitForToolbar(driver, 'Image')
+  await assertTopBarHittable(driver, `${VISIBLE_MAIN} [data-landmark="workspace-island"]`, 'Image')
   const image = await readControls(driver)
 
   assertControls('video', video)
@@ -75,7 +98,7 @@ async function toolbarRects(context) {
   }
 
   console.log(`# toolbar-rects ${JSON.stringify({ width, video, image })}`)
-  await driver.captureScreenshot(`r11-toolbar-${String(width)}`)
+  await driver.captureScreenshot(`toolbar-align-${String(width)}`)
 }
 
 async function readToastAnchor(driver) {
@@ -119,7 +142,7 @@ async function assertToastAnchor(context, label) {
   const delta = Math.abs(reading.toastRight - reading.controlRight)
 
   console.log(`# toolbar-toast ${JSON.stringify({ width, label, ...reading, expected, delta })}`)
-  await driver.captureScreenshot(`r11-toast-${label}-${String(width)}`)
+  await driver.captureScreenshot(`toolbar-toast-${label}-${String(width)}`)
 
   if (Math.abs(expected - Number.parseFloat(reading.offset)) > TOLERANCE) {
     throw new Error(`--toast-right is ${reading.offset}, expected ${String(expected)}px`)

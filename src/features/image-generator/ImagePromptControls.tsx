@@ -2,28 +2,35 @@
 
 import { type ReactNode, useMemo } from 'react'
 
+import { imageCountMax } from '@/core/presets/image/limits'
 import type { ImagePreset } from '@/core/presets/image/types'
 import type { ValidationIssue } from '@/core/validation/common'
 import { ModelPicker } from '@/features/generator/model/ModelPicker'
-import { ClearDraftButton } from '@/features/generator/prompt/ClearDraftButton'
 import { IMAGE_PROMPT_PLACEHOLDER, PromptField } from '@/features/generator/prompt/PromptField'
-import { PromptWarnings } from '@/features/generator/prompt/PromptWarnings'
+import { PromptOverlay } from '@/features/generator/prompt/PromptOverlay'
+import { ClearDraftButton } from '@/features/shared/ClearDraftButton'
+import type { ErrorIndicatorMessage } from '@/features/shared/ErrorIndicatorRow'
+import { useToolModeStore } from '@/features/shared/tool-mode-store'
+import type { QuotePriceValues } from '@/ui/Price'
 
 import { imagePickerModels } from './image-picker-models'
 import { ImageCountStepper } from './ImageCountStepper'
 import { ImagePromptAddButtons } from './ImagePromptAddButtons'
 import { LiquidGenerate } from './LiquidGenerate'
 import { ImageOptionsRow } from './options/ImageOptionsRow'
+import { MaskBlendingSetting } from './options/MaskBlendingSetting'
 import { useImageGeneratorStore } from './store'
-import { useToolModeStore } from './tool-mode-store'
 import { useClearImageDraft } from './use-clear-image-draft'
+import { useImagePickerDraft } from './use-image-picker-draft'
 
 interface ImagePromptControlsProps {
   preset: ImagePreset
   onSubmit: () => void
   warnings: ValidationIssue[]
+  error: ErrorIndicatorMessage | undefined
   generate: ReactNode
   priceHint: string | null
+  quote: QuotePriceValues | null
 }
 
 const CONTROLS_CLASSES = 'flex min-w-0 flex-1 items-center gap-1 overflow-x-auto'
@@ -74,6 +81,7 @@ export function ImagePromptControls(props: ImagePromptControlsProps) {
   }, [references, uploadsById])
 
   const clear = useClearImageDraft()
+  const pickerDraft = useImagePickerDraft()
 
   return (
     <div className="relative isolate flex min-w-0 flex-1 flex-col" data-landmark="prompt-controls">
@@ -94,11 +102,7 @@ export function ImagePromptControls(props: ImagePromptControlsProps) {
           isDisabled={props.preset.promptMaxChars === 0}
           mentions={mentions}
         />
-        <PromptWarnings
-          warnings={props.warnings}
-          size="sm"
-          className="pointer-events-auto absolute right-1 bottom-1 z-10 max-w-[70%]"
-        />
+        <PromptOverlay warnings={props.warnings} error={props.error} />
       </div>
 
       <div className="@container mt-3 flex min-w-0 items-center gap-2" data-landmark="prompt-row">
@@ -112,14 +116,17 @@ export function ImagePromptControls(props: ImagePromptControlsProps) {
           <ModelPicker
             variant="bar"
             kind="image"
+            draft={pickerDraft}
             models={IMAGE_MODELS}
             selectedId={presetId}
             onSelect={setPreset}
             onSelectTool={enterTool}
             priceHint={props.priceHint}
+            quote={props.quote}
           />
           <ImageOptionsRow preset={props.preset} />
-          <ImageCountStepper count={count} onChange={setCount} />
+          <MaskBlendingSetting />
+          <ImageCountStepper count={count} max={imageCountMax(props.preset)} onChange={setCount} />
         </div>
 
         {props.generate}

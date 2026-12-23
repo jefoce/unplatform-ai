@@ -1,16 +1,18 @@
 'use client'
 
-import { isNil } from 'lodash-es'
+import { isEmpty, isNil } from 'lodash-es'
 import { toast } from 'sonner'
 
+import type { UploadsById } from '@/core/api/uploads'
 import { CATALOG_MISSING_REASON } from '@/core/catalog'
 import type { MaskAreaRect, MaskAreaShape, MaskDoc } from '@/core/mask/areas'
 import type { MaskRegion } from '@/core/mask/regions'
 import { findImagePreset } from '@/core/presets/image'
-import { type ImagePreset } from '@/core/presets/image/types'
+import type { ImagePreset } from '@/core/presets/image/types'
+import type { FriendlyError } from '@/core/provider-errors/types'
 import type { ImageGenerationInput } from '@/core/schemas/image-record'
 import { issueText } from '@/core/validation/common'
-import { validateImageInput } from '@/core/validation/image'
+import { validateImageDraft } from '@/core/validation/image'
 import { validateMaskInput } from '@/core/validation/mask'
 import type { MaskEditorRef } from '@/features/shared/mask-editor-request'
 import { useMaskRegionsStore } from '@/features/shared/mask-regions-store'
@@ -22,9 +24,12 @@ import { createImage } from '@/lib/api/images'
 import { saveMaskFiles } from '@/lib/api/masks'
 import { refreshImages } from '@/lib/image-feed-refresh'
 import { toastError } from '@/lib/notify'
+import { errorTextOf, plainError } from '@/lib/submit-error'
 
-import { imageDraftForPreset } from './image-draft'
+import { imageDraftForPreset, imageOptionChangeNotes } from './image-draft'
+import { imageSubmitError } from './image-submit-error'
 import { imageInputFromState } from './image-submit-input'
+import { createImageSubmitTracker } from './image-submit-tracker'
 import { discardMaskFiles } from './mask-doc'
 import { masksForSubmit } from './mask-draft'
 import { watchMaskRun } from './mask-runs'
@@ -37,15 +42,7 @@ import { useImageGeneratorStore } from './store'
 function draftNotes(before: ImageGenerationInput, after: ImageGenerationInput): string[] {
   const notes: string[] = []
 
-  if (after.resolution !== before.resolution) {
-    const value = after.resolution ?? 'none'
-
-    notes.push(`Resolution set to ${value}`)
-  }
-
-  if (after.aspectRatio !== before.aspectRatio) {
-    notes.push(`Aspect set to ${after.aspectRatio}`)
-  }
+  notes.push(...imageOptionChangeNotes(before, after))
 
   const removed = before.references.length - after.references.length
 
@@ -166,7 +163,7 @@ async function recheckSubmitPreset(preset: ImagePreset): Promise<SubmitPresetRes
  * Toasts the fields a preset changed, if any.
  */
 function notifyDraftNotes(notes: string[]): void {
-  if (notes.length === 0) {
+  if (isEmpty(notes)) {
     return
   }
 
@@ -176,16 +173,29 @@ function notifyDraftNotes(notes: string[]): void {
 /**
  * First validation problem of the submit body, null when it can run.
  */
-function submitInputProblem(preset: ImagePreset, input: ImageGenerationInput): string | null {
-  const problems = validateImageInput(preset, input)
+interface SubmitInputProblemParams {
+  preset: ImagePreset
+  input: ImageGenerationInput
+  uploads: UploadsById
+}
 
-  if (problems.length === 0) {
+function submitInputProblem(params: SubmitInputProblemParams): string | null {
+  const { preset, input, uploads } = params
+  const problems = validateImageDraft({ preset, input, uploads })
+
+  if (isEmpty(problems)) {
     return null
   }
 
   const [message = 'Invalid input'] = problems.map(issueText)
 
   return message
+}
+
+function blockedSubmit(message: string): FriendlyError {
+  toast.error(message)
+
+  return plainError(message)
 }
 
 /**
@@ -202,8 +212,9 @@ function imageRunMessage(count: number): string {
 /**
  * Validates the current image draft, then submits it through the image API.
  */
-export async function submitImageDraft(): Promise<void> {
+export async function submitImageDraft(): Promise<FriendlyError | null> {
   const state = useImageGeneratorStore.getState()
+  const tracker = createImageSubmitTracker(state.presetId)
 
   try {
     await masksForSubmit()
@@ -211,25 +222,21 @@ export async function submitImageDraft(): Promise<void> {
     const prepared = await prepareSubmitPreset(state.presetId)
 
     if (isNil(prepared)) {
-      return
+      return null
     }
 
     if (!isNil(prepared.block)) {
-      toast.error(prepared.block)
-
-      return
+      return blockedSubmit(prepared.block)
     }
 
     const rechecked = await recheckSubmitPreset(prepared.preset)
 
     if (isNil(rechecked)) {
-      return
+      return null
     }
 
     if (!isNil(rechecked.block)) {
-      toast.error(rechecked.block)
-
-      return
+      return blockedSubmit(rechecked.block)
     }
 
     const preset = rechecked.preset
@@ -248,24 +255,37 @@ export async function submitImageDraft(): Promise<void> {
     })
 
     // The submit body carries the stored area doc so Reuse can restore it.
-    const submit = imageInputFromState(useImageGeneratorStore.getState())
-    const problem = submitInputProblem(preset, submit)
+    const submitState = useImageGeneratorStore.getState()
+    const submit = imageInputFromState(submitState)
+
+    const problem = submitInputProblem({
+      preset,
+      input: submit,
+      uploads: submitState.uploadsById,
+    })
 
     if (!isNil(problem)) {
-      toast.error(problem)
-
-      return
+      return blockedSubmit(problem)
     }
 
     requestNotifications()
 
+    tracker.begin()
     const created = await createImage(submit, newIdempotencyKey())
 
+    tracker.accepted()
     watchMaskRun(created)
     toast.success(imageRunMessage(input.count))
     await Promise.all([refreshImages(), refreshCredits(true)])
+
+    return null
   } catch (error) {
-    toastError(error)
+    const entry = imageSubmitError(error)
+
+    tracker.recordFailure(entry)
+    toast.error(errorTextOf(entry))
+
+    return entry
   }
 }
 

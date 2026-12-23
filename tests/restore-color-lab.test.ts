@@ -2,16 +2,18 @@ import sharp from 'sharp'
 import { describe, expect, it } from 'vitest'
 
 import {
-  chromaPercentile,
   colorizeFromAb,
   colorizeRgba,
-  haloRatio,
   joinLab,
   lChannel,
   resizeAb,
   rgbaToLab,
-  stripeRatio,
 } from '../src/server/tools/restore/color-lab.mjs'
+import {
+  chromaPercentile,
+  haloRatio,
+  stripeRatio,
+} from '../src/server/tools/restore/color-metrics.mjs'
 
 interface Rgba {
   width: number

@@ -5,16 +5,16 @@ import { Brush } from 'lucide-react'
 
 import { maskTransportForPreset } from '@/core/mask/images'
 import { findImagePreset } from '@/core/presets/image'
-import { cn } from '@/lib/cn'
 
 import { iconFor } from './icon-for'
-import { MODEL_ROW_CLASSES, modelRowStateClasses } from './model-row-classes'
+import { MODEL_BADGE_ROW_CLASSES } from './model-row-classes'
 import { isBlockedEntry, type ModelRowProps } from './model-row-props'
 import { ModelBadge } from './ModelBadge'
 import { ModelDescription } from './ModelDescription'
 import { ModelImagePrice } from './ModelImagePrice'
-import { ModelRowCheck } from './ModelRowCheck'
-import { ModelRowIcon } from './ModelRowIcon'
+import { ModelRowFrame } from './ModelRowFrame'
+import { ModelRowTitle } from './ModelRowTitle'
+import { ProviderFailingWarning } from './ProviderFailingWarning'
 
 /**
  * Blocked rows show the catalog reason, healthy rows show the description.
@@ -52,43 +52,35 @@ export function ModelGenericRow(props: ModelRowProps) {
   const isBlocked = isBlockedEntry(entry)
   const note = noteOf(props, isBlocked)
 
-  const handleSelect = (): void => {
-    if (isBlocked) {
-      return
-    }
-
-    props.onSelect(model.id)
-  }
-
   return (
-    <button
-      type="button"
-      data-demo-model={model.id}
-      onClick={handleSelect}
-      disabled={isBlocked}
-      aria-pressed={isSelected}
-      className={cn(MODEL_ROW_CLASSES, modelRowStateClasses(isSelected, isBlocked))}
+    <ModelRowFrame
+      modelId={model.id}
+      isSelected={isSelected}
+      isBlocked={isBlocked}
+      headerAlign="baseline"
+      button={{
+        toolKind: undefined,
+        describedBy: undefined,
+        title: undefined,
+        hasBlockedOpacity: false,
+      }}
+      icon={iconFor(model)}
+      title={
+        <ModelRowTitle label={model.title} hint={model.title}>
+          {null}
+        </ModelRowTitle>
+      }
+      headerExtra={null}
+      price={<ModelImagePrice id={model.id} entry={entry} fallbackText={model.priceText} />}
+      onSelect={props.onSelect}
     >
-      <ModelRowIcon>{iconFor(model)}</ModelRowIcon>
-      <span className="min-w-0 flex-1">
-        <span className="flex w-full items-baseline gap-2">
-          <span
-            data-model-title
-            title={model.title}
-            className="min-w-0 flex-1 truncate text-sm font-medium whitespace-nowrap"
-          >
-            {model.title}
-          </span>
-          <ModelImagePrice id={model.id} entry={entry} fallbackText={model.priceText} />
+      {!isNil(note) && note !== '' && <ModelDescription description={note} />}
+      {hasNativeMask(model.id) && (
+        <span className={MODEL_BADGE_ROW_CLASSES}>
+          <ModelBadge icon={Brush} text="Masks" />
         </span>
-        {!isNil(note) && note !== '' && <ModelDescription description={note} />}
-        {hasNativeMask(model.id) && (
-          <span className="mt-1 flex flex-wrap gap-1">
-            <ModelBadge icon={Brush} text="Masks" />
-          </span>
-        )}
-      </span>
-      <ModelRowCheck isSelected={isSelected} />
-    </button>
+      )}
+      <ProviderFailingWarning modelId={model.id} className="mt-1" />
+    </ModelRowFrame>
   )
 }

@@ -8,11 +8,7 @@ import { RESTORE_KINDS, restoreDownloadIdsFor } from '@/core/tools/restore'
 import type { ToolKind } from '@/core/tools/tool-kind'
 import { RESTORE_KIND_SPEC } from '@/core/tools/tool-option-choice-specs'
 import { FOCUS_SPEC } from '@/core/tools/tool-option-number-specs'
-import {
-  defaultOptionValues,
-  extraToolOptions,
-  numberRangeOf,
-} from '@/core/tools/tool-option-resolve'
+import { defaultOptionValues, extraToolOptions } from '@/core/tools/tool-option-resolve'
 import type {
   ToolChoiceSpec,
   ToolNumberSpec,
@@ -20,24 +16,17 @@ import type {
 } from '@/core/tools/tool-option-spec-types'
 import { toolEngineKey, toolOptionSpecs } from '@/core/tools/tool-option-specs'
 import type { ToolAvailabilityEntry } from '@/core/tools/tool-types'
+import { withToolInputs } from '@/features/shared/tool-bar-body'
 import { useRestoreOptionSources } from '@/features/tools/restore-options'
 import { isRestoreSource, pickToolSource } from '@/features/tools/tool-sources'
 import { useToolModelDownload } from '@/features/tools/use-tool-model-download'
 import { type ToolSources, useToolSources } from '@/features/tools/use-tool-sources'
 
-import { withToolInputs } from '../generate/tool-bar-body'
 import { sourcesForTool } from '../generate/tool-bar-sources'
 import { useVideoToolModeStore } from './video-tool-mode-store'
 
 interface KindedSpec {
   kind: 'choice' | 'number'
-}
-
-export interface NumberRangeView {
-  min: number
-  max: number
-  step: number
-  defaultValue: number | null
 }
 
 interface UseVideoToolSettingsParams {
@@ -154,27 +143,6 @@ function useVideoToolList(params: UseVideoToolListParams): ToolAvailabilityEntry
     hasColor: false,
     isEnabled: toolKind === 'restore',
   })
-}
-
-export function strengthOptionOf(
-  spec: ToolNumberSpec,
-  source: ToolAvailabilityEntry | null,
-): UpaiToolOption {
-  const range = numberRangeOf(spec, source)
-
-  return {
-    name: spec.id,
-    kind: 'number',
-    label: spec.label,
-    min: range.min,
-    max: range.max,
-    step: range.step,
-    default: range.defaultValue ?? undefined,
-  }
-}
-
-export function focusRangeOf(source: ToolAvailabilityEntry | null): NumberRangeView {
-  return numberRangeOf(FOCUS_SPEC, source)
 }
 
 /**

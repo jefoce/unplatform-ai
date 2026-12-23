@@ -7,12 +7,8 @@ import { primaryBinding } from '@/core/presets/common/bindings'
 import { IMAGE_PRESETS } from '@/core/presets/image'
 import type { ImagePreset, ImageQuality } from '@/core/presets/image/types'
 import type { VideoPreset } from '@/core/presets/video/types'
-import {
-  type ImagePriceInput,
-  imageQuoteContext,
-  quote,
-  type VideoQuoteContext,
-} from '@/core/pricing/quote'
+import { type ImagePriceInput, imageQuoteContext, quote } from '@/core/pricing/quote'
+import { type VideoQuoteContext, videoQuoteContext } from '@/core/pricing/video-context'
 import type { GenerationInput } from '@/core/schemas/generation-record'
 import type { ImageGenerationInput } from '@/core/schemas/image-record'
 import { buildRequestBody } from '@/server/providers/openrouter/body'
@@ -129,25 +125,36 @@ function videoInput(preset: VideoPreset): GenerationInput {
     duration: preset.duration.default,
     aspectRatio: aspect,
     resolution: preset.defaultResolution,
+    quality: null,
     frames: { start: null, end: null },
     references: [],
     seed: null,
   }
 }
 
+function valueOr<T>(override: T | null | undefined, fallback: T): T {
+  return override ?? fallback
+}
+
 function videoContext(
+  preset: VideoPreset,
   input: GenerationInput,
   body?: ReturnType<typeof buildRequestBody>,
 ): VideoQuoteContext {
-  return {
-    kind: 'video',
-    resolution: body?.resolution ?? input.resolution,
-    aspect: body?.aspect_ratio ?? input.aspectRatio,
-    audio: body?.generate_audio ?? input.audio,
-    hasVideoInput: false,
-    duration: body?.duration ?? input.duration,
-    referenceSeconds: 0,
-  }
+  return videoQuoteContext({
+    preset,
+    input: {
+      resolution: valueOr(body?.resolution, input.resolution),
+      aspect: valueOr(body?.aspect_ratio, input.aspectRatio),
+      quality: valueOr(body?.quality, input.quality),
+      audio: valueOr(body?.generate_audio, input.audio),
+      duration: valueOr(body?.duration, input.duration),
+      promptChars: input.prompt.length,
+      references: { image: 0, video: 0, audio: 0 },
+      frameImages: 0,
+      referenceSeconds: 0,
+    },
+  })
 }
 
 function videoTotal(preset: VideoPreset, ctx: VideoQuoteContext): number | null {
@@ -166,8 +173,8 @@ describe('video estimate matches the exact request body price', () => {
       const input = videoInput(preset)
       const body = buildRequestBody({ input, preset, media: {} })
 
-      expect(videoTotal(preset, videoContext(input, body))).toBe(
-        videoTotal(preset, videoContext(input)),
+      expect(videoTotal(preset, videoContext(preset, input, body))).toBe(
+        videoTotal(preset, videoContext(preset, input)),
       )
     })
   }

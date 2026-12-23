@@ -21,10 +21,10 @@ const { saveGeneration, deleteGenerationFiles } = await import('@/server/repos/g
 const { listTools, saveTool } = await import('@/server/repos/tools')
 const { STORAGE_TMP_DIR, THUMBS_DIR, toolRecordPath } = await import('@/server/paths')
 const { deleteToolsForRecord } = await import('@/server/jobs/tool-delete')
-const { runScratchDirPath, runTempDirPath } = await import('@/server/jobs/tool-run-outputs')
+const { runScratchDirPath, runTempDirPath } = await import('@/server/tools/tool-run-outputs')
 const { removeThumbsForRefs } = await import('@/server/media/thumb-cleanup')
 const { thumbRefTag } = await import('@/server/media/thumb-ref')
-const { isUploadReferenced } = await import('@/server/services/upload-cleanup')
+const { isUploadReferenced } = await import('@/server/uploads/upload-cleanup')
 
 async function exists(file: string): Promise<boolean> {
   try {

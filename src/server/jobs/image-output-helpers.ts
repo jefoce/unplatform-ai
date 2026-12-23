@@ -2,8 +2,9 @@ import 'server-only'
 
 import { randomUUID } from 'node:crypto'
 
-import { isNil, sum } from 'lodash-es'
+import { isEmpty, isNil, sum } from 'lodash-es'
 
+import { PRICING_VERSION } from '@/core/constants'
 import { INTERRUPT_SENDING_TEXT } from '@/core/provider-errors/app'
 import type {
   ImageCost,
@@ -13,6 +14,7 @@ import type {
   ImageRecordStatus,
 } from '@/core/schemas/image-record'
 
+import { logFinishedRunCost } from './cost-log'
 import type { CallOutcome } from './image-calls'
 
 /** Planned id written at submit time, or a fresh one for legacy records. */
@@ -75,7 +77,7 @@ function sumKnown(values: readonly (number | null | undefined)[]): number | null
     return !isNil(value)
   })
 
-  if (known.length === 0) {
+  if (isEmpty(known)) {
     return null
   }
 
@@ -94,7 +96,7 @@ function usageFor(outcomes: readonly CallOutcome[]): ImageCostUsage | undefined 
       return !isNil(usage)
     })
 
-  if (usages.length === 0) {
+  if (isEmpty(usages)) {
     return undefined
   }
 
@@ -161,7 +163,7 @@ export function costFor(record: ImageRecord, outcomes: CallOutcome[]): ImageCost
     })
 
     // An uncertain call may have been charged, so a lone reported zero is not the total.
-    if (succeeded.length === 0 && isMaybeCharged) {
+    if (isEmpty(succeeded) && isMaybeCharged) {
       actualUsd = null
     } else {
       actualUsd = sum(reported)
@@ -181,6 +183,7 @@ export function costFor(record: ImageRecord, outcomes: CallOutcome[]): ImageCost
     actualUsd,
     billed: isBilled,
     mayHaveBeenCharged: isMaybeCharged,
+    pricingVersion: PRICING_VERSION,
   }
 
   if (!isNil(usage)) {
@@ -228,6 +231,13 @@ export function warnOverEstimate(record: ImageRecord): void {
   const ratio = actualUsd / estimatedUsd
 
   if (ratio >= 0.9 && ratio <= 1.1) {
+    logFinishedRunCost({
+      kind: 'image',
+      id: record.id,
+      presetId: record.preset.id,
+      cost: record.cost,
+    })
+
     return
   }
 

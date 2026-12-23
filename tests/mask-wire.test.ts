@@ -6,7 +6,7 @@ import { beforeAll, describe, expect, it, vi } from 'vitest'
 import type { CustomEndpoint } from '@/core/schemas/custom-endpoint'
 import type { ToolRecord } from '@/core/schemas/tool-record'
 import type { ToolInputs } from '@/core/tools/tool-inputs'
-import { writeMaskBytes } from '@/server/masks/files'
+import { writeMaskBytes } from '@/server/mask-files'
 import { saveFileUpload } from '@/server/repos/uploads'
 import { maskWireFor } from '@/server/tools/mask/run'
 
@@ -14,7 +14,7 @@ const FILE_URL = vi.hoisted(() => {
   return `upai-upload:${'a'.repeat(64)}`
 })
 
-vi.mock('@/server/jobs/custom-endpoint-upload', () => {
+vi.mock('@/server/providers/custom/custom-endpoint-upload', () => {
   return {
     ensureFileRef: () => {
       return Promise.resolve(FILE_URL)

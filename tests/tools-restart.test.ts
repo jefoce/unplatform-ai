@@ -6,16 +6,17 @@ import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import type { EditVersion } from '@/core/schemas/edit-stack'
 import { TOOL_APP_CLOSED_REASON, TOOL_STOPPED_MESSAGE } from '@/core/tools/tool-types'
-import type * as ToolQueue from '@/server/jobs/tool-queue'
+import type * as ToolQueueModule from '@/server/jobs/tool-queue'
+import type * as ToolQueueTypes from '@/server/jobs/tool-queue-types'
 import type * as ToolReconcile from '@/server/jobs/tool-reconcile'
-import type * as ToolRunOutputs from '@/server/jobs/tool-run-outputs'
 import type * as EditStacksRepo from '@/server/repos/edit-stacks'
 import type * as ToolsRepo from '@/server/repos/tools'
+import type * as ToolRunOutputs from '@/server/tools/tool-run-outputs'
 
 import { makeTool, markStatus, openToolsRepo, resetTools, TOOLS_DIR } from './helpers/tools-fixture'
 
 let repo: typeof ToolsRepo
-let queue: typeof ToolQueue
+let queue: typeof ToolQueueModule
 let reconcile: typeof ToolReconcile
 let outputs: typeof ToolRunOutputs
 let stacks: typeof EditStacksRepo
@@ -24,7 +25,7 @@ beforeAll(async () => {
   repo = await openToolsRepo()
   queue = await import('@/server/jobs/tool-queue')
   reconcile = await import('@/server/jobs/tool-reconcile')
-  outputs = await import('@/server/jobs/tool-run-outputs')
+  outputs = await import('@/server/tools/tool-run-outputs')
   stacks = await import('@/server/repos/edit-stacks')
 })
 
@@ -32,7 +33,7 @@ beforeEach(async () => {
   await resetTools()
 })
 
-function runner(seen: string[]): ToolQueue.ToolRunner {
+function runner(seen: string[]): ToolQueueTypes.ToolRunner {
   return async (id) => {
     const current = await repo.getTool(id)
 

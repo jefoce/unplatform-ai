@@ -4,22 +4,27 @@ import { useCallback, useSyncExternalStore } from 'react'
 import { compact, isNil, noop } from 'lodash-es'
 import { useShallow } from 'zustand/react/shallow'
 
+import { getPreset } from '@/core/presets'
 import { isPriceVisibleFor } from '@/core/pricing/visibility'
+import type { FriendlyError } from '@/core/provider-errors/types'
 import { TOOL_CATALOG } from '@/core/tools/tool-catalog'
 import type { ToolKind } from '@/core/tools/tool-kind'
+import { resolveSubmitError } from '@/core/validation/submit-error'
 import { registerPickerAnchor } from '@/features/media-picker/picker/anchors'
+import { GenerateButton } from '@/features/shared/GenerateButton'
+import { usePromptBadgeError } from '@/features/shared/use-prompt-badge-error'
+import { priceReasonOf, useSubmitGate } from '@/features/shared/use-submit-gate'
 import { useUploadsRefresh } from '@/lib/use-uploads-refresh'
 
 import { FrameSlots } from '../frames/FrameSlots'
-import { GenerateButton } from '../generate/GenerateButton'
 import { useGenerate } from '../generate/use-generate'
 import { usePanelPrice } from '../generate/use-panel-price'
-import { isPriceReason, useSubmitGate } from '../generate/use-submit-gate'
 import { useToolRunState } from '../generate/use-tool-run-state'
 import { ModelPicker } from '../model/ModelPicker'
 import { ReferencesBox } from '../references/ReferencesBox'
 import { useGeneratorStore } from '../store/store'
 import { ModeTabs } from './ModeTabs'
+import { errorTextForButton } from './panel-error'
 import { PanelHeader } from './PanelHeader'
 import { PanelPrompt } from './PanelPrompt'
 import { SettingsRow } from './SettingsRow'
@@ -47,31 +52,6 @@ const getUnmounted = () => {
  */
 const PANEL_CLASSES = 'flex max-h-full min-h-0 flex-col overflow-hidden rounded-panel'
 
-interface PanelErrorParams {
-  validationError?: string
-  providerReason: string | null
-  priceReason: string | null
-}
-
-/** Provider reason first: unreachable, missing, stale, then validation and price. */
-function panelError(params: PanelErrorParams): string | undefined {
-  const { validationError, providerReason, priceReason } = params
-
-  if (!isNil(providerReason)) {
-    return providerReason
-  }
-
-  if (!isNil(validationError)) {
-    return validationError
-  }
-
-  if (isPriceReason(priceReason)) {
-    return priceReason ?? undefined
-  }
-
-  return undefined
-}
-
 type PanelDraft = ReturnType<typeof usePanelDraft>
 
 function toolRunLabel(toolKind: ToolKind | null): string {
@@ -84,6 +64,30 @@ function toolRunLabel(toolKind: ToolKind | null): string {
 
 function isPanelReady(draft: PanelDraft): boolean {
   return draft.validation.ok && draft.provider.isReady && !draft.isSecretsFailed
+}
+
+interface PanelSubmitErrorParams {
+  draft: PanelDraft
+  gateReason: string | null
+  submitError: FriendlyError | null
+}
+
+function panelSubmitError(params: PanelSubmitErrorParams) {
+  const { draft, gateReason, submitError } = params
+
+  return resolveSubmitError({
+    provider: draft.provider.reason ?? draft.providerError,
+    reference: draft.referenceError,
+    settings: draft.settingsError,
+    prompt: draft.promptError,
+    frames: draft.framesError,
+    references: draft.referencesError,
+    mentions: draft.mentionsError,
+    mask: null,
+    limit: draft.limitError,
+    price: priceReasonOf(gateReason),
+    submit: submitError,
+  })
 }
 
 /** Left generate panel: tabs, prompt, settings, warnings, generate. */
@@ -106,6 +110,8 @@ export function GeneratorPanel() {
   const {
     price,
     listPrice,
+    isApproximate,
+    isLearned,
     isLoading: isPriceLoading,
   } = usePanelPrice(
     draft.settingsValidation.ok && !draft.isSecretsFailed && !draft.provider.isEndpointChecking,
@@ -120,14 +126,23 @@ export function GeneratorPanel() {
   })
 
   const isPriceVisible = isPriceVisibleFor(draft.entry, price)
+  const learnedHint = isLearned ? 'Based on your last run' : null
 
-  const error = panelError({
-    validationError: draft.validation.errors[0],
-    providerReason: draft.provider.reason,
-    priceReason: gate.reason,
+  const {
+    generate,
+    isGenerating,
+    error: submitError,
+  } = useGenerate({
+    canSubmit: gate.canSubmit,
   })
 
-  const { generate, isGenerating } = useGenerate({ canSubmit: gate.canSubmit })
+  const error = panelSubmitError({
+    draft,
+    gateReason: gate.reason,
+    submitError,
+  })
+
+  const buttonError = errorTextForButton(error)
 
   const toolRun = useToolRunState({
     toolKind,
@@ -153,13 +168,22 @@ export function GeneratorPanel() {
   const isUploadsLoading = useUploadsRefresh({
     ids: compact([frames.start, frames.end, ...references]),
     upsert: upsertUploads,
+    revalidateKey: presetId,
+  })
+
+  const { shownError: promptError, markSubmitAttempt } = usePromptBadgeError({
+    error,
+    prompt: draft.prompt,
+    scopeKey: tab,
   })
 
   const handleSubmit = useCallback((): void => {
+    markSubmitAttempt()
+
     if (gate.canSubmit) {
       void generate()
     }
-  }, [gate.canSubmit, generate])
+  }, [gate.canSubmit, generate, markSubmitAttempt])
 
   const handlePanelRef = useCallback((element: HTMLDivElement | null) => {
     if (isNil(element)) {
@@ -174,6 +198,7 @@ export function GeneratorPanel() {
   }
 
   const isFrames = tab === 'frames'
+  const hasFrameSlots = getPreset(presetId).frames.start
 
   if (!isNil(toolKind)) {
     const handleSelectVideoPreset = (id: string): void => {
@@ -221,21 +246,30 @@ export function GeneratorPanel() {
       >
         <PanelHeader isKeyMissing={draft.isKeyMissing} />
         <ModeTabs />
-        <div className="mb-4">
-          {isFrames && (
+        {isFrames && hasFrameSlots && (
+          <div data-frame-area className="mb-4">
             <div className="h-36">
               <FrameSlots />
             </div>
-          )}
-          {!isFrames && <ReferencesBox isUploadsLoading={isUploadsLoading} />}
-        </div>
+          </div>
+        )}
+        {!isFrames && (
+          <div className="mb-4">
+            <ReferencesBox isUploadsLoading={isUploadsLoading} />
+          </div>
+        )}
         <PanelPrompt
           value={draft.prompt}
           onChange={draft.setPrompt}
           onSubmit={handleSubmit}
           warnings={draft.validation.warnings}
+          error={promptError}
         />
-        <ModelPicker onSelectTool={enterVideoTool} />
+        <ModelPicker
+          quote={{ usd: price, listUsd: listPrice }}
+          priceHint={learnedHint}
+          onSelectTool={enterVideoTool}
+        />
         <SettingsRow />
       </div>
       <div className="px-2 py-3" data-generate-footer="">
@@ -245,10 +279,10 @@ export function GeneratorPanel() {
           isGenerating={isGenerating}
           isPriceLoading={isPriceLoading}
           disabled={!isReady}
-          error={error}
+          error={buttonError}
           price={price}
           listPrice={listPrice}
-          isPriceVisible={isPriceVisible}
+          priceFlags={{ isVisible: isPriceVisible, isApproximate, isLearned }}
         />
       </div>
     </div>

@@ -14,6 +14,7 @@ interface MoreMenuRowProps {
   children: ReactNode
   icon: ReactNode
   onSelect: () => void
+  shortcut?: string
   disabled?: boolean
   destructive?: boolean
   reason?: string | null
@@ -26,6 +27,7 @@ export function MoreMenuRow(props: MoreMenuRowProps) {
   const {
     children,
     icon,
+    shortcut,
     disabled: isDisabledProp,
     destructive: isDestructive = false,
     reason,
@@ -56,6 +58,11 @@ export function MoreMenuRow(props: MoreMenuRowProps) {
         {icon}
       </span>
       {children}
+      {!isNil(shortcut) && (
+        <span aria-hidden className="ml-auto pl-4 text-xs font-normal text-fg-3">
+          {shortcut}
+        </span>
+      )}
     </DropdownMenuPrimitive.Item>
   )
 

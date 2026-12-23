@@ -1,7 +1,8 @@
 'use client'
 
-import { isNil } from 'lodash-es'
+import { isEmpty, isNil } from 'lodash-es'
 
+import type { ClipboardKind } from '@/core/clipboard'
 import { flattenVersionTree } from '@/core/edits/version-tree'
 import type { RecordKind } from '@/core/feed/grid-item'
 import type { PixelSize } from '@/core/media/geometry'
@@ -16,13 +17,15 @@ import {
   viewedVersionIdOf,
   viewedVersionOf,
 } from '@/features/shared/history-version-store'
-import { activeToolRunsFor, cancelToolRun, useToolRunTick } from '@/features/tools/tool-run-status'
+import { useActiveToolRunsFor } from '@/features/tools/tool-run-hooks'
+import { cancelToolRun } from '@/features/tools/tool-run-status'
 import type { ToolRunView } from '@/features/tools/tool-run-types'
 import { useStoppedToolRuns } from '@/features/tools/use-stopped-tool-runs'
+import { copyMediaToClipboard } from '@/lib/clipboard'
 import { toastError } from '@/lib/notify'
 import { useHoverPreview } from '@/lib/use-hover-preview'
 
-import { DeleteConfirm } from '../actions/DeleteConfirm'
+import { downloadEditVersion } from '../actions/edit-version-actions'
 import { cancelImageGrace } from '../actions/image-actions'
 import { EditStripList } from './EditStripList'
 import { EditStripPending } from './EditStripPending'
@@ -197,18 +200,34 @@ export function VersionList(props: VersionListProps) {
 
   const actions = useEditStripActions({ recordId, recordKind, stack, mutate })
 
-  useToolRunTick()
   useStoppedToolRuns()
   const handlePreview = useVersionPreview(recordId, recordKind)
 
+  const activeRuns = useActiveToolRunsFor(recordId)
   const maskRuns = useActiveMaskRuns(recordId)
 
   const runs = [
-    ...activeToolRunsFor(recordId),
+    ...activeRuns,
     ...maskRuns.map((run) => {
       return maskRunView(run, sizeOfVersion(stack, run.attachedTo.versionId))
     }),
   ]
+
+  const handleCopyVersion = (version: EditVersion) => {
+    const kind: ClipboardKind = recordKind === 'video' ? 'video' : 'image'
+
+    const handleDownload = () => {
+      downloadEditVersion(recordId, version.id)
+    }
+
+    void copyMediaToClipboard({
+      kind,
+      recordId,
+      outputId: null,
+      versionId: version.id,
+      onDownload: handleDownload,
+    })
+  }
 
   const handleCancelRun = (id: string) => {
     const maskRun = maskRuns.find((run) => {
@@ -221,11 +240,11 @@ export function VersionList(props: VersionListProps) {
       return
     }
 
-    cancelToolRun(id)
+    void cancelToolRun(id)
   }
 
   if (isNil(stack)) {
-    if (runs.length === 0) {
+    if (isEmpty(runs)) {
       return null
     }
 
@@ -234,7 +253,7 @@ export function VersionList(props: VersionListProps) {
 
   const rows = flattenVersionTree(stack.versions)
 
-  if (rows.length < 2 && runs.length === 0) {
+  if (rows.length < 2 && isEmpty(runs)) {
     return null
   }
 
@@ -251,21 +270,12 @@ export function VersionList(props: VersionListProps) {
         fromNumber={rows.length + 1}
         coverId={stack.coverId}
         currentIds={currentIds}
+        recordKind={recordKind}
         isCompact={isCompact}
-        onOpen={actions.handleOpen}
+        actions={actions}
         onPreview={handlePreview}
-        onSetCover={actions.handleSetCover}
-        onDelete={actions.handleDelete}
+        onCopy={handleCopyVersion}
         onCancelRun={handleCancelRun}
-      />
-      <DeleteConfirm
-        open={!isNil(actions.pendingDelete)}
-        onOpenChange={actions.handleDeleteOpenChange}
-        label="Delete version"
-        title="Delete version?"
-        description={actions.deleteDescription}
-        successMessage={null}
-        onConfirm={actions.handleConfirmDelete}
       />
     </div>
   )

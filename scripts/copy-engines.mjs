@@ -237,14 +237,13 @@ async function copyPackageTree(params) {
     )
   }
 
-  if (!(await exists(destination))) {
-    await fs.mkdir(path.dirname(destination), { recursive: true })
-    await fs.cp(source, destination, {
-      recursive: true,
-      dereference: true,
-      filter: targetOnlyFilter(source, target),
-    })
-  }
+  await fs.rm(destination, { recursive: true, force: true })
+  await fs.mkdir(path.dirname(destination), { recursive: true })
+  await fs.cp(source, destination, {
+    recursive: true,
+    dereference: true,
+    filter: targetOnlyFilter(source, target),
+  })
 
   const manifest = JSON.parse(await fs.readFile(path.join(source, 'package.json'), 'utf8'))
 

@@ -8,6 +8,11 @@ import { IMAGE_PRESETS } from '../src/core/presets/image'
 import type { ImageOption, ImagePreset } from '../src/core/presets/image/types'
 import { type ImagePriceInput, imageQuoteContext, quote } from '../src/core/pricing/quote'
 import type { ImageGenerationInput } from '../src/core/schemas/image-record'
+import {
+  referenceAffects,
+  resolutionAffects,
+  tokenConditionAffects,
+} from './helpers/image-matrix-affects'
 import { imagePreset } from './helpers/image-presets'
 
 type PriceControl = 'resolution' | 'quality' | 'aspect' | 'count' | 'references'
@@ -37,56 +42,6 @@ function baseInput(preset: ImagePreset): ImagePriceInput {
     references: [],
     promptChars: 0,
   }
-}
-
-function outputRates(preset: ImagePreset): number[] {
-  return Object.entries(preset.bindings[0].pricing.fallback)
-    .filter(([key]) => {
-      return key.startsWith('output_image_')
-    })
-    .map(([, value]) => {
-      return value
-    })
-}
-
-function resolutionAffects(preset: ImagePreset): boolean {
-  const { pricing } = preset.bindings[0]
-
-  if (pricing.formula === 'imageTokens') {
-    return (
-      pricing.tokens?.output.some((rule) => {
-        return !isNil(rule.when.resolution)
-      }) ?? false
-    )
-  }
-
-  return new Set(outputRates(preset)).size > 1
-}
-
-function tokenConditionAffects(preset: ImagePreset, key: 'quality' | 'aspect'): boolean {
-  const { pricing } = preset.bindings[0]
-
-  if (pricing.formula !== 'imageTokens') {
-    return false
-  }
-
-  return (
-    pricing.tokens?.output.some((rule) => {
-      return !isNil(rule.when[key])
-    }) ?? false
-  )
-}
-
-function referenceAffects(preset: ImagePreset): boolean {
-  const { pricing } = preset.bindings[0]
-  const unit = pricing.formula === 'imageTokens' ? 'token' : 'image'
-  const rate = pricing.fallback[`input_image_base_${unit}`]
-
-  if (isNil(rate) || rate <= 0) {
-    return false
-  }
-
-  return pricing.formula === 'perImage' || (pricing.tokens?.reference ?? 0) > 0
 }
 
 function rowsFor(preset: ImagePreset): PriceRow[] {
@@ -199,6 +154,29 @@ describe('image price matrix', () => {
       expect(hasDifference, `${row.preset.id} ${row.control}`).toBe(row.affects)
     })
   }
+
+  it('keeps Muse Image 2 flat across resolution, aspect and count', () => {
+    const preset = imagePreset('muse-image-2')
+
+    for (const resolution of ['512', '768', '1K', '1.5K', '2K', '2.5K', '3.5K', '4K']) {
+      for (const aspectRatio of ['1:1', '2.35:1', '9:19.5']) {
+        expect(estimate(preset, { aspectRatio, resolution, count: 1 }), resolution).toBeCloseTo(
+          0.01,
+          10,
+        )
+      }
+    }
+
+    expect(estimate(preset, { aspectRatio: '1:1', resolution: '1K', count: 4 })).toBeCloseTo(
+      0.04,
+      10,
+    )
+
+    expect(estimate(preset, { aspectRatio: '1:1', resolution: '4K', count: 10 })).toBeCloseTo(
+      0.1,
+      10,
+    )
+  })
 })
 
 const KEY_PRESET = imagePreset('gemini-3-pro-image')
@@ -251,9 +229,16 @@ describe('image estimate key', () => {
 /** Provider prices these resolutions at the same rate. See each preset comment. */
 const FLAT_RESOLUTION_IDS = new Set([
   'gemini-3-pro-image',
+  'minimax-h3-image',
+  'muse-image-2',
   'seedream-5-0-flash',
   'seedream-5-0-lite',
 ])
+
+/**
+ * Two live tiers cover three resolutions, so 1K and 1.5K share a rate.
+ */
+const TIED_RESOLUTION_IDS = new Set(['seedream-5-0-pro'])
 
 interface MultiResolutionPreset {
   preset: ImagePreset
@@ -287,6 +272,28 @@ describe('multi-resolution prices', () => {
         for (let index = 1; index < estimates.length; index += 1) {
           expect(estimates[index] ?? 0, label).toBeGreaterThanOrEqual(estimates[index - 1] ?? 0)
         }
+      })
+
+      continue
+    }
+
+    if (TIED_RESOLUTION_IDS.has(label)) {
+      it(`does not drop and rises across tiers for ${label}`, () => {
+        const estimates = resolutionEstimates(entry)
+        let hasIncrease = false
+
+        for (let index = 1; index < estimates.length; index += 1) {
+          const current = estimates[index] ?? 0
+          const previous = estimates[index - 1] ?? 0
+
+          expect(current, label).toBeGreaterThanOrEqual(previous)
+
+          if (current > previous) {
+            hasIncrease = true
+          }
+        }
+
+        expect(hasIncrease, label).toBe(true)
       })
 
       continue

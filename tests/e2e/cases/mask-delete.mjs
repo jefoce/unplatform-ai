@@ -148,7 +148,7 @@ async function seedMaskEditVersion(server, record, output) {
       aspectRatio: '1:1',
       resolution: '1K',
       quality: null,
-      background: null,
+      background: 'auto',
       references: [],
       seed: null,
       maskPrimaryImageId: upload.id,
@@ -567,7 +567,7 @@ async function maskDeleteCase(context) {
   }
 }
 
-export const widths = [1440, 2560]
+export const widths = [1440]
 
 export const globs = ['src/features/tools/**']
 

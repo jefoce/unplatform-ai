@@ -1,5 +1,5 @@
 use crate::server::State;
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 use std::{
     collections::BTreeMap,
     sync::{atomic::Ordering, Mutex},
@@ -56,6 +56,42 @@ pub(crate) struct Request {
     pub name: String,
     #[serde(default)]
     pub value: Option<String>,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "kebab-case")]
+pub(crate) enum ProbeState {
+    HasAccess,
+    NeedsAccess,
+    NoKeys,
+    NoSecureStore,
+    Failed,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub(crate) struct ProbeResult {
+    pub state: ProbeState,
+    pub names: Vec<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub error: Option<String>,
+}
+
+impl ProbeResult {
+    fn new(state: ProbeState, names: Vec<String>) -> Self {
+        Self {
+            state,
+            names,
+            error: None,
+        }
+    }
+
+    fn failed(error: String) -> Self {
+        Self {
+            state: ProbeState::Failed,
+            names: Vec::new(),
+            error: Some(error),
+        }
+    }
 }
 
 /// One keychain account: get, set and delete.
@@ -294,11 +330,482 @@ fn store() -> Result<Box<dyn SecretStore>, KeyError> {
     }
 }
 
+const ERR_SEC_INTERACTION_NOT_ALLOWED: i32 = -25308;
+const ERR_SEC_AUTH_FAILED: i32 = -25293;
+const ERR_SEC_USER_CANCELED: i32 = -128;
+const ERR_SEC_ITEM_NOT_FOUND: i32 = -25300;
+#[cfg_attr(not(any(target_os = "macos", test)), allow(dead_code))]
+const AUTH_UI_FAIL: &str = "u_AuthUIFail";
+
+#[cfg_attr(not(any(target_os = "macos", test)), allow(dead_code))]
+fn probe_state_for_status(status: i32, has_attributes: bool) -> ProbeState {
+    if status == 0 {
+        return if has_attributes {
+            ProbeState::HasAccess
+        } else {
+            ProbeState::NoKeys
+        };
+    }
+    if status == ERR_SEC_INTERACTION_NOT_ALLOWED
+        || status == ERR_SEC_AUTH_FAILED
+        || status == ERR_SEC_USER_CANCELED
+    {
+        return ProbeState::NeedsAccess;
+    }
+    if status == ERR_SEC_ITEM_NOT_FOUND {
+        return ProbeState::NoKeys;
+    }
+    ProbeState::Failed
+}
+
+#[cfg_attr(not(any(target_os = "windows", test)), allow(dead_code))]
+fn probe_result_from_names(result: Result<Vec<String>, String>) -> ProbeResult {
+    match result {
+        Ok(names) if !names.is_empty() => ProbeResult::new(ProbeState::HasAccess, names),
+        Ok(_) => ProbeResult::new(ProbeState::NoKeys, Vec::new()),
+        Err(error) => ProbeResult::failed(error),
+    }
+}
+
+#[cfg_attr(not(any(target_os = "linux", test)), allow(dead_code))]
+fn probe_state_for_linux(has_unlocked: bool, has_locked: bool) -> ProbeState {
+    if has_locked {
+        return ProbeState::NeedsAccess;
+    }
+    if has_unlocked {
+        return ProbeState::HasAccess;
+    }
+    ProbeState::NoKeys
+}
+
+#[cfg_attr(not(any(target_os = "linux", test)), allow(dead_code))]
+fn probe_state_for_linux_error(message: &str) -> ProbeState {
+    let lower = message.to_ascii_lowercase();
+    let is_missing_service = [
+        "unavailable",
+        "no dbus session",
+        "secret service provider",
+        "serviceunknown",
+        "namehasnoowner",
+        "noserver",
+        "failed to connect",
+        "connection refused",
+        "no such file or directory",
+    ]
+    .iter()
+    .any(|needle| lower.contains(needle));
+
+    if is_missing_service {
+        ProbeState::NoSecureStore
+    } else {
+        ProbeState::Failed
+    }
+}
+
+#[cfg_attr(not(any(target_os = "linux", test)), allow(dead_code))]
+fn probe_result_for_linux_error(message: String) -> ProbeResult {
+    let state = probe_state_for_linux_error(&message);
+
+    if state == ProbeState::Failed {
+        ProbeResult::failed(message)
+    } else {
+        ProbeResult::new(state, Vec::new())
+    }
+}
+
+#[cfg(target_os = "macos")]
+fn mac_status_message(status: i32) -> String {
+    security_framework::base::Error::from_code(status).to_string()
+}
+
+#[cfg(target_os = "macos")]
+fn cf_string_value(
+    reference: core_foundation::string::CFStringRef,
+) -> core_foundation::base::CFType {
+    use core_foundation::base::TCFType;
+    use core_foundation::string::CFString;
+
+    unsafe { CFString::wrap_under_get_rule(reference).into_CFType() }
+}
+
+#[cfg(target_os = "macos")]
+struct SilentKeychain {
+    was_allowed: u8,
+}
+
+#[cfg(target_os = "macos")]
+impl SilentKeychain {
+    fn disable() -> Self {
+        use security_framework_sys::keychain::{
+            SecKeychainGetUserInteractionAllowed, SecKeychainSetUserInteractionAllowed,
+        };
+
+        let mut was_allowed: u8 = 1;
+        let status = unsafe { SecKeychainGetUserInteractionAllowed(&mut was_allowed) };
+
+        if status != 0 {
+            was_allowed = 1;
+        }
+
+        // Silence any ACL prompt while the probe talks to the keychain.
+        unsafe { SecKeychainSetUserInteractionAllowed(0) };
+
+        Self { was_allowed }
+    }
+}
+
+#[cfg(target_os = "macos")]
+impl Drop for SilentKeychain {
+    fn drop(&mut self) {
+        use security_framework_sys::keychain::SecKeychainSetUserInteractionAllowed;
+
+        // Restore the previous mode on every exit path, errors included.
+        unsafe { SecKeychainSetUserInteractionAllowed(self.was_allowed) };
+    }
+}
+
+#[cfg(target_os = "macos")]
+fn with_silent_keychain<T, F: FnOnce() -> T>(run: F) -> T {
+    let _guard = SilentKeychain::disable();
+
+    run()
+}
+
+#[cfg(target_os = "macos")]
+fn mac_query(
+    match_all: bool,
+    return_attributes: bool,
+    return_data: bool,
+    account: Option<&str>,
+) -> core_foundation::dictionary::CFDictionary {
+    use core_foundation::base::{TCFType, ToVoid};
+    use core_foundation::boolean::CFBoolean;
+    use core_foundation::dictionary::CFMutableDictionary;
+    use core_foundation::string::CFString;
+    use security_framework_sys::item::*;
+
+    let mut params = CFMutableDictionary::from_CFType_pairs(&[]);
+
+    params.add(
+        &unsafe { kSecClass }.to_void(),
+        &unsafe { kSecClassGenericPassword }.to_void(),
+    );
+    params.add(
+        &unsafe { kSecAttrService }.to_void(),
+        &CFString::new(SERVICE).as_CFType().to_void(),
+    );
+    params.add(
+        &unsafe { kSecUseAuthenticationUI }.to_void(),
+        &CFString::new(AUTH_UI_FAIL).as_CFType().to_void(),
+    );
+    if return_attributes {
+        params.add(
+            &unsafe { kSecReturnAttributes }.to_void(),
+            &CFBoolean::true_value().to_void(),
+        );
+    }
+    if return_data {
+        params.add(
+            &unsafe { kSecReturnData }.to_void(),
+            &CFBoolean::true_value().to_void(),
+        );
+    }
+    if match_all {
+        params.add(
+            &unsafe { kSecMatchLimit }.to_void(),
+            &unsafe { kSecMatchLimitAll }.to_void(),
+        );
+    }
+    if let Some(name) = account {
+        params.add(
+            &unsafe { kSecAttrAccount }.to_void(),
+            &CFString::new(name).as_CFType().to_void(),
+        );
+    }
+    params.to_immutable()
+}
+
+#[cfg(target_os = "macos")]
+fn mac_copy_matching(
+    query: &core_foundation::dictionary::CFDictionary,
+) -> (i32, core_foundation::base::CFTypeRef) {
+    use core_foundation::base::CFTypeRef;
+    use core_foundation::base::TCFType;
+    use security_framework_sys::keychain_item::SecItemCopyMatching;
+    use std::ptr;
+
+    let mut result: CFTypeRef = ptr::null();
+    let status = unsafe { SecItemCopyMatching(query.as_concrete_TypeRef(), &mut result) };
+    (status, result)
+}
+
+#[cfg(target_os = "macos")]
+fn mac_account_from_item(
+    dict: &core_foundation::dictionary::CFDictionary<
+        core_foundation::base::CFType,
+        core_foundation::base::CFType,
+    >,
+) -> Option<String> {
+    use core_foundation::string::CFString;
+    use security_framework_sys::item::kSecAttrAccount;
+
+    let key = cf_string_value(unsafe { kSecAttrAccount });
+    let value = dict.find(&key)?;
+    let string = value.downcast::<CFString>()?;
+    Some(string.to_string())
+}
+
+#[cfg_attr(not(any(target_os = "macos", test)), allow(dead_code))]
+fn probe_from_accounts(accounts: &[String]) -> ProbeResult {
+    let mut has_item = false;
+    let mut names: std::collections::BTreeSet<String> = std::collections::BTreeSet::new();
+
+    for account in accounts {
+        if account == SINGLE_ACCOUNT {
+            has_item = true;
+        } else if ALLOWED.contains(&account.as_str()) {
+            has_item = true;
+            names.insert(account.clone());
+        }
+    }
+
+    if !has_item {
+        return ProbeResult::new(ProbeState::NoKeys, Vec::new());
+    }
+
+    // Attributes prove keys exist, but values need an interactive read after the app modal.
+    ProbeResult::new(ProbeState::NeedsAccess, names.into_iter().collect())
+}
+
+/// One line per start with the silent read result and status code, never names or values.
+#[cfg_attr(not(any(target_os = "macos", test)), allow(dead_code))]
+fn keychain_silent_read_line(status: i32) -> String {
+    if status == 0 {
+        return "[unplatform-ai] keychain silent read: ok".to_string();
+    }
+
+    format!("[unplatform-ai] keychain silent read: {status}")
+}
+
+/// Maps one silent data read of the `secrets` item to a probe result.
+/// Returns None when the item does not exist, so old per-name items are probed instead.
+#[cfg_attr(not(any(target_os = "macos", test)), allow(dead_code))]
+fn probe_single_item(status: i32, raw: Option<&str>, status_message: &str) -> Option<ProbeResult> {
+    if status == ERR_SEC_ITEM_NOT_FOUND {
+        return None;
+    }
+
+    if status != 0 {
+        let state = probe_state_for_status(status, false);
+
+        if state == ProbeState::Failed {
+            return Some(ProbeResult::failed(format!(
+                "Keychain probe failed: {status_message}"
+            )));
+        }
+
+        return Some(ProbeResult::new(state, Vec::new()));
+    }
+
+    let Some(raw) = raw else {
+        return Some(ProbeResult::new(ProbeState::HasAccess, Vec::new()));
+    };
+
+    match parse_object(raw) {
+        Ok(values) => Some(ProbeResult::new(
+            ProbeState::HasAccess,
+            values.into_keys().collect(),
+        )),
+        Err(_) => Some(ProbeResult::failed(INVALID_ITEM.to_string())),
+    }
+}
+
+#[cfg(target_os = "macos")]
+fn read_single_item_data() -> (i32, Option<String>) {
+    use core_foundation::base::{CFGetTypeID, CFRelease, TCFType};
+    use core_foundation::data::{CFData, CFDataRef};
+
+    let query = mac_query(false, false, true, Some(SINGLE_ACCOUNT));
+    let (status, result) = mac_copy_matching(&query);
+
+    if status != 0 {
+        if !result.is_null() {
+            unsafe { CFRelease(result) };
+        }
+
+        return (status, None);
+    }
+
+    if result.is_null() {
+        return (status, None);
+    }
+
+    if unsafe { CFGetTypeID(result) } != CFData::type_id() {
+        unsafe { CFRelease(result) };
+
+        return (status, None);
+    }
+
+    let data = unsafe { CFData::wrap_under_create_rule(result as CFDataRef) };
+    let raw = String::from_utf8_lossy(data.bytes()).into_owned();
+
+    (status, Some(raw))
+}
+
+#[cfg(target_os = "macos")]
+fn probe_legacy_attributes() -> ProbeResult {
+    use core_foundation::array::CFArray;
+    use core_foundation::array::CFArrayRef;
+    use core_foundation::base::{CFGetTypeID, CFRelease};
+    use core_foundation::base::{CFType, TCFType};
+    use core_foundation::dictionary::CFDictionary;
+    use core_foundation::dictionary::CFDictionaryRef;
+
+    let attributes_query = mac_query(true, true, false, None);
+    let (status, result) = mac_copy_matching(&attributes_query);
+
+    if status != 0 {
+        if !result.is_null() {
+            unsafe { CFRelease(result) };
+        }
+        let state = probe_state_for_status(status, false);
+        if state == ProbeState::Failed {
+            return ProbeResult::failed(format!(
+                "Keychain probe failed: {}",
+                mac_status_message(status)
+            ));
+        }
+        return ProbeResult::new(state, Vec::new());
+    }
+    if result.is_null() {
+        return ProbeResult::new(ProbeState::NoKeys, Vec::new());
+    }
+    if unsafe { CFGetTypeID(result) } != CFArray::<CFType>::type_id() {
+        unsafe { CFRelease(result) };
+        return ProbeResult::new(ProbeState::NoKeys, Vec::new());
+    }
+
+    let array = unsafe { CFArray::<CFType>::wrap_under_create_rule(result as CFArrayRef) };
+    let mut accounts: Vec<String> = Vec::new();
+    if array.is_empty() {
+        return ProbeResult::new(ProbeState::NoKeys, Vec::new());
+    }
+    for index in 0..array.len() {
+        let Some(item) = array.get(index) else {
+            continue;
+        };
+        let raw = item.as_CFTypeRef() as CFDictionaryRef;
+        let dict = unsafe { CFDictionary::<CFType, CFType>::wrap_under_get_rule(raw) };
+        if let Some(account) = mac_account_from_item(&dict) {
+            accounts.push(account);
+        }
+    }
+
+    probe_from_accounts(&accounts)
+}
+
+#[cfg(target_os = "macos")]
+fn mac_probe_with<R, L>(read_item: R, read_legacy: L) -> (i32, ProbeResult)
+where
+    R: FnOnce() -> (i32, Option<String>),
+    L: FnOnce() -> ProbeResult,
+{
+    with_silent_keychain(|| {
+        let (status, raw) = read_item();
+        let message = if status == 0 {
+            String::new()
+        } else {
+            mac_status_message(status)
+        };
+        let result = match probe_single_item(status, raw.as_deref(), &message) {
+            Some(result) => result,
+            None => read_legacy(),
+        };
+
+        (status, result)
+    })
+}
+
+#[cfg(target_os = "macos")]
+fn mac_probe() -> ProbeResult {
+    let (status, result) = mac_probe_with(read_single_item_data, probe_legacy_attributes);
+
+    crate::server::logs::append_log(keychain_silent_read_line(status).as_bytes());
+
+    result
+}
+
+#[cfg(target_os = "windows")]
+fn probe_windows() -> ProbeResult {
+    let result = match store().and_then(|store| store.read_all()) {
+        Ok(values) => Ok(values.into_keys().collect()),
+        Err(KeyError::Unavailable(error)) | Err(KeyError::Failed(error)) => Err(error),
+    };
+
+    probe_result_from_names(result)
+}
+
+#[cfg(target_os = "linux")]
+fn probe_linux() -> ProbeResult {
+    use dbus_secret_service::{EncryptionType, SecretService};
+    use std::collections::{BTreeSet, HashMap};
+
+    let service = match SecretService::connect(EncryptionType::Plain) {
+        Ok(service) => service,
+        Err(error) => return probe_result_for_linux_error(error.to_string()),
+    };
+    let mut attributes = HashMap::new();
+    attributes.insert("service", SERVICE);
+    let search = match service.search_items(attributes) {
+        Ok(search) => search,
+        Err(error) => return probe_result_for_linux_error(error.to_string()),
+    };
+
+    let mut names: BTreeSet<String> = BTreeSet::new();
+    for item in search.unlocked.iter().chain(search.locked.iter()) {
+        if let Ok(attrs) = item.get_attributes() {
+            if let Some(username) = attrs.get("username") {
+                if username != SINGLE_ACCOUNT && ALLOWED.contains(&username.as_str()) {
+                    names.insert(username.clone());
+                }
+            }
+        }
+    }
+
+    let state = probe_state_for_linux(!search.unlocked.is_empty(), !search.locked.is_empty());
+    let names = names.into_iter().collect();
+
+    match state {
+        ProbeState::NoKeys => ProbeResult::new(state, Vec::new()),
+        _ => ProbeResult::new(state, names),
+    }
+}
+
+#[cfg(target_os = "macos")]
+fn probe() -> ProbeResult {
+    mac_probe()
+}
+
+#[cfg(target_os = "windows")]
+fn probe() -> ProbeResult {
+    probe_windows()
+}
+
+#[cfg(target_os = "linux")]
+fn probe() -> ProbeResult {
+    probe_linux()
+}
+
+#[cfg(not(any(target_os = "macos", target_os = "windows", target_os = "linux")))]
+fn probe() -> ProbeResult {
+    ProbeResult::failed("Unsupported OS".to_string())
+}
+
 /// Parses and validates one `@@upai-secrets` payload. Never logs values.
 pub(crate) fn parse(payload: &str) -> Result<Request, String> {
     let request: Request = serde_json::from_str(payload).map_err(|_| "invalid JSON".to_string())?;
     match request.op.as_str() {
-        "getAll" => return Ok(request),
+        "getAll" | "probe" => return Ok(request),
         "get" | "remove" => {}
         "set" => {
             let value = request
@@ -322,6 +829,14 @@ pub(crate) fn execute(request: &Request) -> Result<Option<String>, KeyError> {
     let _guard = LOCK
         .lock()
         .map_err(|_| KeyError::Failed("keychain lock poisoned".to_string()))?;
+
+    if request.op == "probe" {
+        let result = probe();
+        let json =
+            serde_json::to_string(&result).map_err(|error| KeyError::Failed(error.to_string()))?;
+        return Ok(Some(json));
+    }
+
     let store = store()?;
 
     match request.op.as_str() {
@@ -991,5 +1506,268 @@ mod tests {
     fn drops_replies_from_an_old_spawn() {
         assert!(is_stale(1, 2));
         assert!(!is_stale(2, 2));
+    }
+
+    #[test]
+    fn maps_keychain_probe_statuses_to_states() {
+        assert_eq!(probe_state_for_status(0, true), ProbeState::HasAccess);
+        assert_eq!(probe_state_for_status(0, false), ProbeState::NoKeys);
+        assert_eq!(
+            probe_state_for_status(ERR_SEC_INTERACTION_NOT_ALLOWED, false),
+            ProbeState::NeedsAccess
+        );
+        assert_eq!(
+            probe_state_for_status(ERR_SEC_AUTH_FAILED, false),
+            ProbeState::NeedsAccess
+        );
+        assert_eq!(
+            probe_state_for_status(ERR_SEC_USER_CANCELED, false),
+            ProbeState::NeedsAccess
+        );
+        assert_eq!(
+            probe_state_for_status(ERR_SEC_ITEM_NOT_FOUND, false),
+            ProbeState::NoKeys
+        );
+        assert_eq!(probe_state_for_status(-99999, false), ProbeState::Failed);
+        assert_eq!(AUTH_UI_FAIL, "u_AuthUIFail");
+    }
+
+    #[cfg(target_os = "macos")]
+    static INTERACTION_TEST_LOCK: Mutex<()> = Mutex::new(());
+
+    #[cfg(target_os = "macos")]
+    fn set_user_interaction_allowed(is_allowed: bool) {
+        use security_framework_sys::keychain::SecKeychainSetUserInteractionAllowed;
+
+        unsafe { SecKeychainSetUserInteractionAllowed(u8::from(is_allowed)) };
+    }
+
+    #[cfg(target_os = "macos")]
+    fn user_interaction_allowed() -> bool {
+        security_framework::os::macos::keychain::SecKeychain::user_interaction_allowed()
+            .expect("user interaction state")
+    }
+
+    #[cfg(target_os = "macos")]
+    #[test]
+    fn mac_probe_turns_interaction_off_and_restores_after_success() {
+        let _lock = INTERACTION_TEST_LOCK.lock().expect("interaction lock");
+
+        set_user_interaction_allowed(true);
+
+        let observed = with_silent_keychain(user_interaction_allowed);
+
+        assert!(!observed);
+        assert!(user_interaction_allowed());
+    }
+
+    #[cfg(target_os = "macos")]
+    #[test]
+    fn mac_probe_restores_interaction_after_error() {
+        let _lock = INTERACTION_TEST_LOCK.lock().expect("interaction lock");
+
+        set_user_interaction_allowed(true);
+
+        let outcome: Result<(), &str> = with_silent_keychain(|| {
+            assert!(!user_interaction_allowed());
+            Err("probe failed")
+        });
+
+        assert_eq!(outcome, Err("probe failed"));
+        assert!(user_interaction_allowed());
+    }
+
+    #[cfg(target_os = "macos")]
+    #[test]
+    fn mac_probe_query_reads_attributes_without_data() {
+        use core_foundation::string::CFStringRef;
+        use security_framework_sys::item::{kSecReturnAttributes, kSecReturnData};
+
+        let query = mac_query(true, true, false, None);
+        let data_key = unsafe { kSecReturnData } as CFStringRef as *const std::ffi::c_void;
+        let attributes_key =
+            unsafe { kSecReturnAttributes } as CFStringRef as *const std::ffi::c_void;
+
+        assert!(query.find(data_key).is_none());
+        assert!(query.find(attributes_key).is_some());
+
+        let data_query = mac_query(false, false, true, Some(SINGLE_ACCOUNT));
+
+        assert!(data_query.find(data_key).is_some());
+        assert!(data_query.find(attributes_key).is_none());
+    }
+
+    #[test]
+    fn mac_probe_marks_found_items_as_needing_access() {
+        let single = probe_from_accounts(&[SINGLE_ACCOUNT.to_string()]);
+        assert_eq!(single.state, ProbeState::NeedsAccess);
+        assert!(single.names.is_empty());
+
+        let legacy = probe_from_accounts(&["OPENROUTER_API_KEY".to_string(), "OTHER".to_string()]);
+        assert_eq!(legacy.state, ProbeState::NeedsAccess);
+        assert_eq!(legacy.names, vec!["OPENROUTER_API_KEY".to_string()]);
+
+        let none = probe_from_accounts(&["OTHER".to_string()]);
+        assert_eq!(none.state, ProbeState::NoKeys);
+    }
+
+    #[test]
+    fn maps_windows_probe_names_to_states() {
+        let found = probe_result_from_names(Ok(vec!["R2_BUCKET".to_string()]));
+        assert_eq!(found.state, ProbeState::HasAccess);
+        assert_eq!(found.names, vec!["R2_BUCKET".to_string()]);
+
+        let empty = probe_result_from_names(Ok(Vec::new()));
+        assert_eq!(empty.state, ProbeState::NoKeys);
+        assert!(empty.names.is_empty());
+
+        let failed = probe_result_from_names(Err("read failed".to_string()));
+        assert_eq!(failed.state, ProbeState::Failed);
+        assert_eq!(failed.error.as_deref(), Some("read failed"));
+    }
+
+    #[test]
+    fn maps_linux_probe_items_and_errors_to_states() {
+        assert_eq!(probe_state_for_linux(true, false), ProbeState::HasAccess);
+        assert_eq!(probe_state_for_linux(false, true), ProbeState::NeedsAccess);
+        assert_eq!(probe_state_for_linux(true, true), ProbeState::NeedsAccess);
+        assert_eq!(probe_state_for_linux(false, false), ProbeState::NoKeys);
+
+        assert_eq!(
+            probe_state_for_linux_error("No DBus session or Secret Service provider found"),
+            ProbeState::NoSecureStore
+        );
+        assert_eq!(
+            probe_state_for_linux_error("org.freedesktop.DBus.Error.ServiceUnknown"),
+            ProbeState::NoSecureStore
+        );
+        assert_eq!(
+            probe_state_for_linux_error("org.freedesktop.DBus.Error.NameHasNoOwner"),
+            ProbeState::NoSecureStore
+        );
+        assert_eq!(
+            probe_state_for_linux_error("access denied"),
+            ProbeState::Failed
+        );
+
+        let no_store =
+            probe_result_for_linux_error("org.freedesktop.DBus.Error.ServiceUnknown".to_string());
+        assert_eq!(no_store.state, ProbeState::NoSecureStore);
+        assert!(no_store.error.is_none());
+
+        let failed = probe_result_for_linux_error("access denied".to_string());
+        assert_eq!(failed.state, ProbeState::Failed);
+        assert_eq!(failed.error.as_deref(), Some("access denied"));
+    }
+
+    #[test]
+    fn serializes_probe_results_with_kebab_states_and_no_secret_values() {
+        let result = ProbeResult::new(
+            ProbeState::NoSecureStore,
+            vec!["OPENROUTER_API_KEY".to_string()],
+        );
+        let json: serde_json::Value = serde_json::to_value(&result).expect("probe json");
+
+        assert_eq!(json["state"], "no-secure-store");
+        assert_eq!(json["names"][0], "OPENROUTER_API_KEY");
+        assert!(json.get("error").is_none());
+    }
+
+    #[test]
+    fn accepts_probe_requests_without_a_key_name() {
+        let request = parse(r#"{"id":7,"op":"probe","name":""}"#).expect("probe request");
+        assert_eq!(request.op, "probe");
+    }
+
+    #[test]
+    fn maps_single_item_data_read_to_names_and_states() {
+        let raw = r#"{"OPENROUTER_API_KEY":"sk-secret-value","OTHER":"ignored"}"#;
+        let found = probe_single_item(0, Some(raw), "").expect("single item result");
+        assert_eq!(found.state, ProbeState::HasAccess);
+        assert_eq!(found.names, vec!["OPENROUTER_API_KEY".to_string()]);
+        assert!(!found.names.iter().any(|name| name.contains("secret")));
+
+        let empty = probe_single_item(0, Some("{}"), "").expect("empty item result");
+        assert_eq!(empty.state, ProbeState::HasAccess);
+        assert!(empty.names.is_empty());
+
+        let invalid = probe_single_item(0, Some("not json"), "").expect("invalid item result");
+        assert_eq!(invalid.state, ProbeState::Failed);
+        assert_eq!(invalid.error.as_deref(), Some(INVALID_ITEM));
+
+        for status in [
+            ERR_SEC_INTERACTION_NOT_ALLOWED,
+            ERR_SEC_AUTH_FAILED,
+            ERR_SEC_USER_CANCELED,
+        ] {
+            let denied = probe_single_item(status, None, "denied").expect("denied result");
+            assert_eq!(denied.state, ProbeState::NeedsAccess);
+            assert!(denied.names.is_empty());
+        }
+
+        assert!(probe_single_item(ERR_SEC_ITEM_NOT_FOUND, None, "missing").is_none());
+
+        let failed = probe_single_item(-99999, None, "boom").expect("failed result");
+        assert_eq!(failed.state, ProbeState::Failed);
+        assert_eq!(failed.error.as_deref(), Some("Keychain probe failed: boom"));
+    }
+
+    #[test]
+    fn logs_silent_keychain_read_with_status_only() {
+        assert_eq!(
+            keychain_silent_read_line(0),
+            "[unplatform-ai] keychain silent read: ok"
+        );
+        assert_eq!(
+            keychain_silent_read_line(ERR_SEC_INTERACTION_NOT_ALLOWED),
+            "[unplatform-ai] keychain silent read: -25308"
+        );
+    }
+
+    #[cfg(target_os = "macos")]
+    #[test]
+    fn mac_probe_reads_data_under_guard_and_restores_after_error() {
+        let _lock = INTERACTION_TEST_LOCK.lock().expect("interaction lock");
+
+        set_user_interaction_allowed(true);
+
+        let saw_guard = std::cell::Cell::new(false);
+        let (status, result) = mac_probe_with(
+            || {
+                saw_guard.set(!user_interaction_allowed());
+
+                (0, Some(r#"{"OPENROUTER_API_KEY":"secret"}"#.to_string()))
+            },
+            || ProbeResult::new(ProbeState::NoKeys, Vec::new()),
+        );
+
+        assert_eq!(status, 0);
+        assert!(saw_guard.get());
+        assert_eq!(result.state, ProbeState::HasAccess);
+        assert_eq!(result.names, vec!["OPENROUTER_API_KEY".to_string()]);
+        assert!(user_interaction_allowed());
+
+        let saw_error_guard = std::cell::Cell::new(false);
+        let (status, result) = mac_probe_with(
+            || {
+                saw_error_guard.set(!user_interaction_allowed());
+
+                (ERR_SEC_INTERACTION_NOT_ALLOWED, None)
+            },
+            || ProbeResult::new(ProbeState::NoKeys, Vec::new()),
+        );
+
+        assert_eq!(status, ERR_SEC_INTERACTION_NOT_ALLOWED);
+        assert!(saw_error_guard.get());
+        assert_eq!(result.state, ProbeState::NeedsAccess);
+        assert!(user_interaction_allowed());
+
+        let (_, legacy) = mac_probe_with(
+            || (ERR_SEC_ITEM_NOT_FOUND, None),
+            || probe_from_accounts(&["OPENROUTER_API_KEY".to_string()]),
+        );
+
+        assert_eq!(legacy.state, ProbeState::NeedsAccess);
+        assert_eq!(legacy.names, vec!["OPENROUTER_API_KEY".to_string()]);
     }
 }

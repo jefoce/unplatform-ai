@@ -1,4 +1,4 @@
-import { isNil } from 'lodash-es'
+import { isEmpty, isNil } from 'lodash-es'
 
 import type { UploadItem } from '@/core/schemas/upload-item'
 
@@ -84,14 +84,14 @@ export function dropDeletedMaskLinks(params: DropDeletedMaskLinksParams): void {
   if (isPrimaryGone({ recordId, versionId, affectedIds })) {
     store.clearMask()
 
-    if (affectedIds.length > 0) {
+    if (!isEmpty(affectedIds)) {
       useImageGeneratorStore.getState().dropMissingReferences(affectedIds)
     }
 
     return
   }
 
-  if (affectedIds.length > 0) {
+  if (!isEmpty(affectedIds)) {
     store.dropMissingReferences(affectedIds)
   }
 }

@@ -1,4 +1,4 @@
-import { isNil } from 'lodash-es'
+import { isEmpty, isNil } from 'lodash-es'
 
 import type { CatalogEntry, ModelStatus } from '@/core/catalog'
 import type { PickerModel } from '@/core/feed/picker-model'
@@ -43,6 +43,7 @@ export interface PickerGroup {
 const GROUP_TITLES: Record<ProviderKindId, string> = {
   openrouter: 'OpenRouter',
   custom: 'ComfyUI',
+  unknown: 'Unknown',
 }
 
 /**
@@ -277,7 +278,7 @@ export function pickerGroups(params: PickerGroupsParams): PickerGroup[] {
 
   groups.push({ kind: 'openrouter', title: GROUP_TITLES.openrouter, rows: openrouter })
 
-  if (custom.length > 0) {
+  if (!isEmpty(custom)) {
     groups.push({ kind: 'custom', title: GROUP_TITLES.custom, rows: custom })
   }
 

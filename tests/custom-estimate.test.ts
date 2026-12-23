@@ -85,7 +85,7 @@ const loadUploads = vi.hoisted(() => {
   })
 })
 
-vi.mock('@/server/services/model-catalog-custom', () => {
+vi.mock('@/server/catalog/model-catalog-custom', () => {
   return {
     ensureCustomCatalog: async () => {
       return { entries: catalogState.entries, presets: catalogState.presets }
@@ -120,18 +120,27 @@ vi.mock('@/core/providers/registry', () => {
 vi.mock('@/server/secrets', () => {
   return {
     secretsReady: async () => {},
+    secretsReadyForRead: async () => {},
     registerSecretsListener: () => {},
   }
 })
 
-vi.mock('@/server/services/uploads', () => {
-  return { loadUploads }
+vi.mock('@/server/uploads/uploads', () => {
+  return {
+    loadUploads,
+    loadUploadsByIds: async () => {
+      return {}
+    },
+  }
 })
 
 vi.mock('@/server/repos/generations', () => {
   return {
     getActiveCount: async () => {
       return 0
+    },
+    listGenerations: async () => {
+      return []
     },
   }
 })
@@ -153,7 +162,7 @@ vi.mock('@/server/session', () => {
 })
 
 const { clearModelCatalog, findImagePresetAny, findVideoPresetAny } =
-  await import('@/server/services/model-catalog')
+  await import('@/server/catalog/model-catalog')
 
 const { estimateGeneration, loadCatalogEntry, loadDraft, loadPriceDraft } =
   await import('@/server/services/estimate-generation')
@@ -249,6 +258,7 @@ function videoInput(preset: VideoPreset): GenerationInput {
     duration: preset.duration.default,
     aspectRatio: preset.defaultAspectRatio,
     resolution: preset.defaultResolution,
+    quality: null,
     frames: { start: null, end: null },
     references: [],
     seed: null,
@@ -263,6 +273,7 @@ function priceInput(preset: VideoPreset): PriceInput {
     duration: preset.duration.default,
     aspectRatio: preset.defaultAspectRatio,
     resolution: preset.defaultResolution,
+    quality: null,
     frames: { start: null, end: null },
     references: [],
   }

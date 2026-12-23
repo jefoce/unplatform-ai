@@ -2,13 +2,15 @@ import { describe, expect, it } from 'vitest'
 
 import { SEED_MAX } from '../src/core/constants'
 import { type ImageGenerationInput, ImageInputSchema } from '../src/core/schemas/image-record'
-import type { ValidationIssue } from '../src/core/validation/common'
+import { issueText, type ValidationIssue } from '../src/core/validation/common'
 import {
+  validateImageDraft,
   validateImageInput,
   validateImagePrompt,
   validateImageSettings,
 } from '../src/core/validation/image'
 import { imagePreset } from './helpers/image-presets'
+import { upload, uploadsOf } from './helpers/validation-fixtures'
 
 const issue = (text: string): ValidationIssue => {
   return { type: 'text', text }
@@ -83,24 +85,24 @@ describe('validateImageInput preset gaps', () => {
   })
 
   it('rejects every control a model does not expose', () => {
-    const gpt = imagePreset('gpt-image-2')
+    const seedream = imagePreset('seedream-5-0-lite')
 
-    const valid = base({ resolution: null, quality: 'auto', background: null })
+    const valid = base({ resolution: '2K', quality: null, background: null })
 
-    expect(validateImageInput(gpt, valid)).toEqual([])
+    expect(validateImageInput(seedream, valid)).toEqual([])
 
-    expect(validateImageInput(gpt, { ...valid, background: 'auto' })).toEqual([
+    expect(validateImageInput(seedream, { ...valid, background: 'auto' })).toEqual([
       issue('This model does not take a background'),
     ])
 
-    expect(validateImageInput(gpt, { ...valid, quality: 'xhigh' })).toEqual([
-      issue('Quality is not supported by this model'),
+    expect(validateImageInput(seedream, { ...valid, quality: 'high' })).toEqual([
+      issue('This model does not take a quality'),
     ])
   })
 
   it('rejects a seed that is not a whole number', () => {
-    const seedream = imagePreset('seedream-5-0-flash')
-    const valid = base({ resolution: '1K' })
+    const seedream = imagePreset('seedream-5-0-pro')
+    const valid = base({ resolution: '1K', background: 'auto' })
 
     expect(validateImageInput(seedream, { ...valid, seed: 1.5 })).toEqual([issue('Invalid seed')])
     expect(validateImageInput(seedream, { ...valid, seed: 0 })).toEqual([])
@@ -113,6 +115,21 @@ describe('validateImageInput preset gaps', () => {
     expect(validateImageInput(gemini, base({ resolution: null, references }))).toEqual([
       issue('Too many references'),
     ])
+  })
+
+  it('accepts up to four images for every preset and rejects five', () => {
+    const preset = imagePreset('muse-image-2')
+    const valid = base({ resolution: '1K' })
+
+    expect(validateImageInput(preset, { ...valid, count: 4 })).toEqual([])
+
+    expect(validateImageInput(preset, { ...valid, count: 5 })).toEqual([
+      issue('Invalid image count'),
+    ])
+
+    const one = imagePreset('gemini-3.1-flash-image')
+
+    expect(validateImageInput(one, base({ count: 4 }))).toEqual([])
   })
 })
 
@@ -142,5 +159,38 @@ describe('custom image requirements', () => {
     }
 
     expect(validateImageInput(preset, base({ maskPrimaryImageId: 'mask-1' }))).toEqual([])
+  })
+})
+
+describe('image missing references', () => {
+  it('names a missing reference at its input position', () => {
+    const preset = imagePreset('gemini-3.1-flash-image')
+
+    const deleted = validateImageDraft({
+      preset,
+      input: base({ references: ['gone'] }),
+      uploads: uploadsOf(upload('gone', 'image', { missing: true })),
+    })
+
+    const absent = validateImageDraft({
+      preset,
+      input: base({ references: ['absent'] }),
+      uploads: {},
+    })
+
+    expect(deleted.map(issueText)).toContain('Reference 1 is missing. Relink or remove it.')
+    expect(absent.map(issueText)).toContain('Reference 1 is missing. Relink or remove it.')
+  })
+
+  it('uses the video phrasing for the second reference', () => {
+    const preset = imagePreset('gemini-3.1-flash-image')
+
+    const issues = validateImageDraft({
+      preset,
+      input: base({ references: ['ok', 'gone'] }),
+      uploads: uploadsOf(upload('ok', 'image'), upload('gone', 'image', { missing: true })),
+    })
+
+    expect(issues.map(issueText)).toContain('Reference 2 is missing. Relink or remove it.')
   })
 })

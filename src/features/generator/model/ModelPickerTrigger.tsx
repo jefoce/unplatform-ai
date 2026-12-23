@@ -3,14 +3,16 @@ import { ChevronRight, TriangleAlert } from 'lucide-react'
 import type { ReactNode } from 'react'
 
 import { CATALOG_STALE_REASON } from '@/core/catalog'
+import { discountFraction } from '@/core/pricing/format'
 import { Chip } from '@/ui/Chip'
 import { PopoverTrigger } from '@/ui/Popover'
-import { discountLabel } from '@/ui/Price'
+import { discountLabel, type QuotePriceValues } from '@/ui/Price'
 import { Tooltip } from '@/ui/Tooltip'
 
 import { iconFor } from './icon-for'
 import { PanelToolCardError } from './PanelToolCardError'
 import type { PickerKind, PickerRow } from './picker-groups'
+import { ProviderFailingWarning } from './ProviderFailingWarning'
 
 const PANEL_TRIGGER_CLASSES =
   'flex w-full items-center justify-between rounded-control glass-control px-4 py-3 text-left hover:bg-hover-strong'
@@ -20,11 +22,11 @@ export type ModelPickerVariant = 'panel' | 'bar'
 interface ModelPickerTriggerProps {
   model: PickerRow
   title: string
-  discount: number
   kind: PickerKind
   variant?: ModelPickerVariant
   priceHint?: string | null
   toolError?: string | null
+  quote?: QuotePriceValues | null
 }
 
 function isWarning(model: PickerRow): boolean {
@@ -75,11 +77,31 @@ function panelButtonClass(error: string | null): string {
   return `${PANEL_TRIGGER_CLASSES} pb-10`
 }
 
+interface DiscountChipProps {
+  label: string | null
+}
+
+function DiscountChip(props: DiscountChipProps) {
+  const { label } = props
+
+  if (isNil(label)) {
+    return null
+  }
+
+  return <span className="text-xxs text-accent">{label}</span>
+}
+
 /**
  * Button that opens the model picker, with the custom endpoint badge.
  */
 export function ModelPickerTrigger(props: ModelPickerTriggerProps) {
-  const { model, title, discount, kind, variant = 'panel', priceHint, toolError } = props
+  const { model, title, kind, variant = 'panel', priceHint, toolError, quote } = props
+  let discount = 0
+
+  if (!isNil(quote)) {
+    discount = discountFraction(quote.usd, quote.listUsd)
+  }
+
   const label = discountLabel(discount)
   const hint = staleHint(model)
   const hasHint = !isNil(hint)
@@ -110,6 +132,8 @@ export function ModelPickerTrigger(props: ModelPickerTriggerProps) {
         >
           {icon}
           <span className="whitespace-nowrap">{title}</span>
+          <ProviderFailingWarning modelId={model.id} />
+          <DiscountChip label={label} />
           {isWarning(model) && warning}
           <ChevronRight size={12} className="shrink-0 text-fg-2" aria-hidden />
         </Chip>
@@ -136,12 +160,13 @@ export function ModelPickerTrigger(props: ModelPickerTriggerProps) {
           <span className="flex flex-col">
             <span className="flex items-center gap-2 text-xs text-fg-2">
               {kindLabel}
-              {!isNil(label) && <span className="text-xxs text-accent">{label}</span>}
+              <DiscountChip label={label} />
             </span>
-            <span className="flex items-center gap-1.5 text-sm font-medium">
+            <span className="flex flex-wrap items-center gap-1.5 text-sm font-medium">
               {iconFor(model, 14)}
               {title}
               {isWarning(model) && warning}
+              <ProviderFailingWarning modelId={model.id} />
             </span>
           </span>
           <ChevronRight size={16} className="text-fg-2" aria-hidden />

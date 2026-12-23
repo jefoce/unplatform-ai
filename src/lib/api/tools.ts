@@ -1,9 +1,11 @@
-import type {
-  SaveMaskSetResult,
-  ToolAvailableQuery,
-  ToolCreateBody,
-  ToolSegmentBody,
-  ToolSegmentResult,
+import {
+  type SaveMaskSetResult,
+  type ToolAvailableQuery,
+  type ToolCancelOutcome,
+  ToolCancelResultSchema,
+  type ToolCreateBody,
+  type ToolSegmentBody,
+  type ToolSegmentResult,
 } from '@/core/api/tools'
 import type { ToolRecord } from '@/core/schemas/tool-record'
 import type { BlurPreviewRequest, BlurPreviewResponse } from '@/core/tools/blur-background'
@@ -15,8 +17,9 @@ import type {
   CleanUpPreviewResponse,
 } from '@/core/tools/clean-up-preview'
 import type { ToolAvailabilityEntry } from '@/core/tools/tool-types'
-import { apiDelete, apiPost, apiRequest, fetcher } from '@/lib/fetcher'
+import { apiDelete, apiPost, apiPostWithHeaders, apiRequest, fetcher } from '@/lib/fetcher'
 
+import { idempotencyHeaders, newIdempotencyKey } from './idempotency'
 import { CLEAN_UP_ENGINES_KEY, toolKey, TOOLS_KEY, toolsAvailableKey } from './swr-keys'
 
 const BLUR_PREVIEW_ROUTE = '/api/tools/blur-preview'
@@ -24,7 +27,11 @@ const BLUR_PREVIEW_ROUTE = '/api/tools/blur-preview'
 const CLEAN_UP_PREVIEW_ROUTE = '/api/tools/clean-up/preview'
 
 export function createTool(body: ToolCreateBody): Promise<ToolRecord> {
-  return apiPost<ToolRecord>(TOOLS_KEY, body)
+  return apiPostWithHeaders<ToolRecord>({
+    url: TOOLS_KEY,
+    body,
+    headers: idempotencyHeaders(newIdempotencyKey()),
+  })
 }
 
 export function listTools(): Promise<ToolRecord[]> {
@@ -39,8 +46,10 @@ export function removeTool(id: string): Promise<void> {
   return apiDelete<void>(toolKey(id))
 }
 
-export function cancelTool(id: string): Promise<void> {
-  return apiPost<void>(`${toolKey(id)}/cancel`)
+export async function cancelTool(id: string): Promise<ToolCancelOutcome> {
+  const result = await apiPost<unknown>(`${toolKey(id)}/cancel`)
+
+  return ToolCancelResultSchema.parse(result).outcome
 }
 
 export function availableTools(query: ToolAvailableQuery = {}): Promise<ToolAvailabilityEntry[]> {

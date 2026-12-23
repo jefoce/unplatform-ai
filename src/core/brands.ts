@@ -2,7 +2,15 @@ import { isNil } from 'lodash-es'
 
 import { isCustomPresetId } from './presets/custom'
 
-export const BRAND_KEYS = ['openai', 'google', 'bfl', 'bytedance', 'qwen', 'minimax'] as const
+export const BRAND_KEYS = [
+  'bfl',
+  'bytedance',
+  'google',
+  'meta',
+  'minimax',
+  'openai',
+  'qwen',
+] as const
 
 export type BrandKey = (typeof BRAND_KEYS)[number]
 
@@ -18,6 +26,7 @@ const BRANDS: Record<BrandKey, Brand> = {
   bytedance: { key: 'bytedance', label: 'ByteDance' },
   qwen: { key: 'qwen', label: 'Alibaba Qwen' },
   minimax: { key: 'minimax', label: 'MiniMax' },
+  meta: { key: 'meta', label: 'Meta' },
 }
 
 const FAMILY_BRANDS: Record<string, BrandKey> = {
@@ -28,6 +37,7 @@ const FAMILY_BRANDS: Record<string, BrandKey> = {
   seedream: 'bytedance',
   wan: 'qwen',
   minimax: 'minimax',
+  meta: 'meta',
 }
 
 interface TitleBrand {
@@ -42,6 +52,7 @@ const TITLE_BRANDS: readonly TitleBrand[] = [
   { match: /seedream|seedance/i, key: 'bytedance' },
   { match: /qwen|happy.?wan|\bwan\b/i, key: 'qwen' },
   { match: /minimax/i, key: 'minimax' },
+  { match: /^meta:|muse/i, key: 'meta' },
 ]
 
 export interface BrandOfParams {

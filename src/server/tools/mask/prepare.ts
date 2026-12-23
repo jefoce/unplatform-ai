@@ -1,6 +1,6 @@
 import 'server-only'
 
-import { isNil } from 'lodash-es'
+import { isEmpty, isNil } from 'lodash-es'
 
 import { fullFrameFor, type MaskFrame } from '@/core/mask/frame'
 import { maskSentImages, maskTransportOf } from '@/core/mask/input-images'
@@ -16,7 +16,7 @@ import { renderRefLabel } from '@/core/prompt-tokens'
 import type { ImageGenerationInput } from '@/core/schemas/image-record'
 
 import type { PreparedMask } from '../../providers/types'
-import { resolveUploadSource } from '../source'
+import { resolveUploadSource } from '../../uploads/upload-source'
 import { type MaskAreaSource, maskAreaSources, unionMaskPng } from './area-sources'
 import { renderMaskGuide } from './guide'
 import { padPngToFrame } from './pad'
@@ -138,7 +138,7 @@ interface PreparedMasksParams {
 async function preparedMasksFor(params: PreparedMasksParams): Promise<PreparedMask[]> {
   const { transport, sources, areaLines } = params
 
-  if (transport === 'guide' || sources.length === 0) {
+  if (transport === 'guide' || isEmpty(sources)) {
     return []
   }
 
@@ -196,7 +196,7 @@ export async function prepareMaskImages(
 
   const promptResult = maskPromptFor({ input, preset, transport, referenceIds, sources })
 
-  if (hasGuide && sources.length > 0) {
+  if (hasGuide && !isEmpty(sources)) {
     const primarySource = await resolveUploadSource(primaryId)
 
     const frame = fullFrameFor({

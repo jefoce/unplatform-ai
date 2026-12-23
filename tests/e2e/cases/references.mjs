@@ -2,12 +2,14 @@ import fs from 'node:fs/promises'
 import path from 'node:path'
 
 import {
+  captureDpr2,
   clickWhenReady,
   dropFile,
   gotoTab,
   openApp,
   openImagePicker,
   pickerTab,
+  proofPhase,
   resetLocal,
   setView,
   tileClick,
@@ -16,6 +18,8 @@ import {
 import { connectFolder, seedVideo } from '../lib/server.mjs'
 import { STORAGE_KEYS } from '../lib/storage-keys.mjs'
 
+const WAIT_MS = 30_000
+const PROOF_PHASE = proofPhase()
 const PNG_BASE64 = (
   await fs.readFile(new URL('../../fixtures/media/sample.png', import.meta.url))
 ).toString('base64')
@@ -35,6 +39,91 @@ async function waitImageRefs(driver, expected) {
     30_000,
     `image references = ${String(expected)}`,
   )
+}
+
+function delay(ms) {
+  return new Promise((resolve) => {
+    setTimeout(resolve, ms)
+  })
+}
+
+async function waitForReferenceImages(driver, selector) {
+  await driver.waitFor(
+    `(() => {
+      const images = window.__e2e.all(${JSON.stringify(`${selector} img`)})
+      return images.length >= 2 && images.every((image) => image.complete && image.naturalWidth > 0)
+    })()`,
+    WAIT_MS,
+    'the reference thumbnails',
+  )
+  await delay(300)
+}
+
+async function referenceGridShot(driver, name, width) {
+  const file = await driver.captureScreenshot(`${name}-${PROOF_PHASE}-${String(width)}`)
+
+  console.log(`# screenshot ${file}`)
+}
+
+async function videoGridReferencesCase(context) {
+  const { driver, width } = context
+
+  await openApp(context)
+  await gotoTab(driver, 'Video')
+  await driver.clickText('References')
+  await driver.waitFor(
+    `window.__e2e.exists('[data-references-box]')`,
+    WAIT_MS,
+    'the video references box',
+  )
+  await dropFile(driver, 'video-grid-ref-1.png', 'image/png', PNG_BASE64)
+  await driver.waitFor(
+    `window.__e2e.all('[data-references-box] [data-reference-id]').length === 1`,
+    WAIT_MS,
+    'the first video reference',
+  )
+  await dropFile(driver, 'video-grid-ref-2.jpg', 'image/jpeg', JPG_BASE64)
+  await driver.waitFor(
+    `window.__e2e.all('[data-references-box] [data-reference-id]').length === 2`,
+    WAIT_MS,
+    'the second video reference',
+  )
+  await waitForReferenceImages(driver, '[data-references-box]')
+  await driver.waitFor(
+    `document.querySelector('[data-references-box] .grid')?.classList.contains('grid-cols-4') === true`,
+    WAIT_MS,
+    'the video reference grid layout',
+  )
+  await referenceGridShot(driver, 'references-video-grid', width)
+}
+
+async function imageGridReferencesCase(context) {
+  const { driver, width } = context
+
+  await openApp(context)
+  await gotoTab(driver, 'Image')
+  await dropFile(driver, 'image-grid-ref-1.png', 'image/png', PNG_BASE64)
+  await driver.waitFor(
+    `window.__e2e.all('[data-image-references] [data-reference-id]').length === 1`,
+    WAIT_MS,
+    'the first image reference',
+  )
+  await dropFile(driver, 'image-grid-ref-2.jpg', 'image/jpeg', JPG_BASE64)
+  await driver.waitFor(
+    `window.__e2e.all('[data-image-references] [data-reference-id]').length === 2`,
+    WAIT_MS,
+    'the second image reference',
+  )
+  await waitForReferenceImages(driver, '[data-image-references]')
+  await driver.waitFor(
+    `(() => {
+      const row = document.querySelector('[data-image-references]')
+      return row !== null && row.classList.contains('flex') && row.classList.contains('h-16')
+    })()`,
+    WAIT_MS,
+    'the image reference row layout',
+  )
+  await referenceGridShot(driver, 'references-image-grid', width)
 }
 
 async function waitVideoRefs(driver, expected) {
@@ -835,7 +924,7 @@ async function audioDragSingleCase(context) {
 
 /** A folder file links once and the disk chooser reuses that upload. */
 async function linkFolderFileCase(context) {
-  const { driver, server, width } = context
+  const { driver, server, width, height } = context
   const folderDir = path.join(server.storageRoot, 'e2e-link-folder')
   const file = path.join(folderDir, 'sample.png')
   const chooseFile = path.join(server.storageRoot, 'e2e-choose.txt')
@@ -902,6 +991,53 @@ async function linkFolderFileCase(context) {
       10_000,
       'the folder tile to stay selected',
     )
+    const filenameFit = await driver.evaluate(`(() => {
+      const select = document.querySelector('[aria-label="Select sample.png"]')
+      const tile = select?.parentElement
+      if (!(tile instanceof HTMLElement)) return null
+      const spans = [...tile.querySelectorAll('span')]
+      const badge = spans.find((node) => node.className.includes('bg-accent'))
+      const name = spans.find((node) => node.innerText.trim() === 'sample.png')
+      if (badge === undefined || name === undefined) return null
+      const badgeRect = badge.getBoundingClientRect()
+      const nameRect = name.getBoundingClientRect()
+      const range = document.createRange()
+      range.selectNodeContents(name)
+      const textRect = range.getBoundingClientRect()
+      return {
+        badgeLeft: badgeRect.left,
+        badgeRight: badgeRect.right,
+        badgeTop: badgeRect.top,
+        badgeBottom: badgeRect.bottom,
+        textLeft: textRect.left,
+        textRight: textRect.right,
+        textTop: textRect.top,
+        textBottom: textRect.bottom,
+        nameLeft: nameRect.left,
+        nameRight: nameRect.right,
+      }
+    })()`)
+
+    if (filenameFit === null) {
+      throw new Error('The selected folder filename has no selection badge')
+    }
+
+    const isOverlap =
+      filenameFit.textLeft < filenameFit.badgeRight - 0.5 &&
+      filenameFit.textRight > filenameFit.badgeLeft + 0.5 &&
+      filenameFit.textTop < filenameFit.badgeBottom - 0.5 &&
+      filenameFit.textBottom > filenameFit.badgeTop + 0.5
+
+    if (isOverlap) {
+      throw new Error(`The selection badge covers the filename: ${JSON.stringify(filenameFit)}`)
+    }
+
+    await captureDpr2({
+      driver,
+      width,
+      height,
+      name: `references-link-folder-${String(width)}`,
+    })
 
     console.log(`# link-folder-file ${String(width)} uploads ${String(sampleUploads.length)}`)
   } finally {
@@ -915,6 +1051,7 @@ export const widths = [1440, 2560]
 
 export const globs = [
   'src/features/generator/references/**',
+  'src/features/image-generator/**',
   'src/features/shared/references/**',
   'src/features/viewers/**',
   'src/features/media-picker/**',
@@ -952,6 +1089,19 @@ export const referenceCases = [
   {
     name: 'references/link-folder-file',
     run: linkFolderFileCase,
+    needsSeed: false,
+    fresh: true,
+    serverEnv: { E2E_CAN_CHOOSE_FILES: '1' },
+  },
+  {
+    name: 'references/video-grid',
+    run: videoGridReferencesCase,
+    needsSeed: false,
+    fresh: true,
+  },
+  {
+    name: 'references/image-grid',
+    run: imageGridReferencesCase,
     needsSeed: false,
     fresh: true,
   },

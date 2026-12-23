@@ -73,7 +73,7 @@ describe('normalizeForPreset format', () => {
 
   it('resets unsupported resolution and aspect ratio', () => {
     const result = normalizeForPreset({
-      input: input({ resolution: '4K', aspectRatio: '21:9' }),
+      input: input({ resolution: '4K', aspectRatio: '9:21' }),
       preset: wan,
     })
 
@@ -95,15 +95,72 @@ describe('normalizeForPreset format', () => {
   })
 
   it('turns audio off when the preset does not support it', () => {
-    const silent = withPreset({ audio: { supported: false, default: false } })
+    const silent = withPreset({ audio: { supported: false, default: false, canDisable: false } })
 
-    expect(normalizeForPreset({ input: input({ audio: true }), preset: silent }).input.audio).toBe(
-      false,
-    )
+    const result = normalizeForPreset({ input: input({ audio: true }), preset: silent })
+
+    expect(result.input.audio).toBe(false)
+    expect(result.notes).toContain(`Audio not supported by ${silent.title}`)
   })
 
   it('keeps the seed', () => {
     expect(normalizeForPreset({ input: input({ seed: 42 }), preset: wan }).input.seed).toBe(42)
+  })
+
+  it('clears and notes the seed for a preset without seed', () => {
+    const noSeed = withPreset({ seed: false })
+    const result = normalizeForPreset({ input: input({ seed: 42 }), preset: noSeed })
+
+    expect(result.input.seed).toBeNull()
+    expect(result.notes).toContain('Seed removed')
+  })
+})
+
+describe('normalizeForPreset audio and quality', () => {
+  it('turns audio on when the preset cannot disable it and notes the change', () => {
+    const alwaysOn = withPreset({ audio: { supported: true, default: true, canDisable: false } })
+    const result = normalizeForPreset({ input: input({ audio: false }), preset: alwaysOn })
+
+    expect(result.input.audio).toBe(true)
+    expect(result.notes).toContain(`Audio is always on for ${alwaysOn.title}`)
+  })
+
+  it('keeps audio off when the preset can disable it', () => {
+    const result = normalizeForPreset({ input: input({ audio: false }), preset: wan })
+
+    expect(result.input.audio).toBe(false)
+    expect(result.notes).toEqual([])
+  })
+
+  it('keeps a listed quality without a note', () => {
+    const preset = withPreset({ qualities: ['low', 'high'], defaultQuality: 'high' })
+    const result = normalizeForPreset({ input: input({ quality: 'low' }), preset })
+
+    expect(result.input.quality).toBe('low')
+    expect(result.notes).toEqual([])
+  })
+
+  it('fills the default quality when the input has none', () => {
+    const preset = withPreset({ qualities: ['low', 'high'], defaultQuality: 'high' })
+    const result = normalizeForPreset({ input: input({ quality: null }), preset })
+
+    expect(result.input.quality).toBe('high')
+    expect(result.notes).toEqual([])
+  })
+
+  it('replaces a quality the preset does not list and notes it', () => {
+    const preset = withPreset({ qualities: ['low'], defaultQuality: 'low' })
+    const result = normalizeForPreset({ input: input({ quality: 'high' }), preset })
+
+    expect(result.input.quality).toBe('low')
+    expect(result.notes).toContain('Quality set to low')
+  })
+
+  it('removes a quality when the preset has no quality control and notes it', () => {
+    const result = normalizeForPreset({ input: input({ quality: 'low' }), preset: wan })
+
+    expect(result.input.quality).toBeNull()
+    expect(result.notes).toContain(`Quality not supported by ${wan.title}`)
   })
 })
 
@@ -117,14 +174,28 @@ describe('normalizeForPreset frames', () => {
     })
 
     expect(result.input.frames).toEqual({ start: 'start', end: null })
+    expect(result.notes).toContain(`End frame not supported by ${noEnd.title}`)
   })
 
-  it('clears both frames without a start frame', () => {
+  it('clears both frames without a start frame and notes the removed end frame', () => {
     const result = normalizeForPreset({
       input: input({ frames: { start: null, end: 'end' } }),
       preset: wan,
     })
 
     expect(result.input.frames).toEqual({ start: null, end: null })
+    expect(result.notes).toContain('End frame removed without a start frame')
+  })
+
+  it('clears frames when the preset takes none and notes it', () => {
+    const noFrames = withPreset({ frames: { start: false, end: false } })
+
+    const result = normalizeForPreset({
+      input: input({ frames: { start: 'start', end: 'end' } }),
+      preset: noFrames,
+    })
+
+    expect(result.input.frames).toEqual({ start: null, end: null })
+    expect(result.notes).toContain(`Frames not supported by ${noFrames.title}`)
   })
 })

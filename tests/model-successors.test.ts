@@ -4,6 +4,7 @@ import { isNil } from 'lodash-es'
 import { describe, expect, it } from 'vitest'
 
 import { DEFAULT_VIDEO_PRESET_ID, VIDEO_PRESETS } from '../src/core/presets'
+import { primaryBinding } from '../src/core/presets/common/bindings'
 import { DEFAULT_IMAGE_PRESET_ID, findImagePreset, IMAGE_PRESETS } from '../src/core/presets/image'
 import {
   followSuccessorId,
@@ -13,6 +14,9 @@ import {
 } from '../src/core/presets/model-successors'
 import { reuseModelNotice } from '../src/core/presets/reuse-notice'
 import { type ReuseImageOptions, reusePriceReason } from '../src/core/presets/reuse-price'
+import { parseImagePricingSkus } from '../src/core/pricing/lines'
+import type { PricingInfo } from '../src/core/pricing/types'
+import { required } from './helpers/required'
 
 const imageOptions = (overrides: Partial<ReuseImageOptions> = {}): ReuseImageOptions => {
   return {
@@ -42,15 +46,19 @@ const NEW_IMAGE_IDS = [
   'gemini-nano-banana-3',
   'seedream-5-5',
   'minimax-h3-image',
+  'muse-image-2',
 ] as const
 
 const NEW_VIDEO_IDS = [
   'flux-3-1-video',
   'happywan',
   'seedance-2.5-flash',
+  'seedance-2.6',
   'seedance-2.0-mini',
   'gemini-omni-1.2-flash',
   'minimax-h3',
+  'minimax-h3-max',
+  'muse-video-2',
 ] as const
 
 const IMAGE_SUCCESSORS: Record<string, string> = {
@@ -287,7 +295,20 @@ describe('reuseModelNotice', () => {
     }
 
     expect(reuseModelNotice(result, 'gpt-image-2.5-flare')).toBe(
-      'GPT Image 2.5 Flare was replaced by GPT Image 2.6 Flare. The price changed to ~$0.06.',
+      'GPT Image 2.5 Flare was replaced by GPT Image 2.6 Flare. The price changed to ≈ $0.06.',
+    )
+  })
+
+  it('shows an exact changed price when the live quote is not approximate', () => {
+    const result: ReuseImageResult = {
+      ...deprecatedImageResult(),
+      reason: 'price-changed',
+      priceUsd: 0.06,
+      isApproximate: false,
+    }
+
+    expect(reuseModelNotice(result, 'gpt-image-2.5-flare')).toBe(
+      'GPT Image 2.5 Flare was replaced by GPT Image 2.6 Flare. The price changed to $0.06.',
     )
   })
 
@@ -335,5 +356,33 @@ describe('reuseModelNotice', () => {
 
     expect(result.reason).toBeNull()
     expect(reuseModelNotice(result, 'gpt-image-2.6-flare')).toBeNull()
+  })
+})
+
+describe('live reuse pricing', () => {
+  it('marks a live target quote exact when live pricing is supplied', () => {
+    const target = required(findImagePreset('flux-3-1-image'), 'flux-3-1-image')
+    const binding = primaryBinding(target)
+    const fallback = binding.pricing.fallback
+    const parsed = parseImagePricingSkus(fallback)
+
+    const pricing: PricingInfo = {
+      skus: fallback,
+      listSkus: fallback,
+      lines: parsed.lines,
+      listLines: parsed.lines,
+      discount: 0,
+      source: 'live',
+      fetchedAt: '2026-12-18T00:00:00.000Z',
+    }
+
+    const result = resolveReuseModel({
+      kind: 'image',
+      modelId: 'flux-3-image-klein',
+      options: imageOptions(),
+      pricing,
+    })
+
+    expect(result.isApproximate).toBe(false)
   })
 })

@@ -2,11 +2,11 @@
 import { act, cleanup, render } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
-import { MaskBrushCursor } from '@/features/tools/mask/mask-brush-cursor'
-import { MaskBrushPreview } from '@/features/tools/mask/mask-brush-preview'
 import { createLiveStroke } from '@/features/tools/mask/mask-display-stroke'
 import type { Renderer } from '@/features/tools/mask/mask-renderer'
 import { stageDisplayScale } from '@/features/tools/mask/mask-stage-box'
+import { MaskBrushCursor } from '@/features/tools/mask/MaskBrushCursor'
+import { MaskBrushPreview } from '@/features/tools/mask/MaskBrushPreview'
 
 function fakeRenderer(): { renderer: Renderer } {
   const renderer = {

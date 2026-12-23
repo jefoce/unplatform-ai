@@ -141,6 +141,14 @@ export async function runWithFallback(params) {
 }
 
 /**
+ * @param {unknown} value
+ * @returns {value is number}
+ */
+function isFixedSide(value) {
+  return typeof value === 'number' && Number.isInteger(value) && value > 0
+}
+
+/**
  * Fixed height and width from the input metadata, else the dynamic fallback side.
  * @param {{ inputMetadata?: readonly { isTensor: boolean, shape?: readonly (number | string)[] }[] }} session
  * @param {number} fallbackSide
@@ -151,15 +159,8 @@ export function modelInputSize(session, fallbackSide) {
   const shape = metadata?.isTensor ? metadata.shape : []
   const height = shape?.[2]
   const width = shape?.[3]
-  const isFixed =
-    typeof height === 'number' &&
-    typeof width === 'number' &&
-    Number.isInteger(height) &&
-    Number.isInteger(width) &&
-    height > 0 &&
-    width > 0
 
-  if (!isFixed) {
+  if (!isFixedSide(height) || !isFixedSide(width)) {
     return { width: fallbackSide, height: fallbackSide }
   }
 

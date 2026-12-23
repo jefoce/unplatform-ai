@@ -6,6 +6,7 @@ import { isNil } from 'lodash-es'
 import sharp from 'sharp'
 
 import {
+  captureDpr2,
   clickGenerate,
   fillMaskAreaText,
   gotoTab,
@@ -695,7 +696,7 @@ async function maskAspectCase(context) {
 }
 
 async function maskViewerEntry(context) {
-  const { driver, server } = context
+  const { driver, server, width, height } = context
   const record = await seedImage(server, `e2e mask viewer ${String(Date.now())}`)
   const output = record.outputs.find((entry) => {
     return entry.status === 'saved'
@@ -739,6 +740,12 @@ async function maskViewerEntry(context) {
     WAIT_MS,
     'the mask media picker',
   )
+  await captureDpr2({
+    driver,
+    width,
+    height,
+    name: `mask-viewer-entry-${String(width)}`,
+  })
 }
 
 async function maskCase(context) {

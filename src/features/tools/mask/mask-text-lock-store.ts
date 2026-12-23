@@ -1,5 +1,6 @@
 'use client'
 
+import { isEmpty } from 'lodash-es'
 import { create } from 'zustand'
 
 interface MaskTextLockStore {
@@ -31,6 +32,6 @@ export const useMaskTextLockStore = create<MaskTextLockStore>((set) => {
 
 export function useIsMaskTextOpen(): boolean {
   return useMaskTextLockStore((state) => {
-    return state.openIds.length > 0
+    return !isEmpty(state.openIds)
   })
 }

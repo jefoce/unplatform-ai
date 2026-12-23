@@ -6,7 +6,7 @@ import { isNonEmptyString } from './guards'
 import { MEDIA_KINDS, type MediaKindCounts } from './media/media-types'
 import { aspectAllowed } from './media/output-size'
 import { minDuration } from './presets'
-import type { AspectChoice, VideoPreset } from './presets/video/types'
+import type { AspectChoice, VideoPreset, VideoQuality } from './presets/video/types'
 import type { GenerationInput } from './schemas/generation-record'
 import type { FrameSlots } from './types'
 
@@ -68,16 +68,126 @@ function normalizeAspect(params: NormalizeAspectParams): AspectChoice {
   return preset.defaultAspectRatio
 }
 
-function normalizeFrames(frames: FrameSlots, preset: VideoPreset): FrameSlots {
-  if (!preset.frames.start || !isNonEmptyString(frames.start)) {
+interface NormalizeFramesParams {
+  frames: FrameSlots
+  preset: VideoPreset
+  notes: string[]
+}
+
+function normalizeFrames(params: NormalizeFramesParams): FrameSlots {
+  const { frames, preset, notes } = params
+  const hasStart = isNonEmptyString(frames.start)
+  const hasEnd = isNonEmptyString(frames.end)
+
+  if (!preset.frames.start) {
+    if (hasStart || hasEnd) {
+      notes.push(`Frames not supported by ${preset.title}`)
+    }
+
     return { start: null, end: null }
   }
 
-  if (!preset.frames.end || !isNonEmptyString(frames.end)) {
+  if (!hasStart) {
+    if (hasEnd) {
+      notes.push('End frame removed without a start frame')
+    }
+
+    return { start: null, end: null }
+  }
+
+  if (!preset.frames.end) {
+    if (hasEnd) {
+      notes.push(`End frame not supported by ${preset.title}`)
+    }
+
+    return { start: frames.start, end: null }
+  }
+
+  if (!hasEnd) {
     return { start: frames.start, end: null }
   }
 
   return { start: frames.start, end: frames.end }
+}
+
+interface NormalizeQualityParams {
+  value: VideoQuality | null
+  preset: VideoPreset
+  notes: string[]
+}
+
+function normalizeQuality(params: NormalizeQualityParams): VideoQuality | null {
+  const { value, preset, notes } = params
+
+  if (isNil(preset.qualities)) {
+    if (!isNil(value)) {
+      notes.push(`Quality not supported by ${preset.title}`)
+    }
+
+    return null
+  }
+
+  if (!isNil(value) && preset.qualities.includes(value)) {
+    return value
+  }
+
+  const fallback = preset.defaultQuality
+
+  if (!isNil(value)) {
+    if (isNil(fallback)) {
+      notes.push(`Quality not supported by ${preset.title}`)
+    } else {
+      notes.push(`Quality set to ${fallback}`)
+    }
+  }
+
+  return fallback
+}
+
+interface NormalizeSeedParams {
+  seed: number | null
+  preset: VideoPreset
+  notes: string[]
+}
+
+function normalizeSeed(params: NormalizeSeedParams): number | null {
+  const { seed, preset, notes } = params
+
+  if (preset.seed || isNil(seed)) {
+    return seed
+  }
+
+  notes.push('Seed removed')
+
+  return null
+}
+
+interface NormalizeAudioParams {
+  isAudio: boolean
+  preset: VideoPreset
+  notes: string[]
+}
+
+function normalizeAudio(params: NormalizeAudioParams): boolean {
+  const { isAudio, preset, notes } = params
+
+  if (!preset.audio.supported) {
+    if (isAudio) {
+      notes.push(`Audio not supported by ${preset.title}`)
+    }
+
+    return false
+  }
+
+  if (preset.audio.canDisable) {
+    return isAudio
+  }
+
+  if (!isAudio) {
+    notes.push(`Audio is always on for ${preset.title}`)
+  }
+
+  return true
 }
 
 const referencesDisabled = (preset: VideoPreset): boolean => {
@@ -109,6 +219,10 @@ function trimReferences(params: TrimReferencesParams): TrimReferencesResult {
     if (isNil(kind)) {
       return true
     } // unknown until uploads load, decided later
+
+    if (kind === 'unknown') {
+      return true
+    }
 
     if (counts[kind] < preset.references[kind]) {
       counts[kind] += 1
@@ -189,7 +303,9 @@ export function normalizeForPreset(params: NormalizeForPresetParams): Normalized
     notes.push(`Aspect set to ${aspectRatio}`)
   }
 
-  const hasAudio = preset.audio.supported ? input.audio : false
+  const hasAudio = normalizeAudio({ isAudio: input.audio, preset, notes })
+  const quality = normalizeQuality({ value: input.quality, preset, notes })
+  const seed = normalizeSeed({ seed: input.seed, preset, notes })
 
   return {
     input: {
@@ -199,9 +315,11 @@ export function normalizeForPreset(params: NormalizeForPresetParams): Normalized
       duration,
       resolution,
       aspectRatio,
+      quality,
       audio: hasAudio,
-      frames: normalizeFrames(input.frames, preset),
+      frames: normalizeFrames({ frames: input.frames, preset, notes }),
       references,
+      seed,
     },
     notes,
   }

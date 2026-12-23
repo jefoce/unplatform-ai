@@ -13,11 +13,13 @@ import { WindowDropOverlay } from '@/features/media-input/WindowDropOverlay'
 import { MediaPicker } from '@/features/media-picker/picker/MediaPicker'
 import { MediaPreviewModal } from '@/features/preview/MediaPreviewModal'
 import type { PreviewItem } from '@/features/preview/preview-store'
+import { KeychainAccessModal } from '@/features/settings/KeychainAccessModal'
+import { RestoreKeysModal } from '@/features/settings/RestoreKeysModal'
 import { SettingsModal } from '@/features/settings/SettingsModal'
-import { EndpointsStatusProvider } from '@/features/shared/endpoints-status-context'
+import { EndpointsStatusProvider } from '@/features/shared/EndpointsStatusProvider'
 import { ServerReconnect } from '@/features/shared/ServerReconnect'
 import { useWorkspaceTab } from '@/features/shared/use-workspace-tab'
-import { MaskEditMode } from '@/features/tools/mask/edit-mode'
+import { MaskEditMode } from '@/features/tools/mask/MaskEditMode'
 import { hasActiveToolRun } from '@/features/tools/tool-run-status'
 import { AppSection } from '@/features/updates/AppSection'
 import { UpdateToast } from '@/features/updates/UpdateToast'
@@ -99,6 +101,8 @@ export function Studio() {
           <MediaPreviewModal toolbar={renderPreviewToolbar} />
           <MaskEditMode />
           <SettingsModal appSection={<AppSection />} />
+          <KeychainAccessModal />
+          <RestoreKeysModal />
           <UpdateToast />
           <WebsiteIntroToast />
           <ServerReconnect />

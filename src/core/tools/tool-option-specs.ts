@@ -1,4 +1,4 @@
-import { isNil } from 'lodash-es'
+import { isEmpty, isNil } from 'lodash-es'
 
 import { DepthMapToolInputSchema } from './depth-map'
 import {
@@ -55,7 +55,7 @@ export function toolEngineKey(source: ToolAvailabilityEntry | null): string {
 export function toolDefaultInputs(kind: ToolKind): ToolInputs | null {
   const specs = toolOptionSpecs(kind)
 
-  if (specs.length === 0) {
+  if (isEmpty(specs)) {
     return null
   }
 

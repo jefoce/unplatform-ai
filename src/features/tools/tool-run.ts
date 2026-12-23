@@ -21,7 +21,7 @@ import { refreshImages } from '@/lib/image-feed-refresh'
 import { syncToolRunActivity } from './tool-run-activity'
 import { activeRunRecordOf } from './tool-run-guard'
 import { metaOf } from './tool-run-meta'
-import type { ToolRunEntry, ToolRunMeta } from './tool-run-types'
+import type { ToolRunEntry, ToolRunMeta, ToolRunSourcePreview } from './tool-run-types'
 import { isStackNotFound, sourceRecordId, waitForRunVersion } from './tool-run-version'
 import { startToolOnce } from './tool-start-once'
 
@@ -78,14 +78,6 @@ export const useToolRunStore = create<ToolRunState>()(
     }
   }),
 )
-
-const NOOP = () => {}
-
-export type ToolProgressHandler = (progress: number | null) => void
-
-export interface ToolRunTracker {
-  onComplete: (handler?: () => void) => Promise<ToolRecord>
-}
 
 function sleep(ms: number): Promise<void> {
   return new Promise((resolve) => {
@@ -151,7 +143,26 @@ async function refreshRunStack(record: ToolRecord): Promise<void> {
   })
 }
 
+function isRunTracked(id: string): boolean {
+  return runEntries.has(id)
+}
+
+function updateTrackedRun(id: string, entry: ToolRunEntry): boolean {
+  if (!isRunTracked(id)) {
+    return false
+  }
+
+  useToolRunStore.getState().update(id, entry)
+  syncRunActivity(id)
+
+  return true
+}
+
 async function finishRun(id: string, record: ToolRecord): Promise<void> {
+  if (!isRunTracked(id)) {
+    return
+  }
+
   if (record.status === 'completed' && record.outcome === 'no-faces') {
     toast.info(RESTORE_NO_FACES_MESSAGE)
   }
@@ -160,7 +171,16 @@ async function finishRun(id: string, record: ToolRecord): Promise<void> {
     await selectCompletedVersion(record)
   }
 
+  if (!isRunTracked(id)) {
+    return
+  }
+
   await refreshRunStack(record)
+
+  if (!isRunTracked(id)) {
+    return
+  }
+
   useToolRunStore.getState().update(id, entryOf(record, true))
   syncRunActivity(id)
 
@@ -168,36 +188,44 @@ async function finishRun(id: string, record: ToolRecord): Promise<void> {
   void Promise.all([refreshHistoryFeeds(), refreshImages()])
 }
 
+async function pollOnce(id: string): Promise<ToolRecord | null> {
+  try {
+    const record = await getTool(id)
+
+    if (!updateTrackedRun(id, entryOf(record, false))) {
+      return null
+    }
+
+    if (isFinished(record)) {
+      await finishRun(id, record)
+
+      return null
+    }
+
+    return record
+  } catch (error) {
+    updateTrackedRun(id, { record: null, error: errorOf(error), isDone: true })
+
+    return null
+  }
+}
+
 async function pollRun(id: string, role: ToolRole): Promise<void> {
   const deadline = Date.now() + toolMaxWaitMs(role)
 
-  for (;;) {
-    try {
-      const record = await getTool(id)
+  while (isRunTracked(id)) {
+    const record = await pollOnce(id)
 
-      useToolRunStore.getState().update(id, entryOf(record, false))
-      syncRunActivity(id)
-
-      if (isFinished(record)) {
-        await finishRun(id, record)
-
-        return
-      }
-    } catch (error) {
-      useToolRunStore.getState().update(id, { record: null, error: errorOf(error), isDone: true })
-      syncRunActivity(id)
-
+    if (isNil(record)) {
       return
     }
 
     if (Date.now() >= deadline) {
-      useToolRunStore.getState().update(id, {
+      updateTrackedRun(id, {
         record: null,
         error: new Error('Tool run did not finish in time'),
         isDone: true,
       })
-
-      syncRunActivity(id)
 
       return
     }
@@ -210,12 +238,20 @@ async function pollRun(id: string, role: ToolRole): Promise<void> {
  * Posts one tool run, refreshes both feeds and starts its poll.
  * A repeated start reuses the active run or the in-flight post.
  */
-export function startToolRun(body: ToolCreateBody): Promise<ToolRecord> {
-  return startToolOnce(body, postToolRun)
+export function startToolRun(
+  body: ToolCreateBody,
+  sourcePreview?: ToolRunSourcePreview,
+): Promise<ToolRecord> {
+  return startToolOnce(body, (pendingBody) => {
+    return postToolRun(pendingBody, sourcePreview)
+  })
 }
 
-async function postToolRun(body: ToolCreateBody): Promise<ToolRecord> {
-  const meta = metaOf(body)
+async function postToolRun(
+  body: ToolCreateBody,
+  sourcePreview?: ToolRunSourcePreview,
+): Promise<ToolRecord> {
+  const meta = metaOf(body, sourcePreview)
 
   // Only a record run reuses an active one. Upload runs may stack.
   let activeRecord: ToolRecord | null = null
@@ -250,68 +286,4 @@ async function postToolRun(body: ToolCreateBody): Promise<ToolRecord> {
   void Promise.all([refreshHistoryFeeds(), refreshImages()])
 
   return record
-}
-
-/**
- * Resolves with the finished record once, after its version is selected.
- */
-export function trackToolRun(id: string, onProgress?: ToolProgressHandler): ToolRunTracker {
-  return {
-    onComplete: (handler) => {
-      return new Promise<ToolRecord>((resolve, reject) => {
-        let isSettled = false
-        let unsubscribe = NOOP
-
-        const settle = (entry: ToolRunEntry): void => {
-          if (isSettled) {
-            return
-          }
-
-          if (!isNil(entry.error)) {
-            isSettled = true
-            unsubscribe()
-            reject(entry.error)
-
-            return
-          }
-
-          const { record } = entry
-
-          if (isNil(record)) {
-            return
-          }
-
-          onProgress?.(record.progress ?? null)
-
-          if (!entry.isDone) {
-            return
-          }
-
-          isSettled = true
-          unsubscribe()
-          handler?.()
-          resolve(record)
-        }
-
-        unsubscribe = useToolRunStore.subscribe(
-          (state) => {
-            return state.version
-          },
-          () => {
-            const entry = runEntries.get(id)
-
-            if (!isNil(entry)) {
-              settle(entry)
-            }
-          },
-          { fireImmediately: true },
-        )
-
-        // fireImmediately can settle during subscribe, before the handle exists.
-        if (isSettled) {
-          unsubscribe()
-        }
-      })
-    },
-  }
 }

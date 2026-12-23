@@ -30,7 +30,6 @@ export interface ImageParamContext {
   hasResolution: boolean
   hasAspect: boolean
   hasSeed: boolean
-  countMax: number
   maxReferences: number
 }
 

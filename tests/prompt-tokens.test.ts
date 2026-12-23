@@ -24,6 +24,7 @@ const counts = (image = 0, video = 0, audio = 0): Record<MediaKind, number> => {
     image,
     video,
     audio,
+    unknown: 0,
   }
 }
 
@@ -204,9 +205,12 @@ describe('static preset reference labels', () => {
       ['seedance-2.0-mini', '@{Kind} {n}'],
       ['seedance-2.5', '@{Kind} {n}'],
       ['seedance-2.5-flash', '@{Kind} {n}'],
+      ['seedance-2.6', '@{Kind} {n}'],
       ['flux-3-1-video', '{Kind} {n}'],
       ['gemini-omni-1.2-flash', '{Kind} {n}'],
       ['minimax-h3', '{Kind} {n}'],
+      ['minimax-h3-max', '{Kind} {n}'],
+      ['muse-video-2', '{Kind} {n}'],
     ])
   })
 
@@ -234,6 +238,7 @@ describe('static preset reference labels', () => {
       ['gpt-image-2', 'image {n}'],
       ['flux-3-1-image', 'image {n}'],
       ['flux-3-image-klein', 'image {n}'],
+      ['muse-image-2', 'image {n}'],
     ])
   })
 

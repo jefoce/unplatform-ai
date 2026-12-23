@@ -1,9 +1,11 @@
 import { noop } from 'lodash-es'
 
+import type { ClipboardPayload } from '@/core/clipboard'
 import { DOWNLOAD_STAGGER_MS } from '@/core/constants'
 import type { FolderItem } from '@/core/schemas/folder-item'
 import type { GenerationRecord } from '@/core/schemas/generation-record'
 import type { UploadItem } from '@/core/schemas/upload-item'
+import { fetchClipboardPng } from '@/lib/api/clipboard'
 import { downloadMediaUrl, downloadRefUrl } from '@/lib/api/media-urls'
 import {
   chooseFiles as chooseFilesFromServer,
@@ -11,6 +13,7 @@ import {
   fetchSystemCapabilities,
 } from '@/lib/api/system'
 
+import { canWriteBrowserClipboard } from './clipboard-support'
 import type { ImageSaveRef, Platform, UpdateListener } from './types'
 import type { AppInfo, InstallResult } from './update-schemas'
 
@@ -128,6 +131,21 @@ export const browserPlatform: Platform = {
     }
 
     return { saved: refs.length, skipped: 0, duplicates: 0 }
+  },
+
+  copyClipboard: async (payload: ClipboardPayload) => {
+    if (payload.surface !== 'browser' || !canWriteBrowserClipboard()) {
+      throw new Error('Copy is not supported in the browser')
+    }
+
+    const blob = await fetchClipboardPng(payload.pngUrl)
+    let png = blob
+
+    if (blob.type !== 'image/png') {
+      png = new Blob([blob], { type: 'image/png' })
+    }
+
+    await navigator.clipboard.write([new ClipboardItem({ 'image/png': png })])
   },
 
   onFileDrop: noFileDrop,

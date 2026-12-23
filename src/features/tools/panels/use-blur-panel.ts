@@ -75,10 +75,12 @@ export function useBlurPanel(params: UseBlurPanelParams) {
 
   const preview = useBlurPreview({
     recordId: item.recordId,
+    uploadId: null,
     versionId,
     strength: settings.strength,
     focus: focusState.focusRequest,
     isOpen: true,
+    attempt: 0,
   })
 
   useEffect(() => {

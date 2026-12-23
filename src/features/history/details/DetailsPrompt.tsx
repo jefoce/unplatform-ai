@@ -37,7 +37,7 @@ export function DetailsPrompt(props: DetailsPromptProps) {
           onClick={handleCopyPrompt}
           className="inline-flex size-6 items-center justify-center rounded-chip text-fg-2 transition hover:bg-hover hover:text-fg"
         >
-          <Copy size={13} aria-hidden />
+          <Copy size={14} aria-hidden />
         </button>
       </div>
       {plain === '' && <p className="pt-1 text-sm text-fg-2">No prompt</p>}
@@ -45,7 +45,7 @@ export function DetailsPrompt(props: DetailsPromptProps) {
         <div data-details-prompt-box="" className="max-h-32 min-h-0 overflow-y-auto">
           <p
             data-details-prompt=""
-            className="cursor-text pt-1 text-sm whitespace-pre-wrap text-fg-2 select-text"
+            className="cursor-text pt-1 text-sm wrap-break-word whitespace-pre-wrap text-fg-2 select-text"
           >
             <PromptText prompt={plain} counts={counts} slots={slots} snapshot={snapshot} />
           </p>

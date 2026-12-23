@@ -1,4 +1,4 @@
-import { gotoTab, openApp, setView, waitBodyText } from '../lib/dom.mjs'
+import { captureDpr2, gotoTab, openApp, setView, waitBodyText } from '../lib/dom.mjs'
 
 const FAILED_TEXT = 'Generation failed'
 
@@ -33,7 +33,7 @@ async function clickDialogButton(driver, label) {
 }
 
 async function failedProviderError(context) {
-  const { driver, fixture } = context
+  const { driver, fixture, width, height } = context
 
   const failed = await fixture('failedImage')
   const outputId = failed.outputs[0].id
@@ -46,9 +46,15 @@ async function failedProviderError(context) {
   await driver.waitFor(`window.__e2e.exists('[role="dialog"]')`, 10_000, 'the regenerate confirm')
   const description = await driver.evaluate(`document.querySelector('[role="dialog"]').innerText`)
 
-  if (!description.includes('Regenerate 1 image for ~$')) {
+  if (!description.includes('Regenerate 1 image for ≈ $')) {
     throw new Error(`Regenerate confirm has no price: ${description}`)
   }
+  await captureDpr2({
+    driver,
+    width,
+    height,
+    name: `regenerate-confirm-${String(width)}`,
+  })
 
   await clickDialogButton(driver, 'Cancel')
   await driver.waitFor(`!window.__e2e.exists('[role="dialog"]')`, 10_000, 'the confirm to close')
@@ -59,6 +65,12 @@ async function failedProviderError(context) {
     10_000,
     'the delete confirm',
   )
+  await captureDpr2({
+    driver,
+    width,
+    height,
+    name: `delete-image-confirm-${String(width)}`,
+  })
   await clickDialogButton(driver, 'Delete')
   await driver.waitFor(
     `!window.__e2e.exists('#history-item-${outputId}')`,

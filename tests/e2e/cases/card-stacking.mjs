@@ -134,9 +134,7 @@ async function cardStacking(context) {
       throw new Error(`Header hit test failed at badge point: ${JSON.stringify(hit)}`)
     }
 
-    console.log(
-      `# screenshot ${await driver.captureScreenshot(`r50-feed-stacking-${String(width)}`)}`,
-    )
+    console.log(`# screenshot ${await driver.captureScreenshot(`feed-stacking-${String(width)}`)}`)
   } finally {
     for (const record of records) {
       await server.api(`/api/images/${record.id}`, { method: 'DELETE' }).catch(() => null)

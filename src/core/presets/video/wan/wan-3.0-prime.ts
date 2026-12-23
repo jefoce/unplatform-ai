@@ -14,5 +14,8 @@ export const WAN_30_PRIME = wanPreset({
     duration_seconds_480p: 0.068,
     duration_seconds_720p: 0.14,
     duration_seconds_1080p: 0.28,
+    input_video_seconds_480p: 0.068,
+    input_video_seconds_720p: 0.14,
+    input_video_seconds_1080p: 0.28,
   },
 })

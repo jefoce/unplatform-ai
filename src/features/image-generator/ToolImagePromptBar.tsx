@@ -6,18 +6,21 @@ import { isNil } from 'lodash-es'
 import type { PixelSize } from '@/core/media/geometry'
 import { TOOL_CATALOG } from '@/core/tools/tool-catalog'
 import type { ToolKind } from '@/core/tools/tool-kind'
-import { GenerateButton } from '@/features/generator/generate/GenerateButton'
-import { openToolCleanUp } from '@/features/generator/generate/open-tool-clean-up'
-import { openToolMask } from '@/features/generator/generate/open-tool-mask'
 import { useToolRunState } from '@/features/generator/generate/use-tool-run-state'
 import { registerPickerAnchor } from '@/features/media-picker/picker/anchors'
+import type { ToolInputDisplay } from '@/features/media-picker/tool-input/tool-input-display-types'
+import { ToolBarInput } from '@/features/media-picker/tool-input/ToolBarInput'
+import { useToolInputDisplay } from '@/features/media-picker/tool-input/use-tool-input-display'
+import { GenerateButton } from '@/features/shared/GenerateButton'
+import { ToolDownloadSection } from '@/features/tools/ToolDownloadSection'
+import { useToolModelDownload } from '@/features/tools/use-tool-model-download'
 import type { ImageGridItem } from '@/lib/feed/output-items'
 
 import { LiquidGenerate } from './LiquidGenerate'
+import { openToolMask } from './open-tool-mask'
 import { ToolBarControls } from './ToolBarControls'
-import { ToolBarInput } from './ToolBarInput'
 import { type ToolBarState, useToolBar } from './use-tool-bar'
-import { useToolInputDisplay } from './use-tool-input-display'
+import { type ToolBarCleanUp, useToolBarCleanUp } from './use-tool-bar-clean-up'
 
 interface ToolImagePromptBarProps {
   toolKind: ToolKind
@@ -31,12 +34,42 @@ function inputReason(isMissing: boolean): string | undefined {
   return undefined
 }
 
-function imageItemSize(item: ImageGridItem | null): PixelSize | null {
-  if (isNil(item) || isNil(item.width) || isNil(item.height)) {
-    return null
+function inputSize(display: ToolInputDisplay): PixelSize | null {
+  const { imageItem, upload } = display
+
+  if (!isNil(imageItem) && !isNil(imageItem.width) && !isNil(imageItem.height)) {
+    return { width: imageItem.width, height: imageItem.height }
   }
 
-  return { width: item.width, height: item.height }
+  if (!isNil(upload)) {
+    return { width: upload.width, height: upload.height }
+  }
+
+  return null
+}
+
+function inputHasAlpha(display: ToolInputDisplay): boolean {
+  if (!isNil(display.imageItem)) {
+    return display.imageItem.hasAlpha
+  }
+
+  if (!isNil(display.upload)) {
+    return display.upload.hasAlpha
+  }
+
+  return false
+}
+
+interface GenerateBlockedParams {
+  isDisabled: boolean
+  isCleanUpReady: boolean
+  isMaskReady: boolean
+}
+
+function isGenerateBlocked(params: GenerateBlockedParams): boolean {
+  const { isDisabled, isCleanUpReady, isMaskReady } = params
+
+  return isDisabled && !isCleanUpReady && !isMaskReady
 }
 
 function sourcePriceUsd(tool: ToolBarState): number | null {
@@ -49,23 +82,12 @@ function sourcePriceUsd(tool: ToolBarState): number | null {
 
 interface RunToolParams {
   tool: ToolBarState
-  isCleanUpReady: boolean
   isMaskReady: boolean
   editorItem: ImageGridItem | null
 }
 
 function runTool(params: RunToolParams): void {
-  const { tool, isCleanUpReady, isMaskReady, editorItem } = params
-
-  if (isCleanUpReady && !isNil(editorItem)) {
-    openToolCleanUp({
-      item: editorItem,
-      versionId: tool.input?.versionId ?? null,
-      source: tool.source,
-    })
-
-    return
-  }
+  const { tool, isMaskReady, editorItem } = params
 
   if (isMaskReady && !isNil(editorItem)) {
     openToolMask(editorItem, tool.input?.versionId ?? null)
@@ -74,6 +96,23 @@ function runTool(params: RunToolParams): void {
   }
 
   tool.run()
+}
+
+interface RunPromptBarParams extends RunToolParams {
+  toolKind: ToolKind
+  cleanUp: ToolBarCleanUp
+}
+
+function runPromptBar(params: RunPromptBarParams): void {
+  const { toolKind, cleanUp } = params
+
+  if (toolKind === 'clean_up') {
+    cleanUp.handleRun()
+
+    return
+  }
+
+  runTool(params)
 }
 
 function usePickerAnchor(barRef: RefObject<HTMLDivElement | null>): void {
@@ -96,10 +135,12 @@ export function ToolImagePromptBar(props: ToolImagePromptBarProps) {
   const barRef = useRef<HTMLDivElement>(null)
   const tool = useToolBar()
   const display = useToolInputDisplay(tool.input)
+  const download = useToolModelDownload()
+  const cleanUp = useToolBarCleanUp({ tool, display, download })
 
   usePickerAnchor(barRef)
 
-  const isCleanUpReady = toolKind === 'clean_up' && !isNil(display.imageItem)
+  const isCleanUpReady = toolKind === 'clean_up' && cleanUp.isReady
   const isMaskReady = toolKind === 'mask' && !isNil(display.imageItem)
 
   const run = useToolRunState({
@@ -109,7 +150,7 @@ export function ToolImagePromptBar(props: ToolImagePromptBarProps) {
   })
 
   const handleRun = (): void => {
-    runTool({ tool, isCleanUpReady, isMaskReady, editorItem: display.imageItem })
+    runPromptBar({ toolKind, cleanUp, tool, isMaskReady, editorItem: display.imageItem })
   }
 
   return (
@@ -145,9 +186,10 @@ export function ToolImagePromptBar(props: ToolImagePromptBarProps) {
             <div className="flex min-w-0 items-end gap-3" data-landmark="prompt-row">
               <ToolBarControls
                 toolKind={toolKind}
-                sourceSize={imageItemSize(display.imageItem)}
+                sourceSize={inputSize(display)}
                 input={tool.input}
-                hasAlpha={display.imageItem?.hasAlpha ?? false}
+                hasAlpha={inputHasAlpha(display)}
+                download={download}
                 errorMessage={run.message}
               />
 
@@ -157,7 +199,11 @@ export function ToolImagePromptBar(props: ToolImagePromptBarProps) {
                 onGenerate={handleRun}
                 isGenerating={false}
                 isPriceLoading={false}
-                disabled={tool.isDisabled && !isCleanUpReady && !isMaskReady}
+                disabled={isGenerateBlocked({
+                  isDisabled: tool.isDisabled,
+                  isCleanUpReady,
+                  isMaskReady,
+                })}
                 error={inputReason(isNil(tool.input))}
                 price={sourcePriceUsd(tool)}
               />
@@ -165,6 +211,7 @@ export function ToolImagePromptBar(props: ToolImagePromptBarProps) {
           </div>
         </div>
       </div>
+      <ToolDownloadSection title="Download tool model?" download={download} />
     </div>
   )
 }

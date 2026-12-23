@@ -38,18 +38,72 @@ describe('secrets file backend', () => {
       expect(await backend.get('R2_BUCKET')).toBe('bucket')
     })
 
-    it('ignores a file readable by group or others', async () => {
+    it('rejects a file readable by group or others and leaves it untouched', async () => {
       const file = path.join(root, 'secrets.json')
 
       await fs.writeFile(file, JSON.stringify({ R2_BUCKET: 'bucket' }))
       await fs.chmod(file, 0o644)
-      // eslint-disable-next-line max-nested-callbacks -- nested describes add one level
-      const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
-
       const backend = await loadFileBackend()
 
-      expect(await backend.get('R2_BUCKET')).toBeNull()
-      expect(warn).toHaveBeenCalled()
+      await expect(backend.get('R2_BUCKET')).rejects.toThrow(/permissions/i)
+      await expect(backend.getAll()).rejects.toThrow(/permissions/i)
+      await expect(backend.set('R2_BUCKET', 'other')).rejects.toThrow(/permissions/i)
+
+      const raw = JSON.parse(await fs.readFile(file, 'utf8')) as Record<string, unknown>
+
+      expect(raw).toEqual({ R2_BUCKET: 'bucket' })
     })
+  })
+
+  it('builds a current-user-only icacls grant command', async () => {
+    const { buildIcaclsGrantArgs, buildIcaclsReadArgs } = await import('@/server/secrets/file-acl')
+
+    expect(buildIcaclsGrantArgs('alice', 'C:/Users/alice/secrets.json')).toEqual([
+      'C:/Users/alice/secrets.json',
+      '/inheritance:r',
+      '/grant:r',
+      'alice:F',
+    ])
+
+    expect(buildIcaclsReadArgs('C:/Users/alice/secrets.json')).toEqual([
+      'C:/Users/alice/secrets.json',
+    ])
+  })
+
+  it('parses icacls output and rejects broadened principals', async () => {
+    const { isCurrentUserOnlyAcl, parseIcaclsPrincipals } =
+      await import('@/server/secrets/file-acl')
+
+    const allowed = [
+      'C:\\Users\\alice\\secrets.json HOST\\alice:(F)',
+      'C:\\Users\\alice\\secrets.json NT AUTHORITY\\SYSTEM:(F)',
+      'C:\\Users\\alice\\secrets.json BUILTIN\\Administrators:(F)',
+    ].join('\r\n')
+
+    expect(parseIcaclsPrincipals(allowed)).toEqual([
+      'HOST\\alice',
+      'NT AUTHORITY\\SYSTEM',
+      'BUILTIN\\Administrators',
+    ])
+
+    expect(isCurrentUserOnlyAcl(allowed, 'alice')).toBe(true)
+
+    expect(isCurrentUserOnlyAcl('C:\\Users\\alice\\secrets.json HOST\\alice:(F)', 'alice')).toBe(
+      true,
+    )
+
+    expect(
+      isCurrentUserOnlyAcl(`${allowed}\r\nC:\\Users\\alice\\secrets.json Everyone:(F)`, 'alice'),
+    ).toBe(false)
+
+    expect(isCurrentUserOnlyAcl('C:\\Users\\alice\\secrets.json BUILTIN\\Users:(F)', 'alice')).toBe(
+      false,
+    )
+
+    expect(isCurrentUserOnlyAcl('C:\\Users\\alice\\secrets.json HOST\\bob:(F)', 'alice')).toBe(
+      false,
+    )
+
+    expect(isCurrentUserOnlyAcl('C:\\Users\\alice\\secrets.json', 'alice')).toBe(false)
   })
 })

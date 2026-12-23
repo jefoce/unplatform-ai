@@ -17,7 +17,9 @@ export type JobGroup = (typeof JOB_GROUPS)[number]
 export interface HistoryJobTarget {
   kind: 'history'
   itemId: string
+  recordId: string
   recordKind: RecordKind
+  versionId: string | null
 }
 
 export interface ToolJobTarget {
@@ -53,18 +55,35 @@ interface ToolJobDismiss {
   runId: string
 }
 
+interface MaskJobDismiss {
+  kind: 'mask-dismiss'
+  recordId: string
+}
+
 interface DownloadJobCancel {
   kind: 'download'
   modelId: string
 }
 
 export type JobCancel =
-  VideoJobCancel | ImageJobCancel | ToolJobCancel | ToolJobDismiss | DownloadJobCancel
+  | VideoJobCancel
+  | ImageJobCancel
+  | ToolJobCancel
+  | ToolJobDismiss
+  | MaskJobDismiss
+  | DownloadJobCancel
 
-export interface ToolJobRetry {
+interface ToolJobRetry {
   kind: 'tool'
   runId: string
 }
+
+interface MaskJobRetry {
+  kind: 'mask'
+  recordId: string
+}
+
+export type JobRetry = ToolJobRetry | MaskJobRetry
 
 export interface JobEntry {
   id: string
@@ -81,7 +100,7 @@ export interface JobEntry {
   finishedAt: string | null
   target: JobTarget | null
   cancel: JobCancel | null
-  retry: ToolJobRetry | null
+  retry: JobRetry | null
 }
 
 /**

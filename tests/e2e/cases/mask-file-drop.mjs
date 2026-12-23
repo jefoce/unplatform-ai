@@ -147,7 +147,7 @@ async function maskFileDropCase(context) {
     }
 
     if (process.env.E2E_MASK_SHOT === '1') {
-      await captureProof({ driver, name: `r50-mask-file-drop-empty-${String(width)}` })
+      await captureProof({ driver, name: `mask-file-drop-empty-${String(width)}` })
     }
 
     const firstRefSrc = await driver.evaluate(
@@ -178,7 +178,7 @@ async function maskFileDropCase(context) {
     )
 
     if (process.env.E2E_MASK_SHOT === '1') {
-      await captureProof({ driver, name: `r50-mask-file-drop-area-${String(width)}` })
+      await captureProof({ driver, name: `mask-file-drop-area-${String(width)}` })
     }
 
     console.log('# file drops added a layer on empty canvas and linked an existing area')

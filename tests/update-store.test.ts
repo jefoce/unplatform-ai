@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 
-import { useUpdateStore } from '@/features/updates/update-store'
+import { useUpdateStore } from '@/lib/update-store'
 
 const update = { version: '0.3.0', notes: 'Fixes', date: null }
 
@@ -13,6 +13,7 @@ beforeEach(() => {
     error: null,
     isDismissed: false,
     lastCheck: null,
+    autoCheckDraft: null,
   })
 })
 
@@ -81,5 +82,22 @@ describe('update store', () => {
 
     useUpdateStore.getState().setAutoCheckValue(false)
     expect(useUpdateStore.getState().appInfo?.autoCheck).toBe(false)
+  })
+
+  it('keeps the auto check draft separate from the saved value', () => {
+    useUpdateStore.getState().setAppInfo({
+      version: '0.2.0',
+      installKind: 'macos',
+      autoCheck: true,
+      lastCheck: null,
+    })
+
+    useUpdateStore.getState().setAutoCheckDraft(false)
+
+    expect(useUpdateStore.getState().autoCheckDraft).toBe(false)
+    expect(useUpdateStore.getState().appInfo?.autoCheck).toBe(true)
+
+    useUpdateStore.getState().setAutoCheckDraft(null)
+    expect(useUpdateStore.getState().autoCheckDraft).toBeNull()
   })
 })

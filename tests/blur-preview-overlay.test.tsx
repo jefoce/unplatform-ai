@@ -12,6 +12,7 @@ const PREVIEW: BlurPreviewState = {
   focusDepth: null,
   isRunning: false,
   error: null,
+  missingModelIds: [],
 }
 
 afterEach(() => {

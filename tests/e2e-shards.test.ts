@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest'
 
-import { mergeTimings, parseTimings, planShards, timingsByFile } from './e2e/lib/shards.mjs'
+import {
+  mergeTimings,
+  parseTimings,
+  planShards,
+  selectPartEntries,
+  timingsByFile,
+} from './e2e/lib/shards.mjs'
 
 interface Entry {
   file: string
@@ -13,6 +19,12 @@ interface Shard {
 
 function entry(file: string, name: string): Entry {
   return { file, name }
+}
+
+function namesOf(entries: Entry[]): string[] {
+  return entries.map((item) => {
+    return item.name
+  })
 }
 
 function shardNames(shards: Shard[]): string[][] {
@@ -64,6 +76,58 @@ describe('planShards', () => {
   })
 })
 
+describe('selectPartEntries', () => {
+  it('balances whole files across parts by duration', () => {
+    const entries = [entry('a.mjs', 'a/one'), entry('b.mjs', 'b/one'), entry('c.mjs', 'c/one')]
+
+    const durations = new Map([
+      ['a.mjs', 900],
+      ['b.mjs', 800],
+      ['c.mjs', 100],
+    ])
+
+    const first = selectPartEntries({
+      entries,
+      partIndex: 0,
+      partCount: 2,
+      durations,
+    })
+
+    const second = selectPartEntries({
+      entries,
+      partIndex: 1,
+      partCount: 2,
+      durations,
+    })
+
+    expect(namesOf(first)).toEqual(['a/one'])
+    expect(namesOf(second)).toEqual(['b/one', 'c/one'])
+  })
+
+  it('keeps every case of one file in the same part', () => {
+    const entries = [entry('a.mjs', 'a/one'), entry('b.mjs', 'b/one'), entry('a.mjs', 'a/two')]
+
+    const withA = []
+
+    for (const partIndex of [0, 1, 2]) {
+      const selected = selectPartEntries({
+        entries,
+        partIndex,
+        partCount: 3,
+        durations: new Map(),
+      })
+
+      const hasA = namesOf(selected).includes('a/one')
+
+      if (hasA) {
+        withA.push(partIndex)
+      }
+    }
+
+    expect(withA).toHaveLength(1)
+  })
+})
+
 describe('timings', () => {
   it('sums the last duration per file for one width', () => {
     const rows = [
@@ -96,5 +160,18 @@ describe('timings', () => {
 
     expect(parseTimings(rows)).toEqual([{ file: 'a.mjs', case: 'a/one', width: 1440, ms: 10 }])
     expect(parseTimings({})).toEqual([])
+  })
+
+  it('normalizes Windows paths in parsed timing rows', () => {
+    const rows = [{ file: 'tests\\e2e\\cases\\a.mjs', case: 'a/one', width: 1440, ms: 10 }]
+
+    expect(parseTimings(rows)[0].file).toBe('tests/e2e/cases/a.mjs')
+  })
+
+  it('merges Windows and POSIX timing rows for one case', () => {
+    const previous = [{ file: 'tests/e2e/cases/a.mjs', case: 'a/one', width: 1440, ms: 10 }]
+    const rows = [{ file: 'tests\\e2e\\cases\\a.mjs', case: 'a/one', width: 1440, ms: 20 }]
+
+    expect(mergeTimings(previous, rows)).toHaveLength(1)
   })
 })

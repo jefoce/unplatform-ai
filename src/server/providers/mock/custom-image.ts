@@ -1,8 +1,6 @@
 import 'server-only'
 
 import { randomUUID } from 'node:crypto'
-import fs from 'node:fs/promises'
-import path from 'node:path'
 
 import { isNil } from 'lodash-es'
 
@@ -13,6 +11,8 @@ import type { TestResult } from '@/core/types'
 
 import { demoFilePath, type MatchedGeneration, matchGeneration } from '../../demo/fixtures'
 import sharp from '../../media/sharp'
+import { recordMockBody } from '../../mock-body-store'
+import { buildImageBody } from '../custom/body'
 import type {
   EndpointSignal,
   ImageGenerateParams,
@@ -37,10 +37,27 @@ import {
   customMockScenario,
   toProviderImageModel,
 } from './custom-models'
+import { e2eFixtureItem, imageFileItem } from './fixture-image'
 
 const SHORT_SIDE = 1024
 
-const BACKGROUND = { r: 51, g: 65, b: 85 }
+interface MockBackground {
+  r: number
+  g: number
+  b: number
+}
+
+const BACKGROUND: MockBackground = { r: 51, g: 65, b: 85 }
+
+function backgroundForSeed(seed: number | null, index: number): MockBackground {
+  if (isNil(seed)) {
+    return BACKGROUND
+  }
+
+  const value = seed + index
+
+  return { r: (value * 37 + 17) % 256, g: (value * 53 + 29) % 256, b: (value * 71 + 43) % 256 }
+}
 
 /** In-process upai/1 image adapter for `CUSTOM_ENDPOINT_MOCK=1`. */
 export function createCustomMockImageProvider(options: CustomMockOptions): ImageProvider {
@@ -65,6 +82,7 @@ export function createCustomMockImageProvider(options: CustomMockOptions): Image
     assertPrompt(params.input.prompt)
 
     recordCustomMockImagePrompt(renderPromptForApi(params.input.prompt.trim(), params.preset))
+    recordMockBody({ provider: 'custom', kind: 'image', body: buildImageBody(params) })
 
     const count = Math.max(1, params.input.count)
 
@@ -128,12 +146,6 @@ async function deleteResult(job: JobRef): Promise<void> {
   recordCustomMockDelete(job, 'image')
 }
 
-const MEDIA_TYPE_BY_EXT: Record<string, string> = {
-  '.jpg': 'image/jpeg',
-  '.jpeg': 'image/jpeg',
-  '.webp': 'image/webp',
-}
-
 interface ImageItemsParams {
   input: ImageGenerationInput
   count: number
@@ -146,12 +158,18 @@ async function imageItems(params: ImageItemsParams): Promise<ImageResultItem[]> 
   const size = sizeFor(input)
 
   const items: ImageResultItem[] = []
+  const e2eFixture = await e2eFixtureItem()
 
   for (let index = 0; index < count; index += 1) {
     const item = await fixtureItem(match?.output.images?.[start + index])
 
     if (!isNil(item)) {
       items.push(item)
+      continue
+    }
+
+    if (!isNil(e2eFixture)) {
+      items.push(e2eFixture)
       continue
     }
 
@@ -165,7 +183,7 @@ async function imageItems(params: ImageItemsParams): Promise<ImageResultItem[]> 
         width: size.width,
         height: size.height,
         channels: 3,
-        background: BACKGROUND,
+        background: backgroundForSeed(input.seed, index),
       },
     })
       .png()
@@ -188,9 +206,7 @@ async function fixtureItem(relative: string | undefined): Promise<ImageResultIte
     return null
   }
 
-  const b64 = (await fs.readFile(file)).toString('base64')
-
-  return { b64, mediaType: MEDIA_TYPE_BY_EXT[path.extname(file).toLowerCase()] ?? 'image/png' }
+  return imageFileItem(file)
 }
 
 function sizeFor(input: ImageGenerationInput): PixelSize {

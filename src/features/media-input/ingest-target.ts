@@ -8,8 +8,8 @@ import { useVideoToolModeStore } from '@/features/generator/panel/video-tool-mod
 import { useGeneratorStore } from '@/features/generator/store/store'
 import { currentImagePreset } from '@/features/image-generator/preset'
 import { useImageGeneratorStore } from '@/features/image-generator/store'
-import { useToolModeStore } from '@/features/image-generator/tool-mode-store'
 import { extensionsFromLimits, useMediaPickerStore } from '@/features/media-picker/picker/store'
+import { useToolModeStore } from '@/features/shared/tool-mode-store'
 import { currentWorkspaceTab } from '@/features/shared/use-workspace-tab'
 
 export interface IngestTarget {

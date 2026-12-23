@@ -25,7 +25,7 @@ export function Spinner(props: SpinnerProps) {
       aria-label="Loading"
       style={{ width: size, height: size }}
       className={cn(
-        'inline-block shrink-0 animate-spin rounded-full border-2 border-line-strong',
+        'inline-block shrink-0 rounded-full border-2 border-line-strong ui-spin',
         TONE_CLASSES[tone],
         className,
       )}

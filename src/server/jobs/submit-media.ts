@@ -1,6 +1,6 @@
 import 'server-only'
 
-import { chunk, isNil, sumBy } from 'lodash-es'
+import { chunk, isEmpty, isNil, sumBy } from 'lodash-es'
 
 import type { UploadsById } from '@/core/api/uploads'
 import { MAX_REQUEST_MB, REQUEST_RESERVE_MB } from '@/core/constants'
@@ -17,7 +17,7 @@ import { toDataUrl } from '../media/to-data-url'
 import { instanceIdOf } from '../providers/custom/record-instance'
 import { getVideoProvider } from '../providers/registry'
 import type { ResolvedMedia, SubmittedJob } from '../providers/types'
-import { ensureRemote, presignFor } from '../services/remote-inputs'
+import { ensureRemote, presignFor } from '../remote/remote-inputs'
 import { uploadCustomRefs } from './custom-endpoint-media'
 import { throwIfStopped, updateSubmit } from './submit-record'
 import { shouldRetryAsBase64 } from './submit-retry'
@@ -66,7 +66,7 @@ export async function uploadUrls(params: UploadUrlsParams): Promise<void> {
     return transports[upload.id] === 'url'
   })
 
-  if (targets.length === 0) {
+  if (isEmpty(targets)) {
     return
   }
 
@@ -209,7 +209,7 @@ function isEndpointUpload(upload: UploadItem, transports: Transports): boolean {
 
 /** Stores the encoding actually sent for each image. */
 export async function recordSent(id: string, plan: ReferencePlan): Promise<void> {
-  if (plan.images.length === 0) {
+  if (isEmpty(plan.images)) {
     return
   }
 

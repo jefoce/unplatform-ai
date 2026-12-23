@@ -268,6 +268,21 @@ function envFor(root, port, ffmpeg, smokeFolder) {
   return env
 }
 
+function stopSmokeChild(child) {
+  if (!child || child.exitCode !== null || child.signalCode !== null) {
+    return Promise.resolve()
+  }
+
+  return new Promise((resolve) => {
+    const timer = setTimeout(resolve, EXIT_TIMEOUT_MS)
+    child.once('exit', () => {
+      clearTimeout(timer)
+      resolve()
+    })
+    child.kill()
+  })
+}
+
 async function main() {
   const triple = targetTriple()
   const windows = triple.includes('windows')
@@ -360,7 +375,13 @@ async function main() {
 
       const { id } = request
       let reply
-      if (request.op === 'getAll') {
+      if (request.op === 'probe') {
+        reply = {
+          id,
+          ok: true,
+          value: JSON.stringify({ state: 'has-access', names: [] }),
+        }
+      } else if (request.op === 'getAll') {
         reply = { id, ok: true, value: JSON.stringify(Object.fromEntries(bridgeValues)) }
       } else if (request.op === 'get') {
         reply = { id, ok: true, value: bridgeValues.get(request.name) ?? null }
@@ -631,9 +652,11 @@ async function main() {
       console.error(`[smoke] last ${lines.length} server lines:\n${lines.join('\n')}`)
     throw error
   } finally {
-    if (child && child.exitCode === null) child.kill()
-    if (extractRoot) await fs.rm(extractRoot, { recursive: true, force: true })
-    await fs.rm(root, { recursive: true, force: true })
+    await stopSmokeChild(child)
+    if (extractRoot) {
+      await fs.rm(extractRoot, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 })
+    }
+    await fs.rm(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 })
   }
 }
 

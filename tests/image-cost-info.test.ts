@@ -54,6 +54,7 @@ function record(overrides: RecordOverrides = {}): ImageRecord {
     }),
     seedUsed: null,
     cost: {
+      pricingVersion: 0,
       currency: 'USD',
       unit: 'token',
       estimatedUsd: 0.2,
@@ -88,15 +89,29 @@ describe('image cost info', () => {
     expect(info({ status: 'failed', actualUsd: null })).toEqual({ text: 'Not billed', note: '' })
   })
 
-  it('shows the real cost of a failed record that was billed', () => {
-    expect(info({ status: 'failed', actualUsd: 0.04 })).toEqual({ text: '$0.04', note: '' })
+  it('shows estimate and charge on a billed failed record outside five percent', () => {
+    expect(info({ status: 'failed', actualUsd: 0.04 })).toEqual({
+      text: '$0.04',
+      note: 'Estimated $0.20 · Charged $0.04',
+    })
   })
 
   it('divides the real cost of a failed record across its saved outputs', () => {
     expect(info({ status: 'failed', actualUsd: 0.04, count: 2 })).toEqual({
       text: '$0.02 each',
-      note: '',
+      note: 'Estimated $0.20 · Charged $0.04',
     })
+  })
+
+  it('shows estimate and charge on a completed record outside five percent', () => {
+    expect(info({ actualUsd: 0.25 })).toEqual({
+      text: '$0.25',
+      note: 'Estimated $0.20 · Charged $0.25',
+    })
+  })
+
+  it('keeps the note empty within five percent', () => {
+    expect(info({ actualUsd: 0.21 })).toEqual({ text: '$0.21', note: '' })
   })
 
   it('flags an uncertain call that may have been charged', () => {

@@ -3,7 +3,7 @@ import 'server-only'
 import { randomUUID } from 'node:crypto'
 import fs from 'node:fs/promises'
 
-import { filter, isNil, orderBy } from 'lodash-es'
+import { filter, isEmpty, isNil, orderBy } from 'lodash-es'
 
 import { isNonEmptyString } from '@/core/guards'
 import { extWithDot, kindFromExt, mimeFromExt } from '@/core/media/media-kinds'
@@ -13,6 +13,7 @@ import type { UploadItem } from '@/core/schemas/upload-item'
 import { UploadError } from '../errors'
 import { commitFile } from '../fs/atomic-file'
 import { removeFile, removeOwnedFile, writeJsonAtomic } from '../fs/json-file'
+import { isIdLinkedUpload, resolveUploadFilePath } from '../fs/upload-link-file'
 import { uploadPaths, UPLOADS_DIR } from '../paths'
 import { forgetUpload, getUploadRecord, listUploadRecords, rememberUpload } from './upload-record'
 
@@ -20,6 +21,7 @@ interface SaveFileUploadParams {
   bytes: Uint8Array
   originalName: string
   sha256: string
+  storedExt?: string
   width?: number
   height?: number
   durationSec?: number
@@ -35,10 +37,12 @@ interface DeleteUploadFilesParams {
   ext: string
 }
 
-/** Copies bytes into uploads/ and writes the json record last. */
+/**
+ * Copies bytes into uploads/ and writes the json record last.
+ */
 export async function saveFileUpload(params: SaveFileUploadParams): Promise<UploadItem> {
-  const { bytes, originalName, sha256, width, height, durationSec } = params
-  const ext = extWithDot(originalName)
+  const { bytes, originalName, sha256, width, height, durationSec, storedExt } = params
+  const ext = storedExt ?? extWithDot(originalName)
   const kind = kindFromExt(ext)
   const mime = mimeFromExt(ext)
 
@@ -100,15 +104,18 @@ interface SaveStagedUploadParams {
   originalName: string
   sha256: string
   sizeBytes: number
+  storedExt?: string
   width?: number
   height?: number
   durationSec?: number
 }
 
-/** Moves an already-written temp file into uploads/ and writes the json record last. */
+/**
+ * Moves an already-written temp file into uploads/ and writes the json record last.
+ */
 export async function saveStagedUpload(params: SaveStagedUploadParams): Promise<UploadItem> {
-  const { temp, originalName, sha256, sizeBytes, width, height, durationSec } = params
-  const ext = extWithDot(originalName)
+  const { temp, originalName, sha256, sizeBytes, width, height, durationSec, storedExt } = params
+  const ext = storedExt ?? extWithDot(originalName)
   const kind = kindFromExt(ext)
   const mime = mimeFromExt(ext)
 
@@ -161,13 +168,13 @@ export async function listUploads(params: ListUploadsParams = {}): Promise<Uploa
   const { kinds, ids } = params
   let records = await listUploadRecords()
 
-  if (!isNil(kinds) && kinds.length > 0) {
+  if (!isNil(kinds) && !isEmpty(kinds)) {
     records = filter(records, (record) => {
       return kinds.includes(record.kind)
     })
   }
 
-  if (!isNil(ids) && ids.length > 0) {
+  if (!isNil(ids) && !isEmpty(ids)) {
     records = filter(records, (record) => {
       return ids.includes(record.id)
     })
@@ -188,7 +195,9 @@ export async function getUpload(id: string): Promise<UploadItem | null> {
   return null
 }
 
-/** Unlinks the media file and the json, then forgets the index entry. */
+/**
+ * Unlinks the media file and the json, then forgets the index entry.
+ */
 export async function deleteUploadFiles(params: DeleteUploadFilesParams): Promise<void> {
   const { id, ext } = params
   const paths = uploadPaths(id, ext)
@@ -212,11 +221,21 @@ async function pathExists(file: string): Promise<boolean> {
   )
 }
 
-/** A link symlink is only as alive as its target. Every other upload uses its media path. */
+/**
+ * A path link symlink is only as alive as its target.
+ * App-owned links resolve by id instead.
+ */
 export async function uploadExists(item: UploadItem): Promise<boolean> {
   const mode = item.linkMode ?? 'symlink'
+  const media = uploadPaths(item.id, item.ext).media
 
-  let check = uploadPaths(item.id, item.ext).media
+  if (isIdLinkedUpload(item)) {
+    const resolved = await resolveUploadFilePath(item)
+
+    return !isNil(resolved) && pathExists(resolved)
+  }
+
+  let check = media
 
   if (item.source === 'link' && isNonEmptyString(item.target) && mode === 'symlink') {
     check = item.target

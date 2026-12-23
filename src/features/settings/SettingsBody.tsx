@@ -3,22 +3,22 @@
 import { type ReactNode, type RefObject } from 'react'
 import { isEmpty } from 'lodash-es'
 
-import { REMOTE_MAX_GB } from '@/core/constants'
-import { PROVIDERS, STORAGE_PROVIDERS } from '@/core/providers/registry'
+import { PROVIDERS } from '@/core/providers/registry'
+import type { ProviderKindId } from '@/core/providers/types'
 import type { CreditsInfo, SecretStatus } from '@/core/types'
-import { type RemoteStatus, useRemoteStatusData } from '@/lib/api/remote'
-import { formatBytes } from '@/lib/format'
+import { useRemoteStatusData } from '@/lib/api/remote'
 import { Button } from '@/ui/Button'
 
 import { CustomEndpointSection } from './CustomEndpointSection'
 import { EngineSection } from './EngineSection'
 import { KeyLimitHint } from './KeyLimitHint'
+import { KeysDeniedPanel } from './KeysDeniedPanel'
+import { KeysStorageSection } from './KeysStorageSection'
 import { SecretSection } from './SecretSection'
 import type { SettingsSection } from './settings-store'
-import { StorageSection } from './storage-section'
+import { SettingsStorageSections } from './SettingsStorageSections'
+import { StorageSection } from './StorageSection'
 import type { SettingsDraft } from './use-settings-draft'
-
-const STORAGE_DESCRIPTION = 'optional: needed for video/audio refs on some models'
 
 interface SettingsBodyProps {
   status: SecretStatus | undefined
@@ -28,13 +28,17 @@ interface SettingsBodyProps {
   appSection: ReactNode
 }
 
-function storedNote(remote: RemoteStatus | undefined): string | undefined {
-  if (remote?.configured !== true) {
-    return undefined
+function sectionOfProvider(id: ProviderKindId): SettingsSection {
+  if (id === 'unknown') {
+    return 'openrouter'
   }
 
-  return `Stored ${formatBytes(remote.storedBytes)} of ${REMOTE_MAX_GB} GB`
+  return id
 }
+
+const PROVIDER_SECTIONS = PROVIDERS.map((descriptor) => {
+  return { descriptor, section: sectionOfProvider(descriptor.id) }
+})
 
 /** Loading, error and key sections inside the settings modal. */
 export function SettingsBody(props: SettingsBodyProps) {
@@ -47,10 +51,13 @@ export function SettingsBody(props: SettingsBodyProps) {
     testing,
     retrying: isRetrying,
     ready,
-    valid,
     onFieldChange: handleFieldChange,
     onTest: handleTest,
   } = draft
+
+  if (status?.denied === true) {
+    return <KeysDeniedPanel status={status} isRetrying={isRetrying} onRetry={draft.onRetry} />
+  }
 
   if (!isEmpty(status?.loadError)) {
     return (
@@ -73,19 +80,19 @@ export function SettingsBody(props: SettingsBodyProps) {
 
   return (
     <>
-      {PROVIDERS.map((descriptor) => {
+      {PROVIDER_SECTIONS.map((entry) => {
         return (
           <SecretSection
-            key={descriptor.id}
-            sectionRef={sectionRefs[descriptor.id]}
-            descriptor={descriptor}
+            key={entry.descriptor.id}
+            sectionRef={sectionRefs[entry.section]}
+            descriptor={entry.descriptor}
             keys={status.keys}
             values={edits}
             onChange={handleFieldChange}
-            ready={ready[descriptor.id]}
-            testing={testing === descriptor.id}
-            result={results[descriptor.id]}
-            hint={descriptor.id === 'openrouter' && <KeyLimitHint credits={credits} />}
+            ready={ready[entry.section]}
+            testing={testing === entry.section}
+            result={results[entry.section]}
+            hint={entry.descriptor.id === 'openrouter' && <KeyLimitHint credits={credits} />}
             onTest={handleTest}
           />
         )
@@ -93,35 +100,18 @@ export function SettingsBody(props: SettingsBodyProps) {
 
       <CustomEndpointSection sectionRef={sectionRefs.custom} draft={draft.endpoints} />
 
-      {STORAGE_PROVIDERS.map((descriptor) => {
-        return (
-          <SecretSection
-            key={descriptor.id}
-            sectionRef={sectionRefs[descriptor.id]}
-            descriptor={descriptor}
-            description={STORAGE_DESCRIPTION}
-            keys={status.keys}
-            values={edits}
-            onChange={handleFieldChange}
-            ready={ready[descriptor.id]}
-            testing={testing === descriptor.id}
-            result={results[descriptor.id]}
-            note={storedNote(remote)}
-            warning={
-              !valid[descriptor.id] && (
-                <p className="text-xxs text-danger">
-                  {descriptor.id.toUpperCase()} needs all four fields
-                </p>
-              )
-            }
-            onTest={handleTest}
-          />
-        )
-      })}
+      <SettingsStorageSections
+        status={status}
+        draft={draft}
+        remote={remote}
+        sectionRefs={sectionRefs}
+      />
+
+      <KeysStorageSection status={status} isRetrying={isRetrying} onRetry={draft.onRetry} />
 
       <StorageSection sectionRef={sectionRefs.storage} />
 
-      <EngineSection sectionRef={sectionRefs.engine} />
+      <EngineSection sectionRef={sectionRefs.engine} draft={draft} />
 
       {appSection}
     </>

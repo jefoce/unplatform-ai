@@ -16,14 +16,14 @@ function sleep(ms) {
 const POLL_MS = 250
 
 const REPO_ROOT = process.cwd()
-const GENERATED_PROMPT = 'round10 fixture image'
-const SHORT_PROMPT = 'round10 short fixture image'
+const GENERATED_PROMPT = 'fixture image'
+const SHORT_PROMPT = 'short fixture image'
 const SHORT_REASON = 'The provider returned 1 of 3 images'
 const SHORT_PRESET = 'gpt-image-2'
-const COMFY_PROMPT = 'round10 comfyui image'
+const COMFY_PROMPT = 'comfyui image'
 const COMFY_PRESET = 'custom.demo-comfy.sdxl-image'
 const COMFY_FIXTURE_NAME = 'comfy.png'
-const VIDEO_PROMPT = 'round32 minimax h3 image reference'
+const VIDEO_PROMPT = 'minimax h3 image reference'
 const VIDEO_PRESET = 'custom.demo-comfy.minimax-h3-scale'
 const VIDEO_FIXTURE_NAME = 'minimax.mp4'
 const UPLOAD_ID = '7a1c5b3e-9f2d-4a6b-8c1d-2e3f4a5b6c7d'
@@ -61,7 +61,7 @@ function rootFor(width) {
 }
 
 async function buildRoot(width) {
-  const dir = await fs.mkdtemp(path.join(TEMP_BASE, `round10-demo-${String(width)}-`))
+  const dir = await fs.mkdtemp(path.join(TEMP_BASE, `demo-${String(width)}-`))
   const root = {
     storageRoot: path.join(dir, 'storage'),
     fixturesDir: path.join(dir, 'storage', 'fixtures'),
@@ -140,7 +140,7 @@ async function buildFixtures(root) {
         id: UPLOAD_ID,
         kind: 'image',
         file: 'fixtures/upload-source.png',
-        originalName: 'round10-source.png',
+        originalName: 'source.png',
       },
     ],
   }
@@ -165,7 +165,7 @@ async function seedUpload(root) {
         kind: 'image',
         mime: 'image/png',
         ext,
-        originalName: 'round10-source.png',
+        originalName: 'source.png',
         sizeBytes: bytes.length,
         sha256: hashBytes(bytes),
         createdAt: new Date().toISOString(),
@@ -279,6 +279,7 @@ async function runShortFixture(context) {
       count: 3,
       resolution: null,
       quality: 'auto',
+      background: 'auto',
     }),
   })
 
@@ -441,7 +442,7 @@ async function runComfyRow(context) {
     `window.__e2e.all('[data-demo-model="${COMFY_PRESET}"]')[0]?.scrollIntoView({ block: 'center' })`,
   )
   await sleep(200)
-  await driver.captureScreenshot('round10-demo-picker')
+  await driver.captureScreenshot('demo-picker')
 
   await driver.evaluate(`window.__e2e.all('[data-demo-model="${COMFY_PRESET}"]')[0]?.click()`)
   await setPrompt(driver, COMFY_PROMPT)
@@ -471,7 +472,7 @@ async function runComfyRow(context) {
     return item
   }, 'the ComfyUI record')
 
-  await driver.captureScreenshot('round10-demo-result')
+  await driver.captureScreenshot('demo-result')
   await driver.evaluate(`document.querySelector('[data-demo-record="${cardId}"]')?.click()`)
   await driver.waitFor(
     `window.__e2e.exists('[data-demo-record="${cardId}"]')`,

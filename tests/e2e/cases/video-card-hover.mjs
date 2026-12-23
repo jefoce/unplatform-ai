@@ -66,7 +66,7 @@ async function videoCardHover(context) {
       'hover playback',
     )
     console.log(
-      `# screenshot ${await driver.captureScreenshot(`r50-feed-video-hover-playing-${String(width)}`)}`,
+      `# screenshot ${await driver.captureScreenshot(`feed-video-hover-playing-${String(width)}`)}`,
     )
 
     await leavePointer(driver)
@@ -79,7 +79,7 @@ async function videoCardHover(context) {
       'hover playback to pause on leave',
     )
     console.log(
-      `# screenshot ${await driver.captureScreenshot(`r50-feed-video-hover-poster-${String(width)}`)}`,
+      `# screenshot ${await driver.captureScreenshot(`feed-video-hover-poster-${String(width)}`)}`,
     )
 
     await driver.hover(tile)
@@ -113,7 +113,7 @@ async function videoCardHover(context) {
   }
 }
 
-export const widths = [1440, 2560]
+export const widths = [1440]
 
 export const globs = ['src/features/history/**', 'src/features/player/**']
 

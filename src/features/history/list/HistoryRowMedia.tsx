@@ -5,11 +5,7 @@ import { isNil } from 'lodash-es'
 
 import { DETAILS_MIN_WIDTH } from '@/core/constants'
 import { useHistoryVersionStore, viewedVersionOf } from '@/features/shared/history-version-store'
-import {
-  activeToolRunFor,
-  selectedToolRunFor,
-  useToolRunTick,
-} from '@/features/tools/tool-run-status'
+import { useActiveToolRunFor, useSelectedToolRunFor } from '@/features/tools/tool-run-hooks'
 import { cn } from '@/lib/cn'
 import { posterForWidth, selectionLabel, type VideoGridItem } from '@/lib/feed/output-items'
 import { useMediaWidth } from '@/lib/use-media-width'
@@ -50,10 +46,8 @@ export function HistoryRowMedia(props: HistoryRowMediaProps) {
     return state.viewed
   })
 
-  useToolRunTick()
-
-  const run = activeToolRunFor(record.id)
-  const selectedRun = selectedToolRunFor(record.id, viewed)
+  const run = useActiveToolRunFor(record.id)
+  const selectedRun = useSelectedToolRunFor(record.id, viewed)
   const viewedVersion = viewedVersionOf(stack, viewed)
   const videoShare = listVideoShare(zoom)
   const mediaRef = useRef<HTMLDivElement>(null)

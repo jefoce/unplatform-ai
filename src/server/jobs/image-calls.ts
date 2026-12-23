@@ -7,6 +7,7 @@ import { planImageCalls } from '@/core/plan-image-calls'
 import type { ImagePreset } from '@/core/presets/image/types'
 import type { ImageCostUsage, ImageRecord } from '@/core/schemas/image-record'
 
+import { recordHealthFromError, recordHealthOk } from '../health/endpoint-health'
 import { getEndpointSync } from '../providers/custom/endpoint-source'
 import { endpointRemovedError } from '../providers/custom/errors'
 import { instanceIdOf } from '../providers/custom/record-instance'
@@ -18,7 +19,6 @@ import type {
   JobRef,
   PreparedMask,
 } from '../providers/types'
-import { recordHealthFromError, recordHealthOk } from '../services/endpoint-health'
 
 export interface PlannedCall {
   start: number

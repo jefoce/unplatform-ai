@@ -1,13 +1,14 @@
 import 'server-only'
 
-import { isNil } from 'lodash-es'
+import { isEmpty, isNil } from 'lodash-es'
 
 import { maskUploadIds } from '@/core/mask/areas'
 import { type ImageOutput, type ImageRecord, isImageActive } from '@/core/schemas/image-record'
 
 import { cancelScheduledImageSubmit } from '../jobs/image-submit-queue'
 import { deleteRecordCascade, imageMediaRefs } from '../jobs/record-cascade'
-import { cancelToolsForSource } from '../jobs/tool-queue'
+import { assertNoPendingJobUsesRecord } from '../jobs/record-delete-guard'
+import { assertNoBlockingToolsForRecords, cancelToolsForRecords } from '../jobs/tool-queue'
 import { removeThumbsForRefs } from '../media/thumb-cleanup'
 import {
   deleteImageFiles,
@@ -67,9 +68,37 @@ interface DeleteOutputParams {
   outputId: string
 }
 
-/** Removes one output file. The record goes too when it held the last output. */
+/**
+ * Removes one output file. The record goes too when it held the last output.
+ */
 export async function deleteOutput(params: DeleteOutputParams): Promise<DeleteOutputResult> {
   const { recordId, outputId } = params
+  const initial = await getImage(recordId)
+
+  if (!initial) {
+    return 'not_found'
+  }
+
+  if (isImageActive(initial)) {
+    return 'active'
+  }
+
+  const hasOutput = initial.outputs.some((item) => {
+    return item.id === outputId
+  })
+
+  if (!hasOutput) {
+    return 'not_found'
+  }
+
+  const isLastOutput = initial.outputs.every((item) => {
+    return item.id === outputId
+  })
+
+  if (isLastOutput) {
+    await assertNoPendingJobUsesRecord({ recordId, outputId })
+    await cancelToolsForRecords({ recordIds: [recordId] })
+  }
 
   return withLock(recordId, async () => {
     const record = await getImage(recordId)
@@ -90,18 +119,23 @@ export async function deleteOutput(params: DeleteOutputParams): Promise<DeleteOu
       return 'not_found'
     }
 
+    await assertNoPendingJobUsesRecord({ recordId, outputId })
+
     const outputs = record.outputs.filter((item) => {
       return item.id !== outputId
     })
+
+    if (isEmpty(outputs)) {
+      await assertNoBlockingToolsForRecords({ recordIds: [recordId] })
+    }
 
     // Save first, unlink second. A crash leaves an orphan file, never a broken record.
     await saveImage({ ...record, outputs })
     await removeImageOutputFile(output)
     await removeThumbsForRefs(imageMediaRefs({ ...record, outputs: [output] }))
 
-    if (outputs.length === 0) {
+    if (isEmpty(outputs)) {
       await deleteImageFiles(record.id)
-      await cancelToolsForSource({ recordId: record.id })
 
       await deleteRecordCascade({
         recordId: record.id,
@@ -130,12 +164,22 @@ async function attachedImagesOf(recordId: string): Promise<ImageRecord[]> {
  * The record and its cost stay, so spend and billing do not change.
  */
 export async function discardAttachedImage(generationId: string): Promise<void> {
+  const initial = await getImage(generationId)
+
+  if (isNil(initial) || isNil(initial.attachedTo)) {
+    return
+  }
+
+  await cancelToolsForRecords({ recordIds: [generationId] })
+
   await withLock(generationId, async () => {
     const record = await getImage(generationId)
 
     if (isNil(record) || isNil(record.attachedTo)) {
       return
     }
+
+    await assertNoBlockingToolsForRecords({ recordIds: [generationId] })
 
     await saveImage({ ...record, outputs: [], status: 'cancelled' })
 
@@ -151,6 +195,7 @@ export async function discardAttachedImage(generationId: string): Promise<void> 
 
 /**
  * Deletes a record and its files. A running record is refused.
+ * Active or unconfirmed tool children are cancelled and awaited first.
  */
 export async function deleteImage(id: string): Promise<DeleteImageResult> {
   return withLock(id, async () => {
@@ -164,11 +209,33 @@ export async function deleteImage(id: string): Promise<DeleteImageResult> {
       return 'active'
     }
 
+    await assertNoPendingJobUsesRecord({ recordId: id })
+
     const attached = await attachedImagesOf(id)
+
+    const recordIds = [
+      id,
+      ...attached.map((child) => {
+        return child.id
+      }),
+    ]
+
+    await cancelToolsForRecords({ recordIds })
+    await assertNoPendingJobUsesRecord({ recordId: id })
+
+    const currentAttached = await attachedImagesOf(id)
+
+    const currentIds = [
+      id,
+      ...currentAttached.map((child) => {
+        return child.id
+      }),
+    ]
+
+    await assertNoBlockingToolsForRecords({ recordIds: currentIds })
 
     cancelScheduledImageSubmit(id)
     await deleteImageFiles(id)
-    await cancelToolsForSource({ recordId: id })
 
     await deleteRecordCascade({
       recordId: id,
@@ -176,7 +243,7 @@ export async function deleteImage(id: string): Promise<DeleteImageResult> {
       uploadIds: [...maskUploadIds(record.input), ...(await uploadIdsForSourceRecord(id))],
     })
 
-    for (const child of attached) {
+    for (const child of currentAttached) {
       cancelScheduledImageSubmit(child.id)
       await deleteImageFiles(child.id)
 

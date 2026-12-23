@@ -18,9 +18,9 @@ import type { ToolRole } from '../src/core/tools/tool-types'
 import { toolJobPaths } from '../src/server/jobs/tool-job-payload'
 import { runHealthProbe } from '../src/server/providers/custom/health'
 import { createCustomImageProvider } from '../src/server/providers/custom/image'
+import { uploadMaskRefs } from '../src/server/providers/custom/mask-upload'
 import { fetchCustomResultBuffer } from '../src/server/providers/custom/result'
 import { createCustomVideoProvider } from '../src/server/providers/custom/video'
-import { uploadMaskRefs } from '../src/server/tools/mask/upload'
 import { imagePreset } from './helpers/image-presets'
 
 process.env.UPAI_SECRETS_BACKEND = 'file'
@@ -51,6 +51,7 @@ const VIDEO_INPUT: GenerationInput = {
   duration: 5,
   aspectRatio: WAN_30.defaultAspectRatio,
   resolution: WAN_30.defaultResolution,
+  quality: null,
   frames: { start: null, end: null },
   references: [],
   seed: null,

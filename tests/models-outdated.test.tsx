@@ -7,7 +7,7 @@ import { cleanup, render, screen } from '@testing-library/react'
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest'
 
 import type { BuiltinModel } from '@/core/models/model-schema'
-import { ModelStateLabel } from '@/features/models/model-state-label'
+import { ModelStateLabel } from '@/features/models/ModelStateLabel'
 import type * as StatusModule from '@/server/models/status'
 import type * as StoreModule from '@/server/models/store'
 

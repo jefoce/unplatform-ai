@@ -117,7 +117,7 @@ const MINIMAL_RECORD = {
     aspectRatio: '1:1',
     resolution: '1K',
     quality: null,
-    background: null,
+    background: 'auto',
     references: [],
     seed: null,
   },
@@ -232,7 +232,7 @@ const CONTRACT_TYPES: ContractTypes | null = null
 
 describe('image registry', () => {
   it('registers the shipped presets', () => {
-    expect(IMAGE_PRESETS.length).toBe(18)
+    expect(IMAGE_PRESETS.length).toBe(19)
     expect(findImagePreset(PRESET.id)).toBe(PRESET)
     expect(findImagePreset(DEFAULT_IMAGE_PRESET_ID)).not.toBeNull()
     expect(IMAGE_RESOLUTIONS).toContain(PRESET.defaultResolution)
@@ -333,6 +333,7 @@ describe('image schemas', () => {
 
   it('accepts a valid submit body and rejects bad input', () => {
     expect(ImageSubmitSchema.safeParse(VALID_SUBMIT_BODY).success).toBe(true)
+    expect(ImageSubmitSchema.safeParse({ ...VALID_SUBMIT_BODY, count: 4 }).success).toBe(true)
     expect(ImageSubmitSchema.safeParse({ ...VALID_SUBMIT_BODY, count: 5 }).success).toBe(false)
     expect(ImageSubmitSchema.safeParse({ ...VALID_SUBMIT_BODY, prompt: '' }).success).toBe(true)
 

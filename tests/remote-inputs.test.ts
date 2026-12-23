@@ -82,11 +82,11 @@ function remoteOf(upload: UploadItem): NonNullable<UploadItem['remote']> {
 beforeAll(async () => {
   await fs.rm(ROOT, { recursive: true, force: true })
 
-  ;({ ensureRemote, putOnce } = await import('@/server/services/remote-inputs'))
+  ;({ ensureRemote, putOnce } = await import('@/server/remote/remote-inputs'))
 
   ;({ saveUploadItem } = await import('@/server/repos/upload-record'))
 
-  ;({ removeUpload } = await import('@/server/services/uploads'))
+  ;({ removeUpload } = await import('@/server/uploads/uploads'))
 
   ;({ hashFile } = await import('@/server/storage/hash'))
 })

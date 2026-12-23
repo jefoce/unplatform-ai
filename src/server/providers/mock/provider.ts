@@ -18,6 +18,7 @@ import type { TestResult } from '@/core/types'
 import { globalState } from '../../global-state'
 import { MOCK_REMOTE_PREFIX } from '../../local-url'
 import { makeTestVideo } from '../../media/ffmpeg'
+import { recordMockBody } from '../../mock-body-store'
 import { buildRequestBody } from '../openrouter/body'
 import type { VideoJobResponse, VideoJobUsage } from '../openrouter/http'
 import { ProviderError } from '../provider-error'
@@ -33,6 +34,7 @@ import type {
   VideoProvider,
 } from '../types'
 import { mockDimensions } from './dimensions'
+import { mockFailureMarker, mockFailureMessage } from './failure-fixtures'
 import { readVideoFixture, rememberVideoFixture } from './fixture-content'
 import { listModels } from './models'
 import { mockOpenRouterAccount } from './openrouter-mock-state'
@@ -79,6 +81,8 @@ async function listEndpoints(): Promise<EndpointSignal> {
 async function submit(params: SubmitJobParams): Promise<SubmittedJob> {
   const { preset, input, media } = params
   const body = buildRequestBody({ input, preset, media })
+
+  recordMockBody({ provider: 'openrouter', kind: 'video', body })
   const job = await mockSubmit(body)
 
   rememberVideoFixture({ jobId: job.id, presetId: preset.id, prompt: input.prompt })
@@ -147,9 +151,18 @@ async function mockSubmit(body: unknown): Promise<MockSubmitResult> {
     await assertMockFetch(link)
   }
 
-  const shouldFail = JSON.stringify(body).includes('[fail]')
+  const bodyText = JSON.stringify(body)
+  const marker = mockFailureMarker(bodyText)
+
+  const shouldFail = bodyText.includes('[fail]') || !isNil(marker)
   const prefix = shouldFail ? 'mockfail' : 'mock'
-  const id = `${prefix}-${randomUUID()}`
+  let suffix = ''
+
+  if (!isNil(marker)) {
+    suffix = `${marker}-`
+  }
+
+  const id = `${prefix}-${suffix}${randomUUID()}`
   const prompt = field(body, 'prompt')
   let promptText = ''
 
@@ -229,7 +242,7 @@ function mockJob(id: string, submittedAt?: string): VideoJobResponse {
   }
 
   if (id.startsWith('mockfail-')) {
-    return { id, status: 'failed', error: 'Mock failure' }
+    return { id, status: 'failed', error: mockFailureMessage(id) }
   }
 
   return { id, status: 'completed', usage: { cost: 0, is_byok: false } }

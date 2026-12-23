@@ -3,17 +3,23 @@ import 'server-only'
 import { isNil } from 'lodash-es'
 
 import type { SecretName } from '@/core/secret-names'
+import type { SecretProbeState, SecretStorageChoice } from '@/core/secrets/keychain-access'
 
 import { isDemoMode } from '../config/mock-mode'
 import { desktopMode } from '../session'
+import { readSecretStorage } from '../settings/store'
 import { bridgeBackend, KeychainUnavailableError } from './bridge'
 import { demoBackend } from './demo'
 import { fileBackend } from './file'
 import { keychainBackend } from './keychain'
+import { secretsOs } from './os'
+import { type BackendMode, logSecretOp } from './state'
 import type { SecretBackend } from './types'
 
-/** UPAI_SECRETS_BACKEND=file is a development escape, not a production backend on macOS or Windows. */
-function wantsFileBackend(): boolean {
+/**
+ * UPAI_SECRETS_BACKEND=file is a development escape, not a production backend on macOS or Windows.
+ */
+function wantsFileBackend(platform: NodeJS.Platform): boolean {
   if (process.env.UPAI_SECRETS_BACKEND?.trim() !== 'file') {
     return false
   }
@@ -22,7 +28,7 @@ function wantsFileBackend(): boolean {
     return true
   }
 
-  if (process.platform === 'linux') {
+  if (platform === 'linux') {
     return true
   }
 
@@ -33,27 +39,92 @@ function wantsFileBackend(): boolean {
   return false
 }
 
-export async function pickBackend(): Promise<SecretBackend> {
+export interface BackendSelection {
+  backend: SecretBackend
+  mode: BackendMode
+  skipState: SecretProbeState | null
+  storage: SecretStorageChoice
+  storageChoice: SecretStorageChoice
+  implicitFileFallback: boolean
+  requiresFileConsent: boolean
+}
+
+export interface SelectSecretsBackendParams {
+  platform: NodeJS.Platform
+}
+
+/**
+ * Selects the backend and whether a silent probe applies.
+ */
+export async function selectSecretsBackend(
+  params: SelectSecretsBackendParams,
+): Promise<BackendSelection> {
+  const { platform } = params
+  const storageChoice = readSecretStorage()
+  const base = { storageChoice, implicitFileFallback: false, requiresFileConsent: false }
+
   if (isDemoMode()) {
-    return demoBackend()
+    return {
+      ...base,
+      backend: demoBackend(),
+      mode: 'skip',
+      skipState: 'has-access',
+      storage: 'file',
+    }
   }
 
-  if (wantsFileBackend()) {
-    return fileBackend()
+  if (wantsFileBackend(platform)) {
+    return {
+      ...base,
+      backend: fileBackend(),
+      mode: 'skip',
+      skipState: 'has-access',
+      storage: 'file',
+    }
+  }
+
+  if (storageChoice === 'file') {
+    return {
+      ...base,
+      backend: fileBackend(),
+      mode: 'skip',
+      skipState: 'has-access',
+      storage: 'file',
+    }
   }
 
   if (desktopMode()) {
-    return bridgeBackend()
+    return {
+      ...base,
+      backend: bridgeBackend(),
+      mode: 'probe',
+      skipState: null,
+      storage: 'system',
+    }
   }
 
   const backend = await keychainBackend()
 
   if (!isNil(backend)) {
-    return backend
+    return {
+      ...base,
+      backend,
+      mode: 'probe',
+      skipState: null,
+      storage: 'system',
+    }
   }
 
-  if (process.platform === 'linux') {
-    return fileBackend()
+  if (platform === 'linux') {
+    return {
+      ...base,
+      backend: fileBackend(),
+      mode: 'skip',
+      skipState: 'no-secure-store',
+      storage: 'file',
+      implicitFileFallback: true,
+      requiresFileConsent: true,
+    }
   }
 
   throw new KeychainUnavailableError()
@@ -64,20 +135,29 @@ export interface LoadedBackend {
   stored: Partial<Record<SecretName, string>>
 }
 
-/** Linux keeps a 0600 file fallback. macOS and Windows fail loudly instead. */
-export async function readStored(backend: SecretBackend): Promise<LoadedBackend> {
+/**
+ * Linux keeps a 0600 file fallback. macOS and Windows fail loudly instead.
+ */
+export async function readStored(
+  backend: SecretBackend,
+  platform: NodeJS.Platform = secretsOs(),
+): Promise<LoadedBackend> {
   try {
+    logSecretOp('read')
+
     return { backend, stored: await backend.getAll() }
   } catch (error) {
     if (!(error instanceof KeychainUnavailableError)) {
       throw error
     }
 
-    if (process.platform !== 'linux') {
+    if (platform !== 'linux') {
       throw error
     }
 
     const fallback = fileBackend()
+
+    logSecretOp('read')
 
     return { backend: fallback, stored: await fallback.getAll() }
   }

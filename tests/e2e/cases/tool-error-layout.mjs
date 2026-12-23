@@ -1,12 +1,25 @@
 import fs from 'node:fs/promises'
 
-import { gotoTab, openApp, pickerTab, setView, waitForLabel, waitPicker } from '../lib/dom.mjs'
+import {
+  assertDetailsPopoverFits,
+  gotoTab,
+  openApp,
+  pickerTab,
+  proofPhase,
+  setView,
+  waitForLabel,
+  waitForToastsToClear,
+  waitPicker,
+} from '../lib/dom.mjs'
 import { seedImage, seedVideo } from '../lib/server.mjs'
 
 const WAIT_MS = 60_000
 const POLL_MS = 250
 const VIDEO = await fs.readFile(new URL('../../fixtures/media/sample.mp4', import.meta.url))
 const RAW_TOOL_ERROR = 'upai:job_failed: 12: Value not in list'
+const READABLE_TOOL_ERROR =
+  'ComfyUI rejected the workflow: SeedVR2VideoUpscaler (node 12) got invalid settings. Update the workflow in ComfyUI.'
+const PROOF_PHASE = proofPhase()
 
 function assert(condition, message) {
   if (!condition) {
@@ -18,6 +31,35 @@ async function sleep(ms) {
   return new Promise((resolve) => {
     setTimeout(resolve, ms)
   })
+}
+
+async function captureDpr2(context, driver, name) {
+  await driver.setViewport(context.width, context.height, 2)
+  await driver.waitFor('window.devicePixelRatio === 2', 10_000, `the DPR 2 viewport for ${name}`)
+  await waitForToastsToClear(driver)
+  const shot = await driver.captureScreenshot(`${name}-${PROOF_PHASE}-${String(context.width)}`)
+  console.log(`# proof ${shot}`)
+  await driver.setViewport(context.width, context.height, 1)
+}
+
+async function clickDetails(driver, label) {
+  const clicked = await driver.evaluate(`(() => {
+    const row = document.querySelector('[data-error-indicator-row]')
+    if (row === null) return false
+    const button = [...row.querySelectorAll('button')].find((node) => {
+      return node.innerText.trim() === 'Details'
+    })
+    if (button === undefined) return false
+    button.click()
+    return true
+  })()`)
+
+  assert(clicked, `The ${label} error indicator has no Details button`)
+  await driver.waitFor(
+    `document.body.innerText.includes(${JSON.stringify(RAW_TOOL_ERROR)})`,
+    WAIT_MS,
+    `the raw ${label} error under Details`,
+  )
 }
 
 async function clickVisible(driver, selector) {
@@ -82,8 +124,8 @@ function intersects(a, b) {
 
 async function panelCase(context) {
   const { driver, server } = context
-  const upload = await uploadFile(server, 'r49-error-panel.mp4')
-  const seeded = await seedVideo(server, `r49 error panel ${String(Date.now())}`, {
+  const upload = await uploadFile(server, 'error-panel.mp4')
+  const seeded = await seedVideo(server, `error panel ${String(Date.now())}`, {
     resolution: '480p',
   })
 
@@ -108,6 +150,14 @@ async function panelCase(context) {
     await pickerTab(driver, 'Uploads')
     await waitForLabel(driver, upload.originalName, WAIT_MS)
     await driver.clickLabel(upload.originalName)
+    await driver.waitFor(
+      `document.querySelector('[data-video-tool-mode] [data-generate-footer] [data-landmark="generate-action"]')?.getBoundingClientRect().width > 0`,
+      WAIT_MS,
+      'the panel Generate button',
+    )
+    const widthBefore = await driver.evaluate(
+      `document.querySelector('[data-video-tool-mode] [data-generate-footer] [data-landmark="generate-action"]')?.getBoundingClientRect().width ?? 0`,
+    )
 
     await clickVisible(driver, '[data-video-tool-mode] [data-tool-bar-primary]')
     await waitToolFailed(server, 'smooth_motion')
@@ -164,7 +214,17 @@ async function panelCase(context) {
       Math.abs(layout.actionWidth - layout.footerInnerWidth) <= 1,
       `The panel Generate is ${String(layout.actionWidth)} of ${String(layout.footerInnerWidth)}`,
     )
-    console.log(`# screenshot ${await driver.captureScreenshot('tool-error-layout-panel')}`)
+    assert(
+      Math.abs(layout.actionWidth - widthBefore) <= 1,
+      `The panel Generate width changed from ${String(widthBefore)} to ${String(layout.actionWidth)}`,
+    )
+    await driver.click('[data-tool-card] [data-error-indicator]')
+    await driver.waitFor(
+      `document.body.innerText.includes('E2E tool failure')`,
+      WAIT_MS,
+      'the panel tool error reason in the indicator popover',
+    )
+    await captureDpr2(context, driver, 'error-tool-card')
   } finally {
     await server.api(`/api/uploads/${upload.id}`, { method: 'DELETE' }).catch(() => null)
     await server.api(`/api/generations/${seeded.id}`, { method: 'DELETE' }).catch(() => null)
@@ -190,7 +250,7 @@ async function chooseEngine(driver, selector, name) {
 
 async function barCase(context) {
   const { driver, server } = context
-  const record = await seedImage(server, `r49 error bar ${String(Date.now())}`)
+  const record = await seedImage(server, `error bar ${String(Date.now())}`)
   const output = record.outputs.find((entry) => {
     return entry.status === 'saved'
   })
@@ -270,14 +330,117 @@ async function barCase(context) {
       Math.abs(layout.width - widthBefore) <= 1,
       `The bar Generate width changed from ${String(widthBefore)} to ${String(layout.width)}`,
     )
-    console.log(`# screenshot ${await driver.captureScreenshot('tool-error-layout-bar')}`)
+    await driver.click('[data-image-controls] [data-error-indicator]')
+    await driver.waitFor(
+      `document.body.innerText.includes(${JSON.stringify(READABLE_TOOL_ERROR)})`,
+      WAIT_MS,
+      'the readable bar tool error in the indicator popover',
+    )
+    assert(
+      !(await driver.evaluate(
+        `document.body.innerText.includes(${JSON.stringify(RAW_TOOL_ERROR)})`,
+      )),
+      'The raw bar tool error is visible before Details',
+    )
+    await clickDetails(driver, 'bar tool')
+    await assertDetailsPopoverFits({
+      driver,
+      rawText: RAW_TOOL_ERROR,
+      label: 'bar tool Details',
+      boundarySelector: '[data-image-prompt-bar]',
+    })
+    await captureDpr2(context, driver, 'error-header-wrap')
+    await captureDpr2(context, driver, 'error-details-position')
+
+    const overlay = await driver.evaluate(`(() => {
+      const reason = [...document.querySelectorAll('[data-align].glass-warning')].find((node) => {
+        return node.innerText.includes(${JSON.stringify(READABLE_TOOL_ERROR)})
+      })
+      const row = reason?.querySelector('[data-error-indicator-row]')
+      const message = row?.querySelector('p')
+      const pre = [...document.querySelectorAll('pre')].find((node) => {
+        return node.textContent.trim() === ${JSON.stringify(RAW_TOOL_ERROR)}
+      })
+      const details = pre?.closest('[data-align]')
+      const indicator = document.querySelector('[data-image-controls] [data-error-indicator]')
+      const rectOf = (node) => {
+        if (node === null || node === undefined) return null
+        const rect = node.getBoundingClientRect()
+        return {
+          left: rect.left,
+          top: rect.top,
+          right: rect.right,
+          bottom: rect.bottom,
+          width: rect.width,
+          height: rect.height,
+        }
+      }
+      return {
+        reason: rectOf(reason),
+        row: rectOf(row),
+        message: rectOf(message),
+        details: rectOf(details),
+        indicator: rectOf(indicator),
+        text: message?.textContent?.trim() ?? '',
+        scrollWidth: message?.scrollWidth ?? 0,
+        clientWidth: message?.clientWidth ?? 0,
+        scrollHeight: message?.scrollHeight ?? 0,
+        clientHeight: message?.clientHeight ?? 0,
+        isScrollable: pre === null || pre === undefined ? false : getComputedStyle(pre).overflowY === 'auto',
+        viewport: { width: window.innerWidth, height: window.innerHeight },
+      }
+    })()`)
+
+    assert(overlay.reason !== null, 'The bar reason popover is not open')
+    assert(overlay.details !== null, 'The bar Details popover is not open')
+    assert(overlay.indicator !== null, 'The bar error indicator has no rect')
+    assert(overlay.row !== null && overlay.message !== null, 'The bar reason row has no rect')
+    assert(
+      overlay.text === READABLE_TOOL_ERROR,
+      `The bar reason text was ${JSON.stringify(overlay.text)}`,
+    )
+    assert(
+      overlay.scrollWidth <= overlay.clientWidth + 0.5,
+      `The bar reason text overflows horizontally ${JSON.stringify(overlay)}`,
+    )
+    assert(
+      overlay.scrollHeight <= overlay.clientHeight + 0.5,
+      `The bar reason text is vertically clipped ${JSON.stringify(overlay)}`,
+    )
+    assert(
+      overlay.reason.left >= -0.5 &&
+        overlay.reason.top >= -0.5 &&
+        overlay.reason.right <= overlay.viewport.width + 0.5 &&
+        overlay.reason.bottom <= overlay.viewport.height + 0.5,
+      `The bar reason popover leaves the viewport ${JSON.stringify(overlay)}`,
+    )
+    assert(
+      overlay.details.left >= -0.5 &&
+        overlay.details.top >= -0.5 &&
+        overlay.details.right <= overlay.viewport.width + 0.5 &&
+        overlay.details.bottom <= overlay.viewport.height + 0.5,
+      `The bar Details popover leaves the viewport ${JSON.stringify(overlay)}`,
+    )
+    assert(
+      !intersects(overlay.details, overlay.row) && !intersects(overlay.details, overlay.message),
+      `The bar Details popover covers the error message ${JSON.stringify(overlay)}`,
+    )
+    assert(
+      !intersects(overlay.details, overlay.indicator),
+      `The bar Details popover covers the error indicator ${JSON.stringify(overlay)}`,
+    )
+    assert(
+      overlay.isScrollable,
+      `The bar Details raw error is not scrollable ${JSON.stringify(overlay)}`,
+    )
+    await captureDpr2(context, driver, 'error-tool-bar')
   } finally {
     await setMockToolError(server, null).catch(() => null)
     await server.api(`/api/images/${record.id}`, { method: 'DELETE' }).catch(() => null)
   }
 }
 
-export const widths = [1440]
+export const widths = [1440, 2560]
 
 export const globs = [
   'src/features/generator/**',

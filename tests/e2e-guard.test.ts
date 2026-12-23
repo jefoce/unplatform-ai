@@ -7,7 +7,7 @@ import {
   E2E_FAST_MARKER as GUARD_MARKER,
   fastRecord,
 } from '../scripts/lib/e2e-guard.mjs'
-import { E2E_FAST_MARKER, fastTiming } from '../src/core/constants'
+import { E2E_FAST_MARKER, fastTiming } from '../src/core/fast-timing-gate'
 
 const BUILD_E2E = { NEXT_PUBLIC_E2E_FAST: '1', NEXT_PUBLIC_E2E_BUILD: '1' }
 
@@ -31,7 +31,12 @@ describe('e2e release guard', () => {
   })
 
   it('refuses the tool run hold and failure env', () => {
-    for (const name of ['E2E_TOOL_RUN_HOLD_MS', 'E2E_TOOL_FAIL', 'E2E_MODEL_DOWNLOAD']) {
+    for (const name of [
+      'E2E_TOOL_RUN_HOLD_MS',
+      'E2E_TOOL_FAIL',
+      'E2E_MODEL_DOWNLOAD',
+      'E2E_CAN_CHOOSE_FILES',
+    ]) {
       expect(() => {
         assertNoE2eEnv({ [name]: '1' })
       }).toThrow(name)

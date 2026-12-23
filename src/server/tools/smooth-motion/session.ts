@@ -2,7 +2,8 @@ import 'server-only'
 
 import { isNil } from 'lodash-es'
 
-import { engineEntry, type EngineWorker, spawnEngine } from '../onnx/engine-process'
+import { type EngineWorker } from '../onnx/engine-process'
+import { engineEntry, spawnEngine } from '../onnx/engine-spawn'
 import { createInferClient, type InferClient } from '../onnx/infer-client'
 import type { InferOutput } from '../onnx/infer-protocol'
 import { modelPool, withModel } from '../onnx/model-pool'
@@ -26,10 +27,10 @@ export interface RifeEngine {
 
 export interface RifeEngineParams {
   modelPath: string
-  spawn?: () => EngineWorker
+  spawn?: () => EngineWorker | Promise<EngineWorker>
 }
 
-function spawnSessionWorker(): EngineWorker {
+function spawnSessionWorker(): Promise<EngineWorker> {
   return spawnEngine(engineEntry('smooth-motion'))
 }
 

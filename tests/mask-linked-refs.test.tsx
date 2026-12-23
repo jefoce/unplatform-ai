@@ -2,7 +2,7 @@
 import { cleanup, render } from '@testing-library/react'
 import { afterEach, describe, expect, it } from 'vitest'
 
-import { MaskLinkedRefs } from '@/features/generator/references/MaskLinkedRefs'
+import { MaskLinkedRefs } from '@/features/image-generator/MaskLinkedRefs'
 
 import { upload, uploadsOf } from './helpers/validation-fixtures'
 

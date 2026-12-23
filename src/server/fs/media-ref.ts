@@ -3,10 +3,10 @@ import 'server-only'
 import fs from 'node:fs/promises'
 import path from 'node:path'
 
-import { isNil } from 'lodash-es'
+import { isEmpty, isNil } from 'lodash-es'
 
 import { EDIT_STACK_FILE_NAME } from '@/core/edits/edit-stack-types'
-import { kindFromExt, kindFromName } from '@/core/media/media-kinds'
+import { importKindFromName, kindFromExt, kindFromName } from '@/core/media/media-kinds'
 import type { MediaKind } from '@/core/media/media-types'
 import { EditStackSchema } from '@/core/schemas/edit-stack'
 import { FoldersFileSchema } from '@/core/schemas/folder-item'
@@ -18,12 +18,12 @@ import {
   FOLDERS_FILE,
   IMAGES_DIR,
   LEGACY_DOWNLOADS_DIR,
-  uploadPaths,
   UPLOADS_DIR,
   VIDEOS_DIR,
 } from '../paths'
 import { isOwnedName, readJson } from './json-file'
 import { resolveInside, resolveRealInside, SafePathError } from './safe-path'
+import { resolveUploadFilePath } from './upload-link-file'
 
 class MediaRefError extends HttpError {}
 
@@ -140,15 +140,19 @@ async function resolveUpload(rest: string[], ref: string): Promise<ResolvedMedia
     throw new MediaRefError(400, `Unsupported media type: ${item.ext}`)
   }
 
-  const { media } = uploadPaths(id, item.ext)
+  const file = await resolveUploadFilePath(item)
+
+  if (isNil(file)) {
+    throw new MediaRefError(404, `Upload file missing: ${id}`)
+  }
 
   try {
-    await fs.stat(media)
+    await fs.stat(file)
   } catch {
     throw new MediaRefError(404, `Upload file missing: ${id}`)
   }
 
-  return { absolutePath: media, kind, ref }
+  return { absolutePath: file, kind, ref }
 }
 
 async function resolveFolder(rest: string[], ref: string): Promise<ResolvedMediaRef> {
@@ -167,7 +171,7 @@ async function resolveFolder(rest: string[], ref: string): Promise<ResolvedMedia
     throw new MediaRefError(404, `Folder not found: ${folderId}`)
   }
 
-  const kind = kindFromName(rel.at(-1) ?? '')
+  const kind = importKindFromName(rel.at(-1) ?? '')
 
   if (isNil(kind)) {
     throw new MediaRefError(400, `Unsupported media type: ${ref}`)
@@ -237,7 +241,7 @@ async function resolveEditVersion(params: ResolveEditVersionParams): Promise<Res
   if (segments[0] === 'edits') {
     const [, fileRecordId, name, ...extra] = segments
 
-    if (fileRecordId !== recordId || isNil(name) || extra.length > 0) {
+    if (fileRecordId !== recordId || isNil(name) || !isEmpty(extra)) {
       throw new MediaRefError(400, `Invalid edit file ref: ${version.file}`)
     }
 

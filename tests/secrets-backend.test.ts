@@ -16,20 +16,14 @@ vi.mock('@/server/secrets/keychain', () => {
   return { keychainBackend: keychainBackendMock }
 })
 
-const originalPlatform = process.platform
-
 let root = ''
 
-function setPlatform(value: NodeJS.Platform): void {
-  Object.defineProperty(process, 'platform', { configurable: true, value })
-}
-
-async function loadSecrets() {
+async function loadSecrets(platform: NodeJS.Platform) {
   vi.resetModules()
   const secrets = await import('@/server/secrets')
 
   secrets.__resetSecretsForTests()
-  await secrets.secretsReady()
+  await secrets.secretsReady({ platform })
 
   return secrets
 }
@@ -49,7 +43,6 @@ beforeEach(async () => {
 })
 
 afterEach(async () => {
-  setPlatform(originalPlatform)
   vi.restoreAllMocks()
   vi.unstubAllEnvs()
   await fs.rm(root, { recursive: true, force: true })
@@ -59,11 +52,10 @@ describe('secrets backend selection', () => {
   it.each(['darwin', 'win32'] as const)(
     'reports an unavailable keychain on %s without creating a secrets file',
     async (platform) => {
-      setPlatform(platform)
       keychainBackendMock.mockResolvedValue(null)
       vi.spyOn(console, 'error').mockImplementation(() => {})
 
-      const secrets = await loadSecrets()
+      const secrets = await loadSecrets(platform)
 
       expect(secrets.secretStatus().backend).toBeNull()
       expect(secrets.secretStatus().loadError).toContain('Keys could not be saved')
@@ -75,7 +67,6 @@ describe('secrets backend selection', () => {
   )
 
   it('never reads a secrets file on win32', async () => {
-    setPlatform('win32')
     keychainBackendMock.mockResolvedValue(null)
     vi.spyOn(console, 'error').mockImplementation(() => {})
 
@@ -85,31 +76,47 @@ describe('secrets backend selection', () => {
       { mode: 0o600 },
     )
 
-    const secrets = await loadSecrets()
+    const secrets = await loadSecrets('win32')
 
     expect(secrets.getSecret('OPENROUTER_API_KEY')).toBeNull()
   })
 
-  it('falls back to the file backend on linux', async () => {
-    setPlatform('linux')
+  it('falls back to the file backend on linux and requires file consent to save', async () => {
     keychainBackendMock.mockResolvedValue(null)
 
-    const secrets = await loadSecrets()
+    const secrets = await loadSecrets('linux')
 
-    expect(secrets.secretStatus().backend).toBe('file')
+    expect(secrets.secretStatus()).toMatchObject({
+      backend: 'file',
+      probeState: 'no-secure-store',
+      requiresFileConsent: true,
+      prompt: null,
+    })
 
+    await expect(secrets.setSecrets({ OPENROUTER_API_KEY: 'sk-or-v1-test' })).rejects.toMatchObject(
+      {
+        status: 409,
+        message: expect.stringContaining('file-storage-required'),
+      },
+    )
+
+    await expect(fs.stat(path.join(root, 'secrets.json'))).rejects.toMatchObject({
+      code: 'ENOENT',
+    })
+
+    await secrets.switchSecretStorage('file')
+    expect(secrets.secretStatus().requiresFileConsent).toBe(false)
     await secrets.setSecrets({ OPENROUTER_API_KEY: 'sk-or-v1-test' })
 
     const stats = await fs.stat(path.join(root, 'secrets.json'))
 
     // NTFS reports 0o666 for regular files, so only POSIX hosts can assert 0600.
-    if (originalPlatform !== 'win32') {
+    if (process.platform !== 'win32') {
       expect(stats.mode & 0o777).toBe(0o600)
     }
   })
 
   it('ignores the file override in production on win32', async () => {
-    setPlatform('win32')
     vi.stubEnv('NODE_ENV', 'production')
     vi.stubEnv('UPAI_SECRETS_BACKEND', 'file')
     keychainBackendMock.mockResolvedValue(null)
@@ -118,7 +125,7 @@ describe('secrets backend selection', () => {
 
     vi.spyOn(console, 'error').mockImplementation(() => {})
 
-    const secrets = await loadSecrets()
+    const secrets = await loadSecrets('win32')
 
     expect(secrets.secretStatus().loadError).toContain('Keys could not be saved')
     expect(warn).toHaveBeenCalled()

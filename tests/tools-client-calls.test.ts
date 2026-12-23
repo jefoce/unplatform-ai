@@ -13,7 +13,7 @@ describe('tool client', () => {
 
         if (init?.method === 'DELETE' || init?.method === 'POST') {
           if (url.endsWith('/cancel')) {
-            return new Response(null, { status: 204 })
+            return new Response(JSON.stringify({ outcome: 'unconfirmed' }))
           }
 
           return new Response(JSON.stringify({}))
@@ -37,7 +37,10 @@ describe('tool client', () => {
       inputs: { scale: 2 },
     })
 
-    await client.cancelTool(id)
+    const outcome = await client.cancelTool(id)
+
+    expect(outcome).toBe('unconfirmed')
+
     await client.removeTool(id)
     await client.availableTools({ role: 'upscale', kind: 'image' })
 
@@ -62,6 +65,41 @@ describe('tool client', () => {
 
     expect(calls[2]?.init?.method).toBe('POST')
     expect(calls[4]?.init?.method).toBe('DELETE')
+
+    const idempotencyKey = new Headers(calls[2]?.init?.headers).get('Idempotency-Key')
+
+    expect(idempotencyKey).toMatch(/^[0-9a-f-]{36}$/)
+
+    vi.unstubAllGlobals()
+  })
+
+  it('sends a fresh Idempotency-Key for each create', async () => {
+    const keys: Array<string | null> = []
+
+    const fetchMock = vi.fn(async (_url: string, init?: RequestInit) => {
+      keys.push(new Headers(init?.headers).get('Idempotency-Key'))
+
+      return new Response(JSON.stringify({}))
+    })
+
+    vi.stubGlobal('fetch', fetchMock)
+
+    const client = await import('@/lib/api/tools')
+
+    const body = {
+      role: 'upscale',
+      engine: 'builtin',
+      source: { uploadId: 'upload-1' },
+      fromVersionId: null,
+      inputs: { scale: 2 },
+    } as const
+
+    await client.createTool(body)
+    await client.createTool(body)
+
+    expect(keys[0]).not.toBeNull()
+    expect(keys[1]).not.toBeNull()
+    expect(keys[0]).not.toBe(keys[1])
 
     vi.unstubAllGlobals()
   })

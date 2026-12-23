@@ -52,6 +52,18 @@ export function formatUsd(value: number): string {
 }
 
 /**
+ * Fraction saved from one quote's list and current amounts.
+ * Non-positive when the current amount is not below the list amount.
+ */
+export function discountFraction(current: number | null, list: number | null | undefined): number {
+  if (isNil(current) || isNil(list) || list <= 0 || list <= current) {
+    return 0
+  }
+
+  return (list - current) / list
+}
+
+/**
  * Account amounts keep two decimals.
  */
 export function formatBalance(value: number): string {

@@ -4,6 +4,9 @@ import {
   acceptFiles,
   acceptForKinds,
   extensionsForKinds,
+  importKindFromExt,
+  isImportExt,
+  kindFromExt,
   kindFromFile,
 } from '../src/core/media/media-kinds'
 
@@ -13,11 +16,19 @@ describe('kindFromFile', () => {
     expect(kindFromFile({ name: 'clip.mp4', type: '' })).toBe('video')
     expect(kindFromFile({ name: 'notes.pdf', type: 'application/pdf' })).toBeNull()
   })
+
+  it('accepts HEIC and HEIF for import without adding them to app formats', () => {
+    expect(kindFromFile({ name: 'photo.heic', type: '' })).toBe('image')
+    expect(kindFromFile({ name: 'photo', type: 'image/heif' })).toBe('image')
+    expect(kindFromExt('heic')).toBeNull()
+    expect(importKindFromExt('heic')).toBe('image')
+    expect(isImportExt('.HEIF')).toBe(true)
+  })
 })
 
 describe('extensionsForKinds', () => {
   it('returns the extensions of the requested kinds without dots', () => {
-    expect(extensionsForKinds(['image'])).toEqual(['jpg', 'jpeg', 'png', 'webp'])
+    expect(extensionsForKinds(['image'])).toEqual(['jpg', 'jpeg', 'png', 'webp', 'heic', 'heif'])
     expect(extensionsForKinds(['video', 'audio'])).toContain('mp4')
 
     expect(
@@ -29,6 +40,14 @@ describe('extensionsForKinds', () => {
 
   it('uses preset formats when given', () => {
     expect(extensionsForKinds(['video'], { video: ['mp4', 'mov'] })).toEqual(['mp4', 'mov'])
+
+    expect(extensionsForKinds(['image'], { image: ['jpg', 'png'] })).toEqual([
+      'jpg',
+      'png',
+      'heic',
+      'heif',
+    ])
+
     expect(acceptForKinds(['video'], { video: ['mp4'] })).toBe('.mp4')
   })
 })
@@ -69,6 +88,28 @@ describe('acceptFiles', () => {
         return file.name
       }),
     ).toEqual(['b.mp4'])
+
+    expect(skipped).toBe(1)
+  })
+
+  it('accepts HEIC photos even when the preset lists other image formats', () => {
+    const files = [
+      { name: 'photo.heic', type: '' },
+      { name: 'other.heif', type: 'image/heif' },
+      { name: 'anim.gif', type: 'image/gif' },
+    ]
+
+    const { accepted, skipped } = acceptFiles({
+      files,
+      kinds: ['image'],
+      extensions: { image: ['jpg', 'png'] },
+    })
+
+    expect(
+      accepted.map((file) => {
+        return file.name
+      }),
+    ).toEqual(['photo.heic', 'other.heif'])
 
     expect(skipped).toBe(1)
   })

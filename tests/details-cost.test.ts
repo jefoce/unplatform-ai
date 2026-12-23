@@ -48,12 +48,12 @@ describe('video cost info', () => {
     })
   })
 
-  it('shows the actual cost on an expired record', () => {
+  it('shows estimate and charge on an expired record outside five percent', () => {
     expect(
       costInfo(withCost({ status: 'expired', cost: { ...REPORTED, actualUsd: 0.25 } })),
     ).toEqual({
       text: '$0.25',
-      note: '',
+      note: 'Estimated $0.30 · Charged $0.25',
     })
   })
 
@@ -63,10 +63,16 @@ describe('video cost info', () => {
     ).toEqual({ text: 'Not billed', note: '' })
   })
 
-  it('keeps the estimate and rate note on a completed record', () => {
+  it('shows estimate and charge on a completed record outside five percent', () => {
     expect(
       costInfo(withCost({ status: 'completed', cost: { ...REPORTED, actualUsd: 0.25 } })),
-    ).toEqual({ text: '$0.25', note: '≈ $0.30 / $0.10/s' })
+    ).toEqual({ text: '$0.25', note: 'Estimated $0.30 · Charged $0.25' })
+  })
+
+  it('keeps the estimate and rate note within five percent', () => {
+    expect(
+      costInfo(withCost({ status: 'completed', cost: { ...REPORTED, actualUsd: 0.29 } })),
+    ).toEqual({ text: '$0.29', note: '≈ $0.30 / $0.10/s' })
   })
 
   it('shows only the estimate while the job runs', () => {

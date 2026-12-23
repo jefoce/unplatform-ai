@@ -40,15 +40,13 @@ function caseWidths(): number[] {
 }
 
 function matrixWidths(job: string): number[] {
-  const match = /width: \[([^\]]*)\]/.exec(job)
+  const widths = new Set<number>()
 
-  if (match === null) {
-    throw new Error('No width matrix in the e2e job')
+  for (const match of job.matchAll(/^\s+- width: (\d+)$/gmu)) {
+    widths.add(Number(match[1]))
   }
 
-  return (match[1] ?? '').split(',').map((part) => {
-    return Number(part.trim())
-  })
+  return [...widths]
 }
 
 function jobBlock(name: string, file = WORKFLOW): string {
@@ -91,18 +89,25 @@ function stepBlock(job: string, name: string): string {
   return lines.slice(start, end).join('\n')
 }
 
-describe('linux e2e shards', () => {
-  const job = jobBlock('e2e')
+describe('linux e2e parts', () => {
+  const job = jobBlock('e2e-parts')
+  const buildJob = jobBlock('e2e-build')
+  const finalJob = jobBlock('e2e')
   const run = stepBlock(job, 'End-to-end flows')
   const upload = stepBlock(job, 'Upload e2e artifacts')
+  const download = stepBlock(job, 'Download build')
   const docs = fs.readFileSync('docs/DEVELOPMENT.md', 'utf8')
 
-  it('names the job after the width', () => {
-    expect(job).toContain('name: e2e (${{ matrix.width }})')
+  it('names each part after the width and part count', () => {
+    expect(job).toContain(
+      'name: e2e (${{ matrix.width }} part ${{ matrix.part }}/${{ matrix.parts }})',
+    )
   })
 
-  it('runs every matrix width that has a case without fail-fast', () => {
+  it('runs four parts at 1440 and three at 2560 without fail-fast', () => {
     expect(matrixWidths(job)).toEqual([1440, 2560])
+    expect(job.match(/^\s+parts: 4$/gmu)).toHaveLength(4)
+    expect(job.match(/^\s+parts: 3$/gmu)).toHaveLength(3)
 
     const available = new Set(caseWidths())
 
@@ -117,31 +122,57 @@ describe('linux e2e shards', () => {
     expect(job).toContain('timeout-minutes: 35')
   })
 
-  it('runs three shards per width', () => {
+  it('runs three shards per part', () => {
     expect(job).toContain("E2E_SHARDS: '3'")
   })
 
-  it('runs one width through bash', () => {
+  it('runs one width part through bash', () => {
     expect(run).toContain('shell: bash')
-    expect(run).toContain('run: node tests/e2e/run.mjs --width=${{ matrix.width }}')
-    expect(run).toContain('E2E_TMPDIR: ${{ runner.temp }}/e2e-${{ matrix.width }}')
+
+    expect(run).toContain(
+      'run: node tests/e2e/run.mjs --width=${{ matrix.width }} --part=${{ matrix.part }}/${{ matrix.parts }}',
+    )
+
+    expect(run).toContain(
+      'E2E_TMPDIR: ${{ runner.temp }}/e2e-${{ matrix.width }}-p${{ matrix.part }}',
+    )
+  })
+
+  it('builds once and downloads the build into each part', () => {
+    expect(buildJob).toContain('name: e2e-build')
+    expect(buildJob).toContain('Upload build')
+    expect(buildJob).toContain('name: e2e-build')
+    expect(buildJob).toContain('.next/standalone')
+    expect(buildJob).toContain('include-hidden-files: true')
+    expect(job).toContain('needs: [e2e-build, ffmpeg]')
+    expect(download).toContain('name: e2e-build')
+    expect(download).toContain('path: .next')
+    expect(run).toContain("E2E_SKIP_BUILD: '1'")
   })
 
   it('uploads the temp dir and log on every run', () => {
     expect(upload).toContain('if: always()')
-    expect(upload).toContain('name: e2e-${{ matrix.width }}')
-    expect(upload).toContain('${{ runner.temp }}/e2e-${{ matrix.width }}.log')
+    expect(upload).toContain('name: e2e-${{ matrix.width }}-p${{ matrix.part }}')
+    expect(upload).toContain('${{ runner.temp }}/e2e-${{ matrix.width }}-p${{ matrix.part }}.log')
   })
 
-  it('documents the two shard names', () => {
-    expect(docs).toContain('e2e (1440)')
-    expect(docs).toContain('e2e (2560)')
-    expect(docs).toContain('e2e-<width>')
+  it('keeps one stable final check that fails when any part fails', () => {
+    expect(finalJob).toContain('name: e2e')
+    expect(finalJob).toContain('needs: [e2e-build, e2e-parts]')
+    expect(finalJob).toContain('needs.e2e-parts.result')
+    expect(finalJob).toContain('exit 1')
+    expect(finalJob).toContain('if: always()')
+  })
+
+  it('documents the part names and timings baseline', () => {
+    expect(docs).toContain('e2e (<width> part <part>/<parts>)')
+    expect(docs).toContain('e2e-<width>-p<part>')
+    expect(docs).toContain('tests/e2e/timings.json')
   })
 })
 
 describe('e2e build time scale', () => {
-  it.each(['e2e', 'perf', 'e2e-windows'])('%s build inlines the time scale', (name) => {
+  it.each(['e2e-build', 'perf', 'e2e-windows'])('%s build inlines the time scale', (name) => {
     const build = stepBlock(jobBlock(name), 'Build')
 
     expect(build).toContain("NEXT_PUBLIC_E2E_TIME_SCALE: '6'")

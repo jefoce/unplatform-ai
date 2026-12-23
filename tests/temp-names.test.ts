@@ -7,7 +7,7 @@ const TEMP_WRITERS = [
   'src/server/media/poster-cache.ts',
   'src/server/media/compat.ts',
   'src/app/api/generations/[id]/frame/route.ts',
-  'src/server/services/uploads.ts',
+  'src/server/uploads/uploads.ts',
 ]
 
 describe('temp names', () => {

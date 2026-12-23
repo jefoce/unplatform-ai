@@ -1,5 +1,7 @@
 import { z } from 'zod'
 
+import { storedEnum } from './stored-enum'
+
 export const ENDPOINT_BADGE_PATTERN = /^[A-Z0-9]{1,4}$/
 
 export const CUSTOM_ENDPOINT_PRICING_MODES = ['model', 'free', 'perRun', 'perSecond'] as const
@@ -14,6 +16,13 @@ export const CustomEndpointPricingSchema = z
   .loose()
 
 export type CustomEndpointPricing = z.infer<typeof CustomEndpointPricingSchema>
+
+export const StoredCustomEndpointPricingSchema = z
+  .object({
+    mode: storedEnum(CUSTOM_ENDPOINT_PRICING_MODES).default('model'),
+    usd: z.number().min(0).default(0),
+  })
+  .loose()
 
 export const CustomEndpointLastHealthSchema = z
   .object({

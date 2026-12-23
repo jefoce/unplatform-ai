@@ -1,6 +1,6 @@
 import type { LucideIcon } from 'lucide-react'
 
-export interface CardActionConfirm {
+interface CardActionConfirm {
   label: string
   title: string
   description: string

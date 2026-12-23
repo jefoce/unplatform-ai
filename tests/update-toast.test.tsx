@@ -2,11 +2,11 @@
 import { act, cleanup, render, renderHook } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { useUpdateStore } from '@/features/updates/update-store'
 import { UpdateToast } from '@/features/updates/UpdateToast'
 import { useInstallUpdate } from '@/features/updates/use-install-update'
 import type { UpdateListener } from '@/lib/platform/types'
 import type { InstallResult } from '@/lib/platform/update-schemas'
+import { useUpdateStore } from '@/lib/update-store'
 
 const platformMock = vi.hoisted(() => {
   return {

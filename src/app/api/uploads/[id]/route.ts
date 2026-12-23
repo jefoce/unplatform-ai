@@ -1,6 +1,6 @@
 import { errorResponse, type IdRouteContext } from '@/server/http'
 import { assertLocalRequest } from '@/server/request-guard'
-import { removeUpload } from '@/server/services/uploads'
+import { removeUpload } from '@/server/uploads/uploads'
 
 export async function DELETE(request: Request, { params }: IdRouteContext) {
   try {

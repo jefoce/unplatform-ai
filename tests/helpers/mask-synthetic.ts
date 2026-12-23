@@ -5,10 +5,9 @@ import path from 'node:path'
 import sharp from 'sharp'
 
 import { deltaE76, rgbToLab } from '@/server/tools/mask/color-lab'
-import { fitModelColour } from '@/server/tools/mask/colour-fit'
 import { compositeMaskResult } from '@/server/tools/mask/composite'
-import { readMaskRaw, readRgba } from '@/server/tools/mask/pixels'
-import { buildFinalMask } from '@/server/tools/mask/post-process'
+import { readRgba } from '@/server/tools/mask/pixels'
+import type { FinalMaskDebug } from '@/server/tools/mask/post-process'
 
 const WIDTH = 128
 const HEIGHT = 128
@@ -168,7 +167,10 @@ export function pixelAt(data: Buffer, x: number, y: number): [number, number, nu
   return [data[offset] ?? 0, data[offset + 1] ?? 0, data[offset + 2] ?? 0]
 }
 
-async function compositeSynthetic(root: string): Promise<Buffer> {
+async function compositeSynthetic(
+  root: string,
+  onDebug?: (debug: FinalMaskDebug) => void,
+): Promise<Buffer> {
   const model = await fs.readFile(path.join(root, 'model.png'))
   const mask = await fs.readFile(path.join(root, 'mask.png'))
 
@@ -178,6 +180,7 @@ async function compositeSynthetic(root: string): Promise<Buffer> {
     masks: [{ png: mask }],
     featherPx: 0,
     isGuide: true,
+    onMaskDebug: onDebug,
   })
 }
 
@@ -192,20 +195,24 @@ export async function rawComposite(root: string): Promise<Buffer> {
  * Pixels where the final mask is zero must still equal the base exactly.
  */
 export async function countOutsideMismatch(root: string): Promise<number> {
-  const composite = await rawComposite(root)
-  const source = await readRgba(path.join(root, 'base.png'))
-  const model = await readRgba(path.join(root, 'model.png'))
-  const maskPng = await fs.readFile(path.join(root, 'mask.png'))
-  const area = await readMaskRaw({ png: maskPng, width: WIDTH, height: HEIGHT })
-  const areaMask = new Uint8Array(area.length)
+  const captured: { alpha: Uint8Array | null } = { alpha: null }
 
-  for (const [index, value] of area.entries()) {
-    areaMask[index] = value
+  const composite = await sharp(
+    await compositeSynthetic(root, (debug) => {
+      captured.alpha = debug.alpha
+    }),
+  )
+    .ensureAlpha()
+    .raw()
+    .toBuffer()
+
+  const source = await readRgba(path.join(root, 'base.png'))
+
+  if (captured.alpha === null) {
+    throw new Error('mask guide composite did not report its final mask')
   }
 
-  fitModelColour({ source, model, area: areaMask, isFullFrame: true })
-
-  const final = buildFinalMask({ source, model, area: areaMask, isFullFrame: true })
+  const final = captured.alpha
   let differing = 0
 
   for (const [index, value] of final.entries()) {

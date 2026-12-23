@@ -10,16 +10,26 @@ import { renderStrip, STACK } from './helpers/version-list-fixtures'
 vi.mock('../src/lib/api/edits')
 vi.mock('../src/features/history/actions/edit-version-actions')
 
+class FakeClipboardItem {}
+
 beforeEach(() => {
   vi.mocked(getEditStack).mockResolvedValue(STACK)
   vi.mocked(setCover).mockResolvedValue(true)
   vi.mocked(deleteVersion).mockResolvedValue(true)
+
+  vi.stubGlobal('ClipboardItem', FakeClipboardItem)
+
+  vi.stubGlobal('navigator', {
+    userAgent: 'Chrome',
+    clipboard: { write: vi.fn(async () => {}) },
+  })
 })
 
 afterEach(() => {
   cleanup()
   useHistoryVersionStore.getState().clear()
   vi.clearAllMocks()
+  vi.unstubAllGlobals()
 })
 
 describe('original version delete slot', () => {
@@ -38,7 +48,7 @@ describe('original version delete slot', () => {
     const cover = await screen.findByRole('button', { name: 'Set V1 · Original as cover' })
     const row = cover.closest('[data-edit-version]')
 
-    expect(row?.querySelectorAll('button')).toHaveLength(2)
+    expect(row?.querySelectorAll('button')).toHaveLength(3)
     expect(cover.previousElementSibling?.getAttribute('aria-hidden')).toBe('true')
     expect(row?.lastElementChild).toBe(cover)
   })

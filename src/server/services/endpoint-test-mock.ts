@@ -8,9 +8,9 @@ import {
 } from '@/core/schemas/custom-endpoint'
 import { generationModels } from '@/core/tools/generation-models'
 
+import { recordHealthFailure, recordHealthOk } from '../health/endpoint-health'
 import { customMockFixtures } from '../providers/mock/custom-fixtures'
 import { customMockCatalogForInstance } from '../providers/mock/custom-mock'
-import { recordHealthFailure, recordHealthOk } from './endpoint-health'
 
 const OFFLINE_TEXT = 'Start ComfyUI, then test again'
 

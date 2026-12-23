@@ -45,13 +45,19 @@ const FORBIDDEN: Fixture[] = [
   { rule: 'viewers-direction', from: 'viewers', to: 'history' },
   { rule: 'image-generator-direction', from: 'image-generator', to: 'history' },
   { rule: 'media-input-direction', from: 'media-input', to: 'preview' },
+  { rule: 'generator-direction', from: 'generator', to: 'history' },
+  { rule: 'generator-direction', from: 'generator', to: 'image-generator' },
+  { rule: 'generator-direction', from: 'generator', to: 'workspace' },
+  { rule: 'history-direction', from: 'history', to: 'workspace' },
 ]
 
 const ALLOWED: Fixture[] = [
   { rule: 'workspace-direction', from: 'workspace', to: 'generator' },
   { rule: 'viewers-direction', from: 'viewers', to: 'preview' },
+  { rule: 'image-generator-direction', from: 'image-generator', to: 'generator' },
   { rule: 'image-generator-direction', from: 'image-generator', to: 'media-picker' },
   { rule: 'media-input-direction', from: 'media-input', to: 'image-generator' },
+  { rule: 'history-direction', from: 'history', to: 'tools' },
 ]
 
 function writeFeature(name: string): void {
@@ -62,11 +68,12 @@ function writeFeature(name: string): void {
 }
 
 function writeImport(fixture: Fixture, kind: string): void {
-  const file = path.join(FEATURES, fixture.from, `${kind}.ts`)
+  const suffix = fixture.to.replaceAll('-', '_')
+  const file = path.join(FEATURES, fixture.from, `${kind}-${fixture.to}.ts`)
 
   fs.writeFileSync(
     file,
-    `import { target } from '../${fixture.to}/index'\n\nexport const ${kind} = target\n`,
+    `import { target } from '../${fixture.to}/index'\n\nexport const ${kind}_${suffix} = target\n`,
   )
 }
 

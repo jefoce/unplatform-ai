@@ -55,7 +55,7 @@ vi.mock('@/server/repos/tools', () => {
 })
 
 const { claimWaitingOrder, enqueueWaiting, setActiveLabel, syncWaiting } =
-  await import('@/server/jobs/tool-waiting')
+  await import('@/server/tools/tool-waiting')
 
 function toolRecord(id: string): ToolRecord {
   const now = new Date().toISOString()

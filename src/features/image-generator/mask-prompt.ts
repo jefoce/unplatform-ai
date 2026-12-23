@@ -272,7 +272,7 @@ export function syncMaskDocPrompt(params: SyncMaskDocPromptParams): MaskDoc {
   const { preset, doc, uploads, prompt } = params
   const areas = promptAreas(doc)
 
-  if (areas.length === 0) {
+  if (isEmpty(areas)) {
     return doc
   }
 

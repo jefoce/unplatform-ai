@@ -4,7 +4,7 @@ import { useCallback, useState } from 'react'
 import { isNil } from 'lodash-es'
 
 import type { CleanUpEngineId } from '@/core/tools/clean-up'
-import { modelDownloadError } from '@/features/models/download-progress'
+import { modelDownloadError } from '@/features/models/DownloadProgress'
 
 import type { MaskEditorTarget } from '../mask/use-mask-target'
 import type { ToolModelDownload } from '../use-tool-model-download'

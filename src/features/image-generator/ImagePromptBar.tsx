@@ -2,8 +2,9 @@
 
 import { isNil } from 'lodash-es'
 
+import { useToolModeStore } from '@/features/shared/tool-mode-store'
+
 import { GenerateImagePromptBar } from './GenerateImagePromptBar'
-import { useToolModeStore } from './tool-mode-store'
 import { ToolImagePromptBar } from './ToolImagePromptBar'
 
 interface ImagePromptBarProps {

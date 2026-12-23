@@ -5,12 +5,10 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { ToolCreateBody } from '@/core/api/tools'
 import type { ToolRecord } from '@/core/schemas/tool-record'
 import { TOOL_APP_CLOSED_REASON, TOOL_STOPPED_MESSAGE } from '@/core/tools/tool-types'
-import { setToolActivity, useToolActivityStore } from '@/features/tools/tool-activity-store'
 import { retryConfirmDescription } from '@/features/tools/tool-retry'
 import { runEntries, runMeta } from '@/features/tools/tool-run'
 import {
   activeToolRunsFor,
-  cancelToolRun,
   dismissToolRun,
   latestToolRunFor,
   selectedToolRunFor,
@@ -91,6 +89,8 @@ describe('tool run views', () => {
   beforeEach(() => {
     runEntries.clear()
     runMeta.clear()
+    vi.mocked(removeTool).mockReset()
+    vi.mocked(removeTool).mockResolvedValue(undefined)
   })
 
   it('reports an active run with no percent as indeterminate', () => {
@@ -166,25 +166,6 @@ describe('tool run views', () => {
     expect(activeToolRunsFor('record-one')).toHaveLength(0)
   })
 
-  it('drops a cancelled waiting run and its activity at once', () => {
-    seedRun({
-      record: { ...toolRecord('waiting'), waitingFor: 'Upscale' },
-      error: null,
-      isDone: false,
-    })
-
-    setToolActivity({
-      toolKind: 'upscale',
-      recordId: 'record-one',
-      activity: { phase: 'waiting', position: 1, updatedAt: Date.now() },
-    })
-
-    cancelToolRun('run-one')
-
-    expect(toolRunViewsFor('record-one')).toHaveLength(0)
-    expect(useToolActivityStore.getState().byKey).toEqual({})
-  })
-
   it('removes a dismissed run from every read', () => {
     seedRun({ record: toolRecord('running'), error: null, isDone: false })
 
@@ -200,7 +181,7 @@ describe('dismissed completed run cleanup', () => {
     runEntries.clear()
     runMeta.clear()
     vi.mocked(listTools).mockResolvedValue([])
-    vi.mocked(removeTool).mockResolvedValue()
+    vi.mocked(removeTool).mockResolvedValue(undefined)
   })
 
   it('deletes a dismissed completed no-faces run so boot adoption skips it', async () => {

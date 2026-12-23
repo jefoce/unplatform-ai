@@ -3,8 +3,8 @@ import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import type { ModelInstallView } from '@/core/models/model-types'
-import { ModelLicenseNotice } from '@/features/models/model-license-notice'
-import { ModelRow } from '@/features/models/model-row'
+import { ModelLicenseNotice } from '@/features/models/ModelLicenseNotice'
+import { ModelRow } from '@/features/models/ModelRow'
 
 import { required } from './helpers/required'
 

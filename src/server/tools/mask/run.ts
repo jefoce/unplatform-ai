@@ -4,23 +4,25 @@ import { randomUUID } from 'node:crypto'
 import fs from 'node:fs/promises'
 import path from 'node:path'
 
-import { isNil } from 'lodash-es'
+import { isEmpty, isNil } from 'lodash-es'
 
+import type { MaskWire } from '@/core/protocol/upai'
 import type { CustomEndpoint } from '@/core/schemas/custom-endpoint'
 import type { EditVersion } from '@/core/schemas/edit-stack'
 import type { ToolRecord, ToolRecordOutput } from '@/core/schemas/tool-record'
 
-import { editRecordDir, editVersionFileName, editVersionRef } from '../../edits/edit-files'
 import { syncRecordEditSummary } from '../../edits/record-summary'
 import { writeFileAtomic } from '../../fs/atomic-file'
+import { editRecordDir, editVersionFileName, editVersionRef } from '../../fs/edit-files'
 import { isAbortError } from '../../http'
-import { readMaskPng } from '../../masks/files'
+import { readMaskPng } from '../../mask-files'
+import { assertMaskSize } from '../../media/mask-wire'
 import sharp, { SHARP_INPUT_OPTIONS, sharpQueue } from '../../media/sharp'
+import { uploadMaskRefs } from '../../providers/custom/mask-upload'
 import { fetchCustomResultBuffer } from '../../providers/custom/result'
 import { readEditStack, saveEditStack } from '../../repos/edit-stacks'
 import { withLock } from '../../sync/lock'
 import { resolveSource, rootVersion } from '../source'
-import { assertMaskSize, type MaskWire, uploadMaskRefs } from './upload'
 
 interface AppendMaskRunParams {
   record: ToolRecord
@@ -130,7 +132,7 @@ export async function maskWireFor(params: MaskWireForParams): Promise<MaskWire[]
   const source = await resolveSource(record.source, 'Run with')
   const maskIds = record.masks ?? []
 
-  if (maskIds.length === 0) {
+  if (isEmpty(maskIds)) {
     throw new Error('No masks are attached to this version')
   }
 

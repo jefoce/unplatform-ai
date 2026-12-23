@@ -1,9 +1,9 @@
 import { isNil } from 'lodash-es'
 
 import { ToolAvailableQuerySchema } from '@/core/api/tools'
+import { listAvailableTools } from '@/server/catalog/tool-availability'
 import { errorResponse, jsonResponse, zodError } from '@/server/http'
 import { assertLocalRequest } from '@/server/request-guard'
-import { listAvailableTools } from '@/server/services/tool-availability'
 
 export const dynamic = 'force-dynamic'
 

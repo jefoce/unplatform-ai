@@ -1,4 +1,4 @@
-import { isEqual, isNil } from 'lodash-es'
+import { isEmpty, isEqual, isNil } from 'lodash-es'
 
 import type { ImageListResult } from '@/core/api/image'
 import { type ImageRecord, isAttachedImage } from '@/core/schemas/image-record'
@@ -68,7 +68,7 @@ interface PatchImagePagesParams {
 export function patchImagePages(params: PatchImagePagesParams): ImageListResult[] {
   const { pages, polled, epoch } = params
 
-  if (pages.length === 0) {
+  if (isEmpty(pages)) {
     return pages
   }
 

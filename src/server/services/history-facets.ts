@@ -7,11 +7,11 @@ import { recordSource } from '@/core/record-source'
 import type { GenerationRecord } from '@/core/schemas/generation-record'
 import type { ImageRecord } from '@/core/schemas/image-record'
 
+import { toolModelPresetIds } from '../catalog/endpoint-model-cache'
 import { globalState } from '../global-state'
 import { getGeneration, listGenerations, onGenerationChange } from '../repos/generations'
 import { getImage, listImages, onImageChange } from '../repos/images'
 import type { JsonDirChange } from '../repos/json-dir-store'
-import { toolModelPresetIds } from './endpoint-model-cache'
 import {
   addRow,
   emptyTotals,

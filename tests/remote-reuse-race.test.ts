@@ -6,13 +6,13 @@ import path from 'node:path'
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 
 import type { UploadItem } from '@/core/schemas/upload-item'
+import type { ensureRemote as EnsureRemote } from '@/server/remote/remote-inputs'
 import type {
   forgetUpload as ForgetUpload,
   getUploadRecord as GetUploadRecord,
   listUploadRecords as ListUploadRecords,
   saveUploadItem as SaveUploadItem,
 } from '@/server/repos/upload-record'
-import type { ensureRemote as EnsureRemote } from '@/server/services/remote-inputs'
 
 import { REMOTE_MAX_GB } from '../src/core/constants'
 import { FakeStore, GIB, remoteUpload } from './helpers/remote-fixtures'
@@ -46,7 +46,7 @@ beforeAll(async () => {
 
   repo = await import('@/server/repos/upload-record')
 
-  ;({ ensureRemote } = await import('@/server/services/remote-inputs'))
+  ;({ ensureRemote } = await import('@/server/remote/remote-inputs'))
   paths = await import('@/server/paths')
 })
 

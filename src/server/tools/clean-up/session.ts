@@ -1,6 +1,7 @@
 import 'server-only'
 
-import { engineEntry, type EngineWorker, spawnEngine } from '../onnx/engine-process'
+import { type EngineWorker } from '../onnx/engine-process'
+import { engineEntry, spawnEngine } from '../onnx/engine-spawn'
 import { requestImageJob } from '../onnx/image-job'
 import { createInferClient, type InferClient } from '../onnx/infer-client'
 import { modelPool, withModel } from '../onnx/model-pool'
@@ -11,10 +12,10 @@ export type CleanUpModelKind = 'migan' | 'lama'
 export interface CleanUpExecutorParams {
   modelPath: string
   kind: CleanUpModelKind
-  spawn?: () => EngineWorker
+  spawn?: () => EngineWorker | Promise<EngineWorker>
 }
 
-function spawnSessionWorker(): EngineWorker {
+function spawnSessionWorker(): Promise<EngineWorker> {
   return spawnEngine(engineEntry('clean-up'))
 }
 
@@ -87,6 +88,9 @@ export function createCleanUpExecutor(params: CleanUpExecutorParams): CleanUpExe
           hasAlpha: reply.hasAlpha,
         }
       })
+    },
+    close() {
+      return modelPool.terminate(modelId)
     },
   }
 }

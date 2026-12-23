@@ -11,6 +11,7 @@ import { resolutionDisplay } from '../src/core/presets/common/display'
 import { mapCustomModel } from '../src/core/presets/custom/from-capabilities'
 import { CUSTOM_INVALID_REASON, CUSTOM_STALE_REASON } from '../src/core/presets/custom/shared'
 import type { MappedCustomModel } from '../src/core/presets/custom/types'
+import { imageCountMax } from '../src/core/presets/image/limits'
 import type { ImagePreset } from '../src/core/presets/image/types'
 import type { VideoPreset } from '../src/core/presets/video/types'
 import { renderPromptForApi } from '../src/core/prompt-tokens'
@@ -63,7 +64,7 @@ function expectVideo(result: MappedCustomModel): VideoPreset {
 function expectImage(result: MappedCustomModel): ImagePreset {
   const { preset } = result
 
-  if (isNil(preset) || !('qualities' in preset)) {
+  if (isNil(preset) || !('maxN' in preset)) {
     throw new Error('Expected an image preset')
   }
 
@@ -480,13 +481,29 @@ describe('image mapping', () => {
 
     const preset = expectImage(mapModel(model))
 
-    expect(preset.params).toEqual([])
+    expect(preset.params).toEqual(['n'])
     expect(preset.resolutions).toBeNull()
     expect(preset.defaultResolution).toBeNull()
     expect(preset.aspectRatios).toEqual(['auto'])
     expect(preset.defaultAspectRatio).toBe('auto')
-    expect(preset.maxN).toBe(1)
+    expect(preset.maxN).toBe(4)
+    expect(imageCountMax(preset)).toBe(4)
     expect(preset.referenceMax).toBe(0)
+  })
+
+  it('keeps the custom image count at four when the pack declares one', () => {
+    const base = modelAt(IMAGE_MODELS, 0)
+
+    const model: UpaiModel = {
+      ...base,
+      capabilities: { ...base.capabilities, count: { max: 1 } },
+    }
+
+    const preset = expectImage(mapModel(model))
+
+    expect(preset.maxN).toBe(4)
+    expect(imageCountMax(preset)).toBe(4)
+    expect(preset.params).toContain('n')
   })
 
   it('validates an empty aspect list as auto', () => {
@@ -601,6 +618,7 @@ describe('reference label templates', () => {
       image: '<{kind}_{n}>',
       video: '<{kind}_{n}>',
       audio: '<{kind}_{n}>',
+      unknown: '<{kind}_{n}>',
     })
   })
 
@@ -617,6 +635,7 @@ describe('reference label templates', () => {
       image: '<Picture {n}>',
       video: '<{kind}_{n}>',
       audio: '<{kind}_{n}>',
+      unknown: '<{kind}_{n}>',
     })
   })
 
@@ -628,12 +647,14 @@ describe('reference label templates', () => {
       image: '{Kind} {n}',
       video: '{Kind} {n}',
       audio: '{Kind} {n}',
+      unknown: '{Kind} {n}',
     })
 
     expect(image.refLabels).toEqual({
       image: 'image {n}',
       video: 'image {n}',
       audio: 'image {n}',
+      unknown: 'image {n}',
     })
   })
 
@@ -649,6 +670,7 @@ describe('reference label templates', () => {
       image: '<{kind}_{n}>',
       video: '<{kind}_{n}>',
       audio: '<{kind}_{n}>',
+      unknown: '<{kind}_{n}>',
     })
 
     expect(result.warnings).toContain('Ignored reference label template for image <Picture>')
@@ -662,6 +684,7 @@ describe('reference label templates', () => {
       image: '<Picture {n}>',
       video: '<Video {n}>',
       audio: '<Audio {n}>',
+      unknown: '{Kind} {n}',
     })
 
     expect(renderPromptForApi('@Image 1, @Video 1 and @Audio 1', preset)).toBe(

@@ -8,6 +8,9 @@ import type { PresetReferenceLimits } from '../common/reference-limits'
 export const RESOLUTIONS = ['360p', '480p', '720p', '768p', '1080p', '2K', '4K'] as const
 export type Resolution = (typeof RESOLUTIONS)[number]
 
+export const VIDEO_QUALITIES = ['low', 'high'] as const
+export type VideoQuality = (typeof VIDEO_QUALITIES)[number] | 'unknown'
+
 export const ASPECT_RATIOS = [
   '21:9',
   '16:9',
@@ -25,7 +28,15 @@ export type AspectRatio = (typeof ASPECT_RATIOS)[number]
 /** Any aspect string a custom endpoint offers, plus the static list. */
 export type AspectChoice = string
 
-export const VIDEO_FAMILIES = ['wan', 'seedance', 'flux', 'gemini', 'minimax', 'custom'] as const
+export const VIDEO_FAMILIES = [
+  'wan',
+  'seedance',
+  'flux',
+  'gemini',
+  'minimax',
+  'meta',
+  'custom',
+] as const
 
 export type VideoFamily = (typeof VIDEO_FAMILIES)[number]
 
@@ -40,6 +51,7 @@ export interface PresetDuration {
 interface PresetAudio {
   supported: boolean
   default: boolean
+  canDisable: boolean
 }
 
 interface PresetFrames {
@@ -78,6 +90,8 @@ export interface VideoPreset {
   promptOptional: boolean
   resolutions: readonly string[]
   defaultResolution: string
+  qualities: readonly VideoQuality[] | null
+  defaultQuality: VideoQuality | null
   audio: PresetAudio
   frames: PresetFrames
   references: PresetReferences

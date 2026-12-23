@@ -76,7 +76,6 @@ export function JobRow(props: JobRowProps) {
         <span className={THUMB_CLASSES}>
           {isNil(entry.thumbSrc) && <Fallback size={18} aria-hidden />}
           {!isNil(entry.thumbSrc) && (
-            // eslint-disable-next-line @next/next/no-img-element -- the server sizes this thumb
             <img src={entry.thumbSrc} alt="" className="size-full object-cover" />
           )}
         </span>

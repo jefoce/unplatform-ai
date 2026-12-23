@@ -44,6 +44,7 @@ function generation(): ImageRecord {
     outputs: [],
     seedUsed: null,
     cost: {
+      pricingVersion: 0,
       currency: 'USD',
       unit: 'image',
       estimatedUsd: 0.04,
@@ -93,9 +94,11 @@ function renderRow(): void {
         row={row}
         isCover={false}
         isCurrent={false}
+        recordKind="image"
         isCompact={false}
         onOpen={() => {}}
         onPreview={() => {}}
+        onCopy={() => {}}
         onSetCover={() => {}}
         onDelete={() => {}}
       />

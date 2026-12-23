@@ -2,6 +2,9 @@ import { randomUUID } from 'node:crypto'
 import fs from 'node:fs/promises'
 import path from 'node:path'
 
+import sharp from 'sharp'
+
+import { TEMP_BASE } from '../lib/cdp.mjs'
 import {
   clickGenerate,
   fillMaskAreaText,
@@ -34,6 +37,40 @@ const TEXTURED_FIXTURE = path.join(
   'engines',
   'gray.jpg',
 )
+const UPLOAD_SOURCE = path.join(
+  import.meta.dirname,
+  '..',
+  '..',
+  'fixtures',
+  'mask-guide',
+  'source.png',
+)
+
+async function buildUploadModelFixture() {
+  const dir = await fs.mkdtemp(path.join(TEMP_BASE, 'mask-upload-'))
+  const { data, info } = await sharp(await fs.readFile(UPLOAD_SOURCE))
+    .ensureAlpha()
+    .raw()
+    .toBuffer({ resolveWithObject: true })
+
+  for (let offset = 0; offset < data.length; offset += 4) {
+    data[offset] = Math.round((data[offset] ?? 0) * 0.72)
+    data[offset + 1] = Math.round((data[offset + 1] ?? 0) * 0.72)
+    data[offset + 2] = Math.round((data[offset + 2] ?? 0) * 0.72)
+  }
+
+  const file = path.join(dir, 'aligned-model.png')
+
+  await sharp(data, {
+    raw: { width: info.width, height: info.height, channels: 4 },
+  })
+    .png()
+    .toFile(file)
+
+  return { data, file, width: info.width, height: info.height }
+}
+
+const UPLOAD_MODEL = await buildUploadModelFixture()
 
 const sleep = (ms) => {
   return new Promise((resolve) => setTimeout(resolve, ms))
@@ -87,7 +124,7 @@ async function waitForMaskRun(server, sourceId, known) {
       return run
     }
 
-    await sleep(250)
+    await sleep(100)
   }
 
   throw new Error('No new mask run appeared')
@@ -129,7 +166,7 @@ async function waitForNewMaskVersion(server, recordId, known) {
       return version
     }
 
-    await sleep(250)
+    await sleep(100)
   }
 
   throw new Error('No Mask edit version appeared on the source record')
@@ -681,11 +718,38 @@ async function seedMaskUpload(server) {
   return item
 }
 
-async function uploadMaskRunCase(context) {
+async function waitForTerminalRecord(server, prompt) {
+  const deadline = Date.now() + WAIT_MS
+  let seen = []
+
+  while (Date.now() < deadline) {
+    const page = await readImagePage(server)
+    const items = page.items ?? []
+    const record = items.find((entry) => {
+      return (entry.input?.prompt ?? '').includes(prompt)
+    })
+
+    if (record !== undefined && (record.status === 'completed' || record.status === 'failed')) {
+      return record
+    }
+
+    seen = items.map((entry) => {
+      return `${entry.id}:${entry.status}:${entry.input?.prompt ?? ''}`
+    })
+    await sleep(100)
+  }
+
+  throw new Error(`No finished mask record for ${prompt}: ${seen.join(' | ')}`)
+}
+
+async function readRawImage(file) {
+  return sharp(file).ensureAlpha().raw().toBuffer({ resolveWithObject: true })
+}
+
+async function runUploadMaskCase(context, prompt, verify) {
   const { driver, server } = context
   const upload = await seedMaskUpload(server)
   const uploadTile = `[data-upload-id="${upload.id}"]`
-  const prompt = 'upload mask run card'
 
   try {
     await openApp(context)
@@ -728,17 +792,96 @@ async function uploadMaskRunCase(context) {
       WAIT_MS,
       'a new History card for the upload mask run',
     )
+
+    const record = await waitForTerminalRecord(server, prompt)
+
+    await verify({ driver, record, server })
   } finally {
     const page = await readImagePage(server)
 
     for (const record of page.items ?? []) {
-      if (record.input?.prompt === prompt) {
+      if ((record.input?.prompt ?? '').includes(prompt)) {
         await deleteRecord(server, record.id).catch(() => null)
       }
     }
 
     await server.api(`/api/uploads/${upload.id}`, { method: 'DELETE' }).catch(() => null)
   }
+}
+
+async function uploadMaskRunCase(context) {
+  return runUploadMaskCase(context, 'upload mask run card', async (params) => {
+    const { record, server } = params
+
+    if (record.status !== 'completed') {
+      throw new Error(`The upload mask run status is ${String(record.status)}`)
+    }
+
+    const output = (record.outputs ?? []).find((entry) => {
+      return entry.status === 'saved'
+    })
+
+    if (output === undefined) {
+      throw new Error('The upload mask run saved no output')
+    }
+
+    if (record.maskComposite === undefined) {
+      throw new Error('The upload mask run has no composite report')
+    }
+
+    const saved = await readRawImage(path.join(server.storageRoot, 'images', output.file))
+
+    if (saved.info.width !== UPLOAD_MODEL.width || saved.info.height !== UPLOAD_MODEL.height) {
+      throw new Error('The saved mask output changed size')
+    }
+
+    const samples = [
+      [0, 0],
+      [saved.info.width - 1, 0],
+      [0, saved.info.height - 1],
+      [saved.info.width - 1, saved.info.height - 1],
+    ]
+
+    for (const [x, y] of samples) {
+      const offset = (y * saved.info.width + x) * 4
+
+      for (let channel = 0; channel < 3; channel += 1) {
+        const modelDiff = Math.abs(
+          saved.data[offset + channel] - UPLOAD_MODEL.data[offset + channel],
+        )
+
+        if (modelDiff > 2) {
+          throw new Error(
+            `The saved mask output differs from the provider at ${x},${y}: ${String(modelDiff)}`,
+          )
+        }
+      }
+    }
+  })
+}
+
+async function uploadAlignmentFailureCase(context) {
+  return runUploadMaskCase(context, 'upload mask alignment fail', async (params) => {
+    const { driver, record } = params
+
+    if (record.status !== 'failed') {
+      throw new Error(`The failed upload mask run status is ${String(record.status)}`)
+    }
+
+    const [output] = record.outputs ?? []
+
+    if (output?.status !== 'failed' || !String(output.error ?? '').includes('framing')) {
+      throw new Error(`The failed upload mask output is ${JSON.stringify(output)}`)
+    }
+
+    await waitForSourceStatus(driver, record.id, 'Failed')
+
+    const isReady = await driver.evaluate(`document.body.innerText.includes('Mask edit ready')`)
+
+    if (isReady) {
+      throw new Error('The alignment failure announced Mask edit ready')
+    }
+  })
 }
 
 async function openRecordCase(context) {
@@ -860,7 +1003,7 @@ async function waitForLeavingGrace(server, runId) {
       return run
     }
 
-    await sleep(200)
+    await sleep(100)
   }
 
   throw new Error(`The mask run ${runId} never left grace`)
@@ -957,6 +1100,258 @@ async function cancelWindowCase(context) {
   }
 }
 
+function jobRowSelector(runId) {
+  return `[data-job-row="image:${runId}"]`
+}
+
+async function waitForJobsCount(driver, count) {
+  await driver.waitFor(
+    `(() => {
+      const trigger = window.__e2e.all('[data-jobs-trigger]').find((node) => node.getClientRects().length > 0)
+      if (trigger === undefined || trigger === null) return false
+      const label = trigger.getAttribute('aria-label') ?? ''
+      return Number(label.split(' ')[0]) === ${String(count)}
+    })()`,
+    WAIT_MS,
+    `the jobs badge reading ${String(count)}`,
+  )
+}
+
+async function openJobsPopover(driver) {
+  const clicked = await driver.evaluate(`(() => {
+    const trigger = window.__e2e.all('[data-jobs-trigger]').find((node) => node.getClientRects().length > 0)
+    if (trigger === undefined || trigger === null) return false
+    trigger.click()
+    return true
+  })()`)
+
+  if (!clicked) {
+    throw new Error('No visible jobs trigger')
+  }
+
+  await driver.waitFor(`window.__e2e.exists('[data-jobs-popover]')`, WAIT_MS, 'the jobs popover')
+}
+
+async function closeJobsPopover(driver) {
+  const isOpen = await driver.evaluate(`window.__e2e.exists('[data-jobs-popover]')`)
+
+  if (!isOpen) {
+    return
+  }
+
+  await driver.pressKey('Escape')
+  await driver.waitFor(
+    `!window.__e2e.exists('[data-jobs-popover]')`,
+    WAIT_MS,
+    'the closed jobs popover',
+  )
+}
+
+async function readJobRow(driver, runId) {
+  return driver.evaluate(`(() => {
+    const row = document.querySelector(${JSON.stringify(jobRowSelector(runId))})
+    if (row === null || row === undefined) return null
+    const img = row.querySelector('img')
+    const title = row.querySelector('.text-xs.truncate')
+    const status = row.querySelector('.text-xxs.truncate')
+    return {
+      title: title?.innerText.trim() ?? '',
+      status: status?.innerText.trim() ?? '',
+      thumbSrc: img?.getAttribute('src') ?? '',
+      hasProgress: row.querySelector('span.tabular-nums') !== null,
+      hasCancel: row.querySelector('button[aria-label^="Cancel "]') !== null,
+      hasRetry: row.querySelector('button[aria-label^="Run again "]') !== null,
+    }
+  })()`)
+}
+
+async function waitForJobRow(driver, runId) {
+  await driver.waitFor(
+    `window.__e2e.exists(${JSON.stringify(jobRowSelector(runId))})`,
+    WAIT_MS,
+    `the job row ${runId}`,
+  )
+}
+
+function assertMaskJobRow(row, params) {
+  const { run, title, sourceId } = params
+
+  if (row === null) {
+    throw new Error(`The mask job ${run.id} has no row`)
+  }
+
+  if (row.title !== title) {
+    throw new Error(`The mask job title is ${JSON.stringify(row.title)}`)
+  }
+
+  const expectedThumb = `/api/thumbs/edits/${sourceId}/${run.attachedTo.versionId}`
+
+  if (!row.thumbSrc.includes(expectedThumb)) {
+    throw new Error(`The mask job thumb is ${JSON.stringify(row.thumbSrc)}`)
+  }
+
+  if (!row.hasProgress) {
+    throw new Error('The running mask job has no progress mark')
+  }
+}
+
+async function jobsMaskRunCase(context) {
+  const { driver, server } = context
+  const record = await seedImageWithVersion(server, 'e2e mask jobs source')
+  const knownRuns = new Set()
+  const title = 'Mask edit · SDXL Image (local)'
+
+  try {
+    await openMaskOnGeneration(context, '[slow] mask jobs')
+    await paintMaskStroke(driver)
+    await applyMaskEditor(driver)
+    await fillMaskAreaText(driver, 'make it natural')
+    await clickGenerate(driver)
+
+    const firstRun = await waitForMaskRun(server, record.id, knownRuns)
+    knownRuns.add(firstRun.id)
+    await waitForSourceStatus(driver, record.id, 'Generating')
+    await waitForJobsCount(driver, 1)
+    await openJobsPopover(driver)
+    await waitForJobRow(driver, firstRun.id)
+
+    const firstRow = await readJobRow(driver, firstRun.id)
+
+    assertMaskJobRow(firstRow, { run: firstRun, title, sourceId: record.id })
+
+    if (!firstRow.status.startsWith('Processing')) {
+      throw new Error(`The mask job status is ${JSON.stringify(firstRow.status)}`)
+    }
+
+    if (!firstRow.hasCancel) {
+      throw new Error('The mask job row has no cancel during grace')
+    }
+
+    const cancelled = await driver.evaluate(`(() => {
+      const row = document.querySelector(${JSON.stringify(jobRowSelector(firstRun.id))})
+      const button = row?.querySelector('button[aria-label^="Cancel "]')
+      if (button === null || button === undefined) return false
+      button.click()
+      return true
+    })()`)
+
+    if (!cancelled) {
+      throw new Error('The mask job row cancel was not clickable')
+    }
+
+    await driver.waitFor(
+      `!window.__e2e.exists(${JSON.stringify(jobRowSelector(firstRun.id))})`,
+      WAIT_MS,
+      'the cancelled mask job row',
+    )
+    await waitForJobsCount(driver, 0)
+    await closeJobsPopover(driver)
+
+    await clickGenerate(driver)
+    const secondRun = await waitForMaskRun(server, record.id, knownRuns)
+    knownRuns.add(secondRun.id)
+    await waitForSourceStatus(driver, record.id, 'Generating')
+    await waitForJobsCount(driver, 1)
+    await openJobsPopover(driver)
+    await waitForJobRow(driver, secondRun.id)
+
+    const secondRow = await readJobRow(driver, secondRun.id)
+
+    assertMaskJobRow(secondRow, { run: secondRun, title, sourceId: record.id })
+
+    await captureDpr2({
+      driver,
+      width: context.width,
+      height: context.height,
+      name: `mask-run-jobs-${String(context.width)}`,
+    })
+
+    const opened = await driver.evaluate(`(() => {
+      const row = document.querySelector(${JSON.stringify(jobRowSelector(secondRun.id))})
+      const button = row?.querySelector('[data-job-open]')
+      if (button === null || button === undefined) return false
+      button.click()
+      return true
+    })()`)
+
+    if (!opened) {
+      throw new Error('The mask job row did not open')
+    }
+
+    await driver.waitFor(
+      `document.querySelector('[data-edit-strip]') !== null`,
+      WAIT_MS,
+      'the source viewer',
+    )
+    await driver.waitFor(
+      `document.querySelector(${JSON.stringify(`[data-edit-version="${secondRun.attachedTo.versionId}"][data-edit-current="true"]`)}) !== null`,
+      WAIT_MS,
+      'the source version selected in the viewer',
+    )
+
+    await driver.pressKey('Escape')
+    await driver.waitFor(`!window.__e2e.exists('[data-edit-strip]')`, WAIT_MS, 'the closed viewer')
+    await waitForJobsCount(driver, 0)
+
+    if (await driver.evaluate(`window.__e2e.exists('[data-jobs-popover]')`)) {
+      await closeJobsPopover(driver)
+    }
+
+    await driver.waitFor(
+      `!window.__e2e.exists(${JSON.stringify(jobRowSelector(secondRun.id))})`,
+      WAIT_MS,
+      'the finished mask job row',
+    )
+
+    await replacePrompt(driver, 'Area 1 (subject): [fail] mask jobs')
+    await driver.waitForIdle()
+    await clickGenerate(driver)
+
+    const failedRun = await waitForMaskRun(server, record.id, knownRuns)
+    knownRuns.add(failedRun.id)
+    await waitForSourceStatus(driver, record.id, 'Failed')
+    await waitForJobsCount(driver, 1)
+    await openJobsPopover(driver)
+    await waitForJobRow(driver, failedRun.id)
+
+    const failedRow = await readJobRow(driver, failedRun.id)
+
+    if (failedRow === null || failedRow.title !== title) {
+      throw new Error(`The failed mask job row is ${JSON.stringify(failedRow)}`)
+    }
+
+    if (!failedRow.status.startsWith('Failed')) {
+      throw new Error(`The failed mask job status is ${JSON.stringify(failedRow.status)}`)
+    }
+
+    if (!failedRow.hasRetry) {
+      throw new Error('The failed mask job row has no retry')
+    }
+
+    const retried = await driver.evaluate(`(() => {
+      const row = document.querySelector(${JSON.stringify(jobRowSelector(failedRun.id))})
+      const button = row?.querySelector('button[aria-label^="Run again "]')
+      if (button === null || button === undefined) return false
+      button.click()
+      return true
+    })()`)
+
+    if (!retried) {
+      throw new Error('The failed mask job retry was not clickable')
+    }
+
+    const retryRun = await waitForMaskRun(server, record.id, knownRuns)
+    knownRuns.add(retryRun.id)
+    await waitForJobRow(driver, retryRun.id)
+
+    const retryRow = await readJobRow(driver, retryRun.id)
+
+    assertMaskJobRow(retryRow, { run: retryRun, title, sourceId: record.id })
+  } finally {
+    await deleteRecord(server, record.id).catch(() => null)
+  }
+}
+
 export const widths = [1440, 2560]
 
 export const globs = [
@@ -964,6 +1359,7 @@ export const globs = [
   'src/lib/feed/output-items.ts',
   'src/features/history/list/*',
   'src/features/history/status/*',
+  'src/features/studio/JobWatcher.tsx',
   'src/features/workspace/image-feed-items.ts',
   'src/features/image-generator/mask-runs.ts',
   'src/features/image-generator/retry-mask-run.ts',
@@ -985,18 +1381,28 @@ export const maskRunCardCases = [
   {
     name: 'mask/run-card-upload',
     run: uploadMaskRunCase,
+    serverEnv: { OPENROUTER_MOCK: '1', E2E_MOCK_IMAGE_FIXTURE: UPLOAD_MODEL.file },
+  },
+  {
+    name: 'mask/run-card-upload-alignment',
+    run: uploadAlignmentFailureCase,
     serverEnv: { OPENROUTER_MOCK: '1' },
   },
   {
     name: 'mask/run-card-open-record',
     run: openRecordCase,
-    serverEnv: { OPENROUTER_MOCK: '1' },
+    // Cancel shows only during the grace window, which must outlast opening the viewer.
+    serverEnv: { OPENROUTER_MOCK: '1', E2E_SUBMIT_GRACE_MS: '8000' },
   },
   {
     name: 'mask/run-card-reload',
     run: reloadStaleCase,
     // The run must still be active after a slow throttle-8 reload.
-    serverEnv: { OPENROUTER_MOCK: '1', E2E_SUBMIT_GRACE_MS: '8000' },
+    serverEnv: {
+      OPENROUTER_MOCK: '1',
+      E2E_SUBMIT_GRACE_MS: '8000',
+      E2E_MOCK_IMAGE_FIXTURE: TEXTURED_FIXTURE,
+    },
   },
   {
     name: 'mask/run-card-cancel-window',
@@ -1005,6 +1411,15 @@ export const maskRunCardCases = [
     serverEnv: {
       OPENROUTER_MOCK: '1',
       E2E_SUBMIT_GRACE_MS: '8000',
+      E2E_MOCK_IMAGE_FIXTURE: TEXTURED_FIXTURE,
+    },
+  },
+  {
+    name: 'mask/run-card-jobs',
+    run: jobsMaskRunCase,
+    serverEnv: {
+      OPENROUTER_MOCK: '1',
+      E2E_SUBMIT_GRACE_MS: '4000',
       E2E_MOCK_IMAGE_FIXTURE: TEXTURED_FIXTURE,
     },
   },

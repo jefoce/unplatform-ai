@@ -22,3 +22,10 @@ process.env.UPAI_REAL_HOME = realHome
 setFreeMemoryProbe(() => {
   return Number.MAX_SAFE_INTEGER
 })
+
+if (typeof document !== 'undefined') {
+  // An unstubbed fetch must stay pending so SWR never retries after jsdom teardown.
+  globalThis.fetch = () => {
+    return new Promise<Response>(() => {})
+  }
+}

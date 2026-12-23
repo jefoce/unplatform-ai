@@ -1,36 +1,44 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
+import { createMockTransport, redirect } from './helpers/safe-fetch-mock'
+
 const lookup = vi.hoisted(() => {
   return vi.fn<(host: string) => Promise<{ address: string; family: number }[]>>()
+})
+
+const httpsRequest = vi.hoisted(() => {
+  return vi.fn()
 })
 
 vi.mock('node:dns/promises', () => {
   return { lookup }
 })
 
-const { isPrivateAddress, safeFetchProviderUrl } = await import('@/server/providers/safe-fetch')
+vi.mock('node:https', () => {
+  return { request: httpsRequest }
+})
 
+const { isPrivateAddress, safeFetchProviderUrl } = await import('@/server/providers/safe-fetch')
+const transport = createMockTransport()
 const PUBLIC = [{ address: '93.184.216.34', family: 4 }]
 const HOSTS = ['openrouter.ai']
 
-const fetchMock = vi.fn<(url: URL, init: RequestInit) => Promise<Response>>()
-
-function redirect(to: string): Response {
-  return new Response(null, { status: 302, headers: { location: to } })
-}
-
-function ok(): Response {
-  return new Response('video')
-}
+const unwantedFetch = vi.fn(async () => {
+  throw new Error('safe fetch must not use bare fetch')
+})
 
 async function call(url: string): Promise<Response> {
   return safeFetchProviderUrl({ url, hosts: HOSTS, timeoutMs: 5000 })
 }
 
 beforeEach(() => {
+  transport.reset()
+  lookup.mockReset()
   lookup.mockResolvedValue(PUBLIC)
-  fetchMock.mockResolvedValue(ok())
-  vi.stubGlobal('fetch', fetchMock)
+  httpsRequest.mockReset()
+  httpsRequest.mockImplementation(transport.mockRequest)
+  unwantedFetch.mockClear()
+  vi.stubGlobal('fetch', unwantedFetch)
 })
 
 afterEach(() => {
@@ -38,30 +46,37 @@ afterEach(() => {
   vi.clearAllMocks()
 })
 
-describe('safeFetchProviderUrl', () => {
-  it('fetches an allowlisted https URL', async () => {
+describe('safeFetchProviderUrl allowed targets', () => {
+  it('fetches an allowlisted https URL through a pinned lookup', async () => {
     const response = await call('https://openrouter.ai/video.mp4')
 
     expect(await response.text()).toBe('video')
-    expect(fetchMock).toHaveBeenCalledOnce()
+    expect(transport.calls).toHaveLength(1)
+    expect(transport.calls[0]?.url.href).toBe('https://openrouter.ai/video.mp4')
+    expect(transport.calls[0]?.options.servername).toBe('openrouter.ai')
+    expect(lookup).toHaveBeenCalledTimes(1)
+    expect(unwantedFetch).not.toHaveBeenCalled()
   })
 
   it('allows a subdomain of an allowlisted host', async () => {
     await call('https://cdn.openrouter.ai/video.mp4')
 
-    expect(fetchMock).toHaveBeenCalledOnce()
+    expect(transport.calls).toHaveLength(1)
+    expect(transport.calls[0]?.url.hostname).toBe('cdn.openrouter.ai')
   })
 
   it('rejects plain http', async () => {
     await expect(call('http://openrouter.ai/video.mp4')).rejects.toThrow('https')
-    expect(fetchMock).not.toHaveBeenCalled()
+    expect(transport.calls).toHaveLength(0)
   })
 
   it('rejects a host outside the allowlist', async () => {
     await expect(call('https://evil.example/video.mp4')).rejects.toThrow('not allowed')
-    expect(fetchMock).not.toHaveBeenCalled()
+    expect(transport.calls).toHaveLength(0)
   })
+})
 
+describe('safeFetchProviderUrl private targets', () => {
   it('rejects loopback, private and link-local answers', async () => {
     for (const address of ['127.0.0.1', '10.1.2.3', '192.168.1.1', '169.254.1.1', '::1']) {
       lookup.mockResolvedValueOnce([{ address, family: 4 }])
@@ -69,7 +84,7 @@ describe('safeFetchProviderUrl', () => {
       await expect(call('https://openrouter.ai/video.mp4')).rejects.toThrow('private address')
     }
 
-    expect(fetchMock).not.toHaveBeenCalled()
+    expect(transport.calls).toHaveLength(0)
   })
 
   it('rejects a literal private host even when allowlisted', async () => {
@@ -80,35 +95,44 @@ describe('safeFetchProviderUrl', () => {
         timeoutMs: 5000,
       }),
     ).rejects.toThrow('private address')
-  })
 
+    expect(transport.calls).toHaveLength(0)
+  })
+})
+
+describe('safeFetchProviderUrl redirects', () => {
   it('follows a redirect to another allowlisted host', async () => {
-    fetchMock.mockResolvedValueOnce(redirect('https://cdn.openrouter.ai/video.mp4'))
+    transport.queue(redirect('https://cdn.openrouter.ai/video.mp4'))
 
     const response = await call('https://openrouter.ai/video.mp4')
 
     expect(await response.text()).toBe('video')
-    expect(fetchMock).toHaveBeenCalledTimes(2)
+    expect(transport.calls).toHaveLength(2)
+    expect(transport.calls[1]?.url.href).toBe('https://cdn.openrouter.ai/video.mp4')
   })
 
   it('rejects a redirect to a host outside the allowlist', async () => {
-    fetchMock.mockResolvedValueOnce(redirect('https://evil.example/video.mp4'))
+    transport.queue(redirect('https://evil.example/video.mp4'))
 
     await expect(call('https://openrouter.ai/video.mp4')).rejects.toThrow('not allowed')
-    expect(fetchMock).toHaveBeenCalledOnce()
+    expect(transport.calls).toHaveLength(1)
   })
 
   it('rejects a redirect to http', async () => {
-    fetchMock.mockResolvedValueOnce(redirect('http://openrouter.ai/video.mp4'))
+    transport.queue(redirect('http://openrouter.ai/video.mp4'))
 
     await expect(call('https://openrouter.ai/video.mp4')).rejects.toThrow('https')
+    expect(transport.calls).toHaveLength(1)
   })
 
   it('rejects more than three redirects', async () => {
-    fetchMock.mockResolvedValue(redirect('https://openrouter.ai/again'))
+    transport.queue(redirect('https://openrouter.ai/again'))
+    transport.queue(redirect('https://openrouter.ai/again'))
+    transport.queue(redirect('https://openrouter.ai/again'))
+    transport.queue(redirect('https://openrouter.ai/again'))
 
     await expect(call('https://openrouter.ai/video.mp4')).rejects.toThrow('too many times')
-    expect(fetchMock).toHaveBeenCalledTimes(4)
+    expect(transport.calls).toHaveLength(4)
   })
 })
 

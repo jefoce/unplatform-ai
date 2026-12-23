@@ -3,7 +3,7 @@ import path from 'node:path'
 
 import { describe, expect, it } from 'vitest'
 
-import { BRAND_ICON_KEYS } from '../src/core/brand-icons'
+import { BRAND_ICON_KEYS, brandIconDataUri } from '../src/core/brand-icons'
 import { BRAND_KEYS, type BrandKey, brandOf } from '../src/core/brands'
 import { VIDEO_PRESETS } from '../src/core/presets'
 import { primaryBinding } from '../src/core/presets/common/bindings'
@@ -71,6 +71,25 @@ describe('brand map', () => {
       expect(BRAND_KEYS.includes(preset.brand), `${preset.id} brand ${preset.brand}`).toBe(true)
     }
   })
+
+  it('keeps brand keys sorted and labels Meta', () => {
+    expect([...BRAND_KEYS]).toEqual([...BRAND_KEYS].sort())
+
+    expect(brandOf({ family: 'meta', id: 'muse-video-2', title: 'Muse Video 2' })).toEqual({
+      key: 'meta',
+      label: 'Meta',
+    })
+
+    expect(brandOf({ family: null, id: 'meta/muse-video-2', title: 'Muse Video 2' })).toEqual({
+      key: 'meta',
+      label: 'Meta',
+    })
+
+    expect(brandOf({ family: null, id: 'other/model', title: 'Muse preview' })).toEqual({
+      key: 'meta',
+      label: 'Meta',
+    })
+  })
 })
 
 describe('brand icon manifest', () => {
@@ -80,6 +99,38 @@ describe('brand icon manifest', () => {
     }).sort()
 
     expect([...BRAND_ICON_KEYS].sort()).toEqual(present)
+  })
+})
+
+describe('brand icon data URIs', () => {
+  it('ships every icon as an inline SVG data URI', () => {
+    for (const key of BRAND_ICON_KEYS) {
+      const uri = brandIconDataUri(key)
+
+      expect(uri, `${key} data URI`).toMatch(/^data:image\/svg\+xml,/)
+
+      expect(
+        decodeURIComponent((uri ?? '').slice('data:image/svg+xml,'.length)),
+        `${key} svg`,
+      ).toContain('<svg')
+    }
+  })
+
+  it('keeps every data URI within its file and the total budget', () => {
+    const sizes = BRAND_ICON_KEYS.map((key) => {
+      return Buffer.byteLength(brandIconDataUri(key) ?? '', 'utf8')
+    })
+
+    for (const [index, size] of sizes.entries()) {
+      expect(size, `${BRAND_ICON_KEYS[index]} data URI bytes`).toBeLessThanOrEqual(FILE_MAX_BYTES)
+    }
+
+    expect(
+      sizes.reduce((sum, size) => {
+        return sum + size
+      }, 0),
+      'total data URI bytes',
+    ).toBeLessThanOrEqual(TOTAL_MAX_BYTES)
   })
 })
 

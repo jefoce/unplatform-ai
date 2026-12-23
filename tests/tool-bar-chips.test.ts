@@ -6,11 +6,13 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { UPSCALE_SCALES, upscaleTargetsFor } from '@/core/edits/tool-availability'
 import type { ToolAvailabilityEntry } from '@/core/tools/tool-types'
+import { blurLabel } from '@/features/generator/generate/tool-bar-option-chips'
 import { sourcesForTool } from '@/features/generator/generate/tool-bar-sources'
-import { blurLabel } from '@/features/generator/generate/ToolBarOptionChips'
 import { ToolBarOptions } from '@/features/generator/generate/ToolBarOptions'
-import { useToolModeStore } from '@/features/image-generator/tool-mode-store'
+import { useToolModeStore } from '@/features/shared/tool-mode-store'
 import type { ToolSources } from '@/features/tools/use-tool-sources'
+
+import { modelDownloadStub } from './helpers/model-download-stub'
 
 const CLEAN_UP_ENTRY: ToolAvailabilityEntry = {
   role: 'clean_up',
@@ -108,6 +110,7 @@ function renderCleanUpChips(inputs: null, source: ToolAvailabilityEntry = CLEAN_
       sourceSize: null,
       input: null,
       hasAlpha: false,
+      download: modelDownloadStub(),
       onInputsChange: () => {},
       onSourceChange: () => {},
     }),
@@ -146,7 +149,9 @@ describe('tool bar option chips', () => {
     expect(text.indexOf('NVDA')).toBeGreaterThan(-1)
     expect(text.indexOf('NVDA')).toBeLessThan(text.indexOf('SeedVR2 3B'))
   })
+})
 
+describe('tool bar option state', () => {
   it('renders and stores extra options declared by a custom engine', () => {
     const engine: ToolAvailabilityEntry = {
       ...CUSTOM_ENTRY,
@@ -176,6 +181,7 @@ describe('tool bar option chips', () => {
         sourceSize: null,
         input: null,
         hasAlpha: false,
+        download: modelDownloadStub(),
         onInputsChange: (next: unknown) => {
           changes.push(next)
         },
@@ -194,6 +200,31 @@ describe('tool bar option chips', () => {
     expect(useToolModeStore.getState().optionValuesBySource).toEqual({
       'custom:endpoint-one:seedvr2-3b': { quality: 'high' },
     })
+  })
+
+  it('keeps the full depth labels on the image bar', () => {
+    useToolModeStore.setState({ optionValuesBySource: {} })
+    listSources.depthSources = []
+
+    render(
+      createElement(ToolBarOptions, {
+        toolKind: 'depth_map',
+        inputs: { invert: false, detail: 'standard' },
+        source: null,
+        sourceSize: null,
+        input: null,
+        hasAlpha: false,
+        download: modelDownloadStub(),
+        onInputsChange: () => {},
+        onSourceChange: () => {},
+      }),
+    )
+
+    expect(screen.getByRole('button', { name: 'Detail: Standard' }).textContent).toBe('Standard')
+
+    expect(screen.getByRole('button', { name: 'Depth: Near bright' }).textContent).toBe(
+      'Near bright',
+    )
   })
 
   it('blocks 4x when the upscale result passes the pixel cap', () => {

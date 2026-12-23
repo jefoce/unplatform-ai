@@ -1,10 +1,11 @@
 // @vitest-environment jsdom
 
-import { cleanup, renderHook } from '@testing-library/react'
+import { act, cleanup, renderHook } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import type { EditVersion } from '@/core/schemas/edit-stack'
 import type { ToolAvailabilityEntry } from '@/core/tools/tool-types'
+import { upscaleSummaryLabel } from '@/core/tools/upscale/result-size'
 import {
   rememberEditVersions,
   useHistoryVersionStore,
@@ -180,5 +181,27 @@ describe('use upscale panel', () => {
     })
 
     expect(result.current.resultSize).toEqual({ width: 5120, height: 5120, cappedFrom: null })
+  })
+
+  it('keeps the saved source size while an upscale run is pending', () => {
+    mocks.sources = [builtinImageSource()]
+    const record = imageItem({ outputs: [savedOutput(null, 1280, 1280)] })
+    const runId = 'run-pending'
+
+    act(() => {
+      useHistoryVersionStore.getState().openVersion({ recordId: record.recordId, versionId: runId })
+    })
+
+    const { result } = renderHook(() => {
+      return useUpscalePanel({
+        item: record,
+        versionId: runId,
+        onClose: () => {},
+      })
+    })
+
+    expect(result.current.resultSize).toEqual({ width: 2560, height: 2560, cappedFrom: null })
+    expect(upscaleSummaryLabel(result.current.resultSizes)).toBe('Result 2560 × 2560')
+    expect(result.current.isDisabled).toBe(false)
   })
 })

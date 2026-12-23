@@ -1,11 +1,12 @@
 'use client'
 
-import { isNil } from 'lodash-es'
+import { isEmpty, isNil } from 'lodash-es'
 
 import type { ToolKind } from '@/core/tools/tool-kind'
-import { PanelToolOptions } from '@/features/tools/panel-tool-options'
+import { PanelToolOptions } from '@/features/tools/PanelToolOptions'
 
 import { isModelShown } from '../generate/tool-bar-sources'
+import { SETTINGS_CHIPS_CLASSES } from './SettingsRow'
 import { useVideoToolSettings } from './use-video-tool-settings'
 import { VideoToolChoiceSetting } from './VideoToolChoiceSetting'
 import { VideoToolModel } from './VideoToolModel'
@@ -29,7 +30,7 @@ export function VideoToolSettings(props: VideoToolSettingsProps) {
 
   return (
     <div data-video-tool-settings className="mt-2 flex flex-col gap-2">
-      <div className="flex flex-wrap gap-2">
+      <div className={SETTINGS_CHIPS_CLASSES}>
         {isModelShown(toolKind, settings.list.length) && (
           <VideoToolModel
             sources={settings.list}
@@ -50,18 +51,18 @@ export function VideoToolSettings(props: VideoToolSettingsProps) {
             />
           )
         })}
-      </div>
 
-      {settings.numberSpecs.length > 0 && (
-        <VideoToolNumberSettings
-          specs={settings.numberSpecs}
-          inputs={inputs}
-          source={settings.source}
-          onFocusChange={settings.handleFocus}
-          onAutoFocus={settings.handleAutoFocus}
-          onStrengthChange={settings.handleStrength}
-        />
-      )}
+        {!isEmpty(settings.numberSpecs) && (
+          <VideoToolNumberSettings
+            specs={settings.numberSpecs}
+            inputs={inputs}
+            source={settings.source}
+            onFocusChange={settings.handleFocus}
+            onAutoFocus={settings.handleAutoFocus}
+            onStrengthChange={settings.handleStrength}
+          />
+        )}
+      </div>
 
       <PanelToolOptions
         options={settings.extraOptions}

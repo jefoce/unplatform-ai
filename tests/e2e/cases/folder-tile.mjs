@@ -84,6 +84,67 @@ async function folderTileCase(context) {
       'the folder tab',
     )
     await pickerTab(driver, folder.name)
+    const tabFit = await driver.evaluate(`(() => {
+      const tab = window.__e2e.all('button[aria-pressed="true"]').find((node) => {
+        return node.innerText.trim() === ${JSON.stringify(folder.name)}
+      })
+      if (tab === undefined) return null
+      const strip = tab.closest('div.overflow-x-auto')
+      const add = window.__e2e.all('button').find((node) => {
+        return node.innerText.trim() === 'Add folder'
+      })
+      if (strip === null || add === undefined) return null
+      const header = strip.parentElement
+      if (header === null) return null
+      const tabRect = tab.getBoundingClientRect()
+      const stripRect = strip.getBoundingClientRect()
+      const addRect = add.getBoundingClientRect()
+      const headerRect = header.getBoundingClientRect()
+      return {
+        tabLeft: tabRect.left,
+        tabRight: tabRect.right,
+        stripLeft: stripRect.left,
+        stripRight: stripRect.right,
+        addLeft: addRect.left,
+        addRight: addRect.right,
+        addTop: addRect.top,
+        addBottom: addRect.bottom,
+        addWidth: addRect.width,
+        addHeight: addRect.height,
+        headerLeft: headerRect.left,
+        headerRight: headerRect.right,
+        headerTop: headerRect.top,
+        headerBottom: headerRect.bottom,
+        viewportWidth: window.innerWidth,
+      }
+    })()`)
+
+    if (tabFit === null) {
+      throw new Error('No active folder tab, tab strip or Add folder control')
+    }
+
+    if (tabFit.tabLeft < tabFit.stripLeft - 1 || tabFit.tabRight > tabFit.stripRight + 1) {
+      throw new Error(
+        `The active folder tab ${String(Math.round(tabFit.tabLeft))}-${String(
+          Math.round(tabFit.tabRight),
+        )} sits outside the tab strip ${String(Math.round(tabFit.stripLeft))}-${String(
+          Math.round(tabFit.stripRight),
+        )}`,
+      )
+    }
+
+    if (
+      tabFit.addWidth <= 0 ||
+      tabFit.addHeight <= 0 ||
+      tabFit.addLeft < tabFit.headerLeft - 1 ||
+      tabFit.addRight > tabFit.headerRight + 1 ||
+      tabFit.addRight > tabFit.viewportWidth + 1 ||
+      tabFit.addTop < tabFit.headerTop - 1 ||
+      tabFit.addBottom > tabFit.headerBottom + 1
+    ) {
+      throw new Error(`The Add folder button ${JSON.stringify(tabFit)} is clipped`)
+    }
+
     await driver.waitFor(
       `window.__e2e.exists('[aria-label="Preview sample.png"]')`,
       15_000,
@@ -147,5 +208,6 @@ export const folderTileCases = [
   {
     name: 'folder-tile/preview-count',
     run: folderTileCase,
+    serverEnv: { E2E_CAN_CHOOSE_FILES: '1' },
   },
 ]

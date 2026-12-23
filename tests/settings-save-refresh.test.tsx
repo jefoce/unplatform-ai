@@ -42,7 +42,15 @@ vi.mock('@/lib/api/remote', () => {
 })
 
 vi.mock('@/lib/api/settings', () => {
-  return { saveSecrets: vi.fn(async () => {}) }
+  return {
+    fetchEngineDevice: vi.fn(async () => {
+      return { device: 'auto' }
+    }),
+    saveEngineDevice: vi.fn(async (setting: unknown) => {
+      return setting
+    }),
+    saveSecrets: vi.fn(async () => {}),
+  }
 })
 
 vi.mock('@/features/settings/use-endpoints-draft', () => {

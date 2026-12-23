@@ -120,7 +120,7 @@ export function searchGroups(groups: readonly PickerGroup[], query: string): Pic
 
 export function visibleGroups(groups: readonly PickerGroup[]): PickerGroup[] {
   return groups.filter((group) => {
-    return group.rows.length > 0
+    return !isEmpty(group.rows)
   })
 }
 

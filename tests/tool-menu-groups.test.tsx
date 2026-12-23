@@ -4,9 +4,9 @@ import { noop } from 'lodash-es'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import type { ToolAvailabilityEntry } from '@/core/tools/tool-types'
-import { ModelOptionList } from '@/features/tools/model-option-list'
+import { ModelOptionList } from '@/features/tools/ModelOptionList'
 import { restoreOptionSources } from '@/features/tools/restore-options'
-import { ToolSourceRows } from '@/features/tools/tool-source-rows'
+import { ToolSourceRows } from '@/features/tools/ToolSourceRows'
 
 vi.mock('@/lib/api/models', () => {
   return {

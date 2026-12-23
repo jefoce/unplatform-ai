@@ -9,11 +9,11 @@ import {
 } from '@/core/providers/types'
 import type { TestResult } from '@/core/types'
 
+import { clearModelCatalog } from '../catalog/model-catalog'
 import { getVideoProvider } from '../providers/registry'
 import { secretsReady } from '../secrets'
 import { testR2 } from '../storage/r2'
 import { getObjectStore } from '../storage/registry'
-import { clearModelCatalog } from './model-catalog'
 
 type TestTarget = ProviderKindId | StorageProviderId
 

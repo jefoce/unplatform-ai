@@ -2,7 +2,11 @@
 import { describe, expect, it } from 'vitest'
 
 import { getPreset } from '../src/core/presets'
-import { validateInput, validateSettings } from '../src/core/validation/video'
+import {
+  buildPriceInputSchema,
+  validateInput,
+  validateSettings,
+} from '../src/core/validation/video'
 import { input, preset, upload, uploadsOf } from './helpers/validation-fixtures'
 
 describe('validateInput prompt', () => {
@@ -297,7 +301,7 @@ describe('validateInput frames', () => {
       preset,
     })
 
-    expect(result.errors).toContain('Start frame file not found')
+    expect(result.errors).toContain('Start frame is missing. Relink or remove it.')
   })
 
   it('rejects a non-image frame', () => {
@@ -317,7 +321,7 @@ describe('validateInput frames', () => {
       preset,
     })
 
-    expect(result.errors).toContain('File missing: lost.png')
+    expect(result.errors).toContain('Start frame is missing. Relink or remove it.')
   })
 
   it('allows slot tokens in frames mode as plain text', () => {
@@ -342,6 +346,60 @@ describe('validateInput frames', () => {
     })
 
     expect(result.errors).toContain('Image too small: 200 px, min 240 px (small.png)')
+  })
+})
+
+describe('validateInput missing frame uploads', () => {
+  it('rejects a missing frame upload on every tab', () => {
+    for (const tab of ['frames', 'references'] as const) {
+      const result = validateInput({
+        input: input({ tab, prompt: '', frames: { start: 'start', end: null } }),
+        uploads: uploadsOf(upload('start', 'image', { missing: true })),
+        preset,
+      })
+
+      expect(result.ok).toBe(false)
+      expect(result.errors).toContain('Start frame is missing. Relink or remove it.')
+    }
+  })
+
+  it('rejects a missing end frame upload on every tab', () => {
+    for (const tab of ['frames', 'references'] as const) {
+      const result = validateInput({
+        input: input({ tab, prompt: '', frames: { start: 'start', end: 'end' } }),
+        uploads: uploadsOf(upload('start', 'image'), upload('end', 'image', { missing: true })),
+        preset,
+      })
+
+      expect(result.ok).toBe(false)
+      expect(result.errors).toContain('End frame is missing. Relink or remove it.')
+    }
+  })
+
+  it('keeps start frame before end frame for missing uploads', () => {
+    const result = validateInput({
+      input: input({ tab: 'references', prompt: '', frames: { start: 'start', end: 'end' } }),
+      uploads: uploadsOf(
+        upload('start', 'image', { missing: true }),
+        upload('end', 'image', { missing: true }),
+      ),
+      preset,
+    })
+
+    expect(result.errors.indexOf('Start frame is missing. Relink or remove it.')).toBeLessThan(
+      result.errors.indexOf('End frame is missing. Relink or remove it.'),
+    )
+  })
+
+  it('rejects a missing frame upload in settings validation', () => {
+    const result = validateSettings({
+      input: input({ tab: 'references', frames: { start: 'start', end: null } }),
+      uploads: uploadsOf(upload('start', 'image', { missing: true })),
+      preset,
+    })
+
+    expect(result.ok).toBe(false)
+    expect(result.errors).toContain('Start frame is missing. Relink or remove it.')
   })
 })
 
@@ -370,5 +428,88 @@ describe('validateInput required frames', () => {
     })
 
     expect(result.errors).toContain('A last frame is required')
+  })
+})
+
+describe('validateInput quality', () => {
+  const qualityPreset = {
+    ...preset,
+    qualities: ['low', 'high'] as const,
+    defaultQuality: 'high' as const,
+  }
+
+  it('accepts a listed quality', () => {
+    const result = validateInput({
+      input: input({ quality: 'low' }),
+      uploads: {},
+      preset: qualityPreset,
+    })
+
+    expect(result.ok).toBe(true)
+  })
+
+  it('rejects a missing quality when the preset lists qualities', () => {
+    const result = validateInput({
+      input: input({ quality: null }),
+      uploads: {},
+      preset: qualityPreset,
+    })
+
+    expect(result.ok).toBe(false)
+
+    expect(
+      result.errors.some((error) => {
+        return error.startsWith('quality:')
+      }),
+    ).toBe(true)
+  })
+
+  it('rejects a quality the preset does not list', () => {
+    const narrow = { ...preset, qualities: ['low'] as const, defaultQuality: 'low' as const }
+    const result = validateInput({ input: input({ quality: 'high' }), uploads: {}, preset: narrow })
+
+    expect(result.ok).toBe(false)
+
+    expect(
+      result.errors.some((error) => {
+        return error.startsWith('quality:')
+      }),
+    ).toBe(true)
+  })
+
+  it('accepts a null quality when the preset has no quality control', () => {
+    const result = validateInput({ input: input({ quality: null }), uploads: {}, preset })
+
+    expect(result.ok).toBe(true)
+  })
+
+  it('rejects a non-null quality when the preset has no quality control', () => {
+    const result = validateInput({ input: input({ quality: 'low' }), uploads: {}, preset })
+
+    expect(result.ok).toBe(false)
+
+    expect(
+      result.errors.some((error) => {
+        return error.startsWith('quality:')
+      }),
+    ).toBe(true)
+  })
+
+  it('accepts quality in the estimate schema', () => {
+    const schema = buildPriceInputSchema(preset)
+
+    const priceInput = {
+      presetId: preset.id,
+      tab: 'references',
+      audio: true,
+      duration: 5,
+      aspectRatio: '16:9',
+      resolution: '1080p',
+      frames: { start: null, end: null },
+      references: [],
+    }
+
+    expect(schema.safeParse({ ...priceInput, quality: null }).success).toBe(true)
+    expect(schema.safeParse({ ...priceInput, quality: 'low' }).success).toBe(false)
   })
 })

@@ -1,116 +1,19 @@
 'use client'
 
-import { isNil } from 'lodash-es'
+import { isEmpty, isEqual, isNil } from 'lodash-es'
+import { useStoreWithEqualityFn } from 'zustand/traditional'
 
-import { isOneOf } from '@/core/guards'
-import type { ToolRecord } from '@/core/schemas/tool-record'
+import type { ToolCancelOutcome } from '@/core/api/tools'
 import type { ToolKind } from '@/core/tools/tool-kind'
-import {
-  isRunActive,
-  TOOL_APP_CLOSED_REASON,
-  TOOL_CANCELLABLE_STATUSES,
-  TOOL_SOURCE_DELETED_MESSAGE,
-  TOOL_SOURCE_DELETED_REASON,
-  TOOL_STOPPED_MESSAGE,
-  toolErrorText,
-  type ToolStatus,
-} from '@/core/tools/tool-types'
+import { isRunActive } from '@/core/tools/tool-types'
 import { type ViewedVersion, viewedVersionIdOf } from '@/features/shared/history-version-store'
 import { cancelTool, removeTool } from '@/lib/api/tools'
+import { toastError } from '@/lib/notify'
 
 import { clearToolActivity } from './tool-activity-store'
 import { runEntries, runMeta, useToolRunStore } from './tool-run'
-import type { ToolRunEntry, ToolRunMeta, ToolRunView } from './tool-run-types'
-
-interface ViewParams {
-  id: string
-  meta: ToolRunMeta
-  entry: ToolRunEntry
-}
-
-function statusOf(entry: ToolRunEntry): ToolStatus {
-  if (!isNil(entry.record)) {
-    return entry.record.status
-  }
-
-  if (isNil(entry.error)) {
-    return 'queued'
-  }
-
-  return 'failed'
-}
-
-function errorOfView(entry: ToolRunEntry, status: ToolStatus): Error | null {
-  if (!isNil(entry.error)) {
-    return entry.error
-  }
-
-  if (status === 'cancelled' && entry.record?.reason === TOOL_APP_CLOSED_REASON) {
-    return new Error(TOOL_STOPPED_MESSAGE)
-  }
-
-  if (status === 'cancelled' && entry.record?.reason === TOOL_SOURCE_DELETED_REASON) {
-    return new Error(TOOL_SOURCE_DELETED_MESSAGE)
-  }
-
-  if (status !== 'failed') {
-    return null
-  }
-
-  return new Error(toolErrorText(entry.record?.error))
-}
-
-interface RecordRuntime {
-  progress: number | null
-  etaSeconds: number | null
-  waitingFor: string | null
-}
-
-function runtimeOf(record: ToolRecord | null): RecordRuntime {
-  return {
-    progress: record?.progress ?? null,
-    etaSeconds: record?.etaSeconds ?? null,
-    waitingFor: record?.waitingFor ?? null,
-  }
-}
-
-function viewOf(params: ViewParams): ToolRunView {
-  const { id, meta, entry } = params
-  const status = statusOf(entry)
-  const record = entry.record
-  const { progress, etaSeconds, waitingFor } = runtimeOf(record)
-  const error = errorOfView(entry, status)
-  const outcome = record?.outcome ?? null
-  const isInterrupted = status === 'cancelled' && record?.reason === TOOL_APP_CLOSED_REASON
-
-  return {
-    id,
-    recordId: meta.recordId,
-    itemId: meta.itemId,
-    kind: meta.kind,
-    label: meta.label,
-    status,
-    progress,
-    etaSeconds,
-    waitingFor,
-    error,
-    outcome,
-    role: meta.body.role,
-    engine: meta.body.engine,
-    source: meta.body.source,
-    inputs: meta.body.inputs,
-    binding: meta.body.binding ?? null,
-    provider: meta.body.binding?.provider ?? null,
-    estimatedUsd: record?.cost.estimatedUsd ?? null,
-    size: null,
-    isDone: entry.isDone,
-    isFailed: !isNil(error),
-    isCancelled: status === 'cancelled',
-    isWaiting: status === 'waiting',
-    isInterrupted,
-    canCancel: isOneOf(TOOL_CANCELLABLE_STATUSES, status),
-  }
-}
+import type { ToolRunView } from './tool-run-types'
+import { statusOf, viewOf } from './tool-run-view'
 
 /**
  * Every run still tracked for one record, oldest first.
@@ -259,27 +162,13 @@ export function hasActiveToolRun(): boolean {
   return false
 }
 
-/**
- * Re-renders the caller whenever any run entry changes.
- */
-export function useToolRunTick(): void {
-  useToolRunStore((state) => {
-    return state.version
-  })
-}
-
 export interface ToolRunKindState {
   isRunning: boolean
   progress: number | null
   activeIds: string[]
 }
 
-/**
- * Live run state for one tool kind, read from the shared run store.
- */
-export function useToolRunKindState(kind: ToolKind): ToolRunKindState {
-  useToolRunTick()
-
+function toolRunKindStateOf(kind: ToolKind): ToolRunKindState {
   const activeIds: string[] = []
   let progress: number | null = null
 
@@ -298,7 +187,21 @@ export function useToolRunKindState(kind: ToolKind): ToolRunKindState {
     progress = entry.record?.progress ?? progress
   }
 
-  return { isRunning: activeIds.length > 0, progress, activeIds }
+  return { isRunning: !isEmpty(activeIds), progress, activeIds }
+}
+
+/**
+ * Live run state for one tool kind, read from the shared run store.
+ * Unrelated run changes keep the previous snapshot and skip the render.
+ */
+export function useToolRunKindState(kind: ToolKind): ToolRunKindState {
+  return useStoreWithEqualityFn(
+    useToolRunStore,
+    () => {
+      return toolRunKindStateOf(kind)
+    },
+    isEqual,
+  )
 }
 
 /**
@@ -320,16 +223,43 @@ export function selectedToolRunFor(
   })
 }
 
+function markCancelUnconfirmed(id: string): void {
+  const entry = runEntries.get(id)
+
+  if (isNil(entry) || isNil(entry.record)) {
+    return
+  }
+
+  useToolRunStore.getState().update(id, {
+    record: { ...entry.record, status: 'cancel_unconfirmed' },
+    error: null,
+    isDone: true,
+  })
+}
+
 /**
  * Cancels one recorded run. Waiting runs are cancellable too.
  */
-export function cancelToolRun(id: string): void {
+export async function cancelToolRun(id: string): Promise<void> {
   const meta = runMeta.get(id)
+  let outcome: ToolCancelOutcome
 
-  void cancelTool(id)
+  try {
+    outcome = await cancelTool(id)
+  } catch (error) {
+    toastError(error, 'Could not cancel the run')
+
+    return
+  }
 
   if (!isNil(meta)) {
     clearToolActivity({ toolKind: meta.kind, recordId: meta.recordId })
+  }
+
+  if (outcome === 'unconfirmed') {
+    markCancelUnconfirmed(id)
+
+    return
   }
 
   dismissToolRun(id)
@@ -346,7 +276,7 @@ export function dismissToolRun(id: string): void {
   }
 
   if (!isNil(entry) && entry.isDone) {
-    void removeTool(id)
+    void removeTool(id).catch(toastError)
   }
 
   runEntries.delete(id)

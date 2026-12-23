@@ -3,6 +3,8 @@ import 'server-only'
 import fs from 'node:fs/promises'
 import path from 'node:path'
 
+import { isEmpty } from 'lodash-es'
+
 import { SMOOTH_MOTION_HD_LONG_SIDE_PX, SMOOTH_MOTION_THUMB_PX } from '@/core/constants'
 import type { SmoothMotionMode } from '@/core/tools/smooth-motion'
 
@@ -146,7 +148,7 @@ interface WriteFrameParams {
 export async function smoothFrames(params: SmoothFramesParams): Promise<number> {
   const { frames, outDir, mode, engine, signal, onProgress } = params
 
-  if (frames.length === 0) {
+  if (isEmpty(frames)) {
     throw new Error('No frames to smooth')
   }
 

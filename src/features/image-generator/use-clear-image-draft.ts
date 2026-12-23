@@ -3,7 +3,7 @@
 import { isEmpty } from 'lodash-es'
 import { useShallow } from 'zustand/react/shallow'
 
-import type { ClearDraftUndo } from '@/features/generator/prompt/ClearDraftButton'
+import type { ClearDraftUndo } from '@/features/shared/clear-draft'
 
 import { clearImageDraft } from './clear-image-draft'
 import { hasMaskDraft } from './mask-doc'

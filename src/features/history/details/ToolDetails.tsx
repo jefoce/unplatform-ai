@@ -1,9 +1,9 @@
 'use client'
 
-import { isNil } from 'lodash-es'
+import { isEmpty, isNil } from 'lodash-es'
 
 import type { ToolItemView } from '@/core/feed/grid-item'
-import { useEndpointsSnapshot } from '@/features/shared/endpoints-status-context'
+import { useEndpointsSnapshot } from '@/features/shared/EndpointsStatusProvider'
 import { endpointById } from '@/lib/api/endpoints-status'
 import { formatDate } from '@/lib/format'
 import { SETTING_BADGE_CLASSES } from '@/ui/Chip'
@@ -42,7 +42,7 @@ export function ToolDetails(props: ToolDetailsProps) {
         <span className="truncate text-xxs text-fg-2">{tool.sourceLabel}</span>
       </div>
 
-      {tool.settings.length > 0 && (
+      {!isEmpty(tool.settings) && (
         <div className="flex flex-wrap gap-2">
           {tool.settings.map((chip) => {
             return (

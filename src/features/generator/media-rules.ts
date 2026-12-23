@@ -87,6 +87,10 @@ function referenceUploadUse(context: UseContext, upload: UploadItem): MediaUse {
     return disabled(label, `Already ${slotToken(slot)}`)
   }
 
+  if (upload.kind === 'unknown') {
+    return enabled(label)
+  }
+
   const reason = referenceBlockReason({
     kind: upload.kind,
     max: preset.references[upload.kind],

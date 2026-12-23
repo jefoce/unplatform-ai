@@ -1,12 +1,12 @@
 'use client'
 
-import { useCallback, useState } from 'react'
+import { useCallback } from 'react'
 import { toast } from 'sonner'
 
 import type { UploadItem } from '@/core/schemas/upload-item'
 import { deleteUpload } from '@/lib/api/uploads'
 import { toastError } from '@/lib/notify'
-import { useAsyncAction } from '@/lib/use-async-action'
+import { confirmAction } from '@/ui/confirm'
 
 interface UseDeleteUploadParams {
   mutate: () => Promise<unknown>
@@ -14,55 +14,41 @@ interface UseDeleteUploadParams {
 }
 
 export interface DeleteUpload {
-  pending: UploadItem | null
-  isDeleting: boolean
   handleDeleteRequest: (item: UploadItem) => void
-  handlePendingOpenChange: (isOpen: boolean) => void
-  handleCancelDelete: () => void
-  handleConfirmDelete: () => Promise<void>
 }
 
-/** Delete confirmation state for the uploads grid. */
 export function useDeleteUpload(params: UseDeleteUploadParams): DeleteUpload {
   const { mutate, onDeleted } = params
-  const [pending, setPending] = useState<UploadItem | null>(null)
 
-  const deleting = useAsyncAction(async () => {
-    if (!pending) {
-      return
-    }
+  const handleDeleteRequest = useCallback(
+    (item: UploadItem) => {
+      void confirmAction({
+        label: 'Delete upload?',
+        title: 'Delete upload?',
+        message: 'Removes the app copy. Linked files keep the original on disk.',
+        confirmLabel: 'Delete',
+        cancelLabel: 'Cancel',
+        tone: 'danger',
+        isCompact: true,
+        keepPanels: true,
+        onConfirm: async () => {
+          try {
+            await deleteUpload(item.id)
+            await mutate()
+            onDeleted?.(item.id)
+            toast.success('Upload deleted')
 
-    try {
-      await deleteUpload(pending.id)
-      await mutate()
-      onDeleted?.(pending.id)
-      toast.success('Upload deleted')
-      setPending(null)
-    } catch (error) {
-      toastError(error)
-    }
-  })
+            return true
+          } catch (error) {
+            toastError(error)
 
-  const handleDeleteRequest = useCallback((item: UploadItem) => {
-    setPending(item)
-  }, [])
+            return false
+          }
+        },
+      })
+    },
+    [mutate, onDeleted],
+  )
 
-  const handlePendingOpenChange = useCallback((isOpen: boolean) => {
-    if (!isOpen) {
-      setPending(null)
-    }
-  }, [])
-
-  const handleCancelDelete = useCallback(() => {
-    setPending(null)
-  }, [])
-
-  return {
-    pending,
-    isDeleting: deleting.isRunning,
-    handleDeleteRequest,
-    handlePendingOpenChange,
-    handleCancelDelete,
-    handleConfirmDelete: deleting.run,
-  }
+  return { handleDeleteRequest }
 }

@@ -1,6 +1,6 @@
 import { isNil } from 'lodash-es'
 
-import { IS_INLINED_E2E } from '@/core/constants'
+import { IS_INLINED_E2E } from '@/core/fast-timing-gate'
 
 interface OverlayCommitStats {
   commits: number

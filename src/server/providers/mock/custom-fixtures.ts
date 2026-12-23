@@ -28,6 +28,7 @@ import invalidModelsFixture from '../../../../docs/protocol/upai-1/fixtures/mode
 import videoModelsFixture from '../../../../docs/protocol/upai-1/fixtures/models-video.json'
 import coreToolsModelsFixture from './models-core-tools-pack.json'
 import packMaskModelsFixture from './models-qwen-mask-pack.json'
+import seedlessModelsFixture from './models-seedless-pack.json'
 
 interface CustomMockJobs {
   pending: UpaiJob
@@ -71,7 +72,11 @@ function loadFixtures(): CustomMockFixtures {
 
   return {
     health: readFixture(UpaiHealthSchema, healthFixture),
-    videoModels: [...readModels(videoModelsFixture), ...coreTools.filter(isVideoModel)],
+    videoModels: [
+      ...readModels(videoModelsFixture),
+      ...readModels(seedlessModelsFixture),
+      ...coreTools.filter(isVideoModel),
+    ],
     imageModels: [
       ...readImageModels(imageModelsFixture),
       ...readModels(packMaskModelsFixture),

@@ -5,7 +5,7 @@ import {
   tokenPricing,
 } from '../../common/options'
 import type { ImagePreset } from '../types'
-import { GEMINI_FAMILY } from './family'
+import { GEMINI_FAMILY, geminiBilling } from './family'
 
 export const GEMINI_25_FLASH_IMAGE: ImagePreset = {
   ...GEMINI_FAMILY,
@@ -33,6 +33,21 @@ export const GEMINI_25_FLASH_IMAGE: ImagePreset = {
         inputImageUsd: 0.0000003,
         outputTokens: 1120,
         referenceTokens: 258,
+        billing: geminiBilling({
+          outputTokens: {
+            kind: 'rules',
+            rules: [{ when: {}, tokens: 1120 }],
+            approximateReason: 'Gemini 2.5 Flash output token count is an estimate',
+          },
+          inputImage: {
+            billable: 'input_image',
+            unit: 'token',
+            tokens: 258,
+            isOptional: false,
+            approximateReason: 'Gemini reference token count is an estimated 258 tokens per image',
+          },
+          inputText: null,
+        }),
       }),
     },
   ],

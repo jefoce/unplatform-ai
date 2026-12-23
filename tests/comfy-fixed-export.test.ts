@@ -5,8 +5,8 @@ import { mapCustomModel } from '@/core/presets/custom/from-capabilities'
 import { UpaiModelListSchema } from '@/core/protocol/upai'
 import { CustomEndpointSchema } from '@/core/schemas/custom-endpoint'
 import { toolRoleForModel } from '@/core/tools/tool-types'
-import { customToolEntries } from '@/server/services/custom-tool-availability'
-import { catalogFromModels } from '@/server/services/model-catalog-custom-entries'
+import { customToolEntries } from '@/server/catalog/custom-tool-availability'
+import { catalogFromModels } from '@/server/catalog/model-catalog-custom-entries'
 
 import maskFixture from './fixtures/custom/comfy-fixed-mask-models.json'
 import toolFixture from './fixtures/custom/comfy-fixed-tools-models.json'
@@ -70,7 +70,7 @@ describe('a fixed ComfyUI export', () => {
 
     const { preset } = mapCustomModel({ endpoint: ENDPOINT, model: maskArea })
 
-    if (preset === null || !('qualities' in preset)) {
+    if (preset === null || !('maxN' in preset)) {
       throw new Error('The mask-areas model maps to no image preset')
     }
 

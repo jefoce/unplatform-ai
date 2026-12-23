@@ -221,3 +221,25 @@ describe('friendlyError Seedance codes', () => {
     }
   })
 })
+
+describe('friendlyError audio off rule', () => {
+  const ROWS = [
+    'audio off is not supported',
+    'Audio off is not supported for this model',
+    'audio disabled is not supported',
+    'generate_audio=false is not supported',
+    'audio cannot be disabled',
+  ]
+
+  it('explains that the current model always generates audio', () => {
+    for (const raw of ROWS) {
+      const friendly = friendlyError({ raw, rules: [], httpRules: null })
+      const text = `${friendly.title} ${friendly.hint ?? ''}`
+
+      expect(friendly.title, raw).toBe('This model always generates audio.')
+      expect(friendly.kind, raw).toBe('input')
+      expect(friendly.raw, raw).toBe(raw)
+      expect(text, raw).not.toMatch(/another model|different model|switch|try .* model/i)
+    }
+  })
+})

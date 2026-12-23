@@ -18,6 +18,7 @@ const PLATFORM_KEYS = {
   saveVideo: true,
   saveVideos: true,
   saveImages: true,
+  copyClipboard: true,
   onFileDrop: true,
   appInfo: true,
   checkUpdate: true,

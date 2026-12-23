@@ -15,9 +15,9 @@ import type * as RunLocalModule from '@/server/jobs/tool-run-local'
 import type * as EditStacksModule from '@/server/repos/edit-stacks'
 import type * as GenerationsModule from '@/server/repos/generations'
 import type * as ToolsModule from '@/server/repos/tools'
-import type * as UploadProbeModule from '@/server/services/upload-probe'
 import type * as SourceModule from '@/server/tools/source'
 import type * as FramesModule from '@/server/tools/video/frames'
+import type * as UploadProbeModule from '@/server/uploads/upload-probe'
 
 import type * as FixturesModule from './helpers/edit-version-fixtures'
 import { record } from './helpers/history-records'
@@ -96,7 +96,7 @@ beforeAll(async () => {
   tools = await import('@/server/repos/tools')
   runLocalTool = (await import('@/server/jobs/tool-run-local')).runLocalTool
   resolveToolSource = (await import('@/server/tools/source')).resolveToolSource
-  probe = (await import('@/server/services/upload-probe')).probe
+  probe = (await import('@/server/uploads/upload-probe')).probe
   const frames = await import('@/server/tools/video/frames')
 
   probeVideo = frames.probeVideo

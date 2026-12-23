@@ -4,7 +4,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { ZOOM_DEFAULT } from '@/core/constants'
 import { VIDEO_PRESETS } from '@/core/presets'
-import { GenerateButton } from '@/features/generator/generate/GenerateButton'
 import { ModelCustomRow } from '@/features/generator/model/ModelCustomRow'
 import { ModelGenericRow } from '@/features/generator/model/ModelGenericRow'
 import { ModelPickerTrigger } from '@/features/generator/model/ModelPickerTrigger'
@@ -16,13 +15,14 @@ import { HistoryRow } from '@/features/history/list/HistoryRow'
 import { HistoryTile } from '@/features/history/list/HistoryTile'
 import { JobsTrigger } from '@/features/history/list/JobsTrigger'
 import { ImageCountStepper } from '@/features/image-generator/ImageCountStepper'
+import { GenerateButton } from '@/features/shared/GenerateButton'
 import { WORKSPACE_TAB_OPTIONS } from '@/features/shared/use-workspace-tab'
-import { MaskEditActions } from '@/features/tools/mask/mask-edit-actions'
 import type { MaskEditorState } from '@/features/tools/mask/mask-editor-state'
 import type { MaskEditTool } from '@/features/tools/mask/mask-editor-types'
-import { MaskToolButtons } from '@/features/tools/mask/mask-tool-buttons'
+import { MaskEditActions } from '@/features/tools/mask/MaskEditActions'
+import { MaskToolButtons } from '@/features/tools/mask/MaskToolButtons'
 import { ALL_ENABLED_TOOLS, toolMenuItems } from '@/features/tools/tool-menu-items'
-import { ToolsMenu } from '@/features/tools/tools-menu'
+import { ToolsMenu } from '@/features/tools/ToolsMenu'
 import { Popover } from '@/ui/Popover'
 import { SegmentedControl } from '@/ui/SegmentedControl'
 
@@ -80,7 +80,7 @@ function renderHooks() {
           kind="video"
           model={TRIGGER_VIDEO}
           title={TRIGGER_VIDEO.title}
-          discount={0}
+          quote={null}
         />
       </Popover>
       <Popover>
@@ -88,7 +88,7 @@ function renderHooks() {
           kind="image"
           model={TOOL_MODEL}
           title={TOOL_MODEL.title}
-          discount={0}
+          quote={null}
           variant="bar"
         />
       </Popover>
@@ -103,7 +103,7 @@ function renderHooks() {
       <ModelGenericRow model={GENERIC_MODEL} entry={null} selected={false} onSelect={handleNoop} />
       <ModelToolRow model={TOOL_MODEL} entry={null} selected={false} onSelect={handleNoop} />
       <SegmentedControl options={WORKSPACE_TAB_OPTIONS} value="video" onChange={handleNoop} />
-      <ImageCountStepper count={2} onChange={handleNoop} />
+      <ImageCountStepper count={2} max={10} onChange={handleNoop} />
       <GenerateButton
         demo={{ kind: 'video' }}
         onGenerate={handleNoop}

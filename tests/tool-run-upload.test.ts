@@ -13,7 +13,7 @@ import type { UploadItem } from '@/core/schemas/upload-item'
 import type { ToolRole } from '@/core/tools/tool-types'
 import type * as RegistryModule from '@/server/jobs/tool-registry'
 import type * as RunLocalModule from '@/server/jobs/tool-run-local'
-import type * as MasksModule from '@/server/masks/files'
+import type * as MasksModule from '@/server/mask-files'
 import type * as EditStacksModule from '@/server/repos/edit-stacks'
 import type * as GenerationsModule from '@/server/repos/generations'
 import type * as ImagesModule from '@/server/repos/images'
@@ -80,7 +80,7 @@ interface UploadedFixture {
 }
 
 interface RoleCase {
-  role: ToolRole
+  role: Exclude<ToolRole, 'unknown'>
   inputs: ToolRecord['inputs']
 }
 
@@ -123,7 +123,7 @@ beforeAll(async () => {
   uploads = await import('@/server/repos/uploads')
   runLocalTool = (await import('@/server/jobs/tool-run-local')).runLocalTool
   registry = await import('@/server/jobs/tool-registry')
-  writeMaskPng = (await import('@/server/masks/files')).writeMaskPng
+  writeMaskPng = (await import('@/server/mask-files')).writeMaskPng
 })
 
 afterAll(async () => {
@@ -292,6 +292,7 @@ describe('upload sources become new items', () => {
 describe('missing uploads', () => {
   it.each(MISSING_ROLES)('$role fails before compute', async (item) => {
     const record = await uploadTool(item, randomUUID())
+
     const runner = registry.LOCAL_TOOL_RUNNERS[item.role]
 
     await tools.saveTool(record)

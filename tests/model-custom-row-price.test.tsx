@@ -18,7 +18,7 @@ afterEach(cleanup)
 const MODELS = UpaiModelListSchema.parse(fixture).data
 
 const ENDPOINT = CustomEndpointSchema.parse({
-  id: 'ep-r45',
+  id: 'ep-local',
   label: 'ComfyUI',
   badge: 'NVDA',
   baseUrl: 'http://127.0.0.1:8188',
@@ -32,7 +32,7 @@ interface RowsParams {
 }
 
 async function customRowsOf(params: RowsParams): Promise<PickerRow[]> {
-  const { catalogFromModels } = await import('@/server/services/model-catalog-custom-entries')
+  const { catalogFromModels } = await import('@/server/catalog/model-catalog-custom-entries')
 
   const catalog = catalogFromModels({
     endpoint: params.endpoint,

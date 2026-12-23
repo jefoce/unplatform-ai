@@ -9,10 +9,12 @@ import {
 } from '@/core/mask/images'
 import { DEFAULT_IMAGE_PRESET_ID, findImagePreset, IMAGE_PRESETS } from '@/core/presets/image'
 import type { ImagePreset } from '@/core/presets/image/types'
+import {
+  isMaskPresetAvailable,
+  useMaskAvailabilityStore,
+} from '@/features/shared/mask-availability'
 import type { MaskModelSwitch } from '@/features/shared/mask-editor-request'
 import { referenceLimitText } from '@/features/shared/reference-text'
-
-import { isMaskPresetAvailable, useMaskAvailabilityStore } from './mask-availability'
 
 /**
  * Preset for a stored id, falling back to the default for display only.

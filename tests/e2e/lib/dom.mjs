@@ -1,6 +1,7 @@
 import { describeBootState } from './boot-state.mjs'
 
 const APP_TITLE = 'Unplatform AI'
+const OPTION_WAIT_MS = 30_000
 
 export async function openApp(context) {
   const { driver, server, width, height } = context
@@ -166,6 +167,24 @@ export async function setPrompt(driver, text) {
 }
 
 /**
+ * Clears the prompt text in place, marking the prompt as touched.
+ */
+export async function clearPrompt(driver) {
+  const isFocused = await focusPrompt(driver)
+
+  if (!isFocused) {
+    throw new Error('The prompt editor could not be focused to clear it')
+  }
+
+  await driver.pressKey('Backspace', 'Backspace')
+  await driver.waitFor(
+    `(window.__e2e.promptText(${JSON.stringify(PROMPT_SELECTOR)}) ?? '') === ''`,
+    10_000,
+    'the cleared prompt text',
+  )
+}
+
+/**
  * Replaces the whole prompt. Selects all first, because a multi-line mask
  * prompt would otherwise append twice. The promptText helper flattens the
  * line breaks, so the check compares the flattened text on both sides.
@@ -243,6 +262,51 @@ export async function fillMaskAreaText(driver, text) {
   await replacePrompt(driver, current.replaceAll(placeholder, text))
 }
 
+/**
+ * Clicks a settings chip and picks one radio option by its visible text prefix.
+ */
+export async function selectOption(driver, label, optionText) {
+  await driver.evaluate(`(() => {
+    const chip = window.__e2e.all('button').find((node) => {
+      const ariaLabel = node.getAttribute('aria-label') ?? ''
+      return (
+        node.getClientRects().length > 0 &&
+        node.closest('[inert]') === null &&
+        ariaLabel.startsWith(${JSON.stringify(`${label}:`)})
+      )
+    })
+    if (chip !== undefined) chip.click()
+  })()`)
+  await driver.waitFor(
+    `window.__e2e.all('[role="radio"]').some((node) => {
+      return (
+        node.getClientRects().length > 0 &&
+        node.closest('[inert]') === null &&
+        node.innerText.trim().startsWith(${JSON.stringify(optionText)})
+      )
+    })`,
+    OPTION_WAIT_MS,
+    `the ${optionText} ${label} option`,
+  )
+
+  const selected = await driver.evaluate(`(() => {
+    const option = window.__e2e.all('[role="radio"]').find((node) => {
+      return (
+        node.getClientRects().length > 0 &&
+        node.closest('[inert]') === null &&
+        node.innerText.trim().startsWith(${JSON.stringify(optionText)})
+      )
+    })
+    if (option === undefined) return false
+    option.click()
+    return true
+  })()`)
+
+  if (!selected) {
+    throw new Error(`No ${optionText} ${label} option`)
+  }
+}
+
 export async function clickGenerate(driver) {
   const visible = `window.__e2e.all('button').filter((button) => button.getClientRects().length > 0 && /^GENERATE/i.test(button.innerText.trim()) && !button.disabled)`
 
@@ -292,6 +356,74 @@ export async function waitBodyText(driver, text, timeoutMs = 30_000) {
   )
 }
 
+/**
+ * Asserts the open Details popover keeps the raw error readable inside the viewport.
+ */
+export async function assertDetailsPopoverFits(params) {
+  const { driver, rawText, label, boundarySelector } = params
+  const info = await driver.evaluate(`(() => {
+    const pre = [...document.querySelectorAll('pre')].find((node) => {
+      return node.textContent.trim() === ${JSON.stringify(rawText)}
+    })
+    if (pre === undefined) return null
+    const content = pre.closest('[data-align]')
+    if (content === null) return null
+    const rect = content.getBoundingClientRect()
+    const copy = [...content.querySelectorAll('button')].find((node) => {
+      return node.textContent.trim() === 'Copy'
+    })
+    const copyRect = copy?.getBoundingClientRect() ?? null
+    const boundarySelector = ${JSON.stringify(boundarySelector ?? null)}
+    const boundary = boundarySelector === null ? null : document.querySelector(boundarySelector)
+    const boundaryRect = boundary?.getBoundingClientRect() ?? null
+    return {
+      left: rect.left,
+      top: rect.top,
+      right: rect.right,
+      bottom: rect.bottom,
+      viewportWidth: window.innerWidth,
+      viewportHeight: window.innerHeight,
+      align: content.getAttribute('data-align'),
+      text: pre.textContent,
+      hasCopy: copy !== undefined && copyRect !== null && copyRect.width > 0 && copyRect.height > 0,
+      boundaryRight: boundaryRect === null ? null : boundaryRect.right,
+    }
+  })()`)
+
+  if (info === null) {
+    throw new Error(`${label}: no open Details popover with raw text`)
+  }
+
+  if (info.align !== 'end') {
+    throw new Error(`${label}: Details popover align is ${JSON.stringify(info.align)}`)
+  }
+
+  if (
+    info.left < 0 ||
+    info.top < 0 ||
+    info.right > info.viewportWidth ||
+    info.bottom > info.viewportHeight
+  ) {
+    throw new Error(`${label}: Details popover leaves the viewport ${JSON.stringify(info)}`)
+  }
+
+  if (info.boundaryRight !== null && info.right > info.boundaryRight + 0.5) {
+    throw new Error(
+      `${label}: Details popover overhangs its parent right edge ${JSON.stringify(info)}`,
+    )
+  }
+
+  if (info.text.trim() !== rawText) {
+    throw new Error(`${label}: raw error text was ${JSON.stringify(info.text)}`)
+  }
+
+  if (!info.hasCopy) {
+    throw new Error(`${label}: Copy action is not visible in the Details popover`)
+  }
+
+  return info
+}
+
 export function titleWithCount(count) {
   if (count === 0) {
     return APP_TITLE
@@ -339,7 +471,9 @@ export async function countLabel(driver, label) {
   return driver.evaluate(`window.__e2e.all('[aria-label=${JSON.stringify(label)}]').length`)
 }
 
-/** Waits for the picker surface opened by the prompt bar. */
+/**
+ * Waits for the picker surface opened by the prompt bar.
+ */
 export async function waitPicker(driver) {
   await driver.waitFor(
     `window.__e2e.exists('[aria-label="Close picker"]')`,
@@ -348,7 +482,31 @@ export async function waitPicker(driver) {
   )
 }
 
-/** Opens the image reference picker from the floating prompt bar. */
+/**
+ * Waits until Sonner removes every toast so proof captures stay clean.
+ */
+export async function waitForToastsToClear(driver) {
+  await driver.waitFor(
+    `document.querySelectorAll('[data-sonner-toast]').length === 0`,
+    15_000,
+    'the toasts to clear',
+  )
+}
+
+/**
+ * Suffix for proof captures. Only an explicit before flag writes pre-fix shots.
+ */
+export function proofPhase(argv = process.argv) {
+  if (argv.includes('--proof-before')) {
+    return 'before'
+  }
+
+  return 'after'
+}
+
+/**
+ * Opens the image reference picker from the floating prompt bar.
+ */
 export async function openImagePicker(driver) {
   await driver.clickLabel('Add references')
   await waitPicker(driver)
@@ -435,10 +593,21 @@ export async function dragPickerTileToStage(driver, fromSelector, toSelector, fx
 export const PNG_1PX =
   'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=='
 
-/** Clears persisted browser state for the given store names, then reloads. */
+/**
+ * Clears persisted browser state for the given store names, then reloads.
+ * The removal runs at the start of the next document so writes from the
+ * outgoing document during the reload cannot restore a stale draft.
+ */
 export async function resetLocal(driver, names) {
-  await driver.evaluate(`${JSON.stringify(names)}.forEach((name) => localStorage.removeItem(name))`)
-  await driver.reload()
+  const source = `${JSON.stringify(names)}.forEach((name) => localStorage.removeItem(name))`
+  const script = await driver.send('Page.addScriptToEvaluateOnNewDocument', { source })
+
+  try {
+    await driver.reload()
+  } finally {
+    await driver.send('Page.removeScriptToEvaluateOnNewDocument', { identifier: script.identifier })
+  }
+
   await driver.waitFor(
     `window.__e2e.exists('[data-island]') || window.__e2e.exists('[data-generator-panel]')`,
     30_000,
@@ -558,6 +727,23 @@ export function clearDpr(driver) {
 }
 
 /**
+ * Saves a DPR 2 viewport screenshot and restores the DPR 1 viewport.
+ */
+export async function captureDpr2(params) {
+  const { driver, width, height, name } = params
+
+  await driver.setViewport(width, height, 2)
+  await driver.waitFor('window.devicePixelRatio === 2', 10_000, `the DPR 2 viewport for ${name}`)
+  await waitForToastsToClear(driver)
+  const file = await driver.captureScreenshot(name)
+
+  console.log(`# proof ${file}`)
+  await driver.setViewport(width, height, 1)
+  await driver.waitFor('window.devicePixelRatio === 1', 10_000, `the DPR 1 viewport for ${name}`)
+  return file
+}
+
+/**
  * Clicks a button whose visible text starts with the given prefix.
  */
 export async function clickButtonStart(driver, prefix) {
@@ -595,4 +781,79 @@ export async function assertReasonOnHoverAndFocus(driver, selector, reason, time
 
   await driver.hover(selector)
   await driver.waitFor(isVisible, timeoutMs, `the reason tooltip on hover: ${reason}`)
+}
+
+const TOOLTIP_CENTER_TOLERANCE = 2
+const TOOLTIP_GAP = 6
+const TOOLTIP_GAP_TOLERANCE = 1
+
+/**
+ * Hovers the visible button and proves its tooltip sits above the button,
+ * centred on it and inside the viewport.
+ */
+export async function assertTooltipAboveButton(params) {
+  const { driver, selector, label, text = null } = params
+  const buttonFinder = `[...document.querySelectorAll(${JSON.stringify(selector)})].find((node) => {
+    return node.getClientRects().length > 0 && node.closest('[inert]') === null
+  })`
+  const point = await driver.evaluate(`(() => {
+    const button = ${buttonFinder}
+    if (button === undefined) return null
+    const rect = button.getBoundingClientRect()
+    return { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 }
+  })()`)
+
+  if (point === null) {
+    throw new Error(`${label}: the button ${selector} is missing`)
+  }
+
+  await driver.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: point.x, y: point.y })
+  await driver.waitFor(
+    `window.__e2e.all('[role="tooltip"]').some((node) => node.getClientRects().length > 0 && ${text === null ? 'true' : `node.innerText.includes(${JSON.stringify(text)})`})`,
+    30_000,
+    `${label} tooltip`,
+  )
+  const fit = await driver.evaluate(`(() => {
+    const button = ${buttonFinder}
+    const tip = window.__e2e.all('[role="tooltip"]').find((node) => {
+      return node.getClientRects().length > 0 && ${text === null ? 'true' : `node.innerText.includes(${JSON.stringify(text)})`}
+    })
+    if (button === undefined || tip === undefined) return null
+    const buttonRect = button.getBoundingClientRect()
+    const tipRect = tip.getBoundingClientRect()
+    return {
+      button: { left: buttonRect.left, right: buttonRect.right, top: buttonRect.top, bottom: buttonRect.bottom, width: buttonRect.width, height: buttonRect.height },
+      tooltip: { left: tipRect.left, right: tipRect.right, top: tipRect.top, bottom: tipRect.bottom, width: tipRect.width, height: tipRect.height },
+      centerDelta: tipRect.left + tipRect.width / 2 - (buttonRect.left + buttonRect.width / 2),
+      gap: buttonRect.top - tipRect.bottom,
+      viewportWidth: window.innerWidth,
+      viewportHeight: window.innerHeight,
+      text: tip.innerText,
+    }
+  })()`)
+
+  if (fit === null) {
+    throw new Error(`${label}: the button or tooltip disappeared before measuring`)
+  }
+
+  if (
+    fit.tooltip.left < 0 ||
+    fit.tooltip.top < 0 ||
+    fit.tooltip.right > fit.viewportWidth ||
+    fit.tooltip.bottom > fit.viewportHeight
+  ) {
+    throw new Error(`${label}: tooltip leaves the viewport ${JSON.stringify(fit)}`)
+  }
+
+  if (Math.abs(fit.centerDelta) > TOOLTIP_CENTER_TOLERANCE) {
+    throw new Error(`${label}: tooltip is not centred above the button ${JSON.stringify(fit)}`)
+  }
+
+  if (Math.abs(fit.gap - TOOLTIP_GAP) > TOOLTIP_GAP_TOLERANCE) {
+    throw new Error(
+      `${label}: tooltip gap above the button is ${String(fit.gap)}px not ${String(TOOLTIP_GAP)}px ${JSON.stringify(fit)}`,
+    )
+  }
+
+  return fit
 }

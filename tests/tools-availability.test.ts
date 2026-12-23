@@ -23,8 +23,8 @@ import {
   type UpscaleToolInput,
   UpscaleToolInputSchema,
 } from '@/core/tools/tool-inputs'
-import { customToolEntries } from '@/server/services/custom-tool-availability'
-import { availableBuiltinTools, listAvailableTools } from '@/server/services/tool-availability'
+import { customToolEntries } from '@/server/catalog/custom-tool-availability'
+import { availableBuiltinTools, listAvailableTools } from '@/server/catalog/tool-availability'
 
 import { customModel } from './helpers/custom-models'
 

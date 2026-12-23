@@ -91,7 +91,7 @@ const RouteBodySchema = z.object({
 })
 
 const { GET } = await import('@/app/api/models/route')
-const { clearModelCatalog } = await import('@/server/services/model-catalog')
+const { clearModelCatalog } = await import('@/server/catalog/model-catalog')
 const secrets = await import('@/server/secrets')
 
 function catalogRequest(): Request {

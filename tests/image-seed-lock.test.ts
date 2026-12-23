@@ -60,7 +60,7 @@ afterAll(async () => {
 
 function input(seed: number | null): ImageGenerationInput {
   return {
-    presetId: 'seedream-5-0-flash',
+    presetId: 'seedream-5-0-pro',
     prompt: 'a cat',
     count: 1,
     aspectRatio: '1:1',
@@ -79,7 +79,7 @@ function assertSeed(record: ImageRecord, seed: number | null): void {
 
 describe('image seed lock', () => {
   it('keeps a requested seed and marks it locked', async () => {
-    const preset = imagePreset('seedream-5-0-flash')
+    const preset = imagePreset('seedream-5-0-pro')
     const imageInput = input(123)
 
     const record = await createImage({
@@ -93,7 +93,7 @@ describe('image seed lock', () => {
   })
 
   it('draws a new seed and leaves it unlocked', async () => {
-    const preset = imagePreset('seedream-5-0-flash')
+    const preset = imagePreset('seedream-5-0-pro')
     const imageInput = input(null)
 
     const record = await createImage({

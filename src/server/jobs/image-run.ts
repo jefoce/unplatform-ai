@@ -1,6 +1,6 @@
 import 'server-only'
 
-import { isNil } from 'lodash-es'
+import { isEmpty, isNil } from 'lodash-es'
 
 import { IMAGE_SUBMIT_PARALLEL, MAX_REQUEST_MB, REQUEST_RESERVE_MB } from '@/core/constants'
 import { maskReferenceIdsOf } from '@/core/mask/input-images'
@@ -10,14 +10,14 @@ import type { UploadItem } from '@/core/schemas/upload-item'
 import { graceDelayMs } from '@/core/submit-state'
 import type { Dict } from '@/core/utility-types'
 
+import { findImagePresetAny } from '../catalog/model-catalog'
+import { instanceLimiter } from '../health/instance-limiter'
 import type { EncodedImage } from '../media/image-cache'
 import { encodeImages } from '../media/image-data-url'
 import { missingPresetError, submitQueueKeyOf } from '../providers/custom/record-instance'
 import { getImage, saveImage } from '../repos/images'
 import { getUpload } from '../repos/uploads'
 import { secretsReady } from '../secrets'
-import { instanceLimiter } from '../services/instance-limiter'
-import { findImagePresetAny } from '../services/model-catalog'
 import { createLimiter, type Limiter } from '../sync/limiter'
 import { withLock } from '../sync/lock'
 import { type EncodedReference, prepareMaskImages } from '../tools/mask/prepare'
@@ -141,7 +141,7 @@ async function beginSending(id: string): Promise<PreparedImage | null> {
       references,
     })
 
-    const hasReferences = referenceIds.length > 0
+    const hasReferences = !isEmpty(referenceIds)
 
     let saved = record
 

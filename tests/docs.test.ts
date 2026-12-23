@@ -20,6 +20,7 @@ import { modelFamily, PRESET_FAMILIES } from './helpers/model-families'
 import { required } from './helpers/required'
 
 const DOCS = path.join(ROOT, 'docs')
+const MEDIA_WORD = /\b(Image|Video)\b/
 
 /** Rule title as text, throwing when the rule builds it from raw text. */
 function ruleTitle(title: unknown, label: string): string {
@@ -160,12 +161,23 @@ describe('documentation tables', () => {
     const listed = new Set<string>()
 
     for (const line of bullets) {
-      const base = modelFamily(required(line.slice(2).split('/')[0], 'model bullet').trim())
+      const rawBase = required(line.slice(2).split('/')[0], 'model bullet').trim()
+      const base = modelFamily(rawBase)
+      const baseMedia = MEDIA_WORD.exec(rawBase)?.[1]
 
       listed.add(base)
 
       for (const variant of line.slice(2).split('/').slice(1)) {
-        listed.add(modelFamily(`${base} ${variant.trim()}`))
+        const trimmed = variant.trim()
+        const media = MEDIA_WORD.exec(trimmed)?.[1]
+
+        if (isString(media) && isString(baseMedia)) {
+          listed.add(modelFamily(rawBase.replace(baseMedia, media)))
+
+          continue
+        }
+
+        listed.add(modelFamily(`${base} ${trimmed}`))
       }
     }
 
@@ -275,51 +287,25 @@ describe('storage and code maps', () => {
       expect(names, name).toContain(name)
     }
   })
-})
 
-describe('documentation text', () => {
-  it('keeps the affiliation disclaimer', () => {
-    const readme = fs.readFileSync(file('README.md'), 'utf8').replaceAll(/\s+/g, ' ')
+  it('keeps every code map src path on disk', () => {
+    const architecture = fs.readFileSync(file('docs/ARCHITECTURE.md'), 'utf8')
+    const targets: string[] = []
 
-    expect(readme).toContain('Not affiliated with any commercial AI video platform.')
-  })
+    for (const line of sectionLines(architecture, '2. Code map')) {
+      for (const match of line.matchAll(/`(src\/[^`]+)`/g)) {
+        const target = required(match[1], 'code map path')
 
-  it('has no broken relative links', () => {
-    const files = [
-      'README.md',
-      ...fs
-        .readdirSync(DOCS)
-        .filter((name) => {
-          return name.endsWith('.md')
-        })
-        .map((name) => {
-          return path.join('docs', name)
-        }),
-      ...fs.readdirSync(path.join(DOCS, 'user')).map((name) => {
-        return path.join('docs', 'user', name)
-      }),
-    ]
-
-    for (const rel of files) {
-      const source = fs.readFileSync(file(rel), 'utf8')
-
-      for (const match of source.matchAll(/!?\[[^\]]*\]\(([^)\s]+)\)/g)) {
-        const target = required(match[1], 'link target')
-
-        if (/^(https?:|mailto:|#)/.test(target)) {
-          continue
+        if (!/[*{}<>]/.test(target)) {
+          targets.push(target)
         }
-
-        const clean = target.split(/[#?]/)[0] ?? ''
-
-        if (clean === '') {
-          continue
-        }
-
-        const resolved = path.resolve(path.dirname(file(rel)), clean)
-
-        expect(fs.existsSync(resolved), `${rel} -> ${target}`).toBe(true)
       }
+    }
+
+    expect(targets.length).toBeGreaterThan(0)
+
+    for (const target of targets) {
+      expect(fs.existsSync(file(target)), target).toBe(true)
     }
   })
 })

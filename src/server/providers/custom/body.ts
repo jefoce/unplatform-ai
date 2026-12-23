@@ -1,14 +1,14 @@
 import 'server-only'
 
-import { isNil } from 'lodash-es'
+import { isEmpty, isNil } from 'lodash-es'
 
 import { primaryBinding } from '@/core/presets/common/bindings'
 import type { ImagePreset } from '@/core/presets/image/types'
 import type { VideoPreset } from '@/core/presets/video/types'
 import { renderPromptForApi } from '@/core/prompt-tokens'
+import type { MaskWire } from '@/core/protocol/upai'
 import type { Dict } from '@/core/utility-types'
 
-import type { MaskWire } from '../../tools/mask/upload'
 import type { ImageGenerateParams, ResolvedMedia, SubmitJobParams } from '../types'
 
 interface UpaiImageUrl {
@@ -154,14 +154,14 @@ export function buildVideoBody(params: SubmitJobParams): UpaiVideoBody {
   if (input.tab === 'frames') {
     const frames = frameParts(params)
 
-    if (frames.length > 0) {
+    if (!isEmpty(frames)) {
       body.frame_images = frames
     }
 
     return body
   }
 
-  if (input.references.length > 0) {
+  if (!isEmpty(input.references)) {
     body.input_references = referenceParts(params)
   }
 
@@ -194,13 +194,13 @@ export function buildImageBody(params: ImageGenerateParams, masks?: MaskWire[]):
     }
   }
 
-  if (references.length > 0 && preset.params.includes('input_references')) {
+  if (!isEmpty(references) && preset.params.includes('input_references')) {
     body.input_references = references.map((reference) => {
       return { type: 'image_url', image_url: { url: reference.dataUrl } }
     })
   }
 
-  if (!isNil(masks) && masks.length > 0) {
+  if (!isNil(masks) && !isEmpty(masks)) {
     body.masks = masks
   }
 

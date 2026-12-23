@@ -20,6 +20,7 @@ const PREVIEW: BlurPreviewState = {
   focusDepth: 40,
   isRunning: false,
   error: null,
+  missingModelIds: [],
 }
 
 function dimmedOf(container: HTMLElement): string | null {

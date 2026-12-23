@@ -1,6 +1,6 @@
 import 'server-only'
 
-import { isNil } from 'lodash-es'
+import { isEmpty, isNil } from 'lodash-es'
 
 import {
   DEFAULT_MATTING_FIT,
@@ -78,7 +78,7 @@ export async function subjectAvailability(): Promise<SubjectAvailability> {
 
   const candidates = subjectCandidates(listBuiltinModels())
 
-  if (candidates.length === 0) {
+  if (isEmpty(candidates)) {
     return { enabled: false, reason: NOT_AVAILABLE }
   }
 

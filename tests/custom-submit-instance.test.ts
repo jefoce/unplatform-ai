@@ -84,6 +84,7 @@ function record(instanceId: string): GenerationRecord {
       duration: 4,
       aspectRatio: '16:9',
       resolution: '1080p',
+      quality: null,
       frames: { start: null, end: null },
       references: [],
       seed: null,
@@ -93,6 +94,7 @@ function record(instanceId: string): GenerationRecord {
     seedUsed: 1,
     favorite: false,
     cost: {
+      pricingVersion: 0,
       currency: 'USD',
       pricePerSec: 0,
       priceSource: 'fallback',

@@ -13,11 +13,11 @@ import {
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { useGenerate } from '@/features/generator/generate/use-generate'
-import { ClearDraftButton } from '@/features/generator/prompt/ClearDraftButton'
 import { useClearVideoDraft } from '@/features/generator/prompt/use-clear-video-draft'
 import { useGeneratorStore } from '@/features/generator/store/store'
 import { useImageGeneratorStore } from '@/features/image-generator/store'
 import { useClearImageDraft } from '@/features/image-generator/use-clear-image-draft'
+import { ClearDraftButton } from '@/features/shared/ClearDraftButton'
 
 import { record } from './helpers/history'
 import { upload, uploadsOf } from './helpers/normalize-fixtures'
@@ -109,7 +109,7 @@ describe('video draft clearing', () => {
   it('clears the frames prompt and slots, keeps the settings, and undoes', () => {
     useGeneratorStore.setState({
       tab: 'frames',
-      prompts: { frames: 'frames prompt', references: 'references prompt' },
+      prompts: { frames: 'frames prompt', references: 'references prompt', unknown: '' },
       frames: { start: 'start-1', end: 'end-1' },
       references: ['keep-ref'],
       uploadsById: uploadsOf(upload('start-1', 'image'), upload('end-1', 'image')),
@@ -159,7 +159,7 @@ describe('video draft clearing', () => {
   it('clears the references prompt and ids, keeps the settings, and undoes', () => {
     useGeneratorStore.setState({
       tab: 'references',
-      prompts: { frames: 'frames prompt', references: 'references prompt' },
+      prompts: { frames: 'frames prompt', references: 'references prompt', unknown: '' },
       frames: { start: 'start-1', end: 'end-1' },
       references: ['ref-1'],
       uploadsById: uploadsOf(upload('ref-1', 'image')),
@@ -226,7 +226,7 @@ describe('video draft clearing', () => {
   it('keeps the prompt and inputs after a submit in both tabs', async () => {
     useGeneratorStore.setState({
       tab: 'frames',
-      prompts: { frames: 'frames prompt', references: 'references prompt' },
+      prompts: { frames: 'frames prompt', references: 'references prompt', unknown: '' },
       frames: { start: 'start-1', end: 'end-1' },
       references: ['ref-1'],
     })

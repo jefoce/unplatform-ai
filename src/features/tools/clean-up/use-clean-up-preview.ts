@@ -113,6 +113,7 @@ export function useCleanUpPreview(params: UseCleanUpPreviewParams): CleanUpPrevi
 
   const actions = useCleanUpPreviewActions({
     target,
+    engine,
     stackRef,
     onError: previewRun.showError,
   })

@@ -2,13 +2,13 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { MaskEditMode } from '@/features/tools/mask/edit-mode'
 import { MASK_OPERATIONS } from '@/features/tools/mask/mask-editor-operations'
 import type { MaskEditorState } from '@/features/tools/mask/mask-editor-state'
 import { useMaskEditorStore } from '@/features/tools/mask/mask-editor-store'
 import { MASK_EDIT_TOOLS, type MaskEditTool } from '@/features/tools/mask/mask-editor-types'
 import { createRenderer, releaseRenderer } from '@/features/tools/mask/mask-renderer'
-import { MaskToolbar } from '@/features/tools/mask/mask-toolbar'
+import { MaskEditMode } from '@/features/tools/mask/MaskEditMode'
+import { MaskToolbar } from '@/features/tools/mask/MaskToolbar'
 
 class ResizeObserverMock {
   observe(): void {}
@@ -18,7 +18,7 @@ class ResizeObserverMock {
 
 vi.stubGlobal('ResizeObserver', ResizeObserverMock)
 
-vi.mock('@/features/tools/mask/mask-canvas', () => {
+vi.mock('@/features/tools/mask/MaskCanvas', () => {
   return {
     MaskCanvas: () => {
       return <div data-testid="mask-canvas" />

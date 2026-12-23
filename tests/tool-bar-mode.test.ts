@@ -1,15 +1,16 @@
 import { describe, expect, it } from 'vitest'
 
+import type { ToolModeInput } from '@/core/tools/tool-mode-input'
+import { pickerGroups, toolKindOfId, toolRows } from '@/features/generator/model/picker-groups'
+import { uploadDisplayOf } from '@/features/media-picker/tool-input/tool-input-display-values'
 import {
   defaultToolInputs,
   sourceBinding,
   toolBarRunBody,
   withToolInputs,
-} from '@/features/generator/generate/tool-bar-body'
-import { pickerGroups, toolKindOfId, toolRows } from '@/features/generator/model/picker-groups'
-import { withToolEngine } from '@/features/image-generator/tool-engines'
-import { uploadDisplayOf } from '@/features/image-generator/tool-input-display-values'
-import { type ToolModeInput, useToolModeStore } from '@/features/image-generator/tool-mode-store'
+} from '@/features/shared/tool-bar-body'
+import { withToolEngine } from '@/features/shared/tool-engines'
+import { useToolModeStore } from '@/features/shared/tool-mode-store'
 
 import { TOOL_INPUT_STACK } from './helpers/tool-input-stack'
 
@@ -249,6 +250,7 @@ describe('tool input display', () => {
       },
       source: { uploadId: 'upload-1' },
       stack: null,
+      upload: null,
     })
 
     expect(display.title).toBe('Saved image')
@@ -266,6 +268,7 @@ describe('tool input display', () => {
       },
       source: { uploadId: 'upload-1' },
       stack: TOOL_INPUT_STACK,
+      upload: null,
     })
 
     expect(display.versionCount).toBe(2)

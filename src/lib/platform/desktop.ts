@@ -2,18 +2,19 @@
 import { Channel, invoke, type InvokeArgs } from '@tauri-apps/api/core'
 import { resolveResource } from '@tauri-apps/api/path'
 import { getCurrentWebview } from '@tauri-apps/api/webview'
-import { open } from '@tauri-apps/plugin-dialog'
 import {
   isPermissionGranted,
   requestPermission,
   sendNotification,
 } from '@tauri-apps/plugin-notification'
 import { openPath, openUrl } from '@tauri-apps/plugin-opener'
-import { chunk, isEmpty, isNil } from 'lodash-es'
+import { chunk, isNil } from 'lodash-es'
+import { toast } from 'sonner'
 
 import type { ExportResult } from '@/core/api/export'
+import type { ClipboardPayload } from '@/core/clipboard'
 import { HISTORY_BATCH_MAX } from '@/core/constants'
-import { modelBase, promptSlug } from '@/core/media/file-names'
+import { downloadFileName } from '@/core/media/file-names'
 import { extensionsForKinds } from '@/core/media/media-kinds'
 import type { FolderItem } from '@/core/schemas/folder-item'
 import type { GenerationRecord } from '@/core/schemas/generation-record'
@@ -160,26 +161,22 @@ export const desktopPlatform: Platform = {
   chooseFiles: async (params): Promise<UploadItem[]> => {
     const { kinds, multiple: isMultiple, extensions } = params
 
-    const selected = await open({
+    const selected = await invokeChecked<string[] | null>('choose_media_files', {
+      extensions: extensionsForKinds(kinds, extensions),
       multiple: isMultiple,
-      filters: [{ name: 'Media', extensions: extensionsForKinds(kinds, extensions) }],
     })
 
     if (isNil(selected)) {
       return []
     }
 
-    if (Array.isArray(selected)) {
-      return linkPaths(selected)
-    }
-
-    return linkPaths([selected])
+    return linkPaths(selected)
   },
 
   chooseFolder: async (): Promise<FolderItem | null> => {
-    const selected = await open({ directory: true, multiple: false })
+    const selected = await invokeChecked<string | null>('choose_media_folder')
 
-    if (isNil(selected) || Array.isArray(selected)) {
+    if (isNil(selected)) {
       return null
     }
 
@@ -223,14 +220,8 @@ export const desktopPlatform: Platform = {
   },
 
   saveVideo: async (record: GenerationRecord) => {
-    let base = modelBase(record)
-
-    if (isEmpty(base)) {
-      base = promptSlug(record)
-    }
-
     const target = await invokeChecked<string | null>('choose_export_path', {
-      defaultName: `${base}.mp4`,
+      defaultName: downloadFileName({ record, ext: 'mp4' }),
       extension: 'mp4',
     })
 
@@ -307,6 +298,17 @@ export const desktopPlatform: Platform = {
     return { ...totals, folder: dir }
   },
 
+  copyClipboard: async (payload: ClipboardPayload) => {
+    if (payload.surface !== 'desktop') {
+      throw new Error('Copy is not supported here')
+    }
+
+    await invokeChecked('clipboard_write', {
+      files: payload.files,
+      pngPath: payload.pngPath,
+    })
+  },
+
   onFileDrop: async (handler) => {
     return getCurrentWebview().onDragDropEvent((event) => {
       const payload = event.payload
@@ -322,10 +324,29 @@ export const desktopPlatform: Platform = {
       const y = payload.position.y / ratio
 
       if (payload.type === 'drop') {
-        handler({ type: 'drop', x, y, paths: payload.paths })
-      } else {
-        handler({ type: 'over', x, y })
+        handler({ type: 'leave' })
+
+        void (async () => {
+          try {
+            const paths = (await invoke<string[] | null>('claim_dropped_paths', undefined)) ?? []
+
+            handler({ type: 'drop', x, y, paths })
+          } catch (error) {
+            const failure = asError(error)
+
+            toast.error("Couldn't add the dropped files. Try again.")
+
+            await invoke('log_client_error', {
+              resource: 'claim_dropped_paths',
+              message: failure.message,
+            }).catch(() => {})
+          }
+        })()
+
+        return
       }
+
+      handler({ type: 'over', x, y })
     })
   },
 

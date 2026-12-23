@@ -1,4 +1,4 @@
-import { gotoTab, openApp, setView } from '../lib/dom.mjs'
+import { captureDpr2, gotoTab, openApp, setView } from '../lib/dom.mjs'
 import { seedImage } from '../lib/server.mjs'
 
 const WAIT_MS = 30_000
@@ -63,7 +63,7 @@ function pickTargetScript(target) {
 }
 
 async function upscaleCase(context) {
-  const { driver, server, width } = context
+  const { driver, server, width, height } = context
   const record = await seedImage(server, `e2e upscale ${String(Date.now())}`)
   const output = record.outputs.find((entry) => {
     return entry.status === 'saved'
@@ -198,6 +198,12 @@ async function upscaleCase(context) {
     )
 
     console.log(`# screenshot ${await driver.captureScreenshot('A2')}`)
+    await captureDpr2({
+      driver,
+      width,
+      height,
+      name: `tool-upscale-result-${String(width)}`,
+    })
 
     console.log(
       `upscale ${String(width)}: badge 2, cover ${String(cover.width)}x${String(cover.height)}`,

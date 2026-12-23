@@ -1,6 +1,6 @@
 import 'server-only'
 
-import { isNil } from 'lodash-es'
+import { isEmpty, isNil } from 'lodash-es'
 
 import { RESTORE_MODEL_IDS, restoreChecksumMessage, type RestoreKind } from '@/core/tools/restore'
 import { ModelMissingError } from '@/core/tools/tool-errors'
@@ -34,7 +34,7 @@ async function installedPaths(modelIds: readonly string[]): Promise<string[]> {
     paths.push(await findModelFilePath({ model, suffix: '.onnx' }))
   }
 
-  if (missing.length > 0) {
+  if (!isEmpty(missing)) {
     throw new ModelMissingError(missing)
   }
 

@@ -1,7 +1,7 @@
 'use client'
 
 import { type RefObject, useCallback, useEffect, useRef, useState } from 'react'
-import { isNil } from 'lodash-es'
+import { isEmpty, isNil } from 'lodash-es'
 import useSWR from 'swr'
 
 import type { ModelInstallView } from '@/core/models/model-types'
@@ -155,7 +155,7 @@ export function useToolModelDownload(params: UseToolModelDownloadParams = {}): T
   const readyRef = useRef<(() => void) | null>(null)
 
   const needed = modelsFor(controller.models, neededIds)
-  const isDone = needed.length > 0 && needed.every(isInstalled)
+  const isDone = !isEmpty(needed) && needed.every(isInstalled)
 
   useReadyWhenDone({ isStarted, isDone, readyRef })
   useDownloadActivity({ owner, isStarted, isDone, needed })
@@ -178,7 +178,7 @@ export function useToolModelDownload(params: UseToolModelDownloadParams = {}): T
 
       const missingIds = missingOf(controller.models, params.modelIds)
 
-      if (missingIds.length === 0) {
+      if (isEmpty(missingIds)) {
         params.onReady()
 
         return

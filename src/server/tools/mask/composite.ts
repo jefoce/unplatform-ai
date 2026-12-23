@@ -2,26 +2,28 @@ import 'server-only'
 
 import { isNil } from 'lodash-es'
 
-import type { MaskAreaRect } from '@/core/mask/areas'
+import { type MaskBlending, maskBlendingOf } from '@/core/mask/blending'
+import type { MaskCompositeReport } from '@/core/mask/composite-report'
 import { fullFrameFor, type MaskFrame } from '@/core/mask/frame'
 import { maskBounds } from '@/core/tools/mask/masks'
 
-import sharp, { SHARP_INPUT_OPTIONS, sharpQueue } from '../../media/sharp'
+import sharp, { sharpQueue } from '../../media/sharp'
+import type { CleanUpExecutor } from '../clean-up/engine'
+import { alignModelToSource } from './align'
+import type { ModelAlignment } from './align-config'
 import { ensureAligned } from './align-guard'
+import { maskBorderBandPx, maskBorderRegionShortSide } from './border-mix'
 import { fitModelColour } from './colour-fit'
+import type { MaskDepthMap } from './depth-guard'
 import { finalFeatherPx } from './final-feather'
-import { readMaskAlpha, readMaskRaw, readRgba, type RgbaPixels } from './pixels'
+import { type CompositeMask, hardAlpha, unionAlpha } from './mask-alpha'
+import { type ImageSize, type PixelBox, pixelBox, readModelLayer } from './model-layer'
+import { blendNatural } from './natural-blend'
+import { rawMaskAlpha, readMaskAlpha, readRgba, type RgbaPixels } from './pixels'
 import { buildFinalMaskDebug, type FinalMaskDebug } from './post-process'
 import { blendPyramid } from './pyramid-blend'
-
-interface ImageSize {
-  width: number
-  height: number
-}
-
-interface CompositeMask {
-  png: Buffer
-}
+import { naturalMaskReport, simpleMaskReport } from './report'
+import { safeMarginPx } from './safe-margin'
 
 export interface CompositeMaskResultParams {
   sourceFile: string
@@ -50,25 +52,57 @@ export interface CompositeMaskResultParams {
   guard?: boolean
 
   /**
+   * Blend mode of the composite. Absent means natural.
+   */
+  blending?: MaskBlending
+
+  /**
    * Receives the final region, alpha and the numbers of a guide run.
    */
   onMaskDebug?: (debug: FinalMaskDebug) => void
+
+  /**
+   * Receives the blend steps of the last composite.
+   */
+  onMaskReport?: (report: MaskCompositeReport) => void
+
+  /**
+   * Pre-resolved depth map for the Natural depth guard. Absent resolves the
+   * depth model when one is installed.
+   */
+  depth?: MaskDepthMap | null
+
+  /**
+   * Injected Clean up executor for tests and benchmarks. Absent resolves the
+   * installed LaMa model only when the Natural seam crosses the repair threshold.
+   */
+  ringRepairExecutor?: CleanUpExecutor
 }
 
-/**
- * Union alpha of every mask, one byte per pixel.
- */
-function unionAlpha(masks: readonly Uint8Array[]): Uint8Array {
-  const first = masks[0] ?? new Uint8Array(0)
-  const out = new Uint8Array(first.length)
+interface BlendStageParams {
+  options: CompositeMaskResultParams
+  source: RgbaPixels
+  model: RgbaPixels
+  alpha: Uint8Array
+  area: Uint8Array
+  width: number
+  height: number
+  bandPx: number
+  marginPx: number
+  isGuide: boolean
+  alignment?: ModelAlignment
+}
 
-  for (const mask of masks) {
-    for (const [index, value] of mask.entries()) {
-      out[index] = Math.max(out[index] ?? 0, value)
-    }
-  }
-
-  return out
+interface CompositeStageParams {
+  options: CompositeMaskResultParams
+  source: RgbaPixels
+  model: RgbaPixels
+  area: Uint8Array
+  isFullFrame: boolean
+  width: number
+  height: number
+  featherPx: number
+  masks: readonly CompositeMask[]
 }
 
 function encode(out: Buffer, size: ImageSize): Promise<Buffer> {
@@ -79,203 +113,46 @@ function encode(out: Buffer, size: ImageSize): Promise<Buffer> {
   })
 }
 
-/**
- * Whether two sizes keep the same aspect within one percent.
- */
-function hasSameAspect(first: ImageSize, second: ImageSize): boolean {
-  if (first.height === 0 || second.height === 0) {
-    return true
+async function blendAndEncode(params: BlendStageParams): Promise<Buffer> {
+  const { options, source, model, alpha, width, height, bandPx, marginPx, isGuide } = params
+  const { alignment } = params
+  const blending = maskBlendingOf(options.blending)
+
+  if (blending === 'simple') {
+    const base = blendPyramid({ source, model, alpha })
+
+    options.onMaskReport?.(simpleMaskReport(isGuide))
+
+    return encode(base, { width, height })
   }
 
-  const firstAspect = first.width / first.height
-  const secondAspect = second.width / second.height
+  const area = isGuide ? params.area : undefined
 
-  return Math.abs(firstAspect - secondAspect) <= Math.max(firstAspect, secondAspect) * 0.01
-}
-
-interface PixelBox {
-  left: number
-  top: number
-  width: number
-  height: number
-}
-
-interface PixelBoxParams {
-  rect: MaskAreaRect
-  width: number
-  height: number
-}
-
-/**
- * Turns the normalized mask bounds into pixel edges inside the frame.
- */
-function pixelBox(params: PixelBoxParams): PixelBox {
-  const { rect, width, height } = params
-  const left = Math.round(rect.x * width)
-  const top = Math.round(rect.y * height)
-
-  return {
-    left,
-    top,
-    width: Math.max(1, Math.min(Math.round(rect.w * width), width - left)),
-    height: Math.max(1, Math.min(Math.round(rect.h * height), height - top)),
-  }
-}
-
-interface ModelLayerParams {
-  result: Buffer
-  box: PixelBox | null
-  size: ImageSize
-  frame: MaskFrame | null
-}
-
-interface ModelLayer {
-  pixels: RgbaPixels
-  isFullFrame: boolean
-}
-
-interface FramedLayerParams {
-  result: Buffer
-  frame: MaskFrame
-}
-
-const TRANSPARENT = { r: 0, g: 0, b: 0, alpha: 0 }
-
-/**
- * Applies the recorded source-to-request transform in reverse. A full frame is
- * scaled to the padded frame then cropped back to the source, an area crop is
- * scaled into its box. A full frame is never contained into a box.
- */
-async function readFramedLayer(params: FramedLayerParams): Promise<ModelLayer> {
-  const { result, frame } = params
-  const box = frame.box
-
-  if (frame.mode === 'area-crop' && !isNil(box)) {
-    const sized = await sharpQueue.run(() => {
-      return sharp(result, SHARP_INPUT_OPTIONS)
-        .resize({ width: box.width, height: box.height, fit: 'fill' })
-        .png()
-        .toBuffer()
-    })
-
-    const placed = await sharpQueue.run(() => {
-      return sharp(sized, SHARP_INPUT_OPTIONS)
-        .extend({
-          top: box.y,
-          left: box.x,
-          bottom: frame.sourceHeight - box.y - box.height,
-          right: frame.sourceWidth - box.x - box.width,
-          background: TRANSPARENT,
-        })
-        .ensureAlpha()
-        .png()
-        .toBuffer()
-    })
-
-    return { pixels: await readRgba(placed), isFullFrame: false }
-  }
-
-  const scaled = await sharpQueue.run(() => {
-    return sharp(result, SHARP_INPUT_OPTIONS)
-      .resize({ width: frame.frameWidth, height: frame.frameHeight, fit: 'fill' })
-      .png()
-      .toBuffer()
+  const natural = await blendNatural({
+    source,
+    model,
+    alpha,
+    area,
+    width,
+    height,
+    bandPx,
+    marginPx,
+    depth: options.depth,
+    ringRepairExecutor: options.ringRepairExecutor,
   })
 
-  const cropped = await sharpQueue.run(() => {
-    return sharp(scaled, SHARP_INPUT_OPTIONS)
-      .extract({
-        left: frame.padX,
-        top: frame.padY,
-        width: frame.sourceWidth,
-        height: frame.sourceHeight,
-      })
-      .ensureAlpha()
-      .png()
-      .toBuffer()
-  })
-
-  return { pixels: await readRgba(cropped), isFullFrame: true }
-}
-
-/**
- * Legacy fallback with no frame data: same aspect fills the source, any other
- * aspect goes into the area box, as before the frame was recorded.
- */
-async function readLegacyLayer(params: ModelLayerParams): Promise<ModelLayer> {
-  const { result, box, size } = params
-  const { width, height } = size
-
-  const metadata = await sharpQueue.run(() => {
-    return sharp(result, SHARP_INPUT_OPTIONS).metadata()
-  })
-
-  const modelSize = { width: metadata.width ?? width, height: metadata.height ?? height }
-
-  if (isNil(box) || hasSameAspect(modelSize, size)) {
-    const resized = await sharpQueue.run(() => {
-      return sharp(result, SHARP_INPUT_OPTIONS)
-        .resize({ width, height, fit: 'fill' })
-        .ensureAlpha()
-        .png()
-        .toBuffer()
-    })
-
-    return { pixels: await readRgba(resized), isFullFrame: true }
-  }
-
-  const placed = await sharpQueue.run(() => {
-    return sharp(result, SHARP_INPUT_OPTIONS)
-      .resize({
-        width: box.width,
-        height: box.height,
-        fit: 'contain',
-        background: TRANSPARENT,
-      })
-      .extend({
-        top: box.top,
-        left: box.left,
-        bottom: height - box.top - box.height,
-        right: width - box.left - box.width,
-        background: TRANSPARENT,
-      })
-      .ensureAlpha()
-      .png()
-      .toBuffer()
-  })
-
-  return { pixels: await readRgba(placed), isFullFrame: false }
-}
-
-async function readModelLayer(params: ModelLayerParams): Promise<ModelLayer> {
-  const { frame } = params
-
-  if (!isNil(frame)) {
-    return readFramedLayer({ result: params.result, frame })
-  }
-
-  return readLegacyLayer(params)
-}
-
-interface HardAlphaParams {
-  masks: readonly CompositeMask[]
-  width: number
-  height: number
-}
-
-/**
- * Hard one-byte alpha of every mask, before any feather.
- */
-async function hardAlpha(params: HardAlphaParams): Promise<Uint8Array> {
-  const { masks, width, height } = params
-
-  const raws = await Promise.all(
-    masks.map((mask) => {
-      return readMaskRaw({ png: mask.png, width, height })
+  options.onMaskReport?.(
+    naturalMaskReport({
+      isGuide,
+      alignment,
+      dof: natural.dof,
+      tone: natural.tone,
+      light: natural.light,
+      repair: natural.repair,
     }),
   )
 
-  return unionAlpha(raws)
+  return encode(natural.mixed, { width, height })
 }
 
 interface DeriveFrameParams {
@@ -299,6 +176,121 @@ function deriveFrame(params: DeriveFrameParams): MaskFrame | null {
   return fullFrameFor({ source: { width, height }, aspect: aspect ?? '' })
 }
 
+interface NaturalModelParams {
+  options: CompositeMaskResultParams
+  source: RgbaPixels
+  model: RgbaPixels
+  area: Uint8Array
+  width: number
+  height: number
+}
+
+interface NaturalModel {
+  model: RgbaPixels
+  alignment: ModelAlignment | undefined
+}
+
+/**
+ * Natural mode aligns the raw model to the source outside the mask before
+ * colour matching, guarding and blending. Simple keeps the v0.6.0 pixels.
+ */
+function alignNaturalModel(params: NaturalModelParams): NaturalModel {
+  const { options, source, model, area, width, height } = params
+
+  if (maskBlendingOf(options.blending) !== 'natural') {
+    return { model, alignment: undefined }
+  }
+
+  const aligned = alignModelToSource({ source, model, area, width, height })
+
+  return { model: aligned.pixels, alignment: aligned.alignment }
+}
+
+async function compositeGuide(params: CompositeStageParams): Promise<Buffer> {
+  const { options, source, model, area, isFullFrame, width, height } = params
+  const natural = alignNaturalModel({ options, source, model, area, width, height })
+  const alignedModel = natural.model
+
+  fitModelColour({ source, model: alignedModel, area, isFullFrame })
+
+  if (options.guard === true) {
+    ensureAligned({ source, model: alignedModel, area, width, height })
+  }
+
+  const debug = buildFinalMaskDebug({ source, model: alignedModel, area, isFullFrame })
+
+  options.onMaskDebug?.(debug)
+
+  const bandPx = maskBorderBandPx({
+    // The guide band follows the change-aware region after growth, not the mask box.
+    shortSide: maskBorderRegionShortSide({ alpha: debug.region, width, height }),
+    marginPx: debug.marginPx,
+  })
+
+  return blendAndEncode({
+    options,
+    source,
+    model: alignedModel,
+    alpha: debug.alpha,
+    area,
+    width,
+    height,
+    bandPx,
+    marginPx: debug.marginPx,
+    isGuide: true,
+    alignment: natural.alignment,
+  })
+}
+
+async function compositePlane(params: CompositeStageParams): Promise<Buffer> {
+  const { options, source, model, area, isFullFrame, width, height, featherPx, masks } = params
+  const natural = alignNaturalModel({ options, source, model, area, width, height })
+  const alignedModel = natural.model
+
+  // A native or api full frame maps the whole model output back, so the same
+  // mapping guard applies when the run asks for it.
+  if (options.guard === true && isFullFrame) {
+    ensureAligned({ source, model: alignedModel, area, width, height })
+  }
+
+  const edgeFeatherPx = Math.max(featherPx, finalFeatherPx(width, height))
+
+  let alphas: Uint8Array[]
+
+  if (masks.length === 1) {
+    alphas = [rawMaskAlpha({ mask: area, width, height, featherPx: edgeFeatherPx })]
+  } else {
+    alphas = await Promise.all(
+      masks.map((mask) => {
+        return readMaskAlpha({ png: mask.png, width, height, featherPx: edgeFeatherPx })
+      }),
+    )
+  }
+
+  const alpha = unionAlpha(alphas)
+  const marginPx = safeMarginPx({ area, width, height })
+
+  const bandPx = maskBorderBandPx({
+    // A plane run has no change region, so its feathered mask support is the region.
+    shortSide: maskBorderRegionShortSide({ alpha, width, height }),
+    marginPx,
+  })
+
+  return blendAndEncode({
+    options,
+    source,
+    model: alignedModel,
+    alpha,
+    area,
+    width,
+    height,
+    bandPx,
+    marginPx,
+    isGuide: false,
+    alignment: natural.alignment,
+  })
+}
+
 /**
  * Pastes the model result only where the final mask is set, so every pixel
  * outside it stays exactly as it was in the source.
@@ -317,37 +309,22 @@ export async function compositeMaskResult(params: CompositeMaskResultParams): Pr
 
   const frame = params.frame ?? deriveFrame({ isGuide, aspect: params.aspect, width, height })
   const layer = await readModelLayer({ result, box, size: { width, height }, frame })
-  const model = layer.pixels
+
+  const stage: CompositeStageParams = {
+    options: params,
+    source,
+    model: layer.pixels,
+    area,
+    isFullFrame: layer.isFullFrame,
+    width,
+    height,
+    featherPx,
+    masks,
+  }
 
   if (isGuide === true) {
-    fitModelColour({ source, model, area, isFullFrame: layer.isFullFrame })
-
-    if (params.guard === true) {
-      ensureAligned({ source, model, area, width, height })
-    }
-
-    const debug = buildFinalMaskDebug({ source, model, area, isFullFrame: layer.isFullFrame })
-
-    params.onMaskDebug?.(debug)
-
-    return encode(blendPyramid({ source, model, alpha: debug.alpha }), { width, height })
+    return compositeGuide(stage)
   }
 
-  // A native or api full frame maps the whole model output back, so the same
-  // mapping guard applies when the run asks for it.
-  if (params.guard === true && layer.isFullFrame) {
-    ensureAligned({ source, model, area, width, height })
-  }
-
-  const edgeFeatherPx = Math.max(featherPx, finalFeatherPx(width, height))
-
-  const alphas = await Promise.all(
-    masks.map((mask) => {
-      return readMaskAlpha({ png: mask.png, width, height, featherPx: edgeFeatherPx })
-    }),
-  )
-
-  const alpha = unionAlpha(alphas)
-
-  return encode(blendPyramid({ source, model, alpha }), { width, height })
+  return compositePlane(stage)
 }

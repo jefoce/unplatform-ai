@@ -14,6 +14,17 @@ describe('aspectLabel', () => {
     expect(aspectLabel('43:24')).toBe('43:24')
   })
 
+  it('keeps canonical labels like 21:9 and 9:21', () => {
+    expect(aspectLabel('21:9')).toBe('21:9')
+    expect(aspectLabel('9:21')).toBe('9:21')
+  })
+
+  it('keeps decimal ratio labels raw', () => {
+    expect(aspectLabel('2.35:1')).toBe('2.35:1')
+    expect(aspectLabel('9:19.5')).toBe('9:19.5')
+    expect(aspectLabel('19.5:9')).toBe('19.5:9')
+  })
+
   it('reads auto as a word', () => {
     expect(aspectLabel('auto')).toBe('Auto')
   })

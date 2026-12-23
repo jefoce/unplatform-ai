@@ -1,6 +1,6 @@
 import 'server-only'
 
-import { isNil } from 'lodash-es'
+import { isEmpty, isNil } from 'lodash-es'
 
 import { FETCH_TIMEOUTS } from '@/core/constants'
 import type { BuiltinModel } from '@/core/models/model-schema'
@@ -277,7 +277,7 @@ export async function cleanUpAvailability(): Promise<CleanUpAvailability> {
 
   const [builtin, custom] = await Promise.all([enabledCleanUpBuiltins(), customCleanUpEngines()])
 
-  if (builtin.length > 0 || custom.length > 0) {
+  if (!isEmpty(builtin) || !isEmpty(custom)) {
     return { enabled: true, reason: null }
   }
 

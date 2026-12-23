@@ -1,7 +1,7 @@
 import 'server-only'
 
 import type { ToolOutput } from '@/core/tools/tool-output'
-import type { ToolRole } from '@/core/tools/tool-types'
+import { type TOOL_ROLES, type ToolRole } from '@/core/tools/tool-types'
 
 import { runBlurBackgroundTool } from '../tools/blur-background/runner'
 import { runCleanUpTool } from '../tools/clean-up/run'
@@ -45,4 +45,12 @@ export const LOCAL_TOOL_RUNNERS = {
   depth_map: runDepthMapTool,
   depth_map_video: runDepthMapTool,
   restore_video: runRestoreTool,
-} satisfies Record<ToolRole, LocalToolRunner>
+} satisfies Record<(typeof TOOL_ROLES)[number], LocalToolRunner>
+
+export function localRunnerFor(role: ToolRole): LocalToolRunner | null {
+  if (role === 'unknown') {
+    return null
+  }
+
+  return LOCAL_TOOL_RUNNERS[role]
+}

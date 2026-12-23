@@ -1,9 +1,21 @@
-import { clickLabelPrefix, gotoTab, openApp, setPrompt } from '../lib/dom.mjs'
+import fs from 'node:fs/promises'
+
+import {
+  captureDpr2,
+  clickLabelPrefix,
+  gotoTab,
+  openApp,
+  openImagePicker,
+  proofPhase,
+  setPrompt,
+} from '../lib/dom.mjs'
 import { installBuiltinModel } from '../lib/server.mjs'
 
 const WAIT_MS = 15_000
 const MODEL_MESSAGE = 'Frees the model file on disk.'
 const CLEAR_TITLE = 'Clear prompt and inputs?'
+const PROOF_PHASE = proofPhase()
+const SAMPLE_IMAGE = await fs.readFile(new URL('../../fixtures/media/sample.png', import.meta.url))
 
 async function hasBodyText(driver, text) {
   return driver.evaluate(`document.body.innerText.includes(${JSON.stringify(text)})`)
@@ -29,6 +41,64 @@ async function clickDialogButton(driver, text, label) {
   if (!clicked) {
     throw new Error(`The ${text} confirm has no ${label} button`)
   }
+}
+
+async function waitForNoDialog(driver, text) {
+  await driver.waitFor(
+    `!window.__e2e.all('[role="dialog"]').some((node) => node.innerText.includes(${JSON.stringify(text)}))`,
+    WAIT_MS,
+    `the ${text} confirm to close`,
+  )
+}
+
+async function uploadFile(params) {
+  const { server, name, type, bytes } = params
+  const form = new FormData()
+
+  form.append('file', new Blob([bytes], { type }), name)
+
+  const response = await fetch(`${server.baseUrl}/api/uploads`, {
+    method: 'POST',
+    headers: { cookie: `upai_session=${server.token}` },
+    body: form,
+  })
+
+  if (!response.ok) {
+    throw new Error(`Upload ${name}: ${String(response.status)} ${await response.text()}`)
+  }
+}
+
+async function uploadDeleteConfirm(context) {
+  const { driver, server, width, height } = context
+
+  await uploadFile({
+    server,
+    name: 'delete-upload-confirm.png',
+    type: 'image/png',
+    bytes: SAMPLE_IMAGE,
+  })
+  await openApp(context)
+  await gotoTab(driver, 'Image')
+  await openImagePicker(driver)
+  await driver.waitFor(`window.__e2e.exists('[data-upload-id]')`, WAIT_MS, 'the upload tile')
+  await driver.hover('[data-upload-id]')
+  await driver.clickLabel('Delete upload')
+  await waitForDialog(driver, 'Delete upload?')
+  const file = await driver.captureScreenshot(
+    `delete-upload-confirm-${PROOF_PHASE}-${String(width)}`,
+  )
+  console.log(`# screenshot ${file}`)
+  await captureDpr2({
+    driver,
+    width,
+    height,
+    name: `delete-upload-confirm-${String(width)}`,
+  })
+  await clickDialogButton(driver, 'Delete upload?', 'Cancel')
+  await waitForNoDialog(driver, 'Delete upload?')
+  await driver.clickLabel('Close picker')
+
+  console.log('delete-upload-confirm: Cancel kept the upload')
 }
 
 async function clearPromptConfirm(context) {
@@ -108,8 +178,11 @@ async function modelPackDelete(context) {
 }
 
 export const globs = [
-  'src/features/generator/prompt/ClearDraftButton.tsx',
-  'src/features/models/model-row.tsx',
+  'src/features/shared/ClearDraftButton.tsx',
+  'src/features/models/ModelRow.tsx',
+  'src/features/media-picker/uploads/**',
+  'src/ui/confirm.ts',
+  'src/ui/ConfirmDialog.tsx',
 ]
 
 export const destructiveConfirmCases = [
@@ -122,6 +195,12 @@ export const destructiveConfirmCases = [
   {
     name: 'settings/model-pack-delete-confirm',
     run: modelPackDelete,
+    needsSeed: false,
+    fresh: true,
+  },
+  {
+    name: 'delete/upload-confirm',
+    run: uploadDeleteConfirm,
     needsSeed: false,
     fresh: true,
   },

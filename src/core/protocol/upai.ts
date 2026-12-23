@@ -1,6 +1,6 @@
 /* eslint-disable max-lines -- upai/1 schemas stay in one module */
 
-import { isString } from 'lodash-es'
+import { isEmpty, isString } from 'lodash-es'
 import { z } from 'zod'
 
 import { SEED_MAX } from '../constants'
@@ -62,6 +62,14 @@ export type UpaiModelStatus = (typeof UPAI_MODEL_STATUSES)[number]
 export const UPAI_WAITING_ON = ['pack_queue', 'comfyui_busy'] as const
 
 export type UpaiWaitingOn = (typeof UPAI_WAITING_ON)[number]
+
+export interface MaskWire {
+  index: number
+  image_index: number
+  url: string
+  prompt?: string
+  ref_index?: number
+}
 
 export const UPAI_JOB_KINDS = ['video', 'image'] as const
 
@@ -221,7 +229,7 @@ function skippedModelId(entry: unknown): string {
 }
 
 function issuePathText(path: readonly PropertyKey[]): string {
-  if (path.length === 0) {
+  if (isEmpty(path)) {
     return '(root)'
   }
 

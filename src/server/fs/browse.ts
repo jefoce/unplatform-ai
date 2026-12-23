@@ -58,7 +58,7 @@ function homeRealPath(): string {
 /**
  * Clamps browsing to the home folder, mounted volumes and Windows drives.
  */
-function isBrowsablePath(real: string): boolean {
+export function isBrowsablePath(real: string): boolean {
   if (isInside(homeRealPath(), real)) {
     return true
   }

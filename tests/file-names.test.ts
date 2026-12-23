@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { modelBase, modelSlug } from '../src/core/media/file-names'
+import { downloadBase, downloadFileName, modelBase, modelSlug } from '../src/core/media/file-names'
 
 describe('modelSlug', () => {
   it('kebab-cases plain titles', () => {
@@ -44,5 +44,29 @@ describe('modelBase', () => {
     const record = { preset: { id: 'v', title: 'Plain Model', slug: 'plain-model' } }
 
     expect(modelBase(record)).toBe('plain-model')
+  })
+})
+
+describe('download file names', () => {
+  it('uses the model base and extension for images and videos', () => {
+    const record = {
+      input: { prompt: 'a cat' },
+      preset: { id: 'v', title: 'Plain Model', slug: 'plain-model' },
+      presetSnapshot: { id: 'v', title: 'Fancy Model', family: 'image' },
+    }
+
+    expect(downloadBase(record)).toBe('fancy-model')
+    expect(downloadFileName({ record, ext: 'png' })).toBe('fancy-model.png')
+    expect(downloadFileName({ record, ext: '.mp4' })).toBe('fancy-model.mp4')
+  })
+
+  it('falls back to the prompt when the model title has no slug', () => {
+    const record = {
+      input: { prompt: 'A cat jumps' },
+      preset: { id: 'v', title: '', slug: '' },
+    }
+
+    expect(downloadBase(record)).toBe('a-cat-jumps')
+    expect(downloadFileName({ record, ext: 'webp' })).toBe('a-cat-jumps.webp')
   })
 })

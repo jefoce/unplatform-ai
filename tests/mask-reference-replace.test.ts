@@ -3,8 +3,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import type { MaskDoc } from '@/core/mask/areas'
 import type { UploadItem } from '@/core/schemas/upload-item'
-import { applyImageOutputReference } from '@/features/generator/media-actions'
 import { useGeneratorStore } from '@/features/generator/store/store'
+import { applyImageOutputReference } from '@/features/image-generator/media-actions'
 import { imageReferenceMax } from '@/features/image-generator/preset'
 import { useImageGeneratorStore } from '@/features/image-generator/store'
 

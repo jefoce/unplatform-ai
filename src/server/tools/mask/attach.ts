@@ -8,15 +8,16 @@ import { isNil } from 'lodash-es'
 import { MASK_LIMIT } from '@/core/constants'
 import type { EditStack, EditVersion } from '@/core/schemas/edit-stack'
 
-import { editMaskFileName, editRecordDir, editVersionRef } from '../../edits/edit-files'
 import { syncRecordEditSummary } from '../../edits/record-summary'
 import { HttpError } from '../../errors'
 import { writeFileAtomic } from '../../fs/atomic-file'
+import { editMaskFileName, editRecordDir, editVersionRef } from '../../fs/edit-files'
 import { removeOwnedFile } from '../../fs/json-file'
+import { readMaskPng } from '../../media/mask-png'
 import { readEditStack, saveEditStack } from '../../repos/edit-stacks'
 import { withLock } from '../../sync/lock'
 import { resolveSource, rootVersion, type SourceImage } from '../source'
-import { encodeMaskPng, readMaskPng } from './image'
+import { encodeMaskPng } from './image'
 
 export interface AttachMasksParams {
   recordId: string

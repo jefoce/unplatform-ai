@@ -1,6 +1,6 @@
 import 'server-only'
 
-import { isEmpty, isNil } from 'lodash-es'
+import { isNil } from 'lodash-es'
 
 import type { UploadsById } from '@/core/api/uploads'
 import type { GenerationEstimate } from '@/core/api/video'
@@ -9,32 +9,83 @@ import { referenceVideoSeconds } from '@/core/duration-limits'
 import { inputForSubmit } from '@/core/normalize-input'
 import type { ProviderBinding } from '@/core/presets/common/binding'
 import { activeBinding, primaryBinding } from '@/core/presets/common/bindings'
-import { endpointIdFromPresetId } from '@/core/presets/custom'
+import { endpointIdFromPresetId, isCustomPresetId } from '@/core/presets/custom'
 import type { VideoPreset } from '@/core/presets/video/types'
-import {
-  quoteWithFallback,
-  videoFormulaIsApproximate,
-  type VideoQuoteContext,
-} from '@/core/pricing/quote'
-import type { SkuTable } from '@/core/pricing/types'
+import { lastVideoCalibrationActual, learnedQuoteUsd } from '@/core/pricing/calibration'
+import { quoteWithFallback } from '@/core/pricing/quote'
+import { quoteVideoWithFallback } from '@/core/pricing/quote-fallback'
+import type { Quote } from '@/core/pricing/types'
+import { type VideoPriceInput, videoQuoteContext } from '@/core/pricing/video-context'
 import { canonicalizePrompt, referenceSlots } from '@/core/prompt-tokens'
 import type { GenerationInput } from '@/core/schemas/generation-record'
-import { type PriceInput, validateInput } from '@/core/validation/video'
-import { validateAspect } from '@/core/validation/video-rules'
+import { type PriceInput, validateInput, validateSettings } from '@/core/validation/video'
 
+import { findVideoPresetAny, getModelCatalog } from '../catalog/model-catalog'
 import { ValidationError } from '../errors'
-import { resolveRunPricing } from '../pricing/endpoints'
 import { type LivePricing, loadLivePricing } from '../pricing/live'
 import { getVideoProvider } from '../providers/registry'
-import { getActiveCount } from '../repos/generations'
+import { getActiveCount, listGenerations } from '../repos/generations'
 import { getObjectStore } from '../storage/registry'
-import { findVideoPresetAny, getModelCatalog } from './model-catalog'
-import { loadUploads } from './uploads'
+import { loadUploads } from '../uploads/uploads'
+import { liveQuoteLines, videoRateStamp } from './estimate-price-lines'
+import { videoEstimateResult } from './estimate-result'
+import { resolveRunPricing } from './run-pricing'
 
 export interface GenerationDraft {
   preset: VideoPreset
   input: GenerationInput
   uploads: UploadsById
+}
+
+interface DraftPriceDataParams {
+  input: GenerationInput
+  uploads: UploadsById
+}
+
+interface DraftPriceData {
+  price: VideoPriceInput
+  referenceSeconds: number
+}
+
+function draftPriceData(params: DraftPriceDataParams): DraftPriceData {
+  const { input, uploads } = params
+  let references: readonly string[] = []
+
+  if (input.tab === 'references') {
+    references = input.references
+  }
+
+  const { counts } = referenceSlots(references, (id) => {
+    return uploads[id]?.kind
+  })
+
+  const referenceSeconds = referenceVideoSeconds({ references, uploads })
+  let frameImages = 0
+
+  if (input.tab === 'frames') {
+    if (!isNil(input.frames.start)) {
+      frameImages += 1
+    }
+
+    if (!isNil(input.frames.end)) {
+      frameImages += 1
+    }
+  }
+
+  return {
+    referenceSeconds,
+    price: {
+      resolution: input.resolution,
+      aspect: input.aspectRatio,
+      quality: input.quality,
+      audio: input.audio,
+      duration: input.duration,
+      promptChars: input.prompt.length,
+      references: counts,
+      frameImages,
+      referenceSeconds,
+    },
+  }
 }
 
 interface EstimateSource {
@@ -74,7 +125,10 @@ export async function loadDraft(raw: GenerationInput): Promise<GenerationDraft> 
   return { preset, input, uploads }
 }
 
-/** Uploads for a price-only draft. Only aspect is validated, so the price can show early. */
+/**
+ * Uploads for a price-only draft. References are validated, prompt and seed
+ * are skipped so the price can show early.
+ */
 export async function loadPriceDraft(raw: PriceInput): Promise<GenerationDraft> {
   const preset = await findVideoPresetAny(raw.presetId)
 
@@ -82,15 +136,19 @@ export async function loadPriceDraft(raw: PriceInput): Promise<GenerationDraft> 
     throw new ValidationError(['Unknown model'])
   }
 
-  await loadCatalogEntry(preset.id)
-  const input = inputForSubmit({ ...raw, prompt: '', seed: null })
-  const aspect = validateAspect(input, preset)
-
-  if (!isEmpty(aspect.errors)) {
-    throw new ValidationError(aspect.errors)
+  // Built-in presets are already known. Loading the full catalog here waits on
+  // live pricing and every enabled custom endpoint before the price can show.
+  if (isCustomPresetId(preset.id)) {
+    await loadCatalogEntry(preset.id)
   }
 
+  const input = inputForSubmit({ ...raw, prompt: '', seed: null })
   const uploads = await loadUploads(input)
+  const validation = validateSettings({ input, uploads, preset })
+
+  if (!validation.ok) {
+    throw new ValidationError(validation.errors)
+  }
 
   return { preset, input, uploads }
 }
@@ -114,12 +172,20 @@ export async function loadCatalogEntry(presetId: string): Promise<CatalogEntry |
   return entry
 }
 
-/** Discounted and list totals for a validated draft. */
-export async function estimateGeneration(draft: GenerationDraft): Promise<GenerationEstimate> {
+export interface GenerationEstimateWithStamp extends GenerationEstimate {
+  rateStamp?: string | null
+}
+
+/**
+ * Discounted and list totals for a validated draft, plus the live rate stamp.
+ */
+export async function estimateGeneration(
+  draft: GenerationDraft,
+): Promise<GenerationEstimateWithStamp> {
   const { preset, input, uploads } = draft
 
   const { binding, live } = await estimateSource(preset)
-  const discountPct = discountOf(live)
+  const discountPct = live?.discountPct ?? 0
 
   const pricing = await resolveRunPricing({
     presetId: preset.id,
@@ -128,32 +194,18 @@ export async function estimateGeneration(draft: GenerationDraft): Promise<Genera
   })
 
   const resolved = { ...binding, pricing }
+  const { price, referenceSeconds } = draftPriceData({ input, uploads })
+  const ctx = videoQuoteContext({ preset, input: price })
 
-  const hasVideoInput =
-    input.tab === 'references' &&
-    input.references.some((id) => {
-      return uploads[id]?.kind === 'video'
-    })
+  const result = quoteVideoWithFallback({
+    preset,
+    binding: resolved,
+    ctx,
+    ...liveQuoteLines({ live, isList: false }),
+  })
 
-  const referenceSeconds = referenceVideoSeconds({ references: input.references, uploads })
-
-  const ctx: VideoQuoteContext = {
-    kind: 'video',
-    resolution: input.resolution,
-    aspect: input.aspectRatio,
-    audio: input.audio,
-    hasVideoInput,
-    duration: input.duration,
-    referenceSeconds,
-  }
-
-  let skus: SkuTable | undefined
-
-  if (live?.source === 'live') {
-    skus = live.skus
-  }
-
-  const estimate = quoteWithFallback({ preset, binding: resolved, ctx, skus })
+  const estimate = result.quote
+  const records = await listGenerations()
 
   if (isNil(estimate)) {
     return {
@@ -164,23 +216,50 @@ export async function estimateGeneration(draft: GenerationDraft): Promise<Genera
       discount: discountPct,
       referenceSeconds,
       isApproximate: false,
+      isLearned: false,
+      reason: result.reason,
     }
   }
 
-  let list = null
+  let list: Quote | null = null
 
   if (discountPct > 0) {
-    list = quoteWithFallback({ preset, binding: resolved, ctx, skus: live?.listSkus })
+    list = quoteWithFallback({
+      preset,
+      binding: resolved,
+      ctx,
+      ...liveQuoteLines({ live, isList: true }),
+    })
+  }
+
+  const rateStamp = videoRateStamp({ pricing, live, source: estimate.source })
+  let learnedUsd: number | null = null
+
+  if (estimate.isApproximate) {
+    learnedUsd = learnedQuoteUsd(
+      estimate.total,
+      lastVideoCalibrationActual({
+        preset,
+        input,
+        references: price.references,
+        frameImages: price.frameImages,
+        referenceSeconds,
+        records,
+        rateStamp,
+      }),
+    )
   }
 
   return {
-    estimatedUsd: estimate.total,
-    listUsd: list?.total ?? estimate.total,
-    pricePerSec: estimate.perUnit,
-    priceSource: estimate.source,
-    discount: discountPct,
-    referenceSeconds,
-    isApproximate: videoFormulaIsApproximate(resolved.pricing),
+    ...videoEstimateResult({
+      estimate,
+      list,
+      learnedUsd,
+      duration: input.duration,
+      discountPct,
+      referenceSeconds,
+    }),
+    rateStamp,
   }
 }
 
@@ -203,10 +282,6 @@ async function estimateSource(preset: VideoPreset): Promise<EstimateSource> {
   })
 
   return { binding, live }
-}
-
-function discountOf(live: LivePricing | null): number {
-  return live?.discountPct ?? 0
 }
 
 /** Canonical prompt slots from reference order. */

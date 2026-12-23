@@ -4,6 +4,7 @@ import { type RefObject, useCallback, useEffect, useLayoutEffect, useRef, useSta
 import { isNil } from 'lodash-es'
 import { mutate } from 'swr'
 
+import type { CleanUpEngineId } from '@/core/tools/clean-up'
 import { useHistoryVersionStore } from '@/features/shared/history-version-store'
 import { editStackKey } from '@/lib/api/swr-keys'
 import { applyCleanUpPreview, cancelCleanUpPreview } from '@/lib/api/tools'
@@ -12,10 +13,15 @@ import { refreshImages } from '@/lib/image-feed-refresh'
 
 import { closeMaskEditor } from '../mask/mask-editor-store'
 import type { MaskEditorTarget } from '../mask/use-mask-target'
-import { type CleanUpPreviewStack, currentPreviewResult } from './clean-up-preview-state'
+import {
+  type CleanUpPreviewResult,
+  type CleanUpPreviewStack,
+  currentPreviewResult,
+} from './clean-up-preview-state'
 
 interface UseCleanUpPreviewActionsParams {
   target: MaskEditorTarget | null
+  engine: CleanUpEngineId | null
   stackRef: RefObject<CleanUpPreviewStack>
   onError: (cause: unknown) => void
 }
@@ -34,17 +40,56 @@ function lastTokenOf(stack: CleanUpPreviewStack): string | null {
  * Stores the visible result as one version and drops the session
  * folder on Cancel.
  */
+interface ApplyCurrentParams {
+  current: CleanUpPreviewResult
+  controller: AbortController
+  targetRef: RefObject<MaskEditorTarget | null>
+  engineRef: RefObject<CleanUpEngineId | null>
+  onError: (cause: unknown) => void
+}
+
+async function applyCurrent(params: ApplyCurrentParams): Promise<void> {
+  const { current, controller, targetRef, engineRef, onError } = params
+
+  try {
+    const { versionId } = await applyCleanUpPreview(
+      { workingToken: current.workingToken, engine: engineRef.current ?? undefined },
+      controller.signal,
+    )
+
+    if (controller.signal.aborted) {
+      return
+    }
+
+    const recordId = targetRef.current?.recordId
+
+    if (!isNil(recordId) && !isNil(versionId)) {
+      await mutate(editStackKey(recordId))
+      useHistoryVersionStore.getState().openVersion({ recordId, versionId })
+    }
+
+    await Promise.all([refreshHistoryFeeds(), refreshImages()])
+    closeMaskEditor()
+  } catch (cause) {
+    if (!controller.signal.aborted) {
+      onError(cause)
+    }
+  }
+}
+
 export function useCleanUpPreviewActions(
   params: UseCleanUpPreviewActionsParams,
 ): CleanUpPreviewActionsState {
-  const { target, stackRef, onError } = params
+  const { target, engine, stackRef, onError } = params
   const [isApplying, setIsApplying] = useState(false)
   const isApplyingRef = useRef(false)
   const applyControllerRef = useRef<AbortController | null>(null)
   const targetRef = useRef(target)
+  const engineRef = useRef(engine)
 
   useLayoutEffect(() => {
     targetRef.current = target
+    engineRef.current = engine
   })
 
   useEffect(() => {
@@ -67,28 +112,7 @@ export function useCleanUpPreviewActions(
     setIsApplying(true)
 
     try {
-      const { versionId } = await applyCleanUpPreview(
-        { workingToken: current.workingToken },
-        controller.signal,
-      )
-
-      const recordId = targetRef.current?.recordId
-
-      if (controller.signal.aborted) {
-        return
-      }
-
-      if (!isNil(recordId)) {
-        await mutate(editStackKey(recordId))
-        useHistoryVersionStore.getState().openVersion({ recordId, versionId })
-        await Promise.all([refreshHistoryFeeds(), refreshImages()])
-      }
-
-      closeMaskEditor()
-    } catch (cause) {
-      if (!controller.signal.aborted) {
-        onError(cause)
-      }
+      await applyCurrent({ current, controller, targetRef, engineRef, onError })
     } finally {
       if (applyControllerRef.current === controller) {
         applyControllerRef.current = null

@@ -60,7 +60,6 @@ export function BlurPreviewLayer(props: BlurPreviewLayerProps) {
       data-blur-preview-layer
       className={cn('relative grid size-full place-items-center overflow-hidden', className)}
     >
-      {/* eslint-disable-next-line @next/next/no-img-element -- The preview is a data URL sized by the server. */}
       <img
         src={image}
         alt=""

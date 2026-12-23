@@ -54,7 +54,7 @@ function axesFor(preset: ImagePreset): AxisValues {
     qualities: optionValues(preset.qualities),
     backgrounds: optionValues(preset.backgrounds),
     aspects,
-    counts: uniq([1, Math.min(preset.maxN, IMAGE_COUNT_MAX), IMAGE_COUNT_MAX]),
+    counts: uniq([1, Math.min(preset.maxN, IMAGE_COUNT_MAX)]),
     referenceCounts: uniq([0, Math.min(preset.referenceMax, IMAGE_REFERENCE_MAX)]),
   }
 }

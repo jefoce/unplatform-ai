@@ -60,7 +60,6 @@ export function LazyVideoPlayer(props: LazyVideoPlayerProps) {
         className={cn('size-full rounded-[inherit] bg-stage', fit)}
       />
       {!isEmpty(poster) && (
-        // eslint-disable-next-line @next/next/no-img-element -- poster overlay, pre-sized thumb
         <img
           src={poster}
           alt=""

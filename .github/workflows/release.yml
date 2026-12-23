@@ -358,6 +358,8 @@ jobs:
         run: git config --global core.autocrlf false
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          # The commit type test reads every commit since the last release tag.
+          fetch-depth: 0
           persist-credentials: false
       - uses: oras-project/setup-oras@005458ad77f1c8facd38a094e4af2e69e5607ff4 # v2.0.2
         if: (inputs.reuse_sidecars_run_id || vars.SIDECARS_RUN_ID) != ''
@@ -404,7 +406,6 @@ jobs:
         run: cargo fetch --locked --manifest-path src-tauri/Cargo.toml
       - name: Notices
         run: pnpm notices
-      - run: pnpm test
       - name: Verify pinned model archives
         if: runner.os == 'Linux'
         run: pnpm models:verify-release
@@ -424,6 +425,10 @@ jobs:
           VARIABLE_RUN: ${{ vars.SIDECARS_RUN_ID }}
           ARTIFACT_DIR: ${{ (inputs.reuse_sidecars_run_id || vars.SIDECARS_RUN_ID) != '' && 'ffmpeg-out' || 'ffmpeg-artifact' }}
         run: bash .github/scripts/stage-sidecar.sh ffmpeg "$TARGET" "$ARTIFACT_DIR" ffmpeg-out
+      - name: Tests
+        env:
+          FFMPEG_PATH: ${{ github.workspace }}/ffmpeg-out/ffmpeg-${{ matrix.target }}${{ matrix.exe }}
+        run: pnpm test
       - name: Download Node sidecar
         if: needs.node.result == 'success' || (inputs.reuse_sidecars_run_id || vars.SIDECARS_RUN_ID) != ''
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2

@@ -61,7 +61,7 @@ const {
   recordHealthOk,
   registerEndpointHealthListener,
   setEndpointHealth,
-} = await import('@/server/services/endpoint-health')
+} = await import('@/server/health/endpoint-health')
 
 const { emitCustomHealth } = await import('@/server/providers/custom/health-events')
 const { jobFailureError, timeoutError } = await import('@/server/providers/custom/errors')

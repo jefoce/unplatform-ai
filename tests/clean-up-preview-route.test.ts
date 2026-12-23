@@ -10,7 +10,7 @@ import * as ApplyRoute from '@/app/api/tools/clean-up/apply/route'
 import * as CancelRoute from '@/app/api/tools/clean-up/cancel/route'
 import * as PreviewRoute from '@/app/api/tools/clean-up/preview/route'
 import { ModelMissingError } from '@/core/tools/tool-errors'
-import { writeMaskPng } from '@/server/masks/files'
+import { writeMaskPng } from '@/server/mask-files'
 import * as Temp from '@/server/tools/clean-up/temp'
 import type * as SourceModule from '@/server/tools/source'
 
@@ -43,7 +43,7 @@ vi.mock('@/server/tools/clean-up/run', () => {
   }
 })
 
-vi.mock('@/server/jobs/tool-local-task', () => {
+vi.mock('@/server/tools/tool-local-task', () => {
   return {
     runLocalToolTask: (task: () => Promise<unknown>) => {
       return task()

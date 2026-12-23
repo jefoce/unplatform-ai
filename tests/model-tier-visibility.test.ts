@@ -20,7 +20,7 @@ describe('model tier visibility', () => {
     }
   })
 
-  it('finds the built-in model behind each round 6 tool', () => {
+  it('finds the built-in model for each tool role', () => {
     const models = [
       { id: 'migan-512', role: 'clean_up' },
       { id: 'lama-fp32', role: 'clean_up' },

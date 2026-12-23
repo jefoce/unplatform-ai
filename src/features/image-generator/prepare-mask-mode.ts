@@ -4,13 +4,13 @@ import { isNil } from 'lodash-es'
 import { toast } from 'sonner'
 
 import type { ImagePreset } from '@/core/presets/image/types'
+import { useToolModeStore } from '@/features/shared/tool-mode-store'
 import { confirmAction } from '@/ui/confirm'
 
 import { maskModePlan } from './mask-mode-plan'
 import { switchMaskModelTo } from './mask-model-switch'
 import { currentImagePreset, defaultMaskPreset, maskPresetForRecord } from './preset'
 import { useImageGeneratorStore } from './store'
-import { useToolModeStore } from './tool-mode-store'
 
 /**
  * Plan preset: the record model when a record is being opened, so a

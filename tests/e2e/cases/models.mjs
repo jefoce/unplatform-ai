@@ -349,7 +349,7 @@ async function modelsUpdateOutdated(context) {
     'the storage update progress',
   )
   await shoot(driver, `models-update-progress-${String(context.width)}`)
-  await captureDpr2(context, driver, `r50-models-update-progress-${String(context.width)}`)
+  await captureDpr2(context, driver, `models-update-progress-${String(context.width)}`)
 
   await driver.waitFor(
     `!window.__e2e.exists('[role="dialog"] [role="progressbar"]') && window.__e2e.all('[data-storage-section] [data-model-row]').some((row) => {
@@ -360,7 +360,7 @@ async function modelsUpdateOutdated(context) {
   )
   await waitForState(server, UPDATE_MODEL.id, 'installed')
   await shoot(driver, `models-update-installed-${String(context.width)}`)
-  await captureDpr2(context, driver, `r50-models-update-installed-${String(context.width)}`)
+  await captureDpr2(context, driver, `models-update-installed-${String(context.width)}`)
 }
 
 export const widths = [1440, 2560]
@@ -370,7 +370,7 @@ export const globs = [
   'src/features/models/**',
   'src/features/tools/**',
   'src/server/models/**',
-  'src/server/services/tool-availability.ts',
+  'src/server/catalog/tool-availability.ts',
 ]
 
 export const modelsCases = [

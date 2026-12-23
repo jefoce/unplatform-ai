@@ -3,7 +3,7 @@
 import { type CSSProperties, type ReactNode } from 'react'
 import { isNil } from 'lodash-es'
 
-import { hasBrandIcon } from '@/core/brand-icons'
+import { brandIconDataUri } from '@/core/brand-icons'
 import { brandOf } from '@/core/brands'
 import { cn } from '@/lib/cn'
 
@@ -36,11 +36,15 @@ export function ModelIcon(props: ModelIconProps) {
   const { modelId, title, size, fallback, family = null, className } = props
   const brand = brandOf({ family, id: modelId, title })
 
-  if (isNil(brand) || !hasBrandIcon(brand.key)) {
+  if (isNil(brand)) {
     return <>{fallback}</>
   }
 
-  const src = `/brand-icons/${brand.key}.svg`
+  const src = brandIconDataUri(brand.key)
+
+  if (isNil(src)) {
+    return <>{fallback}</>
+  }
 
   return (
     <span

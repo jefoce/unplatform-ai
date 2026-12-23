@@ -6,13 +6,14 @@ import { describe, expect, it } from 'vitest'
 import { isOneOf } from '@/core/guards'
 import { fitModelColour } from '@/server/tools/mask/colour-fit'
 
+import { checkLightOutsideRule } from './helpers/mask-light-rule'
+import { compositeSeam, rawPng } from './helpers/mask-seam-composite'
 import {
   baseRaw,
   boundaryGradient,
   boundaryStep,
   compositeRaw,
   CROP_DIR,
-  finalAlpha,
   FIXTURE_KINDS,
   type FixtureKind,
   maskRaw,
@@ -86,6 +87,76 @@ async function measureBoundary(root: string, kind: FixtureKind): Promise<Boundar
   }
 }
 
+async function assertNaturalBeyondReach(kind: FixtureKind): Promise<void> {
+  const root = await writeFixture(kind)
+
+  try {
+    const result = await compositeSeam({ root })
+    const debug = result.debug
+
+    if (debug === null) {
+      throw new Error(`mask guide composite did not report its final mask for ${kind}`)
+    }
+
+    const source = await baseRaw(root)
+
+    const rule = checkLightOutsideRule({
+      composite: await rawPng(result.png),
+      source: source.data,
+      area: await maskRaw(root),
+      width: source.width,
+      height: source.height,
+      marginPx: debug.marginPx,
+    })
+
+    expect(rule.beyondReachDiff).toBe(0)
+  } finally {
+    await fs.rm(root, { recursive: true, force: true })
+  }
+}
+
+async function assertNaturalNoLightChange(): Promise<void> {
+  const root = await writeFixture('lift')
+
+  try {
+    const result = await compositeSeam({ root })
+    const debug = result.debug
+
+    if (debug === null) {
+      throw new Error('mask guide composite did not report its final mask')
+    }
+
+    const source = await baseRaw(root)
+    const composite = await rawPng(result.png)
+
+    expect(countOutsideDiff(composite, source.data, debug.alpha)).toBe(0)
+  } finally {
+    await fs.rm(root, { recursive: true, force: true })
+  }
+}
+
+async function assertSimpleAndNativeOutside(kind: FixtureKind): Promise<void> {
+  const root = await writeFixture(kind)
+
+  try {
+    const source = await baseRaw(root)
+    const area = await maskRaw(root)
+    const simple = await compositeSeam({ root, blending: 'simple' })
+    const simpleDebug = simple.debug
+
+    if (simpleDebug === null) {
+      throw new Error(`simple composite did not report its final mask for ${kind}`)
+    }
+
+    const native = await compositeSeam({ root, isGuide: false })
+
+    expect(countOutsideDiff(await rawPng(simple.png), source.data, simpleDebug.alpha)).toBe(0)
+    expect(countOutsideDiff(await rawPng(native.png), source.data, area)).toBe(0)
+  } finally {
+    await fs.rm(root, { recursive: true, force: true })
+  }
+}
+
 describe('mask composite seams', () => {
   for (const kind of SEAM_KINDS) {
     it(`keeps the ${kind} boundary within the base gradient`, async () => {
@@ -101,20 +172,6 @@ describe('mask composite seams', () => {
         if (isOneOf(SMOOTH_KINDS, kind)) {
           expect(metrics.step).toBeLessThanOrEqual(metrics.baseStep + 1)
         }
-      } finally {
-        await fs.rm(root, { recursive: true, force: true })
-      }
-    })
-
-    it(`keeps the ${kind} pixels outside the feather byte-identical`, async () => {
-      const root = await writeFixture(kind)
-
-      try {
-        const composite = await compositeRaw(root)
-        const source = await baseRaw(root)
-        const alpha = await finalAlpha(root)
-
-        expect(countOutsideDiff(composite, source.data, alpha)).toBe(0)
       } finally {
         await fs.rm(root, { recursive: true, force: true })
       }
@@ -177,5 +234,23 @@ describe('mask composite seams', () => {
 
   it('covers every fixture kind', () => {
     expect(FIXTURE_KINDS).toHaveLength(4)
+  })
+})
+
+describe('mask composite light spill rules', () => {
+  it('keeps natural guide pixels beyond the light reach byte-identical to the source', async () => {
+    for (const kind of SEAM_KINDS) {
+      await assertNaturalBeyondReach(kind)
+    }
+  })
+
+  it('keeps natural guide pixels outside the final region byte-identical when the light outside does not change', async () => {
+    await assertNaturalNoLightChange()
+  })
+
+  it('keeps simple and native mask runs byte-identical outside the final region', async () => {
+    for (const kind of SEAM_KINDS) {
+      await assertSimpleAndNativeOutside(kind)
+    }
   })
 })

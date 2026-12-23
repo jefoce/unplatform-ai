@@ -1,7 +1,13 @@
 import { isNil } from 'lodash-es'
 
 import type { ToolCreateBody } from '@/core/api/tools'
-import type { ToolRecord } from '@/core/schemas/tool-record'
+import {
+  type ToolBindingInput,
+  ToolBindingSchema,
+  type ToolRecord,
+  ToolSourceSchema,
+} from '@/core/schemas/tool-record'
+import { ToolInputsSchema } from '@/core/tools/tool-inputs'
 
 import { runMeta, startToolRun, useToolRunStore } from './tool-run'
 import { metaOf } from './tool-run-meta'
@@ -9,15 +15,38 @@ import { metaOf } from './tool-run-meta'
 /**
  * Rebuilds the create body from a stored record, so it can run again.
  */
-function bodyOfRecord(record: ToolRecord): ToolCreateBody {
+function bodyOfRecord(record: ToolRecord): ToolCreateBody | null {
+  if (record.role === 'unknown' || record.engine === 'unknown') {
+    return null
+  }
+
+  const parsed = ToolInputsSchema.safeParse(record.inputs)
+  const parsedSource = ToolSourceSchema.safeParse(record.source)
+
+  if (!parsed.success || !parsedSource.success) {
+    return null
+  }
+
+  let binding: ToolBindingInput | undefined
+
+  if (!isNil(record.binding)) {
+    const parsedBinding = ToolBindingSchema.safeParse(record.binding)
+
+    if (!parsedBinding.success) {
+      return null
+    }
+
+    binding = parsedBinding.data
+  }
+
   return {
     role: record.role,
     engine: record.engine,
-    source: record.source,
+    source: parsedSource.data,
     fromVersionId: record.fromVersionId ?? null,
-    inputs: record.inputs,
+    inputs: parsed.data,
     toolOptions: record.toolOptions,
-    binding: record.binding,
+    binding,
   }
 }
 
@@ -29,7 +58,13 @@ export function adoptStoppedToolRun(record: ToolRecord): void {
     return
   }
 
-  const meta = metaOf(bodyOfRecord(record))
+  const body = bodyOfRecord(record)
+
+  if (isNil(body)) {
+    return
+  }
+
+  const meta = metaOf(body)
 
   if (isNil(meta)) {
     return
@@ -40,7 +75,7 @@ export function adoptStoppedToolRun(record: ToolRecord): void {
   useToolRunStore.getState().update(record.id, {
     record,
     error: null,
-    isDone: record.status === 'completed',
+    isDone: record.status === 'completed' || record.status === 'cancel_unconfirmed',
   })
 }
 

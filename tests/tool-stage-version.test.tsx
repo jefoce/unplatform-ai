@@ -11,7 +11,7 @@ import {
   useHistoryVersionStore,
 } from '@/features/shared/history-version-store'
 import { useHistoryViewerStore } from '@/features/shared/history-viewer-store'
-import { clearUseMaskRequest, useUseMaskRequestStore } from '@/features/shared/use-mask-request'
+import { clearUseMaskRequest, useUseMaskRequestStore } from '@/features/shared/mask-request-store'
 import { useMaskEditorStore } from '@/features/tools/mask/mask-editor-store'
 import { openToolPanel } from '@/features/tools/open-tool-panel'
 import { useToolPanelRequestStore } from '@/features/tools/tool-panel-request'

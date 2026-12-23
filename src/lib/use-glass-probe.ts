@@ -2,7 +2,8 @@
 
 import { useEffect } from 'react'
 
-import { FALLBACK_PROBE_MS, IS_INLINED_E2E } from '@/core/constants'
+import { FALLBACK_PROBE_MS } from '@/core/constants'
+import { IS_INLINED_E2E } from '@/core/fast-timing-gate'
 
 import { p95, shouldFallback, shouldProbeGlass } from './glass-fallback'
 import { useGlassStore } from './glass-store'

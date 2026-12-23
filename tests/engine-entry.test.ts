@@ -4,7 +4,7 @@ import path from 'node:path'
 
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
-import { engineEntry } from '@/server/tools/onnx/engine-process'
+import { engineEntry } from '@/server/tools/onnx/engine-spawn'
 
 const roots: string[] = []
 

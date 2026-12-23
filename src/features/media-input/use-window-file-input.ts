@@ -1,7 +1,7 @@
 'use client'
 
 import { type RefObject, useEffect, useRef, useState } from 'react'
-import { isNil } from 'lodash-es'
+import { isEmpty, isNil } from 'lodash-es'
 
 import { isNonEmptyString } from '@/core/guards'
 import type { GeneratorTab } from '@/core/schemas/generation-record'
@@ -65,7 +65,7 @@ function handleDropEvent(params: DropEventParams): void {
   // With the Windows native drop handler disabled, OS files arrive as HTML5 Files.
   const files = Array.from(event.dataTransfer?.files ?? [])
 
-  if (files.length > 0) {
+  if (!isEmpty(files)) {
     onFiles(files)
   }
 }
@@ -135,7 +135,7 @@ function useDesktopDrop(params: DesktopDropParams): void {
 
         setDragging(false)
 
-        if (event.paths.length > 0) {
+        if (!isEmpty(event.paths)) {
           onPaths.current(event.paths)
         }
       })
@@ -228,7 +228,7 @@ export function useWindowFileInput(params: UseWindowFileInputParams): UseWindowF
         return
       }
 
-      if (files.length === 0) {
+      if (isEmpty(files)) {
         return
       }
 

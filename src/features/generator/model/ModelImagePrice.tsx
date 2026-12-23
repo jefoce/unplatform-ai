@@ -4,6 +4,7 @@ import { isNil } from 'lodash-es'
 
 import type { CatalogEntry } from '@/core/catalog'
 import { findImagePreset } from '@/core/presets/image'
+import type { ImagePreset } from '@/core/presets/image/types'
 import { formatStartPrice, formatStartPriceLabel } from '@/core/pricing/format'
 import { fromPrice, fromPriceText } from '@/core/pricing/from-price'
 import { cn } from '@/lib/cn'
@@ -33,6 +34,28 @@ function isMissingEntry(entry: CatalogEntry | null): boolean {
   return entry?.status === 'missing'
 }
 
+function imagePriceOf(preset: ImagePreset | null, entry: CatalogEntry | null) {
+  if (isNil(preset)) {
+    return null
+  }
+
+  const pricing = entry?.pricing
+
+  if (isNil(pricing)) {
+    return fromPrice({ kind: 'image', preset })
+  }
+
+  return fromPrice({
+    kind: 'image',
+    preset,
+    skus: pricing.skus,
+    listSkus: pricing.listSkus,
+    lines: pricing.lines,
+    listLines: pricing.listLines,
+    source: pricing.source,
+  })
+}
+
 /**
  * Image row price slot: the short starting price or the adapter text.
  */
@@ -49,23 +72,19 @@ export function ModelImagePrice(props: ModelImagePriceProps) {
     return fallbackNode(fallbackText)
   }
 
-  const price = fromPrice({ kind: 'image', preset, skus: entry?.pricing?.skus })
+  const price = imagePriceOf(preset, entry)
 
   if (isNil(price)) {
     return fallbackNode(fallbackText)
   }
 
   const params = { usd: price.usd, isApproximate: price.isApproximate, unit: 'image' } as const
-  const isDiscounted = (entry?.pricing?.discount ?? 0) > 0
-  const tone = isDiscounted ? 'text-accent' : 'text-fg-2'
+  const label = formatStartPriceLabel(params)
+  const tone = price.discount > 0 ? 'text-accent' : 'text-fg-2'
 
   return (
-    <Tooltip content="Starting price">
-      <span
-        className={cn(PRICE_CLASSES, tone)}
-        data-price-slot
-        aria-label={formatStartPriceLabel(params)}
-      >
+    <Tooltip content={label}>
+      <span className={cn(PRICE_CLASSES, tone)} data-price-slot aria-label={label}>
         {formatStartPrice(params)}
       </span>
     </Tooltip>

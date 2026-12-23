@@ -125,6 +125,7 @@ function imageRecord(isSaved: boolean): ImageRecord {
       : [{ id: OUTPUT_ID, index: 0, status: 'failed', error: 'No' }],
     seedUsed: 123,
     cost: {
+      pricingVersion: 0,
       currency: 'USD',
       unit: 'token',
       estimatedUsd: 0.2,
@@ -246,7 +247,7 @@ describe('failed image card', () => {
 
     const dialog = await screen.findByRole('dialog')
 
-    expect(within(dialog).getByText('Regenerate 1 image for ~$0.125?')).not.toBeNull()
+    expect(within(dialog).getByText('Regenerate 1 image for ≈ $0.125?')).not.toBeNull()
     expect(createImage).not.toHaveBeenCalled()
 
     fireEvent.click(within(dialog).getByRole('button', { name: 'Regenerate' }))
@@ -302,7 +303,7 @@ describe('failed video card', () => {
 
     const dialog = await screen.findByRole('dialog')
 
-    expect(within(dialog).getByText('Regenerate this video for ~$1.50?')).not.toBeNull()
+    expect(within(dialog).getByText('Regenerate this video for ≈ $1.50?')).not.toBeNull()
     expect(createGeneration).not.toHaveBeenCalled()
 
     fireEvent.click(within(dialog).getByRole('button', { name: 'Regenerate' }))

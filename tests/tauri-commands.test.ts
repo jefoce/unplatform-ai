@@ -23,6 +23,12 @@ const INVOKE_CALL = /invoke(?:Checked)?(?:<[^>]*>)?\(\s*'([a-z0-9_]+)'/g
 const QUOTED_COMMAND = /"([a-z0-9_]+)"/g
 const ALLOW_IDENTIFIER = /identifier\s*=\s*"allow-([a-z0-9-]+)"/g
 
+const MEDIA_PICK_COMMANDS = [
+  'choose_media_files',
+  'choose_media_folder',
+  'claim_dropped_paths',
+] as const
+
 const AllowRuleSchema = z.object({ url: z.string().optional(), path: z.string().optional() })
 
 const PermissionSchema = z.union([
@@ -211,6 +217,29 @@ describe('desktop command contract', () => {
     })
 
     expect(missing).toEqual([])
+  })
+
+  it('registers the media pick commands and claim dropped paths everywhere', async () => {
+    const result = await contract()
+
+    for (const command of MEDIA_PICK_COMMANDS) {
+      const permission = allowIdentifier(command)
+
+      expect(result.declared, `${command} declared`).toContain(command)
+      expect(result.handlers, `${command} handler`).toContain(command)
+      expect(result.manifest, `${command} manifest`).toContain(command)
+      expect(result.permissions, `${command} permission file`).toContain(permission)
+      expect(result.localAppPermissions, `${command} local capability`).toContain(permission)
+      expect(result.remoteAppPermissions, `${command} remote capability`).toContain(permission)
+    }
+  })
+
+  it('does not allow the raw open dialog in either capability', async () => {
+    const result = await contract()
+
+    for (const capability of [result.local, result.remote]) {
+      expect(permissionNames(capability.permissions)).not.toContain('dialog:allow-open')
+    }
   })
 
   it('uses one dialog filter per save kind', async () => {

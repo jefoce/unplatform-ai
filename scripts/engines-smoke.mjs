@@ -12,13 +12,12 @@ import { createJiti } from 'jiti'
 import { isNil, isString } from 'lodash-es'
 import sharp from 'sharp'
 
+import { lChannel, rgbaToLab } from '../src/server/tools/restore/color-lab.mjs'
 import {
   chromaPercentile,
   haloRatio,
-  lChannel,
-  rgbaToLab,
   stripeRatio,
-} from '../src/server/tools/restore/color-lab.mjs'
+} from '../src/server/tools/restore/color-metrics.mjs'
 import { isMainRssWithinLimit, MAIN_RSS_LIMIT_MB } from './engines-smoke-memory.mjs'
 import { slimModels } from './engines-smoke-select.mjs'
 import {

@@ -29,7 +29,7 @@ beforeAll(async () => {
 
   ;({ updateUpload, saveUploadItem } = await import('@/server/repos/upload-record'))
 
-  ;({ removeUpload } = await import('@/server/services/uploads'))
+  ;({ removeUpload } = await import('@/server/uploads/uploads'))
 })
 
 afterAll(async () => {

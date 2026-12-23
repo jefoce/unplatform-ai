@@ -1,6 +1,6 @@
 import path from 'node:path'
 
-import { gotoTab, openApp, setView } from '../lib/dom.mjs'
+import { captureDpr2, gotoTab, openApp, setView } from '../lib/dom.mjs'
 import { seedImage } from '../lib/server.mjs'
 
 const WAIT_MS = 30_000
@@ -81,7 +81,7 @@ async function exportStatus(context, record, output, target) {
 }
 
 async function mattingCase(context) {
-  const { driver, server, width } = context
+  const { driver, server, width, height } = context
   const record = await seedImage(server, `e2e matting ${String(Date.now())}`)
   const output = record.outputs.find((entry) => {
     return entry.status === 'saved'
@@ -141,6 +141,12 @@ async function mattingCase(context) {
     )
 
     console.log(`# screenshot ${await driver.captureScreenshot('A3')}`)
+    await captureDpr2({
+      driver,
+      width,
+      height,
+      name: `tool-matting-result-${String(width)}`,
+    })
 
     await driver.waitFor(
       `window.__e2e.exists(${JSON.stringify(`${tile} [data-alpha-checker]`)})`,
@@ -302,7 +308,7 @@ async function mattingMaskSeedCase(context) {
     }
 
     await driver.setViewport(width, height, 2)
-    console.log(`# screenshot ${await driver.captureScreenshot('R49-B-mask-seed')}`)
+    console.log(`# screenshot ${await driver.captureScreenshot('mask-seed')}`)
     await driver.setViewport(width, height, 1)
 
     if (stats.areas !== 0 || stats.painted !== 0) {

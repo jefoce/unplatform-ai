@@ -1,14 +1,15 @@
+import { isEmpty } from 'lodash-es'
 import { z } from 'zod'
 
 import { MaskPngDataUrlSchema } from '@/core/api/image'
 import { MASK_LIMIT } from '@/core/constants'
 import { HttpError } from '@/server/errors'
 import { jsonResponse, zodError } from '@/server/http'
+import { decodeMaskDataUrl } from '@/server/media/mask-wire'
 import { assertLocalRequest, readJsonBody } from '@/server/request-guard'
 import { assertToolAvailable } from '@/server/tools/availability'
 import { toolErrorResponse } from '@/server/tools/common'
 import { attachMasksToVersion } from '@/server/tools/mask/attach'
-import { decodeMaskDataUrl } from '@/server/tools/mask/upload'
 
 export const dynamic = 'force-dynamic'
 
@@ -21,7 +22,7 @@ const MaskSetBodySchema = z.object({
 function decodeMask(dataUrl: string): Buffer {
   const mask = decodeMaskDataUrl(dataUrl)
 
-  if (mask.length === 0) {
+  if (isEmpty(mask)) {
     throw new HttpError(400, 'Mask image is empty')
   }
 

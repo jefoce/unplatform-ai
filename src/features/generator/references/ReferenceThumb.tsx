@@ -2,15 +2,23 @@
 
 import { isNil } from 'lodash-es'
 
-import { isNonEmptyString } from '@/core/guards'
 import type { UploadItem } from '@/core/schemas/upload-item'
 import { LinkedVersionChip } from '@/features/media-picker/references/LinkedVersionChip'
+import {
+  MediaSlotThumb,
+  type MediaSlotThumbMedia,
+} from '@/features/shared/references/MediaSlotThumb'
+import { ReferenceRemoveButton } from '@/features/shared/references/ReferenceRemoveButton'
 import { mediaUrl, thumbUrl } from '@/lib/api/media-urls'
 import { cn } from '@/lib/cn'
 import { Tooltip } from '@/ui/Tooltip'
 
-import { ReferenceRemoveButton } from './ReferenceRemoveButton'
-import { ReferenceThumbBody } from './ReferenceThumbBody'
+import { thumbContent, thumbTitle } from './reference-thumb-text'
+
+interface ReferenceThumbRemove {
+  isDisabled?: boolean
+  hint?: string
+}
 
 interface ReferenceThumbProps {
   upload?: UploadItem
@@ -20,9 +28,9 @@ interface ReferenceThumbProps {
   note?: string
   compact?: boolean
   isUploadsLoading?: boolean
-  isRemoveDisabled?: boolean
-  removeHint?: string
+  remove?: ReferenceThumbRemove
   onOpenPreview?: () => void
+  onRelink?: () => void
   onRemove: () => void
   onVersionReplace?: (upload: UploadItem) => void
 }
@@ -43,13 +51,6 @@ interface ThumbState {
   isOpenable: boolean
 }
 
-interface ThumbTitleParams {
-  name: string
-  label?: string
-  isBroken: boolean
-  isMissing: boolean
-}
-
 interface ThumbOverlayParams {
   isBroken: boolean
   isLifted: boolean
@@ -59,12 +60,6 @@ interface ThumbMediaParams {
   upload?: UploadItem
   isAudio: boolean
   isVideo: boolean
-}
-
-interface ThumbMedia {
-  audioSrc: string
-  imageSrc: string | null
-  videoDuration: number | null
 }
 
 interface ThumbTextParams {
@@ -124,24 +119,6 @@ function thumbState(params: ThumbStateParams): ThumbState {
   return { isPending, isMissing, isBroken, isAudio, isVideo, isOpenable }
 }
 
-function thumbTitle(params: ThumbTitleParams): string {
-  const { name, label, isBroken, isMissing } = params
-
-  if (isBroken) {
-    if (isMissing) {
-      return `File missing: ${name}`
-    }
-
-    return 'File deleted'
-  }
-
-  if (isNonEmptyString(label)) {
-    return `${label} \u00b7 ${name}`
-  }
-
-  return name
-}
-
 function thumbOverlay(params: ThumbOverlayParams): string {
   const { isBroken, isLifted } = params
 
@@ -156,7 +133,7 @@ function thumbOverlay(params: ThumbOverlayParams): string {
   return 'hidden group-hover:flex'
 }
 
-function thumbMedia(params: ThumbMediaParams): ThumbMedia {
+function thumbMedia(params: ThumbMediaParams): MediaSlotThumbMedia {
   const { upload, isAudio, isVideo } = params
   let audioSrc = ''
 
@@ -178,14 +155,6 @@ function thumbMedia(params: ThumbMediaParams): ThumbMedia {
   }
 
   return { audioSrc, imageSrc, videoDuration }
-}
-
-function thumbContent(title: string, note?: string): string {
-  if (!isNonEmptyString(note)) {
-    return title
-  }
-
-  return `${title} \u00b7 ${note}`
 }
 
 function thumbText(params: ThumbTextParams): ThumbText {
@@ -211,6 +180,12 @@ function thumbText(params: ThumbTextParams): ThumbText {
 /**
  * One reference tile with preview and remove. Sorting lives in the wrapper.
  */
+function resolvedReferenceRemove(props: ReferenceThumbProps): ReferenceThumbRemove {
+  const { remove } = props
+
+  return { isDisabled: remove?.isDisabled, hint: remove?.hint }
+}
+
 export function ReferenceThumb(props: ReferenceThumbProps) {
   const {
     upload,
@@ -222,6 +197,8 @@ export function ReferenceThumb(props: ReferenceThumbProps) {
     isUploadsLoading,
   } = props
 
+  const remove = resolvedReferenceRemove(props)
+
   const { isPending, isMissing, isBroken, isAudio, isVideo, isOpenable } = thumbState({
     upload,
     isMarkedMissing,
@@ -229,7 +206,7 @@ export function ReferenceThumb(props: ReferenceThumbProps) {
     hasPreview: !isNil(props.onOpenPreview),
   })
 
-  const { audioSrc, imageSrc, videoDuration } = thumbMedia({ upload, isAudio, isVideo })
+  const media = thumbMedia({ upload, isAudio, isVideo })
 
   const { name, previewLabel, content, overlayClass, tileClass, isPreviewShown } = thumbText({
     upload,
@@ -260,32 +237,34 @@ export function ReferenceThumb(props: ReferenceThumbProps) {
   return (
     <Tooltip content={content}>
       <div className={tileClass} data-keep-panels>
-        <ReferenceThumbBody
-          imageSrc={imageSrc}
+        <MediaSlotThumb
+          media={media}
           audioUpload={audioUpload}
-          audioSrc={audioSrc}
           name={name}
           previewLabel={previewLabel}
-          videoDuration={videoDuration}
           isAudio={isAudio}
           isBroken={isBroken}
           isMissing={isMissing}
           isOpenable={isOpenable}
           isPreviewShown={isPreviewShown}
           onOpenPreview={props.onOpenPreview}
-        />
-
-        <ReferenceRemoveButton
-          label={previewLabel}
-          audioSrc={audioSrc}
-          isAudio={isAudio}
-          overlayClass={overlayClass}
-          isDisabled={props.isRemoveDisabled}
-          disabledHint={props.removeHint}
+          onRelink={props.onRelink}
           onRemove={props.onRemove}
         />
 
-        {!isNil(upload) && !isNil(props.onVersionReplace) && (
+        {!isBroken && (
+          <ReferenceRemoveButton
+            label={previewLabel}
+            audioSrc={media.audioSrc}
+            isAudio={isAudio}
+            overlayClass={overlayClass}
+            isDisabled={remove.isDisabled}
+            disabledHint={remove.hint}
+            onRemove={props.onRemove}
+          />
+        )}
+
+        {!isBroken && !isNil(upload) && !isNil(props.onVersionReplace) && (
           <LinkedVersionChip upload={upload} onReplace={props.onVersionReplace} />
         )}
       </div>

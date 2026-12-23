@@ -7,6 +7,7 @@ import { afterEach, describe, expect, it } from 'vitest'
 
 const SCRIPT = path.resolve('scripts/check-old-names.mjs')
 const OLD_NAME = ['cheap', 'field'].join('')
+const OLD_ENV = ['C', 'F', '_'].join('')
 const roots: string[] = []
 
 function makeRepo(files: Record<string, Buffer | string>): string {
@@ -71,5 +72,43 @@ describe('check-old-names binary files', () => {
 
     expect(result.status).toBe(1)
     expect(result.stderr).toContain('docs/note.md:1: old product name')
+  })
+})
+
+describe('check-old-names provider env prefix', () => {
+  it('does not flag the CF_HDROP clipboard format constant', () => {
+    const root = makeRepo({
+      'src-tauri/src/clipboard.rs': [
+        'use windows_sys::Win32::System::Ole::CF_HDROP;',
+        'if unsafe { SetClipboardData(u32::from(CF_HDROP), handle) }.is_null() {}',
+      ].join('\n'),
+    })
+
+    const result = runCheck(root)
+
+    expect(result.status, result.stderr).toBe(0)
+    expect(result.stdout).toContain('no old names')
+  })
+
+  it('still flags process.env access to an old env prefix', () => {
+    const root = makeRepo({
+      'scripts/demo.mjs': `if (process.env.${OLD_ENV}PREPARED !== '1') return false\n`,
+    })
+
+    const result = runCheck(root)
+
+    expect(result.status).toBe(1)
+    expect(result.stderr).toContain('scripts/demo.mjs:1: provider env prefix')
+  })
+
+  it('still flags a shell assignment to an old env prefix', () => {
+    const root = makeRepo({
+      'docs/setup.md': `Run with ${OLD_ENV}DESKTOP=1 before launch\n`,
+    })
+
+    const result = runCheck(root)
+
+    expect(result.status).toBe(1)
+    expect(result.stderr).toContain('docs/setup.md:1: provider env prefix')
   })
 })

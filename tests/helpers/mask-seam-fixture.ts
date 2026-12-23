@@ -4,10 +4,8 @@ import path from 'node:path'
 
 import sharp from 'sharp'
 
-import { fitModelColour } from '@/server/tools/mask/colour-fit'
 import { compositeMaskResult } from '@/server/tools/mask/composite'
 import { readMaskRaw, readRgba, type RgbaPixels } from '@/server/tools/mask/pixels'
-import { buildFinalMask } from '@/server/tools/mask/post-process'
 
 export const WIDTH = 160
 const HEIGHT = 120
@@ -197,19 +195,6 @@ export async function compositeRaw(root: string): Promise<Buffer> {
  */
 export async function baseRaw(root: string): Promise<RgbaPixels> {
   return readRgba(path.join(root, 'base.png'))
-}
-
-/**
- * Final feathered mask of one fixture, computed the way the composite does.
- */
-export async function finalAlpha(root: string): Promise<Uint8Array> {
-  const source = await readRgba(path.join(root, 'base.png'))
-  const model = await readRgba(path.join(root, 'model.png'))
-  const area = await maskRaw(root)
-
-  fitModelColour({ source, model, area, isFullFrame: true })
-
-  return buildFinalMask({ source, model, area, isFullFrame: true })
 }
 
 /**

@@ -1,5 +1,5 @@
 import type { ToolKind } from '@/core/tools/tool-kind'
-import { requestUseMask } from '@/features/shared/use-mask-request'
+import { requestUseMask } from '@/features/shared/mask-request-store'
 import { type HistoryItem, isImageItem, isVideoItem } from '@/lib/feed/output-items'
 
 import { openCleanUpEditor } from './mask/mask-editor-store'

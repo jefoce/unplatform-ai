@@ -547,7 +547,7 @@ async function readGenerate(driver, panelSelector = '[data-image-prompt-input]')
 }
 
 /**
- * Saves a DPR 2 viewport shot and a crop of the prompt bar for the review.
+ * Saves a DPR 2 viewport shot and a crop of the prompt bar for visual comparison.
  */
 async function shootDpr2(context, name) {
   const { driver, width, height } = context

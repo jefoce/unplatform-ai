@@ -59,6 +59,7 @@ function completedRecord(params: RecordParams = {}): ImageRecord {
   return imageRecord({
     status: 'completed',
     cost: {
+      pricingVersion: 0,
       currency: 'USD',
       unit: 'image',
       estimatedUsd: 0.5,

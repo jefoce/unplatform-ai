@@ -3,8 +3,10 @@
 import { isNil } from 'lodash-es'
 
 import { cancelGeneration } from '@/features/generator/generate/cancel-generation'
+import { handleDismissMaskRun, handleRetryMaskRun } from '@/features/image-generator/retry-mask-run'
 import { useModelDownload } from '@/features/models/use-model-download'
 import { useHistoryViewerStore } from '@/features/shared/history-viewer-store'
+import { applyOpenRecordAtVersion } from '@/features/shared/open-record-at-version'
 import { openToolPanel } from '@/features/tools/open-tool-panel'
 import { cancelToolRun, dismissToolRun } from '@/features/tools/tool-run-status'
 import { rerunToolRun } from '@/features/tools/tool-run-stopped'
@@ -26,6 +28,17 @@ function openJob(entry: JobEntry): void {
   }
 
   if (target.kind === 'history') {
+    if (!isNil(target.versionId)) {
+      applyOpenRecordAtVersion({
+        recordId: target.recordId,
+        versionId: target.versionId,
+        kind: target.recordKind,
+        selectedId: target.itemId,
+      })
+
+      return
+    }
+
     useHistoryViewerStore.getState().openRecord({ id: target.itemId, kind: target.recordKind })
 
     return
@@ -47,6 +60,12 @@ function handleRetry(entry: JobEntry): void {
   const retry = entry.retry
 
   if (isNil(retry)) {
+    return
+  }
+
+  if (retry.kind === 'mask') {
+    handleRetryMaskRun(retry.recordId)
+
     return
   }
 
@@ -89,13 +108,19 @@ export function JobsButton() {
     }
 
     if (cancel.kind === 'tool') {
-      cancelToolRun(cancel.runId)
+      void cancelToolRun(cancel.runId)
 
       return
     }
 
     if (cancel.kind === 'tool-dismiss') {
       dismissToolRun(cancel.runId)
+
+      return
+    }
+
+    if (cancel.kind === 'mask-dismiss') {
+      handleDismissMaskRun(cancel.recordId)
 
       return
     }

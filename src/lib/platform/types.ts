@@ -1,3 +1,4 @@
+import type { ClipboardPayload } from '@/core/clipboard'
 import type { KindExtensions } from '@/core/media/media-kinds'
 import type { MediaKind } from '@/core/media/media-types'
 import type { FolderItem } from '@/core/schemas/folder-item'
@@ -61,10 +62,19 @@ export interface Platform {
   /** Saves many videos into one folder. Browser starts a staggered download per file. */
   saveVideos(records: GenerationRecord[]): Promise<SaveResult>
 
-  /** Saves many images into one folder. Browser starts a staggered download per file. */
+  /**
+   * Saves many images into one folder. Browser starts a staggered download per file.
+   */
   saveImages(refs: ImageSaveRef[]): Promise<SaveResult>
 
-  /** Desktop only: real paths of files dropped on the window. Browser returns a no-op unsubscribe. */
+  /**
+   * Writes one clipboard payload to the native or browser clipboard.
+   */
+  copyClipboard(payload: ClipboardPayload): Promise<void>
+
+  /**
+   * Desktop only: real paths of files dropped on the window. Browser returns a no-op unsubscribe.
+   */
   onFileDrop(handler: FileDropHandler): Promise<() => void>
 
   appInfo(): Promise<AppInfo>

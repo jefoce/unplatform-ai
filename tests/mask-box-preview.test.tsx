@@ -4,7 +4,7 @@ import { cleanup, fireEvent, render } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import type { ToolBox } from '@/core/tools/tool-inputs'
-import { MaskCanvas } from '@/features/tools/mask/mask-canvas'
+import { MaskCanvas } from '@/features/tools/mask/MaskCanvas'
 
 vi.mock('@/features/tools/mask/use-mask-renderer', () => {
   return {
@@ -29,6 +29,7 @@ function Harness(props: HarnessProps) {
     <MaskCanvas
       width={1360}
       height={768}
+      isReady
       mask={null}
       radius={16}
       hardness={0.85}
@@ -85,6 +86,7 @@ describe('mask segment box feedback', () => {
       <MaskCanvas
         width={1360}
         height={768}
+        isReady
         mask={null}
         radius={16}
         hardness={0.85}
@@ -105,6 +107,7 @@ describe('mask segment box feedback', () => {
       <MaskCanvas
         width={1360}
         height={768}
+        isReady
         mask={null}
         radius={16}
         hardness={0.85}
@@ -132,6 +135,7 @@ describe('mask segment box feedback', () => {
       <MaskCanvas
         width={1360}
         height={768}
+        isReady
         mask={null}
         radius={16}
         hardness={0.85}
@@ -148,7 +152,9 @@ describe('mask segment box feedback', () => {
 
     expect(container.querySelector('[data-mask-box-preview]')).toBeNull()
   })
+})
 
+describe('mask canvas ready state', () => {
   it('keeps the rectangle between pointer down and pointer up', () => {
     const { container } = render(canvas(null))
     const live = container.querySelector('[aria-label="Mask canvas input"]')
@@ -166,6 +172,39 @@ describe('mask segment box feedback', () => {
     expect(container.querySelector('[data-mask-box-preview]')).not.toBeNull()
 
     fireEvent.pointerUp(live, { pointerId: 1, clientX: 210, clientY: 110 })
+    expect(container.querySelector('[data-mask-box-preview]')).toBeNull()
+  })
+
+  it('ignores pointer down before the editor areas are ready', () => {
+    const { container } = render(
+      <MaskCanvas
+        width={1360}
+        height={768}
+        isReady={false}
+        mask={null}
+        radius={16}
+        hardness={0.85}
+        {...SEGMENT_TOOL}
+        isPanMode={false}
+        redrawKey={0}
+        onStrokeMask={NOOP}
+        boxPreview={null}
+        onSegmentPoint={NOOP}
+        onSegmentBox={NOOP}
+        onBoxPreview={NOOP}
+      />,
+    )
+
+    const live = container.querySelector('[aria-label="Mask canvas input"]')
+
+    expect(live).not.toBeNull()
+
+    if (live === null) {
+      return
+    }
+
+    fireEvent.pointerDown(live, { button: 0, pointerId: 1, clientX: 10, clientY: 10 })
+    fireEvent.pointerMove(live, { pointerId: 1, clientX: 210, clientY: 110 })
     expect(container.querySelector('[data-mask-box-preview]')).toBeNull()
   })
 })

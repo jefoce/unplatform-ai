@@ -115,6 +115,7 @@ export function ImageReferenceItem(props: ImageReferenceItemProps) {
       isRemoveDisabled={isMaskExtra}
       removeHint={removeHint}
       onOpenPreview={handlePreview}
+      onRelink={handleReplace}
       onRemove={handleRemove}
       onVersionReplace={versionReplace}
     />

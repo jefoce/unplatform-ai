@@ -23,7 +23,7 @@ describe('image draft persistence', () => {
       DRAFT_KEY,
       JSON.stringify({
         state: {
-          presetId: 'seedream-5-0-flash',
+          presetId: 'minimax-h3-image',
           prompt: 'a fox',
           count: 2,
           aspectRatio: '16:9',
@@ -48,7 +48,7 @@ describe('image draft persistence', () => {
     expect(state.aspectRatio).toBe('16:9')
     expect(state.resolution).toBe('2K')
     expect(state.references).toEqual(['first', 'second'])
-    expect(state.seed).toBe(42)
+    expect(state.seed).toBeNull()
     expect(state.modelTitle).toBeNull()
     expect(state.modelBadge).toBeNull()
     expect(state.modelIcon).toBe('sparkles')

@@ -1,6 +1,6 @@
 import 'server-only'
 
-import { isNil } from 'lodash-es'
+import { isEmpty, isNil } from 'lodash-es'
 
 import type { UploadsById } from '@/core/api/uploads'
 import { MAX_REQUEST_MB } from '@/core/constants'
@@ -10,16 +10,17 @@ import type { GenerationRecord } from '@/core/schemas/generation-record'
 import { graceDelayMs, inputIds, transportsFor, withTransports } from '@/core/submit-state'
 import type { ResolvedTransport } from '@/core/transport'
 import type { Dict } from '@/core/utility-types'
+import { missingInputText } from '@/core/validation/references'
 
+import { findVideoPresetAny } from '../catalog/model-catalog'
 import { missingPresetError } from '../providers/custom/record-instance'
 import { ProviderError, providerStatusOf } from '../providers/provider-error'
 import type { SubmittedJob } from '../providers/types'
 import { getGeneration, saveGeneration } from '../repos/generations'
 import { secretsReady } from '../secrets'
-import { findVideoPresetAny } from '../services/model-catalog'
-import { loadUploads } from '../services/uploads'
 import { getObjectStore } from '../storage/registry'
 import { withLock } from '../sync/lock'
+import { loadUploads } from '../uploads/uploads'
 import { emitJobSent } from './job-events'
 import { buildMedia, recordSent, send, uploadUrls } from './submit-media'
 import { setSubmitStage } from './submit-queue'
@@ -88,7 +89,7 @@ async function beginUpload(id: string): Promise<Prepared | null> {
       remoteConfigured: !isNil(getObjectStore()),
     })
 
-    const hasUploads = inputIds(record.input).length > 0
+    const hasUploads = !isEmpty(inputIds(record.input))
     let saved = record
 
     if (hasUploads) {
@@ -108,20 +109,10 @@ async function uploadAndSend(params: Prepared, signal?: AbortSignal): Promise<vo
 
   throwIfStopped(signal)
 
-  if (
-    inputIds(record.input).some((id) => {
-      return isNil(uploads[id])
-    })
-  ) {
-    throw new Error('Input file was removed before submit')
-  }
+  const missingText = missingInputText({ input: record.input, uploads })
 
-  const gone = Object.values(uploads).find((upload) => {
-    return upload.missing === true
-  })
-
-  if (gone) {
-    throw new Error(`File missing: ${gone.originalName}`)
+  if (!isNil(missingText)) {
+    throw new Error(missingText)
   }
 
   const preset = await findVideoPresetAny(record.input.presetId)

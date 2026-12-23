@@ -6,7 +6,7 @@ import type { ImageRecord } from '@/core/schemas/image-record'
 
 import { removeThumbsForRefs } from '../media/thumb-cleanup'
 import { downloadPaths } from '../paths'
-import { removeUnreferencedUploads } from '../services/upload-cleanup'
+import { removeUnreferencedUploads } from '../uploads/upload-cleanup'
 import { deleteToolsForRecord } from './tool-delete'
 
 /**
@@ -44,6 +44,7 @@ interface RecordCascadeParams {
 export async function deleteRecordCascade(params: RecordCascadeParams): Promise<void> {
   const { recordId, refs, uploadIds } = params
 
-  await Promise.all([deleteToolsForRecord(recordId), removeThumbsForRefs(refs)])
+  await deleteToolsForRecord(recordId)
+  await removeThumbsForRefs(refs)
   await removeUnreferencedUploads(uploadIds)
 }

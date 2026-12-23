@@ -24,6 +24,7 @@ export function DurationPopover() {
         duration: state.duration,
         aspectRatio: state.aspectRatio,
         resolution: state.resolution,
+        quality: state.quality,
         frames: state.frames,
         references: state.references,
         seed: state.seed,
@@ -52,7 +53,10 @@ export function DurationPopover() {
 
   return (
     <Popover>
-      <SettingsTrigger ariaLabel={`Duration ${draft.duration}s`}>
+      <SettingsTrigger
+        ariaLabel={`Duration ${draft.duration}s`}
+        tooltip={`Duration: ${draft.duration}s`}
+      >
         <Clock size={16} />
         {draft.duration}s
       </SettingsTrigger>

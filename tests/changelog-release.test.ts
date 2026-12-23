@@ -51,7 +51,7 @@ describe('0.6.0 release notes', () => {
     expect(text).toContain('Fast, Balanced, Quality and Anime')
   })
 
-  it('carries the round 16 and 17 notes', () => {
+  it('carries the undo, progress and website notes', () => {
     const text = versionSection('0.6.0')
 
     expect(text).toContain('Undo restores')

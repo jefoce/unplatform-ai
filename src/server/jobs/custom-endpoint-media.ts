@@ -1,19 +1,21 @@
 import 'server-only'
 
+import { isEmpty } from 'lodash-es'
+
 import type { UploadItem } from '@/core/schemas/upload-item'
 import type { Dict } from '@/core/utility-types'
 
 import { isCustomEndpointMockMode } from '../config/mock-mode'
 import { uploadPaths } from '../paths'
-import { secretsReady } from '../secrets'
-import { hashFile } from '../storage/hash'
 import {
   checkUploadSize,
   ensureUploadRef,
   loadEndpointHealth,
   loadUploadTarget,
   uploadRef,
-} from './custom-endpoint-upload'
+} from '../providers/custom/custom-endpoint-upload'
+import { secretsReady } from '../secrets'
+import { hashFile } from '../storage/hash'
 
 interface CustomRefsParams {
   instanceId: string | null
@@ -31,7 +33,7 @@ interface HashedUpload {
 export async function uploadCustomRefs(params: CustomRefsParams): Promise<Dict<string>> {
   const { instanceId, uploads, signal } = params
 
-  if (uploads.length === 0) {
+  if (isEmpty(uploads)) {
     return {}
   }
 

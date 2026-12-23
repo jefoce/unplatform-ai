@@ -7,7 +7,7 @@ import { presetIdFor } from '@/core/presets/custom'
 import { toolKindForRole } from '@/core/tools/tool-catalog'
 import { focusGenerator } from '@/features/generator/focus-generator'
 import { useVideoToolModeStore } from '@/features/generator/panel/video-tool-mode-store'
-import { useToolModeStore } from '@/features/image-generator/tool-mode-store'
+import { useToolModeStore } from '@/features/shared/tool-mode-store'
 import { availableTools } from '@/lib/api/tools'
 
 interface OpenToolForModelParams {
@@ -29,6 +29,11 @@ function toolModeStore(kind: MediaKind) {
  */
 export async function openToolForModel(params: OpenToolForModelParams): Promise<boolean> {
   const { presetId, kind } = params
+
+  if (kind === 'unknown') {
+    return false
+  }
+
   const entries = await availableTools({ kind })
 
   const entry = entries.find((candidate) => {

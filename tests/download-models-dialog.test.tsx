@@ -3,7 +3,7 @@ import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import type { ModelInstallView } from '@/core/models/model-types'
-import { DownloadModelsDialog } from '@/features/tools/download-models-dialog'
+import { DownloadModelsDialog } from '@/features/tools/DownloadModelsDialog'
 
 function modelOf(overrides: Partial<ModelInstallView>): ModelInstallView {
   return {

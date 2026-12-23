@@ -1,4 +1,4 @@
-import { isNil } from 'lodash-es'
+import { isEmpty, isNil } from 'lodash-es'
 
 import type { BrowseResult, FolderListing } from '@/core/api/folders'
 import type { MediaKind } from '@/core/media/media-types'
@@ -30,7 +30,7 @@ export function fetchFolderFiles(params: FetchFolderFilesParams): Promise<Folder
   const subQuery = sub === '' ? undefined : sub
   let kindQuery: string | undefined
 
-  if (!isNil(kinds) && kinds.length > 0) {
+  if (!isNil(kinds) && !isEmpty(kinds)) {
     kindQuery = kinds.join(',')
   }
 

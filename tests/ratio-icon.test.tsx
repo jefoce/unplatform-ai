@@ -59,6 +59,7 @@ function record(aspectRatio: GenerationRecord['input']['aspectRatio']): Generati
       duration: 4,
       aspectRatio,
       resolution: '1080p',
+      quality: null,
       frames: { start: null, end: null },
       references: [],
       seed: null,
@@ -68,6 +69,7 @@ function record(aspectRatio: GenerationRecord['input']['aspectRatio']): Generati
     seedUsed: 1,
     favorite: false,
     cost: {
+      pricingVersion: 0,
       currency: 'USD',
       pricePerSec: 0,
       priceSource: 'mock',
@@ -87,7 +89,7 @@ beforeEach(() => {
   useGeneratorStore.setState({
     presetId: 'wan-3.0',
     tab: 'frames',
-    prompts: { frames: '', references: '' },
+    prompts: { frames: '', references: '', unknown: '' },
     audio: true,
     duration: 5,
     aspectRatio: '16:9',

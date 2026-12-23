@@ -117,12 +117,16 @@ it('shows the upscale scale for a custom engine', () => {
   expect(useVideoToolModeStore.getState().inputs).toEqual({ scale: 4 })
 })
 
-it('shows blur strength and focus sliders', () => {
+it('shows blur strength and focus sliders in the blur chip popover', () => {
   sourceState.current = sourcesOf({})
   enterTool('blur_background')
 
   render(<VideoToolSettings toolKind="blur_background" />)
 
+  const chip = screen.getByRole('button', { name: 'Blur: 50 · Focus Auto' })
+
+  expect(chip.querySelector('svg')).not.toBeNull()
+  fireEvent.click(chip)
   expect(screen.getByRole('slider', { name: 'Blur' })).toBeTruthy()
   expect(screen.getByRole('slider', { name: 'Focus' })).toBeTruthy()
 })
@@ -162,25 +166,103 @@ it('uses a custom blur engine range and default', () => {
 
   render(<VideoToolSettings toolKind="blur_background" />)
 
+  const chip = screen.getByRole('button', { name: 'Blur: 20 · Focus Auto' })
+
+  expect(chip.textContent).toBe('20 · Focus Auto')
+  expect(chip.firstElementChild?.querySelector('svg')).not.toBeNull()
+  fireEvent.click(chip)
   expect(screen.getByRole('slider', { name: 'Blur' }).getAttribute('aria-valuemax')).toBe('80')
   expect(screen.getByRole('slider', { name: 'Blur' }).getAttribute('aria-valuenow')).toBe('20')
   expect(screen.getByRole('slider', { name: 'Focus' }).getAttribute('aria-valuemax')).toBe('80')
   expect(screen.getByRole('slider', { name: 'Focus' }).getAttribute('aria-valuenow')).toBe('30')
 })
 
-it('shows depth detail and invert choices', () => {
+it('shows depth detail and invert choices with the full depth label in the tooltip', async () => {
   sourceState.current = sourcesOf({})
   enterTool('depth_map')
 
   render(<VideoToolSettings toolKind="depth_map" />)
 
-  fireEvent.click(screen.getByRole('button', { name: 'Detail: Standard' }))
+  const detailChip = screen.getByRole('button', { name: 'Detail: Standard' })
+
+  expect(detailChip.textContent).toBe('Fast')
+  fireEvent.click(detailChip)
   fireEvent.click(screen.getByRole('radio', { name: 'High' }))
 
   expect(useVideoToolModeStore.getState().inputs).toEqual({ invert: false, detail: 'high' })
 
-  fireEvent.click(screen.getByRole('button', { name: 'Depth: Near bright' }))
+  const depthChip = screen.getByRole('button', { name: 'Depth: Near bright' })
+
+  expect(depthChip.textContent).toBe('Bright')
+  fireEvent.focus(depthChip)
+  expect((await screen.findByRole('tooltip')).textContent).toBe('Depth: Near bright')
+  fireEvent.blur(depthChip)
+  fireEvent.click(depthChip)
   fireEvent.click(screen.getByRole('radio', { name: 'Near dark' }))
 
   expect(useVideoToolModeStore.getState().inputs).toEqual({ invert: true, detail: 'high' })
+  expect(screen.getByRole('button', { name: 'Depth: Near dark' }).textContent).toBe('Dark')
+})
+
+it('shortens the depth model chip label while keeping the full name in the picker', () => {
+  const engine = entryOf({
+    role: 'depth_map',
+    kind: 'video',
+    engine: 'builtin',
+    endpointId: null,
+    modelId: 'depth-anything-3-small',
+    title: 'Depth Anything V3 Small',
+    tier: null,
+  })
+
+  sourceState.current = sourcesOf({ depthSources: [engine] })
+  enterTool('depth_map')
+
+  act(() => {
+    useVideoToolModeStore.getState().setSource(engine)
+  })
+
+  render(<VideoToolSettings toolKind="depth_map" />)
+
+  const chip = screen.getByRole('button', { name: 'Tool model' })
+
+  expect(chip.textContent).toBe('Depth')
+  expect(chip.getAttribute('title')).toBe('Depth Anything V3 Small')
+
+  fireEvent.click(chip)
+
+  expect(screen.getByRole('radio', { name: /Depth Anything V3 Small/ })).toBeTruthy()
+  expect(screen.getByRole('button', { name: 'Detail: Standard' })).toBeTruthy()
+  expect(screen.getByRole('button', { name: 'Depth: Near bright' })).toBeTruthy()
+})
+
+it('shortens a custom model chip label while keeping the full name in the picker', async () => {
+  const engine = entryOf({
+    role: 'upscale',
+    kind: 'video',
+    modelId: 'core-upscale-video',
+    title: 'SeedVR2 Video Upscale',
+  })
+
+  sourceState.current = sourcesOf({ upscaleSources: [engine] })
+  enterTool('upscale')
+
+  act(() => {
+    useVideoToolModeStore.getState().setSource(engine)
+  })
+
+  render(<VideoToolSettings toolKind="upscale" />)
+
+  const chip = screen.getByRole('button', { name: 'Tool model' })
+
+  expect(chip.textContent).toBe('SeedVR2')
+  expect(chip.getAttribute('title')).toBe('SeedVR2 Video Upscale')
+
+  fireEvent.focus(chip)
+
+  expect((await screen.findByRole('tooltip')).textContent).toBe('Tool model: SeedVR2 Video Upscale')
+
+  fireEvent.click(chip)
+
+  expect(screen.getByRole('radio', { name: /SeedVR2 Video Upscale/ })).toBeTruthy()
 })

@@ -4,7 +4,7 @@ import { isNil } from 'lodash-es'
 import type { CSSProperties } from 'react'
 
 import { useHistoryVersionStore } from '@/features/shared/history-version-store'
-import { selectedToolRunFor, useToolRunTick } from '@/features/tools/tool-run-status'
+import { useSelectedToolRunFor } from '@/features/tools/tool-run-hooks'
 import { type HistoryItem, isVideoItem } from '@/lib/feed/output-items'
 
 import { ImageTileMedia } from './ImageTileMedia'
@@ -32,7 +32,7 @@ export function HistoryTileMedia(props: HistoryTileMediaProps) {
     return state.viewed
   })
 
-  useToolRunTick()
+  const selectedRun = useSelectedToolRunFor(item.recordId, viewed)
 
   if (!isNil(item.toolRunId)) {
     return <ToolRunSourceStatus item={item} toolRunId={item.toolRunId} radius={radius} />
@@ -42,7 +42,6 @@ export function HistoryTileMedia(props: HistoryTileMediaProps) {
     return <MaskRunSourceStatus item={item} radius={radius} />
   }
 
-  const selectedRun = selectedToolRunFor(item.recordId, viewed)
   const isRunSelected = !isNil(selectedRun)
   const mediaStyle = isRunSelected ? HIDDEN_MEDIA_STYLE : undefined
 

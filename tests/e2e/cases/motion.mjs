@@ -128,9 +128,39 @@ async function generateAccentFrames(context) {
   }
 }
 
+function reducedMotionSnapshot(driver) {
+  return driver.evaluate(`(() => {
+    const active = document.querySelector('[data-pending-effect] .pending-tone.opacity-100')
+    const cancel = document.querySelector('[data-grace-cancel]')
+    const pill = document.querySelector('[data-status-pill]')
+    const mark = pill?.querySelector('[role="status"], [role="img"]') ?? null
+    const names = (node) => {
+      return node === null ? [] : node.getAnimations().map((animation) => animation.animationName || 'unnamed')
+    }
+
+    return {
+      cancelLabel: cancel?.getAttribute('aria-label') ?? null,
+      cancelOpacity: cancel === null ? null : Number(getComputedStyle(cancel).opacity),
+      pendingRect:
+        active === null
+          ? null
+          : {
+              width: active.getBoundingClientRect().width,
+              height: active.getBoundingClientRect().height,
+            },
+      glow: names(active?.querySelector('.pending-glow') ?? null),
+      halo: names(active?.querySelector('.pending-halo') ?? null),
+      ring: names(active?.querySelector('.pending-ring') ?? null),
+      spinner: names(mark),
+      cancel: names(cancel),
+      pillOpacity: pill === null ? null : Number(getComputedStyle(pill).opacity),
+    }
+  })()`)
+}
+
 /**
- * The grace pill still fades on its transition.
- * The glow stops breathing under reduce.
+ * Reduce stops every waiting animation, keeps the UI visible and lets the
+ * countdown and cancel work. Removing reduce restores the normal animations.
  */
 async function reducedMotionStillsGlow(context) {
   const { driver, server } = context
@@ -139,7 +169,7 @@ async function reducedMotionStillsGlow(context) {
   await driver.send('Emulation.setEmulatedMedia', {
     features: [{ name: 'prefers-reduced-motion', value: 'reduce' }],
   })
-  await createImageRecord(server, `e2e reduced motion ${String(startedAt)}`)
+  const created = await createImageRecord(server, `e2e reduced motion ${String(startedAt)}`)
   await openApp(context)
   await gotoTab(driver, 'Image')
   await setView(driver, 'Grid')
@@ -151,29 +181,83 @@ async function reducedMotionStillsGlow(context) {
   }
 
   await driver.waitFor(
-    `window.__e2e.exists('[data-grace-cancel]')`,
+    `window.__e2e.exists('[data-grace-cancel]') && window.__e2e.exists('[data-pending-effect]')`,
     10_000,
-    'the grace cancel pill',
+    'the grace cancel pill and pending effect',
   )
+  const initial = await reducedMotionSnapshot(driver)
 
+  if (initial.cancelLabel === null || initial.pendingRect === null) {
+    throw new Error(`The waiting card is missing under reduced motion: ${JSON.stringify(initial)}`)
+  }
+
+  await new Promise((resolve) => {
+    setTimeout(resolve, 1200)
+  })
+  const reduced = await reducedMotionSnapshot(driver)
+  const running = [
+    ...reduced.glow.map((name) => `glow ${name}`),
+    ...reduced.halo.map((name) => `halo ${name}`),
+    ...reduced.ring.map((name) => `ring ${name}`),
+    ...reduced.spinner.map((name) => `spinner ${name}`),
+    ...reduced.cancel.map((name) => `cancel ${name}`),
+  ]
+
+  if (running.length > 0) {
+    throw new Error(`Reduced motion leaves waiting animations running: ${running.join(', ')}`)
+  }
+
+  if (reduced.cancelOpacity === null || reduced.cancelOpacity < 0.99) {
+    throw new Error(`The grace cancel faded under reduced motion: ${String(reduced.cancelOpacity)}`)
+  }
+
+  if (
+    reduced.pendingRect === null ||
+    reduced.pendingRect.width < 1 ||
+    reduced.pendingRect.height < 1 ||
+    reduced.pillOpacity === null ||
+    reduced.pillOpacity < 0.99
+  ) {
+    throw new Error(`Reduced motion hid the waiting UI: ${JSON.stringify(reduced)}`)
+  }
+
+  if (reduced.cancelLabel === initial.cancelLabel) {
+    throw new Error(
+      `The grace countdown stopped under reduced motion: ${String(reduced.cancelLabel)}`,
+    )
+  }
+
+  await driver.send('Emulation.setEmulatedMedia', {
+    features: [{ name: 'prefers-reduced-motion', value: 'no-preference' }],
+  })
+  await new Promise((resolve) => {
+    setTimeout(resolve, 120)
+  })
+  const restored = await reducedMotionSnapshot(driver)
+
+  if (
+    !restored.glow.includes('pending-breathe') ||
+    !restored.halo.includes('pending-ring-spin') ||
+    !restored.ring.includes('pending-ring-spin') ||
+    !restored.spinner.includes('ui-spin') ||
+    !restored.cancel.includes('grace-fade')
+  ) {
+    throw new Error(`Normal waiting animations did not return: ${JSON.stringify(restored)}`)
+  }
+
+  await driver.send('Emulation.setEmulatedMedia', {
+    features: [{ name: 'prefers-reduced-motion', value: 'reduce' }],
+  })
+  await driver.click('[data-grace-cancel]')
   await driver.waitFor(
-    `(() => {
-      const pill = window.__e2e.bySelector('[data-grace-cancel]')
-      if (pill === null) return false
-      return Number(getComputedStyle(pill).opacity) < 0.9
-    })()`,
-    10_000,
-    'the grace pill to fade below 0.9',
+    `!window.__e2e.exists('[data-grace-cancel]')`,
+    15_000,
+    'the cancelled grace cancel pill to close',
   )
+  const images = await server.api(`/api/images?ids=${created.id}`)
 
-  const hasGlowAnimation = await driver.evaluate(`(() => {
-    const glow = window.__e2e.bySelector('[data-tone="gray"] .pending-glow')
-    if (glow === null) return false
-    return glow.getAnimations().length > 0
-  })()`)
-
-  if (hasGlowAnimation) {
-    throw new Error('The active card glow keeps its breath under reduced motion')
+  if (images.items.some((record) => record.id === created.id)) {
+    throw new Error('The cancelled image record is still listed')
   }
 }
 

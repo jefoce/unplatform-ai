@@ -2,8 +2,8 @@
 
 import { ImagePlus } from 'lucide-react'
 
-import { addReferenceToActiveBar } from '@/features/generator/add-reference-to-active-bar'
 import { focusGenerator } from '@/features/generator/focus-generator'
+import { addReferenceToActiveBar } from '@/features/image-generator/add-reference-to-active-bar'
 import { useHistoryViewerStore } from '@/features/shared/history-viewer-store'
 import { STAGE_PILL_CLASSES } from '@/features/shared/stage-pill'
 import type { HistoryItem } from '@/lib/feed/output-items'

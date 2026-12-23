@@ -1,5 +1,7 @@
 import 'server-only'
 
+import { isEmpty } from 'lodash-es'
+
 import { ENGINE_THREAD_CAP } from '../tools/onnx/execution-providers.mjs'
 
 export const FFMPEG_THREAD_ARGS = ['-threads', String(ENGINE_THREAD_CAP)] as const
@@ -9,7 +11,7 @@ export const FFMPEG_THREAD_ARGS = ['-threads', String(ENGINE_THREAD_CAP)] as con
  * The last argument is the output path in every runFfmpeg call.
  */
 export function ffmpegThreadedArgs(args: string[]): string[] {
-  if (args.length === 0) {
+  if (isEmpty(args)) {
     return []
   }
 

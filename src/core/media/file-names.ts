@@ -1,3 +1,4 @@
+import { isNonEmptyString } from '../guards'
 import { snapshotTitle } from '../record-source'
 import type { RecordPreset } from '../schemas/generation-record'
 import type { PresetSnapshot } from '../schemas/preset-snapshot'
@@ -17,7 +18,7 @@ interface ModelNameRecord {
 }
 
 /** File-safe name from the prompt, falling back to the preset. */
-export function promptSlug(record: PromptSlugRecord): string {
+function promptSlug(record: PromptSlugRecord): string {
   const prompt = record.input.prompt.trim()
   const base = prompt === '' ? record.preset.slug : prompt
 
@@ -48,7 +49,41 @@ export function modelSlug(title: string): string {
   return slug
 }
 
-/** Model name for a download, or an empty string so callers fall back. */
+/**
+ * Model name for a download, or an empty string so callers fall back.
+ */
 export function modelBase(record: ModelNameRecord): string {
   return modelSlug(snapshotTitle(record))
+}
+
+/**
+ * Download name base: the model slug, then the prompt slug.
+ */
+export function downloadBase(record: PromptSlugRecord & ModelNameRecord): string {
+  const base = modelBase(record)
+
+  if (isNonEmptyString(base)) {
+    return base
+  }
+
+  return promptSlug(record)
+}
+
+export interface DownloadFileNameParams {
+  record: PromptSlugRecord & ModelNameRecord
+  ext: string
+}
+
+/**
+ * Friendly download file name with the extension, for saves and clipboard copies.
+ */
+export function downloadFileName(params: DownloadFileNameParams): string {
+  const { record, ext } = params
+  let normalized = ext
+
+  if (normalized.startsWith('.')) {
+    normalized = normalized.slice(1)
+  }
+
+  return `${downloadBase(record)}.${normalized.toLowerCase()}`
 }

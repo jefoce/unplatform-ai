@@ -109,7 +109,7 @@ const {
   recordHealthOk,
   setEndpointHealth,
   __resetEndpointHealthForTests: resetEndpointHealth,
-} = await import('@/server/services/endpoint-health')
+} = await import('@/server/health/endpoint-health')
 
 const VIDEO_PRESET: VideoPreset = {
   ...getPreset('wan-3.0'),
@@ -140,6 +140,7 @@ function videoInput(): GenerationInput {
     duration: VIDEO_PRESET.duration.default,
     aspectRatio: VIDEO_PRESET.defaultAspectRatio,
     resolution: VIDEO_PRESET.defaultResolution,
+    quality: null,
     frames: { start: null, end: null },
     references: [],
     seed: null,

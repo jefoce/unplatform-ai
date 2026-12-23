@@ -1,5 +1,7 @@
 import fs from 'node:fs/promises'
 
+import { isEmpty } from 'lodash-es'
+
 import { MAX_IDS, MAX_UPLOAD_BYTES, MAX_UPLOAD_FILES } from '@/core/constants'
 import type { UploadItem } from '@/core/schemas/upload-item'
 import { streamMultipartFiles } from '@/server/fs/multipart'
@@ -46,7 +48,7 @@ export async function POST(request: Request) {
       maxFiles: MAX_UPLOAD_FILES,
     })
 
-    if (files.length === 0) {
+    if (isEmpty(files)) {
       return jsonError({ status: 400, error: 'No files provided' })
     }
 

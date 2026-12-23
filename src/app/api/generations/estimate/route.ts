@@ -1,10 +1,11 @@
+import { omit } from 'lodash-es'
 import { z } from 'zod'
 
 import { buildPriceInputSchema } from '@/core/validation/video'
+import { findVideoPresetAny } from '@/server/catalog/model-catalog'
 import { errorResponse, jsonError, jsonResponse, zodError } from '@/server/http'
 import { assertLocalRequest, readJsonBody } from '@/server/request-guard'
 import { estimateGeneration, loadPriceDraft } from '@/server/services/estimate-generation'
-import { findVideoPresetAny } from '@/server/services/model-catalog'
 
 export const dynamic = 'force-dynamic'
 
@@ -33,8 +34,9 @@ export async function POST(request: Request) {
     }
 
     const draft = await loadPriceDraft(input.data)
+    const estimate = await estimateGeneration(draft)
 
-    return jsonResponse(await estimateGeneration(draft))
+    return jsonResponse(omit(estimate, ['rateStamp']))
   } catch (error) {
     return errorResponse(error)
   }

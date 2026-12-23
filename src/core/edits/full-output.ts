@@ -15,6 +15,49 @@ function isFullOutput(version: EditVersion): boolean {
   return version.hidden === true
 }
 
+interface PairOutputParams {
+  output: EditVersion
+  visible: readonly EditVersion[]
+  visibleById: ReadonlyMap<string, EditVersion>
+  pairs: Map<string, EditVersion>
+}
+
+function pairOutputByParentId(params: PairOutputParams): boolean {
+  const { output, visible, visibleById, pairs } = params
+
+  const parent = visible.find((version) => {
+    const isGenerationMatch =
+      isNil(output.generationId) || version.generationId === output.generationId
+
+    return !pairs.has(version.id) && version.parentId === output.id && isGenerationMatch
+  })
+
+  if (!isNil(parent)) {
+    pairs.set(parent.id, output)
+
+    return true
+  }
+
+  if (isNil(output.parentId)) {
+    return false
+  }
+
+  const child = visibleById.get(output.parentId)
+
+  if (
+    isNil(child) ||
+    pairs.has(child.id) ||
+    isNil(output.generationId) ||
+    child.generationId !== output.generationId
+  ) {
+    return false
+  }
+
+  pairs.set(child.id, output)
+
+  return true
+}
+
 /**
  * Hidden full output paired with the visible Mask edit that owns it.
  * New stacks store it as the edit's child. Legacy stacks store it as its
@@ -27,28 +70,41 @@ export function fullOutputsByVisibleId(versions: readonly EditVersion[]): Map<st
     return !isFullOutput(version)
   })
 
+  const visibleById = new Map(
+    visible.map((version) => {
+      return [version.id, version]
+    }),
+  )
+
   const hidden = versions.filter((version) => {
     return isFullOutput(version)
   })
 
+  const pairedOutputs = new Set<string>()
+
   for (const output of hidden) {
-    const byGeneration = visible.find((version) => {
-      return !isNil(output.generationId) && version.generationId === output.generationId
-    })
+    if (pairOutputByParentId({ output, visible, visibleById, pairs })) {
+      pairedOutputs.add(output.id)
+    }
+  }
 
-    if (!isNil(byGeneration)) {
-      pairs.set(byGeneration.id, output)
-
+  // Legacy siblings share one generation. Only a lone candidate can pair.
+  for (const output of hidden) {
+    if (pairedOutputs.has(output.id) || isNil(output.generationId)) {
       continue
     }
 
-    const byParent = visible.find((version) => {
-      return version.parentId === output.id
+    const candidates = visible.filter((version) => {
+      return version.generationId === output.generationId
     })
 
-    if (!isNil(byParent)) {
-      pairs.set(byParent.id, output)
+    const candidate = candidates[0]
+
+    if (candidates.length !== 1 || isNil(candidate) || pairs.has(candidate.id)) {
+      continue
     }
+
+    pairs.set(candidate.id, output)
   }
 
   return pairs
@@ -95,7 +151,8 @@ export function removalIds(versions: readonly EditVersion[], versionId: string):
     return ids
   }
 
-  const output = fullOutputsByVisibleId(versions).get(versionId)
+  const pairs = fullOutputsByVisibleId(versions)
+  const output = pairs.get(versionId)
 
   if (!isNil(output)) {
     ids.add(output.id)
@@ -110,7 +167,13 @@ export function removalIds(versions: readonly EditVersion[], versionId: string):
   }
 
   if (!isNil(parent) && isFullOutput(parent)) {
-    ids.add(parent.id)
+    const isPairedElsewhere = Array.from(pairs).some(([visibleId, paired]) => {
+      return visibleId !== versionId && paired.id === parent.id
+    })
+
+    if (!isPairedElsewhere) {
+      ids.add(parent.id)
+    }
   }
 
   return ids

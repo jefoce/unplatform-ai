@@ -8,7 +8,9 @@ import { z } from 'zod'
 import { isNonEmptyString } from '@/core/guards'
 import { r2TestText } from '@/core/provider-errors/r2'
 import { STORAGE_PROVIDER_IDS } from '@/core/providers/types'
+import type { SecretStorageChoice } from '@/core/secrets/keychain-access'
 import type { SecretBackendKind, SecretStatus, TestResult } from '@/core/types'
+import { refreshSecretData } from '@/lib/api/secrets-refresh'
 import { fetchSecrets } from '@/lib/api/settings'
 import { SECRETS_KEY } from '@/lib/api/swr-keys'
 import { readLocal, writeLocal } from '@/lib/local-store'
@@ -26,21 +28,53 @@ export interface TestMessage {
 const PROMPTED_KEY = STORAGE_KEYS.settingsPrompted
 const PROMPTED_VALUE = z.union([z.boolean(), z.string(), z.number()])
 
-/** Status of stored keys, without values. */
+let didSeePrompt = false
+
+/**
+ * Refetches key-dependent data once the keychain prompt resolves.
+ */
+function noteSecretStatus(status: SecretStatus | undefined): void {
+  if (isNil(status)) {
+    return
+  }
+
+  if (!isNil(status.prompt)) {
+    didSeePrompt = true
+
+    return
+  }
+
+  if (status.loading || !didSeePrompt) {
+    return
+  }
+
+  didSeePrompt = false
+  void refreshSecretData()
+}
+
+/**
+ * Status of stored keys, without values.
+ */
 export function useSecrets() {
   const {
     data,
     isLoading,
     mutate: refresh,
   } = useSWR<SecretStatus>(SECRETS_KEY, fetchSecrets, {
+    // Poll past the app-wide dedupe window and keep polling in a hidden tab.
+    dedupingInterval: 0,
     revalidateOnFocus: false,
-    // Poll while the parent app waits on a keychain prompt.
+    refreshWhenHidden: true,
     refreshInterval: (latest) => {
-      const interval = latest?.loading === true ? 2000 : 0
+      const interval = latest?.loading === true ? 500 : 0
 
       return interval
     },
   })
+
+  useEffect(() => {
+    noteSecretStatus(data)
+  }, [data])
 
   return {
     status: data,
@@ -93,13 +127,22 @@ export function testLine(target: SettingsSection, result: TestResult): TestMessa
   return { tone: 'ok', text }
 }
 
-/** Footer text for the active backend. */
-export function backendNote(backend: SecretBackendKind | undefined): string | null {
+/**
+ * Footer text for the active backend.
+ */
+export function backendNote(
+  backend: SecretBackendKind | undefined,
+  storageChoice: SecretStorageChoice | undefined,
+): string | null {
   if (backend === 'keychain') {
     return `Stored in ${keychainLabel()}`
   }
 
   if (backend === 'file') {
+    if (storageChoice === 'file') {
+      return 'Stored in a file'
+    }
+
     return 'Stored in a file: no system keychain found'
   }
 

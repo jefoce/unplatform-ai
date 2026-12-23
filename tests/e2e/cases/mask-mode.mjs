@@ -1,3 +1,5 @@
+import path from 'node:path'
+
 import {
   clickGenerate,
   clickWhenReady,
@@ -21,12 +23,20 @@ import {
   selectMaskToolsImageModel,
   waitForMaskedRun,
 } from '../lib/mask.mjs'
-import { readImagePage, seedImage } from '../lib/server.mjs'
+import { readImagePage, seedImage, waitRecord } from '../lib/server.mjs'
 import { STORAGE_KEYS } from '../lib/storage-keys.mjs'
 
 const WAIT_MS = 30_000
 const MASK_EDITOR = '[data-mask-editor]'
 const CANVAS = '[data-mask-canvas]'
+const TEXTURED_FIXTURE = path.join(
+  import.meta.dirname,
+  '..',
+  '..',
+  'fixtures',
+  'engines',
+  'gray.jpg',
+)
 
 const sleep = (ms) => {
   return new Promise((resolve) => setTimeout(resolve, ms))
@@ -1053,9 +1063,9 @@ async function openMaskOnGenerationWith(params) {
 
   await driver.clickLabel('Open mask')
   await driver.waitFor(
-    `window.__e2e.exists(${JSON.stringify(MASK_EDITOR)})`,
+    `window.__e2e.exists('[data-mask-editor] [data-mask-bar][data-mask-ready="true"]')`,
     WAIT_MS,
-    'the mask editor',
+    'the ready mask editor',
   )
 }
 
@@ -1581,6 +1591,16 @@ async function maskUseFromToolCase(context) {
       throw new Error('The mask run added a History card')
     }
 
+    await waitRecord(
+      server,
+      '/api/images',
+      run.id,
+      (record) => {
+        return record.status === 'completed'
+      },
+      'completed mask run',
+    )
+
     console.log(`use mask from tool mode ${String(context.width)}: the run stayed on the source`)
   } finally {
     await deleteRecord(server, record.id)
@@ -1589,7 +1609,11 @@ async function maskUseFromToolCase(context) {
 
 export const widths = [1440, 2560]
 
-export const globs = ['src/features/tools/**', 'src/features/generator/references/**']
+export const globs = [
+  'src/features/tools/**',
+  'src/features/generator/references/**',
+  'src/features/image-generator/**',
+]
 
 export const maskModeCases = [
   {
@@ -1603,6 +1627,7 @@ export const maskModeCases = [
   {
     name: 'mask-mode/ref-areas',
     run: refAreasCase,
+    serverEnv: { OPENROUTER_MOCK: '1', E2E_MOCK_IMAGE_FIXTURE: TEXTURED_FIXTURE },
   },
   {
     name: 'mask-mode/ref-restore',

@@ -7,7 +7,7 @@ import { DetailsSource } from '@/features/history/details/DetailsSource'
 import {
   EndpointsStatusProvider,
   useEndpointsSnapshot,
-} from '@/features/shared/endpoints-status-context'
+} from '@/features/shared/EndpointsStatusProvider'
 import type * as EndpointsStatusModule from '@/lib/api/endpoints-status'
 import { useEndpointsStatus } from '@/lib/api/endpoints-status'
 

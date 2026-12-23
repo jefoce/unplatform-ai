@@ -6,7 +6,7 @@ export const GUIDE_BASE = 'https://github.com/jefoce/unplatform-ai/blob/HEAD/doc
 
 export const PROVIDER_KIND_IDS = ['openrouter', 'custom'] as const
 
-export type ProviderKindId = (typeof PROVIDER_KIND_IDS)[number]
+export type ProviderKindId = (typeof PROVIDER_KIND_IDS)[number] | 'unknown'
 
 export interface ProviderKind {
   id: ProviderKindId
@@ -37,7 +37,7 @@ export const PROVIDER_KINDS = {
     video: true,
     image: true,
   },
-} as const satisfies Record<ProviderKindId, ProviderKind>
+} as const satisfies Record<(typeof PROVIDER_KIND_IDS)[number], ProviderKind>
 
 export interface ProviderInstance {
   id: string

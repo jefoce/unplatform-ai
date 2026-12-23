@@ -1,3 +1,5 @@
+import { normalizeCasePath } from './case-path.mjs'
+
 /**
  * Splits one width's cases into shards.
  * Files stay whole and keep their order inside a shard. Files go to the least
@@ -40,6 +42,32 @@ export function planShards(params) {
   }
 
   return shards
+}
+
+/**
+ * Keeps the files assigned to one part of a balanced split.
+ */
+export function selectPartEntries(params) {
+  const { entries, partIndex, partCount, durations } = params
+
+  if (partCount < 2) {
+    return entries
+  }
+
+  const files = []
+
+  for (const entry of entries) {
+    if (!files.includes(entry.file)) {
+      files.push(entry.file)
+    }
+  }
+
+  const defaultMs = medianDuration(durations)
+  const assignment = assignFiles({ files, shardCount: partCount, durations, defaultMs })
+
+  return entries.filter((entry) => {
+    return assignment.get(entry.file) === partIndex
+  })
 }
 
 function assignFiles(params) {
@@ -143,16 +171,20 @@ export function parseTimings(value) {
     return []
   }
 
-  return value.filter((row) => {
-    return (
-      typeof row?.file === 'string' &&
-      typeof row?.case === 'string' &&
-      Number.isFinite(row?.width) &&
-      Number.isFinite(row?.ms)
-    )
-  })
+  return value
+    .filter((row) => {
+      return (
+        typeof row?.file === 'string' &&
+        typeof row?.case === 'string' &&
+        Number.isFinite(row?.width) &&
+        Number.isFinite(row?.ms)
+      )
+    })
+    .map((row) => {
+      return { ...row, file: normalizeCasePath(row.file) }
+    })
 }
 
 function timingKey(row) {
-  return `${String(row.width)}|${row.file}|${row.case}`
+  return `${String(row.width)}|${normalizeCasePath(row.file)}|${row.case}`
 }

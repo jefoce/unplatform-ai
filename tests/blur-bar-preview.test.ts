@@ -3,7 +3,11 @@ import { act, cleanup, renderHook } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { useBlurPreviewVisibility } from '@/features/generator/generate/use-blur-preview-visibility'
-import { blurPreviewCacheKey, clearBlurPreviewCache } from '@/features/tools/blur-preview-cache'
+import {
+  blurPreviewCacheKey,
+  clearBlurPreviewCache,
+  previewRequestOf,
+} from '@/features/tools/blur-preview-cache'
 import { useBlurPreview } from '@/features/tools/use-blur-preview'
 
 const { previewBlur } = vi.hoisted(() => {
@@ -27,6 +31,8 @@ function renderPreview(strength: number) {
     (props: { strength: number }) => {
       return useBlurPreview({
         recordId: RECORD_ID,
+        uploadId: null,
+        attempt: 0,
         versionId: VERSION_ID,
         strength: props.strength,
         focus: null,
@@ -105,6 +111,7 @@ describe('blur preview cache key', () => {
   it('changes with the source version, strength and focus', () => {
     const base = {
       recordId: RECORD_ID,
+      uploadId: null,
       versionId: VERSION_ID,
       strength: 40,
       focus: null,
@@ -203,5 +210,38 @@ describe('blur preview throttling', () => {
 
     expect(result.current.image).toBe('data:image/png;base64,next')
     expect(result.current.isRunning).toBe(false)
+  })
+})
+
+describe('blur upload preview cache', () => {
+  const uploadBase = {
+    recordId: null,
+    uploadId: '22222222-2222-4222-9222-222222222222',
+    versionId: null,
+    strength: 40,
+    focus: null,
+    maxSide: 512,
+  }
+
+  it('keeps upload previews apart from record previews and other uploads', () => {
+    const uploadKey = blurPreviewCacheKey(uploadBase)
+
+    expect(uploadKey).not.toBe(
+      blurPreviewCacheKey({ ...uploadBase, recordId: RECORD_ID, uploadId: null }),
+    )
+
+    expect(uploadKey).not.toBe(
+      blurPreviewCacheKey({ ...uploadBase, uploadId: '33333333-3333-4333-8333-333333333333' }),
+    )
+
+    expect(blurPreviewCacheKey({ ...uploadBase, strength: 41 })).not.toBe(uploadKey)
+  })
+
+  it('builds an upload request without a record id', () => {
+    expect(previewRequestOf(uploadBase)).toEqual({
+      uploadId: uploadBase.uploadId,
+      strength: 40,
+      maxSide: 512,
+    })
   })
 })

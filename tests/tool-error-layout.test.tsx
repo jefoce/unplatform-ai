@@ -8,6 +8,8 @@ import { VideoToolAction } from '@/features/generator/panel/VideoToolAction'
 import { ToolBarControls } from '@/features/image-generator/ToolBarControls'
 import { Popover } from '@/ui/Popover'
 
+import { modelDownloadStub } from './helpers/model-download-stub'
+
 vi.mock('@/features/generator/model/ModelPicker', () => {
   return {
     ModelPicker: () => {
@@ -54,7 +56,7 @@ describe('tool error layout', () => {
         <ModelPickerTrigger
           model={TOOL_ROW}
           title={TOOL_ROW.title}
-          discount={0}
+          quote={null}
           kind="video"
           toolError="Run failed"
         />
@@ -75,6 +77,7 @@ describe('tool error layout', () => {
         sourceSize={null}
         input={null}
         hasAlpha={false}
+        download={modelDownloadStub()}
         errorMessage="Run failed"
       />,
     )

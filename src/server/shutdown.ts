@@ -12,7 +12,7 @@ import { flagUnfinishedImageCharges } from './jobs/image-reconcile'
 import { stopImageSubmits, waitForImageSendingDone } from './jobs/image-submit-queue'
 import { stopPoller } from './jobs/poller'
 import { stopSubmits, waitForSendingDone } from './jobs/submit-queue'
-import { stopToolQueue } from './jobs/tool-queue'
+import { shutdownToolQueue, stopToolQueue } from './jobs/tool-queue'
 import { stopAllFfmpeg } from './media/ffmpeg'
 import { cancelActiveCustomImageJobs } from './providers/custom/image-jobs'
 import { modelPool } from './tools/onnx/model-pool'
@@ -31,6 +31,8 @@ export async function shutdownServer(): Promise<void> {
   stopSubmits()
   stopImageSubmits()
 
+  const toolsDone = shutdownToolQueue()
+
   try {
     await cancelActiveCustomImageJobs()
 
@@ -38,6 +40,7 @@ export async function shutdownServer(): Promise<void> {
       waitForImageSendingDone(SHUTDOWN_IMAGE_WAIT_MS),
       waitForSendingDone(SHUTDOWN_SEND_WAIT_MS),
       waitForDownloadsDone(SHUTDOWN_DOWNLOAD_WAIT_MS),
+      toolsDone,
     ])
 
     if (!isImageDone) {

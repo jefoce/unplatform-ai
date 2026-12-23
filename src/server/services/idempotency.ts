@@ -13,8 +13,13 @@ import { withLock } from '../sync/lock'
  */
 const IDEMPOTENCY_WINDOW_MS = 10 * 60 * 1000
 
+interface SeenEntry {
+  at: number
+  value: unknown
+}
+
 const seen = globalState('idempotencyKeys', () => {
-  return new Map<string, number>()
+  return new Map<string, SeenEntry>()
 })
 
 const MAX_KEY_LENGTH = 128
@@ -33,8 +38,8 @@ export function idempotencyKeyOf(request: Request): string | null {
 }
 
 function pruneSeen(now: number): void {
-  for (const [key, at] of seen) {
-    if (now - at >= IDEMPOTENCY_WINDOW_MS) {
+  for (const [key, entry] of seen) {
+    if (now - entry.at >= IDEMPOTENCY_WINDOW_MS) {
       seen.delete(key)
     }
   }
@@ -42,6 +47,7 @@ function pruneSeen(now: number): void {
 
 interface WithIdempotencyParams<T> {
   key: string | null
+  isReplay?: boolean
   run: () => Promise<T>
 }
 
@@ -50,7 +56,7 @@ interface WithIdempotencyParams<T> {
  * A failed run keeps the key free, so the user can retry after an error.
  */
 export async function withIdempotency<T>(params: WithIdempotencyParams<T>): Promise<T> {
-  const { key, run } = params
+  const { key, isReplay, run } = params
 
   if (isNil(key)) {
     return run()
@@ -61,13 +67,19 @@ export async function withIdempotency<T>(params: WithIdempotencyParams<T>): Prom
 
     pruneSeen(now)
 
-    if (seen.has(key)) {
+    const existing = seen.get(key)
+
+    if (!isNil(existing)) {
+      if (isReplay === true) {
+        return existing.value as T
+      }
+
       throw new HttpError(409, 'This Generate was already submitted')
     }
 
     const result = await run()
 
-    seen.set(key, Date.now())
+    seen.set(key, { at: Date.now(), value: result })
 
     return result
   })

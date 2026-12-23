@@ -1,4 +1,4 @@
-import { isNil } from 'lodash-es'
+import { isEmpty, isNil } from 'lodash-es'
 
 import type { ExportImageResult, ExportResult } from '@/core/api/export'
 import type { ImageBatchBody, ImageListResult, ImageSubmitBody } from '@/core/api/image'
@@ -37,7 +37,7 @@ export function imagePageKey(params: ImagePageParams): string {
     query.favorite = '1'
   }
 
-  if (ids && ids.length > 0) {
+  if (ids && !isEmpty(ids)) {
     query.ids = ids.map(encodeURIComponent).join(',')
   }
 

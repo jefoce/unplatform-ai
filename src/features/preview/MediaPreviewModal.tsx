@@ -6,7 +6,6 @@ import { isNil } from 'lodash-es'
 import { thumbUrl } from '@/lib/api/media-urls'
 import { preloadPosters } from '@/lib/preload-posters'
 import { useChainKeys } from '@/lib/use-chain-keys'
-import { MediaStage } from '@/ui/MediaStage'
 import { Modal } from '@/ui/Modal'
 
 import {
@@ -19,6 +18,7 @@ import {
 import { PreviewBody } from './PreviewBody'
 import { PreviewFooter } from './PreviewFooter'
 import { PreviewHeader } from './PreviewHeader'
+import { ViewerStage } from './ViewerStage'
 
 /** 64 px thumb the stage blurs behind an image or video, undefined otherwise. */
 function previewBodyKey(item: PreviewItem | undefined): string {
@@ -255,8 +255,7 @@ export function MediaPreviewModal(props: MediaPreviewModalProps) {
       <div ref={scopeRef} className="flex min-h-0 flex-1 flex-col gap-3 p-3">
         <PreviewHeader item={item} actions={request.actions} />
 
-        <MediaStage
-          className="rounded-control"
+        <ViewerStage
           backdrop={stageBackdrop(item, backdropPoster)}
           toolbar={toolbar}
           nav={{
@@ -273,7 +272,7 @@ export function MediaPreviewModal(props: MediaPreviewModalProps) {
             seekKeys="shiftArrows"
             onReady={handleBodyPaint}
           />
-        </MediaStage>
+        </ViewerStage>
 
         <PreviewFooter key={version} item={item} actions={request.actions} onRun={handleRun} />
       </div>

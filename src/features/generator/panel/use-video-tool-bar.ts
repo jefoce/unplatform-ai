@@ -3,13 +3,13 @@
 import { isNil } from 'lodash-es'
 
 import type { ToolKind } from '@/core/tools/tool-kind'
+import type { ToolModeInput } from '@/core/tools/tool-mode-input'
 import { buildToolOptions } from '@/core/tools/tool-option-request'
 import { toolEngineKey } from '@/core/tools/tool-option-specs'
-import { sourceBinding, toolInputsWithSource } from '@/features/generator/generate/tool-bar-body'
 import { startToolBarRun } from '@/features/generator/generate/tool-bar-run'
 import { useGeneratorStore } from '@/features/generator/store/store'
-import { rememberToolEngine } from '@/features/image-generator/tool-engines'
-import type { ToolModeInput } from '@/features/image-generator/tool-mode-store'
+import { sourceBinding, toolInputsWithSource } from '@/features/shared/tool-bar-body'
+import { rememberToolEngine } from '@/features/shared/tool-engines'
 import { notifyToolQueued, toastError } from '@/lib/notify'
 
 import { useVideoToolModeStore } from './video-tool-mode-store'
@@ -49,7 +49,7 @@ export function useVideoToolBar(): VideoToolBar {
     }
 
     const kind = toolKind
-    const engine = source?.engine ?? 'builtin'
+    const engine = source?.engine === 'custom' ? 'custom' : 'builtin'
     const runInputs = toolInputsWithSource(inputs, source)
     const extraValues = useVideoToolModeStore.getState().optionValuesBySource[toolEngineKey(source)]
     const toolOptions = buildToolOptions({ kind, source, inputs: runInputs, extraValues })

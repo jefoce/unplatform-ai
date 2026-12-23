@@ -1,10 +1,11 @@
+import { isEmpty } from 'lodash-es'
 import { z } from 'zod'
 
 import { SECRET_NAMES, SECRET_SCHEMAS } from '@/core/secret-names'
+import { clearModelCatalog } from '@/server/catalog/model-catalog'
 import { errorResponse, jsonResponse, zodError } from '@/server/http'
 import { assertLocalRequest, readJsonBody } from '@/server/request-guard'
-import { secretsReady, secretStatus, setSecrets } from '@/server/secrets'
-import { clearModelCatalog } from '@/server/services/model-catalog'
+import { secretsDecided, secretsReady, secretStatus, setSecrets } from '@/server/secrets'
 
 const SecretValuesSchema = z.object(
   Object.fromEntries(
@@ -20,6 +21,7 @@ export async function GET(request: Request) {
   try {
     assertLocalRequest(request)
     void secretsReady()
+    await secretsDecided()
 
     return jsonResponse(secretStatus())
   } catch (error) {
@@ -42,7 +44,7 @@ export async function PUT(request: Request) {
 
     const names = Object.keys(body.data.values)
 
-    if (names.length > 0) {
+    if (!isEmpty(names)) {
       console.log(`[unplatform-ai] secrets updated: ${names.join(', ')}`)
     }
 

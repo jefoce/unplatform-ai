@@ -1,6 +1,6 @@
 'use client'
 
-import { omit } from 'lodash-es'
+import { isEmpty, omit } from 'lodash-es'
 import { toast } from 'sonner'
 
 import { maxDurationFor } from '@/core/duration-limits'
@@ -25,6 +25,7 @@ type DraftActions = Pick<
   | 'setDuration'
   | 'setAspectRatio'
   | 'setResolution'
+  | 'setQuality'
 >
 
 interface NormalizedDraftParams {
@@ -68,7 +69,7 @@ function normalizedDraft(params: NormalizedDraftParams): Partial<GeneratorState>
     uploads: state.uploadsById,
   })
 
-  if (notes.length > 0) {
+  if (!isEmpty(notes)) {
     toast(notes.join(' \u00b7 '))
   }
 
@@ -152,6 +153,15 @@ export function createDraftActions(set: GeneratorSetState): DraftActions {
           state,
           preset: getPreset(state.presetId),
           overrides: { resolution },
+        })
+      })
+    },
+    setQuality: (quality) => {
+      set((state) => {
+        return normalizedDraft({
+          state,
+          preset: getPreset(state.presetId),
+          overrides: { quality },
         })
       })
     },

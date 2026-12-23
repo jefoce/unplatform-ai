@@ -30,6 +30,16 @@ vi.mock('@/server/session', () => {
   }
 })
 
+vi.mock('@/server/secrets', () => {
+  return {
+    getSecret: () => {
+      return null
+    },
+    secretsReady: async () => {},
+    secretsReadyForRead: async () => {},
+  }
+})
+
 const recordId = randomUUID()
 const outputId = randomUUID()
 const width = 8
@@ -82,6 +92,7 @@ function imageRecord(params: ImageRecordParams): ImageRecord {
     ],
     seedUsed: null,
     cost: {
+      pricingVersion: 0,
       currency: 'USD',
       unit: 'image',
       estimatedUsd: 0,

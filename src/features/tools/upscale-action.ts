@@ -3,7 +3,7 @@
 import { isEmpty, isNil } from 'lodash-es'
 
 import type { ToolCreateBody } from '@/core/api/tools'
-import type { ToolRecord } from '@/core/schemas/tool-record'
+import { type ToolRecord, toolSourceForCreate } from '@/core/schemas/tool-record'
 import type { UpscaleScale } from '@/core/tools/tiling/tile-plan'
 import { buildToolOptions } from '@/core/tools/tool-option-request'
 import {
@@ -97,10 +97,12 @@ export function upscaleBody(request: UpscaleRunRequest): ToolCreateBody {
   const isVideo = isVideoItem(item)
   const role: ToolRole = isVideo ? 'upscale_video' : 'upscale'
 
+  const engine = source.engine === 'custom' ? 'custom' : 'builtin'
+
   const body: ToolCreateBody = {
     role,
-    engine: source.engine,
-    source: recordSource(item),
+    engine,
+    source: toolSourceForCreate(recordSource(item)),
     fromVersionId: toolParentVersion({ item, fromVersionId }),
     inputs: { scale, modelId },
   }

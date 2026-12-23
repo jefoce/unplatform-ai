@@ -1,4 +1,4 @@
-import { isNil, maxBy, minBy } from 'lodash-es'
+import { isEmpty, isNil, maxBy, minBy } from 'lodash-es'
 
 import type { ImagePreset } from '../image/types'
 import type { VideoPreset } from '../video/types'
@@ -10,7 +10,10 @@ const IMAGE_RESOLUTION_DETAILS: Record<string, string> = {
   '1K': '1024px',
   '1.5K': '1536px',
   '2K': '2048px',
+  '2.5K': '2560px',
+  '3.5K': '3584px',
   '4K': '4096px',
+  '8K': '8192px',
 }
 
 const SIZE_PATTERN = /^(\d+)x(\d+)$/
@@ -159,15 +162,14 @@ function customImageDisplay(params: CustomDisplayParams): ResolutionDisplay {
  */
 export function imageResolutionPixels(params: ImageResolutionPixelsParams): number | null {
   const { preset, resolution, aspect } = params
+  const area = areaOf(preset.outputSizes?.[resolution]?.[aspect])
+
+  if (Number.isFinite(area)) {
+    return area
+  }
 
   if (preset.family === 'custom') {
-    const area = areaOf(preset.outputSizes?.[resolution]?.[aspect])
-
-    if (!Number.isFinite(area)) {
-      return null
-    }
-
-    return area
+    return null
   }
 
   const side = Number.parseInt(IMAGE_RESOLUTION_DETAILS[resolution] ?? '', 10)
@@ -251,7 +253,7 @@ export function resolutionRange(preset: VideoPreset, params: ResolutionRangePara
     const current = sizedShortSides({ outputSizes, values, aspect })
     let sides = current
 
-    if (current.length === 0) {
+    if (isEmpty(current)) {
       sides = sizedShortSides({ outputSizes, values, aspect: preset.defaultAspectRatio })
     }
 

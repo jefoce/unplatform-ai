@@ -1,20 +1,26 @@
 {
+  "meta/muse-image-2": {
+    "output_image_base_image": 0.01
+  },
   "google/gemini-nano-banana-2.1": {
-    "output_image_base_token": 3e-05
+    "output_image_base_token": 0.00003
   },
   "google/gemini-3.1-flash-lite-image": {
-    "output_image_base_token": 3e-05
+    "output_image_base_token": 0.00003
   },
   "google/gemini-3.1-flash-image": {
-    "output_image_base_token": 6.6e-05
+    "output_image_base_token": 0.00006
   },
   "google/gemini-3-pro-image": {
-    "input_image_base_token": 2e-06,
+    "input_image_base_token": 0.000002,
     "output_image_base_token": 0.00012
   },
   "google/gemini-2.5-flash-image": {
-    "input_image_base_token": 3e-07,
-    "output_image_base_token": 3e-05
+    "input_image_base_token": 3e-7,
+    "output_image_base_token": 0.00003
+  },
+  "google/gemini-nano-banana-3": {
+    "output_image_base_token": 0.00003
   },
   "bytedance-seed/seedream-5-0-flash": {
     "input_image_base_image": 0,
@@ -29,57 +35,61 @@
     "output_image_base_image": 0.045,
     "output_image_high_resolution_image": 0.09
   },
-  "openai/gpt-image-2.6-sunburst": {
-    "input_image_base_token": 8e-06,
-    "input_text_base_token": 5e-06,
-    "output_image_base_token": 3e-05
-  },
-  "openai/gpt-image-2.6-flare": {
-    "input_image_base_token": 8e-06,
-    "input_text_base_token": 5e-06,
-    "output_image_base_token": 3e-05
-  },
-  "openai/gpt-image-2.5-sunburst": {
-    "input_image_base_token": 8e-06,
-    "input_text_base_token": 5e-06,
-    "output_image_base_token": 3e-05
-  },
-  "openai/gpt-image-2.5-flare": {
-    "input_image_base_token": 8e-06,
-    "input_text_base_token": 5e-06,
-    "output_image_base_token": 3e-05
-  },
-  "openai/gpt-image-2": {
-    "input_image_base_token": 8e-06,
-    "input_text_base_token": 5e-06,
-    "output_image_base_token": 3e-05
-  },
-  "black-forest-labs/flux-3-image-klein": {
-    "output_image_768_image": 0.008,
-    "output_image_1k_image": 0.009,
-    "output_image_1.5k_image": 0.011,
-    "output_image_2k_image": 0.014,
-    "output_image_4k_image": 0.036
+  "bytedance-seed/seedream-5-5": {
+    "input_image_base_image": 0.008,
+    "output_image_base_image": 0.02,
+    "output_image_high_resolution_image": 0.035,
+    "output_image_ultra_high_resolution_image": 0.079
   },
   "black-forest-labs/flux-3-1-image": {
-    "output_image_768_image": 0.008,
-    "output_image_1k_image": 0.01,
-    "output_image_1.5k_image": 0.012,
-    "output_image_2k_image": 0.016,
-    "output_image_4k_image": 0.04
+    "output_image_high_1.5k_image": 0.0315,
+    "output_image_high_1k_image": 0.0225,
+    "output_image_high_2.5k_image": 0.0975,
+    "output_image_high_2k_image": 0.045,
+    "output_image_high_3.5k_image": 0.15225,
+    "output_image_high_4k_image": 0.21,
+    "output_image_low_1.5k_image": 0.018,
+    "output_image_low_1k_image": 0.01125,
+    "output_image_low_2.5k_image": 0.0495,
+    "output_image_low_2k_image": 0.03,
+    "output_image_low_3.5k_image": 0.06675,
+    "output_image_low_4k_image": 0.0825
   },
-  "google/gemini-nano-banana-3": {
-    "output_image_base_token": 4e-05,
-    "input_image_base_token": 2e-06,
-    "input_text_base_token": 1e-06
-  },
-  "bytedance-seed/seedream-5-5": {
-    "output_image_base_image": 0.05,
-    "output_image_high_resolution_image": 0.1,
-    "input_image_base_image": 0.003
+  "black-forest-labs/flux-3-image-klein": {
+    "output_image_1.5k_image": 0.011,
+    "output_image_1k_image": 0.009,
+    "output_image_2k_image": 0.014,
+    "output_image_4k_image": 0.036,
+    "output_image_768_image": 0.008
   },
   "minimax/minimax-h3-image": {
-    "output_image_base_token": 3e-05,
-    "input_image_base_token": 1e-06
+    "input_image_base_token": 0.0000015,
+    "input_text_base_token": 0.0000023,
+    "output_image_base_token": 0.0000038
+  },
+  "openai/gpt-image-2": {
+    "input_image_base_token": 0.000008,
+    "input_text_base_token": 0.000005,
+    "output_image_base_token": 0.00003
+  },
+  "openai/gpt-image-2.5-flare": {
+    "input_image_base_token": 0.000008,
+    "input_text_base_token": 0.000005,
+    "output_image_base_token": 0.00003
+  },
+  "openai/gpt-image-2.5-sunburst": {
+    "input_image_base_token": 0.000008,
+    "input_text_base_token": 0.000005,
+    "output_image_base_token": 0.00003
+  },
+  "openai/gpt-image-2.6-flare": {
+    "input_image_base_token": 0.000008,
+    "input_text_base_token": 0.000005,
+    "output_image_base_token": 0.00003
+  },
+  "openai/gpt-image-2.6-sunburst": {
+    "input_image_base_token": 0.000008,
+    "input_text_base_token": 0.000005,
+    "output_image_base_token": 0.00003
   }
 }

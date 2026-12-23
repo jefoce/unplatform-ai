@@ -1,5 +1,6 @@
 import { isEmpty, isNil } from 'lodash-es'
 
+import { IMAGE_COUNT_MAX } from '../../constants'
 import type { UpaiCapabilities } from '../../protocol/upai'
 import { MASK_TOOLS_FEATURE, type MaskCapabilityTool } from '../../protocol/upai-masks'
 import type { CustomEndpoint } from '../../schemas/custom-endpoint'
@@ -110,7 +111,6 @@ export function mapImageModel(ctx: MappedImageContext): MappedCustomModel {
 
   warnings.push(...referenceLabels.warnings)
 
-  const countMax = caps.count?.max ?? 0
   const values = imageControlValues(caps, controls)
 
   const preset: ImagePreset = {
@@ -133,10 +133,9 @@ export function mapImageModel(ctx: MappedImageContext): MappedCustomModel {
       hasResolution: controls.hasResolution,
       hasAspect: controls.hasAspect,
       hasSeed: caps.seed,
-      countMax,
       maxReferences: caps.references.image.max,
     }),
-    maxN: Math.max(1, countMax),
+    maxN: IMAGE_COUNT_MAX,
     referenceMax: caps.references.image.max,
     maskMax: caps.masks?.max ?? 0,
     maskPrompts: caps.masks?.prompts ?? false,
@@ -156,12 +155,9 @@ export function mapImageModel(ctx: MappedImageContext): MappedCustomModel {
 }
 
 function imageParams(ctx: ImageParamContext): ImageParam[] {
-  const { hasResolution, hasAspect, hasSeed, countMax, maxReferences } = ctx
-  const params: ImageParam[] = []
+  const { hasResolution, hasAspect, hasSeed, maxReferences } = ctx
 
-  if (countMax > 0) {
-    params.push('n')
-  }
+  const params: ImageParam[] = ['n']
 
   if (hasAspect) {
     params.push('aspect_ratio')

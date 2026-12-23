@@ -3,11 +3,12 @@ import './early-priority.mjs'
 
 import { parentPort } from 'node:worker_threads'
 
+import { onnxModuleSpecifier } from './onnx-module.mjs'
 import { assertLoadedRuntime } from './runtime-guard.mjs'
 import { messageOf, runWithFallback } from './session.mjs'
 import { createOnnxSessionServer } from './session-server.mjs'
 
-const ort = await import('onnxruntime-node')
+const ort = await import(onnxModuleSpecifier())
 
 assertLoadedRuntime()
 
@@ -115,6 +116,47 @@ function isImageJob(message) {
 }
 
 /**
+ * @param {{ core: WorkerCore, handle: (core: WorkerCore, message: unknown) => Promise<WorkerReply>, imageJob?: (core: WorkerCore, message: unknown) => Promise<WorkerReply>, dispose: () => Promise<void> }} params
+ * @returns {(message: unknown) => void}
+ */
+function createMessageHandler(params) {
+  const { core, handle, imageJob, dispose } = params
+
+  return (message) => {
+    const type = /** @type {{ type?: string } | null | undefined} */ (message)?.type
+    const id = /** @type {{ id?: number | null } | null | undefined} */ (message)?.id ?? null
+
+    if (type === 'close') {
+      dispose()
+        .catch(() => {})
+        .finally(() => {
+          closeChannel()
+        })
+
+      return
+    }
+
+    const dispatcher = isImageJob(message) ? (imageJob ?? handle) : handle
+
+    dispatcher(core, message)
+      .then((reply) => {
+        postMessage({ ...reply.result, rss: process.memoryUsage().rss }, reply.transfer)
+      })
+      .catch((error) => {
+        const code = /** @type {{ code?: string }} */ (error).code
+
+        postMessage({
+          type: 'error',
+          id,
+          message: messageOf(error),
+          code,
+          rss: process.memoryUsage().rss,
+        })
+      })
+  }
+}
+
+/**
  * Starts one ONNX session host for a worker role.
  * The role owns the wire messages, the server owns sessions, tensors and idle unload.
  * @param {StartWorkerParams} params
@@ -203,41 +245,7 @@ export function startWorker(params) {
     },
   }
 
-  /**
-   * @param {unknown} message
-   */
-  function handleMessage(message) {
-    const type = /** @type {{ type?: string } | null | undefined} */ (message)?.type
-    const id = /** @type {{ id?: number | null } | null | undefined} */ (message)?.id ?? null
-
-    if (type === 'close') {
-      dispose()
-        .catch(() => {})
-        .finally(() => {
-          closeChannel()
-        })
-
-      return
-    }
-
-    const dispatcher = isImageJob(message) ? (imageJob ?? handle) : handle
-
-    dispatcher(core, message)
-      .then((reply) => {
-        postMessage({ ...reply.result, rss: process.memoryUsage().rss }, reply.transfer)
-      })
-      .catch((error) => {
-        const code = /** @type {{ code?: string }} */ (error).code
-
-        postMessage({
-          type: 'error',
-          id,
-          message: messageOf(error),
-          code,
-          rss: process.memoryUsage().rss,
-        })
-      })
-  }
+  const handleMessage = createMessageHandler({ core, handle, imageJob, dispose })
 
   listen(handleMessage)
 

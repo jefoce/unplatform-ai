@@ -66,6 +66,7 @@ function imageRecord(): ImageRecord {
     ],
     seedUsed: null,
     cost: {
+      pricingVersion: 0,
       currency: 'USD',
       unit: 'image',
       estimatedUsd: 0,
@@ -94,6 +95,7 @@ function videoRecord(): GenerationRecord {
       duration: 4,
       aspectRatio: '16:9',
       resolution: '720p',
+      quality: null,
       frames: { start: null, end: null },
       references: [],
       seed: null,
@@ -102,6 +104,7 @@ function videoRecord(): GenerationRecord {
     seedUsed: null,
     favorite: true,
     cost: {
+      pricingVersion: 0,
       currency: 'USD',
       pricePerSec: 0,
       priceSource: 'mock',

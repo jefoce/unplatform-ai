@@ -4,9 +4,12 @@ import type { ToolCreateBody } from '@/core/api/tools'
 import { isRecordSource } from '@/core/schemas/tool-record'
 import { toolKindForRole, toolLabelForRole } from '@/core/tools/tool-catalog'
 
-import type { ToolRunMeta } from './tool-run-types'
+import type { ToolRunMeta, ToolRunSourcePreview } from './tool-run-types'
 
-export function metaOf(body: ToolCreateBody): ToolRunMeta | null {
+export function metaOf(
+  body: ToolCreateBody,
+  sourcePreview?: ToolRunSourcePreview,
+): ToolRunMeta | null {
   const kind = toolKindForRole(body.role)
 
   if (isNil(kind)) {
@@ -27,5 +30,6 @@ export function metaOf(body: ToolCreateBody): ToolRunMeta | null {
     kind,
     label,
     body,
+    sourcePreview,
   }
 }

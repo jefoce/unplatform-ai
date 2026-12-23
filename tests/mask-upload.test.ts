@@ -1,7 +1,7 @@
 import sharp from 'sharp'
 import { describe, expect, it } from 'vitest'
 
-import { assertMaskSize, maskWireRef } from '@/server/tools/mask/upload'
+import { assertMaskSize, maskWireRef } from '@/server/media/mask-wire'
 
 async function maskPng(width: number, height: number): Promise<Buffer> {
   return sharp(Buffer.alloc(width * height).fill(255), {

@@ -2,7 +2,7 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
-import { OptionRow } from '@/features/tools/option-row'
+import { OptionRow } from '@/features/tools/OptionRow'
 
 function handleNothing(): void {}
 

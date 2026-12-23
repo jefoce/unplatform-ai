@@ -1,10 +1,20 @@
-import { isNil } from 'lodash-es'
+import { isEmpty, isNil } from 'lodash-es'
 import { toast } from 'sonner'
 
 import { messageOf } from '@/core/errors'
 import { TOOL_CATALOG } from '@/core/tools/tool-catalog'
 import { toolFriendlyError } from '@/core/tools/tool-errors'
 import type { ToolKind } from '@/core/tools/tool-kind'
+
+import { ApiError } from './fetcher'
+
+function rawErrorText(error: unknown, fallback?: string): string {
+  if (error instanceof ApiError && !isNil(error.details) && !isEmpty(error.details)) {
+    return error.details.join(' ')
+  }
+
+  return messageOf(error, fallback)
+}
 
 interface NotifyToolQueuedParams {
   kind: ToolKind
@@ -31,7 +41,7 @@ export function notifyToolQueued(params: NotifyToolQueuedParams): void {
  * Raw custom endpoint errors keep their readable translation.
  */
 export function toastError(error: unknown, fallback?: string): void {
-  const raw = messageOf(error, fallback)
+  const raw = rawErrorText(error, fallback)
   const friendly = toolFriendlyError(raw)
 
   if (isNil(friendly)) {

@@ -27,11 +27,11 @@ export const TOOL_ROLES = [
   'restore_video',
 ] as const
 
-export type ToolRole = (typeof TOOL_ROLES)[number]
+export type ToolRole = (typeof TOOL_ROLES)[number] | 'unknown'
 
 export const TOOL_ENGINES = ['builtin', 'custom'] as const
 
-export type ToolEngine = (typeof TOOL_ENGINES)[number]
+export type ToolEngine = (typeof TOOL_ENGINES)[number] | 'unknown'
 
 export const TOOL_STATUSES = [
   'queued',
@@ -42,9 +42,10 @@ export const TOOL_STATUSES = [
   'completed',
   'failed',
   'cancelled',
+  'cancel_unconfirmed',
 ] as const
 
-export type ToolStatus = (typeof TOOL_STATUSES)[number]
+export type ToolStatus = (typeof TOOL_STATUSES)[number] | 'unknown'
 
 /**
  * Statuses a record still runs in.
@@ -63,6 +64,14 @@ export const TOOL_ACTIVE_STATUSES = [
  */
 export function isRunActive(status: ToolStatus): boolean {
   return isOneOf(TOOL_ACTIVE_STATUSES, status)
+}
+
+/**
+ * True when a record still carries a paid or uncertain run that blocks deletion.
+ * cancel_unconfirmed is not active, so it never starts again, but it still blocks deletion.
+ */
+export function blocksToolDeletion(status: ToolStatus): boolean {
+  return isRunActive(status) || status === 'cancel_unconfirmed'
 }
 
 /**
@@ -113,6 +122,11 @@ export const TOOL_STOPPED_MESSAGE = 'Stopped when the app closed.'
  * Text shown when a run stopped because its source went away.
  */
 export const TOOL_SOURCE_DELETED_MESSAGE = 'Stopped because its source was deleted.'
+
+/**
+ * Text shown when a cancel was not acknowledged and the record is still kept.
+ */
+export const TOOL_CANCEL_UNCONFIRMED_MESSAGE = 'Cancel not confirmed yet. Tool and files kept.'
 
 export const TOOL_OUTPUT_ROLES = ['primary', 'mask'] as const
 

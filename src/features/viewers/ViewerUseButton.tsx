@@ -3,11 +3,11 @@
 import { ImagePlus } from 'lucide-react'
 import { useShallow } from 'zustand/react/shallow'
 
-import { addReferenceToActiveBar } from '@/features/generator/add-reference-to-active-bar'
 import { focusGenerator } from '@/features/generator/focus-generator'
 import { applyMedia } from '@/features/generator/media-actions'
 import { type MediaTarget, mediaUse } from '@/features/generator/media-rules'
 import { useGeneratorStore } from '@/features/generator/store/store'
+import { addReferenceToActiveBar } from '@/features/image-generator/add-reference-to-active-bar'
 import { referenceSourceFor } from '@/features/shared/history-version-store'
 import { STAGE_PILL_CLASSES } from '@/features/shared/stage-pill'
 import { videoItem } from '@/lib/feed/output-items'

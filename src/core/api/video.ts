@@ -58,4 +58,10 @@ export interface GenerationEstimate {
   discount: number
   referenceSeconds: number
   isApproximate: boolean
+  isLearned: boolean
+
+  /**
+   * Why an approximate or unknown estimate cannot be exact.
+   */
+  reason?: string | null
 }

@@ -34,4 +34,44 @@ describe('ModelImagePrice', () => {
     expect(screen.getByText('Price unknown')).toBeTruthy()
     expect(screen.queryByText(/\$/)).toBeNull()
   })
+
+  it('takes the row accent from the quote instead of the catalog discount', () => {
+    const entry: CatalogEntry = {
+      ...MISSING_ENTRY,
+      modelId: 'bytedance-seed/seedream-5-0-flash',
+      provider: 'openrouter',
+      status: 'available',
+      pricing: {
+        skus: { output_image_base_image: 0.018, input_image_base_image: 0 },
+        listSkus: { output_image_base_image: 0.018, input_image_base_image: 0 },
+        discount: 0.4,
+        source: 'live',
+        fetchedAt: '',
+      },
+    }
+
+    render(<ModelImagePrice id="seedream-5-0-flash" entry={entry} fallbackText="from $0.018" />)
+
+    expect(screen.getByText('$0.018+').className).toContain('text-fg-2')
+  })
+
+  it('marks a discounted quote row with the accent color', () => {
+    const entry: CatalogEntry = {
+      ...MISSING_ENTRY,
+      modelId: 'bytedance-seed/seedream-5-0-flash',
+      provider: 'openrouter',
+      status: 'available',
+      pricing: {
+        skus: { output_image_base_image: 0.018, input_image_base_image: 0 },
+        listSkus: { output_image_base_image: 0.036, input_image_base_image: 0 },
+        discount: 0,
+        source: 'live',
+        fetchedAt: '',
+      },
+    }
+
+    render(<ModelImagePrice id="seedream-5-0-flash" entry={entry} fallbackText="from $0.018" />)
+
+    expect(screen.getByText('$0.018+').className).toContain('text-accent')
+  })
 })

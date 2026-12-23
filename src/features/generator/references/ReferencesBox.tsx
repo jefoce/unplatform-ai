@@ -16,13 +16,13 @@ import {
   type PickerOutputCandidate,
   useMediaPickerStore,
 } from '@/features/media-picker/picker/store'
+import { ReferenceDropTarget } from '@/features/shared/references/ReferenceDropTarget'
 import { useUploadsById } from '@/features/shared/use-uploads-by-id'
-import { usePointerDropTarget } from '@/ui/use-pointer-drag'
 
 import { applyPickerOutput } from '../media-actions'
 import { referenceBlockReason, referenceRoom } from '../reference-rules'
 import { useGeneratorStore } from '../store/store'
-import { acceptsReferenceDrop, dropReference } from './drop-reference'
+import { dropReference } from './drop-reference'
 import { ReferencesEmpty } from './ReferencesEmpty'
 import { ReferencesGrid } from './ReferencesGrid'
 
@@ -50,6 +50,10 @@ function referenceCanAdd(item: PickerCandidate): string | null {
     references: state.references,
     uploadsById: state.uploadsById,
   })
+
+  if (item.kind === 'unknown') {
+    return null
+  }
 
   return referenceBlockReason({
     kind: item.kind,
@@ -197,12 +201,6 @@ export function ReferencesBox(props: ReferencesBoxProps) {
 
   const boxRef = useRef<HTMLDivElement>(null)
 
-  usePointerDropTarget({
-    ref: boxRef,
-    accepts: acceptsReferenceDrop,
-    onDrop: dropReference,
-  })
-
   useEffect(() => {
     const element = boxRef.current
 
@@ -218,17 +216,19 @@ export function ReferencesBox(props: ReferencesBoxProps) {
   }
 
   return (
-    <div ref={boxRef} data-references-box>
-      {references.length > 0 && (
-        <ReferencesGrid
-          preset={preset}
-          extensions={extensions}
-          max={max}
-          isUploadsLoading={isUploadsLoading}
-          onPick={handlePick}
-        />
-      )}
-      {isEmpty(references) && <ReferencesEmpty preset={preset} onPick={handlePick} />}
-    </div>
+    <ReferenceDropTarget containerRef={boxRef} onDrop={dropReference}>
+      <div ref={boxRef} data-references-box>
+        {!isEmpty(references) && (
+          <ReferencesGrid
+            preset={preset}
+            extensions={extensions}
+            max={max}
+            isUploadsLoading={isUploadsLoading}
+            onPick={handlePick}
+          />
+        )}
+        {isEmpty(references) && <ReferencesEmpty preset={preset} onPick={handlePick} />}
+      </div>
+    </ReferenceDropTarget>
   )
 }

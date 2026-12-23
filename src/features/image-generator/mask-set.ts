@@ -3,7 +3,7 @@ import { compact, isNil, keyBy, pick } from 'lodash-es'
 import type { UploadsById } from '@/core/api/uploads'
 import type { MaskAreaRect, MaskAreaShape, MaskDoc } from '@/core/mask/areas'
 import type { MaskRegion } from '@/core/mask/regions'
-import type { ImageMaskMode } from '@/core/schemas/image-record'
+import type { ImageMaskMode, StoredImageMaskMode } from '@/core/schemas/image-record'
 import type { MaskEditorRef } from '@/features/shared/mask-editor-request'
 import { useMaskRegionsStore } from '@/features/shared/mask-regions-store'
 
@@ -33,7 +33,7 @@ interface MaskSetSource {
   references: string[]
   maskPrimaryImageId: string | null
   maskDoc: MaskDoc | null
-  maskMode?: ImageMaskMode
+  maskMode?: StoredImageMaskMode
   uploadsById: UploadsById
 }
 

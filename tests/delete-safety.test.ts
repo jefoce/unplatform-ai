@@ -9,7 +9,7 @@ import type { removeOwnedFile as RemoveOwnedFile } from '@/server/fs/json-file'
 import type * as Folders from '@/server/repos/folders'
 import type * as Generations from '@/server/repos/generations'
 import type * as Images from '@/server/repos/images'
-import type * as Uploads from '@/server/services/uploads'
+import type * as Uploads from '@/server/uploads/uploads'
 
 import type { GenerationRecord } from '../src/core/schemas/generation-record'
 import type { ImageRecord } from '../src/core/schemas/image-record'
@@ -41,7 +41,7 @@ beforeAll(async () => {
   folders = await import('@/server/repos/folders')
   generations = await import('@/server/repos/generations')
   images = await import('@/server/repos/images')
-  uploads = await import('@/server/services/uploads')
+  uploads = await import('@/server/uploads/uploads')
 })
 
 beforeEach(async () => {
@@ -88,6 +88,7 @@ function makeActiveRecord(uploadId: string): GenerationRecord {
       duration: 4,
       aspectRatio: 'auto',
       resolution: '720p',
+      quality: null,
       frames: { start: null, end: null },
       references: [uploadId],
       seed: null,
@@ -97,6 +98,7 @@ function makeActiveRecord(uploadId: string): GenerationRecord {
     seedUsed: null,
     favorite: false,
     cost: {
+      pricingVersion: 0,
       currency: 'USD',
       pricePerSec: 0,
       priceSource: 'mock',
@@ -206,6 +208,7 @@ function makeActiveImage(uploadId: string): ImageRecord {
     outputs: [],
     seedUsed: null,
     cost: {
+      pricingVersion: 0,
       currency: 'USD',
       unit: 'image',
       estimatedUsd: 0,

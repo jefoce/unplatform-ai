@@ -3,8 +3,8 @@ import { mutate } from 'swr'
 import type { ToolRecord } from '@/core/schemas/tool-record'
 import { editStackKey } from '@/lib/api/swr-keys'
 
-import { trackToolRun } from './tool-run'
 import { cancelToolRun } from './tool-run-status'
+import { trackToolRun } from './tool-run-track'
 
 /**
  * Starts each request through its tool action, then waits for every run.
@@ -34,10 +34,12 @@ export function refreshToolStack(recordId: string): Promise<unknown> {
 }
 
 /**
- * Cancels every active run and dismisses its row at once.
+ * Cancels every active run and settles each row from the server outcome.
  */
-export function cancelToolRuns(ids: readonly string[]): void {
-  for (const id of ids) {
-    cancelToolRun(id)
-  }
+export async function cancelToolRuns(ids: readonly string[]): Promise<void> {
+  await Promise.all(
+    ids.map((id) => {
+      return cancelToolRun(id)
+    }),
+  )
 }

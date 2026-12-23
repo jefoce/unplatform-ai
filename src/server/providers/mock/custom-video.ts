@@ -17,6 +17,8 @@ import type { TestResult } from '@/core/types'
 
 import { demoFilePath, matchGeneration } from '../../demo/fixtures'
 import { makeTestVideo } from '../../media/ffmpeg'
+import { recordMockBody } from '../../mock-body-store'
+import { buildVideoBody } from '../custom/body'
 import type {
   ContentRequest,
   EndpointSignal,
@@ -102,6 +104,7 @@ export function createCustomMockVideoProvider(options: CustomMockOptions): Video
     assertReachable()
     assertValidPrompt(params.input.prompt)
     recordCustomMockVideoPrompt(renderPromptForApi(params.input.prompt.trim(), params.preset))
+    recordMockBody({ provider: 'custom', kind: 'video', body: buildVideoBody(params) })
 
     const match = matchGeneration({
       kind: 'video',

@@ -105,6 +105,96 @@ describe('secrets bridge', () => {
   })
 })
 
+describe('secrets bridge probe', () => {
+  it('asks for a silent probe and parses its state', async () => {
+    const { input, sent, backend } = setup()
+
+    const pending = backend.probe()
+    const line = request(sent)
+
+    expect(line).toMatchObject({ op: 'probe', name: '' })
+
+    reply(input, {
+      id: line.id,
+      ok: true,
+      value: JSON.stringify({ state: 'needs-access', names: ['OPENROUTER_API_KEY'] }),
+    })
+
+    await expect(pending).resolves.toEqual({
+      state: 'needs-access',
+      names: ['OPENROUTER_API_KEY'],
+    })
+  })
+})
+
+describe('secrets bridge probe replies', () => {
+  it('maps probe failures and bad values to failed', async () => {
+    const failedReply = setup()
+    const pendingReply = failedReply.backend.probe()
+    const replyLine = request(failedReply.sent)
+
+    reply(failedReply.input, { id: replyLine.id, ok: false, error: 'probe denied' })
+
+    await expect(pendingReply).resolves.toMatchObject({
+      state: 'failed',
+      names: [],
+      error: 'probe denied',
+    })
+
+    const badValue = setup()
+    const pendingBad = badValue.backend.probe()
+    const badLine = request(badValue.sent)
+
+    reply(badValue.input, { id: badLine.id, ok: true, value: 'not-json' })
+    await expect(pendingBad).resolves.toMatchObject({ state: 'failed', names: [] })
+
+    const timedOut = setup(20)
+
+    await expect(timedOut.backend.probe()).resolves.toMatchObject({
+      state: 'failed',
+      names: [],
+    })
+  })
+})
+
+describe('secrets bridge load probe', () => {
+  it('probes before getAll during server load', async () => {
+    const { input, sent, backend } = setup()
+
+    __resetSecretsForTests()
+    __setSecretsBackendForTests(backend)
+    const loading = secretsReady()
+    const probeLine = request(sent)
+
+    expect(probeLine).toMatchObject({ op: 'probe', name: '' })
+
+    reply(input, {
+      id: probeLine.id,
+      ok: true,
+      value: JSON.stringify({ state: 'has-access', names: [] }),
+    })
+
+    await new Promise((resolve) => {
+      setImmediate(resolve)
+    })
+
+    const getAllLine = request(sent)
+
+    expect(getAllLine).toMatchObject({ op: 'getAll', name: '' })
+
+    reply(input, {
+      id: getAllLine.id,
+      ok: true,
+      value: JSON.stringify({ OPENROUTER_API_KEY: 'abc12345' }),
+    })
+
+    await loading
+
+    expect(secretStatus().keys.OPENROUTER_API_KEY.set).toBe(true)
+    expect(secretStatus().prompt).toBeNull()
+  })
+})
+
 describe('secrets bridge failures', () => {
   it('rejects a failed reply', async () => {
     const { input, sent, backend } = setup()
@@ -142,12 +232,13 @@ describe('secrets bridge failures', () => {
     reply(input, { id: request(sent).id, ok: false, error: 'Keychain access was denied' })
     await loading
 
-    expect(secretStatus().loadError).toBe('Keychain access was denied or timed out')
+    expect(secretStatus().denied).toBe(true)
+    expect(secretStatus().loadError).toContain('Keychain access was denied')
     expect(secretStatus().keys.OPENROUTER_API_KEY.set).toBe(false)
 
     await expect(setSecrets({ OPENROUTER_API_KEY: 'abc12345' })).rejects.toMatchObject({
       status: 409,
-      message: 'Keychain not loaded',
+      message: "Keys weren't saved. Allow keychain access first.",
     })
   })
 
@@ -166,12 +257,10 @@ describe('secrets bridge failures', () => {
     await expect(pending).rejects.toBeInstanceOf(KeychainUnavailableError)
   })
 
-  it('rejects when the parent app does not answer', async () => {
+  it('keeps the timeout for probe', async () => {
     const { backend } = setup(20)
 
-    await expect(backend.get('OPENROUTER_API_KEY')).rejects.toThrow(
-      'Keychain did not answer. Check for a macOS keychain prompt.',
-    )
+    await expect(backend.probe()).resolves.toMatchObject({ state: 'failed', names: [] })
   })
 
   it('ignores a malformed reply', async () => {

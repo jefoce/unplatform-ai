@@ -6,7 +6,7 @@ import sharp from 'sharp'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
 import { SHARP_INPUT_OPTIONS } from '@/server/media/sharp'
-import { probe } from '@/server/services/upload-probe'
+import { probe } from '@/server/uploads/upload-probe'
 
 import { MAX_IMAGE_PIXELS } from '../src/core/constants'
 

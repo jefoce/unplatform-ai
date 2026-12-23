@@ -4,7 +4,7 @@ import { type ReactNode } from 'react'
 
 import { ReferenceButton } from '@/features/history/actions/ReferenceButton'
 import { FeedSection } from '@/features/history/list/FeedSection'
-import { ToolsPill } from '@/features/tools/tools-pill'
+import { ToolsPill } from '@/features/tools/ToolsPill'
 import { imagePageKey } from '@/lib/api/images'
 import { type HistoryItem, isImageItem } from '@/lib/feed/output-items'
 

@@ -10,7 +10,7 @@ import type { EditStack, EditVersion } from '@/core/schemas/edit-stack'
 import type { ToolRecord } from '@/core/schemas/tool-record'
 import type * as SweepModule from '@/server/fs/temp-sweep'
 import type * as ReconcileModule from '@/server/jobs/tool-reconcile'
-import type * as MasksModule from '@/server/masks/files'
+import type * as MasksModule from '@/server/mask-files'
 import type * as EditStacksModule from '@/server/repos/edit-stacks'
 import type * as ToolsModule from '@/server/repos/tools'
 
@@ -110,7 +110,7 @@ function savingRecord(params: { id: string; recordId: string; file: string }): T
 beforeAll(async () => {
   await fs.mkdir(ROOT, { recursive: true })
 
-  masks = await import('@/server/masks/files')
+  masks = await import('@/server/mask-files')
   sweep = await import('@/server/fs/temp-sweep')
   stacks = await import('@/server/repos/edit-stacks')
   reconcile = await import('@/server/jobs/tool-reconcile')

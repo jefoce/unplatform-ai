@@ -8,8 +8,8 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } 
 import type { EndpointInput } from '@/core/api/endpoints'
 import { FETCH_TIMEOUTS } from '@/core/constants'
 import type { JobStatus } from '@/core/schemas/generation-record'
+import type * as EndpointHealthService from '@/server/health/endpoint-health'
 import type * as EndpointsRepo from '@/server/repos/endpoints'
-import type * as EndpointHealthService from '@/server/services/endpoint-health'
 import type * as EndpointOverviewService from '@/server/services/endpoint-overview'
 import type * as EndpointSaveService from '@/server/services/endpoint-save'
 import type * as EndpointTestService from '@/server/services/endpoint-test'
@@ -73,7 +73,7 @@ beforeAll(async () => {
   overviewService = await import('@/server/services/endpoint-overview')
   testCacheService = await import('@/server/services/endpoint-test-cache')
   testService = await import('@/server/services/endpoint-test')
-  healthService = await import('@/server/services/endpoint-health')
+  healthService = await import('@/server/health/endpoint-health')
   repo = await import('@/server/repos/endpoints')
 })
 
@@ -363,7 +363,7 @@ describe('running jobs', () => {
     expect(overview.endpoints[0]?.runningJobs).toBe(1)
     expect(overview.endpoints[0]?.status).toBe('checking')
 
-    const health = await import('@/server/services/endpoint-health')
+    const health = await import('@/server/health/endpoint-health')
 
     health.setEndpointHealth({ endpointId: id, status: 'unauthorized', message: null })
 
@@ -467,7 +467,7 @@ describe('health freshness', () => {
     await testService.testEndpoint({ baseUrl: endpoint('Studio').baseUrl, endpointId: id })
 
     const next = await service.saveEndpoints({ endpoints: [{ ...endpoint('Studio'), id }] })
-    const health = await import('@/server/services/endpoint-health')
+    const health = await import('@/server/health/endpoint-health')
     const file = await repo.readEndpointFile()
 
     expect(next.endpoints[0]?.lastHealth).toBeNull()
@@ -540,7 +540,7 @@ describe('endpoint edits', () => {
   it('clears health and last health when the base URL changes', async () => {
     const saved = await service.saveEndpoints({ endpoints: [endpoint('Studio')] })
     const id = saved.endpoints[0]?.id ?? ''
-    const health = await import('@/server/services/endpoint-health')
+    const health = await import('@/server/health/endpoint-health')
 
     mockHealthyFetch()
     await testService.testEndpoint({ baseUrl: endpoint('Studio').baseUrl, endpointId: id })
@@ -591,7 +591,7 @@ describe('fresh test on save', () => {
   it('writes tested health and drops the cache when the URL changed after a fresh test', async () => {
     const saved = await service.saveEndpoints({ endpoints: [endpoint('Studio')] })
     const id = saved.endpoints[0]?.id ?? ''
-    const health = await import('@/server/services/endpoint-health')
+    const health = await import('@/server/health/endpoint-health')
     const cacheFile = repo.endpointModelsFile(id)
 
     await fs.mkdir(path.dirname(cacheFile), { recursive: true })
@@ -623,7 +623,7 @@ describe('fresh test on save', () => {
   it('keeps health and cache when only enabled changed after a fresh test', async () => {
     const saved = await service.saveEndpoints({ endpoints: [endpoint('Studio')] })
     const id = saved.endpoints[0]?.id ?? ''
-    const health = await import('@/server/services/endpoint-health')
+    const health = await import('@/server/health/endpoint-health')
     const cacheFile = repo.endpointModelsFile(id)
 
     await fs.mkdir(path.dirname(cacheFile), { recursive: true })
@@ -671,7 +671,7 @@ describe('fresh test keeps state', () => {
   it('keeps a fresh test when the endpoint was edited before Save', async () => {
     const saved = await service.saveEndpoints({ endpoints: [endpoint('Studio')] })
     const id = saved.endpoints[0]?.id ?? ''
-    const health = await import('@/server/services/endpoint-health')
+    const health = await import('@/server/health/endpoint-health')
 
     mockHealthyFetch()
 
@@ -712,7 +712,7 @@ describe('fresh test keeps state', () => {
     })
 
     const id = saved.file.endpoints[0]?.id ?? ''
-    const health = await import('@/server/services/endpoint-health')
+    const health = await import('@/server/health/endpoint-health')
 
     health.setEndpointHealth({ endpointId: id, status: 'ok', message: null })
 

@@ -32,7 +32,7 @@ const SECRET = globalState('mockRemoteSecret', () => {
 
 export function createMockStore(): ObjectStore {
   const mode = process.env.REMOTE_MOCK?.trim() === 'fail' ? 'fail' : 'ok'
-  const mbps = numberFromEnv('REMOTE_MOCK_MBPS', REMOTE_MOCK_MBPS)
+  const mbps = numberFromEnv(process.env.REMOTE_MOCK_MBPS, REMOTE_MOCK_MBPS)
 
   return {
     id: 'r2',
@@ -256,11 +256,11 @@ function sign(key: string, exp: number): string {
   return createHmac('sha256', SECRET).update(`${key}:${exp}`).digest('hex')
 }
 
-function numberFromEnv(name: string, fallback: number): number {
-  const value = Number(process.env[name])
+function numberFromEnv(value: string | undefined, fallback: number): number {
+  const parsed = Number(value)
 
-  if (Number.isFinite(value) && value > 0) {
-    return value
+  if (Number.isFinite(parsed) && parsed > 0) {
+    return parsed
   }
 
   return fallback

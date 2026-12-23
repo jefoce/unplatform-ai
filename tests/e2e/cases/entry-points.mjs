@@ -356,7 +356,11 @@ async function videoPlaybackGate(context) {
 
 async function imageSecondOutputCardTool(context) {
   const { driver, server } = context
-  const record = await seedImage(server, `e2e card tool image ${String(Date.now())}`, { count: 2 })
+  const record = await seedImage(server, `e2e card tool image ${String(Date.now())}`, {
+    count: 2,
+    presetId: 'seedream-5-0-lite',
+    resolution: '2K',
+  })
   const outputs = record.outputs.filter((entry) => {
     return entry.status === 'saved'
   })

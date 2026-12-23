@@ -1,6 +1,6 @@
 import { isNil } from 'lodash-es'
 
-import { formatUsd } from '@/core/pricing/format'
+import { formatEstimate, formatUsd } from '@/core/pricing/format'
 import { cn } from '@/lib/cn'
 
 const UNKNOWN_PRICE_TEXT = 'Price unknown'
@@ -9,11 +9,16 @@ interface GeneratePriceBlockProps {
   price: number | null
   listPrice: number | null
   isCompact: boolean
+  isApproximate?: boolean
 }
 
-function finalPriceText(price: number | null): string {
+function finalPriceText(price: number | null, isApproximate: boolean): string {
   if (isNil(price)) {
     return UNKNOWN_PRICE_TEXT
+  }
+
+  if (isApproximate) {
+    return formatEstimate(price)
   }
 
   return formatUsd(price)
@@ -33,9 +38,9 @@ function listText(price: number | null, listPrice: number | null): string | null
  * price when the bar is narrower than the price-list container token.
  */
 export function GeneratePriceBlock(props: GeneratePriceBlockProps) {
-  const { price, listPrice, isCompact } = props
+  const { price, listPrice, isCompact, isApproximate = false } = props
   const list = listText(price, listPrice)
-  const finalText = finalPriceText(price)
+  const finalText = finalPriceText(price, isApproximate)
 
   return (
     <span

@@ -1,6 +1,6 @@
 'use client'
 
-import { createToolModeStore } from '@/features/image-generator/tool-mode-store'
+import { createToolModeStore } from '@/features/shared/tool-mode-store'
 
 /**
  * Tool mode for the video panel. Separate from the image bar so both

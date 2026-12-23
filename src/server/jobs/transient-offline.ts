@@ -2,8 +2,8 @@ import 'server-only'
 
 import { isGenerationActiveStatus } from '@/core/types'
 
+import { shortErrorText } from '../health/endpoint-health-report'
 import { updateGeneration } from '../repos/generations'
-import { shortErrorText } from '../services/endpoint-health-report'
 
 const OFFLINE_ERROR_PREFIX = 'upai:comfy_unavailable:'
 

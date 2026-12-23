@@ -447,8 +447,8 @@ async function videoTabRoundtripPosters(context) {
     `# roundtrip ${String(width)} visible=${String(stats.visible)} black=${String(stats.black)} thumbs=${String(returnRequests)}`,
   )
 
-  const shot = await driver.captureScreenshot(`round9-tab-roundtrip-${String(width)}`)
-  const outDir = path.join(process.env.TMPDIR ?? os.tmpdir(), '0.6.0-round9')
+  const shot = await driver.captureScreenshot(`feed-tab-roundtrip-${String(width)}`)
+  const outDir = path.join(process.env.TMPDIR ?? os.tmpdir(), '0.6.0-feed')
 
   await fs.mkdir(outDir, { recursive: true })
   await fs.copyFile(shot, path.join(outDir, `return-frame-${String(width)}.png`))
@@ -513,6 +513,12 @@ export const feedCases = [
     needsSeed: false,
     fresh: true,
     // The case seeds before the app opens, so the cancel window is not observed.
-    serverEnv: { E2E_SUBMIT_GRACE_MS: '0' },
+    serverEnv: {
+      E2E_SUBMIT_GRACE_MS: '0',
+      E2E_MOCK_QUEUE_MS: '20',
+      E2E_MOCK_GENERATE_MS: '80',
+      E2E_POLL_INTERVAL_MS: '50',
+      E2E_HISTORY_POLL_MS: '50',
+    },
   },
 ]

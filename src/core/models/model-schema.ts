@@ -1,4 +1,4 @@
-import { isNil } from 'lodash-es'
+import { isEmpty, isNil } from 'lodash-es'
 import { z } from 'zod'
 
 import {
@@ -100,7 +100,7 @@ export const BuiltinModelSchema = z
       })
     }
 
-    if (tierIds.length === 0) {
+    if (isEmpty(tierIds)) {
       if (!isNil(model.tier)) {
         ctx.addIssue({
           code: 'custom',

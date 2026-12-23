@@ -8,7 +8,7 @@ import { HistoryGrid } from '@/features/history/list/HistoryGrid'
 import { HistoryTile } from '@/features/history/list/HistoryTile'
 import { useSelectionStore } from '@/features/history/selection/selection-store'
 import { SelectionBar } from '@/features/history/selection/SelectionBar'
-import { useToolModeStore } from '@/features/image-generator/tool-mode-store'
+import { useToolModeStore } from '@/features/shared/tool-mode-store'
 
 import { ZOOM_DEFAULT } from '../src/core/constants'
 import type { HistoryItem } from '../src/lib/feed/output-items'
@@ -95,7 +95,7 @@ vi.mock('@/features/tools/use-tool-sources', () => {
   }
 })
 
-vi.mock('@/features/tools/upscale-panel', () => {
+vi.mock('@/features/tools/UpscalePanel', () => {
   interface MockPanelProps {
     onStarted?: () => void
     onClose: () => void

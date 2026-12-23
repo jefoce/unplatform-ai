@@ -4,7 +4,7 @@ import { isNil } from 'lodash-es'
 
 import { type EditStack, EditStackSchema } from '@/core/schemas/edit-stack'
 
-import { editStackPath, removeEditStackFiles } from '../edits/edit-files'
+import { editStackPath, removeEditStackFiles } from '../fs/edit-files'
 import { readJson, writeJsonAtomic } from '../fs/json-file'
 import { isUuid } from '../fs/media-ref'
 import { withLock } from '../sync/lock'

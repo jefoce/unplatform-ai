@@ -418,9 +418,11 @@ mod tests {
 
     #[test]
     fn update_settings_round_trip() {
-        let mut settings = DesktopSettings::default();
-        settings.auto_check_updates = false;
-        settings.last_update_check = Some("2026-10-25T10:00:00Z".to_string());
+        let settings = DesktopSettings {
+            auto_check_updates: false,
+            last_update_check: Some("2026-10-25T10:00:00Z".to_string()),
+            ..Default::default()
+        };
 
         let encoded = serde_json::to_string(&settings).expect("encode");
         let decoded: DesktopSettings = serde_json::from_str(&encoded).expect("decode");

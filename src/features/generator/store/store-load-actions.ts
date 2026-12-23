@@ -1,6 +1,6 @@
 'use client'
 
-import { isEqual, isNil, keyBy, omit, pick } from 'lodash-es'
+import { isEmpty, isEqual, isNil, keyBy, omit, pick } from 'lodash-es'
 import { toast } from 'sonner'
 
 import { normalizeForPreset } from '@/core/normalize-input'
@@ -30,7 +30,7 @@ export function createLoadActions(set: GeneratorSetState, get: GeneratorGetState
           }
         })
 
-        return
+        return []
       }
 
       const preset = found ?? getPreset(DEFAULT_VIDEO_PRESET_ID)
@@ -39,7 +39,7 @@ export function createLoadActions(set: GeneratorSetState, get: GeneratorGetState
         toast(`Model no longer available, switched to ${preset.title}`)
       }
 
-      const normalized = normalizeForPreset({ input, preset, uploads: cache }).input
+      const { input: normalized, notes } = normalizeForPreset({ input, preset, uploads: cache })
       const duration = clampReferenceDuration({ input: normalized, uploads: cache, preset })
 
       set((state) => {
@@ -50,6 +50,8 @@ export function createLoadActions(set: GeneratorSetState, get: GeneratorGetState
           uploadsById: cache,
         }
       })
+
+      return notes
     },
     normalizeLoaded: () => {
       const state = get()
@@ -61,11 +63,15 @@ export function createLoadActions(set: GeneratorSetState, get: GeneratorGetState
 
       const preset = found ?? getPreset(DEFAULT_VIDEO_PRESET_ID)
 
-      const { input } = normalizeForPreset({
+      const { input, notes } = normalizeForPreset({
         input: inputFromState(state),
         preset,
         uploads: state.uploadsById,
       })
+
+      if (!isEmpty(notes)) {
+        toast(notes.join(' · '))
+      }
 
       const duration = clampReferenceDuration({ input, uploads: state.uploadsById, preset })
 

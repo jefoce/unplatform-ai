@@ -13,15 +13,15 @@ const tools = vi.hoisted(() => {
   return { listAvailableTools: vi.fn() }
 })
 
-vi.mock('@/server/services/model-catalog-custom', () => {
+vi.mock('@/server/catalog/model-catalog-custom', () => {
   return custom
 })
 
-vi.mock('@/server/services/tool-availability', () => {
+vi.mock('@/server/catalog/tool-availability', () => {
   return tools
 })
 
-vi.mock('@/server/services/model-catalog-static', () => {
+vi.mock('@/server/catalog/model-catalog-static', () => {
   return {
     STATIC_CATALOG_SOURCE: {
       kind: 'openrouter',
@@ -36,7 +36,7 @@ vi.mock('@/server/services/model-catalog-static', () => {
   }
 })
 
-vi.mock('@/server/services/endpoint-model-cache', () => {
+vi.mock('@/server/catalog/endpoint-model-cache', () => {
   return {
     clearEndpointModelCache: vi.fn(),
     toolModelPresetIds: vi.fn(async () => {
@@ -45,7 +45,7 @@ vi.mock('@/server/services/endpoint-model-cache', () => {
   }
 })
 
-const { getModelCatalog } = await import('@/server/services/model-catalog')
+const { getModelCatalog } = await import('@/server/catalog/model-catalog')
 
 beforeEach(() => {
   custom.ensureCustomCatalog.mockResolvedValue({ entries: [], presets: [] })

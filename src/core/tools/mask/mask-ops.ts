@@ -28,15 +28,6 @@ interface MorphPixelParams extends MaskBuffer {
   isGrow: boolean
 }
 
-interface BlurLineParams {
-  source: Float32Array
-  output: Float32Array
-  start: number
-  step: number
-  length: number
-  radius: number
-}
-
 interface BlurPassParams {
   source: Float32Array
   width: number
@@ -152,43 +143,106 @@ export function shrinkMask(params: MaskRadiusParams): Uint8Array {
   return morph({ ...params, isGrow: false })
 }
 
-function blurLine(params: BlurLineParams): void {
-  const { source, output, start, step, length, radius } = params
-  const window = radius * 2 + 1
-
-  for (let index = 0; index < length; index += 1) {
-    let sum = 0
-
-    for (let offset = -radius; offset <= radius; offset += 1) {
-      const sample = clamp(index + offset, 0, length - 1)
-
-      sum += source[start + sample * step] ?? 0
-    }
-
-    output[start + index * step] = sum / window
-  }
+interface SeedColumnParams {
+  source: Float32Array
+  sums: Float64Array
+  width: number
+  height: number
+  radius: number
 }
 
-function blurPass(params: BlurPassParams): Float32Array {
-  const { source, width, height, radius, isHorizontal } = params
-  const output = new Float32Array(source.length)
-  const lineCount = isHorizontal ? height : width
-  const lineLength = isHorizontal ? width : height
-  const lineStep = isHorizontal ? width : 1
-  const sampleStep = isHorizontal ? 1 : width
+interface ColumnRowParams {
+  source: Float32Array
+  sums: Float64Array
+  output: Float32Array
+  width: number
+  height: number
+  radius: number
+  y: number
+}
 
-  for (let line = 0; line < lineCount; line += 1) {
-    blurLine({
-      source,
-      output,
-      start: line * lineStep,
-      step: sampleStep,
-      length: lineLength,
-      radius,
-    })
+function blurHorizontal(params: BlurPassParams): Float32Array {
+  const { source, width, height, radius } = params
+  const output = new Float32Array(source.length)
+  const window = radius * 2 + 1
+
+  for (let y = 0; y < height; y += 1) {
+    const rowStart = y * width
+    let sum = 0
+
+    // Sliding sums stay exact in doubles because every term is a 24-bit float
+    // below 256 and the window holds at most 25 of them.
+    for (let offset = -radius; offset <= radius; offset += 1) {
+      const bounded = Math.min(width - 1, Math.max(0, offset))
+
+      sum += source[rowStart + bounded] ?? 0
+    }
+
+    for (let x = 0; x < width; x += 1) {
+      output[rowStart + x] = sum / window
+
+      const outIndex = Math.min(width - 1, Math.max(0, x - radius))
+      const inIndex = Math.min(width - 1, Math.max(0, x + radius + 1))
+
+      sum += (source[rowStart + inIndex] ?? 0) - (source[rowStart + outIndex] ?? 0)
+    }
   }
 
   return output
+}
+
+function seedColumnSums(params: SeedColumnParams): void {
+  const { source, sums, width, height, radius } = params
+
+  for (let offset = -radius; offset <= radius; offset += 1) {
+    const row = Math.min(height - 1, Math.max(0, offset))
+    const rowStart = row * width
+
+    for (let x = 0; x < width; x += 1) {
+      sums[x] = (sums[x] ?? 0) + (source[rowStart + x] ?? 0)
+    }
+  }
+}
+
+function writeColumnRow(params: ColumnRowParams): void {
+  const { source, sums, output, width, height, radius, y } = params
+  const window = radius * 2 + 1
+  const rowStart = y * width
+
+  for (let x = 0; x < width; x += 1) {
+    output[rowStart + x] = (sums[x] ?? 0) / window
+  }
+
+  const outRow = Math.min(height - 1, Math.max(0, y - radius)) * width
+  const inRow = Math.min(height - 1, Math.max(0, y + radius + 1)) * width
+
+  for (let x = 0; x < width; x += 1) {
+    const delta = (source[inRow + x] ?? 0) - (source[outRow + x] ?? 0)
+
+    sums[x] = (sums[x] ?? 0) + delta
+  }
+}
+
+function blurVertical(params: BlurPassParams): Float32Array {
+  const { source, width, height, radius } = params
+  const output = new Float32Array(source.length)
+  const sums = new Float64Array(width)
+
+  seedColumnSums({ source, sums, width, height, radius })
+
+  for (let y = 0; y < height; y += 1) {
+    writeColumnRow({ source, sums, output, width, height, radius, y })
+  }
+
+  return output
+}
+
+function blurPass(params: BlurPassParams): Float32Array {
+  if (params.isHorizontal) {
+    return blurHorizontal(params)
+  }
+
+  return blurVertical(params)
 }
 
 /**
@@ -216,7 +270,23 @@ export function featherMask(params: MaskRadiusParams): Uint8Array {
     isHorizontal: false,
   })
 
-  return Uint8Array.from(vertical, (value) => {
-    return Math.round(clamp(value, 0, 255))
-  })
+  const out = new Uint8Array(vertical.length)
+  let index = 0
+
+  for (const raw of vertical) {
+    let value = raw
+
+    if (value < 0) {
+      value = 0
+    }
+
+    if (value > 255) {
+      value = 255
+    }
+
+    out[index] = Math.round(value)
+    index += 1
+  }
+
+  return out
 }

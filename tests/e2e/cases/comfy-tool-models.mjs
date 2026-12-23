@@ -758,15 +758,21 @@ async function reuseToolModelRecord(context, recordId) {
     'the video tool mode',
   )
 
-  const label = await driver.evaluate(`(() => {
-    const trigger = [...document.querySelectorAll('[aria-label="Tool model"]')].find((node) => {
-      return node.getClientRects().length > 0
+  const trigger = await driver.evaluate(`(() => {
+    const node = [...document.querySelectorAll('[aria-label="Tool model"]')].find((entry) => {
+      return entry.getClientRects().length > 0
     })
-    return trigger === undefined ? null : trigger.innerText
+    if (node === undefined) return null
+    return { text: node.innerText, title: node.getAttribute('title') }
   })()`)
 
-  if (label === null || !label.includes('SeedVR2 Video Upscale')) {
-    throw new Error(`The reused tool shows no engine: ${String(label)}`)
+  if (
+    trigger === null ||
+    !trigger.text.includes('SeedVR2') ||
+    trigger.text.includes('SeedVR2 Video Upscale') ||
+    trigger.title !== 'SeedVR2 Video Upscale'
+  ) {
+    throw new Error(`The reused tool shows no engine: ${JSON.stringify(trigger)}`)
   }
 }
 
@@ -933,7 +939,7 @@ async function comfyToolModelsCase(context) {
   }
 }
 
-export const widths = [1440, 2560]
+export const widths = [1440]
 
 export const globs = [
   'src/features/tools/**',

@@ -4,7 +4,7 @@ import { isNil, isUndefined, keyBy } from 'lodash-es'
 
 import type { CustomEndpoint } from '@/core/schemas/custom-endpoint'
 
-import { removeEndpointModelCache } from './endpoint-model-cache'
+import { removeEndpointModelCache } from '../catalog/endpoint-model-cache'
 import { lastTestFor } from './endpoint-test-cache'
 import { readEndpointToken } from './endpoint-tokens'
 

@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { UpaiModelListSchema } from '@/core/protocol/upai'
 import { defaultOptionValues } from '@/core/tools/tool-option-resolve'
-import { PanelToolOption } from '@/features/tools/panel-tool-option'
+import { PanelToolOption } from '@/features/tools/PanelToolOption'
 
 import modelsFixture from '../docs/protocol/upai-1/fixtures/models-tool-options.json'
 import { required } from './helpers/required'

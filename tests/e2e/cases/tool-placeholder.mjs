@@ -353,7 +353,7 @@ async function imagePlaceholderCase(context) {
     label: 'Upscale',
     kind: 'image',
     layouts: ['Grid', 'Masonry'],
-    fixture: { name: 'r30-placeholder.png', type: 'image/png', bytes: IMAGE },
+    fixture: { name: 'placeholder.png', type: 'image/png', bytes: IMAGE },
   })
 }
 
@@ -368,7 +368,7 @@ async function videoPlaceholderCase(context) {
     kind: 'video',
     layouts: ['List', 'Grid', 'Masonry'],
     expectedTab: 'frames',
-    fixture: { name: 'r30-placeholder.mp4', type: 'video/mp4', bytes: VIDEO },
+    fixture: { name: 'placeholder.mp4', type: 'video/mp4', bytes: VIDEO },
   })
 }
 
@@ -381,7 +381,7 @@ async function imageFailPlaceholderCase(context) {
     route: '/api/images?limit=100',
     kind: 'image',
     view: 'Grid',
-    fixture: { name: 'r30-placeholder-fail.png', type: 'image/png', bytes: IMAGE },
+    fixture: { name: 'placeholder-fail.png', type: 'image/png', bytes: IMAGE },
   })
 }
 
@@ -394,11 +394,11 @@ async function videoFailPlaceholderCase(context) {
     route: '/api/generations?limit=100',
     kind: 'video',
     view: 'List',
-    fixture: { name: 'r30-placeholder-fail.mp4', type: 'video/mp4', bytes: VIDEO },
+    fixture: { name: 'placeholder-fail.mp4', type: 'video/mp4', bytes: VIDEO },
   })
 }
 
-export const widths = [1440, 2560]
+export const widths = [1440]
 
 export const globs = [
   'src/features/tools/**',

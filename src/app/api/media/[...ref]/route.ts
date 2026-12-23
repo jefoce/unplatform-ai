@@ -1,13 +1,17 @@
+import fs from 'node:fs/promises'
 import path from 'node:path'
 import { setTimeout as delay } from 'node:timers/promises'
 
 import { isNil } from 'lodash-es'
 
+import { extWithDot, isImportExt } from '@/core/media/media-kinds'
 import type { MediaKind } from '@/core/media/media-types'
-import { resolveMediaRef } from '@/server/fs/media-ref'
+import { HttpError } from '@/server/errors'
+import { type ResolvedMediaRef, resolveMediaRef } from '@/server/fs/media-ref'
 import { streamFile } from '@/server/fs/range-response'
 import { errorResponse, jsonError, type PathRouteContext } from '@/server/http'
 import { CompatError, type CompatMedia, getCompatMedia } from '@/server/media/compat'
+import { getHeicPreview } from '@/server/media/heic'
 import { assertLocalRequest } from '@/server/request-guard'
 
 export const dynamic = 'force-dynamic'
@@ -39,6 +43,39 @@ function cacheControlFor(ref: string, isCompat: boolean): string {
   return 'private, max-age=0, must-revalidate'
 }
 
+interface MediaPathParams {
+  media: ResolvedMediaRef
+  target: CompatMedia | null
+}
+
+async function mediaPathFor(params: MediaPathParams): Promise<string> {
+  const { media, target } = params
+
+  if (!isNil(target)) {
+    return target.path
+  }
+
+  if (media.kind !== 'image' || !isImportExt(extWithDot(media.absolutePath))) {
+    return media.absolutePath
+  }
+
+  const source = await fs.stat(media.absolutePath).catch(() => {
+    return null
+  })
+
+  if (isNil(source)) {
+    throw new HttpError(404, 'File not found')
+  }
+
+  const preview = await getHeicPreview({
+    ref: media.ref,
+    absolutePath: media.absolutePath,
+    mtimeMs: source.mtimeMs,
+  })
+
+  return preview.filePath
+}
+
 export async function GET(request: Request, { params }: PathRouteContext) {
   try {
     assertLocalRequest(request)
@@ -65,11 +102,12 @@ export async function GET(request: Request, { params }: PathRouteContext) {
       })
     }
 
+    const absPath = await mediaPathFor({ media, target })
     const name = path.basename(media.absolutePath)
     const downloadName = isDownload ? name : undefined
 
     const response = await streamFile({
-      absPath: target?.path ?? media.absolutePath,
+      absPath,
       request,
       opts: {
         downloadName,

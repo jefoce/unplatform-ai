@@ -93,7 +93,7 @@ async function deleteCleansUploadCase(context) {
 
 export const widths = [1440]
 
-export const globs = ['src/server/jobs/record-cascade.ts', 'src/server/services/upload-cleanup.ts']
+export const globs = ['src/server/jobs/record-cascade.ts', 'src/server/uploads/upload-cleanup.ts']
 
 export const deleteCompleteCases = [
   {

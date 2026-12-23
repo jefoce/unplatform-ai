@@ -1,11 +1,11 @@
 /* eslint-disable max-lines -- output adapters share one item shape */
-import { isNil } from 'lodash-es'
+import { isEmpty, isNil } from 'lodash-es'
 
-import { IMAGE_COUNT_MAX, POSTER_WIDTHS, PREVIEW_WIDTH, THUMB_WIDTH } from '@/core/constants'
+import { IMAGE_RECORD_COUNT_MAX, POSTER_WIDTHS, PREVIEW_WIDTH, THUMB_WIDTH } from '@/core/constants'
 import { editCoverRef } from '@/core/edits/edit-stack-types'
 import type { GridItem, GridItemStatus, ToolItemView } from '@/core/feed/grid-item'
-import { videoRecordAspect } from '@/core/media/aspect'
-import { aspectSize, parseAspect, type PixelSize } from '@/core/media/geometry'
+import { pixelAspect, videoRecordAspectNumber } from '@/core/media/aspect'
+import { aspectSize, type PixelSize } from '@/core/media/geometry'
 import type { MediaKindCounts } from '@/core/media/media-types'
 import { canonicalizePrompt, referenceSlots, type RefSlot } from '@/core/prompt-tokens'
 import { isRawId } from '@/core/record-source'
@@ -596,13 +596,13 @@ function buildImageItems(record: ImageRecord, isFavoriteOnly: boolean): ImageGri
       })
   }
 
-  if (record.outputs.length > 0) {
+  if (!isEmpty(record.outputs)) {
     return record.outputs.map((output) => {
       return outputImageItem(record, output)
     })
   }
 
-  const count = Math.max(1, Math.min(record.input.count, IMAGE_COUNT_MAX))
+  const count = Math.max(1, Math.min(record.input.count, IMAGE_RECORD_COUNT_MAX))
   const isPending = isImageActive(record)
 
   if (!isPending) {
@@ -616,19 +616,15 @@ function buildImageItems(record: ImageRecord, isFavoriteOnly: boolean): ImageGri
 
 /** Masonry aspect from output pixels, else the record ratio, else square for images. */
 export function itemAspect(item: HistoryItem): number {
-  if (!isNil(item.width) && !isNil(item.height) && item.width > 0 && item.height > 0) {
-    return item.width / item.height
+  const sized = pixelAspect(item.width, item.height)
+
+  if (!isNil(sized)) {
+    return sized
   }
 
   if (!isVideoItem(item)) {
     return 1
   }
 
-  const sides = parseAspect(videoRecordAspect(item.source))
-
-  if (isNil(sides)) {
-    return 16 / 9
-  }
-
-  return sides[0] / sides[1]
+  return videoRecordAspectNumber(item.source)
 }

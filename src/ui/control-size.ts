@@ -20,7 +20,7 @@ export const CONTROL_SQUARE_CLASSES = {
 
 /**
  * Maps a 0.5.2 control height in px to the nearest token.
- * The prompt chips were 24 px and the clear button 32 px before round 7.
+ * The prompt chips were 24 px and the clear button 32 px at the earlier sizes.
  */
 export function controlSizeForLegacyHeight(heightPx: number): ControlSize {
   if (heightPx <= 28) {

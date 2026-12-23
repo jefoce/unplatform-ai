@@ -5,12 +5,13 @@ import { randomInt, randomUUID } from 'node:crypto'
 import { isNil } from 'lodash-es'
 
 import { CATALOG_UNREACHABLE_REASON } from '@/core/catalog'
-import { SEED_MAX, SUBMIT_GRACE_MS } from '@/core/constants'
+import { PRICING_VERSION, SEED_MAX, SUBMIT_GRACE_MS } from '@/core/constants'
 import { isNonEmptyString } from '@/core/guards'
 import { maskTransportOf } from '@/core/mask/input-images'
 import { primaryBinding } from '@/core/presets/common/bindings'
 import type { ImagePreset } from '@/core/presets/image/types'
 import { imageUnitOf } from '@/core/pricing/quote'
+import type { CustomEndpoint } from '@/core/schemas/custom-endpoint'
 import type {
   AttachedTo,
   ImageCost,
@@ -19,14 +20,16 @@ import type {
 } from '@/core/schemas/image-record'
 import { PresetSnapshotSchema } from '@/core/schemas/preset-snapshot'
 import type { UploadItem } from '@/core/schemas/upload-item'
+import { missingReferenceText } from '@/core/validation/references'
 
 import { HttpError } from '../errors'
+import { awaitEndpointUsable, endpointBlockReason } from '../health/endpoint-health'
 import { startImageSubmit } from '../jobs/image-submit-queue'
 import { customRecordSource } from '../providers/custom/record-source'
 import { saveImage } from '../repos/images'
 import { getUpload } from '../repos/uploads'
-import { awaitEndpointUsable, endpointBlockReason } from './endpoint-health'
-import { customEndpointOrNull, customImagePrice, type ImagePrice } from './image-price'
+import { customEndpointOrNull, customImagePrice } from './image-price'
+import type { ImagePrice } from './image-price-types'
 import { linkedVersionOf } from './linked-version'
 import { maskFrameOf, recordInputFor } from './mask-frame'
 import { uploadsSnapshot } from './upload-snapshot'
@@ -44,12 +47,12 @@ async function referenceUploads(input: ImageGenerationInput): Promise<UploadItem
     }),
   )
 
-  const isMissing = uploads.some((upload) => {
-    return isNil(upload)
+  const missingIndex = uploads.findIndex((upload) => {
+    return isNil(upload) || upload.missing === true
   })
 
-  if (isMissing) {
-    throw new HttpError(400, 'A reference was not found')
+  if (missingIndex >= 0) {
+    throw new HttpError(400, missingReferenceText(missingIndex))
   }
 
   const isNotImage = uploads.some((upload) => {
@@ -63,6 +66,48 @@ async function referenceUploads(input: ImageGenerationInput): Promise<UploadItem
   return uploads.filter((upload): upload is UploadItem => {
     return !isNil(upload)
   })
+}
+
+interface ApplyRateStampParams {
+  cost: ImageCost
+  rateStamp: string | null
+  isCustom: boolean
+}
+
+function applyRateStamp(params: ApplyRateStampParams): void {
+  const { cost, rateStamp, isCustom } = params
+
+  if (isCustom || isNil(rateStamp)) {
+    return
+  }
+
+  cost.rateStamp = rateStamp
+}
+
+interface ApplyCustomCostParams {
+  cost: ImageCost
+  endpoint: CustomEndpoint
+  preset: ImagePreset
+  count: number
+}
+
+function applyCustomCost(params: ApplyCustomCostParams): void {
+  const { cost, endpoint, preset, count } = params
+  const customUsd = customImagePrice({ endpoint, preset, count })
+  let perImageUsd: number | undefined
+
+  if (!isNil(customUsd)) {
+    perImageUsd = customUsd / count
+  }
+
+  cost.estimatedUsd = customUsd
+  cost.perImageUsd = perImageUsd
+
+  if (isNil(customUsd)) {
+    cost.priceSource = 'unknown'
+  } else {
+    cost.priceSource = 'fallback'
+  }
 }
 
 function seedUsed(preset: ImagePreset, seed: number | null): number | null {
@@ -152,26 +197,14 @@ export async function createImage(params: CreateImageParams): Promise<ImageRecor
     isApproximate: price.quote.isApproximate,
     actualUsd: null,
     billed: null,
+    pricingVersion: PRICING_VERSION,
   }
 
+  applyRateStamp({ cost, rateStamp: price.rateStamp, isCustom: !isNil(endpoint) })
   setPerImageUsd(cost, price.quote.perImageUsd)
 
   if (!isNil(endpoint)) {
-    const customUsd = customImagePrice({ endpoint, preset, count: input.count })
-    let perImageUsd: number | undefined
-
-    if (!isNil(customUsd)) {
-      perImageUsd = customUsd / input.count
-    }
-
-    cost.estimatedUsd = customUsd
-    cost.perImageUsd = perImageUsd
-
-    if (isNil(customUsd)) {
-      cost.priceSource = 'unknown'
-    } else {
-      cost.priceSource = 'fallback'
-    }
+    applyCustomCost({ cost, endpoint, preset, count: input.count })
   }
 
   const recordInput = recordInputFor({ input, keptSeed, maskFrame })

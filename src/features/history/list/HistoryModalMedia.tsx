@@ -8,20 +8,17 @@ import type { EditVersion } from '@/core/schemas/edit-stack'
 import { CompareOverlay } from '@/features/history/compare/CompareOverlay'
 import { useHistoryCompare } from '@/features/history/compare/use-history-compare'
 import { useEditStack } from '@/features/history/details/use-edit-stack'
+import { ViewerStage } from '@/features/preview/ViewerStage'
 import {
   stageVersionIdOf,
   useHistoryVersionStore,
   viewedVersionOf,
 } from '@/features/shared/history-version-store'
 import { useBlurPreviewStore } from '@/features/tools/blur-preview-store'
-import {
-  activeToolRunFor,
-  selectedToolRunFor,
-  useToolRunTick,
-} from '@/features/tools/tool-run-status'
+import { useActiveToolRunFor, useSelectedToolRunFor } from '@/features/tools/tool-run-hooks'
 import { thumbUrl } from '@/lib/api/media-urls'
 import { type HistoryItem, isImageItem } from '@/lib/feed/output-items'
-import { MediaStage, type StageBackdrop } from '@/ui/MediaStage'
+import type { StageBackdrop } from '@/ui/MediaStage'
 
 import { toolRunStatusView } from '../status/status-view'
 import { StatusOverlay } from '../status/StatusOverlay'
@@ -95,10 +92,8 @@ export function HistoryModalMedia(props: HistoryModalMediaProps) {
     return state.hovered
   })
 
-  useToolRunTick()
-
-  const run = activeToolRunFor(item.recordId)
-  const selectedRun = selectedToolRunFor(item.recordId, viewed)
+  const run = useActiveToolRunFor(item.recordId)
+  const selectedRun = useSelectedToolRunFor(item.recordId, viewed)
   const isRunSelected = !isNil(selectedRun)
 
   let hoverTarget: EditVersion | null = null
@@ -146,8 +141,7 @@ export function HistoryModalMedia(props: HistoryModalMediaProps) {
   }
 
   return (
-    <MediaStage
-      className="rounded-control"
+    <ViewerStage
       backdrop={versionBackdrop(item, version) ?? backdrop}
       nav={props.nav}
       toolbar={props.toolbar}
@@ -169,6 +163,6 @@ export function HistoryModalMedia(props: HistoryModalMediaProps) {
           selection={compare.selection}
         />
       )}
-    </MediaStage>
+    </ViewerStage>
   )
 }

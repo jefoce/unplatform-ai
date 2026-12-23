@@ -8,8 +8,8 @@ import type { ZodType } from 'zod'
 
 import type { HasId } from '@/core/utility-types'
 
-import { listJsonFileNames, readJson } from '../fs/json-file'
-import { isUuid } from '../fs/media-ref'
+import { readJson } from '../fs/json-file'
+import { listRecordFileNames } from '../fs/record-files'
 import { globalState } from '../global-state'
 
 export const JSON_DIR_CHANGES = ['remember', 'forget'] as const
@@ -104,9 +104,7 @@ async function reload<T extends HasId>(params: JsonDirReloadParams<T>): Promise<
   const { state, dir, schema, mtimeMs } = params
   const seqAtStart = state.writeSeq
 
-  const names = (await listJsonFileNames(dir)).filter((name) => {
-    return isUuid(path.basename(name, '.json'))
-  })
+  const names = await listRecordFileNames(dir)
 
   const records: (T | null)[] = await Promise.all(
     names.map((name) => {

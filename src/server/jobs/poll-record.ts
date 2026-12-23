@@ -2,19 +2,20 @@ import 'server-only'
 
 import { isNil } from 'lodash-es'
 
-import { CUSTOM_VIDEO_MAX_WAIT_MS } from '@/core/constants'
+import { CUSTOM_VIDEO_MAX_WAIT_MS, PRICING_VERSION } from '@/core/constants'
 import { isNonEmptyString } from '@/core/guards'
 import type { GenerationRecord, JobStatus, RecordJob } from '@/core/schemas/generation-record'
 import { isGenerationActiveStatus, TERMINAL_STATUSES } from '@/core/types'
 
+import { recordHealthFromError, recordHealthOk } from '../health/endpoint-health'
+import { errorTextOf } from '../providers/custom/custom-endpoint-errors'
 import { getEndpointSync } from '../providers/custom/endpoint-source'
 import { instanceIdOf } from '../providers/custom/record-instance'
 import { ProviderError, type ProviderErrorKind } from '../providers/provider-error'
 import { getVideoProvider } from '../providers/registry'
 import type { JobSnapshot } from '../providers/types'
 import { updateGeneration } from '../repos/generations'
-import { recordHealthFromError, recordHealthOk } from '../services/endpoint-health'
-import { errorTextOf } from './custom-endpoint-errors'
+import { logFinishedRunCost } from './cost-log'
 import { queueDownload } from './download-queue'
 import { mergeJob } from './poll-merge'
 import { expireRecord, isAgedOut } from './record-expiry'
@@ -217,7 +218,12 @@ async function finishFinal(params: FinishFinalParams): Promise<void> {
 
         costed = {
           ...next,
-          cost: { ...next.cost, actualUsd: actual, billed: isBilled },
+          cost: {
+            ...next.cost,
+            actualUsd: actual,
+            billed: isBilled,
+            pricingVersion: PRICING_VERSION,
+          },
         }
       }
 
@@ -229,6 +235,15 @@ async function finishFinal(params: FinishFinalParams): Promise<void> {
 
     return { ...finalizeCost(next, job), error: job.error ?? fallback }
   })
+
+  if (!isNil(saved)) {
+    logFinishedRunCost({
+      kind: 'video',
+      id: saved.id,
+      presetId: saved.preset.id,
+      cost: saved.cost,
+    })
+  }
 
   if (!isNil(saved) && status === 'completed') {
     await queueDownload(saved, job)
@@ -263,7 +278,12 @@ function finalizeCost(record: GenerationRecord, job: JobSnapshot): GenerationRec
 
   return {
     ...record,
-    cost: { ...record.cost, actualUsd: actual, billed: isBilled },
+    cost: {
+      ...record.cost,
+      actualUsd: actual,
+      billed: isBilled,
+      pricingVersion: PRICING_VERSION,
+    },
   }
 }
 

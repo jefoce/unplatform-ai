@@ -10,8 +10,11 @@ import type * as EditCoverRoute from '@/app/api/edits/[record-id]/cover/route'
 import type * as EditStackRoute from '@/app/api/edits/[record-id]/route'
 import type * as EditVersionRoute from '@/app/api/edits/[record-id]/versions/[version-id]/route'
 import type { EditStack, EditVersion } from '@/core/schemas/edit-stack'
-import type * as EditFiles from '@/server/edits/edit-files'
+import type * as EditFiles from '@/server/fs/edit-files'
 import type * as EditStacksRepo from '@/server/repos/edit-stacks'
+import type * as GenerationsRepo from '@/server/repos/generations'
+
+import { storedRecord } from './helpers/stored-record'
 
 const ROOT = path.join(os.tmpdir(), `edit-routes-${process.pid}-${Date.now()}`)
 const PREVIOUS_ROOT = process.env.STORAGE_ROOT
@@ -27,6 +30,7 @@ vi.mock('@/server/session', () => {
 })
 
 let repo: typeof EditStacksRepo
+let generations: typeof GenerationsRepo
 let files: typeof EditFiles
 let stackRoute: typeof EditStackRoute
 let coverRoute: typeof EditCoverRoute
@@ -36,7 +40,8 @@ beforeAll(async () => {
   await fs.mkdir(ROOT, { recursive: true })
 
   repo = await import('@/server/repos/edit-stacks')
-  files = await import('@/server/edits/edit-files')
+  generations = await import('@/server/repos/generations')
+  files = await import('@/server/fs/edit-files')
   stackRoute = await import('@/app/api/edits/[record-id]/route')
   coverRoute = await import('@/app/api/edits/[record-id]/cover/route')
   versionRoute = await import('@/app/api/edits/[record-id]/versions/[version-id]/route')
@@ -119,6 +124,7 @@ describe('edit stack routes', () => {
     const grandChildId = randomUUID()
 
     await repo.saveEditStack(threeLevelStack({ recordId, rootId, childId, grandChildId }))
+    await generations.saveGeneration(storedRecord(recordId))
 
     const found = await stackRoute.GET(
       request('GET', `http://127.0.0.1:3000/api/edits/${recordId}`),
@@ -136,6 +142,7 @@ describe('edit stack routes', () => {
 
     expect(patched.status).toBe(200)
     expect((await repo.readEditStack(recordId))?.coverId).toBe(childId)
+    expect((await generations.loadGeneration(recordId))?.edits?.coverId).toBe(childId)
   })
 
   it('rejects a cover id that is not in the stack', async () => {
@@ -154,6 +161,7 @@ describe('edit stack routes', () => {
     )
 
     expect(response.status).toBe(400)
+    expect(await response.json()).toEqual({ error: 'Version not found' })
   })
 
   it('refuses a version with children until confirm is sent', async () => {
@@ -194,6 +202,66 @@ describe('edit stack routes', () => {
         return version.id === grandChildId
       })?.parentId,
     ).toBe(rootId)
+  })
+})
+
+describe('edit cover and version errors', () => {
+  it('returns 404 when patching a missing stack', async () => {
+    const recordId = randomUUID()
+
+    const response = await coverRoute.PATCH(
+      request('PATCH', `http://127.0.0.1:3000/api/edits/${recordId}/cover`, {
+        coverId: randomUUID(),
+      }),
+      stackContext(recordId),
+    )
+
+    expect(response.status).toBe(404)
+    expect(await response.json()).toEqual({ error: 'Edit stack not found' })
+  })
+
+  it('rejects an incomplete version as cover', async () => {
+    const recordId = randomUUID()
+    const rootId = randomUUID()
+    const pendingId = randomUUID()
+    const root = editVersion({ id: rootId, parentId: null, recordId })
+
+    const pending = {
+      ...editVersion({ id: pendingId, parentId: rootId, recordId }),
+      status: 'running' as const,
+    }
+
+    await repo.saveEditStack({ recordId, coverId: rootId, versions: [root, pending] })
+
+    const response = await coverRoute.PATCH(
+      request('PATCH', `http://127.0.0.1:3000/api/edits/${recordId}/cover`, {
+        coverId: pendingId,
+      }),
+      stackContext(recordId),
+    )
+
+    expect(response.status).toBe(400)
+
+    expect(await response.json()).toEqual({
+      error: 'Only a completed version can be the cover',
+    })
+  })
+
+  it('returns 404 when deleting a missing version', async () => {
+    const recordId = randomUUID()
+    const rootId = randomUUID()
+    const childId = randomUUID()
+    const grandChildId = randomUUID()
+
+    await repo.saveEditStack(threeLevelStack({ recordId, rootId, childId, grandChildId }))
+
+    const response = await versionRoute.DELETE(
+      request('DELETE', `http://127.0.0.1:3000/api/edits/${recordId}/versions/${randomUUID()}`),
+      versionContext(recordId, randomUUID()),
+    )
+
+    expect(response.status).toBe(404)
+    expect(await response.json()).toEqual({ error: 'Version not found' })
   })
 })
 

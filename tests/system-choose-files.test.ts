@@ -37,6 +37,7 @@ const ROOT = path.join(process.cwd(), '.cache', `system-choose-files-${process.p
 const CHOOSE_FILE = path.join(ROOT, 'e2e-choose.txt')
 const PREVIOUS_ROOT = process.env.STORAGE_ROOT
 const PREVIOUS_E2E = process.env.E2E
+const PREVIOUS_CAN_CHOOSE_FILES = process.env.E2E_CAN_CHOOSE_FILES
 const PREVIOUS_SMOKE_FOLDER = process.env.UNPLATFORM_SMOKE_FOLDER
 
 const OPTS: Parameters<SystemAdapter['chooseFiles']>[0] = {
@@ -61,8 +62,11 @@ beforeAll(async () => {
 
 beforeEach(async () => {
   delete process.env.E2E
+  delete process.env.E2E_CAN_CHOOSE_FILES
   delete process.env.UNPLATFORM_SMOKE_FOLDER
   await fs.rm(CHOOSE_FILE, { force: true })
+  adapter.canChooseFiles.mockReset()
+  adapter.canChooseFiles.mockResolvedValue(true)
   adapter.chooseFiles.mockClear()
   adapter.chooseFolder.mockClear()
 })
@@ -82,6 +86,12 @@ afterAll(async () => {
     process.env.E2E = PREVIOUS_E2E
   }
 
+  if (isNil(PREVIOUS_CAN_CHOOSE_FILES)) {
+    delete process.env.E2E_CAN_CHOOSE_FILES
+  } else {
+    process.env.E2E_CAN_CHOOSE_FILES = PREVIOUS_CAN_CHOOSE_FILES
+  }
+
   if (isNil(PREVIOUS_SMOKE_FOLDER)) {
     delete process.env.UNPLATFORM_SMOKE_FOLDER
   } else {
@@ -90,6 +100,41 @@ afterAll(async () => {
 })
 
 describe('getSystem choose files', () => {
+  it('honours the E2E capability override when the stub file is absent', async () => {
+    process.env.E2E = '1'
+    process.env.E2E_CAN_CHOOSE_FILES = '1'
+    adapter.canChooseFiles.mockResolvedValueOnce(false)
+
+    await expect(getSystem().canChooseFiles()).resolves.toBe(true)
+    expect(adapter.canChooseFiles).not.toHaveBeenCalled()
+  })
+
+  it('turns the E2E capability off even when the stub file exists', async () => {
+    await fs.writeFile(CHOOSE_FILE, `${path.join(ROOT, 'picked.png')}\n`)
+    process.env.E2E = '1'
+    process.env.E2E_CAN_CHOOSE_FILES = '0'
+
+    await expect(getSystem().canChooseFiles()).resolves.toBe(false)
+    expect(adapter.canChooseFiles).not.toHaveBeenCalled()
+  })
+
+  it('keeps the stub file behavior when the capability override is unset', async () => {
+    await fs.writeFile(CHOOSE_FILE, `${path.join(ROOT, 'picked.png')}\n`)
+    process.env.E2E = '1'
+    adapter.canChooseFiles.mockResolvedValueOnce(false)
+
+    await expect(getSystem().canChooseFiles()).resolves.toBe(true)
+    expect(adapter.canChooseFiles).not.toHaveBeenCalled()
+  })
+
+  it('uses the adapter outside E2E even when the capability override is set', async () => {
+    process.env.E2E_CAN_CHOOSE_FILES = '1'
+    adapter.canChooseFiles.mockResolvedValueOnce(false)
+
+    await expect(getSystem().canChooseFiles()).resolves.toBe(false)
+    expect(adapter.canChooseFiles).toHaveBeenCalledTimes(1)
+  })
+
   it('returns one path per non-blank line in E2E mode', async () => {
     const first = path.join(ROOT, 'first.png')
     const second = path.join(ROOT, 'second.png')

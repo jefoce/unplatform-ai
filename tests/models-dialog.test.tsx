@@ -4,9 +4,9 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-li
 import { SWRConfig } from 'swr'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
-import type { ModelInstallView } from '@/core/models/model-types'
-import { DownloadDialog } from '@/features/models/download-dialog'
-import { StorageSection } from '@/features/settings/storage-section'
+import type { ModelInstallView, StorageScan } from '@/core/models/model-types'
+import { DownloadDialog } from '@/features/models/DownloadDialog'
+import { StorageSection } from '@/features/settings/StorageSection'
 import type * as ModelsApi from '@/lib/api/models'
 import type * as RemoteApi from '@/lib/api/remote'
 
@@ -66,14 +66,22 @@ function makeModel(overrides: Partial<ModelInstallView> = {}): ModelInstallView 
   }
 }
 
-function renderStorage(models: ModelInstallView[]) {
+function renderStorage(models: ModelInstallView[], scan: Partial<StorageScan> = {}) {
   mocks.list.mockResolvedValue(models)
 
   mocks.scan.mockResolvedValue({
     models: { files: 0, bytes: 0 },
     edits: { files: 0, bytes: 0 },
     caches: { files: 0, bytes: 0 },
+    engines: { files: 0, bytes: 0 },
     cacheEntries: [],
+    unreadableRecords: 0,
+    unreadableImages: 0,
+    unreadableVideos: 0,
+    unreadableTools: 0,
+    unreadableUploads: 0,
+    unreadableEditStacks: 0,
+    ...scan,
   })
 
   return render(
@@ -170,22 +178,38 @@ describe('download dialog', () => {
 })
 
 describe('storage summary', () => {
-  it('shows three cells without cloud storage', async () => {
+  it('shows four cells without cloud storage', async () => {
     mocks.remote.mockReturnValue({ configured: false, mock: false, storedBytes: 0 })
-    renderStorage([makeModel()])
-
-    await waitFor(() => {
-      expect(document.querySelectorAll('[data-storage-cell]').length).toBe(3)
-    })
-  })
-
-  it('shows four cells when cloud storage is configured', async () => {
-    mocks.remote.mockReturnValue({ configured: true, mock: false, storedBytes: 4096 })
     renderStorage([makeModel()])
 
     await waitFor(() => {
       expect(document.querySelectorAll('[data-storage-cell]').length).toBe(4)
     })
+  })
+
+  it('shows five cells when cloud storage is configured', async () => {
+    mocks.remote.mockReturnValue({ configured: true, mock: false, storedBytes: 4096 })
+    renderStorage([makeModel()])
+
+    await waitFor(() => {
+      expect(document.querySelectorAll('[data-storage-cell]').length).toBe(5)
+    })
+  })
+
+  it('shows how many edit stacks could not be read', async () => {
+    mocks.remote.mockReturnValue({ configured: false, mock: false, storedBytes: 0 })
+    renderStorage([makeModel()], { unreadableRecords: 2, unreadableEditStacks: 2 })
+
+    expect(await screen.findByText('2 edit stacks could not be read')).toBeTruthy()
+  })
+
+  it('hides the unreadable record count when none failed', async () => {
+    mocks.remote.mockReturnValue({ configured: false, mock: false, storedBytes: 0 })
+    renderStorage([makeModel()], { unreadableRecords: 0 })
+
+    await screen.findByText('Models')
+
+    expect(screen.queryByText(/could not be read/)).toBeNull()
   })
 })
 

@@ -147,7 +147,7 @@ async function imageCase(context) {
   const filled = await driver.evaluate(readSlot(IMAGE_SLOT))
 
   assertSlot('image', empty, filled)
-  await driver.captureScreenshot('pass12-selected-image')
+  await driver.captureScreenshot('slot-height-selected-image')
 
   return record
 }
@@ -185,7 +185,7 @@ async function videoCase(context) {
 
   const filled = await driver.evaluate(readSlot(VIDEO_SLOT))
   assertSlot('video', empty, filled)
-  await driver.captureScreenshot('pass12-selected-video')
+  await driver.captureScreenshot('slot-height-selected-video')
 }
 
 async function slotHeightCase(context) {
@@ -196,7 +196,7 @@ async function slotHeightCase(context) {
 export const widths = [1440]
 
 export const globs = [
-  'src/features/image-generator/ToolBarInput.tsx',
+  'src/features/media-picker/tool-input/ToolBarInput.tsx',
   'src/features/image-generator/ToolImagePromptBar.tsx',
   'src/features/generator/panel/VideoToolMode.tsx',
   'src/features/history/viewers/ToolPanel.tsx',

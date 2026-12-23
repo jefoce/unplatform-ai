@@ -1,4 +1,4 @@
-import { isNil } from 'lodash-es'
+import { isEmpty, isNil } from 'lodash-es'
 
 import { clipMaskRect, type MaskRect, unionMaskRects } from '@/core/tools/mask/mask-region'
 import {
@@ -194,7 +194,7 @@ export function createLiveStroke(params: CreateLiveStrokeParams): LiveStrokeSess
     finish() {
       painter.flush()
 
-      if (points.length > 0) {
+      if (!isEmpty(points)) {
         session.finish()
         painter.paint(painter.lastRect())
       }

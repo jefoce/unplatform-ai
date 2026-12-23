@@ -62,5 +62,7 @@ describe('blur options chip', () => {
     expect(screen.getByLabelText('Blur').getAttribute('aria-valuenow')).toBe('20')
     expect(screen.getByLabelText('Focus').getAttribute('aria-valuemax')).toBe('80')
     expect(screen.getByLabelText('Focus').getAttribute('aria-valuenow')).toBe('30')
+    expect(screen.queryByRole('button', { name: 'Auto' })).toBeNull()
+    expect(screen.getAllByText('Auto')).toHaveLength(1)
   })
 })

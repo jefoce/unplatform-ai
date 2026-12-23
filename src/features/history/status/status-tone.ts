@@ -4,7 +4,7 @@ import { isDownloadFailure } from '@/core/download-failure'
 import { isNonEmptyString } from '@/core/guards'
 import type { FriendlyError } from '@/core/provider-errors/types'
 import type { GenerationRecord, JobStatus } from '@/core/schemas/generation-record'
-import { STATUS_HELP, type StatusHelpKey, statusHelpKey } from '@/core/status-help'
+import { STATUS_HELP, statusHelpKey, type StatusKey } from '@/core/status-help'
 import { isGenerationActiveStatus } from '@/core/types'
 
 export const TONE_NAMES = ['accent', 'gray', 'red'] as const
@@ -19,6 +19,7 @@ const TONES: Record<JobStatus, Tone> = {
   failed: 'red',
   cancelled: 'red',
   expired: 'red',
+  unknown: 'gray',
 }
 
 export const TONE_TEXT: Record<Tone, string> = {
@@ -38,7 +39,7 @@ export const PILL_LABEL_SHOWN_CLASSES = 'not-sr-only min-w-0 truncate'
 
 const CANCELLED_TEXT = 'Not sent, not charged.'
 
-function baseLabel(record: GenerationRecord, key: StatusHelpKey): string {
+function baseLabel(record: GenerationRecord, key: StatusKey): string {
   const queuePosition = record.progress?.queuePosition
 
   if (key === 'queued_n') {
@@ -49,10 +50,14 @@ function baseLabel(record: GenerationRecord, key: StatusHelpKey): string {
     return `In queue, ${queuePosition} ahead`
   }
 
+  if (key === 'unknown') {
+    return 'Unknown'
+  }
+
   return STATUS_HELP[key].label
 }
 
-function isWaitingKey(key: StatusHelpKey): boolean {
+function isWaitingKey(key: StatusKey): boolean {
   return key === 'queued_n' || key === 'waiting_comfyui' || key === 'endpoint_unreachable'
 }
 

@@ -3,6 +3,7 @@ import fs from 'node:fs/promises'
 import path from 'node:path'
 import { pathToFileURL } from 'node:url'
 
+import { acquireE2eLock, E2E_LOCK_GIVE_UP_MS } from '../../scripts/lib/e2e-lock.mjs'
 import {
   assertHoverMedia,
   clearStaleAttachedPages,
@@ -14,6 +15,7 @@ import {
   TEMP_BASE,
 } from './lib/cdp.mjs'
 import { describeBootState, formatBootState, probeBootState } from './lib/boot-state.mjs'
+import { isKeychainRealFile, normalizeCasePath } from './lib/case-path.mjs'
 import { CHANGED_EMPTY_WARNING, changedRefFromArgs, pickChangedBase } from './lib/changed.mjs'
 import { exitCodeFor } from './lib/exit-code.mjs'
 import { formatFailureDiagnostics } from './lib/failure-report.mjs'
@@ -29,7 +31,20 @@ import {
   settleGenerations,
   startServer,
 } from './lib/server.mjs'
-import { mergeTimings, parseTimings, planShards, timingsByFile } from './lib/shards.mjs'
+import {
+  matchesCaseFilters,
+  parseCaseFilters,
+  parsePart,
+  parseRepeat,
+  selectSoloForPart,
+} from './lib/selection.mjs'
+import {
+  mergeTimings,
+  parseTimings,
+  planShards,
+  selectPartEntries,
+  timingsByFile,
+} from './lib/shards.mjs'
 import { STORAGE_KEY_LIST, STORAGE_KEYS } from './lib/storage-keys.mjs'
 import { isTracingCase } from './lib/trace-lock.mjs'
 import { selectRunWidths } from './lib/widths.mjs'
@@ -37,6 +52,7 @@ import { selectRunWidths } from './lib/widths.mjs'
 const REPO_ROOT = path.resolve(import.meta.dirname, '..', '..')
 const CASE_GLOB = 'tests/e2e/cases/**/*.mjs'
 const TIMINGS_FILE = path.join(REPO_ROOT, 'tests/e2e', '.timings.json')
+const BASELINE_TIMINGS_FILE = path.join(REPO_ROOT, 'tests/e2e', 'timings.json')
 const DEFAULT_WIDTHS = [1440]
 const FULL_WIDTHS = [1440, 2560]
 const DEFAULT_SHARDS = 3
@@ -59,6 +75,7 @@ const CASE_FILE_ORDER = [
   'tests/e2e/cases/landmarks.mjs',
   'tests/e2e/cases/blur-background.mjs',
   'tests/e2e/cases/card-actions.mjs',
+  'tests/e2e/cases/clipboard-copy.mjs',
   'tests/e2e/cases/clean-up.mjs',
   'tests/e2e/cases/app-closed.mjs',
   'tests/e2e/cases/control-heights.mjs',
@@ -81,6 +98,7 @@ const CASE_FILE_ORDER = [
   'tests/e2e/cases/mask-zoom.mjs',
   'tests/e2e/cases/mask-stage-fit.mjs',
   'tests/e2e/cases/mask-mode.mjs',
+  'tests/e2e/cases/mask-blending.mjs',
   'tests/e2e/cases/mask-model-switch.mjs',
   'tests/e2e/cases/mask-ref-lists.mjs',
   'tests/e2e/cases/mask-reuse.mjs',
@@ -91,7 +109,7 @@ const CASE_FILE_ORDER = [
   'tests/e2e/cases/settings.mjs',
   'tests/e2e/cases/smooth-motion.mjs',
   'tests/e2e/cases/status.mjs',
-  'tests/e2e/cases/round7.mjs',
+  'tests/e2e/cases/pending-effect-budget.mjs',
   'tests/e2e/cases/upscale.mjs',
   'tests/e2e/cases/video-tools.mjs',
   'tests/e2e/cases/viewer.mjs',
@@ -107,10 +125,8 @@ const CASE_FILE_ORDER = [
   'tests/e2e/cases/panel-tabs.mjs',
   'tests/e2e/cases/picker-tile.mjs',
   'tests/e2e/cases/glass.mjs',
-  'tests/e2e/cases/glass-pass3.mjs',
-  'tests/e2e/cases/glass-pass4-shots.mjs',
-  'tests/e2e/cases/glass-pass5-shots.mjs',
-  'tests/e2e/cases/glass-pass6-shots.mjs',
+  'tests/e2e/cases/glass-radius.mjs',
+  'tests/e2e/cases/glass-shots.mjs',
   'tests/e2e/cases/liquid-generate.mjs',
   'tests/e2e/cases/color-audit.mjs',
   'tests/e2e/cases/skeleton.mjs',
@@ -136,7 +152,9 @@ function argValue(prefix) {
 
 const requestedWidths = parseList(argValue('--width='))
 const requestedHeight = argValue('--height=')
-const caseFilter = argValue('--case=')
+const caseFilters = parseCaseFilters(argValue('--case='))
+const repeatCount = parseRepeat(argValue('--repeat='))
+const part = parsePart(argValue('--part='))
 const isPerfSuite = argValue('--suite=') === 'perf'
 const runWidths = requestedWidths === null ? FULL_WIDTHS : requestedWidths.map(Number)
 const height = requestedHeight === undefined ? HEIGHT : Number(requestedHeight)
@@ -165,7 +183,7 @@ async function loadCases() {
   const files = []
 
   for await (const relative of fs.glob(CASE_GLOB, { cwd: REPO_ROOT })) {
-    files.push(relative)
+    files.push(normalizeCasePath(relative))
   }
 
   const order = new Map(
@@ -207,6 +225,10 @@ async function loadCases() {
     const globs = Array.isArray(fileModule.globs) ? fileModule.globs : []
 
     for (const entry of entries) {
+      if (entry.allowsOutbound === true && !isKeychainRealFile(file)) {
+        throw new Error(`Only keychain-real cases may allow outbound calls: ${entry.name}`)
+      }
+
       cases.push({ ...entry, file, widths, globs })
     }
   }
@@ -338,8 +360,6 @@ const RESET_READY = `(() => {
 const RESET_WAIT_MS = 30_000
 const SEED_WAIT_MS = 5_000
 const SEED_POLL_MS = 250
-const ESCAPE_ATTEMPTS = 5
-const ESCAPE_WAIT_MS = 1_000
 
 function resetUrl(server) {
   return `${server.baseUrl}/${RESET_QUERY}`
@@ -364,25 +384,6 @@ async function waitForSeedRecord(server, recordId) {
   }
 
   throw new Error(`The seed record ${recordId} is missing`)
-}
-
-async function closeOverlays(driver) {
-  for (let attempt = 0; attempt < ESCAPE_ATTEMPTS; attempt += 1) {
-    if (!(await driver.evaluate(OVERLAY_PRESENT))) {
-      return
-    }
-
-    await driver.pressKey('Escape')
-    await driver
-      .waitFor(`!(${OVERLAY_PRESENT})`, ESCAPE_WAIT_MS, 'overlays to close')
-      .catch(() => null)
-  }
-
-  // Best-effort cleanup. resetPage reloads whenever an overlay was present on
-  // entry, so a leftover here is destroyed by that navigation, not ignored.
-  if (await driver.evaluate(OVERLAY_PRESENT)) {
-    console.warn('[e2e] overlay survived Escape, the reset navigation reloads it')
-  }
 }
 
 async function clearResetKeys(driver) {
@@ -431,7 +432,7 @@ async function resetPage(params) {
     await driver.navigate(url)
   }
 
-  await closeOverlays(driver)
+  // Navigation clears overlays. Escape would dismiss the keychain prompt as not-now.
   const removedKeys = await clearResetKeys(driver)
   const currentPath = await driver.evaluate('location.pathname + location.search').catch(() => null)
   const isIdle = isSameOrigin && currentPath === resetPath && !hasOverlay && removedKeys === 0
@@ -1147,7 +1148,7 @@ async function runShard(params) {
       logIndex = server.logs.length
       outbound += blocked.length
 
-      if (blocked.length > 0) {
+      if (blocked.length > 0 && entry.allowsOutbound !== true) {
         const url = blocked[0].slice(OUTBOUND_MARKER.length + 1)
         const violation = `Outbound request blocked in mock mode: ${url}`
         error = error === undefined ? violation : `${error}\n${violation}`
@@ -1313,8 +1314,8 @@ async function settleTasks(tasks, limit) {
   return outcomes
 }
 
-async function readTimings() {
-  const raw = await fs.readFile(TIMINGS_FILE, 'utf8').catch(() => null)
+async function readTimingsFile(file) {
+  const raw = await fs.readFile(file, 'utf8').catch(() => null)
 
   if (raw === null) {
     return []
@@ -1327,8 +1328,15 @@ async function readTimings() {
   }
 }
 
+async function readTimings() {
+  const baseline = await readTimingsFile(BASELINE_TIMINGS_FILE)
+  const local = await readTimingsFile(TIMINGS_FILE)
+
+  return mergeTimings(baseline, local)
+}
+
 async function writeTimings(rows) {
-  const previous = await readTimings()
+  const previous = await readTimingsFile(TIMINGS_FILE)
   const current = rows.map((row) => {
     return { file: row.file, case: row.name, width: row.width, ms: row.ms, retries: row.retries }
   })
@@ -1337,9 +1345,7 @@ async function writeTimings(rows) {
   await fs.writeFile(TIMINGS_FILE, `${JSON.stringify(merged, null, 2)}\n`)
 }
 
-async function main() {
-  process.env.E2E_FAST ||= '1'
-
+async function runMain() {
   const started = Date.now()
   const loaded = await loadCases()
   const changed = changedRefFromArgs(process.argv)
@@ -1352,7 +1358,7 @@ async function main() {
 
     // An explicit --case may still target a perf case. The default run and
     // --skip-perf leave the perf cases out of the whole-suite run.
-    if (caseFilter !== undefined) {
+    if (caseFilters !== null) {
       return true
     }
 
@@ -1365,20 +1371,20 @@ async function main() {
   }
 
   const cases =
-    caseFilter === undefined
+    caseFilters === null
       ? matched
       : matched.filter((entry) => {
-          return entry.name.includes(caseFilter)
+          return matchesCaseFilters(entry.name, caseFilters)
         })
 
   if (cases.length === 0) {
-    throw new Error(`No case matches --case=${String(caseFilter)}`)
+    throw new Error(`No case matches --case=${caseFilters === null ? '' : caseFilters.join(',')}`)
   }
 
   const selectedWidths = selectRunWidths({
     runWidths,
     cases,
-    hasCaseFilter: caseFilter !== undefined || isPerfSuite,
+    hasCaseFilter: caseFilters !== null || isPerfSuite,
   })
 
   if (process.argv.includes('--list')) {
@@ -1434,23 +1440,50 @@ async function main() {
   const rows = []
   const shardWalls = []
   const tasks = []
-  const soloCases = cases.filter((entry) => {
-    return isTracingCase(entry)
+  const runCases =
+    repeatCount === 1
+      ? cases
+      : cases.flatMap((entry) => {
+          return Array.from({ length: repeatCount }, () => {
+            return entry
+          })
+        })
+  const soloCases = selectSoloForPart({
+    entries: runCases.filter((entry) => {
+      return isTracingCase(entry)
+    }),
+    part,
   })
-  const plannedCases = cases.filter((entry) => {
+  const plannedCases = runCases.filter((entry) => {
     return !isTracingCase(entry)
   })
 
   // One build. Every width runs at once, each split into shards by last duration.
   for (const width of selectedWidths) {
-    const entries = plannedCases.filter((entry) => {
+    const plannedForWidth = plannedCases.filter((entry) => {
       return entry.widths.includes(width)
     })
+    const entries =
+      part === null
+        ? plannedForWidth
+        : selectPartEntries({
+            entries: plannedForWidth,
+            partIndex: part.index,
+            partCount: part.count,
+            durations: timingsByFile(timings, width),
+          })
 
     if (entries.length === 0) {
       const hasSoloAtWidth = soloCases.some((entry) => {
         return entry.widths.includes(width)
       })
+
+      if (part !== null) {
+        console.log(
+          `# part ${String(part.index + 1)}/${String(part.count)} has no planned cases at ${String(width)}`,
+        )
+        continue
+      }
 
       if (hasSoloAtWidth) {
         continue
@@ -1545,6 +1578,48 @@ async function main() {
   printSlowWaits(rows)
 
   return failed + failedTasks.length
+}
+
+/**
+ * Direct runs take the shared e2e lock so another process never clears this
+ * run's isolated page context. Serial children already hold it in the parent.
+ */
+async function main() {
+  process.env.E2E_FAST ||= '1'
+
+  if (process.env.E2E_SERIAL_CHILD === '1') {
+    return runMain()
+  }
+
+  const lock = await acquireE2eLock()
+
+  if (lock === null) {
+    console.error(`LOCK timeout after ${String(E2E_LOCK_GIVE_UP_MS / 1000)}s`)
+
+    process.exit(2)
+  }
+
+  console.log(`LOCK wait ${String(lock.waitMs)}`)
+
+  const handleSignal = (signal) => {
+    void lock.release().finally(() => {
+      process.kill(process.pid, signal)
+    })
+  }
+
+  process.once('SIGINT', () => {
+    handleSignal('SIGINT')
+  })
+
+  process.once('SIGTERM', () => {
+    handleSignal('SIGTERM')
+  })
+
+  try {
+    return await runMain()
+  } finally {
+    await lock.release()
+  }
 }
 
 main()

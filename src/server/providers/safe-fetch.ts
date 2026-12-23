@@ -3,7 +3,9 @@ import 'server-only'
 import { lookup } from 'node:dns/promises'
 import { isIP } from 'node:net'
 
-import { isNil, isString } from 'lodash-es'
+import { isEmpty, isNil, isString } from 'lodash-es'
+
+import { type PinnedAddress, requestPinned } from './safe-fetch-http'
 
 const MAX_REDIRECTS = 3
 
@@ -22,13 +24,8 @@ export async function safeFetchProviderUrl(params: SafeFetchParams): Promise<Res
 
   for (let hop = 0; hop <= MAX_REDIRECTS; hop += 1) {
     const target = new URL(current)
-
-    await assertSafeUrl({ target, hosts })
-
-    const response = await fetch(target, {
-      redirect: 'manual',
-      signal: AbortSignal.timeout(timeoutMs),
-    })
+    const addresses = await assertSafeUrl({ target, hosts })
+    const response = await requestPinned({ target, addresses, timeoutMs })
 
     if (!REDIRECT_STATUSES.has(response.status)) {
       return response
@@ -57,7 +54,7 @@ interface AssertSafeUrlParams {
   hosts: readonly string[]
 }
 
-async function assertSafeUrl(params: AssertSafeUrlParams): Promise<void> {
+async function assertSafeUrl(params: AssertSafeUrlParams): Promise<PinnedAddress[]> {
   const { target, hosts } = params
 
   if (target.protocol !== 'https:') {
@@ -70,12 +67,24 @@ async function assertSafeUrl(params: AssertSafeUrlParams): Promise<void> {
 
   const addresses = await resolveAddresses(target.hostname)
 
-  if (addresses.some(isPrivateAddress)) {
+  if (isEmpty(addresses)) {
+    throw new Error('Video URL resolves to no address')
+  }
+
+  if (
+    addresses.some((entry) => {
+      return isPrivateAddress(entry.address)
+    })
+  ) {
     throw new Error('Video URL resolves to a private address')
   }
+
+  return addresses
 }
 
-/** Exact host or a subdomain of an allowlisted host. */
+/**
+ * Exact host or a subdomain of an allowlisted host.
+ */
 function isAllowedHost(host: string, hosts: readonly string[]): boolean {
   const name = host.toLowerCase().replace(/\.$/, '')
 
@@ -86,19 +95,21 @@ function isAllowedHost(host: string, hosts: readonly string[]): boolean {
   })
 }
 
-async function resolveAddresses(host: string): Promise<string[]> {
+async function resolveAddresses(host: string): Promise<PinnedAddress[]> {
   if (isIP(host) !== 0) {
-    return [host]
+    return [{ address: host, family: isIP(host) }]
   }
 
   const records = await lookup(host, { all: true, order: 'verbatim' })
 
   return records.map((record) => {
-    return record.address
+    return { address: record.address, family: record.family }
   })
 }
 
-/** Loopback, private, link-local, CGNAT, multicast and unspecified ranges. */
+/**
+ * Loopback, private, link-local, CGNAT, multicast and unspecified ranges.
+ */
 export function isPrivateAddress(address: string): boolean {
   const ipv4 = ipv4Parts(address)
 

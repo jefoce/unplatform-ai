@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useMemo, useRef } from 'react'
-import { isNil } from 'lodash-es'
+import { isEmpty, isNil } from 'lodash-es'
 import { toast } from 'sonner'
 
 import { HISTORY_SCROLL_DELAY_MS } from '@/core/constants'
@@ -21,6 +21,7 @@ import {
   summaryText,
   useActiveIdsPersistence,
 } from './job-summary'
+import { recordImageOutcome, recordVideoOutcome } from './record-outcomes'
 import { useCreditsAfterJob } from './use-credits-after-job'
 
 interface JobNotificationParams {
@@ -126,6 +127,8 @@ function notifyVideoChanges(before: Map<string, JobStatus>, records: GenerationR
       continue
     }
 
+    recordVideoOutcome(record)
+
     const body = truncate(canonicalPrompt(record), 80)
     const subject = sourceTitle(recordSource(record))
 
@@ -159,6 +162,8 @@ function notifyImageChanges(before: Map<string, ImageRecordStatus>, records: Ima
     if (isNil(previousStatus) || previousStatus === record.status) {
       continue
     }
+
+    recordImageOutcome(record)
 
     const body = truncate(record.input.prompt, 80)
     const subject = sourceTitle(recordSource(record))
@@ -221,7 +226,7 @@ export function useJobNotifications(params: JobNotificationParams): void {
     summaryChecked.current = true
     const changes = summaryChanges(records, storedActiveIds)
 
-    if (changes.length === 0) {
+    if (isEmpty(changes)) {
       return
     }
 

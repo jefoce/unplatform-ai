@@ -3,7 +3,7 @@
 import { isNil } from 'lodash-es'
 import { Sparkles } from 'lucide-react'
 
-import { UpscalePanel } from '@/features/tools/upscale-panel'
+import { UpscalePanel } from '@/features/tools/UpscalePanel'
 import { cn } from '@/lib/cn'
 import type { ImageGridItem } from '@/lib/feed/output-items'
 import { Popover, PopoverContent, PopoverTrigger } from '@/ui/Popover'
@@ -39,7 +39,7 @@ export function SelectionUpscaleAction(props: SelectionUpscaleActionProps) {
               className={cn(ACTION_BUTTON_CLASSES, 'gap-1.5 px-3.5')}
               disabled={!canUpscale}
             >
-              <Sparkles size={15} aria-hidden />
+              <Sparkles size={16} aria-hidden />
               Upscale
             </button>
           </PopoverTrigger>

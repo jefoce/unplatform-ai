@@ -1,6 +1,6 @@
 import 'server-only'
 
-import { isNil } from 'lodash-es'
+import { isEmpty, isNil } from 'lodash-es'
 
 import { UPLOAD_CLEANUP_MS } from '@/core/constants'
 import { isOneOf } from '@/core/guards'
@@ -8,6 +8,7 @@ import { isRecordSource, type ToolRecord } from '@/core/schemas/tool-record'
 
 import { readEditStack } from '../repos/edit-stacks'
 import { deleteTool, listTools } from '../repos/tools'
+import { forgetProviderCancel } from './tool-cancel'
 
 const STALE_TOOL_STATUSES = ['cancelled', 'failed'] as const
 
@@ -19,7 +20,7 @@ function isPrunable(record: ToolRecord, cutoff: number): boolean {
     return false
   }
 
-  if (record.outputs.length > 0 || !isNil(record.savedAs)) {
+  if (!isEmpty(record.outputs) || !isNil(record.savedAs)) {
     return false
   }
 
@@ -64,6 +65,7 @@ export async function sweepStaleToolRecords(now = Date.now()): Promise<number> {
     }
 
     await deleteTool(record.id)
+    forgetProviderCancel(record.id)
     removed += 1
   }
 

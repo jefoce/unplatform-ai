@@ -1,20 +1,18 @@
 'use client'
 
 import { isNil } from 'lodash-es'
-import { RotateCcw, X } from 'lucide-react'
+import { RotateCcw } from 'lucide-react'
 
-import { canCancelRun, graceDelayMs, type RunCancelKind } from '@/core/submit-state'
 import { ErrorDetailsPopover } from '@/features/shared/ErrorDetailsPopover'
 import { useToolActivity } from '@/features/tools/tool-activity-store'
-import { dismissToolRun } from '@/features/tools/tool-run-status'
 import { rerunToolRun } from '@/features/tools/tool-run-stopped'
 import type { ToolRunView } from '@/features/tools/tool-run-types'
 import { cn } from '@/lib/cn'
 import { toastError } from '@/lib/notify'
-import { useNow } from '@/lib/use-now'
 import { Button } from '@/ui/Button'
 
 import { rowViewOf, runFriendlyError } from './edit-strip-run-view'
+import { EditStripRunClose } from './EditStripRunClose'
 import { EditStripRunSettings } from './EditStripRunSettings'
 import { EditStripRunText } from './EditStripRunText'
 
@@ -26,10 +24,6 @@ interface EditStripRunRowProps {
   onCancel: (id: string) => void
   onRerun?: (id: string) => void
   onDismiss?: (id: string) => void
-}
-
-function isDismissableRun(run: ToolRunView): boolean {
-  return run.isInterrupted || run.isFailed || run.outcome === 'no-faces'
 }
 
 function isRerunnableRun(run: ToolRunView): boolean {
@@ -44,38 +38,6 @@ function rerunLabelOf(run: ToolRunView): string {
   return `Run again ${run.label}`
 }
 
-function closeLabelOf(run: ToolRunView): string {
-  if (isDismissableRun(run)) {
-    return `Dismiss ${run.label}`
-  }
-
-  return `Cancel ${run.label}`
-}
-
-interface CloseRunParams {
-  run: ToolRunView
-  onCancel: (id: string) => void
-  onDismiss?: (id: string) => void
-}
-
-function closeRun(params: CloseRunParams): void {
-  const { run, onCancel, onDismiss } = params
-
-  if (isDismissableRun(run)) {
-    if (!isNil(onDismiss)) {
-      onDismiss(run.id)
-
-      return
-    }
-
-    dismissToolRun(run.id)
-
-    return
-  }
-
-  onCancel(run.id)
-}
-
 function rerunRun(run: ToolRunView, onRerun?: (id: string) => void): void {
   if (!isNil(onRerun)) {
     onRerun(run.id)
@@ -84,40 +46,6 @@ function rerunRun(run: ToolRunView, onRerun?: (id: string) => void): void {
   }
 
   void rerunToolRun(run.id).catch(toastError)
-}
-
-interface RunClose {
-  isRerunnable: boolean
-  cancelLabel: string
-  canClose: boolean
-}
-
-function cancelKindOf(run: ToolRunView): RunCancelKind {
-  if (run.kind === 'mask') {
-    return 'mask'
-  }
-
-  return 'tool'
-}
-
-/**
- * Mask runs close only inside grace, local tools and finished runs always close.
- */
-function useRunClose(run: ToolRunView): RunClose {
-  const now = useNow(!isNil(run.graceNotBefore))
-  const graceMs = graceDelayMs(run.graceNotBefore, now)
-
-  const canCancel = canCancelRun({
-    kind: cancelKindOf(run),
-    provider: run.provider ?? 'openrouter',
-    graceMs,
-  })
-
-  return {
-    isRerunnable: isRerunnableRun(run),
-    cancelLabel: closeLabelOf(run),
-    canClose: isDismissableRun(run) || canCancel,
-  }
 }
 
 /**
@@ -136,11 +64,7 @@ export function EditStripRunRow(props: EditStripRunRowProps) {
     rerunRun(run, props.onRerun)
   }
 
-  const handleClose = () => {
-    closeRun({ run, onCancel: props.onCancel, onDismiss: props.onDismiss })
-  }
-
-  const { isRerunnable, cancelLabel, canClose } = useRunClose(run)
+  const isRerunnable = isRerunnableRun(run)
   const rerunLabel = rerunLabelOf(run)
   const friendlyError = runFriendlyError(run)
 
@@ -190,17 +114,7 @@ export function EditStripRunRow(props: EditStripRunRowProps) {
         </Button>
       )}
 
-      {canClose && (
-        <Button
-          size="sm"
-          variant="ghost"
-          className="size-7 px-0 text-fg-2"
-          aria-label={cancelLabel}
-          onClick={handleClose}
-        >
-          <X size={14} aria-hidden />
-        </Button>
-      )}
+      <EditStripRunClose run={run} onCancel={props.onCancel} onDismiss={props.onDismiss} />
     </li>
   )
 }

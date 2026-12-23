@@ -1,14 +1,14 @@
 'use client'
 
 import { useCallback, useRef, useState } from 'react'
-import { isNil, omit } from 'lodash-es'
+import { isEmpty, isNil, omit } from 'lodash-es'
 import { toast } from 'sonner'
 
 import { CATALOG_MISSING_REASON } from '@/core/catalog'
 import { inputForSubmit, normalizeForPreset } from '@/core/normalize-input'
 import { findPreset, getPreset } from '@/core/presets'
-import { friendlyError } from '@/core/provider-errors'
-import { providerDescriptor } from '@/core/providers/registry'
+import { primaryBinding } from '@/core/presets/common/bindings'
+import type { FriendlyError } from '@/core/provider-errors/types'
 import type { ProviderKindId } from '@/core/providers/types'
 import { openSettings } from '@/features/settings/settings-store'
 import { requestNotifications } from '@/features/shared/request-notifications'
@@ -17,32 +17,28 @@ import { freshPresetReason } from '@/lib/api/endpoints-status'
 import { createGeneration } from '@/lib/api/generations'
 import { newIdempotencyKey } from '@/lib/api/idempotency'
 import { refreshHistoryFeeds } from '@/lib/history-feed-refresh'
+import { errorTextOf, plainError, submitErrorEntry } from '@/lib/submit-error'
 import { useAsyncAction } from '@/lib/use-async-action'
 
+import { recordModelSubmitFailure, recordModelSubmitSuccess } from '../model/provider-failing-store'
 import { useGeneratorStore } from '../store/store'
 import { inputFromState } from '../store/store-draft'
 import { cancelGeneration } from './cancel-generation'
 
 interface ShowErrorParams {
-  message: string
-  presetId: string
+  error: FriendlyError
   presetTitle: string
-  provider: ProviderKindId
 }
 
-/** Shows the plain error with the preset name, plus Settings when the key is missing. */
+/**
+ * Shows the plain error with the preset name, plus Settings when the key is
+ * missing.
+ */
 function showError(params: ShowErrorParams): void {
-  const { message, presetId, presetTitle, provider } = params
+  const { error, presetTitle } = params
+  const title = `${presetTitle}: ${errorTextOf(error)}`
 
-  const friendly = friendlyError({
-    raw: message,
-    rules: getPreset(presetId).errors,
-    httpRules: providerDescriptor(provider).httpRules,
-  })
-
-  const title = `${presetTitle}: ${friendly.title}`
-
-  if (!message.includes('key is not set')) {
+  if (!error.raw.includes('key is not set')) {
     toast.error(title)
 
     return
@@ -62,11 +58,70 @@ interface GenerateOptions {
   canSubmit?: boolean
 }
 
-/** Submits the draft, refreshes generation lists and credits. Returns the record id. */
+function recordSubmitError(entry: FriendlyError, modelId: string): void {
+  recordModelSubmitFailure({ modelId, kind: entry.kind, reason: entry.title })
+}
+
+interface RecordErrorParams {
+  error: string | null | undefined
+  presetId: string
+  provider: ProviderKindId
+}
+
+function recordErrorEntry(params: RecordErrorParams): FriendlyError {
+  const { error, presetId, provider } = params
+  const preset = findPreset(presetId)
+
+  return submitErrorEntry({
+    error: new Error(error ?? 'Submit failed'),
+    rules: preset?.errors ?? [],
+    provider,
+    fallback: 'Submit failed',
+  })
+}
+
+interface StoredError {
+  draftKey: string
+  error: FriendlyError
+}
+
+function currentDraftKey(): string {
+  return JSON.stringify(inputFromState(useGeneratorStore.getState()))
+}
+
+function errorOf(stored: StoredError | null, draftKey: string): FriendlyError | null {
+  if (isNil(stored) || stored.draftKey !== draftKey) {
+    return null
+  }
+
+  return stored.error
+}
+
+function notifyStarted(recordId: string): void {
+  toast.success('Generation starts in 10s', {
+    action: {
+      label: 'Undo',
+      onClick: () => {
+        return void cancelGeneration(recordId)
+      },
+    },
+  })
+}
+
+/**
+ * Submits the draft, refreshes generation lists and credits. Returns the
+ * record id.
+ */
 export function useGenerate(options: GenerateOptions = {}) {
   const { canSubmit = true } = options
-  const [error, setError] = useState<string | null>(null)
+  const [storedError, setStoredError] = useState<StoredError | null>(null)
   const resultId = useRef<string | null>(null)
+
+  const draftKey = useGeneratorStore((state) => {
+    return JSON.stringify(inputFromState(state))
+  })
+
+  const error = errorOf(storedError, draftKey)
 
   const generation = useAsyncAction(async () => {
     if (!canSubmit) {
@@ -74,14 +129,14 @@ export function useGenerate(options: GenerateOptions = {}) {
     }
 
     resultId.current = null
-    setError(null)
+    setStoredError(null)
 
     try {
       const state = useGeneratorStore.getState()
       const fresh = await freshPresetReason(state.presetId)
 
       if (!isNil(fresh)) {
-        setError(fresh)
+        setStoredError({ draftKey: currentDraftKey(), error: plainError(fresh) })
         toast.error(fresh)
 
         return
@@ -90,7 +145,11 @@ export function useGenerate(options: GenerateOptions = {}) {
       const preset = findPreset(state.presetId)
 
       if (isNil(preset)) {
-        setError(CATALOG_MISSING_REASON)
+        setStoredError({
+          draftKey: currentDraftKey(),
+          error: plainError(CATALOG_MISSING_REASON),
+        })
+
         toast.error(CATALOG_MISSING_REASON)
 
         return
@@ -102,7 +161,7 @@ export function useGenerate(options: GenerateOptions = {}) {
         uploads: state.uploadsById,
       })
 
-      if (normalized.notes.length > 0) {
+      if (!isEmpty(normalized.notes)) {
         toast(normalized.notes.join(' \u00b7 '))
       }
 
@@ -114,38 +173,40 @@ export function useGenerate(options: GenerateOptions = {}) {
 
       resultId.current = record.id
 
+      if (record.status === 'completed') {
+        recordModelSubmitSuccess(record.input.presetId)
+      }
+
       if (record.status === 'failed') {
-        showError({
-          message: record.error ?? 'Submit failed',
+        const entry = recordErrorEntry({
+          error: record.error,
           presetId: record.input.presetId,
-          presetTitle: record.preset.title,
           provider: record.provider,
         })
+
+        recordSubmitError(entry, record.input.presetId)
+        setStoredError({ draftKey: currentDraftKey(), error: entry })
+        showError({ error: entry, presetTitle: record.preset.title })
       } else {
-        toast.success('Generation starts in 10s', {
-          action: {
-            label: 'Undo',
-            onClick: () => {
-              return void cancelGeneration(record.id)
-            },
-          },
-        })
+        notifyStarted(record.id)
       }
 
       await Promise.all([refreshHistoryFeeds(), refreshCredits(true)])
     } catch (caught) {
-      const message = caught instanceof Error ? caught.message : 'Request failed'
       const preset = getPreset(useGeneratorStore.getState().presetId)
 
-      resultId.current = null
-      setError(message)
-
-      showError({
-        message,
-        presetId: preset.id,
-        presetTitle: preset.title,
-        provider: 'openrouter',
+      const entry = submitErrorEntry({
+        error: caught,
+        rules: preset.errors,
+        provider: primaryBinding(preset).provider,
+        fallback: 'Request failed',
       })
+
+      recordSubmitError(entry, preset.id)
+
+      resultId.current = null
+      setStoredError({ draftKey: currentDraftKey(), error: entry })
+      showError({ error: entry, presetTitle: preset.title })
     }
   })
 

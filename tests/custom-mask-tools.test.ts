@@ -38,7 +38,7 @@ function mapFirst(fixture: unknown, endpoint: CustomEndpoint): ImagePreset {
   const model = required(UpaiModelListSchema.parse(fixture).data[0], 'model')
   const result: MappedCustomModel = mapCustomModel({ endpoint, model })
 
-  if (result.preset === null || !('qualities' in result.preset)) {
+  if (result.preset === null || !('maxN' in result.preset)) {
     throw new Error('Expected an image preset')
   }
 

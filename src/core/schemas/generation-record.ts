@@ -2,20 +2,22 @@ import { z } from 'zod'
 
 import { FLATTEN_COLORS, IMAGE_FORMATS } from '../media/media-types'
 import { RESOLVED_TRANSPORTS } from '../presets/common/transport'
+import { VIDEO_QUALITIES } from '../presets/video/types'
 import { UPAI_WAITING_ON } from '../protocol/upai'
 import { PROVIDER_KIND_IDS } from '../providers/types'
 import { ToolOriginSchema } from '../tools/tool-origin'
 import { EditsSummarySchema } from './edit-stack'
 import { PresetSnapshotSchema } from './preset-snapshot'
 import { RecordSourceSchema } from './record-source'
+import { storedEnum } from './stored-enum'
 import { ToolItemMetaSchema } from './tool-item-meta'
 import { MediaKindSchema, UploadSourceSchema } from './upload-item'
 
 export const GENERATOR_TABS = ['frames', 'references'] as const
 
-const GeneratorTabSchema = z.enum(GENERATOR_TABS)
+const StoredGeneratorTabSchema = storedEnum(GENERATOR_TABS)
 
-export type GeneratorTab = z.infer<typeof GeneratorTabSchema>
+export type GeneratorTab = (typeof GENERATOR_TABS)[number] | 'unknown'
 
 export const JOB_STATUSES = [
   'submitting',
@@ -27,15 +29,15 @@ export const JOB_STATUSES = [
   'expired',
 ] as const
 
-const JobStatusSchema = z.enum(JOB_STATUSES)
+const StoredJobStatusSchema = storedEnum(JOB_STATUSES)
 
-export type JobStatus = z.infer<typeof JobStatusSchema>
+export type JobStatus = (typeof JOB_STATUSES)[number] | 'unknown'
 
 export const PRICE_SOURCES = ['live', 'fallback', 'mock', 'local', 'unknown'] as const
 
-const PriceSourceSchema = z.enum(PRICE_SOURCES)
+const StoredPriceSourceSchema = storedEnum(PRICE_SOURCES)
 
-export type PriceSource = z.infer<typeof PriceSourceSchema>
+export type PriceSource = (typeof PRICE_SOURCES)[number]
 
 export const FrameSlotsSchema = z.object({
   start: z.string().nullable(),
@@ -45,14 +47,17 @@ export const FrameSlotsSchema = z.object({
 const AspectChoiceSchema = z.string()
 const ResolutionSchema = z.string()
 
+export const VideoQualitySchema = z.enum(VIDEO_QUALITIES)
+
 const GenerationInputSchema = z.object({
   presetId: z.string(),
-  tab: GeneratorTabSchema,
+  tab: StoredGeneratorTabSchema,
   prompt: z.string(),
   audio: z.boolean(),
   duration: z.number(),
   aspectRatio: AspectChoiceSchema,
   resolution: ResolutionSchema,
+  quality: storedEnum(VIDEO_QUALITIES).nullable().default(null),
   frames: FrameSlotsSchema,
   references: z.array(z.string()),
   seed: z.number().nullable(),
@@ -69,7 +74,7 @@ export const RecordPresetSchema = z.object({
 export type RecordPreset = z.infer<typeof RecordPresetSchema>
 
 export const RecordSubmitSchema = z.object({
-  stage: z.enum(['grace', 'uploading', 'sending']),
+  stage: storedEnum(['grace', 'uploading', 'sending'] as const),
   notBefore: z.string().optional(),
   progress: z.number().optional(),
 })
@@ -79,7 +84,7 @@ export type RecordSubmit = z.infer<typeof RecordSubmitSchema>
 export const RecordProgressSchema = z.object({
   percent: z.number().min(0).max(100),
   queuePosition: z.number().int().nullable(),
-  waitingOn: z.enum(UPAI_WAITING_ON).nullable(),
+  waitingOn: storedEnum(UPAI_WAITING_ON).nullable(),
 })
 
 export type RecordProgress = z.infer<typeof RecordProgressSchema>
@@ -120,12 +125,12 @@ const SnapshotItemSchema = z.object({
   target: z.string().optional(),
   width: z.number().optional(),
   height: z.number().optional(),
-  transport: z.enum(RESOLVED_TRANSPORTS).optional(),
+  transport: storedEnum(RESOLVED_TRANSPORTS).optional(),
   sentWidth: z.number().optional(),
   sentHeight: z.number().optional(),
   sentBytes: z.number().optional(),
-  format: z.enum(IMAGE_FORMATS).optional(),
-  flattened: z.enum(FLATTEN_COLORS).optional(),
+  format: storedEnum(IMAGE_FORMATS).optional(),
+  flattened: storedEnum(FLATTEN_COLORS).optional(),
 })
 
 export type SnapshotItem = z.infer<typeof SnapshotItemSchema>
@@ -137,11 +142,23 @@ export type InputSnapshot = z.infer<typeof InputSnapshotSchema>
 const GenerationCostSchema = z.object({
   currency: z.literal('USD'),
   pricePerSec: z.number().nullable(),
-  priceSource: PriceSourceSchema,
+  priceSource: StoredPriceSourceSchema,
   estimatedUsd: z.number().nullable(),
   actualUsd: z.number().nullable(),
 
-  /** Reference video seconds billed with this run. Missing on old records. */
+  /**
+   * Pricing formula version that wrote this cost. Old records read 0.
+   */
+  pricingVersion: z.number().default(0),
+
+  /**
+   * Fingerprint of the provider lines used for the estimate. Missing on old records.
+   */
+  rateStamp: z.string().optional(),
+
+  /**
+   * Reference video seconds billed with this run. Missing on old records.
+   */
   referenceSeconds: z.number().optional(),
   isByok: z.boolean().nullable(),
   billed: z.boolean().nullable(),
@@ -161,8 +178,8 @@ export const GenerationRecordSchema = z.object({
    * Latest activity time, kept in sync from the newest edit version.
    */
   activityAt: z.string().optional(),
-  status: JobStatusSchema,
-  provider: z.enum(PROVIDER_KIND_IDS).default('openrouter'),
+  status: StoredJobStatusSchema,
+  provider: storedEnum(PROVIDER_KIND_IDS).default('openrouter'),
   source: RecordSourceSchema.optional(),
   input: GenerationInputSchema,
   preset: RecordPresetSchema,

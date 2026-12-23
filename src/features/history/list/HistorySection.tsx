@@ -3,8 +3,8 @@
 import { type ReactNode, useEffect, useMemo } from 'react'
 
 import { useGeneratorStore } from '@/features/generator/store/store'
-import { useToolPlaceholderItems } from '@/features/tools/tool-placeholder'
-import { ToolsPill } from '@/features/tools/tools-pill'
+import { ToolsPill } from '@/features/tools/ToolsPill'
+import { useToolPlaceholderItems } from '@/features/tools/use-tool-placeholder-items'
 import { ViewerUseButton } from '@/features/viewers/ViewerUseButton'
 import { type HistoryItem, isVideoItem, videoItem } from '@/lib/feed/output-items'
 

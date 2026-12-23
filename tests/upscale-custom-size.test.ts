@@ -6,7 +6,7 @@ import { UpaiModelListSchema } from '@/core/protocol/upai'
 import { CustomEndpointSchema } from '@/core/schemas/custom-endpoint'
 import { upscaleResultLabel } from '@/core/tools/upscale/result-size'
 import { panelStateFor } from '@/features/tools/panels/upscale-panel-state'
-import { derivedToolEntries } from '@/server/services/custom-tool-availability'
+import { derivedToolEntries } from '@/server/catalog/custom-tool-availability'
 
 import toolFixture from './fixtures/custom/comfy-fixed-tools-models.json'
 

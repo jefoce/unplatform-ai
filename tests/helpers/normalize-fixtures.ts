@@ -24,6 +24,7 @@ export function input(overrides: Partial<GenerationInput> = {}): GenerationInput
     duration: 5,
     aspectRatio: '16:9',
     resolution: '1080p',
+    quality: null,
     frames: { start: 'start', end: 'end' },
     references: ['ref'],
     seed: 7,

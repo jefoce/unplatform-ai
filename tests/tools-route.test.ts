@@ -69,16 +69,18 @@ afterAll(async () => {
 })
 
 describe('POST /api/tools idempotency', () => {
-  it('returns 201 once and 409 for a repeated Idempotency-Key', async () => {
+  it('returns the same run for a repeated Idempotency-Key', async () => {
     const key = 'tool-double-click-1'
-
     const first = await listRoute.POST(request(key))
+    const firstBody = (await first.json()) as { id: string }
 
     expect(first.status).toBe(201)
 
     const second = await listRoute.POST(request(key))
+    const secondBody = (await second.json()) as { id: string }
 
-    expect(second.status).toBe(409)
+    expect(second.status).toBe(201)
+    expect(secondBody.id).toBe(firstBody.id)
 
     const records = await repo.listTools()
 
@@ -91,10 +93,13 @@ describe('POST /api/tools idempotency', () => {
 
   it('creates a second record under a different key', async () => {
     const first = await listRoute.POST(request('tool-double-click-2'))
+    const firstBody = (await first.json()) as { id: string }
     const second = await listRoute.POST(request('tool-double-click-3'))
+    const secondBody = (await second.json()) as { id: string }
 
     expect(first.status).toBe(201)
     expect(second.status).toBe(201)
+    expect(secondBody.id).not.toBe(firstBody.id)
   })
 
   it('still creates without a key', async () => {
@@ -103,5 +108,16 @@ describe('POST /api/tools idempotency', () => {
 
     expect(first.status).toBe(201)
     expect(second.status).toBe(201)
+  })
+
+  it('treats a blank key as missing', async () => {
+    const first = await listRoute.POST(request(''))
+    const firstBody = (await first.json()) as { id: string }
+    const second = await listRoute.POST(request(''))
+    const secondBody = (await second.json()) as { id: string }
+
+    expect(first.status).toBe(201)
+    expect(second.status).toBe(201)
+    expect(secondBody.id).not.toBe(firstBody.id)
   })
 })

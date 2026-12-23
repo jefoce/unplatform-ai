@@ -1,7 +1,7 @@
 /* eslint-disable max-lines -- one upai/1 adapter per kind */
 import 'server-only'
 
-import { isNil } from 'lodash-es'
+import { isEmpty, isNil } from 'lodash-es'
 
 import {
   CUSTOM_IMAGE_MAX_WAIT_MS,
@@ -23,8 +23,7 @@ import { generationModels } from '@/core/tools/generation-models'
 import { TERMINAL_STATUSES, type TestResult } from '@/core/types'
 
 import { BodyTooLargeError, readCappedBody } from '../../media/read-capped-body'
-import { maskWireFromPngs } from '../../tools/mask/upload'
-import { resolveUploadSource, type UploadSourceImage } from '../../tools/source'
+import { resolveUploadSource, type UploadSourceImage } from '../../uploads/upload-source'
 import type {
   EndpointSignal,
   ImageGenerateParams,
@@ -55,6 +54,7 @@ import {
 } from './http'
 import { trackCustomImageJob, untrackCustomImageJob } from './image-jobs'
 import { cancelRemoteJobQuietly, pollRemoteJob } from './job-client'
+import { maskWireFromPngs } from './mask-upload'
 import { resolveCustomRunPrice } from './pricing'
 import { parseUpaiModelList } from './upai-model-list'
 
@@ -106,6 +106,7 @@ async function readImageJob(params: ImageJobParams): Promise<UpaiJob> {
     path: jobPath(params),
     init: { headers: requestHeaders(false), cache: 'no-store' },
     timeoutMs: FETCH_TIMEOUTS.poll,
+    phase: 'after_submit',
   })
 
   const parsed = UpaiJobSchema.safeParse(payload)
@@ -117,7 +118,7 @@ async function readImageJob(params: ImageJobParams): Promise<UpaiJob> {
   return parsed.data
 }
 
-function cancelImageJobQuietly(params: ImageJobParams): Promise<void> {
+function cancelImageJobQuietly(params: ImageJobParams): Promise<boolean> {
   return cancelRemoteJobQuietly({ endpoint: params.endpoint, path: jobPath(params, '/cancel') })
 }
 
@@ -138,8 +139,8 @@ async function waitForJob(params: ImageJobParams): Promise<UpaiJob> {
     },
     onOk: () => {},
     onError: () => {},
-    onFatal: () => {
-      return cancelImageJobQuietly(params)
+    onFatal: async () => {
+      await cancelImageJobQuietly(params)
     },
     onTimeout: async () => {
       await cancelImageJobQuietly(params)
@@ -172,6 +173,7 @@ async function fetchItem(params: ImageItemsParams, index: number): Promise<Image
       path: jobPath({ endpoint: params.endpoint, jobId: params.job.id }, `/content?index=${index}`),
       init: { headers: requestHeaders(false), cache: 'no-store' },
       timeoutMs: FETCH_TIMEOUTS.content,
+      phase: 'after_submit',
     })
 
     if (!res.ok) {
@@ -218,7 +220,7 @@ async function generate(
   const maskPngs = params.masks ?? []
   let maskSource: UploadSourceImage | null = null
 
-  if (maskPngs.length > 0 && !isNil(maskPrimaryId)) {
+  if (!isEmpty(maskPngs) && !isNil(maskPrimaryId)) {
     maskSource = await resolveUploadSource(maskPrimaryId)
   }
 
@@ -244,6 +246,7 @@ async function generate(
       body: JSON.stringify(buildImageBody(params, masks)),
     },
     timeoutMs: FETCH_TIMEOUTS.submit,
+    phase: 'after_submit',
   })
 
   const parsed = UpaiCreatedJobSchema.safeParse(payload)

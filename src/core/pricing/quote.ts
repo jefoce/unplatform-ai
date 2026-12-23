@@ -4,31 +4,24 @@ import { planImageCalls } from '../plan-image-calls'
 import type { BindingBase, ProviderBinding } from '../presets/common/binding'
 import { primaryBinding } from '../presets/common/bindings'
 import type { ImageAspectChoice, ImagePreset, ImageQuality } from '../presets/image/types'
-import type { AspectChoice, VideoPreset } from '../presets/video/types'
+import type { VideoPreset } from '../presets/video/types'
+import { imageTokenCost, perImageCost, perRunCost, perSecondCost, videoTokenCost } from './formulas'
+import { quoteImageLinesInternal } from './image-calculator'
+import type { PriceLine } from './line-types'
+import { imageLineSource, videoLineSource } from './quote-lines'
 import {
-  imageTokenCost,
-  perImageCost,
-  perRunCost,
-  perSecondCost,
-  perSecondRate,
-  videoTokenCost,
-  videoTokenRate,
-} from './formulas'
-import type { PriceQuote, PriceUnit, PricingConfig, Quote, QuoteSource, SkuTable } from './types'
-
-/** Settings that change a video price. */
-export interface PriceContext {
-  resolution: string
-  aspect: AspectChoice
-  audio: boolean
-  hasVideoInput: boolean
-}
-
-export interface VideoQuoteContext extends PriceContext {
-  kind: 'video'
-  duration: number
-  referenceSeconds: number
-}
+  hasBilling,
+  isVideoBillingModel,
+  type LegacyPricingConfig,
+  type PriceQuote,
+  type PriceUnit,
+  type PricingConfig,
+  type Quote,
+  type QuoteSource,
+  type SkuTable,
+} from './types'
+import { quoteVideoLinesInternal } from './video-calculator'
+import type { VideoQuoteContext } from './video-context'
 
 /** The image estimate only needs the settings that change the billed amount. */
 export interface ImagePriceInput {
@@ -63,18 +56,20 @@ export interface ImageQuoteContext extends Omit<ImagePriceInput, 'references'> {
   calls: number
 }
 
-interface VideoQuoteParams {
+export interface VideoQuoteParams {
   preset: VideoPreset
   binding: ProviderBinding
   ctx: VideoQuoteContext
   skus?: SkuTable
+  lines?: readonly PriceLine[]
 }
 
-interface ImageQuoteParams {
+export interface ImageQuoteParams {
   preset: ImagePreset
   binding: BindingBase
   ctx: ImageQuoteContext
   skus?: SkuTable
+  lines?: readonly PriceLine[]
 }
 
 function sourceOf(skus: SkuTable | undefined): QuoteSource {
@@ -89,15 +84,35 @@ function isVideoQuote(params: VideoQuoteParams | ImageQuoteParams): params is Vi
   return params.ctx.kind === 'video'
 }
 
-/** One quote for either kind. The binding decides the provider and the formula. */
+/**
+ * One quote for either kind. The binding decides the provider and the formula.
+ */
 export function quote(params: VideoQuoteParams | ImageQuoteParams): Quote | null {
   const table = params.skus ?? params.binding.pricing.fallback
   const source = sourceOf(params.skus)
 
+  const pricing = params.binding.pricing
+
   if (isVideoQuote(params)) {
+    if (hasBilling(pricing)) {
+      if (isVideoBillingModel(pricing.billing)) {
+        const input = videoLineSource(params)
+
+        return quoteVideoLinesInternal({
+          preset: params.preset,
+          binding: params.binding,
+          ctx: params.ctx,
+          lines: input.lines,
+          source: input.source,
+        }).quote
+      }
+
+      return null
+    }
+
     const result = videoCost({
       preset: params.preset,
-      pricing: params.binding.pricing,
+      pricing,
       ctx: params.ctx,
       table,
     })
@@ -109,9 +124,21 @@ export function quote(params: VideoQuoteParams | ImageQuoteParams): Quote | null
     return { ...result, source }
   }
 
+  if (hasBilling(pricing)) {
+    const input = imageLineSource(params)
+
+    return quoteImageLinesInternal({
+      preset: params.preset,
+      binding: params.binding,
+      ctx: params.ctx,
+      lines: input.lines,
+      source: input.source,
+    }).quote
+  }
+
   const result = imageCost({
     preset: params.preset,
-    pricing: params.binding.pricing,
+    pricing,
     ctx: params.ctx,
     table,
   })
@@ -127,7 +154,10 @@ function isPriced(result: Quote | null): result is Quote {
   return !isNil(result) && result.total > 0
 }
 
-/** Live quote, or the preset fallback when the table cannot price the input. */
+/**
+ * Live quote, or the preset fallback when the table cannot price the input.
+ * Live lines never fall back: a missing line stays unknown.
+ */
 export function quoteWithFallback(params: VideoQuoteParams | ImageQuoteParams): Quote | null {
   const live = quote(params)
 
@@ -135,12 +165,24 @@ export function quoteWithFallback(params: VideoQuoteParams | ImageQuoteParams): 
     return live
   }
 
-  return quote({ ...params, skus: undefined })
+  if (isVideoQuote(params)) {
+    if (hasBilling(params.binding.pricing) && !isNil(params.lines)) {
+      return null
+    }
+
+    return quote({ ...params, skus: undefined, lines: undefined })
+  }
+
+  if (hasBilling(params.binding.pricing) && !isNil(params.lines)) {
+    return null
+  }
+
+  return quote({ ...params, skus: undefined, lines: undefined })
 }
 
 interface VideoCostParams {
   preset: VideoPreset
-  pricing: PricingConfig
+  pricing: LegacyPricingConfig
   ctx: VideoQuoteContext
   table: SkuTable
 }
@@ -168,17 +210,13 @@ function videoCost(params: VideoCostParams) {
 
 interface ImageCostParams {
   preset: ImagePreset
-  pricing: PricingConfig
+  pricing: LegacyPricingConfig
   ctx: ImageQuoteContext
   table: SkuTable
 }
 
 function imageCost(params: ImageCostParams) {
-  const { pricing, ctx } = params
-
-  if (pricing.isMaskPriceUnknown === true && ctx.hasMask === true) {
-    return null
-  }
+  const { pricing } = params
 
   if (pricing.formula === 'perImage') {
     return perImageCost(params)
@@ -216,48 +254,6 @@ export function imageQuoteContext(preset: ImagePreset, input: ImagePriceInput): 
 }
 
 /**
- * Token pricing bills from estimated tokens, so its rate and total are estimates.
- */
-export function videoFormulaIsApproximate(pricing: PricingConfig): boolean {
-  return pricing.formula === 'videoTokens'
-}
-
-interface PricePerSecParams {
-  preset: VideoPreset
-  ctx: PriceContext
-  binding?: ProviderBinding
-  skus?: SkuTable
-}
-
-/** Per-second rate in USD, or null when the SKU is missing. */
-export function pricePerSec(params: PricePerSecParams): number | null {
-  const { preset, ctx, skus } = params
-  const binding = params.binding ?? primaryBinding(preset)
-  const table = skus ?? binding.pricing.fallback
-  const base = { preset, pricing: binding.pricing, ctx, table }
-
-  if (binding.pricing.formula === 'perSecond') {
-    return perSecondRate(base)
-  }
-
-  return videoTokenRate(base)
-}
-
-/**
- * Live per-second rate, then the preset fallback when the live SKU cannot price it.
- * A live table that lacks the key leaves the label blank, so the fallback wins.
- */
-export function pricePerSecWithFallback(params: PricePerSecParams): number | null {
-  const live = pricePerSec(params)
-
-  if (!isNil(live) || isNil(params.skus)) {
-    return live
-  }
-
-  return pricePerSec({ ...params, skus: undefined })
-}
-
-/**
  * Seconds the provider bills, honoring the preset floor.
  */
 export function billableSeconds(preset: VideoPreset, duration: number): number {
@@ -265,27 +261,19 @@ export function billableSeconds(preset: VideoPreset, duration: number): number {
 }
 
 export function imageUnitOf(pricing: PricingConfig): PriceUnit {
+  if (hasBilling(pricing)) {
+    if (!isVideoBillingModel(pricing.billing) && pricing.billing.kind === 'imageTokens') {
+      return 'token'
+    }
+
+    return 'image'
+  }
+
   if (pricing.formula === 'imageTokens') {
     return 'token'
   }
 
   return 'image'
-}
-
-/**
- * Quote for a mask run whose extra images the SKU cannot price.
- * The run stays allowed, so the amounts are null instead of a low guess.
- */
-export function unknownMaskQuote(pricing: PricingConfig): PriceQuote {
-  return {
-    usd: null,
-    listUsd: null,
-    discount: 0,
-    perImageUsd: null,
-    unit: imageUnitOf(pricing),
-    isApproximate: true,
-    isLearned: false,
-  }
 }
 
 interface LearnedImageQuoteParams {

@@ -7,10 +7,11 @@ import { isOneOf } from '@/core/guards'
 import { isRecordSource, type ToolRecord, type ToolRecordOutput } from '@/core/schemas/tool-record'
 
 import { removeTempDir } from '../fs/temp-dir'
+import { runTempDirPath } from '../tools/tool-run-outputs'
 import { downloadToolOutput } from './tool-output-download'
 import { isRemoteToolOutput } from './tool-output-files'
-import { runTempDirPath } from './tool-run-outputs'
 import { writeRunOutputs } from './tool-run-store'
+import { existingRunOutput } from './tool-run-version'
 
 interface WriteRemoteRunVersionParams {
   record: ToolRecord
@@ -27,6 +28,12 @@ export async function writeRemoteRunVersion(
 
   if (record.destination === 'new-item' || !isRecordSource(record.source)) {
     return null
+  }
+
+  const existing = await existingRunOutput(record)
+
+  if (!isNil(existing)) {
+    return existing
   }
 
   const primary = record.outputs.find((output) => {

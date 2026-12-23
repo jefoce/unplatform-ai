@@ -75,6 +75,7 @@ function record(): ImageRecord {
     ],
     seedUsed: 1,
     cost: {
+      pricingVersion: 0,
       currency: 'USD',
       unit: 'image',
       estimatedUsd: 0,

@@ -9,8 +9,10 @@ import {
   FrameSlotsSchema,
   type GenerationInput,
   GENERATOR_TABS,
+  VideoQualitySchema,
 } from '../schemas/generation-record'
 import type { RuleResult, ValidationContext, ValidationResult } from './common'
+import { missingInputText } from './references'
 import { validateReferences } from './video-references'
 import {
   validateAspect,
@@ -37,6 +39,21 @@ function durationSchema(preset: VideoPreset) {
     )
 }
 
+function qualitySchema(preset: VideoPreset) {
+  return VideoQualitySchema.nullable()
+    .default(null)
+    .refine(
+      (value) => {
+        if (isNil(preset.qualities)) {
+          return isNil(value)
+        }
+
+        return !isNil(value) && preset.qualities.includes(value)
+      },
+      { message: 'Choose an allowed quality' },
+    )
+}
+
 function priceInputSchema(preset: VideoPreset) {
   return z.object({
     presetId: z.string(),
@@ -55,6 +72,7 @@ function priceInputSchema(preset: VideoPreset) {
       },
       { message: 'Choose an allowed resolution' },
     ),
+    quality: qualitySchema(preset),
     frames: FrameSlotsSchema,
     references: z.array(z.string()).max(MAX_IDS),
   })
@@ -91,42 +109,139 @@ interface ValidateInputParams {
   ctx?: ValidationContext
 }
 
-function runValidation(params: ValidateInputParams, isSettingsOnly: boolean): ValidationResult {
-  const { input, uploads, preset, ctx = DEFAULT_CONTEXT } = params
+interface VideoValidationReasons {
+  provider: string | null
+  reference: string | null
+  settings: string | null
+  prompt: string | null
+  frames: string | null
+  references: string | null
+  mentions: string | null
+  limit: string | null
+}
 
-  let status: RuleResult = { errors: [], warnings: [] }
-  let schema: PriceInputSchema | InputSchema = buildInputSchema(preset)
+export interface VideoInputDetails {
+  validation: ValidationResult
+  reasons: VideoValidationReasons
+}
 
-  if (isSettingsOnly) {
-    schema = buildPriceInputSchema(preset)
-  } else {
-    status = validateModelStatus(ctx)
+function emptyReasons(): VideoValidationReasons {
+  return {
+    provider: null,
+    reference: null,
+    settings: null,
+    prompt: null,
+    frames: null,
+    references: null,
+    mentions: null,
+    limit: null,
   }
+}
+
+interface SchemaIssue {
+  path: readonly PropertyKey[]
+  message: string
+}
+
+function schemaErrors(issues: readonly SchemaIssue[], reasons: VideoValidationReasons): string[] {
+  return issues.map((issue) => {
+    const field = issue.path.join('.')
+    const label = field === '' ? 'input' : field
+    const text = `${label}: ${issue.message}`
+    const key = issue.path[0]
+
+    if (key === 'prompt' && isNil(reasons.prompt)) {
+      reasons.prompt = text
+    } else if (key === 'frames' && isNil(reasons.frames)) {
+      reasons.frames = text
+    } else if (key === 'references' && isNil(reasons.references)) {
+      reasons.references = text
+    } else if (isNil(reasons.settings)) {
+      reasons.settings = text
+    }
+
+    return text
+  })
+}
+
+function contextOf(ctx: ValidationContext | undefined): ValidationContext {
+  if (isNil(ctx)) {
+    return DEFAULT_CONTEXT
+  }
+
+  return ctx
+}
+
+function schemaFor(preset: VideoPreset, isSettingsOnly: boolean): InputSchema | PriceInputSchema {
+  if (isSettingsOnly) {
+    return buildPriceInputSchema(preset)
+  }
+
+  return buildInputSchema(preset)
+}
+
+function statusFor(ctx: ValidationContext, isSettingsOnly: boolean): RuleResult {
+  if (isSettingsOnly) {
+    return { errors: [], warnings: [] }
+  }
+
+  return validateModelStatus(ctx)
+}
+
+function firstError(result: RuleResult | null): string | null {
+  if (isNil(result)) {
+    return null
+  }
+
+  return result.errors[0] ?? null
+}
+
+function runValidation(params: ValidateInputParams, isSettingsOnly: boolean): VideoInputDetails {
+  const { input, uploads, preset, ctx } = params
+  const context = contextOf(ctx)
+  const status = statusFor(context, isSettingsOnly)
+  const schema = schemaFor(preset, isSettingsOnly)
+  const reasons = emptyReasons()
+
+  reasons.provider = firstError(status)
+  reasons.reference = missingInputText({ input, uploads })
 
   const parsed = schema.safeParse(input)
 
   if (!parsed.success) {
-    const errors = parsed.error.issues.map((issue) => {
-      const field = issue.path.join('.')
-      const label = field === '' ? 'input' : field
+    const errors = schemaErrors(parsed.error.issues, reasons)
 
-      return `${label}: ${issue.message}`
-    })
-
-    return { ok: false, errors: [...status.errors, ...errors], warnings: [] }
+    return {
+      validation: { ok: false, errors: [...status.errors, ...errors], warnings: [] },
+      reasons,
+    }
   }
 
-  const groups: RuleResult[] = [status, validateAspect(input, preset)]
+  const aspect = validateAspect(input, preset)
+  let prompt: RuleResult | null = null
 
   if (!isSettingsOnly) {
-    groups.push(validatePrompt(input, preset))
+    prompt = validatePrompt(input, preset)
   }
 
-  groups.push(
-    validateFrames({ input, uploads, preset }),
-    validateReferences({ input, uploads, preset, ctx }),
-    validateLimits({ input, uploads, preset, ctx }),
-  )
+  const frames = validateFrames({ input, uploads, preset })
+  const references = validateReferences({ input, uploads, preset, ctx: context })
+  const limits = validateLimits({ input, uploads, preset, ctx: context })
+
+  reasons.settings = firstError(aspect)
+  reasons.prompt = firstError(prompt)
+  reasons.frames = firstError(frames)
+  reasons.references = firstError(references)
+  reasons.mentions = references.mentions[0] ?? null
+  reasons.limit = firstError(limits)
+
+  const groups: RuleResult[] = [status, aspect]
+
+  if (!isNil(prompt)) {
+    groups.push(prompt)
+  }
+
+  groups.push(frames, references, limits)
 
   const errors = groups.flatMap((group) => {
     return group.errors
@@ -136,14 +251,26 @@ function runValidation(params: ValidateInputParams, isSettingsOnly: boolean): Va
     return group.warnings
   })
 
-  return { ok: isEmpty(errors), errors, warnings }
+  return {
+    validation: { ok: isEmpty(errors), errors, warnings },
+    reasons,
+  }
 }
 
 export function validateInput(params: ValidateInputParams): ValidationResult {
+  return runValidation(params, false).validation
+}
+
+/**
+ * Full validation with the first reason of each blocking kind.
+ */
+export function validateInputDetails(params: ValidateInputParams): VideoInputDetails {
   return runValidation(params, false)
 }
 
-/** Everything except the prompt and model status, so the price shows while the prompt is empty. */
+/**
+ * Everything except the prompt and model status, so the price shows while the prompt is empty.
+ */
 export function validateSettings(params: ValidateInputParams): ValidationResult {
-  return runValidation(params, true)
+  return runValidation(params, true).validation
 }

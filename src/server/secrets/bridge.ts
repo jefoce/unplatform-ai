@@ -2,12 +2,15 @@ import 'server-only'
 
 import readline from 'node:readline'
 
-import { isString } from 'lodash-es'
+import { isNil, isString } from 'lodash-es'
 import { z } from 'zod'
 
+import { messageOf } from '@/core/errors'
 import { isNonEmptyString, isRecord } from '@/core/guards'
 import { SECRET_NAMES, type SecretName } from '@/core/secret-names'
+import { type SecretProbeResult, SecretProbeResultSchema } from '@/core/secrets/keychain-access'
 
+import { globalState } from '../global-state'
 import type { SecretBackend } from './types'
 
 export const BRIDGE_PREFIX = '@@upai-secrets '
@@ -33,7 +36,9 @@ const BridgeReplySchema = z.object({
 
 type Reply = z.infer<typeof BridgeReplySchema>
 
-/** Raised when the parent app reports no usable OS keychain. */
+/**
+ * Raised when the parent app reports no usable OS keychain.
+ */
 export class KeychainUnavailableError extends Error {
   readonly code = 'unavailable'
 
@@ -45,10 +50,10 @@ export class KeychainUnavailableError extends Error {
 
 interface Pending {
   resolve(reply: Reply): void
-  timer: NodeJS.Timeout
+  timer: NodeJS.Timeout | null
 }
 
-type Op = 'get' | 'set' | 'remove' | 'getAll'
+type Op = 'get' | 'set' | 'remove' | 'getAll' | 'probe'
 
 interface CallParams {
   op: Op
@@ -56,51 +61,106 @@ interface CallParams {
   value?: string
 }
 
-/** Desktop backend: asks the parent app over stdin/stdout. No keychain code in Node. */
-export function bridgeBackend(options: BridgeOptions = {}): SecretBackend {
-  const pending = new Map<number, Pending>()
-  const output = options.output ?? process.stdout
-  const timeoutMs = options.timeoutMs ?? DEFAULT_TIMEOUT_MS
-  let next = 1
+interface BridgeClient {
+  pending: Map<number, Pending>
+  next: number
+}
 
-  const lines = readline.createInterface({ input: options.input ?? process.stdin })
+const bridgeClients = globalState<WeakMap<NodeJS.ReadableStream, BridgeClient>>(
+  'secretsBridgeClients',
+  () => {
+    return new WeakMap()
+  },
+)
+
+/**
+ * Desktop backend: asks the parent app over stdin/stdout. No keychain code in Node.
+ */
+export interface ProbedSecretBackend extends SecretBackend {
+  probe: () => Promise<SecretProbeResult>
+}
+
+function deliverReply(client: BridgeClient, line: string): void {
+  const reply = parseReply(line)
+
+  if (!reply) {
+    return
+  }
+
+  const entry = client.pending.get(reply.id)
+
+  if (!entry) {
+    return
+  }
+
+  client.pending.delete(reply.id)
+
+  if (!isNil(entry.timer)) {
+    clearTimeout(entry.timer)
+  }
+
+  entry.resolve(reply)
+}
+
+function clientFor(input: NodeJS.ReadableStream): BridgeClient {
+  const existing = bridgeClients.get(input)
+
+  if (!isNil(existing)) {
+    return existing
+  }
+
+  const client: BridgeClient = { pending: new Map(), next: 1 }
+  const lines = readline.createInterface({ input })
+
+  bridgeClients.set(input, client)
 
   lines.on('line', (line) => {
-    const reply = parseReply(line)
-
-    if (!reply) {
-      return
-    }
-
-    const entry = pending.get(reply.id)
-
-    if (!entry) {
-      return
-    }
-
-    pending.delete(reply.id)
-    clearTimeout(entry.timer)
-    entry.resolve(reply)
+    deliverReply(client, line)
   })
+
+  return client
+}
+
+export function bridgeBackend(options: BridgeOptions = {}): ProbedSecretBackend {
+  const input = options.input ?? process.stdin
+  const output = options.output ?? process.stdout
+  const timeoutMs = options.timeoutMs ?? DEFAULT_TIMEOUT_MS
+  const client = clientFor(input)
 
   const call = (params: CallParams) => {
     const { op, name, value } = params
+    const isProbe = op === 'probe'
 
     return new Promise<Reply>((resolve, reject) => {
-      const id = next++
+      const id = client.next
 
-      const timer = setTimeout(() => {
-        pending.delete(id)
-        reject(new Error('Keychain did not answer. Check for a macOS keychain prompt.'))
-      }, timeoutMs)
+      client.next += 1
 
-      pending.set(id, { resolve, timer })
+      let timer: NodeJS.Timeout | null = null
+
+      if (isProbe) {
+        timer = setTimeout(() => {
+          client.pending.delete(id)
+          reject(new Error('Keychain did not answer. Check for a macOS keychain prompt.'))
+        }, timeoutMs)
+      }
+
+      client.pending.set(id, { resolve, timer })
       output.write(`${BRIDGE_PREFIX}${JSON.stringify({ id, op, name, value })}\n`)
     })
   }
 
   return {
     kind: 'keychain',
+    probe: async () => {
+      try {
+        const reply = unwrap(await call({ op: 'probe', name: '' }))
+
+        return parseProbe(reply.value)
+      } catch (error) {
+        return { state: 'failed', names: [], error: messageOf(error, 'Keychain probe failed') }
+      }
+    },
     getAll: async () => {
       return parseAll(unwrap(await call({ op: 'getAll', name: '' })).value)
     },
@@ -162,6 +222,28 @@ function parseAll(raw: string | null | undefined): Partial<Record<SecretName, st
   }
 
   return values
+}
+
+function parseProbe(raw: string | null | undefined): SecretProbeResult {
+  if (!isNonEmptyString(raw)) {
+    return { state: 'failed', names: [], error: 'Keychain probe returned an empty value' }
+  }
+
+  let parsed: unknown
+
+  try {
+    parsed = JSON.parse(raw)
+  } catch {
+    return { state: 'failed', names: [], error: 'Keychain probe returned a bad value' }
+  }
+
+  const result = SecretProbeResultSchema.safeParse(parsed)
+
+  if (!result.success) {
+    return { state: 'failed', names: [], error: 'Keychain probe returned a bad value' }
+  }
+
+  return result.data
 }
 
 function unwrap(reply: Reply): Reply {

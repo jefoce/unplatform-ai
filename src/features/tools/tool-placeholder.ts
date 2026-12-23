@@ -2,86 +2,24 @@
 
 import { isEmpty, isNil } from 'lodash-es'
 
-import type { ToolCreateBody } from '@/core/api/tools'
+import { PRICING_VERSION } from '@/core/constants'
 import type { RecordKind, ToolItemView } from '@/core/feed/grid-item'
 import { applyFilters } from '@/core/feed/history-filters'
-import { isOneOf } from '@/core/guards'
 import { newToolPriceSource } from '@/core/pricing/source'
-import {
-  type GenerationRecord,
-  GENERATOR_TABS,
-  type GeneratorTab,
-} from '@/core/schemas/generation-record'
+import type { GenerationRecord } from '@/core/schemas/generation-record'
 import type { ImageRecord } from '@/core/schemas/image-record'
-import { isRecordSource } from '@/core/schemas/tool-record'
 import { toolRunLabel } from '@/core/tools/tool-catalog'
-import type { ToolInputs } from '@/core/tools/tool-inputs'
-import type { ToolKind } from '@/core/tools/tool-kind'
 import { toolEngineLine, toolModelIdOf, toolSettingChips } from '@/core/tools/tool-settings'
-import { isVideoToolRole, type ToolRole } from '@/core/tools/tool-types'
 import type { HistoryFilters } from '@/core/types'
-import { uploadThumbUrl } from '@/lib/api/media-urls'
 import { type HistoryItem, imageItems, videoItem } from '@/lib/feed/output-items'
 
-import { runMeta } from './tool-run'
+import { type ToolPlaceholderRun, toolPlaceholderRuns } from './tool-placeholder-runs'
 import { isToolRunEntryClaimed } from './tool-run-claims'
-import { allToolRunViews, useToolRunTick } from './tool-run-status'
-import type { ToolRunView } from './tool-run-types'
-
-interface ToolPlaceholderRun {
-  view: ToolRunView
-  kind: ToolKind
-  role: ToolRole
-  inputs: ToolInputs
-  uploadId: string
-  tab: GeneratorTab
-  body: ToolCreateBody
-}
-
-function tabOf(options: Record<string, string | number> | undefined): GeneratorTab {
-  const tab = options?.tab
-
-  if (isOneOf(GENERATOR_TABS, tab)) {
-    return tab
-  }
-
-  return 'frames'
-}
 
 export interface ToolPlaceholderParams {
   recordKind: RecordKind
   loadedRecordIds: ReadonlySet<string>
   filters?: HistoryFilters
-}
-
-function toolPlaceholderRuns(): ToolPlaceholderRun[] {
-  const runs: ToolPlaceholderRun[] = []
-
-  for (const view of allToolRunViews()) {
-    const meta = runMeta.get(view.id)
-
-    if (isNil(meta)) {
-      continue
-    }
-
-    const { body } = meta
-
-    if (body.destination !== 'new-item' || isRecordSource(body.source)) {
-      continue
-    }
-
-    runs.push({
-      view,
-      kind: meta.kind,
-      role: body.role,
-      inputs: body.inputs,
-      uploadId: body.source.uploadId,
-      tab: tabOf(body.origin?.options),
-      body,
-    })
-  }
-
-  return runs
 }
 
 function toolPlaceholderLabel(run: ToolPlaceholderRun): string {
@@ -99,15 +37,13 @@ function toolPlaceholderView(run: ToolPlaceholderRun): ToolItemView {
     endpointId: body.binding?.endpointId ?? null,
   })
 
-  const thumbSrc = uploadThumbUrl(run.uploadId, 640)
-
   return {
     label: toolPlaceholderLabel(run),
     engine: body.engine,
     engineLine: line.model,
     endpointId: line.endpoint,
-    sourceThumbSrc: thumbSrc,
-    sourceLabel: 'from upload',
+    sourceThumbSrc: run.sourceThumbSrc,
+    sourceLabel: run.sourceLabel,
     settings: toolSettingChips({
       role: run.role,
       engine: body.engine,
@@ -123,7 +59,6 @@ function toolPlaceholderView(run: ToolPlaceholderRun): ToolItemView {
 
 function imagePlaceholderRecord(run: ToolPlaceholderRun, label: string): ImageRecord {
   const now = new Date().toISOString()
-  const priceSource = newToolPriceSource(run.body.engine, null)
   const estimatedUsd = run.body.engine === 'builtin' ? 0 : null
 
   return {
@@ -152,25 +87,21 @@ function imagePlaceholderRecord(run: ToolPlaceholderRun, label: string): ImageRe
       unit: 'image',
       estimatedUsd,
       actualUsd: null,
-      priceSource,
+      priceSource: newToolPriceSource(run.body.engine, null),
       billed: null,
+      pricingVersion: PRICING_VERSION,
     },
   }
 }
 
 function videoPlaceholderRecord(run: ToolPlaceholderRun, label: string): GenerationRecord {
   const now = new Date().toISOString()
-  const priceSource = newToolPriceSource(run.body.engine, null)
   const estimatedUsd = run.body.engine === 'builtin' ? 0 : null
-  let startFrame: string | null = null
-  let references: string[] = []
+  const startFrame = run.tab === 'frames' ? run.uploadId : null
+  const references: string[] = []
 
-  if (run.tab === 'frames') {
-    startFrame = run.uploadId
-  }
-
-  if (run.tab === 'references') {
-    references = [run.uploadId]
+  if (run.tab === 'references' && !isNil(run.uploadId)) {
+    references.push(run.uploadId)
   }
 
   return {
@@ -187,6 +118,7 @@ function videoPlaceholderRecord(run: ToolPlaceholderRun, label: string): Generat
       duration: 0,
       aspectRatio: '16:9',
       resolution: '',
+      quality: null,
       frames: { start: startFrame, end: null },
       references,
       seed: null,
@@ -199,21 +131,22 @@ function videoPlaceholderRecord(run: ToolPlaceholderRun, label: string): Generat
     cost: {
       currency: 'USD',
       pricePerSec: 0,
-      priceSource,
+      priceSource: newToolPriceSource(run.body.engine, null),
       estimatedUsd,
       actualUsd: null,
       isByok: null,
       billed: null,
+      pricingVersion: PRICING_VERSION,
     },
   }
 }
 
 function toolPlaceholderItem(run: ToolPlaceholderRun): HistoryItem {
   const label = toolPlaceholderLabel(run)
-  const thumbSrc = uploadThumbUrl(run.uploadId, 640)
+  const thumbSrc = run.sourceThumbSrc
   const tool = toolPlaceholderView(run)
 
-  if (isVideoToolRole(run.role)) {
+  if (run.recordKind === 'video') {
     return {
       ...videoItem(videoPlaceholderRecord(run, label)),
       status: 'pending',
@@ -251,7 +184,7 @@ function isPlaceholderVisible(run: ToolPlaceholderRun, params: ToolPlaceholderPa
     return false
   }
 
-  if (isVideoToolRole(run.role) !== (recordKind === 'video')) {
+  if (run.recordKind !== recordKind) {
     return false
   }
 
@@ -259,7 +192,7 @@ function isPlaceholderVisible(run: ToolPlaceholderRun, params: ToolPlaceholderPa
     return true
   }
 
-  if (!isVideoToolRole(run.role)) {
+  if (run.recordKind === 'image') {
     return imagePlaceholderMatches(filters)
   }
 
@@ -292,13 +225,4 @@ export function toolPlaceholderItems(params: ToolPlaceholderParams): HistoryItem
   }
 
   return items
-}
-
-/**
- * Placeholder items that re-render as the run status changes.
- */
-export function useToolPlaceholderItems(params: ToolPlaceholderParams): HistoryItem[] {
-  useToolRunTick()
-
-  return toolPlaceholderItems(params)
 }

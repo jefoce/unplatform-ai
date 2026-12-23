@@ -1,6 +1,6 @@
 import 'server-only'
 
-import { sumBy } from 'lodash-es'
+import { isEmpty, sumBy } from 'lodash-es'
 
 import { IMAGE_MAX_ENCODED_MB, IMAGE_STEPS } from '@/core/constants'
 import type { ReferencePlan } from '@/core/media/media-types'
@@ -44,7 +44,7 @@ export async function encodeImages(params: EncodeImagesParams): Promise<EncodedI
   const limit = preset.referenceLimits?.image
   const perImageBytes = Math.min(limit?.maxBytes ?? Infinity, IMAGE_MAX_ENCODED_MB * MB)
 
-  if (images.length === 0) {
+  if (isEmpty(images)) {
     return emptyResult(limit)
   }
 

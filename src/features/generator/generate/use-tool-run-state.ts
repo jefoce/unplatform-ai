@@ -120,13 +120,13 @@ export function useToolRunState(params: ToolRunStateParams): ToolRunState {
 
   const cancel = (): void => {
     if (!isNil(footer.run)) {
-      cancelToolRun(footer.run.id)
+      void cancelToolRun(footer.run.id)
 
       return
     }
 
     if (!isNil(uploadRunId)) {
-      cancelToolRun(uploadRunId)
+      void cancelToolRun(uploadRunId)
     }
   }
 

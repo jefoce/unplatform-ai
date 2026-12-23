@@ -43,4 +43,36 @@ describe('readJson warnings', () => {
 
     expect(warn).toHaveBeenCalledTimes(2)
   })
+
+  it('logs the file path and malformed JSON reason without content', async () => {
+    await fs.writeFile(file, '{"id": "secret-token"')
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+
+    expect(await readJson(file, ItemSchema)).toBeNull()
+    expect(await readJson(file, ItemSchema)).toBeNull()
+
+    expect(warn).toHaveBeenCalledTimes(1)
+
+    const message = String(warn.mock.calls[0]?.[0])
+
+    expect(message).toContain(file)
+    expect(message).toContain('malformed JSON')
+    expect(message).not.toContain('secret-token')
+  })
+
+  it('logs the field and reason when a required field is missing', async () => {
+    await fs.writeFile(file, JSON.stringify({ extra: 'secret-value' }))
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+
+    expect(await readJson(file, ItemSchema)).toBeNull()
+
+    expect(warn).toHaveBeenCalledTimes(1)
+
+    const message = String(warn.mock.calls[0]?.[0])
+
+    expect(message).toContain(file)
+    expect(message).toContain('id')
+    expect(message).toContain('expected string')
+    expect(message).not.toContain('secret-value')
+  })
 })

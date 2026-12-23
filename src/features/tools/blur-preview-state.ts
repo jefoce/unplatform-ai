@@ -4,4 +4,5 @@ export interface BlurPreviewState {
   focusDepth: number | null
   isRunning: boolean
   error: string | null
+  missingModelIds: string[]
 }

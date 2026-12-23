@@ -16,6 +16,7 @@ vi.mock('@/server/secrets', () => {
       return name === 'CUSTOM_ENDPOINT_TOKENS' ? JSON.stringify({ ep1: 'tok' }) : null
     },
     secretsReady: async () => {},
+    secretsReadyForRead: async () => {},
   }
 })
 
@@ -61,6 +62,7 @@ const INPUT: GenerationInput = {
   duration: 5,
   aspectRatio: '16:9',
   resolution: '720p',
+  quality: null,
   frames: { start: 'start', end: 'end' },
   references: [],
   seed: 42,

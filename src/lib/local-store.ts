@@ -57,6 +57,53 @@ export function writeLocal(key: string, value: unknown): void {
 }
 
 /**
+ * Reads a raw stored string, or null when storage is unavailable.
+ */
+export function readLocalString(key: string): string | null {
+  if (typeof window === 'undefined') {
+    return null
+  }
+
+  try {
+    return window.localStorage.getItem(key)
+  } catch {
+    return null
+  }
+}
+
+/**
+ * Writes a raw stored string.
+ * Quota and private-mode failures are ignored.
+ */
+export function writeLocalString(key: string, value: string): void {
+  if (typeof window === 'undefined') {
+    return
+  }
+
+  try {
+    window.localStorage.setItem(key, value)
+  } catch {
+    // Storage can be unavailable or full.
+  }
+}
+
+/**
+ * Removes a raw stored string.
+ * Storage failures are ignored.
+ */
+export function removeLocalString(key: string): void {
+  if (typeof window === 'undefined') {
+    return
+  }
+
+  try {
+    window.localStorage.removeItem(key)
+  } catch {
+    // Storage can be unavailable.
+  }
+}
+
+/**
  * Moves a raw stored value to a new key.
  * Does nothing when the new key has a value or the old key is absent.
  */

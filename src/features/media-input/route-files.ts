@@ -10,20 +10,21 @@ import { useVideoToolModeStore } from '@/features/generator/panel/video-tool-mod
 import { addBlockReason, referenceRoom } from '@/features/generator/reference-rules'
 import { useGeneratorStore } from '@/features/generator/store/store'
 import { addImageReferences } from '@/features/image-generator/mask-replace'
-import { toolInputFromUpload } from '@/features/image-generator/tool-input-picker'
-import { useToolModeStore } from '@/features/image-generator/tool-mode-store'
 import {
   closeMediaPicker,
   type PickerRequest,
   type PickerToggleMode,
   useMediaPickerStore,
 } from '@/features/media-picker/picker/store'
+import { toolInputFromUpload } from '@/features/media-picker/tool-input/tool-input-picker'
 import { linkDroppedPaths } from '@/features/shared/link-dropped'
+import { useToolModeStore } from '@/features/shared/tool-mode-store'
 import { currentWorkspaceTab } from '@/features/shared/use-workspace-tab'
 import { uploadFiles } from '@/lib/api/uploads'
 import { toastError } from '@/lib/notify'
 
 import { ingestTarget } from './ingest-target'
+import { hasOpenDialog } from './open-dialog'
 
 // Each tool store keeps its own ordinal, so a drop in one tab never cancels
 // a pending drop in the other.
@@ -59,7 +60,9 @@ function addToReferences(items: UploadItem[]): void {
       continue
     }
 
-    room[item.kind] -= 1
+    if (item.kind !== 'unknown') {
+      room[item.kind] -= 1
+    }
   }
 
   state.addReferences(items)
@@ -226,16 +229,7 @@ function pickFirst(request: PickerRequest, items: UploadItem[]): void {
   closeMediaPicker()
 }
 
-/**
- * A modal owns paste and drop, so nothing leaks to the generator behind it.
- */
-function isDialogOpen(): boolean {
-  if (typeof window === 'undefined') {
-    return false
-  }
-
-  return !isNil(document.querySelector('[role="dialog"], [role="alertdialog"]'))
-}
+const BLOCKED_DROP_TOAST = 'Close the open window first'
 
 /**
  * Routes uploads into the open picker request instead of the generator tab.
@@ -244,7 +238,7 @@ export function routeUploads(items: UploadItem[]): void {
   const request = useMediaPickerStore.getState().request
 
   if (isNil(request)) {
-    if (isDialogOpen()) {
+    if (hasOpenDialog()) {
       return
     }
 
@@ -272,7 +266,9 @@ export function routeUploads(items: UploadItem[]): void {
  * Filters by the open picker or active tab, uploads the accepted files and routes the result.
  */
 export async function routeFiles(files: File[]): Promise<void> {
-  if (isNil(useMediaPickerStore.getState().request) && isDialogOpen()) {
+  if (isNil(useMediaPickerStore.getState().request) && hasOpenDialog()) {
+    toast(BLOCKED_DROP_TOAST)
+
     return
   }
 
@@ -303,7 +299,9 @@ export async function routeFiles(files: File[]): Promise<void> {
 
 /** Links dropped desktop paths into the open picker or the active tab. */
 export async function ingestDroppedPaths(paths: string[]): Promise<void> {
-  if (isNil(useMediaPickerStore.getState().request) && isDialogOpen()) {
+  if (isNil(useMediaPickerStore.getState().request) && hasOpenDialog()) {
+    toast(BLOCKED_DROP_TOAST)
+
     return
   }
 

@@ -5,6 +5,7 @@ import type { ReactNode } from 'react'
 import { THUMB_WIDTH } from '@/core/constants'
 import { editCoverRef } from '@/core/edits/edit-stack-types'
 import type { RecordKind } from '@/core/feed/grid-item'
+import { pixelAspect } from '@/core/media/aspect'
 import { extWithDot, mimeFromExt } from '@/core/media/media-kinds'
 import type { EditVersion } from '@/core/schemas/edit-stack'
 import { LazyVideo } from '@/features/player/LazyVideo'
@@ -24,14 +25,6 @@ interface HistoryModalVersionProps {
   isMediaHidden?: boolean
 }
 
-function versionAspect(version: EditVersion): number {
-  if (version.width > 0 && version.height > 0) {
-    return version.width / version.height
-  }
-
-  return 16 / 9
-}
-
 /**
  * One edit version on the viewer stage in place of the card cover.
  */
@@ -46,13 +39,14 @@ export function HistoryModalVersion(props: HistoryModalVersionProps) {
   } = props
 
   const ref = editCoverRef({ recordId, versionId: version.id })
+  const aspect = pixelAspect(version.width, version.height) ?? 16 / 9
 
   if (recordKind === 'video') {
     const ext = extWithDot(version.file)
     const mime = mimeFromExt(ext)
 
     return (
-      <MediaBox aspect={versionAspect(version)}>
+      <MediaBox aspect={aspect}>
         <LazyVideo
           key={version.id}
           id={`version-${version.id}`}
@@ -86,12 +80,8 @@ export function HistoryModalVersion(props: HistoryModalVersionProps) {
   }
 
   return (
-    <ZoomLayer
-      resetKey={version.id}
-      stateKey={recordZoomKey(recordId)}
-      aspect={versionAspect(version)}
-    >
-      <MediaBox aspect={versionAspect(version)} overlay={overlay} isContentHidden={isMediaHidden}>
+    <ZoomLayer resetKey={version.id} stateKey={recordZoomKey(recordId)} aspect={aspect}>
+      <MediaBox aspect={aspect} overlay={overlay} isContentHidden={isMediaHidden}>
         {content}
       </MediaBox>
     </ZoomLayer>

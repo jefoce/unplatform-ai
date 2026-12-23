@@ -38,6 +38,7 @@ pub(crate) struct Pending {
     image_sending: u32,
     uploading: u32,
     grace: u32,
+    tools: u32,
 }
 
 impl Pending {
@@ -53,6 +54,7 @@ impl Pending {
             image_sending: health.image_sending,
             uploading: health.uploading,
             grace: health.grace,
+            tools: health.tools,
         }
     }
 
@@ -64,11 +66,12 @@ impl Pending {
             + self.image_sending
             + self.uploading
             + self.grace
+            + self.tools
             > 0
     }
 
     pub(crate) fn needs_wait(&self) -> bool {
-        self.sending + self.image_sending + self.downloading > 0
+        self.sending + self.image_sending + self.downloading + self.tools > 0
     }
 
     /// A confirmed quit waits only for sends. Downloads resume next launch.
@@ -89,10 +92,19 @@ impl Pending {
 
 /// Dialog title that names the kinds still running.
 fn quit_title(pending: &Pending) -> &'static str {
-    match (pending.has_videos(), pending.image_sending > 0) {
-        (true, true) => "Videos and images still in progress",
-        (false, true) => "Images still in progress",
-        _ => "Videos still in progress",
+    match (
+        pending.has_videos(),
+        pending.image_sending > 0,
+        pending.tools > 0,
+    ) {
+        (true, true, true) => "Videos, images and tools still in progress",
+        (true, true, false) => "Videos and images still in progress",
+        (true, false, true) => "Videos and tools still in progress",
+        (true, false, false) => "Videos still in progress",
+        (false, true, true) => "Images and tools still in progress",
+        (false, true, false) => "Images still in progress",
+        (false, false, true) => "Tools still in progress",
+        (false, false, false) => "Videos still in progress",
     }
 }
 
@@ -107,20 +119,29 @@ fn request_shutdown(runtime: &RuntimeInfo, timeout: Duration) {
         .call();
 }
 
-/// Prevents the default exit, asks the server to stop, then exits once.
+/// Prevents the default exit, then hands off to the shared quit guard.
 pub fn shutdown_then_exit(app: &AppHandle<Wry>, api: tauri::ExitRequestApi) {
     let state = app.state::<State>();
     if state.exiting.load(Ordering::Relaxed) {
         return;
     }
     api.prevent_exit();
+    start_guarded_quit(app);
+}
+
+/// One guard for every quit path so pending work is confirmed before the sidecar stops.
+pub(crate) fn start_guarded_quit(app: &AppHandle<Wry>) {
+    let state = app.state::<State>();
+    if state.exiting.load(Ordering::Relaxed) {
+        return;
+    }
     if state.shutting_down.swap(true, Ordering::SeqCst) {
         return;
     }
     let app = app.clone();
     tauri::async_runtime::spawn(async move {
         let pending = pending_work(&app).await;
-        if pending.busy() && !confirm_quit(&app, &pending, quit_title(&pending)).await {
+        if !confirm_quit(&app, &pending, quit_title(&pending)).await {
             app.state::<State>()
                 .shutting_down
                 .store(false, Ordering::SeqCst);
@@ -130,7 +151,7 @@ pub fn shutdown_then_exit(app: &AppHandle<Wry>, api: tauri::ExitRequestApi) {
     });
 }
 
-/// Last resort for exits that skip ExitRequested (macOS quit, AppleScript quit).
+/// Last resort for abnormal process teardown that skips ExitRequested.
 pub fn emergency_cleanup(app: &AppHandle<Wry>) {
     let state = app.state::<State>();
     if state.exiting.load(Ordering::Relaxed) {
@@ -173,6 +194,7 @@ fn still_running_line(health: Option<&Health>) -> Option<String> {
         ("image sending", health.image_sending),
         ("uploading", health.uploading),
         ("grace", health.grace),
+        ("tools", health.tools),
     ];
     let parts: Vec<String> = groups
         .into_iter()
@@ -202,12 +224,40 @@ pub(crate) async fn pending_work(app: &AppHandle<Wry>) -> Pending {
     Pending::from_health(health)
 }
 
-/// True means Keep running. Runs off the main thread because the dialog blocks.
+/// True only for the Quit anyway answer. Keep running, Cancel and other answers keep the app open.
+fn quit_confirmed(choice: &MessageDialogResult) -> bool {
+    matches!(choice, MessageDialogResult::Custom(label) if label == "Quit anyway")
+}
+
+/// True when the quit may proceed: nothing is pending, or the user confirmed Quit anyway.
+fn quit_allowed(pending: &Pending, choice: Option<&MessageDialogResult>) -> bool {
+    if !pending.busy() {
+        return true;
+    }
+    choice.is_some_and(quit_confirmed)
+}
+
+/// True when the quit may proceed. Asks only for pending work. Runs off the main thread because the dialog blocks.
 pub(crate) async fn confirm_quit(app: &AppHandle<Wry>, pending: &Pending, title: &str) -> bool {
+    let choice = if pending.busy() {
+        Some(show_quit_dialog(app, pending, title).await)
+    } else {
+        None
+    };
+
+    quit_allowed(pending, choice.as_ref())
+}
+
+async fn show_quit_dialog(
+    app: &AppHandle<Wry>,
+    pending: &Pending,
+    title: &str,
+) -> MessageDialogResult {
     let app = app.clone();
     let message = guard_text(pending);
     let title = title.to_string();
-    let choice = tauri::async_runtime::spawn_blocking(move || {
+
+    tauri::async_runtime::spawn_blocking(move || {
         app.dialog()
             .message(message)
             .title(title)
@@ -219,9 +269,7 @@ pub(crate) async fn confirm_quit(app: &AppHandle<Wry>, pending: &Pending, title:
             .blocking_show_with_result()
     })
     .await
-    .unwrap_or(MessageDialogResult::Cancel);
-
-    !matches!(choice, MessageDialogResult::Custom(label) if label == "Quit anyway")
+    .unwrap_or(MessageDialogResult::Cancel)
 }
 
 fn guard_text(pending: &Pending) -> String {
@@ -250,6 +298,11 @@ fn guard_text(pending: &Pending) -> String {
             pending.image_sending,
             "1 image request is still generating. If you quit now, it may be charged and lost.",
             "{} image requests are still generating. If you quit now, they may be charged and lost.",
+        ),
+        group(
+            pending.tools,
+            "1 tool is still running. Quitting cancels it before the app exits.",
+            "{} tools are still running. Quitting cancels them before the app exits.",
         ),
         group(
             pending.uploading,
@@ -391,11 +444,12 @@ async fn shutdown(app: &AppHandle<Wry>, wait_work: bool) {
 #[cfg(test)]
 mod tests {
     use super::{
-        guard_text, still_running_line, Pending, DOWNLOAD_WORK_WAIT, EXIT_WAIT, IMAGE_WORK_WAIT,
-        WORK_WAIT,
+        guard_text, quit_allowed, quit_confirmed, still_running_line, Pending, DOWNLOAD_WORK_WAIT,
+        EXIT_WAIT, IMAGE_WORK_WAIT, WORK_WAIT,
     };
     use crate::server::boot::Health;
     use serde_json::json;
+    use tauri_plugin_dialog::MessageDialogResult;
 
     fn health_with_image_sending() -> Health {
         let fixture = json!({
@@ -411,6 +465,27 @@ mod tests {
             "imageSending": 1,
             "uploading": 0,
             "grace": 0,
+            "tools": 0,
+            "rssMb": 120
+        });
+        serde_json::from_value(fixture).expect("parse health")
+    }
+
+    fn health_with_tool() -> Health {
+        let fixture = json!({
+            "app": "unplatform-ai",
+            "pid": 4242,
+            "version": "0.4.0",
+            "desktop": true,
+            "ready": true,
+            "generating": 0,
+            "customVideo": 0,
+            "downloading": 0,
+            "sending": 0,
+            "imageSending": 0,
+            "uploading": 0,
+            "grace": 0,
+            "tools": 1,
             "rssMb": 120
         });
         serde_json::from_value(fixture).expect("parse health")
@@ -459,6 +534,59 @@ mod tests {
     fn download_only_does_not_need_a_send_wait() {
         let pending = Pending::from_health(Some(health_with_download()));
         assert!(!pending.needs_send_wait());
+    }
+
+    #[test]
+    fn old_health_without_tools_defaults_to_zero() {
+        let fixture = json!({
+            "app": "unplatform-ai",
+            "ready": true
+        });
+        let health: Health = serde_json::from_value(fixture).expect("parse old health");
+        assert_eq!(health.tools, 0);
+    }
+
+    #[test]
+    fn tools_keep_the_quit_guard_and_name_tools() {
+        let pending = Pending::from_health(Some(health_with_tool()));
+
+        assert!(pending.busy());
+        assert!(pending.needs_wait());
+        assert!(!pending.needs_send_wait());
+
+        let one = guard_text(&Pending {
+            tools: 1,
+            ..Pending::default()
+        });
+        assert!(one.contains("1 tool is still running"));
+
+        let many = guard_text(&Pending {
+            tools: 2,
+            ..Pending::default()
+        });
+        assert!(many.contains("2 tools are still running"));
+
+        assert_eq!(
+            super::quit_title(&Pending {
+                tools: 1,
+                ..Pending::default()
+            }),
+            "Tools still in progress"
+        );
+        assert_eq!(
+            super::quit_title(&Pending {
+                generating: 1,
+                tools: 1,
+                ..Pending::default()
+            }),
+            "Videos and tools still in progress"
+        );
+
+        let mut health = health_with_download();
+        health.downloading = 0;
+        health.tools = 1;
+        let line = still_running_line(Some(&health)).expect("line");
+        assert!(line.contains("tools 1"));
     }
 
     #[test]
@@ -586,5 +714,42 @@ mod tests {
         let line = still_running_line(None).expect("line");
 
         assert!(line.contains("no health reply"));
+    }
+
+    fn custom(label: &str) -> MessageDialogResult {
+        MessageDialogResult::Custom(label.to_string())
+    }
+
+    #[test]
+    fn only_quit_anyway_confirms_quitting() {
+        assert!(quit_confirmed(&custom("Quit anyway")));
+        assert!(!quit_confirmed(&custom("Keep running")));
+        assert!(!quit_confirmed(&custom("Later")));
+        assert!(!quit_confirmed(&MessageDialogResult::Cancel));
+        assert!(!quit_confirmed(&MessageDialogResult::Ok));
+        assert!(!quit_confirmed(&MessageDialogResult::Yes));
+        assert!(!quit_confirmed(&MessageDialogResult::No));
+    }
+
+    #[test]
+    fn idle_quit_proceeds_without_a_choice() {
+        assert!(quit_allowed(&Pending::default(), None));
+    }
+
+    #[test]
+    fn keep_running_cancel_and_errors_stop_a_busy_quit() {
+        let pending = Pending::from_health(Some(health_with_download()));
+
+        assert!(!quit_allowed(&pending, Some(&custom("Keep running"))));
+        assert!(!quit_allowed(&pending, Some(&MessageDialogResult::Cancel)));
+        assert!(!quit_allowed(&pending, Some(&custom("Later"))));
+        assert!(!quit_allowed(&pending, None));
+    }
+
+    #[test]
+    fn quit_anyway_proceeds_with_pending_work() {
+        let pending = Pending::from_health(Some(health_with_download()));
+
+        assert!(quit_allowed(&pending, Some(&custom("Quit anyway"))));
     }
 }

@@ -123,6 +123,20 @@ function printedSessionUrl(logs) {
   return found[1]
 }
 
+function parseMockSecrets(raw) {
+  if (raw === undefined || raw.trim() === '') {
+    return {}
+  }
+
+  const parsed = JSON.parse(raw)
+
+  if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) {
+    throw new Error('E2E_MOCK_SECRETS must be a JSON object')
+  }
+
+  return parsed
+}
+
 /**
  * Runs the built standalone server without a shell, so Windows never hits the DEP0190 prompt.
  */
@@ -235,6 +249,83 @@ export async function startServer(options = {}) {
   let stdoutText = ''
   let stderrText = ''
 
+  const scenario = (env.E2E_MOCK_KEYCHAIN ?? '').trim() || 'has-access'
+  const mockSecrets = new Map(Object.entries(parseMockSecrets(env.E2E_MOCK_SECRETS)))
+  let hasDeniedRead = false
+  let isNeedsAccessAllowed = false
+  let getAllCount = 0
+  let lastKeychainReplyAt = 0
+  const keychainDelayMs = Number(env.E2E_MOCK_KEYCHAIN_DELAY_MS ?? 0) || 0
+
+  const replyToSecretsBridge = (message) => {
+    const { id, op } = message
+    const names = [...mockSecrets.keys()]
+
+    if (op === 'probe') {
+      if (scenario === 'no-keys') {
+        return { id, ok: true, value: JSON.stringify({ state: 'no-keys', names: [] }) }
+      }
+
+      if (scenario === 'no-secure-store') {
+        return { id, ok: true, value: JSON.stringify({ state: 'no-secure-store', names: [] }) }
+      }
+
+      if (scenario === 'denied' && !hasDeniedRead) {
+        return { id, ok: true, value: JSON.stringify({ state: 'needs-access', names }) }
+      }
+
+      if ((scenario === 'needs-access' || scenario === 'deny-switch') && !isNeedsAccessAllowed) {
+        return { id, ok: true, value: JSON.stringify({ state: 'needs-access', names }) }
+      }
+
+      return { id, ok: true, value: JSON.stringify({ state: 'has-access', names }) }
+    }
+
+    if (scenario === 'denied' && !hasDeniedRead && (op === 'getAll' || op === 'get')) {
+      hasDeniedRead = true
+
+      return { id, ok: false, error: 'Keychain access was denied' }
+    }
+
+    if (op === 'getAll') {
+      getAllCount += 1
+
+      if (scenario === 'deny-switch' && getAllCount > 1) {
+        return { id, ok: false, error: 'Keychain access was denied' }
+      }
+
+      if (scenario === 'needs-access' || scenario === 'deny-switch') {
+        isNeedsAccessAllowed = true
+      }
+
+      return { id, ok: true, value: JSON.stringify(Object.fromEntries(mockSecrets)) }
+    }
+
+    if (op === 'get') {
+      return { id, ok: true, value: mockSecrets.get(message.name) ?? null }
+    }
+
+    if (op === 'set') {
+      if (scenario === 'deny-save') {
+        return { id, ok: false, error: 'Keychain access was denied' }
+      }
+
+      if (typeof message.value === 'string' && message.value.length > 0) {
+        mockSecrets.set(message.name, message.value)
+      }
+
+      return { id, ok: true, value: null }
+    }
+
+    if (op === 'remove') {
+      mockSecrets.delete(message.name)
+
+      return { id, ok: true, value: null }
+    }
+
+    return { id, ok: false, error: 'unknown op' }
+  }
+
   const startChild = () => {
     const next = spawn(command, args, {
       cwd: STANDALONE_DIR,
@@ -266,7 +357,17 @@ export async function startServer(options = {}) {
 
         if (marker !== null) {
           const message = JSON.parse(marker[1])
-          next.stdin.write(`${JSON.stringify({ id: message.id, ok: true, value: '{}' })}\n`)
+          const reply = replyToSecretsBridge(message)
+          const send = () => {
+            lastKeychainReplyAt = Date.now()
+            next.stdin.write(`${JSON.stringify(reply)}\n`)
+          }
+
+          if (keychainDelayMs > 0 && message.op !== 'probe') {
+            setTimeout(send, keychainDelayMs)
+          } else {
+            send()
+          }
         }
       }
     })
@@ -406,6 +507,12 @@ export async function startServer(options = {}) {
     token: sessionToken,
     parentSecret: browserMode ? '' : TOKEN,
     sessionUrl,
+    keychainValues: () => {
+      return Object.fromEntries(mockSecrets)
+    },
+    keychainReplyAt: () => {
+      return lastKeychainReplyAt
+    },
   }
 
   if (process.env.E2E_EDIT_DELAY_MS) {
@@ -634,7 +741,19 @@ export async function seedFailedImage(server, prompt) {
   )
 }
 
-/** Completed video record, created through the real submit route and polled. */
+/**
+ * Creates a video record without waiting for it to finish.
+ */
+export async function createVideoRecord(server, prompt, extra) {
+  return server.api('/api/generations', {
+    method: 'POST',
+    body: JSON.stringify(videoBody(prompt, extra)),
+  })
+}
+
+/**
+ * Completed video record, created through the real submit route and polled.
+ */
 export async function seedVideo(server, prompt, extra) {
   const created = await server.api('/api/generations', {
     method: 'POST',
@@ -652,7 +771,9 @@ export async function seedVideo(server, prompt, extra) {
   )
 }
 
-/** Failed video record, using the mock provider's `[fail]` prompt. */
+/**
+ * Failed video record, using the mock provider's `[fail]` prompt.
+ */
 export async function seedFailedVideo(server, prompt) {
   const created = await server.api('/api/generations', {
     method: 'POST',
@@ -667,6 +788,31 @@ export async function seedFailedVideo(server, prompt) {
       return record.status === 'failed'
     },
     'failed video',
+  )
+}
+
+/**
+ * Failed Gemini video record with the mock provider's storage-off raw error.
+ */
+export async function seedStorageOffVideo(server, prompt) {
+  const created = await server.api('/api/generations', {
+    method: 'POST',
+    body: JSON.stringify(
+      videoBody(`[fail] [storage-off] ${prompt}`, {
+        presetId: 'gemini-omni-1.2-flash',
+        resolution: '720p',
+      }),
+    ),
+  })
+
+  return waitRecord(
+    server,
+    '/api/generations',
+    created.id,
+    (record) => {
+      return record.status === 'failed'
+    },
+    'failed storage-off video',
   )
 }
 

@@ -1,9 +1,9 @@
-import { isEmpty, isNil } from 'lodash-es'
+import { isNil } from 'lodash-es'
 import { z } from 'zod'
 
 import type { ExportEntry } from '@/core/api/export'
 import { HISTORY_BATCH_MAX } from '@/core/constants'
-import { modelBase, promptSlug } from '@/core/media/file-names'
+import { downloadBase } from '@/core/media/file-names'
 import { copyUnique, videoSource } from '@/server/fs/export-files'
 import { errorResponse } from '@/server/http'
 import { getGeneration } from '@/server/repos/generations'
@@ -52,13 +52,7 @@ async function exportEntry(id: string, dir: string): Promise<ExportEntry> {
     return { skip: { id, reason: 'not_ready' } }
   }
 
-  let base = modelBase(record)
-
-  if (isEmpty(base)) {
-    base = promptSlug(record)
-  }
-
-  const result = await copyUnique({ source, dir, base, ext: 'mp4' })
+  const result = await copyUnique({ source, dir, base: downloadBase(record), ext: 'mp4' })
 
   if (result.isDuplicate) {
     return { duplicate: result.path }

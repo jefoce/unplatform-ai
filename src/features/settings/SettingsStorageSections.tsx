@@ -1,0 +1,74 @@
+'use client'
+
+import type { RefObject } from 'react'
+
+import { REMOTE_MAX_GB } from '@/core/constants'
+import { STORAGE_PROVIDERS } from '@/core/providers/registry'
+import type { SecretStatus } from '@/core/types'
+import type { RemoteStatus } from '@/lib/api/remote'
+import { formatBytes } from '@/lib/format'
+
+import { SecretSection } from './SecretSection'
+import type { SettingsSection } from './settings-store'
+import type { SettingsDraft } from './use-settings-draft'
+
+const STORAGE_DESCRIPTION = 'optional: needed for video/audio refs on some models'
+
+interface SettingsStorageSectionsProps {
+  status: SecretStatus
+  draft: SettingsDraft
+  remote: RemoteStatus | undefined
+  sectionRefs: Record<SettingsSection, RefObject<HTMLElement | null>>
+}
+
+function storedNote(remote: RemoteStatus | undefined): string | undefined {
+  if (remote?.configured !== true) {
+    return undefined
+  }
+
+  return `Stored ${formatBytes(remote.storedBytes)} of ${REMOTE_MAX_GB} GB`
+}
+
+/** R2 and other optional storage provider key sections. */
+export function SettingsStorageSections(props: SettingsStorageSectionsProps) {
+  const { status, draft, remote, sectionRefs } = props
+
+  const {
+    edits,
+    results,
+    testing,
+    valid,
+    onFieldChange: handleFieldChange,
+    onTest: handleTest,
+  } = draft
+
+  return (
+    <>
+      {STORAGE_PROVIDERS.map((descriptor) => {
+        return (
+          <SecretSection
+            key={descriptor.id}
+            sectionRef={sectionRefs[descriptor.id]}
+            descriptor={descriptor}
+            description={STORAGE_DESCRIPTION}
+            keys={status.keys}
+            values={edits}
+            onChange={handleFieldChange}
+            ready={draft.ready[descriptor.id]}
+            testing={testing === descriptor.id}
+            result={results[descriptor.id]}
+            note={storedNote(remote)}
+            warning={
+              !valid[descriptor.id] && (
+                <p className="text-xxs text-danger">
+                  {descriptor.id.toUpperCase()} needs all four fields
+                </p>
+              )
+            }
+            onTest={handleTest}
+          />
+        )
+      })}
+    </>
+  )
+}

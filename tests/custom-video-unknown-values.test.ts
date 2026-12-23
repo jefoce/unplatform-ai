@@ -11,6 +11,7 @@ vi.mock('@/server/secrets', () => {
       return name === 'CUSTOM_ENDPOINT_TOKENS' ? JSON.stringify({ ep1: 'tok' }) : null
     },
     secretsReady: async () => {},
+    secretsReadyForRead: async () => {},
   }
 })
 

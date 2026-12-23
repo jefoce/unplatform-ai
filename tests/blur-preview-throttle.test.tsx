@@ -32,6 +32,8 @@ function renderPreview(strength: number) {
     (props: TargetProps) => {
       return useBlurPreview({
         recordId: RECORD_ID,
+        uploadId: null,
+        attempt: 0,
         versionId: props.versionId,
         strength: props.strength,
         focus: null,

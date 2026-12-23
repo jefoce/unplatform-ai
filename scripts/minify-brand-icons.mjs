@@ -23,11 +23,21 @@ async function svgNames() {
   }
 }
 
-function manifestSource(keys) {
-  const list = keys.map((key) => {
-    return `  '${key}',`
+function dataUri(svg) {
+  const encoded = encodeURIComponent(svg.trim()).replaceAll("'", '%27')
+
+  return `data:image/svg+xml,${encoded}`
+}
+
+function manifestSource(entries) {
+  const list = entries.map((entry) => {
+    return `  '${entry.key}',`
   })
-  const value = keys.length > 0 ? `[\n${list.join('\n')}\n]` : '[]'
+  const uris = entries.map((entry) => {
+    return `  ${entry.key}: '${entry.uri}',`
+  })
+  const value = entries.length > 0 ? `[\n${list.join('\n')}\n]` : '[]'
+  const map = entries.length > 0 ? `{\n${uris.join('\n')}\n}` : '{}'
 
   return `import type { BrandKey } from './brands'
 
@@ -37,17 +47,21 @@ function manifestSource(keys) {
  */
 export const BRAND_ICON_KEYS: readonly BrandKey[] = ${value}
 
+const BRAND_ICON_DATA_URIS: Readonly<Partial<Record<BrandKey, string>>> = ${map}
+
 /**
- * Whether a brand ships an icon file.
+ * Inline SVG data URI for a brand icon, else null.
  */
-export function hasBrandIcon(key: BrandKey): boolean {
-  return BRAND_ICON_KEYS.includes(key)
+export function brandIconDataUri(key: BrandKey): string | null {
+  return BRAND_ICON_DATA_URIS[key] ?? null
 }
 `
 }
 
-async function writeManifest(keys) {
-  const order = [...keys].sort()
+async function writeManifest(entries) {
+  const order = [...entries].sort((left, right) => {
+    return left.key.localeCompare(right.key)
+  })
   const formatted = await prettier.format(manifestSource(order), {
     parser: 'typescript',
     semi: false,
@@ -94,6 +108,8 @@ async function main() {
   let total = 0
   let overBudget = false
 
+  const entries = []
+
   for (const name of svgs) {
     const file = path.join(ICON_DIR, name)
     const original = await readFile(file, 'utf8')
@@ -110,14 +126,15 @@ async function main() {
       overBudget = true
     }
 
+    entries.push({
+      key: name.replace(/\.svg$/, ''),
+      uri: dataUri(minified),
+    })
+
     console.log(`${name} ${String(size)} B`)
   }
 
-  await writeManifest(
-    svgs.map((name) => {
-      return name.replace(/\.svg$/, '')
-    }),
-  )
+  await writeManifest(entries)
 
   if (svgs.length === 0) {
     console.log(`No SVG files in ${ICON_DIR}. The manifest is empty.`)

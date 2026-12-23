@@ -2,8 +2,11 @@ import { describe, expect, it, vi } from 'vitest'
 
 import type { EditStack } from '@/core/schemas/edit-stack'
 import type { UploadItem } from '@/core/schemas/upload-item'
-import { generationsFor, openToolInputPicker } from '@/features/image-generator/tool-input-picker'
 import { openMediaPicker } from '@/features/media-picker/picker/store'
+import {
+  generationsFor,
+  openToolInputPicker,
+} from '@/features/media-picker/tool-input/tool-input-picker'
 import { getEditStack } from '@/lib/api/edits'
 
 vi.mock('@/features/media-picker/picker/store', () => {

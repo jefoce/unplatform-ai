@@ -1,6 +1,6 @@
 import 'server-only'
 
-import { isNil } from 'lodash-es'
+import { isEmpty, isNil } from 'lodash-es'
 import { z } from 'zod'
 
 import {
@@ -213,7 +213,7 @@ async function fetchEndpointsResult(modelId: string): Promise<TtlLoadResult<Imag
       return endpointsFallback('invalid response (no endpoints array)', 'unknown')
     }
 
-    if (items.length === 0) {
+    if (isEmpty(items)) {
       return endpointsFallback('no endpoints', 'not_found')
     }
 
@@ -227,7 +227,7 @@ async function fetchEndpointsResult(modelId: string): Promise<TtlLoadResult<Imag
       }
     }
 
-    if (endpoints.length === 0) {
+    if (isEmpty(endpoints)) {
       return endpointsFallback('invalid endpoints', 'unknown')
     }
 

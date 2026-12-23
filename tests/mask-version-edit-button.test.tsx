@@ -55,6 +55,7 @@ function generation(mask: MaskDoc | null): ImageRecord {
     outputs: [],
     seedUsed: null,
     cost: {
+      pricingVersion: 0,
       currency: 'USD',
       unit: 'image',
       estimatedUsd: 0.04,
@@ -95,9 +96,11 @@ function renderRow(entry: EditVersion, isChild = false, isCover = false): void {
       row={rowOf(entry, isChild)}
       isCover={isCover}
       isCurrent={false}
+      recordKind="image"
       isCompact={false}
       onOpen={() => {}}
       onPreview={() => {}}
+      onCopy={() => {}}
       onSetCover={() => {}}
       onDelete={() => {}}
     />,

@@ -2,8 +2,11 @@ import type { z } from 'zod'
 
 import type { FrameSlotsSchema, GeneratorTab, JobStatus } from './schemas/generation-record'
 import type { SecretName } from './secret-names'
+import type { SecretProbeState, SecretPrompt, SecretStorageChoice } from './secrets/keychain-access'
 
-/** Start and end frame data URLs. */
+/**
+ * Start and end frame data URLs.
+ */
 export type FrameSlots = z.infer<typeof FrameSlotsSchema>
 
 export const ACTIVE_STATUSES: JobStatus[] = ['submitting', 'pending', 'in_progress']
@@ -95,15 +98,30 @@ export interface SecretKeyStatus {
 
 export type SecretBackendKind = Exclude<SecretSource, 'env'> | null
 
-/** Stored key status, without values. */
+/**
+ * Stored key status, without values.
+ */
 export interface SecretStatus {
   backend: SecretBackendKind
   loading: boolean
+  loaded: boolean
+  isReading: boolean
   loadError: string | null
   keys: Record<SecretName, SecretKeyStatus>
+  probeState: SecretProbeState | null
+  prompt: SecretPrompt | null
+  restoreAvailable: boolean
+  denied: boolean
+  requiresFileConsent: boolean
+  storage: SecretStorageChoice
+  storageChoice: SecretStorageChoice
+  os: string
+  fileWarning: string | null
 }
 
-/** Result of a stored credential test. */
+/**
+ * Result of a stored credential test.
+ */
 export interface TestResult {
   ok: boolean
   mock?: boolean

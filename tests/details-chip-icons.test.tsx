@@ -58,6 +58,7 @@ function record(aspectRatio: GenerationRecord['input']['aspectRatio']): Generati
       duration: 4,
       aspectRatio,
       resolution: '1080p',
+      quality: null,
       frames: { start: null, end: null },
       references: [],
       seed: null,
@@ -67,6 +68,7 @@ function record(aspectRatio: GenerationRecord['input']['aspectRatio']): Generati
     seedUsed: 1,
     favorite: false,
     cost: {
+      pricingVersion: 0,
       currency: 'USD',
       pricePerSec: 0,
       priceSource: 'mock',
@@ -127,6 +129,17 @@ describe('video details chips', () => {
     }
 
     expectRatioGray(screen.getByText('16:9'))
+  })
+
+  it('keeps the full Audio on and Audio off labels with speaker icons', () => {
+    const base = record('16:9')
+    const { rerender } = render(<DetailsSettings record={base} />)
+
+    expect(screen.getByText('Audio on').querySelector('svg.lucide-volume-2')).not.toBeNull()
+
+    rerender(<DetailsSettings record={{ ...base, input: { ...base.input, audio: false } }} />)
+
+    expect(screen.getByText('Audio off').querySelector('svg.lucide-volume-x')).not.toBeNull()
   })
 })
 

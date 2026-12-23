@@ -16,11 +16,12 @@ interface SeedControlProps {
   seed: number | null
   onChange: (seed: number | null) => void
   size?: ChipSize
+  isDisabled?: boolean
 }
 
 /** Random / fixed seed chip and popover, shared by the video and image bars. */
 export function SeedControl(props: SeedControlProps) {
-  const { seed, size = 'sm' } = props
+  const { seed, size = 'sm', isDisabled = false } = props
   const isRandom = isNil(seed)
 
   const handleRandomChange = (isChecked: boolean): void => {
@@ -41,6 +42,19 @@ export function SeedControl(props: SeedControlProps) {
 
   const SeedIcon = isRandom ? Dices : Lock
   const label = isRandom ? 'Random' : seed
+
+  if (isDisabled) {
+    return (
+      <Tooltip content="This workflow has no seed input">
+        <span tabIndex={0} aria-disabled="true" className="inline-flex">
+          <Chip size={size} data-prompt-chip="seed" disabled className="disabled:opacity-50">
+            <SeedIcon size={14} aria-hidden />
+            {label}
+          </Chip>
+        </span>
+      </Tooltip>
+    )
+  }
 
   return (
     <Popover>

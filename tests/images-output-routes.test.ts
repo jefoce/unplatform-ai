@@ -92,7 +92,7 @@ beforeAll(async () => {
 
   pngBytes = png
   repo = await import('@/server/repos/images')
-  files = await import('@/server/services/image-files')
+  files = await import('@/server/media/image-files')
   outputRoute = await import('@/app/api/images/[id]/outputs/[output-id]/route')
   batchRoute = await import('@/app/api/images/batch/route')
   exportRoute = await import('@/app/api/images/export-batch/route')
@@ -144,6 +144,7 @@ function record(id: string, status: ImageRecord['status'] = 'completed'): ImageR
     outputs: [],
     seedUsed: null,
     cost: {
+      pricingVersion: 0,
       currency: 'USD',
       unit: 'image',
       estimatedUsd: 0,

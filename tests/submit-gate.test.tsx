@@ -4,9 +4,9 @@ import type { ReactNode } from 'react'
 import { type Cache, SWRConfig } from 'swr'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { type SubmitGateParams, useSubmitGate } from '@/features/generator/generate/use-submit-gate'
 import { ImagePromptBar } from '@/features/image-generator/ImagePromptBar'
 import { useImageGeneratorStore } from '@/features/image-generator/store'
+import { type SubmitGateParams, useSubmitGate } from '@/features/shared/use-submit-gate'
 
 vi.hoisted(() => {
   if (typeof window !== 'undefined') {
@@ -115,12 +115,25 @@ afterEach(() => {
 })
 
 describe('useSubmitGate', () => {
-  it('blocks while the price is loading', () => {
+  it('blocks without a price reason while the price is loading', () => {
     const { result } = renderHook(() => {
       return useSubmitGate({ ...CLEAR_GATE, isPriceLoading: true, price: null })
     })
 
-    expect(result.current).toEqual({ canSubmit: false, reason: 'Getting price' })
+    expect(result.current).toEqual({ canSubmit: false, reason: null })
+  })
+
+  it('blocks without a price reason while an unknown quote is reloading', () => {
+    const { result } = renderHook(() => {
+      return useSubmitGate({
+        ...CLEAR_GATE,
+        isPriceLoading: true,
+        price: null,
+        isPriceUnknown: true,
+      })
+    })
+
+    expect(result.current).toEqual({ canSubmit: false, reason: null })
   })
 
   it('blocks when the settled price is missing', () => {
@@ -129,6 +142,31 @@ describe('useSubmitGate', () => {
     })
 
     expect(result.current).toEqual({ canSubmit: false, reason: 'Price unavailable' })
+  })
+
+  it('allows a settled unknown quote without a price reason', () => {
+    const { result } = renderHook(() => {
+      return useSubmitGate({ ...CLEAR_GATE, price: null, isPriceUnknown: true })
+    })
+
+    expect(result.current).toEqual({ canSubmit: true, reason: null })
+  })
+
+  it('keeps the limit message while the price is loading', () => {
+    const { result } = renderHook(() => {
+      return useSubmitGate({
+        ...CLEAR_GATE,
+        isAtLimit: true,
+        isPriceLoading: true,
+        price: null,
+        limitMessage: '3 images already generating. Wait for one to finish.',
+      })
+    })
+
+    expect(result.current).toEqual({
+      canSubmit: false,
+      reason: '3 images already generating. Wait for one to finish.',
+    })
   })
 
   it('blocks an invalid draft without a reason', () => {
@@ -173,8 +211,34 @@ describe('ImagePromptBar keyboard submit', () => {
       expect(estimateCallCount()).toBeGreaterThan(0)
     })
 
+    expect(document.querySelector('[data-error-indicator]')).toBeNull()
+    expect(screen.queryByLabelText('1 errors')).toBeNull()
+
     fireEvent.keyDown(editor, { key: 'Enter', metaKey: true })
     fireEvent.keyDown(editor, { key: 'Enter', ctrlKey: true })
+
+    expect(createPostCount()).toBe(0)
+  })
+
+  it('shows a prompt validation reason while the price is pending', async () => {
+    useImageGeneratorStore.setState({ prompt: '' })
+
+    render(<ImagePromptBar activeCount={0} />, { wrapper: SwrWrapper })
+
+    await waitFor(() => {
+      expect(estimateCallCount()).toBeGreaterThan(0)
+    })
+
+    expect(screen.getAllByText('Prompt is required').length).toBeGreaterThan(0)
+    expect(document.querySelector('[data-error-indicator]')).toBeNull()
+
+    const editor = screen.getByRole('textbox', { name: 'Prompt' })
+
+    fireEvent.keyDown(editor, { key: 'Enter', metaKey: true })
+
+    await waitFor(() => {
+      expect(document.querySelector('[data-error-indicator]')).not.toBeNull()
+    })
 
     expect(createPostCount()).toBe(0)
   })

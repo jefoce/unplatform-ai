@@ -80,6 +80,8 @@ export const FFMPEG_REQUIRED_FEATURES = [
   'filter hflip',
   'filter vflip',
   'filter fps',
+  'filter xstack',
+  'filter crop',
 ] as const
 
 export interface FfmpegFeature {

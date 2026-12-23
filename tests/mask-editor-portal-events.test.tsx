@@ -3,11 +3,11 @@ import { useRef } from 'react'
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { MaskEditMode } from '@/features/tools/mask/edit-mode'
 import { useMaskEditorStore } from '@/features/tools/mask/mask-editor-store'
 import { maskEditorToolsFor } from '@/features/tools/mask/mask-editor-tools'
 import type { MaskEditTool } from '@/features/tools/mask/mask-editor-types'
 import type * as MaskRasterModule from '@/features/tools/mask/mask-raster'
+import { MaskEditMode } from '@/features/tools/mask/MaskEditMode'
 import { useEditZoom } from '@/features/tools/mask/use-edit-zoom'
 import { useMaskKeys } from '@/features/tools/mask/use-mask-keys'
 import { Popover, PopoverAnchor, PopoverContent } from '@/ui/Popover'
@@ -20,7 +20,7 @@ class ResizeObserverMock {
 
 vi.stubGlobal('ResizeObserver', ResizeObserverMock)
 
-vi.mock('@/features/tools/mask/mask-canvas', () => {
+vi.mock('@/features/tools/mask/MaskCanvas', () => {
   return {
     MaskCanvas: () => {
       return null

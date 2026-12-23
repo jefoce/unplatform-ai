@@ -14,7 +14,7 @@ import {
   uploadPaths,
 } from '@/server/paths'
 import { consumeExportPath, rememberExportPath } from '@/server/services/export-tokens'
-import { engineModuleEntry } from '@/server/tools/onnx/engine-process'
+import { engineModuleEntry } from '@/server/tools/onnx/engine-spawn'
 
 const UNICODE_NAME = 'Jöhn Dœ'
 const SPACED_NAME = 'Jöhn Dœ with spaces'

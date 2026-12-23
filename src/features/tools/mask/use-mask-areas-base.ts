@@ -8,7 +8,7 @@ import { toastError } from '@/lib/notify'
 
 import { areasFromMasks, hasAreaContent, type MaskAreaItem, maskOfArea } from './mask-area-model'
 import { loadMaskBytes } from './mask-raster'
-import { saveMaskAreas } from './use-mask-areas-save'
+import { saveMaskAreas } from './save-mask-areas'
 import type { MaskHistorySize, MaskHistoryState } from './use-mask-history'
 import type { MaskEditorTarget } from './use-mask-target'
 
@@ -53,7 +53,6 @@ interface LoadAreasParams {
   height: number
   setAreas: Dispatch<SetStateAction<MaskAreaItem[]>>
   setActiveId: Dispatch<SetStateAction<string | null>>
-  setIsReady: Dispatch<SetStateAction<boolean>>
   load: (mask: Uint8Array) => void
 }
 
@@ -62,13 +61,13 @@ interface PendingLoad {
   promise: Promise<Uint8Array[]>
 }
 
-function useLoadAreas(params: LoadAreasParams): void {
-  const { key, target, width, height, setAreas, setActiveId, setIsReady, load } = params
-  const loadedKey = useRef('')
+function useLoadAreas(params: LoadAreasParams): boolean {
+  const { key, target, width, height, setAreas, setActiveId, load } = params
+  const [loadedKey, setLoadedKey] = useState('')
   const pending = useRef<PendingLoad | null>(null)
 
   useEffect(() => {
-    if (loadedKey.current === key || isNil(target) || width <= 0 || height <= 0) {
+    if (loadedKey === key || isNil(target) || width <= 0 || height <= 0) {
       return
     }
 
@@ -94,11 +93,11 @@ function useLoadAreas(params: LoadAreasParams): void {
           pending.current = null
         }
 
-        if (didCancel || loadedKey.current === key) {
+        if (didCancel || loadedKey === key) {
           return
         }
 
-        loadedKey.current = key
+        setLoadedKey(key)
 
         const next = areasFromMasks({
           masks: loaded,
@@ -109,7 +108,6 @@ function useLoadAreas(params: LoadAreasParams): void {
 
         setAreas(next)
         setActiveId(next[0]?.id ?? null)
-        setIsReady(true)
         load(next[0]?.mask ?? blankMask(width, height))
       })
       .catch((error) => {
@@ -125,7 +123,10 @@ function useLoadAreas(params: LoadAreasParams): void {
     return () => {
       didCancel = true
     }
-  }, [key, target, width, height, setAreas, setActiveId, setIsReady, load])
+  }, [loadedKey, key, target, width, height, setAreas, setActiveId, load])
+
+  // A target switch starts an async load, so ready follows the loaded key instead of a latched flag.
+  return loadedKey === key
 }
 
 /**
@@ -138,10 +139,9 @@ export function useMaskAreasBase(params: UseMaskAreasBaseParams): MaskAreasBase 
   const key = keyOf({ target, width, height })
   const [areas, setAreas] = useState<MaskAreaItem[]>([])
   const [activeId, setActiveId] = useState<string | null>(null)
-  const [isReady, setIsReady] = useState(false)
   const load = history.load
 
-  useLoadAreas({ key, target, width, height, setAreas, setActiveId, setIsReady, load })
+  const isReady = useLoadAreas({ key, target, width, height, setAreas, setActiveId, load })
 
   const views = useMemo(() => {
     return areas.map((area) => {

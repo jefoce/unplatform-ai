@@ -2,7 +2,7 @@ import 'server-only'
 
 import path from 'node:path'
 
-import { isString } from 'lodash-es'
+import { isEmpty, isString } from 'lodash-es'
 import { z } from 'zod'
 
 import { CLEANUP_QUEUE_FILE } from '../paths'
@@ -45,7 +45,7 @@ async function readQueue(): Promise<string[]> {
 }
 
 async function writeQueue(files: string[]): Promise<void> {
-  if (files.length === 0) {
+  if (isEmpty(files)) {
     await removeFile(CLEANUP_QUEUE_FILE)
 
     return
@@ -89,7 +89,7 @@ export async function flushCleanupQueue(): Promise<void> {
   await withLock(QUEUE_LOCK, async () => {
     const files = await readQueue()
 
-    if (files.length === 0) {
+    if (isEmpty(files)) {
       return
     }
 

@@ -1,0 +1,7 @@
+name: CodeQL config
+
+# Test code that never ships. Everything else is scanned.
+paths-ignore:
+  - tests/e2e
+  - scripts/e2e-real-upscale.mjs
+  - scripts/e2e-serial.mjs

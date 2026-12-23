@@ -8,7 +8,13 @@ import type { VideoPreset } from '../presets/video/types'
 import { providerDescriptor } from '../providers/registry'
 import type { ProviderKindId } from '../providers/types'
 import { APP_RULES } from './app'
-import type { FriendlyError, HttpRule, HttpRuleTable, Rule } from './types'
+import {
+  type FriendlyError,
+  type HttpRule,
+  type HttpRuleTable,
+  type Rule,
+  UNKNOWN_ERROR_KIND,
+} from './types'
 
 function matches(rule: Rule, raw: string): boolean {
   if (isFunction(rule.match)) {
@@ -76,7 +82,7 @@ export function friendlyError(params: FriendlyErrorParams): FriendlyError {
     return resolve(http, raw)
   }
 
-  return { title: 'Generation failed', hint: raw, kind: 'unknown', retry: false, raw }
+  return { title: 'Generation failed', hint: raw, kind: UNKNOWN_ERROR_KIND, retry: false, raw }
 }
 
 interface RecordFriendlyErrorParams {

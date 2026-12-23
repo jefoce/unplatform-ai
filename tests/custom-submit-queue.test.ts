@@ -18,7 +18,7 @@ vi.mock('@/server/providers/custom/endpoint-source', () => {
   }
 })
 
-vi.mock('@/server/services/endpoint-health', () => {
+vi.mock('@/server/health/endpoint-health', () => {
   return {
     getMaxRunning: (key: string) => {
       return state.limits.get(key) ?? 1

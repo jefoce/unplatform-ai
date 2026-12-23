@@ -4,6 +4,7 @@ import { isNil } from 'lodash-es'
 import { Image as ImageIcon, Trash2 } from 'lucide-react'
 
 import type { EditTreeRow } from '@/core/edits/version-tree'
+import type { RecordKind } from '@/core/feed/grid-item'
 import type { EditVersion } from '@/core/schemas/edit-stack'
 import { cn } from '@/lib/cn'
 import { isMaskEditVersion } from '@/lib/mask-version-edit'
@@ -12,14 +13,17 @@ import { MaskVersionEditButton } from '@/ui/MaskVersionEditButton'
 import { Tooltip } from '@/ui/Tooltip'
 
 import { EditStripOpenButton } from './EditStripOpenButton'
+import { VersionCopyButton } from './VersionCopyButton'
 
 interface EditStripRowProps {
   row: EditTreeRow
   isCover: boolean
   isCurrent: boolean
+  recordKind: RecordKind
   isCompact: boolean
   onOpen: (versionId: string) => void
   onPreview: (version: EditVersion | null) => void
+  onCopy: (version: EditVersion) => void
   onSetCover: (version: EditVersion) => void
   onDelete: (version: EditVersion) => void
 }
@@ -45,7 +49,7 @@ function failureReasonOf(version: EditVersion): string | null {
  * The compact Video list row keeps both actions.
  */
 export function EditStripRow(props: EditStripRowProps) {
-  const { row, isCover, isCurrent, isCompact } = props
+  const { row, isCover, isCurrent, recordKind, isCompact } = props
   const { version } = row
   const isCompleted = version.status === 'completed'
   const isMaskEdit = isMaskEditVersion(version)
@@ -81,13 +85,16 @@ export function EditStripRow(props: EditStripRowProps) {
         isCurrent && 'bg-hover-strong',
       )}
     >
-      <EditStripOpenButton
-        row={row}
-        isCurrent={isCurrent}
-        isCompact={isCompact}
-        onOpen={props.onOpen}
-        onPreview={props.onPreview}
-      />
+      <div className="relative flex min-w-0 flex-1">
+        <EditStripOpenButton
+          row={row}
+          isCurrent={isCurrent}
+          isCompact={isCompact}
+          onOpen={props.onOpen}
+          onPreview={props.onPreview}
+        />
+        <VersionCopyButton row={row} recordKind={recordKind} onCopy={props.onCopy} />
+      </div>
       {isMaskEdit && <MaskVersionEditButton version={version} />}
       {isEditSlotVisible && (
         <span data-edit-slot="" data-edit-empty="" aria-hidden className="size-7" />

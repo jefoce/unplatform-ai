@@ -1,5 +1,7 @@
 import 'server-only'
 
+import { isEmpty } from 'lodash-es'
+
 import { blurBuffer, clampByte, mixComponent, mixCopyAt } from './blur-render'
 
 /**
@@ -126,7 +128,7 @@ export function subjectFocusDepth(depth: Float32Array, subject: Float32Array): n
     }
   }
 
-  if (values.length === 0) {
+  if (isEmpty(values)) {
     return 0
   }
 

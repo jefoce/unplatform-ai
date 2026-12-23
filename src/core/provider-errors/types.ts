@@ -1,13 +1,21 @@
-type ErrorKind =
-  | 'content'
-  | 'copyright'
-  | 'real_person'
-  | 'input'
-  | 'busy'
-  | 'provider'
-  | 'account'
-  | 'app'
-  | 'unknown'
+const ERROR_KINDS = [
+  'content',
+  'copyright',
+  'real_person',
+  'input',
+  'busy',
+  'provider',
+  'account',
+  'app',
+  'unknown',
+] as const
+
+export type ErrorKind = (typeof ERROR_KINDS)[number]
+
+/**
+ * Kind for text that matches no error rule.
+ */
+export const UNKNOWN_ERROR_KIND: ErrorKind = ERROR_KINDS.at(-1) ?? 'unknown'
 
 export interface FriendlyError {
   title: string

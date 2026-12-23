@@ -1,4 +1,4 @@
-import { isNil } from 'lodash-es'
+import { isEmpty, isNil } from 'lodash-es'
 
 export interface ContourPoint {
   x: number
@@ -222,7 +222,7 @@ export function traceContours(params: TraceParams): ContourPoint[][] {
 
     const loop = walkLoop({ seed, segments, incident, used })
 
-    if (loop.length > 0) {
+    if (!isEmpty(loop)) {
       loops.push(loop)
     }
   }

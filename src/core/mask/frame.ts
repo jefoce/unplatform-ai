@@ -1,7 +1,9 @@
 import { isNil } from 'lodash-es'
 import { z } from 'zod'
 
+import { IMAGE_REFERENCE_MAX_SIDE_PX, MASK_AREA_CONTEXT } from '../constants'
 import { parseAspect, type PixelSize } from '../media/geometry'
+import { storedEnum } from '../schemas/stored-enum'
 
 const MASK_FRAME_MODES = ['full-frame', 'area-crop'] as const
 
@@ -17,7 +19,8 @@ type MaskBox = z.infer<typeof MaskBoxSchema>
 /**
  * What the request carried and where the model output lands in the source.
  * `full-frame` pads the source to the requested aspect, `area-crop` sends the
- * area box alone. The composite applies the inverse of this, never a guess.
+ * area box plus surrounding context. The composite applies the inverse of
+ * this, never a guess.
  */
 export const MaskFrameSchema = z.object({
   mode: z.enum(MASK_FRAME_MODES),
@@ -31,6 +34,23 @@ export const MaskFrameSchema = z.object({
 })
 
 export type MaskFrame = z.infer<typeof MaskFrameSchema>
+
+export const StoredMaskFrameSchema = MaskFrameSchema.extend({
+  mode: storedEnum(MASK_FRAME_MODES),
+})
+
+export type StoredMaskFrame = z.infer<typeof StoredMaskFrameSchema>
+
+/**
+ * Strict frame from a stored record, dropping a future enum mode.
+ */
+export function knownMaskFrame(frame: StoredMaskFrame | undefined): MaskFrame | undefined {
+  if (isNil(frame) || frame.mode === 'unknown') {
+    return undefined
+  }
+
+  return { ...frame, mode: frame.mode }
+}
 
 interface FullFrameParams {
   source: PixelSize
@@ -118,21 +138,92 @@ export function fullFrameFor(params: FullFrameParams): MaskFrame {
   }
 }
 
+interface ExpandAxisParams {
+  start: number
+  side: number
+  sourceSide: number
+  maxSide: number
+}
+
+interface AxisSpan {
+  start: number
+  width: number
+}
+
 /**
- * The frame an area request carries: the box alone, no pad.
+ * Expands one axis by the minimum context on each side, clamped to the source
+ * and the request side limit while keeping the region fully inside.
+ */
+function expandAxis(params: ExpandAxisParams): AxisSpan {
+  const { start, side, sourceSide, maxSide } = params
+  const pad = Math.ceil(side * MASK_AREA_CONTEXT)
+  let left = Math.max(0, start - pad)
+  let right = Math.min(sourceSide, start + side + pad)
+  const limit = Math.min(maxSide, sourceSide)
+  const excess = right - left - limit
+
+  if (excess <= 0) {
+    return { start: left, width: right - left }
+  }
+
+  const leftRoom = start - left
+  const rightRoom = right - (start + side)
+  let trimLeft = Math.min(leftRoom, Math.ceil(excess / 2))
+  let trimRight = Math.min(rightRoom, excess - trimLeft)
+  let remaining = excess - trimLeft - trimRight
+
+  if (remaining > 0) {
+    const extra = Math.min(leftRoom - trimLeft, remaining)
+
+    trimLeft += extra
+    remaining -= extra
+  }
+
+  if (remaining > 0) {
+    trimRight += Math.min(rightRoom - trimRight, remaining)
+  }
+
+  left += trimLeft
+  right -= trimRight
+
+  return { start: left, width: right - left }
+}
+
+/**
+ * The frame an area request carries: the box plus surrounding context, so the
+ * model sees pixels around the edit. Clamped to source bounds and the max side.
  */
 export function areaFrameFor(params: AreaFrameParams): MaskFrame {
   const { source, box } = params
+
+  const horizontal = expandAxis({
+    start: box.x,
+    side: box.width,
+    sourceSide: source.width,
+    maxSide: IMAGE_REFERENCE_MAX_SIDE_PX,
+  })
+
+  const vertical = expandAxis({
+    start: box.y,
+    side: box.height,
+    sourceSide: source.height,
+    maxSide: IMAGE_REFERENCE_MAX_SIDE_PX,
+  })
 
   return {
     mode: 'area-crop',
     sourceWidth: source.width,
     sourceHeight: source.height,
-    frameWidth: box.width,
-    frameHeight: box.height,
+    frameWidth: horizontal.width,
+    frameHeight: vertical.width,
     padX: 0,
     padY: 0,
-    box,
+    box: {
+      x: horizontal.start,
+      y: vertical.start,
+      width: horizontal.width,
+      height: vertical.width,
+    },
   }
 }
 

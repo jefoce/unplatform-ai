@@ -1,7 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useMemo } from 'react'
-import { isFunction, isNil, uniqBy } from 'lodash-es'
+import { isEmpty, isFunction, isNil, uniqBy } from 'lodash-es'
 import useSWRInfinite, { type SWRInfiniteKeyedMutator } from 'swr/infinite'
 
 import type { ImageListResult } from '@/core/api/image'
@@ -73,7 +73,7 @@ function useImagePoll(params: ImagePollParams): void {
 
         await mutate(
           (pages) => {
-            if (isNil(pages) || pages.length === 0) {
+            if (isNil(pages) || isEmpty(pages)) {
               return pages
             }
 

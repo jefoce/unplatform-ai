@@ -7,6 +7,7 @@ export const HEALTH_KEY = '/api/health'
 export const CREDITS_KEY = '/api/credits'
 export const SECRETS_KEY = '/api/settings/secrets'
 export const ENGINE_DEVICE_KEY = '/api/settings/engine-device'
+export const ENGINE_PACKS_KEY = '/api/engines/packs'
 export const MODELS_KEY = '/api/models'
 export const BUILTIN_MODELS_KEY = '/api/models/builtin'
 export const STORAGE_KEY = '/api/storage'
@@ -37,6 +38,18 @@ export function modelDownloadPath(id: string): string {
 
 export function modelCancelPath(id: string): string {
   return `${modelPath(id)}/cancel`
+}
+
+export function enginePackPath(id: string): string {
+  return `${ENGINE_PACKS_KEY}/${encodeURIComponent(id)}`
+}
+
+export function enginePackDownloadPath(id: string): string {
+  return `${enginePackPath(id)}/download`
+}
+
+export function enginePackCancelPath(id: string): string {
+  return `${enginePackPath(id)}/cancel`
 }
 
 export function toolKey(id: string): string {

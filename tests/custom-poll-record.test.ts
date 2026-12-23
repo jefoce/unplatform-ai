@@ -43,7 +43,7 @@ vi.mock('@/server/providers/custom/endpoint-source', () => {
   }
 })
 
-vi.mock('@/server/services/endpoint-health', () => {
+vi.mock('@/server/health/endpoint-health', () => {
   return {
     recordHealthOk: mocks.recordHealthOk,
     recordHealthFromError: (params: unknown) => {
@@ -122,6 +122,7 @@ function customRecord(id: string, estimatedUsd: number): GenerationRecord {
     preset: { id: 'custom.ep1.wan22', title: 'Local Wan', slug: 'wan22' },
     job: { id: 'job-1', submittedAt: '2026-01-01T00:00:00.000Z' },
     cost: {
+      pricingVersion: 0,
       currency: 'USD',
       pricePerSec: 0,
       priceSource: 'fallback',

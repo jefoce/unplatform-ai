@@ -2,8 +2,7 @@
 
 import { messageOf } from '@/core/errors'
 import { platform } from '@/lib/platform'
-
-import { useUpdateStore } from './update-store'
+import { useUpdateStore } from '@/lib/update-store'
 
 /** Checks once, then stores the result. A background failure keeps the current state. */
 export async function checkForUpdate(isManual: boolean): Promise<void> {

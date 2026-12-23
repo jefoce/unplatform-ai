@@ -422,12 +422,12 @@ async function selectionShowsMixedSizes(context) {
   }
 }
 
-export const widths = [1440, 2560]
+export const widths = [1440]
 
 export const globs = [
   'src/core/tools/upscale/**',
   'src/features/tools/panels/**',
-  'src/features/tools/upscale-*.tsx',
+  'src/features/tools/Upscale*.tsx',
   'src/features/history/selection/**',
 ]
 

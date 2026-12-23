@@ -1,9 +1,10 @@
 'use client'
 
-import { type KeyboardEvent, type MouseEvent } from 'react'
+import { type KeyboardEvent, type MouseEvent, useRef } from 'react'
 import { Check } from 'lucide-react'
 
 import { cn } from '@/lib/cn'
+import { usePixelSnap } from '@/lib/use-pixel-snap'
 
 import { useSelectionItem } from './use-selection-item'
 
@@ -21,6 +22,7 @@ function handleStopPropagation(event: MouseEvent<HTMLSpanElement>): void {
 /** Inline checkbox for a card's media area. */
 export function SelectionCheckbox(props: SelectionCheckboxProps) {
   const { id, label, className, isCompact = false } = props
+  const checkboxRef = useRef<HTMLSpanElement>(null)
   const sizeClass = isCompact ? 'size-4' : 'size-5'
   const checkSize = isCompact ? 10 : 12
 
@@ -30,6 +32,8 @@ export function SelectionCheckbox(props: SelectionCheckboxProps) {
     selectable: canSelect,
     select,
   } = useSelectionItem(id)
+
+  usePixelSnap(checkboxRef, canSelect)
 
   const handleClick = (event: MouseEvent<HTMLButtonElement>) => {
     event.stopPropagation()
@@ -51,9 +55,10 @@ export function SelectionCheckbox(props: SelectionCheckboxProps) {
 
   return (
     <span
+      ref={checkboxRef}
       onMouseDown={handleStopPropagation}
       className={cn(
-        'absolute top-3 left-3 z-30 transition-opacity',
+        'absolute top-3 left-3 z-40 transition-opacity will-change-transform',
         isSelecting && 'opacity-100',
         !isSelecting &&
           'pointer-events-none opacity-0 group-hover/card:pointer-events-auto group-hover/card:opacity-100 group-has-[:focus-visible]/card:pointer-events-auto group-has-[:focus-visible]/card:opacity-100 has-focus-visible:pointer-events-auto has-focus-visible:opacity-100 pointer-coarse:pointer-events-auto pointer-coarse:opacity-100',

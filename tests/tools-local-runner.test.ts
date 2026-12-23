@@ -7,7 +7,7 @@ import { Worker } from 'node:worker_threads'
 import sharp from 'sharp'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
-import type { ImageRecord } from '@/core/schemas/image-record'
+import { type ImageRecord, ImageRecordSchema } from '@/core/schemas/image-record'
 import type { ToolRecord } from '@/core/schemas/tool-record'
 import type { ToolInputs } from '@/core/tools/tool-inputs'
 import type { ToolRole } from '@/core/tools/tool-types'
@@ -46,7 +46,7 @@ function imageRecord(params: ImageRecordParams): ImageRecord {
   const { recordId, outputId, file, width, height } = params
   const now = new Date().toISOString()
 
-  return {
+  return ImageRecordSchema.parse({
     id: recordId,
     createdAt: now,
     updatedAt: now,
@@ -87,7 +87,7 @@ function imageRecord(params: ImageRecordParams): ImageRecord {
       priceSource: 'mock',
       billed: true,
     },
-  }
+  })
 }
 
 interface ToolRecordParams {

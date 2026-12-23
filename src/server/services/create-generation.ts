@@ -9,6 +9,7 @@ import { CATALOG_UNREACHABLE_REASON } from '@/core/catalog'
 import {
   MAX_ACTIVE_JOBS,
   MAX_REQUEST_MB,
+  PRICING_VERSION,
   REQUEST_RESERVE_MB,
   SEED_MAX,
   SUBMIT_GRACE_MS,
@@ -29,6 +30,7 @@ import type {
 import { PresetSnapshotSchema } from '@/core/schemas/preset-snapshot'
 
 import { HttpError } from '../errors'
+import { awaitEndpointUsable, endpointBlockReason } from '../health/endpoint-health'
 import { startSubmit } from '../jobs/submit-queue'
 import { encodeImages } from '../media/image-data-url'
 import { getEndpoint } from '../providers/custom/endpoint-source'
@@ -37,7 +39,6 @@ import { customRecordSource } from '../providers/custom/record-source'
 import { getVideoProvider } from '../providers/registry'
 import { getActiveCount, saveGeneration } from '../repos/generations'
 import { withLock } from '../sync/lock'
-import { awaitEndpointUsable, endpointBlockReason } from './endpoint-health'
 import { estimateGeneration, loadDraft } from './estimate-generation'
 import { snapshotItem } from './upload-snapshot'
 
@@ -90,7 +91,10 @@ export async function createGeneration(raw: GenerationInput): Promise<Generation
     referenceSeconds: price.referenceSeconds,
     isByok: null,
     billed: null,
+    pricingVersion: PRICING_VERSION,
   }
+
+  applyRateStamp(cost, price.rateStamp)
 
   const record: GenerationRecord = {
     id: randomUUID(),
@@ -141,6 +145,7 @@ interface PriceResult {
   pricePerSec: number | null
   priceSource: PriceSource
   referenceSeconds: number | undefined
+  rateStamp: string | null
 }
 
 interface QuoteParams {
@@ -166,6 +171,7 @@ async function quoteEstimate(params: QuoteParams): Promise<PriceResult> {
     pricePerSec: estimate.pricePerSec,
     priceSource: estimate.priceSource,
     referenceSeconds: estimate.referenceSeconds,
+    rateStamp: estimate.rateStamp ?? null,
   }
 }
 
@@ -185,6 +191,7 @@ function customPrice(params: CustomPriceParams): PriceResult {
       pricePerSec: null,
       priceSource: 'unknown',
       referenceSeconds: undefined,
+      rateStamp: null,
     }
   }
 
@@ -198,7 +205,16 @@ function customPrice(params: CustomPriceParams): PriceResult {
     pricePerSec,
     priceSource: 'fallback',
     referenceSeconds: undefined,
+    rateStamp: null,
   }
+}
+
+function applyRateStamp(cost: GenerationCost, rateStamp: string | null): void {
+  if (isNil(rateStamp)) {
+    return
+  }
+
+  cost.rateStamp = rateStamp
 }
 
 function snapshot(uploads: UploadsById, plan: ReferencePlan): InputSnapshot {

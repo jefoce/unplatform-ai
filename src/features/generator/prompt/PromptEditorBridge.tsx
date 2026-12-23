@@ -11,7 +11,7 @@ import {
   type LexicalNode,
 } from 'lexical'
 import { $isBeautifulMentionNode, useBeautifulMentions } from 'lexical-beautiful-mentions'
-import { isNil } from 'lodash-es'
+import { isEmpty, isNil } from 'lodash-es'
 
 import { isNonEmptyString } from '@/core/guards'
 import type { MediaKindCounts } from '@/core/media/media-types'
@@ -126,7 +126,7 @@ function focusSlotInEditor(params: FocusSlotParams): void {
     () => {
       const chips = $chipsFor(slot)
 
-      if (chips.length === 0) {
+      if (isEmpty(chips)) {
         return
       }
 
