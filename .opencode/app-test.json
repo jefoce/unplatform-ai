@@ -17,14 +17,17 @@
         "CLEAN_UP_MOCK": "1",
         "BLUR_MOCK": "1",
         "RESTORE_MOCK": "1",
-        "SMOOTH_MOTION_MOCK": "1",
-        "UPAI_SECRETS_BACKEND": "file"
+        "SMOOTH_MOTION_MOCK": "1"
       },
       "files": {
         ".unplatform-ai/desktop.json": {
           "port": "{APP_PORT}",
           "close_hint_shown": true,
           "auto_check_updates": false
+        },
+        ".unplatform-ai/data/settings.json": {
+          "secretStorage": "file",
+          "secretsOwned": true
         }
       },
       "logs": ["{HOME}/.unplatform-ai/logs/*.log"],
