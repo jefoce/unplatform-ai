@@ -9,6 +9,7 @@ import {
 } from '@tauri-apps/plugin-notification'
 import { openPath, openUrl } from '@tauri-apps/plugin-opener'
 import { chunk, isNil } from 'lodash-es'
+import { toast } from 'sonner'
 
 import type { ExportResult } from '@/core/api/export'
 import type { ClipboardPayload } from '@/core/clipboard'
@@ -21,7 +22,6 @@ import type { UploadItem } from '@/core/schemas/upload-item'
 import { createFolder } from '@/lib/api/folders'
 import { exportBatch, exportRecord } from '@/lib/api/generations'
 import { exportImage, exportImageBatch } from '@/lib/api/images'
-import { toastError } from '@/lib/notify'
 
 import { installContextMenuGuard } from './context-menu'
 import { friendlyText } from './desktop-errors'
@@ -324,13 +324,22 @@ export const desktopPlatform: Platform = {
       const y = payload.position.y / ratio
 
       if (payload.type === 'drop') {
+        handler({ type: 'leave' })
+
         void (async () => {
           try {
-            const paths = (await invokeChecked<string[] | null>('claim_dropped_paths')) ?? []
+            const paths = (await invoke<string[] | null>('claim_dropped_paths', undefined)) ?? []
 
             handler({ type: 'drop', x, y, paths })
           } catch (error) {
-            toastError(error)
+            const failure = asError(error)
+
+            toast.error("Couldn't add the dropped files. Try again.")
+
+            await invoke('log_client_error', {
+              resource: 'claim_dropped_paths',
+              message: failure.message,
+            }).catch(() => {})
           }
         })()
 
