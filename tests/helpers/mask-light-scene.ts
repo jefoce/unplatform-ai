@@ -23,7 +23,7 @@ export interface Color {
   a?: number
 }
 
-export type PixelFn = (x: number, y: number) => Color
+type PixelFn = (x: number, y: number) => Color
 
 interface SceneParams {
   width: number

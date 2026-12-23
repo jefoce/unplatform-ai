@@ -14,14 +14,14 @@ import {
 } from './light-moments'
 import { byteAt, distanceAt, floatAt } from './read-at'
 
-export interface ChannelCoefs {
+interface ChannelCoefs {
   x: Float32Array
   y: Float32Array
   z: Float32Array
   bias: Float32Array
 }
 
-export type CoefGroups = [ChannelCoefs, ChannelCoefs, ChannelCoefs]
+type CoefGroups = [ChannelCoefs, ChannelCoefs, ChannelCoefs]
 
 interface ChannelCoefParams {
   sourceMean: ChannelTracks

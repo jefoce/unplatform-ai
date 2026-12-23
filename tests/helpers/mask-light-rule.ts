@@ -40,7 +40,7 @@ export function lightReachSize(params: LightReachSizeParams): number {
   return Math.min(shortSide * MASK_LIGHT.reach, maskShortSide * MASK_LIGHT.reachMask)
 }
 
-export function lightReach(params: LightReachParams): number {
+function lightReach(params: LightReachParams): number {
   const { area, width, height } = params
   const box = alphaSupportBox({ alpha: area, width, height })
 
@@ -56,7 +56,7 @@ export function lightReach(params: LightReachParams): number {
   })
 }
 
-export function outsideDistances(params: LightReachParams): Float64Array {
+function outsideDistances(params: LightReachParams): Float64Array {
   const { area, width, height } = params
 
   const outside = area.map((value) => {
