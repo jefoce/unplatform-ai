@@ -4,7 +4,7 @@ import { randomInt, randomUUID } from 'node:crypto'
 import fs from 'node:fs/promises'
 import path from 'node:path'
 
-import { isNil } from 'lodash-es'
+import { isNil, map } from 'lodash-es'
 
 import { SEED_MAX } from '@/core/constants'
 import { messageOf } from '@/core/errors'
@@ -19,7 +19,7 @@ import { assertFfmpeg } from '../media/ffmpeg'
 import { ENGINES_DIR } from '../paths'
 import { createLimiter } from '../sync/limiter'
 import { MLX_BIN_DIR, MLX_WORK_DIR as WORK_DIR } from './engine'
-import { requireInstalledModel } from './installed-models'
+import { listInstalledModels, requireInstalledModel } from './installed-models'
 import { runMlx } from './worker'
 
 /** Path of a kind's jobs under the API root. */
@@ -142,6 +142,25 @@ export function cancelMlxJobsOf(modelId: string): void {
   }
 }
 
+export function cancelAllMlxJobs(): void {
+  for (const job of jobs.values()) {
+    cancelMlxJob(job)
+  }
+}
+
+/** A LoRA can be deleted while the run that needs it waits. */
+async function assertLoras(choice: MlxRunChoice): Promise<void> {
+  const ids = new Set(map(await listInstalledModels(), 'id'))
+
+  const isMissing = choice.loras.some((lora) => {
+    return !ids.has(lora.model.id)
+  })
+
+  if (isMissing) {
+    throw new Error('Input: A LoRA of this run was deleted while it waited.')
+  }
+}
+
 export async function deleteMlxJob(job: MlxJob): Promise<void> {
   jobs.delete(job.id)
   await fs.rm(mlxJobFile(job), { force: true })
@@ -158,6 +177,8 @@ async function runJob(job: MlxJob, params: CreateMlxJobParams): Promise<void> {
   const limit = AbortSignal.timeout(MLX_MAX_RUN_MS)
 
   try {
+    await assertLoras(params.choice)
+
     await runMlx({
       ...params,
       model: await requireInstalledModel(job.model),
@@ -177,6 +198,9 @@ async function runJob(job: MlxJob, params: CreateMlxJobParams): Promise<void> {
       job.error = `MLX: ${runErrorOf(error, limit)}`
       finish(job, 'failed')
     }
+
+    // What a stopped run wrote so far is of no use.
+    await fs.rm(mlxJobFile(job), { force: true })
   }
 }
 

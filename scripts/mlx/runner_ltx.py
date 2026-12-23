@@ -5,6 +5,8 @@ import subprocess
 import tempfile
 import wave
 
+from inputs import InputError
+
 FRAME_RATE = 24
 
 # Part of every macOS. The app's small ffmpeg cannot write the raw samples the library asks it for.
@@ -27,11 +29,11 @@ def load_track(path, target_sample_rate=16000, start_time=0.0, max_duration=None
 
     with tempfile.TemporaryDirectory() as folder:
         plain = os.path.join(folder, "track.wav")
-        sound = ["-f", "WAVE", "-d", f"LEI16@{target_sample_rate}", "-c", str(channels)]
+        sound = ["-f", "WAVE", "-d", f"LEI16@{target_sample_rate}", "-c", str(channels), "--mix"]
         result = subprocess.run([AFCONVERT, *sound, str(path), plain], capture_output=True, timeout=120)
 
         if result.returncode != 0:
-            raise ValueError("The audio track could not be read. Try a WAV or MP3 file.")
+            raise InputError("The audio track could not be read. Try a WAV or MP3 file.")
 
         with wave.open(plain, "rb") as file:
             file.setpos(min(int(start_time * target_sample_rate), file.getnframes()))
@@ -43,9 +45,6 @@ def load_track(path, target_sample_rate=16000, start_time=0.0, max_duration=None
             raw = file.readframes(wanted)
 
     samples = np.frombuffer(raw, dtype="<i2").reshape(-1, channels).T.astype(np.float32) / 32768
-
-    if not samples.any():
-        raise ValueError("The audio track is silent.")
 
     if max_duration is not None and samples.shape[1] < wanted:
         samples = np.pad(samples, ((0, 0), (0, wanted - samples.shape[1])))

@@ -1,0 +1,29 @@
+import 'server-only'
+
+import { MLX_ENDPOINT_ID } from '@/core/endpoints'
+import {
+  ENDPOINT_REMOVED_TEXT,
+  MLX_INTERRUPTED_TEXT,
+  MLX_REMOVED_TEXT,
+} from '@/core/provider-errors/app'
+import type { GenerationRecord } from '@/core/schemas/generation-record'
+
+import { instanceIdOf } from '../providers/custom/record-instance'
+
+/**
+ * Why a run ended without its endpoint. On this Mac a run from before this start ended with the
+ * app, and a newer one lost its model or the engine.
+ */
+export function endpointGoneText(record: GenerationRecord): string {
+  if (instanceIdOf(record) !== MLX_ENDPOINT_ID) {
+    return ENDPOINT_REMOVED_TEXT
+  }
+
+  const startedAt = Date.now() - process.uptime() * 1000
+
+  if (Date.parse(record.createdAt) < startedAt) {
+    return MLX_INTERRUPTED_TEXT
+  }
+
+  return MLX_REMOVED_TEXT
+}

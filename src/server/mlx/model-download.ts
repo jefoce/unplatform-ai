@@ -21,6 +21,8 @@ import { hashFile } from '../storage/hash'
 import { createLimiter } from '../sync/limiter'
 import { modelFilePath, modelFilesDir, patchInstalledModel } from './installed-models'
 import { downloadError, openModelFile } from './model-file'
+import { stayAwake } from './stay-awake'
+import { RefusedDownloadError, withRetries } from './transfer-retry'
 
 const SPARE_BYTES = 5e9
 
@@ -91,14 +93,16 @@ export function startModelDownload(model: MlxInstalledModel, onInstalled: () => 
     .run(async () => {
       controller.signal.throwIfAborted()
       record.state = 'downloading'
-      await downloadModel(model, controller.signal)
+      const allowSleep = stayAwake()
+
+      await downloadModel(model, controller.signal).finally(allowSleep)
       await patchInstalledModel(model.id, { installedAt: new Date().toISOString() })
       downloads.delete(model.id)
       onInstalled()
     })
     .catch((error: unknown) => {
       if (controller.signal.aborted) {
-        downloads.delete(model.id)
+        forget(model.id, record)
 
         return
       }
@@ -109,13 +113,30 @@ export function startModelDownload(model: MlxInstalledModel, onInstalled: () => 
     })
 }
 
+/** Leaves a newer download of the same model alone. */
+function forget(id: string, record: DownloadRecord): void {
+  if (downloads.get(id) === record) {
+    downloads.delete(id)
+  }
+}
+
 /** Keeps what is on disk, so a later start resumes. */
 export async function stopModelDownload(id: string): Promise<void> {
   const record = downloads.get(id)
 
-  record?.controller.abort()
-  await record?.task
-  downloads.delete(id)
+  if (isNil(record)) {
+    return
+  }
+
+  const isWaiting = record.state === 'queued'
+
+  record.controller.abort()
+  forget(id, record)
+
+  // A waiting one ends only when its turn comes, which can be an hour away.
+  if (!isWaiting) {
+    await record.task
+  }
 }
 
 async function downloadModel(model: MlxInstalledModel, signal: AbortSignal): Promise<void> {
@@ -153,7 +174,15 @@ async function fetchFile(params: FetchFileParams): Promise<void> {
   await fs.mkdir(path.dirname(target), { recursive: true, mode: 0o700 })
 
   if (!(await copyFromHubCache({ model, file, part }))) {
-    await transfer({ ...params, part, signal })
+    await withRetries({
+      attempt: () => {
+        return transfer({ ...params, part, signal })
+      },
+      bytesDone: async () => {
+        return (await sizeOrNull(part)) ?? 0
+      },
+      signal,
+    })
   }
 
   await verify(file, part)
@@ -211,7 +240,7 @@ async function transfer(params: TransferParams): Promise<void> {
   if (!response.ok || isNil(response.body)) {
     await response.body?.cancel()
 
-    throw new Error(downloadError(model.repoId, response.status))
+    throw refusalOf(model.repoId, response.status)
   }
 
   // A server that ignores the range sends the file from the start.
@@ -223,6 +252,28 @@ async function transfer(params: TransferParams): Promise<void> {
     createWriteStream(part, { flags, mode: 0o600 }),
     { signal },
   )
+
+  await assertWhole(file, part)
+}
+
+/** A busy site gets better by itself. Anything else needs the user. */
+function refusalOf(repoId: string, status: number): Error {
+  const text = downloadError(repoId, status)
+
+  if (status >= 500 || status === 429) {
+    return new Error(text)
+  }
+
+  return new RefusedDownloadError(text)
+}
+
+/** Some servers close a long answer early without an error. */
+async function assertWhole(file: InstalledFile, part: string): Promise<void> {
+  const size = (await sizeOrNull(part)) ?? 0
+
+  if (size < file.bytes) {
+    throw new Error('The connection ended early')
+  }
 }
 
 async function verify(file: InstalledFile, part: string): Promise<void> {

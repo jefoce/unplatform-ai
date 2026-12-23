@@ -5,6 +5,11 @@ function memoryDetail(raw: string): string {
   return raw.replace(/^.*?Not enough memory\. /, '')
 }
 
+/** The app or the engine wrote this for the user, behind a prefix for the rules. */
+function ownText(raw: string): string {
+  return raw.replace(/^(?:upai:job_failed: )?MLX: (?:Input: )?/, '')
+}
+
 const RESTART = 'Restart the app, then try again.'
 
 /** Texts the engine itself writes. */
@@ -20,6 +25,19 @@ const RUN_RULES: readonly Rule[] = [
     title: 'Not enough memory for this run.',
     hint: memoryDetail,
     kind: 'input',
+  },
+  {
+    match: /^upai:job_failed: MLX: Input: /,
+    title: 'The engine cannot use one of the inputs.',
+    hint: ownText,
+    kind: 'input',
+  },
+  {
+    match: /^MLX: /,
+    title: 'This run was stopped.',
+    hint: ownText,
+    kind: 'provider',
+    retry: true,
   },
   {
     match: 'upai:job_failed',

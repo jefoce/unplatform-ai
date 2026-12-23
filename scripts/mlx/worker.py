@@ -17,6 +17,8 @@ import importlib
 import json
 import os
 import sys
+import threading
+import time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 
@@ -42,7 +44,27 @@ def send(kind, **fields):
     WIRE.flush()
 
 
+def watch_parent():
+    """Ends the run when the app is gone. A crash would leave it computing for hours."""
+    parent = os.getppid()
+
+    while os.getppid() == parent:
+        time.sleep(2)
+
+    os._exit(1)
+
+
+def text_of(error):
+    from inputs import InputError
+
+    if isinstance(error, InputError):
+        return f"Input: {error}"
+
+    return f"{type(error).__name__}: {error}"
+
+
 def main():
+    threading.Thread(target=watch_parent, daemon=True).start()
     site, runner = RUNTIMES[sys.argv[1]]
     sys.path[:0] = [HERE, os.path.join(HERE, site)]
     engine = importlib.import_module(runner).Engine(send)
@@ -67,7 +89,7 @@ def main():
             import traceback
 
             traceback.print_exc()
-            send("error", id=message.get("id"), message=f"{type(error).__name__}: {error}"[:500])
+            send("error", id=message.get("id"), message=text_of(error)[:500])
 
 
 if __name__ == "__main__":

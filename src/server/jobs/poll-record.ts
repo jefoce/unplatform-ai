@@ -5,11 +5,7 @@ import { isNil } from 'lodash-es'
 import { CUSTOM_VIDEO_MAX_WAIT_MS, PRICING_VERSION } from '@/core/constants'
 import { MLX_ENDPOINT_ID } from '@/core/endpoints'
 import { isNonEmptyString } from '@/core/guards'
-import {
-  ENDPOINT_REMOVED_TEXT,
-  MLX_INTERRUPTED_TEXT,
-  VIDEO_TIMEOUT_TEXT,
-} from '@/core/provider-errors/app'
+import { VIDEO_TIMEOUT_TEXT } from '@/core/provider-errors/app'
 import type { GenerationRecord, JobStatus, RecordJob } from '@/core/schemas/generation-record'
 import { isGenerationActiveStatus, TERMINAL_STATUSES } from '@/core/types'
 
@@ -23,6 +19,7 @@ import type { JobSnapshot } from '../providers/types'
 import { updateGeneration } from '../repos/generations'
 import { logFinishedRunCost } from './cost-log'
 import { queueDownload } from './download-queue'
+import { endpointGoneText } from './endpoint-gone'
 import { mergeJob } from './poll-merge'
 import { expireRecord, isAgedOut } from './record-expiry'
 import { writeTransientOffline } from './transient-offline'
@@ -181,11 +178,7 @@ async function failActive(id: string, error: string): Promise<void> {
 }
 
 function failEndpointRemoved(record: GenerationRecord): Promise<void> {
-  const isLocal = instanceIdOf(record) === MLX_ENDPOINT_ID
-
-  const error = isLocal ? MLX_INTERRUPTED_TEXT : ENDPOINT_REMOVED_TEXT
-
-  return failActive(record.id, error)
+  return failActive(record.id, endpointGoneText(record))
 }
 
 interface FinishFinalParams {

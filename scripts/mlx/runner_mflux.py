@@ -8,6 +8,8 @@ import re
 
 import lora_names
 
+from inputs import InputError
+
 # Tiles of the second pass are about this large.
 BASE_SIDE = 2048
 
@@ -170,7 +172,7 @@ class Engine:
             return EDIT_ONLY[base]
 
         if base not in MODELS:
-            raise ValueError(f"No runner for {self.base}")
+            raise InputError(f"No runner for {self.base}")
 
         module, name, edit = MODELS[base]
 
@@ -178,7 +180,7 @@ class Engine:
             return module, name
 
         if edit is None:
-            raise ValueError("This model takes no reference images")
+            raise InputError("This model takes no reference images")
 
         return edit
 
@@ -238,7 +240,7 @@ class Engine:
         is_edit = bool(images) or self.base.lower() in EDIT_ONLY
 
         if is_edit and not images:
-            raise ValueError("This model needs a reference image")
+            raise InputError("This model needs a reference image")
 
         self.prepare(is_edit)
         steps = message["steps"]
@@ -293,7 +295,7 @@ class Engine:
 
         # Say so now, not after the first pass.
         if "image_strength" not in inspect.signature(cls.generate_image).parameters:
-            raise ValueError("This model cannot make images this large")
+            raise InputError("This model cannot make images this large")
 
         tiles = [(x, y) for x in spans(width) for y in spans(height)]
 

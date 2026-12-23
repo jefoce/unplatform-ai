@@ -22,7 +22,7 @@ import {
   removeInstalledModel,
   requireInstalledModel,
 } from './installed-models'
-import { cancelMlxJobsOf, resetMlxWorkDir } from './jobs'
+import { cancelAllMlxJobs, cancelMlxJobsOf, resetMlxWorkDir } from './jobs'
 import { memoryLimitBytes } from './memory-guard'
 import { modelViewOf, startModelDownload, stopModelDownload } from './model-download'
 import { handleInstalled, logSyncError, refreshPicker, syncEndpoint } from './picker-sync'
@@ -63,6 +63,7 @@ export function installMlxEngine(): void {
 
 export async function uninstallMlxEngine(): Promise<void> {
   mlxSystemEndpoint.isEnabled = false
+  cancelAllMlxJobs()
   stopMlxWorker()
   await removeMlxEngine()
   refreshPicker()
@@ -87,8 +88,8 @@ export async function editMlxModel(id: string, body: MlxEditBody): Promise<MlxSt
   const next = { ...current, ...patch }
 
   assertEditable(next)
+  // A run in progress goes on. The next one loads the model again when it has to.
   await patchInstalledModel(id, patch)
-  stopMlxWorkerOf(id)
   await syncEndpoint()
 
   return mlxStatus()

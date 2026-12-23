@@ -17,6 +17,7 @@ import {
   watchMemoryPressure,
 } from './memory-guard'
 import { generateMessageOf, loadMessageOf, type MlxRunRequest } from './run-message'
+import { stayAwake } from './stay-awake'
 import { parseMessage, type WorkerMessage } from './worker-messages'
 
 const IDLE_MS = 5 * 60 * 1000
@@ -73,6 +74,7 @@ export async function runMlx(params: RunMlxParams): Promise<void> {
   // A stop can arrive while the memory is read.
   signal.throwIfAborted()
 
+  const allowSleep = stayAwake()
   let isOutOfMemory = false
 
   // Ending the process stops the run at once and gives all memory back.
@@ -105,6 +107,7 @@ export async function runMlx(params: RunMlxParams): Promise<void> {
     throw error
   } finally {
     stopWatching()
+    allowSleep()
     signal.removeEventListener('abort', stopMlxWorker)
     startIdle()
   }

@@ -57,7 +57,6 @@ export async function startMlxServer(): Promise<void> {
     void handle(request, response)
   })
 
-  slot.server = server
   mlxSystemEndpoint.token = randomBytes(32).toString('hex')
 
   await new Promise<void>((resolve, reject) => {
@@ -65,6 +64,7 @@ export async function startMlxServer(): Promise<void> {
     server.listen(0, '127.0.0.1', resolve)
   })
 
+  slot.server = server
   mlxSystemEndpoint.port = (server.address() as AddressInfo).port
 }
 

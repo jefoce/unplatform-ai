@@ -1,6 +1,9 @@
 """MiniMax-H3 video with sound through mlx-gen."""
 
 import os
+import tempfile
+
+from inputs import InputError, crop_to
 
 FRAME_RATE = 24
 
@@ -69,7 +72,7 @@ class Engine:
         import mlx.core as mx
 
         if message.get("endImage"):
-            raise ValueError("This engine has no end frame for MiniMax-H3 yet")
+            raise InputError("This engine has no end frame for MiniMax-H3 yet")
 
         steps, job = message["steps"], message["id"]
         total = steps + SAVE_STEPS
@@ -80,22 +83,27 @@ class Engine:
             if event.phase in ("start", "denoise", "decode"):
                 self.send("progress", id=job, step=min(event.step + 1, total), total=total)
 
+        width, height = message["width"], message["height"]
         use_bundled_encoder()
         mx.reset_peak_memory()
 
-        video = self.model.generate_video(
-            seed=message["seed"],
-            prompt=message["prompt"],
-            width=message["width"],
-            height=message["height"],
-            num_frames=frames_for(message["seconds"]),
-            num_inference_steps=steps,
-            video_shift=shift_of(message.get("sigmas")),
-            image_path=images[0] if images else None,
-            progress_callback=on_progress,
-            # The decode needs the room more than the next run needs a warm start.
-            release_transformer=True,
-        )
+        with tempfile.TemporaryDirectory() as folder:
+            # The library stretches a picture of another shape onto the clip.
+            start = crop_to(images[0], width, height, folder) if images else None
+
+            video = self.model.generate_video(
+                seed=message["seed"],
+                prompt=message["prompt"],
+                width=width,
+                height=height,
+                num_frames=frames_for(message["seconds"]),
+                num_inference_steps=steps,
+                video_shift=shift_of(message.get("sigmas")),
+                image_path=start,
+                progress_callback=on_progress,
+                # The decode needs the room more than the next run needs a warm start.
+                release_transformer=True,
+            )
 
         self.save(video, message["output"])
         mx.clear_cache()
