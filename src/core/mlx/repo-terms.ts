@@ -146,12 +146,19 @@ export function termsOfCard(card: TermsCard | null): CardTerms {
   return { text, fields, isOnPage: false }
 }
 
+/** What a web form sends for a ticked box. Hugging Face takes every answer as text. */
+const TICKED = 'on'
+
 /** An answer the form can send, or null while it is missing. */
-export function answerOf(field: TermsField, answers: TermsAnswers): string | true | null {
+export function answerOf(field: TermsField, answers: TermsAnswers): string | null {
   const answer = answers[field.name]
 
   if (field.type === 'checkbox') {
-    return answer === true || null
+    if (answer === true) {
+      return TICKED
+    }
+
+    return null
   }
 
   if (!isString(answer) || answer.trim() === '') {

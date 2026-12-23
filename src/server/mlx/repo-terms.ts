@@ -60,12 +60,12 @@ export async function acceptTerms(body: MlxTermsBody): Promise<MlxTerms> {
 }
 
 /** Exactly the questions the page asks now, all of them answered. */
-function answersOf(terms: MlxTerms, body: MlxTermsBody): Dict<string | true> {
+function answersOf(terms: MlxTerms, body: MlxTermsBody): Dict<string> {
   if (terms.isOnPage) {
     throw new HttpError(400, `The author asks for more than the app can send. ${PAGE_HINT}`)
   }
 
-  const answers: Dict<string | true> = {}
+  const answers: Dict<string> = {}
 
   for (const field of terms.fields) {
     const answer = answerOf(field, body.answers)
@@ -84,7 +84,7 @@ function answersOf(terms: MlxTerms, body: MlxTermsBody): Dict<string | true> {
  * https://huggingface.co/docs/hub/oauth, scope `request-gated-repos`.
  * False when the sign-in is from before the app asked for that permission.
  */
-async function askAccess(repoId: string, answers: Dict<string | true>): Promise<boolean> {
+async function askAccess(repoId: string, answers: Dict<string>): Promise<boolean> {
   const token = await siteToken('huggingface')
 
   if (isNil(token)) {
@@ -114,7 +114,7 @@ async function askAccess(repoId: string, answers: Dict<string | true>): Promise<
   }
 
   if (response.status === 400 || response.status === 422) {
-    throw new HttpError(400, `Hugging Face did not take the answers. ${PAGE_HINT}`)
+    throw refusedRequest(response)
   }
 
   if (response.status >= 400) {

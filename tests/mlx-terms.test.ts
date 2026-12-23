@@ -70,7 +70,9 @@ function stubHub(site: SiteAnswers): void {
 
       asked.push({ url, auth, body: JSON.parse(String(init?.body)) })
 
-      return Promise.resolve(new Response(null, { status: site.askStatus ?? 303 }))
+      const headers = { 'x-error-message': 'Bad answer' }
+
+      return Promise.resolve(new Response(null, { status: site.askStatus ?? 303, headers }))
     }
 
     if (url.endsWith('/auth-check')) {
@@ -160,7 +162,12 @@ describe('terms of a repo', () => {
 
     stubHub({ card, access: [CLOSED, null] })
     await agree({ Company: ' Me ', 'I agree': true, extra: 'no' })
-    expect(asked[0]?.body).toEqual({ Company: 'Me', 'I agree': true })
+    expect(asked[0]?.body).toEqual({ Company: 'Me', 'I agree': 'on' })
+  })
+
+  it('passes on why Hugging Face did not take the answers', async () => {
+    stubHub({ access: [CLOSED], askStatus: 400 })
+    await expect(agree()).rejects.toThrow('Bad answer')
   })
 
   it('leaves questions it does not know to the page', async () => {
