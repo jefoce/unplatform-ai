@@ -570,58 +570,195 @@ fn probe_from_accounts(accounts: &[String]) -> ProbeResult {
     ProbeResult::new(ProbeState::NeedsAccess, names.into_iter().collect())
 }
 
+/// One line per start with the silent read result and status code, never names or values.
+#[cfg_attr(not(any(target_os = "macos", test)), allow(dead_code))]
+fn keychain_silent_read_line(status: i32) -> String {
+    if status == 0 {
+        return "[unplatform-ai] keychain silent read: ok".to_string();
+    }
+
+    format!("[unplatform-ai] keychain silent read: {status}")
+}
+
+/// Maps one silent data read of the `secrets` item to a probe result.
+/// Returns None when the item does not exist, so old per-name items are probed instead.
+#[cfg_attr(not(any(target_os = "macos", test)), allow(dead_code))]
+fn probe_single_item(status: i32, raw: Option<&str>, status_message: &str) -> Option<ProbeResult> {
+    if status == ERR_SEC_ITEM_NOT_FOUND {
+        return None;
+    }
+
+    if status != 0 {
+        let state = probe_state_for_status(status, false);
+
+        if state == ProbeState::Failed {
+            return Some(ProbeResult::failed(format!(
+                "Keychain probe failed: {status_message}"
+            )));
+        }
+
+        return Some(ProbeResult::new(state, Vec::new()));
+    }
+
+    let Some(raw) = raw else {
+        return Some(ProbeResult::new(ProbeState::HasAccess, Vec::new()));
+    };
+
+    match parse_object(raw) {
+        Ok(values) => Some(ProbeResult::new(
+            ProbeState::HasAccess,
+            values.into_keys().collect(),
+        )),
+        Err(_) => Some(ProbeResult::failed(INVALID_ITEM.to_string())),
+    }
+}
+
+#[cfg(target_os = "macos")]
+fn mac_data_query(account: &str) -> core_foundation::dictionary::CFDictionary {
+    use core_foundation::base::{TCFType, ToVoid};
+    use core_foundation::boolean::CFBoolean;
+    use core_foundation::dictionary::CFMutableDictionary;
+    use core_foundation::string::CFString;
+    use security_framework_sys::item::*;
+
+    let mut params = CFMutableDictionary::from_CFType_pairs(&[]);
+
+    params.add(
+        &unsafe { kSecClass }.to_void(),
+        &unsafe { kSecClassGenericPassword }.to_void(),
+    );
+    params.add(
+        &unsafe { kSecAttrService }.to_void(),
+        &CFString::new(SERVICE).as_CFType().to_void(),
+    );
+    params.add(
+        &unsafe { kSecAttrAccount }.to_void(),
+        &CFString::new(account).as_CFType().to_void(),
+    );
+    params.add(
+        &unsafe { kSecReturnData }.to_void(),
+        &CFBoolean::true_value().to_void(),
+    );
+    params.add(
+        &unsafe { kSecUseAuthenticationUI }.to_void(),
+        &CFString::new(AUTH_UI_FAIL).as_CFType().to_void(),
+    );
+    params.to_immutable()
+}
+
+#[cfg(target_os = "macos")]
+fn read_single_item_data() -> (i32, Option<String>) {
+    use core_foundation::base::{CFGetTypeID, CFRelease, TCFType};
+    use core_foundation::data::{CFData, CFDataRef};
+
+    let query = mac_data_query(SINGLE_ACCOUNT);
+    let (status, result) = mac_copy_matching(&query);
+
+    if status != 0 {
+        if !result.is_null() {
+            unsafe { CFRelease(result) };
+        }
+
+        return (status, None);
+    }
+
+    if result.is_null() {
+        return (status, None);
+    }
+
+    if unsafe { CFGetTypeID(result) } != CFData::type_id() {
+        unsafe { CFRelease(result) };
+
+        return (status, None);
+    }
+
+    let data = unsafe { CFData::wrap_under_create_rule(result as CFDataRef) };
+    let raw = String::from_utf8_lossy(data.bytes()).into_owned();
+
+    (status, Some(raw))
+}
+
+#[cfg(target_os = "macos")]
+fn probe_legacy_attributes() -> ProbeResult {
+    use core_foundation::array::CFArray;
+    use core_foundation::array::CFArrayRef;
+    use core_foundation::base::{CFGetTypeID, CFRelease};
+    use core_foundation::base::{CFType, TCFType};
+    use core_foundation::dictionary::CFDictionary;
+    use core_foundation::dictionary::CFDictionaryRef;
+
+    let attributes_query = mac_query(true, true, None);
+    let (status, result) = mac_copy_matching(&attributes_query);
+
+    if status != 0 {
+        if !result.is_null() {
+            unsafe { CFRelease(result) };
+        }
+        let state = probe_state_for_status(status, false);
+        if state == ProbeState::Failed {
+            return ProbeResult::failed(format!(
+                "Keychain probe failed: {}",
+                mac_status_message(status)
+            ));
+        }
+        return ProbeResult::new(state, Vec::new());
+    }
+    if result.is_null() {
+        return ProbeResult::new(ProbeState::NoKeys, Vec::new());
+    }
+    if unsafe { CFGetTypeID(result) } != CFArray::<CFType>::type_id() {
+        unsafe { CFRelease(result) };
+        return ProbeResult::new(ProbeState::NoKeys, Vec::new());
+    }
+
+    let array = unsafe { CFArray::<CFType>::wrap_under_create_rule(result as CFArrayRef) };
+    let mut accounts: Vec<String> = Vec::new();
+    if array.is_empty() {
+        return ProbeResult::new(ProbeState::NoKeys, Vec::new());
+    }
+    for index in 0..array.len() {
+        let Some(item) = array.get(index) else {
+            continue;
+        };
+        let raw = item.as_CFTypeRef() as CFDictionaryRef;
+        let dict = unsafe { CFDictionary::<CFType, CFType>::wrap_under_get_rule(raw) };
+        if let Some(account) = mac_account_from_item(&dict) {
+            accounts.push(account);
+        }
+    }
+
+    probe_from_accounts(&accounts)
+}
+
+#[cfg(target_os = "macos")]
+fn mac_probe_with<R, L>(read_item: R, read_legacy: L) -> (i32, ProbeResult)
+where
+    R: FnOnce() -> (i32, Option<String>),
+    L: FnOnce() -> ProbeResult,
+{
+    with_silent_keychain(|| {
+        let (status, raw) = read_item();
+        let message = if status == 0 {
+            String::new()
+        } else {
+            mac_status_message(status)
+        };
+        let result = match probe_single_item(status, raw.as_deref(), &message) {
+            Some(result) => result,
+            None => read_legacy(),
+        };
+
+        (status, result)
+    })
+}
+
 #[cfg(target_os = "macos")]
 fn mac_probe() -> ProbeResult {
-    with_silent_keychain(|| {
-        use core_foundation::array::CFArray;
-        use core_foundation::array::CFArrayRef;
-        use core_foundation::base::{CFGetTypeID, CFRelease};
-        use core_foundation::base::{CFType, TCFType};
-        use core_foundation::dictionary::CFDictionary;
-        use core_foundation::dictionary::CFDictionaryRef;
+    let (status, result) = mac_probe_with(read_single_item_data, probe_legacy_attributes);
 
-        let attributes_query = mac_query(true, true, None);
-        let (status, result) = mac_copy_matching(&attributes_query);
+    crate::server::logs::append_log(keychain_silent_read_line(status).as_bytes());
 
-        if status != 0 {
-            if !result.is_null() {
-                unsafe { CFRelease(result) };
-            }
-            let state = probe_state_for_status(status, false);
-            if state == ProbeState::Failed {
-                return ProbeResult::failed(format!(
-                    "Keychain probe failed: {}",
-                    mac_status_message(status)
-                ));
-            }
-            return ProbeResult::new(state, Vec::new());
-        }
-        if result.is_null() {
-            return ProbeResult::new(ProbeState::NoKeys, Vec::new());
-        }
-        if unsafe { CFGetTypeID(result) } != CFArray::<CFType>::type_id() {
-            unsafe { CFRelease(result) };
-            return ProbeResult::new(ProbeState::NoKeys, Vec::new());
-        }
-
-        let array = unsafe { CFArray::<CFType>::wrap_under_create_rule(result as CFArrayRef) };
-        let mut accounts: Vec<String> = Vec::new();
-        if array.is_empty() {
-            return ProbeResult::new(ProbeState::NoKeys, Vec::new());
-        }
-        for index in 0..array.len() {
-            let Some(item) = array.get(index) else {
-                continue;
-            };
-            let raw = item.as_CFTypeRef() as CFDictionaryRef;
-            let dict = unsafe { CFDictionary::<CFType, CFType>::wrap_under_get_rule(raw) };
-            if let Some(account) = mac_account_from_item(&dict) {
-                accounts.push(account);
-            }
-        }
-
-        probe_from_accounts(&accounts)
-    })
+    result
 }
 
 #[cfg(target_os = "windows")]
