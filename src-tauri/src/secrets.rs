@@ -475,6 +475,7 @@ fn with_silent_keychain<T, F: FnOnce() -> T>(run: F) -> T {
 fn mac_query(
     match_all: bool,
     return_attributes: bool,
+    return_data: bool,
     account: Option<&str>,
 ) -> core_foundation::dictionary::CFDictionary {
     use core_foundation::base::{TCFType, ToVoid};
@@ -500,6 +501,12 @@ fn mac_query(
     if return_attributes {
         params.add(
             &unsafe { kSecReturnAttributes }.to_void(),
+            &CFBoolean::true_value().to_void(),
+        );
+    }
+    if return_data {
+        params.add(
+            &unsafe { kSecReturnData }.to_void(),
             &CFBoolean::true_value().to_void(),
         );
     }
@@ -614,44 +621,11 @@ fn probe_single_item(status: i32, raw: Option<&str>, status_message: &str) -> Op
 }
 
 #[cfg(target_os = "macos")]
-fn mac_data_query(account: &str) -> core_foundation::dictionary::CFDictionary {
-    use core_foundation::base::{TCFType, ToVoid};
-    use core_foundation::boolean::CFBoolean;
-    use core_foundation::dictionary::CFMutableDictionary;
-    use core_foundation::string::CFString;
-    use security_framework_sys::item::*;
-
-    let mut params = CFMutableDictionary::from_CFType_pairs(&[]);
-
-    params.add(
-        &unsafe { kSecClass }.to_void(),
-        &unsafe { kSecClassGenericPassword }.to_void(),
-    );
-    params.add(
-        &unsafe { kSecAttrService }.to_void(),
-        &CFString::new(SERVICE).as_CFType().to_void(),
-    );
-    params.add(
-        &unsafe { kSecAttrAccount }.to_void(),
-        &CFString::new(account).as_CFType().to_void(),
-    );
-    params.add(
-        &unsafe { kSecReturnData }.to_void(),
-        &CFBoolean::true_value().to_void(),
-    );
-    params.add(
-        &unsafe { kSecUseAuthenticationUI }.to_void(),
-        &CFString::new(AUTH_UI_FAIL).as_CFType().to_void(),
-    );
-    params.to_immutable()
-}
-
-#[cfg(target_os = "macos")]
 fn read_single_item_data() -> (i32, Option<String>) {
     use core_foundation::base::{CFGetTypeID, CFRelease, TCFType};
     use core_foundation::data::{CFData, CFDataRef};
 
-    let query = mac_data_query(SINGLE_ACCOUNT);
+    let query = mac_query(false, false, true, Some(SINGLE_ACCOUNT));
     let (status, result) = mac_copy_matching(&query);
 
     if status != 0 {
@@ -687,7 +661,7 @@ fn probe_legacy_attributes() -> ProbeResult {
     use core_foundation::dictionary::CFDictionary;
     use core_foundation::dictionary::CFDictionaryRef;
 
-    let attributes_query = mac_query(true, true, None);
+    let attributes_query = mac_query(true, true, false, None);
     let (status, result) = mac_copy_matching(&attributes_query);
 
     if status != 0 {
@@ -1609,13 +1583,18 @@ mod tests {
         use core_foundation::string::CFStringRef;
         use security_framework_sys::item::{kSecReturnAttributes, kSecReturnData};
 
-        let query = mac_query(true, true, None);
+        let query = mac_query(true, true, false, None);
         let data_key = unsafe { kSecReturnData } as CFStringRef as *const std::ffi::c_void;
         let attributes_key =
             unsafe { kSecReturnAttributes } as CFStringRef as *const std::ffi::c_void;
 
         assert!(query.find(data_key).is_none());
         assert!(query.find(attributes_key).is_some());
+
+        let data_query = mac_query(false, false, true, Some(SINGLE_ACCOUNT));
+
+        assert!(data_query.find(data_key).is_some());
+        assert!(data_query.find(attributes_key).is_none());
     }
 
     #[test]
@@ -1790,20 +1769,5 @@ mod tests {
 
         assert_eq!(legacy.state, ProbeState::NeedsAccess);
         assert_eq!(legacy.names, vec!["OPENROUTER_API_KEY".to_string()]);
-    }
-
-    #[cfg(target_os = "macos")]
-    #[test]
-    fn mac_probe_data_query_reads_data_without_attributes() {
-        use core_foundation::string::CFStringRef;
-        use security_framework_sys::item::{kSecReturnAttributes, kSecReturnData};
-
-        let query = mac_data_query(SINGLE_ACCOUNT);
-        let data_key = unsafe { kSecReturnData } as CFStringRef as *const std::ffi::c_void;
-        let attributes_key =
-            unsafe { kSecReturnAttributes } as CFStringRef as *const std::ffi::c_void;
-
-        assert!(query.find(data_key).is_some());
-        assert!(query.find(attributes_key).is_none());
     }
 }
