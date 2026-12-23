@@ -14,7 +14,7 @@ import { toastError } from '@/lib/notify'
 import { Popover, PopoverContent, PopoverTrigger } from '@/ui/Popover'
 
 import { cancelImageGrace } from '../actions/image-actions'
-import { stopInComfyUI } from '../actions/record-menu-actions'
+import { stopRecord } from '../actions/record-menu-actions'
 import { type JobEntry } from './job-types'
 import { JobsPopover } from './JobsPopover'
 import { JobsTrigger } from './JobsTrigger'
@@ -93,7 +93,7 @@ export function JobsButton() {
 
     if (cancel.kind === 'video') {
       if (cancel.mode === 'custom') {
-        void stopInComfyUI(cancel.record)
+        void stopRecord(cancel.record)
       } else {
         void cancelGeneration(cancel.recordId)
       }

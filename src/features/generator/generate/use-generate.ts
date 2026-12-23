@@ -4,10 +4,11 @@ import { useCallback, useRef, useState } from 'react'
 import { isEmpty, isNil, omit } from 'lodash-es'
 import { toast } from 'sonner'
 
-import { CATALOG_MISSING_REASON } from '@/core/catalog'
+import { missingModelReason } from '@/core/catalog'
 import { inputForSubmit, normalizeForPreset } from '@/core/normalize-input'
 import { findPreset, getPreset } from '@/core/presets'
 import { primaryBinding } from '@/core/presets/common/bindings'
+import { errorRulesOf } from '@/core/presets/custom/errors'
 import type { FriendlyError } from '@/core/provider-errors/types'
 import type { ProviderKindId } from '@/core/providers/types'
 import { openSettings } from '@/features/settings/settings-store'
@@ -75,7 +76,7 @@ function recordErrorEntry(params: RecordErrorParams): FriendlyError {
 
   return submitErrorEntry({
     error: new Error(error ?? 'Submit failed'),
-    rules: preset?.errors ?? [],
+    rules: errorRulesOf({ provider, presetId, own: preset?.errors }),
     provider,
     fallback: 'Submit failed',
   })
@@ -152,7 +153,7 @@ export function useGenerate(options: GenerateOptions = {}) {
       const preset = findPreset(state.presetId)
 
       if (isNil(preset)) {
-        setStoredError(refusedDraft(CATALOG_MISSING_REASON))
+        setStoredError(refusedDraft(missingModelReason(state.presetId)))
 
         return
       }
@@ -202,10 +203,12 @@ export function useGenerate(options: GenerateOptions = {}) {
     } catch (caught) {
       const preset = getPreset(useGeneratorStore.getState().presetId)
 
+      const { provider } = primaryBinding(preset)
+
       const entry = submitErrorEntry({
         error: caught,
-        rules: preset.errors,
-        provider: primaryBinding(preset).provider,
+        rules: errorRulesOf({ provider, presetId: preset.id, own: preset.errors }),
+        provider,
         fallback: 'Request failed',
       })
 

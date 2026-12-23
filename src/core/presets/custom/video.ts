@@ -7,7 +7,7 @@ import type { PresetIcon } from '../common/icon'
 import type { OutputSizes } from '../common/output-sizes'
 import type { PresetReferenceLimits } from '../common/reference-limits'
 import type { VideoPreset } from '../video/types'
-import { CUSTOM_ERROR_RULES } from './errors'
+import { endpointErrorRules } from './errors'
 import { presetIdFor } from './index'
 import {
   localOptionsOf,
@@ -175,7 +175,7 @@ function buildVideoPreset(params: BuildVideoParams): VideoPreset {
         transport: { image: 'base64', video: 'upload', audio: 'upload' },
       },
     ],
-    errors: CUSTOM_ERROR_RULES,
+    errors: endpointErrorRules(endpointId),
   }
 }
 

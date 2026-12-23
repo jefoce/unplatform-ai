@@ -15,6 +15,15 @@ interface GraceCancelProps {
   seconds: number
   onCancel: () => void
   isLabelVisible: boolean
+  isLocal?: boolean
+}
+
+function graceText(seconds: number, isLocal: boolean): string {
+  if (isLocal) {
+    return `Starts in ${seconds} s. Cancel now and nothing runs.`
+  }
+
+  return `Sends to OpenRouter in ${seconds} s. Cancel now and nothing is sent or charged.`
 }
 
 /** Cancel pill that fades over the grace window captured on mount. */
@@ -31,9 +40,7 @@ export function GraceCancel(props: GraceCancelProps) {
   } as CSSProperties
 
   return (
-    <Tooltip
-      content={`Sends to OpenRouter in ${seconds} s. Cancel now and nothing is sent or charged.`}
-    >
+    <Tooltip content={graceText(seconds, props.isLocal === true)}>
       <button
         type="button"
         data-grace-cancel

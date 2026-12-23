@@ -12,7 +12,7 @@ import { canStopLocalImage, isLocalPreset } from '@/core/submit-state'
 import { type ImageGridItem } from '@/lib/feed/history-item'
 
 import { reuseImagePrompt } from '../actions/image-actions'
-import { queueLabel, type Tone } from './status-tone'
+import { labelWithPercent, queueLabel, type Tone } from './status-tone'
 import type { StatusView } from './status-view'
 
 const IMAGE_HELP_KEYS: Record<GridItemStatus, StatusKey> = {
@@ -159,7 +159,8 @@ function imageLabel(item: ImageGridItem, help: StatusHelp): string {
     return queueLabel(item.source.queueAhead)
   }
 
-  return help.label
+  // Only a run on this Mac reports how far it is.
+  return labelWithPercent(help.label, item.source.runPercent)
 }
 
 /**
@@ -192,6 +193,7 @@ export function imageStatusView(item: ImageGridItem, onCancel?: () => void): Sta
     line: friendly?.hint ?? null,
     graceNotBefore,
     onCancel,
+    isLocal: isLocalPreset(record.input.presetId),
     canStop: !isGrace && canStopLocalImage(record),
     onRerun: () => {
       void reuseImagePrompt(item)

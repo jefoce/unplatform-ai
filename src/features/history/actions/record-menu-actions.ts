@@ -2,7 +2,7 @@ import { isNil } from 'lodash-es'
 import { toast } from 'sonner'
 
 import type { GenerationRecord } from '@/core/schemas/generation-record'
-import { canCancelInGrace } from '@/core/submit-state'
+import { canCancelInGrace, isLocalPreset } from '@/core/submit-state'
 import { cancelGeneration } from '@/features/generator/generate/cancel-generation'
 import { applyRecordToGenerator, captureFrameAt } from '@/features/generator/record-input'
 import { cancelGenerationRequest, revealGeneration } from '@/lib/api/generations'
@@ -89,6 +89,17 @@ export async function stopInComfyUI(record: GenerationRecord): Promise<void> {
   } catch (error) {
     toastError(error)
   }
+}
+
+/** A run on this Mac ends at once and costs nothing. A ComfyUI job asks first. */
+export async function stopRecord(record: GenerationRecord): Promise<void> {
+  if (isLocalPreset(record.input.presetId)) {
+    await cancelGeneration(record.id)
+
+    return
+  }
+
+  await stopInComfyUI(record)
 }
 
 /** Cancels a grace-window record, true means the menu should not open the dialog. */

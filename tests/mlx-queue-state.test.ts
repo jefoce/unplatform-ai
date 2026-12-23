@@ -4,7 +4,7 @@ import { activeLimitFor } from '@/core/active-runs'
 import { MLX_ENDPOINT_ID } from '@/core/endpoints'
 import type { GenerationRecord } from '@/core/schemas/generation-record'
 import type { ImageRecord } from '@/core/schemas/image-record'
-import { STATUS_HELP } from '@/core/status-help'
+import { STATUS_HELP, STATUS_HELP_KEYS } from '@/core/status-help'
 import { localStatusHelp } from '@/core/status-help-local'
 import { imageEntry } from '@/features/history/list/image-job-entry'
 import { buildJobEntries } from '@/features/history/list/jobs-model'
@@ -128,6 +128,7 @@ describe('mlx queue', () => {
     const view = imageStatusView(required(imageItems(waiting)[0], 'item'))
 
     expect(view.label).toBe('In queue, 2 ahead')
+    expect(imageStatusView(required(imageItems(running)[0], 'item')).label).toBe('Generating 30%')
     expect(view.progressPhase).toBe('waiting')
     expect(view.canStop).toBe(true)
     expect(view.help.charged).toContain('runs on your Mac')
@@ -137,10 +138,10 @@ describe('mlx queue', () => {
   })
 
   it('never mentions ComfyUI for a local run', () => {
-    for (const key of ['queued_n', 'pending', 'generating', 'sending'] as const) {
+    for (const key of STATUS_HELP_KEYS) {
       const help = localStatusHelp(STATUS_HELP[key], { key, isLocal: true })
 
-      expect(`${help.what} ${help.cancel} ${help.quit}`).not.toMatch(/ComfyUI|OpenRouter/)
+      expect(Object.values(help).join(' ')).not.toMatch(/ComfyUI|OpenRouter/)
     }
   })
 })

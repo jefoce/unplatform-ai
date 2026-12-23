@@ -16,6 +16,7 @@ import {
   SUBMIT_GRACE_MS,
 } from '@/core/constants'
 import type { ReferencePlan } from '@/core/media/media-types'
+import { endpointText } from '@/core/mlx/mlx-text'
 import type { ProviderBinding } from '@/core/presets/common/binding'
 import { activeBinding, primaryBinding } from '@/core/presets/common/bindings'
 import { endpointIdFromPresetId } from '@/core/presets/custom'
@@ -58,7 +59,10 @@ export async function createGeneration(raw: GenerationInput): Promise<Generation
     }
 
     if (!(await awaitEndpointUsable(endpoint.id))) {
-      throw new HttpError(400, endpointBlockReason(endpoint.id) ?? CATALOG_UNREACHABLE_REASON)
+      throw new HttpError(
+        400,
+        endpointBlockReason(endpoint.id) ?? endpointText(endpoint.id, CATALOG_UNREACHABLE_REASON),
+      )
     }
   }
 

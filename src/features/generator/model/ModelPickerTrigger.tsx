@@ -3,6 +3,7 @@ import { ChevronRight, TriangleAlert } from 'lucide-react'
 import type { ReactNode } from 'react'
 
 import { CATALOG_STALE_REASON } from '@/core/catalog'
+import { presetText } from '@/core/mlx/mlx-text'
 import { discountFraction } from '@/core/pricing/format'
 import { Chip } from '@/ui/Chip'
 import { PopoverTrigger } from '@/ui/Popover'
@@ -46,7 +47,7 @@ function staleHint(model: PickerRow): string | null {
     return null
   }
 
-  return CATALOG_STALE_REASON
+  return presetText(model.id, CATALOG_STALE_REASON)
 }
 
 function withPriceHint(trigger: ReactNode, priceHint?: string | null): ReactNode {

@@ -5,6 +5,7 @@ import { isNil } from 'lodash-es'
 import { CATALOG_CHECKING_REASON, CATALOG_UNREACHABLE_REASON } from '@/core/catalog'
 import { ENDPOINT_FAILURE_THRESHOLD, ENDPOINT_JOB_FAILURE_THRESHOLD } from '@/core/constants'
 import { type EndpointHealthStatus, isOfflineHealthStatus } from '@/core/endpoints'
+import { endpointText } from '@/core/mlx/mlx-text'
 import { CUSTOM_FORBIDDEN_MESSAGE, CUSTOM_TOKEN_MESSAGE } from '@/core/providers/custom-messages'
 
 import { healthStateOf, networkError } from '../providers/custom/errors'
@@ -296,18 +297,18 @@ export function endpointBlockReason(endpointId: string): string | null {
   }
 
   if (phase === 'checking') {
-    return CATALOG_CHECKING_REASON
+    return endpointText(endpointId, CATALOG_CHECKING_REASON)
   }
 
   if (phase === 'unauthorized') {
-    return CUSTOM_TOKEN_MESSAGE
+    return endpointText(endpointId, CUSTOM_TOKEN_MESSAGE)
   }
 
   if (phase === 'forbidden') {
-    return CUSTOM_FORBIDDEN_MESSAGE
+    return endpointText(endpointId, CUSTOM_FORBIDDEN_MESSAGE)
   }
 
-  return CATALOG_UNREACHABLE_REASON
+  return endpointText(endpointId, CATALOG_UNREACHABLE_REASON)
 }
 
 export function __resetEndpointHealthForTests(): void {

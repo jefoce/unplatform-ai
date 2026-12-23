@@ -7,7 +7,7 @@ import { cancelGeneration } from '@/features/generator/generate/cancel-generatio
 import { videoItem } from '@/lib/feed/video-item'
 
 import { MoreMenu } from '../actions/MoreMenu'
-import { isCustomActiveRecord } from '../status/status-tone'
+import { hasStopMenu } from '../status/status-tone'
 import { endpointOfflineView, videoStatusView } from '../status/status-view'
 import { StatusOverlay } from '../status/StatusOverlay'
 import { useRecordOffline } from '../status/use-record-offline'
@@ -35,7 +35,7 @@ export function HistoryRowStatus(props: HistoryRowStatusProps) {
 
   let menu: ReactNode = null
 
-  if (isCustomActiveRecord(record)) {
+  if (hasStopMenu(record)) {
     menu = <MoreMenu item={videoItem(record)} isCompact />
   }
 

@@ -7,6 +7,8 @@ import {
   isImageActiveStatus,
 } from '@/core/schemas/image-record'
 import { STATUS_HELP, statusHelpKey } from '@/core/status-help'
+import { localStatusHelp } from '@/core/status-help-local'
+import { isLocalPreset } from '@/core/submit-state'
 import { isRunActive, TOOL_STOPPED_MESSAGE, type ToolStatus } from '@/core/tools/tool-types'
 import type { ToolRunView } from '@/features/tools/tool-run-types'
 import { formatEtaShort } from '@/lib/format'
@@ -89,7 +91,8 @@ export function videoStatusText(record: GenerationRecord): string {
     return 'Unknown'
   }
 
-  return STATUS_HELP[key].label
+  return localStatusHelp(STATUS_HELP[key], { key, isLocal: isLocalPreset(record.input.presetId) })
+    .label
 }
 
 export function imageStatusText(record: ImageRecord): string {

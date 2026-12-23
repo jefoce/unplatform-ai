@@ -1,6 +1,7 @@
 import { isNil } from 'lodash-es'
 
 import type { BrandKey } from './brands'
+import { presetText } from './mlx/mlx-text'
 import type { ImagePreset } from './presets/image/types'
 import type { VideoPreset } from './presets/video/types'
 import type { PricingInfo } from './pricing/types'
@@ -81,21 +82,26 @@ export interface ModelCatalog {
   refreshError?: string | null
 }
 
+/** Why a chosen model that is in no list cannot run. */
+export function missingModelReason(presetId: string): string {
+  return presetText(presetId, CATALOG_MISSING_REASON)
+}
+
 /**
  * Reason for an existing entry.
  * Null when it is ready.
  */
 export function catalogEntryReason(entry: CatalogEntry): string | null {
   if (entry.status === 'unverified') {
-    return entry.reason ?? CATALOG_UNREACHABLE_REASON
+    return presetText(entry.presetId, entry.reason ?? CATALOG_UNREACHABLE_REASON)
   }
 
   if (entry.status === 'missing' || entry.status === 'no_provider' || entry.status === 'invalid') {
-    return entry.reason ?? CATALOG_MISSING_REASON
+    return presetText(entry.presetId, entry.reason ?? CATALOG_MISSING_REASON)
   }
 
   if (!isNil(entry.reason)) {
-    return CATALOG_STALE_REASON
+    return presetText(entry.presetId, CATALOG_STALE_REASON)
   }
 
   return null

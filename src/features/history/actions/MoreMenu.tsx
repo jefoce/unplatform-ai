@@ -14,13 +14,13 @@ import {
 } from '@/lib/feed/history-item'
 import { revealLabel } from '@/lib/platform/reveal-label'
 
-import { isCustomActiveRecord } from '../status/status-tone'
+import { isCustomActiveRecord, isLocalRecord } from '../status/status-tone'
 import { confirmDeleteAction } from './confirm-delete'
 import { confirmRegenerateAction } from './confirm-regenerate'
-import { menuEntries } from './menu-entries'
+import { menuEntries, type MenuStop } from './menu-entries'
 import { MenuTrigger } from './MenuTrigger'
 import { MoreMenuContent } from './MoreMenuContent'
-import { cancelInGrace, stopInComfyUI } from './record-menu-actions'
+import { cancelInGrace, stopRecord } from './record-menu-actions'
 import { regenerateItem } from './regenerate-actions'
 import { imageRegenerateDescription, videoRegenerateDescription } from './regenerate-confirm'
 import { useMenuTools } from './use-menu-tools'
@@ -76,14 +76,16 @@ function deleteCopy(isVideo: boolean): DeleteCopy {
   }
 }
 
-function stopOf(video: VideoGridItem | null): (() => void) | null {
+function stopOf(video: VideoGridItem | null): MenuStop | null {
   if (isNil(video) || !isCustomActiveRecord(video.source)) {
     return null
   }
 
-  return () => {
-    void stopInComfyUI(video.source)
+  const handleStop = () => {
+    void stopRecord(video.source)
   }
+
+  return { isLocal: isLocalRecord(video.source), onStop: handleStop }
 }
 
 /**

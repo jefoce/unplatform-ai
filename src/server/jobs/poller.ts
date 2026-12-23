@@ -1,7 +1,11 @@
 import 'server-only'
 
+import { filter, reject } from 'lodash-es'
+
 import { POLL_INTERVAL_MS, POLL_PARALLEL } from '@/core/constants'
 import { isNonEmptyString } from '@/core/guards'
+import type { GenerationRecord } from '@/core/schemas/generation-record'
+import { isLocalPreset } from '@/core/submit-state'
 import { isGenerationActiveStatus } from '@/core/types'
 
 import { cleanupStale } from '../fs/stale-cleanup'
@@ -17,13 +21,18 @@ import { isDownloadQueued, stopDownloads } from './download-queue'
 import { processRecord } from './poll-record'
 import { interruptText, needsInterruptFail, reconcile } from './reconcile'
 
+/** A run on this Mac answers in a millisecond, and its steps take only seconds. */
+const LOCAL_POLL_INTERVAL_MS = Math.min(1500, POLL_INTERVAL_MS)
+
 const SWEEP_INTERVAL_MS = 24 * 60 * 60_000
 
 interface PollerState {
   timer: NodeJS.Timeout | null
+  localTimer: NodeJS.Timeout | null
   sweepTimer: NodeJS.Timeout | null
   sweepFirst: NodeJS.Timeout | null
   running: boolean
+  localRunning: boolean
   started: boolean
   booted: boolean
   closed: boolean
@@ -32,9 +41,11 @@ interface PollerState {
 const state = globalState<PollerState>('poller', () => {
   return {
     timer: null,
+    localTimer: null,
     sweepTimer: null,
     sweepFirst: null,
     running: false,
+    localRunning: false,
     started: false,
     booted: false,
     closed: false,
@@ -70,6 +81,10 @@ export function stopPoller(): void {
     clearInterval(state.timer)
   }
 
+  if (state.localTimer) {
+    clearInterval(state.localTimer)
+  }
+
   if (state.sweepTimer) {
     clearInterval(state.sweepTimer)
   }
@@ -79,6 +94,7 @@ export function stopPoller(): void {
   }
 
   state.timer = null
+  state.localTimer = null
   state.sweepTimer = null
   state.sweepFirst = null
   stopDownloads()
@@ -99,6 +115,12 @@ async function boot(): Promise<void> {
   }, POLL_INTERVAL_MS)
 
   state.timer.unref()
+
+  state.localTimer = setInterval(() => {
+    return void localTick()
+  }, LOCAL_POLL_INTERVAL_MS)
+
+  state.localTimer.unref()
   state.booted = true
   void tick()
 
@@ -164,6 +186,11 @@ export async function runSweeps(): Promise<SweepTotals> {
   return { deleted, cleared, compat, thumbs }
 }
 
+function isLocalRun(record: GenerationRecord): boolean {
+  return isLocalPreset(record.input.presetId)
+}
+
+/** Runs elsewhere. Those on this Mac have their own, faster round. */
 async function tick(): Promise<void> {
   if (state.running) {
     return
@@ -173,23 +200,42 @@ async function tick(): Promise<void> {
 
   try {
     await secretsReady()
-    const records = await listActiveGenerations()
-
-    for (let i = 0; i < records.length; i += POLL_PARALLEL) {
-      const chunk = records.slice(i, i + POLL_PARALLEL)
-
-      await Promise.all(
-        chunk.map((record) => {
-          return processById(record.id).catch((error) => {
-            console.error(`[unplatform-ai] poll failed for ${record.id}`, error)
-          })
-        }),
-      )
-    }
+    await pollAll(reject(await listActiveGenerations(), isLocalRun))
   } catch (error) {
     console.error('[unplatform-ai] poll tick failed', error)
   } finally {
     state.running = false
+  }
+}
+
+/** A slow cloud answer never holds this round up. */
+async function localTick(): Promise<void> {
+  if (state.localRunning) {
+    return
+  }
+
+  state.localRunning = true
+
+  try {
+    await pollAll(filter(await listActiveGenerations(), isLocalRun))
+  } catch (error) {
+    console.error('[unplatform-ai] local poll failed', error)
+  } finally {
+    state.localRunning = false
+  }
+}
+
+async function pollAll(records: GenerationRecord[]): Promise<void> {
+  for (let i = 0; i < records.length; i += POLL_PARALLEL) {
+    const chunk = records.slice(i, i + POLL_PARALLEL)
+
+    await Promise.all(
+      chunk.map((record) => {
+        return processById(record.id).catch((error) => {
+          console.error(`[unplatform-ai] poll failed for ${record.id}`, error)
+        })
+      }),
+    )
   }
 }
 

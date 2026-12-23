@@ -7,7 +7,6 @@ import { recordSource } from '@/core/record-source'
 import type { GenerationRecord } from '@/core/schemas/generation-record'
 import { STATUS_HELP, type StatusHelp, statusHelpFor, statusHelpKey } from '@/core/status-help'
 import { localStatusHelp } from '@/core/status-help-local'
-import { isLocalPreset } from '@/core/submit-state'
 import { toolFriendlyError } from '@/core/tools/tool-errors'
 import { isGenerationActiveStatus } from '@/core/types'
 import type { ToolRunView } from '@/features/tools/tool-run-types'
@@ -16,8 +15,11 @@ import { formatEtaShort } from '@/lib/format'
 import { rerunRecord, retryDownload } from '../actions/record-actions'
 import { recordError } from '../actions/record-view'
 import {
+  isCustomActiveRecord,
   isDownloadRetryable,
   isGraceRecord,
+  isLocalRecord,
+  percentLabelOf,
   statusLabel,
   statusLine,
   statusTone,
@@ -27,6 +29,12 @@ import {
 /** Everything the shared status overlay renders for one tile. */
 export interface StatusView {
   label: string
+
+  /** Label without its percent, for cards that follow the live percent. */
+  percentLabel?: string
+
+  /** True for a run of the MLX engine on this Mac. */
+  isLocal?: boolean
   tone: Tone
   help: StatusHelp
   error: FriendlyError | null
@@ -70,12 +78,14 @@ export interface StatusView {
 export function videoStatusView(record: GenerationRecord, onCancel?: () => void): StatusView {
   const helpKey = statusHelpKey(record)
   const baseHelp = statusHelpFor({ key: helpKey, provider: recordSource(record).kind })
-  const isLocal = isLocalPreset(record.input.presetId)
+  const isLocal = isLocalRecord(record)
   const help = localStatusHelp(baseHelp, { key: helpKey, isLocal })
   const friendly = recordError(record)
   const canRetry = isDownloadRetryable(record)
   const phase: ProgressPhase = record.status === 'pending' ? 'waiting' : 'running'
-  const progress = progressView({ phase, progress: record.progress?.percent ?? null })
+  const isActive = isGenerationActiveStatus(record.status)
+  const percent = isActive ? record.progress?.percent : null
+  const progress = progressView({ phase, progress: percent ?? null })
 
   let graceNotBefore: string | undefined
 
@@ -95,6 +105,9 @@ export function videoStatusView(record: GenerationRecord, onCancel?: () => void)
 
   return {
     label: statusLabel(record),
+    percentLabel: percentLabelOf(record),
+    isLocal,
+    canStop: isLocal && isCustomActiveRecord(record),
     tone: statusTone(record),
     help,
     error: friendly,
@@ -104,7 +117,7 @@ export function videoStatusView(record: GenerationRecord, onCancel?: () => void)
     aspect: videoRecordAspect(record),
     progressPercent,
     progressPhase: phase,
-    isLive: isGenerationActiveStatus(record.status),
+    isLive: isActive,
     onRetry,
     onRerun: () => {
       void rerunRecord(record)
@@ -171,10 +184,14 @@ export function toolPlaceholderStatusView(params: ToolPlaceholderViewParams): St
  * Replaces an active view with the offline label while the endpoint is down.
  */
 export function endpointOfflineView(view: StatusView): StatusView {
+  const key = 'endpoint_unreachable'
+  const help = localStatusHelp(STATUS_HELP[key], { key, isLocal: view.isLocal === true })
+
   return {
     ...view,
-    label: STATUS_HELP.endpoint_unreachable.label,
-    help: STATUS_HELP.endpoint_unreachable,
+    label: help.label,
+    percentLabel: undefined,
+    help,
     tone: 'gray',
     error: null,
     line: null,

@@ -4,7 +4,7 @@ import { isEmpty, isNil } from 'lodash-es'
 import { toast } from 'sonner'
 
 import type { UploadsById } from '@/core/api/uploads'
-import { CATALOG_MISSING_REASON } from '@/core/catalog'
+import { missingModelReason } from '@/core/catalog'
 import type { MaskAreaRect, MaskAreaShape, MaskDoc } from '@/core/mask/areas'
 import type { MaskRegion } from '@/core/mask/regions'
 import { findImagePreset } from '@/core/presets/image'
@@ -71,7 +71,7 @@ async function readyPreset(id: string): Promise<ImagePreset | null> {
   const preset = findImagePreset(id)
 
   if (isNil(preset)) {
-    toast.error(CATALOG_MISSING_REASON)
+    toast.error(missingModelReason(id))
   }
 
   return preset ?? null

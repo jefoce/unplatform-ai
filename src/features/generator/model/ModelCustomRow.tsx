@@ -4,6 +4,7 @@ import { useId } from 'react'
 import { isNil } from 'lodash-es'
 import { Clock, Monitor, TriangleAlert, Volume2 } from 'lucide-react'
 
+import { presetText } from '@/core/mlx/mlx-text'
 import { Tooltip } from '@/ui/Tooltip'
 
 import { customRowView } from './custom-row-view'
@@ -67,7 +68,7 @@ export function ModelCustomRow(props: ModelCustomRowProps) {
     >
       {model.mediaKind === 'image' && <ModelDescription description={model.description} />}
       {view.hasReasonLine && (
-        <ModelReasonLine id={reasonId} reason={model.reason ?? ''} />
+        <ModelReasonLine id={reasonId} reason={presetText(model.id, model.reason ?? '')} />
       )}
       {model.mediaKind === 'video' && (
         <span className={MODEL_BADGE_ROW_CLASSES}>

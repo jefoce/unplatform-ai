@@ -18,6 +18,7 @@ import {
 import { CUSTOM_CHECK_TIMEOUT_MS } from '@/core/constants'
 import { isOfflineHealthStatus } from '@/core/endpoints'
 import type { HistoryFacetKind } from '@/core/history-facets'
+import { presetText } from '@/core/mlx/mlx-text'
 import { isCustomPresetId } from '@/core/presets/custom'
 import { scaled } from '@/core/time-scale'
 import { fetcher } from '@/lib/fetcher'
@@ -281,6 +282,16 @@ async function checkPreset(presetId: string): Promise<string | null> {
 
 /** Fresh check for a selected preset. Null means ready or not a custom model. */
 export async function freshPresetReason(presetId: string): Promise<string | null> {
+  const reason = await rawPresetReason(presetId)
+
+  if (isNil(reason)) {
+    return null
+  }
+
+  return presetText(presetId, reason)
+}
+
+async function rawPresetReason(presetId: string): Promise<string | null> {
   if (!isCustomPresetId(presetId)) {
     return null
   }

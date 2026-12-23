@@ -11,7 +11,7 @@ import { isMlxDuration } from '@/core/mlx/sizes'
 import { upaiModelOf } from '@/core/mlx/upai-model'
 import type { MlxSize } from '@/core/mlx/user-preset'
 import { presetIdFor } from '@/core/presets/custom'
-import { CUSTOM_ERROR_RULES } from '@/core/presets/custom/errors'
+import { MLX_ERROR_RULES } from '@/core/presets/custom/errors-mlx'
 import { UpaiModelSchema } from '@/core/protocol/upai'
 import { friendlyError } from '@/core/provider-errors'
 import { canStopLocalImage } from '@/core/submit-state'
@@ -137,14 +137,14 @@ describe('mlx run messages', () => {
     ].map((text) => {
       const raw = `upai:job_failed: ${text}`
 
-      return friendlyError({ raw, rules: CUSTOM_ERROR_RULES, httpRules: null }).title
+      return friendlyError({ raw, rules: MLX_ERROR_RULES, httpRules: null }).title
     })
 
     expect(titles).toEqual([
-      'This run was stopped.',
+      'This run was cancelled.',
       'The MLX engine failed this run.',
       'Not enough memory for this run.',
-      'ComfyUI failed this job.',
+      'The MLX engine failed this run.',
     ])
   })
 

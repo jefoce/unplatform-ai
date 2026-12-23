@@ -1,6 +1,7 @@
 import { isEmpty, isNil } from 'lodash-es'
 
 import { CATALOG_CHECKING_REASON, CATALOG_STALE_REASON } from '@/core/catalog'
+import { presetText } from '@/core/mlx/mlx-text'
 import { CUSTOM_NOT_SERVED_MESSAGE } from '@/core/providers/custom-messages'
 
 import type { PickerRow } from './picker-groups'
@@ -57,12 +58,21 @@ export interface CustomRowView {
   titleHint: string
 }
 
+/** The stale hint in the words of the row's endpoint. */
+function staleHintOf(row: PickerRow, hint: string | null): string | null {
+  if (isNil(hint)) {
+    return null
+  }
+
+  return presetText(row.id, hint)
+}
+
 /**
- * What a ComfyUI row shows for its catalog state. Pure, so every state can be tested.
+ * What a ComfyUI or MLX row shows for its catalog state. Pure, so every state can be tested.
  */
 export function customRowView(row: PickerRow): CustomRowView {
   const { isBlocked, note, staleHint, reasonPlace }: RowStateView = STATE_VIEWS[rowState(row)]
-  const reason = row.reason ?? ''
+  const reason = presetText(row.id, row.reason ?? '')
   const isInTitle = reasonPlace === 'button-and-title'
   const isOnButton = reasonPlace === 'button' || isInTitle
   const titleHint = isInTitle ? reason : row.title
@@ -75,7 +85,7 @@ export function customRowView(row: PickerRow): CustomRowView {
   return {
     isBlocked,
     note,
-    staleHint,
+    staleHint: staleHintOf(row, staleHint),
     hasReasonLine: reasonPlace === 'line' && !isEmpty(reason),
     disabledTitle,
     titleHint,

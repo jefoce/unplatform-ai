@@ -3,6 +3,7 @@ import 'server-only'
 import { isNil, isString } from 'lodash-es'
 
 import { isDownloadFailure } from '@/core/download-failure'
+import { MLX_ENDPOINT_ID } from '@/core/endpoints'
 import { isNonEmptyString } from '@/core/guards'
 import type { GenerationRecord, RecordJob } from '@/core/schemas/generation-record'
 import { canCancelInGrace, inputIds } from '@/core/submit-state'
@@ -18,6 +19,7 @@ import { deleteGenerationFiles, getGeneration, saveGeneration } from '../repos/g
 import { uploadIdsForSourceRecord } from '../repos/upload-record'
 import { withLock } from '../sync/lock'
 import { forgetDownload, isDownloadQueued, queueDownload } from './download-queue'
+import { processRecord } from './poll-record'
 import { deleteRecordCascade, videoMediaRefs } from './record-cascade'
 import { assertNoPendingJobUsesRecord } from './record-delete-guard'
 import { cancelScheduledSubmit } from './submit-queue'
@@ -162,7 +164,20 @@ export async function cancelGeneration(id: string): Promise<CancelGenerationResu
     return 'sent'
   }
 
+  // The engine on this Mac has ended the run by now, so the card need not wait for a round.
+  if (running.instanceId === MLX_ENDPOINT_ID) {
+    await refreshRecord(id)
+  }
+
   return 'cancelled'
+}
+
+async function refreshRecord(id: string): Promise<void> {
+  const record = await getGeneration(id)
+
+  if (!isNil(record) && isGenerationActiveStatus(record.status)) {
+    await processRecord(record)
+  }
 }
 
 /** True when the provider copy has an expiry that has passed. */

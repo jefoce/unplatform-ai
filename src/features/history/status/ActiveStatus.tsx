@@ -40,10 +40,13 @@ export function ActiveStatus(props: ActiveStatusProps) {
             notBefore={view.graceNotBefore}
             isLive={isLive}
             onCancel={view.onCancel}
+            isLocal={view.isLocal}
             isLabelVisible={fit === 'full'}
           />
         )}
-        {view.canStop === true && !isNil(view.onCancel) && <StopRun onStop={view.onCancel} />}
+        {view.canStop === true && !isNil(view.onCancel) && (
+          <StopRun onCancel={view.onCancel} isLabelVisible={fit === 'full'} />
+        )}
       </div>
     </div>
   )

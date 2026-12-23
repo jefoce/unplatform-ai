@@ -1,5 +1,6 @@
 import { isNil } from 'lodash-es'
 import {
+  Ban,
   Copy,
   Download,
   FolderOpen,
@@ -37,6 +38,12 @@ export interface MenuActions {
   onTool: (tool: ToolKind) => void
 }
 
+/** How an active run ends. */
+export interface MenuStop {
+  isLocal: boolean
+  onStop: () => void
+}
+
 interface MenuEntriesParams {
   isVideo: boolean
   isImage: boolean
@@ -44,7 +51,7 @@ interface MenuEntriesParams {
   versionCount: number
   revealLabel: string
   actions: MenuActions
-  stop: (() => void) | null
+  stop: MenuStop | null
   availability?: ToolAvailability
 }
 
@@ -126,13 +133,24 @@ function exportVersionEntries(versionCount: number, actions: MenuActions): MenuE
   ]
 }
 
-function stopEntries(stop: () => void): MenuEntry[] {
+function stopEntries(stop: MenuStop): MenuEntry[] {
+  if (stop.isLocal) {
+    return [
+      {
+        key: 'stop',
+        label: 'Cancel',
+        icon: <Ban size={14} aria-hidden />,
+        onSelect: stop.onStop,
+      },
+    ]
+  }
+
   return [
     {
       key: 'stop',
       label: 'Stop in ComfyUI',
       icon: <Square size={14} aria-hidden />,
-      onSelect: stop,
+      onSelect: stop.onStop,
     },
   ]
 }

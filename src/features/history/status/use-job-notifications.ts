@@ -9,6 +9,7 @@ import type { GridItemStatus } from '@/core/feed/grid-item'
 import { recordSource, sourceTitle } from '@/core/record-source'
 import type { GenerationRecord, JobStatus } from '@/core/schemas/generation-record'
 import { type ImageRecord, type ImageRecordStatus } from '@/core/schemas/image-record'
+import { isLocalPreset } from '@/core/submit-state'
 import { canonicalPrompt } from '@/lib/feed/record-selectors'
 import { truncate } from '@/lib/format'
 import { getPlatform } from '@/lib/platform'
@@ -55,6 +56,20 @@ interface NotifyFailureParams {
   status: GridItemStatus
   description: string
   subject?: string
+}
+
+interface EndedInput {
+  presetId: string
+}
+
+interface EndedRecord {
+  status: GridItemStatus
+  input: EndedInput
+}
+
+/** Only the user cancels a run on this Mac, and that already said so. */
+function isOwnCancel(record: EndedRecord): boolean {
+  return record.status === 'cancelled' && isLocalPreset(record.input.presetId)
 }
 
 /** Toasts the failure title shared by both generators, when that kind has one. */
@@ -123,7 +138,7 @@ function notifyVideoChanges(before: Map<string, JobStatus>, records: GenerationR
   for (const record of records) {
     const previousStatus = before.get(record.id)
 
-    if (isNil(previousStatus) || previousStatus === record.status) {
+    if (isNil(previousStatus) || previousStatus === record.status || isOwnCancel(record)) {
       continue
     }
 
@@ -159,7 +174,7 @@ function notifyImageChanges(before: Map<string, ImageRecordStatus>, records: Ima
   for (const record of records) {
     const previousStatus = before.get(record.id)
 
-    if (isNil(previousStatus) || previousStatus === record.status) {
+    if (isNil(previousStatus) || previousStatus === record.status || isOwnCancel(record)) {
       continue
     }
 
