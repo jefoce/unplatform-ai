@@ -11,8 +11,8 @@ import type {
 
 import type { CleanUpExecutor } from '../clean-up/engine'
 import type { MaskDepthMap } from './depth-guard'
-import { applyNaturalDof } from './dof'
-import { spreadLight } from './light-spill'
+import { applyNaturalDof, type NaturalDofResult } from './dof'
+import { type LightPlan, planLightSpill, renderLight } from './light-spill'
 import type { RgbaPixels } from './pixels'
 import { blendPyramid } from './pyramid-blend'
 import { repairMaskSeam } from './ring-repair'
@@ -40,6 +40,48 @@ export interface NaturalBlendResult {
   repair: MaskCompositeRepair | undefined
 }
 
+interface OldCompositeParams {
+  source: RgbaPixels
+  toneModel: RgbaPixels
+  alpha: Uint8Array
+  width: number
+  height: number
+  bandPx: number
+  dof: NaturalDofResult
+}
+
+function blendOldComposite(params: OldCompositeParams): Buffer {
+  const { source, toneModel, alpha, width, height, bandPx, dof } = params
+
+  const seam = structureSeamWeights({
+    source,
+    model: dof.model,
+    alpha,
+    width,
+    height,
+    bandPx,
+    bandField: dof.bandField,
+    box: dof.box,
+    distances: dof.distances,
+  })
+
+  const base = blendPyramid({ source, model: toneModel, alpha })
+
+  return mixMaskBorderSeam({
+    source,
+    model: toneModel,
+    base,
+    alpha,
+    width,
+    height,
+    bandPx,
+    bandField: dof.bandField,
+    box: dof.box,
+    distances: dof.distances,
+    seam,
+  })
+}
+
 /**
  * Runs the Natural pipeline after alignment: defocus blur and adaptive band,
  * structure seam weights, low-frequency band tone match, the blend and
@@ -59,17 +101,20 @@ export async function blendNatural(params: NaturalBlendParams): Promise<NaturalB
     depth,
   })
 
-  const seam = structureSeamWeights({
-    source,
-    model: dof.model,
-    alpha,
-    width,
-    height,
-    bandPx,
-    bandField: dof.bandField,
-    box: dof.box,
-    distances: dof.distances,
-  })
+  let plan: LightPlan | null = null
+
+  if (!isNil(area)) {
+    plan = planLightSpill({
+      source,
+      model: dof.model,
+      area,
+      alpha,
+      width,
+      height,
+      marginPx,
+      bandPx,
+    })
+  }
 
   const tone = matchBandTone({
     source,
@@ -83,40 +128,34 @@ export async function blendNatural(params: NaturalBlendParams): Promise<NaturalB
     distances: dof.distances,
   })
 
-  const base = blendPyramid({ source, model: tone.model, alpha })
-
-  const mixed = mixMaskBorderSeam({
-    source,
-    model: tone.model,
-    base,
-    alpha,
-    width,
-    height,
-    bandPx,
-    bandField: dof.bandField,
-    box: dof.box,
-    distances: dof.distances,
-    seam,
-  })
-
-  let lit = mixed
+  let lit: Buffer
   let light: MaskLightState | undefined
 
-  if (!isNil(area)) {
-    const spread = spreadLight({
+  if (!isNil(plan) && plan.state === 'spread') {
+    lit = renderLight({
       source,
       model: dof.model,
-      base: mixed,
-      area,
+      field: plan.field,
+      grid: plan.grid,
+      width,
+      height,
+    })
+
+    light = 'spread'
+  } else {
+    lit = blendOldComposite({
+      source,
+      toneModel: tone.model,
       alpha,
       width,
       height,
-      marginPx,
       bandPx,
+      dof,
     })
 
-    lit = spread.pixels
-    light = spread.state
+    if (!isNil(area)) {
+      light = 'unchanged'
+    }
   }
 
   const repair = await repairMaskSeam({

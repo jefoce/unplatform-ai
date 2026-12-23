@@ -13,10 +13,9 @@ import { type LightGrid, sampleCells } from './light-grid'
 import type { RgbaPixels } from './pixels'
 import { floatAt } from './read-at'
 
-export interface LightSpillParams {
+export interface LightPlanParams {
   source: RgbaPixels
   model: RgbaPixels
-  base: Buffer
   area: Uint8Array
   alpha: Uint8Array
   width: number
@@ -25,9 +24,34 @@ export interface LightSpillParams {
   bandPx: number
 }
 
+export interface LightSpillParams extends LightPlanParams {
+  base: Buffer
+}
+
 export interface LightSpillResult {
   pixels: Buffer
   state: MaskLightState
+}
+
+interface UnchangedLightPlan {
+  state: 'unchanged'
+}
+
+interface SpreadLightPlan {
+  state: 'spread'
+  field: Float32Array
+  grid: LightGrid
+}
+
+export type LightPlan = UnchangedLightPlan | SpreadLightPlan
+
+export interface LightRenderParams {
+  source: RgbaPixels
+  model: RgbaPixels
+  field: Float32Array
+  grid: LightGrid
+  width: number
+  height: number
 }
 
 interface LightLayout {
@@ -114,13 +138,12 @@ function setLightChannels(params: SetWeightsParams): void {
   }
 }
 
-export function spreadLight(params: LightSpillParams): LightSpillResult {
-  const { source, model, base, area, alpha, width, height, marginPx, bandPx } = params
-  const out = Buffer.from(base)
+export function planLightSpill(params: LightPlanParams): LightPlan {
+  const { source, model, area, alpha, width, height, marginPx, bandPx } = params
   const layout = resolveLayout({ area, alpha, width, height, marginPx })
 
   if (isNil(layout)) {
-    return { pixels: out, state: 'unchanged' }
+    return { state: 'unchanged' }
   }
 
   const { grid, short, reach, radius } = layout
@@ -153,7 +176,7 @@ export function spreadLight(params: LightSpillParams): LightSpillResult {
   })
 
   if (level < MASK_LIGHT.gate) {
-    return { pixels: out, state: 'unchanged' }
+    return { state: 'unchanged' }
   }
 
   setLightChannels({
@@ -163,7 +186,36 @@ export function spreadLight(params: LightSpillParams): LightSpillResult {
     size,
   })
 
+  return { state: 'spread', field, grid }
+}
+
+export function renderLight(params: LightRenderParams): Buffer {
+  const { source, model, field, grid, width, height } = params
+  const out = Buffer.from(source.data)
+
   applyField({ out, source, model, field, grid, imageWidth: width, imageHeight: height })
+
+  return out
+}
+
+export function spreadLight(params: LightSpillParams): LightSpillResult {
+  const { source, model, base, width, height } = params
+  const plan = planLightSpill(params)
+  const out = Buffer.from(base)
+
+  if (plan.state !== 'spread') {
+    return { pixels: out, state: 'unchanged' }
+  }
+
+  applyField({
+    out,
+    source,
+    model,
+    field: plan.field,
+    grid: plan.grid,
+    imageWidth: width,
+    imageHeight: height,
+  })
 
   return { pixels: out, state: 'spread' }
 }
