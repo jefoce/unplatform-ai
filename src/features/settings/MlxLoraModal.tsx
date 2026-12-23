@@ -1,21 +1,21 @@
 'use client'
 
-import { isEmpty, isNil } from 'lodash-es'
+import { isNil } from 'lodash-es'
 
 import type { MlxModelView } from '@/core/mlx/installed-model'
-import { LORA_RECIPES } from '@/core/mlx/lora-recipes'
 import { addMlxLora } from '@/lib/api/mlx'
 import { Modal } from '@/ui/Modal'
 import { ModalActions } from '@/ui/ModalActions'
 
 import { MlxLinkField } from './MlxLinkField'
 import { MlxLoraFile } from './MlxLoraFile'
-import { MlxRecipeChip } from './MlxRecipeChip'
+import { MlxPopularLoras } from './MlxPopularLoras'
 import type { RunMlxAction } from './use-mlx'
 import { useMlxLora } from './use-mlx-lora'
 
 interface MlxLoraModalProps {
   model: MlxModelView
+  loras: readonly MlxModelView[]
   onClose: () => void
   onRun: RunMlxAction
 }
@@ -25,10 +25,6 @@ export function MlxLoraModal(props: MlxLoraModalProps) {
   const { model } = props
   const draft = useMlxLora()
   const { check, file } = draft
-
-  const recipes = LORA_RECIPES.filter((recipe) => {
-    return recipe.bases.includes(model.base.toLowerCase())
-  })
 
   const handleOpenChange = (isOpen: boolean) => {
     if (!isOpen) {
@@ -67,13 +63,7 @@ export function MlxLoraModal(props: MlxLoraModalProps) {
       className="max-h-[85vh] w-[min(520px,90vw)] space-y-4 overflow-y-auto p-6"
     >
       <h2 className="text-sm font-semibold text-fg">Add LoRA to {model.name}</h2>
-      {!isEmpty(recipes) && (
-        <div className="flex flex-wrap gap-1.5">
-          {recipes.map((recipe) => {
-            return <MlxRecipeChip key={recipe.path} recipe={recipe} onSelect={draft.selectRecipe} />
-          })}
-        </div>
-      )}
+      <MlxPopularLoras base={model.base} installed={props.loras} onSelect={draft.selectRecipe} />
       <MlxLinkField
         link={draft.link}
         hint="a LoRA made for this model"

@@ -4,6 +4,9 @@ import importlib
 import inspect
 import math
 import os
+import re
+
+import lora_names
 
 # Tiles of the second pass are about this large.
 BASE_SIDE = 2048
@@ -47,8 +50,8 @@ MODELS = {
     "qwen/qwen-image-2512": ("qwen.variants.txt2img.qwen_image", "QwenImage", None),
 }
 
-# Its limit is 20480 tokens of 16 x 16 pixels. A little less leaves room for rounding.
-IDEOGRAM_REFERENCE_PIXELS = 20480 * 256 * 0.9
+# Its limit is 20480 tokens of 32 x 32 pixels. A little less leaves room for rounding.
+IDEOGRAM_REFERENCE_PIXELS = 20480 * 32 * 32 * 0.9
 
 # Setting of the app: argument of mflux.
 OPTIONS = {
@@ -164,19 +167,31 @@ class Engine:
 
         # Kept as separate layers. Merged into reduced weights, a LoRA loses part of its effect.
         if self.loras and "lora_paths" in accepted:
-            extra["lora_paths"] = [lora["path"] for lora in self.loras]
+            extra["lora_paths"] = self.lora_files(module)
             extra["lora_scales"] = [lora["scale"] for lora in self.loras]
-            extra["bake_lora"] = False
+            extra["bake_lora"] = any(map(lora_names.has_direct_changes, extra["lora_paths"]))
 
         self.model = cls(model_path=self.path, model_config=config, **extra)
         self.model.callbacks.register(self.progress)
         self.is_edit = is_edit
+
+    def lora_files(self, module):
+        """The LoRA files with names this model's table knows."""
+        family = module.split(".")[0]
+        lora_names.add_qwen_modulation()
+        folder = importlib.import_module(f"mflux.models.{family}.weights").__path__[0]
+        table = next(name[:-3] for name in os.listdir(folder) if name.endswith("_lora_mapping.py"))
+        names = vars(importlib.import_module(f"mflux.models.{family}.weights.{table}"))
+        mapping = next(names[name] for name in names if re.fullmatch(r"\w+LoRAMapping", name))
+
+        return [lora_names.readable(lora["path"], mapping.get_mapping(), self.work_dir) for lora in self.loras]
 
     def load(self, message):
         self.path = message["path"]
         self.base = message["base"]
         self.bits = message.get("bits")
         self.loras = message.get("loras") or []
+        self.work_dir = message.get("workDir")
         self.prepare(self.base.lower() in EDIT_ONLY)
 
     def generate(self, message):

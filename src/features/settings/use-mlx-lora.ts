@@ -5,13 +5,14 @@ import { isNil } from 'lodash-es'
 
 import type { MlxLoraCheck } from '@/core/api/mlx'
 import { messageOf } from '@/core/errors'
-import { type LoraRecipe, recipeOf } from '@/core/mlx/lora-recipes'
+import { popularLoraOf } from '@/core/mlx/lora-recipes'
+import type { PopularLora } from '@/core/mlx/popular-loras'
 import { MLX_NAME_MAX } from '@/core/mlx/user-preset'
 import { checkMlxLora } from '@/lib/api/mlx'
 import { useBoolean } from '@/lib/use-boolean'
 
 function nameOf(repoId: string, path: string): string {
-  const recipe = recipeOf(repoId, path)
+  const recipe = popularLoraOf(repoId, path)
   const file = path.split('/').at(-1)?.replace('.safetensors', '') ?? repoId
 
   return (recipe?.title ?? file).slice(0, MLX_NAME_MAX)
@@ -57,7 +58,7 @@ export function useMlxLora() {
     }
   }
 
-  const selectRecipe = (recipe: LoraRecipe): void => {
+  const selectRecipe = (recipe: PopularLora): void => {
     void run(recipe.repoId, recipe.path)
   }
 

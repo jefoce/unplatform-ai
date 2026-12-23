@@ -61,7 +61,6 @@ export function MlxSection() {
               key={model.id}
               model={model}
               loras={own}
-              memoryLimitBytes={status.memoryLimitBytes}
               isBusy={mlx.isRunning}
               onRun={mlx.run}
               onEdit={setEdited}
@@ -74,7 +73,12 @@ export function MlxSection() {
         onOpenChange={addModal.set}
         onRun={mlx.run}
       />
-      {!isNil(edited) && <MlxEditModal model={edited} onClose={handleEditClose} onRun={mlx.run} />}
+      <MlxEditModal
+        model={edited}
+        memoryLimitBytes={status.memoryLimitBytes}
+        onClose={handleEditClose}
+        onRun={mlx.run}
+      />
     </section>
   )
 }

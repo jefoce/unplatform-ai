@@ -1,15 +1,16 @@
 import 'server-only'
 
-import { isEmpty, isNil } from 'lodash-es'
+import { isEmpty, isNil, pick } from 'lodash-es'
 
 import type { MlxAddBody, MlxAddLoraBody } from '@/core/api/mlx'
 import type { MlxRepoCheck } from '@/core/mlx/check-types'
+import { loraIdOf, modelIdOf } from '@/core/mlx/installed-id'
 import {
   type InstalledLora,
   type MlxInstalledModel,
   UNKNOWN_BASE,
 } from '@/core/mlx/installed-model'
-import { recipeOf } from '@/core/mlx/lora-recipes'
+import { popularLoraOf } from '@/core/mlx/lora-recipes'
 import type { MlxModelKind, MlxRuntime } from '@/core/mlx/mlx-layouts'
 import { isRunnableBase, modelPresetOf } from '@/core/mlx/model-options'
 import type { RepoFile } from '@/core/mlx/repo-facts'
@@ -22,8 +23,6 @@ import { checkMlxLora } from './check-lora'
 import { createInstalledModel, requireInstalledModel } from './installed-models'
 import { startModelDownload } from './model-download'
 import { handleInstalled } from './picker-sync'
-
-const ID_MAX = 60
 
 type NewModel = Omit<
   MlxInstalledModel,
@@ -48,7 +47,7 @@ export async function addMlxModel(body: MlxAddBody): Promise<void> {
 
   await startAdd({
     ...sourceOf(check, body.runAs),
-    id: idOf(check.repoId),
+    id: modelIdOf(check.repoId),
     repoId: check.repoId,
     revision: body.revision,
     name: body.name,
@@ -80,7 +79,7 @@ export async function addMlxLora(modelId: string, body: MlxAddLoraBody): Promise
   }
 
   await startAdd({
-    id: idOf(`${check.repoId}-${file.path.replace(/\.safetensors$/, '')}`),
+    id: loraIdOf(check.repoId, file.path),
     repoId: check.repoId,
     revision: body.revision,
     layoutId: 'lora',
@@ -105,15 +104,13 @@ interface LoraSource {
 /** What a documented LoRA needs. Any other one runs with the model's own settings. */
 function loraOf(source: LoraSource): InstalledLora {
   const { base } = source
-  const recipe = recipeOf(source.repoId, source.path)
+  const known = popularLoraOf(source.repoId, source.path)
 
-  if (isNil(recipe)) {
-    return { base, scale: 1, steps: null, guidance: null, scheduler: null }
+  if (isNil(known)) {
+    return { base, scale: 1, steps: null, guidance: null, scheduler: null, trigger: null }
   }
 
-  const { scale, steps, guidance, scheduler } = recipe
-
-  return { base, scale, steps, guidance, scheduler }
+  return { base, ...pick(known, ['scale', 'steps', 'guidance', 'scheduler', 'trigger']) }
 }
 
 async function startAdd(params: NewModel): Promise<void> {
@@ -191,13 +188,4 @@ function assertLicense(hasAccepted: boolean): void {
   if (!hasAccepted) {
     throw new HttpError(400, 'Confirm that you read the license first')
   }
-}
-
-/** `owner/Name-4bit` as an id that is safe in a path and in the protocol. */
-function idOf(name: string): string {
-  return name
-    .toLowerCase()
-    .replaceAll(/[^a-z0-9]+/g, '-')
-    .replaceAll(/^-|-$/g, '')
-    .slice(0, ID_MAX)
 }

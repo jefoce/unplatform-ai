@@ -1,5 +1,7 @@
 'use client'
 
+import { isNil } from 'lodash-es'
+
 import { cn } from '@/lib/cn'
 
 import { Slider } from './Slider'
@@ -11,6 +13,9 @@ interface StrengthRowProps {
   id: string
   name: string
 
+  /** Small line under the name. */
+  hint?: string | null
+
   /** 0 to 100. 0 is off. */
   value: number
   onChange: (id: string, value: number) => void
@@ -18,7 +23,7 @@ interface StrengthRowProps {
 
 /** One named effect with its strength in percent. */
 export function StrengthRow(props: StrengthRowProps) {
-  const { id, name, value } = props
+  const { id, name, value, hint } = props
   const isOff = value === 0
 
   const handleValueChange = (next: number) => {
@@ -33,6 +38,11 @@ export function StrengthRow(props: StrengthRowProps) {
         </span>
         <span className="shrink-0 text-fg-2 tabular-nums">{value}%</span>
       </div>
+      {!isNil(hint) && (
+        <p className="truncate text-xxs text-fg-2" title={hint}>
+          {hint}
+        </p>
+      )}
       <Slider
         size="sm"
         ariaLabel={`${name} strength`}

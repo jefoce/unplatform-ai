@@ -75,7 +75,7 @@ function capabilitiesOf(
   // Absent for a model without LoRA support, so the tab shows no picker.
   if (modelPresetOf(model.base)?.hasLoras === true) {
     shared.loras = loras.map((lora) => {
-      return { id: lora.id, name: lora.name }
+      return { id: lora.id, name: lora.name, trigger: lora.lora?.trigger ?? null }
     })
   }
 

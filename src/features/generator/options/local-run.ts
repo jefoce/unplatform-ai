@@ -28,6 +28,11 @@ export function withStrength(run: LocalRun | null, change: LocalLora): LocalRun 
   return { ...current, loras: [...others, change] }
 }
 
+/** Every strength back to 0. */
+export function withoutLoras(run: LocalRun | null): LocalRun {
+  return { ...(run ?? EMPTY_RUN), loras: [] }
+}
+
 /** A preset replaces the whole mix, so what is on screen is what runs. */
 export function runOfPreset(preset: LocalPresetOption | undefined): LocalRun | null {
   if (isNil(preset)) {

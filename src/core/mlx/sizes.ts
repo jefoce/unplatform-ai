@@ -51,30 +51,32 @@ export function sizeTableOf(preset: MlxModelPreset): UpaiSizeMap {
 
   for (const { label, side } of TIERS) {
     if (side <= maxSide) {
-      table[label] = scaledSizes(side)
+      table[label] = scaledSizes(side, preset.maxSide)
       topSide = side
     }
   }
 
   // A maximum between two tiers gets its own, such as 1.5K.
   if (maxSide >= topSide + STEP * 4) {
-    table[`${(maxSide / BASE_SIDE).toFixed(1)}K`] = scaledSizes(maxSide)
+    table[`${(maxSide / BASE_SIDE).toFixed(1)}K`] = scaledSizes(maxSide, preset.maxSide)
   }
 
   if (preset.canEnlarge) {
-    table[ENLARGED_LABEL] = scaledSizes(4 * BASE_SIDE)
+    table[ENLARGED_LABEL] = scaledSizes(4 * BASE_SIDE, preset.maxSide)
   }
 
   return table
 }
 
-/** Rounded down, so a size never passes the maximum. */
-function scaledSizes(side: number): Record<string, string> {
+/** Rounded down, so a size never passes the maximum. A shape longer than allowed gets smaller. */
+function scaledSizes(side: number, longest: number): Record<string, string> {
   return mapValues(ASPECTS_1K, (size) => {
-    return size
-      .split('x')
+    const sides = size.split('x').map(Number)
+    const factor = Math.min(side / BASE_SIDE, longest / Math.max(...sides))
+
+    return sides
       .map((value) => {
-        return String(Math.floor((Number(value) * side) / BASE_SIDE / STEP) * STEP)
+        return String(Math.floor((value * factor) / STEP) * STEP)
       })
       .join('x')
   })

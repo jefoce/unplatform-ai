@@ -3,7 +3,7 @@
 Usage: worker.py mflux|ltx-2-mlx
 
 in:  {"type": "load", "path": "...", "base": "owner/model", "bits": null,
-      "loras": [{"path": "...", "scale": 1.0}]}
+      "loras": [{"path": "...", "scale": 1.0}], "workDir": "..."}
 in:  {"type": "generate", "id": "...", "prompt": "...", "width": 1024, "height": 1024, "seed": 1,
       "steps": 4, "guidance": null, "negativePrompt": null, "scheduler": null, "stepCache": null,
       "decoder": null, "enlarge": false, "seconds": null, "images": [], "endImage": null,

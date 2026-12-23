@@ -43,6 +43,9 @@ const InstalledLoraSchema = z.object({
   steps: z.number().int().min(1).nullable(),
   guidance: z.number().min(0).nullable(),
   scheduler: z.string().nullable(),
+
+  /** Words the prompt needs for it to act. */
+  trigger: z.string().nullable().default(null),
 })
 
 export type InstalledLora = z.infer<typeof InstalledLoraSchema>

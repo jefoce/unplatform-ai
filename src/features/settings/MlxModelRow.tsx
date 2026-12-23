@@ -17,7 +17,6 @@ import type { RunMlxAction } from './use-mlx'
 interface MlxModelRowProps {
   model: MlxModelView
   loras: readonly MlxModelView[]
-  memoryLimitBytes: number
   isBusy: boolean
   onRun: RunMlxAction
   onEdit: (model: MlxModelView) => void
@@ -46,7 +45,7 @@ function stateText(model: MlxModelView): string {
 function confirmDelete(model: MlxModelView): Promise<boolean> {
   return confirmAction({
     title: `Delete ${model.name}?`,
-    message: `Frees ${formatBytes(model.bytesDone)}. Its presets go too. What you made with it stays in History.`,
+    message: `Frees ${formatBytes(model.bytesDone)}. What you made with it stays in History.`,
     confirmLabel: 'Delete',
     cancelLabel: 'Cancel',
     tone: 'danger',
@@ -112,7 +111,7 @@ export function MlxModelRow(props: MlxModelRowProps) {
             <Play size={14} aria-hidden />
           </IconButton>
         )}
-        <IconButton label="Edit name and icon" onClick={handleEdit}>
+        <IconButton label="Model settings" disabled={isBusy} onClick={handleEdit}>
           <Pencil size={14} aria-hidden />
         </IconButton>
         <IconButton label="Delete model" disabled={isBusy} onClick={handleDelete}>
@@ -120,13 +119,7 @@ export function MlxModelRow(props: MlxModelRowProps) {
         </IconButton>
       </div>
       {model.state === 'installed' && (
-        <MlxModelExtras
-          model={model}
-          loras={props.loras}
-          memoryLimitBytes={props.memoryLimitBytes}
-          isBusy={isBusy}
-          onRun={props.onRun}
-        />
+        <MlxModelExtras model={model} loras={props.loras} isBusy={isBusy} onRun={props.onRun} />
       )}
       {isMoving && <ProgressBar value={ratio} label={`${model.name} download progress`} />}
       {!isNil(model.error) && (

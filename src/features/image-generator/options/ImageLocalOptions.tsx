@@ -3,7 +3,11 @@
 import { isEmpty } from 'lodash-es'
 import { Blend, Bookmark } from 'lucide-react'
 
-import { type LocalOptions, localRunFor } from '@/core/presets/common/local-options'
+import {
+  HAS_LOCAL_PRESETS,
+  type LocalOptions,
+  localRunFor,
+} from '@/core/presets/common/local-options'
 import { LocalPresetPopover } from '@/features/generator/options/LocalPresetPopover'
 import { loraChipLabel, LoraPopover } from '@/features/generator/options/LoraPopover'
 import { Chip } from '@/ui/Chip'
@@ -32,10 +36,11 @@ export function ImageLocalOptions(props: ImageLocalOptionsProps) {
   })
 
   const run = localRunFor(local, options)
+  const hasPresets = HAS_LOCAL_PRESETS && !isEmpty(options.presets)
 
   return (
     <>
-      {!isEmpty(options.presets) && (
+      {hasPresets && (
         <LocalPresetPopover
           options={options.presets}
           run={run}

@@ -2,33 +2,18 @@
 
 import { useState } from 'react'
 
-import {
-  MLX_LOAD_BITS,
-  type MlxLoadBits,
-  type MlxModelView,
-  UNKNOWN_BASE,
-} from '@/core/mlx/installed-model'
+import { type MlxLoadBits, type MlxModelView, UNKNOWN_BASE } from '@/core/mlx/installed-model'
 import { NO_SETTINGS } from '@/core/mlx/run-settings'
 import { editMlxModel } from '@/lib/api/mlx'
 import { Modal } from '@/ui/Modal'
 import { ModalActions } from '@/ui/ModalActions'
 
-import { MlxChoiceField } from './MlxChoiceField'
+import { MlxNameFields } from './MlxNameFields'
+import { MlxPrecisionField } from './MlxPrecisionField'
 import { MlxPresetSettings } from './MlxPresetSettings'
 import { MlxResolutionList } from './MlxResolutionList'
 import { MlxRunAsField } from './MlxRunAsField'
 import type { RunMlxAction } from './use-mlx'
-
-const AS_STORED = 'stored'
-
-const BITS_LABELS = {
-  [AS_STORED]: 'As downloaded',
-  ...Object.fromEntries(
-    MLX_LOAD_BITS.map((bits) => {
-      return [String(bits), `${bits} bit`]
-    }),
-  ),
-}
 
 interface MlxSettingsModalProps {
   model: MlxModelView
@@ -37,9 +22,11 @@ interface MlxSettingsModalProps {
   onRun: RunMlxAction
 }
 
-/** How a model runs unless a preset says otherwise, and its extra resolutions. */
+/** Name, icon, run settings and extra resolutions of one model. */
 export function MlxSettingsModal(props: MlxSettingsModalProps) {
   const { model } = props
+  const [name, setName] = useState(model.name)
+  const [icon, setIcon] = useState(model.icon)
   const [settings, setSettings] = useState(model.settings)
   const [resolutions, setResolutions] = useState([...model.resolutions])
   const [loadBits, setLoadBits] = useState<MlxLoadBits | null>(model.loadBits)
@@ -52,14 +39,6 @@ export function MlxSettingsModal(props: MlxSettingsModalProps) {
     }
   }
 
-  const handleBitsChange = (value: string) => {
-    setLoadBits(
-      MLX_LOAD_BITS.find((bits) => {
-        return String(bits) === value
-      }) ?? null,
-    )
-  }
-
   // Another model has other settings and sizes, so the old ones would not fit.
   const handleBaseChange = (next: string) => {
     setBase(next)
@@ -70,7 +49,7 @@ export function MlxSettingsModal(props: MlxSettingsModalProps) {
   const handleSave = () => {
     void props
       .onRun(() => {
-        return editMlxModel(model.id, { base, settings, resolutions, loadBits })
+        return editMlxModel(model.id, { name, icon, base, settings, resolutions, loadBits })
       })
       .then((isDone) => {
         if (isDone) {
@@ -87,19 +66,12 @@ export function MlxSettingsModal(props: MlxSettingsModalProps) {
       className="max-h-[85vh] w-[min(460px,90vw)] space-y-4 overflow-y-auto p-6"
     >
       <div className="space-y-1">
-        <h2 className="text-sm font-semibold text-fg">Settings for {model.name}</h2>
-        <p className="text-xxs text-fg-2">Used for every run. A preset can change them.</p>
+        <h2 className="text-sm font-semibold text-fg">Model settings</h2>
+        <p className="truncate text-xxs text-fg-2">{model.repoId}</p>
       </div>
+      <MlxNameFields name={name} icon={icon} onNameChange={setName} onIconChange={setIcon} />
       {model.isUnverified && <MlxRunAsField value={base} onChange={handleBaseChange} />}
-      {model.kind === 'image' && (
-        <MlxChoiceField
-          label="Precision while loading"
-          options={Object.keys(BITS_LABELS)}
-          labels={BITS_LABELS}
-          value={String(loadBits ?? AS_STORED)}
-          onChange={handleBitsChange}
-        />
-      )}
+      {model.kind === 'image' && <MlxPrecisionField value={loadBits} onChange={setLoadBits} />}
       <MlxPresetSettings
         base={base}
         settings={settings}
@@ -114,7 +86,12 @@ export function MlxSettingsModal(props: MlxSettingsModalProps) {
           onChange={setResolutions}
         />
       )}
-      <ModalActions confirmLabel="Save" onCancel={props.onClose} onConfirm={handleSave} />
+      <ModalActions
+        confirmLabel="Save"
+        disabled={name.trim() === ''}
+        onCancel={props.onClose}
+        onConfirm={handleSave}
+      />
     </Modal>
   )
 }

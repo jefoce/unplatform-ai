@@ -5,6 +5,7 @@ import { decoderOf } from '@/core/mlx/memory'
 import type { MlxRunChoice } from '@/core/mlx/model-variant'
 import type { MlxRunSettings } from '@/core/mlx/run-settings'
 
+import { MLX_WORK_DIR } from './engine'
 import { modelFilePath, modelFilesDir } from './installed-models'
 import { type MlxRun, runShapeOf } from './memory-guard'
 
@@ -30,6 +31,9 @@ interface MlxLoadMessage {
   base: string
   bits: MlxLoadBits | null
   loras: WorkerLora[]
+
+  /** Folder for renamed copies of LoRAs. */
+  workDir: string
 }
 
 /** Every setting is there. Null means the runner leaves it to the library. */
@@ -54,6 +58,7 @@ export function loadMessageOf(model: MlxInstalledModel, choice: MlxRunChoice): M
     path: modelFilesDir(model.id),
     base: model.base,
     bits: model.loadBits,
+    workDir: MLX_WORK_DIR,
     loras: choice.loras.map((lora) => {
       const [file] = lora.model.files
 

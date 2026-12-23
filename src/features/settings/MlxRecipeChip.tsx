@@ -1,24 +1,28 @@
 'use client'
 
-import type { LoraRecipe } from '@/core/mlx/lora-recipes'
+import { Check } from 'lucide-react'
+
+import type { PopularLora } from '@/core/mlx/popular-loras'
 import { Chip } from '@/ui/Chip'
 
 interface MlxRecipeChipProps {
-  recipe: LoraRecipe
-  onSelect: (recipe: LoraRecipe) => void
+  recipe: PopularLora
+  isInstalled: boolean
+  onSelect: (recipe: PopularLora) => void
 }
 
-/** A speed LoRA documented for this model. */
+/** One popular LoRA of this model. */
 export function MlxRecipeChip(props: MlxRecipeChipProps) {
-  const { recipe } = props
+  const { recipe, isInstalled } = props
 
   const handleSelect = () => {
     props.onSelect(recipe)
   }
 
   return (
-    <Chip title={recipe.note} onClick={handleSelect}>
+    <Chip size="sm" title={recipe.repoId} disabled={isInstalled} onClick={handleSelect}>
       {recipe.title}
+      {isInstalled && <Check size={12} aria-label="Installed" />}
     </Chip>
   )
 }

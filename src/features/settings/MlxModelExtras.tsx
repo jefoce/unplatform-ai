@@ -1,40 +1,42 @@
 'use client'
 
 import { isEmpty } from 'lodash-es'
-import { Plus, SlidersHorizontal } from 'lucide-react'
+import { Plus } from 'lucide-react'
 
 import { type MlxModelView, UNKNOWN_BASE } from '@/core/mlx/installed-model'
 import { modelPresetOf } from '@/core/mlx/model-options'
+import { HAS_LOCAL_PRESETS } from '@/core/presets/common/local-options'
 import { useBoolean } from '@/lib/use-boolean'
 import { Button } from '@/ui/Button'
 
 import { MlxLoraModal } from './MlxLoraModal'
 import { MlxLoraRow } from './MlxLoraRow'
 import { MlxPresetList } from './MlxPresetList'
-import { MlxSettingsModal } from './MlxSettingsModal'
 import type { RunMlxAction } from './use-mlx'
 
 interface MlxModelExtrasProps {
   model: MlxModelView
   loras: readonly MlxModelView[]
-  memoryLimitBytes: number
   isBusy: boolean
   onRun: RunMlxAction
 }
 
-/** LoRAs, presets and settings of one installed model. */
+/** LoRAs of one installed model, under its row. */
 export function MlxModelExtras(props: MlxModelExtrasProps) {
   const { model, loras, isBusy } = props
-  const settings = useBoolean(false)
   const loraModal = useBoolean(false)
   const hasLoras = modelPresetOf(model.base)?.hasLoras === true
   const isUnset = model.base === UNKNOWN_BASE
 
+  if (!isUnset && !hasLoras) {
+    return null
+  }
+
   return (
-    <div className="space-y-2">
+    <div className="space-y-2 border-t border-divider pt-2">
       {isUnset && (
         <p className="pl-10 text-xxs text-amber">
-          Not in the model picker yet. Open Settings and choose how to run it.
+          Not in the model picker yet. Click the pencil and choose how to run it.
         </p>
       )}
       {!isEmpty(loras) && (
@@ -44,31 +46,17 @@ export function MlxModelExtras(props: MlxModelExtrasProps) {
           })}
         </ul>
       )}
-      {!isUnset && (
+      {HAS_LOCAL_PRESETS && !isUnset && (
         <MlxPresetList model={model} loras={loras} isBusy={isBusy} onRun={props.onRun} />
       )}
-      <div className="flex gap-1 pl-7">
-        <Button size="sm" variant="ghost" disabled={isBusy} onClick={settings.on}>
-          <SlidersHorizontal size={14} aria-hidden />
-          Settings
+      {hasLoras && (
+        <Button size="sm" variant="ghost" className="ml-7" disabled={isBusy} onClick={loraModal.on}>
+          <Plus size={14} aria-hidden />
+          Add LoRA
         </Button>
-        {hasLoras && (
-          <Button size="sm" variant="ghost" disabled={isBusy} onClick={loraModal.on}>
-            <Plus size={14} aria-hidden />
-            Add LoRA
-          </Button>
-        )}
-      </div>
-      {settings.value && (
-        <MlxSettingsModal
-          model={model}
-          memoryLimitBytes={props.memoryLimitBytes}
-          onClose={settings.off}
-          onRun={props.onRun}
-        />
       )}
       {loraModal.value && (
-        <MlxLoraModal model={model} onClose={loraModal.off} onRun={props.onRun} />
+        <MlxLoraModal model={model} loras={loras} onClose={loraModal.off} onRun={props.onRun} />
       )}
     </div>
   )

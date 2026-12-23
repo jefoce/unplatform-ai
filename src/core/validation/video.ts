@@ -11,6 +11,7 @@ import {
   GENERATOR_TABS,
   VideoQualitySchema,
 } from '../schemas/generation-record'
+import { LocalRunSchema } from '../schemas/local-run'
 import type { RuleResult, ValidationContext, ValidationResult } from './common'
 import { missingInputText } from './references'
 import { validateReferences } from './video-references'
@@ -82,6 +83,7 @@ function createInputSchema(preset: VideoPreset) {
   return priceInputSchema(preset).extend({
     prompt: z.string().max(preset.promptMaxChars),
     seed: z.number().int().min(0).max(SEED_MAX).nullable(),
+    local: LocalRunSchema.nullish(),
   })
 }
 

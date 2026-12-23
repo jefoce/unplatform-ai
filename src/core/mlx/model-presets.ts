@@ -17,6 +17,13 @@ export interface MlxModelPreset {
   /** Largest image its maker documents. Null when no public source gives one. */
   maxPixels: number | null
 
+  /** Both sides are a multiple of this. */
+  sideStep: number
+  maxSide: number
+
+  /** Longest side divided by the shortest. */
+  maxAspect: number
+
   /** The runner can enlarge its largest image and redraw the detail. */
   canEnlarge: boolean
 
@@ -49,6 +56,9 @@ const IMAGE: MlxModelPreset = {
   referenceLabel: 'image {n}',
   needsReference: false,
   maxPixels: null,
+  sideStep: 16,
+  maxSide: 8192,
+  maxAspect: 16,
   canEnlarge: false,
   hasLoras: true,
   hasNegativePrompt: false,
@@ -106,6 +116,7 @@ const QWEN: MlxModelPreset = {
 const QWEN_2_1: MlxModelPreset = {
   ...IMAGE,
   maxPixels: 2400 * 1792,
+  sideStep: 32,
   canEnlarge: true,
   referenceMax: 10,
   referenceLabel: '<image{n}>',
@@ -181,10 +192,17 @@ export const IMAGE_PRESETS: Readonly<Dict<MlxModelPreset>> = {
   // "1440x1440 base resolution": the Lens template in Comfy-Org/workflow_templates.
   'comfy-org/lens': { ...IMAGE, maxPixels: 1440 * 1440, hasLoras: false },
   // Sides in [256, 2048]: the Ideogram 4 README of mflux.
-  'ideogram-ai/ideogram-4-fp8': { ...IMAGE, maxPixels: SIDE_2K, steps: 20, guidance: 7 },
+  'ideogram-ai/ideogram-4-fp8': {
+    ...IMAGE,
+    maxSide: 2048,
+    maxPixels: SIDE_2K,
+    steps: 20,
+    guidance: 7,
+  },
   // "at most 4096 x 4096 pixels in total": the Ideogram 4.6 README of mflux.
   'ideogram-ai/ideogram-4.6-dev': {
     ...IMAGE,
+    maxAspect: 6,
     maxPixels: SIDE_4K,
     referenceMax: 4,
     steps: 12,
@@ -225,6 +243,7 @@ export const IMAGE_PRESETS: Readonly<Dict<MlxModelPreset>> = {
   // "native 4K generation": https://huggingface.co/sensenova/SenseNova-U1.5-8B-MoT
   'sensenova/sensenova-u1.5-8b-mot': {
     ...IMAGE,
+    sideStep: 32,
     maxPixels: SIDE_4K,
     steps: 50,
     guidance: 4,
@@ -252,6 +271,7 @@ export const IMAGE_PRESETS: Readonly<Dict<MlxModelPreset>> = {
 export const VIDEO_PRESETS: Readonly<Dict<MlxModelPreset>> = {
   'lightricks/ltx-2.5': {
     ...IMAGE,
+    sideStep: 64,
     kind: 'video',
     maxPixels: 1920 * 1088,
     hasNegativePrompt: true,

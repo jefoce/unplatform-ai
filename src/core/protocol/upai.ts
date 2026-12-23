@@ -157,7 +157,9 @@ export const UpaiSizeMapSchema = z.record(z.string(), z.record(z.string(), z.str
 export type UpaiSizeMap = z.infer<typeof UpaiSizeMapSchema>
 
 /** A LoRA the server can apply to this model. */
-const UpaiLoraSchema = z.object({ id: z.string(), name: z.string() }).loose()
+const UpaiLoraSchema = z
+  .object({ id: z.string(), name: z.string(), trigger: z.string().nullable().default(null) })
+  .loose()
 
 /** A saved mix the client can offer in one click. The server applies its other settings. */
 const UpaiPresetSchema = z

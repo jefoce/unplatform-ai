@@ -2,9 +2,15 @@ import { isEmpty, isNil } from 'lodash-es'
 
 import type { LocalLora, LocalRun } from '../../schemas/local-run'
 
+/** Saved presets are built and switched off for now. Turn this on to show them again. */
+export const HAS_LOCAL_PRESETS: boolean = false
+
 export interface LocalLoraOption {
   id: string
   name: string
+
+  /** Words the prompt needs for it to act. */
+  trigger: string | null
 }
 
 export interface LocalPresetOption {
@@ -40,10 +46,11 @@ export function localRunFor(
     })
   })
 
-  const hasPreset = options.presets.some((option) => {
+  const isKnown = options.presets.some((option) => {
     return option.id === run.preset
   })
 
+  const hasPreset = HAS_LOCAL_PRESETS && isKnown
   const preset = hasPreset ? run.preset : null
 
   if (isNil(preset) && isEmpty(loras)) {

@@ -4,7 +4,7 @@ import { isEmpty, isNil } from 'lodash-es'
 import { Blend, Bookmark } from 'lucide-react'
 
 import { findPreset } from '@/core/presets'
-import { localRunFor } from '@/core/presets/common/local-options'
+import { HAS_LOCAL_PRESETS, localRunFor } from '@/core/presets/common/local-options'
 
 import { useGeneratorStore } from '../store/store'
 import { localPresetName, LocalPresetPopover } from './LocalPresetPopover'
@@ -36,11 +36,12 @@ export function LocalSettings() {
   }
 
   const run = localRunFor(local, options)
+  const hasPresets = HAS_LOCAL_PRESETS && !isEmpty(options.presets)
   const presetName = localPresetName(options.presets, run)
 
   return (
     <>
-      {!isEmpty(options.presets) && (
+      {hasPresets && (
         <LocalPresetPopover
           options={options.presets}
           run={run}

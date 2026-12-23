@@ -1,21 +1,42 @@
+import { isNil } from 'lodash-es'
 import { describe, expect, it } from 'vitest'
 
 import { MLX_ENDPOINT_ID } from '@/core/endpoints'
+import { alignSize } from '@/core/mlx/align-size'
 import type { MlxInstalledModel } from '@/core/mlx/installed-model'
 import { estimateMlxMemoryBytes } from '@/core/mlx/memory'
+import { modelPresetOf } from '@/core/mlx/model-options'
+import { IMAGE_PRESETS } from '@/core/mlx/model-presets'
 import { mlxModelIdOf, modelSize, runChoiceOf, runSettingsOf } from '@/core/mlx/model-variant'
+import { POPULAR_LORAS } from '@/core/mlx/popular-loras'
 import { NO_SETTINGS } from '@/core/mlx/run-settings'
 import { lorasFor, upaiModelOf } from '@/core/mlx/upai-model'
-import { type MlxUserPreset, sizeIssue, userPresetIssue } from '@/core/mlx/user-preset'
+import {
+  type MlxSize,
+  type MlxUserPreset,
+  sizeIssue,
+  userPresetIssue,
+} from '@/core/mlx/user-preset'
 import { presetIdFor } from '@/core/presets/custom'
 import { mapImageModel } from '@/core/presets/custom/image'
 import { renderPromptForApi } from '@/core/prompt-tokens'
 import { UpaiModelSchema } from '@/core/protocol/upai'
 import type { CustomEndpoint } from '@/core/schemas/custom-endpoint'
+import { ImageInputSchema } from '@/core/schemas/image-record'
+import { buildInputSchema } from '@/core/validation/video'
 
 import { MLX_MODEL as MODEL, mlxModelFor as modelFor } from './helpers/mlx-model'
+import { input as videoInput, wan } from './helpers/normalize-fixtures'
 
-const LORA = { base: MODEL.base, scale: 0.5, steps: 8, guidance: null, scheduler: null }
+const LORA = {
+  base: MODEL.base,
+  scale: 0.5,
+  steps: 8,
+  guidance: null,
+  scheduler: null,
+  trigger: 'fairy',
+}
+
 const FANTASY: MlxInstalledModel = { ...MODEL, id: 'owner-lora', name: 'Fantasy', lora: LORA }
 
 const WIDE: MlxUserPreset = {
@@ -24,6 +45,18 @@ const WIDE: MlxUserPreset = {
   name: 'Wide banner',
   resolution: '1920×640',
   loras: [{ id: FANTASY.id, strength: 80 }],
+}
+
+const IMAGE_INPUT = {
+  presetId: 'custom.mlx.owner-model',
+  prompt: 'a cat',
+  count: 1,
+  aspectRatio: '1:1',
+  resolution: '1K',
+  quality: null,
+  background: null,
+  references: [],
+  seed: null,
 }
 
 const ENDPOINT: CustomEndpoint = {
@@ -54,6 +87,16 @@ function promptFor(base: string): string {
   return renderPromptForApi('Put @Image 2 on @Image 1', preset)
 }
 
+function aligned(base: string, size: MlxSize): MlxSize {
+  const own = modelPresetOf(base)
+
+  if (isNil(own)) {
+    throw new Error(`No preset for ${base}`)
+  }
+
+  return alignSize(size, own)
+}
+
 function issueOf(patch: Partial<MlxUserPreset>, base = MODEL.base): string | null {
   return userPresetIssue({ ...WIDE, ...patch }, base)
 }
@@ -77,7 +120,8 @@ describe('mlx run choices', () => {
     const other = { ...FANTASY, lora: { ...LORA, base: 'other/model' } }
     const { capabilities } = upaiModelOf(model, lorasFor(model, [model, FANTASY, other]))
 
-    expect(capabilities.loras).toEqual([{ id: 'owner-lora', name: 'Fantasy' }])
+    expect(capabilities.loras).toEqual([{ id: 'owner-lora', name: 'Fantasy', trigger: 'fairy' }])
+
     expect(capabilities.presets?.[0]?.name).toBe('Wide banner')
     expect(mlxModelIdOf(presetIdFor(MLX_ENDPOINT_ID, MODEL.id))).toBe(MODEL.id)
     expect(upaiModelOf(modelFor('Comfy-Org/Lens')).capabilities.loras).toBeUndefined()
@@ -100,6 +144,15 @@ describe('mlx run choices', () => {
     }).toThrow('no longer exists')
   })
 
+  it('keeps the LoRA mix in both the image and the video request', () => {
+    const local = { preset: null, loras: [{ id: FANTASY.id, strength: 50 }] }
+    const video = buildInputSchema(wan).parse({ ...videoInput(), local })
+    const image = ImageInputSchema.parse({ ...IMAGE_INPUT, local })
+
+    expect(video.local).toEqual(local)
+    expect(image.local).toEqual(local)
+  })
+
   it('names references the way each model expects them', () => {
     expect(promptFor('Qwen/Qwen-Image-2.1')).toBe('Put <image2> on <image1>')
     expect(promptFor('briaai/Fibo-2.0-dev')).toBe('Put <image_2> on <image_1>')
@@ -111,8 +164,61 @@ describe('mlx run choices', () => {
     expect(issueOf({})).toBeNull()
     expect(issueOf({ guidance: 3 })).toContain('guidance')
     expect(issueOf({ steps: 8 }, 'Lightricks/LTX-2.5')).toContain('fixed')
-    expect(sizeIssue({ width: 1001, height: 640 }, MODEL.base)).toContain('multiples of 32')
+    expect(sizeIssue({ width: 1001, height: 640 }, MODEL.base)).toContain('multiples of 16')
     expect(sizeIssue({ width: 8192, height: 8192 }, MODEL.base)).toContain('at most')
+  })
+})
+
+describe('mlx sizes, LoRAs and memory', () => {
+  it('aligns a size to what each model accepts', () => {
+    expect(aligned(MODEL.base, { width: 1001, height: 635 })).toEqual({ width: 1008, height: 640 })
+
+    expect(aligned('Qwen/Qwen-Image-2.1', { width: 1001, height: 635 })).toEqual({
+      width: 992,
+      height: 640,
+    })
+
+    expect(aligned('Lightricks/LTX-2.5', { width: 1000, height: 600 })).toEqual({
+      width: 1024,
+      height: 576,
+    })
+
+    // Too large: the shape stays, both sides shrink.
+    expect(aligned('baidu/ERNIE-Image', { width: 4000, height: 2000 })).toEqual({
+      width: 1456,
+      height: 720,
+    })
+
+    expect(aligned('ideogram-ai/ideogram-4-fp8', { width: 3000, height: 500 }).width).toBe(2048)
+  })
+
+  it('aligns to a size every model accepts, whatever the user types', () => {
+    const typed = [1, 255, 777, 1920, 5000, 8192]
+
+    for (const base of [...Object.keys(IMAGE_PRESETS), 'lightricks/ltx-2.5']) {
+      for (const width of typed) {
+        for (const height of typed) {
+          expect([base, width, height, sizeIssue(aligned(base, { width, height }), base)]).toEqual([
+            base,
+            width,
+            height,
+            null,
+          ])
+        }
+      }
+    }
+  })
+
+  it('pins popular LoRAs only for models that take them', () => {
+    for (const lora of POPULAR_LORAS) {
+      expect(lora.revision).toMatch(/^[0-9a-f]{40}$/)
+
+      for (const base of lora.bases) {
+        const own = modelPresetOf(base)
+
+        expect([lora.title, own?.hasLoras]).toEqual([lora.title, true])
+      }
+    }
   })
 
   it('estimates memory close to what was measured', () => {
