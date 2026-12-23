@@ -1,6 +1,7 @@
 import { isNil } from 'lodash-es'
 
 import { IMAGE_PRESETS, type MlxModelPreset, VIDEO_PRESETS } from './model-presets'
+import { type MlxRunSettings, NO_SETTINGS } from './run-settings'
 
 /** Preset of an original model. Null for one without a runner. */
 export function modelPresetOf(base: string): MlxModelPreset | null {
@@ -44,4 +45,19 @@ export function runnableBase(names: readonly string[]): string | null {
       return isRunnableBase(name)
     }) ?? null
   )
+}
+
+/** Anima's three versions share one repo and one tag. The standard settings are for its Turbo. */
+const SLOW_ANIMA = /anima-?(?:base|aesthetic)/i
+
+/**
+ * Settings a new model starts with. 30 steps and guidance 4 are the mflux 0.25.0 defaults for
+ * Anima Base and Aesthetic. A speed LoRA still wins over them.
+ */
+export function firstSettingsOf(repoId: string, base: string): MlxRunSettings {
+  if (base.toLowerCase() !== 'circlestone-labs/anima' || !SLOW_ANIMA.test(repoId)) {
+    return NO_SETTINGS
+  }
+
+  return { ...NO_SETTINGS, steps: 30, guidance: 4 }
 }

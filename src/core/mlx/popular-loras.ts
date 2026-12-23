@@ -17,20 +17,34 @@ export interface PopularLora {
   /** Words the prompt needs for it to act. */
   trigger: string | null
 
-  /** Set by speed LoRAs. Null keeps what the model uses. */
+  /** Set by the ones in speed-loras.ts. Null keeps what the model uses. */
   steps: number | null
   guidance: number | null
   scheduler: string | null
+
+  /** Noise levels it was trained on, down to 0. Null keeps the model's own. */
+  sigmas: readonly number[] | null
+
+  /** Civitai gives the file only to signed-in users. */
+  needsKey: boolean
 }
 
-const STYLE = { scale: 1, trigger: null, steps: null, guidance: null, scheduler: null }
+const STYLE = {
+  scale: 1,
+  trigger: null,
+  steps: null,
+  guidance: null,
+  scheduler: null,
+  sigmas: null,
+  needsKey: false,
+}
 
 /**
- * Most liked and most downloaded public LoRAs per model on Hugging Face, 2026-12-23.
+ * Most liked and most downloaded public LoRAs for styles and tools per model on Hugging Face, 2026-12-23.
  * The tensor names of every file were matched with what the engine applies. Left out: files the
  * engine cannot apply, collections of hundreds, adult content, face swaps and watermark removal.
  */
-export const POPULAR_LORAS: readonly PopularLora[] = [
+export const STYLE_LORAS: readonly PopularLora[] = [
   {
     ...STYLE,
     title: 'Outpaint',
@@ -188,17 +202,6 @@ export const POPULAR_LORAS: readonly PopularLora[] = [
   },
   {
     ...STYLE,
-    title: 'Turbo, 8 steps',
-    bases: ['black-forest-labs/flux-3-image-klein-base'],
-    repoId: 'NoiseToNova/Flux-3-Klein-turbo-pdd-4_8-steps',
-    revision: 'f5c935d3baf5e1d1f233254f0ccabbd83f0a591c',
-    path: 'Flux-3-Klein-turbo-pdd-4_8-steps-comfy.safetensors',
-    bytes: 703966976,
-    steps: 8,
-    guidance: 1,
-  },
-  {
-    ...STYLE,
     title: 'Outpaint',
     bases: ['black-forest-labs/flux-3-image-klein', 'black-forest-labs/flux-3-image-klein-base'],
     repoId: 'ausboss/FLUX-3-Image-Klein-Outpaint-LoRA',
@@ -245,18 +248,6 @@ export const POPULAR_LORAS: readonly PopularLora[] = [
     path: '360_f3.safetensors',
     bytes: 160696344,
     trigger: 'create a 360 hdr',
-  },
-  {
-    ...STYLE,
-    title: 'Hyper, 8 steps',
-    bases: ['black-forest-labs/flux.1-dev'],
-    repoId: 'ByteDance/Hyper-SD',
-    revision: 'bc08d970a87c74c71209491d64e3525845698863',
-    path: 'Hyper-FLUX.1-dev-8steps-lora.safetensors',
-    bytes: 1388026440,
-    scale: 0.125,
-    steps: 8,
-    guidance: 3.5,
   },
   {
     ...STYLE,
@@ -394,39 +385,6 @@ export const POPULAR_LORAS: readonly PopularLora[] = [
     revision: '8da7b17cb6b6e51be970b038d10e96a2539d7bd3',
     path: 'relighting-kontext-dev-lora-v3.safetensors',
     bytes: 306596088,
-  },
-  {
-    ...STYLE,
-    title: 'Lightning, 8 steps',
-    bases: ['qwen/qwen-image'],
-    repoId: 'lightx2v/Qwen-Image-Lightning',
-    revision: 'd468c534b360e0754c6bf9e38ed49e1e09cd2e2a',
-    path: 'Qwen-Image-Lightning-8steps-V2.0-bf16.safetensors',
-    bytes: 849608296,
-    steps: 8,
-    guidance: 1,
-  },
-  {
-    ...STYLE,
-    title: 'Lightning, 8 steps',
-    bases: ['qwen/qwen-image-2512'],
-    repoId: 'lightx2v/Qwen-Image-2512-Lightning',
-    revision: '4609161e308ce82018a42c2a0c9b107e865bb751',
-    path: 'Qwen-Image-2512-Lightning-8steps-V1.0-bf16.safetensors',
-    bytes: 849608296,
-    steps: 8,
-    guidance: 1,
-  },
-  {
-    ...STYLE,
-    title: 'Wuli Turbo, 4 steps',
-    bases: ['qwen/qwen-image-2512'],
-    repoId: 'Wuli-art/Qwen-Image-2512-Turbo-LoRA',
-    revision: '5f56f05d8c57093e1f2d27826bc9a6c8b16869f7',
-    path: 'Wuli-Qwen-Image-2512-Turbo-LoRA-4steps-V3.0-bf16.safetensors',
-    bytes: 1179883224,
-    steps: 4,
-    guidance: 1,
   },
   {
     ...STYLE,
@@ -582,17 +540,6 @@ export const POPULAR_LORAS: readonly PopularLora[] = [
   },
   {
     ...STYLE,
-    title: 'Lightning, 8 steps',
-    bases: ['qwen/qwen-image-edit-2511'],
-    repoId: 'lightx2v/Qwen-Image-Edit-2511-Lightning',
-    revision: '107d238d68b8387e32843d0b4a2e24ceb0d3ad86',
-    path: 'Qwen-Image-Edit-2511-Lightning-8steps-V1.0-bf16.safetensors',
-    bytes: 849608296,
-    steps: 8,
-    guidance: 1,
-  },
-  {
-    ...STYLE,
     title: 'Camera angles',
     bases: ['qwen/qwen-image-edit-2511'],
     repoId: 'fal/Qwen-Image-Edit-2511-Multiple-Angles-LoRA',
@@ -639,18 +586,6 @@ export const POPULAR_LORAS: readonly PopularLora[] = [
     revision: 'b547e090d255ac10b190204c7868b03a61faf15e',
     path: 'anything2real_2601.safetensors',
     bytes: 613580128,
-  },
-  {
-    ...STYLE,
-    title: 'Viggle Turbo, 6 steps',
-    bases: ['qwen/qwen-image-2.1'],
-    repoId: 'Viggle/Qwen-Image-2.1-viggle-turbo',
-    revision: '009a44a895ef85f7e643c80fdca9543795248867',
-    path: 'Qwen-Image-2.1-viggle-turbo-v0.2.1-6step-lora-r128.safetensors',
-    bytes: 679604800,
-    steps: 6,
-    guidance: 1,
-    scheduler: 'viggle_turbo',
   },
   {
     ...STYLE,
@@ -702,28 +637,6 @@ export const POPULAR_LORAS: readonly PopularLora[] = [
     path: 'Qwen-Image-2.1-Natural-Exposure-LoRA-4000.safetensors',
     bytes: 83943952,
     trigger: 'Transform the image with balanced neutral exposure',
-  },
-  {
-    ...STYLE,
-    title: 'Distill, 4 steps',
-    bases: ['krea/krea-2-turbo'],
-    repoId: 'lvladikov/Krea2-Turbo-Distill-4step-LoRA',
-    revision: 'd4d6c8e9edb60587f9f6531b89995e668d5982dc',
-    path: 'krea2_turbo_4step_rank_64_lora.safetensors',
-    bytes: 438160640,
-    steps: 4,
-    guidance: 1,
-  },
-  {
-    ...STYLE,
-    title: 'Turbo, 8 steps',
-    bases: ['krea/krea-2-raw'],
-    repoId: 'TheDivergentAI/Krea2-Turbo-Distill-8step-LoRA',
-    revision: '134c7e9df81da263639ea406d6a35e0a4ddcf07c',
-    path: 'krea2_turbo_distill_8step_r128.safetensors',
-    bytes: 936944890,
-    steps: 8,
-    guidance: 1,
   },
   {
     ...STYLE,
@@ -823,17 +736,6 @@ export const POPULAR_LORAS: readonly PopularLora[] = [
   },
   {
     ...STYLE,
-    title: 'Distill, 8 steps',
-    bases: ['tongyi-mai/z-image'],
-    repoId: 'UDCAI/Z-Image-Fun-Distill-ComfyUI',
-    revision: 'ff6ff5aa4a89c44d6e098c171329ad848ed269df',
-    path: 'Z-Image-Fun-Lora-Distill-8-Steps-2602_UDCAI_ComfyUI.safetensors',
-    bytes: 319539542,
-    steps: 8,
-    guidance: 1,
-  },
-  {
-    ...STYLE,
     title: 'Ektachrome film',
     bases: ['ideogram-ai/ideogram-4-fp8'],
     repoId: 'jmanhype/Ektachrome-LoRA-v1-Ideogram-v4',
@@ -854,28 +756,6 @@ export const POPULAR_LORAS: readonly PopularLora[] = [
   },
   {
     ...STYLE,
-    title: 'DMD, 8 steps',
-    bases: ['openmoss-team/moss-image-sft'],
-    repoId: 'lodestones/MOSS-Image-SFT-8-steps-dmd',
-    revision: 'f95df83b5e90ae91ea412434b3f9b7f1c8c6314f',
-    path: 'lora.safetensors',
-    bytes: 1189176800,
-    steps: 8,
-    guidance: 1,
-  },
-  {
-    ...STYLE,
-    title: 'Distill, 4 steps',
-    bases: ['openmoss-team/moss-image-sft'],
-    repoId: 'lvladikov/MOSS-SFT-Distill-4step-LoRA',
-    revision: 'a4d7d0e0fdb301ff373ef5db0dc3a51294d6a18c',
-    path: 'moss_sft_4step_rank_64_lora.safetensors',
-    bytes: 594633632,
-    steps: 4,
-    guidance: 1,
-  },
-  {
-    ...STYLE,
     title: 'Anime',
     bases: ['openmoss-team/moss-image-sft'],
     repoId: 'axiomofmind/Moss-image-anime-lora',
@@ -883,17 +763,6 @@ export const POPULAR_LORAS: readonly PopularLora[] = [
     path: 'pytorch_lora_weights.safetensors',
     bytes: 74377208,
     trigger: 'moss_seinen_style',
-  },
-  {
-    ...STYLE,
-    title: 'SenseTime, 8 steps',
-    bases: ['sensenova/sensenova-u1.5-8b-mot'],
-    repoId: 'sensenova/SenseNova-U1.5-8B-MoT-LoRAs',
-    revision: 'ff23360313d9e9b7f290ec4be4fa22863e96c7e3',
-    path: 'SenseNova-U1.5-8B-MoT-LoRA-8step-V2.safetensors',
-    bytes: 814867052,
-    steps: 8,
-    guidance: 1,
   },
   {
     ...STYLE,

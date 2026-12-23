@@ -2,8 +2,9 @@ import 'server-only'
 
 import { isEmpty, isNil, pick } from 'lodash-es'
 
-import type { MlxAddBody, MlxAddLoraBody } from '@/core/api/mlx'
+import type { MlxAddBody, MlxAddLoraBody, MlxLoraFile } from '@/core/api/mlx'
 import type { MlxRepoCheck } from '@/core/mlx/check-types'
+import { civitaiRepoId, isCivitaiRepo, parseCivitaiLink } from '@/core/mlx/civitai'
 import { loraIdOf, modelIdOf } from '@/core/mlx/installed-id'
 import {
   type InstalledLora,
@@ -12,15 +13,19 @@ import {
 } from '@/core/mlx/installed-model'
 import { popularLoraOf } from '@/core/mlx/lora-recipes'
 import type { MlxModelKind, MlxRuntime } from '@/core/mlx/mlx-layouts'
-import { isRunnableBase, modelPresetOf } from '@/core/mlx/model-options'
+import { firstSettingsOf, isRunnableBase, modelPresetOf } from '@/core/mlx/model-options'
 import type { RepoFile } from '@/core/mlx/repo-facts'
 import { parseRepoLink, type RepoLink } from '@/core/mlx/repo-link'
-import { NO_SETTINGS } from '@/core/mlx/run-settings'
 
 import { HttpError } from '../errors'
 import { checkMlxLink } from './check-link'
 import { checkMlxLora } from './check-lora'
-import { createInstalledModel, requireInstalledModel } from './installed-models'
+import { assertCivitaiAccess } from './civitai'
+import {
+  createInstalledModel,
+  listInstalledModels,
+  requireInstalledModel,
+} from './installed-models'
 import { startModelDownload } from './model-download'
 import { handleInstalled } from './picker-sync'
 
@@ -34,6 +39,10 @@ type NewModel = Omit<
   | 'settings'
   | 'loadBits'
 >
+
+const LORA_FIELDS = ['scale', 'steps', 'guidance', 'scheduler', 'sigmas', 'trigger'] as const
+
+const PLAIN_LORA = { scale: 1, steps: null, guidance: null, scheduler: null, sigmas: null }
 
 export async function addMlxModel(body: MlxAddBody): Promise<void> {
   assertLicense(body.hasAcceptedLicense)
@@ -67,15 +76,21 @@ export async function addMlxLora(modelId: string, body: MlxAddLoraBody): Promise
     throw new HttpError(400, 'This model does not take LoRAs')
   }
 
-  const link = requireLink(body.link)
-  const check = await checkMlxLora({ repoId: link.repoId, revision: body.revision })
+  const link = pinnedLinkOf(body)
+  const check = await checkMlxLora({ link, base: model.base })
 
   const file = check.files.find((item) => {
-    return item.path === body.path
+    return item.path === body.path && item.revision === body.revision
   })
 
   if (isNil(file)) {
-    throw new HttpError(400, 'The repo has no such file')
+    throw new HttpError(400, 'The page has no such file')
+  }
+
+  await assertNewFile(file, model.base)
+
+  if (isCivitaiRepo(check.repoId)) {
+    await assertCivitaiAccess({ versionId: file.revision, path: file.path })
   }
 
   await startAdd({
@@ -88,29 +103,53 @@ export async function addMlxLora(modelId: string, body: MlxAddLoraBody): Promise
     kind: model.kind,
     name: body.name,
     icon: model.icon,
-    files: [file],
+    files: [pick(file, ['path', 'bytes', 'sha256'])],
     licenseName: check.license.name ?? check.license.id,
     isUnverified: false,
-    lora: loraOf({ repoId: check.repoId, path: file.path, base: model.base }),
+    lora: loraOf({ repoId: check.repoId, file, base: model.base }),
   })
+}
+
+/** The same file is often on both sites, under other names. */
+async function assertNewFile(file: MlxLoraFile, base: string): Promise<void> {
+  const installed = await listInstalledModels()
+
+  const same = installed.find((item) => {
+    return item.lora?.base === base && !isNil(file.sha256) && item.files[0]?.sha256 === file.sha256
+  })
+
+  if (!isNil(same)) {
+    throw new HttpError(409, `You already have this file, as ${same.name}`)
+  }
 }
 
 interface LoraSource {
   repoId: string
-  path: string
+  file: MlxLoraFile
   base: string
+}
+
+/** The version the window showed, even when the page has a newer one by now. */
+function pinnedLinkOf(body: MlxAddLoraBody): string {
+  const civitai = parseCivitaiLink(body.link)
+
+  if (!isNil(civitai)) {
+    return `${civitaiRepoId(civitai.modelId)}@${body.revision}`
+  }
+
+  return `https://huggingface.co/${requireLink(body.link).repoId}/tree/${body.revision}`
 }
 
 /** What a documented LoRA needs. Any other one runs with the model's own settings. */
 function loraOf(source: LoraSource): InstalledLora {
-  const { base } = source
-  const known = popularLoraOf(source.repoId, source.path)
+  const { base, file } = source
+  const known = popularLoraOf(source.repoId, file.path)
 
   if (isNil(known)) {
-    return { base, scale: 1, steps: null, guidance: null, scheduler: null, trigger: null }
+    return { ...PLAIN_LORA, base, trigger: file.trigger }
   }
 
-  return { base, ...pick(known, ['scale', 'steps', 'guidance', 'scheduler', 'trigger']) }
+  return { base, ...pick(known, LORA_FIELDS) }
 }
 
 async function startAdd(params: NewModel): Promise<void> {
@@ -123,7 +162,7 @@ async function startAdd(params: NewModel): Promise<void> {
     installedAt: null,
     presets: [],
     resolutions: [],
-    settings: NO_SETTINGS,
+    settings: firstSettingsOf(params.repoId, params.base),
     loadBits: null,
   }
 

@@ -68,6 +68,11 @@ const ALLOWLIST: AllowEntry[] = [
     text: LICENSE_CLAUSE,
     reason: 'Bundled license text contains the standard attribution clause.',
   },
+  {
+    file: 'src/core/mlx/popular-loras.ts',
+    text: ['exact-r', '80.safetensors'].join(''),
+    reason: 'Name of a file on Hugging Face, where the number is the LoRA rank.',
+  },
 ]
 
 function isBinaryFile(file: string): boolean {

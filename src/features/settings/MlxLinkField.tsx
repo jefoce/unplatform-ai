@@ -7,6 +7,7 @@ import { Field } from '@/ui/form/Field'
 import { Input } from '@/ui/form/Input'
 
 interface MlxLinkFieldProps {
+  label: string
   link: string
   hint: string
   placeholder: string
@@ -16,7 +17,7 @@ interface MlxLinkFieldProps {
   onCheck: () => void
 }
 
-/** Hugging Face link with its Check button. */
+/** Link to a model page with its Check button. */
 export function MlxLinkField(props: MlxLinkFieldProps) {
   const handleChange = (event: ChangeEvent<HTMLInputElement>) => {
     props.onChange(event.target.value)
@@ -24,7 +25,7 @@ export function MlxLinkField(props: MlxLinkFieldProps) {
 
   return (
     <Field
-      label="Hugging Face link"
+      label={props.label}
       hint={props.hint}
       error={props.error}
       trailing={

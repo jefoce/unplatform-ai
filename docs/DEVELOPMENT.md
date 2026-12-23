@@ -296,6 +296,7 @@ Rejected candidates:
 | `R2_BUCKET`                 | Bucket name. Dev and browser server only.                                                                                              |
 | `CUSTOM_ENDPOINT_TOKENS`    | Custom endpoint auth tokens, stored as JSON                                                                                            |
 | `HUGGINGFACE_TOKEN`         | Optional read token for models behind terms on Hugging Face                                                                            |
+| `CIVITAI_TOKEN`             | Optional API key for LoRAs whose author asks you to sign in to Civitai                                                                 |
 | `REMOTE_MOCK`               | Local R2 mock, `1` or `fail`                                                                                                           |
 | `REMOTE_MOCK_MBPS`          | Mock upload speed                                                                                                                      |
 | `UPSCALE_MOCK`              | `1` runs the upscaler with a sharp resize instead of the model pack                                                                    |

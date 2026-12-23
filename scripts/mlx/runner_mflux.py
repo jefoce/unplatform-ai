@@ -97,6 +97,43 @@ MODELS["ideogram-ai/ideogram-4.6-dev"] = (
 )
 
 
+class Sigmas:
+    """Noise levels for one run. A speed LoRA works only on the ones it was trained on."""
+
+    values = None
+
+    @classmethod
+    def install(cls):
+        """Puts them in place of the levels mflux works out itself."""
+        import mlx.core as mx
+        from mflux.models.common.config.config import Config
+        from mflux.models.common.schedulers.linear_scheduler import LinearScheduler
+        from mflux.models.flux3.model.flux3_scheduler.flux3_flow_map_scheduler import Flux3FlowMapScheduler
+
+        if getattr(Config, "has_sigmas", False):
+            return
+
+        build, start = Config.scheduler.fget, Flux3FlowMapScheduler.__init__
+
+        def scheduler(config):
+            result = build(config)
+
+            if cls.values and isinstance(result, LinearScheduler):
+                result._sigmas = mx.array(cls.values, dtype=mx.float32)
+
+            return result
+
+        def start_flux3(self, *args, **kwargs):
+            start(self, *args, **kwargs)
+
+            if cls.values:
+                self.timesteps = mx.array(cls.values, dtype=mx.float32)
+
+        Config.scheduler = property(scheduler)
+        Config.has_sigmas = True
+        Flux3FlowMapScheduler.__init__ = start_flux3
+
+
 class Progress:
     """mflux calls this once per step. One run can take several passes."""
 
@@ -205,6 +242,8 @@ class Engine:
 
         self.prepare(is_edit)
         steps = message["steps"]
+        Sigmas.install()
+        Sigmas.values = message.get("sigmas")
         mx.set_cache_limit(CACHE_LIMIT_BYTES)
         mx.reset_peak_memory()
 

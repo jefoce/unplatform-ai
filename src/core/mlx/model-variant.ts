@@ -124,6 +124,15 @@ export function runChoiceOf(model: MlxInstalledModel, params: RunChoiceParams): 
   return { preset, loras }
 }
 
+/** Noise levels of the speed LoRA that set the number of steps. Null when the user changed it. */
+export function runSigmasOf(choice: MlxRunChoice, steps: number | null): readonly number[] | null {
+  const speed = choice.loras.find((lora) => {
+    return lora.model.lora?.sigmas?.length === (steps ?? 0) + 1
+  })
+
+  return speed?.model.lora?.sigmas ?? null
+}
+
 /** The preset wins, then what a LoRA needs, then the model's settings, then its standard ones. */
 export function runSettingsOf(model: MlxInstalledModel, choice: MlxRunChoice): MlxRunSettings {
   const own = modelPresetOf(model.base)

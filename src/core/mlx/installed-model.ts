@@ -31,6 +31,9 @@ export const MLX_LOAD_BITS = [3, 4, 5, 6, 8] as const
 
 export type MlxLoadBits = (typeof MLX_LOAD_BITS)[number]
 
+/** Commit of a Hugging Face repo, or number of a Civitai version. */
+export const LORA_REVISION = /^(?:[0-9a-f]{40}|[1-9]\d{0,9})$/
+
 /** `base` of a model nobody told us how to run. */
 export const UNKNOWN_BASE = 'unknown'
 
@@ -46,6 +49,9 @@ const InstalledLoraSchema = z.object({
 
   /** Words the prompt needs for it to act. */
   trigger: z.string().nullable().default(null),
+
+  /** Noise levels a speed LoRA was trained on, down to 0. Null keeps the model's own. */
+  sigmas: z.array(z.number().min(0).max(1)).min(2).max(33).readonly().nullable().default(null),
 })
 
 export type InstalledLora = z.infer<typeof InstalledLoraSchema>
@@ -54,7 +60,7 @@ export type InstalledLora = z.infer<typeof InstalledLoraSchema>
 export const MlxInstalledModelSchema = z.object({
   id: z.string().regex(/^[a-z0-9][a-z0-9-]{0,60}$/),
   repoId: z.string().min(1),
-  revision: z.string().regex(/^[0-9a-f]{40}$/),
+  revision: z.string().regex(LORA_REVISION),
   layoutId: z.string().min(1),
   runtime: z.enum(MLX_RUNTIMES),
   base: z.string().min(1),

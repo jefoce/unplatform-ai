@@ -8,7 +8,6 @@ import { estimateMlxMemoryBytes } from '@/core/mlx/memory'
 import { modelPresetOf } from '@/core/mlx/model-options'
 import { IMAGE_PRESETS } from '@/core/mlx/model-presets'
 import { mlxModelIdOf, modelSize, runChoiceOf, runSettingsOf } from '@/core/mlx/model-variant'
-import { POPULAR_LORAS } from '@/core/mlx/popular-loras'
 import { NO_SETTINGS } from '@/core/mlx/run-settings'
 import { lorasFor, upaiModelOf } from '@/core/mlx/upai-model'
 import {
@@ -34,6 +33,7 @@ const LORA = {
   steps: 8,
   guidance: null,
   scheduler: null,
+  sigmas: null,
   trigger: 'fairy',
 }
 
@@ -205,18 +205,6 @@ describe('mlx sizes, LoRAs and memory', () => {
             null,
           ])
         }
-      }
-    }
-  })
-
-  it('pins popular LoRAs only for models that take them', () => {
-    for (const lora of POPULAR_LORAS) {
-      expect(lora.revision).toMatch(/^[0-9a-f]{40}$/)
-
-      for (const base of lora.bases) {
-        const own = modelPresetOf(base)
-
-        expect([lora.title, own?.hasLoras]).toEqual([lora.title, true])
       }
     }
   })

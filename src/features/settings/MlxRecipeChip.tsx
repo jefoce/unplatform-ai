@@ -1,7 +1,8 @@
 'use client'
 
-import { Check } from 'lucide-react'
+import { Check, KeyRound } from 'lucide-react'
 
+import { linkOfLora } from '@/core/mlx/lora-recipes'
 import type { PopularLora } from '@/core/mlx/popular-loras'
 import { Chip } from '@/ui/Chip'
 
@@ -20,8 +21,9 @@ export function MlxRecipeChip(props: MlxRecipeChipProps) {
   }
 
   return (
-    <Chip size="sm" title={recipe.repoId} disabled={isInstalled} onClick={handleSelect}>
+    <Chip size="sm" title={linkOfLora(recipe)} disabled={isInstalled} onClick={handleSelect}>
       {recipe.title}
+      {recipe.needsKey && !isInstalled && <KeyRound size={12} aria-label="Needs a Civitai key" />}
       {isInstalled && <Check size={12} aria-label="Installed" />}
     </Chip>
   )

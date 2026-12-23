@@ -2,17 +2,38 @@ import 'server-only'
 
 import { isEmpty, isNil } from 'lodash-es'
 
-import type { MlxLoraCheck } from '@/core/api/mlx'
-import type { RepoLink } from '@/core/mlx/repo-link'
+import type { MlxLoraCheck, MlxLoraCheckBody } from '@/core/api/mlx'
+import { parseCivitaiLink } from '@/core/mlx/civitai'
+import { parseRepoLink, type RepoLink } from '@/core/mlx/repo-link'
 
 import { HttpError } from '../errors'
+import { checkCivitaiLora } from './check-civitai-lora'
 import { fetchHubModel } from './hub'
 
 /** A LoRA is small next to a model. A larger file is a whole model. */
 const LORA_MAX_BYTES = 4e9
 
-/** LoRA files of one repo. Whether one fits the model shows only when it loads. */
-export async function checkMlxLora(link: RepoLink): Promise<MlxLoraCheck> {
+/** LoRA files behind a pasted link. Whether one fits the model shows only when it loads. */
+export async function checkMlxLora(body: MlxLoraCheckBody): Promise<MlxLoraCheck> {
+  const civitai = parseCivitaiLink(body.link)
+
+  if (!isNil(civitai)) {
+    return checkCivitaiLora(civitai, body.base)
+  }
+
+  const hub = parseRepoLink(body.link)
+
+  if (isNil(hub)) {
+    throw new HttpError(
+      400,
+      'Paste a Civitai or Hugging Face link, like civitai.com/models/123 or huggingface.co/owner/lora',
+    )
+  }
+
+  return checkHubLora(hub)
+}
+
+async function checkHubLora(link: RepoLink): Promise<MlxLoraCheck> {
   const model = await fetchHubModel(link)
 
   if (isNil(model)) {
@@ -24,7 +45,14 @@ export async function checkMlxLora(link: RepoLink): Promise<MlxLoraCheck> {
       return file.rfilename.endsWith('.safetensors') && (file.size ?? 0) < LORA_MAX_BYTES
     })
     .map((file) => {
-      return { path: file.rfilename, bytes: file.size ?? 0, sha256: file.lfs?.sha256 ?? null }
+      return {
+        path: file.rfilename,
+        label: file.rfilename,
+        bytes: file.size ?? 0,
+        sha256: file.lfs?.sha256 ?? null,
+        revision: model.sha,
+        trigger: null,
+      }
     })
 
   if (isEmpty(files)) {
@@ -35,12 +63,12 @@ export async function checkMlxLora(link: RepoLink): Promise<MlxLoraCheck> {
 
   return {
     repoId: model.id,
-    revision: model.sha,
     license: {
       id: license ?? null,
       name: model.cardData?.license_name ?? null,
       url: `https://huggingface.co/${model.id}`,
     },
     files,
+    warning: null,
   }
 }

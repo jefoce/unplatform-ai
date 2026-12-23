@@ -14,11 +14,11 @@ import type { Dict } from '@/core/utility-types'
 
 import { HttpError } from '../errors'
 import { getSecret } from '../secrets'
+import { assertRemoteOk, readRemoteText, remoteFetch, type RemoteSite } from './remote-fetch'
 
 const HUB_HOST = 'huggingface.co'
 const HUB_ORIGIN = `https://${HUB_HOST}`
 const TIMEOUT_MS = 20_000
-const MAX_REDIRECTS = 3
 const MAX_JSON_BYTES = 4 * 1024 * 1024
 const MAX_HEADER_BYTES = 16 * 1024 * 1024
 const FIRST_READ_BYTES = 256 * 1024
@@ -54,8 +54,11 @@ export async function fetchHubModel(link: RepoLink): Promise<HubModel | null> {
     return null
   }
 
-  assertOk(response)
-  const parsed = HubModelSchema.safeParse(JSON.parse(await readText(response, MAX_JSON_BYTES)))
+  assertRemoteOk(response, HUB_SITE)
+
+  const parsed = HubModelSchema.safeParse(
+    JSON.parse(await readRemoteText(response, { site: HUB_SITE, maxBytes: MAX_JSON_BYTES })),
+  )
 
   if (!parsed.success) {
     throw new HttpError(502, 'Hugging Face sent an answer the app does not understand')
@@ -74,7 +77,9 @@ export async function fetchHubJson(ref: HubFileRef): Promise<Dict<unknown> | nul
   }
 
   try {
-    const json: unknown = JSON.parse(await readText(response, MAX_JSON_BYTES))
+    const json: unknown = JSON.parse(
+      await readRemoteText(response, { site: HUB_SITE, maxBytes: MAX_JSON_BYTES }),
+    )
 
     if (!isRecord(json)) {
       return null
@@ -172,34 +177,10 @@ interface HubFetchOptions {
   signal?: AbortSignal
 }
 
-/** Follows redirects by hand, so a repo can never send the app to another host. */
-async function hubFetch(url: string, options: HubFetchOptions = {}): Promise<Response> {
+function hubFetch(url: string, options: HubFetchOptions = {}): Promise<Response> {
   const { headers = {}, signal = AbortSignal.timeout(TIMEOUT_MS) } = options
-  let current = url
 
-  for (let hop = 0; hop <= MAX_REDIRECTS; hop += 1) {
-    assertHubUrl(current)
-
-    const response = await fetch(current, {
-      headers: { ...headers, ...authHeaders(current) },
-      redirect: 'manual',
-      cache: 'no-store',
-      signal,
-    }).catch(() => {
-      throw new HttpError(502, 'Could not reach Hugging Face')
-    })
-
-    const location = response.headers.get('location')
-
-    if (response.status < 300 || response.status >= 400 || isNil(location)) {
-      return response
-    }
-
-    await response.body?.cancel()
-    current = new URL(location, current).href
-  }
-
-  throw new HttpError(502, 'Hugging Face redirected too many times')
+  return remoteFetch({ url, headers, signal, site: HUB_SITE })
 }
 
 /** The token goes to Hugging Face itself only, never to the file host a download redirects to. */
@@ -213,39 +194,10 @@ function authHeaders(url: string): Dict<string> {
   return { authorization: `Bearer ${token}` }
 }
 
-function assertHubUrl(value: string): void {
-  const url = new URL(value)
-  const isHubHost = url.hostname === HUB_HOST || url.hostname.endsWith('.hf.co')
-
-  if (url.protocol !== 'https:' || !isHubHost) {
-    throw new HttpError(502, 'Hugging Face redirected to a host the app does not allow')
-  }
-}
-
-function assertOk(response: Response): void {
-  if (response.status === 429) {
-    throw new HttpError(429, 'Hugging Face is limiting requests. Try again in a few minutes.')
-  }
-
-  if (!response.ok) {
-    throw new HttpError(502, `Hugging Face answered with status ${response.status}`)
-  }
-}
-
-async function readText(response: Response, maxBytes: number): Promise<string> {
-  const declared = Number(response.headers.get('content-length') ?? 0)
-
-  if (declared > maxBytes) {
-    await response.body?.cancel()
-
-    throw new HttpError(502, 'Hugging Face sent an answer that is too large')
-  }
-
-  const text = await response.text()
-
-  if (text.length > maxBytes) {
-    throw new HttpError(502, 'Hugging Face sent an answer that is too large')
-  }
-
-  return text
+const HUB_SITE: RemoteSite = {
+  name: 'Hugging Face',
+  authHeaders,
+  isAllowedHost: (host) => {
+    return host === HUB_HOST || host.endsWith('.hf.co')
+  },
 }

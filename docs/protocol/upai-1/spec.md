@@ -346,7 +346,7 @@ Capabilities present for video models:
 | `frame_rule.mod` | integer | Frame count modulus. |
 | `frame_rule.add` | integer | Frame count offset. |
 | `audio_output` | boolean | Whether the result may contain audio. |
-| `loras` | array | Optional. LoRAs the server can apply, as `{ id, name }`. A job names them in `loras` as `{ id, strength }`, with a strength of 0 to 100. |
+| `loras` | array | Optional. LoRAs the server can apply, as `{ id, name, trigger }`. `trigger` holds the words a prompt needs, or null. A job names them in `loras` as `{ id, strength }`, with a strength of 0 to 100. |
 | `presets` | array | Optional. Saved mixes, as `{ id, name, resolution, loras }`. `resolution` may be null. A job names one in `preset`, and the server adds its other settings. |
 
 The server derives the frame count from `duration` and `fps` so that `(frames - frame_rule.add) % frame_rule.mod == 0`.

@@ -11,11 +11,11 @@ import { Button } from '@/ui/Button'
 
 import { CustomEndpointSection } from './CustomEndpointSection'
 import { EngineSection } from './EngineSection'
-import { HuggingFaceSection } from './HuggingFaceSection'
 import { KeyLimitHint } from './KeyLimitHint'
 import { KeysDeniedPanel } from './KeysDeniedPanel'
 import { KeysStorageSection } from './KeysStorageSection'
 import { MlxSection } from './MlxSection'
+import { ModelSitesSection } from './ModelSitesSection'
 import { SecretSection } from './SecretSection'
 import type { SettingsSection } from './settings-store'
 import { SettingsStorageSections } from './SettingsStorageSections'
@@ -117,7 +117,7 @@ export function SettingsBody(props: SettingsBodyProps) {
 
       <MlxSection />
 
-      <HuggingFaceSection keys={status.keys} values={edits} onChange={handleFieldChange} />
+      <ModelSitesSection keys={status.keys} values={edits} onChange={handleFieldChange} />
 
       {appSection}
     </>

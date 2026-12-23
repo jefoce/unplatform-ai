@@ -19,12 +19,60 @@ def use_plain_pipes():
     blocks.build_ffmpeg_command = build_with_pipe
 
 
-# Steps of the distilled pipeline: a half-size pass, then a refine pass at full size.
-STAGE_STEPS = (8, 3)
+# The distilled pipeline draws at half size first, then refines at full size in this many steps.
+REFINE_STEPS = 3
 
 # Saving decodes video and sound, which takes about as long as two refine steps.
 SAVE_STEPS = 2
-TOTAL_STEPS = sum(STAGE_STEPS) + SAVE_STEPS
+
+
+def first_pass(sigmas):
+    """Sets the noise levels of the first pass and returns its number of steps."""
+    from ltx_pipelines_mlx import distilled, scheduler
+
+    # The pipeline reads this name again for every run.
+    distilled.LTX_2_5_DISTILLED_SIGMAS = sigmas or scheduler.LTX_2_5_DISTILLED_SIGMAS
+
+    return len(distilled.LTX_2_5_DISTILLED_SIGMAS) - 1
+
+
+class FirstPassLoras:
+    """LoRAs trained for the first pass only. They come off before the refine pass."""
+
+    def __init__(self, loras):
+        self.paths = {lora["path"] for lora in loras if lora.get("isFirstPass")}
+        self.handles = []
+
+    def watch(self, pipeline):
+        """The pipeline attaches all LoRAs in one call and forgets them. This keeps ours apart."""
+        from ltx_pipelines_mlx.utils import _orchestration as parts
+
+        attach = getattr(parts, "attach_all_loras", parts.attach_pending_loras)
+        parts.attach_all_loras = attach
+        parts.attach_pending_loras = attach
+
+        if not self.paths:
+            return
+
+        def attach_apart(dit, loras):
+            first = [lora for lora in loras if lora[0] in self.paths]
+            others = [lora for lora in loras if lora[0] not in self.paths]
+
+            if others:
+                attach(dit, others)
+
+            self.handles.append(attach(dit, first))
+
+            return self.handles[-1]
+
+        parts.attach_pending_loras = attach_apart
+
+        # Merged into the weights, a LoRA cannot come off again.
+        pipeline.lora_mode = "unfused"
+
+    def remove(self):
+        while self.handles:
+            self.handles.pop().detach()
 
 
 class Engine:
@@ -45,19 +93,25 @@ class Engine:
         from ltx_pipelines_mlx.utils.types import ImageConditioningInput
 
         send, job = self.send, message["id"]
+        first_steps = first_pass(message.get("sigmas"))
+        total = first_steps + REFINE_STEPS + SAVE_STEPS
+        first_pass_loras = FirstPassLoras(self.loras)
 
         class Pipeline(DistilledPipeline):
             def _stepwise_hook(self, *args, stage=1, **kwargs):
                 """The library calls this once per stage and the result after every step."""
-                state = {"done": 0 if stage == 1 else STAGE_STEPS[0]}
+                state = {"done": 0 if stage == 1 else first_steps}
+
+                if stage != 1:
+                    first_pass_loras.remove()
 
                 # Progress counts from one and names the step that runs now.
-                send("progress", id=job, step=state["done"] + 1, total=TOTAL_STEPS)
+                send("progress", id=job, step=state["done"] + 1, total=total)
 
                 def on_step(*_args, **_kwargs):
                     state["done"] += 1
-                    step = min(state["done"] + 1, TOTAL_STEPS)
-                    send("progress", id=job, step=step, total=TOTAL_STEPS)
+                    step = min(state["done"] + 1, total)
+                    send("progress", id=job, step=step, total=total)
 
                 return on_step
 
@@ -79,6 +133,8 @@ class Engine:
         if message.get("decoder") == "best":
             os.environ["LTX2_VAE_DECODE_BUDGET_GB"] = "1000"
             pipeline.video_decoder = "diffusion"
+
+        first_pass_loras.watch(pipeline)
 
         if self.loras:
             pipeline._pending_loras = [(lora["path"], lora["scale"]) for lora in self.loras]

@@ -3,6 +3,7 @@
 import { isNil } from 'lodash-es'
 import { Play, Trash2 } from 'lucide-react'
 
+import { repoLabelOf } from '@/core/mlx/civitai'
 import type { MlxModelView } from '@/core/mlx/installed-model'
 import { deleteMlxModel, resumeMlxModel } from '@/lib/api/mlx'
 import { formatBytes } from '@/lib/format'
@@ -52,7 +53,7 @@ export function MlxLoraRow(props: MlxLoraRowProps) {
         <div className="min-w-0 flex-1">
           <p className="truncate text-xs text-fg">{lora.name}</p>
           <p className="truncate text-xxs text-fg-2">
-            LoRA · {formatBytes(lora.bytesTotal)} · {lora.repoId}
+            LoRA · {formatBytes(lora.bytesTotal)} · {repoLabelOf(lora.repoId)}
           </p>
         </div>
         {canResume && (

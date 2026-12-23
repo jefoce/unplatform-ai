@@ -1,9 +1,9 @@
 'use client'
 
+import { isNull } from 'lodash-es'
 import type { ChangeEvent } from 'react'
 
-import type { MlxLoraCheck } from '@/core/api/mlx'
-import type { RepoFile } from '@/core/mlx/repo-facts'
+import type { MlxLoraCheck, MlxLoraFile as LoraFile } from '@/core/api/mlx'
 import { MLX_NAME_MAX } from '@/core/mlx/user-preset'
 import { ModelLicenseLink } from '@/features/models/ModelLicenseLink'
 import { formatBytes } from '@/lib/format'
@@ -15,7 +15,7 @@ import { MlxChoiceField } from './MlxChoiceField'
 
 interface MlxLoraFileProps {
   check: MlxLoraCheck
-  file: RepoFile
+  file: LoraFile
   name: string
   hasAcceptedLicense: boolean
   onSelect: (path: string) => void
@@ -23,7 +23,7 @@ interface MlxLoraFileProps {
   onLicenseChange: (hasAccepted: boolean) => void
 }
 
-/** Which file of the repo to take, its name in the app, and its license. */
+/** Which file of the page to take, its name in the app, and its license. */
 export function MlxLoraFile(props: MlxLoraFileProps) {
   const { check, file } = props
 
@@ -31,13 +31,26 @@ export function MlxLoraFile(props: MlxLoraFileProps) {
     return item.path
   })
 
+  const labels = Object.fromEntries(
+    check.files.map((item) => {
+      return [item.path, item.label]
+    }),
+  )
+
   const handleNameChange = (event: ChangeEvent<HTMLInputElement>) => {
     props.onNameChange(event.target.value)
   }
 
   return (
     <>
-      <MlxChoiceField label="File" options={paths} value={file.path} onChange={props.onSelect} />
+      <MlxChoiceField
+        label="File"
+        options={paths}
+        labels={labels}
+        value={file.path}
+        onChange={props.onSelect}
+      />
+      {!isNull(check.warning) && <p className="text-xxs text-warn">{check.warning}</p>}
       <p className="text-xxs text-fg-2">
         {formatBytes(file.bytes)}. License:{' '}
         <ModelLicenseLink

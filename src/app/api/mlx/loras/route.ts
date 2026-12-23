@@ -1,32 +1,22 @@
-import { isNil } from 'lodash-es'
-
-import { MlxCheckBodySchema } from '@/core/api/mlx'
-import { parseRepoLink } from '@/core/mlx/repo-link'
-import { HttpError } from '@/server/errors'
+import { MlxLoraCheckBodySchema } from '@/core/api/mlx'
 import { errorResponse, jsonResponse, zodError } from '@/server/http'
 import { checkMlxLora } from '@/server/mlx/check-lora'
 import { assertLocalRequest, readJsonBody } from '@/server/request-guard'
 import { secretsReadyForRead } from '@/server/secrets'
 
-/** Lists the LoRA files of one repo. */
+/** Lists the LoRA files behind a Civitai or Hugging Face link. */
 export async function POST(request: Request) {
   try {
     assertLocalRequest(request)
-    const body = MlxCheckBodySchema.safeParse(await readJsonBody(request))
+    const body = MlxLoraCheckBodySchema.safeParse(await readJsonBody(request))
 
     if (!body.success) {
       return zodError(body.error)
     }
 
-    const link = parseRepoLink(body.data.link)
-
-    if (isNil(link)) {
-      throw new HttpError(400, 'Paste a Hugging Face link, like huggingface.co/owner/lora')
-    }
-
     await secretsReadyForRead()
 
-    return jsonResponse(await checkMlxLora(link))
+    return jsonResponse(await checkMlxLora(body.data))
   } catch (error) {
     return errorResponse(error)
   }

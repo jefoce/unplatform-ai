@@ -3,6 +3,7 @@ import type {
   MlxAddLoraBody,
   MlxEditBody,
   MlxLoraCheck,
+  MlxLoraCheckBody,
   MlxMemoryBody,
   MlxPresetsBody,
 } from '@/core/api/mlx'
@@ -52,8 +53,8 @@ export function saveMlxPresets(id: string, body: MlxPresetsBody): Promise<MlxSta
   return apiPatch<MlxStatusResponse>(modelPath(id, '/presets'), body)
 }
 
-export function checkMlxLora(link: string): Promise<MlxLoraCheck> {
-  return apiPost<MlxLoraCheck>(`${MLX_KEY}/loras`, { link })
+export function checkMlxLora(body: MlxLoraCheckBody): Promise<MlxLoraCheck> {
+  return apiPost<MlxLoraCheck>(`${MLX_KEY}/loras`, body)
 }
 
 export function addMlxLora(id: string, body: MlxAddLoraBody): Promise<MlxStatusResponse> {

@@ -20,10 +20,10 @@ interface MlxLoraModalProps {
   onRun: RunMlxAction
 }
 
-/** Finds a LoRA on Hugging Face and downloads one file of it. */
+/** Finds a LoRA on Civitai or Hugging Face and downloads one file of it. */
 export function MlxLoraModal(props: MlxLoraModalProps) {
   const { model } = props
-  const draft = useMlxLora()
+  const draft = useMlxLora(model.base)
   const { check, file } = draft
 
   const handleOpenChange = (isOpen: boolean) => {
@@ -37,12 +37,13 @@ export function MlxLoraModal(props: MlxLoraModalProps) {
   }
 
   const handleAdd = () => {
-    if (isNil(check)) {
+    if (isNil(file)) {
       return
     }
 
-    const { link, path, name, license } = draft
-    const body = { link, path, name, revision: check.revision, hasAcceptedLicense: license.value }
+    const { link, name, license } = draft
+    const { path, revision } = file
+    const body = { link, path, name, revision, hasAcceptedLicense: license.value }
 
     void props
       .onRun(() => {
@@ -65,9 +66,10 @@ export function MlxLoraModal(props: MlxLoraModalProps) {
       <h2 className="text-sm font-semibold text-fg">Add LoRA to {model.name}</h2>
       <MlxPopularLoras base={model.base} installed={props.loras} onSelect={draft.selectRecipe} />
       <MlxLinkField
+        label="Civitai or Hugging Face link"
         link={draft.link}
         hint="a LoRA made for this model"
-        placeholder="huggingface.co/owner/lora"
+        placeholder="civitai.com/models/123456"
         error={draft.error}
         isChecking={draft.isChecking}
         onChange={draft.reset}

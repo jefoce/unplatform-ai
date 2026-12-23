@@ -19,8 +19,8 @@ import { freeBytesOnDisk } from '../models/disk'
 import { sizeOrNull } from '../models/store'
 import { hashFile } from '../storage/hash'
 import { createLimiter } from '../sync/limiter'
-import { openHubFile } from './hub'
 import { modelFilePath, modelFilesDir, patchInstalledModel } from './installed-models'
+import { downloadError, openModelFile } from './model-file'
 
 const SPARE_BYTES = 5e9
 
@@ -206,12 +206,12 @@ async function transfer(params: TransferParams): Promise<void> {
 
   const start = existing < file.bytes ? existing : 0
   const ref = { repoId: model.repoId, revision: model.revision, path: file.path }
-  const response = await openHubFile({ ...ref, start, signal })
+  const response = await openModelFile({ ...ref, start, signal })
 
   if (!response.ok || isNil(response.body)) {
     await response.body?.cancel()
 
-    throw new Error(downloadError(response.status))
+    throw new Error(downloadError(model.repoId, response.status))
   }
 
   // A server that ignores the range sends the file from the start.
@@ -223,14 +223,6 @@ async function transfer(params: TransferParams): Promise<void> {
     createWriteStream(part, { flags, mode: 0o600 }),
     { signal },
   )
-}
-
-function downloadError(status: number): string {
-  if (status === 401 || status === 403) {
-    return 'Hugging Face refused the download. Accept the terms on the repo page and check your token.'
-  }
-
-  return `Hugging Face answered with status ${status}`
 }
 
 async function verify(file: InstalledFile, part: string): Promise<void> {

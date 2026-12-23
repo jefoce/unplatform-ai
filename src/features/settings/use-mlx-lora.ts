@@ -5,12 +5,13 @@ import { isNil } from 'lodash-es'
 
 import type { MlxLoraCheck } from '@/core/api/mlx'
 import { messageOf } from '@/core/errors'
-import { popularLoraOf } from '@/core/mlx/lora-recipes'
+import { linkOfLora, popularLoraOf } from '@/core/mlx/lora-recipes'
 import type { PopularLora } from '@/core/mlx/popular-loras'
 import { MLX_NAME_MAX } from '@/core/mlx/user-preset'
 import { checkMlxLora } from '@/lib/api/mlx'
 import { useBoolean } from '@/lib/use-boolean'
 
+/** A pinned title says how many steps it needs. Else the file name is the only one there is. */
 function nameOf(repoId: string, path: string): string {
   const recipe = popularLoraOf(repoId, path)
   const file = path.split('/').at(-1)?.replace('.safetensors', '') ?? repoId
@@ -19,7 +20,7 @@ function nameOf(repoId: string, path: string): string {
 }
 
 /** Draft of the Add LoRA window: link, chosen file, name and license. */
-export function useMlxLora() {
+export function useMlxLora(base: string) {
   const [link, setLink] = useState('')
   const [check, setCheck] = useState<MlxLoraCheck | null>(null)
   const [path, setPath] = useState('')
@@ -45,7 +46,7 @@ export function useMlxLora() {
     checking.on()
 
     try {
-      const next = await checkMlxLora(value)
+      const next = await checkMlxLora({ link: value, base })
       const first = wanted ?? next.files[0]?.path ?? ''
 
       setCheck(next)
@@ -59,7 +60,7 @@ export function useMlxLora() {
   }
 
   const selectRecipe = (recipe: PopularLora): void => {
-    void run(recipe.repoId, recipe.path)
+    void run(linkOfLora(recipe), recipe.path)
   }
 
   const file = check?.files.find((item) => {

@@ -1,6 +1,6 @@
 import { z } from 'zod'
 
-import { MLX_ICON_KEYS, MLX_LOAD_BITS } from '../mlx/installed-model'
+import { LORA_REVISION, MLX_ICON_KEYS, MLX_LOAD_BITS } from '../mlx/installed-model'
 import type { RepoFile, RepoLicense } from '../mlx/repo-facts'
 import { MlxRunSettingsSchema } from '../mlx/run-settings'
 import {
@@ -64,17 +64,38 @@ export const MlxMemoryBodySchema = z.object({
 
 export type MlxMemoryBody = z.infer<typeof MlxMemoryBodySchema>
 
-/** LoRA files of one repo. */
+/** `base` is the original model the LoRA is for. */
+export const MlxLoraCheckBodySchema = z.object({
+  link: z.string().trim().min(1).max(400),
+  base: z.string().min(1).max(120),
+})
+
+export type MlxLoraCheckBody = z.infer<typeof MlxLoraCheckBodySchema>
+
+/** One file to pick. `label` is its name in the menu. */
+export interface MlxLoraFile extends RepoFile {
+  label: string
+
+  /** Hugging Face commit or Civitai version. */
+  revision: string
+
+  /** Words the prompt needs, when the page names them. */
+  trigger: string | null
+}
+
+/** LoRA files of one Hugging Face repo or Civitai page. */
 export interface MlxLoraCheck {
   repoId: string
-  revision: string
   license: RepoLicense
-  files: readonly RepoFile[]
+  files: readonly MlxLoraFile[]
+
+  /** Set when the page names another model. */
+  warning: string | null
 }
 
 export const MlxAddLoraBodySchema = z.object({
   link: z.string().trim().min(1).max(400),
-  revision: z.string().regex(/^[0-9a-f]{40}$/),
+  revision: z.string().regex(LORA_REVISION),
   path: z.string().min(1).max(300),
   name: MlxNameSchema,
   hasAcceptedLicense: z.boolean(),

@@ -57,6 +57,7 @@ export function MlxAddModal(props: MlxAddModalProps) {
         onSelect={draft.select}
       />
       <MlxLinkField
+        label="Hugging Face link"
         link={draft.link}
         hint="any image or video model"
         placeholder="huggingface.co/owner/model"

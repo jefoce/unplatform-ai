@@ -1,8 +1,10 @@
 import 'server-only'
 
+import { isNil } from 'lodash-es'
+
 import type { MlxInstalledModel, MlxLoadBits } from '@/core/mlx/installed-model'
 import { decoderOf } from '@/core/mlx/memory'
-import type { MlxRunChoice } from '@/core/mlx/model-variant'
+import { type MlxRunChoice, runSigmasOf } from '@/core/mlx/model-variant'
 import type { MlxRunSettings } from '@/core/mlx/run-settings'
 
 import { MLX_WORK_DIR } from './engine'
@@ -23,6 +25,9 @@ export interface MlxRunRequest extends MlxRun {
 interface WorkerLora {
   path: string
   scale: number
+
+  /** Video only: made for the first pass, so the refine pass runs without it. */
+  isFirstPass: boolean
 }
 
 interface MlxLoadMessage {
@@ -40,6 +45,9 @@ interface MlxLoadMessage {
 interface MlxGenerateMessage extends MlxRunSettings {
   type: 'generate'
   id: string
+
+  /** Noise levels to use instead of the model's own. */
+  sigmas: readonly number[] | null
   prompt: string
   width: number
   height: number
@@ -62,7 +70,11 @@ export function loadMessageOf(model: MlxInstalledModel, choice: MlxRunChoice): M
     loras: choice.loras.map((lora) => {
       const [file] = lora.model.files
 
-      return { path: modelFilePath(lora.model.id, file?.path ?? ''), scale: lora.scale }
+      return {
+        path: modelFilePath(lora.model.id, file?.path ?? ''),
+        scale: lora.scale,
+        isFirstPass: model.kind === 'video' && !isNil(lora.model.lora?.sigmas),
+      }
     }),
   }
 }
@@ -79,6 +91,7 @@ export function generateMessageOf(params: MlxRunRequest): MlxGenerateMessage {
     height: params.height,
     seed: params.seed,
     ...settings,
+    sigmas: runSigmasOf(params.choice, settings.steps),
     decoder: decoderOf(shape),
     enlarge: shape.isEnlarged,
     seconds: params.seconds,
