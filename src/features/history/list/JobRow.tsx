@@ -1,7 +1,16 @@
 'use client'
 
 import { compact, isNil } from 'lodash-es'
-import { Boxes, Film, Image as ImageIcon, type LucideIcon, RotateCcw, Wand2, X } from 'lucide-react'
+import {
+  Boxes,
+  Film,
+  Image as ImageIcon,
+  type LucideIcon,
+  Pause,
+  RotateCcw,
+  Wand2,
+  X,
+} from 'lucide-react'
 
 import { progressView } from '@/core/progress'
 import { IconButton } from '@/ui/IconButton'
@@ -19,6 +28,23 @@ const FALLBACK_ICONS = {
   tools: Wand2,
   downloads: Boxes,
 } satisfies Record<JobCategory, LucideIcon>
+
+/** An MLX download keeps what it has, and goes on from Settings. */
+function canPause(entry: JobEntry): boolean {
+  return entry.cancel?.kind === 'transfer' && entry.cancel.stop.kind === 'mlx'
+}
+
+function cancelLabel(entry: JobEntry): string {
+  if (!isNil(entry.retry)) {
+    return `Dismiss ${entry.title}`
+  }
+
+  if (canPause(entry)) {
+    return `Pause ${entry.title}`
+  }
+
+  return `Cancel ${entry.title}`
+}
 
 interface JobRowProps {
   entry: JobEntry
@@ -58,8 +84,8 @@ export function JobRow(props: JobRowProps) {
     props.onRetry(entry)
   }
 
-  const isDismiss = !isNil(entry.retry)
-  const cancelLabel = isDismiss ? `Dismiss ${entry.title}` : `Cancel ${entry.title}`
+  const isPause = canPause(entry)
+  const CancelIcon = isPause ? Pause : X
 
   return (
     <li
@@ -99,8 +125,8 @@ export function JobRow(props: JobRowProps) {
       )}
 
       {!isNil(entry.cancel) && (
-        <IconButton label={cancelLabel} size="sm" onClick={handleCancel}>
-          <X size={14} aria-hidden />
+        <IconButton label={cancelLabel(entry)} size="sm" onClick={handleCancel}>
+          <CancelIcon size={14} aria-hidden />
         </IconButton>
       )}
     </li>

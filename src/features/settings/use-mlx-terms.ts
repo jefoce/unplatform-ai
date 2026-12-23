@@ -35,6 +35,15 @@ export function gatedRepoOf(check: CheckedRepo | null): string | null {
 
 const NO_ANSWERS: TermsAnswers = {}
 
+/** The terms are settled a moment before the download starts, so the button says what goes on. */
+export function addLabel(label: string, isAdding: boolean): string {
+  if (isAdding) {
+    return 'Starting the download'
+  }
+
+  return label
+}
+
 interface RepoAnswers {
   repoId: string | null
   values: TermsAnswers

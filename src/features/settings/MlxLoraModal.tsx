@@ -4,6 +4,7 @@ import { isNil } from 'lodash-es'
 
 import type { MlxModelView } from '@/core/mlx/installed-model'
 import { addMlxLora } from '@/lib/api/mlx'
+import { useAsyncAction } from '@/lib/use-async-action'
 import { Modal } from '@/ui/Modal'
 import { ModalActions } from '@/ui/ModalActions'
 
@@ -13,7 +14,7 @@ import { MlxPopularLoras } from './MlxPopularLoras'
 import { MlxTermsBox } from './MlxTermsBox'
 import type { RunMlxAction } from './use-mlx'
 import { useMlxLora } from './use-mlx-lora'
-import { gatedRepoOf, useMlxTerms } from './use-mlx-terms'
+import { addLabel, gatedRepoOf, useMlxTerms } from './use-mlx-terms'
 
 interface MlxLoraModalProps {
   model: MlxModelView
@@ -39,7 +40,7 @@ export function MlxLoraModal(props: MlxLoraModalProps) {
     void draft.run(draft.link, null)
   }
 
-  const handleAdd = () => {
+  const adding = useAsyncAction(async () => {
     if (isNil(file)) {
       return
     }
@@ -48,18 +49,16 @@ export function MlxLoraModal(props: MlxLoraModalProps) {
     const { path, revision } = file
     const body = { link, path, name, revision, hasAcceptedLicense: license.value }
 
-    void props
-      .onRun(async () => {
-        await terms.agree()
+    const isDone = await props.onRun(async () => {
+      await terms.agree()
 
-        return addMlxLora(model.id, body)
-      })
-      .then((isDone) => {
-        if (isDone) {
-          props.onClose()
-        }
-      })
-  }
+      return addMlxLora(model.id, body)
+    })
+
+    if (isDone) {
+      props.onClose()
+    }
+  })
 
   return (
     <Modal
@@ -93,10 +92,11 @@ export function MlxLoraModal(props: MlxLoraModalProps) {
       )}
       <MlxTermsBox terms={terms} />
       <ModalActions
-        confirmLabel={terms.confirmLabel}
+        confirmLabel={addLabel(terms.confirmLabel, adding.isRunning)}
         disabled={!draft.canAdd || !terms.isReady}
+        loading={adding.isRunning}
         onCancel={props.onClose}
-        onConfirm={handleAdd}
+        onConfirm={adding.run}
       />
     </Modal>
   )

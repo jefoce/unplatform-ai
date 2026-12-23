@@ -10,6 +10,7 @@ import type { ModelInstallView } from '@/core/models/model-types'
 import { type ImageRecord, isAttachedImage, isImageActive } from '@/core/schemas/image-record'
 import { isRecordSource } from '@/core/schemas/tool-record'
 import { isVideoToolRole } from '@/core/tools/tool-types'
+import type { Transfer } from '@/features/models/transfers'
 import { runEntries, runMeta, useToolRunStore } from '@/features/tools/tool-run'
 import { allToolRunViews } from '@/features/tools/tool-run-status'
 import type { ToolRunView } from '@/features/tools/tool-run-types'
@@ -92,10 +93,10 @@ const NO_IMAGE_RECORDS: ImageRecord[] = []
 export const JobsImageRecordsContext = createContext<ImageRecord[]>(NO_IMAGE_RECORDS)
 
 /**
- * Every generation, tool run and model download still running or waiting.
+ * Every generation, tool run and download still running or waiting.
  * Reads caches that already poll, and adds no timer of its own.
  */
-export function useJobs(downloads: ModelInstallView[]): JobEntry[] {
+export function useJobs(downloads: ModelInstallView[], transfers: readonly Transfer[]): JobEntry[] {
   const { records } = useHistoryFeed()
   const knownImages = useContext(JobsImageRecordsContext)
 
@@ -121,6 +122,7 @@ export function useJobs(downloads: ModelInstallView[]): JobEntry[] {
       imageRecords: jobImageRecords([...activeImages, ...knownImages]),
       toolRuns: toolSources(),
       downloads,
+      transfers,
     },
   })
 }

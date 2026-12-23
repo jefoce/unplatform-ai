@@ -5,6 +5,9 @@ import { Button } from './Button'
 interface ModalActionsProps {
   confirmLabel: string
   disabled?: boolean
+
+  /** The main action runs. Its label stays, and a second click does nothing. */
+  loading?: boolean
   onCancel: () => void
   onConfirm: () => void
 }
@@ -16,7 +19,13 @@ export function ModalActions(props: ModalActionsProps) {
       <Button size="sm" variant="ghost" onClick={props.onCancel}>
         Cancel
       </Button>
-      <Button size="sm" variant="primary" disabled={props.disabled} onClick={props.onConfirm}>
+      <Button
+        size="sm"
+        variant="primary"
+        disabled={props.disabled}
+        loading={props.loading}
+        onClick={props.onConfirm}
+      >
         {props.confirmLabel}
       </Button>
     </div>

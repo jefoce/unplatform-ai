@@ -5,6 +5,7 @@ import { isNil } from 'lodash-es'
 import { cancelGeneration } from '@/features/generator/generate/cancel-generation'
 import { handleDismissMaskRun, handleRetryMaskRun } from '@/features/image-generator/retry-mask-run'
 import { useModelDownload } from '@/features/models/use-model-download'
+import { useTransfers } from '@/features/models/use-transfers'
 import { useHistoryViewerStore } from '@/features/shared/history-viewer-store'
 import { applyOpenRecordAtVersion } from '@/features/shared/open-record-at-version'
 import { openToolPanel } from '@/features/tools/open-tool-panel'
@@ -74,11 +75,12 @@ function handleRetry(entry: JobEntry): void {
 
 /**
  * Jobs button and popover for both workspace tabs.
- * Reads running and waiting work across both feeds, tools and model downloads.
+ * Reads running and waiting work across both feeds, tools and every download.
  */
 export function JobsButton() {
   const downloads = useModelDownload()
-  const entries = useJobs(downloads.models)
+  const { transfers, stop } = useTransfers()
+  const entries = useJobs(downloads.models, transfers)
 
   const hasActive = entries.some((entry) => {
     return entry.group === 'running'
@@ -121,6 +123,12 @@ export function JobsButton() {
 
     if (cancel.kind === 'mask-dismiss') {
       handleDismissMaskRun(cancel.recordId)
+
+      return
+    }
+
+    if (cancel.kind === 'transfer') {
+      void stop(cancel.stop)
 
       return
     }

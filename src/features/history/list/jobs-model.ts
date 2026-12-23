@@ -6,6 +6,7 @@ import type { GenerationRecord } from '@/core/schemas/generation-record'
 import type { ImageRecord } from '@/core/schemas/image-record'
 import { isLocalPreset } from '@/core/submit-state'
 import { isRunActive } from '@/core/tools/tool-types'
+import type { Transfer } from '@/features/models/transfers'
 import { imageItems } from '@/lib/feed/image-items'
 import { videoItem } from '@/lib/feed/video-item'
 
@@ -189,6 +190,37 @@ function downloadEntry(model: ModelInstallView): JobEntry {
   }
 }
 
+function transferEntry(transfer: Transfer): JobEntry {
+  const { id, title, statusText, progress, isWaiting, stop } = transfer
+  const group = isWaiting ? 'waiting' : 'running'
+  const phase = isWaiting ? 'waiting' : 'running'
+  let cancel: JobCancel | null = null
+
+  if (!isNil(stop)) {
+    cancel = { kind: 'transfer', stop }
+  }
+
+  return {
+    id: `transfer:${id}`,
+    category: 'downloads',
+    // The Mac downloads its models one after the other.
+    line: 'mlx-downloads',
+    group,
+    title,
+    statusText,
+    thumbSrc: null,
+    progress,
+    phase,
+    isActive: true,
+    queuePosition: null,
+    createdAt: '',
+    finishedAt: null,
+    target: null,
+    cancel,
+    retry: null,
+  }
+}
+
 function isActiveDownload(model: ModelInstallView): boolean {
   return model.state === 'downloading' || model.state === 'verifying'
 }
@@ -250,7 +282,7 @@ function assignQueuePositions(entries: JobEntry[]): JobEntry[] {
  */
 export function buildJobEntries(params: BuildJobEntriesParams): JobEntry[] {
   const { sources } = params
-  const { videoRecords, imageRecords, toolRuns, downloads } = sources
+  const { videoRecords, imageRecords, toolRuns, downloads, transfers = [] } = sources
 
   const entries = compact([
     ...videoRecords.map(videoEntry),
@@ -261,6 +293,7 @@ export function buildJobEntries(params: BuildJobEntriesParams): JobEntry[] {
       return toolEntry(source, thumbSrc)
     }),
     ...downloads.filter(isActiveDownload).map(downloadEntry),
+    ...transfers.map(transferEntry),
   ])
 
   return assignQueuePositions(entries)

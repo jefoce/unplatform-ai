@@ -3,6 +3,7 @@
 import { isNil } from 'lodash-es'
 
 import type { MlxModelView } from '@/core/mlx/installed-model'
+import { useAsyncAction } from '@/lib/use-async-action'
 import { Switch } from '@/ui/form/Switch'
 import { Modal } from '@/ui/Modal'
 import { ModalActions } from '@/ui/ModalActions'
@@ -15,7 +16,7 @@ import { MlxTermsBox } from './MlxTermsBox'
 import { MlxUnprovenDetails } from './MlxUnprovenDetails'
 import type { RunMlxAction } from './use-mlx'
 import { useMlxAdd } from './use-mlx-add'
-import { gatedRepoOf, useMlxTerms } from './use-mlx-terms'
+import { addLabel, gatedRepoOf, useMlxTerms } from './use-mlx-terms'
 
 interface MlxAddModalProps {
   isOpen: boolean
@@ -38,13 +39,14 @@ export function MlxAddModal(props: MlxAddModalProps) {
     props.onOpenChange(false)
   }
 
-  const handleAdd = () => {
-    void draft.add(terms.agree).then((isDone) => {
-      if (isDone) {
-        handleClose()
-      }
-    })
-  }
+  // The files are checked again before the download starts, which takes a few seconds.
+  const adding = useAsyncAction(async () => {
+    const isDone = await draft.add(terms.agree)
+
+    if (isDone) {
+      handleClose()
+    }
+  })
 
   return (
     <Modal
@@ -90,10 +92,11 @@ export function MlxAddModal(props: MlxAddModalProps) {
         </>
       )}
       <ModalActions
-        confirmLabel={terms.confirmLabel}
+        confirmLabel={addLabel(terms.confirmLabel, adding.isRunning)}
         disabled={!draft.canAdd || !terms.isReady}
+        loading={adding.isRunning}
         onCancel={handleClose}
-        onConfirm={handleAdd}
+        onConfirm={adding.run}
       />
     </Modal>
   )
