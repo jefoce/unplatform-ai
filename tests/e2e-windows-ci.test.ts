@@ -144,7 +144,7 @@ describe('linux e2e parts', () => {
     expect(buildJob).toContain('name: e2e-build')
     expect(buildJob).toContain('.next/standalone')
     expect(buildJob).toContain('include-hidden-files: true')
-    expect(job).toContain('needs: e2e-build')
+    expect(job).toContain('needs: [e2e-build, ffmpeg]')
     expect(download).toContain('name: e2e-build')
     expect(download).toContain('path: .next')
     expect(run).toContain("E2E_SKIP_BUILD: '1'")
