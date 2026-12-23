@@ -1,6 +1,6 @@
 import { isEmpty, isNil } from 'lodash-es'
 
-import type { FolderListing } from '@/core/api/folders'
+import type { BrowseResult, FolderListing } from '@/core/api/folders'
 import type { MediaKind } from '@/core/media/media-types'
 import type { FolderItem } from '@/core/schemas/folder-item'
 import { apiDelete, apiPost, fetcher } from '@/lib/fetcher'
@@ -40,4 +40,10 @@ export function fetchFolderFiles(params: FetchFolderFilesParams): Promise<Folder
       kind: kindQuery,
     }),
   )
+}
+
+export function browseDirs(path?: string, isHidden = false): Promise<BrowseResult> {
+  const hidden = isHidden ? '1' : undefined
+
+  return fetcher<BrowseResult>(withQuery('/api/fs/browse', { path, hidden }))
 }
