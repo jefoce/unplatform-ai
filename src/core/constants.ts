@@ -76,11 +76,7 @@ export const TOOL_SEGMENT_TIMEOUT_MS = 2_000
 /**
  * Progress poll interval for one running tool.
  */
-export const TOOL_RUN_POLL_MS = fastTiming({
-  name: 'TOOL_RUN_POLL',
-  normal: 750,
-  fast: 250,
-})
+export const TOOL_RUN_POLL_MS = fastTiming({ name: 'TOOL_RUN_POLL', normal: 750, fast: 250 })
 
 /**
  * Longest a delete waits for a tool cancel to be acknowledged and the run to settle.
@@ -155,6 +151,23 @@ export const MASK_DOF = { tilePx: 8, blurPx: 2, bandScale: 3, depthEdge: 0.08 } 
  * Natural band tone match: box blur radius and share of the low-frequency difference.
  */
 export const MASK_TONE = { blurPx: 8, strength: 0.5 } as const
+
+/**
+ * Light spill repair: cell size, reach, weight window and fit constants.
+ */
+export const MASK_LIGHT = {
+  cell: 360,
+  reach: 0.18,
+  reachMask: 0.55,
+  window: 0.055,
+  eps: 0.0025,
+  dead: 1.5,
+  ramp: 0.028,
+  close: 0.011,
+  hf: 14,
+  object: 100,
+  gate: 6,
+} as const
 
 /**
  * Natural last-resort ring repair: mean Lab gradient excess over the source
@@ -307,11 +320,7 @@ export const IMAGE_OUTPUT_MAX_BYTES = 48 * 1024 * 1024
 /** Space kept for the JSON body and prompt around inline media. */
 export const REQUEST_RESERVE_MB = 1
 
-export const POLL_INTERVAL_MS = fastTiming({
-  name: 'POLL_INTERVAL',
-  normal: 8000,
-  fast: 500,
-})
+export const POLL_INTERVAL_MS = fastTiming({ name: 'POLL_INTERVAL', normal: 8000, fast: 500 })
 
 export const POLL_PARALLEL = 3
 export const MAX_JOB_AGE_MIN = 360
@@ -324,11 +333,7 @@ export const AUTOPLAY_DELAY_MS = 500
 export const HISTORY_PAGE_SIZE = 20
 export const HISTORY_MAX_PAGE_SIZE = 50
 
-export const HISTORY_POLL_MS = fastTiming({
-  name: 'HISTORY_POLL',
-  normal: 4000,
-  fast: 500,
-})
+export const HISTORY_POLL_MS = fastTiming({ name: 'HISTORY_POLL', normal: 4000, fast: 500 })
 
 /**
  * Baseline floor between live progress store updates.

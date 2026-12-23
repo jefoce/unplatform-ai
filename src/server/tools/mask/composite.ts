@@ -87,6 +87,7 @@ interface BlendStageParams {
   source: RgbaPixels
   model: RgbaPixels
   alpha: Uint8Array
+  area: Uint8Array
   width: number
   height: number
   bandPx: number
@@ -133,7 +134,6 @@ function encode(out: Buffer, size: ImageSize): Promise<Buffer> {
 
 async function blendAndEncode(params: BlendStageParams): Promise<Buffer> {
   const { options, source, model, alpha, width, height, bandPx, marginPx, isGuide } = params
-  const { alignment } = params
   const blending = maskBlendingOf(options.blending)
 
   if (blending === 'simple') {
@@ -144,10 +144,13 @@ async function blendAndEncode(params: BlendStageParams): Promise<Buffer> {
     return encode(base, { width, height })
   }
 
+  const area = isGuide ? params.area : undefined
+
   const natural = await blendNatural({
     source,
     model,
     alpha,
+    area,
     width,
     height,
     bandPx,
@@ -159,9 +162,10 @@ async function blendAndEncode(params: BlendStageParams): Promise<Buffer> {
   options.onMaskReport?.(
     naturalMaskReport({
       isGuide,
-      alignment,
+      alignment: params.alignment,
       dof: natural.dof,
       tone: natural.tone,
+      light: natural.light,
       repair: natural.repair,
     }),
   )
@@ -188,27 +192,6 @@ async function hardAlpha(params: HardAlphaParams): Promise<Uint8Array> {
   )
 
   return unionAlpha(raws)
-}
-
-interface DeriveFrameParams {
-  isGuide?: boolean
-  aspect?: string
-  width: number
-  height: number
-}
-
-/**
- * A legacy guide record has no stored frame, so derive it from the requested
- * aspect and the source size. Other transports keep the size-based fallback.
- */
-function deriveFrame(params: DeriveFrameParams): MaskFrame | null {
-  const { isGuide, aspect, width, height } = params
-
-  if (isGuide !== true) {
-    return null
-  }
-
-  return fullFrameFor({ source: { width, height }, aspect: aspect ?? '' })
 }
 
 interface NaturalModelParams {
@@ -267,6 +250,7 @@ async function compositeGuide(params: CompositeStageParams): Promise<Buffer> {
     source,
     model: alignedModel,
     alpha: debug.alpha,
+    area,
     width,
     height,
     bandPx,
@@ -315,6 +299,7 @@ async function compositePlane(params: CompositeStageParams): Promise<Buffer> {
     source,
     model: alignedModel,
     alpha,
+    area,
     width,
     height,
     bandPx,
@@ -340,7 +325,14 @@ export async function compositeMaskResult(params: CompositeMaskResultParams): Pr
     box = pixelBox({ rect: bounds, width, height })
   }
 
-  const frame = params.frame ?? deriveFrame({ isGuide, aspect: params.aspect, width, height })
+  // A legacy guide record has no stored frame, so derive it from the requested
+  // aspect and the source size. Other transports keep the size-based fallback.
+  let frame = params.frame ?? null
+
+  if (isNil(frame) && isGuide === true) {
+    frame = fullFrameFor({ source: { width, height }, aspect: params.aspect ?? '' })
+  }
+
   const layer = await readModelLayer({ result, box, size: { width, height }, frame })
 
   const stage: CompositeStageParams = {

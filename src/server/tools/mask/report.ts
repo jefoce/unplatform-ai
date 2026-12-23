@@ -6,6 +6,7 @@ import type {
   MaskCompositeDof,
   MaskCompositeRepair,
   MaskCompositeReport,
+  MaskLightState,
   MaskToneState,
 } from '@/core/mask/composite-report'
 
@@ -16,6 +17,7 @@ interface NaturalMaskReportParams {
   alignment?: ModelAlignment
   dof: MaskCompositeDof
   tone: MaskToneState
+  light?: MaskLightState
   repair: MaskCompositeRepair | undefined
 }
 
@@ -33,7 +35,7 @@ export function simpleMaskReport(isGuide: boolean): MaskCompositeReport {
 }
 
 export function naturalMaskReport(params: NaturalMaskReportParams): MaskCompositeReport {
-  const { isGuide, alignment, dof, tone, repair } = params
+  const { isGuide, alignment, dof, tone, light, repair } = params
   const color = isGuide ? 'matched' : 'none'
 
   const report: MaskCompositeReport = {
@@ -45,6 +47,10 @@ export function naturalMaskReport(params: NaturalMaskReportParams): MaskComposit
     dof,
     tone,
     repair,
+  }
+
+  if (!isNil(light)) {
+    report.light = light
   }
 
   if (isNil(alignment)) {

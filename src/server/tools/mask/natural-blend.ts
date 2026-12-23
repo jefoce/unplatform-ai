@@ -1,14 +1,18 @@
 import 'server-only'
 
+import { isNil } from 'lodash-es'
+
 import type {
   MaskCompositeDof,
   MaskCompositeRepair,
+  MaskLightState,
   MaskToneState,
 } from '@/core/mask/composite-report'
 
 import type { CleanUpExecutor } from '../clean-up/engine'
 import type { MaskDepthMap } from './depth-guard'
 import { applyNaturalDof } from './dof'
+import { spreadLight } from './light-spill'
 import type { RgbaPixels } from './pixels'
 import { blendPyramid } from './pyramid-blend'
 import { repairMaskSeam } from './ring-repair'
@@ -19,6 +23,7 @@ export interface NaturalBlendParams {
   source: RgbaPixels
   model: RgbaPixels
   alpha: Uint8Array
+  area?: Uint8Array
   width: number
   height: number
   bandPx: number
@@ -31,6 +36,7 @@ export interface NaturalBlendResult {
   mixed: Buffer
   dof: MaskCompositeDof
   tone: MaskToneState
+  light?: MaskLightState
   repair: MaskCompositeRepair | undefined
 }
 
@@ -40,7 +46,7 @@ export interface NaturalBlendResult {
  * the last-resort ring repair.
  */
 export async function blendNatural(params: NaturalBlendParams): Promise<NaturalBlendResult> {
-  const { source, model, alpha, width, height, bandPx, marginPx, depth } = params
+  const { source, model, alpha, area, width, height, bandPx, marginPx, depth } = params
 
   const dof = await applyNaturalDof({
     source,
@@ -93,12 +99,38 @@ export async function blendNatural(params: NaturalBlendParams): Promise<NaturalB
     seam,
   })
 
+  let lit = mixed
+  let light: MaskLightState | undefined
+
+  if (!isNil(area)) {
+    const spread = spreadLight({
+      source,
+      model: dof.model,
+      base: mixed,
+      area,
+      alpha,
+      width,
+      height,
+      marginPx,
+      bandPx,
+    })
+
+    lit = spread.pixels
+    light = spread.state
+  }
+
   const repair = await repairMaskSeam({
-    composite: { data: mixed, width, height },
+    composite: { data: lit, width, height },
     source,
     mask: alpha,
     executor: params.ringRepairExecutor,
   })
 
-  return { mixed: repair.pixels, dof: dof.report, tone: tone.tone, repair: repair.repair }
+  return {
+    mixed: repair.pixels,
+    dof: dof.report,
+    tone: tone.tone,
+    light,
+    repair: repair.repair,
+  }
 }
