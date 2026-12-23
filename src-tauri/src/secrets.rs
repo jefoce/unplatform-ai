@@ -1562,4 +1562,111 @@ mod tests {
         let request = parse(r#"{"id":7,"op":"probe","name":""}"#).expect("probe request");
         assert_eq!(request.op, "probe");
     }
+
+    #[test]
+    fn maps_single_item_data_read_to_names_and_states() {
+        let raw = r#"{"OPENROUTER_API_KEY":"sk-secret-value","OTHER":"ignored"}"#;
+        let found = probe_single_item(0, Some(raw), "").expect("single item result");
+        assert_eq!(found.state, ProbeState::HasAccess);
+        assert_eq!(found.names, vec!["OPENROUTER_API_KEY".to_string()]);
+        assert!(!found.names.iter().any(|name| name.contains("secret")));
+
+        let empty = probe_single_item(0, Some("{}"), "").expect("empty item result");
+        assert_eq!(empty.state, ProbeState::HasAccess);
+        assert!(empty.names.is_empty());
+
+        let invalid = probe_single_item(0, Some("not json"), "").expect("invalid item result");
+        assert_eq!(invalid.state, ProbeState::Failed);
+        assert_eq!(invalid.error.as_deref(), Some(INVALID_ITEM));
+
+        for status in [
+            ERR_SEC_INTERACTION_NOT_ALLOWED,
+            ERR_SEC_AUTH_FAILED,
+            ERR_SEC_USER_CANCELED,
+        ] {
+            let denied = probe_single_item(status, None, "denied").expect("denied result");
+            assert_eq!(denied.state, ProbeState::NeedsAccess);
+            assert!(denied.names.is_empty());
+        }
+
+        assert!(probe_single_item(ERR_SEC_ITEM_NOT_FOUND, None, "missing").is_none());
+
+        let failed = probe_single_item(-99999, None, "boom").expect("failed result");
+        assert_eq!(failed.state, ProbeState::Failed);
+        assert_eq!(failed.error.as_deref(), Some("Keychain probe failed: boom"));
+    }
+
+    #[test]
+    fn logs_silent_keychain_read_with_status_only() {
+        assert_eq!(
+            keychain_silent_read_line(0),
+            "[unplatform-ai] keychain silent read: ok"
+        );
+        assert_eq!(
+            keychain_silent_read_line(ERR_SEC_INTERACTION_NOT_ALLOWED),
+            "[unplatform-ai] keychain silent read: -25308"
+        );
+    }
+
+    #[cfg(target_os = "macos")]
+    #[test]
+    fn mac_probe_reads_data_under_guard_and_restores_after_error() {
+        let _lock = INTERACTION_TEST_LOCK.lock().expect("interaction lock");
+
+        set_user_interaction_allowed(true);
+
+        let saw_guard = std::cell::Cell::new(false);
+        let (status, result) = mac_probe_with(
+            || {
+                saw_guard.set(!user_interaction_allowed());
+
+                (0, Some(r#"{"OPENROUTER_API_KEY":"secret"}"#.to_string()))
+            },
+            || ProbeResult::new(ProbeState::NoKeys, Vec::new()),
+        );
+
+        assert_eq!(status, 0);
+        assert!(saw_guard.get());
+        assert_eq!(result.state, ProbeState::HasAccess);
+        assert_eq!(result.names, vec!["OPENROUTER_API_KEY".to_string()]);
+        assert!(user_interaction_allowed());
+
+        let saw_error_guard = std::cell::Cell::new(false);
+        let (status, result) = mac_probe_with(
+            || {
+                saw_error_guard.set(!user_interaction_allowed());
+
+                (ERR_SEC_INTERACTION_NOT_ALLOWED, None)
+            },
+            || ProbeResult::new(ProbeState::NoKeys, Vec::new()),
+        );
+
+        assert_eq!(status, ERR_SEC_INTERACTION_NOT_ALLOWED);
+        assert!(saw_error_guard.get());
+        assert_eq!(result.state, ProbeState::NeedsAccess);
+        assert!(user_interaction_allowed());
+
+        let (_, legacy) = mac_probe_with(
+            || (ERR_SEC_ITEM_NOT_FOUND, None),
+            || probe_from_accounts(&["OPENROUTER_API_KEY".to_string()]),
+        );
+
+        assert_eq!(legacy.state, ProbeState::NeedsAccess);
+        assert_eq!(legacy.names, vec!["OPENROUTER_API_KEY".to_string()]);
+    }
+
+    #[cfg(target_os = "macos")]
+    #[test]
+    fn mac_probe_data_query_reads_data_without_attributes() {
+        use core_foundation::string::CFStringRef;
+        use security_framework_sys::item::{kSecReturnAttributes, kSecReturnData};
+
+        let query = mac_data_query(SINGLE_ACCOUNT);
+        let data_key = unsafe { kSecReturnData } as CFStringRef as *const std::ffi::c_void;
+        let attributes_key =
+            unsafe { kSecReturnAttributes } as CFStringRef as *const std::ffi::c_void;
+
+        assert!(query.find(data_key).is_some());
+        assert!(query.find(attributes_key).is_none());
+    }
 }
