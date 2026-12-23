@@ -85,7 +85,7 @@ describe('mlx add-ons', () => {
   })
 
   it('uses the first reference add-on until the user picks another or none', () => {
-    const installed = [SLOTS, SHEET]
+    const installed = [SHEET, SLOTS]
 
     expect(idsOf(LTX, installed, true)).toEqual([SLOTS.id])
     expect(idsOf(withChoice(LTX, { references: SHEET.id }), installed, true)).toEqual([SHEET.id])

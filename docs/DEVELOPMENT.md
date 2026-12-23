@@ -923,4 +923,6 @@ The Connect buttons need a public app on each site, registered once by the owner
 
 Without `request-gated-repos` ticked on the site, Connect fails with `invalid_scope`. A sign-in made before that scope was added can still download, and has to connect again before it can ask for access. The app keeps the permissions of a sign-in and offers "Connect again" when this one is missing. The `email` permission is not needed: Hugging Face shares the email with the author, and the app never sees it.
 
+Add-ons for local video models are rows of `src/core/mlx/popular-loras.json` with a `role` (`src/core/mlx/lora-roles.ts`). They install like a LoRA, stay out of the LoRA menu, and are switched in the settings of their model. `src/core/mlx/add-ons.ts` decides which ones a run loads and how many references it takes. The engine side is `scripts/mlx/ltx_references.py`, `ltx_detail.py`, `h3_references.py` and `h3_ref_*.py`.
+
 Models behind terms show the author's text in the app, read from the model card (`extra_gated_*`). Only the "Agree and download" button sends the request, and the app never agrees by itself. Text, choice and checkbox questions are asked in the app. Any other kind, such as a country or a birth date, sends the user to the page. The code is `src/core/mlx/repo-terms.ts` and `src/server/mlx/repo-terms.ts`. Civitai has no terms per model.

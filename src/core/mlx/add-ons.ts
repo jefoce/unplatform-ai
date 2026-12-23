@@ -1,4 +1,4 @@
-import { compact, isNil, isNull } from 'lodash-es'
+import { compact, isNil, isNull, sortBy } from 'lodash-es'
 
 import type { UpaiReferenceCounts } from '../protocol/upai'
 import type { MlxInstalledModel } from './installed-model'
@@ -48,6 +48,8 @@ export function referenceText(spec: ReferenceSpec): string {
 export interface AddOnChoice {
   id: 'references' | 'reference-speed' | 'detail'
   label: string
+
+  /** The first one is the default. */
   roles: readonly LoraRole[]
 
   /** Name of the choice that uses none. */
@@ -93,15 +95,21 @@ interface AddOnContext<T> {
   installed: readonly T[]
 }
 
-/** Ready add-ons of a model that belong to one choice. */
+/** Ready add-ons of a model that belong to one choice, in the order of its roles. */
 export function addOnsOf<T extends AddOnModel>(choice: AddOnChoice, context: AddOnContext<T>): T[] {
   const { model, installed } = context
 
-  return installed.filter((item) => {
+  const found = installed.filter((item) => {
     const role = roleOf(item)
     const isSameBase = item.lora?.base.toLowerCase() === model.base.toLowerCase()
 
     return isSameBase && !isNil(role) && choice.roles.includes(role)
+  })
+
+  return sortBy(found, (item) => {
+    return choice.roles.findIndex((role) => {
+      return role === roleOf(item)
+    })
   })
 }
 
