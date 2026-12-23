@@ -1,13 +1,14 @@
 import fs from 'node:fs/promises'
 import os from 'node:os'
 import path from 'node:path'
+import { fileURLToPath } from 'node:url'
 
 import { isNil } from 'lodash-es'
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 
 const TOKEN = 'c'.repeat(64)
 const PARENT_SECRET = 'd'.repeat(64)
-const FIXTURE = new URL('./fixtures/media/sample.png', import.meta.url).pathname
+const FIXTURE = fileURLToPath(new URL('./fixtures/media/sample.png', import.meta.url))
 
 interface RouteModule {
   POST: (request: Request) => Promise<Response>

@@ -1,6 +1,14 @@
 // @vitest-environment jsdom
 /* eslint-disable max-lines, max-lines-per-function -- the cleanup table covers every mask action */
-import { cleanup, fireEvent, render, renderHook, screen, waitFor } from '@testing-library/react'
+import {
+  act,
+  cleanup,
+  fireEvent,
+  render,
+  renderHook,
+  screen,
+  waitFor,
+} from '@testing-library/react'
 import type { ReactNode } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -569,6 +577,8 @@ describe('mask cleanup table', () => {
     openSeededEditor()
 
     await screen.findByRole('button', { name: 'Delete layer 2' })
+    // The key handler learns the active layer in an effect, which can run after the button shows.
+    await act(async () => {})
     fireEvent.keyDown(window, { key: 'Delete' })
 
     await waitFor(() => {

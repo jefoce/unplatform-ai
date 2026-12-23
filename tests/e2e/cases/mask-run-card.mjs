@@ -1391,7 +1391,8 @@ export const maskRunCardCases = [
   {
     name: 'mask/run-card-open-record',
     run: openRecordCase,
-    serverEnv: { OPENROUTER_MOCK: '1' },
+    // Cancel shows only during the grace window, which must outlast opening the viewer.
+    serverEnv: { OPENROUTER_MOCK: '1', E2E_SUBMIT_GRACE_MS: '8000' },
   },
   {
     name: 'mask/run-card-reload',
