@@ -110,15 +110,6 @@ describe('engine pack archive', () => {
     ).rejects.toThrow('unsafe path')
   })
 
-  it('rejects symlink entries', async () => {
-    await expect(
-      extract([
-        ...validEntries(),
-        { name: `${PREFIX}/lib/link.so`, type: '2', body: '/etc/passwd' },
-      ]),
-    ).rejects.toThrow('link')
-  })
-
   it('rejects duplicate required files', async () => {
     await expect(
       extract([...validEntries(), { name: `${PREFIX}/other/${CUDA_FILE}`, body: 'duplicate' }]),
@@ -150,5 +141,34 @@ describe('engine pack archive', () => {
         files: CUDA_PROVIDER_FILES,
       }),
     ).rejects.toThrow(/gzip|archive/i)
+  })
+})
+
+describe('engine pack archive links', () => {
+  it('skips the version links the ONNX Runtime archive ships', async () => {
+    const destDir = await extract([
+      { name: `${PREFIX}/lib/libonnxruntime.so`, type: '2' },
+      ...validEntries(),
+      { name: `${PREFIX}/lib/libonnxruntime.so.1`, type: '2' },
+      { name: `${PREFIX}/lib/hard.so`, type: '1' },
+    ])
+
+    expect((await fs.readdir(destDir)).sort()).toEqual([CUDA_FILE, SHARED_FILE])
+  })
+
+  it.each(['1', '2'])('rejects a type %s link in place of a required file', async (type) => {
+    const entries = validEntries().filter((entry) => {
+      return !entry.name.endsWith(CUDA_FILE)
+    })
+
+    await expect(
+      extract([...entries, { name: `${PREFIX}/lib/${CUDA_FILE}`, type }]),
+    ).rejects.toThrow('link')
+  })
+
+  it('rejects a link with an unsafe path', async () => {
+    await expect(extract([...validEntries(), { name: '../evil.so', type: '2' }])).rejects.toThrow(
+      'unsafe path',
+    )
   })
 })

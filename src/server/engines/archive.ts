@@ -37,7 +37,8 @@ interface ExtractParams {
 
 /**
  * Reads a gzipped ustar archive and writes only the wanted basenames flat.
- * Other entries are skipped, unsafe names and links are rejected.
+ * Other entries are skipped, links included: the ONNX Runtime archive ships version links.
+ * Unsafe names and a link in place of a wanted file are rejected.
  */
 export async function extractEnginePackArchive(params: ExtractParams): Promise<void> {
   const { archivePath, destDir, files } = params
@@ -215,7 +216,9 @@ class PackExtractor {
     this.padding = paddingFor(header.size)
 
     if (LINK_TYPES.has(header.type)) {
-      throw new EnginePackError('file', 'Archive entry is a link')
+      this.assertUnwantedLink(header.name)
+
+      return
     }
 
     if (header.type === DIRECTORY_TYPE || !REGULAR_TYPES.has(header.type)) {
@@ -237,6 +240,15 @@ class PackExtractor {
     }
 
     await this.openWanted(base, header.size)
+  }
+
+  /**
+   * A link is never written, so only one that replaces a wanted file is a problem.
+   */
+  private assertUnwantedLink(name: string): void {
+    if (this.wanted.has(path.posix.basename(normalizeEntryName(name)))) {
+      throw new EnginePackError('file', 'Archive entry is a link')
+    }
   }
 
   private async openWanted(base: string, size: number): Promise<void> {
