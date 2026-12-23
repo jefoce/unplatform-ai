@@ -1,7 +1,5 @@
+import { MASK_LIGHT } from '@/core/constants'
 import { alphaSupportBox, maskBorderDistances } from '@/server/tools/mask/border-distance'
-
-export const LIGHT_REACH_SHORT_RATIO = 0.18
-export const LIGHT_REACH_MASK_RATIO = 0.55
 
 interface LightReachParams {
   area: Uint8Array
@@ -39,7 +37,7 @@ export function lightReachSize(params: LightReachSizeParams): number {
   const shortSide = Math.min(width, height)
   const maskShortSide = Math.min(maskWidth, maskHeight)
 
-  return Math.min(shortSide * LIGHT_REACH_SHORT_RATIO, maskShortSide * LIGHT_REACH_MASK_RATIO)
+  return Math.min(shortSide * MASK_LIGHT.reach, maskShortSide * MASK_LIGHT.reachMask)
 }
 
 export function lightReach(params: LightReachParams): number {

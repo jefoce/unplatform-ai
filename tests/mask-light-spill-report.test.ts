@@ -43,6 +43,41 @@ async function assertLightUnchangedReport(): Promise<void> {
   expect(maskCompositeDetailLine(result.report)).toContain('Light: unchanged')
 }
 
+async function assertPlaneOmitsLight(): Promise<void> {
+  const width = 256
+  const height = 192
+  const mask: Rect = { x: 88, y: 56, width: 80, height: 80 }
+
+  const result = await compositeScene({
+    width,
+    height,
+    mask,
+    isGuide: false,
+    source: (x) => {
+      return plainSource(width, x)
+    },
+    model: (x, y) => {
+      const base = plainSource(width, x)
+
+      if (!inside(mask, x, y)) {
+        return base
+      }
+
+      return { r: base.r + 40, g: base.g + 40, b: base.b + 40 }
+    },
+  })
+
+  expect(result.report).not.toBeNull()
+
+  if (result.report === null) {
+    return
+  }
+
+  expect(result.report).toMatchObject({ blending: 'natural' })
+  expect(result.report).not.toHaveProperty('light')
+  expect(maskCompositeDetailLine(result.report)).not.toContain('Light:')
+}
+
 async function assertLightSpreadAndSimpleReports(): Promise<void> {
   const width = 320
   const height = 240
@@ -95,6 +130,10 @@ async function assertLightSpreadAndSimpleReports(): Promise<void> {
 describe('mask light spill report', () => {
   it('reports light unchanged with its detail token when the light outside does not change', async () => {
     await assertLightUnchangedReport()
+  }, 30_000)
+
+  it('omits the light token from a natural plane report', async () => {
+    await assertPlaneOmitsLight()
   }, 30_000)
 
   it('reports light spread with its detail token and omits it in simple mode', async () => {

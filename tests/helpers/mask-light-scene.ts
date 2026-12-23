@@ -32,6 +32,7 @@ interface SceneParams {
   source: PixelFn
   model: PixelFn
   blending?: 'natural' | 'simple'
+  isGuide?: boolean
 }
 
 export interface SceneComposite {
@@ -154,7 +155,7 @@ function maskPng(params: MaskPngParams): Promise<Buffer> {
 }
 
 export async function compositeScene(params: SceneParams): Promise<SceneResult> {
-  const { width, height, mask, source, model, blending } = params
+  const { width, height, mask, source, model, blending, isGuide } = params
   const root = await fs.mkdtemp(path.join(os.tmpdir(), 'mask-light-spill-'))
 
   try {
@@ -172,7 +173,7 @@ export async function compositeScene(params: SceneParams): Promise<SceneResult> 
       result,
       masks: [{ png: maskBytes }],
       featherPx: 0,
-      isGuide: true,
+      isGuide: isGuide ?? true,
       blending,
       onMaskReport: (snapshot) => {
         report = snapshot

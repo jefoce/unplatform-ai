@@ -367,6 +367,14 @@ async function maskBlendingCase(context) {
       'the natural detail line',
     )
 
+    const lightToken = naturalParts[7]
+
+    if (lightToken !== 'Light: spread' && lightToken !== 'Light: unchanged') {
+      throw new Error(
+        `The natural detail line has light token ${JSON.stringify(lightToken)}: ${natural.line}`,
+      )
+    }
+
     await captureDpr2({
       driver,
       width,

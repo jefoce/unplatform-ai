@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest'
 
+import { spreadLight } from '@/server/tools/mask/light-spill'
+import type { RgbaPixels } from '@/server/tools/mask/pixels'
+
 import {
   countSpreadOutsideRegion,
   maxBorderLine,
@@ -20,6 +23,53 @@ interface TexturedParams {
   width: number
   x: number
   y: number
+}
+
+interface SolidRgbaParams {
+  width: number
+  height: number
+  r: number
+  g: number
+  b: number
+}
+
+function solidRgba(params: SolidRgbaParams): RgbaPixels {
+  const { width, height, r, g, b } = params
+  const data = Buffer.alloc(width * height * 4)
+
+  for (let offset = 0; offset < data.length; offset += 4) {
+    data[offset] = r
+    data[offset + 1] = g
+    data[offset + 2] = b
+    data[offset + 3] = 255
+  }
+
+  return { data, width, height }
+}
+
+function assertEmptyAreaKeepsBase(): void {
+  const width = 64
+  const height = 48
+  const source = solidRgba({ width, height, r: 120, g: 130, b: 140 })
+  const model = solidRgba({ width, height, r: 200, g: 60, b: 50 })
+  const base = Buffer.alloc(width * height * 4, 17)
+  const area = new Uint8Array(width * height)
+  const alpha = new Uint8Array(width * height).fill(255)
+
+  const result = spreadLight({
+    source,
+    model,
+    base,
+    area,
+    alpha,
+    width,
+    height,
+    marginPx: 4,
+    bandPx: 4,
+  })
+
+  expect(result.state).toBe('unchanged')
+  expect(result.pixels.equals(base)).toBe(true)
 }
 
 function texturedPixel(params: TexturedParams): Color {
@@ -147,7 +197,7 @@ async function assertNoBorderLine(): Promise<void> {
   expect(borderLine).toBeLessThanOrEqual(6)
 }
 
-async function assertTransparentStaysTransparent(): Promise<void> {
+async function assertTransparentStaysTransparent(startX: number): Promise<void> {
   const width = 320
   const height = 240
   const mask: Rect = { x: 80, y: 70, width: 100, height: 100 }
@@ -159,7 +209,7 @@ async function assertTransparentStaysTransparent(): Promise<void> {
     source: (x) => {
       const base = plainSource(width, x)
 
-      return x >= 230 ? { ...base, a: 0 } : base
+      return x >= startX ? { ...base, a: 0 } : base
     },
     model: (x, y) => {
       return lightColor({ width, x, y, mask, amplitude: 50, falloff: 40 })
@@ -169,7 +219,7 @@ async function assertTransparentStaysTransparent(): Promise<void> {
   let remainingOpaque = 0
 
   for (let y = 0; y < height; y += 1) {
-    for (let x = 230; x < width; x += 1) {
+    for (let x = startX; x < width; x += 1) {
       const offset = (y * width + x) * 4
 
       expect(result.source.data[offset + 3]).toBe(0)
@@ -185,6 +235,10 @@ async function assertTransparentStaysTransparent(): Promise<void> {
 }
 
 describe('mask natural light spill', () => {
+  it('returns the old composite unchanged for an empty area', () => {
+    assertEmptyAreaKeepsBase()
+  })
+
   it('keeps the step over 12 px at the mask edge at most 12 levels', async () => {
     await assertStepAtMaskEdge()
   }, 30_000)
@@ -198,6 +252,10 @@ describe('mask natural light spill', () => {
   }, 30_000)
 
   it('keeps transparent source pixels transparent', async () => {
-    await assertTransparentStaysTransparent()
+    await assertTransparentStaysTransparent(230)
+  }, 30_000)
+
+  it('keeps transparent source pixels over the mask and light reach transparent', async () => {
+    await assertTransparentStaysTransparent(170)
   }, 30_000)
 })
