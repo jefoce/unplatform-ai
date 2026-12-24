@@ -205,12 +205,15 @@ async function sendAll(prepared: PreparedImage, signal?: AbortSignal): Promise<v
   }
 }
 
-/** Persists each call as soon as it resolves, so a crash keeps paid outputs. */
+/**
+ * Persists each call as soon as it resolves, so a crash keeps paid outputs.
+ * A failed save waits for the other calls first, so recovery never races a paid image.
+ */
 async function runCalls(prepared: PreparedImage): Promise<CallOutcome[]> {
   const calls = plannedCalls(prepared.record, prepared.preset)
   const resolved: CallOutcome[] = []
 
-  await Promise.all(
+  const settled = await Promise.allSettled(
     calls.map((call) => {
       return limiterFor(prepared.record).run(async () => {
         const outcome = await submitCall({ prepared, call })
@@ -221,6 +224,14 @@ async function runCalls(prepared: PreparedImage): Promise<CallOutcome[]> {
       })
     }),
   )
+
+  const failed = settled.find((result) => {
+    return result.status === 'rejected'
+  })
+
+  if (!isNil(failed)) {
+    throw failed.reason
+  }
 
   return resolved
 }

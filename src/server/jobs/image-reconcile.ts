@@ -18,7 +18,7 @@ import sharp, { SHARP_INPUT_OPTIONS, sharpQueue } from '../media/sharp'
 import { IMAGES_DIR } from '../paths'
 import { getImage, listImages } from '../repos/images'
 import { seedForImage } from './image-calls'
-import { imageStatusFor } from './image-output-helpers'
+import { imageStatusFor, mergeRecovered } from './image-output-helpers'
 import { updateImage } from './image-record'
 import { isImageSubmitOwned, resumeImageSubmits } from './image-submit-queue'
 import { GRACE_EXPIRED_TEXT } from './reconcile'
@@ -139,12 +139,6 @@ interface SaveRecoveredParams {
 async function saveRecovered(params: SaveRecoveredParams): Promise<void> {
   const { record, recovered, isUnownedOnly } = params
 
-  const byId = new Map(
-    recovered.map((output) => {
-      return [output.id, output]
-    }),
-  )
-
   await updateImage(record.id, (current) => {
     if (current.status !== 'saving') {
       return null
@@ -154,10 +148,7 @@ async function saveRecovered(params: SaveRecoveredParams): Promise<void> {
       return null
     }
 
-    const outputs = current.outputs.map((output) => {
-      return byId.get(output.id) ?? output
-    })
-
+    const outputs = mergeRecovered(current.outputs, recovered)
     const status = imageStatusFor(outputs)
     const error = status === 'completed' ? undefined : INTERRUPT_TEXT.saving
 
@@ -197,12 +188,12 @@ async function forceSavingFailed(params: ForceSavingFailedParams): Promise<void>
       return null
     }
 
-    const outputs = current.outputs.map((output) => {
-      const recoveredOutput = recovered.find((item) => {
-        return item.id === output.id
-      })
+    const outputs = mergeRecovered(current.outputs, recovered).map((output) => {
+      if (output.status === 'pending') {
+        return failedOutput(output)
+      }
 
-      return recoveredOutput ?? failedOutput(output)
+      return output
     })
 
     return {

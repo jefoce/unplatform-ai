@@ -72,6 +72,27 @@ export function imageStatusFor(outputs: ImageOutput[]): ImageRecordStatus {
   return 'partial'
 }
 
+/**
+ * Fills pending outputs from a disk scan.
+ * An output settled after the scan is newer, so the scan never replaces it.
+ */
+export function mergeRecovered(
+  current: readonly ImageOutput[],
+  recovered: readonly ImageOutput[],
+): ImageOutput[] {
+  return current.map((output) => {
+    if (output.status !== 'pending') {
+      return output
+    }
+
+    const found = recovered.find((item) => {
+      return item.id === output.id
+    })
+
+    return found ?? output
+  })
+}
+
 function sumKnown(values: readonly (number | null | undefined)[]): number | null {
   const known = values.filter((value): value is number => {
     return !isNil(value)

@@ -5,6 +5,8 @@
 ### Fixed
 
 - Switching key storage could lose a saved key when the old storage failed halfway through. Every key now stays in the new storage, and Settings shows when old copies are left to remove.
+- ComfyUI images: with result cleanup on, a run where one image failed to download deleted the whole job in ComfyUI. The job now stays until all of its images are saved, and every job of a multi-image run is cleaned up.
+- A failed save in a multi-image run could mark images as lost while the others were still arriving.
 
 ## 0.6.1 - 2026-12-23
 
