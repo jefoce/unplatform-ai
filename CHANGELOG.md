@@ -18,7 +18,7 @@
   - Reference for several selected items counts what was really added, skips attached items without using a slot, and keeps the rest selected.
   - Closing the picker or changing tabs while a file loads no longer changes another draft or closes another window. The file stays in Uploads.
 - Undo after Clear works as long as its message is visible, and an old Undo no longer brings back a draft over a newer Clear.
-- Two quick Reuse clicks could mix both drafts. The last one wins.
+- A slow Reuse could replace the one you clicked after it. The last click wins now.
 - Deleting the last image of an item left its mask runs and linked uploads on disk.
 - Editing a file you pasted from Copy in another app could change the original in your library.
 
