@@ -1,20 +1,19 @@
 'use client'
 
-import { isEmpty, isNil, keyBy, uniq } from 'lodash-es'
+import { isEmpty, isNil, uniq } from 'lodash-es'
 import { toast } from 'sonner'
 
-import type { MaskDoc } from '@/core/mask/areas'
 import { isCustomPresetId } from '@/core/presets/custom'
 import { reuseInputFor } from '@/core/presets/reuse-input'
 import { reuseModelNotice } from '@/core/presets/reuse-notice'
 import { snapshotTitle } from '@/core/record-source'
-import { type ImageGenerationInput, knownImageMaskMode } from '@/core/schemas/image-record'
+import { type ImageGenerationInput } from '@/core/schemas/image-record'
 import type { UploadItem } from '@/core/schemas/upload-item'
 import { rememberPresetTitle } from '@/features/generator/model/preset-title'
 import { dropDeletedMaskLinks } from '@/features/image-generator/drop-deleted-links'
+import { loadImageInput } from '@/features/image-generator/load-image-input'
 import { maskRefIdsOf } from '@/features/image-generator/mask-doc'
 import { confirmMaskReplacedByReuse } from '@/features/image-generator/mask-replace'
-import { useImageGeneratorStore } from '@/features/image-generator/store'
 import { cancelGrace } from '@/features/shared/cancel-grace'
 import { setWorkspaceTab } from '@/features/shared/use-workspace-tab'
 import { closeViewers } from '@/features/viewers/close-viewers'
@@ -153,75 +152,6 @@ async function reuseUploads(input: ImageGenerationInput): Promise<UploadItem[]> 
   return fetchUploadsByIds(ids)
 }
 
-interface RestoreMaskStateParams {
-  input: ImageGenerationInput
-  uploads: UploadItem[]
-  doc: MaskDoc | null
-  fallbackSourceRecordId?: string | null
-}
-
-function restoreMaskState(params: RestoreMaskStateParams): void {
-  const { input, uploads, doc, fallbackSourceRecordId = null } = params
-  const primaryImageId = input.maskPrimaryImageId ?? null
-  const store = useImageGeneratorStore.getState()
-
-  if (isNil(doc) || isNil(primaryImageId)) {
-    // A stale mask must not keep the bar in mask mode when the record has none.
-    // clearMask can restore the old mask prompt, so the reused prompt wins after it.
-    store.clearMask()
-    store.setPrompt(input.prompt)
-    useImageGeneratorStore.setState({ uploadsById: keyBy(uploads, 'id') })
-
-    return
-  }
-
-  store.restoreMask({
-    doc,
-    primaryImageId,
-    sourceRecordId: input.maskSourceRecordId ?? fallbackSourceRecordId,
-    prompt: input.prompt,
-    masks: input.masks ?? [],
-    uploads,
-    maskMode: knownImageMaskMode(input.maskMode),
-  })
-}
-
-interface RestoreReuseMaskParams {
-  input: ImageGenerationInput
-  uploads: UploadItem[]
-  sourceRecordId: string | null
-}
-
-function restoreReuseMask(params: RestoreReuseMaskParams): void {
-  const { input, uploads, sourceRecordId } = params
-
-  restoreMaskState({
-    input,
-    uploads,
-    doc: input.maskDoc ?? null,
-    fallbackSourceRecordId: sourceRecordId,
-  })
-}
-
-interface RestoreEditMaskParams {
-  input: ImageGenerationInput
-  uploads: UploadItem[]
-  parentVersionId: string
-}
-
-function restoreEditMask(params: RestoreEditMaskParams): void {
-  const { input, uploads, parentVersionId } = params
-  const maskDoc = input.maskDoc ?? null
-
-  if (isNil(maskDoc)) {
-    restoreMaskState({ input, uploads, doc: null })
-
-    return
-  }
-
-  restoreMaskState({ input, uploads, doc: { ...maskDoc, primaryVersionId: parentVersionId } })
-}
-
 interface ApplyReuseParams {
   input: ImageGenerationInput
   title: string
@@ -230,13 +160,15 @@ interface ApplyReuseParams {
   swap?: ReuseSwapNotice
 }
 
+let latestReuse = 0
+
 /**
  * Loads one generation input into the image generator.
+ * The last request wins. An older one that finishes later changes nothing.
  */
 export async function applyReuseImageInput(params: ApplyReuseParams): Promise<void> {
   const { input, title, sourceRecordId = null, maskVersionId = null } = params
-  const store = useImageGeneratorStore.getState()
-
+  const request = (latestReuse += 1)
   const resolved = reuseInputFor(input).result
 
   const notice = reuseModelNotice(resolved, input.presetId)
@@ -253,38 +185,23 @@ export async function applyReuseImageInput(params: ApplyReuseParams): Promise<vo
     return
   }
 
-  if (!isNil(store.maskPrimaryImageId) && !isMaskInput) {
-    const isReplaced = await confirmMaskReplacedByReuse()
-
-    if (!isReplaced) {
-      return
-    }
-  }
-
   const uploads = await reuseUploads(input)
 
-  rememberPresetTitle(input.presetId, title)
-  store.setPreset(resolved.presetId)
-  store.setPrompt(input.prompt)
-  store.setCount(input.count)
-  store.setAspectRatio(resolved.options.aspectRatio)
-  store.setResolution(resolved.options.resolution)
-  store.setQuality(resolved.options.quality)
-  store.setBackground(resolved.options.background)
-  store.setComplexity(resolved.options.complexity)
-  store.setSeed(input.seed)
-
-  store.replaceReferences(
-    uploads.filter((upload) => {
-      return input.references.includes(upload.id)
-    }),
-  )
-
-  if (isNil(maskVersionId)) {
-    restoreReuseMask({ input, uploads, sourceRecordId })
-  } else {
-    restoreEditMask({ input, uploads, parentVersionId: maskVersionId })
+  if (request !== latestReuse) {
+    return
   }
+
+  // Asked last, so a mask opened while the uploads loaded is not dropped without a question.
+  if (!isMaskInput && !(await confirmMaskReplacedByReuse())) {
+    return
+  }
+
+  if (request !== latestReuse) {
+    return
+  }
+
+  rememberPresetTitle(input.presetId, title)
+  loadImageInput({ input, resolved, uploads, sourceRecordId, maskVersionId })
 
   setWorkspaceTab('image')
   closeViewers()
