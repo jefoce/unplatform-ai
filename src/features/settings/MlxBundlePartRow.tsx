@@ -1,10 +1,13 @@
 import { isNil } from 'lodash-es'
 
 import type { MlxBundlePart } from '@/core/mlx/bundles'
+import { loraIdOf } from '@/core/mlx/installed-id'
 import type { MlxModelView } from '@/core/mlx/installed-model'
 import { linkOfLora } from '@/core/mlx/lora-recipes'
 import { ModelLicenseLink } from '@/features/models/ModelLicenseLink'
-import { formatBytes } from '@/lib/format'
+
+import { downloadSizeText } from './download-size-text'
+import { useBytesLeft } from './use-bytes-left'
 
 interface MlxBundlePartRowProps {
   part: MlxBundlePart<MlxModelView>
@@ -14,7 +17,9 @@ interface MlxBundlePartRowProps {
 export function MlxBundlePartRow(props: MlxBundlePartRowProps) {
   const { pinned, added } = props.part
   const isMissing = isNil(added)
-  const size = formatBytes(pinned.bytes)
+  const bytesLeft = useBytesLeft()
+  const id = loraIdOf(pinned.repoId, pinned.path)
+  const size = downloadSizeText(bytesLeft(id, pinned.bytes))
   const state = isMissing ? size : 'Added'
 
   return (

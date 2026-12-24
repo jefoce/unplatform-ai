@@ -5,11 +5,13 @@ import path from 'node:path'
 
 import { isNil } from 'lodash-es'
 
+import type { MlxSpareBytes } from '@/core/mlx/bytes-left'
 import { type MlxInstalledModel, MlxInstalledModelSchema } from '@/core/mlx/installed-model'
 
 import { HttpError } from '../errors'
 import { readJsonStrict, writeJsonAtomic } from '../fs/json-file'
 import { removeTreeIn } from '../fs/remove-tree'
+import { folderBytes, sizeOrNull } from '../models/store'
 import { ENGINES_DIR } from '../paths'
 import { withLock } from '../sync/lock'
 
@@ -41,20 +43,23 @@ export function modelFilePath(id: string, repoPath: string): string {
   return file
 }
 
-export async function listInstalledModels(): Promise<MlxInstalledModel[]> {
+async function modelFolders(): Promise<string[]> {
   const entries = await fs.readdir(MLX_MODELS_DIR, { withFileTypes: true }).catch(() => {
     return []
   })
 
-  const models = await Promise.all(
-    entries
-      .filter((entry) => {
-        return entry.isDirectory()
-      })
-      .map((entry) => {
-        return readInstalledModel(entry.name)
-      }),
-  )
+  return entries
+    .filter((entry) => {
+      return entry.isDirectory()
+    })
+    .map((entry) => {
+      return entry.name
+    })
+}
+
+export async function listInstalledModels(): Promise<MlxInstalledModel[]> {
+  const ids = await modelFolders()
+  const models = await Promise.all(ids.map(readInstalledModel))
 
   return models
     .filter((model) => {
@@ -70,6 +75,19 @@ async function readInstalledModel(id: string): Promise<MlxInstalledModel | null>
   return readJsonStrict(manifestPath(id), MlxInstalledModelSchema).catch(() => {
     return null
   })
+}
+
+/** Files somebody put here before adding the model. The download goes on from them. */
+export async function spareBytesById(): Promise<MlxSpareBytes> {
+  const spare: Record<string, number> = {}
+
+  for (const id of await modelFolders()) {
+    if (isNil(await sizeOrNull(manifestPath(id)))) {
+      spare[id] = await folderBytes(modelFilesDir(id))
+    }
+  }
+
+  return spare
 }
 
 export async function requireInstalledModel(id: string): Promise<MlxInstalledModel> {

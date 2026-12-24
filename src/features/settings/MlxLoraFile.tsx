@@ -4,14 +4,16 @@ import { isNull } from 'lodash-es'
 import type { ChangeEvent } from 'react'
 
 import type { MlxLoraCheck, MlxLoraFile as LoraFile } from '@/core/api/mlx'
+import { loraIdOf } from '@/core/mlx/installed-id'
 import { MLX_NAME_MAX } from '@/core/mlx/user-preset'
 import { ModelLicenseLink } from '@/features/models/ModelLicenseLink'
-import { formatBytes } from '@/lib/format'
 import { Field } from '@/ui/form/Field'
 import { Input } from '@/ui/form/Input'
 import { Switch } from '@/ui/form/Switch'
 
+import { downloadSizeText } from './download-size-text'
 import { MlxChoiceField } from './MlxChoiceField'
+import { useBytesLeft } from './use-bytes-left'
 
 interface MlxLoraFileProps {
   check: MlxLoraCheck
@@ -26,6 +28,8 @@ interface MlxLoraFileProps {
 /** Which file of the page to take, its name in the app, and its license. */
 export function MlxLoraFile(props: MlxLoraFileProps) {
   const { check, file } = props
+  const bytesLeft = useBytesLeft()
+  const size = downloadSizeText(bytesLeft(loraIdOf(check.repoId, file.path), file.bytes))
 
   const paths = check.files.map((item) => {
     return item.path
@@ -52,7 +56,7 @@ export function MlxLoraFile(props: MlxLoraFileProps) {
       />
       {!isNull(check.warning) && <p className="text-xxs text-warn">{check.warning}</p>}
       <p className="text-xxs text-fg-2">
-        {formatBytes(file.bytes)}. License:{' '}
+        {size}. License:{' '}
         <ModelLicenseLink
           url={check.license.url ?? ''}
           label={check.license.name ?? check.license.id ?? 'Not stated'}

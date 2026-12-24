@@ -39,7 +39,12 @@ function model(id: string, overrides: Partial<MlxModelView>): MlxModelView {
 }
 
 function status(models: MlxModelView[], engine = 'installed'): MlxStatusResponse {
-  return { engine: { state: engine }, models, memoryLimitBytes: 1 } as MlxStatusResponse
+  return {
+    engine: { state: engine },
+    models,
+    spareBytes: {},
+    memoryLimitBytes: 1,
+  } as MlxStatusResponse
 }
 
 function entriesOf(transfers: Transfer[]) {

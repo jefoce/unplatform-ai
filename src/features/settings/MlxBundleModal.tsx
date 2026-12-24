@@ -3,6 +3,7 @@
 import { isEmpty, isNil, sumBy } from 'lodash-es'
 
 import type { MlxBundle, MlxBundlePart } from '@/core/mlx/bundles'
+import { loraIdOf } from '@/core/mlx/installed-id'
 import type { MlxModelView } from '@/core/mlx/installed-model'
 import { addMlxBundle } from '@/lib/api/mlx'
 import { formatBytes } from '@/lib/format'
@@ -13,6 +14,7 @@ import { Modal } from '@/ui/Modal'
 import { ModalActions } from '@/ui/ModalActions'
 
 import { MlxBundlePartRow } from './MlxBundlePartRow'
+import { useBytesLeft } from './use-bytes-left'
 import type { RunMlxAction } from './use-mlx'
 
 interface MlxBundleModalProps {
@@ -27,14 +29,20 @@ interface MlxBundleModalProps {
 export function MlxBundleModal(props: MlxBundleModalProps) {
   const { model, bundle, parts } = props
   const license = useBoolean(false)
+  const bytesLeft = useBytesLeft()
 
   const missing = parts.filter((part) => {
     return isNil(part.added)
   })
 
   const hasAll = isEmpty(missing)
-  const size = formatBytes(sumBy(missing, 'pinned.bytes'))
-  const confirmLabel = hasAll ? 'Turn on' : `Download ${size} and turn on`
+
+  const bytes = sumBy(missing, ({ pinned }) => {
+    return bytesLeft(loraIdOf(pinned.repoId, pinned.path), pinned.bytes)
+  })
+
+  const downloadLabel = `Download ${formatBytes(bytes)} and turn on`
+  const confirmLabel = bytes === 0 ? 'Turn on' : downloadLabel
 
   const handleOpenChange = (isOpen: boolean) => {
     if (!isOpen) {

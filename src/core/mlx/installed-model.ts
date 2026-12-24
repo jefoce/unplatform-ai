@@ -2,6 +2,7 @@ import { sumBy } from 'lodash-es'
 import { z } from 'zod'
 
 import { BRAND_KEYS } from '../brands'
+import type { MlxSpareBytes } from './bytes-left'
 import { LORA_ROLES } from './lora-roles'
 import { MLX_MODEL_KINDS, MLX_RUNTIMES, type MlxModelKind } from './mlx-layouts'
 import { type MlxRunSettings, MlxRunSettingsSchema, NO_SETTINGS } from './run-settings'
@@ -140,6 +141,7 @@ export interface MlxEngineView {
 export interface MlxStatusResponse {
   engine: MlxEngineView
   models: MlxModelView[]
+  spareBytes: MlxSpareBytes
 
   /** Most memory one run may take on this Mac. */
   memoryLimitBytes: number

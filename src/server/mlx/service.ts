@@ -22,6 +22,7 @@ import {
   patchInstalledModel,
   removeInstalledModel,
   requireInstalledModel,
+  spareBytesById,
 } from './installed-models'
 import { cancelAllMlxJobs, cancelMlxJobsOf, restoreMlxJobs } from './jobs'
 import { memoryLimitBytes } from './memory-guard'
@@ -54,11 +55,16 @@ export function stopMlx(): void {
 }
 
 export async function mlxStatus(): Promise<MlxStatusResponse> {
-  const [engine, models] = await Promise.all([mlxEngineView(), listInstalledModels()])
+  const [engine, models, spareBytes] = await Promise.all([
+    mlxEngineView(),
+    listInstalledModels(),
+    spareBytesById(),
+  ])
 
   return {
     engine,
     models: await Promise.all(models.map(modelViewOf)),
+    spareBytes,
     memoryLimitBytes: memoryLimitBytes(),
   }
 }

@@ -1,8 +1,11 @@
 'use client'
 
+import { modelIdOf } from '@/core/mlx/installed-id'
 import type { RecommendedBuild } from '@/core/mlx/recommended-models'
 import { cn } from '@/lib/cn'
 import { formatBytes } from '@/lib/format'
+
+import { useBytesLeft } from './use-bytes-left'
 
 interface MlxBuildRowProps {
   build: RecommendedBuild
@@ -16,6 +19,8 @@ const FULL_BITS = 16
 /** One version of a model: bits, size, and whether it is already here. */
 export function MlxBuildRow(props: MlxBuildRowProps) {
   const { build, isSelected, isInstalled } = props
+  const bytesLeft = useBytesLeft()
+  const left = bytesLeft(modelIdOf(build.repoId), build.bytes)
   const isFull = build.bits === FULL_BITS
   const label = isFull ? 'Full precision' : `${build.bits} bit`
 
@@ -38,6 +43,7 @@ export function MlxBuildRow(props: MlxBuildRowProps) {
       <span>{label}</span>
       <span className="text-fg-2">
         {isInstalled && 'Installed · '}
+        {left === 0 && 'On this Mac · '}
         {formatBytes(build.bytes)}
       </span>
     </button>

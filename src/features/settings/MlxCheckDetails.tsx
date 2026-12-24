@@ -1,8 +1,14 @@
+'use client'
+
 import { CircleCheck, TriangleAlert } from 'lucide-react'
 
 import type { MlxRepoCheck, MlxRepoMatch } from '@/core/mlx/check-types'
+import { modelIdOf } from '@/core/mlx/installed-id'
 import { ModelLicenseLink } from '@/features/models/ModelLicenseLink'
 import { formatBytes } from '@/lib/format'
+
+import { downloadSizeText } from './download-size-text'
+import { useBytesLeft } from './use-bytes-left'
 
 interface MlxCheckDetailsProps {
   check: MlxRepoCheck
@@ -12,6 +18,8 @@ interface MlxCheckDetailsProps {
 /** What a repo is, what it needs, and what to know before the download. */
 export function MlxCheckDetails(props: MlxCheckDetailsProps) {
   const { check, match } = props
+  const bytesLeft = useBytesLeft()
+  const left = bytesLeft(modelIdOf(check.repoId), match.downloadBytes)
   const hasLimits = check.result === 'limited'
   const Icon = hasLimits ? TriangleAlert : CircleCheck
   const tone = hasLimits ? 'text-amber' : 'text-accent'
@@ -39,7 +47,7 @@ export function MlxCheckDetails(props: MlxCheckDetailsProps) {
           {match.title}, {match.kind}
         </dd>
         <dt className="text-fg-2">Download</dt>
-        <dd className="text-fg">{formatBytes(match.downloadBytes)}</dd>
+        <dd className="text-fg">{downloadSizeText(left)}</dd>
         <dt className="text-fg-2">Memory</dt>
         <dd className="text-fg">about {formatBytes(match.memoryBytes)}</dd>
         <dt className="text-fg-2">License</dt>
