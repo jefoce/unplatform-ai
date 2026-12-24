@@ -7,6 +7,7 @@ const ACCENT_SELECTOR = 'button.accent-surface'
 const FRAME_GAP_MS = 6000
 const MAX_DIFF_RATIO = 0.005
 const CHANNEL_TOLERANCE = 8
+const FACE_SPREAD_MAX = 24
 
 async function accentButtonBox(driver) {
   return driver.evaluate(`(() => {
@@ -64,6 +65,38 @@ async function seekAccent(driver, currentTime) {
 }
 
 /**
+ * The gradient belongs to the rim. Beside the label one row has one colour,
+ * so a wedge under it means the ring mask lost its cut-out.
+ */
+async function assertFaceIsPlain(frame) {
+  const { data, info } = await sharp(frame).raw().toBuffer({ resolveWithObject: true })
+  const y = info.height - 8
+  const reds = []
+
+  for (let x = 20; x < info.width - 20; x += 1) {
+    reds.push(data[(y * info.width + x) * info.channels])
+  }
+
+  const spread = Math.max(...reds) - Math.min(...reds)
+
+  console.log(`accent face spread ${String(spread)}`)
+
+  if (spread > FACE_SPREAD_MAX) {
+    throw new Error(`The accent gradient covers the button face, spread ${String(spread)}`)
+  }
+}
+
+/** True while the ring turns. It must rest unless the button is hovered. */
+async function isAccentRunning(driver) {
+  return driver.evaluate(`(() => {
+    const button = document.querySelector(${JSON.stringify(ACCENT_SELECTOR)})
+    return button.getAnimations().some((animation) => {
+      return animation.animationName === 'accent-ring-spin' && animation.playState === 'running'
+    })
+  })()`)
+}
+
+/**
  * The accent ring returns to its start after one six second period.
  * Two frames one period apart must match.
  */
@@ -81,7 +114,25 @@ async function generateAccentFrames(context) {
     10_000,
     'the accent Generate button',
   )
+
+  if (await isAccentRunning(driver)) {
+    throw new Error('The accent ring turns on an idle page')
+  }
+
+  await driver.evaluate(`(() => {
+    document.querySelector(${JSON.stringify(ACCENT_SELECTOR)}).focus({ focusVisible: true })
+  })()`)
+
+  if (await isAccentRunning(driver)) {
+    throw new Error('The accent ring turns on keyboard focus')
+  }
+
   await forceHover(driver)
+
+  if (!(await isAccentRunning(driver))) {
+    throw new Error('The accent ring does not turn on hover')
+  }
+
   await new Promise((resolve) => {
     setTimeout(resolve, 400)
   })
@@ -89,9 +140,17 @@ async function generateAccentFrames(context) {
 
   const first = await accentFrame(driver)
 
-  await new Promise((resolve) => {
-    setTimeout(resolve, FRAME_GAP_MS)
-  })
+  await assertFaceIsPlain(first)
+  await seekAccent(driver, FRAME_GAP_MS / 2)
+
+  const opposite = await accentFrame(driver)
+
+  await assertFaceIsPlain(opposite)
+
+  if (first.equals(opposite)) {
+    throw new Error('The accent ring does not turn on hover')
+  }
+
   await seekAccent(driver, FRAME_GAP_MS)
 
   const second = await accentFrame(driver)

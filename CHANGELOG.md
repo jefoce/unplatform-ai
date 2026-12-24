@@ -22,6 +22,7 @@
 - Deleting the last image of an item left its mask runs and linked uploads on disk.
 - Editing a file you pasted from Copy in another app could change the original in your library.
 - The outline around Generate in the image bar follows the button evenly in its corners, in prompt, mask and tool mode.
+- The light on Generate and other main buttons is a thin rim again, not a wedge across the label. It turns while you hover and rests otherwise.
 
 ## 0.6.1 - 2026-12-23
 
