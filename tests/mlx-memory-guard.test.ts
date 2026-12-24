@@ -67,9 +67,7 @@ async function start(run: MlxRun, loadedBytes = 0): Promise<void> {
   const room = await memoryForRun(loadedBytes)
   const fitted = fitToMemory(run, budgetOf(room))
 
-  if (acceptedMemoryOf(fitted) === null) {
-    assertMemory(memoryViewOf(fitted, room))
-  }
+  assertMemory(memoryViewOf(fitted, room), acceptedMemoryOf(fitted))
 }
 
 function neededBy(run: MlxRun): number {

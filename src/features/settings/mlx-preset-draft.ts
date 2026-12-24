@@ -60,7 +60,7 @@ interface SizeMemory {
   isTooMuch: boolean
 }
 
-/** Memory one run of this size takes, next to what this Mac can give. */
+/** Memory one run of this size takes, next to the limit. Only a run knows what is free. */
 export function sizeMemory(params: SizeMemoryParams): SizeMemory {
   const { size, model, limitBytes } = params
   const seconds = modelPresetOf(model.base)?.video?.seconds.default ?? null
@@ -94,7 +94,7 @@ export function sizeMemory(params: SizeMemoryParams): SizeMemory {
   }
 
   if (isTooMuch) {
-    text = `${text} This Mac can give ${gbText(limitBytes)}, so it will use swap: slow, and it wears the SSD.`
+    text = `${text} That is above your memory limit of ${gbText(limitBytes)}, so the app asks before it runs.`
   }
 
   return { text, isTooMuch }

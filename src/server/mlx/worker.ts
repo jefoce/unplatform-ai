@@ -76,9 +76,7 @@ export async function runMlx(request: RunMlxParams): Promise<void> {
   const shown = acceptedMemoryOf(params)
   const canSwap = shown?.hasSwap === true
 
-  if (isNil(shown)) {
-    assertMemory(memoryViewOf(params, room))
-  }
+  assertMemory(memoryViewOf(params, room), shown)
 
   // A stop can arrive while the memory is read.
   signal.throwIfAborted()

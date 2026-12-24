@@ -190,9 +190,15 @@ export function memoryViewOf(
 /**
  * The window warns before a run. This holds a run that never showed the warning,
  * because memory filled up while it waited or the request came from elsewhere.
+ * Someone who only agreed to pass their own limit has not agreed to swap.
  */
-export function assertMemory(view: MlxMemoryView): void {
+export function assertMemory(view: MlxMemoryView, shown: MlxAcceptedMemory | null): void {
   const issue = memoryIssueOf(view)
+
+  if (shown?.hasSwap === true || (issue === 'limit' && !isNil(shown))) {
+    return
+  }
+
   const needed = gbText(view.neededBytes)
 
   if (issue === 'swap') {

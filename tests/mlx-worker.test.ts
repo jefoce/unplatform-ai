@@ -4,6 +4,8 @@ import { PassThrough } from 'node:stream'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { NO_SETTINGS } from '@/core/mlx/run-settings'
+import { acceptMemory } from '@/server/mlx/memory-guard'
+import { setMlxMemoryLimit } from '@/server/mlx/service'
 import { runMlx, type RunMlxParams, stopMlxWorker } from '@/server/mlx/worker'
 import { availableMemoryBytes } from '@/server/system/available-memory'
 import { setFreeMemoryProbe } from '@/server/tools/onnx/memory-probe'
@@ -89,7 +91,8 @@ function setFree(bytes: number): void {
   })
 }
 
-beforeEach(() => {
+beforeEach(async () => {
+  await setMlxMemoryLimit(null)
   vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
   engine.children = []
   engine.loadReplies = []
@@ -122,6 +125,28 @@ describe('mlx worker', () => {
     await vi.advanceTimersByTimeAsync(IDLE_MS + 1)
 
     expect(engine.children[0]).toMatchObject({ killed: true })
+  })
+
+  it('starts a run above the limit only with the approval that fits what is short', async () => {
+    const run = { ...runOf(), width: 2048, height: 2048 }
+    const bytes = 100e9
+
+    await setMlxMemoryLimit(4)
+    await expect(runMlx(run)).rejects.toThrow('your limit of 4 GB')
+
+    // The window spoke of the limit only. That holds while the memory is there.
+    acceptMemory(run, { bytes, hasSwap: false })
+    await runMlx(run)
+    expect(engine.children).toHaveLength(1)
+
+    stopMlxWorker()
+    setFree(1e9)
+    await expect(runMlx(run)).rejects.toThrow('swap')
+    expect(engine.children).toHaveLength(1)
+
+    acceptMemory(run, { bytes, hasSwap: true })
+    await runMlx(run)
+    expect(engine.children).toHaveLength(2)
   })
 
   it('keeps temporary files of Python where the app cleans up', async () => {
