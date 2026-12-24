@@ -21,7 +21,7 @@ export async function cancelGrace(params: CancelGraceParams): Promise<void> {
     await refresh()
   } catch (error) {
     if (error instanceof ApiError && error.status === 409) {
-      toast.error('Already sent, cannot cancel')
+      toast.error(error.message)
       await refresh()
 
       return

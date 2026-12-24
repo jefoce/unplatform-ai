@@ -17,6 +17,10 @@ export async function POST(request: Request, { params }: IdRouteContext) {
       return jsonError({ status: 409, error: 'Already sent, cannot cancel' })
     }
 
+    if (result === 'ended') {
+      return jsonError({ status: 409, error: 'This run had already ended' })
+    }
+
     if (result === 'endpoint_removed') {
       return jsonError({ status: 409, error: 'This endpoint was removed.' })
     }

@@ -188,7 +188,8 @@ interface FinishFinalParams {
   now: string
 }
 
-async function finishFinal(params: FinishFinalParams): Promise<void> {
+/** Writes how a job ended. A record that is no longer active stays as it is. */
+export async function finishFinal(params: FinishFinalParams): Promise<void> {
   const { id, status, job, now } = params
 
   const saved = await updateGeneration(id, (latest) => {

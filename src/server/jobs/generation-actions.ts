@@ -4,23 +4,25 @@ import { isNil, isString } from 'lodash-es'
 
 import { isDownloadFailure } from '@/core/download-failure'
 import { MLX_ENDPOINT_ID } from '@/core/endpoints'
+import { messageOf } from '@/core/errors'
 import { isNonEmptyString } from '@/core/guards'
 import type { GenerationRecord, RecordJob } from '@/core/schemas/generation-record'
 import { canCancelInGrace, inputIds } from '@/core/submit-state'
 import { isGenerationActiveStatus } from '@/core/types'
 
 import { exists } from '../fs/stat'
-import { stopMlxJob } from '../mlx/jobs'
+import { findMlxJob, stopMlxJob, upaiJobOf } from '../mlx/jobs'
 import { downloadPaths } from '../paths'
 import { getEndpointSync } from '../providers/custom/endpoint-source'
 import { instanceIdOf } from '../providers/custom/record-instance'
+import { toJobSnapshot } from '../providers/custom/video'
 import { getVideoProvider } from '../providers/registry'
 import type { JobSnapshot } from '../providers/types'
 import { deleteGenerationFiles, getGeneration, saveGeneration } from '../repos/generations'
 import { uploadIdsForSourceRecord } from '../repos/upload-record'
 import { withLock } from '../sync/lock'
 import { forgetDownload, isDownloadQueued, queueDownload } from './download-queue'
-import { processRecord } from './poll-record'
+import { finishFinal, processRecord } from './poll-record'
 import { deleteRecordCascade, videoMediaRefs } from './record-cascade'
 import { assertNoPendingJobUsesRecord } from './record-delete-guard'
 import { cancelScheduledSubmit } from './submit-queue'
@@ -28,7 +30,8 @@ import { assertNoBlockingToolsForRecords, cancelToolsForRecords } from './tool-q
 
 export type DeleteResult = 'deleted' | 'not_found' | 'active'
 
-export type CancelGenerationResult = 'cancelled' | 'sent' | 'not_found' | 'endpoint_removed'
+export type CancelGenerationResult =
+  'cancelled' | 'sent' | 'not_found' | 'endpoint_removed' | 'ended'
 
 interface RunningCancel {
   instanceId: string
@@ -139,11 +142,8 @@ export async function cancelGeneration(id: string): Promise<CancelGenerationResu
 
     const instanceId = instanceIdOf(record)
 
-    // The engine runs in this app, so a run ends also when its server does not answer.
-    if (instanceId === MLX_ENDPOINT_ID && stopMlxJob(record.job.id)) {
-      await saveGeneration({ ...record, status: 'cancelled', error: undefined })
-
-      return 'cancelled'
+    if (instanceId === MLX_ENDPOINT_ID) {
+      return cancelLocal(record, record.job)
     }
 
     if (isNil(getEndpointSync(instanceId))) {
@@ -152,6 +152,10 @@ export async function cancelGeneration(id: string): Promise<CancelGenerationResu
 
     return { instanceId, job: record.job }
   })
+
+  if (running === 'ended') {
+    await settleLocal(id)
+  }
 
   if (isString(running)) {
     return running
@@ -172,20 +176,44 @@ export async function cancelGeneration(id: string): Promise<CancelGenerationResu
     return 'sent'
   }
 
-  // The engine on this Mac has ended the run by now, so the card need not wait for a round.
-  if (running.instanceId === MLX_ENDPOINT_ID) {
-    await refreshRecord(id)
+  return 'cancelled'
+}
+
+/** The engine runs in this app, so a run ends also when its local server does not answer. */
+async function cancelLocal(
+  record: GenerationRecord,
+  job: RecordJob,
+): Promise<CancelGenerationResult> {
+  if (!stopMlxJob(job.id)) {
+    return 'ended'
   }
+
+  await saveGeneration({ ...record, status: 'cancelled', error: undefined })
 
   return 'cancelled'
 }
 
-async function refreshRecord(id: string): Promise<void> {
+/** Shows at once how a run ended that Cancel came too late for. */
+async function settleLocal(id: string): Promise<void> {
   const record = await getGeneration(id)
+  const job = findMlxJob(record?.job?.id ?? '')
 
-  if (!isNil(record) && isGenerationActiveStatus(record.status)) {
-    await processRecord(record)
+  if (isNil(record) || isNil(job)) {
+    return
   }
+
+  if (job.status === 'failed') {
+    const now = new Date().toISOString()
+
+    await finishFinal({ id, status: 'failed', job: toJobSnapshot(upaiJobOf(job, '')), now })
+
+    return
+  }
+
+  // A finished clip is saved by the next round when this one does not reach it.
+  await processRecord(record).catch((error: unknown) => {
+    console.error('[mlx] a finished clip was not saved yet', messageOf(error, 'unknown'))
+  })
 }
 
 /** True when the provider copy has an expiry that has passed. */
