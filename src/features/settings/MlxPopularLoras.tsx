@@ -3,8 +3,8 @@
 import { groupBy, isEmpty } from 'lodash-es'
 import { KeyRound } from 'lucide-react'
 
+import { singleLorasOf } from '@/core/mlx/bundles'
 import type { MlxModelView } from '@/core/mlx/installed-model'
-import { popularLorasOf } from '@/core/mlx/lora-recipes'
 import { LORA_GROUPS, type LoraGroup, type PopularLora } from '@/core/mlx/popular-loras'
 
 import { MlxLoraGroup } from './MlxLoraGroup'
@@ -28,7 +28,7 @@ interface MlxPopularLorasProps {
 
 /** Pinned popular LoRAs that fit this model, by what they do. */
 export function MlxPopularLoras(props: MlxPopularLorasProps) {
-  const popular = popularLorasOf(props.base)
+  const popular = singleLorasOf(props.base)
 
   if (isEmpty(popular)) {
     return null

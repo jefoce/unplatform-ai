@@ -14,6 +14,12 @@ export interface MlxBundle {
   base: string
   text: string
   roles: readonly LoraRole[]
+
+  /** The part that makes clips worse on its own, so it comes only with the bundle. */
+  pairedRole: LoraRole
+
+  /** Any version of that part, by its file or page name. */
+  pairedName: RegExp
 }
 
 const BUNDLES: readonly MlxBundle[] = [
@@ -22,6 +28,8 @@ const BUNDLES: readonly MlxBundle[] = [
     title: 'Best tested setup for references',
     text: 'Makes clips from your own pictures, videos and sounds. At 480p it draws small first, then at full size with a motion fix. Faces and objects came out cleaner in our test.',
     roles: ['reference-model', 'reference-speed', 'reference-motion'],
+    pairedRole: 'reference-motion',
+    pairedName: /singularity/i,
   },
 ]
 
@@ -31,6 +39,33 @@ export function bundleOf(base: string): MlxBundle | null {
       return bundle.base === base.toLowerCase()
     }) ?? null
   )
+}
+
+/** Pinned LoRAs the user adds one by one. */
+export function singleLorasOf(base: string): PopularLora[] {
+  const paired = bundleOf(base)?.pairedRole
+
+  return popularLorasOf(base).filter((lora) => {
+    return isNil(paired) || lora.role !== paired
+  })
+}
+
+interface LoraSourceNames {
+  base: string
+  repoId: string
+  label: string
+}
+
+/** The bundle a LoRA belongs to, when it must not be added alone. */
+export function onlyInBundle(source: LoraSourceNames): MlxBundle | null {
+  const bundle = bundleOf(source.base)
+  const isPaired = bundle?.pairedName.test(`${source.repoId} ${source.label}`) === true
+
+  if (!isPaired) {
+    return null
+  }
+
+  return bundle
 }
 
 type BundleLora = Pick<MlxInstalledModel, 'id' | 'base' | 'lora'>

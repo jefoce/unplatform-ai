@@ -3,6 +3,7 @@ import 'server-only'
 import { isEmpty, isNil, pick } from 'lodash-es'
 
 import type { MlxAddBody, MlxAddLoraBody, MlxLoraFile } from '@/core/api/mlx'
+import { onlyInBundle } from '@/core/mlx/bundles'
 import type { MlxRepoCheck } from '@/core/mlx/check-types'
 import { civitaiRepoId, isCivitaiRepo, parseCivitaiLink } from '@/core/mlx/civitai'
 import { loraIdOf, modelIdOf } from '@/core/mlx/installed-id'
@@ -19,7 +20,7 @@ import { parseRepoLink, type RepoLink } from '@/core/mlx/repo-link'
 
 import { HttpError } from '../errors'
 import { checkMlxLink } from './check-link'
-import { checkMlxLora } from './check-lora'
+import { bundleText, readLoraPage } from './check-lora'
 import { assertCivitaiAccess } from './civitai'
 import {
   createInstalledModel,
@@ -83,8 +84,21 @@ export async function addMlxModel(body: MlxAddBody): Promise<void> {
   })
 }
 
-/** A LoRA is a download of one file, tied to the original model it changes. */
+/** Adds what the user picked. Parts of a bundle are refused here and come through `addLoraFile`. */
 export async function addMlxLora(modelId: string, body: MlxAddLoraBody): Promise<void> {
+  const { base } = await requireInstalledModel(modelId)
+
+  const bundle = onlyInBundle({ base, repoId: body.link, label: body.path })
+
+  if (!isNil(bundle)) {
+    throw new HttpError(400, bundleText(bundle))
+  }
+
+  await addLoraFile(modelId, body)
+}
+
+/** A LoRA is a download of one file, tied to the original model it changes. */
+export async function addLoraFile(modelId: string, body: MlxAddLoraBody): Promise<void> {
   assertLicense(body.hasAcceptedLicense)
 
   const model = await requireInstalledModel(modelId)
@@ -94,7 +108,7 @@ export async function addMlxLora(modelId: string, body: MlxAddLoraBody): Promise
   }
 
   const link = pinnedLinkOf(body)
-  const check = await checkMlxLora({ link, base: model.base })
+  const check = await readLoraPage({ link, base: model.base })
 
   const file = check.files.find((item) => {
     return item.path === body.path && item.revision === body.revision

@@ -6,7 +6,7 @@ import { bundleOf, bundlePartsOf, bundleSettingsOf } from '@/core/mlx/bundles'
 import { linkOfLora } from '@/core/mlx/lora-recipes'
 
 import { HttpError } from '../errors'
-import { addMlxLora, assertLicense } from './add-model'
+import { addLoraFile, assertLicense } from './add-model'
 import { listInstalledModels, patchInstalledModel, requireInstalledModel } from './installed-models'
 import { startModelDownload } from './model-download'
 import { handleInstalled, syncEndpoint } from './picker-sync'
@@ -34,7 +34,7 @@ export async function addMlxBundle(modelId: string, hasAcceptedLicense: boolean)
   for (const { pinned } of missing) {
     const { path, revision, title } = pinned
 
-    await addMlxLora(modelId, {
+    await addLoraFile(modelId, {
       link: linkOfLora(pinned),
       path,
       revision,

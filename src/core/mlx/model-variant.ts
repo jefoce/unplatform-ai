@@ -90,6 +90,10 @@ export interface MlxRunChoice {
   addOns: readonly MlxInstalledModel[]
 }
 
+function isPlainLora(model: MlxInstalledModel): boolean {
+  return !isNil(model.lora) && isNil(model.lora.role)
+}
+
 interface RunChoiceParams {
   run: LocalRun
   installed: readonly MlxInstalledModel[]
@@ -118,7 +122,8 @@ export function runChoiceOf(model: MlxInstalledModel, params: RunChoiceParams): 
 
   const loras = used.map((item) => {
     const found = installed.find((other) => {
-      return other.id === item.id && !isNil(other.lora) && !isNil(other.installedAt)
+      // An add-on with a role runs through the model's settings, never as a plain LoRA.
+      return other.id === item.id && isPlainLora(other) && !isNil(other.installedAt)
     })
 
     if (isNil(found?.lora)) {

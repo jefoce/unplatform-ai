@@ -1,7 +1,13 @@
 import { describe, expect, it, vi } from 'vitest'
 
 import { runAddOnsOf } from '@/core/mlx/add-ons'
-import { bundleOf, bundlePartsOf, bundleSettingsOf } from '@/core/mlx/bundles'
+import {
+  bundleOf,
+  bundlePartsOf,
+  bundleSettingsOf,
+  onlyInBundle,
+  singleLorasOf,
+} from '@/core/mlx/bundles'
 import type { MlxInstalledModel } from '@/core/mlx/installed-model'
 import { runChoiceOf, runSettingsOf } from '@/core/mlx/model-variant'
 import type { PopularLora } from '@/core/mlx/popular-loras'
@@ -9,6 +15,7 @@ import { type MlxRunSettings, NO_SETTINGS } from '@/core/mlx/run-settings'
 import { runDraftOf } from '@/core/mlx/two-sizes'
 import { upaiModelOf } from '@/core/mlx/upai-model'
 import { addMlxBundle } from '@/server/mlx/add-bundle'
+import { addMlxLora } from '@/server/mlx/add-model'
 import { loadMessageOf } from '@/server/mlx/run-message'
 
 import { mlxModelFor } from './helpers/mlx-model'
@@ -41,7 +48,7 @@ vi.mock('@/server/mlx/installed-models', async (original) => {
 vi.mock('@/server/mlx/add-model', async (original) => {
   return {
     ...(await original<object>()),
-    addMlxLora: (_id: string, body: { name: string }) => {
+    addLoraFile: (_id: string, body: { name: string }) => {
       store.added.push(body.name)
 
       return Promise.resolve()
@@ -169,5 +176,52 @@ describe('mlx bundle for references', () => {
     await addMlxBundle(H3.id, true)
     expect(store.added).toEqual(['Pika H3 Flex, 6 steps', 'Singularity V3 motion fix'])
     expect(store.patches).toEqual([{ settings: { ...settings, isTwoSize: true, addOns: {} } }])
+  })
+})
+
+describe('mlx motion fix on its own', () => {
+  it('keeps the motion fix out of the list of single LoRAs, in every version', () => {
+    const titles = singleLorasOf(H3.base).map((lora) => {
+      return lora.title
+    })
+
+    expect(titles).toContain('Pika H3 Flex, 6 steps')
+    expect(titles).not.toContain('Singularity V3 motion fix')
+
+    const other = { repoId: 'WAS/Minimax-h3_Singularity_v3_lora', label: 'lora_r64.safetensors' }
+
+    expect(onlyInBundle({ base: H3.base, ...other })?.title).toBe(
+      'Best tested setup for references',
+    )
+
+    expect(
+      onlyInBundle({ base: H3.base, repoId: 'civitai:5', label: 'Singularity large' }),
+    ).not.toBeNull()
+
+    expect(
+      onlyInBundle({ base: H3.base, repoId: 'owner/style', label: 'a.safetensors' }),
+    ).toBeNull()
+
+    expect(onlyInBundle({ base: 'Lightricks/LTX-2.5', ...other })).toBeNull()
+  })
+
+  it('refuses to add the motion fix alone, or to run an add-on as a plain LoRA', async () => {
+    store.models = [H3]
+
+    const body = {
+      link: 'https://huggingface.co/WAS/Minimax-h3_Singularity_v3_lora',
+      revision: 'a'.repeat(40),
+      path: 'minimax_h3_singularity_v3_lora_r64_bf16.safetensors',
+      name: 'Mine',
+      hasAcceptedLicense: true,
+    }
+
+    await expect(addMlxLora(H3.id, body)).rejects.toThrow('Best tested setup')
+
+    const run = { preset: null, loras: [{ id: 'reference-motion', strength: 100 }] }
+
+    expect(() => {
+      return runChoiceOf(H3, { run, installed: ADD_ONS, hasReferences: true })
+    }).toThrow('not installed')
   })
 })

@@ -3,6 +3,7 @@ import 'server-only'
 import { isEmpty, isNil } from 'lodash-es'
 
 import type { MlxLoraCheck, MlxLoraCheckBody } from '@/core/api/mlx'
+import { type MlxBundle, onlyInBundle } from '@/core/mlx/bundles'
 import { parseCivitaiLink } from '@/core/mlx/civitai'
 import { popularLoraOf } from '@/core/mlx/lora-recipes'
 import { parseRepoLink, type RepoLink } from '@/core/mlx/repo-link'
@@ -14,8 +15,33 @@ import { fetchHubModel } from './hub'
 /** A LoRA is small next to a model. A larger file is a whole model, except for one the app knows. */
 const LORA_MAX_BYTES = 4e9
 
-/** LoRA files behind a pasted link. Whether one fits the model shows only when it loads. */
+/** LoRA files of a link the user pasted. A part that works only in a bundle is not offered alone. */
 export async function checkMlxLora(body: MlxLoraCheckBody): Promise<MlxLoraCheck> {
+  const check = await readLoraPage(body)
+  const { repoId } = check
+  let bundle: MlxBundle | null = null
+
+  const files = check.files.filter((file) => {
+    const found = onlyInBundle({ base: body.base, repoId, label: file.label })
+
+    bundle ??= found
+
+    return isNil(found)
+  })
+
+  if (isEmpty(files) && !isNil(bundle)) {
+    throw new HttpError(400, bundleText(bundle))
+  }
+
+  return { ...check, files }
+}
+
+export function bundleText(bundle: MlxBundle): string {
+  return `This LoRA works only as part of "${bundle.title}". Use that button under the model.`
+}
+
+/** Whether a file fits the model shows only when it loads. */
+export async function readLoraPage(body: MlxLoraCheckBody): Promise<MlxLoraCheck> {
   const civitai = parseCivitaiLink(body.link)
 
   if (!isNil(civitai)) {

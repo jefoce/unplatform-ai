@@ -129,6 +129,8 @@ export type MlxEngineState = (typeof MLX_ENGINE_STATES)[number]
 export interface MlxEngineView {
   state: MlxEngineState
   version: string
+  bytesDone: number
+  bytesTotal: number
   reason: string | null
 }
 

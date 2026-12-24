@@ -7,13 +7,13 @@ import type { AddressInfo } from 'node:net'
 
 import { isNil } from 'lodash-es'
 
+import { MLX_ENGINE_RELEASE } from '@/core/mlx/engine-release'
 import { isRunnableBase } from '@/core/mlx/model-options'
 import { lorasFor, upaiModelOf } from '@/core/mlx/upai-model'
 import type { UpaiJobKind } from '@/core/protocol/upai'
 
 import { globalState } from '../global-state'
 import { sizeOrNull } from '../models/store'
-import { MLX_ENGINE_VERSION } from './engine'
 import { listInstalledModels } from './installed-models'
 import {
   cancelMlxJob,
@@ -142,9 +142,9 @@ function health(): unknown {
   return {
     protocol: 1,
     server: 'mlx',
-    server_version: MLX_ENGINE_VERSION,
+    server_version: MLX_ENGINE_RELEASE.version,
     implementation: 'unplatform-ai-mlx',
-    implementation_version: MLX_ENGINE_VERSION,
+    implementation_version: MLX_ENGINE_RELEASE.version,
     auth_required: true,
     lan_allowed: false,
     max_upload_bytes: MAX_UPLOAD_BYTES,

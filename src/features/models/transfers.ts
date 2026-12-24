@@ -80,11 +80,18 @@ export function mlxTransfers(status: MlxStatusResponse | undefined): Transfer[] 
     return transfers
   }
 
+  const bytes = { done: status.engine.bytesDone, total: status.engine.bytesTotal }
+  const isMoving = bytes.done > 0 && bytes.done < bytes.total
+  const downloadText = statusTextOf(bytes)
+  const percent = percentOf(bytes)
+  const statusText = isMoving ? downloadText : 'Installing'
+  const progress = isMoving ? percent : null
+
   const engine: Transfer = {
     id: 'mlx-engine',
     title: 'Apple Silicon (MLX) engine',
-    statusText: 'Installing',
-    progress: null,
+    statusText,
+    progress,
     isWaiting: false,
     stop: null,
   }

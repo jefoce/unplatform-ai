@@ -11,6 +11,7 @@ import { sizeIssue, userPresetIssue } from '@/core/mlx/user-preset'
 import { HttpError } from '../errors'
 import { runtimeOf } from './add-model'
 import {
+  hasOldMlxEngine,
   isMlxEngineInstalled,
   mlxEngineView,
   removeMlxEngine,
@@ -30,8 +31,15 @@ import { mlxSystemEndpoint } from './system-endpoint'
 import { startMlxServer } from './upai-server'
 import { stopMlxWorker, stopMlxWorkerOf } from './worker'
 
-/** Runs at boot. Costs nothing for people without the engine. */
+/** Runs at boot. Costs nothing for people without the engine, and replaces one of an older app. */
 export async function startMlx(): Promise<void> {
+  if (await hasOldMlxEngine()) {
+    // The models are the user's, so an update of the app should not leave them without an engine.
+    installMlxEngine()
+
+    return
+  }
+
   if (!(await isMlxEngineInstalled())) {
     return
   }

@@ -10,31 +10,28 @@ import { promisify } from 'node:util'
 import { isNil } from 'lodash-es'
 
 import { messageOf } from '@/core/errors'
+import { MLX_ENGINE_RELEASE } from '@/core/mlx/engine-release'
 import type { MlxEngineState, MlxEngineView } from '@/core/mlx/installed-model'
 
 import { HttpError } from '../errors'
 import { renameDir } from '../fs/atomic-file'
 import { removeTreeIn } from '../fs/remove-tree'
 import { globalState } from '../global-state'
-import { sizeOrNull } from '../models/store'
-import { ENGINES_DIR, STORAGE_ROOT } from '../paths'
-import { hashFile } from '../storage/hash'
+import { sizeOrNull, unlinkIfPresent } from '../models/store'
+import { ENGINES_DIR } from '../paths'
+import { engineArchiveOf } from './engine-archive'
+import { stayAwake } from './stay-awake'
 
 const run = promisify(execFile)
-
-export const MLX_ENGINE_VERSION = '0.2.0'
 
 /** Darwin 24 is macOS 15. */
 const MIN_DARWIN_MAJOR = 24
 
-/**
- * Stands in for the release download until the bundle is hosted.
- * `scripts/mlx/pack-bundle.sh` writes both files.
- */
-const BUNDLE_FILE = path.join(STORAGE_ROOT, 'mlx-bundle.tar.gz')
-const BUNDLE_HASH_FILE = `${BUNDLE_FILE}.sha256`
-
 const ENGINE_ROOT = path.join(ENGINES_DIR, 'mlx')
+const VERSION_NAME = /^\d+\.\d+\.\d+$/
+
+/** Kept when a download breaks, so the next try goes on from there. */
+const PART_FILE = path.join(ENGINE_ROOT, `.download-${MLX_ENGINE_RELEASE.version}.part`)
 
 /** Results and uploads of this session. The app copies a result into History at once. */
 export const MLX_WORK_DIR = path.join(ENGINES_DIR, 'mlx-work')
@@ -50,7 +47,7 @@ const task = globalState<EngineTask>('mlxEngineTask', () => {
 })
 
 export function mlxEngineDir(): string {
-  return path.join(ENGINE_ROOT, MLX_ENGINE_VERSION)
+  return path.join(ENGINE_ROOT, MLX_ENGINE_RELEASE.version)
 }
 
 function unsupportedReason(): string | null {
@@ -69,21 +66,40 @@ export async function isMlxEngineInstalled(): Promise<boolean> {
   return !isNil(await sizeOrNull(path.join(mlxEngineDir(), 'worker.py')))
 }
 
+/** True after an update of the app that needs a newer engine than the one on disk. */
+export async function hasOldMlxEngine(): Promise<boolean> {
+  if (await isMlxEngineInstalled()) {
+    return false
+  }
+
+  const names = await fs.readdir(ENGINE_ROOT).catch(() => {
+    return []
+  })
+
+  return names.some((name) => {
+    return VERSION_NAME.test(name)
+  })
+}
+
 export async function mlxEngineView(): Promise<MlxEngineView> {
+  const { version, archiveBytes } = MLX_ENGINE_RELEASE
   const reason = unsupportedReason()
+  const shared = { version, bytesTotal: archiveBytes, bytesDone: 0 }
 
   if (!isNil(reason)) {
-    return { state: 'unsupported', version: MLX_ENGINE_VERSION, reason }
+    return { ...shared, state: 'unsupported', reason }
   }
 
   if (!isNil(task.state)) {
-    return { state: task.state, version: MLX_ENGINE_VERSION, reason: task.error }
+    const bytesDone = (await sizeOrNull(PART_FILE)) ?? 0
+
+    return { ...shared, bytesDone, state: task.state, reason: task.error }
   }
 
   const isInstalled = await isMlxEngineInstalled()
   const state = isInstalled ? 'installed' : 'absent'
 
-  return { state, version: MLX_ENGINE_VERSION, reason: null }
+  return { ...shared, state, reason: null }
 }
 
 /** Returns at once. The view reports progress and failure. */
@@ -101,7 +117,11 @@ export function startMlxEngineInstall(onInstalled: () => void): void {
   task.state = 'installing'
   task.error = null
 
+  // An idle Mac would otherwise fall asleep in the middle of the download.
+  const allowSleep = stayAwake()
+
   void installEngine()
+    .finally(allowSleep)
     .then(() => {
       task.state = null
       onInstalled()
@@ -124,7 +144,7 @@ export async function removeMlxEngine(): Promise<void> {
 
 async function removeOldVersions(): Promise<void> {
   for (const name of await fs.readdir(ENGINE_ROOT)) {
-    if (name !== MLX_ENGINE_VERSION) {
+    if (name !== MLX_ENGINE_RELEASE.version) {
       await removeTreeIn({ root: ENGINES_DIR, dir: path.join(ENGINE_ROOT, name) })
     }
   }
@@ -135,15 +155,11 @@ async function installEngine(): Promise<void> {
     return
   }
 
-  const expected = await fs.readFile(BUNDLE_HASH_FILE, 'utf8').catch(() => {
-    throw new Error('The engine bundle is missing. Build it with scripts/mlx/pack-bundle.sh.')
+  const archive = await engineArchiveOf({
+    release: MLX_ENGINE_RELEASE,
+    part: PART_FILE,
+    fetcher: fetch,
   })
-
-  const digest = await hashFile(BUNDLE_FILE)
-
-  if (digest.sha256Hex !== expected.trim()) {
-    throw new Error('The engine bundle is damaged')
-  }
 
   const temp = path.join(ENGINE_ROOT, `.tmp-${randomUUID()}`)
 
@@ -151,8 +167,9 @@ async function installEngine(): Promise<void> {
 
   try {
     // The archive is ours and its hash is checked. The system tar keeps folders and mode bits.
-    await run('/usr/bin/tar', ['-xzf', BUNDLE_FILE, '-C', temp])
+    await run('/usr/bin/tar', ['-xzf', archive, '-C', temp])
     await renameDir(temp, mlxEngineDir())
+    await unlinkIfPresent(PART_FILE)
     await removeOldVersions()
   } catch (error) {
     await removeTreeIn({ root: ENGINES_DIR, dir: temp })

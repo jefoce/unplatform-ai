@@ -4,8 +4,10 @@ import { isNil } from 'lodash-es'
 
 import type { MlxEngineState, MlxEngineView } from '@/core/mlx/installed-model'
 import { installMlxEngine, removeMlxEngine } from '@/lib/api/mlx'
+import { formatBytes } from '@/lib/format'
 import { Button } from '@/ui/Button'
 import { confirmAction } from '@/ui/confirm'
+import { ProgressBar } from '@/ui/ProgressBar'
 
 import type { RunMlxAction } from './use-mlx'
 
@@ -28,6 +30,7 @@ const STATE_TEXT = {
 export function MlxEngineRow(props: MlxEngineRowProps) {
   const { engine, isBusy } = props
   const isInstalled = engine.state === 'installed'
+  const isDownloading = engine.state === 'installing' && engine.bytesDone > 0
   const canInstall = engine.state === 'absent' || engine.state === 'failed'
 
   const handleInstall = () => {
@@ -59,7 +62,9 @@ export function MlxEngineRow(props: MlxEngineRowProps) {
             Apple Silicon (MLX)
             <span className="text-xxs font-normal text-fg-3">v{engine.version}</span>
           </p>
-          <p className="text-xxs text-fg-2">{STATE_TEXT[engine.state]} · 232 MB · MIT</p>
+          <p className="text-xxs text-fg-2">
+            {STATE_TEXT[engine.state]} · {formatBytes(engine.bytesTotal)} · MIT
+          </p>
         </div>
         <div className="flex shrink-0 gap-2">
           {canInstall && (
@@ -79,6 +84,12 @@ export function MlxEngineRow(props: MlxEngineRowProps) {
           )}
         </div>
       </div>
+      {isDownloading && (
+        <ProgressBar
+          value={engine.bytesDone / Math.max(engine.bytesTotal, 1)}
+          label="Engine download progress"
+        />
+      )}
       {!isNil(engine.reason) && (
         <p role="alert" className="text-xxs text-danger">
           {engine.reason}
