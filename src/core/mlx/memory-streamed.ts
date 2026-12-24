@@ -14,7 +14,7 @@ const STREAMED_IMAGE: StreamedImage = { fixedBytes: 1.7 * GB, bytesPerMegapixel:
 /** By the start of the original name. Measured with the 4-bit files at 1024 and 2048 pixels. */
 const STREAMED_IMAGES: readonly (readonly [string, StreamedImage])[] = [
   ['qwen/qwen-image-2.1', { fixedBytes: 3.2 * GB, bytesPerMegapixel: 1.2 * GB }],
-  ['krea/krea-2', { fixedBytes: 4.7 * GB, bytesPerMegapixel: 0.9 * GB }],
+  ['krea/krea-2', { fixedBytes: 4 * GB, bytesPerMegapixel: 0.9 * GB }],
   ['ideogram-ai/ideogram-4', { fixedBytes: 0.7 * GB, bytesPerMegapixel: 3.4 * GB }],
   ['circlestone-labs/anima', { fixedBytes: 4.6 * GB, bytesPerMegapixel: 0.2 * GB }],
 ]
@@ -34,13 +34,16 @@ const LTX_BYTES_PER_MEGAPIXEL_FRAME = 0.015 * GB
 const IMAGE_REFERENCE_BYTES = 2.5 * GB
 const LTX_REFERENCE_BYTES = 4.2 * GB
 
-/** Most memory of a run whose layers come from the disk. The size of the model hardly matters. */
+/**
+ * Most memory of a run whose layers come from the disk. The size of the model hardly matters.
+ * LTX-2.5 reads its LoRAs layer by layer as well, so they add nothing there.
+ */
 export function streamedBytes(shape: MlxRunShape): number {
   const megapixels = (shape.width * shape.height) / 1_000_000
   const volume = megapixels * (shape.seconds ?? 0) * VIDEO_FPS
 
   if (shape.isH3) {
-    return H3_FIXED_BYTES + volume * H3_BYTES_PER_MEGAPIXEL_FRAME
+    return H3_FIXED_BYTES + volume * H3_BYTES_PER_MEGAPIXEL_FRAME + shape.adapterBytes
   }
 
   if (shape.kind === 'video') {
@@ -60,5 +63,5 @@ export function streamedBytes(shape: MlxRunShape): number {
 
   const pictures = shape.hasReferences ? IMAGE_REFERENCE_BYTES : 0
 
-  return fixedBytes + pass * bytesPerMegapixel + pictures
+  return fixedBytes + pass * bytesPerMegapixel + pictures + shape.adapterBytes
 }

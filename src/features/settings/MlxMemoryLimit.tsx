@@ -51,8 +51,8 @@ export function MlxMemoryLimit(props: MlxMemoryLimitProps) {
         onValueCommit={handleCommit}
       />
       <p className="text-xxs text-fg-2">
-        A model that needs more is read from the SSD while it runs. That can take longer, and it
-        writes nothing to the SSD.
+        Most models that need more can be read from the SSD while they run. That can take longer.
+        The limit is a target: a run can go a little above it, and the app asks before it goes far.
       </p>
     </div>
   )

@@ -2,26 +2,28 @@ import 'server-only'
 
 import { isNil } from 'lodash-es'
 
-import type { MlxMemoryBody } from '@/core/api/mlx'
-import { estimateMlxMemoryBytes, type MlxMemoryView } from '@/core/mlx/memory'
+import type { MlxAcceptedMemory, MlxMemoryBody } from '@/core/api/mlx'
+import { budgetOf, type MlxMemoryView } from '@/core/mlx/memory-view'
 import { modelSize, runChoiceOf } from '@/core/mlx/model-variant'
 
 import { HttpError } from '../errors'
 import { listInstalledModels, requireInstalledModel } from './installed-models'
-import { allowSwap, fitToMemory, freeForMlxBytes, type MlxRun, runShapeOf } from './memory-guard'
+import { acceptMemory, fitToMemory, memoryForRun, memoryViewOf, type MlxRun } from './memory-guard'
 import { loadedModelBytes } from './worker'
 
 /** Memory a run would need and what is free now, for the warning before it starts. */
 export async function checkMlxMemory(body: MlxMemoryBody): Promise<MlxMemoryView> {
-  const freeBytes = await freeForMlxBytes(loadedModelBytes())
-  const run = fitToMemory(await runOf(body), freeBytes)
+  const room = await memoryForRun(loadedModelBytes())
 
-  return { neededBytes: estimateMlxMemoryBytes(runShapeOf(run)), freeBytes }
+  return memoryViewOf(fitToMemory(await runOf(body), budgetOf(room)), room)
 }
 
-/** The user read the warning. Runs of this model and size may use swap until the app quits. */
-export async function acceptMlxSwap(body: MlxMemoryBody): Promise<void> {
-  allowSwap(fitToMemory(await runOf(body), await freeForMlxBytes(loadedModelBytes())))
+/** The user read the warning. Runs of this model and size may take that much until the app quits. */
+export async function acceptMlxMemory(
+  body: MlxMemoryBody,
+  shown: MlxAcceptedMemory,
+): Promise<void> {
+  acceptMemory(await runOf(body), shown)
 }
 
 async function runOf(body: MlxMemoryBody): Promise<MlxRun> {

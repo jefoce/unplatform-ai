@@ -10,6 +10,9 @@ export interface MlxRunShape extends MlxSize {
   base: string
   weightsBytes: number
 
+  /** Files of the LoRAs and add-ons of the run. */
+  adapterBytes: number
+
   /** Drawn at half size, then in tiles, so its full size never adds to the peak. */
   isEnlarged: boolean
 

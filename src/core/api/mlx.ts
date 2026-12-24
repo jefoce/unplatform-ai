@@ -57,6 +57,15 @@ export const MlxLimitBodySchema = z.object({ memoryLimitGb: MlxMemoryLimitSchema
 
 export type MlxLimitBody = z.infer<typeof MlxLimitBodySchema>
 
+const MlxAcceptedMemorySchema = z.object({
+  bytes: z.number().min(0),
+
+  /** True when the window warned about swap, and not only about the user's own limit. */
+  hasSwap: z.boolean(),
+})
+
+export type MlxAcceptedMemory = z.infer<typeof MlxAcceptedMemorySchema>
+
 /** One run as the tab shows it. */
 export const MlxMemoryBodySchema = z.object({
   model: z.string().min(1).max(130),
@@ -65,7 +74,9 @@ export const MlxMemoryBodySchema = z.object({
   seconds: z.number().min(0).max(60).nullable(),
   hasReferences: z.boolean(),
   local: LocalRunSchema.nullable(),
-  isAccepted: z.boolean(),
+
+  /** What the window said when the user chose to run anyway. Null only asks. */
+  accepted: MlxAcceptedMemorySchema.nullable(),
 })
 
 export type MlxMemoryBody = z.infer<typeof MlxMemoryBodySchema>

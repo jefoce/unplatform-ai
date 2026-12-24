@@ -6,8 +6,10 @@ import { promisify } from 'node:util'
 
 import { isNil, sumBy } from 'lodash-es'
 
+import type { MlxAcceptedMemory } from '@/core/api/mlx'
 import { type MlxInstalledModel, mlxWeightsBytes } from '@/core/mlx/installed-model'
 import { estimateMlxMemoryBytes, gbText, isH3Base, mlxMemoryLimitBytes } from '@/core/mlx/memory'
+import { memoryIssueOf, type MlxMemoryView } from '@/core/mlx/memory-view'
 import { isEnlargedSize } from '@/core/mlx/model-options'
 import { type MlxRunChoice, runSettingsOf } from '@/core/mlx/model-variant'
 import type { MlxRunShape } from '@/core/mlx/run-shape'
@@ -45,9 +47,9 @@ export interface MlxRun {
   isStreamed?: boolean
 }
 
-/** Memory the user accepted swap for, by run. In memory only, so a restart asks again. */
-const accepted = globalState('mlxSwapAcceptedBytes', () => {
-  return new Map<string, number>()
+/** What the user accepted, by run. In memory only, so a restart asks again. */
+const accepted = globalState('mlxAcceptedMemory', () => {
+  return new Map<string, MlxAcceptedMemory>()
 })
 
 function runKey(params: MlxRun): string {
@@ -56,15 +58,25 @@ function runKey(params: MlxRun): string {
   return [model.id, width, height, seconds ?? 0].join(':')
 }
 
-export function allowSwap(params: MlxRun): void {
-  accepted.set(runKey(params), estimateMlxMemoryBytes(runShapeOf(params)))
+/** Holds for the amount the window showed. A run that turns out larger asks again. */
+export function acceptMemory(params: MlxRun, shown: MlxAcceptedMemory): void {
+  accepted.set(runKey(params), shown)
+}
+
+/** An older answer says nothing about a new limit. */
+export function forgetAcceptedMemory(): void {
+  accepted.clear()
 }
 
 /** A LoRA, a precision or references can make the same size need more. That asks again. */
-export function isSwapAllowed(params: MlxRun): boolean {
-  const bytes = accepted.get(runKey(params)) ?? 0
+export function acceptedMemoryOf(params: MlxRun): MlxAcceptedMemory | null {
+  const shown = accepted.get(runKey(params))
 
-  return estimateMlxMemoryBytes(runShapeOf(params)) <= bytes
+  if (isNil(shown) || estimateMlxMemoryBytes(runShapeOf(params)) > shown.bytes) {
+    return null
+  }
+
+  return shown
 }
 
 /** Where the usual way would swap, the layers of the model come from the disk instead. */
@@ -76,9 +88,9 @@ export function runShapeOf(params: MlxRun): MlxRunShape {
   return shapeWithin(params, memoryLimitBytes())
 }
 
-/** The same run, in the way that fits what is free right now. */
-export function fitToMemory<T extends MlxRun>(params: T, freeBytes: number): T {
-  return { ...params, isStreamed: shapeWithin(params, freeBytes).isStreamed }
+/** The same run, in the way that fits the budget. */
+export function fitToMemory<T extends MlxRun>(params: T, budgetBytes: number): T {
+  return { ...params, isStreamed: shapeWithin(params, budgetBytes).isStreamed }
 }
 
 function shapeWithin(params: MlxRun, budgetBytes: number): MlxRunShape {
@@ -103,6 +115,7 @@ function residentShapeOf(params: MlxRun): MlxRunShape {
     kind: model.kind,
     base: model.base,
     weightsBytes: loadedBytes(params),
+    adapterBytes: adapterBytesOf(params),
     isEnlarged: isEnlargedSize(model.base, width * height),
     width,
     height,
@@ -112,6 +125,22 @@ function residentShapeOf(params: MlxRun): MlxRunShape {
     isH3: isH3Base(model.base),
     isStreamed: false,
   }
+}
+
+/** LoRAs and add-ons. They stay in memory when the layers of the model do not. */
+function adapterBytesOf(params: MlxRun): number {
+  const { loras, addOns } = params.choice
+
+  const models = [
+    ...addOns,
+    ...loras.map((lora) => {
+      return lora.model
+    }),
+  ]
+
+  return sumBy(models, (model) => {
+    return mlxWeightsBytes(model.files)
+  })
 }
 
 /** Precision is reduced while loading, so the files can be larger than what stays in memory. */
@@ -142,24 +171,39 @@ export function memoryLimitBytes(): number {
   return Math.min(chosen * GB, memoryMaxBytes())
 }
 
-/** Free memory, plus what a loaded model gives back or reuses. */
-export async function freeForMlxBytes(loadedBytes: number): Promise<number> {
+/** What there is for a run, with what a loaded model gives back or reuses. */
+export async function memoryForRun(
+  loadedBytes: number,
+): Promise<Omit<MlxMemoryView, 'neededBytes'>> {
   const free = (await readFreeMemory()) + loadedBytes
 
-  return Math.min(free, memoryLimitBytes())
+  return { freeBytes: Math.min(free, memoryMaxBytes()), limitBytes: memoryLimitBytes() }
+}
+
+export function memoryViewOf(
+  params: MlxRun,
+  room: Omit<MlxMemoryView, 'neededBytes'>,
+): MlxMemoryView {
+  return { neededBytes: estimateMlxMemoryBytes(runShapeOf(params)), ...room }
 }
 
 /**
  * The window warns before a run. This holds a run that never showed the warning,
  * because memory filled up while it waited or the request came from elsewhere.
  */
-export async function assertNoSwap(params: MlxRun, loadedBytes: number): Promise<void> {
-  const needed = estimateMlxMemoryBytes(runShapeOf(params))
-  const free = await freeForMlxBytes(loadedBytes)
+export function assertMemory(view: MlxMemoryView): void {
+  const issue = memoryIssueOf(view)
+  const needed = gbText(view.neededBytes)
 
-  if (needed > free) {
+  if (issue === 'swap') {
     throw new Error(
-      `Not enough memory. This run needs about ${gbText(needed)} and ${gbText(free)} is free, so the Mac would use swap. Generate again to decide.`,
+      `Not enough memory. This run needs about ${needed} and ${gbText(view.freeBytes)} is free, so the Mac would use swap. Generate again to decide.`,
+    )
+  }
+
+  if (issue === 'limit') {
+    throw new Error(
+      `Not enough memory. This run needs about ${needed}, more than your limit of ${gbText(view.limitBytes)} in Settings > Engine. Generate again to decide.`,
     )
   }
 }

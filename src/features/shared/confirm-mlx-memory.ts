@@ -1,6 +1,7 @@
 import { isEmpty, isNil } from 'lodash-es'
 
-import { gbText, type MlxMemoryView } from '@/core/mlx/memory'
+import { gbText } from '@/core/mlx/memory'
+import { memoryIssueOf, type MlxMemoryView } from '@/core/mlx/memory-view'
 import { mlxModelIdOf } from '@/core/mlx/model-variant'
 import { findPreset } from '@/core/presets'
 import { type LocalOptions, localRunFor } from '@/core/presets/common/local-options'
@@ -25,16 +26,41 @@ function optionsOf(presetId: string): LocalOptions | undefined {
   return findImagePreset(presetId)?.local ?? findPreset(presetId)?.local
 }
 
-function swapMessage(view: MlxMemoryView): string {
+interface MemoryQuestion {
+  title: string
+  message: string
+  tone: 'danger' | 'default'
+}
+
+function swapQuestion(view: MlxMemoryView): MemoryQuestion {
   const { neededBytes, freeBytes } = view
 
-  return [
+  const message = [
     `This run needs about ${gbText(neededBytes)} and ${gbText(freeBytes)} is free.`,
     `macOS is likely to move about ${gbText(neededBytes - freeBytes)} between memory and the SSD, many times over.`,
     'The run gets much slower and the Mac may freeze.',
     'Swap writes wear out the SSD, and that cannot be undone.',
     'Closing apps or choosing a smaller size avoids it.',
   ].join(' ')
+
+  return {
+    title: 'Not enough memory: this run is likely to use swap',
+    message,
+    tone: 'danger',
+  }
+}
+
+/** The Mac has room. Only the user's own limit is in the way. */
+function limitQuestion(view: MlxMemoryView): MemoryQuestion {
+  const { neededBytes, freeBytes, limitBytes } = view
+
+  const message = [
+    `This run needs about ${gbText(neededBytes)}, and your limit is ${gbText(limitBytes)}.`,
+    `${gbText(freeBytes)} is free, so it fits on this Mac, with less left for other apps.`,
+    'You can change the limit in Settings > Engine.',
+  ].join(' ')
+
+  return { title: 'This run goes above your memory limit', message, tone: 'default' }
 }
 
 /** Checked first, so a run on any other provider starts without a delay. */
@@ -42,7 +68,7 @@ export function isMlxPreset(presetId: string): boolean {
   return !isNil(mlxModelIdOf(presetId))
 }
 
-/** Asks before a run on this Mac would use swap. True when it may start. */
+/** Asks before a run on this Mac would use swap or pass the user's limit. True when it may start. */
 export async function confirmMlxMemory(input: MlxRunInput): Promise<boolean> {
   const model = mlxModelIdOf(input.presetId)
 
@@ -59,22 +85,25 @@ export async function confirmMlxMemory(input: MlxRunInput): Promise<boolean> {
     local: localRunFor(input.local, optionsOf(input.presetId)),
   }
 
-  const view = await checkMlxMemory({ ...run, isAccepted: false })
+  const view = await checkMlxMemory({ ...run, accepted: null })
+  const issue = memoryIssueOf(view)
 
-  if (view.neededBytes <= view.freeBytes) {
+  if (isNil(issue)) {
     return true
   }
 
+  const hasSwap = issue === 'swap'
+  const askAbout = hasSwap ? swapQuestion : limitQuestion
+
   const isConfirmed = await confirmAction({
-    title: 'Not enough memory: this run is likely to use swap',
-    message: swapMessage(view),
+    ...askAbout(view),
     confirmLabel: 'Run anyway',
     cancelLabel: 'Cancel',
-    tone: 'danger',
   })
 
   if (isConfirmed) {
-    await checkMlxMemory({ ...run, isAccepted: true })
+    // The amount from the window, not a new one. Memory can change while it is open.
+    await checkMlxMemory({ ...run, accepted: { bytes: view.neededBytes, hasSwap } })
   }
 
   return isConfirmed

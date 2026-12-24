@@ -258,6 +258,7 @@ describe('mlx sizes, LoRAs and memory', () => {
             isH3: false,
             isStreamed: false,
             hasReferences: false,
+            adapterBytes: 0,
           }) /
             GB /
             measured -

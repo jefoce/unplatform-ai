@@ -72,6 +72,7 @@ export function sizeMemory(params: SizeMemoryParams): SizeMemory {
     weightsBytes: model.bytesTotal,
     seconds,
     hasReferences: false,
+    adapterBytes: 0,
     decoder: model.settings.decoder,
     isEnlarged: isEnlargedSize(model.base, size.width * size.height),
     isH3: isH3Base(model.base),

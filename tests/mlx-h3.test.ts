@@ -13,6 +13,7 @@ describe('MiniMax-H3', () => {
       kind: 'video',
       seconds: 5,
       hasReferences: false,
+      adapterBytes: 0,
       decoder: null,
       isEnlarged: false,
       isH3: true,

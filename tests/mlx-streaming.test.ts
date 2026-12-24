@@ -25,7 +25,7 @@ const PEAKS: readonly (readonly [string, number, number])[] = [
   ['black-forest-labs/FLUX.1-dev', 2048, 7],
   ['Qwen/Qwen-Image-2.1-Turbo', 1024, 4.2],
   ['Qwen/Qwen-Image-2.1-Turbo', 2048, 7.6],
-  ['krea/Krea-2-Turbo', 1024, 5.5],
+  ['krea/Krea-2-Turbo', 1024, 4.5],
   ['krea/Krea-2-Turbo', 2048, 7.2],
   ['ideogram-ai/ideogram-4.6-dev', 1024, 4],
   ['ideogram-ai/ideogram-4.6-dev', 2048, 14.4],
@@ -84,6 +84,17 @@ describe('models that are read from the disk while they run', () => {
     expect(decoderOf(runShapeOf({ ...clip, isStreamed: false }))).toBe('best')
     expect(decoderOf(runShapeOf({ ...clip, isStreamed: true }))).toBe('fast')
     expect(streamedGb(chosen)).toBeGreaterThan(20)
+  })
+
+  it('counts the LoRAs of an image, which stay in memory', () => {
+    const run = runOf('krea/Krea-2-Turbo')
+    const sda = { ...run.model, id: 'sda', files: [{ path: 's', bytes: 0.47 * GB, sha256: null }] }
+    const fix = { ...run.model, id: 'fix', files: [{ path: 'f', bytes: 0.25 * GB, sha256: null }] }
+    const choice = { preset: null, loras: [{ model: sda, scale: 1 }], addOns: [fix] }
+
+    // Krea with its variety LoRA and the decoder without a grid. Measured: 5.5 GB.
+    expect(streamedGb({ ...run, choice })).toBeGreaterThan(5.5)
+    expect(streamedGb({ ...run, choice })).toBeLessThan(6)
   })
 
   it('counts the picture of an edit', () => {

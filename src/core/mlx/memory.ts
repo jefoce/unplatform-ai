@@ -169,11 +169,6 @@ export function mlxMemoryLimitBytes(totalBytes: number): number {
   return totalBytes * GPU_SHARE
 }
 
-export interface MlxMemoryView {
-  neededBytes: number
-  freeBytes: number
-}
-
 export function gbText(bytes: number): string {
   return `${Math.max(1, Math.round(bytes / GB))} GB`
 }

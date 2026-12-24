@@ -35,6 +35,7 @@ const FIRST_IMAGE = {
   height: 1024,
   seconds: null,
   hasReferences: false,
+  adapterBytes: 0,
   decoder: null,
   isEnlarged: false,
   isH3: false,

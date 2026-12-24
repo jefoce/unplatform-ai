@@ -6,14 +6,17 @@ import { createInterface } from 'node:readline'
 
 import { clamp, isNil } from 'lodash-es'
 
+import { budgetOf } from '@/core/mlx/memory-view'
+
 import { globalState } from '../global-state'
 import { MLX_BIN_DIR, mlxEngineDir } from './engine'
 import { createWorkerTempDir, removeWorkerTempDir } from './job-files'
 import {
-  assertNoSwap,
+  acceptedMemoryOf,
+  assertMemory,
   fitToMemory,
-  freeForMlxBytes,
-  isSwapAllowed,
+  memoryForRun,
+  memoryViewOf,
   type MlxRun,
   outOfMemoryError,
   runShapeOf,
@@ -66,13 +69,15 @@ export async function runMlx(request: RunMlxParams): Promise<void> {
 
   signal.throwIfAborted()
 
-  const params = fitToMemory(request, await freeForMlxBytes(loadedModelBytes()))
+  const room = await memoryForRun(loadedModelBytes())
+  const params = fitToMemory(request, budgetOf(room))
 
   // Someone who accepted swap keeps the run, also under pressure. Stop is on the card.
-  const canSwap = isSwapAllowed(params)
+  const shown = acceptedMemoryOf(params)
+  const canSwap = shown?.hasSwap === true
 
-  if (!canSwap) {
-    await assertNoSwap(params, loadedModelBytes())
+  if (isNil(shown)) {
+    assertMemory(memoryViewOf(params, room))
   }
 
   // A stop can arrive while the memory is read.

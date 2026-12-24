@@ -26,7 +26,7 @@ import {
   spareBytesById,
 } from './installed-models'
 import { cancelAllMlxJobs, cancelMlxJobsOf, restoreMlxJobs } from './jobs'
-import { memoryLimitBytes, memoryMaxBytes } from './memory-guard'
+import { forgetAcceptedMemory, memoryLimitBytes, memoryMaxBytes } from './memory-guard'
 import { modelViewOf, startModelDownload, stopModelDownload } from './model-download'
 import { handleInstalled, logSyncError, refreshPicker, syncEndpoint } from './picker-sync'
 import { mlxSystemEndpoint } from './system-endpoint'
@@ -84,6 +84,7 @@ export async function mlxStatus(): Promise<MlxStatusResponse> {
 /** Null goes back to all a Mac can give. The next run follows it. */
 export async function setMlxMemoryLimit(gigabytes: number | null): Promise<MlxStatusResponse> {
   writeMlxMemoryLimitGb(gigabytes)
+  forgetAcceptedMemory()
 
   return mlxStatus()
 }

@@ -11,7 +11,7 @@ import type {
 } from '@/core/api/mlx'
 import type { MlxRepoCheck } from '@/core/mlx/check-types'
 import type { MlxStatusResponse } from '@/core/mlx/installed-model'
-import type { MlxMemoryView } from '@/core/mlx/memory'
+import type { MlxMemoryView } from '@/core/mlx/memory-view'
 import type { MlxTerms, MlxTermsBody } from '@/core/mlx/repo-terms'
 import { apiDelete, apiPatch, apiPost, fetcher } from '@/lib/fetcher'
 
