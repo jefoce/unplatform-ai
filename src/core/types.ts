@@ -117,6 +117,9 @@ export interface SecretStatus {
   storageChoice: SecretStorageChoice
   os: string
   fileWarning: string | null
+
+  /** Previous storage that may still hold old key copies. */
+  leftover: SecretStorageChoice | null
 }
 
 /**

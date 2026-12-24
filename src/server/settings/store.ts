@@ -16,6 +16,7 @@ interface SettingsFile {
   engineDevice?: unknown
   secretStorage?: unknown
   secretsOwned?: unknown
+  secretsLeftover?: unknown
 }
 
 function readSettings(): SettingsFile {
@@ -82,6 +83,34 @@ export function readSecretStorage(): SecretStorageChoice {
 
 export function writeSecretStorage(storage: SecretStorageChoice): void {
   writeSettings({ secretStorage: storage })
+}
+
+/**
+ * Saves the new storage and marks the old one for cleanup, in one write.
+ * A crash before the cleanup leaves the marker, never a choice that points at an empty store.
+ */
+export function writeSecretStorageMove(
+  storage: SecretStorageChoice,
+  leftover: SecretStorageChoice,
+): void {
+  writeSettings({ secretStorage: storage, secretsLeftover: leftover })
+}
+
+/**
+ * Storage that may still hold old copies of moved keys.
+ */
+export function readSecretsLeftover(): SecretStorageChoice | null {
+  const parsed = SecretStorageSchema.safeParse(readSettings().secretsLeftover)
+
+  if (parsed.success) {
+    return parsed.data
+  }
+
+  return null
+}
+
+export function clearSecretsLeftover(): void {
+  writeSettings({ secretsLeftover: null })
 }
 
 /**

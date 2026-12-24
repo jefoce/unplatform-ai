@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.7.0 - unreleased
+
+### Fixed
+
+- Switching key storage could lose a saved key when the old storage failed halfway through. Every key now stays in the new storage, and Settings shows when old copies are left to remove.
+
 ## 0.6.1 - 2026-12-23
 
 New models, options and prices that follow the provider catalog, softer mask edges, control over where keys are stored, an optional NVIDIA pack for Linux, HEIC photos and Copy.

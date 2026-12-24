@@ -14,6 +14,7 @@ import type { SecretStatus } from '@/core/types'
 import { Button } from '@/ui/Button'
 import { Spinner } from '@/ui/Spinner'
 
+import { KeysLeftoverNotice } from './KeysLeftoverNotice'
 import { KeysStorageChoices } from './KeysStorageChoices'
 import { useKeysStorageActions } from './use-keys-storage-actions'
 
@@ -82,6 +83,14 @@ export function KeysStorageSection(props: KeysStorageSectionProps) {
         <p className="flex items-center gap-2 text-xxs text-fg-2">
           <Spinner size={14} /> Moving keys...
         </p>
+      )}
+      {status.loaded && !isNil(status.leftover) && (
+        <KeysLeftoverNotice
+          leftover={status.leftover}
+          isCleaning={actions.isCleaning}
+          isDisabled={actions.isBusy && !actions.isCleaning}
+          onCleanup={actions.handleCleanup}
+        />
       )}
       {status.restoreAvailable && (
         <Button

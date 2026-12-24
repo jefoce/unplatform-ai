@@ -40,6 +40,7 @@ function secretStatus(overrides: Partial<SecretStatus> = {}): SecretStatus {
     storageChoice: 'system',
     os: 'linux',
     fileWarning: null,
+    leftover: null,
     ...overrides,
   }
 }

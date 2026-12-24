@@ -8,14 +8,20 @@ import type { SecretStorageChoice } from '@/core/secrets/keychain-access'
 import { isDemoMode } from '../config/mock-mode'
 import { HttpError } from '../errors'
 import { desktopMode } from '../session'
-import { writeSecretsOwned, writeSecretStorage } from '../settings/store'
+import {
+  clearSecretsLeftover,
+  readSecretsLeftover,
+  writeSecretsOwned,
+  writeSecretStorage,
+  writeSecretStorageMove,
+} from '../settings/store'
 import { withLock } from '../sync/lock'
 import { NO_SECURE_STORE_MESSAGE } from './access'
 import { selectSecretsBackend } from './backend'
 import { bridgeBackend } from './bridge'
 import { clearSecretsFile, fileBackend } from './file'
 import { keychainBackend } from './keychain'
-import { moveStoredSecrets } from './move'
+import { clearStoredSecrets, copyStoredSecrets } from './move'
 import { secretsOs } from './os'
 import { applyStoredValues, notifySecrets, state, storedValuesFromState } from './state'
 import type { SecretBackend } from './types'
@@ -100,18 +106,61 @@ function finishStorageSwitch(params: FinishStorageSwitchParams): void {
   notifySecrets()
 }
 
-interface RestoreChoiceParams {
-  source: SecretBackend
-  targetBackend: SecretBackend
+function storageOf(backend: SecretBackend): SecretStorageChoice {
+  if (backend.kind === 'file') {
+    return 'file'
+  }
+
+  return 'system'
 }
 
-async function restoreChoiceOnFailure(params: RestoreChoiceParams): Promise<void> {
-  const { source, targetBackend } = params
+/**
+ * Clears the store that is no longer in use. The marker stays when a key may be left there.
+ */
+async function clearOldStore(old: SecretBackend): Promise<void> {
+  const isClean = await clearStoredSecrets(old)
+
+  if (!isClean) {
+    console.error('[unplatform-ai] old key copies are left in the previous storage')
+
+    return
+  }
 
   try {
-    await moveStoredSecrets(targetBackend, source)
-  } catch {
-    // The move error still surfaces when the rollback cannot finish.
+    clearSecretsLeftover()
+  } catch (error) {
+    console.error('[unplatform-ai] could not clear the key cleanup marker', error)
+  }
+}
+
+/**
+ * Finishes the cleanup of an earlier move, when saving the storage already in use.
+ */
+async function finishLeftover(active: SecretBackend): Promise<void> {
+  const leftover = readSecretsLeftover()
+
+  if (isNil(leftover)) {
+    return
+  }
+
+  if (leftover === storageOf(active)) {
+    clearSecretsLeftover()
+
+    return
+  }
+
+  if (isEmpty(await active.getAll())) {
+    throw new HttpError(409, 'The current storage has no keys, so the old copies were kept')
+  }
+
+  if (leftover === 'file') {
+    await clearOldStore(fileBackend())
+  } else {
+    await clearOldStore(await createSystemBackend())
+  }
+
+  if (!isNil(readSecretsLeftover())) {
+    throw new HttpError(500, 'Could not remove the old key copies')
   }
 }
 
@@ -142,6 +191,11 @@ async function switchToEmptyFile(): Promise<void> {
   }
 
   writeSecretStorage('file')
+
+  if (readSecretsLeftover() === 'file') {
+    clearSecretsLeftover()
+  }
+
   finishStorageSwitch({ storage: 'file', backend: targetBackend, stored })
 }
 
@@ -180,6 +234,7 @@ async function applyStorageSwitch(
 
     writeSecretStorage(target)
     finishStorageSwitch({ storage: target, backend: source, stored })
+    await finishLeftover(source)
 
     return
   }
@@ -193,6 +248,8 @@ async function applyStorageSwitch(
       stored: storedValuesFromState(),
     })
 
+    await finishLeftover(source)
+
     return
   }
 
@@ -204,17 +261,19 @@ async function applyStorageSwitch(
     targetBackend = await createSystemBackend()
   }
 
-  const stored = await moveStoredSecrets(source, targetBackend)
+  const copy = await copyStoredSecrets(source, targetBackend)
 
+  // The choice is saved before the old keys go, so a crash never leaves it on an empty store.
   try {
-    writeSecretStorage(target)
+    writeSecretStorageMove(target, storageOf(source))
   } catch (error) {
-    await restoreChoiceOnFailure({ source, targetBackend })
+    await copy.undo()
 
     throw error
   }
 
-  finishStorageSwitch({ storage: target, backend: targetBackend, stored })
+  finishStorageSwitch({ storage: target, backend: targetBackend, stored: copy.values })
+  await clearOldStore(source)
 }
 
 /**

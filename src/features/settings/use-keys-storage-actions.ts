@@ -7,6 +7,8 @@ import { mutate } from 'swr'
 import { isOneOf } from '@/core/guards'
 import {
   KEYCHAIN_EMPTY_FILE_TOAST,
+  KEYCHAIN_LEFTOVER_ERROR,
+  KEYCHAIN_LEFTOVER_TOAST,
   KEYCHAIN_MOVED_TOAST,
   KEYCHAIN_RESTORE_ERROR,
   KEYCHAIN_RESTORED_TOAST,
@@ -88,6 +90,17 @@ export function useKeysStorageActions(selectedStorage: SecretStorageChoice, stat
     }
   })
 
+  const cleanupAction = useAsyncAction(async () => {
+    try {
+      // Saving the storage already in use finishes the cleanup of the old one.
+      await switchSecretStorage(status.storageChoice)
+      await mutate(SECRETS_KEY)
+      toast.success(KEYCHAIN_LEFTOVER_TOAST)
+    } catch (error) {
+      toastError(error, KEYCHAIN_LEFTOVER_ERROR)
+    }
+  })
+
   const handleSelect = (value: string) => {
     if (!isOneOf(SECRET_STORAGE_CHOICES, value) || value === selectedStorage) {
       return
@@ -100,11 +113,17 @@ export function useKeysStorageActions(selectedStorage: SecretStorageChoice, stat
     void restoreAction.run()
   }
 
+  const handleCleanup = () => {
+    void cleanupAction.run()
+  }
+
   return {
-    isBusy: switchAction.isRunning || restoreAction.isRunning,
+    isBusy: switchAction.isRunning || restoreAction.isRunning || cleanupAction.isRunning,
     isSwitching,
     isRestoring: restoreAction.isRunning,
+    isCleaning: cleanupAction.isRunning,
     handleSelect,
     handleRestore,
+    handleCleanup,
   }
 }

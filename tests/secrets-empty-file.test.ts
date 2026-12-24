@@ -63,13 +63,13 @@ describe('empty file storage option', () => {
   it('rejects a denied move with 403 so the UI can offer an empty file', async () => {
     const source = mapBackend({ kind: 'keychain' })
     const target = mapBackend({ kind: 'file' })
-    const { moveStoredSecrets } = await import('@/server/secrets/move')
+    const { copyStoredSecrets } = await import('@/server/secrets/move')
 
     source.backend.getAll = async () => {
       throw new Error('Keychain access was denied')
     }
 
-    await expect(moveStoredSecrets(source.backend, target.backend)).rejects.toMatchObject({
+    await expect(copyStoredSecrets(source.backend, target.backend)).rejects.toMatchObject({
       status: 403,
     })
 

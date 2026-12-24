@@ -14,6 +14,7 @@ import {
 import type { SecretKeyStatus, SecretSource, SecretStatus } from '@/core/types'
 
 import { globalState } from '../global-state'
+import { readSecretsLeftover } from '../settings/store'
 import { secretsOs } from './os'
 import type { SecretBackend } from './types'
 
@@ -230,6 +231,12 @@ export function buildSecretStatus(): SecretStatus {
     fileWarning = FILE_STORAGE_WARNING
   }
 
+  let leftover = readSecretsLeftover()
+
+  if (leftover === state.storage) {
+    leftover = null
+  }
+
   return {
     backend: state.backend?.kind ?? null,
     loading: !state.settled,
@@ -246,6 +253,7 @@ export function buildSecretStatus(): SecretStatus {
     storageChoice: state.storageChoice,
     os: secretsOs(),
     fileWarning,
+    leftover,
   }
 }
 

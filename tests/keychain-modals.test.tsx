@@ -75,6 +75,7 @@ function statusWith(overrides: Partial<SecretStatus>): SecretStatus {
     storageChoice: 'system',
     os: 'darwin',
     fileWarning: null,
+    leftover: null,
     ...overrides,
   }
 }
