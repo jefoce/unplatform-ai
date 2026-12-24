@@ -1,8 +1,7 @@
-import fs from 'node:fs'
-
 import { describe, expect, it } from 'vitest'
 
 import { MLX_ENDPOINT_ID } from '@/core/endpoints'
+import { MLX_ENGINE_RELEASE } from '@/core/mlx/engine-release'
 import { MLX_ENGINE_STATES, MLX_MODEL_STATES } from '@/core/mlx/installed-model'
 import { isEnlargedSize, modelPresetOf } from '@/core/mlx/model-options'
 import { IMAGE_PRESETS } from '@/core/mlx/model-presets'
@@ -40,35 +39,12 @@ function sizesOf(base: string): MlxSize[] {
   })
 }
 
-/** Keys of the two model tables in the worker, loops included. */
-function workerBases(): string[] {
-  const text = fs.readFileSync('scripts/mlx/runner_mflux.py', 'utf8')
-  const plain = [...text.matchAll(/^ {4}"([a-z0-9-]+\/[a-z0-9.-]+)": \(/gm)]
-
-  const looped = [
-    ...text.matchAll(/^for base in \((.+)\):\n {4}MODELS\[f"([^{]+)\{base\}"\]/gm),
-  ].flatMap((match) => {
-    return [...(match[1] ?? '').matchAll(/"([^"]+)"/g)].map((name) => {
-      return `${match[2] ?? ''}${name[1] ?? ''}`
-    })
-  })
-
-  const single = [...text.matchAll(/^MODELS\["([^"]+)"\]/gm)]
-
-  return [
-    ...[...plain, ...single].map((match) => {
-      return match[1] ?? ''
-    }),
-    ...looped,
-  ].toSorted()
-}
-
 const LTX = required(modelPresetOf('lightricks/ltx-2.5')?.video, 'video')
 const H3 = required(modelPresetOf('minimaxai/minimax-h3')?.video, 'video')
 
 describe('mlx engine', () => {
-  it('offers exactly the models the worker can run', () => {
-    expect(workerBases()).toEqual(Object.keys(IMAGE_PRESETS).toSorted())
+  it('offers exactly the image models the pinned engine can run', () => {
+    expect(MLX_ENGINE_RELEASE.imageModels).toEqual(Object.keys(IMAGE_PRESETS).toSorted())
   })
 
   it('describes a model the picker accepts, under the name the user gave', () => {

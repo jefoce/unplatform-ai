@@ -9,7 +9,6 @@ import { MLX_ENGINE_RELEASE } from '@/core/mlx/engine-release'
 import { MODEL_DOWNLOAD_HOSTS } from '@/core/models/model-schema'
 import { engineArchiveOf } from '@/server/mlx/engine-archive'
 
-const SCRIPTS = 'scripts/mlx'
 const BODY = Buffer.from('engine archive bytes')
 const URL_TEXT = 'https://github.com/owner/engine/releases/download/v1.0.0/engine-1.0.0.tar.gz'
 
@@ -18,7 +17,7 @@ const RELEASE = {
   archiveUrl: URL_TEXT,
   archiveBytes: BODY.byteLength,
   archiveSha256: createHash('sha256').update(BODY).digest('hex'),
-  workerSha256: 'a'.repeat(64),
+  imageModels: ['owner/model'],
 }
 
 let dir = ''
@@ -93,21 +92,6 @@ describe('mlx engine archive', () => {
 })
 
 describe('mlx engine release', () => {
-  it('belongs to the worker files in this repo', async () => {
-    const names = (await fs.readdir(SCRIPTS)).filter((name) => {
-      return name.endsWith('.py')
-    })
-
-    const hash = createHash('sha256')
-
-    for (const name of names.toSorted()) {
-      hash.update(await fs.readFile(path.join(SCRIPTS, name)))
-    }
-
-    // Changed a worker file? Raise the version in engine-release.json and run pack-bundle.sh.
-    expect(hash.digest('hex')).toBe(MLX_ENGINE_RELEASE.workerSha256)
-  })
-
   it('names a versioned file on an allowed host once it is published', () => {
     const { archiveUrl, version } = MLX_ENGINE_RELEASE
     const url = new URL(archiveUrl ?? URL_TEXT)

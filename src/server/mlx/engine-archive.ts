@@ -14,7 +14,7 @@ import { STORAGE_ROOT } from '../paths'
 import { hashFile } from '../storage/hash'
 import { RefusedDownloadError, withRetries } from './transfer-retry'
 
-/** Stands in for the release file until one is published. `pack-bundle.sh` writes it. */
+/** Stands in for the release file until one is published. Copied by hand from the engine repo. */
 const LOCAL_ARCHIVE = path.join(STORAGE_ROOT, 'mlx-bundle.tar.gz')
 
 /** The archive, the unpacked engine, and some room to breathe. */
@@ -55,7 +55,7 @@ export async function engineArchiveOf(params: EngineArchiveParams): Promise<stri
 
 async function assertHash(file: string, release: MlxEngineRelease): Promise<void> {
   if (isNil(await sizeOrNull(file))) {
-    throw new Error('The engine is not published yet. Build it with scripts/mlx/pack-bundle.sh.')
+    throw new Error('The engine is not published yet.')
   }
 
   const digest = await hashFile(file)

@@ -63,7 +63,7 @@ export function MlxEngineRow(props: MlxEngineRowProps) {
             <span className="text-xxs font-normal text-fg-3">v{engine.version}</span>
           </p>
           <p className="text-xxs text-fg-2">
-            {STATE_TEXT[engine.state]} · {formatBytes(engine.bytesTotal)} · MIT
+            {STATE_TEXT[engine.state]} · {formatBytes(engine.bytesTotal)} · AGPL-3.0
           </p>
         </div>
         <div className="flex shrink-0 gap-2">

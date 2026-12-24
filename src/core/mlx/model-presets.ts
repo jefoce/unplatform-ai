@@ -138,7 +138,7 @@ const QWEN_EDIT: MlxModelPreset = {
 }
 
 /**
- * Image models scripts/mlx/runner_mflux.py can run, by original model in lower case.
+ * Image models the pinned engine can run, by original model in lower case.
  * A test compares both lists. Steps and guidance are what each mflux 0.25.0 command uses,
  * except FLUX.2 base and Z-Image. Those take the guidance of the example in their README.
  * https://github.com/mflux-community/mflux/blob/v.0.25.0/src/mflux/cli/defaults/defaults.py
