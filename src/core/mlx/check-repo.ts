@@ -8,6 +8,7 @@ import { isRunnableBase, runnableBase } from './model-options'
 import { withoutSpareFiles } from './repo-evidence'
 import type { RepoFacts, RepoFile } from './repo-facts'
 import { fallbackOf } from './repo-fallback'
+import { isDownloadable } from './repo-files'
 import {
   findClosedLayout,
   findLayout,
@@ -38,7 +39,7 @@ const FIRST_IMAGE = {
   isStreamed: false,
 } as const
 
-const DOWNLOAD_PATTERN = /\.(?:safetensors|json|jinja)$|(?:^|\/)merges\.txt$|^(?:LICENSE|NOTICE)/
+const NO_RUNNER_REASON = 'The layout is known, but the engine has nothing that runs this model yet.'
 
 interface CheckRepoParams {
   facts: RepoFacts
@@ -89,6 +90,10 @@ function accept(params: AcceptParams): MlxRepoCheck {
   const { facts, layout, memoryBytes } = params
   const match = matchOf(facts, layout)
 
+  if (!match.isRunnable) {
+    return { ...refuse({ facts, refusal: 'no-runner', reason: NO_RUNNER_REASON }), match }
+  }
+
   const limits = limitsOf({ facts, layout, match, memoryBytes })
   const hasNoLimits = isEmpty(limits)
   const result = hasNoLimits ? 'works' : 'limited'
@@ -132,7 +137,7 @@ function refuse(params: RefuseParams): MlxRepoCheck {
 
 function matchOf(facts: RepoFacts, layout: MlxLayout): MlxRepoMatch {
   const files = withoutSpareFiles(facts.files).filter((file) => {
-    return DOWNLOAD_PATTERN.test(file.path)
+    return isDownloadable(file.path)
   })
 
   const companion = layout.companion ?? null

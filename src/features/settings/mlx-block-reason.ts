@@ -4,7 +4,7 @@ import type { MlxRepoCheck } from '@/core/mlx/check-types'
 
 /** True when the check proved that the engine runs this model. */
 export function isMlxProven(check: MlxRepoCheck | null): boolean {
-  return check?.result !== 'unsupported' && check?.match?.isRunnable === true
+  return !isNil(check) && check.result !== 'unsupported'
 }
 
 /** Why there is nothing to download, or null when there is. */

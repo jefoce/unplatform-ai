@@ -14,7 +14,13 @@ import type { Dict } from '@/core/utility-types'
 
 import { HttpError } from '../errors'
 import { hasSiteAccess, siteToken } from '../model-sites/access'
-import { assertRemoteOk, readRemoteText, remoteFetch, type RemoteSite } from './remote-fetch'
+import {
+  assertRemoteOk,
+  readRemoteBytes,
+  readRemoteText,
+  remoteFetch,
+  type RemoteSite,
+} from './remote-fetch'
 
 const HUB_HOST = 'huggingface.co'
 
@@ -150,7 +156,7 @@ async function fetchRange(ref: HubFileRef, range: ByteRange): Promise<Buffer | n
     return null
   }
 
-  return Buffer.from(await response.arrayBuffer())
+  return readRemoteBytes(response, { site: HUB_SITE, maxBytes: range.end - range.start + 1 })
 }
 
 interface OpenHubFileParams extends HubFileRef {

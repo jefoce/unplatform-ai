@@ -12,6 +12,7 @@ export const MLX_REFUSALS = [
   'not-mlx',
   'wrong-task',
   'other-layout',
+  'no-runner',
   'incomplete',
   'memory',
 ] as const

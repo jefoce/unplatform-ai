@@ -29,7 +29,7 @@ export function MlxLoraGroup(props: MlxLoraGroupProps) {
           const id = loraIdOf(lora.repoId, lora.path)
 
           const isInstalled = props.installed.some((item) => {
-            return item.id === id
+            return item.repoId === lora.repoId && item.loraPath === lora.path
           })
 
           return (

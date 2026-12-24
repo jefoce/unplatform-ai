@@ -143,6 +143,34 @@ describe('model download', () => {
     expect(site.starts).toHaveLength(1)
   })
 
+  it('stops a site that sends more than the file has', async () => {
+    site.answers = [part(`${WHOLE}more`)]
+    const { view } = await finish(modelOf('f'))
+
+    expect(view.error).toContain('more than the file')
+    expect(site.starts).toHaveLength(1)
+  })
+
+  it('never adds a part from another place in the file', async () => {
+    const wrong = new Response('zzzzz', {
+      status: 206,
+      headers: { 'content-range': 'bytes 0-4/8' },
+    })
+
+    site.answers = [
+      part('abc'),
+      () => {
+        return Promise.resolve(wrong)
+      },
+      part('defgh', 206),
+    ]
+
+    const { isInstalled } = await finish(modelOf('g'))
+
+    expect(isInstalled).toBe(true)
+    expect(await readFile(path.join(site.dir, 'g', FILE), 'utf8')).toBe(WHOLE)
+  })
+
   it('pauses a waiting download at once, and a new start is not lost', async () => {
     const [first, second] = [modelOf('d'), modelOf('e')]
 

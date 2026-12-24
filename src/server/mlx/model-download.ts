@@ -1,12 +1,7 @@
 import 'server-only'
 
-import { constants, createWriteStream } from 'node:fs'
 import fs from 'node:fs/promises'
-import os from 'node:os'
 import path from 'node:path'
-import { Readable } from 'node:stream'
-import { pipeline } from 'node:stream/promises'
-import type { ReadableStream } from 'node:stream/web'
 
 import { isNil } from 'lodash-es'
 
@@ -20,9 +15,9 @@ import { sizeOrNull } from '../models/store'
 import { hashFile } from '../storage/hash'
 import { createLimiter } from '../sync/limiter'
 import { modelFilePath, modelFilesDir, patchInstalledModel } from './installed-models'
-import { downloadError, openModelFile } from './model-file'
+import { copyFromHubCache, transferFile } from './model-transfer'
 import { stayAwake } from './stay-awake'
-import { RefusedDownloadError, withRetries } from './transfer-retry'
+import { withRetries } from './transfer-retry'
 
 const SPARE_BYTES = 5e9
 
@@ -62,12 +57,21 @@ export async function modelViewOf(model: MlxInstalledModel): Promise<MlxModelVie
     settings: model.settings,
     loadBits: model.loadBits,
     lora: model.lora,
+    loraPath: loraPathOf(model),
     isUnverified: model.isUnverified,
     state: record?.state ?? idleState,
     bytesDone,
     bytesTotal,
     error: record?.error ?? null,
   }
+}
+
+function loraPathOf(model: MlxInstalledModel): string | null {
+  if (isNil(model.lora)) {
+    return null
+  }
+
+  return model.files[0]?.path ?? null
 }
 
 /** Starts or resumes, and returns before the first byte. */
@@ -176,7 +180,7 @@ async function fetchFile(params: FetchFileParams): Promise<void> {
   if (!(await copyFromHubCache({ model, file, part }))) {
     await withRetries({
       attempt: () => {
-        return transfer({ ...params, part, signal })
+        return transferFile({ model, file, part, signal })
       },
       bytesDone: async () => {
         return (await sizeOrNull(part)) ?? 0
@@ -187,93 +191,6 @@ async function fetchFile(params: FetchFileParams): Promise<void> {
 
   await verify(file, part)
   await commitFile({ temp: part, target })
-}
-
-interface PartParams {
-  model: MlxInstalledModel
-  file: InstalledFile
-  part: string
-}
-
-/**
- * Other tools keep Hugging Face files by hash in a shared cache.
- * A copy on the same disk shares its blocks, so it takes no extra space.
- */
-async function copyFromHubCache(params: PartParams): Promise<boolean> {
-  const { model, file, part } = params
-
-  if (isNil(file.sha256)) {
-    return false
-  }
-
-  const repoDir = `models--${model.repoId.replace('/', '--')}`
-  const blob = path.join(os.homedir(), '.cache/huggingface/hub', repoDir, 'blobs', file.sha256)
-
-  if ((await sizeOrNull(blob)) !== file.bytes) {
-    return false
-  }
-
-  await fs.rm(part, { force: true })
-  await fs.copyFile(blob, part, constants.COPYFILE_FICLONE)
-  // The cache is read-only, and so is a copy of it.
-  await fs.chmod(part, 0o600)
-
-  return true
-}
-
-interface TransferParams extends PartParams {
-  signal: AbortSignal
-}
-
-async function transfer(params: TransferParams): Promise<void> {
-  const { model, file, part, signal } = params
-  const existing = (await sizeOrNull(part)) ?? 0
-
-  if (existing === file.bytes) {
-    return
-  }
-
-  const start = existing < file.bytes ? existing : 0
-  const ref = { repoId: model.repoId, revision: model.revision, path: file.path }
-  const response = await openModelFile({ ...ref, start, signal })
-
-  if (!response.ok || isNil(response.body)) {
-    await response.body?.cancel()
-
-    throw refusalOf(model.repoId, response.status)
-  }
-
-  // A server that ignores the range sends the file from the start.
-  const isResumed = start > 0 && response.status === 206
-  const flags = isResumed ? 'a' : 'w'
-
-  await pipeline(
-    Readable.fromWeb(response.body as unknown as ReadableStream),
-    createWriteStream(part, { flags, mode: 0o600 }),
-    { signal },
-  )
-
-  await assertWhole(file, part)
-}
-
-/** A busy site gets better by itself. Anything else needs the user. */
-function refusalOf(repoId: string, status: number): Error {
-  const text = downloadError(repoId, status)
-
-  if (status >= 500 || status === 429) {
-    return new Error(text)
-  }
-
-  return new RefusedDownloadError(text)
-}
-
-/** Some servers close a long answer early without an error. */
-async function assertWhole(file: InstalledFile, part: string): Promise<void> {
-  const size = (await sizeOrNull(part)) ?? 0
-
-  if (size < file.bytes) {
-    throw new Error('The connection ended early')
-  }
 }
 
 async function verify(file: InstalledFile, part: string): Promise<void> {

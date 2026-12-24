@@ -64,31 +64,43 @@ export function assertRemoteOk(response: Response, site: RemoteSite): void {
   }
 }
 
-interface ReadTextOptions {
+interface ReadOptions {
   site: RemoteSite
   maxBytes: number
 }
 
-export async function readRemoteText(
-  response: Response,
-  options: ReadTextOptions,
-): Promise<string> {
+export async function readRemoteText(response: Response, options: ReadOptions): Promise<string> {
+  return (await readRemoteBytes(response, options)).toString('utf8')
+}
+
+/** Stops at the limit, whatever length the site named. */
+export async function readRemoteBytes(response: Response, options: ReadOptions): Promise<Buffer> {
   const { site, maxBytes } = options
-  const declared = Number(response.headers.get('content-length') ?? 0)
+  const reader = response.body?.getReader()
+  const chunks: Uint8Array[] = []
+  let total = 0
 
-  if (declared > maxBytes) {
-    await response.body?.cancel()
-
-    throw new HttpError(502, `${site.name} sent an answer that is too large`)
+  if (isNil(reader)) {
+    return Buffer.alloc(0)
   }
 
-  const text = await response.text()
+  for (;;) {
+    const { done: isDone, value } = await reader.read()
 
-  if (text.length > maxBytes) {
-    throw new HttpError(502, `${site.name} sent an answer that is too large`)
+    if (isDone) {
+      return Buffer.concat(chunks)
+    }
+
+    total += value.length
+
+    if (total > maxBytes) {
+      await reader.cancel()
+
+      throw new HttpError(502, `${site.name} sent an answer that is too large`)
+    }
+
+    chunks.push(value)
   }
-
-  return text
 }
 
 function assertHost(value: string, site: RemoteSite): void {

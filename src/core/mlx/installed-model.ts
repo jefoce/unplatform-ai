@@ -113,6 +113,9 @@ export interface MlxModelView {
   settings: MlxRunSettings
   loadBits: MlxLoadBits | null
   lora: InstalledLora | null
+
+  /** Repo path of a LoRA file. Null for a model. */
+  loraPath: string | null
   isUnverified: boolean
   state: MlxModelState
   bytesDone: number
