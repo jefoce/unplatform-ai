@@ -35,6 +35,8 @@ Built-in models download once and then run on your machine, with no cost per run
 
 Local models from ComfyUI appear in the picker when you add an endpoint in Settings. Their names and settings come from the workflows you save in ComfyUI.
 
+On a Mac with Apple Silicon and macOS 15 or newer, Settings > Engine also offers the [MLX engine](https://github.com/jefoce/unplatform-ai-mlx). It downloads image and video models from Hugging Face and runs them on your Mac, with no OpenRouter key and no cost per run. Each model has its own license, which the app shows before the download.
+
 Prices come live from OpenRouter.
 
 ## What you need
