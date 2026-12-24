@@ -42,6 +42,7 @@ export interface PreparedImage {
   references: ImageReferencePayload[]
   masks: PreparedMask[]
   maskSize: PixelSize | null
+  stopSignal: AbortSignal
   prompt: string | null
 }
 
@@ -108,7 +109,7 @@ function failedOutcome(call: PlannedCall, error: unknown): CallOutcome {
 
 export async function submitCall(params: SubmitCallParams): Promise<CallOutcome> {
   const { prepared, call } = params
-  const { record, preset, references, masks, maskSize, prompt } = prepared
+  const { record, preset, references, masks, maskSize, stopSignal, prompt } = prepared
   const instanceId = instanceIdOf(record)
 
   if (record.provider === 'custom' && isNil(getEndpointSync(instanceId))) {
@@ -128,6 +129,7 @@ export async function submitCall(params: SubmitCallParams): Promise<CallOutcome>
       references,
       masks,
       maskSize,
+      stopSignal,
       start: call.start,
     })
 

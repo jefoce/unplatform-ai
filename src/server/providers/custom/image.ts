@@ -208,17 +208,20 @@ async function generate(
   endpoint: CustomEndpoint,
   params: ImageGenerateParams,
 ): Promise<ImageResult> {
+  const signal = params.stopSignal ?? new AbortController().signal
+
   const masks = await maskWireFromPngs({
     endpoint,
     masks: params.masks ?? [],
     size: params.maskSize ?? null,
-    signal: new AbortController().signal,
+    signal,
   })
 
   const { id: jobId } = await submitCustomJob({
     endpoint,
     path: IMAGE_JOBS_PATH,
     body: buildImageBody(params, masks),
+    signal,
   })
 
   const cancel = () => {

@@ -122,6 +122,7 @@ async function runFailedImage(): Promise<FailedRun> {
       references: [],
       masks: [],
       maskSize: null,
+      stopSignal: new AbortController().signal,
       prompt: null,
     },
     call: { start: 0, count: 1 },

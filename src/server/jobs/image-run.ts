@@ -25,7 +25,7 @@ import { type CallOutcome, plannedCalls, type PreparedImage, submitCall } from '
 import { finishImage, saveOutcome } from './image-outputs'
 import { recoverFailedSaving } from './image-reconcile'
 import { failImage, updateImage } from './image-record'
-import { isImageSubmitStopped, setImageSubmitStage } from './image-submit-queue'
+import { imageStopSignal, isImageSubmitStopped, setImageSubmitStage } from './image-submit-queue'
 import type { SubmitOutcome } from './submit-queue-factory'
 
 const LIMIT_BYTES = MAX_REQUEST_MB * 1024 * 1024 - REQUEST_RESERVE_MB * 1024 * 1024
@@ -152,7 +152,7 @@ async function beginSending(id: string): Promise<PreparedImage | null> {
       })
     }
 
-    return { record: saved, preset, references, ...prepared }
+    return { record: saved, preset, references, ...prepared, stopSignal: imageStopSignal() }
   })
 }
 

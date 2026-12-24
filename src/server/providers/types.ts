@@ -167,6 +167,8 @@ export interface ImageGenerateParams {
   masks?: readonly PreparedMask[]
   // Size of the image the masks belong to. Every mask must match it.
   maskSize?: PixelSize | null
+  // Stops work before the request leaves. A sent request ignores it.
+  stopSignal?: AbortSignal
   // Absolute output index of the first item in this call. Direct provider calls default to 0.
   start?: number
 }

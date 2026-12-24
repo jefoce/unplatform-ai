@@ -173,4 +173,27 @@ describe('submit capacity of one pack instance', () => {
     await Promise.all(sends)
     expect(posts.peak).toBe(2)
   })
+
+  it('drops a waiting image at shutdown and sends nothing for it', async () => {
+    const target = endpoint('stopping', 'pack-five')
+    const stop = new AbortController()
+    const first = sendVideo(target)
+
+    const waiting = createCustomImageProvider(target).generate({
+      preset: imagePreset('seedream-5-0-flash'),
+      input: IMAGE_INPUT,
+      references: [],
+      stopSignal: stop.signal,
+    })
+
+    const refused = expect(waiting).rejects.toThrow('Cancelled before it started')
+
+    await settle()
+    stop.abort()
+    await refused
+
+    gate.resolve()
+    await first
+    expect(posts.total).toBe(1)
+  })
 })

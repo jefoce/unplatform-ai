@@ -1,5 +1,6 @@
 import 'server-only'
 
+import { globalState } from '../global-state'
 import { getImage, listImages } from '../repos/images'
 import { createSubmitQueue, type SubmitRunner, type SubmitStage } from './submit-queue-factory'
 
@@ -53,8 +54,21 @@ export function cancelScheduledImageSubmit(id: string): void {
   queue.cancel(id)
 }
 
-/** Closes the queue, clears grace timers and aborts encoding. Calls finish. */
+const stopController = globalState<AbortController>('imageSubmitStop', () => {
+  return new AbortController()
+})
+
+/**
+ * Aborts at shutdown. A request that has not left yet must not start then.
+ * A request already sent ignores it and runs to its result.
+ */
+export function imageStopSignal(): AbortSignal {
+  return stopController.signal
+}
+
+/** Closes the queue, clears grace timers and aborts encoding. Sent calls finish. */
 export function stopImageSubmits(): void {
+  stopController.abort()
   queue.stop()
 }
 

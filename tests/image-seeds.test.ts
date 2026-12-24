@@ -93,6 +93,7 @@ describe('image seeds', () => {
       references: [],
       masks: [],
       maskSize: null,
+      stopSignal: new AbortController().signal,
       prompt: null,
     }
 
@@ -129,6 +130,7 @@ describe('image seeds', () => {
       references: [],
       masks: [],
       maskSize: null,
+      stopSignal: new AbortController().signal,
       prompt: null,
     }
 
@@ -165,6 +167,7 @@ describe('image seeds', () => {
       references: [],
       masks: [],
       maskSize: null,
+      stopSignal: new AbortController().signal,
       prompt: null,
     }
 
