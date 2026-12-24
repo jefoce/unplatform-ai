@@ -55,6 +55,16 @@
     "isRenoised": true
   },
   {
+    "title": "Singularity V3 motion fix",
+    "group": "reference",
+    "bases": ["minimaxai/minimax-h3"],
+    "repoId": "WAS/Minimax-h3_Singularity_v3_lora",
+    "revision": "ecc94c1e266895c801c6ac4e3c5facd349afd8fc",
+    "path": "minimax_h3_singularity_v3_lora_r16_bf16.safetensors",
+    "bytes": 155133616,
+    "role": "reference-motion"
+  },
+  {
     "title": "Hyper, 8 steps",
     "group": "speed",
     "bases": [

@@ -16,6 +16,7 @@ export type MlxDecoder = (typeof MLX_DECODERS)[number]
 const AddOnSettingsSchema = z.object({
   references: z.string().nullable().optional(),
   'reference-speed': z.string().nullable().optional(),
+  'reference-motion': z.string().nullable().optional(),
   detail: z.string().nullable().optional(),
 })
 
@@ -32,6 +33,9 @@ export const MlxRunSettingsSchema = z.object({
   stepCache: z.number().min(0).max(MLX_STEP_CACHE_MAX).nullable().default(null),
   decoder: z.enum(MLX_DECODERS).nullable().default(null),
   addOns: AddOnSettingsSchema.nullable().default(null),
+
+  /** MiniMax-H3 with references: the first steps at a small size. */
+  isTwoSize: z.boolean().nullable().default(null),
 })
 
 export type MlxRunSettings = z.infer<typeof MlxRunSettingsSchema>
@@ -44,6 +48,7 @@ export const NO_SETTINGS: MlxRunSettings = {
   stepCache: null,
   decoder: null,
   addOns: null,
+  isTwoSize: null,
 }
 
 interface SettingRule {
@@ -108,6 +113,7 @@ export function mergeSettings(layers: readonly MlxRunSettings[]): MlxRunSettings
     merged.stepCache ??= layer.stepCache
     merged.decoder ??= layer.decoder
     merged.addOns ??= layer.addOns
+    merged.isTwoSize ??= layer.isTwoSize
   }
 
   return merged

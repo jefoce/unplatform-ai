@@ -925,4 +925,6 @@ Without `request-gated-repos` ticked on the site, Connect fails with `invalid_sc
 
 Add-ons for local video models are rows of `src/core/mlx/popular-loras.json` with a `role` (`src/core/mlx/lora-roles.ts`). They install like a LoRA, stay out of the LoRA menu, and are switched in the settings of their model. `src/core/mlx/add-ons.ts` decides which ones a run loads and how many references it takes. The engine side is `scripts/mlx/ltx_references.py`, `ltx_detail.py`, `h3_references.py` and `h3_ref_*.py`.
 
+The settings of MiniMax-H3 also have a switch for two sizes. `src/core/mlx/two-sizes.ts` picks the small size and how many steps it gets, and `scripts/mlx/h3_two_sizes.py` draws them. It runs only at 480p, with references and with a speed add-on that adds fresh noise after every step. At 768p it left a blue glow around the person, so other sizes ignore the switch.
+
 Models behind terms show the author's text in the app, read from the model card (`extra_gated_*`). Only the "Agree and download" button sends the request, and the app never agrees by itself. Text, choice and checkbox questions are asked in the app. Any other kind, such as a country or a birth date, sends the user to the page. The code is `src/core/mlx/repo-terms.ts` and `src/server/mlx/repo-terms.ts`. Civitai has no terms per model.

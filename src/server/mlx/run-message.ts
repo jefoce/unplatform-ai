@@ -7,6 +7,7 @@ import type { LoraRole } from '@/core/mlx/lora-roles'
 import { decoderOf } from '@/core/mlx/memory'
 import { type MlxRunChoice, runSigmasOf } from '@/core/mlx/model-variant'
 import type { MlxRunSettings } from '@/core/mlx/run-settings'
+import { type MlxDraft, runDraftOf } from '@/core/mlx/two-sizes'
 
 import { MLX_WORK_DIR } from './engine'
 import { modelFilePath, modelFilesDir } from './installed-models'
@@ -58,12 +59,15 @@ interface MlxLoadMessage {
 }
 
 /** Every setting is there. Null means the runner leaves it to the library. */
-interface MlxGenerateMessage extends Omit<MlxRunSettings, 'addOns'> {
+interface MlxGenerateMessage extends Omit<MlxRunSettings, 'addOns' | 'isTwoSize'> {
   type: 'generate'
   id: string
 
   /** Noise levels to use instead of the model's own. */
   sigmas: readonly number[] | null
+
+  /** Small size of the first steps. Null draws all steps at full size. */
+  draft: MlxDraft | null
   prompt: string
   width: number
   height: number
@@ -125,8 +129,9 @@ export function generateMessageOf(params: MlxRunRequest): MlxGenerateMessage {
     width: params.width,
     height: params.height,
     seed: params.seed,
-    ...omit(settings, 'addOns'),
+    ...omit(settings, ['addOns', 'isTwoSize']),
     sigmas: runSigmasOf(params.choice, settings.steps),
+    draft: runDraftOf(params),
     decoder: decoderOf(shape),
     enlarge: shape.isEnlarged,
     seconds: params.seconds,

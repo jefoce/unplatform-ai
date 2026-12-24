@@ -2,6 +2,7 @@
 
 import h3_references as refs
 from h3_ref_weights import load_transformer
+from h3_two_sizes import work_in_pieces
 
 from mflux.models.common.config.model_config import ModelConfig
 from mflux.models.minimax_h3.latent_creator import h3_layout as layout
@@ -96,6 +97,7 @@ class ReferenceH3(MiniMaxH3):
     def __init__(self, transformer_path, **options):
         MiniMaxH3Initializer.load_transformer = staticmethod(lambda model: load_transformer(model, transformer_path))
         super().__init__(model_config=ModelConfig.minimax_h3(), **options)
+        work_in_pieces(self.vae)
 
     def encode_words(self, prompt, references):
         """The text encoder sees every picture in its place, and only the name of a sound."""
@@ -190,7 +192,27 @@ class ReferenceH3(MiniMaxH3):
 
         return [[float(level) for level in scheduler.sigmas] for scheduler in schedulers]
 
-    def generate_from(self, references, *, prompt, width, height, frames, seed, steps, knots, is_renoised, on_step):
+    def generate_from(
+        self,
+        references,
+        *,
+        prompt,
+        width,
+        height,
+        frames,
+        seed,
+        steps,
+        knots,
+        is_renoised,
+        on_step,
+        start=None,
+        stop=None,
+    ):
+        """Frames and sound of a clip.
+
+        start: a clean picture and sound to continue from, at the first noise level
+        stop: ends after this many steps with the clip as the model sees it by then, and raw sound
+        """
         import mlx.core as mx
 
         if any(reference.kind == "video" for reference in references):
@@ -229,6 +251,11 @@ class ReferenceH3(MiniMaxH3):
         audio = mx.random.normal((clip[3] * 2, self.transformer.audio_in_channels), key=noise_keys[2])
         video_levels, audio_levels = self.levels(steps, knots, (plan.video_shift, plan.audio_shift))
 
+        if start:
+            now, heard = video_levels[0], audio_levels[0]
+            video = (1 - now) * layout.patchify_video_latents(start[0], patch) + now * video
+            audio = (1 - heard) * start[1] + heard * audio
+
         rows = [
             layout.build_row_timesteps(places, 1 - now, 1 - heard, max(1 - now, layout.KEYFRAME_NOISE_AUG), 1.0)
             for now, heard in zip(video_levels[:-1], audio_levels[:-1])
@@ -253,13 +280,14 @@ class ReferenceH3(MiniMaxH3):
             )
             firsts = (places.num_condition_video_rows, places.num_condition_audio_rows)
             moved = [move[0, first:].astype(mx.float32) for move, first in zip(moves, firsts)]
-            results = []
+            results, clean_parts = [], []
 
             for part, (state, move, noise_levels) in enumerate(
                 zip((video, audio), moved, (video_levels, audio_levels))
             ):
                 level, following = noise_levels[step], noise_levels[step + 1]
                 clean = state + level * move
+                clean_parts.append(clean)
 
                 if is_renoised:
                     noise = mx.random.normal(state.shape, key=fresh[2 * step + part])
@@ -270,11 +298,19 @@ class ReferenceH3(MiniMaxH3):
             video, audio = results
             mx.eval(video, audio)
 
-        on_step(len(rows))
+            if step + 1 == stop:
+                video, audio = clean_parts
+                mx.eval(video, audio)
+                break
+        else:
+            on_step(len(rows))
+
         # The decode needs the room more than the next run needs a warm start.
         self.release_transformer()
 
-        return self._decode_video(video, plan), self._decode_audio(audio, plan)
+        frames = self._decode_video(video, plan)
+
+        return frames, audio if stop else self._decode_audio(audio, plan)
 
     def video_of(self, frames, audio, message):
         from mflux.utils.generated_video import GeneratedVideo

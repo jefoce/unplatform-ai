@@ -46,7 +46,7 @@ export function referenceText(spec: ReferenceSpec): string {
 
 /** Add-ons of one choice exclude each other. The settings window shows one menu for each. */
 export interface AddOnChoice {
-  id: 'references' | 'reference-speed' | 'detail'
+  id: 'references' | 'reference-speed' | 'reference-motion' | 'detail'
   label: string
 
   /** The first one is the default. */
@@ -73,6 +73,14 @@ export const ADD_ON_CHOICES: readonly AddOnChoice[] = [
     roles: ['reference-speed'],
     offLabel: 'Off: all steps of the model, much slower',
     isOnByDefault: true,
+  },
+  {
+    id: 'reference-motion',
+    // On its own it made faces worse in our test, and better together with two sizes.
+    label: 'Motion fix, best with two sizes',
+    roles: ['reference-motion'],
+    offLabel: 'Off',
+    isOnByDefault: false,
   },
   {
     id: 'detail',
@@ -141,7 +149,8 @@ export function activeAddOnOf<T extends AddOnModel>(
   return ready[0] ?? null
 }
 
-function referenceModelOf<T extends AddOnModel>(context: AddOnContext<T>): T | null {
+/** The version of MiniMax-H3 made for references, when it is installed. */
+export function referenceModelOf<T extends AddOnModel>(context: AddOnContext<T>): T | null {
   const { model, installed } = context
 
   const found = installed.find((item) => {

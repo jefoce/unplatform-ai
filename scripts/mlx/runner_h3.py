@@ -100,6 +100,7 @@ class Engine:
 
     def generate_with_references(self, message):
         import h3_references as refs
+        import h3_two_sizes as two_sizes
         import mlx.core as mx
 
         width, height, steps = message["width"], message["height"], message["steps"]
@@ -111,18 +112,27 @@ class Engine:
             self.send("progress", id=message["id"], step=step + 1, total=total)
 
         speed = next((lora for lora in self.loras if lora.get("role") == "reference-speed"), {})
-        frames, audio = self.model.generate_from(
-            refs.read(message["references"], width, height, message["seconds"]),
-            prompt=message["prompt"],
-            width=width,
-            height=height,
-            frames=frames_for(message["seconds"]),
-            seed=message["seed"],
-            steps=steps,
-            knots=message.get("sigmas"),
-            is_renoised=speed.get("isRenoised") is True and bool(message.get("sigmas")),
-            on_step=on_step,
-        )
+
+        def read(width, height):
+            return refs.read(message["references"], width, height, message["seconds"])
+
+        clip = {
+            "prompt": message["prompt"],
+            "width": width,
+            "height": height,
+            "frames": frames_for(message["seconds"]),
+            "seed": message["seed"],
+            "knots": message.get("sigmas"),
+            "on_step": on_step,
+        }
+
+        if message.get("draft"):
+            frames, audio = two_sizes.draw(self.model, message["draft"], read=read, **clip)
+        else:
+            is_renoised = speed.get("isRenoised") is True and bool(message.get("sigmas"))
+            frames, audio = self.model.generate_from(
+                read(width, height), steps=steps, is_renoised=is_renoised, **clip
+            )
 
         self.save(self.model.video_of(frames, audio, message), message["output"])
         mx.clear_cache()
