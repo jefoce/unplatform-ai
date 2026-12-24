@@ -6,8 +6,9 @@ import { isNil } from 'lodash-es'
 import type { FriendlyError } from '@/core/provider-errors/types'
 import { useAsyncAction } from '@/lib/use-async-action'
 
+import type { ImageGeneratorState } from './image-store-types'
 import { submitImageDraft } from './image-submit'
-import { type ImageGeneratorState, useImageGeneratorStore } from './store'
+import { useImageGeneratorStore } from './store'
 
 interface ImageSubmitOptions {
   canSubmit: boolean

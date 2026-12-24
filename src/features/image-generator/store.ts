@@ -3,19 +3,9 @@
 import { isEmpty, isNil, keyBy, pick, uniqBy } from 'lodash-es'
 import { toast } from 'sonner'
 
-import type { UploadsById } from '@/core/api/uploads'
 import type { MaskDoc } from '@/core/mask/areas'
 import { isCustomPresetId } from '@/core/presets/custom'
 import { findImagePreset } from '@/core/presets/image'
-import type {
-  ImageAspectChoice,
-  ImageBackground,
-  ImageComplexity,
-  ImageQuality,
-} from '@/core/presets/image/types'
-import type { LocalRun } from '@/core/schemas/local-run'
-import type { UploadItem } from '@/core/schemas/upload-item'
-import type { RememberModelParams } from '@/features/generator/store/store-state'
 import { moveOrder } from '@/features/shared/references/move-order'
 import { createDraftStore } from '@/lib/create-draft-store'
 import { STORAGE_KEYS } from '@/lib/storage-keys'
@@ -29,35 +19,12 @@ import {
   normalizedImageDraft,
 } from './image-draft'
 import { type ImageDraft, ImageDraftSchema } from './image-draft-schema'
+import type { ImageGeneratorState } from './image-store-types'
 import { discardMaskFiles, setMaskRegionsOfDoc } from './mask-doc'
-import type { MaskActions } from './mask-store-types'
 import { currentImagePreset, imageReferenceMax } from './preset'
 import { createMaskActions } from './store-mask-actions'
 import { createPromptAction } from './store-prompt'
 import { clampReferences } from './store-references'
-
-export interface ImageGeneratorState extends ImageDraft, MaskActions {
-  masks: string[]
-  maskSavedPrompt: string | null
-  uploadsById: UploadsById
-  setPreset: (id: string) => void
-  rememberModel: (params: RememberModelParams) => void
-  setPrompt: (prompt: string) => void
-  setCount: (count: number) => void
-  setAspectRatio: (aspectRatio: ImageAspectChoice) => void
-  setResolution: (resolution: string | null) => void
-  setQuality: (quality: ImageQuality | null) => void
-  setBackground: (background: ImageBackground | null) => void
-  setComplexity: (complexity: ImageComplexity | null) => void
-  setSeed: (seed: number | null) => void
-  setLocal: (local: LocalRun | null | undefined) => void
-  addReferences: (items: UploadItem[]) => void
-  replaceReferences: (items: UploadItem[]) => void
-  removeReference: (id: string) => void
-  moveReference: (fromId: string, toId: string) => void
-  replaceReference: (id: string, item: UploadItem) => void
-  upsertUploads: (items: UploadItem[]) => void
-}
 
 const INITIAL_PRESET = currentImagePreset('')
 
