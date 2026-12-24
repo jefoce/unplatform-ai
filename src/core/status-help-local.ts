@@ -32,8 +32,8 @@ const LOCAL_HELP: Partial<Record<StatusKey, Partial<StatusHelp>>> = {
     quit: 'No. Waiting runs are lost when the app closes.',
   },
   endpoint_unreachable: {
-    label: 'MLX engine is not running',
-    what: 'The MLX engine does not answer. Restart the app if this stays',
+    label: 'Waiting for the MLX engine',
+    what: 'The engine is updating or does not answer. If Settings > Engine shows a problem, press Download there. Otherwise restart the app',
     cancel: 'Yes, with Cancel',
     charged: FREE,
     quit: STOPS,

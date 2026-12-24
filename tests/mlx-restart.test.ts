@@ -3,6 +3,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { MLX_ENDPOINT_ID } from '@/core/endpoints'
 import { MLX_INTERRUPTED_TEXT } from '@/core/provider-errors/app'
 import type { GenerationRecord } from '@/core/schemas/generation-record'
+import { statusHelpKey } from '@/core/status-help'
+import { cancelGeneration } from '@/server/jobs/generation-actions'
 import { processRecord } from '@/server/jobs/poll-record'
 import { startMlx } from '@/server/mlx/service'
 import { mlxSystemEndpoint } from '@/server/mlx/system-endpoint'
@@ -65,6 +67,7 @@ beforeEach(() => {
   engine.isOld = false
   engine.installs = 0
   mlxSystemEndpoint.isStarting = true
+  mlxSystemEndpoint.isUpdating = false
 })
 
 describe('a clip of this Mac when the app starts again', () => {
@@ -84,6 +87,26 @@ describe('a clip of this Mac when the app starts again', () => {
     await startMlx()
 
     expect(engine.installs).toBe(1)
-    expect((await statusAfterPoll())?.status).toBe('in_progress')
+
+    const waiting = await statusAfterPoll()
+
+    expect(waiting?.status).toBe('in_progress')
+    expect(waiting && statusHelpKey(waiting)).toBe('endpoint_unreachable')
+  })
+
+  it('can be cancelled while it waits for the engine', async () => {
+    await runBeforeRestart()
+
+    expect(await cancelGeneration(ID)).toBe('cancelled')
+    expect((await getGeneration(ID))?.status).toBe('cancelled')
+  })
+
+  it('goes on when the update works at a second try', async () => {
+    engine.isOld = true
+    await startMlx()
+    engine.isOld = false
+    await startMlx()
+
+    expect(mlxSystemEndpoint).toMatchObject({ isStarting: false, isUpdating: false })
   })
 })

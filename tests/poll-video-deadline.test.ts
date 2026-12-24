@@ -6,7 +6,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vites
 
 import type { JobSnapshot } from '@/server/providers/types'
 
-import { CUSTOM_VIDEO_MAX_WAIT_MS } from '../src/core/constants'
+import { CUSTOM_VIDEO_MAX_WAIT_MS, MAX_JOB_AGE_MIN } from '../src/core/constants'
 import { MLX_ENDPOINT_ID } from '../src/core/endpoints'
 import type { GenerationRecord } from '../src/core/schemas/generation-record'
 import { storedRecord } from './helpers/stored-record'
@@ -155,5 +155,17 @@ describe('custom video deadline', () => {
 
     expect(cancel).not.toHaveBeenCalled()
     expect(queueDownload).toHaveBeenCalledTimes(1)
+  })
+
+  it('never ends a run on this Mac for the hours it waited', async () => {
+    const waited = (MAX_JOB_AGE_MIN + 60) * 60_000
+
+    getJob.mockResolvedValue(snapshot('pending'))
+    await processRecord(await videoRecord(waited, MLX_ENDPOINT_ID))
+    expect((await getGeneration(ID))?.status).toBe('pending')
+
+    getJob.mockResolvedValue(snapshot('in_progress'))
+    await processRecord(await videoRecord(waited, MLX_ENDPOINT_ID))
+    expect((await getGeneration(ID))?.status).toBe('in_progress')
   })
 })

@@ -145,7 +145,7 @@ describe('words of a run on this Mac', () => {
   it('names the engine when it does not answer', () => {
     const view = endpointOfflineView(videoStatusView(record(MLX)))
 
-    expect(view.label).toBe('MLX engine is not running')
+    expect(view.label).toBe('Waiting for the MLX engine')
     expect(endpointOfflineView(videoStatusView(record(COMFY))).label).toMatch(COMFY_NAME)
   })
 })

@@ -10,6 +10,7 @@ import type { GenerationRecord } from '@/core/schemas/generation-record'
 
 import { mlxSystemEndpoint } from '../mlx/system-endpoint'
 import { instanceIdOf } from '../providers/custom/record-instance'
+import { writeTransientOffline } from './transient-offline'
 
 /**
  * Why a run ended without its endpoint. On this Mac a run from before this start ended with the
@@ -32,4 +33,11 @@ export function endpointGoneText(record: GenerationRecord): string {
 /** The MLX engine starts after the poller, and an update of it can take minutes. */
 export function isEndpointStarting(instanceId: string): boolean {
   return instanceId === MLX_ENDPOINT_ID && mlxSystemEndpoint.isStarting
+}
+
+/** Tells the user why a clip waits. A normal start takes seconds and says nothing. */
+export async function noteEndpointStarting(id: string): Promise<void> {
+  if (mlxSystemEndpoint.isUpdating) {
+    await writeTransientOffline(id, new Error('The MLX engine is not updated yet'))
+  }
 }

@@ -14,11 +14,14 @@ interface SystemEndpoint {
 
   /** Runs of an earlier session are not lost yet: their results come back with the engine. */
   isStarting: boolean
+
+  /** The start waits for a new engine, which can take minutes or fail. */
+  isUpdating: boolean
 }
 
 /** Set by the MLX server. Kept apart so the endpoint list never imports the engine. */
 export const mlxSystemEndpoint = globalState<SystemEndpoint>('mlxSystemEndpoint', () => {
-  return { port: null, token: '', isEnabled: false, isStarting: true }
+  return { port: null, token: '', isEnabled: false, isStarting: true, isUpdating: false }
 })
 
 /** The user's endpoints, plus the MLX engine while it has a model. Never changes the input. */

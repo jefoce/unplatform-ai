@@ -16,6 +16,11 @@ export function isAgedOut(record: GenerationRecord, status: JobStatus): boolean 
     return false
   }
 
+  // Hours in the queue are normal on this Mac. The engine limits each run, and always ends it.
+  if (record.provider === 'custom' && instanceIdOf(record) === MLX_ENDPOINT_ID) {
+    return false
+  }
+
   return Date.now() - Date.parse(record.createdAt) > MAX_JOB_AGE_MIN * 60_000
 }
 

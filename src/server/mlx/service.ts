@@ -36,6 +36,7 @@ import { stopMlxWorker, stopMlxWorkerOf } from './worker'
 export async function startMlx(): Promise<void> {
   if (await hasOldMlxEngine()) {
     // The models are the user's, so an update of the app should not leave them without an engine.
+    mlxSystemEndpoint.isUpdating = true
     installMlxEngine()
 
     return
@@ -45,6 +46,7 @@ export async function startMlx(): Promise<void> {
     await startInstalledEngine()
   } finally {
     mlxSystemEndpoint.isStarting = false
+    mlxSystemEndpoint.isUpdating = false
   }
 }
 
@@ -86,6 +88,7 @@ export function installMlxEngine(): void {
 export async function uninstallMlxEngine(): Promise<void> {
   mlxSystemEndpoint.isEnabled = false
   mlxSystemEndpoint.isStarting = false
+  mlxSystemEndpoint.isUpdating = false
   cancelAllMlxJobs()
   stopMlxWorker()
   await removeMlxEngine()

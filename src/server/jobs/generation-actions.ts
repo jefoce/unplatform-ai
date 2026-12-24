@@ -19,6 +19,7 @@ import { deleteGenerationFiles, getGeneration, saveGeneration } from '../repos/g
 import { uploadIdsForSourceRecord } from '../repos/upload-record'
 import { withLock } from '../sync/lock'
 import { forgetDownload, isDownloadQueued, queueDownload } from './download-queue'
+import { isEndpointStarting } from './endpoint-gone'
 import { processRecord } from './poll-record'
 import { deleteRecordCascade, videoMediaRefs } from './record-cascade'
 import { assertNoPendingJobUsesRecord } from './record-delete-guard'
@@ -137,8 +138,16 @@ export async function cancelGeneration(id: string): Promise<CancelGenerationResu
     }
 
     const instanceId = instanceIdOf(record)
+    const isMissing = isNil(getEndpointSync(instanceId))
 
-    if (isNil(getEndpointSync(instanceId))) {
+    if (isMissing && isEndpointStarting(instanceId)) {
+      // No engine runs yet, so there is nothing to stop.
+      await saveGeneration({ ...record, status: 'cancelled', error: undefined })
+
+      return 'cancelled'
+    }
+
+    if (isMissing) {
       return 'endpoint_removed'
     }
 

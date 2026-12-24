@@ -19,7 +19,7 @@ import type { JobSnapshot } from '../providers/types'
 import { updateGeneration } from '../repos/generations'
 import { logFinishedRunCost } from './cost-log'
 import { queueDownload } from './download-queue'
-import { endpointGoneText, isEndpointStarting } from './endpoint-gone'
+import { endpointGoneText, isEndpointStarting, noteEndpointStarting } from './endpoint-gone'
 import { mergeJob } from './poll-merge'
 import { expireRecord, isAgedOut, isVideoDeadlineReached } from './record-expiry'
 import { writeTransientOffline } from './transient-offline'
@@ -168,7 +168,9 @@ async function handleMissingEndpoint(record: GenerationRecord): Promise<boolean>
     return false
   }
 
-  if (!isEndpointStarting(instanceId)) {
+  if (isEndpointStarting(instanceId)) {
+    await noteEndpointStarting(record.id)
+  } else {
     await failEndpointRemoved(record)
   }
 
