@@ -338,7 +338,6 @@ Capabilities present for video models:
 | `frames.end` | boolean | A last frame is accepted. |
 | `frames.start_required` | boolean | A first frame is mandatory. |
 | `frames.end_required` | boolean | A last frame is mandatory. |
-| `frames.audio` | boolean | Optional. One audio track is accepted together with frames, or without any. The clip follows it and keeps it as its sound. A job sends it as one `audio_url` item in `input_references`. |
 | `duration.min` | number | Minimum duration in seconds. |
 | `duration.max` | number | Maximum duration in seconds. |
 | `duration.default` | number | Duration used when the request omits `duration`. |
@@ -347,8 +346,6 @@ Capabilities present for video models:
 | `frame_rule.mod` | integer | Frame count modulus. |
 | `frame_rule.add` | integer | Frame count offset. |
 | `audio_output` | boolean | Whether the result may contain audio. |
-| `loras` | array | Optional. LoRAs the server can apply, as `{ id, name, trigger }`. `trigger` holds the words a prompt needs, or null. A job names them in `loras` as `{ id, strength }`, with a strength of 0 to 100. |
-| `presets` | array | Optional. Saved mixes, as `{ id, name, resolution, loras }`. `resolution` may be null. A job names one in `preset`, and the server adds its other settings. |
 
 The server derives the frame count from `duration` and `fps` so that `(frames - frame_rule.add) % frame_rule.mod == 0`.
 

@@ -224,6 +224,13 @@ Each model or LoRA is a folder with `model.json` and `files/`. `installedAt` is 
 
 The engine is wired in as an endpoint, not as a new kind of provider. `src/server/mlx/upai-server.ts` speaks upai/1 on a loopback port, and `system-endpoint.ts` adds it to the endpoint list while a model is installed. The picker, queue, History, sizes and references then work as for any custom endpoint. `src/server/mlx/worker.ts` starts one Python process and talks to it over stdin and stdout.
 
+The MLX server adds optional fields to upai/1 that the ComfyUI pack does not send, so they are not in the vendored spec:
+
+- `icon` on a model: its brand icon key.
+- `capabilities.frames.audio`: the model takes one audio track with frames, or without any. The clip follows it and keeps it as its sound. A job sends it as one `audio_url` item in `input_references`.
+- `capabilities.loras`: LoRAs as `{ id, name, trigger }`. A job names them in `loras` as `{ id, strength }`, with a strength of 0 to 100.
+- `capabilities.presets`: saved mixes as `{ id, name, resolution, loras }`. A job names one in `preset`, and the server adds its other settings.
+
 ### Edit stack (`edits/<record-id>/`)
 
 `stack.json` holds `recordId`, `coverId` and `versions`. Each version has `id`, `parentId`, `toolId`, `file`, `width`, `height`, `hasAlpha`, `masks`, `label`, `status`, `error` and `createdAt`. Version files and their masks sit beside the stack. The record carries only `edits`: `count`, `coverId` and `hasAlpha`. The feed reads that summary, so a card shows the cover and the version count without opening the stack. A stack change writes the summary under the record lock.
