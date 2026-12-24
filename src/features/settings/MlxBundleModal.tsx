@@ -68,9 +68,7 @@ export function MlxBundleModal(props: MlxBundleModalProps) {
           return <MlxBundlePartRow key={part.pinned.path} part={part} />
         })}
       </ul>
-      <p className="text-xxs text-fg-2">
-        New clips start at 480p while this is on. Turn it off in the settings of {model.name}.
-      </p>
+      <p className="text-xxs text-fg-2">{bundle.note}</p>
       {!hasAll && (
         <Switch
           label="I have read the licenses"

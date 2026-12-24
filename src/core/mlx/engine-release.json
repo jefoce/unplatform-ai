@@ -1,8 +1,8 @@
 {
   "version": "0.1.0",
   "archiveUrl": null,
-  "archiveBytes": 343331784,
-  "archiveSha256": "d769ffa137358fd1336c5d34ecb783cb8b153c18865110999c0099e7a5946c79",
+  "archiveBytes": 343329972,
+  "archiveSha256": "674a3498d162773613d99bff5cfe8408248171074a46a188b6f552908e409722",
   "imageModels": [
     "baidu/ernie-image",
     "baidu/ernie-image-turbo",

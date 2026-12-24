@@ -23,7 +23,7 @@ import {
   removeInstalledModel,
   requireInstalledModel,
 } from './installed-models'
-import { cancelAllMlxJobs, cancelMlxJobsOf, resetMlxWorkDir } from './jobs'
+import { cancelAllMlxJobs, cancelMlxJobsOf, restoreMlxJobs } from './jobs'
 import { memoryLimitBytes } from './memory-guard'
 import { modelViewOf, startModelDownload, stopModelDownload } from './model-download'
 import { handleInstalled, logSyncError, refreshPicker, syncEndpoint } from './picker-sync'
@@ -44,7 +44,7 @@ export async function startMlx(): Promise<void> {
     return
   }
 
-  await resetMlxWorkDir()
+  await restoreMlxJobs()
   await startMlxServer()
   await syncEndpoint()
 }

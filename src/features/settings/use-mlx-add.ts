@@ -3,22 +3,16 @@
 import { useState } from 'react'
 import { isNil } from 'lodash-es'
 
-import { type BrandKey, brandOf } from '@/core/brands'
 import { messageOf } from '@/core/errors'
 import type { MlxRepoCheck } from '@/core/mlx/check-types'
 import { type MlxIconKey, UNKNOWN_BASE } from '@/core/mlx/installed-model'
+import { iconOfBase } from '@/core/mlx/model-icon'
 import { MLX_NAME_MAX } from '@/core/mlx/user-preset'
 import { addMlxModel, checkMlxRepo } from '@/lib/api/mlx'
 import { useBoolean } from '@/lib/use-boolean'
 
 import { isMlxProven, mlxBlockReason } from './mlx-block-reason'
 import type { RunMlxAction } from './use-mlx'
-
-function iconOf(title: string): MlxIconKey {
-  const key: BrandKey | null = brandOf({ title })?.key ?? null
-
-  return key ?? 'mlx'
-}
 
 /** The repo name without its owner, for a model nobody titled. */
 function titleOf(repoId: string): string {
@@ -53,7 +47,7 @@ export function useMlxAdd(onRun: RunMlxAction) {
 
       setCheck(next)
       setName(title)
-      setIcon(iconOf(title))
+      setIcon(iconOfBase(next.match?.base ?? next.fallback?.base ?? null))
       setRunAs(next.fallback?.base ?? UNKNOWN_BASE)
     } catch (failure) {
       setError(messageOf(failure, 'Could not check the link'))

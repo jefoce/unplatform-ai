@@ -13,6 +13,7 @@ import { type AddOnSettings, NO_SETTINGS } from '@/core/mlx/run-settings'
 import { lorasFor, upaiModelOf } from '@/core/mlx/upai-model'
 import type { UpaiReferenceCounts } from '@/core/protocol/upai'
 import { runShapeOf } from '@/server/mlx/memory-guard'
+import { loadMessageOf } from '@/server/mlx/run-message'
 
 import { mlxModelFor } from './helpers/mlx-model'
 
@@ -27,6 +28,7 @@ const PLAIN = {
   trigger: null,
   sigmas: null,
   isRenoised: false,
+  minSigma: null,
 }
 
 function addOn(role: LoraRole | null, model = LTX): MlxInstalledModel {
@@ -186,5 +188,18 @@ describe('mlx picture decoder', () => {
     expect(idsOf(krea, [decoder], false)).toEqual([decoder.id])
     expect(idsOf(withChoice(krea, { decoder: null }), [decoder], false)).toEqual([])
     expect(upaiModelOf(krea, [decoder]).capabilities.loras).toEqual([])
+  })
+})
+
+describe('mlx early LoRA', () => {
+  it('tells the engine when the variety LoRA of Krea ends', () => {
+    const krea = mlxModelFor('krea/Krea-2-Turbo')
+    const early = { ...PLAIN, base: krea.base, role: null, minSigma: 0.93 }
+    const sda = { ...krea, id: 'sda', lora: early }
+    const run = { preset: null, loras: [{ id: 'sda', strength: 100 }] }
+    const choice = runChoiceOf(krea, { run, installed: [sda], hasReferences: false })
+    const message = loadMessageOf({ model: krea, width: 1024, height: 1024, seconds: null, choice })
+
+    expect(message.loras).toEqual([expect.objectContaining({ minSigma: 0.93, scale: 1 })])
   })
 })

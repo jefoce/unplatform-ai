@@ -2,6 +2,7 @@ import { isEmpty, isNil } from 'lodash-es'
 
 import { baseNamesOf } from './base-models'
 import type { MlxRepoCheck, MlxRepoMatch } from './check-types'
+import { estimateMlxMemoryBytes } from './memory'
 import type { MlxLayout } from './mlx-layouts'
 import { isRunnableBase, runnableBase } from './model-options'
 import { withoutSpareFiles } from './repo-evidence'
@@ -24,6 +25,18 @@ const MEMORY_TIGHT_SHARE = 0.55
 
 /** Room for latents and VAE work on top of the weights. Estimate. */
 const WORKING_BYTES = 3 * GB
+
+/** What most people draw first. A larger one needs more, and the tab says so then. */
+const FIRST_IMAGE = {
+  kind: 'image',
+  width: 1024,
+  height: 1024,
+  seconds: null,
+  decoder: null,
+  isEnlarged: false,
+  isH3: false,
+  isStreamed: false,
+} as const
 
 const DOWNLOAD_PATTERN = /\.(?:safetensors|json|jinja)$|(?:^|\/)merges\.txt$|^(?:LICENSE|NOTICE)/
 
@@ -136,14 +149,30 @@ function matchOf(facts: RepoFacts, layout: MlxLayout): MlxRepoMatch {
     files,
     companion,
     downloadBytes: sumBytes(files) + (companion?.bytes ?? 0),
-    memoryBytes: memoryOf(files, layout),
+    memoryBytes: memoryOf({ files, layout, base }),
   }
 }
 
-function memoryOf(files: readonly RepoFile[], layout: MlxLayout): number {
+interface MemoryParams {
+  files: readonly RepoFile[]
+  layout: MlxLayout
+  base: string
+}
+
+function memoryOf(params: MemoryParams): number {
+  const { files, layout, base } = params
+
   const weights = files.filter((file) => {
     return file.path.endsWith('.safetensors')
   })
+
+  if (layout.kind === 'image') {
+    return estimateMlxMemoryBytes({
+      ...FIRST_IMAGE,
+      base,
+      weightsBytes: sumBytes(weights) + (layout.companion?.bytes ?? 0),
+    })
+  }
 
   if (!layout.isStaged) {
     return sumBytes(weights) + WORKING_BYTES

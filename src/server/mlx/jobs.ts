@@ -1,8 +1,6 @@
 import 'server-only'
 
 import { randomInt, randomUUID } from 'node:crypto'
-import fs from 'node:fs/promises'
-import path from 'node:path'
 
 import { isNil, map } from 'lodash-es'
 
@@ -13,13 +11,10 @@ import { MLX_MAX_RUN_MS } from '@/core/mlx/run-limits'
 import type { MlxRunSettings } from '@/core/mlx/run-settings'
 import type { UpaiJob, UpaiJobKind, UpaiJobStatus } from '@/core/protocol/upai'
 
-import { removeTreeIn } from '../fs/remove-tree'
 import { globalState } from '../global-state'
-import { assertFfmpeg } from '../media/ffmpeg'
-import { ENGINES_DIR } from '../paths'
 import { createLimiter } from '../sync/limiter'
-import { MLX_BIN_DIR, MLX_WORK_DIR as WORK_DIR } from './engine'
 import { listInstalledModels, requireInstalledModel } from './installed-models'
+import { keepFinishedJob, mlxJobFile, removeJobFiles, resetMlxWorkDir } from './job-files'
 import type { MlxReference } from './run-message'
 import { runMlx } from './worker'
 
@@ -28,6 +23,9 @@ export const JOB_ROUTES = {
   image: 'images/jobs',
   video: 'videos',
 } satisfies Record<UpaiJobKind, string>
+
+/** How long a result stays after the app fetched it. */
+const RELEASE_AFTER_MS = 10 * 60_000
 
 const FINAL: readonly UpaiJobStatus[] = ['completed', 'failed', 'cancelled', 'expired']
 
@@ -75,26 +73,17 @@ const jobs = globalState('mlxJobs', () => {
 
 const limiter = createLimiter('mlxRun', 1)
 
-const EXTENSIONS = { image: 'png', video: 'mp4' } satisfies Record<UpaiJobKind, string>
-
-/** A job as the protocol names it: its kind picks the route and the file type. */
-export type MlxJobRef = Pick<MlxJob, 'id' | 'kind'>
-
-export function mlxJobFile(job: MlxJobRef): string {
-  return path.join(WORK_DIR, `${job.id}.${EXTENSIONS[job.kind]}`)
-}
-
-export function mlxUploadFile(sha256: string): string {
-  return path.join(WORK_DIR, `upload-${sha256}`)
-}
-
-/** Jobs live in memory, so files of an earlier session have no owner. */
-export async function resetMlxWorkDir(): Promise<void> {
-  await removeTreeIn({ root: ENGINES_DIR, dir: WORK_DIR })
-  await fs.mkdir(MLX_BIN_DIR, { recursive: true, mode: 0o700 })
-
-  // The video runtime looks for a program named ffmpeg. This gives it the app's own.
-  await fs.symlink(assertFfmpeg().path, path.join(MLX_BIN_DIR, 'ffmpeg'))
+/** Results of an earlier session that the app had no time to save. */
+export async function restoreMlxJobs(): Promise<void> {
+  for (const finished of await resetMlxWorkDir()) {
+    jobs.set(finished.id, {
+      ...finished,
+      status: 'completed',
+      percent: 100,
+      error: null,
+      controller: new AbortController(),
+    })
+  }
 }
 
 export function findMlxJob(id: string): MlxJob | null {
@@ -167,7 +156,18 @@ async function assertLoras(choice: MlxRunChoice): Promise<void> {
 
 export async function deleteMlxJob(job: MlxJob): Promise<void> {
   jobs.delete(job.id)
-  await fs.rm(mlxJobFile(job), { force: true })
+  await removeJobFiles(job)
+}
+
+/** The app has its own copy now. The wait leaves room for a second try. */
+export function releaseMlxJob(job: MlxJob): void {
+  const timer = setTimeout(() => {
+    void deleteMlxJob(job).catch((error: unknown) => {
+      console.error('[mlx] a delivered result was not removed', messageOf(error, 'unknown'))
+    })
+  }, RELEASE_AFTER_MS)
+
+  timer.unref()
 }
 
 async function runJob(job: MlxJob, params: CreateMlxJobParams): Promise<void> {
@@ -196,6 +196,7 @@ async function runJob(job: MlxJob, params: CreateMlxJobParams): Promise<void> {
     })
 
     finish(job, 'completed')
+    await noteResult(job)
   } catch (error) {
     if (!isMlxJobFinal(job)) {
       // The prefix picks the error text. Other servers of this protocol run ComfyUI.
@@ -204,8 +205,22 @@ async function runJob(job: MlxJob, params: CreateMlxJobParams): Promise<void> {
     }
 
     // What a stopped run wrote so far is of no use.
-    await fs.rm(mlxJobFile(job), { force: true })
+    await removeJobFiles(job)
   }
+}
+
+/** An image is fetched at once. A clip took minutes or an hour, so it must outlive a restart. */
+async function noteResult(job: MlxJob): Promise<void> {
+  const { finishedAt } = job
+
+  if (job.kind !== 'video' || isNil(finishedAt)) {
+    return
+  }
+
+  await keepFinishedJob({ ...job, finishedAt }).catch((error: unknown) => {
+    // The clip itself is there, and the app is about to fetch it.
+    console.error('[mlx] a result was not noted', messageOf(error, 'unknown'))
+  })
 }
 
 function runErrorOf(error: unknown, limit: AbortSignal): string {

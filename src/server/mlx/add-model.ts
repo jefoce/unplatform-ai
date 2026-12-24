@@ -50,6 +50,7 @@ const LORA_FIELDS = [
   'trigger',
   'role',
   'isRenoised',
+  'minSigma',
 ] as const
 
 const PLAIN_LORA = {
@@ -60,9 +61,11 @@ const PLAIN_LORA = {
   sigmas: null,
   role: null,
   isRenoised: false,
+  minSigma: null,
 }
 
-export async function addMlxModel(body: MlxAddBody): Promise<void> {
+/** Returns the id of the new model. */
+export async function addMlxModel(body: MlxAddBody): Promise<string> {
   assertLicense(body.hasAcceptedLicense)
 
   const link = requireLink(body.link)
@@ -72,9 +75,11 @@ export async function addMlxModel(body: MlxAddBody): Promise<void> {
     throw new HttpError(409, `You already have these files, as ${check.installedAs}`)
   }
 
+  const id = modelIdOf(check.repoId)
+
   await startAdd({
     ...sourceOf(check, body.runAs),
-    id: modelIdOf(check.repoId),
+    id,
     repoId: check.repoId,
     revision: body.revision,
     name: body.name,
@@ -82,6 +87,8 @@ export async function addMlxModel(body: MlxAddBody): Promise<void> {
     licenseName: check.license?.name ?? check.license?.id ?? null,
     lora: null,
   })
+
+  return id
 }
 
 /** Adds what the user picked. Parts of a bundle are refused here and come through `addLoraFile`. */

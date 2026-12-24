@@ -3,7 +3,7 @@
 import { isEmpty, isNil } from 'lodash-es'
 import { Sparkles } from 'lucide-react'
 
-import { bundleOf, bundlePartsOf } from '@/core/mlx/bundles'
+import { bundleOf, bundlePartsOf, isBundleOpen } from '@/core/mlx/bundles'
 import type { MlxModelView } from '@/core/mlx/installed-model'
 import { useBoolean } from '@/lib/use-boolean'
 import { Button } from '@/ui/Button'
@@ -38,14 +38,12 @@ export function MlxBundleButton(props: MlxBundleButtonProps) {
     return !isNil(part.added) && part.added.state !== 'installed'
   })
 
-  const isUndecided = isNil(model.settings.isTwoSize)
+  const isUndecided = isBundleOpen(model.settings, bundle)
 
   return (
     <>
       {isEmpty(missing) && isWaiting && !isUndecided && (
-        <p className="pl-10 text-xxs text-fg-2">
-          {bundle.title} works when all {parts.length} downloads are done.
-        </p>
+        <p className="pl-10 text-xxs text-fg-2">{bundle.title}: works when the download is done.</p>
       )}
       {(!isEmpty(missing) || isUndecided) && (
         <Button

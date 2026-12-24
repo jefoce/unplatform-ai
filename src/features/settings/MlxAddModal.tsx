@@ -9,6 +9,7 @@ import { Modal } from '@/ui/Modal'
 import { ModalActions } from '@/ui/ModalActions'
 
 import { MlxCheckDetails } from './MlxCheckDetails'
+import { MlxIncludedFix } from './MlxIncludedFix'
 import { MlxLinkField } from './MlxLinkField'
 import { MlxNameFields } from './MlxNameFields'
 import { MlxRecommendedList } from './MlxRecommendedList'
@@ -21,6 +22,7 @@ import { addLabel, gatedRepoOf, useMlxTerms } from './use-mlx-terms'
 interface MlxAddModalProps {
   isOpen: boolean
   installed: readonly MlxModelView[]
+  loras: readonly MlxModelView[]
   onOpenChange: (isOpen: boolean) => void
   onRun: RunMlxAction
 }
@@ -74,6 +76,9 @@ export function MlxAddModal(props: MlxAddModalProps) {
       {draft.isAllowed && !isNil(check) && (
         <>
           {draft.isProven && !isNil(match) && <MlxCheckDetails check={check} match={match} />}
+          {draft.isProven && !isNil(match) && (
+            <MlxIncludedFix base={match.base} installed={props.loras} />
+          )}
           {!draft.isProven && (
             <MlxUnprovenDetails check={check} runAs={draft.runAs} onRunAsChange={draft.setRunAs} />
           )}

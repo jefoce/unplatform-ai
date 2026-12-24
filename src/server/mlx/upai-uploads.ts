@@ -7,7 +7,7 @@ import type { IncomingMessage, ServerResponse } from 'node:http'
 import { isNil } from 'lodash-es'
 
 import { sizeOrNull } from '../models/store'
-import { mlxUploadFile } from './jobs'
+import { mlxUploadFile } from './job-files'
 import { invalid, readBody, RouteError, sendJson } from './upai-http'
 
 export const MAX_UPLOAD_BYTES = 100 * 1024 * 1024

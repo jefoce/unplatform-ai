@@ -69,6 +69,7 @@ export function MlxSection() {
         })}
       <MlxAddModal
         installed={models}
+        loras={loras}
         isOpen={addModal.value}
         onOpenChange={addModal.set}
         onRun={mlx.run}

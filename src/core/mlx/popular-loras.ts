@@ -48,6 +48,9 @@ const PopularLoraSchema = z.object({
   /** Adds fresh noise after every step, the way its author trained it. */
   isRenoised: z.boolean().default(false),
 
+  /** Works only while the noise level is at least this, and is switched off after. */
+  minSigma: z.number().nullable().default(null),
+
   /** The site gives the file only to a signed-in user, so its content was never checked. */
   needsKey: z.boolean().default(false),
 })

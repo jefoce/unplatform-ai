@@ -2,14 +2,33 @@ import 'server-only'
 
 import { isEmpty, isNil } from 'lodash-es'
 
+import type { MlxAddBody } from '@/core/api/mlx'
+import { messageOf } from '@/core/errors'
 import { bundleOf, bundlePartsOf, bundleSettingsOf } from '@/core/mlx/bundles'
 import { linkOfLora } from '@/core/mlx/lora-recipes'
 
 import { HttpError } from '../errors'
-import { addLoraFile, assertLicense } from './add-model'
+import { addLoraFile, addMlxModel, assertLicense } from './add-model'
 import { listInstalledModels, patchInstalledModel, requireInstalledModel } from './installed-models'
 import { startModelDownload } from './model-download'
 import { handleInstalled, syncEndpoint } from './picker-sync'
+
+/** Some models have a flaw that a small add-on repairs. The window names it beside the model. */
+export async function addMlxModelWithFix(body: MlxAddBody): Promise<void> {
+  const id = await addMlxModel(body)
+  const { base } = await requireInstalledModel(id)
+
+  if (bundleOf(base)?.isIncluded !== true) {
+    return
+  }
+
+  try {
+    await addMlxBundle(id, body.hasAcceptedLicense)
+  } catch (error) {
+    // The model is on its way, and its row offers the fix again.
+    console.error('[mlx] the fix of a model was not added', messageOf(error, 'unknown'))
+  }
+}
 
 /** Downloads what is missing of a bundle and turns it on. It takes effect once all parts are there. */
 export async function addMlxBundle(modelId: string, hasAcceptedLicense: boolean): Promise<void> {
@@ -50,6 +69,6 @@ export async function addMlxBundle(modelId: string, hasAcceptedLicense: boolean)
     }
   }
 
-  await patchInstalledModel(modelId, { settings: bundleSettingsOf(model.settings) })
+  await patchInstalledModel(modelId, { settings: bundleSettingsOf(model.settings, bundle) })
   await syncEndpoint()
 }

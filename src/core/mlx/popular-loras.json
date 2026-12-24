@@ -1,16 +1,16 @@
 [
   {
-    "title": "Texture-Fix decoder, no grid on skin",
+    "title": "Texture-Fix decoder",
     "group": "detail",
     "bases": ["qwen/qwen-image-2.1", "qwen/qwen-image-2.1-turbo"],
     "repoId": "madebyollin/texture-fix-vae-for-qwen-image-2.1",
     "revision": "9a10df811f183323e4e94d255c18add1924ce340",
-    "path": "diffusion_pytorch_model.safetensors",
-    "bytes": 1350989544,
+    "path": "texture_fix_vae_for_qwen_image_2.1_bf16.safetensors",
+    "bytes": 675509688,
     "role": "decoder"
   },
   {
-    "title": "Texture-Fix decoder, no grid on skin",
+    "title": "Texture-Fix decoder",
     "group": "detail",
     "bases": ["krea/krea-2-turbo", "krea/krea-2-raw"],
     "repoId": "madebyollin/texture-fix-vae-for-qwen-image-1-and-krea-2",
@@ -18,6 +18,16 @@
     "path": "diffusion_pytorch_model.safetensors",
     "bytes": 253806966,
     "role": "decoder"
+  },
+  {
+    "title": "SDA, more variety between seeds",
+    "group": "detail",
+    "bases": ["krea/krea-2-turbo"],
+    "repoId": "F16/krea2-turbo-sda",
+    "revision": "cb18dce26a4db307b7e4cf1cce3192e4de0d6160",
+    "path": "krea2_turbo_sda_v1.0_diffusers.safetensors",
+    "bytes": 469289928,
+    "minSigma": 0.93
   },
   {
     "title": "Natural light and people",

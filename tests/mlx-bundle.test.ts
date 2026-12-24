@@ -14,11 +14,12 @@ import type { PopularLora } from '@/core/mlx/popular-loras'
 import { type MlxRunSettings, NO_SETTINGS } from '@/core/mlx/run-settings'
 import { runDraftOf } from '@/core/mlx/two-sizes'
 import { upaiModelOf } from '@/core/mlx/upai-model'
-import { addMlxBundle } from '@/server/mlx/add-bundle'
+import { addMlxBundle, addMlxModelWithFix } from '@/server/mlx/add-bundle'
 import { addMlxLora } from '@/server/mlx/add-model'
 import { loadMessageOf } from '@/server/mlx/run-message'
 
 import { mlxModelFor } from './helpers/mlx-model'
+import { required } from './helpers/required'
 
 const H3 = mlxModelFor('MiniMaxAI/MiniMax-H3')
 const WIDE = { width: 832, height: 480 }
@@ -48,6 +49,9 @@ vi.mock('@/server/mlx/installed-models', async (original) => {
 vi.mock('@/server/mlx/add-model', async (original) => {
   return {
     ...(await original<object>()),
+    addMlxModel: () => {
+      return Promise.resolve('new')
+    },
     addLoraFile: (_id: string, body: { name: string }) => {
       store.added.push(body.name)
 
@@ -61,8 +65,8 @@ vi.mock('@/server/mlx/picker-sync', () => {
 })
 
 function installedOf(pinned: PopularLora): MlxInstalledModel {
-  const { scale, steps, guidance, scheduler, sigmas, trigger, role, isRenoised } = pinned
-  const rules = { scale, steps, guidance, scheduler, sigmas, trigger, role, isRenoised }
+  const { scale, steps, guidance, scheduler, sigmas, trigger, role, isRenoised, minSigma } = pinned
+  const rules = { scale, steps, guidance, scheduler, sigmas, trigger, role, isRenoised, minSigma }
 
   return { ...H3, id: role ?? 'plain', name: pinned.title, lora: { base: H3.base, ...rules } }
 }
@@ -81,7 +85,8 @@ const ADD_ONS = partsOf().map((part) => {
   return installedOf(part.pinned)
 })
 
-const ON = bundleSettingsOf(NO_SETTINGS)
+const H3_BUNDLE = required(bundleOf(H3.base), 'bundle')
+const ON = bundleSettingsOf(NO_SETTINGS, H3_BUNDLE)
 
 interface ChoiceParams {
   settings?: MlxRunSettings
@@ -223,5 +228,29 @@ describe('mlx motion fix on its own', () => {
     expect(() => {
       return runChoiceOf(H3, { run, installed: ADD_ONS, hasReferences: true })
     }).toThrow('not installed')
+  })
+})
+
+describe('mlx fix that comes with a model', () => {
+  const body = {
+    link: 'https://huggingface.co/owner/model',
+    revision: 'a'.repeat(40),
+    name: 'Mine',
+    icon: 'mlx',
+    hasAcceptedLicense: true,
+    runAs: null,
+  } as const
+
+  it.each([
+    ['Qwen/Qwen-Image-2.1-Turbo', ['Texture-Fix decoder']],
+    ['krea/Krea-2-Turbo', ['Texture-Fix decoder']],
+    ['Tongyi-MAI/Z-Image-Turbo', []],
+    ['MiniMaxAI/MiniMax-H3', []],
+  ])('downloads with %s: %j', async (base, expected) => {
+    store.models = [mlxModelFor(base)]
+    store.added = []
+    await addMlxModelWithFix(body)
+
+    expect(store.added).toEqual(expected)
   })
 })

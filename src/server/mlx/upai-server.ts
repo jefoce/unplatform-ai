@@ -15,6 +15,7 @@ import type { UpaiJobKind } from '@/core/protocol/upai'
 import { globalState } from '../global-state'
 import { sizeOrNull } from '../models/store'
 import { listInstalledModels } from './installed-models'
+import { mlxJobFile } from './job-files'
 import {
   cancelMlxJob,
   deleteMlxJob,
@@ -22,7 +23,7 @@ import {
   isMlxJobFinal,
   JOB_ROUTES,
   type MlxJob,
-  mlxJobFile,
+  releaseMlxJob,
   upaiJobOf,
 } from './jobs'
 import { mlxSystemEndpoint } from './system-endpoint'
@@ -242,4 +243,9 @@ async function sendContent(job: MlxJob, response: ServerResponse): Promise<void>
 
   response.writeHead(200, { 'content-type': CONTENT_TYPES[job.kind], 'content-length': size })
   createReadStream(file).pipe(response)
+
+  // Not on a broken transfer, which ends without this event.
+  response.once('finish', () => {
+    releaseMlxJob(job)
+  })
 }

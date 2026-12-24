@@ -42,6 +42,9 @@ interface WorkerLora {
   /** Set for an add-on the runner uses in its own way. */
   role: LoraRole | null
   isRenoised: boolean
+
+  /** Lowest noise level it works at. The engine switches it off below. */
+  minSigma: number | null
 }
 
 interface MlxLoadMessage {
@@ -116,6 +119,7 @@ function workerLoraOf(model: MlxInstalledModel, use: LoraUse): WorkerLora {
     path: modelFilePath(model.id, file?.path ?? ''),
     role: model.lora?.role ?? null,
     isRenoised: model.lora?.isRenoised === true,
+    minSigma: model.lora?.minSigma ?? null,
   }
 }
 

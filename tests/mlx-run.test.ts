@@ -37,6 +37,7 @@ const LORA = {
   trigger: 'fairy',
   role: null,
   isRenoised: false,
+  minSigma: null,
 }
 
 const FANTASY: MlxInstalledModel = { ...MODEL, id: 'owner-lora', name: 'Fantasy', lora: LORA }

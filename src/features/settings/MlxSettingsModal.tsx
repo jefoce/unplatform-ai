@@ -2,6 +2,7 @@
 
 import { useState } from 'react'
 
+import { bundleOf } from '@/core/mlx/bundles'
 import { type MlxLoadBits, type MlxModelView, UNKNOWN_BASE } from '@/core/mlx/installed-model'
 import { NO_SETTINGS } from '@/core/mlx/run-settings'
 import { editMlxModel } from '@/lib/api/mlx'
@@ -9,6 +10,7 @@ import { Modal } from '@/ui/Modal'
 import { ModalActions } from '@/ui/ModalActions'
 
 import { MlxAddOnFields } from './MlxAddOnFields'
+import { MlxBundleButton } from './MlxBundleButton'
 import { MlxNameFields } from './MlxNameFields'
 import { MlxPrecisionField } from './MlxPrecisionField'
 import { MlxPresetSettings } from './MlxPresetSettings'
@@ -86,6 +88,9 @@ export function MlxSettingsModal(props: MlxSettingsModalProps) {
         settings={settings}
         onChange={setSettings}
       />
+      {isKnown && bundleOf(base)?.isIncluded === true && (
+        <MlxBundleButton model={model} loras={props.loras} isBusy={false} onRun={props.onRun} />
+      )}
       {isKnown && (
         <MlxResolutionList
           model={{ ...model, base }}

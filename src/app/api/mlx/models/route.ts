@@ -1,6 +1,6 @@
 import { MlxAddBodySchema } from '@/core/api/mlx'
 import { errorResponse, jsonResponse, zodError } from '@/server/http'
-import { addMlxModel } from '@/server/mlx/add-model'
+import { addMlxModelWithFix } from '@/server/mlx/add-bundle'
 import { mlxStatus } from '@/server/mlx/service'
 import { assertLocalRequest, readJsonBody } from '@/server/request-guard'
 import { secretsReadyForRead } from '@/server/secrets'
@@ -16,7 +16,7 @@ export async function POST(request: Request) {
 
     await secretsReadyForRead()
 
-    await addMlxModel(body.data)
+    await addMlxModelWithFix(body.data)
 
     return jsonResponse(await mlxStatus())
   } catch (error) {

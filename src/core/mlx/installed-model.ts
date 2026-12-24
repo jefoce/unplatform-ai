@@ -59,6 +59,9 @@ const InstalledLoraSchema = z.object({
 
   /** Adds fresh noise after every step, the way its author trained it. */
   isRenoised: z.boolean().default(false),
+
+  /** Works only while the noise level is at least this. */
+  minSigma: z.number().nullable().default(null),
 })
 
 export type InstalledLora = z.infer<typeof InstalledLoraSchema>

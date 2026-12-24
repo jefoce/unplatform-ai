@@ -246,7 +246,7 @@ describe('pinned LoRAs', () => {
   it('uses the noise levels only with the number of steps they are for', () => {
     const sigmas = [1, 0.5, 0]
     const needs = { scale: 1, steps: 2, guidance: 1, scheduler: null, trigger: null, sigmas }
-    const plain = { role: null, isRenoised: false }
+    const plain = { role: null, isRenoised: false, minSigma: null }
     const model = { ...MLX_MODEL, lora: { base: MLX_MODEL.base, ...needs, ...plain } }
     const choice = { preset: null, loras: [{ model, scale: 1 }], addOns: [] }
 
