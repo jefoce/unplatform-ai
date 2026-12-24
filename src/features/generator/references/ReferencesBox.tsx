@@ -3,23 +3,24 @@
 import { useEffect, useRef } from 'react'
 import { isEmpty, isNil, sumBy } from 'lodash-es'
 
+import { attachedOutputId } from '@/core/media/attached-output'
 import type { KindExtensions } from '@/core/media/media-kinds'
 import { MEDIA_KINDS, type MediaKind } from '@/core/media/media-types'
 import { getPreset } from '@/core/presets'
 import type { UploadItem } from '@/core/schemas/upload-item'
 import { pickerAnchor, registerPickerAnchor } from '@/features/media-picker/picker/anchors'
+import { runOutputOnce } from '@/features/media-picker/picker/picker-run'
 import {
   extensionsFromLimits,
   openMediaPicker,
-  outputKey,
+  outputIdentity,
   type PickerCandidate,
   type PickerOutputCandidate,
-  useMediaPickerStore,
 } from '@/features/media-picker/picker/store'
 import { ReferenceDropTarget } from '@/features/shared/references/ReferenceDropTarget'
 import { useUploadsById } from '@/features/shared/use-uploads-by-id'
 
-import { applyPickerOutput } from '../media-actions'
+import { applyUploadReference, linkPickerOutput } from '../media-actions'
 import { referenceBlockReason, referenceRoom } from '../reference-rules'
 import { useGeneratorStore } from '../store/store'
 import { dropReference } from './drop-reference'
@@ -98,36 +99,34 @@ function canAddOutput(candidate: PickerOutputCandidate): string | null {
   })
 }
 
-async function addReferenceOutput(candidate: PickerOutputCandidate, key: string): Promise<void> {
-  const before = new Set(useGeneratorStore.getState().references)
-  const isApplied = await applyPickerOutput({ candidate, target: 'reference' })
+function attachedReferenceId(candidate: PickerOutputCandidate): string | null {
+  const { references, uploadsById } = useGeneratorStore.getState()
 
-  if (!isApplied) {
-    return
-  }
-
-  const added = useGeneratorStore.getState().references.find((id) => {
-    return !before.has(id)
+  return attachedOutputId({
+    output: outputIdentity(candidate),
+    attachedIds: references,
+    uploadsById,
   })
-
-  if (!isNil(added)) {
-    useMediaPickerStore.getState().setOutputUpload(key, added)
-  }
 }
 
-function applyReferenceOutput(candidate: PickerOutputCandidate): void {
-  const key = outputKey(candidate)
-  const picker = useMediaPickerStore.getState()
-  const uploadId = picker.outputUploads[key]
+async function toggleReferenceOutput(candidate: PickerOutputCandidate): Promise<void> {
+  const attachedId = attachedReferenceId(candidate)
 
-  if (!isNil(uploadId)) {
-    useGeneratorStore.getState().removeReference(uploadId)
-    picker.setOutputUpload(key, null)
+  if (!isNil(attachedId)) {
+    useGeneratorStore.getState().removeReference(attachedId)
 
     return
   }
 
-  void addReferenceOutput(candidate, key)
+  await runOutputOnce(candidate, async (isCurrent) => {
+    const upload = await linkPickerOutput(candidate)
+
+    if (isNil(upload) || !isCurrent()) {
+      return false
+    }
+
+    return applyUploadReference(upload) === 'added'
+  })
 }
 
 interface OpenReferencesPickerParams {
@@ -159,8 +158,8 @@ function openReferencesPicker(params: OpenReferencesPickerParams): void {
     },
     output: {
       canAdd: canAddOutput,
-      onToggle: applyReferenceOutput,
-      onAdd: applyReferenceOutput,
+      selection: { useIds: useReferenceIds, attachedId: attachedReferenceId },
+      onToggle: toggleReferenceOutput,
     },
   })
 }

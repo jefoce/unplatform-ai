@@ -1,17 +1,20 @@
 'use client'
 
 import { isNil } from 'lodash-es'
+import { toast } from 'sonner'
 
+import { attachedOutputId } from '@/core/media/attached-output'
 import type { UploadItem } from '@/core/schemas/upload-item'
 import { REFERENCE_ONLY_IMAGES, referenceBlockReason } from '@/features/generator/reference-rules'
 import { pickerAnchor } from '@/features/media-picker/picker/anchors'
+import { type IsPickerCurrent, runOutputOnce } from '@/features/media-picker/picker/picker-run'
 import {
   openMediaPicker,
-  outputKey,
+  outputIdentity,
   type PickerCandidate,
   type PickerOutputCandidate,
-  useMediaPickerStore,
 } from '@/features/media-picker/picker/store'
+import { attachedText } from '@/features/shared/reference-outcome'
 import { useUploadsById } from '@/features/shared/use-uploads-by-id'
 import { createImageOutputUpload } from '@/lib/api/images'
 import { toastError } from '@/lib/notify'
@@ -83,20 +86,23 @@ function canAddOutput(candidate: PickerOutputCandidate): string | null {
   })
 }
 
-const inFlightOutputs = new Set<string>()
+function attachedImageId(candidate: PickerOutputCandidate): string | null {
+  const { references, uploadsById } = useImageGeneratorStore.getState()
 
-async function addOutput(candidate: PickerOutputCandidate): Promise<void> {
+  return attachedOutputId({
+    output: outputIdentity(candidate),
+    attachedIds: references,
+    uploadsById,
+  })
+}
+
+async function linkOutput(
+  candidate: PickerOutputCandidate,
+  isCurrent: IsPickerCurrent,
+): Promise<boolean> {
   if (isNil(candidate.outputId)) {
-    return
+    return false
   }
-
-  const key = outputKey(candidate)
-
-  if (inFlightOutputs.has(key)) {
-    return
-  }
-
-  inFlightOutputs.add(key)
 
   try {
     const upload = await createImageOutputUpload({
@@ -105,51 +111,70 @@ async function addOutput(candidate: PickerOutputCandidate): Promise<void> {
       versionId: candidate.versionId,
     })
 
-    const state = useImageGeneratorStore.getState()
-    const preset = currentImagePreset(state.presetId)
-    const max = imageReferenceMax(preset)
+    if (!isCurrent()) {
+      return false
+    }
 
-    const blocked = referenceBlockReason({
-      kind: 'image',
-      max,
-      room: Math.max(0, max - state.references.length),
-      isImageOnly: true,
-    })
+    const state = useImageGeneratorStore.getState()
+
+    // The same file can be attached under another identity. The fresh one marks this tile.
+    if (state.references.includes(upload.id)) {
+      state.upsertUploads([upload])
+
+      return false
+    }
+
+    const blocked = imageCanAdd(upload)
 
     if (!isNil(blocked)) {
-      return
+      toast.error(blocked)
+
+      return false
     }
 
     if (!(await confirmMaskReplacedByReference())) {
-      return
+      return false
     }
 
     state.addReferences([upload])
-    useMediaPickerStore.getState().setOutputUpload(key, upload.id)
+
+    return true
   } catch (error) {
     toastError(error)
-  } finally {
-    inFlightOutputs.delete(key)
+
+    return false
   }
 }
 
-function toggleOutput(candidate: PickerOutputCandidate): void {
-  const key = outputKey(candidate)
-  const picker = useMediaPickerStore.getState()
-  const uploadId = picker.outputUploads[key]
+async function toggleOutput(candidate: PickerOutputCandidate): Promise<void> {
+  const attachedId = attachedImageId(candidate)
 
-  if (!isNil(uploadId)) {
-    useImageGeneratorStore.getState().removeReference(uploadId)
-    picker.setOutputUpload(key, null)
+  if (!isNil(attachedId)) {
+    useImageGeneratorStore.getState().removeReference(attachedId)
 
     return
   }
 
-  void addOutput(candidate)
+  await runOutputOnce(candidate, (isCurrent) => {
+    return linkOutput(candidate, isCurrent)
+  })
 }
 
-function pickOutput(candidate: PickerOutputCandidate): void {
-  void addOutput(candidate)
+/**
+ * Puts another image into a slot. Refuses one that already has its own slot.
+ */
+export function replaceImageReference(id: string, item: UploadItem): boolean {
+  const { references, uploadsById, replaceReference } = useImageGeneratorStore.getState()
+
+  if (item.id !== id && references.includes(item.id)) {
+    toast.error(attachedText({ id: item.id, references, uploadsById }))
+
+    return false
+  }
+
+  replaceReference(id, item)
+
+  return true
 }
 
 /**
@@ -166,7 +191,7 @@ export function openImageReplacePicker(id: string): void {
     mode: {
       kind: 'pick',
       onPick: (item) => {
-        useImageGeneratorStore.getState().replaceReference(id, item)
+        return replaceImageReference(id, item)
       },
     },
   })
@@ -194,9 +219,8 @@ export function openReferencePicker(): void {
     },
     output: {
       canAdd: canAddOutput,
+      selection: { useIds: useReferenceIds, attachedId: attachedImageId },
       onToggle: toggleOutput,
-      onAdd: toggleOutput,
-      onPick: pickOutput,
     },
   })
 }

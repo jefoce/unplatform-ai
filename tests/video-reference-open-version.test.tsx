@@ -33,7 +33,9 @@ describe('video reference preview', () => {
         upload={linked}
         preview={{ previewUploads: [linked], slots: new Map() }}
         onSelectSlot={noop}
-        onReplace={noop}
+        onReplace={() => {
+          return true
+        }}
         onRemove={noop}
       />,
     )

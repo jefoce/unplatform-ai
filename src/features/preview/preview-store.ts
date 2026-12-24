@@ -80,3 +80,8 @@ export function openPreview(request: PreviewRequest): void {
 export function closePreview(): void {
   usePreviewStore.getState().close()
 }
+
+/** Reads the opener selection again. Does nothing while the preview is closed. */
+export function refreshPreview(): void {
+  usePreviewStore.getState().refresh()
+}

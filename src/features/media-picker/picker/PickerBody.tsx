@@ -52,7 +52,7 @@ export function PickerBody(props: PickerBodyProps) {
     onTabChange: handleTabChange,
   })
 
-  const upload = usePickerUpload({ request })
+  const upload = usePickerUpload({ request, isEmbedded })
   const addFolderDialog = useBoolean()
 
   const handleAddOpenChange = (isOpen: boolean): void => {

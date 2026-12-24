@@ -5,7 +5,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { openReferencePicker } from '@/features/image-generator/image-picker'
 import { useImageGeneratorStore } from '@/features/image-generator/store'
 import {
-  outputKey,
+  closeMediaPicker,
   type PickerOutputCandidate,
   useMediaPickerStore,
 } from '@/features/media-picker/picker/store'
@@ -38,6 +38,9 @@ const UPLOAD: UploadItem = {
   originalName: 'image-0.png',
   sizeBytes: 2048,
   createdAt: '2026-01-01T00:00:00.000Z',
+  sourceRecordId: RECORD_ID,
+  refVersionId: null,
+  sourceOutputId: OUTPUT_ID,
 }
 
 const CANDIDATE: PickerOutputCandidate = {
@@ -48,7 +51,7 @@ const CANDIDATE: PickerOutputCandidate = {
 }
 
 beforeEach(() => {
-  useMediaPickerStore.setState({ request: null, outputUploads: {} })
+  useMediaPickerStore.setState({ request: null })
   useImageGeneratorStore.setState({ references: [], uploadsById: {} })
   createImageOutputUpload.mockReset()
   createImageOutputUpload.mockResolvedValue(UPLOAD)
@@ -66,12 +69,12 @@ describe('picker generation selection', () => {
       expect(useImageGeneratorStore.getState().references).toEqual([UPLOAD_ID])
     })
 
-    expect(useMediaPickerStore.getState().outputUploads[outputKey(CANDIDATE)]).toBe(UPLOAD_ID)
+    expect(output.selection?.attachedId(CANDIDATE)).toBe(UPLOAD_ID)
 
     output.onToggle?.(CANDIDATE)
 
     expect(useImageGeneratorStore.getState().references).toEqual([])
-    expect(useMediaPickerStore.getState().outputUploads[outputKey(CANDIDATE)]).toBeUndefined()
+    expect(output.selection?.attachedId(CANDIDATE)).toBeNull()
     expect(createImageOutputUpload).toHaveBeenCalledTimes(1)
   })
 
@@ -102,5 +105,59 @@ describe('picker generation selection', () => {
     })
 
     expect(createImageOutputUpload).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('picker selection after the picker closed', () => {
+  it('still knows the attached output and tells its versions apart', () => {
+    useImageGeneratorStore.setState({
+      references: [UPLOAD_ID],
+      uploadsById: { [UPLOAD_ID]: { ...UPLOAD, refVersionId: 'v2' } },
+    })
+
+    openReferencePicker()
+    closeMediaPicker()
+    openReferencePicker()
+
+    const output = required(useMediaPickerStore.getState().request?.output, 'output mode')
+
+    expect(output.selection?.attachedId({ ...CANDIDATE, versionId: 'v2' })).toBe(UPLOAD_ID)
+    expect(output.selection?.attachedId({ ...CANDIDATE, coverVersionId: 'v2' })).toBe(UPLOAD_ID)
+    expect(output.selection?.attachedId({ ...CANDIDATE, versionId: 'v3' })).toBeNull()
+    expect(output.selection?.attachedId(CANDIDATE)).toBeNull()
+    expect(output.selection?.attachedId({ ...CANDIDATE, outputId: 'other' })).toBeNull()
+  })
+
+  it('links two versions of one output side by side', async () => {
+    createImageOutputUpload.mockImplementation(async (params: { versionId?: string }) => {
+      return { ...UPLOAD, id: `upload-${params.versionId}`, refVersionId: params.versionId }
+    })
+
+    openReferencePicker()
+
+    const output = required(useMediaPickerStore.getState().request?.output, 'output mode')
+
+    output.onToggle?.({ ...CANDIDATE, versionId: 'v2' })
+    output.onToggle?.({ ...CANDIDATE, versionId: 'v3' })
+
+    await waitFor(() => {
+      expect(useImageGeneratorStore.getState().references).toEqual(['upload-v2', 'upload-v3'])
+    })
+  })
+
+  it('attaches nothing when the picker closes while the link is pending', async () => {
+    const link = Promise.withResolvers<UploadItem>()
+
+    createImageOutputUpload.mockReturnValue(link.promise)
+    openReferencePicker()
+
+    const output = required(useMediaPickerStore.getState().request?.output, 'output mode')
+    const toggled = output.onToggle?.(CANDIDATE)
+
+    closeMediaPicker()
+    link.resolve(UPLOAD)
+    await toggled
+
+    expect(useImageGeneratorStore.getState().references).toEqual([])
   })
 })

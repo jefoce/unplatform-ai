@@ -34,7 +34,7 @@ interface ReferenceItemProps {
   preview: ReferencePreviewOptions
   replace?: ReferenceReplaceOptions
   onSelectSlot: (slot: RefSlot) => void
-  onReplace: (id: string, upload: UploadItem) => void
+  onReplace: (id: string, upload: UploadItem) => boolean
   onRemove: (id: string) => void
 }
 
@@ -80,14 +80,14 @@ interface ReplaceReferenceParams {
   id: string
   kinds: MediaKind[]
   extensions?: KindExtensions
-  onReplace: (id: string, upload: UploadItem) => void
+  onReplace: (id: string, upload: UploadItem) => boolean
 }
 
 function replaceReferenceWith(params: ReplaceReferenceParams): void {
   const { mode, id, kinds, extensions, onReplace } = params
 
-  const handlePick = (upload: UploadItem): void => {
-    onReplace(id, upload)
+  const handlePick = (upload: UploadItem): boolean => {
+    return onReplace(id, upload)
   }
 
   openMediaPicker({

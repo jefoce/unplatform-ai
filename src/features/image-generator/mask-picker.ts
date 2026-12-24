@@ -6,12 +6,8 @@ import { canTakeMask } from '@/core/mask/images'
 import type { UploadItem } from '@/core/schemas/upload-item'
 import { REFERENCE_ONLY_IMAGES } from '@/features/generator/reference-rules'
 import { pickerAnchor } from '@/features/media-picker/picker/anchors'
-import {
-  openMediaPicker,
-  outputKey,
-  type PickerOutputCandidate,
-  useMediaPickerStore,
-} from '@/features/media-picker/picker/store'
+import { type IsPickerCurrent, runOutputOnce } from '@/features/media-picker/picker/picker-run'
+import { openMediaPicker, type PickerOutputCandidate } from '@/features/media-picker/picker/store'
 import { createImageOutputUpload } from '@/lib/api/images'
 import { toastError } from '@/lib/notify'
 import { confirmAction } from '@/ui/confirm'
@@ -100,8 +96,6 @@ export async function chooseMaskPrimary(item: UploadItem, recordId?: string): Pr
   return true
 }
 
-const maskInFlightOutputs = new Set<string>()
-
 function canAddMaskPrimaryOutput(candidate: PickerOutputCandidate): string | null {
   if (candidate.recordKind !== 'image' || isNil(candidate.outputId)) {
     return REFERENCE_ONLY_IMAGES
@@ -110,18 +104,13 @@ function canAddMaskPrimaryOutput(candidate: PickerOutputCandidate): string | nul
   return null
 }
 
-async function addMaskPrimaryOutput(candidate: PickerOutputCandidate): Promise<void> {
+async function addMaskPrimaryOutput(
+  candidate: PickerOutputCandidate,
+  isCurrent: IsPickerCurrent,
+): Promise<boolean> {
   if (isNil(candidate.outputId)) {
-    return
+    return false
   }
-
-  const key = outputKey(candidate)
-
-  if (maskInFlightOutputs.has(key)) {
-    return
-  }
-
-  maskInFlightOutputs.add(key)
 
   try {
     const upload = await createImageOutputUpload({
@@ -130,15 +119,15 @@ async function addMaskPrimaryOutput(candidate: PickerOutputCandidate): Promise<v
       versionId: candidate.versionId,
     })
 
-    const isChosen = await chooseMaskPrimary(upload, candidate.recordId)
-
-    if (isChosen) {
-      useMediaPickerStore.getState().setOutputUpload(key, upload.id)
+    if (!isCurrent()) {
+      return false
     }
+
+    return await chooseMaskPrimary(upload, candidate.recordId)
   } catch (error) {
     toastError(error)
-  } finally {
-    maskInFlightOutputs.delete(key)
+
+    return false
   }
 }
 
@@ -170,7 +159,9 @@ export function openMaskPrimaryPicker(): void {
     output: {
       canAdd: canAddMaskPrimaryOutput,
       onPick: (candidate) => {
-        void addMaskPrimaryOutput(candidate)
+        return runOutputOnce(candidate, (isCurrent) => {
+          return addMaskPrimaryOutput(candidate, isCurrent)
+        })
       },
     },
   })

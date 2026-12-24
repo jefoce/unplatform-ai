@@ -50,7 +50,7 @@ function describedText(control: HTMLElement): string | null {
 beforeEach(() => {
   vi.stubGlobal('ResizeObserver', Observer)
 
-  useMediaPickerStore.setState({ outputUploads: {} })
+  useMediaPickerStore.setState({ versionIds: {} })
 })
 
 afterEach(() => {

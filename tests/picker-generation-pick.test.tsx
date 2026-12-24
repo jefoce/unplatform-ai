@@ -12,14 +12,13 @@ const OUTPUT_ID = '3f2504e0-4f89-41d3-9a0c-0305e82c3400'
 
 afterEach(() => {
   cleanup()
-  useMediaPickerStore.setState({ request: null, outputUploads: {} })
+  useMediaPickerStore.setState({ request: null })
 })
 
 describe('picker generation pick', () => {
   it('closes the picker after picking a generation', () => {
     const [item] = imageItemsOf([OUTPUT_ID])
     const onPick = vi.fn()
-    const onAdd = vi.fn()
 
     render(
       <GenerationTile
@@ -30,8 +29,7 @@ describe('picker generation pick', () => {
             return null
           },
           onPick,
-          onAdd,
-          onToggle: onAdd,
+          onToggle: vi.fn(),
         }}
       />,
     )

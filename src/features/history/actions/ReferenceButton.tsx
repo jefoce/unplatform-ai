@@ -4,8 +4,8 @@ import { ImagePlus } from 'lucide-react'
 
 import { focusGenerator } from '@/features/generator/focus-generator'
 import { addReferenceToActiveBar } from '@/features/image-generator/add-reference-to-active-bar'
-import { useHistoryViewerStore } from '@/features/shared/history-viewer-store'
 import { STAGE_PILL_CLASSES } from '@/features/shared/stage-pill'
+import { viewerCloser } from '@/features/viewers/close-viewers'
 import type { HistoryItem } from '@/lib/feed/output-items'
 import { useAsyncAction } from '@/lib/use-async-action'
 
@@ -18,14 +18,12 @@ export function ReferenceButton(props: ReferenceButtonProps) {
   const { item } = props
 
   const apply = useAsyncAction(async () => {
-    const isApplied = await addReferenceToActiveBar(item)
+    const closeViewer = viewerCloser()
+    const outcome = await addReferenceToActiveBar(item)
 
-    if (!isApplied) {
-      return
+    if (outcome === 'added' && closeViewer()) {
+      focusGenerator()
     }
-
-    useHistoryViewerStore.getState().close()
-    focusGenerator()
   })
 
   return (

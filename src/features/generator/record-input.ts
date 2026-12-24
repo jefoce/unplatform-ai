@@ -1,8 +1,13 @@
+import { isNil, pick } from 'lodash-es'
+
+import { getPreset } from '@/core/presets'
 import type { GenerationRecord } from '@/core/schemas/generation-record'
 import type { UploadItem } from '@/core/schemas/upload-item'
+import type { ReferenceOutcome } from '@/features/shared/reference-outcome'
 import { captureGenerationFrame } from '@/lib/api/generations'
 import { linkGenerationFile } from '@/lib/api/uploads'
 
+import { addBlockReason, referenceRoom } from './reference-rules'
 import { useGeneratorStore } from './store/store'
 
 /** Captures a frame of a finished video and arms it as the start frame. */
@@ -27,13 +32,30 @@ function captureRecordFrame(record: GenerationRecord): Promise<UploadItem> {
   return captureFrameAt(record, 'last')
 }
 
-/** Links a finished video as a reference and shows the references tab. */
-export async function linkRecordReference(
-  record: GenerationRecord,
-  versionId?: string,
-): Promise<UploadItem> {
-  const upload = await linkGenerationFile({ generationId: record.id, versionId })
+export interface LinkedReference {
+  upload: UploadItem
+  outcome: ReferenceOutcome
+}
+
+/**
+ * Adds one upload to the video references and shows their tab.
+ * The tab changes only when the draft does.
+ */
+function attachVideoReference(upload: UploadItem): LinkedReference {
   const store = useGeneratorStore.getState()
+
+  if (store.references.includes(upload.id)) {
+    store.upsertUploads([upload])
+
+    return { upload, outcome: 'already-attached' }
+  }
+
+  const preset = getPreset(store.presetId)
+  const room = referenceRoom({ preset, ...pick(store, ['references', 'uploadsById']) })
+
+  if (!isNil(addBlockReason({ kind: upload.kind, room, preset }))) {
+    return { upload, outcome: 'blocked' }
+  }
 
   if (store.tab !== 'references') {
     store.setTab('references')
@@ -41,21 +63,29 @@ export async function linkRecordReference(
 
   store.addReferences([upload])
 
-  return upload
+  return { upload, outcome: 'added' }
 }
 
-/** Applies a record to the active tab, true when the store kept the input. */
+/** Links a finished video and adds it as a reference. */
+export async function linkRecordReference(
+  record: GenerationRecord,
+  versionId?: string,
+): Promise<LinkedReference> {
+  return attachVideoReference(await linkGenerationFile({ generationId: record.id, versionId }))
+}
+
+/** Applies a record to the tab that was active at the call. */
 export async function applyRecordToGenerator(
   record: GenerationRecord,
   versionId?: string,
-): Promise<boolean> {
+): Promise<ReferenceOutcome> {
   if (useGeneratorStore.getState().tab === 'frames') {
-    const upload = await captureRecordFrame(record)
+    await captureRecordFrame(record)
 
-    return useGeneratorStore.getState().frames.start === upload.id
+    return 'added'
   }
 
-  const upload = await linkRecordReference(record, versionId)
+  const linked = await linkRecordReference(record, versionId)
 
-  return useGeneratorStore.getState().references.includes(upload.id)
+  return linked.outcome
 }

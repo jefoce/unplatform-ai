@@ -34,7 +34,7 @@ export async function captureFrame(
  */
 export async function applyRecordInput(record: GenerationRecord): Promise<boolean> {
   try {
-    return await applyRecordToGenerator(record)
+    return (await applyRecordToGenerator(record)) === 'added'
   } catch (error) {
     toastError(error)
 

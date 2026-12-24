@@ -5,6 +5,7 @@ import { create } from 'zustand'
 
 import type { UploadsById } from '@/core/api/uploads'
 import type { RecordKind } from '@/core/feed/grid-item'
+import type { OutputIdentity } from '@/core/media/attached-output'
 import { type KindExtensions } from '@/core/media/media-kinds'
 import { MEDIA_KINDS, type MediaKind } from '@/core/media/media-types'
 import type { PresetReferenceLimits } from '@/core/presets/common/reference-limits'
@@ -22,7 +23,26 @@ export interface PickerOutputCandidate {
   outputId: string | null
   recordKind: RecordKind
   favorite: boolean
+
+  /** Version the user chose on the tile. */
   versionId?: string
+
+  /** Version the card shows without a choice. */
+  coverVersionId?: string
+}
+
+/**
+ * False keeps the picker open. A promise keeps it open until it settles.
+ */
+export type PickResult = void | boolean | Promise<boolean>
+
+/**
+ * Live view of what is attached, so a tile never keeps a selection of its own.
+ * `useIds` is a hook that renders the tile again when the attached ids change.
+ */
+interface PickerOutputSelection {
+  useIds: () => string[]
+  attachedId: (item: PickerOutputCandidate) => string | null
 }
 
 /**
@@ -30,9 +50,9 @@ export interface PickerOutputCandidate {
  */
 export interface PickerOutputMode {
   canAdd?: (item: PickerOutputCandidate) => string | null
-  onToggle?: (item: PickerOutputCandidate) => void
-  onAdd?: (item: PickerOutputCandidate) => void
-  onPick?: (item: PickerOutputCandidate) => void
+  selection?: PickerOutputSelection
+  onToggle?: (item: PickerOutputCandidate) => void | Promise<void>
+  onPick?: (item: PickerOutputCandidate) => PickResult
 }
 
 export interface PickerToggleMode {
@@ -52,7 +72,7 @@ export interface PickerToggleMode {
 
 export interface PickerPickMode {
   kind: 'pick'
-  onPick: (item: UploadItem) => void
+  onPick: (item: UploadItem) => PickResult
 }
 
 export type PickerMode = PickerToggleMode | PickerPickMode
@@ -143,19 +163,30 @@ interface PickerInput extends Omit<PickerRequest, 'id' | 'anchor'> {
 
 interface MediaPickerState {
   request: PickerRequest | null
-  outputUploads: Record<string, string>
   versionIds: Record<string, string>
   open: (request: PickerInput) => void
   close: () => void
-  setOutputUpload: (key: string, uploadId: string | null) => void
   setRecordVersion: (recordId: string, versionId: string | null) => void
 }
 
 /**
- * Stable key for one generation output across picker tabs.
+ * Source identity of the version a tile shows.
+ */
+export function outputIdentity(item: PickerOutputCandidate): OutputIdentity {
+  return {
+    recordId: item.recordId,
+    outputId: item.outputId,
+    versionId: item.versionId ?? item.coverVersionId ?? null,
+  }
+}
+
+/**
+ * Stable key for one version of one generation output across picker tabs.
  */
 export function outputKey(item: PickerOutputCandidate): string {
-  return `${item.recordKind}:${item.recordId}:${item.outputId ?? ''}`
+  const { recordId, outputId, versionId } = outputIdentity(item)
+
+  return [item.recordKind, recordId, outputId ?? '', versionId ?? ''].join(':')
 }
 
 let nextId = 0
@@ -163,7 +194,6 @@ let nextId = 0
 export const useMediaPickerStore = create<MediaPickerState>((set, get) => {
   return {
     request: null,
-    outputUploads: {},
     versionIds: {},
     open: (request) => {
       const current = get().request
@@ -175,21 +205,11 @@ export const useMediaPickerStore = create<MediaPickerState>((set, get) => {
 
       set({
         request: { ...request, anchor: request.anchor ?? null, id: (nextId += 1) },
-        outputUploads: {},
         versionIds: {},
       })
     },
     close: () => {
-      set({ request: null, outputUploads: {}, versionIds: {} })
-    },
-    setOutputUpload: (key, uploadId) => {
-      set((state) => {
-        if (isNil(uploadId)) {
-          return { outputUploads: omit(state.outputUploads, key) }
-        }
-
-        return { outputUploads: { ...state.outputUploads, [key]: uploadId } }
-      })
+      set({ request: null, versionIds: {} })
     },
     setRecordVersion: (recordId, versionId) => {
       set((state) => {

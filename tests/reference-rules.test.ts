@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest'
 
 import {
-  REFERENCE_ALREADY_ATTACHED,
   REFERENCE_ONLY_IMAGES,
   referenceBlockReason,
   referenceRoom,
 } from '@/features/generator/reference-rules'
+import { REFERENCE_ALREADY_ATTACHED } from '@/features/shared/reference-outcome'
 
 import { getPreset } from '../src/core/presets'
 import { upload, uploadsOf } from './helpers/validation-fixtures'

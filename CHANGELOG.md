@@ -9,6 +9,18 @@
 - A failed save in a multi-image run could mark images as lost while the others were still arriving.
 - Cancelling a ComfyUI tool that was still waiting for its turn could send the job anyway. Now nothing is sent, and it no longer shows as an unconfirmed cancel.
 - ComfyUI limits: videos, images and tools now share the job limit of one ComfyUI install, also when it is added twice, and a limit lowered in ComfyUI applies before new work is sent.
+- **References.**
+  - Previewing a generation in the media picker could add it to the video draft or the start frame instead of the place that opened the picker.
+  - Replace in the reference preview changed the reference you opened, not the one shown after you moved to the next.
+  - Picking several generations quickly could mix them up, so a later click removed the wrong one.
+  - A selected generation can be deselected when all slots are taken, stays marked after the picker closes, and its versions no longer count as the same item.
+  - Adding or replacing with an item that is already attached now names its slot. Before, it could report "Added as reference" or put one image into two slots.
+  - Reference for several selected items counts what was really added, skips attached items without using a slot, and keeps the rest selected.
+  - Closing the picker or changing tabs while a file loads no longer changes another draft or closes another window. The file stays in Uploads.
+- Undo after Clear works as long as its message is visible, and an old Undo no longer brings back a draft over a newer Clear.
+- Two quick Reuse clicks could mix both drafts. The last one wins.
+- Deleting the last image of an item left its mask runs and linked uploads on disk.
+- Editing a file you pasted from Copy in another app could change the original in your library.
 
 ## 0.6.1 - 2026-12-23
 

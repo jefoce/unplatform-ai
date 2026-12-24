@@ -3,6 +3,7 @@
 import type { VideoPreset } from '@/core/presets/video/types'
 
 import { useGeneratorStore } from '../store/store'
+import { replaceVideoReference } from './replace-reference'
 import { useReferencePlan } from './use-reference-plan'
 import { useReferencesDnd } from './use-references-dnd'
 
@@ -20,10 +21,6 @@ export function useReferencesGrid(preset: VideoPreset) {
     return state.insertMention
   })
 
-  const replaceReference = useGeneratorStore((state) => {
-    return state.replaceReference
-  })
-
   const removeReference = useGeneratorStore((state) => {
     return state.removeReference
   })
@@ -35,7 +32,7 @@ export function useReferencesGrid(preset: VideoPreset) {
     references,
     uploadsById,
     insertMention,
-    replaceReference,
+    replaceReference: replaceVideoReference,
     removeReference,
     reorder,
     ...planValues,

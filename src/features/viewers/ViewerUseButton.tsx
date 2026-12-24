@@ -8,13 +8,14 @@ import { applyMedia } from '@/features/generator/media-actions'
 import { type MediaTarget, mediaUse } from '@/features/generator/media-rules'
 import { useGeneratorStore } from '@/features/generator/store/store'
 import { addReferenceToActiveBar } from '@/features/image-generator/add-reference-to-active-bar'
-import { referenceSourceFor } from '@/features/shared/history-version-store'
+import { referenceSourceFor, useHistoryVersionStore } from '@/features/shared/history-version-store'
+import type { ReferenceOutcome } from '@/features/shared/reference-outcome'
 import { STAGE_PILL_CLASSES } from '@/features/shared/stage-pill'
 import { videoItem } from '@/lib/feed/output-items'
 import { useAsyncAction } from '@/lib/use-async-action'
 import { Tooltip } from '@/ui/Tooltip'
 
-import { closeViewers } from './close-viewers'
+import { viewerCloser } from './close-viewers'
 
 interface ViewerUseButtonProps {
   target: MediaTarget
@@ -51,23 +52,27 @@ export function ViewerUseButton(props: ViewerUseButtonProps) {
     }),
   )
 
-  const media = mediaUse(target, state)
+  // The button names the slot of the shown version, so it follows the viewed one.
+  useHistoryVersionStore((store) => {
+    return store.viewed
+  })
+
+  const shownTarget = targetWithVersion(target)
+  const media = mediaUse(shownTarget, state)
 
   const apply = useAsyncAction(async () => {
-    let isApplied = false
+    const closeViewer = viewerCloser()
+    let outcome: ReferenceOutcome
 
     if (target.kind === 'record' && state.tab === 'references') {
-      isApplied = await addReferenceToActiveBar(videoItem(target.record))
+      outcome = await addReferenceToActiveBar(videoItem(target.record))
     } else {
-      isApplied = await applyMedia(targetWithVersion(target))
+      outcome = await applyMedia(shownTarget)
     }
 
-    if (!isApplied) {
-      return
+    if (outcome === 'added' && closeViewer()) {
+      focusGenerator()
     }
-
-    closeViewers()
-    focusGenerator()
   })
 
   return (

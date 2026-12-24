@@ -486,6 +486,13 @@ async function batchReference(context) {
       BATCH_WAIT_MS,
       'the reference cap toast',
     )
+    // The item that did not fit stays selected, and the selection bar covers the prompt bar.
+    await driver.waitFor(
+      `document.body.innerText.includes('1 selected')`,
+      BATCH_WAIT_MS,
+      'the item without a slot to stay selected',
+    )
+    await clearSelection(driver)
     await driver.waitFor(
       `window.__e2e.all('[data-image-references] [data-reference-id]').length === 14`,
       BATCH_WAIT_MS,

@@ -42,3 +42,10 @@ export function editCoverRef(params: EditCoverRefParams): string {
 
   return `edits/${recordId}/${versionId}`
 }
+
+/**
+ * Version id of a cover ref, null for a card without edits.
+ */
+export function coverRefVersionId(ref: string | null): string | null {
+  return ref?.split('/')[2] ?? null
+}

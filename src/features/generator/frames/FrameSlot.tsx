@@ -2,12 +2,14 @@
 
 import { type MouseEvent } from 'react'
 import { isNil } from 'lodash-es'
+import { toast } from 'sonner'
 
 import { isNonEmptyString } from '@/core/guards'
 import type { KindExtensions } from '@/core/media/media-kinds'
 import { getPreset } from '@/core/presets'
 import type { UploadItem } from '@/core/schemas/upload-item'
 import { pickerAnchor } from '@/features/media-picker/picker/anchors'
+import { runOutputOnce } from '@/features/media-picker/picker/picker-run'
 import {
   extensionsFromLimits,
   openMediaPicker,
@@ -17,7 +19,7 @@ import {
 import { openPreview, type PreviewActions } from '@/features/preview/preview-store'
 import { Tooltip } from '@/ui/Tooltip'
 
-import { applyPickerOutput } from '../media-actions'
+import { linkPickerOutput } from '../media-actions'
 import { useGeneratorStore } from '../store/store'
 import { FrameSlotCard } from './FrameSlotCard'
 
@@ -96,8 +98,19 @@ interface OpenFramePickerParams {
 
 /** Saved image outputs land in the chosen frame slot. */
 function frameOutputMode(slot: FrameSlotName): PickerOutputMode {
-  const handlePickOutput = (candidate: PickerOutputCandidate): void => {
-    void applyPickerOutput({ candidate, target: slot })
+  const handlePickOutput = (candidate: PickerOutputCandidate): Promise<boolean> => {
+    return runOutputOnce(candidate, async (isCurrent) => {
+      const upload = await linkPickerOutput(candidate)
+
+      if (isNil(upload) || !isCurrent()) {
+        return false
+      }
+
+      useGeneratorStore.getState().setFrame(slot, upload)
+      toast.success(`${LABELS[slot]} set`)
+
+      return true
+    })
   }
 
   return { onPick: handlePickOutput }

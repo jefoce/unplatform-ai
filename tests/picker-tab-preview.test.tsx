@@ -46,7 +46,7 @@ let unregister = () => {}
 beforeEach(() => {
   vi.stubGlobal('ResizeObserver', Observer)
 
-  useMediaPickerStore.setState({ outputUploads: {}, versionIds: {} })
+  useMediaPickerStore.setState({ versionIds: {} })
   unregister = registerOpenRecordAtVersion(applyOpenRecordAtVersion)
 })
 

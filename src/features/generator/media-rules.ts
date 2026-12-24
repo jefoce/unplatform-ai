@@ -2,12 +2,14 @@ import { isNil, isString } from 'lodash-es'
 
 import type { UploadsById } from '@/core/api/uploads'
 import { folderFileUpload } from '@/core/folder-match'
+import { attachedOutputId } from '@/core/media/attached-output'
 import type { MediaKindCounts } from '@/core/media/media-types'
 import { getPreset } from '@/core/presets'
 import type { VideoPreset } from '@/core/presets/video/types'
 import { referenceSlots, type RefSlot, slotToken } from '@/core/prompt-tokens'
 import type { GenerationRecord, GeneratorTab } from '@/core/schemas/generation-record'
 import type { UploadItem } from '@/core/schemas/upload-item'
+import { attachedText } from '@/features/shared/reference-outcome'
 
 import { referenceBlockReason, referenceRoom } from './reference-rules'
 
@@ -59,8 +61,34 @@ function disabled(label: string, reason: string): MediaUse {
   return { label, isDisabled: true, reason }
 }
 
-function referenceRecordUse(context: UseContext): MediaUse {
-  const { label, preset, room } = context
+interface AttachedRecordParams {
+  record: GenerationRecord
+  versionId?: string
+  state: Pick<MediaUseState, 'references' | 'uploadsById'>
+}
+
+/** Attached upload of one video version, null when that version is not attached. */
+export function attachedRecordId(params: AttachedRecordParams): string | null {
+  const { record, versionId, state } = params
+
+  return attachedOutputId({
+    output: {
+      recordId: record.id,
+      outputId: null,
+      versionId: versionId ?? record.edits?.coverId ?? null,
+    },
+    attachedIds: state.references,
+    uploadsById: state.uploadsById,
+  })
+}
+
+function referenceRecordUse(context: UseContext, target: RecordMediaTarget): MediaUse {
+  const { label, preset, room, state } = context
+  const attachedId = attachedRecordId({ ...target, state })
+
+  if (!isNil(attachedId)) {
+    return disabled(label, attachedText({ id: attachedId, ...state }))
+  }
 
   const reason = referenceBlockReason({
     kind: 'video',
@@ -154,7 +182,7 @@ export function mediaUse(target: MediaTarget, state: MediaUseState): MediaUse {
 
   if (target.kind === 'record') {
     if (state.tab === 'references') {
-      return referenceRecordUse(context)
+      return referenceRecordUse(context, target)
     }
 
     return frameRecordUse(context)

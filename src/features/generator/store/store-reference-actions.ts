@@ -1,7 +1,5 @@
 'use client'
 
-import { uniq } from 'lodash-es'
-
 import { getPreset } from '@/core/presets'
 
 import { inputFromState } from './store-draft'
@@ -52,22 +50,22 @@ export function createReferenceActions(set: GeneratorSetState): ReferenceActions
     },
     replaceReference: (id, upload) => {
       set((state) => {
-        const uploadsById = { ...state.uploadsById, [upload.id]: upload }
-        const index = state.references.indexOf(id)
+        // The slot is gone, or the upload already has its own slot.
+        const hasSlot = state.references.includes(id)
+        const isTaken = upload.id !== id && state.references.includes(upload.id)
 
-        const swapped = state.references.map((ref) => {
+        if (!hasSlot || isTaken) {
+          return state
+        }
+
+        const uploadsById = { ...state.uploadsById, [upload.id]: upload }
+
+        const references = state.references.map((ref) => {
           const nextRef = ref === id ? upload.id : ref
 
           return nextRef
         })
 
-        let candidates = swapped
-
-        if (index < 0) {
-          candidates = [...swapped, upload.id]
-        }
-
-        const references = uniq(candidates)
         const preset = getPreset(state.presetId)
 
         const duration = clampReferenceDuration({

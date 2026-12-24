@@ -13,7 +13,8 @@ interface MaskPickerCallbacks {
   canAdd: (item: PickerCandidate) => string | null
   onToggle: (item: UploadItem) => void
   canAddOutput: (item: PickerOutputCandidate) => string | null
-  onAddOutput: (item: PickerOutputCandidate) => void
+  attachedId: (item: PickerOutputCandidate) => string | null
+  onToggleOutput: (item: PickerOutputCandidate) => Promise<void>
 }
 
 function useSelectedIds(): string[] {
@@ -61,8 +62,8 @@ export function maskPickerRequest(callbacks: MaskPickerCallbacks): PickerRequest
     },
     output: {
       canAdd: callbacks.canAddOutput,
-      onAdd: callbacks.onAddOutput,
-      onToggle: callbacks.onAddOutput,
+      selection: { useIds: useSelectedIds, attachedId: callbacks.attachedId },
+      onToggle: callbacks.onToggleOutput,
     },
   }
 }

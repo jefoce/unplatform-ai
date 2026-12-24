@@ -115,10 +115,10 @@ function currentMask() {
 
 describe('reference while a mask is set', () => {
   it('asks and replaces the mask with the reference', async () => {
-    const isApplied = await applyImageOutputReference({ recordId: 'r1', outputId: 'o1' })
+    const outcome = await applyImageOutputReference({ recordId: 'r1', outputId: 'o1' })
     const state = useImageGeneratorStore.getState()
 
-    expect(isApplied).toBe(true)
+    expect(outcome).toBe('added')
     expect(mocks.confirm).toHaveBeenCalledTimes(1)
     expect(state.maskPrimaryImageId).toBeNull()
     expect(state.maskDoc).toBeNull()
@@ -144,10 +144,10 @@ describe('reference while a mask is set', () => {
       },
     })
 
-    const isApplied = await applyImageOutputReference({ recordId: 'r1', outputId: 'o1' })
+    const outcome = await applyImageOutputReference({ recordId: 'r1', outputId: 'o1' })
     const state = useImageGeneratorStore.getState()
 
-    expect(isApplied).toBe(false)
+    expect(outcome).toBe('blocked')
     expect(mocks.confirm).not.toHaveBeenCalled()
     expect(state.maskPrimaryImageId).toBe(PRIMARY)
     expect(state.maskDoc).not.toBeNull()
@@ -158,10 +158,10 @@ describe('reference while a mask is set', () => {
   it('keeps the mask when the confirm is cancelled', async () => {
     mocks.confirm.mockResolvedValue(false)
 
-    const isApplied = await applyImageOutputReference({ recordId: 'r1', outputId: 'o1' })
+    const outcome = await applyImageOutputReference({ recordId: 'r1', outputId: 'o1' })
     const state = useImageGeneratorStore.getState()
 
-    expect(isApplied).toBe(false)
+    expect(outcome).toBe('cancelled')
     expect(state.maskPrimaryImageId).toBe(PRIMARY)
     expect(state.maskDoc).not.toBeNull()
     expect(state.references).toEqual([])

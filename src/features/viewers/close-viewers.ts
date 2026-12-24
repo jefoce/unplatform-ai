@@ -2,7 +2,7 @@
 
 import { isFunction, isNil } from 'lodash-es'
 
-import { closePreview } from '@/features/preview/preview-store'
+import { closePreview, usePreviewStore } from '@/features/preview/preview-store'
 import { useHistoryVersionStore } from '@/features/shared/history-version-store'
 import { useHistoryViewerStore } from '@/features/shared/history-viewer-store'
 
@@ -53,4 +53,26 @@ export function closeViewers(): void {
   closePreview()
   useHistoryViewerStore.getState().close()
   scheduleViewerVersionClear()
+}
+
+/**
+ * Remembers the open viewer and returns a close that only acts while it is still the one shown.
+ * An action that finishes after the user moved on must not close what they look at now.
+ */
+export function viewerCloser(): () => boolean {
+  const { selectedId } = useHistoryViewerStore.getState()
+  const { request } = usePreviewStore.getState()
+
+  return () => {
+    const isSameRecord = useHistoryViewerStore.getState().selectedId === selectedId
+    const isSamePreview = usePreviewStore.getState().request === request
+
+    if (!isSameRecord || !isSamePreview) {
+      return false
+    }
+
+    closeViewers()
+
+    return true
+  }
 }

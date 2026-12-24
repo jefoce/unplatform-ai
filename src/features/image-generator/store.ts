@@ -234,6 +234,11 @@ export const useImageGeneratorStore = createDraftStore<ImageGeneratorState, Imag
       },
       replaceReference: (id, item) => {
         set((state) => {
+          // One upload has one slot. Without this check a replace would fill two.
+          if (item.id !== id && state.references.includes(item.id)) {
+            return state
+          }
+
           return {
             references: state.references.map((reference) => {
               if (reference === id) {
