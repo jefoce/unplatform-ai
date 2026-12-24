@@ -84,4 +84,13 @@ describe('a run that waited in the queue', () => {
     // A run of an earlier session. Nothing of it is left to end.
     expect(stopMlxJob('unknown')).toBe(true)
   })
+
+  it('keeps the reason of a run that failed just before Cancel', async () => {
+    state.installed = []
+    const failed = await runWith([])
+
+    expect(stopMlxJob(failed.id)).toBe(false)
+    expect(failed.status).toBe('failed')
+    expect(failed.error).toContain('was deleted')
+  })
 })

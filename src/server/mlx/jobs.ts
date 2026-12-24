@@ -130,7 +130,7 @@ export function cancelMlxJob(job: MlxJob): void {
   job.controller.abort()
 }
 
-/** Ends a run without asking the local server. False when its result is there already. */
+/** Ends a run without asking the local server. False when it had already finished or failed. */
 export function stopMlxJob(id: string): boolean {
   const job = findMlxJob(id)
 
@@ -140,7 +140,7 @@ export function stopMlxJob(id: string): boolean {
 
   cancelMlxJob(job)
 
-  return job.status !== 'completed'
+  return job.status === 'cancelled'
 }
 
 export function cancelMlxJobsOf(modelId: string): void {

@@ -192,16 +192,36 @@ describe('engine packs in models:verify-release', () => {
     expect(result.lines[0]).toContain('onnxruntime-cuda')
   })
 
-  it('stops a release whose MLX engine cannot be downloaded', async () => {
+  it('stops a release whose MLX engine cannot be downloaded', () => {
     const release = { version: '0.1.0', archiveUrl: null, archiveBytes: 1, archiveSha256: SHA }
-    const { archiveUrl } = pin()
 
     expect(() => {
       return mlxEnginePin(release)
     }).toThrow('no release link')
 
-    const result = await verifyPins([mlxEnginePin({ ...release, archiveUrl })], mixedFetch([]))
+    const root = 'https://github.com/jefoce/unplatform-ai-mlx/releases/download'
+    const file = 'unplatform-ai-mlx-0.1.0-macos-arm64.tar.gz'
+    const archiveUrl = `${root}/v0.1.0/${file}`
 
-    expect(result.lines[0]).toContain('mlx-engine')
+    expect(mlxEnginePin({ ...release, archiveUrl })).toMatchObject({ id: 'mlx-engine', archiveUrl })
+
+    for (const wrong of [
+      `${root}/v0.1.0/extra/${file}`,
+      `${root}/v0.2.0/${file}`,
+      archiveUrl.replace('https', 'http'),
+      archiveUrl.replace('jefoce', 'other'),
+    ]) {
+      expect(() => {
+        return mlxEnginePin({ ...release, archiveUrl: wrong })
+      }).toThrow('expected')
+    }
+  })
+
+  it('refuses a link with a folder GitHub does not have', () => {
+    const { archiveUrl } = pin()
+
+    expect(() => {
+      return releaseRefsFromArchives([{ archiveUrl: archiveUrl.replace(NAME, `extra/${NAME}`) }])
+    }).toThrow('Cannot read the release')
   })
 })

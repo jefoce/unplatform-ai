@@ -39,14 +39,15 @@ export function assetNameOf(archiveUrl) {
  */
 export function releaseRefFromArchive(archiveUrl) {
   const segments = new URL(archiveUrl).pathname.split('/').filter(Boolean)
-  const [owner, repo, kind, download, tag] = segments
+  const [owner, repo, kind, download, tag, ...rest] = segments
 
   if (
     owner === undefined ||
     repo === undefined ||
     kind !== 'releases' ||
     download !== 'download' ||
-    tag === undefined
+    tag === undefined ||
+    rest.length !== 1
   ) {
     throw new Error(`Cannot read the release from ${archiveUrl}`)
   }
@@ -199,6 +200,8 @@ export async function verifyPins(pinned, fetchImpl) {
   return { isOk: lines.length === 0, lines }
 }
 
+const MLX_ENGINE_RELEASES = 'https://github.com/jefoce/unplatform-ai-mlx/releases'
+
 /**
  * The MLX engine this app version installs. Without a link the Download button has nothing to get.
  */
@@ -209,6 +212,13 @@ export function mlxEnginePin(release) {
     throw new Error(
       `MLX engine ${version} has no release link. Copy engine-release.json from its published release`,
     )
+  }
+
+  const name = `unplatform-ai-mlx-${version}-macos-arm64.tar.gz`
+  const expected = `${MLX_ENGINE_RELEASES}/download/v${version}/${name}`
+
+  if (archiveUrl !== expected) {
+    throw new Error(`MLX engine ${version} has the link ${archiveUrl}, expected ${expected}`)
   }
 
   return { id: 'mlx-engine', archiveUrl, archiveBytes, archiveSha256 }
