@@ -8,6 +8,7 @@ import { isEmpty, isNil } from 'lodash-es'
 import { CATALOG_CHECKING_REASON, CATALOG_UNREACHABLE_REASON } from '@/core/catalog'
 import {
   CUSTOM_CHECK_TIMEOUT_MS,
+  ENDPOINT_CAPACITY_MAX_AGE_MS,
   ENDPOINT_FAILURE_THRESHOLD,
   ENDPOINT_HEALTH_MAX_AGE_MS,
   ENDPOINT_JOB_FAILURE_THRESHOLD,
@@ -48,6 +49,9 @@ import { noteEndpointInstance } from './endpoint-instance'
 
 interface HealthEntry extends EndpointHealthState {
   maxRunning: number | null
+
+  /** When the endpoint last reported its limit. Other successful calls do not renew it. */
+  maxRunningAt: string | null
   verified: boolean
   featureWarnings: readonly string[]
 }
@@ -94,7 +98,6 @@ interface WriteFailureEntryParams {
   status: EndpointHealthStatus
   message: string
   kind: string
-  maxRunning: number | null
   isVerified: boolean
   previousState: EndpointHealthStatus | undefined
 }
@@ -111,6 +114,23 @@ const store = globalState<EndpointHealthStore>('endpointHealth', () => {
 
 function now(): string {
   return new Date().toISOString()
+}
+
+type RunningCapacity = Pick<HealthEntry, 'maxRunning' | 'maxRunningAt'>
+
+/** A reported limit starts a new observation. Without one the last observation stays as it was. */
+function nextCapacity(
+  previous: HealthEntry | undefined,
+  reported: number | null | undefined,
+): RunningCapacity {
+  if (!isNil(reported)) {
+    return { maxRunning: reported, maxRunningAt: now() }
+  }
+
+  return {
+    maxRunning: previous?.maxRunning ?? null,
+    maxRunningAt: previous?.maxRunningAt ?? null,
+  }
 }
 
 function recordHealthOutcome(endpointId: string, outcome: CustomHealthOutcome): void {
@@ -152,7 +172,7 @@ export function recordHealthOk(endpointId: string, params: RecordHealthOkParams 
     state: 'ok',
     checkedAt: now(),
     message: null,
-    maxRunning: maxRunning ?? previous?.maxRunning ?? null,
+    ...nextCapacity(previous, maxRunning),
     verified: true,
     featureWarnings: featureWarnings ?? previous?.featureWarnings ?? [],
   })
@@ -197,7 +217,7 @@ function isOffline(endpointId: string): boolean {
 }
 
 function writeFailureEntry(params: WriteFailureEntryParams): void {
-  const { endpointId, status, message, kind, maxRunning, isVerified, previousState } = params
+  const { endpointId, status, message, kind, isVerified, previousState } = params
   const entryMessage = message === '' ? null : message
   const previous = store.entries.get(endpointId)
 
@@ -205,7 +225,7 @@ function writeFailureEntry(params: WriteFailureEntryParams): void {
     state: status,
     checkedAt: now(),
     message: entryMessage,
-    maxRunning,
+    ...nextCapacity(previous, null),
     verified: isVerified,
     featureWarnings: previous?.featureWarnings ?? [],
   })
@@ -226,7 +246,6 @@ function applyFailure(params: HealthFailureParams): boolean {
       status,
       message,
       kind,
-      maxRunning: previous?.maxRunning ?? null,
       isVerified: false,
       previousState: previous?.state,
     })
@@ -249,7 +268,6 @@ function applyFailure(params: HealthFailureParams): boolean {
     status,
     message,
     kind,
-    maxRunning: previous.maxRunning,
     isVerified: true,
     previousState: previous.state,
   })
@@ -296,7 +314,7 @@ export function setEndpointHealth(params: SetEndpointHealthParams): void {
     state: status,
     checkedAt: now(),
     message,
-    maxRunning: maxRunning ?? previous?.maxRunning ?? null,
+    ...nextCapacity(previous, maxRunning),
     verified: isVerified,
     featureWarnings: previous?.featureWarnings ?? [],
   })
@@ -354,6 +372,25 @@ export function endpointBlockReason(endpointId: string): string | null {
   return CATALOG_UNREACHABLE_REASON
 }
 
+function isCapacityFresh(entry: HealthEntry): boolean {
+  if (isNil(entry.maxRunningAt)) {
+    return false
+  }
+
+  return Date.now() - Date.parse(entry.maxRunningAt) <= ENDPOINT_CAPACITY_MAX_AGE_MS
+}
+
+/** True when the endpoint reported a limit once and it is too old to trust. */
+function isCapacityExpired(endpointId: string): boolean {
+  const entry = store.entries.get(endpointId)
+
+  if (isNil(entry) || isNil(entry.maxRunning)) {
+    return false
+  }
+
+  return !isCapacityFresh(entry)
+}
+
 /**
  * True only for an ok state inside the health max age.
  */
@@ -364,7 +401,7 @@ function hasFreshOkHealth(endpointId: string): boolean {
     return false
   }
 
-  return health.state === 'ok' && isHealthFresh(health)
+  return health.state === 'ok' && isHealthFresh(health) && !isCapacityExpired(endpointId)
 }
 
 /**
@@ -445,7 +482,10 @@ export function isHealthFresh(entry: EndpointHealthState): boolean {
   return Date.now() - checkedAt <= ENDPOINT_HEALTH_MAX_AGE_MS
 }
 
-/** Smallest fresh cap across endpoints that report the same pack instance. */
+/**
+ * Smallest fresh cap across endpoints that report the same pack instance.
+ * An expired cap is ignored, and with none left the limit is one.
+ */
 export function getMaxRunning(instanceKey: string): number {
   const endpoints = getEndpointsSync().filter((endpoint) => {
     return endpointQueueKey(endpoint) === instanceKey
@@ -454,10 +494,10 @@ export function getMaxRunning(instanceKey: string): number {
   const values: number[] = []
 
   for (const endpoint of endpoints) {
-    const value = store.entries.get(endpoint.id)?.maxRunning
+    const entry = store.entries.get(endpoint.id)
 
-    if (!isNil(value)) {
-      values.push(value)
+    if (!isNil(entry) && !isNil(entry.maxRunning) && isCapacityFresh(entry)) {
+      values.push(entry.maxRunning)
     }
   }
 

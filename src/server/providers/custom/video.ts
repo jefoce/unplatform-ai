@@ -1,4 +1,3 @@
-/* eslint-disable max-lines -- one upai/1 adapter per kind */
 import 'server-only'
 
 import { isNil } from 'lodash-es'
@@ -7,12 +6,7 @@ import { FETCH_TIMEOUTS } from '@/core/constants'
 import { primaryBinding } from '@/core/presets/common/bindings'
 import type { VideoPreset } from '@/core/presets/video/types'
 import type { PricingInfo } from '@/core/pricing/types'
-import {
-  UpaiCreatedJobSchema,
-  type UpaiJob,
-  UpaiJobSchema,
-  type UpaiModel,
-} from '@/core/protocol/upai'
+import { type UpaiJob, UpaiJobSchema, type UpaiModel } from '@/core/protocol/upai'
 import type { CustomEndpoint } from '@/core/schemas/custom-endpoint'
 import { asJobStatus } from '@/core/submit-state'
 import { generationModels } from '@/core/tools/generation-models'
@@ -32,7 +26,7 @@ import type {
   VideoProvider,
 } from '../types'
 import { buildVideoBody } from './body'
-import { chargedUnknownError, jobFailureError, protocolError } from './errors'
+import { jobFailureError, protocolError } from './errors'
 import { testCustomEndpoint } from './health'
 import {
   customRequest,
@@ -42,6 +36,8 @@ import {
   requestHeaders,
   requestJson,
 } from './http'
+import { VIDEO_JOBS_PATH, videoJobPath } from './job-paths'
+import { submitCustomJob } from './submit-job'
 import { parseUpaiModelList } from './upai-model-list'
 
 export function toJobSnapshot(job: UpaiJob): JobSnapshot {
@@ -131,12 +127,6 @@ interface JobPathParams {
   job: JobRef
 }
 
-export const VIDEO_JOBS_PATH = '/api/v1/videos'
-
-export function videoJobPath(jobId: string, suffix = ''): string {
-  return `${VIDEO_JOBS_PATH}/${encodeURIComponent(jobId)}${suffix}`
-}
-
 function videoPath(params: JobPathParams): string {
   return videoJobPath(params.job.jobId)
 }
@@ -149,25 +139,13 @@ interface SubmitParams {
 async function submitJob(params: SubmitParams): Promise<SubmittedJob> {
   const { endpoint, params: submit } = params
 
-  const payload = await requestJson({
+  const job = await submitCustomJob({
     endpoint,
     path: VIDEO_JOBS_PATH,
-    init: {
-      method: 'POST',
-      headers: requestHeaders(true),
-      body: JSON.stringify(buildVideoBody(submit)),
-    },
-    timeoutMs: FETCH_TIMEOUTS.submit,
-    phase: 'after_submit',
+    body: buildVideoBody(submit),
   })
 
-  const parsed = UpaiCreatedJobSchema.safeParse(payload)
-
-  if (!parsed.success) {
-    throw chargedUnknownError('Invalid submit response')
-  }
-
-  return { jobId: parsed.data.id, status: asJobStatus(parsed.data.status) ?? 'pending' }
+  return { jobId: job.id, status: asJobStatus(job.status) ?? 'pending' }
 }
 
 async function readJob(params: JobPathParams): Promise<JobSnapshot> {

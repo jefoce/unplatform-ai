@@ -23,7 +23,12 @@ vi.mock('@/server/repos/tools', () => {
 })
 
 vi.mock('@/server/providers/custom/endpoint-source', () => {
-  return { getEndpoint: mocks.getEndpoint }
+  return {
+    getEndpoint: mocks.getEndpoint,
+    endpointQueueKey: (endpoint: { id: string }) => {
+      return endpoint.id
+    },
+  }
 })
 
 vi.mock('@/server/providers/custom/http', () => {
@@ -48,7 +53,7 @@ vi.mock('@/server/health/endpoint-health', () => {
 
 vi.mock('@/server/health/instance-limiter', () => {
   return {
-    instanceLimiter: () => {
+    instanceSubmitLimiter: () => {
       return {
         run: <T>(task: () => Promise<T>) => {
           return task()

@@ -365,7 +365,7 @@ Adding a model:
 | Gate               | Limit                               | Purpose                                                                                                             |
 | ------------------ | ----------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
 | Active generations | 4 per kind                          | `MAX_ACTIVE_JOBS` for video and `IMAGE_MAX_ACTIVE` for image, each checked and inserted under one lock per kind     |
-| Custom submit      | `max_running` per endpoint instance | Submit queue keyed by `custom:<instance>`. Endpoints that report the same `instance_id` share one limit, default 1. |
+| Custom submit      | `max_running` per endpoint instance | `submitCustomJob` holds one shared slot per instance until the job id arrives, for video, image and tool jobs. Endpoints that report the same `instance_id` share one limit, default 1. |
 | `withLock(key)`    | 1 per key                           | Record, `upload:<id>`, `folders`, `secrets`, `compat:<hash>`                                                        |
 | Submit queue       | 2 active                            | Upload and send jobs                                                                                                |
 | Poller             | 3 parallel                          | OpenRouter status reads                                                                                             |
@@ -448,6 +448,7 @@ Levels are `full`, `light` and `off`. The stored default is `full`. Linux offers
 | `ENCODER_MAX_SIDE_PX`             | 65535                                                | Largest output side the image and video encoders store                         |
 | `ENDPOINT_FAILURE_THRESHOLD`      | 2                                                    | Consecutive failures before an idle endpoint is reported offline               |
 | `ENDPOINT_HEALTH_MAX_AGE_MS`      | 30000                                                | A health state older than this is refreshed on the next use                    |
+| `ENDPOINT_CAPACITY_MAX_AGE_MS` | 600000 | A reported `max_running` older than this counts as 1 |
 | `ENDPOINT_JOB_FAILURE_THRESHOLD`  | 3                                                    | Consecutive failures before an endpoint with a running job is reported offline |
 | `ENDPOINT_TEST_CACHE_LIMIT`       | 32                                                   | Cached server tests kept in memory, oldest insertion evicted first             |
 | `EXPORT_TOKEN_TTL_MS`             | 600000                                               | Window to use a save-dialog path                                               |

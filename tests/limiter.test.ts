@@ -112,3 +112,114 @@ describe('createLimiter queue order', () => {
     expect(hasSecondStarted).toBe(true)
   })
 })
+
+describe('createLimiter with a changing limit', () => {
+  it('drains to a lowered limit before new work starts', async () => {
+    let max = 2
+    let running = 0
+    const started: string[] = []
+
+    const limiter = createLimiter('test-limiter-lowered', () => {
+      return max
+    })
+
+    const task = (name: string, gate: Promise<void>) => {
+      return async () => {
+        running += 1
+        started.push(`${name}:${running}`)
+        await gate
+        running -= 1
+      }
+    }
+
+    const first = Promise.withResolvers<void>()
+    const second = Promise.withResolvers<void>()
+    const a = limiter.run(task('a', first.promise))
+    const b = limiter.run(task('b', second.promise))
+    const c = limiter.run(task('c', Promise.resolve()))
+
+    max = 1
+    first.resolve()
+    await a
+
+    await new Promise((resolve) => {
+      setTimeout(resolve, 0)
+    })
+
+    expect(started).toEqual(['a:1', 'b:2'])
+
+    second.resolve()
+    await Promise.all([b, c])
+
+    expect(started).toEqual(['a:1', 'b:2', 'c:1'])
+  })
+
+  it('admits waiting work after the limit goes up', async () => {
+    let max = 1
+    const gate = Promise.withResolvers<void>()
+    let started = 0
+
+    const limiter = createLimiter('test-limiter-raised', () => {
+      return max
+    })
+
+    const task = async () => {
+      started += 1
+      await gate.promise
+    }
+
+    const runs = [limiter.run(task), limiter.run(task)]
+
+    max = 3
+    runs.push(limiter.run(task))
+
+    await new Promise((resolve) => {
+      setTimeout(resolve, 0)
+    })
+
+    expect(started).toBe(3)
+    gate.resolve()
+    await Promise.all(runs)
+  })
+})
+
+describe('createLimiter abort', () => {
+  it('drops an aborted waiter at once and keeps the queue moving', async () => {
+    const limiter = createLimiter('test-limiter-abort', 1)
+    const gate = Promise.withResolvers<void>()
+    const controller = new AbortController()
+    let didRunAborted = false
+
+    const first = limiter.run(() => {
+      return gate.promise
+    })
+
+    const aborted = limiter.run(async () => {
+      didRunAborted = true
+    }, controller.signal)
+
+    const last = limiter.run(async () => {
+      return 'ok'
+    })
+
+    controller.abort()
+    await expect(aborted).rejects.toThrow('Cancelled before it started')
+
+    gate.resolve()
+    await first
+    await expect(last).resolves.toBe('ok')
+    expect(didRunAborted).toBe(false)
+  })
+
+  it('never starts a task whose signal was already aborted', async () => {
+    const limiter = createLimiter('test-limiter-aborted-early', 1)
+    let didRun = false
+
+    const run = limiter.run(async () => {
+      didRun = true
+    }, AbortSignal.abort())
+
+    await expect(run).rejects.toThrow('Cancelled before it started')
+    expect(didRun).toBe(false)
+  })
+})

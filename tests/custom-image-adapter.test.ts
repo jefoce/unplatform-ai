@@ -15,6 +15,8 @@ const endpointSource = vi.hoisted(() => {
 
 vi.mock('@/server/providers/custom/endpoint-source', () => {
   return {
+    endpointQueueKey: vi.fn().mockReturnValue('image-adapter-test'),
+    getEndpointsSync: vi.fn().mockReturnValue([]),
     getEndpointToken: () => {
       return null
     },

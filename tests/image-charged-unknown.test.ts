@@ -116,7 +116,14 @@ async function runFailedImage(): Promise<FailedRun> {
   const saved = await saveImage(record())
 
   const outcome = await submitCall({
-    prepared: { record: saved, preset: PRESET, references: [], masks: [], prompt: null },
+    prepared: {
+      record: saved,
+      preset: PRESET,
+      references: [],
+      masks: [],
+      maskSize: null,
+      prompt: null,
+    },
     call: { start: 0, count: 1 },
   })
 

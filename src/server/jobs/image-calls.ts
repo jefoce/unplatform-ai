@@ -3,6 +3,7 @@ import 'server-only'
 import { isNil } from 'lodash-es'
 
 import { SEED_MAX } from '@/core/constants'
+import type { PixelSize } from '@/core/media/geometry'
 import { planImageCalls } from '@/core/plan-image-calls'
 import type { ImagePreset } from '@/core/presets/image/types'
 import type { ImageCostUsage, ImageRecord } from '@/core/schemas/image-record'
@@ -40,6 +41,7 @@ export interface PreparedImage {
   preset: ImagePreset
   references: ImageReferencePayload[]
   masks: PreparedMask[]
+  maskSize: PixelSize | null
   prompt: string | null
 }
 
@@ -106,7 +108,7 @@ function failedOutcome(call: PlannedCall, error: unknown): CallOutcome {
 
 export async function submitCall(params: SubmitCallParams): Promise<CallOutcome> {
   const { prepared, call } = params
-  const { record, preset, references, masks, prompt } = prepared
+  const { record, preset, references, masks, maskSize, prompt } = prepared
   const instanceId = instanceIdOf(record)
 
   if (record.provider === 'custom' && isNil(getEndpointSync(instanceId))) {
@@ -125,6 +127,7 @@ export async function submitCall(params: SubmitCallParams): Promise<CallOutcome>
       input: { ...record.input, count: call.count, seed, prompt: prompt ?? record.input.prompt },
       references,
       masks,
+      maskSize,
       start: call.start,
     })
 

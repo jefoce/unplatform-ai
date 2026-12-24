@@ -1,5 +1,6 @@
 import 'server-only'
 
+import type { PixelSize } from '@/core/media/geometry'
 import type { MediaKind } from '@/core/media/media-types'
 import type { ImagePreset } from '@/core/presets/image/types'
 import type { VideoPreset } from '@/core/presets/video/types'
@@ -164,6 +165,8 @@ export interface ImageGenerateParams {
   input: ImageGenerationInput
   references: readonly ImageReferencePayload[]
   masks?: readonly PreparedMask[]
+  // Size of the image the masks belong to. Every mask must match it.
+  maskSize?: PixelSize | null
   // Absolute output index of the first item in this call. Direct provider calls default to 0.
   start?: number
 }

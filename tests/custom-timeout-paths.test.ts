@@ -38,6 +38,12 @@ vi.mock('@/server/secrets', () => {
 
 vi.mock('@/server/providers/custom/endpoint-source', () => {
   return {
+    endpointQueueKey: (endpoint: CustomEndpoint) => {
+      return endpoint.id
+    },
+    getEndpointsSync: () => {
+      return []
+    },
     getEndpointToken: () => {
       return null
     },

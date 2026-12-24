@@ -3,6 +3,7 @@ import { randomUUID } from 'node:crypto'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import type { ToolRecord } from '@/core/schemas/tool-record'
+import type * as LimiterModule from '@/server/sync/limiter'
 
 const mocks = vi.hoisted(() => {
   return {
@@ -21,7 +22,12 @@ vi.mock('@/server/repos/tools', () => {
 })
 
 vi.mock('@/server/providers/custom/endpoint-source', () => {
-  return { getEndpoint: mocks.getEndpoint }
+  return {
+    getEndpoint: mocks.getEndpoint,
+    endpointQueueKey: (endpoint: { id: string }) => {
+      return endpoint.id
+    },
+  }
 })
 
 vi.mock('@/server/providers/custom/http', () => {
@@ -44,14 +50,12 @@ vi.mock('@/server/health/endpoint-health', () => {
   return { recordHealthFromError: vi.fn(), recordHealthOk: vi.fn() }
 })
 
-vi.mock('@/server/health/instance-limiter', () => {
+vi.mock('@/server/health/instance-limiter', async () => {
+  const { createLimiter } = await vi.importActual<typeof LimiterModule>('@/server/sync/limiter')
+
   return {
-    instanceLimiter: () => {
-      return {
-        run: <T>(task: () => Promise<T>) => {
-          return task()
-        },
-      }
+    instanceSubmitLimiter: () => {
+      return createLimiter('tool-abort-test', 1)
     },
   }
 })
@@ -84,6 +88,7 @@ vi.mock('@/server/config/mock-mode', () => {
   }
 })
 
+const { createLimiter } = await import('@/server/sync/limiter')
 const { runRemoteTool } = await import('@/server/jobs/tool-run-remote')
 
 function customRecord(): ToolRecord {
@@ -166,5 +171,44 @@ describe('runRemoteTool abort', () => {
     expect(mocks.cancelRemoteJob).toHaveBeenCalledTimes(1)
     expect(record.status).toBe('cancelled')
     expect(record.sessionId).toBeTruthy()
+  })
+
+  it('sends nothing for a job cancelled while it waits for a slot', async () => {
+    let record = customRecord()
+    const controller = new AbortController()
+    const slot = Promise.withResolvers<void>()
+
+    mocks.loadTool.mockImplementation(async () => {
+      return record
+    })
+
+    mocks.updateTool.mockImplementation(
+      async (_id: string, patch: (current: ToolRecord) => ToolRecord | null) => {
+        record = patch(record) ?? record
+
+        return record
+      },
+    )
+
+    const holder = createLimiter('tool-abort-test', 1).run(() => {
+      return slot.promise
+    })
+
+    const run = runRemoteTool(record.id, controller.signal)
+
+    await vi.waitFor(() => {
+      expect(mocks.sourceReferenceFor).toHaveBeenCalled()
+    })
+
+    controller.abort()
+    await run
+
+    expect(record.status).toBe('cancelled')
+
+    slot.resolve()
+    await holder
+
+    expect(mocks.requestJson).not.toHaveBeenCalled()
+    expect(mocks.cancelRemoteJob).not.toHaveBeenCalled()
   })
 })

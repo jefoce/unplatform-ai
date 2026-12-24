@@ -11,7 +11,7 @@ import { graceDelayMs } from '@/core/submit-state'
 import type { Dict } from '@/core/utility-types'
 
 import { findImagePresetAny } from '../catalog/model-catalog'
-import { instanceLimiter } from '../health/instance-limiter'
+import { instanceImageLimiter } from '../health/instance-limiter'
 import type { EncodedImage } from '../media/image-cache'
 import { encodeImages } from '../media/image-data-url'
 import { missingPresetError, submitQueueKeyOf } from '../providers/custom/record-instance'
@@ -32,7 +32,7 @@ const LIMIT_BYTES = MAX_REQUEST_MB * 1024 * 1024 - REQUEST_RESERVE_MB * 1024 * 1
 
 const openrouterLimiter = createLimiter('imageSubmitCalls', IMAGE_SUBMIT_PARALLEL)
 
-/** Custom calls share one limiter per pack instance. */
+/** Custom runs share one limiter per pack instance. The adapter limits the submit itself. */
 function limiterFor(record: ImageRecord): Limiter {
   const key = submitQueueKeyOf(record)
 
@@ -42,7 +42,7 @@ function limiterFor(record: ImageRecord): Limiter {
 
   const instanceKey = key.slice('custom:'.length)
 
-  return instanceLimiter(instanceKey)
+  return instanceImageLimiter(instanceKey)
 }
 
 /** Encodes references, then runs every planned call. Partial results are kept. */
@@ -152,7 +152,7 @@ async function beginSending(id: string): Promise<PreparedImage | null> {
       })
     }
 
-    return { record: saved, preset, references, masks: prepared.masks, prompt: prepared.prompt }
+    return { record: saved, preset, references, ...prepared }
   })
 }
 

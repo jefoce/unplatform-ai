@@ -590,6 +590,12 @@ export const CUSTOM_MISSING_KEEP_DAYS = 30
 /** A health state older than this is refreshed on the next use. */
 export const ENDPOINT_HEALTH_MAX_AGE_MS = 30_000
 
+/**
+ * A reported `max_running` older than this no longer counts, and the endpoint gets one slot.
+ * Longer than the health age, because job polls keep the health fresh but never repeat the limit.
+ */
+export const ENDPOINT_CAPACITY_MAX_AGE_MS = 10 * 60_000
+
 /** Consecutive failures before an idle endpoint is reported offline. */
 export const ENDPOINT_FAILURE_THRESHOLD = 2
 

@@ -1,12 +1,10 @@
-/* eslint-disable max-lines -- remote tool runner keeps submit, poll and mock paths together */
 import 'server-only'
 
 import { isNil } from 'lodash-es'
 
-import { FETCH_TIMEOUTS, TOOL_CANCEL_WAIT_MS } from '@/core/constants'
+import { TOOL_CANCEL_WAIT_MS } from '@/core/constants'
 import { messageOf } from '@/core/errors'
 import { isOneOf } from '@/core/guards'
-import { UpaiCreatedJobSchema } from '@/core/protocol/upai'
 import type { CustomEndpoint } from '@/core/schemas/custom-endpoint'
 import type { ToolRecord, ToolRecordOutput } from '@/core/schemas/tool-record'
 import {
@@ -16,9 +14,8 @@ import {
 } from '@/core/tools/tool-types'
 
 import { isCustomEndpointMockMode } from '../config/mock-mode'
-import { instanceLimiter } from '../health/instance-limiter'
-import { chargedUnknownError, jobFailureError, protocolError } from '../providers/custom/errors'
-import { requestHeaders, requestJson } from '../providers/custom/http'
+import { jobFailureError, protocolError } from '../providers/custom/errors'
+import { submitToolJob } from '../providers/custom/tool-jobs'
 import { getMockToolError } from '../providers/mock/custom-mock'
 import { loadTool, updateTool } from '../repos/tools'
 import { secretsReady } from '../secrets'
@@ -26,7 +23,7 @@ import { maskWireFor, mockMaskRunOutputs, saveMaskRunResult } from '../tools/mas
 import { sourceReferenceFor } from '../tools/source-ref'
 import { outputsOf } from '../tools/tool-run-outputs'
 import { requestProviderCancel } from './tool-cancel'
-import { toolBody, toolJobPaths } from './tool-job-payload'
+import { toolBody } from './tool-job-payload'
 import type { ToolOutcome } from './tool-queue-types'
 import { completeSaving } from './tool-reconcile'
 import { recordEndpoint } from './tool-record-endpoint'
@@ -116,15 +113,17 @@ async function settleAbortedRun(params: SettleAbortedRunParams): Promise<void> {
   await markToolCancelUnconfirmed({ id, reason })
 }
 
-async function submitJob(params: ToolJobParams): Promise<string> {
-  const { record, endpoint, signal } = params
+interface RunToolJobParams extends ToolJobParams {
+  onSend: () => void
+}
+
+async function submitJob(params: RunToolJobParams): Promise<string> {
+  const { record, endpoint, signal, onSend } = params
   const binding = record.binding
 
   if (isNil(binding)) {
     throw protocolError('Tool has no binding')
   }
-
-  const paths = toolJobPaths(record.role)
 
   const [masks, source] = await Promise.all([
     maskWireFor({ record, endpoint, signal }),
@@ -132,32 +131,11 @@ async function submitJob(params: ToolJobParams): Promise<string> {
   ])
 
   const body = toolBody({ record, modelId: binding.modelId, source, masks })
-  const limiter = instanceLimiter(endpoint.id)
 
-  const payload = await limiter.run(() => {
-    return requestJson({
-      endpoint,
-      path: paths.submit,
-      init: {
-        method: 'POST',
-        headers: requestHeaders(true),
-        body: JSON.stringify(body),
-      },
-      timeoutMs: FETCH_TIMEOUTS.submit,
-      phase: 'after_submit',
-    })
-  })
-
-  const parsed = UpaiCreatedJobSchema.safeParse(payload)
-
-  if (!parsed.success) {
-    throw chargedUnknownError('Invalid tool job response')
-  }
-
-  return parsed.data.id
+  return submitToolJob({ endpoint, role: record.role, body, signal, onSend })
 }
 
-async function runJob(params: ToolJobParams): Promise<void> {
+async function runJob(params: RunToolJobParams): Promise<void> {
   const { record, endpoint, signal } = params
   const jobId = record.sessionId ?? (await submitJob(params))
 
@@ -178,7 +156,6 @@ async function runJob(params: ToolJobParams): Promise<void> {
   const job = await waitForToolJob({
     endpoint,
     jobId,
-    paths: toolJobPaths(record.role),
     role: record.role,
     signal,
     onPoll: writeProgress,
@@ -277,10 +254,22 @@ async function markRunning(record: ToolRecord, signal: AbortSignal): Promise<Too
  */
 async function runRemoteJob(params: ToolJobParams): Promise<void> {
   const { record, endpoint, signal } = params
+  let didSend = !isNil(record.sessionId)
+
+  const handleSend = (): void => {
+    didSend = true
+  }
 
   try {
-    await runJob({ record, endpoint, signal })
+    await runJob({ record, endpoint, signal, onSend: handleSend })
   } catch (error) {
+    // Nothing reached the provider, so there is no job to cancel and no charge.
+    if (signal.aborted && !didSend) {
+      await markToolCancelled({ id: record.id, reason: toolCancelledReasonOf(signal.reason) })
+
+      return
+    }
+
     if (signal.aborted) {
       await settleAbortedRun({ id: record.id, endpoint, signal })
 
