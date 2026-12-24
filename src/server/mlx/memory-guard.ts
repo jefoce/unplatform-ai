@@ -82,6 +82,7 @@ function residentShapeOf(params: MlxRun): MlxRunShape {
 
   return {
     kind: model.kind,
+    base: model.base,
     weightsBytes: loadedBytes(params),
     isEnlarged: isEnlargedSize(model.base, width * height),
     width,

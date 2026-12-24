@@ -44,9 +44,11 @@ export function referenceText(spec: ReferenceSpec): string {
   return `References in one clip: ${taken.join(', ')}, up to ${spec.total} in all.`
 }
 
+type AddOnChoiceId = 'references' | 'reference-speed' | 'detail' | 'decoder'
+
 /** Add-ons of one choice exclude each other. The settings window shows one menu for each. */
 export interface AddOnChoice {
-  id: 'references' | 'reference-speed' | 'detail'
+  id: AddOnChoiceId
   label: string
 
   /** The first one is the default. */
@@ -81,7 +83,18 @@ export const ADD_ON_CHOICES: readonly AddOnChoice[] = [
     offLabel: 'Off',
     isOnByDefault: false,
   },
+  {
+    id: 'decoder',
+    label: 'Picture decoder',
+    roles: ['decoder'],
+    offLabel: 'The one of the model',
+    // Takes no more time or memory, so whoever downloads it wants it.
+    isOnByDefault: true,
+  },
 ]
+
+/** The others only read references. */
+const ALWAYS_USED = new Set<AddOnChoiceId>(['detail', 'decoder'])
 
 /** What the menus read. Both an installed model and its view in Settings have it. */
 type AddOnModel = Pick<MlxInstalledModel, 'id' | 'base' | 'lora' | 'settings'>
@@ -177,7 +190,7 @@ export function runAddOnsOf<T extends AddOnModel>(
   hasReferences: boolean,
 ): T[] {
   const wanted = ADD_ON_CHOICES.filter((choice) => {
-    return hasReferences || choice.id === 'detail'
+    return hasReferences || ALWAYS_USED.has(choice.id)
   })
 
   const active = compact(

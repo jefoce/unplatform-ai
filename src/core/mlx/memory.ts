@@ -13,6 +13,55 @@ const GPU_SHARE = 0.75
 const IMAGE_FIXED_BYTES = 1.7 * GB
 const IMAGE_BYTES_PER_MEGAPIXEL = GB
 
+interface ImageMemory {
+  bytesPerMegapixel: number
+
+  /** Beside the weights, whatever the size. */
+  fixedBytes: number
+
+  /** Reading the prompt takes at least this much beside the weights. */
+  leastBytes: number
+}
+
+/** FLUX.2 klein, and close to it FLUX 3 klein and Z-Image. */
+const LIGHT_IMAGE: ImageMemory = {
+  fixedBytes: IMAGE_FIXED_BYTES,
+  bytesPerMegapixel: IMAGE_BYTES_PER_MEGAPIXEL,
+  leastBytes: 0,
+}
+
+/**
+ * Models with a large text encoder, or a decoder that holds the whole picture. By the start of the
+ * original name. Measured with the 4-bit files from 512 to 2048 pixels, plus 2 GB that MLX keeps.
+ */
+const HEAVY_IMAGES: readonly (readonly [string, ImageMemory])[] = [
+  ['baidu/ernie-image', { fixedBytes: 2.7 * GB, bytesPerMegapixel: GB, leastBytes: 0 }],
+  ['krea/krea-2', { fixedBytes: 10 * GB, bytesPerMegapixel: 0.3 * GB, leastBytes: 0 }],
+  [
+    'black-forest-labs/flux.1-',
+    { fixedBytes: 3 * GB, bytesPerMegapixel: 10.8 * GB, leastBytes: 0 },
+  ],
+  [
+    'openmoss-team/moss-image',
+    { fixedBytes: 3.5 * GB, bytesPerMegapixel: 7.2 * GB, leastBytes: 0 },
+  ],
+  ['qwen/qwen-image-2.1', { fixedBytes: 6.3 * GB, bytesPerMegapixel: 1.5 * GB, leastBytes: 0 }],
+  [
+    'ideogram-ai/ideogram-4',
+    { fixedBytes: 2 * GB, bytesPerMegapixel: 11.4 * GB, leastBytes: 12.2 * GB },
+  ],
+]
+
+function imageMemoryOf(base: string): ImageMemory {
+  const name = base.toLowerCase()
+
+  const found = HEAVY_IMAGES.find(([start]) => {
+    return name.startsWith(start)
+  })
+
+  return found?.[1] ?? LIGHT_IMAGE
+}
+
 /** One tile of an enlarged image, and the finished picture around it. */
 const ENLARGED_PASS_MEGAPIXELS = 6
 
@@ -36,6 +85,9 @@ export function isH3Base(base: string): boolean {
 
 export interface MlxRunShape extends MlxSize {
   kind: MlxModelKind
+
+  /** Original model. */
+  base: string
   weightsBytes: number
 
   /** Drawn at half size, then in tiles, so its full size never adds to the peak. */
@@ -56,7 +108,7 @@ export interface MlxRunShape extends MlxSize {
 
 /**
  * Most memory one run takes, as macOS counts it. An estimate.
- * Measured on an M4 Max with FLUX.2 klein 4B and LTX-2.5, both 4-bit.
+ * Measured on an M4 Max with nine image models and LTX-2.5, all 4-bit.
  */
 export function estimateMlxMemoryBytes(shape: MlxRunShape): number {
   const { kind, weightsBytes, width, height, seconds, isEnlarged, isH3 } = shape
@@ -80,7 +132,9 @@ export function estimateMlxMemoryBytes(shape: MlxRunShape): number {
 
   const pass = isEnlarged ? ENLARGED_PASS_MEGAPIXELS : megapixels
 
-  return weightsBytes + IMAGE_FIXED_BYTES + pass * IMAGE_BYTES_PER_MEGAPIXEL
+  const { fixedBytes, bytesPerMegapixel, leastBytes } = imageMemoryOf(shape.base)
+
+  return weightsBytes + Math.max(fixedBytes + pass * bytesPerMegapixel, leastBytes)
 }
 
 /**

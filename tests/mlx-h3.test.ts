@@ -15,6 +15,7 @@ describe('MiniMax-H3', () => {
       decoder: null,
       isEnlarged: false,
       isH3: true,
+      base: 'MiniMaxAI/MiniMax-H3',
     } as const
 
     const size = { width: 960, height: 544 }

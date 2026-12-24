@@ -66,6 +66,7 @@ export function sizeMemory(params: SizeMemoryParams): SizeMemory {
   const bytes = estimateMlxMemoryBytes({
     ...size,
     kind: model.kind,
+    base: model.base,
     weightsBytes: model.bytesTotal,
     seconds,
     decoder: model.settings.decoder,

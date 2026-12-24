@@ -138,14 +138,6 @@ export const RECOMMENDED_MODELS: readonly RecommendedModel[] = [
     [8, '8a2ba71f8eac8eeea22cc1d58003a1e75f8cc468', 10992100817],
     [16, '9176635a16e4ef773b7722a609a9540679ae1934', 20534017237],
   ]),
-  community({ title: 'Qwen-Image Edit 2511', slug: 'qwen-image-edit-2511' }, [
-    [3, '60f9a301eac654bdcaeb10894e2cc68214f0f5e0', 24707189458],
-    [4, '3c74aab7dd79e6a8148c329cbca78c00c049ec3b', 28958985020],
-    [5, '229bfe098d1695b1a5476fd30a5f900bc3e51b5f', 29813394260],
-    [6, '406618ebd23c482473cf07aad763b94a2cd247c9', 32366496553],
-    [8, '087317af06b8b2d197f21596d6ae1cd5b1b1c902', 37472701333],
-    [16, '58e6f59b555cb8d76b26413911c0324da949fd3b', 56620658702],
-  ]),
   community({ title: 'ERNIE-Image Turbo', slug: 'ernie-image-turbo' }, [
     [3, 'b15679b9923dfed20d694df6bafd53ff3ec6ab84', 5198681912],
     [4, '4733fb0c1663bb7f99eddef360a7e881a344d109', 6631626971],

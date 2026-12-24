@@ -17,6 +17,7 @@ const AddOnSettingsSchema = z.object({
   references: z.string().nullable().optional(),
   'reference-speed': z.string().nullable().optional(),
   detail: z.string().nullable().optional(),
+  decoder: z.string().nullable().optional(),
 })
 
 export type AddOnSettings = z.infer<typeof AddOnSettingsSchema>

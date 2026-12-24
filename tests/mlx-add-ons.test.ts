@@ -167,6 +167,7 @@ describe('mlx add-ons', () => {
       'reference-model',
       'reference-speed',
       'reference-motion',
+      'decoder',
     ]) {
       expect(roles).toContain(role)
     }
@@ -174,5 +175,16 @@ describe('mlx add-ons', () => {
     expect(
       popularLoraOf('Sawfwair/MiniMax-H3-Ref2VA-MLX-8bit', 'transformer.safetensors')?.role,
     ).toBe('reference-model')
+  })
+})
+
+describe('mlx picture decoder', () => {
+  it('uses a picture decoder in every image once it is there, until the user turns it off', () => {
+    const krea = mlxModelFor('krea/Krea-2-Turbo')
+    const decoder = addOn('decoder', krea)
+
+    expect(idsOf(krea, [decoder], false)).toEqual([decoder.id])
+    expect(idsOf(withChoice(krea, { decoder: null }), [decoder], false)).toEqual([])
+    expect(upaiModelOf(krea, [decoder]).capabilities.loras).toEqual([])
   })
 })

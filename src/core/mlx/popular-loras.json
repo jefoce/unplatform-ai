@@ -1,5 +1,54 @@
 [
   {
+    "title": "Texture-Fix decoder, no grid on skin",
+    "group": "detail",
+    "bases": ["qwen/qwen-image-2.1", "qwen/qwen-image-2.1-turbo"],
+    "repoId": "madebyollin/texture-fix-vae-for-qwen-image-2.1",
+    "revision": "9a10df811f183323e4e94d255c18add1924ce340",
+    "path": "diffusion_pytorch_model.safetensors",
+    "bytes": 1350989544,
+    "role": "decoder"
+  },
+  {
+    "title": "Texture-Fix decoder, no grid on skin",
+    "group": "detail",
+    "bases": ["krea/krea-2-turbo", "krea/krea-2-raw"],
+    "repoId": "madebyollin/texture-fix-vae-for-qwen-image-1-and-krea-2",
+    "revision": "fad061c7b2149786618c4aa7c2574a989fb08faf",
+    "path": "diffusion_pytorch_model.safetensors",
+    "bytes": 253806966,
+    "role": "decoder"
+  },
+  {
+    "title": "Natural light and people",
+    "group": "detail",
+    "bases": ["qwen/qwen-image-2.1", "qwen/qwen-image-2.1-turbo"],
+    "repoId": "Mayradai/Qwen2.1_quality_lora",
+    "revision": "698288b45ee689cc37aa207f1b562e6df431753b",
+    "path": "Q2.1_Quality_lora.safetensors",
+    "bytes": 117487296
+  },
+  {
+    "title": "Mini DMD, 8 steps, 9 MB",
+    "group": "speed",
+    "bases": ["openmoss-team/moss-image-sft"],
+    "repoId": "PotatoForge/moss-image-sft-mini-turbo-loras",
+    "revision": "da8e516645a99a55f1e9714f750a05d2a68772d4",
+    "path": "moss_image_sft_8step_dmd_rank1.safetensors",
+    "bytes": 9377280,
+    "steps": 8,
+    "guidance": 1
+  },
+  {
+    "title": "No stripes on plain areas",
+    "group": "detail",
+    "bases": ["openmoss-team/moss-image-sft"],
+    "repoId": "nynxz/MOSS-Image",
+    "revision": "59d3547a788ca6ebc4f5005a82d461904628df26",
+    "path": "loras/moss_sft_destripe_top64_bf16.safetensors",
+    "bytes": 1900586
+  },
+  {
     "title": "Custom: Multiple Subject Reference",
     "group": "reference",
     "bases": ["lightricks/ltx-2.5"],
