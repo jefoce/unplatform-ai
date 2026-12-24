@@ -63,6 +63,55 @@ export async function setOutputFavorite(
   })
 }
 
+/**
+ * Attached mask runs that wrote into one source record.
+ */
+async function attachedImagesOf(recordId: string): Promise<ImageRecord[]> {
+  const records = await listImages()
+
+  return records.filter((record) => {
+    return record.attachedTo?.recordId === recordId
+  })
+}
+
+/**
+ * The record and every mask run attached to it, read fresh.
+ */
+async function recordFamilyOf(record: ImageRecord): Promise<ImageRecord[]> {
+  return [record, ...(await attachedImagesOf(record.id))]
+}
+
+function idsOf(records: readonly ImageRecord[]): string[] {
+  return records.map((record) => {
+    return record.id
+  })
+}
+
+/**
+ * Removes a record, its mask runs and their private uploads.
+ * The one way a whole record goes, for the record, batch and last-output deletes.
+ * Call it under the record lock, after `cancelToolsForRecords` for the same family.
+ */
+async function removeRecordFamily(record: ImageRecord): Promise<void> {
+  await assertNoPendingJobUsesRecord({ recordId: record.id })
+
+  // A mask run can attach while the tools were stopping, so the family is read again.
+  const family = await recordFamilyOf(record)
+
+  await assertNoBlockingToolsForRecords({ recordIds: idsOf(family) })
+
+  for (const member of family) {
+    const uploadIds = [
+      ...maskUploadIds(member.input),
+      ...(await uploadIdsForSourceRecord(member.id)),
+    ]
+
+    cancelScheduledImageSubmit(member.id)
+    await deleteImageFiles(member.id)
+    await deleteRecordCascade({ recordId: member.id, refs: imageMediaRefs(member), uploadIds })
+  }
+}
+
 interface DeleteOutputParams {
   recordId: string
   outputId: string
@@ -97,7 +146,7 @@ export async function deleteOutput(params: DeleteOutputParams): Promise<DeleteOu
 
   if (isLastOutput) {
     await assertNoPendingJobUsesRecord({ recordId, outputId })
-    await cancelToolsForRecords({ recordIds: [recordId] })
+    await cancelToolsForRecords({ recordIds: idsOf(await recordFamilyOf(initial)) })
   }
 
   return withLock(recordId, async () => {
@@ -126,7 +175,9 @@ export async function deleteOutput(params: DeleteOutputParams): Promise<DeleteOu
     })
 
     if (isEmpty(outputs)) {
-      await assertNoBlockingToolsForRecords({ recordIds: [recordId] })
+      await removeRecordFamily(record)
+
+      return 'deleted'
     }
 
     // Save first, unlink second. A crash leaves an orphan file, never a broken record.
@@ -134,28 +185,7 @@ export async function deleteOutput(params: DeleteOutputParams): Promise<DeleteOu
     await removeImageOutputFile(output)
     await removeThumbsForRefs(imageMediaRefs({ ...record, outputs: [output] }))
 
-    if (isEmpty(outputs)) {
-      await deleteImageFiles(record.id)
-
-      await deleteRecordCascade({
-        recordId: record.id,
-        refs: imageMediaRefs(record),
-        uploadIds: record.input.references,
-      })
-    }
-
     return 'deleted'
-  })
-}
-
-/**
- * Attached mask runs that wrote into one source record.
- */
-async function attachedImagesOf(recordId: string): Promise<ImageRecord[]> {
-  const records = await listImages()
-
-  return records.filter((record) => {
-    return record.attachedTo?.recordId === recordId
   })
 }
 
@@ -211,48 +241,8 @@ export async function deleteImage(id: string): Promise<DeleteImageResult> {
 
     await assertNoPendingJobUsesRecord({ recordId: id })
 
-    const attached = await attachedImagesOf(id)
-
-    const recordIds = [
-      id,
-      ...attached.map((child) => {
-        return child.id
-      }),
-    ]
-
-    await cancelToolsForRecords({ recordIds })
-    await assertNoPendingJobUsesRecord({ recordId: id })
-
-    const currentAttached = await attachedImagesOf(id)
-
-    const currentIds = [
-      id,
-      ...currentAttached.map((child) => {
-        return child.id
-      }),
-    ]
-
-    await assertNoBlockingToolsForRecords({ recordIds: currentIds })
-
-    cancelScheduledImageSubmit(id)
-    await deleteImageFiles(id)
-
-    await deleteRecordCascade({
-      recordId: id,
-      refs: imageMediaRefs(record),
-      uploadIds: [...maskUploadIds(record.input), ...(await uploadIdsForSourceRecord(id))],
-    })
-
-    for (const child of currentAttached) {
-      cancelScheduledImageSubmit(child.id)
-      await deleteImageFiles(child.id)
-
-      await deleteRecordCascade({
-        recordId: child.id,
-        refs: imageMediaRefs(child),
-        uploadIds: [...maskUploadIds(child.input), ...(await uploadIdsForSourceRecord(child.id))],
-      })
-    }
+    await cancelToolsForRecords({ recordIds: idsOf(await recordFamilyOf(record)) })
+    await removeRecordFamily(record)
 
     return 'deleted'
   })
