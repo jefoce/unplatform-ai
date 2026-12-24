@@ -125,6 +125,7 @@ describe('mlx memory guard', () => {
 
   it('holds for the amount the window showed, whatever is free when the answer comes', async () => {
     const streamed = { ...RUN, isStreamed: true }
+
     const large = {
       ...RUN,
       model: { ...MODEL, files: [{ path: 'a', bytes: 12 * GB, sha256: null }] },

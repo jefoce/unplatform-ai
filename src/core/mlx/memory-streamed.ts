@@ -26,9 +26,12 @@ const ENLARGED_PASS_MEGAPIXELS = 5
 const H3_FIXED_BYTES = 11 * GB
 const H3_BYTES_PER_MEGAPIXEL_FRAME = 0.022 * GB
 
-/** LTX-2.5, 4-bit, measured from 2 seconds at 480p to 5 seconds at 720p. */
-const LTX_FIXED_BYTES = 4.9 * GB
-const LTX_BYTES_PER_MEGAPIXEL_FRAME = 0.015 * GB
+/**
+ * LTX-2.5, 4-bit, from 2 seconds at 480p to 5 seconds at 720p. The same clip took 4.8 GB in one run and
+ * 6.8 GB in another, so this follows the highest.
+ */
+const LTX_FIXED_BYTES = 5.4 * GB
+const LTX_BYTES_PER_MEGAPIXEL_FRAME = 0.03 * GB
 
 /** Pictures are read before the first step, beside what is there already. Measured at 1024 pixels. */
 const IMAGE_REFERENCE_BYTES = 2.5 * GB

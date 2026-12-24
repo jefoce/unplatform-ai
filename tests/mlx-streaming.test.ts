@@ -65,9 +65,9 @@ describe('models that are read from the disk while they run', () => {
   })
 
   it.each([
-    ['2 s at 480p', 448, 832, 2, false, 5],
-    ['5 s at 480p', 448, 832, 5, false, 5.3],
-    ['5 s at 720p', 704, 1280, 5, false, 6.5],
+    ['2 s at 480p', 448, 832, 2, false, 5.4],
+    ['5 s at 480p', 448, 832, 5, false, 6.8],
+    ['5 s at 720p', 704, 1280, 5, false, 8.7],
     ['2 s at 480p with a reference picture', 448, 832, 2, true, 9.1],
   ])('knows what LTX-2.5 takes for %s', (_name, height, width, seconds, hasReferences, peak) => {
     const run = { ...runOf('Lightricks/LTX-2.5'), height, width, seconds, hasReferences }
