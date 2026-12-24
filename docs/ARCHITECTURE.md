@@ -224,6 +224,8 @@ Each model or LoRA is a folder with `model.json` and `files/`. `installedAt` is 
 
 The engine is wired in as an endpoint, not as a new kind of provider. `src/server/mlx/upai-server.ts` speaks upai/1 on a loopback port, and `system-endpoint.ts` adds it to the endpoint list while a model is installed. The picker, queue, History, sizes and references then work as for any custom endpoint. `src/server/mlx/worker.ts` starts one Python process and talks to it over stdin and stdout.
 
+Before a run the app estimates its memory (`src/core/mlx/memory.ts`) and compares it with what is free, and with the limit in Settings (`mlxMemoryLimitGb` in `settings.json`, at most 75% of the Mac). A run that does not fit gets `stream` in its load message, and the engine then reads the layers from the disk while it runs. `src/core/mlx/streaming.ts` lists the models this was tried with. For any other one, and when streaming needs too much as well, the app asks before a run would swap.
+
 The MLX server adds optional fields to upai/1 that the ComfyUI pack does not send, so they are not in the vendored spec:
 
 - `icon` on a model: its brand icon key.

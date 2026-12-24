@@ -1,6 +1,7 @@
 import { z } from 'zod'
 
 import { LORA_REVISION, MLX_ICON_KEYS, MLX_LOAD_BITS } from '../mlx/installed-model'
+import { MlxMemoryLimitSchema } from '../mlx/memory-limit'
 import type { RepoFile, RepoLicense } from '../mlx/repo-facts'
 import { MlxRunSettingsSchema } from '../mlx/run-settings'
 import {
@@ -51,6 +52,10 @@ export const MlxPresetsBodySchema = z.object({
 })
 
 export type MlxPresetsBody = z.infer<typeof MlxPresetsBodySchema>
+
+export const MlxLimitBodySchema = z.object({ memoryLimitGb: MlxMemoryLimitSchema })
+
+export type MlxLimitBody = z.infer<typeof MlxLimitBodySchema>
 
 /** One run as the tab shows it. */
 export const MlxMemoryBodySchema = z.object({

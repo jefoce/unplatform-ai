@@ -1,8 +1,8 @@
 import { isNil } from 'lodash-es'
 
-import type { MlxModelKind } from './mlx-layouts'
+import { streamedBytes } from './memory-streamed'
 import type { MlxDecoder } from './run-settings'
-import type { MlxSize } from './user-preset'
+import type { MlxRunShape } from './run-shape'
 
 const GB = 1_000_000_000
 
@@ -83,29 +83,6 @@ export function isH3Base(base: string): boolean {
   return base.toLowerCase() === 'minimaxai/minimax-h3'
 }
 
-export interface MlxRunShape extends MlxSize {
-  kind: MlxModelKind
-
-  /** Original model. */
-  base: string
-  weightsBytes: number
-
-  /** Drawn at half size, then in tiles, so its full size never adds to the peak. */
-  isEnlarged: boolean
-
-  /** Length of a video, null for an image. */
-  seconds: number | null
-
-  /** Chosen for a video. Null lets the app choose. */
-  decoder: MlxDecoder | null
-
-  /** The MiniMax-H3 engine, which reads most of the model from disk while it runs. */
-  isH3: boolean
-
-  /** Reads every block from disk at each step. Only for that engine. */
-  isStreamed: boolean
-}
-
 /**
  * Most memory one run takes, as macOS counts it. An estimate.
  * Measured on an M4 Max with nine image models and LTX-2.5, all 4-bit.
@@ -113,6 +90,10 @@ export interface MlxRunShape extends MlxSize {
 export function estimateMlxMemoryBytes(shape: MlxRunShape): number {
   const { kind, weightsBytes, width, height, seconds, isEnlarged, isH3 } = shape
   const megapixels = (width * height) / 1_000_000
+
+  if (shape.isStreamed) {
+    return streamedBytes(shape)
+  }
 
   if (isH3) {
     return h3Bytes(shape)
@@ -143,17 +124,12 @@ export function estimateMlxMemoryBytes(shape: MlxRunShape): number {
  */
 const H3_FIXED_BYTES = 18.6 * GB
 const H3_WEIGHT_SHARE = 0.31
-const H3_STREAMED_BYTES = 11 * GB
 const H3_BYTES_PER_MEGAPIXEL_FRAME = 0.022 * GB
 
 function h3Bytes(shape: MlxRunShape): number {
-  const { weightsBytes, width, height, seconds, isStreamed } = shape
+  const { weightsBytes, width, height, seconds } = shape
   const volume = ((width * height) / 1_000_000) * (seconds ?? 0) * VIDEO_FPS
   const work = volume * H3_BYTES_PER_MEGAPIXEL_FRAME
-
-  if (isStreamed) {
-    return H3_STREAMED_BYTES + work
-  }
 
   return H3_FIXED_BYTES + weightsBytes * H3_WEIGHT_SHARE + work
 }

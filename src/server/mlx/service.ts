@@ -9,6 +9,7 @@ import { settingsIssue } from '@/core/mlx/run-settings'
 import { sizeIssue, userPresetIssue } from '@/core/mlx/user-preset'
 
 import { HttpError } from '../errors'
+import { writeMlxMemoryLimitGb } from '../settings/store'
 import { runtimeOf } from './add-model'
 import {
   hasOldMlxEngine,
@@ -25,7 +26,7 @@ import {
   spareBytesById,
 } from './installed-models'
 import { cancelAllMlxJobs, cancelMlxJobsOf, restoreMlxJobs } from './jobs'
-import { memoryLimitBytes } from './memory-guard'
+import { memoryLimitBytes, memoryMaxBytes } from './memory-guard'
 import { modelViewOf, startModelDownload, stopModelDownload } from './model-download'
 import { handleInstalled, logSyncError, refreshPicker, syncEndpoint } from './picker-sync'
 import { mlxSystemEndpoint } from './system-endpoint'
@@ -76,7 +77,15 @@ export async function mlxStatus(): Promise<MlxStatusResponse> {
     models: await Promise.all(models.map(modelViewOf)),
     spareBytes,
     memoryLimitBytes: memoryLimitBytes(),
+    memoryMaxBytes: memoryMaxBytes(),
   }
+}
+
+/** Null goes back to all a Mac can give. The next run follows it. */
+export async function setMlxMemoryLimit(gigabytes: number | null): Promise<MlxStatusResponse> {
+  writeMlxMemoryLimitGb(gigabytes)
+
+  return mlxStatus()
 }
 
 export function installMlxEngine(): void {

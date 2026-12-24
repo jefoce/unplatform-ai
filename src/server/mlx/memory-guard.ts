@@ -4,23 +4,22 @@ import { execFile } from 'node:child_process'
 import os from 'node:os'
 import { promisify } from 'node:util'
 
-import { sumBy } from 'lodash-es'
+import { isNil, sumBy } from 'lodash-es'
 
 import { type MlxInstalledModel, mlxWeightsBytes } from '@/core/mlx/installed-model'
-import {
-  estimateMlxMemoryBytes,
-  gbText,
-  isH3Base,
-  mlxMemoryLimitBytes,
-  type MlxRunShape,
-} from '@/core/mlx/memory'
+import { estimateMlxMemoryBytes, gbText, isH3Base, mlxMemoryLimitBytes } from '@/core/mlx/memory'
 import { isEnlargedSize } from '@/core/mlx/model-options'
 import { type MlxRunChoice, runSettingsOf } from '@/core/mlx/model-variant'
+import type { MlxRunShape } from '@/core/mlx/run-shape'
+import { canStreamRun, fitRunShape } from '@/core/mlx/streaming'
 
 import { globalState } from '../global-state'
+import { readMlxMemoryLimitGb } from '../settings/store'
 import { readFreeMemory } from '../tools/onnx/memory-probe'
 
 const run = promisify(execFile)
+
+const GB = 1_000_000_000
 
 /** Precision of a model as published. */
 const FULL_BITS = 16
@@ -40,6 +39,10 @@ export interface MlxRun {
   height: number
   seconds: number | null
   choice: MlxRunChoice
+  hasReferences: boolean
+
+  /** Set once a run is about to start. Before that the limit of the Mac decides. */
+  isStreamed?: boolean
 }
 
 /** Memory the user accepted swap for, by run. In memory only, so a restart asks again. */
@@ -64,13 +67,26 @@ export function isSwapAllowed(params: MlxRun): boolean {
   return estimateMlxMemoryBytes(runShapeOf(params)) <= bytes
 }
 
-/** MiniMax-H3 on a Mac where the usual way would swap: a few percent slower, a third of the memory. */
+/** Where the usual way would swap, the layers of the model come from the disk instead. */
 export function runShapeOf(params: MlxRun): MlxRunShape {
-  const shape = residentShapeOf(params)
-  const canStream = shape.isH3 && !hasReferenceModel(params)
-  const isStreamed = canStream && estimateMlxMemoryBytes(shape) > memoryLimitBytes()
+  if (!isNil(params.isStreamed)) {
+    return { ...residentShapeOf(params), isStreamed: params.isStreamed }
+  }
 
-  return { ...shape, isStreamed }
+  return shapeWithin(params, memoryLimitBytes())
+}
+
+/** The same run, in the way that fits what is free right now. */
+export function fitToMemory<T extends MlxRun>(params: T, freeBytes: number): T {
+  return { ...params, isStreamed: shapeWithin(params, freeBytes).isStreamed }
+}
+
+function shapeWithin(params: MlxRun, budgetBytes: number): MlxRunShape {
+  const { base, loadBits, isUnverified } = params.model
+  const hasReferences = hasReferenceModel(params)
+  const canStream = canStreamRun({ base, loadBits, isUnverified, hasReferenceModel: hasReferences })
+
+  return fitRunShape({ shape: residentShapeOf(params), budgetBytes, canStream })
 }
 
 /** The version for references is read in another way, which always keeps it in memory. */
@@ -91,6 +107,7 @@ function residentShapeOf(params: MlxRun): MlxRunShape {
     width,
     height,
     seconds,
+    hasReferences: params.hasReferences,
     decoder: runSettingsOf(model, params.choice).decoder,
     isH3: isH3Base(model.base),
     isStreamed: false,
@@ -110,8 +127,19 @@ function loadedBytes(params: MlxRun): number {
 }
 
 /** Above this a Mac has to swap whatever else runs. */
-export function memoryLimitBytes(): number {
+export function memoryMaxBytes(): number {
   return mlxMemoryLimitBytes(os.totalmem())
+}
+
+/** The same, or less when the user wants to keep memory for other apps. */
+export function memoryLimitBytes(): number {
+  const chosen = readMlxMemoryLimitGb()
+
+  if (isNil(chosen)) {
+    return memoryMaxBytes()
+  }
+
+  return Math.min(chosen * GB, memoryMaxBytes())
 }
 
 /** Free memory, plus what a loaded model gives back or reuses. */

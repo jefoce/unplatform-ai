@@ -35,6 +35,7 @@ describe('mlx memory of image models', () => {
       width: side,
       height: side,
       seconds: null,
+      hasReferences: false,
       decoder: null,
       isEnlarged: false,
       isH3: false,

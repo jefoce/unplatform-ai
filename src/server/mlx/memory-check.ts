@@ -8,22 +8,20 @@ import { modelSize, runChoiceOf } from '@/core/mlx/model-variant'
 
 import { HttpError } from '../errors'
 import { listInstalledModels, requireInstalledModel } from './installed-models'
-import { allowSwap, freeForMlxBytes, type MlxRun, runShapeOf } from './memory-guard'
+import { allowSwap, fitToMemory, freeForMlxBytes, type MlxRun, runShapeOf } from './memory-guard'
 import { loadedModelBytes } from './worker'
 
 /** Memory a run would need and what is free now, for the warning before it starts. */
 export async function checkMlxMemory(body: MlxMemoryBody): Promise<MlxMemoryView> {
-  const run = await runOf(body)
+  const freeBytes = await freeForMlxBytes(loadedModelBytes())
+  const run = fitToMemory(await runOf(body), freeBytes)
 
-  return {
-    neededBytes: estimateMlxMemoryBytes(runShapeOf(run)),
-    freeBytes: await freeForMlxBytes(loadedModelBytes()),
-  }
+  return { neededBytes: estimateMlxMemoryBytes(runShapeOf(run)), freeBytes }
 }
 
 /** The user read the warning. Runs of this model and size may use swap until the app quits. */
 export async function acceptMlxSwap(body: MlxMemoryBody): Promise<void> {
-  allowSwap(await runOf(body))
+  allowSwap(fitToMemory(await runOf(body), await freeForMlxBytes(loadedModelBytes())))
 }
 
 async function runOf(body: MlxMemoryBody): Promise<MlxRun> {
@@ -45,5 +43,5 @@ async function runOf(body: MlxMemoryBody): Promise<MlxRun> {
 
   const choice = runChoiceOf(model, { run, installed, hasReferences: body.hasReferences })
 
-  return { model, ...size, seconds, choice }
+  return { model, ...size, seconds, choice, hasReferences: body.hasReferences }
 }

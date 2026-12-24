@@ -44,6 +44,7 @@ function status(models: MlxModelView[], engine = 'installed'): MlxStatusResponse
     models,
     spareBytes: {},
     memoryLimitBytes: 1,
+    memoryMaxBytes: 1,
   } as MlxStatusResponse
 }
 

@@ -2,7 +2,7 @@ import 'server-only'
 
 import { randomInt, randomUUID } from 'node:crypto'
 
-import { isNil, map } from 'lodash-es'
+import { isEmpty, isNil, map } from 'lodash-es'
 
 import { SEED_MAX } from '@/core/constants'
 import { messageOf } from '@/core/errors'
@@ -208,8 +208,12 @@ async function runJob(job: MlxJob, params: CreateMlxJobParams): Promise<void> {
   try {
     await assertInstalled(params)
 
+    const { images, references } = params
+    const isEdit = params.kind === 'image' && !isEmpty(images)
+
     await runMlx({
       ...params,
+      hasReferences: isEdit || !isEmpty(references),
       jobId: job.id,
       seed: job.seed,
       output: mlxJobFile(job),

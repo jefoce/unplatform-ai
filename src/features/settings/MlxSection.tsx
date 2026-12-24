@@ -9,6 +9,7 @@ import { useBoolean } from '@/lib/use-boolean'
 import { MlxAddModal } from './MlxAddModal'
 import { MlxEditModal } from './MlxEditModal'
 import { MlxEngineRow } from './MlxEngineRow'
+import { MlxMemoryLimit } from './MlxMemoryLimit'
 import { MlxModelRow } from './MlxModelRow'
 import { useMlx } from './use-mlx'
 
@@ -49,6 +50,7 @@ export function MlxSection() {
         onRun={mlx.run}
         onAdd={addModal.on}
       />
+      {isInstalled && <MlxMemoryLimit status={status} onRun={mlx.run} />}
       {isInstalled && isEmpty(models) && <p className="text-xxs text-fg-3">No models yet.</p>}
       {isInstalled &&
         models.map((model) => {

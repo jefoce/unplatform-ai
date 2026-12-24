@@ -2,7 +2,7 @@ import { isEmpty, isNil } from 'lodash-es'
 
 import { baseNamesOf } from './base-models'
 import type { MlxRepoCheck, MlxRepoMatch } from './check-types'
-import { estimateMlxMemoryBytes } from './memory'
+import { estimateMlxMemoryBytes, isH3Base } from './memory'
 import type { MlxLayout } from './mlx-layouts'
 import { isRunnableBase, runnableBase } from './model-options'
 import { withoutSpareFiles } from './repo-evidence'
@@ -17,6 +17,7 @@ import {
   refuseLayout,
   refuseUnknown,
 } from './repo-refusals'
+import { canStreamRun } from './streaming'
 
 const GB = 1e9
 
@@ -33,6 +34,7 @@ const FIRST_IMAGE = {
   width: 1024,
   height: 1024,
   seconds: null,
+  hasReferences: false,
   decoder: null,
   isEnlarged: false,
   isH3: false,
@@ -40,6 +42,11 @@ const FIRST_IMAGE = {
 } as const
 
 const NO_RUNNER_REASON = 'The layout is known, but the engine has nothing that runs this model yet.'
+
+const FIRST_VIDEO = { ...FIRST_IMAGE, kind: 'video', width: 832, height: 480, seconds: 5 } as const
+
+const STREAMS_TEXT = 'it reads the model from the SSD while it runs. That can take longer.'
+const SWAPS_TEXT = 'it will use swap: slow, and it wears the SSD.'
 
 interface CheckRepoParams {
   facts: RepoFacts
@@ -210,9 +217,14 @@ function limitsOf(params: LimitsParams): string[] {
   const { facts, layout, match, memoryBytes } = params
   const limits: string[] = []
 
-  if (match.memoryBytes > memoryBytes * MEMORY_LIMIT_SHARE) {
+  const limitBytes = memoryBytes * MEMORY_LIMIT_SHARE
+
+  if (match.memoryBytes > limitBytes) {
+    const canFit = firstRunFits(match, limitBytes)
+    const outcome = canFit ? STREAMS_TEXT : SWAPS_TEXT
+
     limits.push(
-      `Needs about ${gb(match.memoryBytes)} of memory. This Mac has ${gb(memoryBytes)}, so it will use swap: slow, and it wears the SSD.`,
+      `Needs about ${gb(match.memoryBytes)} of memory. This Mac has ${gb(memoryBytes)}, so ${outcome}`,
     )
   } else if (match.memoryBytes > memoryBytes * MEMORY_TIGHT_SHARE) {
     limits.push(`Needs about ${gb(match.memoryBytes)} of memory. Close other apps first.`)
@@ -243,6 +255,29 @@ function limitsOf(params: LimitsParams): string[] {
   }
 
   return limits
+}
+
+/** Whether a first run fits when the engine reads the layers from the disk. */
+function firstRunFits(match: MlxRepoMatch, limitBytes: number): boolean {
+  const { base, kind } = match
+  const first = kind === 'video' ? FIRST_VIDEO : FIRST_IMAGE
+
+  const shape = {
+    ...first,
+    base,
+    weightsBytes: match.downloadBytes,
+    isH3: isH3Base(base),
+    isStreamed: true,
+  }
+
+  const canStream = canStreamRun({
+    base,
+    loadBits: null,
+    isUnverified: false,
+    hasReferenceModel: false,
+  })
+
+  return canStream && estimateMlxMemoryBytes(shape) <= limitBytes
 }
 
 function hasEditBase(facts: RepoFacts): boolean {

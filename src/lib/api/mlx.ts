@@ -3,6 +3,7 @@ import type {
   MlxAddBundleBody,
   MlxAddLoraBody,
   MlxEditBody,
+  MlxLimitBody,
   MlxLoraCheck,
   MlxLoraCheckBody,
   MlxMemoryBody,
@@ -26,6 +27,10 @@ function modelPath(id: string, suffix = ''): string {
 
 export function fetchMlxStatus(): Promise<MlxStatusResponse> {
   return fetcher<MlxStatusResponse>(MLX_KEY)
+}
+
+export function setMlxMemoryLimit(body: MlxLimitBody): Promise<MlxStatusResponse> {
+  return apiPatch<MlxStatusResponse>(MLX_KEY, body)
 }
 
 export function installMlxEngine(): Promise<MlxStatusResponse> {

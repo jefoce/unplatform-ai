@@ -3,6 +3,7 @@ import 'server-only'
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
 
 import { isRecord } from '@/core/guards'
+import { MlxMemoryLimitSchema } from '@/core/mlx/memory-limit'
 import { type SecretStorageChoice, SecretStorageSchema } from '@/core/secrets/keychain-access'
 import {
   DEFAULT_ENGINE_DEVICE,
@@ -17,6 +18,7 @@ interface SettingsFile {
   secretStorage?: unknown
   secretsOwned?: unknown
   secretsLeftover?: unknown
+  mlxMemoryLimitGb?: unknown
 }
 
 function readSettings(): SettingsFile {
@@ -66,6 +68,21 @@ export function readEngineDevice(): EngineDeviceSetting {
 
 export function writeEngineDevice(setting: EngineDeviceSetting): void {
   writeSettings({ engineDevice: setting })
+}
+
+/** Memory for one local model, or null for all this Mac can give. */
+export function readMlxMemoryLimitGb(): number | null {
+  const parsed = MlxMemoryLimitSchema.safeParse(readSettings().mlxMemoryLimitGb)
+
+  if (parsed.success) {
+    return parsed.data
+  }
+
+  return null
+}
+
+export function writeMlxMemoryLimitGb(gigabytes: number | null): void {
+  writeSettings({ mlxMemoryLimitGb: gigabytes })
 }
 
 /**

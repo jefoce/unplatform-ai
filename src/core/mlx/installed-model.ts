@@ -146,8 +146,9 @@ export interface MlxStatusResponse {
   models: MlxModelView[]
   spareBytes: MlxSpareBytes
 
-  /** Most memory one run may take on this Mac. */
+  /** Most memory one run may take: what the user chose, or all this Mac can give. */
   memoryLimitBytes: number
+  memoryMaxBytes: number
 }
 
 export function mlxWeightsBytes(files: readonly InstalledFile[]): number {

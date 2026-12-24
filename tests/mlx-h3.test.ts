@@ -12,6 +12,7 @@ describe('MiniMax-H3', () => {
     const clip = {
       kind: 'video',
       seconds: 5,
+      hasReferences: false,
       decoder: null,
       isEnlarged: false,
       isH3: true,

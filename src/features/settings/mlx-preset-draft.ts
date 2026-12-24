@@ -4,6 +4,8 @@ import type { MlxModelView } from '@/core/mlx/installed-model'
 import { estimateMlxMemoryBytes, gbText, isH3Base } from '@/core/mlx/memory'
 import { isEnlargedSize, modelPresetOf, pixelLimitOf } from '@/core/mlx/model-options'
 import { NO_SETTINGS } from '@/core/mlx/run-settings'
+import type { MlxRunShape } from '@/core/mlx/run-shape'
+import { canStreamRun, fitRunShape } from '@/core/mlx/streaming'
 import {
   megapixelText,
   type MlxSize,
@@ -63,22 +65,32 @@ export function sizeMemory(params: SizeMemoryParams): SizeMemory {
   const { size, model, limitBytes } = params
   const seconds = modelPresetOf(model.base)?.video?.seconds.default ?? null
 
-  const bytes = estimateMlxMemoryBytes({
+  const shape: MlxRunShape = {
     ...size,
     kind: model.kind,
     base: model.base,
     weightsBytes: model.bytesTotal,
     seconds,
+    hasReferences: false,
     decoder: model.settings.decoder,
     isEnlarged: isEnlargedSize(model.base, size.width * size.height),
     isH3: isH3Base(model.base),
     isStreamed: false,
-  })
+  }
+
+  const { base, loadBits, isUnverified } = model
+  const canStream = canStreamRun({ base, loadBits, isUnverified, hasReferenceModel: false })
+  const fitted = fitRunShape({ shape, budgetBytes: limitBytes, canStream })
+  const bytes = estimateMlxMemoryBytes(fitted)
 
   const isImage = isNil(seconds)
   const length = isImage ? '' : ` for ${seconds} seconds`
   const isTooMuch = bytes > limitBytes
   let text = `A run takes about ${gbText(bytes)} of memory${length}.`
+
+  if (fitted.isStreamed) {
+    text = `${text} The model is larger, so it is read from the SSD while it runs.`
+  }
 
   if (isTooMuch) {
     text = `${text} This Mac can give ${gbText(limitBytes)}, so it will use swap: slow, and it wears the SSD.`

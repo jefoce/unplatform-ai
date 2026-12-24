@@ -11,6 +11,8 @@ import { MLX_BIN_DIR, mlxEngineDir } from './engine'
 import { createWorkerTempDir, removeWorkerTempDir } from './job-files'
 import {
   assertNoSwap,
+  fitToMemory,
+  freeForMlxBytes,
   isSwapAllowed,
   type MlxRun,
   outOfMemoryError,
@@ -59,10 +61,12 @@ export interface RunMlxParams extends MlxRunRequest {
   onProgress: (percent: number) => void
 }
 
-export async function runMlx(params: RunMlxParams): Promise<void> {
-  const { signal, onProgress } = params
+export async function runMlx(request: RunMlxParams): Promise<void> {
+  const { signal, onProgress } = request
 
   signal.throwIfAborted()
+
+  const params = fitToMemory(request, await freeForMlxBytes(loadedModelBytes()))
 
   // Someone who accepted swap keeps the run, also under pressure. Stop is on the card.
   const canSwap = isSwapAllowed(params)
@@ -94,7 +98,7 @@ export async function runMlx(params: RunMlxParams): Promise<void> {
   try {
     const worker = await workerFor(params)
 
-    await request(worker, {
+    await askWorker(worker, {
       message: generateMessageOf(params),
       isDone: (message) => {
         return message.type === 'done'
@@ -148,7 +152,7 @@ async function workerFor(params: RunMlxParams): Promise<Worker> {
   slot.worker = worker
 
   try {
-    await request(worker, {
+    await askWorker(worker, {
       message,
       isDone: (reply) => {
         return reply.type === 'loaded'
@@ -233,13 +237,15 @@ function startWorker(params: RunMlxParams, loadKey: string): Worker {
   return worker
 }
 
-/** The video runtime drops its parts after a run, so nothing of it stays. */
+/** The video runtime and a streamed model drop their parts after a run, so nothing stays. */
 function residentBytesOf(run: MlxRun): number {
-  if (run.model.kind === 'video') {
+  const { isStreamed, weightsBytes } = runShapeOf(run)
+
+  if (run.model.kind === 'video' || isStreamed) {
     return 0
   }
 
-  return runShapeOf(run).weightsBytes
+  return weightsBytes
 }
 
 /**
@@ -256,7 +262,7 @@ interface RequestParams {
   onProgress?: (percent: number) => void
 }
 
-function request(worker: Worker, params: RequestParams): Promise<void> {
+function askWorker(worker: Worker, params: RequestParams): Promise<void> {
   const { message, isDone, onProgress } = params
 
   return new Promise((resolve, reject) => {

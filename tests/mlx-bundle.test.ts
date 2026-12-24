@@ -154,9 +154,11 @@ describe('mlx bundle for references', () => {
 
   it('leaves the motion fix out of a clip of another size', () => {
     const rolesAt = (size: typeof WIDE) => {
-      return loadMessageOf({ ...size, ...runOf(), seconds: 5 }).loras.map((lora) => {
-        return lora.role
-      })
+      return loadMessageOf({ ...size, ...runOf(), seconds: 5, hasReferences: true }).loras.map(
+        (lora) => {
+          return lora.role
+        },
+      )
     }
 
     expect(rolesAt(WIDE)).toEqual(['reference-model', 'reference-speed', 'reference-motion'])

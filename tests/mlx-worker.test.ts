@@ -65,6 +65,7 @@ function runOf(width = 1024): RunMlxParams {
   return {
     model: MLX_MODEL,
     choice: { preset: null, loras: [], addOns: [] },
+    hasReferences: false,
     settings: NO_SETTINGS,
     jobId: 'job',
     prompt: 'a cat',

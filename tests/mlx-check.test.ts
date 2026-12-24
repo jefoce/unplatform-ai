@@ -67,7 +67,8 @@ describe('mlx repo check', () => {
 
     // Too little memory is a warning. The user decides.
     expect(tight.result).toBe('limited')
-    expect(tight.limits.join()).toContain('swap')
+    expect(tight.limits.join()).toContain('reads the model from the SSD')
+    expect(checkRepo({ facts, memoryBytes: 4e9 }).limits.join()).toContain('swap')
   })
 
   it('ignores a config.json an uploader added to an mflux save', () => {

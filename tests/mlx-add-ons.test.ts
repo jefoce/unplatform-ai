@@ -151,7 +151,7 @@ describe('mlx add-ons', () => {
     const isStreamed = [false, true].map((hasReferences) => {
       const choice = runChoiceOf(heavy, { run, installed, hasReferences })
 
-      return runShapeOf({ model: heavy, ...size, choice }).isStreamed
+      return runShapeOf({ model: heavy, ...size, choice, hasReferences }).isStreamed
     })
 
     expect(isStreamed).toEqual([true, false])
@@ -198,7 +198,8 @@ describe('mlx early LoRA', () => {
     const sda = { ...krea, id: 'sda', lora: early }
     const run = { preset: null, loras: [{ id: 'sda', strength: 100 }] }
     const choice = runChoiceOf(krea, { run, installed: [sda], hasReferences: false })
-    const message = loadMessageOf({ model: krea, width: 1024, height: 1024, seconds: null, choice })
+    const size = { width: 1024, height: 1024, seconds: null }
+    const message = loadMessageOf({ model: krea, ...size, choice, hasReferences: false })
 
     expect(message.loras).toEqual([expect.objectContaining({ minSigma: 0.93, scale: 1 })])
   })

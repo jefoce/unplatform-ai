@@ -8,6 +8,7 @@
   - Pick a recommended model, such as FLUX.2 klein, Qwen-Image 2.1, Krea 2 Turbo, Z-Image or LTX-2.5, or paste a link from Hugging Face. The app checks size, license and memory before the download.
   - Images go up to 4K, and LTX-2.5 clips up to 20 seconds with sound. LTX-2.5 and MiniMax-H3 also take reference pictures, videos and sounds.
   - Each model has its own steps, guidance and other settings, and the app warns before a run needs more memory than your Mac has free.
+  - Macs with little memory: a model that does not fit is read from the SSD while it runs, without swap. Settings > Engine has a memory limit, to keep room for other apps.
 - **LoRAs** for these models from Hugging Face and Civitai, with a list of popular ones and a strength for each.
 - **Hugging Face and Civitai.** Connect your account in Settings for models that need one. Model terms show in the app, and nothing downloads until you agree.
 - **Local runs and downloads** show their progress and Cancel in Jobs.
