@@ -5,9 +5,9 @@ import { referenceSpecOf, twoSizeAddOnOf } from './add-ons'
 import type { MlxInstalledModel } from './installed-model'
 import { modelPresetOf } from './model-options'
 import { modelSizes } from './model-variant'
+import { MLX_PROMPT_MAX_CHARS } from './run-limits'
 import { TWO_SIZE_RESOLUTION } from './two-sizes'
 
-const PROMPT_MAX_CHARS = 4000
 const REFERENCE_MAX_BYTES = 50 * 1024 * 1024
 const VIDEO_FPS = 24
 
@@ -63,7 +63,7 @@ function capabilitiesOf(
   const shared: UpaiCapabilities = {
     prompt: {
       required: true,
-      max_chars: PROMPT_MAX_CHARS,
+      max_chars: MLX_PROMPT_MAX_CHARS,
       reference_label: modelPresetOf(model.base)?.referenceLabel ?? null,
     },
     negative_prompt: false,

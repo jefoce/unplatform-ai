@@ -6,6 +6,7 @@ import { isNil, map } from 'lodash-es'
 
 import { SEED_MAX } from '@/core/constants'
 import { messageOf } from '@/core/errors'
+import type { MlxInstalledModel } from '@/core/mlx/installed-model'
 import type { MlxRunChoice } from '@/core/mlx/model-variant'
 import { MLX_MAX_RUN_MS } from '@/core/mlx/run-limits'
 import type { MlxRunSettings } from '@/core/mlx/run-settings'
@@ -13,7 +14,7 @@ import type { UpaiJob, UpaiJobKind, UpaiJobStatus } from '@/core/protocol/upai'
 
 import { globalState } from '../global-state'
 import { createLimiter } from '../sync/limiter'
-import { listInstalledModels, requireInstalledModel } from './installed-models'
+import { listInstalledModels } from './installed-models'
 import { keepFinishedJob, mlxJobFile, removeJobFiles, resetMlxWorkDir } from './job-files'
 import type { MlxReference } from './run-message'
 import { runMlx } from './worker'
@@ -44,8 +45,10 @@ export interface MlxJob {
 }
 
 interface CreateMlxJobParams {
-  model: string
   choice: MlxRunChoice
+
+  /** As it was when the run was made. A later edit is for later runs. */
+  model: MlxInstalledModel
   settings: MlxRunSettings
   kind: UpaiJobKind
   prompt: string
@@ -97,7 +100,7 @@ export function isMlxJobFinal(job: MlxJob): boolean {
 export function createMlxJob(params: CreateMlxJobParams): MlxJob {
   const job: MlxJob = {
     id: randomUUID(),
-    model: params.model,
+    model: params.model.id,
     kind: params.kind,
     status: 'pending',
     percent: 0,
@@ -141,16 +144,25 @@ export function cancelAllMlxJobs(): void {
   }
 }
 
-/** A LoRA can be deleted while the run that needs it waits. */
-async function assertLoras(choice: MlxRunChoice): Promise<void> {
+/** A LoRA or an add-on can be deleted while the run that needs it waits. */
+async function assertInstalled(params: CreateMlxJobParams): Promise<void> {
+  const { model, choice } = params
   const ids = new Set(map(await listInstalledModels(), 'id'))
 
-  const isMissing = choice.loras.some((lora) => {
-    return !ids.has(lora.model.id)
+  const needed = [
+    model,
+    ...choice.addOns,
+    ...choice.loras.map((lora) => {
+      return lora.model
+    }),
+  ]
+
+  const missing = needed.find((item) => {
+    return !ids.has(item.id)
   })
 
-  if (isMissing) {
-    throw new Error('Input: A LoRA of this run was deleted while it waited.')
+  if (!isNil(missing)) {
+    throw new Error(`Input: ${missing.name} was deleted while this run waited.`)
   }
 }
 
@@ -181,11 +193,10 @@ async function runJob(job: MlxJob, params: CreateMlxJobParams): Promise<void> {
   const limit = AbortSignal.timeout(MLX_MAX_RUN_MS)
 
   try {
-    await assertLoras(params.choice)
+    await assertInstalled(params)
 
     await runMlx({
       ...params,
-      model: await requireInstalledModel(job.model),
       jobId: job.id,
       seed: job.seed,
       output: mlxJobFile(job),

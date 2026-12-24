@@ -10,6 +10,7 @@ import { messageOf } from '@/core/errors'
 import type { MlxInstalledModel } from '@/core/mlx/installed-model'
 import { modelPresetOf } from '@/core/mlx/model-options'
 import { type MlxRunChoice, modelSize, runChoiceOf, runSettingsOf } from '@/core/mlx/model-variant'
+import { MLX_PROMPT_MAX_CHARS } from '@/core/mlx/run-limits'
 import { isMlxDuration } from '@/core/mlx/sizes'
 import type { UpaiJobKind } from '@/core/protocol/upai'
 import { LOCAL_LORAS_MAX, LocalLoraSchema } from '@/core/schemas/local-run'
@@ -38,7 +39,7 @@ const FrameSchema = ReferenceSchema.extend({
 
 const SharedJobBodySchema = z.object({
   model: z.string().min(1),
-  prompt: z.string().trim().min(1).max(4000),
+  prompt: z.string().trim().min(1).max(MLX_PROMPT_MAX_CHARS),
   resolution: z.string(),
   aspect_ratio: z.string(),
   seed: z.number().int().min(0).max(SEED_MAX).nullish(),
@@ -183,7 +184,7 @@ async function startJob(params: StartJobParams): Promise<void> {
   const choice = await choiceFor({ model, body, hasReferences: !isEmpty(references) })
 
   const job = createMlxJob({
-    model: model.id,
+    model,
     choice,
     kind,
     prompt: body.prompt,

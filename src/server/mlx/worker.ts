@@ -8,6 +8,7 @@ import { clamp, isNil } from 'lodash-es'
 
 import { globalState } from '../global-state'
 import { MLX_BIN_DIR, mlxEngineDir } from './engine'
+import { createWorkerTempDir, removeWorkerTempDir } from './job-files'
 import {
   assertNoSwap,
   isSwapAllowed,
@@ -62,7 +63,6 @@ export async function runMlx(params: RunMlxParams): Promise<void> {
   const { signal, onProgress } = params
 
   signal.throwIfAborted()
-  clearIdle()
 
   // Someone who accepted swap keeps the run, also under pressure. Stop is on the card.
   const canSwap = isSwapAllowed(params)
@@ -73,6 +73,8 @@ export async function runMlx(params: RunMlxParams): Promise<void> {
 
   // A stop can arrive while the memory is read.
   signal.throwIfAborted()
+  // Only now, so a run that is refused leaves the loaded model its end.
+  clearIdle()
 
   const allowSleep = stayAwake()
   let isOutOfMemory = false
@@ -145,12 +147,21 @@ async function workerFor(params: RunMlxParams): Promise<Worker> {
 
   slot.worker = worker
 
-  await request(worker, {
-    message,
-    isDone: (reply) => {
-      return reply.type === 'loaded'
-    },
-  })
+  try {
+    await request(worker, {
+      message,
+      isDone: (reply) => {
+        return reply.type === 'loaded'
+      },
+    })
+  } catch (error) {
+    // Half a model must not serve the next run with the same settings.
+    if (slot.worker === worker) {
+      stopMlxWorker()
+    }
+
+    throw error
+  }
 
   return worker
 }
@@ -158,6 +169,7 @@ async function workerFor(params: RunMlxParams): Promise<Worker> {
 function startWorker(params: RunMlxParams, loadKey: string): Worker {
   const { model } = params
   const root = mlxEngineDir()
+  const tempDir = createWorkerTempDir()
 
   const child = spawn(
     path.join(root, 'python/bin/python3.12'),
@@ -170,6 +182,8 @@ function startWorker(params: RunMlxParams, loadKey: string): Worker {
         HOME: root,
         LANG: 'en_US.UTF-8',
         NODE_ENV: 'production',
+        // Python cannot clean up after a run that is stopped, so its files live where the app can.
+        TMPDIR: tempDir,
       },
       stdio: ['pipe', 'pipe', 'pipe'],
     },
@@ -203,6 +217,8 @@ function startWorker(params: RunMlxParams, loadKey: string): Worker {
     if (slot.worker === worker) {
       slot.worker = null
     }
+
+    void removeWorkerTempDir(tempDir)
 
     if (!child.killed) {
       console.error('[mlx] worker stopped', worker.stderr)

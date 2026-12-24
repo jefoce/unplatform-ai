@@ -4,7 +4,12 @@ import path from 'node:path'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { MLX_WORK_DIR } from '@/server/mlx/engine'
-import { type FinishedMlxJob, keepFinishedJob, mlxJobFile } from '@/server/mlx/job-files'
+import {
+  createWorkerTempDir,
+  type FinishedMlxJob,
+  keepFinishedJob,
+  mlxJobFile,
+} from '@/server/mlx/job-files'
 import { findMlxJob, isMlxJobFinal, restoreMlxJobs } from '@/server/mlx/jobs'
 
 vi.mock('@/server/media/ffmpeg', () => {
@@ -53,6 +58,7 @@ describe('mlx results after a restart', () => {
     await keepFinishedJob(LOST)
     await fs.writeFile(LEFTOVER, 'half a clip')
     await fs.writeFile(path.join(MLX_WORK_DIR, 'broken.done.json'), '{')
+    await fs.writeFile(path.join(createWorkerTempDir(), 'track.wav'), 'sound of a stopped run')
   })
 
   it('hands over a finished clip nobody saved, and removes everything else', async () => {

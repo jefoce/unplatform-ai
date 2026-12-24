@@ -8,6 +8,7 @@ import {
 } from '@/core/provider-errors/app'
 import type { GenerationRecord } from '@/core/schemas/generation-record'
 
+import { mlxSystemEndpoint } from '../mlx/system-endpoint'
 import { instanceIdOf } from '../providers/custom/record-instance'
 
 /**
@@ -26,4 +27,9 @@ export function endpointGoneText(record: GenerationRecord): string {
   }
 
   return MLX_REMOVED_TEXT
+}
+
+/** The MLX engine starts after the poller, and an update of it can take minutes. */
+export function isEndpointStarting(instanceId: string): boolean {
+  return instanceId === MLX_ENDPOINT_ID && mlxSystemEndpoint.isStarting
 }

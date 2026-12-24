@@ -1,11 +1,14 @@
 import 'server-only'
 
+import { randomUUID } from 'node:crypto'
+import { mkdirSync } from 'node:fs'
 import fs from 'node:fs/promises'
 import path from 'node:path'
 
 import { isNil } from 'lodash-es'
 import { z } from 'zod'
 
+import { messageOf } from '@/core/errors'
 import { UPAI_JOB_KINDS, type UpaiJobKind } from '@/core/protocol/upai'
 
 import { writeJsonAtomic } from '../fs/json-file'
@@ -31,7 +34,7 @@ const FinishedJobSchema = z.object({
   seed: z.number(),
   createdAt: z.string(),
   startedAt: z.string().nullable(),
-  finishedAt: z.string(),
+  finishedAt: z.iso.datetime(),
 })
 
 export type FinishedMlxJob = z.infer<typeof FinishedJobSchema>
@@ -51,6 +54,22 @@ export function mlxUploadFile(sha256: string): string {
   return path.join(WORK_DIR, `upload-${sha256}`)
 }
 
+/** Sound and pictures Python converts for one worker. */
+export function createWorkerTempDir(): string {
+  const dir = path.join(WORK_DIR, `tmp-${randomUUID()}`)
+
+  mkdirSync(dir, { recursive: true, mode: 0o700 })
+
+  return dir
+}
+
+export async function removeWorkerTempDir(dir: string): Promise<void> {
+  await removeTreeIn({ root: ENGINES_DIR, dir }).catch((error: unknown) => {
+    // The next start of the app removes it.
+    console.error('[mlx] temporary files were not removed', messageOf(error, 'unknown'))
+  })
+}
+
 /** Written when a run is done, so its result outlives a restart of the app. */
 export async function keepFinishedJob(job: FinishedMlxJob): Promise<void> {
   await writeJsonAtomic({ file: noteFile(job.id), data: FinishedJobSchema.parse(job) })
@@ -65,10 +84,10 @@ export async function removeJobFiles(job: MlxJobRef): Promise<void> {
 export async function resetMlxWorkDir(): Promise<FinishedMlxJob[]> {
   await fs.mkdir(WORK_DIR, { recursive: true, mode: 0o700 })
 
-  const names = await fs.readdir(WORK_DIR)
+  const entries = await fs.readdir(WORK_DIR, { withFileTypes: true })
   const kept: FinishedMlxJob[] = []
 
-  for (const name of names) {
+  for (const { name } of entries) {
     const job = await finishedJobOf(name)
 
     if (!isNil(job)) {
@@ -82,10 +101,10 @@ export async function resetMlxWorkDir(): Promise<FinishedMlxJob[]> {
     }),
   )
 
-  for (const name of names) {
-    const file = path.join(WORK_DIR, name)
+  for (const entry of entries) {
+    const file = path.join(WORK_DIR, entry.name)
 
-    if (file === MLX_BIN_DIR) {
+    if (entry.isDirectory()) {
       await removeTreeIn({ root: ENGINES_DIR, dir: file })
     } else if (!keptFiles.has(file)) {
       await unlinkIfPresent(file)

@@ -69,4 +69,15 @@ describe('mlx memory guard', () => {
     expect(isSwapAllowed(RUN)).toBe(true)
     expect(isSwapAllowed({ ...RUN, width: 2048 })).toBe(false)
   })
+
+  it('asks again when the same size needs more memory than accepted', () => {
+    const lora = { ...MODEL, id: 'lora', files: [{ path: 'l', bytes: 3 * GB, sha256: null }] }
+    const heavier = { ...RUN, choice: { ...RUN.choice, loras: [{ model: lora, scale: 1 }] } }
+
+    allowSwap(RUN)
+    expect(isSwapAllowed(heavier)).toBe(false)
+
+    allowSwap(heavier)
+    expect([isSwapAllowed(heavier), isSwapAllowed(RUN)]).toEqual([true, true])
+  })
 })

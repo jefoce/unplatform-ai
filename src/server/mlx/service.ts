@@ -41,6 +41,14 @@ export async function startMlx(): Promise<void> {
     return
   }
 
+  try {
+    await startInstalledEngine()
+  } finally {
+    mlxSystemEndpoint.isStarting = false
+  }
+}
+
+async function startInstalledEngine(): Promise<void> {
   if (!(await isMlxEngineInstalled())) {
     return
   }
@@ -77,6 +85,7 @@ export function installMlxEngine(): void {
 
 export async function uninstallMlxEngine(): Promise<void> {
   mlxSystemEndpoint.isEnabled = false
+  mlxSystemEndpoint.isStarting = false
   cancelAllMlxJobs()
   stopMlxWorker()
   await removeMlxEngine()

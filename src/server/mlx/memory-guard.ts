@@ -42,9 +42,9 @@ export interface MlxRun {
   choice: MlxRunChoice
 }
 
-/** Runs whose swap warning the user accepted. In memory only, so a restart asks again. */
-const accepted = globalState('mlxSwapAccepted', () => {
-  return new Set<string>()
+/** Memory the user accepted swap for, by run. In memory only, so a restart asks again. */
+const accepted = globalState('mlxSwapAcceptedBytes', () => {
+  return new Map<string, number>()
 })
 
 function runKey(params: MlxRun): string {
@@ -54,11 +54,14 @@ function runKey(params: MlxRun): string {
 }
 
 export function allowSwap(params: MlxRun): void {
-  accepted.add(runKey(params))
+  accepted.set(runKey(params), estimateMlxMemoryBytes(runShapeOf(params)))
 }
 
+/** A LoRA, a precision or references can make the same size need more. That asks again. */
 export function isSwapAllowed(params: MlxRun): boolean {
-  return accepted.has(runKey(params))
+  const bytes = accepted.get(runKey(params)) ?? 0
+
+  return estimateMlxMemoryBytes(runShapeOf(params)) <= bytes
 }
 
 /** MiniMax-H3 on a Mac where the usual way would swap: a few percent slower, a third of the memory. */
