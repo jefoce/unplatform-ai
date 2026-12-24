@@ -2,13 +2,14 @@
 
 import { isNil } from 'lodash-es'
 
+import { toolInputsWithSource } from '@/core/tools/normalize-tool-inputs'
 import type { ToolKind } from '@/core/tools/tool-kind'
 import type { ToolModeInput } from '@/core/tools/tool-mode-input'
 import { buildToolOptions } from '@/core/tools/tool-option-request'
 import { toolEngineKey } from '@/core/tools/tool-option-specs'
 import { startToolBarRun } from '@/features/generator/generate/tool-bar-run'
 import { useGeneratorStore } from '@/features/generator/store/store'
-import { sourceBinding, toolInputsWithSource } from '@/features/shared/tool-bar-body'
+import { sourceBinding } from '@/features/shared/tool-bar-body'
 import { rememberToolEngine } from '@/features/shared/tool-engines'
 import { notifyToolQueued, toastError } from '@/lib/notify'
 

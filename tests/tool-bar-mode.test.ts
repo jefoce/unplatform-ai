@@ -1,12 +1,13 @@
 import { describe, expect, it } from 'vitest'
 
+import { withToolInputs } from '@/core/tools/normalize-tool-inputs'
 import type { ToolModeInput } from '@/core/tools/tool-mode-input'
 import { toolDefaultInputs } from '@/core/tools/tool-option-specs'
 import { pickerGroups, toolKindOfId, toolRows } from '@/features/generator/model/picker-groups'
+import { useImageToolModeStore } from '@/features/image-generator/image-tool-mode-store'
 import { uploadDisplayOf } from '@/features/media-picker/tool-input/tool-input-display-values'
-import { sourceBinding, toolBarRunBody, withToolInputs } from '@/features/shared/tool-bar-body'
+import { sourceBinding, toolBarRunBody } from '@/features/shared/tool-bar-body'
 import { withToolEngine } from '@/features/shared/tool-engines'
-import { useToolModeStore } from '@/features/shared/tool-mode-store'
 
 import { TOOL_INPUT_STACK } from './helpers/tool-input-stack'
 
@@ -144,35 +145,35 @@ describe('tool bar run body', () => {
 
 describe('tool mode state', () => {
   it('keeps the prompt and the input across a tool switch', () => {
-    useToolModeStore.getState().enter('upscale')
-    useToolModeStore.getState().setInput(toolInput('record-1'))
+    useImageToolModeStore.getState().enter('upscale')
+    useImageToolModeStore.getState().setInput(toolInput('record-1'))
 
-    expect(useToolModeStore.getState().toolKind).toBe('upscale')
-    expect(useToolModeStore.getState().input?.recordId).toBe('record-1')
+    expect(useImageToolModeStore.getState().toolKind).toBe('upscale')
+    expect(useImageToolModeStore.getState().input?.recordId).toBe('record-1')
 
-    useToolModeStore.getState().enter('restore')
+    useImageToolModeStore.getState().enter('restore')
 
-    expect(useToolModeStore.getState().toolKind).toBe('restore')
-    expect(useToolModeStore.getState().input?.recordId).toBe('record-1')
+    expect(useImageToolModeStore.getState().toolKind).toBe('restore')
+    expect(useImageToolModeStore.getState().input?.recordId).toBe('record-1')
 
-    useToolModeStore.getState().exit()
+    useImageToolModeStore.getState().exit()
 
-    expect(useToolModeStore.getState().toolKind).toBeNull()
-    expect(useToolModeStore.getState().input).toBeNull()
+    expect(useImageToolModeStore.getState().toolKind).toBeNull()
+    expect(useImageToolModeStore.getState().input).toBeNull()
   })
 
   it('resets the options of a tool every time it is entered', () => {
-    useToolModeStore.getState().enter('upscale')
-    useToolModeStore.getState().setInputs({ scale: 4 })
+    useImageToolModeStore.getState().enter('upscale')
+    useImageToolModeStore.getState().setInputs({ scale: 4 })
 
-    useToolModeStore.getState().enter('restore')
-    useToolModeStore.getState().setInputs({ kind: 'denoise' })
+    useImageToolModeStore.getState().enter('restore')
+    useImageToolModeStore.getState().setInputs({ kind: 'denoise' })
 
-    useToolModeStore.getState().enter('upscale')
-    expect(useToolModeStore.getState().inputs).toEqual({ scale: 2 })
+    useImageToolModeStore.getState().enter('upscale')
+    expect(useImageToolModeStore.getState().inputs).toEqual({ scale: 2 })
 
-    useToolModeStore.getState().enter('restore')
-    expect(useToolModeStore.getState().inputs).toEqual({ kind: 'faces' })
+    useImageToolModeStore.getState().enter('restore')
+    expect(useImageToolModeStore.getState().inputs).toEqual({ kind: 'faces' })
   })
 
   it('remembers one engine per tool and keeps the others', () => {

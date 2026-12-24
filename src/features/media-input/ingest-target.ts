@@ -6,10 +6,10 @@ import { getPreset } from '@/core/presets'
 import { referenceSlots } from '@/core/prompt-tokens'
 import { useVideoToolModeStore } from '@/features/generator/panel/video-tool-mode-store'
 import { useGeneratorStore } from '@/features/generator/store/store'
+import { useImageToolModeStore } from '@/features/image-generator/image-tool-mode-store'
 import { currentImagePreset } from '@/features/image-generator/preset'
 import { useImageGeneratorStore } from '@/features/image-generator/store'
 import { extensionsFromLimits, useMediaPickerStore } from '@/features/media-picker/picker/store'
-import { useToolModeStore } from '@/features/shared/tool-mode-store'
 import { currentWorkspaceTab } from '@/features/shared/use-workspace-tab'
 
 export interface IngestTarget {
@@ -57,7 +57,7 @@ export function ingestTarget(): IngestTarget {
   }
 
   const tab = currentWorkspaceTab()
-  const toolStore = tab === 'image' ? useToolModeStore : useVideoToolModeStore
+  const toolStore = tab === 'image' ? useImageToolModeStore : useVideoToolModeStore
 
   if (!isNil(toolStore.getState().toolKind)) {
     const kind: MediaKind = tab === 'image' ? 'image' : 'video'

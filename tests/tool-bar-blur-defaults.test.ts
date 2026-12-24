@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import { toolDefaultInputs } from '@/core/tools/tool-option-specs'
 import type { ToolAvailabilityEntry } from '@/core/tools/tool-types'
-import { useToolModeStore } from '@/features/shared/tool-mode-store'
+import { useImageToolModeStore } from '@/features/image-generator/image-tool-mode-store'
 
 function customBlur(): ToolAvailabilityEntry {
   return {
@@ -42,21 +42,21 @@ describe('blur tool defaults', () => {
   it('normalizes blur inputs to the picked engine range and default', () => {
     const custom = customBlur()
 
-    useToolModeStore.getState().enter('blur_background')
-    expect(useToolModeStore.getState().inputs).toEqual({ strength: 50 })
+    useImageToolModeStore.getState().enter('blur_background')
+    expect(useImageToolModeStore.getState().inputs).toEqual({ strength: 50 })
 
-    useToolModeStore.getState().setSource(custom)
-    expect(useToolModeStore.getState().inputs).toEqual({ strength: 20 })
+    useImageToolModeStore.getState().setSource(custom)
+    expect(useImageToolModeStore.getState().inputs).toEqual({ strength: 20 })
 
-    useToolModeStore.getState().setSource(null)
-    expect(useToolModeStore.getState().inputs).toEqual({ strength: 50 })
+    useImageToolModeStore.getState().setSource(null)
+    expect(useImageToolModeStore.getState().inputs).toEqual({ strength: 50 })
   })
 
   it('clamps a picked value to the engine range', () => {
-    useToolModeStore.getState().enter('blur_background')
-    useToolModeStore.getState().setInputs({ strength: 90 })
-    useToolModeStore.getState().setSource(customBlur())
+    useImageToolModeStore.getState().enter('blur_background')
+    useImageToolModeStore.getState().setInputs({ strength: 90 })
+    useImageToolModeStore.getState().setSource(customBlur())
 
-    expect(useToolModeStore.getState().inputs).toEqual({ strength: 80 })
+    expect(useImageToolModeStore.getState().inputs).toEqual({ strength: 80 })
   })
 })

@@ -7,9 +7,8 @@ import { DEPTH_DETAIL_SPEC, DEPTH_INVERT_SPEC } from '@/core/tools/tool-option-c
 import { resolvedChoices, resolvedChoiceValue } from '@/core/tools/tool-option-resolve'
 import type { ToolChoiceSpec } from '@/core/tools/tool-option-spec-types'
 import type { ToolAvailabilityEntry } from '@/core/tools/tool-types'
+import { toolChoiceIcon } from '@/features/generator/generate/tool-option-icons'
 import { OptionPopover } from '@/ui/OptionPopover'
-
-import { toolChoiceIcon } from './tool-option-icons'
 
 export interface DepthChipHandlers {
   onDetail: (value: string) => void

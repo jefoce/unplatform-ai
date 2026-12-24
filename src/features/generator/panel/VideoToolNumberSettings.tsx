@@ -8,8 +8,8 @@ import { numberRangeOf, resolvedNumberValue } from '@/core/tools/tool-option-res
 import type { ToolNumberSpec, ToolOptionValue } from '@/core/tools/tool-option-spec-types'
 import type { ToolAvailabilityEntry } from '@/core/tools/tool-types'
 
+import { blurLabel } from '../generate/blur-label'
 import { BlurOptionsChip } from '../generate/BlurOptionsChip'
-import { blurLabel } from '../generate/tool-bar-option-chips'
 
 interface VideoToolNumberSettingsProps {
   specs: ToolNumberSpec[]

@@ -51,7 +51,7 @@ export { Chip }`,
     },
     {
       name: 'ignores the option chips helper module',
-      filename: 'src/features/generator/generate/tool-bar-option-chips.tsx',
+      filename: 'src/features/image-generator/tool-bar-option-chips.tsx',
       code: 'export function blurLabel() { return "blur" }',
     },
     {

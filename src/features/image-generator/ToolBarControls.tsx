@@ -5,14 +5,14 @@ import { useMemo } from 'react'
 import type { PixelSize } from '@/core/media/geometry'
 import type { ToolKind } from '@/core/tools/tool-kind'
 import type { ToolModeInput } from '@/core/tools/tool-mode-input'
-import { ToolBarOptions } from '@/features/generator/generate/ToolBarOptions'
 import { ModelPicker } from '@/features/generator/model/ModelPicker'
-import { useToolModeStore } from '@/features/shared/tool-mode-store'
 import { ToolRunFailure } from '@/features/shared/ToolRunFailure'
 import type { ToolModelDownload } from '@/features/tools/use-tool-model-download'
 
 import { imagePickerModels } from './image-picker-models'
+import { useImageToolModeStore } from './image-tool-mode-store'
 import { useImageGeneratorStore } from './store'
+import { ToolBarOptions } from './ToolBarOptions'
 import { useImagePickerDraft } from './use-image-picker-draft'
 
 interface ToolBarControlsProps {
@@ -41,27 +41,27 @@ export function ToolBarControls(props: ToolBarControlsProps) {
     return state.setPreset
   })
 
-  const inputs = useToolModeStore((state) => {
+  const inputs = useImageToolModeStore((state) => {
     return state.inputs
   })
 
-  const source = useToolModeStore((state) => {
+  const source = useImageToolModeStore((state) => {
     return state.source
   })
 
-  const setInputs = useToolModeStore((state) => {
+  const setInputs = useImageToolModeStore((state) => {
     return state.setInputs
   })
 
-  const setSource = useToolModeStore((state) => {
+  const setSource = useImageToolModeStore((state) => {
     return state.setSource
   })
 
-  const exit = useToolModeStore((state) => {
+  const exit = useImageToolModeStore((state) => {
     return state.exit
   })
 
-  const enter = useToolModeStore((state) => {
+  const enter = useImageToolModeStore((state) => {
     return state.enter
   })
 

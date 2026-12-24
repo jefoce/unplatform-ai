@@ -3,14 +3,13 @@
 import { isNil } from 'lodash-es'
 import { create } from 'zustand'
 
+import { normalizeToolInputs } from '@/core/tools/normalize-tool-inputs'
 import type { ToolInputs } from '@/core/tools/tool-inputs'
 import type { ToolKind } from '@/core/tools/tool-kind'
 import type { ToolModeInput } from '@/core/tools/tool-mode-input'
 import type { ToolOptionValue } from '@/core/tools/tool-option-spec-types'
 import { toolDefaultInputs } from '@/core/tools/tool-option-specs'
 import type { ToolAvailabilityEntry } from '@/core/tools/tool-types'
-
-import { normalizeToolInputs } from './tool-bar-body'
 
 type OptionValueMap = Record<string, ToolOptionValue>
 
@@ -118,5 +117,3 @@ export function createToolModeStore() {
     }
   })
 }
-
-export const useToolModeStore = createToolModeStore()

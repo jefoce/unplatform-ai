@@ -3,10 +3,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { useVideoToolModeStore } from '@/features/generator/panel/video-tool-mode-store'
 import { useGeneratorStore } from '@/features/generator/store/store'
+import { useImageToolModeStore } from '@/features/image-generator/image-tool-mode-store'
 import { useImageGeneratorStore } from '@/features/image-generator/store'
 import { routeFiles, routeUploads } from '@/features/media-input/route-files'
 import { closeMediaPicker } from '@/features/media-picker/picker/store'
-import { useToolModeStore } from '@/features/shared/tool-mode-store'
 import { uploadFiles } from '@/lib/api/uploads'
 
 import { upload, uploadsOf } from './helpers/validation-fixtures'
@@ -47,14 +47,14 @@ beforeEach(() => {
   })
 
   useImageGeneratorStore.setState({ references: [], uploadsById: {} })
-  useToolModeStore.getState().exit()
+  useImageToolModeStore.getState().exit()
   useVideoToolModeStore.getState().exit()
 })
 
 afterEach(() => {
   closeMediaPicker()
   window.history.replaceState(null, '', '/')
-  useToolModeStore.getState().exit()
+  useImageToolModeStore.getState().exit()
   useVideoToolModeStore.getState().exit()
 })
 
@@ -152,11 +152,11 @@ describe('routeFiles by workspace', () => {
     })
 
     getEditStack.mockReturnValueOnce(edits.promise)
-    useToolModeStore.getState().enter('upscale')
+    useImageToolModeStore.getState().enter('upscale')
 
     window.history.replaceState(null, '', '/?tab=image')
     routeUploads([first])
-    useToolModeStore.getState().exit()
+    useImageToolModeStore.getState().exit()
 
     edits.resolve({ coverId: '22222222-2222-4222-8222-222222222222' })
     await edits.promise
@@ -165,7 +165,7 @@ describe('routeFiles by workspace', () => {
       setTimeout(resolve, 0)
     })
 
-    expect(useToolModeStore.getState().input).toBeNull()
+    expect(useImageToolModeStore.getState().input).toBeNull()
   })
 })
 
@@ -184,7 +184,7 @@ describe('routeUploads across tabs', () => {
 
     getEditStack.mockReturnValueOnce(imageEdits.promise).mockReturnValueOnce(videoEdits.promise)
 
-    useToolModeStore.getState().enter('upscale')
+    useImageToolModeStore.getState().enter('upscale')
     useVideoToolModeStore.getState().enter('smooth_motion')
 
     window.history.replaceState(null, '', '/?tab=image')
@@ -202,7 +202,9 @@ describe('routeUploads across tabs', () => {
       setTimeout(resolve, 0)
     })
 
-    expect(useToolModeStore.getState().input?.recordId).toBe('11111111-1111-4111-8111-111111111111')
+    expect(useImageToolModeStore.getState().input?.recordId).toBe(
+      '11111111-1111-4111-8111-111111111111',
+    )
 
     expect(useVideoToolModeStore.getState().input?.recordId).toBe(
       '33333333-3333-4333-8333-333333333333',

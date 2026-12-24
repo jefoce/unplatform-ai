@@ -10,10 +10,10 @@ import { type MediaTarget, mediaUse } from '@/features/generator/media-rules'
 import { useVideoToolModeStore } from '@/features/generator/panel/video-tool-mode-store'
 import { useGeneratorStore } from '@/features/generator/store/store'
 import { addReferenceToActiveBar } from '@/features/image-generator/add-reference-to-active-bar'
+import { useImageToolModeStore } from '@/features/image-generator/image-tool-mode-store'
 import { referenceSourceFor, useHistoryVersionStore } from '@/features/shared/history-version-store'
 import type { ReferenceOutcome } from '@/features/shared/reference-outcome'
 import { STAGE_PILL_CLASSES } from '@/features/shared/stage-pill'
-import { useToolModeStore } from '@/features/shared/tool-mode-store'
 import { useWorkspaceTab } from '@/features/shared/use-workspace-tab'
 import { videoItem } from '@/lib/feed/video-item'
 import { useAsyncAction } from '@/lib/use-async-action'
@@ -42,7 +42,7 @@ function targetWithVersion(target: MediaTarget): MediaTarget {
 function useIsToolActive(): boolean {
   const tab = useWorkspaceTab()
 
-  const imageTool = useToolModeStore((state) => {
+  const imageTool = useImageToolModeStore((state) => {
     return state.toolKind
   })
 

@@ -9,7 +9,7 @@ import { builtinModelName } from '@/core/models/model-names'
 import { DEFAULT_MODEL_ID_BY_ROLE } from '@/core/models/model-types'
 import { useVideoToolModeStore } from '@/features/generator/panel/video-tool-mode-store'
 import { addReferenceToActiveBar } from '@/features/image-generator/add-reference-to-active-bar'
-import { useToolModeStore } from '@/features/shared/tool-mode-store'
+import { useImageToolModeStore } from '@/features/image-generator/image-tool-mode-store'
 import { useWorkspaceTab } from '@/features/shared/use-workspace-tab'
 import { useToolRunKindState } from '@/features/tools/tool-run-status'
 import { pickToolSource } from '@/features/tools/tool-sources'
@@ -125,7 +125,7 @@ export function useBatchTools(items: HistoryItem[]): BatchToolsState {
   const cap = useReferenceCap(kind)
   const tab = useWorkspaceTab()
 
-  const imageToolKind = useToolModeStore((state) => {
+  const imageToolKind = useImageToolModeStore((state) => {
     return state.toolKind
   })
 

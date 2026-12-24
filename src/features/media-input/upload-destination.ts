@@ -8,10 +8,10 @@ import type { UploadItem } from '@/core/schemas/upload-item'
 import { useVideoToolModeStore } from '@/features/generator/panel/video-tool-mode-store'
 import { addBlockReason, referenceRoom } from '@/features/generator/reference-rules'
 import { useGeneratorStore } from '@/features/generator/store/store'
+import { useImageToolModeStore } from '@/features/image-generator/image-tool-mode-store'
 import { addImageReferences } from '@/features/image-generator/mask-replace'
 import { type PickerRequest, useMediaPickerStore } from '@/features/media-picker/picker/store'
 import { toolInputFromUpload } from '@/features/media-picker/tool-input/tool-input-picker'
-import { useToolModeStore } from '@/features/shared/tool-mode-store'
 import { currentWorkspaceTab, type WorkspaceTab } from '@/features/shared/use-workspace-tab'
 import { toastError } from '@/lib/notify'
 
@@ -89,7 +89,7 @@ export interface UploadDestination {
 }
 
 function toolStoreOf(workspace: WorkspaceTab) {
-  const store = workspace === 'image' ? useToolModeStore : useVideoToolModeStore
+  const store = workspace === 'image' ? useImageToolModeStore : useVideoToolModeStore
 
   return store
 }

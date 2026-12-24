@@ -6,9 +6,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { ToolRecord } from '@/core/schemas/tool-record'
 import { toolDefaultInputs } from '@/core/tools/tool-option-specs'
 import { startToolBarRun } from '@/features/generator/generate/tool-bar-run'
+import { useImageToolModeStore } from '@/features/image-generator/image-tool-mode-store'
 import { useToolBar } from '@/features/image-generator/use-tool-bar'
 import { rememberToolEngine } from '@/features/shared/tool-engines'
-import { useToolModeStore } from '@/features/shared/tool-mode-store'
 
 vi.mock('@/features/generator/generate/tool-bar-run', () => {
   return { startToolBarRun: vi.fn() }
@@ -29,7 +29,7 @@ vi.mocked(startToolBarRun).mockResolvedValue({ isDuplicate: true, record: runRec
 
 describe('tool bar duplicate run', () => {
   beforeEach(() => {
-    useToolModeStore.setState({
+    useImageToolModeStore.setState({
       toolKind: 'upscale',
       input: {
         source: { uploadId: 'upload-1' },
@@ -48,7 +48,7 @@ describe('tool bar duplicate run', () => {
     vi.mocked(toast).mockClear()
     vi.mocked(startToolBarRun).mockClear()
     localStorage.clear()
-    useToolModeStore.getState().exit()
+    useImageToolModeStore.getState().exit()
   })
 
   it('toasts the literal Already queued for a duplicate run', async () => {

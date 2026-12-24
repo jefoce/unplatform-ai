@@ -8,7 +8,7 @@ import { HistoryGrid } from '@/features/history/list/HistoryGrid'
 import { HistoryTile } from '@/features/history/list/HistoryTile'
 import { useSelectionStore } from '@/features/history/selection/selection-store'
 import { SelectionBar } from '@/features/history/selection/SelectionBar'
-import { useToolModeStore } from '@/features/shared/tool-mode-store'
+import { useImageToolModeStore } from '@/features/image-generator/image-tool-mode-store'
 
 import { ZOOM_DEFAULT } from '../src/core/constants'
 import type { HistoryItem } from '../src/lib/feed/history-item'
@@ -453,12 +453,12 @@ describe('video mixed selection', () => {
 describe('image batch reference', () => {
   beforeEach(() => {
     window.history.replaceState({}, '', '/?tab=image')
-    useToolModeStore.getState().exit()
+    useImageToolModeStore.getState().exit()
   })
 
   afterEach(() => {
     window.history.replaceState({}, '', '/')
-    useToolModeStore.getState().exit()
+    useImageToolModeStore.getState().exit()
   })
 
   it('adds two images with one toast', async () => {
@@ -483,7 +483,7 @@ describe('image batch reference', () => {
   })
 
   it('blocks reference while a tool media input is active', () => {
-    useToolModeStore.getState().enter('upscale')
+    useImageToolModeStore.getState().enter('upscale')
     setOrder(['one'])
     setSelection(['one'])
 
@@ -496,12 +496,12 @@ describe('image batch reference', () => {
 describe('image batch upscale', () => {
   beforeEach(() => {
     window.history.replaceState({}, '', '/?tab=image')
-    useToolModeStore.getState().exit()
+    useImageToolModeStore.getState().exit()
   })
 
   afterEach(() => {
     window.history.replaceState({}, '', '/')
-    useToolModeStore.getState().exit()
+    useImageToolModeStore.getState().exit()
   })
 
   it('clears the selection once the run starts', async () => {

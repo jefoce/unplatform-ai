@@ -19,6 +19,7 @@ import type { UploadItem } from '@/core/schemas/upload-item'
 import { deleteVersion } from '@/features/history/actions/edit-version-actions'
 import { deleteImageItem, reuseImagePrompt } from '@/features/history/actions/image-actions'
 import { clearImageDraft } from '@/features/image-generator/clear-image-draft'
+import { useImageToolModeStore } from '@/features/image-generator/image-tool-mode-store'
 import { maskRefIdsOf } from '@/features/image-generator/mask-doc'
 import { chooseMaskPrimary } from '@/features/image-generator/mask-picker'
 import { startMaskPrompt } from '@/features/image-generator/mask-prompt'
@@ -27,7 +28,6 @@ import { useMaskApplyRequest } from '@/features/image-generator/use-mask-apply-r
 import { useMaskRefsStore } from '@/features/shared/mask-refs-store'
 import { useMaskRegionsStore } from '@/features/shared/mask-regions-store'
 import { resetReuseSwaps } from '@/features/shared/reuse-swap'
-import { useToolModeStore } from '@/features/shared/tool-mode-store'
 import { setWorkspaceTab } from '@/features/shared/use-workspace-tab'
 import { useMaskEditorStore } from '@/features/tools/mask/mask-editor-store'
 import { MaskEditMode } from '@/features/tools/mask/MaskEditMode'
@@ -475,7 +475,7 @@ beforeEach(() => {
   mocks.deleteImageOutput.mockReset()
   resetReuseSwaps()
   useMaskEditorStore.setState({ request: null, sessionId: 0 })
-  useToolModeStore.getState().exit()
+  useImageToolModeStore.getState().exit()
   const seeded = seedMaskState()
   const state = useImageGeneratorStore.getState()
 
@@ -730,9 +730,9 @@ describe('mask cleanup table', () => {
     expect(Object.keys(state.uploadsById).sort()).toEqual([PRIMARY_ID, EXTRA_ID, EXTRA2_ID].sort())
     expect(maskRefIdsOf(state.maskDoc).length).toBe(2)
 
-    useToolModeStore.getState().enter('clean_up')
+    useImageToolModeStore.getState().enter('clean_up')
     expect(useImageGeneratorStore.getState().maskDoc).toEqual(seedSnapshot.doc)
-    useToolModeStore.getState().exit()
+    useImageToolModeStore.getState().exit()
     expect(useImageGeneratorStore.getState().maskDoc).toEqual(seedSnapshot.doc)
     expectKeeps(['maskPrimaryImageId', 'maskSourceRecordId', 'maskDoc'])
   })

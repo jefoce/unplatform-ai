@@ -20,14 +20,14 @@ import {
 } from '@/core/tools/tool-option-resolve'
 import type { ResolvedToolChoice } from '@/core/tools/tool-option-spec-types'
 import type { ToolAvailabilityEntry } from '@/core/tools/tool-types'
+import { blurLabel } from '@/features/generator/generate/blur-label'
+import { BlurBarPreview } from '@/features/generator/generate/BlurBarPreview'
+import { toolChoiceIcon } from '@/features/generator/generate/tool-option-icons'
+import { upscaleTargetOf } from '@/features/generator/generate/upscale-target-states'
 import type { ToolModelDownload } from '@/features/tools/use-tool-model-download'
 import { OptionPopover } from '@/ui/OptionPopover'
 
-import { blurValueLabel } from './blur-value'
-import { BlurBarPreview } from './BlurBarPreview'
 import { depthChip } from './tool-bar-depth-chip'
-import { toolChoiceIcon } from './tool-option-icons'
-import { upscaleTargetOf } from './upscale-target-states'
 
 export interface ChipSelectors {
   onScale: (value: string) => void
@@ -142,10 +142,6 @@ function upscaleChip(params: UpscaleChipParams): ReactNode {
     optionDisabled: isOptionDisabled,
     optionReason: reasonForOption,
   })
-}
-
-export function blurLabel(strength: number, focus: number | undefined): string {
-  return `Blur ${blurValueLabel(strength, focus)}`
 }
 
 interface BlurChipParams {

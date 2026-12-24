@@ -7,7 +7,7 @@ import { presetIdFor } from '@/core/presets/custom'
 import { toolKindForRole } from '@/core/tools/tool-catalog'
 import { focusGenerator } from '@/features/generator/focus-generator'
 import { useVideoToolModeStore } from '@/features/generator/panel/video-tool-mode-store'
-import { useToolModeStore } from '@/features/shared/tool-mode-store'
+import { useImageToolModeStore } from '@/features/image-generator/image-tool-mode-store'
 import { availableTools } from '@/lib/api/tools'
 
 interface OpenToolForModelParams {
@@ -17,7 +17,7 @@ interface OpenToolForModelParams {
 
 function toolModeStore(kind: MediaKind) {
   if (kind === 'image') {
-    return useToolModeStore.getState()
+    return useImageToolModeStore.getState()
   }
 
   return useVideoToolModeStore.getState()

@@ -17,11 +17,11 @@ import { useGeneratorStore } from '@/features/generator/store/store'
 import { titleForMedia } from '@/features/media-picker/tool-input/tool-input-picker'
 import { referenceSourceFor } from '@/features/shared/history-version-store'
 import { attachedText, type ReferenceOutcome } from '@/features/shared/reference-outcome'
-import { useToolModeStore } from '@/features/shared/tool-mode-store'
 import { currentWorkspaceTab } from '@/features/shared/use-workspace-tab'
 import { type HistoryItem, isVideoItem, recordSource } from '@/lib/feed/history-item'
 import { toastError } from '@/lib/notify'
 
+import { useImageToolModeStore } from './image-tool-mode-store'
 import { applyImageOutputReference } from './media-actions'
 
 function recordBlockReason(): string | null {
@@ -102,7 +102,7 @@ function activeToolMediaKind(): MediaKind | null {
   const toolKind =
     mediaKind === 'video'
       ? useVideoToolModeStore.getState().toolKind
-      : useToolModeStore.getState().toolKind
+      : useImageToolModeStore.getState().toolKind
 
   if (isNil(toolKind)) {
     return null
@@ -128,7 +128,7 @@ function setToolInput(item: HistoryItem, mediaKind: MediaKind): void {
     return
   }
 
-  useToolModeStore.getState().setInput(input)
+  useImageToolModeStore.getState().setInput(input)
 }
 
 interface AddReferenceOptions {

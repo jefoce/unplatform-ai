@@ -9,15 +9,15 @@ import type { ToolInputs } from '@/core/tools/tool-inputs'
 import type { ToolKind } from '@/core/tools/tool-kind'
 import type { ToolModeInput } from '@/core/tools/tool-mode-input'
 import type { ToolAvailabilityEntry } from '@/core/tools/tool-types'
+import { isModelShown, sourcesForTool } from '@/features/generator/generate/tool-bar-sources'
+import { ToolModelChip } from '@/features/generator/generate/ToolModelChip'
 import { useRestoreOptionSources } from '@/features/tools/restore-options'
 import { pickToolSource } from '@/features/tools/tool-sources'
 import type { ToolModelDownload } from '@/features/tools/use-tool-model-download'
 import { useToolSources } from '@/features/tools/use-tool-sources'
 
 import { parameterChipFor } from './tool-bar-option-chips'
-import { isModelShown, sourcesForTool } from './tool-bar-sources'
 import { ToolExtraOptionChips } from './ToolExtraOptionChips'
-import { ToolModelChip } from './ToolModelChip'
 import { useToolBarOptionActions } from './use-tool-bar-option-actions'
 
 interface ToolBarOptionsProps {
