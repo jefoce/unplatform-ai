@@ -9,6 +9,7 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } 
 import type { CustomEndpoint } from '@/core/schemas/custom-endpoint'
 import type { GenerationRecord } from '@/core/schemas/generation-record'
 import { type ImageRecord, ImageRecordSchema } from '@/core/schemas/image-record'
+import type { CallOutcome } from '@/server/jobs/image-calls'
 import type { JobRef } from '@/server/providers/types'
 
 import { storedRecord } from './helpers/stored-record'
@@ -245,6 +246,37 @@ function imageRecord(overrides: Partial<ImageRecord> = {}): ImageRecord {
   })
 }
 
+function callOutcome(overrides: Partial<CallOutcome> = {}): CallOutcome {
+  return {
+    start: 0,
+    count: 1,
+    items: [],
+    costUsd: 0,
+    error: null,
+    isUncertain: false,
+    job: { jobId: IMAGE_JOB, submittedAt: ISO },
+    ...overrides,
+  }
+}
+
+function savedOutput(index: number) {
+  return {
+    ...SAVED_OUTPUT,
+    id: `33333333-3333-4333-8333-33333333333${index}`,
+    index,
+    file: `image-${index}.png`,
+  }
+}
+
+function failedOutput(index: number) {
+  return {
+    id: `33333333-3333-4333-8333-33333333333${index}`,
+    index,
+    status: 'failed' as const,
+    error: 'download failed',
+  }
+}
+
 beforeAll(async () => {
   await fs.mkdir(path.join(root, 'videos'), { recursive: true })
 })
@@ -458,7 +490,7 @@ describe('image cleanup after finishImage', () => {
     state.endpoints.set('ep1', endpoint('ep1', true))
     state.images.set(IMAGE_ID, imageRecord())
 
-    await finishImage({ id: IMAGE_ID, resolved: [] })
+    await finishImage({ id: IMAGE_ID, resolved: [callOutcome()] })
 
     await vi.waitFor(() => {
       expect(state.imageDelete).toHaveBeenCalledWith({ jobId: IMAGE_JOB, submittedAt: ISO })
@@ -477,7 +509,7 @@ describe('image cleanup after finishImage', () => {
       }),
     )
 
-    await finishImage({ id: IMAGE_ID, resolved: [] })
+    await finishImage({ id: IMAGE_ID, resolved: [callOutcome()] })
 
     expect(state.images.get(IMAGE_ID)?.status).toBe('failed')
     expect(state.imageDelete).not.toHaveBeenCalled()
@@ -487,7 +519,7 @@ describe('image cleanup after finishImage', () => {
     state.endpoints.set('ep1', endpoint('ep1', true))
     state.images.set(IMAGE_ID, imageRecord({ status: 'cancelled' }))
 
-    await finishImage({ id: IMAGE_ID, resolved: [] })
+    await finishImage({ id: IMAGE_ID, resolved: [callOutcome()] })
 
     expect(state.imageDelete).not.toHaveBeenCalled()
   })
@@ -497,16 +529,73 @@ describe('image cleanup after finishImage', () => {
     state.images.set(IMAGE_ID, imageRecord())
     state.failImageSave = true
 
-    await expect(finishImage({ id: IMAGE_ID, resolved: [] })).rejects.toThrow('save failed')
+    await expect(finishImage({ id: IMAGE_ID, resolved: [callOutcome()] })).rejects.toThrow(
+      'save failed',
+    )
+
     expect(state.imageDelete).not.toHaveBeenCalled()
   })
 
   it('skips a removed endpoint', async () => {
     state.images.set(IMAGE_ID, imageRecord())
 
-    await finishImage({ id: IMAGE_ID, resolved: [] })
+    await finishImage({ id: IMAGE_ID, resolved: [callOutcome()] })
 
     expect(state.images.get(IMAGE_ID)?.status).toBe('completed')
     expect(state.imageDelete).not.toHaveBeenCalled()
+  })
+})
+
+describe('image cleanup of partial and split runs', () => {
+  it('keeps the job when one of its images was not saved', async () => {
+    state.endpoints.set('ep1', endpoint('ep1', true))
+    state.images.set(IMAGE_ID, imageRecord({ outputs: [savedOutput(0), failedOutput(1)] }))
+
+    await finishImage({ id: IMAGE_ID, resolved: [callOutcome({ count: 2 })] })
+
+    expect(state.images.get(IMAGE_ID)?.status).toBe('partial')
+    expect(state.imageDelete).not.toHaveBeenCalled()
+  })
+
+  it('keeps the job when the record misses one of its images', async () => {
+    state.endpoints.set('ep1', endpoint('ep1', true))
+    state.images.set(IMAGE_ID, imageRecord({ outputs: [savedOutput(0)] }))
+
+    await finishImage({ id: IMAGE_ID, resolved: [callOutcome({ count: 2 })] })
+
+    expect(state.imageDelete).not.toHaveBeenCalled()
+  })
+
+  it('deletes every complete job once, whatever finished first', async () => {
+    state.endpoints.set('ep1', endpoint('ep1', true))
+    state.images.set(IMAGE_ID, imageRecord({ outputs: [savedOutput(0), savedOutput(1)] }))
+
+    await finishImage({
+      id: IMAGE_ID,
+      resolved: [
+        callOutcome({ start: 1, job: { jobId: 'job-b', submittedAt: ISO } }),
+        callOutcome({ start: 0, job: { jobId: 'job-a', submittedAt: ISO } }),
+      ],
+    })
+
+    expect(state.imageDelete).toHaveBeenCalledTimes(2)
+    expect(state.imageDelete).toHaveBeenCalledWith({ jobId: 'job-a', submittedAt: ISO })
+    expect(state.imageDelete).toHaveBeenCalledWith({ jobId: 'job-b', submittedAt: ISO })
+  })
+
+  it('deletes only the complete job when another job lost its image', async () => {
+    state.endpoints.set('ep1', endpoint('ep1', true))
+    state.images.set(IMAGE_ID, imageRecord({ outputs: [failedOutput(0), savedOutput(1)] }))
+
+    await finishImage({
+      id: IMAGE_ID,
+      resolved: [
+        callOutcome({ start: 0 }),
+        callOutcome({ start: 1, job: { jobId: 'job-b', submittedAt: ISO } }),
+      ],
+    })
+
+    expect(state.imageDelete).toHaveBeenCalledTimes(1)
+    expect(state.imageDelete).toHaveBeenCalledWith({ jobId: 'job-b', submittedAt: ISO })
   })
 })
