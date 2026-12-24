@@ -4,7 +4,7 @@ import { isNil } from 'lodash-es'
 
 import type { PixelSize } from '@/core/media/geometry'
 import type { MattingKernel } from '@/core/models/model-constants'
-import type { PixelBuffer } from '@/core/tools/tiling/seam'
+import type { PixelBuffer } from '@/core/tools/tiling/pixel-buffer'
 
 import sharp, { sharpQueue } from '../../media/sharp'
 import type { ContentRect } from './letterbox'

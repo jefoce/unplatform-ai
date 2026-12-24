@@ -18,8 +18,10 @@ const PARENT_SHARED = new Set([
   'onnx/upscale-pixels.mjs',
   'restore/color-denoise.mjs',
   'restore/color-lab.mjs',
+  'restore/face-box.mjs',
   'restore/face-detect-layout.mjs',
   'restore/face-geometry.mjs',
+  'restore/face-paste.mjs',
   'restore/restore-buffers.mjs',
 ])
 

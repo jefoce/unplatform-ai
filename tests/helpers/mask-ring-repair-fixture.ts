@@ -4,7 +4,7 @@ import path from 'node:path'
 
 import sharp from 'sharp'
 
-import type { PixelBuffer } from '@/core/tools/tiling/seam'
+import type { PixelBuffer } from '@/core/tools/tiling/pixel-buffer'
 import type { CleanUpExecutor } from '@/server/tools/clean-up/engine'
 import { readMaskRaw, readRgba, type RgbaPixels } from '@/server/tools/mask/pixels'
 

@@ -3,13 +3,13 @@ import { describe, expect, it } from 'vitest'
 import { isGrayThumbnail, RESTORE_COLOR_LEVELS } from '../src/core/tools/restore-gate'
 import { colorizeFromAb, joinLab, lChannel } from '../src/server/tools/restore/color-lab.mjs'
 import { denoiseImage } from '../src/server/tools/restore/denoise'
-import { restoreFaces } from '../src/server/tools/restore/faces'
 import {
   applySimilarity,
   FFHQ_TEMPLATE,
   sampleChannel,
   solveSimilarity,
-} from '../src/server/tools/restore/geometry'
+} from '../src/server/tools/restore/face-geometry.mjs'
+import { restoreFaces } from '../src/server/tools/restore/faces'
 
 const WIDTH = 80
 

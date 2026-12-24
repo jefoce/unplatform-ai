@@ -3,7 +3,7 @@ import 'server-only'
 import { isNil } from 'lodash-es'
 
 import { MAX_IMAGE_PIXELS, UPSCALE_TILE_OVERLAP_PX, UPSCALE_TILE_PX } from '@/core/constants'
-import type { PixelBuffer } from '@/core/tools/tiling/seam'
+import type { PixelBuffer } from '@/core/tools/tiling/pixel-buffer'
 import { planTiles, type TilePlan, type UpscaleScale } from '@/core/tools/tiling/tile-plan'
 
 import sharp, { SHARP_INPUT_OPTIONS, sharpQueue } from '../../media/sharp'

@@ -4,7 +4,7 @@ import { isEmpty, isNil } from 'lodash-es'
 
 import { VIDEO_RAW_BATCH_FRAMES } from '@/core/constants'
 import { etaSecondsOf } from '@/core/progress'
-import type { PixelBuffer } from '@/core/tools/tiling/seam'
+import type { PixelBuffer } from '@/core/tools/tiling/pixel-buffer'
 
 import { prepareMattingInput } from '../matting/engine'
 import type { ContentRect } from '../matting/letterbox'

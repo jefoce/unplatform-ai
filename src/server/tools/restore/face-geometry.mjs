@@ -22,7 +22,8 @@
  */
 
 /**
- * FFHQ 512 five point template, from facexlib.
+ * FFHQ 512 five point template. The exact numbers come from facexlib
+ * `facexlib/utils/face_restoration_helper.py` (`face_template`).
  */
 export const FFHQ_TEMPLATE = [
   { x: 192.98138, y: 239.94708 },
@@ -45,6 +46,7 @@ export function applySimilarity(point, transform) {
 }
 
 /**
+ * The rotation part is `s * R`, so the inverse is its transpose over the squared length.
  * @param {Similarity} transform
  * @returns {Similarity}
  */
@@ -67,6 +69,8 @@ export function invertSimilarity(transform) {
 }
 
 /**
+ * Least squares similarity in closed form, so five landmarks fit in one pass.
+ * facexlib estimates the same map with OpenCV.
  * @param {{ source: readonly Point[], target: readonly Point[] }} params
  * @returns {Similarity}
  */

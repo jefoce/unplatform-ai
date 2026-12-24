@@ -4,7 +4,7 @@ import { isNil } from 'lodash-es'
 
 import { MAX_IMAGE_PIXELS } from '@/core/constants'
 import { edgeAlpha } from '@/core/tools/matting/edges'
-import type { PixelBuffer } from '@/core/tools/tiling/seam'
+import type { PixelBuffer } from '@/core/tools/tiling/pixel-buffer'
 import type { ToolEdgeMode } from '@/core/tools/tool-inputs'
 
 import sharp, { SHARP_INPUT_OPTIONS, sharpQueue } from '../../media/sharp'

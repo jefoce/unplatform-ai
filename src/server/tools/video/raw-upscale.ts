@@ -5,14 +5,10 @@ import { setTimeout as delay } from 'node:timers/promises'
 import { isNil } from 'lodash-es'
 
 import { etaSecondsOf } from '@/core/progress'
-import {
-  axisWeights,
-  blendTiles,
-  type PixelBuffer,
-  type WeightedTile,
-} from '@/core/tools/tiling/seam'
-import type { TilePlan, TileRect, UpscaleScale } from '@/core/tools/tiling/tile-plan'
+import type { PixelBuffer } from '@/core/tools/tiling/pixel-buffer'
+import type { TilePlan, UpscaleScale } from '@/core/tools/tiling/tile-plan'
 
+import { axisWeights, blendTiles, cropBuffer, type WeightedTile } from '../onnx/tiling.mjs'
 import type { TileExecutor } from '../upscale/engine'
 import { mockExecutor } from '../upscale/mock'
 import { createFrameStore, type FrameStore } from './frame-store'
@@ -43,20 +39,6 @@ interface TileOutputCheck {
   width: number
   height: number
   channels: 3 | 4
-}
-
-function cropBuffer(source: PixelBuffer, rect: TileRect): PixelBuffer {
-  const { channels } = source
-  const data = new Uint8ClampedArray(rect.width * rect.height * channels)
-  const rowBytes = rect.width * channels
-
-  for (let y = 0; y < rect.height; y += 1) {
-    const from = ((rect.y + y) * source.width + rect.x) * channels
-
-    data.set(source.data.subarray(from, from + rowBytes), y * rowBytes)
-  }
-
-  return { width: rect.width, height: rect.height, channels, data }
 }
 
 function assertTileOutput(params: TileOutputCheck): void {

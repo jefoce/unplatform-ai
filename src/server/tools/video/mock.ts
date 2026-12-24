@@ -10,7 +10,7 @@ import { clamp, isNil } from 'lodash-es'
 import { FFMPEG_TIMEOUTS, GREEN_SCREEN_RGB } from '@/core/constants'
 import { isNonEmptyString } from '@/core/guards'
 import type { PixelSize } from '@/core/media/geometry'
-import type { PixelBuffer } from '@/core/tools/tiling/seam'
+import type { PixelBuffer } from '@/core/tools/tiling/pixel-buffer'
 
 import { isDemoMode } from '../../config/mock-mode'
 import { renameOrKeepExisting } from '../../fs/atomic-file'
