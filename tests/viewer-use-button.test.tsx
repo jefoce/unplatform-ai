@@ -3,6 +3,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-libra
 import type { ReactNode } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
+import { useVideoToolModeStore } from '@/features/generator/panel/video-tool-mode-store'
 import { useGeneratorStore } from '@/features/generator/store/store'
 import { DetailsPanel } from '@/features/history/details/DetailsPanel'
 import { HistoryModal } from '@/features/history/list/HistoryModal'
@@ -269,5 +270,37 @@ describe('ViewerUseButton in the viewers', () => {
     render(<DetailsPanel item={itemOf(selectedRecord)} />)
 
     expect(screen.queryByRole('button', { name: 'Reference' })).toBeNull()
+  })
+})
+
+describe('ViewerUseButton in tool mode', () => {
+  it('sets the tool input with a video that is already attached as a reference', async () => {
+    useGeneratorStore.setState({
+      references: ['linked'],
+      uploadsById: { linked: { ...upload('linked', 'video'), sourceRecordId: selectedRecord.id } },
+    })
+
+    useHistoryViewerStore.getState().open(selectedRecord.id)
+    render(historyModal())
+
+    const button = screen.getByRole('button', { name: 'Reference' })
+
+    expect(button).toHaveProperty('disabled', true)
+
+    act(() => {
+      useVideoToolModeStore.getState().enter('upscale')
+    })
+
+    try {
+      fireEvent.click(button)
+
+      await waitFor(() => {
+        expect(useVideoToolModeStore.getState().input?.recordId).toBe(selectedRecord.id)
+      })
+
+      expect(useGeneratorStore.getState().references).toEqual(['linked'])
+    } finally {
+      useVideoToolModeStore.getState().exit()
+    }
   })
 })

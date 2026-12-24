@@ -1,16 +1,20 @@
 'use client'
 
+import { isNil } from 'lodash-es'
 import { ImagePlus } from 'lucide-react'
 import { useShallow } from 'zustand/react/shallow'
 
 import { focusGenerator } from '@/features/generator/focus-generator'
 import { applyMedia } from '@/features/generator/media-actions'
 import { type MediaTarget, mediaUse } from '@/features/generator/media-rules'
+import { useVideoToolModeStore } from '@/features/generator/panel/video-tool-mode-store'
 import { useGeneratorStore } from '@/features/generator/store/store'
 import { addReferenceToActiveBar } from '@/features/image-generator/add-reference-to-active-bar'
 import { referenceSourceFor, useHistoryVersionStore } from '@/features/shared/history-version-store'
 import type { ReferenceOutcome } from '@/features/shared/reference-outcome'
 import { STAGE_PILL_CLASSES } from '@/features/shared/stage-pill'
+import { useToolModeStore } from '@/features/shared/tool-mode-store'
+import { useWorkspaceTab } from '@/features/shared/use-workspace-tab'
 import { videoItem } from '@/lib/feed/output-items'
 import { useAsyncAction } from '@/lib/use-async-action'
 import { Tooltip } from '@/ui/Tooltip'
@@ -32,6 +36,23 @@ function targetWithVersion(target: MediaTarget): MediaTarget {
   const source = referenceSourceFor(videoItem(target.record))
 
   return { ...target, versionId: source.versionId }
+}
+
+/** True while the open workspace has a tool in its prompt bar. */
+function useIsToolActive(): boolean {
+  const tab = useWorkspaceTab()
+
+  const imageTool = useToolModeStore((state) => {
+    return state.toolKind
+  })
+
+  const videoTool = useVideoToolModeStore((state) => {
+    return state.toolKind
+  })
+
+  const toolKind = tab === 'video' ? videoTool : imageTool
+
+  return !isNil(toolKind)
 }
 
 /**
@@ -58,7 +79,13 @@ export function ViewerUseButton(props: ViewerUseButtonProps) {
   })
 
   const shownTarget = targetWithVersion(target)
-  const media = mediaUse(shownTarget, state)
+  const isToolInput = useIsToolActive() && target.kind === 'record' && state.tab === 'references'
+  let media = mediaUse(shownTarget, state)
+
+  // A tool takes the video as its input, so attached references and their limit do not matter.
+  if (isToolInput) {
+    media = { label: media.label, isDisabled: false, reason: media.label }
+  }
 
   const apply = useAsyncAction(async () => {
     const closeViewer = viewerCloser()
