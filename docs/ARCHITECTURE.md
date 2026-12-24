@@ -218,7 +218,7 @@ The manifest `src/core/engines/engine-pack.ts` pins the Linux NVIDIA CUDA pack t
 
 ### MLX engine and its models (`engines/mlx/<version>/`, `engines/mlx-models/<id>/`)
 
-`src/core/mlx/engine-release.json` pins the one engine this app version works with: version, release URL, byte count and sha256. The engine is a separate download, never part of the installer. It resumes from a `.part` file, and its hash is checked before it is unpacked and renamed into place. When the app starts and finds only an older engine, it downloads the pinned one and removes the old one after. Models stay where they are. While `archiveUrl` is null, `mlx-bundle.tar.gz` in the storage root stands in for the release file.
+`src/core/mlx/engine-release.json` pins the one engine this app version works with: version, release URL, byte count and sha256. The engine is a separate download, never part of the installer. It resumes from a `.part` file, and its hash is checked before it is unpacked and renamed into place. When the app starts and finds only an older engine, it downloads the pinned one and removes the old one after. Models stay where they are. A new engine has to start all of its runtimes before it replaces the old one. While `archiveUrl` is null, `mlx-bundle.tar.gz` in the storage root stands in for the release file.
 
 Each model or LoRA is a folder with `model.json` and `files/`. `installedAt` is set after every file passed its hash.
 

@@ -20,6 +20,7 @@ import { globalState } from '../global-state'
 import { sizeOrNull, unlinkIfPresent } from '../models/store'
 import { ENGINES_DIR } from '../paths'
 import { engineArchiveOf } from './engine-archive'
+import { assertEngineRuns } from './engine-check'
 import { stayAwake } from './stay-awake'
 
 const run = promisify(execFile)
@@ -168,6 +169,7 @@ async function installEngine(): Promise<void> {
   try {
     // The archive is ours and its hash is checked. The system tar keeps folders and mode bits.
     await run('/usr/bin/tar', ['-xzf', archive, '-C', temp])
+    await assertEngineRuns(temp)
     await renameDir(temp, mlxEngineDir())
     await unlinkIfPresent(PART_FILE)
     await removeOldVersions()
