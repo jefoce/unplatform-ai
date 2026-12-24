@@ -14,7 +14,7 @@ import { useToolInputDisplay } from '@/features/media-picker/tool-input/use-tool
 import { GenerateButton } from '@/features/shared/GenerateButton'
 import { ToolDownloadSection } from '@/features/tools/ToolDownloadSection'
 import { useToolModelDownload } from '@/features/tools/use-tool-model-download'
-import type { ImageGridItem } from '@/lib/feed/output-items'
+import type { ImageGridItem } from '@/lib/feed/history-item'
 
 import { LiquidGenerate } from './LiquidGenerate'
 import { openToolMask } from './open-tool-mask'

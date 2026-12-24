@@ -11,7 +11,7 @@ import { IMAGE_FEED_TOP_PADDING, SHELL_FRAME } from '@/features/shared/layout'
 import { applyOpenRecordAtVersion } from '@/features/shared/open-record-at-version'
 import { useWorkspaceTab } from '@/features/shared/use-workspace-tab'
 import { cn } from '@/lib/cn'
-import { type HistoryItem, isVideoItem } from '@/lib/feed/output-items'
+import { type HistoryItem, isVideoItem } from '@/lib/feed/history-item'
 import { useScrollSentinel } from '@/lib/use-scroll-sentinel'
 
 import { SelectionBar } from '../selection/SelectionBar'

@@ -5,7 +5,7 @@ import { isNil } from 'lodash-es'
 import { formatEstimate } from '@/core/pricing/format'
 import { STATUS_HELP } from '@/core/status-help'
 import { cn } from '@/lib/cn'
-import type { ImageGridItem } from '@/lib/feed/output-items'
+import type { ImageGridItem } from '@/lib/feed/history-item'
 import { toastError } from '@/lib/notify'
 
 import { cancelImageGrace } from '../actions/image-actions'

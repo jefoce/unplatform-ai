@@ -108,12 +108,10 @@ const {
 const { clearCustomCatalog, ensureCustomCatalog, refreshCustomCatalog } =
   await import('@/server/catalog/model-catalog-custom')
 
-const {
-  getHealth,
-  probeEnabledEndpoints,
-  recordHealthOk,
-  __resetEndpointHealthForTests: resetHealth,
-} = await import('@/server/health/endpoint-health')
+const { recordHealthOk, __resetEndpointHealthForTests: resetHealth } =
+  await import('@/server/health/endpoint-health')
+const { probeEnabledEndpoints } = await import('@/server/health/endpoint-probe')
+const { getHealth } = await import('@/server/health/health-store')
 
 const { catalogFromModels } = await import('@/server/catalog/model-catalog-custom-entries')
 

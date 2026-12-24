@@ -6,7 +6,7 @@ import { isNil } from 'lodash-es'
 import type { ToolKind } from '@/core/tools/tool-kind'
 import { stageVersionIdOf } from '@/features/shared/history-version-store'
 import { requestUseMask } from '@/features/shared/mask-request-store'
-import { type HistoryItem, isImageItem } from '@/lib/feed/output-items'
+import { type HistoryItem, isImageItem } from '@/lib/feed/history-item'
 
 import { openCleanUpEditor } from './mask/mask-editor-store'
 import { useToolPanelRequestStore } from './tool-panel-request'

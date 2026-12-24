@@ -1,7 +1,7 @@
 'use client'
 
 import { useModelEntry } from '@/lib/api/catalog'
-import type { VideoGridItem } from '@/lib/feed/output-items'
+import type { VideoGridItem } from '@/lib/feed/history-item'
 
 import { HOVER_REVEAL_CLASSES } from '../actions/card-action-styles'
 import { fitCompactActions, isCompactCardHeight } from '../actions/card-actions-fit'

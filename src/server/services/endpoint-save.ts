@@ -14,11 +14,8 @@ import {
 import { clearModelCatalog } from '../catalog/model-catalog'
 import { HttpError } from '../errors'
 import { isUuid } from '../fs/media-ref'
-import {
-  forgetEndpointHealth,
-  probeEnabledEndpoints,
-  setEndpointHealth,
-} from '../health/endpoint-health'
+import { forgetEndpointHealth, setEndpointHealth } from '../health/endpoint-health'
+import { probeEnabledEndpoints } from '../health/endpoint-probe'
 import { resetCustomProviders } from '../providers/registry'
 import {
   applyEndpoints,

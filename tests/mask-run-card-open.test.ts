@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import { attachedVersionIdOf } from '@/features/history/list/can-open'
-import type { ImageGridItem } from '@/lib/feed/output-items'
+import type { ImageGridItem } from '@/lib/feed/history-item'
 
 import { imageItem } from './helpers/image-details-fixture'
 

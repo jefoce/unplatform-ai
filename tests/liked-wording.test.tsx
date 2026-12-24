@@ -9,7 +9,7 @@ import { videoCardActions } from '@/features/history/actions/video-card-actions'
 import { HistoryFilterForm } from '@/features/history/filters/HistoryFilterForm'
 import { ImageFilterForm } from '@/features/workspace/ImageFilterForm'
 
-import { videoItem } from '../src/lib/feed/output-items'
+import { videoItem } from '../src/lib/feed/video-item'
 import { record } from './helpers/history'
 import { imageItemsOf } from './helpers/image-history'
 import { required } from './helpers/required'

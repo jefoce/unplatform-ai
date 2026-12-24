@@ -19,7 +19,7 @@ import { referenceSourceFor } from '@/features/shared/history-version-store'
 import { attachedText, type ReferenceOutcome } from '@/features/shared/reference-outcome'
 import { useToolModeStore } from '@/features/shared/tool-mode-store'
 import { currentWorkspaceTab } from '@/features/shared/use-workspace-tab'
-import { type HistoryItem, isVideoItem, recordSource } from '@/lib/feed/output-items'
+import { type HistoryItem, isVideoItem, recordSource } from '@/lib/feed/history-item'
 import { toastError } from '@/lib/notify'
 
 import { applyImageOutputReference } from './media-actions'

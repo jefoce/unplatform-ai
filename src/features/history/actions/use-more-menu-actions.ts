@@ -2,7 +2,7 @@ import { isNil } from 'lodash-es'
 
 import type { ToolKind } from '@/core/tools/tool-kind'
 import { copyMediaToClipboard } from '@/lib/clipboard'
-import type { ImageGridItem, VideoGridItem } from '@/lib/feed/output-items'
+import type { ImageGridItem, VideoGridItem } from '@/lib/feed/history-item'
 
 import { exportEditVersions } from './edit-version-actions'
 import { deleteImageItem, reuseImagePrompt, revealImageItem, saveImageItem } from './image-actions'

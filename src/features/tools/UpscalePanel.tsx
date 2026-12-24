@@ -1,6 +1,6 @@
 'use client'
 
-import { type HistoryItem } from '@/lib/feed/output-items'
+import { type HistoryItem } from '@/lib/feed/history-item'
 
 import { ModelSelect } from './ModelSelect'
 import { TOOL_PANEL_CLASSES, toolPanelClass, toolRunLabel } from './panel-layout'

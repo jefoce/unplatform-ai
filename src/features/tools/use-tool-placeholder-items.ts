@@ -1,6 +1,6 @@
 'use client'
 
-import type { HistoryItem } from '@/lib/feed/output-items'
+import type { HistoryItem } from '@/lib/feed/history-item'
 
 import { toolPlaceholderItems, type ToolPlaceholderParams } from './tool-placeholder'
 import { placeholderRunsKey } from './tool-placeholder-runs'

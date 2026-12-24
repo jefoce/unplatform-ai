@@ -3,7 +3,7 @@
 import { isNil } from 'lodash-es'
 
 import type { EditVersion } from '@/core/schemas/edit-stack'
-import { imageItems } from '@/lib/feed/output-items'
+import { imageItems } from '@/lib/feed/image-items'
 import { isMaskEditVersion } from '@/lib/mask-version-edit'
 
 import { imageCostInfo, visibleCostText } from './details-info'

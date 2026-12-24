@@ -14,7 +14,7 @@ import {
   type MaskRefsBridge,
   providedMaskRefsBridge,
 } from '@/features/shared/mask-editor-request'
-import type { ImageGridItem } from '@/lib/feed/output-items'
+import type { ImageGridItem } from '@/lib/feed/history-item'
 
 import type { MaskEditorMode } from './mask-editor-types'
 

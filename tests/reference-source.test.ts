@@ -8,7 +8,7 @@ import {
   useHistoryVersionStore,
 } from '@/features/shared/history-version-store'
 import { historyDragPayload } from '@/features/shared/pointer-drag-payload'
-import { videoItem } from '@/lib/feed/output-items'
+import { videoItem } from '@/lib/feed/video-item'
 
 import { record } from './helpers/history'
 import { imageItem } from './helpers/image-details-fixture'

@@ -18,7 +18,7 @@ import { buildToolOptions } from '@/core/tools/tool-option-request'
 import type { ToolOptionValue } from '@/core/tools/tool-option-spec-types'
 import type { ToolAvailabilityEntry, ToolRole } from '@/core/tools/tool-types'
 import { useHistoryVersionStore } from '@/features/shared/history-version-store'
-import { type HistoryItem, isVideoItem, recordSource } from '@/lib/feed/output-items'
+import { type HistoryItem, isVideoItem, recordSource } from '@/lib/feed/history-item'
 import { notifyToolQueued, toastError } from '@/lib/notify'
 
 import { startToolRun } from './tool-run'

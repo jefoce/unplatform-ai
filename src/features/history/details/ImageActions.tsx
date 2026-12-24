@@ -2,7 +2,7 @@
 
 import type { EditVersion } from '@/core/schemas/edit-stack'
 import { useModelEntry } from '@/lib/api/catalog'
-import type { ImageGridItem } from '@/lib/feed/output-items'
+import type { ImageGridItem } from '@/lib/feed/history-item'
 import { formatDate } from '@/lib/format'
 import { Button } from '@/ui/Button'
 

@@ -11,7 +11,7 @@ import { ImageWorkspace } from '@/features/workspace/ImageWorkspace'
 
 import type { ImageOutput, ImageRecord } from '../src/core/schemas/image-record'
 import type { UploadItem } from '../src/core/schemas/upload-item'
-import { imageItems } from '../src/lib/feed/output-items'
+import { imageItems } from '../src/lib/feed/image-items'
 import { Observer } from './helpers/history'
 import { required } from './helpers/required'
 

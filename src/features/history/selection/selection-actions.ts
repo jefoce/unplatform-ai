@@ -11,7 +11,7 @@ import {
   isImageItem,
   isVideoItem,
   type VideoGridItem,
-} from '@/lib/feed/output-items'
+} from '@/lib/feed/history-item'
 import { refreshHistoryFeeds } from '@/lib/history-feed-refresh'
 import { refreshImages } from '@/lib/image-feed-refresh'
 import { toastError } from '@/lib/notify'

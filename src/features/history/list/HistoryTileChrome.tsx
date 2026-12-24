@@ -8,7 +8,7 @@ import { TERMINAL_STATUSES } from '@/core/types'
 import { useHistoryVersionStore } from '@/features/shared/history-version-store'
 import { useActiveToolRunFor, useSelectedToolRunFor } from '@/features/tools/tool-run-hooks'
 import { useModelEntry } from '@/lib/api/catalog'
-import { type HistoryItem, isVideoItem } from '@/lib/feed/output-items'
+import { type HistoryItem, isVideoItem } from '@/lib/feed/history-item'
 
 import type { CardAction } from '../actions/card-action'
 import { HOVER_REVEAL_CLASSES } from '../actions/card-action-styles'

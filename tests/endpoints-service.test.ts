@@ -9,6 +9,8 @@ import type { EndpointInput } from '@/core/api/endpoints'
 import { FETCH_TIMEOUTS } from '@/core/constants'
 import type { JobStatus } from '@/core/schemas/generation-record'
 import type * as EndpointHealthService from '@/server/health/endpoint-health'
+import type * as EndpointProbeService from '@/server/health/endpoint-probe'
+import { getHealth } from '@/server/health/health-store'
 import type * as EndpointsRepo from '@/server/repos/endpoints'
 import type * as EndpointOverviewService from '@/server/services/endpoint-overview'
 import type * as EndpointSaveService from '@/server/services/endpoint-save'
@@ -60,6 +62,7 @@ let overviewService: typeof EndpointOverviewService
 let testCacheService: typeof EndpointTestCacheService
 let testService: typeof EndpointTestService
 let healthService: typeof EndpointHealthService
+let probeService: typeof EndpointProbeService
 let repo: typeof EndpointsRepo
 let secrets: SecretsModule
 let testIndex = 0
@@ -74,6 +77,7 @@ beforeAll(async () => {
   testCacheService = await import('@/server/services/endpoint-test-cache')
   testService = await import('@/server/services/endpoint-test')
   healthService = await import('@/server/health/endpoint-health')
+  probeService = await import('@/server/health/endpoint-probe')
   repo = await import('@/server/repos/endpoints')
 })
 
@@ -262,7 +266,7 @@ describe('boot probe results', () => {
       }),
     )
 
-    await healthService.probeEnabledEndpoints()
+    await probeService.probeEnabledEndpoints()
 
     expect(healthService.endpointPhase(id)).toBe('unreachable')
     expect((await overviewService.getEndpointOverview()).endpoints[0]?.status).toBe('unreachable')
@@ -278,7 +282,7 @@ describe('boot probe results', () => {
       }),
     )
 
-    await healthService.probeEnabledEndpoints()
+    await probeService.probeEnabledEndpoints()
 
     expect(healthService.endpointPhase(id)).toBe('unauthorized')
     expect((await overviewService.getEndpointOverview()).endpoints[0]?.status).toBe('unauthorized')
@@ -288,7 +292,7 @@ describe('boot probe results', () => {
     const id = await applyProbeEndpoint('99999999-9999-4999-8999-999999999993')
 
     mockHealthyFetch()
-    await healthService.probeEnabledEndpoints()
+    await probeService.probeEnabledEndpoints()
 
     expect(healthService.endpointPhase(id)).toBe('ok')
     expect((await overviewService.getEndpointOverview()).endpoints[0]?.status).toBe('ok')
@@ -311,7 +315,7 @@ describe('boot probe results', () => {
     vi.useFakeTimers()
 
     try {
-      const pending = healthService.probeEnabledEndpoints()
+      const pending = probeService.probeEnabledEndpoints()
 
       await started.promise
       await vi.advanceTimersByTimeAsync(FETCH_TIMEOUTS.meta + 2_000)
@@ -467,11 +471,10 @@ describe('health freshness', () => {
     await testService.testEndpoint({ baseUrl: endpoint('Studio').baseUrl, endpointId: id })
 
     const next = await service.saveEndpoints({ endpoints: [{ ...endpoint('Studio'), id }] })
-    const health = await import('@/server/health/endpoint-health')
     const file = await repo.readEndpointFile()
 
     expect(next.endpoints[0]?.lastHealth).toBeNull()
-    expect(health.getHealth(id)?.state).toBe('unreachable')
+    expect(getHealth(id)?.state).toBe('unreachable')
 
     expect(
       file.endpoints.find((entry) => {
@@ -567,7 +570,7 @@ describe('endpoint edits', () => {
 
     expect(next.endpoints[0]?.lastHealth).toBeNull()
     expect(next.endpoints[0]?.status).toBe('checking')
-    expect(health.getHealth(id)).toBeNull()
+    expect(getHealth(id)).toBeNull()
     await expect(fs.stat(cacheFile)).rejects.toMatchObject({ code: 'ENOENT' })
   })
 
@@ -591,7 +594,6 @@ describe('fresh test on save', () => {
   it('writes tested health and drops the cache when the URL changed after a fresh test', async () => {
     const saved = await service.saveEndpoints({ endpoints: [endpoint('Studio')] })
     const id = saved.endpoints[0]?.id ?? ''
-    const health = await import('@/server/health/endpoint-health')
     const cacheFile = repo.endpointModelsFile(id)
 
     await fs.mkdir(path.dirname(cacheFile), { recursive: true })
@@ -616,14 +618,13 @@ describe('fresh test on save', () => {
     })
 
     expect(next.endpoints[0]?.lastHealth).toEqual(tested.lastHealth)
-    expect(health.getHealth(id)).toMatchObject({ state: 'ok', message: null })
+    expect(getHealth(id)).toMatchObject({ state: 'ok', message: null })
     await expect(fs.stat(cacheFile)).rejects.toMatchObject({ code: 'ENOENT' })
   })
 
   it('keeps health and cache when only enabled changed after a fresh test', async () => {
     const saved = await service.saveEndpoints({ endpoints: [endpoint('Studio')] })
     const id = saved.endpoints[0]?.id ?? ''
-    const health = await import('@/server/health/endpoint-health')
     const cacheFile = repo.endpointModelsFile(id)
 
     await fs.mkdir(path.dirname(cacheFile), { recursive: true })
@@ -641,7 +642,7 @@ describe('fresh test on save', () => {
     })
 
     expect(next.endpoints[0]?.lastHealth).toEqual(tested.lastHealth)
-    expect(health.getHealth(id)?.state).toBe('ok')
+    expect(getHealth(id)?.state).toBe('ok')
     await expect(fs.stat(cacheFile)).resolves.toBeDefined()
   })
 
@@ -671,7 +672,6 @@ describe('fresh test keeps state', () => {
   it('keeps a fresh test when the endpoint was edited before Save', async () => {
     const saved = await service.saveEndpoints({ endpoints: [endpoint('Studio')] })
     const id = saved.endpoints[0]?.id ?? ''
-    const health = await import('@/server/health/endpoint-health')
 
     mockHealthyFetch()
 
@@ -693,7 +693,7 @@ describe('fresh test keeps state', () => {
 
     expect(next.endpoints[0]?.lastHealth).toEqual(tested.lastHealth)
     expect(next.endpoints[0]?.status).toBe('ok')
-    expect(health.getHealth(id)).not.toBeNull()
+    expect(getHealth(id)).not.toBeNull()
   })
 
   it('keeps health after a test when only the instance id changes', async () => {
@@ -729,7 +729,7 @@ describe('fresh test keeps state', () => {
 
     expect(next.endpoints[0]?.lastHealth).toEqual(LAST_HEALTH)
     expect(next.endpoints[0]?.status).toBe('ok')
-    expect(health.getHealth(id)).not.toBeNull()
+    expect(getHealth(id)).not.toBeNull()
   })
 
   it('keeps a draft test for a new endpoint saved with the same URL and token', async () => {
@@ -890,7 +890,7 @@ describe('endpoint instance reset', () => {
       }),
     )
 
-    await healthService.probeEnabledEndpoints()
+    await probeService.probeEnabledEndpoints()
 
     const file = await repo.readEndpointFile()
 

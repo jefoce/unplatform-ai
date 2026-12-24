@@ -4,7 +4,7 @@ import type { ReactNode } from 'react'
 
 import type { GenerationRecord } from '@/core/schemas/generation-record'
 import { cancelGeneration } from '@/features/generator/generate/cancel-generation'
-import { videoItem } from '@/lib/feed/output-items'
+import { videoItem } from '@/lib/feed/video-item'
 
 import { MoreMenu } from '../actions/MoreMenu'
 import { isCustomActiveRecord } from '../status/status-tone'

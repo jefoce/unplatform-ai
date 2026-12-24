@@ -5,7 +5,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { HistoryTile } from '@/features/history/list/HistoryTile'
 
 import type { ImageOutput, ImageRecord } from '../src/core/schemas/image-record'
-import { imageItems, videoItem } from '../src/lib/feed/output-items'
+import { imageItems } from '../src/lib/feed/image-items'
+import { videoItem } from '../src/lib/feed/video-item'
 import { handleNoop, Observer, record } from './helpers/history'
 import { required } from './helpers/required'
 

@@ -1,6 +1,7 @@
 import type { ImageOutput, ImageRecord } from '../../src/core/schemas/image-record'
 import type { RecordSource } from '../../src/core/schemas/record-source'
-import { type ImageGridItem, imageItems } from '../../src/lib/feed/output-items'
+import { type ImageGridItem } from '../../src/lib/feed/history-item'
+import { imageItems } from '../../src/lib/feed/image-items'
 
 const RECORD_ID = '3f2504e0-4f89-41d3-9a0c-0305e82c3301'
 const OUTPUT_ID = '3f2504e0-4f89-41d3-9a0c-0305e82c3302'

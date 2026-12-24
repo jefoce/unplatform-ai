@@ -147,11 +147,16 @@ vi.mock('@/server/providers/custom/endpoint-source', () => {
   }
 })
 
-vi.mock('@/server/health/endpoint-health', () => {
+vi.mock('@/server/health/endpoint-capacity', () => {
   return {
     getMaxRunning: (key: string) => {
       return control.limits.get(key) ?? 1
     },
+  }
+})
+
+vi.mock('@/server/health/endpoint-health', () => {
+  return {
     recordHealthOk: () => {},
     recordHealthFromError: () => {},
   }

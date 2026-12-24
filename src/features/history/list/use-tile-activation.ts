@@ -3,7 +3,7 @@
 import { type KeyboardEvent, type MouseEvent, useCallback } from 'react'
 
 import { isOwnEvent } from '@/lib/events'
-import type { HistoryItem } from '@/lib/feed/output-items'
+import type { HistoryItem } from '@/lib/feed/history-item'
 
 interface TileActivationParams {
   item: HistoryItem

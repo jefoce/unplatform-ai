@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { HistoryTile } from '@/features/history/list/HistoryTile'
 
-import { videoItem } from '../src/lib/feed/output-items'
+import { videoItem } from '../src/lib/feed/video-item'
 import { handleNoop, Observer, record } from './helpers/history'
 
 const playMock = vi.hoisted(() => {

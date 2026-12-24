@@ -44,7 +44,7 @@ const { submitCall } = await import('@/server/jobs/image-calls')
 const { finishImage, saveOutcome } = await import('@/server/jobs/image-outputs')
 const { getImage, saveImage } = await import('@/server/repos/images')
 const { imageCostInfo } = await import('@/features/history/details/details-info')
-const { imageItems } = await import('../src/lib/feed/output-items')
+const { imageItems } = await import('../src/lib/feed/image-items')
 
 const PRESET: ImagePreset = { ...IMAGE_PRESETS[0], maxN: 4 }
 

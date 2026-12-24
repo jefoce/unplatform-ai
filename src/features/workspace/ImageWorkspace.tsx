@@ -6,7 +6,7 @@ import { ReferenceButton } from '@/features/history/actions/ReferenceButton'
 import { FeedSection } from '@/features/history/list/FeedSection'
 import { ToolsPill } from '@/features/tools/ToolsPill'
 import { imagePageKey } from '@/lib/api/images'
-import { type HistoryItem, isImageItem } from '@/lib/feed/output-items'
+import { type HistoryItem, isImageItem } from '@/lib/feed/history-item'
 
 import { useImageViewStore } from './image-view-store'
 import { WorkspaceIsland } from './WorkspaceIsland'

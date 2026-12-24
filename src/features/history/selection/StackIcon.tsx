@@ -1,7 +1,7 @@
 import { AlertCircle, Image as ImageIcon, Video } from 'lucide-react'
 
 import type { GridItemStatus } from '@/core/feed/grid-item'
-import type { HistoryItem } from '@/lib/feed/output-items'
+import type { HistoryItem } from '@/lib/feed/history-item'
 import { Spinner } from '@/ui/Spinner'
 
 const ACTIVE: readonly GridItemStatus[] = ['submitting', 'saving', 'pending', 'in_progress']

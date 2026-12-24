@@ -1,6 +1,6 @@
 'use client'
 
-import type { ImageGridItem } from '@/lib/feed/output-items'
+import type { ImageGridItem } from '@/lib/feed/history-item'
 
 import { openUseMask } from './open-use-mask'
 

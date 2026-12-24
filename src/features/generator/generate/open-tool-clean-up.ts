@@ -6,7 +6,7 @@ import {
   openToolCleanUpEditor,
   openToolCleanUpUploadEditor,
 } from '@/features/tools/mask/mask-editor-store'
-import type { ImageGridItem } from '@/lib/feed/output-items'
+import type { ImageGridItem } from '@/lib/feed/history-item'
 
 interface OpenToolCleanUpParams {
   item: ImageGridItem

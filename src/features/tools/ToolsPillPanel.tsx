@@ -4,7 +4,7 @@ import { isNil } from 'lodash-es'
 
 import type { ToolAvailability } from '@/core/edits/tool-availability'
 import type { ToolKind } from '@/core/tools/tool-kind'
-import { type HistoryItem, isVideoItem } from '@/lib/feed/output-items'
+import { type HistoryItem, isVideoItem } from '@/lib/feed/history-item'
 
 import { TOOL_PANELS } from './panels/registry'
 import type { ToolPanelLayout } from './panels/types'

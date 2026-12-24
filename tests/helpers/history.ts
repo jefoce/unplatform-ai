@@ -4,7 +4,8 @@ import { useSelectionStore } from '@/features/history/selection/selection-store'
 import { getSnapshot, release } from '@/features/player/player-slots'
 
 import type { GenerationRecord, JobStatus } from '../../src/core/schemas/generation-record'
-import { type VideoGridItem, videoItem } from '../../src/lib/feed/output-items'
+import { type VideoGridItem } from '../../src/lib/feed/history-item'
+import { videoItem } from '../../src/lib/feed/video-item'
 import { required } from './required'
 
 export class Observer {

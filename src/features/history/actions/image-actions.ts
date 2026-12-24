@@ -26,7 +26,7 @@ import {
   setOutputFavorite,
 } from '@/lib/api/images'
 import { markFavoriteChange } from '@/lib/favorite-epoch'
-import type { ImageGridItem } from '@/lib/feed/output-items'
+import type { ImageGridItem } from '@/lib/feed/history-item'
 import { patchImageFeeds, readImageFeedPages, refreshImages } from '@/lib/image-feed-refresh'
 import { favoriteFromPages, patchFavorite } from '@/lib/image-page-patch'
 import { createKeyedQueue } from '@/lib/keyed-queue'

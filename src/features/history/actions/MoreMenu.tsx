@@ -11,7 +11,7 @@ import {
   type ImageGridItem,
   isVideoItem,
   type VideoGridItem,
-} from '@/lib/feed/output-items'
+} from '@/lib/feed/history-item'
 import { revealLabel } from '@/lib/platform/reveal-label'
 
 import { isCustomActiveRecord } from '../status/status-tone'

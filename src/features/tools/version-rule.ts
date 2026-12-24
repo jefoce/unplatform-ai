@@ -2,7 +2,7 @@
 
 import { resolveParentVersion } from '@/core/edits/parent-version'
 import { useHistoryVersionStore, viewedVersionIdOf } from '@/features/shared/history-version-store'
-import { type HistoryItem, recordCoverVersion } from '@/lib/feed/output-items'
+import { type HistoryItem, recordCoverVersion } from '@/lib/feed/history-item'
 
 export interface ToolParentParams {
   item: HistoryItem

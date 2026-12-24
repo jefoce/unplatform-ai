@@ -3,7 +3,7 @@
 import { isEmpty, isNil } from 'lodash-es'
 
 import type { RecordKind } from '@/core/feed/grid-item'
-import type { HistoryItem } from '@/lib/feed/output-items'
+import type { HistoryItem } from '@/lib/feed/history-item'
 
 import { EmptyState } from './EmptyState'
 import { FeedRetry } from './FeedRetry'

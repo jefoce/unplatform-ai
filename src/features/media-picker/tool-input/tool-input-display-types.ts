@@ -1,4 +1,4 @@
-import type { ImageGridItem } from '@/lib/feed/output-items'
+import type { ImageGridItem } from '@/lib/feed/history-item'
 
 /**
  * Upload metadata a tool editor needs to open on the input.

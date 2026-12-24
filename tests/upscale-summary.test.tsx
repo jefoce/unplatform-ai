@@ -7,7 +7,7 @@ import type { UpscaleResultSize } from '@/core/tools/upscale/result-size'
 import { useBatchTools } from '@/features/history/selection/use-batch-tools'
 import { useToolModeStore } from '@/features/shared/tool-mode-store'
 import { UpscaleSummary } from '@/features/tools/UpscaleSummary'
-import type { ImageGridItem } from '@/lib/feed/output-items'
+import type { ImageGridItem } from '@/lib/feed/history-item'
 
 import { mixedImageItems } from './helpers/image-history'
 

@@ -3,7 +3,7 @@ import { isNil } from 'lodash-es'
 import { isNonEmptyString, isRecord } from '@/core/guards'
 import type { MediaDragPayload } from '@/core/media/drag-payload'
 import type { GenerationRecord } from '@/core/schemas/generation-record'
-import { type HistoryItem, isVideoItem } from '@/lib/feed/output-items'
+import { type HistoryItem, isVideoItem } from '@/lib/feed/history-item'
 
 import { referenceSourceFor } from './history-version-store'
 

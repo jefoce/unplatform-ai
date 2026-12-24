@@ -5,7 +5,7 @@ import type { CSSProperties } from 'react'
 
 import { useHistoryVersionStore } from '@/features/shared/history-version-store'
 import { useSelectedToolRunFor } from '@/features/tools/tool-run-hooks'
-import { type HistoryItem, isVideoItem } from '@/lib/feed/output-items'
+import { type HistoryItem, isVideoItem } from '@/lib/feed/history-item'
 
 import { ImageTileMedia } from './ImageTileMedia'
 import { MaskRunSourceStatus } from './MaskRunSourceStatus'

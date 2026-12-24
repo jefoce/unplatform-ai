@@ -5,7 +5,7 @@ import {
   referenceLimitText,
   referenceNoneText,
 } from '@/features/shared/reference-text'
-import type { HistoryItem } from '@/lib/feed/output-items'
+import type { HistoryItem } from '@/lib/feed/history-item'
 
 interface ReferenceCapReasonParams {
   kind: MediaKind

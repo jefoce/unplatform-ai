@@ -8,7 +8,7 @@ import { type ImageRecord, isImageActive } from '@/core/schemas/image-record'
 import { useStableItems } from '@/features/history/list/use-stable-items'
 import { useWorkspaceTab } from '@/features/shared/use-workspace-tab'
 import { useToolPlaceholderItems } from '@/features/tools/use-tool-placeholder-items'
-import type { HistoryItem } from '@/lib/feed/output-items'
+import type { HistoryItem } from '@/lib/feed/history-item'
 import { useImagePages } from '@/lib/use-image-pages'
 
 import { imageFeedItems } from './image-feed-items'

@@ -20,7 +20,7 @@ import {
 import { toolFriendlyError } from '@/core/tools/tool-errors'
 import { isGenerationActiveStatus } from '@/core/types'
 import type { ToolRunView } from '@/features/tools/tool-run-types'
-import { type ImageGridItem } from '@/lib/feed/output-items'
+import { type ImageGridItem } from '@/lib/feed/history-item'
 import { formatEtaShort } from '@/lib/format'
 
 import { reuseImagePrompt } from '../actions/image-actions'

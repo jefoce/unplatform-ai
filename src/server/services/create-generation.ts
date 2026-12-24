@@ -30,7 +30,8 @@ import type {
 import { PresetSnapshotSchema } from '@/core/schemas/preset-snapshot'
 
 import { HttpError } from '../errors'
-import { awaitEndpointUsable, endpointBlockReason } from '../health/endpoint-health'
+import { endpointBlockReason } from '../health/endpoint-health'
+import { awaitEndpointUsable } from '../health/endpoint-probe'
 import { startSubmit } from '../jobs/submit-queue'
 import { encodeImages } from '../media/image-data-url'
 import { getEndpoint } from '../providers/custom/endpoint-source'

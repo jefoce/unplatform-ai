@@ -6,7 +6,7 @@ import { GRID_TILE_ASPECT } from '@/core/constants'
 import { cancelGeneration } from '@/features/generator/generate/cancel-generation'
 import { LazyVideo } from '@/features/player/LazyVideo'
 import { cn } from '@/lib/cn'
-import type { VideoGridItem } from '@/lib/feed/output-items'
+import type { VideoGridItem } from '@/lib/feed/history-item'
 
 import { MoreMenu } from '../actions/MoreMenu'
 import { isCustomActiveRecord } from '../status/status-tone'

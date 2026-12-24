@@ -7,10 +7,10 @@ import { CATALOG_UNREACHABLE_REASON } from '@/core/catalog'
 import { clearModelCatalog } from '../catalog/model-catalog'
 import {
   forgetEndpointHealth,
-  probeEnabledEndpoints,
   recordHealthFailure,
   recordHealthOk,
 } from '../health/endpoint-health'
+import { probeEnabledEndpoints } from '../health/endpoint-probe'
 import {
   clearMockReachability,
   setMockReachable,

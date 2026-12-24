@@ -6,7 +6,7 @@ import { isEmpty, isNil } from 'lodash-es'
 import { type RESTORE_KINDS, RESTORE_MODEL_IDS, restoreDownloadIdsFor } from '@/core/tools/restore'
 import { RESTORE_NO_FACES_MESSAGE } from '@/core/tools/restore-gate'
 import { missingModelIdsOf, type ToolAvailabilityEntry } from '@/core/tools/tool-types'
-import type { HistoryItem } from '@/lib/feed/output-items'
+import type { HistoryItem } from '@/lib/feed/history-item'
 
 import { useToolModelDownload } from '../use-tool-model-download'
 import { useToolRuns } from '../use-tool-runs'

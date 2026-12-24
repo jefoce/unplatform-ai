@@ -3,7 +3,7 @@ import type { ToolKind } from '@/core/tools/tool-kind'
 import { stageVersionIdOf, useHistoryVersionStore } from '@/features/shared/history-version-store'
 import { openToolForItem } from '@/features/tools/open-tool-for-item'
 import { toolAvailabilityOf } from '@/features/tools/tool-availability-view'
-import { type HistoryItem, isVideoItem } from '@/lib/feed/output-items'
+import { type HistoryItem, isVideoItem } from '@/lib/feed/history-item'
 
 import { useEditStack } from '../details/use-edit-stack'
 

@@ -13,7 +13,7 @@ import { ImageWorkspace } from '@/features/workspace/ImageWorkspace'
 import { WorkspaceIsland } from '@/features/workspace/WorkspaceIsland'
 
 import type { ImageRecord } from '../src/core/schemas/image-record'
-import { imageItems } from '../src/lib/feed/output-items'
+import { imageItems } from '../src/lib/feed/image-items'
 import { Observer } from './helpers/history'
 import { required } from './helpers/required'
 

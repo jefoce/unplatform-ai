@@ -1,6 +1,6 @@
 import type { ToolKind } from '@/core/tools/tool-kind'
 import { requestUseMask } from '@/features/shared/mask-request-store'
-import { type HistoryItem, isImageItem, isVideoItem } from '@/lib/feed/output-items'
+import { type HistoryItem, isImageItem, isVideoItem } from '@/lib/feed/history-item'
 
 import { openCleanUpEditor } from './mask/mask-editor-store'
 import { openToolPanel } from './open-tool-panel'

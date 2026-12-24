@@ -6,7 +6,7 @@ import { focusGenerator } from '@/features/generator/focus-generator'
 import { addReferenceToActiveBar } from '@/features/image-generator/add-reference-to-active-bar'
 import { STAGE_PILL_CLASSES } from '@/features/shared/stage-pill'
 import { viewerCloser } from '@/features/viewers/close-viewers'
-import type { HistoryItem } from '@/lib/feed/output-items'
+import type { HistoryItem } from '@/lib/feed/history-item'
 import { useAsyncAction } from '@/lib/use-async-action'
 
 interface ReferenceButtonProps {

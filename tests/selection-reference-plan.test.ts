@@ -6,7 +6,7 @@ import {
   referenceCapReason,
 } from '@/features/history/selection/reference-plan'
 import type { ReferenceOutcome } from '@/features/shared/reference-outcome'
-import type { HistoryItem } from '@/lib/feed/output-items'
+import type { HistoryItem } from '@/lib/feed/history-item'
 
 import { imageItemsOf } from './helpers/image-history'
 

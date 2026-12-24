@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { DetailsPanel } from '@/features/history/details/DetailsPanel'
 
-import { videoItem } from '../src/lib/feed/output-items'
+import { videoItem } from '../src/lib/feed/video-item'
 import { record } from './helpers/history'
 import { imageItem, REFERENCE_ID, referenceSnapshot } from './helpers/image-details-fixture'
 import { required } from './helpers/required'

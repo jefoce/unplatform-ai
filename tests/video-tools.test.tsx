@@ -11,7 +11,7 @@ import { ToolsMenu } from '@/features/tools/ToolsMenu'
 import { upscaleSourceSize } from '@/features/tools/upscale-action'
 import { UpscalePanel } from '@/features/tools/UpscalePanel'
 import type { ToolModelDownload } from '@/features/tools/use-tool-model-download'
-import { videoItem } from '@/lib/feed/output-items'
+import { videoItem } from '@/lib/feed/video-item'
 
 import { record } from './helpers/history-records'
 import { VIDEO_MENU_LABELS } from './helpers/tool-menu-labels'

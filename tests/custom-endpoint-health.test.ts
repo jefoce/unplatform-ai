@@ -49,20 +49,19 @@ vi.mock('@/server/providers/custom/endpoint-source', () => {
   }
 })
 
+const { getMaxRunning } = await import('@/server/health/endpoint-capacity')
 const {
   __resetEndpointHealthForTests: resetHealth,
-  checkEndpoint,
   forgetEndpointHealth,
-  getHealth,
-  getMaxRunning,
   isEndpointVerified,
-  isHealthFresh,
   recordHealthFailure,
   recordHealthFromError,
   recordHealthOk,
   registerEndpointHealthListener,
   setEndpointHealth,
 } = await import('@/server/health/endpoint-health')
+const { checkEndpoint } = await import('@/server/health/endpoint-probe')
+const { getHealth, isHealthFresh } = await import('@/server/health/health-store')
 
 const { emitCustomHealth } = await import('@/server/providers/custom/health-events')
 const { jobFailureError, timeoutError } = await import('@/server/providers/custom/errors')

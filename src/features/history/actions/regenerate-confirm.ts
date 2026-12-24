@@ -14,7 +14,7 @@ import { referenceSlots } from '@/core/prompt-tokens'
 import { recordSource } from '@/core/record-source'
 import type { GenerationRecord } from '@/core/schemas/generation-record'
 import type { ImageRecord } from '@/core/schemas/image-record'
-import type { ImageGridItem } from '@/lib/feed/output-items'
+import type { ImageGridItem } from '@/lib/feed/history-item'
 
 function imageCountText(count: number): string {
   if (count === 1) {

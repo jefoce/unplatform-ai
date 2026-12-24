@@ -7,7 +7,7 @@ import { openMaskEditor, useMaskEditorStore } from '@/features/tools/mask/mask-e
 import { MattingPopover } from '@/features/tools/MattingPopover'
 import type { ToolModelDownload } from '@/features/tools/use-tool-model-download'
 
-import { videoItem } from '../src/lib/feed/output-items'
+import { videoItem } from '../src/lib/feed/video-item'
 import { record } from './helpers/history'
 import { imageItem } from './helpers/image-details-fixture'
 

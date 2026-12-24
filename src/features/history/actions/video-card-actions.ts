@@ -2,7 +2,7 @@ import { Download, Heart, ImagePlus, RefreshCw } from 'lucide-react'
 
 import type { PricingInfo } from '@/core/pricing/types'
 import { addReferenceToActiveBar } from '@/features/image-generator/add-reference-to-active-bar'
-import type { VideoGridItem } from '@/lib/feed/output-items'
+import type { VideoGridItem } from '@/lib/feed/history-item'
 
 import type { CardAction } from './card-action'
 import { saveRecordVideo, toggleFavoriteId } from './record-actions'

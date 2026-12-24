@@ -5,7 +5,7 @@ import { isNil } from 'lodash-es'
 import type { GenerationRecord } from '@/core/schemas/generation-record'
 import { LazyVideo } from '@/features/player/LazyVideo'
 import type { ToolRunView } from '@/features/tools/tool-run-types'
-import type { VideoGridItem } from '@/lib/feed/output-items'
+import type { VideoGridItem } from '@/lib/feed/history-item'
 
 import { CardVignette } from './CardVignette'
 import { HistoryRowStatus } from './HistoryRowStatus'

@@ -5,7 +5,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { HistoryTile } from '@/features/history/list/HistoryTile'
 
 import { ZOOM_DEFAULT } from '../src/core/constants'
-import { imageItems } from '../src/lib/feed/output-items'
+import { imageItems } from '../src/lib/feed/image-items'
 import { handleNoop } from './helpers/history'
 import { imageRecord } from './helpers/image-record'
 import { required } from './helpers/required'

@@ -6,7 +6,7 @@ import type { RecordKind } from '@/core/feed/grid-item'
 import { FOCUS_SPEC } from '@/core/tools/tool-option-number-specs'
 import { numberRangeOf } from '@/core/tools/tool-option-resolve'
 import type { ToolAvailabilityEntry } from '@/core/tools/tool-types'
-import type { HistoryItem } from '@/lib/feed/output-items'
+import type { HistoryItem } from '@/lib/feed/history-item'
 
 import { useBlurPreviewStore } from '../blur-preview-store'
 import { openMissingModels } from '../open-missing-models'

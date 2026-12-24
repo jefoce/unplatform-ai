@@ -15,7 +15,7 @@ import { useToolRunKindState } from '@/features/tools/tool-run-status'
 import { pickToolSource } from '@/features/tools/tool-sources'
 import { upscaleSourceSize } from '@/features/tools/upscale-action'
 import { useToolSources } from '@/features/tools/use-tool-sources'
-import { type HistoryItem, type ImageGridItem, isImageItem } from '@/lib/feed/output-items'
+import { type HistoryItem, type ImageGridItem, isImageItem } from '@/lib/feed/history-item'
 import { useAsyncAction } from '@/lib/use-async-action'
 
 import { addReferenceBatch, referenceBatchText } from './reference-plan'

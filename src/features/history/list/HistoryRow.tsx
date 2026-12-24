@@ -5,7 +5,7 @@ import { isNil } from 'lodash-es'
 
 import { DETAILS_MIN_WIDTH, ROW_MIN_HEIGHT } from '@/core/constants'
 import { isOwnEvent } from '@/lib/events'
-import type { VideoGridItem } from '@/lib/feed/output-items'
+import type { VideoGridItem } from '@/lib/feed/history-item'
 
 import { DetailsPanel } from '../details/DetailsPanel'
 import { useSelectionItem } from '../selection/use-selection-item'

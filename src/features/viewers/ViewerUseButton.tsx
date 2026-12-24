@@ -15,7 +15,7 @@ import type { ReferenceOutcome } from '@/features/shared/reference-outcome'
 import { STAGE_PILL_CLASSES } from '@/features/shared/stage-pill'
 import { useToolModeStore } from '@/features/shared/tool-mode-store'
 import { useWorkspaceTab } from '@/features/shared/use-workspace-tab'
-import { videoItem } from '@/lib/feed/output-items'
+import { videoItem } from '@/lib/feed/video-item'
 import { useAsyncAction } from '@/lib/use-async-action'
 import { Tooltip } from '@/ui/Tooltip'
 

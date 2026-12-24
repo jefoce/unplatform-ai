@@ -10,7 +10,9 @@ import { type ToolRecordSource, type ToolUploadSource } from '@/core/schemas/too
 import type { UploadItem } from '@/core/schemas/upload-item'
 import type { ToolModeInput } from '@/core/tools/tool-mode-input'
 import { mediaUrl, thumbUrl, uploadThumbUrl } from '@/lib/api/media-urls'
-import { type ImageGridItem, imageItems, videoItem } from '@/lib/feed/output-items'
+import { type ImageGridItem } from '@/lib/feed/history-item'
+import { imageItems } from '@/lib/feed/image-items'
+import { videoItem } from '@/lib/feed/video-item'
 
 import type { ToolInputDisplay, ToolInputUpload } from './tool-input-display-types'
 

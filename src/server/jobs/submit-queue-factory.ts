@@ -8,7 +8,7 @@ import { PROVIDER_KIND_IDS, type ProviderKindId } from '@/core/providers/types'
 import { graceDelayMs } from '@/core/submit-state'
 
 import { globalState } from '../global-state'
-import { getMaxRunning } from '../health/endpoint-health'
+import { getMaxRunning } from '../health/endpoint-capacity'
 import { submitQueueKeyOf } from '../providers/custom/record-instance'
 
 export type SubmitStage = 'uploading' | 'sending'

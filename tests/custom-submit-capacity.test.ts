@@ -13,7 +13,7 @@ const control = vi.hoisted(() => {
   return { limits: new Map<string, number>(), requestJson: vi.fn() }
 })
 
-vi.mock('@/server/health/endpoint-health', () => {
+vi.mock('@/server/health/endpoint-capacity', () => {
   return {
     getMaxRunning: (key: string) => {
       return control.limits.get(key) ?? 1

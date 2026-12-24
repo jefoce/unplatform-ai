@@ -2,7 +2,8 @@ import { isNil, sortBy } from 'lodash-es'
 
 import type { MaskRunBadge } from '@/core/feed/grid-item'
 import { type ImageRecord, isAttachedImage, isImageActive } from '@/core/schemas/image-record'
-import { type HistoryItem, imageItems } from '@/lib/feed/output-items'
+import { type HistoryItem } from '@/lib/feed/history-item'
+import { imageItems } from '@/lib/feed/image-items'
 
 /**
  * Whether an attached record still owns a card state on its source record.

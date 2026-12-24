@@ -6,13 +6,8 @@ import { isNil } from 'lodash-es'
 import { GRID_TILE_ASPECT } from '@/core/constants'
 import { historyDragPayload, type PointerDragPayload } from '@/features/shared/pointer-drag-payload'
 import { cn } from '@/lib/cn'
-import {
-  type HistoryItem,
-  imageThumbForWidth,
-  isVideoItem,
-  posterForWidth,
-  selectionLabel,
-} from '@/lib/feed/output-items'
+import { type HistoryItem, isVideoItem, selectionLabel } from '@/lib/feed/history-item'
+import { imageThumbForWidth, posterForWidth } from '@/lib/feed/record-media'
 import { usePointerDrag } from '@/ui/use-pointer-drag'
 
 import { isCompactCardHeight } from '../actions/card-actions-fit'

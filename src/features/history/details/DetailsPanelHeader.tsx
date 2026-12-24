@@ -17,7 +17,7 @@ import {
   type ImageGridItem,
   isImageItem,
   isVideoItem,
-} from '@/lib/feed/output-items'
+} from '@/lib/feed/history-item'
 import { SETTING_CHIP_CLASSES } from '@/ui/Chip'
 import { EndpointBadge } from '@/ui/EndpointBadge'
 import { Tooltip } from '@/ui/Tooltip'

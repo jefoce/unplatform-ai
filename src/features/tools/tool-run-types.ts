@@ -10,7 +10,7 @@ import {
   type ToolRole,
   type ToolStatus,
 } from '@/core/tools/tool-types'
-import type { HistoryItem } from '@/lib/feed/output-items'
+import type { HistoryItem } from '@/lib/feed/history-item'
 
 export interface ToolRunOutcome {
   versionId: string | null

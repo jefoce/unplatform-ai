@@ -17,7 +17,7 @@ import {
 import { useBlurPreviewStore } from '@/features/tools/blur-preview-store'
 import { useActiveToolRunFor, useSelectedToolRunFor } from '@/features/tools/tool-run-hooks'
 import { thumbUrl } from '@/lib/api/media-urls'
-import { type HistoryItem, isImageItem } from '@/lib/feed/output-items'
+import { type HistoryItem, isImageItem } from '@/lib/feed/history-item'
 import type { StageBackdrop } from '@/ui/MediaStage'
 
 import { toolRunStatusView } from '../status/status-view'

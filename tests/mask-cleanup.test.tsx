@@ -32,7 +32,7 @@ import { setWorkspaceTab } from '@/features/shared/use-workspace-tab'
 import { useMaskEditorStore } from '@/features/tools/mask/mask-editor-store'
 import { MaskEditMode } from '@/features/tools/mask/MaskEditMode'
 import { closeViewers } from '@/features/viewers/close-viewers'
-import type { ImageGridItem } from '@/lib/feed/output-items'
+import type { ImageGridItem } from '@/lib/feed/history-item'
 
 import { SEEDREAM_5_FLASH } from '../src/core/presets/image/seedream/seedream-5-0-flash'
 import { imageItemsOf } from './helpers/image-history'

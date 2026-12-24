@@ -9,7 +9,7 @@ import type { GridItemStatus } from '@/core/feed/grid-item'
 import { recordSource, sourceTitle } from '@/core/record-source'
 import type { GenerationRecord, JobStatus } from '@/core/schemas/generation-record'
 import { type ImageRecord, type ImageRecordStatus } from '@/core/schemas/image-record'
-import { canonicalPrompt } from '@/lib/feed/output-items'
+import { canonicalPrompt } from '@/lib/feed/record-selectors'
 import { truncate } from '@/lib/format'
 import { getPlatform } from '@/lib/platform'
 

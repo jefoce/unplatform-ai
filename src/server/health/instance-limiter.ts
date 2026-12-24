@@ -1,7 +1,7 @@
 import 'server-only'
 
 import { createLimiter, type Limiter } from '../sync/limiter'
-import { getMaxRunning } from './endpoint-health'
+import { getMaxRunning } from './endpoint-capacity'
 
 function limitOf(instanceKey: string): () => number {
   return () => {

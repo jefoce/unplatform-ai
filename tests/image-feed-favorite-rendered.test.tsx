@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { FeedSection } from '@/features/history/list/FeedSection'
 import { useStableItems } from '@/features/history/list/use-stable-items'
-import { imageItems } from '@/lib/feed/output-items'
+import { imageItems } from '@/lib/feed/image-items'
 import { useImagePages } from '@/lib/use-image-pages'
 
 import { Observer } from './helpers/history'

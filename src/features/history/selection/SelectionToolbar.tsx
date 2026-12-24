@@ -5,7 +5,7 @@ import { Trash2, X } from 'lucide-react'
 
 import type { RecordKind } from '@/core/feed/grid-item'
 import { cn } from '@/lib/cn'
-import type { HistoryItem, ImageGridItem } from '@/lib/feed/output-items'
+import type { HistoryItem, ImageGridItem } from '@/lib/feed/history-item'
 import { usePixelSnap } from '@/lib/use-pixel-snap'
 import { Tooltip } from '@/ui/Tooltip'
 

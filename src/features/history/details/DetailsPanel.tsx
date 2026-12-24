@@ -8,13 +8,8 @@ import type { EditVersion } from '@/core/schemas/edit-stack'
 import type { GenerationRecord } from '@/core/schemas/generation-record'
 import { isGenerationActiveStatus } from '@/core/types'
 import { stageVersionIdOf, useHistoryVersionStore } from '@/features/shared/history-version-store'
-import {
-  type HistoryItem,
-  type ImageGridItem,
-  imageRecordSlots,
-  isVideoItem,
-  recordSlots,
-} from '@/lib/feed/output-items'
+import { type HistoryItem, type ImageGridItem, isVideoItem } from '@/lib/feed/history-item'
+import { imageRecordSlots, recordSlots } from '@/lib/feed/record-selectors'
 
 import { DetailsActions } from './DetailsActions'
 import { DetailsPanelHeader } from './DetailsPanelHeader'

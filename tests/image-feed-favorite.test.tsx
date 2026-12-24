@@ -8,7 +8,7 @@ import type { ImageListResult } from '@/core/api/image'
 import type { ImageRecord } from '@/core/schemas/image-record'
 import { favoriteImageItem } from '@/features/history/actions/image-actions'
 import { currentFavoriteEpoch } from '@/lib/favorite-epoch'
-import { imageItems } from '@/lib/feed/output-items'
+import { imageItems } from '@/lib/feed/image-items'
 import { patchImagePages } from '@/lib/image-page-patch'
 import { useImagePages } from '@/lib/use-image-pages'
 

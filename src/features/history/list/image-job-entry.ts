@@ -3,7 +3,7 @@ import { isEmpty, isNil } from 'lodash-es'
 import type { ProgressPhase } from '@/core/progress'
 import { type ImageRecord, isAttachedImage } from '@/core/schemas/image-record'
 import { TOOL_CATALOG } from '@/core/tools/tool-catalog'
-import { imageItems } from '@/lib/feed/output-items'
+import { imageItems } from '@/lib/feed/image-items'
 
 import { imageGroup, imageStatusText } from './job-status'
 import type { HistoryJobTarget, JobCancel, JobEntry, JobGroup, JobRetry } from './job-types'

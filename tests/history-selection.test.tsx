@@ -11,7 +11,7 @@ import { SelectionBar } from '@/features/history/selection/SelectionBar'
 import { useToolModeStore } from '@/features/shared/tool-mode-store'
 
 import { ZOOM_DEFAULT } from '../src/core/constants'
-import type { HistoryItem } from '../src/lib/feed/output-items'
+import type { HistoryItem } from '../src/lib/feed/history-item'
 import { handleNoop, ids, items, Observer, record, setOrder, setSelection } from './helpers/history'
 import { imageItemsOf } from './helpers/image-history'
 import { upload } from './helpers/normalize-fixtures'

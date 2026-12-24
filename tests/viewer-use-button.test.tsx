@@ -18,7 +18,7 @@ import { useHistoryViewerStore } from '@/features/shared/history-viewer-store'
 import { ViewerUseButton } from '@/features/viewers/ViewerUseButton'
 
 import type { UploadItem } from '../src/core/schemas/upload-item'
-import { type HistoryItem, isVideoItem } from '../src/lib/feed/output-items'
+import { type HistoryItem, isVideoItem } from '../src/lib/feed/history-item'
 import { itemOf, Observer, record, releaseAllSlots } from './helpers/history'
 import { required } from './helpers/required'
 import { upload } from './helpers/validation-fixtures'
