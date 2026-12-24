@@ -152,7 +152,10 @@ async function saveLocked(prepared: PreparedEndpoint[]): Promise<EndpointOvervie
 
   const overview = await getEndpointOverview()
 
-  void probeEnabledEndpoints()
+  // The save is done. A failed probe write must not become an unhandled rejection.
+  void probeEnabledEndpoints().catch((error: unknown) => {
+    console.error('[unplatform-ai] endpoint probe after save failed', error)
+  })
 
   return overview
 }
