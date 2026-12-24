@@ -2,7 +2,7 @@ import os from 'node:os'
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { estimateMlxMemoryBytes } from '@/core/mlx/memory'
+import { decoderOf, estimateMlxMemoryBytes } from '@/core/mlx/memory'
 import { canStreamRun } from '@/core/mlx/streaming'
 import { fitToMemory, memoryLimitBytes, type MlxRun, runShapeOf } from '@/server/mlx/memory-guard'
 import { loadMessageOf } from '@/server/mlx/run-message'
@@ -74,6 +74,16 @@ describe('models that are read from the disk while they run', () => {
 
     expect(streamedGb(run)).toBeGreaterThan(peak * 0.98)
     expect(streamedGb(run)).toBeLessThan(peak * 1.15)
+  })
+
+  it('uses the light video decoder for a streamed clip, unless the user chose the other', () => {
+    const clip = { ...runOf('Lightricks/LTX-2.5'), height: 448, width: 832, seconds: 5 }
+    const settings = { ...clip.model.settings, decoder: 'best' as const }
+    const chosen = { ...clip, model: { ...clip.model, settings } }
+
+    expect(decoderOf(runShapeOf({ ...clip, isStreamed: false }))).toBe('best')
+    expect(decoderOf(runShapeOf({ ...clip, isStreamed: true }))).toBe('fast')
+    expect(streamedGb(chosen)).toBeGreaterThan(20)
   })
 
   it('counts the picture of an edit', () => {

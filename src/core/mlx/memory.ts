@@ -92,7 +92,7 @@ export function estimateMlxMemoryBytes(shape: MlxRunShape): number {
   const megapixels = (width * height) / 1_000_000
 
   if (shape.isStreamed) {
-    return streamedBytes(shape)
+    return Math.max(streamedBytes(shape), bestDecoderBytes(shape))
   }
 
   if (isH3) {
@@ -108,7 +108,7 @@ export function estimateMlxMemoryBytes(shape: MlxRunShape): number {
     }
 
     // The two never run at the same time, so the larger one counts.
-    return Math.max(drawing, volume * BEST_DECODER_BYTES_PER_MEGAPIXEL_FRAME)
+    return Math.max(drawing, bestDecoderBytes(shape))
   }
 
   const pass = isEnlarged ? ENLARGED_PASS_MEGAPIXELS : megapixels
@@ -134,6 +134,19 @@ function h3Bytes(shape: MlxRunShape): number {
   return H3_FIXED_BYTES + weightsBytes * H3_WEIGHT_SHARE + work
 }
 
+/** Zero for a run without that decoder. It holds the whole clip, wherever the model comes from. */
+function bestDecoderBytes(shape: MlxRunShape): number {
+  const { kind, isH3, width, height, seconds } = shape
+
+  if (kind !== 'video' || isH3 || decoderOf(shape) !== 'best') {
+    return 0
+  }
+
+  const volume = ((width * height) / 1_000_000) * (seconds ?? 0) * VIDEO_FPS
+
+  return volume * BEST_DECODER_BYTES_PER_MEGAPIXEL_FRAME
+}
+
 /** The decoder of a clip: the user's choice, or the better one while it costs no extra memory. */
 export function decoderOf(shape: MlxRunShape): MlxDecoder {
   const { width, height, seconds, decoder } = shape
@@ -143,7 +156,8 @@ export function decoderOf(shape: MlxRunShape): MlxDecoder {
     return decoder
   }
 
-  if (volume <= BEST_DECODER_FREE_MEGAPIXEL_FRAMES) {
+  // The better one costs nothing only beside a model that is in memory as well.
+  if (!shape.isStreamed && volume <= BEST_DECODER_FREE_MEGAPIXEL_FRAMES) {
     return 'best'
   }
 
