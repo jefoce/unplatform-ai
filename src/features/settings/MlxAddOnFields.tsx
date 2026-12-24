@@ -8,10 +8,10 @@ import {
   addOnsOf,
   referenceSpecOf,
   referenceText,
+  twoSizeAddOnOf,
 } from '@/core/mlx/add-ons'
 import type { MlxModelView } from '@/core/mlx/installed-model'
 import type { MlxRunSettings } from '@/core/mlx/run-settings'
-import { canDrawTwoSizes } from '@/core/mlx/two-sizes'
 
 import { MlxAddOnField } from './MlxAddOnField'
 import { MlxTwoSizeField } from './MlxTwoSizeField'
@@ -62,7 +62,7 @@ export function MlxAddOnFields(props: MlxAddOnFieldsProps) {
           />
         )
       })}
-      {canDrawTwoSizes(model, installed) && (
+      {!isNil(twoSizeAddOnOf({ model, installed })) && (
         <MlxTwoSizeField isOn={settings.isTwoSize === true} onChange={handleTwoSize} />
       )}
     </>

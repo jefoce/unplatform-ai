@@ -1,5 +1,6 @@
 import type {
   MlxAddBody,
+  MlxAddBundleBody,
   MlxAddLoraBody,
   MlxEditBody,
   MlxLoraCheck,
@@ -69,6 +70,10 @@ export function checkMlxLora(body: MlxLoraCheckBody): Promise<MlxLoraCheck> {
 
 export function addMlxLora(id: string, body: MlxAddLoraBody): Promise<MlxStatusResponse> {
   return apiPost<MlxStatusResponse>(modelPath(id, '/loras'), body)
+}
+
+export function addMlxBundle(id: string, body: MlxAddBundleBody): Promise<MlxStatusResponse> {
+  return apiPost<MlxStatusResponse>(modelPath(id, '/bundle'), body)
 }
 
 export function pauseMlxModel(id: string): Promise<MlxStatusResponse> {

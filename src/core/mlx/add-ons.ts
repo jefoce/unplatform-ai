@@ -46,7 +46,7 @@ export function referenceText(spec: ReferenceSpec): string {
 
 /** Add-ons of one choice exclude each other. The settings window shows one menu for each. */
 export interface AddOnChoice {
-  id: 'references' | 'reference-speed' | 'reference-motion' | 'detail'
+  id: 'references' | 'reference-speed' | 'detail'
   label: string
 
   /** The first one is the default. */
@@ -73,14 +73,6 @@ export const ADD_ON_CHOICES: readonly AddOnChoice[] = [
     roles: ['reference-speed'],
     offLabel: 'Off: all steps of the model, much slower',
     isOnByDefault: true,
-  },
-  {
-    id: 'reference-motion',
-    // On its own it made faces worse in our test, and better together with two sizes.
-    label: 'Motion fix, best with two sizes',
-    roles: ['reference-motion'],
-    offLabel: 'Off',
-    isOnByDefault: false,
   },
   {
     id: 'detail',
@@ -149,17 +141,34 @@ export function activeAddOnOf<T extends AddOnModel>(
   return ready[0] ?? null
 }
 
-/** The version of MiniMax-H3 made for references, when it is installed. */
-export function referenceModelOf<T extends AddOnModel>(context: AddOnContext<T>): T | null {
+function withRole<T extends AddOnModel>(context: AddOnContext<T>, role: LoraRole): T | null {
   const { model, installed } = context
 
   const found = installed.find((item) => {
     const isSameBase = item.lora?.base.toLowerCase() === model.base.toLowerCase()
 
-    return isSameBase && roleOf(item) === 'reference-model'
+    return isSameBase && roleOf(item) === role
   })
 
   return found ?? null
+}
+
+/**
+ * The motion fix, when the model can draw in two sizes. The two were tested as a pair: alone, the
+ * fix made faces worse. They need the speed add-on, whose sampler adds fresh noise after every step.
+ */
+export function twoSizeAddOnOf<T extends AddOnModel>(context: AddOnContext<T>): T | null {
+  const hasSpeed = ADD_ON_CHOICES.some((choice) => {
+    return (
+      choice.id === 'reference-speed' && activeAddOnOf(choice, context)?.lora?.isRenoised === true
+    )
+  })
+
+  if (!hasSpeed || isNil(withRole(context, 'reference-model'))) {
+    return null
+  }
+
+  return withRole(context, 'reference-motion')
 }
 
 /** Every add-on a run with references loads, or a run without any. */
@@ -181,7 +190,13 @@ export function runAddOnsOf<T extends AddOnModel>(
     return active
   }
 
-  return compact([referenceModelOf(context), ...active])
+  const found = compact([withRole(context, 'reference-model'), ...active])
+
+  if (context.model.settings.isTwoSize !== true) {
+    return found
+  }
+
+  return compact([...found, twoSizeAddOnOf(context)])
 }
 
 /** What a model takes with the add-ons that are on. Null when it takes no references. */

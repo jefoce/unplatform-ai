@@ -249,7 +249,7 @@ function requireLink(text: string): RepoLink {
   return link
 }
 
-function assertLicense(hasAccepted: boolean): void {
+export function assertLicense(hasAccepted: boolean): void {
   if (!hasAccepted) {
     throw new HttpError(400, 'Confirm that you read the license first')
   }

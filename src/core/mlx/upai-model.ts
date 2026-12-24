@@ -1,10 +1,11 @@
 import { isNil, pick } from 'lodash-es'
 
 import type { UpaiCapabilities, UpaiModel, UpaiReferenceCounts } from '../protocol/upai'
-import { referenceSpecOf } from './add-ons'
+import { referenceSpecOf, twoSizeAddOnOf } from './add-ons'
 import type { MlxInstalledModel } from './installed-model'
 import { modelPresetOf } from './model-options'
 import { modelSizes } from './model-variant'
+import { TWO_SIZE_RESOLUTION } from './two-sizes'
 
 const PROMPT_MAX_CHARS = 4000
 const REFERENCE_MAX_BYTES = 50 * 1024 * 1024
@@ -19,8 +20,13 @@ const NO_REFERENCES: UpaiReferenceCounts = {
   audio: { max: 0, required: 0 },
 }
 
-function startResolutionOf(base: string): string {
-  return modelPresetOf(base)?.video?.defaultResolution ?? DEFAULT_IMAGE_RESOLUTION
+function startResolutionOf(model: MlxInstalledModel, loras: readonly MlxInstalledModel[]): string {
+  // The tested setup works at one size only, so a new clip starts there.
+  if (model.settings.isTwoSize === true && !isNil(twoSizeAddOnOf({ model, installed: loras }))) {
+    return TWO_SIZE_RESOLUTION
+  }
+
+  return modelPresetOf(model.base)?.video?.defaultResolution ?? DEFAULT_IMAGE_RESOLUTION
 }
 
 /** One picker entry in `upai/1`. `loras` are the installed ones made for this model. */
@@ -63,7 +69,7 @@ function capabilitiesOf(
     negative_prompt: false,
     references: referencesOf(model, loras),
     resolutions,
-    default_resolution: preferred(resolutions, startResolutionOf(model.base)),
+    default_resolution: preferred(resolutions, startResolutionOf(model, loras)),
     aspect_ratios: aspects,
     default_aspect_ratio: preferred(aspects, DEFAULT_ASPECTS[kind]),
     sizes,

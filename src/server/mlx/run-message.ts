@@ -5,9 +5,9 @@ import { isNil, omit } from 'lodash-es'
 import type { MlxInstalledModel, MlxLoadBits } from '@/core/mlx/installed-model'
 import type { LoraRole } from '@/core/mlx/lora-roles'
 import { decoderOf } from '@/core/mlx/memory'
-import { type MlxRunChoice, runSigmasOf } from '@/core/mlx/model-variant'
+import { type MlxRunChoice, runSettingsOf, runSigmasOf } from '@/core/mlx/model-variant'
 import type { MlxRunSettings } from '@/core/mlx/run-settings'
-import { type MlxDraft, runDraftOf } from '@/core/mlx/two-sizes'
+import { type MlxDraft, runDraftOf, sizedAddOnsOf } from '@/core/mlx/two-sizes'
 
 import { MLX_WORK_DIR } from './engine'
 import { modelFilePath, modelFilesDir } from './installed-models'
@@ -84,6 +84,7 @@ interface MlxGenerateMessage extends Omit<MlxRunSettings, 'addOns' | 'isTwoSize'
 /** What the worker loads. A run that needs something else starts a new worker. */
 export function loadMessageOf(run: MlxRun): MlxLoadMessage {
   const { model, choice } = run
+  const addOns = sizedAddOnsOf({ ...run, settings: runSettingsOf(model, choice) })
 
   return {
     type: 'load',
@@ -93,7 +94,7 @@ export function loadMessageOf(run: MlxRun): MlxLoadMessage {
     stream: runShapeOf(run).isStreamed,
     workDir: MLX_WORK_DIR,
     loras: [
-      ...choice.addOns.map((addOn) => {
+      ...addOns.map((addOn) => {
         return workerLoraOf(addOn, { scale: addOn.lora?.scale ?? 1, isFirstPass: false })
       }),
       ...choice.loras.map((lora) => {

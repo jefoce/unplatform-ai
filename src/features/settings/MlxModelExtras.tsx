@@ -9,6 +9,7 @@ import { HAS_LOCAL_PRESETS } from '@/core/presets/common/local-options'
 import { useBoolean } from '@/lib/use-boolean'
 import { Button } from '@/ui/Button'
 
+import { MlxBundleButton } from './MlxBundleButton'
 import { MlxLoraModal } from './MlxLoraModal'
 import { MlxLoraRow } from './MlxLoraRow'
 import { MlxPresetList } from './MlxPresetList'
@@ -49,6 +50,7 @@ export function MlxModelExtras(props: MlxModelExtrasProps) {
       {HAS_LOCAL_PRESETS && !isUnset && (
         <MlxPresetList model={model} loras={loras} isBusy={isBusy} onRun={props.onRun} />
       )}
+      <MlxBundleButton model={model} loras={loras} isBusy={isBusy} onRun={props.onRun} />
       {hasLoras && (
         <Button size="sm" variant="ghost" className="ml-7" disabled={isBusy} onClick={loraModal.on}>
           <Plus size={14} aria-hidden />

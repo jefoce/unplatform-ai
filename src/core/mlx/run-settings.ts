@@ -16,7 +16,6 @@ export type MlxDecoder = (typeof MLX_DECODERS)[number]
 const AddOnSettingsSchema = z.object({
   references: z.string().nullable().optional(),
   'reference-speed': z.string().nullable().optional(),
-  'reference-motion': z.string().nullable().optional(),
   detail: z.string().nullable().optional(),
 })
 
@@ -34,7 +33,7 @@ export const MlxRunSettingsSchema = z.object({
   decoder: z.enum(MLX_DECODERS).nullable().default(null),
   addOns: AddOnSettingsSchema.nullable().default(null),
 
-  /** MiniMax-H3 with references: the first steps at a small size. */
+  /** MiniMax-H3 with references: the first steps at a small size, with the motion fix. */
   isTwoSize: z.boolean().nullable().default(null),
 })
 

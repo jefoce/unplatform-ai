@@ -1,6 +1,5 @@
 import { isNil } from 'lodash-es'
 
-import { activeAddOnOf, ADD_ON_CHOICES, referenceModelOf } from './add-ons'
 import type { MlxInstalledModel } from './installed-model'
 import { type MlxRunChoice, runSigmasOf } from './model-variant'
 import type { MlxRunSettings } from './run-settings'
@@ -8,6 +7,8 @@ import type { MlxSize } from './user-preset'
 
 /** Tested at 480p only. At 768p a blue glow showed around the person. */
 const FULL_SHORT_SIDE = 480
+
+export const TWO_SIZE_RESOLUTION = '480p'
 const DRAFT_SHORT_SIDE = 256
 const DRAFT_STEP = 32
 
@@ -25,9 +26,9 @@ interface DraftParams extends MlxSize {
 export function runDraftOf(params: DraftParams): MlxDraft | null {
   const { width, height, choice, settings } = params
   const isFitting = Math.min(width, height) === FULL_SHORT_SIDE
-  const isWanted = settings.isTwoSize === true && isFitting
 
-  if (!isWanted || !hasSpeedForTwoSizes(choice)) {
+  // The motion fix is loaded only when the switch is on and the other parts are there.
+  if (!isFitting || !hasMotionFix(choice)) {
     return null
   }
 
@@ -51,26 +52,21 @@ function draftSide(side: number): number {
   return Math.round(scaled / DRAFT_STEP) * DRAFT_STEP
 }
 
-/** The change of size needs a sampler that adds fresh noise after every step. */
-function hasSpeedForTwoSizes(choice: MlxRunChoice): boolean {
+function hasMotionFix(choice: MlxRunChoice): boolean {
   return choice.addOns.some((addOn) => {
-    return addOn.lora?.role === 'reference-speed' && addOn.lora.isRenoised
+    return addOn.lora?.role === 'reference-motion'
   })
 }
 
-type TwoSizeModel = Pick<MlxInstalledModel, 'id' | 'base' | 'lora' | 'settings'>
+/** Add-ons this size uses. A clip drawn in one size goes without the motion fix. */
+export function sizedAddOnsOf(params: DraftParams): readonly MlxInstalledModel[] {
+  const { addOns } = params.choice
 
-/** Whether the settings of a model offer the switch: with both add-ons it needs, and both on. */
-export function canDrawTwoSizes(model: TwoSizeModel, installed: readonly TwoSizeModel[]): boolean {
-  const context = { model, installed }
-
-  const choice = ADD_ON_CHOICES.find((item) => {
-    return item.id === 'reference-speed'
-  })
-
-  if (isNil(choice) || isNil(referenceModelOf(context))) {
-    return false
+  if (!isNil(runDraftOf(params))) {
+    return addOns
   }
 
-  return activeAddOnOf(choice, context)?.lora?.isRenoised === true
+  return addOns.filter((addOn) => {
+    return addOn.lora?.role !== 'reference-motion'
+  })
 }

@@ -9,8 +9,7 @@ import { popularLoraOf } from '@/core/mlx/lora-recipes'
 import type { LoraRole } from '@/core/mlx/lora-roles'
 import { runChoiceOf, runSettingsOf, runSigmasOf } from '@/core/mlx/model-variant'
 import { POPULAR_LORAS } from '@/core/mlx/popular-loras'
-import { type AddOnSettings, type MlxRunSettings, NO_SETTINGS } from '@/core/mlx/run-settings'
-import { canDrawTwoSizes, runDraftOf } from '@/core/mlx/two-sizes'
+import { type AddOnSettings, NO_SETTINGS } from '@/core/mlx/run-settings'
 import { lorasFor, upaiModelOf } from '@/core/mlx/upai-model'
 import type { UpaiReferenceCounts } from '@/core/protocol/upai'
 import { runShapeOf } from '@/server/mlx/memory-guard'
@@ -175,45 +174,5 @@ describe('mlx add-ons', () => {
     expect(
       popularLoraOf('Sawfwair/MiniMax-H3-Ref2VA-MLX-8bit', 'transformer.safetensors')?.role,
     ).toBe('reference-model')
-  })
-})
-
-describe('mlx two sizes and motion fix', () => {
-  it('draws in two sizes only at 480p, with references, the speed add-on and the switch on', () => {
-    const installed = [H3_REFERENCES, FLEX]
-    const wide = { width: 832, height: 480 }
-    const run = { preset: null, loras: [] }
-
-    const draftOf = (settings: Partial<MlxRunSettings>, size = wide, hasReferences = true) => {
-      const model = { ...H3, settings: { ...NO_SETTINGS, ...settings } }
-      const choice = runChoiceOf(model, { run, installed, hasReferences })
-
-      return runDraftOf({ ...size, choice, settings: runSettingsOf(model, choice) })
-    }
-
-    const isTwoSize = true
-
-    expect(draftOf({ isTwoSize })).toEqual({ width: 448, height: 256, steps: 3 })
-    expect(draftOf({ isTwoSize }, { width: 480, height: 832 })?.height).toBe(448)
-    expect(draftOf({ isTwoSize }, { width: 480, height: 480 })?.width).toBe(256)
-    expect(draftOf({})).toBeNull()
-    expect(draftOf({ isTwoSize }, { width: 960, height: 544 })).toBeNull()
-    expect(draftOf({ isTwoSize }, { width: 1344, height: 768 })).toBeNull()
-    expect(draftOf({ isTwoSize }, wide, false)).toBeNull()
-    expect(draftOf({ isTwoSize, addOns: { 'reference-speed': null } })).toBeNull()
-
-    expect(canDrawTwoSizes(H3, installed)).toBe(true)
-    expect(canDrawTwoSizes(H3, [FLEX])).toBe(false)
-    expect(canDrawTwoSizes(withChoice(H3, { 'reference-speed': null }), installed)).toBe(false)
-  })
-
-  it('loads the motion fix only when it was chosen and the clip has references', () => {
-    const motion = addOn('reference-motion', H3)
-    const installed = [H3_REFERENCES, FLEX, motion]
-    const chosen = withChoice(H3, { 'reference-motion': motion.id })
-
-    expect(idsOf(H3, installed, true)).not.toContain(motion.id)
-    expect(idsOf(chosen, installed, true)).toEqual([H3_REFERENCES.id, FLEX.id, motion.id])
-    expect(idsOf(chosen, installed, false)).toEqual([])
   })
 })

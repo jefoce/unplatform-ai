@@ -106,3 +106,8 @@ export const MlxAddLoraBodySchema = z.object({
 })
 
 export type MlxAddLoraBody = z.infer<typeof MlxAddLoraBodySchema>
+
+/** One answer for all parts of a bundle that are still missing. */
+export const MlxAddBundleBodySchema = z.object({ hasAcceptedLicense: z.boolean() })
+
+export type MlxAddBundleBody = z.infer<typeof MlxAddBundleBodySchema>

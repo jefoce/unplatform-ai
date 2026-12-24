@@ -3,7 +3,8 @@
  *
  * `slots` and `sheet` let LTX-2.5 see reference pictures, `detail` draws a finished clip once more.
  * `reference-model` is the version of MiniMax-H3 made for references, and `reference-speed` a
- * speed LoRA for that version. `reference-motion` steadies its movement.
+ * speed LoRA for that version. `reference-motion` steadies its movement,
+ * and runs only in a clip drawn in two sizes.
  */
 export const LORA_ROLES = [
   'slots',
