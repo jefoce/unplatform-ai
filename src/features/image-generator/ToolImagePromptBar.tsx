@@ -14,6 +14,7 @@ import { useToolInputDisplay } from '@/features/media-picker/tool-input/use-tool
 import { GenerateButton } from '@/features/shared/GenerateButton'
 import { ToolDownloadSection } from '@/features/tools/ToolDownloadSection'
 import { useToolModelDownload } from '@/features/tools/use-tool-model-download'
+import { cn } from '@/lib/cn'
 import type { ImageGridItem } from '@/lib/feed/history-item'
 
 import { LiquidGenerate } from './LiquidGenerate'
@@ -127,6 +128,11 @@ function usePickerAnchor(barRef: RefObject<HTMLDivElement | null>): void {
   }, [barRef])
 }
 
+const BODY_CLASSES = '@container relative isolate flex flex-col gap-3 concentric glass-control p-3'
+
+// The outline runs straight from the field into the button there, so the field must not round off.
+const FIELD_CORNER_CLASSES = '[&_[data-tool-bar-input]]:rounded-br-none'
+
 /**
  * Prompt bar in tool mode. One input, one run, no prompt.
  */
@@ -166,10 +172,7 @@ export function ToolImagePromptBar(props: ToolImagePromptBarProps) {
           data-landmark="prompt-bar-surface"
           data-glass-refract
         >
-          <div
-            className="@container relative isolate flex flex-col gap-3 concentric glass-control p-3"
-            data-landmark="prompt-bar-body"
-          >
+          <div className={cn(BODY_CLASSES, FIELD_CORNER_CLASSES)} data-landmark="prompt-bar-body">
             <LiquidGenerate />
 
             <ToolBarInput

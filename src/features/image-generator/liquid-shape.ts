@@ -57,6 +57,26 @@ export interface ShapePaths {
   bounds: ShapeBounds
 }
 
+interface CornerParams {
+  radius: number
+  x: number
+  y: number
+
+  /** The neck bends inward, against the direction of the outline. */
+  isInner?: boolean
+}
+
+/**
+ * Quarter circle to a point, the same curve a CSS border radius draws.
+ * A quadratic curve bulges past the circle, so the gap to the button grew in its corners.
+ */
+function corner(params: CornerParams): string {
+  const { radius, x, y, isInner = false } = params
+  const sweep = isInner ? 0 : 1
+
+  return `A ${String(radius)} ${String(radius)} 0 0 ${String(sweep)} ${String(x)} ${String(y)}`
+}
+
 /**
  * One silhouette: the prompt panel, a neck above the button and the button body.
  * Every outer edge clears the field or button it follows by the rim inset, so a
@@ -84,20 +104,22 @@ export function shapePaths(params: ShapeParams): ShapePaths {
     buttonBottomRight: buttonOuter,
   }
 
+  const buttonTop = buttonEdge - buttonOuter
+
   const fill = [
     `M ${String(panelOuter)} 0`,
     `L ${String(width - panelOuter)} 0`,
-    `Q ${String(width)} 0 ${String(width)} ${String(panelOuter)}`,
-    `L ${String(width)} ${String(buttonEdge - buttonOuter)}`,
-    `Q ${String(width)} ${String(buttonEdge)} ${String(width - buttonOuter)} ${String(buttonEdge)}`,
+    corner({ radius: panelOuter, x: width, y: panelOuter }),
+    `L ${String(width)} ${String(buttonTop)}`,
+    corner({ radius: buttonOuter, x: width - buttonOuter, y: buttonEdge }),
     `L ${String(buttonLeft + buttonOuter)} ${String(buttonEdge)}`,
-    `Q ${String(buttonLeft)} ${String(buttonEdge)} ${String(buttonLeft)} ${String(buttonEdge - buttonOuter)}`,
+    corner({ radius: buttonOuter, x: buttonLeft, y: buttonTop }),
     `L ${String(buttonLeft)} ${String(panelEdge + fillet)}`,
-    `Q ${String(buttonLeft)} ${String(panelEdge)} ${String(buttonLeft - fillet)} ${String(panelEdge)}`,
+    corner({ radius: fillet, x: buttonLeft - fillet, y: panelEdge, isInner: true }),
     `L ${String(panelOuter)} ${String(panelEdge)}`,
-    `Q 0 ${String(panelEdge)} 0 ${String(panelEdge - panelOuter)}`,
+    corner({ radius: panelOuter, x: 0, y: panelEdge - panelOuter }),
     `L 0 ${String(panelOuter)}`,
-    `Q 0 0 ${String(panelOuter)} 0`,
+    corner({ radius: panelOuter, x: panelOuter, y: 0 }),
     'Z',
   ].join(' ')
 

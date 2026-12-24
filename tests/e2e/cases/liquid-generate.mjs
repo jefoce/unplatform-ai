@@ -62,6 +62,33 @@ function generateReadExpression(panelSelector) {
       return \`rgba(\${data[0]}, \${data[1]}, \${data[2]}, \${data[3] / 255})\`
     }
     const inset = shape.dataset.liquidInset
+    // Distance from the rim line to the rounded box it follows, over each outer corner.
+    const cornerGaps = () => {
+      const buttonCornerRadius = Number.parseFloat(buttonStyle.borderTopLeftRadius)
+      const panelCornerRadius = Number.parseFloat(panelStyle.borderTopLeftRadius)
+      const corners = {
+        buttonBottomLeft: [box.left, box.bottom, 1, -1, buttonCornerRadius],
+        buttonBottomRight: [box.right, box.bottom, -1, -1, buttonCornerRadius],
+        fieldTopLeft: [panelBox.left, panelBox.top, 1, 1, panelCornerRadius],
+        fieldTopRight: [panelBox.right, panelBox.top, -1, 1, panelCornerRadius],
+        fieldBottomLeft: [panelBox.left, panelBox.bottom, 1, -1, panelCornerRadius],
+      }
+      const found = Object.fromEntries(Object.keys(corners).map((name) => [name, []]))
+      const length = rim.getTotalLength()
+      for (let at = 0; at <= length; at += 0.25) {
+        const point = rim.getPointAtLength(at)
+        const x = shapeBox.left + point.x
+        const y = shapeBox.top + point.y
+        for (const [name, [edgeX, edgeY, signX, signY, radius]] of Object.entries(corners)) {
+          const dx = edgeX + signX * radius - x
+          const dy = edgeY + signY * radius - y
+          if (dx * signX >= 0 && dy * signY >= 0 && Math.hypot(dx, dy) < radius + 4) {
+            found[name].push(Math.hypot(dx, dy) - radius)
+          }
+        }
+      }
+      return found
+    }
     const panelDatasetRadius = shape.dataset.liquidPanelRadius
     const buttonDatasetRadius = shape.dataset.liquidButtonRadius
     return {
@@ -79,6 +106,7 @@ function generateReadExpression(panelSelector) {
       panelWidth: panelBox.width,
       panelRadius: Number.parseFloat(panelStyle.borderTopLeftRadius),
       panelBottomRadius: Number.parseFloat(panelStyle.borderBottomLeftRadius),
+      panelRunsIntoButton: Number.parseFloat(panelStyle.borderBottomRightRadius) === 0,
       panelShadow: panelStyle.boxShadow,
       panelBackgroundImage: panelStyle.backgroundImage,
       panelMaskImage: panelStyle.maskImage,
@@ -116,7 +144,8 @@ function generateReadExpression(panelSelector) {
       chipLeft: chipBox === null ? null : chipBox.left,
       chipRight: chipBox === null ? null : chipBox.right,
       chipTop: chipBox === null ? null : chipBox.top,
-      hasCurve: path.includes('Q'),
+      hasCurve: path.includes('A') && !path.includes('Q'),
+      cornerGaps: cornerGaps(),
       radius: shape.dataset.liquidRadius ?? null,
       fill: getComputedStyle(fill).fill,
       gradientStop: gradientStop === null ? null : getComputedStyle(gradientStop).stopColor,
@@ -298,6 +327,21 @@ function assertRimShape(view, label) {
       Math.abs(view.buttonDatasetRadius - (view.buttonRadius + inset)) <= 0.01,
     `${label} button radius ${String(view.buttonDatasetRadius)} is not ${view.buttonRadius + inset}`,
   )
+
+  for (const [name, gaps] of Object.entries(view.cornerGaps)) {
+    const low = Math.min(...gaps)
+    const high = Math.max(...gaps)
+
+    assert(gaps.length >= 10, `${label} rim has no ${name} corner`)
+    console.log(`# rim ${label} ${name} gap ${low.toFixed(2)}-${high.toFixed(2)}`)
+    // The rim sits on half pixels, so its box may be a quarter pixel off.
+    assert(
+      low >= inset - 0.4 && high <= inset + 0.4,
+      `${label} ${name} gap runs ${low.toFixed(2)}-${high.toFixed(2)} px, not ${String(inset)}`,
+    )
+  }
+
+  assert(view.panelRunsIntoButton, `${label} field rounds off behind the button`)
   assert(view.rimCount === 1, `${label} draws ${String(view.rimCount)} rims`)
 }
 
@@ -543,6 +587,11 @@ async function sampleGridEvenness(file, meta, box, dpr) {
 }
 
 async function readGenerate(driver, panelSelector = '[data-image-prompt-input]') {
+  // A price that just arrived resizes the button. The rim follows in the same frame, before paint.
+  await driver.evaluate(
+    `new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(() => done(true))))`,
+  )
+
   return driver.evaluate(generateReadExpression(panelSelector))
 }
 
