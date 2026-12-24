@@ -473,9 +473,16 @@ async function maskReuseCase(context) {
       throw new Error('Reuse on a mask version restored mask mode')
     }
 
-    if (await promptContains(driver, 'keep the face')) {
-      throw new Error('Reuse on a mask version kept the mask prompt')
-    }
+    // The editor paints the store prompt in a later frame.
+    await driver.waitFor(
+      `(() => {
+        const nodes = Array.from(document.querySelectorAll('[aria-label="Prompt"]'))
+        const element = nodes.find((node) => node.getClientRects().length > 0)
+        return element !== undefined && !element.innerText.includes('keep the face')
+      })()`,
+      WAIT_MS,
+      'the reused prompt to replace the mask prompt',
+    )
 
     if (!(await promptContains(driver, 'e2e mask reuse'))) {
       throw new Error('Reuse on a mask version did not load the record prompt')
