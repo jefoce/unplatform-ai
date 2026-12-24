@@ -169,7 +169,7 @@ async function fetchFile(params: FetchFileParams): Promise<void> {
   const { model, file, signal } = params
   const target = modelFilePath(model.id, file.path)
 
-  if ((await sizeOrNull(target)) === file.bytes) {
+  if (await isWhole(file, target)) {
     return
   }
 
@@ -191,6 +191,28 @@ async function fetchFile(params: FetchFileParams): Promise<void> {
 
   await verify(file, part)
   await commitFile({ temp: part, target })
+}
+
+/** Also reads a file that was there before, because somebody may have put it there. */
+async function isWhole(file: InstalledFile, target: string): Promise<boolean> {
+  if ((await sizeOrNull(target)) !== file.bytes) {
+    return false
+  }
+
+  if (isNil(file.sha256)) {
+    return true
+  }
+
+  const digest = await hashFile(target)
+
+  if (digest.sha256Hex === file.sha256) {
+    return true
+  }
+
+  // Its space is needed for the good one.
+  await fs.unlink(target)
+
+  return false
 }
 
 async function verify(file: InstalledFile, part: string): Promise<void> {

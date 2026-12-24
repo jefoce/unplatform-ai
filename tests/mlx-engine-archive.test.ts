@@ -79,6 +79,14 @@ describe('mlx engine archive', () => {
     await expect(fs.stat(partFile())).rejects.toThrow('ENOENT')
   })
 
+  it('never writes more than the release has', async () => {
+    const long = Buffer.concat([BODY, BODY])
+    const params = { release: RELEASE, part: partFile(), fetcher: hostOf(long, []) }
+
+    await expect(engineArchiveOf(params)).rejects.toThrow('More data than expected')
+    expect((await fs.stat(partFile())).size).toBeLessThanOrEqual(BODY.byteLength)
+  })
+
   it('does not ask again for a file that is not there', async () => {
     const fetcher = vi.fn(() => {
       return Promise.resolve(new Response('no', { status: 404 }))

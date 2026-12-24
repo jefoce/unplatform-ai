@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto'
 import { mkdtempSync } from 'node:fs'
 import { mkdir, readFile, rm, stat, writeFile } from 'node:fs/promises'
 import os from 'node:os'
@@ -72,9 +73,18 @@ function modelOf(id: string): MlxInstalledModel {
 
 function doNothing(): void {}
 
+/** A 206 holds the end of the file, as a site answers a range. */
 function part(text: string, status = 200): () => Promise<Response> {
+  const headers = new Headers()
+
+  if (status === 206) {
+    const start = WHOLE.length - text.length
+
+    headers.set('content-range', `bytes ${start}-${WHOLE.length - 1}/${WHOLE.length}`)
+  }
+
   return () => {
-    return Promise.resolve(new Response(text, { status }))
+    return Promise.resolve(new Response(text, { status, headers }))
   }
 }
 
@@ -169,6 +179,27 @@ describe('model download', () => {
 
     expect(isInstalled).toBe(true)
     expect(await readFile(path.join(site.dir, 'g', FILE), 'utf8')).toBe(WHOLE)
+  })
+
+  it('reads a file that was there before, and replaces a damaged one', async () => {
+    const sha256 = createHash('sha256').update(WHOLE).digest('hex')
+    const files = [{ path: FILE, bytes: WHOLE.length, sha256 }]
+
+    for (const [id, text] of [
+      ['good', WHOLE],
+      ['damaged', 'abcdefgX'],
+    ] as const) {
+      await mkdir(path.join(site.dir, id))
+      await writeFile(path.join(site.dir, id, FILE), text)
+    }
+
+    expect((await finish({ ...modelOf('good'), files })).isInstalled).toBe(true)
+    expect(site.starts).toEqual([])
+
+    site.answers = [part(WHOLE)]
+    expect((await finish({ ...modelOf('damaged'), files })).isInstalled).toBe(true)
+    expect(site.starts).toEqual([0])
+    expect(await readFile(path.join(site.dir, 'damaged', FILE), 'utf8')).toBe(WHOLE)
   })
 
   it('pauses a waiting download at once, and a new start is not lost', async () => {

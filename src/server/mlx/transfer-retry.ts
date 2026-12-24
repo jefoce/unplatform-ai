@@ -8,6 +8,7 @@ import { messageOf } from '@/core/errors'
 import { isRecord } from '@/core/guards'
 
 import { HttpError } from '../errors'
+import { ModelError } from '../models/errors'
 
 /** Tries in a row that bring no new bytes. Any progress starts the count again. */
 const IDLE_TRIES_MAX = 6
@@ -31,6 +32,10 @@ function isDiskFull(error: unknown): boolean {
 
 /** Such as a sign-in that ended. The text says what to do. */
 function isRefusal(error: unknown): boolean {
+  if (error instanceof ModelError && error.kind === 'checksum') {
+    return true
+  }
+
   return error instanceof RefusedDownloadError || (error instanceof HttpError && error.status < 500)
 }
 

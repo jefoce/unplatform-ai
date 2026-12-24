@@ -12,8 +12,8 @@ import { isNil } from 'lodash-es'
 
 import type { InstalledFile, MlxInstalledModel } from '@/core/mlx/installed-model'
 
+import { limitBytes } from '../models/limit-bytes'
 import { sizeOrNull } from '../models/store'
-import { limitBytes } from './limit-bytes'
 import { downloadError, openModelFile } from './model-file'
 import { RefusedDownloadError } from './transfer-retry'
 
@@ -96,7 +96,7 @@ async function writePart(params: WritePartParams): Promise<void> {
 
   await pipeline(
     Readable.fromWeb(response.body as unknown as ReadableStream),
-    limitBytes(file.bytes - written),
+    limitBytes(file.bytes - written, tooLarge),
     createWriteStream(part, { flags, mode: 0o600 }),
     { signal },
   )
@@ -104,11 +104,15 @@ async function writePart(params: WritePartParams): Promise<void> {
   await assertWhole(file, part)
 }
 
+function tooLarge(): Error {
+  return new RefusedDownloadError('The site sent more than the file should have.')
+}
+
 /** Appending a part from elsewhere would spoil the file, and only its hash would show it. */
 function startsAt(response: Response, start: number): boolean {
-  const range = response.headers.get('content-range')
+  const range = response.headers.get('content-range') ?? ''
 
-  return isNil(range) || range.startsWith(`bytes ${start}-`)
+  return response.status !== 206 || range.startsWith(`bytes ${start}-`)
 }
 
 /** A busy site gets better by itself. Anything else needs the user. */

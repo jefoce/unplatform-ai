@@ -9,6 +9,7 @@ import { isNil } from 'lodash-es'
 
 import { ModelError } from './errors'
 import { fetchModelUrl } from './fetch-model'
+import { limitBytes } from './limit-bytes'
 
 export interface OpenDownloadParams {
   url: string
@@ -57,9 +58,16 @@ export async function writeBody(params: WriteBodyParams): Promise<void> {
   try {
     await pipeline(
       Readable.fromWeb(body as unknown as ReadableStream),
+      limitBytes(bytes - start, () => {
+        return new ModelError('checksum', `More data than expected for ${label}`)
+      }),
       createWriteStream(part, { flags }),
     )
-  } catch {
+  } catch (error) {
+    if (error instanceof ModelError) {
+      throw error
+    }
+
     throw new ModelError('network', `Download broke for ${label}`)
   }
 }
