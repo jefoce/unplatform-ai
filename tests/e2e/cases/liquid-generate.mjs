@@ -640,7 +640,7 @@ async function shootDpr2(context, name) {
 }
 
 async function liquid(context) {
-  const { driver } = context
+  const { driver, width } = context
 
   await context.fixture('savedImage')
   await openApp(context)
@@ -714,7 +714,7 @@ async function liquid(context) {
     `the shape still paints a grey field, surface ${String(enabled.surfaceStop)}`,
   )
   await flattenBackdrop(driver)
-  const enabledShot = await driver.captureScreenshot('liquid-enabled-glass')
+  const enabledShot = await driver.captureScreenshot(`liquid-enabled-glass-${String(width)}`)
   const enabledGlass = await readFieldGlass(enabledShot, enabled)
 
   await assertCornerUnderButton(enabled, 'the enabled button')
@@ -774,7 +774,7 @@ async function liquid(context) {
 }
 
 async function liquidDisabled(context) {
-  const { driver } = context
+  const { driver, width } = context
 
   await context.fixture('savedImage')
   await openApp(context)
@@ -821,7 +821,7 @@ async function liquidDisabled(context) {
     `the disabled field mask is ${disabled.panelMaskImage}`,
   )
 
-  const disabledShot = await driver.captureScreenshot('liquid-disabled')
+  const disabledShot = await driver.captureScreenshot(`liquid-disabled-${String(width)}`)
   const disabledRims = await bottomEdgeRims(disabledShot, disabled)
 
   assert(disabledRims <= 1, `the disabled field bottom edge has ${String(disabledRims)} rims`)
@@ -833,11 +833,11 @@ async function liquidDisabled(context) {
   assert(dpr2 !== null && dpr2.dpr === 2, 'the disabled button is not read at DPR 2')
 
   await paintBackdrop(driver, '#ffffff')
-  const lightFile = await driver.captureScreenshot('p23-disabled-light')
+  const lightFile = await driver.captureScreenshot(`p23-disabled-light-${String(width)}`)
   const lightSamples = await sampleButtonGrid(lightFile, dpr2)
 
   await paintBackdrop(driver, '#000000')
-  const darkFile = await driver.captureScreenshot('p23-disabled-dark')
+  const darkFile = await driver.captureScreenshot(`p23-disabled-dark-${String(width)}`)
   const darkSamples = await sampleButtonGrid(darkFile, dpr2)
 
   for (let index = 0; index < lightSamples.length; index += 1) {
@@ -850,7 +850,7 @@ async function liquidDisabled(context) {
   }
 
   await clearBackdrop(driver)
-  const rimFile = await driver.captureScreenshot('p23-disabled-rim')
+  const rimFile = await driver.captureScreenshot(`p23-disabled-rim-${String(width)}`)
   const rimSamples = await sampleFieldUnderButton(rimFile, dpr2)
   const fill = parseColor(dpr2.buttonBackground)
 
@@ -866,7 +866,7 @@ async function liquidDisabled(context) {
   }
 
   await hideGlassText(driver)
-  const evenFile = await driver.captureScreenshot('p23-field-glass')
+  const evenFile = await driver.captureScreenshot(`p23-field-glass-${String(width)}`)
   const evenMeta = await sharp(evenFile).metadata()
   const fieldEvenness = await sampleGridEvenness(
     evenFile,
@@ -919,7 +919,7 @@ async function enterToolMode(driver, tool) {
 }
 
 async function liquidTool(context) {
-  const { driver } = context
+  const { driver, width } = context
 
   await context.fixture('savedImage')
   await openApp(context)
@@ -956,7 +956,7 @@ async function liquidTool(context) {
   assert(tool.hasCurve, 'the tool liquid shape has no concave fillet')
 
   await flattenBackdrop(driver)
-  const toolShot = await driver.captureScreenshot('liquid-tool-glass')
+  const toolShot = await driver.captureScreenshot(`liquid-tool-glass-${String(width)}`)
   const toolGlass = await readFieldGlass(toolShot, tool)
 
   // The narrow verb button leaves the slot corner beside it, so the rim hides the corner.
