@@ -164,7 +164,7 @@ The tools use pinned ONNX packs from Hugging Face. They are not in the installer
 
 Download sizes use one formatter, `formatBytes`, with binary units: 1 MB = 1024 × 1024 bytes, so a MiB is labeled MB. Download progress counts the compressed `archiveBytes` only and never adds the extracted folder.
 
-`pnpm models:verify-release` reads the published `models-v1` asset list and exits 1 when a pinned `archiveBytes` or `archiveSha256` does not match. It is read only and runs in the release build.
+`pnpm models:verify-release` reads the published `models-v1` asset list and exits 1 when a pinned `archiveBytes` or `archiveSha256` does not match. It checks the MLX engine of `src/core/mlx/engine-release.json` against its own release the same way, and fails while `archiveUrl` is null. It is read only and runs in the release build.
 
 The `gfpgan-1-4` weights carry the GFPGAN Apache-2.0 terms and the NVIDIA StyleGAN2 source-code terms, which are non-commercial. `resolved` in `sources.json` is set by `node scripts/models/resolve-sources.mjs`, never by the packer.
 

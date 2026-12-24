@@ -10,6 +10,7 @@ import { canCancelInGrace, inputIds } from '@/core/submit-state'
 import { isGenerationActiveStatus } from '@/core/types'
 
 import { exists } from '../fs/stat'
+import { stopMlxJob } from '../mlx/jobs'
 import { downloadPaths } from '../paths'
 import { getEndpointSync } from '../providers/custom/endpoint-source'
 import { instanceIdOf } from '../providers/custom/record-instance'
@@ -19,7 +20,6 @@ import { deleteGenerationFiles, getGeneration, saveGeneration } from '../repos/g
 import { uploadIdsForSourceRecord } from '../repos/upload-record'
 import { withLock } from '../sync/lock'
 import { forgetDownload, isDownloadQueued, queueDownload } from './download-queue'
-import { isEndpointStarting } from './endpoint-gone'
 import { processRecord } from './poll-record'
 import { deleteRecordCascade, videoMediaRefs } from './record-cascade'
 import { assertNoPendingJobUsesRecord } from './record-delete-guard'
@@ -138,16 +138,15 @@ export async function cancelGeneration(id: string): Promise<CancelGenerationResu
     }
 
     const instanceId = instanceIdOf(record)
-    const isMissing = isNil(getEndpointSync(instanceId))
 
-    if (isMissing && isEndpointStarting(instanceId)) {
-      // No engine runs yet, so there is nothing to stop.
+    // The engine runs in this app, so a run ends also when its server does not answer.
+    if (instanceId === MLX_ENDPOINT_ID && stopMlxJob(record.job.id)) {
       await saveGeneration({ ...record, status: 'cancelled', error: undefined })
 
       return 'cancelled'
     }
 
-    if (isMissing) {
+    if (isNil(getEndpointSync(instanceId))) {
       return 'endpoint_removed'
     }
 

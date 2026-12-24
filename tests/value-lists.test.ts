@@ -80,6 +80,7 @@ describe('shared value lists', () => {
         'waiting_comfyui',
         'queued_n',
         'endpoint_unreachable',
+        'engine_update_failed',
       ],
       INSTALL_KINDS: ['macos', 'windows', 'appimage', 'linux-package', 'browser'],
       UPDATE_PHASES: ['downloading', 'installing'],

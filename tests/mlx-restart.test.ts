@@ -2,8 +2,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { MLX_ENDPOINT_ID } from '@/core/endpoints'
 import { MLX_INTERRUPTED_TEXT } from '@/core/provider-errors/app'
-import type { GenerationRecord } from '@/core/schemas/generation-record'
-import { statusHelpKey } from '@/core/status-help'
+import type { GenerationRecord, RecordProgress } from '@/core/schemas/generation-record'
+import { statusLabel } from '@/features/history/status/status-tone'
 import { cancelGeneration } from '@/server/jobs/generation-actions'
 import { processRecord } from '@/server/jobs/poll-record'
 import { startMlx } from '@/server/mlx/service'
@@ -33,12 +33,13 @@ vi.mock('@/server/mlx/engine', async (original) => {
   }
 })
 
-async function runBeforeRestart(): Promise<GenerationRecord> {
+async function runBeforeRestart(progress?: RecordProgress): Promise<GenerationRecord> {
   const submittedAt = new Date(Date.now() - 3_600_000).toISOString()
 
-  const record = storedRecord(ID, {
+  const stored = storedRecord(ID, {
     createdAt: submittedAt,
     status: 'in_progress',
+    progress,
     provider: 'custom',
     source: {
       kind: 'custom',
@@ -52,13 +53,15 @@ async function runBeforeRestart(): Promise<GenerationRecord> {
     job: { id: 'job-1', submittedAt },
   })
 
+  const record = { ...stored, input: { ...stored.input, presetId: 'custom.mlx.ltx' } }
+
   await saveGeneration(record)
 
   return record
 }
 
-async function statusAfterPoll(): Promise<GenerationRecord | null> {
-  await processRecord(await runBeforeRestart())
+async function statusAfterPoll(progress?: RecordProgress): Promise<GenerationRecord | null> {
+  await processRecord(await runBeforeRestart(progress))
 
   return getGeneration(ID)
 }
@@ -67,7 +70,7 @@ beforeEach(() => {
   engine.isOld = false
   engine.installs = 0
   mlxSystemEndpoint.isStarting = true
-  mlxSystemEndpoint.isUpdating = false
+  mlxSystemEndpoint.update = 'none'
 })
 
 describe('a clip of this Mac when the app starts again', () => {
@@ -91,7 +94,12 @@ describe('a clip of this Mac when the app starts again', () => {
     const waiting = await statusAfterPoll()
 
     expect(waiting?.status).toBe('in_progress')
-    expect(waiting && statusHelpKey(waiting)).toBe('endpoint_unreachable')
+    expect(waiting && statusLabel(waiting)).toBe('Warming up MLX')
+
+    // The place in a queue that ended with the app.
+    const queued = await statusAfterPoll({ percent: 0, queuePosition: 2, waitingOn: 'pack_queue' })
+
+    expect(queued && statusLabel(queued)).toBe('Warming up MLX')
   })
 
   it('can be cancelled while it waits for the engine', async () => {
@@ -107,6 +115,6 @@ describe('a clip of this Mac when the app starts again', () => {
     engine.isOld = false
     await startMlx()
 
-    expect(mlxSystemEndpoint).toMatchObject({ isStarting: false, isUpdating: false })
+    expect(mlxSystemEndpoint).toMatchObject({ isStarting: false, update: 'none' })
   })
 })

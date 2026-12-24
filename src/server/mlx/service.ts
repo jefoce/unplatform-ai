@@ -36,7 +36,7 @@ import { stopMlxWorker, stopMlxWorkerOf } from './worker'
 export async function startMlx(): Promise<void> {
   if (await hasOldMlxEngine()) {
     // The models are the user's, so an update of the app should not leave them without an engine.
-    mlxSystemEndpoint.isUpdating = true
+    mlxSystemEndpoint.update = 'running'
     installMlxEngine()
 
     return
@@ -46,7 +46,7 @@ export async function startMlx(): Promise<void> {
     await startInstalledEngine()
   } finally {
     mlxSystemEndpoint.isStarting = false
-    mlxSystemEndpoint.isUpdating = false
+    mlxSystemEndpoint.update = 'none'
   }
 }
 
@@ -80,15 +80,29 @@ export async function mlxStatus(): Promise<MlxStatusResponse> {
 }
 
 export function installMlxEngine(): void {
-  startMlxEngineInstall(() => {
-    void startMlx().catch(logSyncError)
+  // Only an update has clips that wait for it. A first install has none.
+  const isUpdate = mlxSystemEndpoint.update !== 'none'
+
+  startMlxEngineInstall({
+    onInstalled: () => {
+      void startMlx().catch(logSyncError)
+    },
+    onFailed: () => {
+      if (isUpdate) {
+        mlxSystemEndpoint.update = 'failed'
+      }
+    },
   })
+
+  if (isUpdate) {
+    mlxSystemEndpoint.update = 'running'
+  }
 }
 
 export async function uninstallMlxEngine(): Promise<void> {
   mlxSystemEndpoint.isEnabled = false
   mlxSystemEndpoint.isStarting = false
-  mlxSystemEndpoint.isUpdating = false
+  mlxSystemEndpoint.update = 'none'
   cancelAllMlxJobs()
   stopMlxWorker()
   await removeMlxEngine()

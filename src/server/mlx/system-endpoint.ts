@@ -16,12 +16,12 @@ interface SystemEndpoint {
   isStarting: boolean
 
   /** The start waits for a new engine, which can take minutes or fail. */
-  isUpdating: boolean
+  update: 'none' | 'running' | 'failed'
 }
 
 /** Set by the MLX server. Kept apart so the endpoint list never imports the engine. */
 export const mlxSystemEndpoint = globalState<SystemEndpoint>('mlxSystemEndpoint', () => {
-  return { port: null, token: '', isEnabled: false, isStarting: true, isUpdating: false }
+  return { port: null, token: '', isEnabled: false, isStarting: true, update: 'none' }
 })
 
 /** The user's endpoints, plus the MLX engine while it has a model. Never changes the input. */

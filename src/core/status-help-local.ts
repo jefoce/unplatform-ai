@@ -33,7 +33,7 @@ const LOCAL_HELP: Partial<Record<StatusKey, Partial<StatusHelp>>> = {
   },
   endpoint_unreachable: {
     label: 'Warming up MLX',
-    what: 'The engine is starting or updating. If Settings > Engine shows a problem, press Download there. If this stays, restart the app',
+    what: 'The MLX engine is starting or updating. If this stays, restart the app',
     cancel: 'Yes, with Cancel',
     charged: FREE,
     quit: STOPS,

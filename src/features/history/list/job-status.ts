@@ -6,7 +6,8 @@ import {
   type ImageRecordStatus,
   isImageActiveStatus,
 } from '@/core/schemas/image-record'
-import { STATUS_HELP, statusHelpKey } from '@/core/status-help'
+import { STATUS_HELP } from '@/core/status-help'
+import { statusHelpKey } from '@/core/status-help-key'
 import { localStatusHelp } from '@/core/status-help-local'
 import { isLocalPreset } from '@/core/submit-state'
 import { isRunActive, TOOL_STOPPED_MESSAGE, type ToolStatus } from '@/core/tools/tool-types'

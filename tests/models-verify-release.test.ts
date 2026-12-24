@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest'
 import {
   comparePinnedToAssets,
   fetchReleaseAssets,
+  mlxEnginePin,
   releaseRefFromArchives,
   releaseRefsFromArchives,
   verifyPins,
@@ -189,5 +190,18 @@ describe('engine packs in models:verify-release', () => {
 
     expect(result.isOk).toBe(false)
     expect(result.lines[0]).toContain('onnxruntime-cuda')
+  })
+
+  it('stops a release whose MLX engine cannot be downloaded', async () => {
+    const release = { version: '0.1.0', archiveUrl: null, archiveBytes: 1, archiveSha256: SHA }
+    const { archiveUrl } = pin()
+
+    expect(() => {
+      return mlxEnginePin(release)
+    }).toThrow('no release link')
+
+    const result = await verifyPins([mlxEnginePin({ ...release, archiveUrl })], mixedFetch([]))
+
+    expect(result.lines[0]).toContain('mlx-engine')
   })
 })

@@ -1,12 +1,6 @@
 import { isNil } from 'lodash-es'
 
 import type { ProviderKindId } from './providers/types'
-import type {
-  JobStatus,
-  RecordDownload,
-  RecordProgress,
-  RecordSubmit,
-} from './schemas/generation-record'
 import { UNKNOWN_STATUS_HELP } from './status-help-unknown'
 
 export const STATUS_HELP_KEYS = [
@@ -23,6 +17,7 @@ export const STATUS_HELP_KEYS = [
   'waiting_comfyui',
   'queued_n',
   'endpoint_unreachable',
+  'engine_update_failed',
 ] as const
 
 export type StatusHelpKey = (typeof STATUS_HELP_KEYS)[number]
@@ -133,6 +128,13 @@ export const STATUS_HELP: Record<StatusHelpKey, StatusHelp> = {
     charged: 'When it finishes',
     quit: 'Quit is safe. The app checks again on the next start.',
   },
+  engine_update_failed: {
+    label: 'MLX update failed',
+    what: 'This clip waits for the MLX engine. Press Download in Settings > Engine to try again',
+    cancel: 'Yes, with Cancel',
+    charged: 'No, it runs on your Mac',
+    quit: 'Yes. The app tries the update again on the next start.',
+  },
 }
 
 /** ComfyUI wording for the shared submit stages. Labels stay unchanged. */
@@ -218,77 +220,6 @@ export function imageStatusHelp(
   }
 
   return { ...help, ...overrides }
-}
-
-const STATUS_KEYS: Record<JobStatus, StatusKey> = {
-  submitting: 'processing',
-  pending: 'pending',
-  in_progress: 'generating',
-  completed: 'completed',
-  failed: 'failed',
-  cancelled: 'cancelled',
-  expired: 'expired',
-  unknown: 'unknown',
-}
-
-interface StatusHelpRecord {
-  status: JobStatus
-  submit?: RecordSubmit
-  download?: RecordDownload
-  progress?: RecordProgress
-  error?: string
-}
-
-/** Waiting keys for a custom job that has not started on the model yet. */
-function waitingKey(record: StatusHelpRecord): StatusKey | null {
-  const waitingOn = record.progress?.waitingOn
-
-  if (waitingOn === 'comfyui_busy') {
-    return 'waiting_comfyui'
-  }
-
-  if (waitingOn === 'pack_queue') {
-    return 'queued_n'
-  }
-
-  return null
-}
-
-function activeKey(record: StatusHelpRecord, status: JobStatus): StatusKey {
-  const waiting = waitingKey(record)
-
-  if (!isNil(waiting)) {
-    return waiting
-  }
-
-  if (record.error?.includes('comfy_unavailable') === true) {
-    return 'endpoint_unreachable'
-  }
-
-  return STATUS_KEYS[status]
-}
-
-/** Current visual state, including submit stages, waiting states and the download. */
-export function statusHelpKey(record: StatusHelpRecord): StatusKey {
-  if (record.download) {
-    return 'downloading'
-  }
-
-  if (record.status === 'submitting') {
-    const stage = record.submit?.stage
-
-    if (stage === 'uploading' || stage === 'sending') {
-      return stage
-    }
-
-    return 'processing'
-  }
-
-  if (record.status === 'pending' || record.status === 'in_progress') {
-    return activeKey(record, record.status)
-  }
-
-  return STATUS_KEYS[record.status]
 }
 
 /** Tooltip text: what is happening plus cancel, charge and quit safety. */

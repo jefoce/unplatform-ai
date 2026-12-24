@@ -1,6 +1,7 @@
 #!/usr/bin/env node
-// Compares the pinned built-in model archives with the published release assets.
+// Compares the pinned built-in model archives and the MLX engine with the published release assets.
 // Read only. Exits 1 on any mismatch or when the list cannot be read.
+import { readFile } from 'node:fs/promises'
 import { register } from 'node:module'
 import { pathToFileURL } from 'node:url'
 
@@ -198,6 +199,21 @@ export async function verifyPins(pinned, fetchImpl) {
   return { isOk: lines.length === 0, lines }
 }
 
+/**
+ * The MLX engine this app version installs. Without a link the Download button has nothing to get.
+ */
+export function mlxEnginePin(release) {
+  const { archiveUrl, archiveBytes, archiveSha256, version } = release
+
+  if (archiveUrl === null) {
+    throw new Error(
+      `MLX engine ${version} has no release link. Copy engine-release.json from its published release`,
+    )
+  }
+
+  return { id: 'mlx-engine', archiveUrl, archiveBytes, archiveSha256 }
+}
+
 async function main() {
   register(new URL('./ts-resolve-hook.mjs', import.meta.url))
   const modelsUrl = new URL('../../src/core/models/builtin-models.ts', import.meta.url)
@@ -206,7 +222,9 @@ async function main() {
     import(modelsUrl.href),
     import(enginesUrl.href),
   ])
-  const pinned = [...BUILTIN_MODELS, ...ENGINE_PACKS]
+  const engineUrl = new URL('../../src/core/mlx/engine-release.json', import.meta.url)
+  const engine = mlxEnginePin(JSON.parse(await readFile(engineUrl, 'utf8')))
+  const pinned = [...BUILTIN_MODELS, ...ENGINE_PACKS, engine]
   let isOk = true
 
   for (const group of groupPinsByRef(pinned)) {

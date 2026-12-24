@@ -5,6 +5,7 @@ import {
   ENDPOINT_REMOVED_TEXT,
   MLX_INTERRUPTED_TEXT,
   MLX_REMOVED_TEXT,
+  MLX_UPDATE_FAILED_TEXT,
 } from '@/core/provider-errors/app'
 import type { GenerationRecord } from '@/core/schemas/generation-record'
 
@@ -35,9 +36,16 @@ export function isEndpointStarting(instanceId: string): boolean {
   return instanceId === MLX_ENDPOINT_ID && mlxSystemEndpoint.isStarting
 }
 
+const UPDATE_TEXT = {
+  running: 'The MLX engine is being updated',
+  failed: MLX_UPDATE_FAILED_TEXT,
+}
+
 /** Tells the user why a clip waits. A normal start takes seconds and says nothing. */
 export async function noteEndpointStarting(id: string): Promise<void> {
-  if (mlxSystemEndpoint.isUpdating) {
-    await writeTransientOffline(id, new Error('The MLX engine is not updated yet'))
+  const { update } = mlxSystemEndpoint
+
+  if (update !== 'none') {
+    await writeTransientOffline(id, new Error(UPDATE_TEXT[update]))
   }
 }

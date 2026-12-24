@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import type { MlxInstalledModel } from '@/core/mlx/installed-model'
 import { NO_SETTINGS } from '@/core/mlx/run-settings'
-import { createMlxJob, isMlxJobFinal, type MlxJob } from '@/server/mlx/jobs'
+import { createMlxJob, isMlxJobFinal, type MlxJob, stopMlxJob } from '@/server/mlx/jobs'
 
 import { MLX_MODEL } from './helpers/mlx-model'
 
@@ -73,5 +73,15 @@ describe('a run that waited in the queue', () => {
 
     expect(job.error).toContain('Remove the fine grid was deleted')
     expect(state.ran).toEqual([])
+  })
+
+  it('ends without the local server, but keeps a result that is there', async () => {
+    state.installed = [MLX_MODEL]
+    const done = await runWith([])
+
+    expect(stopMlxJob(done.id)).toBe(false)
+    expect(done.status).toBe('completed')
+    // A run of an earlier session. Nothing of it is left to end.
+    expect(stopMlxJob('unknown')).toBe(true)
   })
 })

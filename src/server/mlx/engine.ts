@@ -103,8 +103,13 @@ export async function mlxEngineView(): Promise<MlxEngineView> {
   return { ...shared, state, reason: null }
 }
 
+interface InstallHandlers {
+  onInstalled: () => void
+  onFailed: () => void
+}
+
 /** Returns at once. The view reports progress and failure. */
-export function startMlxEngineInstall(onInstalled: () => void): void {
+export function startMlxEngineInstall(handlers: InstallHandlers): void {
   const reason = unsupportedReason()
 
   if (!isNil(reason)) {
@@ -125,12 +130,13 @@ export function startMlxEngineInstall(onInstalled: () => void): void {
     .finally(allowSleep)
     .then(() => {
       task.state = null
-      onInstalled()
+      handlers.onInstalled()
     })
     .catch((error: unknown) => {
       task.state = 'failed'
       task.error = messageOf(error, 'Install failed')
       console.error('[mlx] engine install failed', task.error)
+      handlers.onFailed()
     })
 }
 

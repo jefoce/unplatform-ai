@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest'
 
 import type { ProviderKindId } from '../src/core/providers/types'
 import type { GenerationRecord } from '../src/core/schemas/generation-record'
-import { STATUS_HELP, statusHelpFor, statusHelpKey, statusHelpText } from '../src/core/status-help'
+import { STATUS_HELP, statusHelpFor, statusHelpText } from '../src/core/status-help'
+import { statusHelpKey } from '../src/core/status-help-key'
 
 type StatusInput = Pick<GenerationRecord, 'status' | 'submit' | 'download'>
 

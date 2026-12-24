@@ -12,6 +12,8 @@ export const VIDEO_TIMEOUT_TEXT = 'upai:timeout: Video job did not finish in tim
 /** Local runs live in memory, so they end with the app. */
 export const MLX_INTERRUPTED_TEXT = 'MLX: The app closed during this run. Run it again.'
 
+/** On a clip that waits for an update of the engine that did not work. */
+export const MLX_UPDATE_FAILED_TEXT = 'The MLX engine was not updated'
 export const MLX_REMOVED_TEXT = 'MLX: The model or the engine was removed during this run.'
 
 export const COPY_EXPIRED_TEXT = 'OpenRouter copy expired before download'

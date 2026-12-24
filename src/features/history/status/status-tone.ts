@@ -4,7 +4,8 @@ import { isDownloadFailure } from '@/core/download-failure'
 import { isNonEmptyString } from '@/core/guards'
 import type { FriendlyError } from '@/core/provider-errors/types'
 import type { GenerationRecord, JobStatus } from '@/core/schemas/generation-record'
-import { STATUS_HELP, statusHelpKey, type StatusKey } from '@/core/status-help'
+import { STATUS_HELP, type StatusKey } from '@/core/status-help'
+import { statusHelpKey } from '@/core/status-help-key'
 import { localStatusHelp } from '@/core/status-help-local'
 import { isLocalPreset } from '@/core/submit-state'
 import { isGenerationActiveStatus } from '@/core/types'
@@ -68,8 +69,15 @@ function baseLabel(record: GenerationRecord, key: StatusKey): string {
   return localStatusHelp(STATUS_HELP[key], { key, isLocal: isLocalRecord(record) }).label
 }
 
+const WAITING_KEYS: readonly StatusKey[] = [
+  'queued_n',
+  'waiting_comfyui',
+  'endpoint_unreachable',
+  'engine_update_failed',
+]
+
 function isWaitingKey(key: StatusKey): boolean {
-  return key === 'queued_n' || key === 'waiting_comfyui' || key === 'endpoint_unreachable'
+  return WAITING_KEYS.includes(key)
 }
 
 /** A label with its percent. Zero says nothing yet. */
