@@ -1,10 +1,11 @@
 import 'server-only'
 
 import { randomUUID } from 'node:crypto'
+import { constants } from 'node:fs'
 import fs from 'node:fs/promises'
 import path from 'node:path'
 
-import { isEmpty, isNil, isString } from 'lodash-es'
+import { isEmpty, isNil } from 'lodash-es'
 
 import type { ClipboardKind, ClipboardPrepareBody, ClipboardPrepared } from '@/core/clipboard'
 import { downloadFileName } from '@/core/media/file-names'
@@ -22,18 +23,11 @@ import { readEditStack } from '@/server/repos/edit-stacks'
 import { getGeneration } from '@/server/repos/generations'
 import { getImage, imageOutputFile } from '@/server/repos/images'
 
-const LINK_FALLBACK_CODES = new Set(['EACCES', 'EINVAL', 'ENOSYS', 'ENOTSUP', 'EPERM', 'EXDEV'])
-
 interface SourceParams {
   file: string
   ext: string
   kind: ClipboardKind
   record: ImageRecord | GenerationRecord
-}
-
-interface LinkOrCopyParams {
-  source: string
-  target: string
 }
 
 interface StagePngParams {
@@ -206,20 +200,12 @@ async function ensureFile(file: string, kind: ClipboardKind): Promise<void> {
   }
 }
 
-async function linkOrCopy(params: LinkOrCopyParams): Promise<void> {
-  const { source, target } = params
-
-  try {
-    await fs.link(source, target)
-  } catch (error) {
-    const code = (error as NodeJS.ErrnoException).code
-
-    if (!isString(code) || !LINK_FALLBACK_CODES.has(code)) {
-      throw error
-    }
-
-    await fs.copyFile(source, target)
-  }
+/**
+ * Another app gets the staged path and may write to it, so it never shares data with the library.
+ * Copy-on-write where the disk has it, a full copy elsewhere. Never a hard link.
+ */
+async function copyApart(source: string, target: string): Promise<void> {
+  await fs.copyFile(source, target, constants.COPYFILE_FICLONE)
 }
 
 async function stagePng(params: StagePngParams): Promise<string> {
@@ -227,7 +213,7 @@ async function stagePng(params: StagePngParams): Promise<string> {
 
   if (source.ext.toLowerCase() === 'png') {
     if (isNil(filePath)) {
-      await linkOrCopy({ source: source.file, target: pngFile })
+      await copyApart(source.file, pngFile)
 
       return pngFile
     }
@@ -248,7 +234,7 @@ async function stageCopy(params: StageCopyParams): Promise<StagedPaths> {
 
   if (body.hasFileReference) {
     filePath = path.join(dir, name)
-    await linkOrCopy({ source: source.file, target: filePath })
+    await copyApart(source.file, filePath)
   }
 
   if (body.kind !== 'image') {

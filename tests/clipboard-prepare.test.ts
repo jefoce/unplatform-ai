@@ -162,6 +162,10 @@ describe('clipboard prepare route', () => {
     expect(prepared.pngPath).toBe(prepared.filePath)
     expect(prepared.pngUrl).toBeNull()
     expect(await fs.readFile(path.join(IMAGES_DIR, 'image-0.png'))).toEqual(png)
+
+    // Another app may edit the pasted file in place. The library must not change with it.
+    await fs.writeFile(prepared.filePath ?? '', 'edited elsewhere', { flag: 'r+' })
+    expect(await fs.readFile(path.join(IMAGES_DIR, 'image-0.png'))).toEqual(png)
   })
 
   it('converts a WebP with alpha to PNG for image data and keeps the source extension in the file copy', async () => {
