@@ -1,4 +1,4 @@
-import { flatMap, isEmpty, isNil } from 'lodash-es'
+import { difference, flatMap, isEmpty, isNil } from 'lodash-es'
 
 import { MASK_COMPOSITE_FEATHER_PX } from '@/core/constants'
 import {
@@ -268,9 +268,10 @@ export function docWithFiles(params: DocWithFilesParams): MaskDoc {
 
 /**
  * Deletes the stored brush PNGs of a document, best effort.
+ * Files the kept document still uses stay.
  */
-export function discardMaskFiles(doc: MaskDoc | null): void {
-  const files = maskDocFiles(doc)
+export function discardMaskFiles(doc: MaskDoc | null, kept: MaskDoc | null = null): void {
+  const files = difference(maskDocFiles(doc), maskDocFiles(kept))
 
   if (isEmpty(files)) {
     return

@@ -119,7 +119,7 @@ describe('usePromptBadgeError after Clear', () => {
     let undo = noopUndo
 
     act(() => {
-      undo = result.current.clear.clear()
+      undo = result.current.clear.clear().undo
     })
 
     expect(result.current.badge.shownError).toBeUndefined()
@@ -151,7 +151,7 @@ describe('usePromptBadgeError after Clear', () => {
     let undo = noopUndo
 
     act(() => {
-      undo = result.current.clear.clear()
+      undo = result.current.clear.clear().undo
     })
 
     expect(result.current.badge.shownError).toBeUndefined()

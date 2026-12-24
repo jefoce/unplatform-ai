@@ -129,7 +129,7 @@ describe('video draft clearing', () => {
     expect(result.current.isDisabled).toBe(false)
 
     act(() => {
-      undo = result.current.clear()
+      undo = result.current.clear().undo
     })
 
     const cleared = useGeneratorStore.getState()
@@ -177,7 +177,7 @@ describe('video draft clearing', () => {
     let undo = noopUndo
 
     act(() => {
-      undo = result.current.clear()
+      undo = result.current.clear().undo
     })
 
     const cleared = useGeneratorStore.getState()
@@ -285,7 +285,7 @@ describe('image draft clearing', () => {
     expect(result.current.isDisabled).toBe(false)
 
     act(() => {
-      undo = result.current.clear()
+      undo = result.current.clear().undo
     })
 
     const cleared = useImageGeneratorStore.getState()
@@ -331,9 +331,10 @@ describe('ClearDraftButton', () => {
     mocks.confirmAction.mockResolvedValue(true)
 
     const undo = vi.fn()
+    const finalize = vi.fn()
 
     const onClear = vi.fn(() => {
-      return undo
+      return { undo, finalize }
     })
 
     render(<ClearDraftButton isDisabled={false} onClear={onClear} />)
@@ -366,7 +367,7 @@ describe('ClearDraftButton', () => {
     mocks.confirmAction.mockResolvedValue(false)
 
     const onClear = vi.fn(() => {
-      return noopUndo
+      return { undo: noopUndo, finalize: noopUndo }
     })
 
     render(<ClearDraftButton isDisabled={false} onClear={onClear} />)

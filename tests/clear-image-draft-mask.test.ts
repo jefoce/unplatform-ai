@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { beforeEach, describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import type { MaskArea, MaskDoc } from '@/core/mask/areas'
 import type { UploadItem } from '@/core/schemas/upload-item'
@@ -12,6 +12,14 @@ import { useMaskRegionsStore } from '@/features/shared/mask-regions-store'
 import { SEEDREAM_5_FLASH } from '../src/core/presets/image/seedream/seedream-5-0-flash'
 import { imagePreset } from './helpers/image-presets'
 import { upload, uploadsOf } from './helpers/normalize-fixtures'
+
+const deleteMaskFiles = vi.hoisted(() => {
+  return vi.fn(async () => {})
+})
+
+vi.mock('@/lib/api/masks', () => {
+  return { deleteMaskFiles }
+})
 
 const PRIMARY_ID = 'primary-upload'
 const REF_ONE = 'ref-one'
@@ -47,6 +55,7 @@ function refItem(id: string, uploadItem: UploadItem): MaskRefItem {
 }
 
 beforeEach(() => {
+  deleteMaskFiles.mockClear()
   const preset = imagePreset(SEEDREAM_5_FLASH.id)
   const doc = docOf()
 
@@ -80,7 +89,7 @@ beforeEach(() => {
 
 describe('clear image draft mask undo', () => {
   it('restores refs and prompt lines so removing an area drops its old line', () => {
-    const undo = clearImageDraft()
+    const { undo } = clearImageDraft()
 
     undo()
 
@@ -107,5 +116,53 @@ describe('clear image draft mask undo', () => {
 
     expect(nextPrompt).not.toContain('first area text')
     expect(nextPrompt).toContain('second area text')
+  })
+})
+
+describe('clear image draft files', () => {
+  it('deletes the files once the offer ends, and undo does nothing after that', () => {
+    const { undo, finalize } = clearImageDraft()
+
+    expect(deleteMaskFiles).not.toHaveBeenCalled()
+
+    finalize()
+    finalize()
+    undo()
+
+    expect(deleteMaskFiles).toHaveBeenCalledTimes(1)
+    expect(deleteMaskFiles).toHaveBeenCalledWith(['mask-one', 'mask-two'])
+    expect(useImageGeneratorStore.getState().maskDoc).toBeNull()
+  })
+
+  it('keeps the files after an undo', () => {
+    const { undo, finalize } = clearImageDraft()
+
+    undo()
+    finalize()
+
+    expect(deleteMaskFiles).not.toHaveBeenCalled()
+    expect(useImageGeneratorStore.getState().maskDoc?.areas).toHaveLength(2)
+  })
+
+  it('finalizes the first clear on the second, and the old undo leaves the new one alone', () => {
+    const first = clearImageDraft()
+
+    const secondDoc: MaskDoc = {
+      ...docOf(),
+      areas: [areaOf('area-three', 'mask-three', REF_ONE, 'third')],
+    }
+
+    useImageGeneratorStore.setState({ maskPrimaryImageId: PRIMARY_ID, maskDoc: secondDoc })
+    const second = clearImageDraft()
+
+    expect(deleteMaskFiles).toHaveBeenCalledTimes(1)
+    expect(deleteMaskFiles).toHaveBeenCalledWith(['mask-one', 'mask-two'])
+
+    first.undo()
+    expect(useImageGeneratorStore.getState().maskDoc).toBeNull()
+
+    second.undo()
+    expect(useImageGeneratorStore.getState().maskDoc).toEqual(secondDoc)
+    expect(deleteMaskFiles).toHaveBeenCalledTimes(1)
   })
 })

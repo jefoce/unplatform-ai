@@ -505,10 +505,7 @@ afterEach(() => {
 
 describe('mask cleanup table', () => {
   it('Clear in the bar', () => {
-    vi.useFakeTimers()
-
     clearImageDraft()
-    vi.clearAllTimers()
 
     expectClean({
       maskPrimaryImageId: null,

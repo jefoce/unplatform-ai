@@ -1,16 +1,16 @@
 'use client'
 
 import { useCallback } from 'react'
-import { isEmpty, isNil } from 'lodash-es'
+import { isEmpty, isNil, noop } from 'lodash-es'
 import { useShallow } from 'zustand/react/shallow'
 
-import type { ClearDraftUndo } from '@/features/shared/clear-draft'
+import type { ClearedDraft } from '@/features/shared/clear-draft'
 import { usePromptTouchStore } from '@/features/shared/prompt-touch-store'
 
 import { useGeneratorStore } from '../store/store'
 
 interface ClearVideoDraft {
-  clear: () => ClearDraftUndo
+  clear: () => ClearedDraft
   isDisabled: boolean
 }
 
@@ -34,7 +34,7 @@ export function useClearVideoDraft(): ClearVideoDraft {
     isDisabled = prompt === '' && isNil(frames.start) && isNil(frames.end)
   }
 
-  const clear = useCallback((): ClearDraftUndo => {
+  const clear = useCallback((): ClearedDraft => {
     const state = useGeneratorStore.getState()
     const isFramesTab = state.tab === 'frames'
     const previousPrompt = state.prompts[state.tab]
@@ -56,7 +56,7 @@ export function useClearVideoDraft(): ClearVideoDraft {
 
     usePromptTouchStore.getState().reset(state.tab)
 
-    return () => {
+    const undo = (): void => {
       const current = useGeneratorStore.getState()
       const uploadsById = { ...current.uploadsById, ...previousUploads }
 
@@ -76,6 +76,9 @@ export function useClearVideoDraft(): ClearVideoDraft {
         uploadsById,
       })
     }
+
+    // The video draft keeps no files of its own, so there is nothing to clean up.
+    return { undo, finalize: noop }
   }, [])
 
   return { clear, isDisabled }

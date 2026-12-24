@@ -1,7 +1,5 @@
-import { isNil } from 'lodash-es'
-
 import { regionsFromCount } from '@/core/mask/regions'
-import { CLEAR_UNDO_MS, type ClearDraftUndo } from '@/features/shared/clear-draft'
+import type { ClearedDraft } from '@/features/shared/clear-draft'
 import { useMaskRefsStore } from '@/features/shared/mask-refs-store'
 import { useMaskRegionsStore } from '@/features/shared/mask-regions-store'
 import { usePromptTouchStore } from '@/features/shared/prompt-touch-store'
@@ -10,24 +8,16 @@ import { discardMaskFiles } from './mask-doc'
 import { maskPromptLines, resetMaskPromptLines, restoreMaskPromptLines } from './mask-prompt'
 import { useImageGeneratorStore } from './store'
 
-type TimeoutId = ReturnType<typeof setTimeout>
-
-let pendingDiscard: TimeoutId | null = null
-
-function cancelDiscard(): void {
-  if (isNil(pendingDiscard)) {
-    return
-  }
-
-  clearTimeout(pendingDiscard)
-  pendingDiscard = null
-}
+let lastCleared: ClearedDraft | null = null
 
 /**
  * Clears the prompt, references and mask mode in one step.
- * The mask files stay until the undo window ends, so Undo brings every area back.
+ * The mask files stay until the draft is finalized, so Undo brings every area back.
+ * A new clear finalizes the one before it.
  */
-export function clearImageDraft(): ClearDraftUndo {
+export function clearImageDraft(): ClearedDraft {
+  lastCleared?.finalize()
+
   const state = useImageGeneratorStore.getState()
 
   const previous = {
@@ -45,14 +35,7 @@ export function clearImageDraft(): ClearDraftUndo {
   const previousRegions = useMaskRegionsStore.getState().regions
   const previousRefs = [...useMaskRefsStore.getState().items]
   const previousPromptLines = maskPromptLines()
-  const clearedDoc = state.maskDoc
-
-  cancelDiscard()
-
-  pendingDiscard = setTimeout(() => {
-    discardMaskFiles(clearedDoc)
-    pendingDiscard = null
-  }, CLEAR_UNDO_MS)
+  let isOpen = true
 
   useImageGeneratorStore.setState({
     prompt: '',
@@ -71,8 +54,12 @@ export function clearImageDraft(): ClearDraftUndo {
   useMaskRegionsStore.setState({ regions: regionsFromCount(1) })
   usePromptTouchStore.getState().reset('image')
 
-  return () => {
-    cancelDiscard()
+  const undo = (): void => {
+    if (!isOpen) {
+      return
+    }
+
+    isOpen = false
     const current = useImageGeneratorStore.getState()
 
     useImageGeneratorStore.setState({
@@ -91,4 +78,17 @@ export function clearImageDraft(): ClearDraftUndo {
     useMaskRefsStore.setState({ items: previousRefs })
     restoreMaskPromptLines(previousPromptLines)
   }
+
+  const finalize = (): void => {
+    if (!isOpen) {
+      return
+    }
+
+    isOpen = false
+    discardMaskFiles(previous.maskDoc, useImageGeneratorStore.getState().maskDoc)
+  }
+
+  lastCleared = { undo, finalize }
+
+  return lastCleared
 }
