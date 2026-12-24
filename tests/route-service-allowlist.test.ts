@@ -1,4 +1,4 @@
-import { existsSync, readdirSync, readFileSync } from 'node:fs'
+import { readdirSync, readFileSync } from 'node:fs'
 import path from 'node:path'
 
 import { describe, expect, it } from 'vitest'
@@ -8,10 +8,19 @@ const API_DIR = path.join(process.cwd(), 'src/app/api')
 
 const ALLOWLIST = path.join(process.cwd(), 'docs', 'route-service-allowlist.json')
 
-const RouteAllowlistSchema = z.array(z.string())
+const RouteAllowlistSchema = z.record(z.string(), z.array(z.string()))
 
-const SERVER_SUBLAYER_IMPORT =
-  /from ['"]@\/server\/(?:repos|fs|jobs|tools|providers|storage|remote|catalog|health|uploads|media)\//
+const SUBLAYER_IMPORT =
+  /from ['"](?:@\/server|(?:\.\.\/)+server)\/((?:repos|fs|jobs|tools|providers|storage|remote|catalog|health|uploads|media)\/[^'"]+)['"]/g
+
+/** Server sublayer modules one route imports, relative to src/server. */
+function sublayerImports(file: string): string[] {
+  const found = [...readFileSync(file, 'utf8').matchAll(SUBLAYER_IMPORT)].flatMap((match) => {
+    return match[1] ?? []
+  })
+
+  return [...new Set(found)].sort()
+}
 
 function routeFiles(dir: string): string[] {
   return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
@@ -26,27 +35,22 @@ function routeFiles(dir: string): string[] {
 }
 
 describe('route service allowlist', () => {
-  it('lists exactly the routes that import server sublayers directly', () => {
+  it('lists exactly the sublayer imports each route already has', () => {
     const allowlist = RouteAllowlistSchema.parse(JSON.parse(readFileSync(ALLOWLIST, 'utf8')))
 
-    const computed = routeFiles(API_DIR)
-      .filter((file) => {
-        return SERVER_SUBLAYER_IMPORT.test(readFileSync(file, 'utf8'))
-      })
-      .map((file) => {
-        return path.relative(API_DIR, file).split(path.sep).join('/')
-      })
-      .sort()
+    const computed = Object.fromEntries(
+      routeFiles(API_DIR).flatMap((file) => {
+        const imports = sublayerImports(file)
 
-    expect(new Set(allowlist).size, 'no duplicates').toBe(allowlist.length)
+        if (imports.length === 0) {
+          return []
+        }
 
-    expect(
-      allowlist.filter((route) => {
-        return !existsSync(path.join(API_DIR, route))
+        return [[path.relative(API_DIR, file).split(path.sep).join('/'), imports]]
       }),
-      'every listed route exists',
-    ).toEqual([])
+    )
 
-    expect([...allowlist].sort()).toEqual(computed)
+    // A new import belongs in a service. Remove a line here when a route stops using it.
+    expect(computed).toEqual(allowlist)
   })
 })

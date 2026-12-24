@@ -141,6 +141,7 @@ function uploadFileRef(): Promise<unknown> {
 
 function resultBuffer(): Promise<unknown> {
   return fetchCustomResultBuffer({
+    kind: 'video',
     endpoint: ENDPOINT,
     url: 'http://127.0.0.1:8188/upai/result.png',
   })

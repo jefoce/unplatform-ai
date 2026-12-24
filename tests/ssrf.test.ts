@@ -46,6 +46,7 @@ describe('fetchCustomResultBuffer SSRF', () => {
     fetchMock.mockResolvedValue(new Response(Uint8Array.from([1, 2, 3]), { status: 200 }))
 
     const buffer = await fetchCustomResultBuffer({
+      kind: 'video',
       endpoint: ENDPOINT,
       url: 'http://127.0.0.1:8188/upai/files/out.png',
     })
@@ -57,7 +58,11 @@ describe('fetchCustomResultBuffer SSRF', () => {
 
   it('rejects another host before any request', async () => {
     await expect(
-      fetchCustomResultBuffer({ endpoint: ENDPOINT, url: 'http://evil.example/out.png' }),
+      fetchCustomResultBuffer({
+        kind: 'video',
+        endpoint: ENDPOINT,
+        url: 'http://evil.example/out.png',
+      }),
     ).rejects.toThrow('Tool result host is not allowed')
 
     expect(fetchMock).not.toHaveBeenCalled()
@@ -65,7 +70,7 @@ describe('fetchCustomResultBuffer SSRF', () => {
 
   it('rejects a file URL', async () => {
     await expect(
-      fetchCustomResultBuffer({ endpoint: ENDPOINT, url: 'file:///etc/passwd' }),
+      fetchCustomResultBuffer({ kind: 'video', endpoint: ENDPOINT, url: 'file:///etc/passwd' }),
     ).rejects.toThrow('Tool result host is not allowed')
 
     expect(fetchMock).not.toHaveBeenCalled()
@@ -73,7 +78,11 @@ describe('fetchCustomResultBuffer SSRF', () => {
 
   it('rejects a private IP different from the endpoint', async () => {
     await expect(
-      fetchCustomResultBuffer({ endpoint: ENDPOINT, url: 'http://192.168.1.50:8188/x.png' }),
+      fetchCustomResultBuffer({
+        kind: 'video',
+        endpoint: ENDPOINT,
+        url: 'http://192.168.1.50:8188/x.png',
+      }),
     ).rejects.toThrow('Tool result host is not allowed')
 
     expect(fetchMock).not.toHaveBeenCalled()
@@ -82,6 +91,7 @@ describe('fetchCustomResultBuffer SSRF', () => {
   it('rejects a userinfo host trick', async () => {
     await expect(
       fetchCustomResultBuffer({
+        kind: 'video',
         endpoint: ENDPOINT,
         url: 'http://127.0.0.1:8188@169.254.169.254/x.png',
       }),
@@ -100,6 +110,7 @@ describe('fetchCustomResultBuffer SSRF', () => {
 
     await expect(
       fetchCustomResultBuffer({
+        kind: 'video',
         endpoint: ENDPOINT,
         url: 'http://127.0.0.1:8188/upai/files/out.png',
       }),

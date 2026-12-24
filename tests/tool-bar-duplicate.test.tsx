@@ -4,9 +4,9 @@ import { toast } from 'sonner'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import type { ToolRecord } from '@/core/schemas/tool-record'
+import { toolDefaultInputs } from '@/core/tools/tool-option-specs'
 import { startToolBarRun } from '@/features/generator/generate/tool-bar-run'
 import { useToolBar } from '@/features/image-generator/use-tool-bar'
-import { defaultToolInputs } from '@/features/shared/tool-bar-body'
 import { rememberToolEngine } from '@/features/shared/tool-engines'
 import { useToolModeStore } from '@/features/shared/tool-mode-store'
 
@@ -38,7 +38,7 @@ describe('tool bar duplicate run', () => {
         recordId: null,
         versionId: null,
       },
-      inputs: defaultToolInputs('upscale'),
+      inputs: toolDefaultInputs('upscale'),
       source: null,
     })
   })

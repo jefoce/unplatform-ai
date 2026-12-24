@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
+import { toolDefaultInputs } from '@/core/tools/tool-option-specs'
 import type { ToolAvailabilityEntry } from '@/core/tools/tool-types'
-import { defaultToolInputs } from '@/features/shared/tool-bar-body'
 import { useToolModeStore } from '@/features/shared/tool-mode-store'
 
 function customBlur(): ToolAvailabilityEntry {
@@ -36,7 +36,7 @@ function customBlur(): ToolAvailabilityEntry {
 
 describe('blur tool defaults', () => {
   it('starts the bar blur at 50', () => {
-    expect(defaultToolInputs('blur_background')).toEqual({ strength: 50 })
+    expect(toolDefaultInputs('blur_background')).toEqual({ strength: 50 })
   })
 
   it('normalizes blur inputs to the picked engine range and default', () => {

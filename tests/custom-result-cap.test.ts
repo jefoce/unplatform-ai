@@ -89,6 +89,7 @@ describe('fetchCustomResultBuffer cap', () => {
 
     await expect(
       fetchCustomResultBuffer({
+        kind: 'video',
         endpoint: ENDPOINT,
         url: 'http://127.0.0.1:8188/upai/files/out.png',
       }),

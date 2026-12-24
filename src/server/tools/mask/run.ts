@@ -199,7 +199,7 @@ interface SaveMaskRunResultParams {
 
 export async function saveMaskRunResult(params: SaveMaskRunResultParams): Promise<void> {
   const { record, endpoint, url, signal } = params
-  const png = await fetchCustomResultBuffer({ endpoint, url, signal })
+  const png = await fetchCustomResultBuffer({ endpoint, url, kind: 'image', signal })
 
   const metadata = await sharpQueue.run(() => {
     return sharp(png, SHARP_INPUT_OPTIONS).metadata()

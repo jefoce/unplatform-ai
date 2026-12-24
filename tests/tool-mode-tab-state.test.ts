@@ -3,8 +3,8 @@ import { isNil } from 'lodash-es'
 import { beforeEach, describe, expect, it } from 'vitest'
 
 import type { ToolModeInput } from '@/core/tools/tool-mode-input'
+import { toolDefaultInputs } from '@/core/tools/tool-option-specs'
 import { useVideoToolModeStore } from '@/features/generator/panel/video-tool-mode-store'
-import { defaultToolInputs } from '@/features/shared/tool-bar-body'
 import { useToolModeStore } from '@/features/shared/tool-mode-store'
 import { setWorkspaceTab } from '@/features/shared/use-workspace-tab'
 
@@ -17,7 +17,7 @@ const INPUT: ToolModeInput = {
 }
 
 function upscaleInputs() {
-  const inputs = defaultToolInputs('upscale')
+  const inputs = toolDefaultInputs('upscale')
 
   if (isNil(inputs)) {
     throw new Error('upscale has no default inputs')

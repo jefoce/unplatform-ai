@@ -7,16 +7,23 @@ import { isNil } from 'lodash-es'
 import type { ToolRecord } from '@/core/schemas/tool-record'
 import type { CleanUpEngineId } from '@/core/tools/clean-up'
 import {
+  type CleanUpApplyRequest,
   type CleanUpApplyResponse,
   CleanUpApplyResponseSchema,
 } from '@/core/tools/clean-up-preview'
 import { TOOL_CATALOG } from '@/core/tools/tool-catalog'
 
-import { HttpError } from '../../errors'
-import { originalVersion, type SourceVersionResult } from '../../jobs/tool-item-build'
-import { buildImage } from '../../jobs/tool-item-image'
-import { getUpload } from '../../repos/uploads'
-import { cleanUpSourceOfSession, type CleanUpWorking } from './temp'
+import { HttpError } from '../errors'
+import { originalVersion, type SourceVersionResult } from '../jobs/tool-item-build'
+import { buildImage } from '../jobs/tool-item-image'
+import { getUpload } from '../repos/uploads'
+import { applyCleanUpWorking } from '../tools/clean-up/preview'
+import {
+  cleanUpSourceOfSession,
+  type CleanUpWorking,
+  readCleanUpWorking,
+  removeCleanUpSession,
+} from '../tools/clean-up/temp'
 
 interface ApplyUploadPreviewParams {
   working: CleanUpWorking
@@ -84,4 +91,37 @@ export async function applyUploadPreview(
   const item = await buildImage({ record, versions })
 
   return CleanUpApplyResponseSchema.parse({ recordId: item.recordId })
+}
+
+interface ApplyPreviewParams {
+  request: CleanUpApplyRequest
+  signal?: AbortSignal
+}
+
+/**
+ * Stores the visible preview result, then drops its working folder.
+ * A saved image gets one more version. An upload becomes a new item.
+ */
+export async function applyCleanUpPreview(
+  params: ApplyPreviewParams,
+): Promise<CleanUpApplyResponse> {
+  const { request, signal } = params
+
+  signal?.throwIfAborted()
+
+  const working = await readCleanUpWorking(request.workingToken)
+
+  if (isNil(working)) {
+    throw new HttpError(404, 'Preview not found')
+  }
+
+  if (working.session.recordId !== '') {
+    return applyCleanUpWorking({ working, signal })
+  }
+
+  const response = await applyUploadPreview({ working, engine: request.engine ?? 'fast' })
+
+  await removeCleanUpSession(working.sessionId)
+
+  return response
 }

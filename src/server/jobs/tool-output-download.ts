@@ -138,13 +138,19 @@ export async function downloadToolOutput(
     throw new Error('Tool endpoint is not available')
   }
 
+  const kind = output.kind === 'image' ? 'image' : 'video'
   let buffer: Buffer
 
   if (isMockResult(output)) {
     buffer = await mockResultBuffer(output)
   } else {
     try {
-      buffer = await fetchCustomResultBuffer({ endpoint, url: output.file, signal })
+      buffer = await fetchCustomResultBuffer({
+        endpoint,
+        url: output.file,
+        kind,
+        signal,
+      })
     } catch (error) {
       if (error instanceof BodyTooLargeError) {
         throw new Error('Tool result is larger than the limit')

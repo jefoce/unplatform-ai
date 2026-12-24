@@ -1,14 +1,10 @@
 import { describe, expect, it } from 'vitest'
 
 import type { ToolModeInput } from '@/core/tools/tool-mode-input'
+import { toolDefaultInputs } from '@/core/tools/tool-option-specs'
 import { pickerGroups, toolKindOfId, toolRows } from '@/features/generator/model/picker-groups'
 import { uploadDisplayOf } from '@/features/media-picker/tool-input/tool-input-display-values'
-import {
-  defaultToolInputs,
-  sourceBinding,
-  toolBarRunBody,
-  withToolInputs,
-} from '@/features/shared/tool-bar-body'
+import { sourceBinding, toolBarRunBody, withToolInputs } from '@/features/shared/tool-bar-body'
 import { withToolEngine } from '@/features/shared/tool-engines'
 import { useToolModeStore } from '@/features/shared/tool-mode-store'
 
@@ -70,10 +66,10 @@ describe('tool picker rows', () => {
 
 describe('tool bar run body', () => {
   it('defaults image tool inputs and leaves editor tools empty', () => {
-    expect(defaultToolInputs('upscale')).toEqual({ scale: 2 })
-    expect(defaultToolInputs('depth_map')).toEqual({ invert: false, detail: 'standard' })
-    expect(defaultToolInputs('clean_up')).toBeNull()
-    expect(defaultToolInputs('mask')).toBeNull()
+    expect(toolDefaultInputs('upscale')).toEqual({ scale: 2 })
+    expect(toolDefaultInputs('depth_map')).toEqual({ invert: false, detail: 'standard' })
+    expect(toolDefaultInputs('clean_up')).toBeNull()
+    expect(toolDefaultInputs('mask')).toBeNull()
   })
 
   it('appends a record input as a version and records the tool origin', () => {

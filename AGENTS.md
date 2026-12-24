@@ -54,7 +54,7 @@ Agents run shell commands in a macOS sandbox. These things work differently ther
 
 - No `process.env` reads of key values outside `src/server/secrets`. Use `getSecret()` after `awaitSecrets()`.
 - No `@tauri-apps/*` imports outside `src/lib/platform/desktop.ts`.
-- Every API route calls `assertLocalRequest` before work. Health and session opt out of only the session check.
+- Every API route calls `assertLocalRequest` before work. Only health, session and the signed mock remote reads (GET and HEAD) opt out, and only of the session check.
 - Never log secrets, full keys, presigned URLs or account ids. Status may show the last four characters.
 - `src/core` imports nothing from `server`, `features` or `lib`.
 - Bounds and tunables live in `src/core/constants.ts`. Docs tables are tested against them.
@@ -180,7 +180,10 @@ Search here before writing a helper. One of these covers the case. Extract a new
 - `useNow` (`src/lib/use-now.ts`): shared 1 s clock, paused while the page is hidden.
 - `isOwnEvent` (`src/lib/events.ts`): true when an event started inside the element, not in a portal.
 - `createTtlCache` (`src/server/sync/ttl-cache.ts`): `globalState` TTL cache.
-- `createLimiter` (`src/server/sync/limiter.ts`): at most `max` tasks at once per key.
+- `createLimiter` (`src/server/sync/limiter.ts`): at most `max` tasks at once per key, with an optional abort for waiting ones.
+- `submitCustomJob` (`src/server/providers/custom/submit-job.ts`): the only way to create a job on a custom endpoint.
+- `attachedOutputId` (`src/core/media/attached-output.ts`): attached upload of one output version.
+- `pickerGuard`, `runOutputOnce` (`src/features/media-picker/picker/picker-run.ts`): late picker work acts only on its own picker.
 - `settings::update` (`src-tauri/src/settings.rs`): the only writer for `desktop.json`, under one lock.
 - `Dict`, `HasId` (`src/core/utility-types.ts`), `UploadsById` (`src/core/api/uploads.ts`).
 

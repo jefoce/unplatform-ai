@@ -578,6 +578,15 @@ export const CUSTOM_DURATION_OPTIONS_MAX = 64
 /** Largest video download accepted from a custom endpoint. */
 export const CUSTOM_VIDEO_DOWNLOAD_MAX_BYTES = 512 * 1024 * 1024
 
+/**
+ * Largest image a custom tool may return. Above the generation limit,
+ * because a lossless 4x upscale is far larger than any generated image.
+ */
+export const CUSTOM_TOOL_IMAGE_MAX_BYTES = 256 * 1024 * 1024
+
+/** Filter sets the sorted History keeps between writes. Every typed search text is one. */
+export const HISTORY_SORT_CACHE_MAX = 16
+
 /** Largest video download accepted from OpenRouter. */
 export const OPENROUTER_VIDEO_MAX_BYTES = 2 * 1024 ** 3
 

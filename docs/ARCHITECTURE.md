@@ -130,7 +130,10 @@ Feature allow-lists come from `docs/feature-graph.json`, which mirrors the table
 - `repos-and-fs-bottom`: repos and fs import only repos, fs, sync and the root leaves `errors`, `global-state`, `mask-files`, `paths` and `tool-log`.
 - `providers-no-upward`: providers never import tools, jobs or services.
 - `jobs-no-services`: jobs never import services.
-- `routes-call-services`: routes call services and root helpers, not server sublayers. Existing exceptions live in `docs/route-service-allowlist.json` as paths relative to `src/app/api`. They predate the rule and Phase C step 1 moves ownership to services, so the list can only shrink.
+- `jobs-never-reach-services`: jobs never reach a service through a helper either.
+- `providers-no-local-media-lookup`: providers get prepared payloads and never look up uploads.
+- `tools-no-orchestration`: tools never import jobs or services.
+- `routes-call-services`: routes call services and root helpers, not server sublayers. Existing exceptions live in `docs/route-service-allowlist.json` as paths relative to `src/app/api`, each with the imports it already had. `tests/route-service-allowlist.test.ts` rejects a new import in a listed route, so the list can only shrink.
 
 ### Lint and test exemptions
 
@@ -438,6 +441,8 @@ Levels are `full`, `light` and `off`. The stored default is `full`. Linux offers
 | `CUSTOM_IMAGE_MAX_WAIT_MS`        | 900000                                               | Longest wait for one custom image job                                          |
 | `CUSTOM_MISSING_KEEP_DAYS`        | 30                                                   | Days a missing custom model stays in the cache                                 |
 | `CUSTOM_REF_TOTAL_SEC`            | 30                                                   | Combined reference seconds custom presets advertise                            |
+| `CUSTOM_TOOL_IMAGE_MAX_BYTES` | 268435456 | Largest image accepted from a custom tool |
+| `HISTORY_SORT_CACHE_MAX` | 16 | Filter sets the sorted History keeps between writes |
 | `CUSTOM_VIDEO_DOWNLOAD_MAX_BYTES` | 536870912                                            | Largest video download accepted from a custom endpoint                         |
 | `CUSTOM_VIDEO_MAX_WAIT_MS`        | 3600000                                              | Longest wait for one custom video job or video tool run                        |
 | `DEPTH_MAP_HIGH_INPUT_SCALE`      | 2                                                    | Depth High runs the model at this multiple of its standard side                |

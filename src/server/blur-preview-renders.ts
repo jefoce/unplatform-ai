@@ -1,6 +1,6 @@
 import 'server-only'
 
-import { globalState } from '../global-state'
+import { globalState } from './global-state'
 
 interface BlurPreviewRendersState {
   count: number

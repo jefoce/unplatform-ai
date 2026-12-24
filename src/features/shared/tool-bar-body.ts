@@ -14,21 +14,13 @@ import { TOOL_CATALOG, type ToolCatalogEntry } from '@/core/tools/tool-catalog'
 import { type ToolInputs, ToolInputSchemaByRole, ToolInputsSchema } from '@/core/tools/tool-inputs'
 import type { ToolKind } from '@/core/tools/tool-kind'
 import { numberRangeOf } from '@/core/tools/tool-option-resolve'
-import { toolDefaultInputs, toolOptionSpecs } from '@/core/tools/tool-option-specs'
+import { toolOptionSpecs } from '@/core/tools/tool-option-specs'
 import {
   isVideoToolRole,
   type TOOL_ENGINES,
   type ToolAvailabilityEntry,
   type ToolRole,
 } from '@/core/tools/tool-types'
-
-/**
- * Inputs a bar run starts with before the tool panel changes them.
- * Clean up and Mask need an editor and have none.
- */
-export function defaultToolInputs(kind: ToolKind): ToolInputs | null {
-  return toolDefaultInputs(kind)
-}
 
 function roleFor(kind: ToolKind, media: MediaKind): ToolRole {
   const entry: ToolCatalogEntry = TOOL_CATALOG[kind]

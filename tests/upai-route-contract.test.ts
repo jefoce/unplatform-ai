@@ -261,6 +261,7 @@ async function collectRoutes(): Promise<void> {
   })
 
   await fetchCustomResultBuffer({
+    kind: 'video',
     endpoint: ENDPOINT,
     url: `${ENDPOINT.baseUrl}/upai${toolJobPaths('upscale').read(createJob.id)}/content?index=0`,
   })
