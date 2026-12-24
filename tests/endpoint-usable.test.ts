@@ -59,6 +59,7 @@ vi.mock('@/server/providers/custom/endpoint-source', () => {
 })
 
 const { getMaxRunning } = await import('@/server/health/endpoint-capacity')
+
 const {
   __resetEndpointHealthForTests: resetHealth,
   endpointBlockReason,
@@ -66,6 +67,7 @@ const {
   recordHealthOk,
   setEndpointHealth,
 } = await import('@/server/health/endpoint-health')
+
 const { awaitEndpointUsable, probeEnabledEndpoints } =
   await import('@/server/health/endpoint-probe')
 

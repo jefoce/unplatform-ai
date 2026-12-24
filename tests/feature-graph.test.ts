@@ -101,6 +101,53 @@ describe('feature graph table', () => {
     expect(graphRows()).toEqual(agentsRows())
   })
 
+  it('gives every feature folder one row', () => {
+    const folders = fs
+      .readdirSync(path.join(process.cwd(), 'src/features'), { withFileTypes: true })
+      .filter((entry) => {
+        return entry.isDirectory()
+      })
+      .map((entry) => {
+        return entry.name
+      })
+
+    const declared = featureRows(graphRows()).map((row) => {
+      return row.feature
+    })
+
+    expect([...declared].sort()).toEqual([...folders].sort())
+  })
+
+  it('has no pair of features that import each other, directly or through others', () => {
+    const allowed = new Map(
+      featureRows(graphRows()).map((row) => {
+        return [row.feature, row.mayImport] as const
+      }),
+    )
+
+    const reaches = (from: string, target: string, seen = new Set<string>()): boolean => {
+      return (allowed.get(from) ?? []).some((next) => {
+        if (next === target) {
+          return true
+        }
+
+        if (seen.has(next)) {
+          return false
+        }
+
+        seen.add(next)
+
+        return reaches(next, target, seen)
+      })
+    }
+
+    const cyclic = [...allowed.keys()].filter((feature) => {
+      return reaches(feature, feature)
+    })
+
+    expect(cyclic).toEqual([])
+  })
+
   it('forbids generator from importing image-generator', () => {
     const rows = featureRows(graphRows())
 

@@ -34,8 +34,8 @@ Agents run shell commands in a macOS sandbox. These things work differently ther
 - The first commit on a new branch bumps the version in `package.json`, `src-tauri/Cargo.toml` and `Cargo.lock`, and opens `## X.Y.Z - unreleased` in `CHANGELOG.md`. Replace `unreleased` with the date in the last commit before the PR.
 - Commit message: `TYPE: X.Y.Z Message`, where X.Y.Z is the version of the current branch. Optional description after a blank line. No task ids or review ids.
 - Message completes "If applied, this commit will ...", imperative mood, no trailing period.
-- Types: CRITICAL (critical fix), FIX (bug fix), HACKFIX (workaround until a proper fix), FEAT (user-facing feature added or removed), CODE (internal feature invisible to users), PERF (performance), SECURITY (security improvement), DOCS (documentation), STYLE (formatting only), REFACTOR (no behavior change), TEST (tests), CHORE (tiny fixes, config, deps), BUILD (build scripts and artifacts), CI (workflows and checks), TEXT (user-facing text only).
-- Examples: `FEAT: 0.2.0 Show unavailable models as disabled`, `REFACTOR: 0.2.0 Move lock to server/sync`, `STYLE: 0.2.0 Add braces and blank lines`.
+- Types: FIX (bug or security fix), FEAT (user-facing feature added or removed), CODE (internal change invisible to users, refactors, build and CI included), PERF (performance), DOCS (documentation and user-facing text), STYLE (formatting only), TEST (tests). `tests/commit-types.test.ts` rejects any other type.
+- Examples: `FEAT: 0.2.0 Show unavailable models as disabled`, `CODE: 0.2.0 Move lock to server/sync`, `STYLE: 0.2.0 Add braces and blank lines`.
 - One commit per item. Bulk tool runs get their own commit, usually STYLE.
 - The pull request and its squash commit stay titled `X.Y.Z` (the release workflow depends on it).
 - Before 1.0: patch for fixes only, minor for features, behavior changes or file format changes. Propose the bump in the report.
@@ -138,7 +138,8 @@ async function copyUnique(params: CopyUniqueParams): Promise<string> {
 
 - No re-exports. Import from the module that defines the symbol.
 - `src/lib/api` is the only place an API URL is written. Components and hooks call those functions.
-- `src/server/jobs` never reads an HTTP status code or a provider name. It branches on `ProviderError.kind`.
+- `src/server/jobs` never reads an HTTP status code and never branches on a provider name to handle an error. Errors branch on `ProviderError.kind`. `record.provider === 'custom'` is allowed only for what custom endpoints alone have: a removable endpoint, endpoint health, result cleanup, limits and zero cost.
+- Every feature folder has one row in the table below. Two features never import each other, not through different files either. `tests/feature-graph.test.ts` checks both.
 - Feature direction, where an arrow means "may import":
 
 | From                       | May import                                                                                  |
@@ -251,7 +252,8 @@ Rules the user keeps retesting. Each line names the owner that enforces it.
 ## React
 
 - Function components and hooks only.
-- One component per file, including private rows and badges. The file name matches the main export. Files stay near 200 lines, split by component or job, never by squeezed formatting.
+- One public component per file. The file name matches it. A private component may stay beside its only parent while it just renders props, with no hooks (`local/one-public-component`).
+- Files stay near 200 lines. Split by behavior that changes on its own, never by line count or squeezed formatting.
 - `'use client'` only in files that use state, effects, browser APIs or event handlers.
 - Props type is `interface <Component>Props`. Export it only when another file uses it.
 - zustand: always subscribe with a selector, `useStore((state) => state.x)`. Never `useStore()` for the whole store.

@@ -110,6 +110,7 @@ const { clearCustomCatalog, ensureCustomCatalog, refreshCustomCatalog } =
 
 const { recordHealthOk, __resetEndpointHealthForTests: resetHealth } =
   await import('@/server/health/endpoint-health')
+
 const { probeEnabledEndpoints } = await import('@/server/health/endpoint-probe')
 const { getHealth } = await import('@/server/health/health-store')
 

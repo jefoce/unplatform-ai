@@ -60,6 +60,7 @@ const { clearEndpointModelCache, readEndpointModels } =
 
 const { __resetEndpointHealthForTests: resetEndpointHealth } =
   await import('@/server/health/endpoint-health')
+
 const { getHealth } = await import('@/server/health/health-store')
 
 const {

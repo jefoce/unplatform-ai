@@ -1,5 +1,3 @@
-/* eslint-disable react/no-multi-comp -- two estimate components share one cache test */
-
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { mutate as globalMutate, useSWRConfig } from 'swr'

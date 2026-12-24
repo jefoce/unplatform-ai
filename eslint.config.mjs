@@ -18,6 +18,7 @@ import noDashedBorders from './eslint-rules/no-dashed-borders.mjs'
 import paddingAroundFunctions from './eslint-rules/padding-around-functions.mjs'
 import pascalcaseComponent from './eslint-rules/pascalcase-component.mjs'
 import preferIsEmpty from './eslint-rules/prefer-is-empty.mjs'
+import onePublicComponent from './eslint-rules/one-public-component.mjs'
 import useFileHook from './eslint-rules/use-file-hook.mjs'
 import {
   INLINE_FUNCTION_SELECTORS,
@@ -43,6 +44,7 @@ const localPlugin = {
     'padding-around-functions': paddingAroundFunctions,
     'pascalcase-component': pascalcaseComponent,
     'prefer-is-empty': preferIsEmpty,
+    'one-public-component': onePublicComponent,
     'use-file-hook': useFileHook,
   },
 }
@@ -255,7 +257,6 @@ export default defineConfig([
       'react/no-array-index-key': 'warn',
       // Inline JSX functions are banned per layer by INLINE_FUNCTION_SELECTORS.
       'react/jsx-no-bind': 'off',
-      'react/no-multi-comp': ['error', { ignoreStateless: false }],
       'react/jsx-max-depth': ['error', { max: 6 }],
       'react/hook-use-state': 'error',
       'react-hooks/exhaustive-deps': 'error',
@@ -601,6 +602,11 @@ export default defineConfig([
       'local/callback-props': 'error',
       'local/inline-hook-callbacks': 'error',
     },
+  },
+  {
+    files: ['src/**/*.tsx'],
+    plugins: { local: localPlugin },
+    rules: { 'local/one-public-component': 'error' },
   },
 
   {
