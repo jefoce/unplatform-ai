@@ -1,4 +1,4 @@
-import { restingArms } from './body-contact'
+import { restingBody } from './body-rest'
 import { ACTION_POSES } from './poses-action'
 import { EFFORT_POSES } from './poses-effort'
 import { GROUND_POSES } from './poses-ground'
@@ -12,10 +12,10 @@ interface PoseGroup {
   presets: readonly PosePreset[]
 }
 
-/** Poses as they look on this body: a hand on the hip lies on the skin, not in it. */
+/** Poses as they look on this body: a hand on the hip lies on the skin, and crossed legs on each other. */
 function onBody(presets: readonly PosePreset[]): PosePreset[] {
   return presets.map((preset) => {
-    return { ...preset, pose: restingArms(preset.pose) }
+    return { ...preset, pose: restingBody(preset.pose) }
   })
 }
 

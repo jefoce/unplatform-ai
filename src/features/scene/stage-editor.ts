@@ -2,7 +2,7 @@ import { isNil } from 'lodash-es'
 import { Group, MathUtils, Object3D, Quaternion, Raycaster, Vector2, Vector3 } from 'three'
 import { TransformControls } from 'three/addons/controls/TransformControls.js'
 
-import { isPoseLimb, type PoseJoint, type TrunkJoint } from '@/core/scene/body-pose'
+import { isPoseLimb, type PoseJoint, sideOf, type TrunkJoint } from '@/core/scene/body-pose'
 import type { Vec3 } from '@/core/scene/camera-moves'
 import type { ObjectTransform } from '@/core/scene/scene-object'
 
@@ -219,7 +219,9 @@ export class StageEditor {
 
   readonly #handleProxyChange = (): void => {
     if (this.#jointTurn) {
-      this.#events.onPose(poseTurnedTo(this.#jointTurn, this.#proxy.quaternion))
+      const { joint } = this.#jointTurn
+
+      this.#events.onPose(poseTurnedTo(this.#jointTurn, this.#proxy.quaternion), sideOf(joint))
 
       return
     }
@@ -240,7 +242,7 @@ export class StageEditor {
   /** Sets the exact turn of a trunk joint. Arms and legs attached to it go along. */
   setJointTurn(joint: TrunkJoint, turnDeg: Vec3): void {
     if (this.#posing) {
-      this.#events.onPose(poseWithTurn(this.#posing, { joint, turnDeg }))
+      this.#events.onPose(poseWithTurn(this.#posing, { joint, turnDeg }), sideOf(joint))
     }
   }
 

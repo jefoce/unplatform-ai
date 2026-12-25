@@ -5,6 +5,7 @@ import { legPlaces, type TrunkPart, trunkPart } from './body-places'
 import type { BodyPose } from './body-pose'
 import type { BuildPlace } from './build-growth'
 import type { Vec3 } from './camera-moves'
+import type { Capsule } from './capsule'
 import { addVec, dotVec, lengthVec, scaleVec, subVec, unitVec } from './vector'
 
 interface RoundShape {
@@ -42,6 +43,7 @@ const TRUNK_SHAPES: readonly TrunkShape[] = [
     radius: [0.16, 0.17, 0.11],
     grows: ['chestSide', 'chestFront', 'chestBack'],
   },
+  { part: 'chest', center: [0, 1.455, 0.018], radius: [0.05, 0.07, 0.052] },
   { part: 'skull', center: [0, 1.6, 0.045], radius: [0.076, 0.08, 0.092] },
 ]
 
@@ -68,6 +70,9 @@ export interface PosedBody {
 
   /** Radius of a thigh at the hip and at the knee. */
   thighSizes: readonly [number, number]
+
+  /** What else one arm can run into: the other arm, both shins and feet. */
+  bars: readonly Capsule[]
 
   /** Shape of the person, for the size of the arms. */
   build: BodyBuild | undefined
@@ -132,6 +137,7 @@ export function bodyOf(pose: BodyPose, build?: BodyBuild): PosedBody {
     solids,
     thighs,
     thighSizes,
+    bars: [],
     build,
     back,
     forward: subVec(waist(addVec(MIDDLE, [0, 0, 1])), back),

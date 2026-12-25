@@ -87,6 +87,15 @@ export function isPoseLimb(joint: PoseJoint): joint is PoseLimb {
   return (POSE_LIMBS as readonly string[]).includes(joint)
 }
 
+/** Side a joint or bone belongs to. The few in the middle count as left. */
+export function sideOf(name: string): HandSide {
+  if (name.endsWith('_r')) {
+    return 'right'
+  }
+
+  return 'left'
+}
+
 function otherSide<T extends string>(name: T): T {
   if (name.endsWith('_l')) {
     return `${name.slice(0, -2)}_r` as T

@@ -1,7 +1,7 @@
 import { isNil } from 'lodash-es'
 
-import { restingArms } from '@/core/scene/body-contact'
-import type { BodyPose, PoseJoint } from '@/core/scene/body-pose'
+import type { BodyPose, HandSide, PoseJoint } from '@/core/scene/body-pose'
+import { heldBody } from '@/core/scene/body-rest'
 import type { Vec3 } from '@/core/scene/camera-moves'
 import type { CharacterBody } from '@/core/scene/character-body'
 import { CLIP_START, type SceneMode } from '@/core/scene/clip'
@@ -199,11 +199,12 @@ export function editBody(change: (body: CharacterBody) => CharacterBody): void {
   })
 }
 
-export function poseSelected(pose: BodyPose): void {
+/** `moving` is the side the user moved. It gives way when left and right meet. */
+export function poseSelected(pose: BodyPose, moving: HandSide = 'left'): void {
   const { at } = useSceneStore.getState()
   const build = selectedObject()?.body?.build
 
-  editBody(setPose(at, restingArms(withinJoints(pose), build)))
+  editBody(setPose(at, heldBody({ pose: withinJoints(pose), build, moving })))
 }
 
 export function faceSelected(weights: FaceWeights): void {

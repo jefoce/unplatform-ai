@@ -8,7 +8,7 @@ import { type SceneDocument, SceneDocumentSchema } from './scene-document'
  * Raise this when the same scene starts to look different, for example with a new
  * face. Old renders then stay as they are and a new render gets its own hash.
  */
-export const SCENE_LOOK_VERSION = 13
+export const SCENE_LOOK_VERSION = 14
 
 /**
  * Up to this look, a render made with the Pose tab open showed the selected person without

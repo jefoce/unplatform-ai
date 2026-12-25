@@ -22,6 +22,7 @@
 - **3D.** A new tab builds scenes to guide a video or an image, with nothing to download.
   - Pose people, move their joints and faces, and add basic shapes and 62 ready objects. Set the camera, the light and the length of the clip.
   - A few keys are enough. People walk, run, jump, get up and sit down by themselves between them, with planted feet, and things fly, fall and bounce with gravity.
+  - Hands, arms and legs stop at each other and at the body instead of passing through.
   - People can look at the camera, at each other or at an object. Choose a body build, or change fat and muscle of single parts.
   - People speak a typed text or a sound file, and their lips follow. Both run on your computer after a model download.
   - Use the clip, its depth or its skeleton as a reference in Video, or one picture of it in Image. **Make in 3D** opens a scene from there, and a finished clip can go to the Timeline.

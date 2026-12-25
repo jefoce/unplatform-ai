@@ -29,8 +29,8 @@ describe('look version', () => {
     // Failed? Raise SCENE_LOOK_VERSION, then write both new values here. Otherwise an
     // old render counts as the same picture as a new one that looks different.
     expect({ version: SCENE_LOOK_VERSION, drawn: drawnFingerprint() }).toEqual({
-      version: 13,
-      drawn: 'beb95772d99b2005',
+      version: 14,
+      drawn: '96be26d2b1bccb0e',
     })
   })
 })

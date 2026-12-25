@@ -6,11 +6,15 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { beforeAll, describe, expect, it } from 'vitest'
 
 import { livingBody } from '../src/core/scene/body-at'
-import { armDepth, bodySide, restingArms } from '../src/core/scene/body-contact'
+import { armDepth, bodySide, restedArms, restingArms } from '../src/core/scene/body-contact'
 import { BODY_MOTIONS } from '../src/core/scene/body-motions'
 import { armPlaces } from '../src/core/scene/body-places'
 import type { BodyPose } from '../src/core/scene/body-pose'
+import { restingBody } from '../src/core/scene/body-rest'
 import type { Vec3 } from '../src/core/scene/camera-moves'
+import { type CharacterBody, poseAt } from '../src/core/scene/character-body'
+import { withinJoints } from '../src/core/scene/joint-limits'
+import { freeLegs, legDepth } from '../src/core/scene/leg-contact'
 import { solveLimb } from '../src/core/scene/limb-solver'
 import { applyMotion } from '../src/core/scene/motion-keys'
 import { clipMoment } from '../src/core/scene/object-motion'
@@ -142,6 +146,108 @@ describe('arms on the body', () => {
 
     expect(restingArms(raised)).toBe(raised)
     expect(restingArms(STANDING)).toBe(STANDING)
+  })
+})
+
+/** A pose somebody could bend by hand: arms and legs anywhere in front, also through each other. */
+function randomPose(next: () => number): BodyPose {
+  const near = (way: Vec3): Vec3 => {
+    return [
+      way[0] + (next() - 0.5) * 1.6,
+      way[1] + (next() - 0.5) * 1.6,
+      way[2] + (next() - 0.5) * 1.6,
+    ]
+  }
+
+  const [left, right] = [near([0, 0, 0.7]), near([0, 0, 0.7])]
+
+  return withinJoints(
+    change(STANDING, {
+      limbs: {
+        ...{ upperarm_l: near([0, -0.4, 0.5]), lowerarm_l: left, hand_l: left },
+        ...{ upperarm_r: near([0, -0.4, 0.5]), lowerarm_r: right, hand_r: right },
+        ...{ thigh_l: near([0, -0.6, 0.6]), calf_l: near([0, -0.8, -0.3]) },
+        ...{ thigh_r: near([0, -0.6, 0.6]), calf_r: near([0, -0.8, -0.3]) },
+      },
+    }),
+  )
+}
+
+describe('limbs and each other', () => {
+  it('gives every ready pose legs and arms that do not go through each other', () => {
+    for (const { id, pose } of POSE_PRESETS) {
+      expect(legDepth(pose), id).toBeLessThan(0.002)
+      expect(restingBody(pose), id).toBe(pose)
+    }
+  })
+
+  it('takes apart what somebody bends by hand', () => {
+    let seed = 7
+
+    const next = (): number => {
+      seed = (seed * 16_807) % 2_147_483_647
+
+      return seed / 2_147_483_647
+    }
+
+    let through = 0
+    let stuck = 0
+
+    for (let count = 0; count < 600; count += 1) {
+      const pose = randomPose(next)
+      const free = restingBody(pose)
+
+      through += Number(Math.max(armDepth(pose), legDepth(pose)) > 0.02)
+      stuck += Number(armDepth(free) > 0.01)
+      expect(legDepth(free), `pose ${String(count)}`).toBeLessThan(0.01)
+    }
+
+    expect(through).toBeGreaterThan(150)
+    expect(stuck).toBeLessThan(3)
+  })
+
+  it('stays clean between any two ready poses', () => {
+    for (const [index, from] of POSE_PRESETS.entries()) {
+      const to = POSE_PRESETS[(index * 7 + 5) % POSE_PRESETS.length] ?? from
+
+      const body: CharacterBody = {
+        poseKeys: [
+          { at: 0, pose: from.pose },
+          { at: 1, pose: to.pose },
+        ],
+        faceKeys: [{ at: 0, weights: {} }],
+        faceLoop: 'none',
+        isBlinking: false,
+      }
+
+      for (let step = 0; step <= 20; step += 1) {
+        const pose = restingBody(poseAt(body, step / 20))
+        const name = `${from.id} to ${to.id}, ${String(step)}`
+
+        expect(armDepth(pose), name).toBeLessThan(0.008)
+        expect(legDepth(pose), name).toBeLessThan(0.005)
+      }
+    }
+  })
+
+  it('moves only the limb in the hand of the user', () => {
+    const crossed = change(STANDING, {
+      limbs: {
+        ...{ upperarm_l: [0.1, -0.7, 0.7], lowerarm_l: [-0.9, 0.1, 0.4], hand_l: [-1, 0, 0.2] },
+        ...{ upperarm_r: [-0.1, -0.7, 0.7], lowerarm_r: [0.9, 0.1, 0.4], hand_r: [1, 0, 0.2] },
+        ...{ thigh_l: [-0.1, -0.7, 0.7], calf_l: [-0.5, -0.8, 0.1] },
+        ...{ thigh_r: [0.1, -0.7, 0.7], calf_r: [0.5, -0.8, 0.1] },
+      },
+    })
+
+    const legs = freeLegs({ pose: crossed, build: undefined, moving: 'right' })
+    const arms = restedArms({ pose: crossed, build: undefined, moving: 'right' })
+
+    expect(Math.min(armDepth(crossed), legDepth(crossed))).toBeGreaterThan(0.02)
+    expect(legs.limbs.calf_l).toEqual(crossed.limbs.calf_l)
+    expect(legDepth(legs)).toBeLessThan(0.005)
+    expect(arms.limbs.lowerarm_l).toEqual(crossed.limbs.lowerarm_l)
+    expect(armDepth(arms)).toBeLessThan(0.005)
   })
 })
 

@@ -1,4 +1,4 @@
-import type { BodyPose, PoseJoint } from '@/core/scene/body-pose'
+import type { BodyPose, HandSide, PoseJoint } from '@/core/scene/body-pose'
 import type { Vec3 } from '@/core/scene/camera-moves'
 import type { ObjectTransform } from '@/core/scene/scene-object'
 import type { FaceWeights } from '@/core/scene/scene-preset'
@@ -12,7 +12,9 @@ export interface EditorEvents {
   onSelect: (id: string | null, isAdding: boolean) => void
   onTransform: (transform: ObjectTransform) => void
   onJoint: (joint: PoseJoint) => void
-  onPose: (pose: BodyPose) => void
+
+  /** With the side that was moved, if it belongs to one. */
+  onPose: (pose: BodyPose, moving?: HandSide) => void
   onFace: (weights: FaceWeights) => void
   onFreeView: () => void
 }

@@ -3,6 +3,7 @@ import { clamp, map } from 'lodash-es'
 import { restingArms } from './body-contact'
 import type { BodyPose } from './body-pose'
 import { floorRaise } from './body-reach'
+import { heldBody, restingBody } from './body-rest'
 import type { Vec3 } from './camera-moves'
 import { type CharacterBody, hasOwnSteps, poseAt } from './character-body'
 import { type Flight, flightAt } from './flight'
@@ -11,6 +12,7 @@ import { gaitPose, RUN, RUN_SPEED, WALK } from './gait'
 import { lookTo } from './gaze'
 import { withinJoints } from './joint-limits'
 import { airborne, jumpPose } from './jump-pose'
+import { freeLegs } from './leg-contact'
 import { flowingPose, personSeed, weightSway, withLife } from './living-pose'
 import { type ClipMoment, transformAt } from './object-motion'
 import { movedSoFar, speedAt } from './object-travel'
@@ -123,7 +125,7 @@ function liftsAround(body: CharacterBody, moment: ClipMoment): FootLifts {
 export function posedBody(params: BodyAtParams): GroundedPose {
   const { moment } = params
   const body = bridged(params.body, moment.clipSeconds)
-  const pose = restingArms(poseAt(body, moment.at), body.build)
+  const pose = heldBody({ pose: poseAt(body, moment.at), build: body.build, moving: 'left' })
   const [first] = body.poseKeys
 
   if (!first || body.isAlive === false || body.poseKeys.length === 1) {
@@ -177,13 +179,13 @@ function movingBody(params: BodyAtParams): GroundedPose {
   }
 
   if (!first || body.isAlive === false) {
-    return { pose: restingArms(stepped, body.build), offset: [0, 0, 0] }
+    return { pose: restingBody(stepped, body.build), offset: [0, 0, 0] }
   }
 
   const life = { body, seconds: moment.seconds, seed: personSeed(object.id) }
 
   const settled = grounded({
-    pose: withinJoints(withLife(stepped, life)),
+    pose: freeLegs({ pose: withinJoints(withLife(stepped, life)), build: body.build }),
     base: first.pose,
     sway: weightSway(life),
     lifts: liftsAround(body, moment),
@@ -231,7 +233,9 @@ export function bodyOf(params: BodyOfParams): GroundedPose {
   let placed: GroundedPose
 
   if (isStill) {
-    placed = { pose: restingArms(poseAt(body, moment.at), body.build), offset: [0, 0, 0] }
+    const pose = heldBody({ pose: poseAt(body, moment.at), build: body.build, moving: 'left' })
+
+    placed = { pose, offset: [0, 0, 0] }
   } else {
     placed = movingBody(params)
   }

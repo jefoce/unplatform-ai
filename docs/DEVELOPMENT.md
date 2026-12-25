@@ -377,6 +377,7 @@ Rejected candidates:
 | `SMOKE_STAGED`              | `1` smokes the staged tree from `pnpm desktop:prepare` instead of the bundled app                                                      |
 | `UNPLATFORM_SMOKE_FOLDER`   | Folder the smoke server returns from `chooseFolder`, consumed once like a native pick                                                  |
 | `APP_ORIGIN`                | Origin used by mock remote links                                                                                                       |
+| `SCENE_SWEEP` | `1` also checks every pair of ready 3D poses for limbs that pass through each other |
 
 Env values override stored keys and are read-only in Settings.
 

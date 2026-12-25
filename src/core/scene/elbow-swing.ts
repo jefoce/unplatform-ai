@@ -1,10 +1,12 @@
 import { minBy } from 'lodash-es'
 
+import { outOfBars } from './arm-bars'
 import { grownBy } from './body-build'
 import { armPlaces } from './body-places'
 import type { BodyPose, HandSide } from './body-pose'
 import { type PosedBody, pushOut } from './body-shape'
 import type { Vec3 } from './camera-moves'
+import { type ArmBars, armBars } from './limb-bars'
 import { change } from './pose-builder'
 import { addVec, crossVec, dotVec, lengthVec, scaleVec, subVec, unitVec } from './vector'
 
@@ -46,11 +48,14 @@ const DEG = Math.PI / 180
 
 /** How deep the elbow and the forearm are. The hand itself is not asked. */
 function forearmDepth(elbow: Vec3, params: ForearmParams): number {
-  const { wrist, body } = params
+  const { wrist, body, arm } = params
   const line = subVec(wrist, elbow)
   const sizes = armSizes(body)
 
+  const own = { ...arm, upper: { ...arm.upper, to: elbow }, lower: { ...arm.lower, from: elbow } }
+
   return Math.max(
+    outOfBars(own, body).depth,
     lengthVec(pushOut({ place: elbow, size: sizes.elbow }, body)),
     lengthVec(pushOut({ place: addVec(elbow, scaleVec(line, 0.4)), size: sizes.forearm }, body)),
     lengthVec(pushOut({ place: addVec(elbow, scaleVec(line, 0.72)), size: sizes.wrist }, body)),
@@ -59,6 +64,7 @@ function forearmDepth(elbow: Vec3, params: ForearmParams): number {
 
 interface ForearmParams {
   wrist: Vec3
+  arm: ArmBars
   body: PosedBody
 }
 
@@ -104,6 +110,7 @@ export function withFreeElbow(params: ArmParams): BodyPose {
   const isLeft = side === 'left'
   const end = isLeft ? 'l' : 'r'
   const { shoulder, elbow, wrist } = armPlaces(pose, side)
+  const arm = armBars({ pose, side, build: body.build })
   const axis = unitVec(subVec(wrist, shoulder))
   const out = subVec(elbow, shoulder)
   const along = scaleVec(axis, dotVec(out, axis))
@@ -123,7 +130,7 @@ export function withFreeElbow(params: ArmParams): BodyPose {
       )
     }
 
-    return leastSwing(elbowAt, { wrist, body })
+    return leastSwing(elbowAt, { wrist, body, arm })
   }
 
   let best = swungTo(first)

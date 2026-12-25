@@ -1,9 +1,11 @@
+import { bodyForArm, handOutOfBars, outOfBars } from './arm-bars'
 import type { BodyBuild } from './body-build'
 import { armPlaces, LOWER_ARM, UPPER_ARM } from './body-places'
 import type { BodyPose, HandSide } from './body-pose'
 import { type Ball, bodyOf, NOWHERE, pushOut, together } from './body-shape'
 import type { Vec3 } from './camera-moves'
 import { type ArmParams, armSizes, CLEAR, TOUCH, withFreeElbow } from './elbow-swing'
+import { armBars } from './limb-bars'
 import { solveLimb } from './limb-solver'
 import { change } from './pose-builder'
 import { addVec, dotVec, lengthVec, scaleVec, subVec, unitVec } from './vector'
@@ -26,12 +28,14 @@ function freedOnce(params: ArmParams): BodyPose | null {
   const hand = unitVec(pose.limbs[`hand_${end}`])
   const middle = scaleVec(addVec(elbow, wrist), 0.5)
   const tip = addVec(wrist, scaleVec(hand, HAND_LENGTH))
-  const byElbow = pushOut({ place: elbow, size: sizes.elbow }, body)
+  const bars = outOfBars(armBars({ pose, side, build: body.build }), body)
+  const byElbow = together([pushOut({ place: elbow, size: sizes.elbow }, body), bars.elbow])
 
   const byWrist = together([
     pushOut({ place: wrist, size: sizes.wrist }, body),
     pushOut({ place: addVec(wrist, scaleVec(hand, PALM_LENGTH)), size: sizes.palm }, body),
     scaleVec(pushOut({ place: middle, size: sizes.forearm }, body), 1.5),
+    bars.wrist,
   ])
 
   const byTip = pushOut({ place: tip, size: sizes.fingers }, body)
@@ -73,10 +77,15 @@ function withFreeHand(params: ArmParams): BodyPose {
   const end = isLeft ? 'l' : 'r'
   const { shoulder, wrist } = armPlaces(pose, side)
   const hand = unitVec(pose.limbs[`hand_${end}`])
+  const arm = armBars({ pose, side, build: body.build })
   let place = wrist
 
   for (let round = 0; round < ROUNDS; round += 1) {
+    const moved = subVec(place, wrist)
+    const own = { ...arm.hand, from: place, to: addVec(arm.hand.to, moved) }
+
     const push = together([
+      handOutOfBars(own, body),
       pushOut({ place, size: sizes.wrist }, body),
       pushOut({ place: addVec(place, scaleVec(hand, PALM_LENGTH)), size: sizes.palm }, body),
     ])
@@ -119,6 +128,7 @@ function depthOf(pose: BodyPose, params: Pick<ArmParams, 'side' | 'body'>): numb
   ]
 
   return Math.max(
+    outOfBars(armBars({ pose, side, build: body.build }), body).depth,
     ...balls.map((ball) => {
       return lengthVec(pushOut(ball, body))
     }),
@@ -202,10 +212,29 @@ function settledArm(params: ArmParams): BodyPose {
  * nothing comes back unchanged.
  */
 export function restingArms(pose: BodyPose, build?: BodyBuild): BodyPose {
-  const body = bodyOf(pose, build)
+  return restedArms({ pose, build, moving: 'left' })
+}
+
+export interface RestedParams {
+  pose: BodyPose
+  build: BodyBuild | undefined
+
+  /** The side that gives way when left and right meet. The other one stays. */
+  moving: HandSide
+}
+
+const LEFT_LAST = ['right', 'left'] as const
+const RIGHT_LAST = ['left', 'right'] as const
+
+export function restedArms(params: RestedParams): BodyPose {
+  const { pose, build, moving } = params
+  const isLeftLast = moving === 'left'
+  const sides = isLeftLast ? LEFT_LAST : RIGHT_LAST
   let next = pose
 
-  for (const side of ['left', 'right'] as const) {
+  for (const side of sides) {
+    const body = bodyForArm({ pose: next, side, build, isLast: side === moving })
+
     if (freedOnce({ pose: next, side, body })) {
       next = settledArm({ pose: reachedAround({ pose: next, side, body }), side, body })
     }
@@ -248,7 +277,9 @@ export function bodySide(params: BodySideParams): BodySide {
 
 /** How deep an arm is in the body, in meters. For tests and tuning. */
 export function armDepth(pose: BodyPose, build?: BodyBuild): number {
-  const body = bodyOf(pose, build)
+  const [left, right] = (['left', 'right'] as const).map((side) => {
+    return depthOf(pose, { side, body: bodyForArm({ pose, side, build, isLast: true }) })
+  }) as [number, number]
 
-  return Math.max(depthOf(pose, { side: 'left', body }), depthOf(pose, { side: 'right', body }))
+  return Math.max(left, right)
 }

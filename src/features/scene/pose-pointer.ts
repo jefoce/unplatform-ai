@@ -1,9 +1,16 @@
 import { isNil } from 'lodash-es'
 import { type PerspectiveCamera, Plane, Raycaster, Vector2, Vector3 } from 'three'
 
-import { restingArms } from '@/core/scene/body-contact'
-import type { BodyPose, HandSide, PoseJoint, PoseLimb } from '@/core/scene/body-pose'
+import { restedArms } from '@/core/scene/body-contact'
+import {
+  type BodyPose,
+  type HandSide,
+  type PoseJoint,
+  type PoseLimb,
+  sideOf,
+} from '@/core/scene/body-pose'
 import { withinJoints } from '@/core/scene/joint-limits'
+import { freeLegs } from '@/core/scene/leg-contact'
 
 import type { Character } from './character'
 import { canDrag, dragJoint } from './joint-edits'
@@ -21,7 +28,7 @@ interface PosePointerParams {
   camera: PerspectiveCamera
   handles: JointHandles
   onJoint: (joint: PoseJoint) => void
-  onPose: (pose: BodyPose) => void
+  onPose: (pose: BodyPose, moving?: HandSide) => void
 }
 
 interface JointDrag {
@@ -154,16 +161,23 @@ export class PosePointer {
     const dragged = dragJoint({ pose, bone: drag.bone, target, rig: character.prepare(pose) })
     const side = HAND_BONES[drag.bone]
 
+    const { build } = character.rig
+
+    // What the user holds gives way. The other arm or leg stays where it is.
     if (isNil(side)) {
-      this.#params.onPose(dragged)
+      const moving = sideOf(drag.bone)
+      const free = freeLegs({ pose: withinJoints(dragged), build, moving })
+
+      this.#params.onPose(restedArms({ pose: free, build, moving }), moving)
 
       return
     }
 
-    const rested = restingArms(withinJoints(dragged), character.rig.build)
+    const rested = restedArms({ pose: withinJoints(dragged), build, moving: side })
 
     this.#params.onPose(
       layHand({ pose: rested, side, startTwist: drag.twist, rig: character.prepare(rested) }),
+      side,
     )
   }
 
