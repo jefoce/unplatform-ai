@@ -825,6 +825,8 @@ Restore is three independent rows, each its own version and its own model.
 
 ### Grade
 
+People see it as **Adjust**. The code, its files and its stored settings say grade.
+
 The engine is plain `.mjs` in `src/server/tools/grade/engine`. `scripts/copy-grade-engine.mjs` copies it to `public/grade`, so the preview worker in the browser and the render child run the same files, and a test fails when the copies differ. Grade opens as a second mode of the item viewer (`HistoryModalBody`, `GradeView`).
 
 The tool record keeps only `{ strength }` as inputs. The full settings live in `grades/<version-id>.json` and saved looks in `grade-looks/<uuid>.json`, because an older app drops unknown stack fields and deletes unknown files beside a stack.

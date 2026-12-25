@@ -74,7 +74,7 @@ async function viewerUseButtonAndRoundedMedia(context) {
 
   const imageButtons = await toolbarButtons(driver)
   const imageUseButtons = imageButtons.filter((label) => {
-    return label !== 'Tools'
+    return label !== 'Tools' && label !== 'Adjust'
   })
 
   if (imageUseButtons.length !== 1) {
@@ -143,7 +143,7 @@ async function viewerUseButtonAndRoundedMedia(context) {
   await captureDpr2({ driver, width, height, name: `viewer-video-${String(width)}` })
   const videoButtons = await toolbarButtons(driver)
   const videoUseButtons = videoButtons.filter((label) => {
-    return label !== 'Tools'
+    return label !== 'Tools' && label !== 'Adjust'
   })
 
   if (videoUseButtons.length !== 1) {

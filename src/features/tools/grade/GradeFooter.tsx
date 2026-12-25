@@ -35,7 +35,7 @@ export function GradeFooter(props: GradeFooterProps) {
 
   const handleCopy = (): void => {
     copy(draft.grade)
-    toast.success('Grade copied')
+    toast.success('Adjustments copied')
   }
 
   const handlePaste = (): void => {

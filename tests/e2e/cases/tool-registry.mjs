@@ -32,8 +32,8 @@ const ROLE_LABELS = {
  * Tool rows that run without an available engine entry.
  */
 const LOCAL_LABELS = {
-  image: ['Blur background', 'Clean up', 'Grade', 'Mask'],
-  video: ['Restore', 'Grade', 'Voice, music, effects'],
+  image: ['Blur background', 'Clean up', 'Mask'],
+  video: ['Restore', 'Voice, music, effects'],
 }
 
 async function availableLabels(server, kind) {

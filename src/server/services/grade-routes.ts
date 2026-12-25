@@ -25,7 +25,7 @@ export async function readGradeResponse(params: unknown): Promise<Response> {
   const grade = await readVersionGrade(parsed.data['version-id'])
 
   if (isNil(grade)) {
-    throw new HttpError(404, 'This version has no grade settings')
+    throw new HttpError(404, 'This version has no Adjust settings')
   }
 
   return jsonResponse(grade)

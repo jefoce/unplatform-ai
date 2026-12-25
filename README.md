@@ -17,7 +17,7 @@ Built-in models download once and then run on your machine, with no cost per run
 - **Restore**: sharpen faces, remove noise, or colorize a black-and-white photo.
 - **Blur background**: keep the subject sharp and soften the rest.
 - **Depth map**: render the subject distance as a grayscale image or video.
-- **Grade**: change the colors of a picture or video with looks and sliders, and see it live.
+- **Adjust**: change the colors of a picture or video with looks and sliders, and see it live.
 - **Voice, music, effects**: set the volume of each in a video, in the same version.
 - **Smooth motion**: add frames to a video at 2x or 4x, or play it at half speed.
 - **Mask edit**: paint numbered areas and give each one its own prompt or reference, or export the mask as a PNG.

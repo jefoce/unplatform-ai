@@ -32,7 +32,7 @@ export async function runGradeTool(params: RunGradeToolParams): Promise<ToolOutp
   }
 
   if (isNil(record.grade)) {
-    throw new HttpError(400, 'This run has no grade settings')
+    throw new HttpError(400, 'This run has no settings')
   }
 
   const { label } = TOOL_CATALOG.grade

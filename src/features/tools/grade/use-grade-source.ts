@@ -52,7 +52,7 @@ export function useGradeSource(videoRef: RefObject<HTMLVideoElement | null>): Gr
   }
 
   const handleMediaError = (): void => {
-    setError('This file could not be opened for grading.')
+    setError('This file could not be opened.')
   }
 
   const handleSeek = (next: number): void => {

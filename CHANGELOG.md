@@ -14,16 +14,16 @@
 - **Connect Cloudflare R2** by pasting one token. The app makes its own bucket, adds the cleanup rule and tests it.
 - **Hugging Face and Civitai.** Connect your account in Settings for models that need one. Model terms show in the app, and nothing downloads until you agree.
 - **Local runs and downloads** show their progress and Cancel in Jobs.
-- **Grade.** Change the light and color of a picture or video from the Tools menu, with a live preview on the item itself. It runs on your computer and needs no download.
+- **Adjust.** Change the light and color of a picture or video with the Adjust button next to Tools, with a live preview on the item itself. It runs on your computer and needs no download.
   - Start from a look, such as Film 65mm, 35mm, 16mm, 8mm or Vintage lens, or move the sliders. Colors and effects each have their own strength.
   - Film effects: grain, halation, bloom, dust, film shake and flicker. Lens effects: vignette, blur, distortion and chromatic aberration.
   - Match copies the color mood of another picture. Save your own looks, or copy the settings to another picture or video.
-  - Every grade is a new version of the same item. Open Grade on it again to change its settings.
+  - Every result is a new version of the same item. Open Adjust on it again to change its settings.
 - **Timeline.** A third tab puts videos, pictures and sounds on tracks and exports one video.
   - Trim, split, move and layer clips, change their speed, and add transitions, looks, effects, titles and points that change a setting over time. Movements start and stop softly, with motion blur. Projects save themselves.
   - With the magnet on, clips, titles and masks align to the canvas and to each other while you drag them on the player.
   - Cut a clip with a simple mask: rectangle, circle, split or band, with a soft edge.
-  - Grade a clip with the settings of the Grade tool. A graded version comes with its settings, ready to change. You can also pick another version of a History item, or put a blurred copy of the content behind it. Copy and paste a filter with its effects, or a grade, also between the Timeline and the Grade tool.
+  - Adjust a clip with the same looks and sliders as History. An adjusted version comes with its settings, ready to change. You can also pick another version of a History item, or put a blurred copy of the content behind it. Copy and paste a filter with its effects, or the adjustments, also between the Timeline and History.
   - Mix the sound with a volume line on every clip, a fader per track, fades and a master limiter.
   - Auto captions, and a split of the sound into voice, music and effects or into six song parts, run on your computer after a model download.
   - Export as MP4, MOV, GIF or WAV after you pick where the file goes. It saves itself when it is done, and Jobs next to the export button shows how far it is. **Add to Timeline** in the History menu sends an item there.
@@ -50,6 +50,7 @@
 - A slow Reuse could replace the one you clicked after it. The last click wins now.
 - Deleting the last image of an item left its mask runs and linked uploads on disk.
 - Upscale, Remove background and other video tools could shift the colors of a clip slightly.
+- Phone videos stored on their side came out scrambled from Upscale, Remove background and other video tools. Depth map, Restore and similar tools also failed on videos with an odd width or height.
 - When the disk failed to read a file for a moment, the app could delete new images, an input another item still uses, or the edited versions of an item. It now keeps every file it cannot check.
 - A tool result could be added twice after a restart or a failed read.
 - Editing a file you pasted from Copy in another app could change the original in your library.

@@ -5,7 +5,6 @@ export const IMAGE_MENU_LABELS = [
   'Restore',
   'Blur background',
   'Depth map',
-  'Grade',
   'Mask',
 ]
 
@@ -15,6 +14,5 @@ export const VIDEO_MENU_LABELS = [
   'Restore',
   'Smooth motion',
   'Depth map',
-  'Grade',
   'Voice, music, effects',
 ]

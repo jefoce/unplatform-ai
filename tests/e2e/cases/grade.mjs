@@ -40,7 +40,7 @@ const WAIT_MS = 30_000
 /** Largest gap between the preview and the saved picture, in 8-bit steps. */
 const PREVIEW_GAP = 2
 
-const DISCARD_TITLE = 'Discard this grade?'
+const DISCARD_TITLE = 'Discard these changes?'
 
 function solidPng(background) {
   return sharp({ create: { width: 320, height: 240, channels: 3, background } })
@@ -130,7 +130,7 @@ async function videoCase(context) {
       return found?.status === 'running' && (found.progress ?? 0) > 0 ? found : null
     }, 'the clip to render')
 
-    await clickWhenReady(driver, '[aria-label="Cancel Grade"]')
+    await clickWhenReady(driver, '[aria-label="Cancel Adjust"]')
     await pollServer(async () => {
       const runs = await server.api('/api/tools')
       const isLeft = runs.some((item) => {
@@ -249,9 +249,9 @@ async function regradeCase(context) {
     )
     await openGrade(driver)
     await driver.waitFor(
-      `document.querySelector('[data-grade-panel] h2')?.innerText === 'Edit grade'`,
+      `document.querySelector('[data-grade-panel] h2')?.innerText === 'Edit adjustments'`,
       WAIT_MS,
-      'the Edit grade title',
+      'the title of a second edit',
     )
     await waitSlider(driver, 'Exposure', -1)
     await waitSlider(driver, 'Warmth', 35)

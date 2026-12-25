@@ -10,10 +10,10 @@ import type { VideoInfo } from '../video/frames'
  */
 export function assertGradableVideo(info: Pick<VideoInfo, 'isHdr' | 'hasAlpha'>): void {
   if (info.isHdr) {
-    throw new HttpError(400, 'Grade cannot change HDR videos yet')
+    throw new HttpError(400, 'Adjust cannot change HDR videos yet')
   }
 
   if (info.hasAlpha) {
-    throw new HttpError(400, 'Grade cannot change videos with transparency yet')
+    throw new HttpError(400, 'Adjust cannot change videos with transparency yet')
   }
 }

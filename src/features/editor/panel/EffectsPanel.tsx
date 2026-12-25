@@ -22,7 +22,7 @@ type StyleTab = (typeof STYLE_TABS)[number]
 
 const OPTIONS: SegmentedOption<StyleTab>[] = [
   { value: 'effects', label: 'Filters and effects' },
-  { value: 'grade', label: 'Grade' },
+  { value: 'grade', label: 'Adjust' },
 ]
 
 interface StyleTabState {

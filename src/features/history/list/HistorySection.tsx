@@ -3,6 +3,7 @@
 import { type ReactNode, useEffect, useMemo } from 'react'
 
 import { useGeneratorStore } from '@/features/generator/store/store'
+import { GradePill } from '@/features/tools/GradePill'
 import { ToolsPill } from '@/features/tools/ToolsPill'
 import { useToolPlaceholderItems } from '@/features/tools/use-tool-placeholder-items'
 import { ViewerUseButton } from '@/features/viewers/ViewerUseButton'
@@ -27,6 +28,7 @@ export function renderHistoryToolbar(item: HistoryItem): ReactNode {
   return (
     <div className="flex items-center gap-2">
       <ToolsPill item={item} kind="video" />
+      <GradePill item={item} />
       <ViewerUseButton target={{ kind: 'record', record: item.source }} />
     </div>
   )

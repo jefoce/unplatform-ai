@@ -27,8 +27,8 @@ interface GradeEditorProps {
 
 async function confirmDiscard(): Promise<void> {
   const isConfirmed = await confirmAction({
-    title: 'Discard this grade?',
-    message: 'Your changes are not applied yet.',
+    title: 'Discard these changes?',
+    message: 'They are not applied yet.',
     confirmLabel: 'Discard',
     cancelLabel: 'Keep editing',
     tone: 'danger',

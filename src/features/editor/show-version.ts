@@ -16,9 +16,9 @@ const picks = new Map<string, string>()
 /** Tells what became of a grade the person had made for this clip. */
 export function tellOwnGrade(next: SourceGrade): void {
   if (next.isFinished) {
-    toast.info('This version has its colors built in, so the Grade of the clip was reset')
+    toast.info('This version has its colors built in, so the adjustments of the clip were reset')
   } else if (!isNil(next.grade)) {
-    toast.info('This clip keeps its own Grade settings. Reset them to use the ones of the version')
+    toast.info('This clip keeps its own adjustments. Reset them to use the ones of the version')
   }
 }
 

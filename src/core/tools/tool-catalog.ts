@@ -150,9 +150,9 @@ export const TOOL_CATALOG = {
     roles: ['depth_map', 'depth_map_video'],
   },
   grade: {
-    label: 'Grade',
+    label: 'Adjust',
     description: 'Give it a look with color, light and film sliders.',
-    verb: 'Grade',
+    verb: 'Adjust',
     media: 'image',
     roles: ['grade', 'grade_video'],
   },

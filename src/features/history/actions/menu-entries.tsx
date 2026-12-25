@@ -17,8 +17,9 @@ import {
 
 import { type ClipboardKind, clipboardMenuItem } from '@/core/clipboard'
 import type { ToolAvailability } from '@/core/edits/tool-availability'
+import { TOOL_CATALOG } from '@/core/tools/tool-catalog'
 import type { PanelKind } from '@/features/tools/panel-kind'
-import { ALL_ENABLED_TOOLS } from '@/features/tools/tool-menu-items'
+import { ALL_ENABLED_TOOLS, toolIcon } from '@/features/tools/tool-menu-items'
 import { clipboardSupport } from '@/lib/platform/clipboard-support'
 
 import { editVideoEntries, resetEntries } from './menu-edit-entries'
@@ -180,6 +181,12 @@ function toolEntries(params: ToolEntriesParams): MenuEntry[] {
       label: 'Tools',
       icon: <Paintbrush size={14} aria-hidden />,
       entries,
+    },
+    {
+      key: 'grade',
+      label: TOOL_CATALOG.grade.label,
+      icon: toolIcon('grade', 14),
+      onSelect: actions.onTool.bind(null, 'grade'),
     },
   ]
 }

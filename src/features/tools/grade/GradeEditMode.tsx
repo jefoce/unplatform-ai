@@ -51,7 +51,7 @@ export function GradeEditMode() {
     <Modal
       open
       onOpenChange={handleOpenChange}
-      label="Grade"
+      label="Adjust"
       ignoreOutside
       backdropClassName="bg-scrim"
       showClose

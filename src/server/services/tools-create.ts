@@ -68,7 +68,7 @@ function maskIdsFor(body: ToolCreateBody): string[] | undefined {
 
 function assertGrade(body: ToolCreateBody): void {
   if (toolKindForRole(body.role) === 'grade' && isNil(body.grade)) {
-    throw new HttpError(400, 'Grade needs its settings')
+    throw new HttpError(400, 'Adjust needs its settings')
   }
 }
 

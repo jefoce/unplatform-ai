@@ -30,7 +30,7 @@ interface GradePanelProps {
 export function GradePanel(props: GradePanelProps) {
   const { draft, preview, isRegrade, isReady, isStarting } = props
   const { grade } = draft
-  const title = isRegrade ? 'Edit grade' : 'Grade'
+  const title = isRegrade ? 'Edit adjustments' : 'Adjust'
 
   const handleMatch = (match: GradeMatch | null): void => {
     draft.onPatch({ match })

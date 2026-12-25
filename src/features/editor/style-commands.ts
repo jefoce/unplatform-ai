@@ -136,7 +136,7 @@ export function pasteClipStyle(): void {
 
 export function copyClipGrade(clip: EditorClip): void {
   useGradeClipboard.getState().copy(clip.grade ?? NEUTRAL_GRADE)
-  toast.success('Grade copied')
+  toast.success('Adjustments copied')
 }
 
 /** `stats` measure the selected clip. A copied match is measured again on it, like in the tool. */

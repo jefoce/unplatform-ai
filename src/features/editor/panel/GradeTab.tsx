@@ -58,7 +58,7 @@ export function GradeTab(props: GradeTabProps) {
 
   return (
     <div data-grade-tab onPointerUp={handleCommit} onKeyUp={handleCommit}>
-      <PanelSection title="Grade" action={actions}>
+      <PanelSection title="Adjust" action={actions}>
         <GradeLooks draft={draft} worker={worker} frameStats={stats} />
         <GradeAmounts draft={draft} />
         <GradeMatchRow
@@ -72,7 +72,7 @@ export function GradeTab(props: GradeTabProps) {
         })}
         {draft.isChanged && (
           <Button variant="ghost" size="sm" onClick={draft.onResetAll}>
-            Reset grade
+            Reset adjustments
           </Button>
         )}
       </PanelSection>

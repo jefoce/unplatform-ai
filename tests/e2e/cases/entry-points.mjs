@@ -24,7 +24,6 @@ const IMAGE_TOOLS = [
   'Restore',
   'Blur background',
   'Depth map',
-  'Grade',
   'Mask',
 ]
 
@@ -34,7 +33,6 @@ const VIDEO_TOOLS = [
   'Restore',
   'Smooth motion',
   'Depth map',
-  'Grade',
   'Voice, music, effects',
 ]
 
@@ -117,8 +115,15 @@ async function imageEntryPoints(context) {
     await driver.waitFor(`window.__e2e.exists('[data-blur-panel]')`, WAIT_MS, 'the Blur panel')
 
     await driver.pressKey('Escape')
-    await openMenu(driver)
-    await choose(driver, 'Grade')
+    const isBeside = await driver.evaluate(
+      `document.querySelector('[aria-label="Tools"]').nextElementSibling?.matches('[data-grade-open]') === true`,
+    )
+
+    if (!isBeside) {
+      throw new Error('Adjust is not the next button after Tools')
+    }
+
+    await driver.clickLabel('Adjust')
     await driver.waitFor(`window.__e2e.exists('[data-grade-editor]')`, WAIT_MS, 'the Grade editor')
   } finally {
     await server.api(`/api/images/${record.id}`, { method: 'DELETE' }).catch(() => null)

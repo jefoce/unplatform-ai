@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
-import { isNil } from 'lodash-es'
+import { isNil, map, without } from 'lodash-es'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { type ToolAvailability } from '@/core/edits/tool-availability'
@@ -51,7 +51,6 @@ describe('tool menu source list', () => {
       'restore',
       'blur_background',
       'depth_map',
-      'grade',
       'mask',
     ])
 
@@ -61,7 +60,6 @@ describe('tool menu source list', () => {
       'restore',
       'smooth_motion',
       'depth_map',
-      'grade',
     ])
   })
 })
@@ -81,7 +79,10 @@ describe('tool registry surfaces', () => {
 
   for (const media of ['image', 'video'] as const) {
     it(`lists every ${media} tool in each menu that offers tools`, () => {
-      const expected = toolKindsForMedia(media)
+      const all = toolKindsForMedia(media)
+      // Adjust has a button and a menu row of its own beside Tools.
+      const expected = without(all, 'grade')
+
       const isVideo = media === 'video'
       const availability: ToolAvailability = { ...ALL_ENABLED_TOOLS }
 
@@ -97,7 +98,7 @@ describe('tool registry surfaces', () => {
           return row.toolKind
         }),
       ).toEqual(
-        expected.filter((kind) => {
+        all.filter((kind) => {
           return kind !== 'mask'
         }),
       )
@@ -116,6 +117,8 @@ describe('tool registry surfaces', () => {
       const tools = entries.find((entry) => {
         return entry.key === 'tools'
       })
+
+      expect(map(entries, 'key').join()).toContain('tools,grade')
 
       if (isNil(tools) || !('entries' in tools)) {
         throw new Error(`The ${media} Tools submenu is missing`)
@@ -215,7 +218,7 @@ describe('menuEntries', () => {
       throw new Error('The Tools submenu is missing')
     }
 
-    expect(tools.entries).toHaveLength(8)
+    expect(tools.entries).toHaveLength(IMAGE_MENU_LABELS.length)
 
     expect(
       tools.entries.map((entry) => {

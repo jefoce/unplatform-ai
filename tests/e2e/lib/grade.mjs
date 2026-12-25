@@ -147,19 +147,9 @@ export async function openTile(driver, itemId) {
   await driver.waitFor(`window.__e2e.exists('[aria-label="Tools"]')`, WAIT_MS, 'the viewer')
 }
 
-/** Opens Grade from the Tools menu of the viewer. */
+/** Opens Grade with its button next to Tools. */
 export async function openGrade(driver) {
-  await driver.clickLabel('Tools')
-  await driver.waitFor(
-    `(() => {
-      const item = [...document.querySelectorAll('[data-tools-menu] [role="menuitem"]')].find((node) => node.innerText.trim() === 'Grade')
-      if (item === undefined || item.disabled) return false
-      item.click()
-      return true
-    })()`,
-    WAIT_MS,
-    'a usable Grade item',
-  )
+  await clickWhenReady(driver, '[data-grade-open]')
 
   return waitEditor(driver)
 }
@@ -214,7 +204,7 @@ export async function waitClosed(driver) {
 
 export async function discardGrade(driver) {
   await driver.click('[data-grade-cancel]')
-  await confirmDialog(driver, 'Discard this grade?', 'Discard')
+  await confirmDialog(driver, 'Discard these changes?', 'Discard')
   await waitClosed(driver)
 }
 
