@@ -70,6 +70,8 @@ function useFiles(parent: string, child: string): void {
 beforeAll(async () => {
   await clipWithTone('plain.mp4', 'sine=f=440:d=1')
   await clipWithTone('mixed.mp4', 'sine=f=440:d=1,volume=0.5')
+  await clipWithTone('left.mp4', 'sine=f=440:d=1,pan=stereo|c0=c0|c1=0*c0')
+  await clipWithTone('right.mp4', 'sine=f=440:d=1,pan=stereo|c0=0*c0|c1=c0')
   await graded('plain.mp4', 'graded.mov')
   await graded('mixed.mp4', 'graded-mixed.mp4')
 })
@@ -99,6 +101,7 @@ it.each([
   ['its own sound was mixed', 'plain.mp4', 'graded-mixed.mp4'],
   ['the mix of its parent was reset after the grade', 'plain.mp4', 'graded-mixed.mp4'],
   ['its parent was mixed after the grade', 'mixed.mp4', 'graded.mov'],
+  ['its sound is on the other side', 'left.mp4', 'right.mp4'],
   ['a file can not be read', 'gone.mp4', 'graded.mov'],
 ])('offers only the finished file when %s', async (_name, parent, child) => {
   useFiles(parent, child)

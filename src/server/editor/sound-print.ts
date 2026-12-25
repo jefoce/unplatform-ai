@@ -10,8 +10,8 @@ import { probeSource } from './source-probe'
 const NO_SOUND = 'none'
 const PRINT_TIMEOUT_MS = 5 * 60_000
 
-/** Small, and still different for every change of a volume. */
-const PRINT_ARGS = ['-ac', '1', '-ar', '8000', '-c:a', 'pcm_s16le']
+/** Every channel at its own rate, so a sound that moves from left to right counts too. */
+const PRINT_ARGS = ['-c:a', 'pcm_s16le']
 
 /** Leaves out what differs between two files with the same sound, such as the encoder name. */
 const PLAIN_ARGS = ['-map_metadata', '-1', '-fflags', '+bitexact', '-flags:a', '+bitexact']
@@ -41,7 +41,7 @@ async function buildPrint(source: string, target: string): Promise<void> {
 
 /** The same text for two files with the same sound, whatever their pictures are. */
 async function soundPrint(ref: string): Promise<string> {
-  const file = await cachedFile({ ref, name: 'sound-print.txt', build: buildPrint })
+  const file = await cachedFile({ ref, name: 'sound-print-all.txt', build: buildPrint })
 
   return fs.readFile(file, 'utf8')
 }
