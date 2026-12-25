@@ -14,6 +14,9 @@ export interface RunRawSmoothMotionParams {
   width: number
   height: number
   fps: number
+
+  /** Even rate the source is read at. `fps` is the one of the result. */
+  sourceFps: number
   audioCodec: string | null
   color: VideoColor
   shouldKeepAudio: boolean
@@ -36,6 +39,7 @@ export async function runRawSmoothMotion(params: RunRawSmoothMotionParams): Prom
     width,
     height,
     fps,
+    sourceFps,
     audioCodec,
     color,
     shouldKeepAudio,
@@ -62,7 +66,7 @@ export async function runRawSmoothMotion(params: RunRawSmoothMotionParams): Prom
 
   try {
     const done = await smoothRawFrames({
-      frames: readRawFrames({ sourcePath, width, height, color, signal }),
+      frames: readRawFrames({ sourcePath, width, height, color, fps: sourceFps, signal }),
       encoder,
       width,
       height,

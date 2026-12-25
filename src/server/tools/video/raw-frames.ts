@@ -11,13 +11,8 @@ import { assertFfmpeg, FfmpegError, trackFfmpeg } from '../../media/ffmpeg'
 import { ENGINE_THREAD_CAP } from '../onnx/execution-providers.mjs'
 import { lowerProcessPriority, niceSpawnPlan } from '../onnx/process-priority'
 import { decodeColorArgs, type VideoColor } from './color'
+import { type FramePart, paceArgs } from './frame-pace'
 import { rawEncoderArgs, type RawEncoderParams } from './raw-encoder-args'
-
-export interface FramePart {
-  fromSec: number
-  frameCount: number
-  fps: number
-}
 
 export interface RawFramesParams {
   sourcePath: string
@@ -25,7 +20,10 @@ export interface RawFramesParams {
   height: number
   color: VideoColor
 
-  /** A part of the clip at an even frame rate. Without it every frame comes as it is. */
+  /** Even rate for the frames. Without it every frame comes as it is, whatever its time. */
+  fps?: number
+
+  /** A part of the clip at a rate of its own. */
   part?: FramePart
   signal: AbortSignal
 }
@@ -92,14 +90,6 @@ function seekArgs(part: FramePart | undefined): string[] {
   return ['-ss', String(part.fromSec)]
 }
 
-function paceArgs(part: FramePart | undefined): string[] {
-  if (isNil(part)) {
-    return ['-fps_mode', 'passthrough']
-  }
-
-  return ['-r', String(part.fps), '-fps_mode', 'cfr', '-frames:v', String(part.frameCount)]
-}
-
 /**
  * Decodes the source into rgb24 frames of one fixed size.
  * The caller gets whole frames, never partial reads.
@@ -120,7 +110,7 @@ export async function* readRawFrames(params: RawFramesParams): AsyncGenerator<Bu
       'rawvideo',
       '-pix_fmt',
       'rgb24',
-      ...paceArgs(part),
+      ...paceArgs(params),
       'pipe:1',
     ],
     signal,

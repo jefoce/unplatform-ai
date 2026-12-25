@@ -19,8 +19,7 @@ import { readFreeMemory } from '../onnx/memory-probe'
 import { resolveToolSource } from '../source'
 import { copyRunTempFile, runScratchDirPath } from '../tool-run-outputs'
 import { ModelMissingError as UpscaleModelMissingError } from '../upscale/realesr'
-import { countFrames } from './count-frames'
-import { assertFrameLimit, probeVideo, type VideoInfo } from './frames'
+import { assertFrameLimit, type VideoInfo } from './frames'
 import { toolMemoryBudgetBytes } from './memory-budget'
 import { isVideoToolMockMode, mockMattingClip, mockUpscaleClip } from './mock'
 import {
@@ -34,6 +33,7 @@ import {
 import { readMode, readPlan, requireAbort } from './plan'
 import { emitMockClipProgress } from './raw-upscale'
 import { runRawMattingVideo, runRawUpscaleVideo } from './raw-video'
+import { scheduleVideo } from './video-schedule'
 
 export interface RunVideoToolParams {
   id: string
@@ -61,6 +61,7 @@ interface RunFramesParams {
   id: string
   sourcePath: string
   meta: VideoInfo
+  totalFrames: number
   plan: ToolPlan
   mode: FrameMode
   size: OutputSize
@@ -71,13 +72,12 @@ interface RunFramesParams {
 }
 
 async function runFrames(params: RunFramesParams): Promise<string | undefined> {
-  const { id, sourcePath, meta, plan, mode, size, container, tempDir, tempOut, signal } = params
+  const { id, sourcePath, meta, totalFrames, plan, mode, size, container, signal } = params
+  const { tempDir, tempOut } = params
 
   const onProgress = (progress: number, etaSeconds: number | null) => {
     return setProgress({ id, progress, etaSeconds })
   }
-
-  const totalFrames = await countFrames(sourcePath, meta)
 
   assertFrameLimit(totalFrames)
 
@@ -183,7 +183,7 @@ export async function runVideoTool(params: RunVideoToolParams): Promise<ToolOutp
 
     requireAbort(signal)
 
-    const meta = await probeVideo(source.file)
+    const { meta, totalFrames } = await scheduleVideo(source.file)
 
     if (plan.isUpscale && !isMock) {
       mode.tilePlan = tilePlanFor({ meta, mode, plan })
@@ -202,6 +202,7 @@ export async function runVideoTool(params: RunVideoToolParams): Promise<ToolOutp
         id,
         sourcePath: source.file,
         meta,
+        totalFrames,
         plan,
         mode,
         size,

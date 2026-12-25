@@ -165,6 +165,7 @@ describe('raw video pipeline frame files', () => {
       width: 320,
       height: 240,
       fps: 48,
+      sourceFps: 24,
       audioCodec: 'aac',
       shouldKeepAudio: true,
       mode: '2x',

@@ -51,7 +51,7 @@ export async function runRawMattingVideo(params: RunRawMattingParams): Promise<s
 
   try {
     const provider = await processRawFrames({
-      frames: readRawFrames({ sourcePath, width, height, color, signal }),
+      frames: readRawFrames({ sourcePath, width, height, color, fps, signal }),
       encoder,
       mode,
       width,
@@ -124,7 +124,7 @@ export async function runRawUpscaleVideo(params: RunRawUpscaleParams): Promise<v
 
   try {
     await processRawUpscale({
-      frames: readRawFrames({ sourcePath, width, height, color, signal }),
+      frames: readRawFrames({ sourcePath, width, height, color, fps, signal }),
       encoder,
       mode,
       width,

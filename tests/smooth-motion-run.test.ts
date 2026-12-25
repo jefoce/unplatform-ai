@@ -73,6 +73,7 @@ describe('smooth motion frames', () => {
         width: info.width,
         height: info.height,
         fps,
+        sourceFps: 24,
         audioCodec: info.audioCodec,
         shouldKeepAudio: rules.isAudioKept,
         mode,

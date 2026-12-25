@@ -11,10 +11,10 @@ import type { ToolOutput } from '@/core/tools/tool-output'
 import { removeTempDir } from '../../fs/temp-dir'
 import { setProgress } from '../common'
 import { copyRunTempFile, runScratchDirPath } from '../tool-run-outputs'
-import { countFrames } from '../video/count-frames'
-import { assertFrameLimit, evenSize, probeVideo, videoContainerFor } from '../video/frames'
+import { assertFrameLimit, evenSize, videoContainerFor } from '../video/frames'
 import { openRawEncoder, type RawFramesEncoder, readRawFrames } from '../video/raw-frames'
 import { assertRawFrameCounts } from '../video/raw-matting'
+import { scheduleVideo } from '../video/video-schedule'
 import { gradeFrames } from './grade-frames'
 import { assertGradableVideo } from './video-limits'
 
@@ -31,11 +31,9 @@ export interface RunGradeVideoParams {
  */
 export async function runGradeVideo(params: RunGradeVideoParams): Promise<ToolOutput> {
   const { id, runId, sourcePath, settings, signal } = params
-  const meta = await probeVideo(sourcePath)
+  const { meta, totalFrames: total } = await scheduleVideo(sourcePath)
 
   assertGradableVideo(meta)
-
-  const total = await countFrames(sourcePath, meta)
 
   assertFrameLimit(total)
 

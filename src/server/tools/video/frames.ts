@@ -5,7 +5,6 @@ import path from 'node:path'
 import { isNil } from 'lodash-es'
 
 import { VIDEO_TOOL_MAX_FRAMES } from '@/core/constants'
-import { isNonEmptyString } from '@/core/guards'
 import type { PixelSize } from '@/core/media/geometry'
 
 import { captureStderr, type MediaProbe, probeMedia } from '../../media/ffmpeg'
@@ -20,6 +19,7 @@ const MAX_FRAME_LENGTH = 6
 interface StreamFacts {
   videoLine: string
   fps: number | null
+  baseFps: number | null
   hasAudio: boolean
   audioCodec: string | null
   hasAlpha: boolean
@@ -30,6 +30,9 @@ export interface VideoInfo {
   width: number
   height: number
   fps: number
+
+  /** Rate the file is built on, when it prints one. Uneven frames sit on its steps. */
+  baseFps: number | null
   hasAudio: boolean
   audioCodec: string | null
   hasAlpha: boolean
@@ -44,6 +47,17 @@ export function frameFileName(index: number): string {
   return `${FRAME_PREFIX}${String(index).padStart(MAX_FRAME_LENGTH, '0')}${FRAME_SUFFIX}`
 }
 
+/** A rate from the video line of ffmpeg, such as `24 fps` or `30 tbr`. */
+function rateOf(line: string, unit: 'fps' | 'tbr'): number | null {
+  const match = new RegExp(`(\\d+(?:\\.\\d+)?)\\s+${unit}`).exec(line)
+
+  if (isNil(match)) {
+    return null
+  }
+
+  return Number(match[1])
+}
+
 function streamFacts(stderr: string): StreamFacts {
   const lines = stderr.split('\n')
 
@@ -55,34 +69,16 @@ function streamFacts(stderr: string): StreamFacts {
     return line.includes('Audio:')
   })
 
-  let fpsMatch: RegExpExecArray | null = null
-  let audioMatch: RegExpExecArray | null = null
-
-  if (!isNil(videoLine)) {
-    fpsMatch = /(\d+(?:\.\d+)?)\s+fps/.exec(videoLine)
-  }
-
-  if (!isNil(audioLine)) {
-    audioMatch = /Audio:\s*([^,\s]+)/.exec(audioLine)
-  }
-
-  let fps: number | null = null
-  let hasAlpha = false
-
-  if (isNonEmptyString(fpsMatch?.[1])) {
-    fps = Number(fpsMatch[1])
-  }
-
-  if (isNonEmptyString(videoLine)) {
-    hasAlpha = /(yuva|argb|rgba|gbrap|pal8)/.test(videoLine)
-  }
+  const line = videoLine ?? ''
+  const audioMatch = /Audio:\s*([^,\s]+)/.exec(audioLine ?? '')
 
   return {
-    videoLine: videoLine ?? '',
-    fps,
+    videoLine: line,
+    fps: rateOf(line, 'fps'),
+    baseFps: rateOf(line, 'tbr'),
     hasAudio: !isNil(audioLine),
     audioCodec: audioMatch?.[1] ?? null,
-    hasAlpha,
+    hasAlpha: /(yuva|argb|rgba|gbrap|pal8)/.test(line),
   }
 }
 
@@ -126,6 +122,7 @@ export async function probeVideo(sourcePath: string): Promise<VideoInfo> {
     durationSec: probe.durationSec ?? 0,
     ...size,
     fps: facts.fps,
+    baseFps: facts.baseFps,
     hasAudio: facts.hasAudio,
     audioCodec: facts.audioCodec,
     hasAlpha: facts.hasAlpha,

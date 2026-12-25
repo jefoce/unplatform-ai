@@ -20,10 +20,10 @@ import { loadTool } from '../../repos/tools'
 import { setProgress, toolRunId } from '../common'
 import { readFreeMemory } from '../onnx/memory-probe'
 import { copyRunTempFile } from '../tool-run-outputs'
-import { countFrames } from '../video/count-frames'
-import { assertFrameLimit, probeVideo, videoContainerFor } from '../video/frames'
+import { assertFrameLimit, videoContainerFor } from '../video/frames'
 import { toolMemoryBudgetBytes } from '../video/memory-budget'
 import { resolveSource, type SourceVideo } from '../video/source'
+import { scheduleVideo } from '../video/video-schedule'
 import { isSmoothMotionMockMode, mockRifeEngine } from './mock'
 import { resolveRifeModelPath } from './models'
 import { createRifeEngine, type RifeEngine } from './session'
@@ -52,7 +52,7 @@ async function engineFor(): Promise<RifeEngine> {
 async function runSmoothMotion(params: RunSmoothMotionParams): Promise<ToolOutput> {
   const { request, source, tempId, signal, onProgress } = params
 
-  const info = await probeVideo(source.file)
+  const { meta: info, totalFrames } = await scheduleVideo(source.file)
 
   const option = smoothModeOptions(info.fps).find((candidate) => {
     return candidate.mode === request.mode
@@ -69,7 +69,6 @@ async function runSmoothMotion(params: RunSmoothMotionParams): Promise<ToolOutpu
   const rules = smoothModeRules(request.mode)
   const engine = await engineFor()
   const outputDuration = rules.isSlow ? info.durationSec * 2 : info.durationSec
-  const totalFrames = await countFrames(source.file, info)
 
   assertFrameLimit(totalFrames)
 
@@ -89,6 +88,7 @@ async function runSmoothMotion(params: RunSmoothMotionParams): Promise<ToolOutpu
       width: info.width,
       height: info.height,
       fps: option.outputFps,
+      sourceFps: info.fps,
       audioCodec: info.audioCodec,
       color: info.color,
       shouldKeepAudio: rules.isAudioKept,

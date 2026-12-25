@@ -76,6 +76,7 @@ async function writeDepthScratch(params: DepthScratchParams): Promise<DepthScrat
     width: meta.width,
     height: meta.height,
     color: meta.color,
+    fps: meta.fps,
     signal,
   })) {
     signal.throwIfAborted()
