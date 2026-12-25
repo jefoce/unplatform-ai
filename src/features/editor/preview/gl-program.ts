@@ -24,31 +24,52 @@ function compile(gl: WebGL2RenderingContext, source: ShaderSource): WebGLShader 
   return shader
 }
 
-/** Program with one quad bound, ready to draw. */
-export function createPictureProgram(gl: WebGL2RenderingContext): WebGLProgram {
+/** Every program reads its corners or points from this attribute. */
+const PLACE_ATTRIBUTE = 0
+
+export interface ProgramSource {
+  vertex: string
+  fragment: string
+
+  /** Name of the first attribute. */
+  attribute: string
+}
+
+export function createProgram(gl: WebGL2RenderingContext, source: ProgramSource): WebGLProgram {
   const program = gl.createProgram()
 
-  gl.attachShader(program, compile(gl, { type: gl.VERTEX_SHADER, text: VERTEX_SHADER }))
-  gl.attachShader(program, compile(gl, { type: gl.FRAGMENT_SHADER, text: FRAGMENT_SHADER }))
+  gl.attachShader(program, compile(gl, { type: gl.VERTEX_SHADER, text: source.vertex }))
+  gl.attachShader(program, compile(gl, { type: gl.FRAGMENT_SHADER, text: source.fragment }))
+  gl.bindAttribLocation(program, PLACE_ATTRIBUTE, source.attribute)
   gl.linkProgram(program)
 
   if (gl.getProgramParameter(program, gl.LINK_STATUS) !== true) {
     throw new Error(gl.getProgramInfoLog(program) ?? 'The preview could not start')
   }
 
+  return program
+}
+
+/** One quad over the whole target, kept in its own vertex array. */
+export function createQuad(gl: WebGL2RenderingContext): WebGLVertexArrayObject {
+  const quad = gl.createVertexArray()
+
+  gl.bindVertexArray(quad)
   gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer())
   gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW)
+  gl.enableVertexAttribArray(PLACE_ATTRIBUTE)
+  gl.vertexAttribPointer(PLACE_ATTRIBUTE, 2, gl.FLOAT, false, 0, 0)
 
-  const corner = gl.getAttribLocation(program, 'aCorner')
+  return quad
+}
 
-  gl.enableVertexAttribArray(corner)
-  gl.vertexAttribPointer(corner, 2, gl.FLOAT, false, 0, 0)
-
-  gl.useProgram(program)
-  gl.enable(gl.BLEND)
-  gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ONE, gl.ONE_MINUS_SRC_ALPHA)
-
-  return program
+/** Program that draws a clip onto the canvas. */
+export function createPictureProgram(gl: WebGL2RenderingContext): WebGLProgram {
+  return createProgram(gl, {
+    vertex: VERTEX_SHADER,
+    fragment: FRAGMENT_SHADER,
+    attribute: 'aCorner',
+  })
 }
 
 /** Sets uniforms by name and caches their locations. */
@@ -69,6 +90,10 @@ export class Uniforms {
 
   number(name: string, value: number): void {
     this.gl.uniform1f(this.location(name), value)
+  }
+
+  quad(name: string, value: readonly [number, number, number, number]): void {
+    this.gl.uniform4f(this.location(name), ...value)
   }
 
   pair(name: string, value: readonly [number, number]): void {

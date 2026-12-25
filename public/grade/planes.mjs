@@ -92,37 +92,75 @@ export function shrinkChannel(graded, channel, size, small) {
 }
 
 /**
- * Stretches one row of a small plane to the full width, bilinear in both directions.
+ * Where every full column reads a small row.
+ * @typedef {object} Columns
+ * @property {Int32Array} left
+ * @property {Float32Array} mix
+ * @property {Float32Array} row Room for one blended small row.
+ */
+
+/**
+ * @param {number} width
+ * @param {SmallSize} small
+ * @returns {Columns}
+ */
+export function stretchColumns(width, small) {
+  const left = new Int32Array(width)
+  const mix = new Float32Array(width)
+
+  for (let x = 0; x < width; x += 1) {
+    const across = Math.max(0, Math.min(small.width - 1, (x + 0.5) / small.factor - 0.5))
+
+    left[x] = Math.min(Math.max(0, small.width - 2), across | 0)
+    mix[x] = across - (left[x] ?? 0)
+  }
+
+  // One spare entry, so a plane one column wide has a right neighbour.
+  return { left, mix, row: new Float32Array(small.width + 1) }
+}
+
+/**
+ * Blends the two small rows around one full row.
  * @param {Float32Array} plane
  * @param {SmallSize} small
+ * @param {number} y Row in the full picture.
+ * @param {Float32Array} row
+ * @returns {void}
+ */
+function blendRows(plane, small, y, row) {
+  const { width, height, factor } = small
+  const down = Math.max(0, Math.min(height - 1, (y + 0.5) / factor - 0.5))
+  const top = (down | 0) * width
+  const bottom = Math.min(height - 1, (down | 0) + 1) * width
+  const mix = down - (down | 0)
+
+  for (let x = 0; x < width; x += 1) {
+    const value = plane[top + x] ?? 0
+
+    row[x] = value + ((plane[bottom + x] ?? 0) - value) * mix
+  }
+
+  row[width] = row[width - 1] ?? 0
+}
+
+/**
+ * Stretches one row of a small plane to the full width, bilinear in both directions.
+ * @param {Float32Array} plane
+ * @param {{ small: SmallSize, columns: Columns }} stretch
  * @param {number} y Row in the full picture.
  * @param {Float32Array} out
  * @returns {void}
  */
-export function stretchRow(plane, small, y, out) {
-  const { width, height, factor } = small
+export function stretchRow(plane, stretch, y, out) {
+  const { left, mix, row } = stretch.columns
 
-  if (factor === 1) {
-    out.set(plane.subarray(y * width, (y + 1) * width))
-
-    return
-  }
-
-  const down = Math.max(0, Math.min(height - 1, (y + 0.5) / factor - 0.5))
-  const topRow = (down | 0) * width
-  const bottomRow = Math.min(height - 1, (down | 0) + 1) * width
-  const rowMix = down - (down | 0)
+  blendRows(plane, stretch.small, y, row)
 
   for (let x = 0; x < out.length; x += 1) {
-    const across = Math.max(0, Math.min(width - 1, (x + 0.5) / factor - 0.5))
-    const left = across | 0
-    const right = Math.min(width - 1, left + 1)
-    const mix = across - left
-    const top = (plane[topRow + left] ?? 0) * (1 - mix) + (plane[topRow + right] ?? 0) * mix
-    const bottom =
-      (plane[bottomRow + left] ?? 0) * (1 - mix) + (plane[bottomRow + right] ?? 0) * mix
+    const at = left[x] ?? 0
+    const value = row[at] ?? 0
 
-    out[x] = top + (bottom - top) * rowMix
+    out[x] = value + ((row[at + 1] ?? 0) - value) * (mix[x] ?? 0)
   }
 }
 

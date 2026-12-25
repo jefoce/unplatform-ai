@@ -1,7 +1,9 @@
 import type { ClipPicture } from '@/core/editor/picture'
 import type { EditorClip, EditorProject } from '@/core/editor/types'
+import { filmFrame, STILL_FILM_FRAMES } from '@/core/grade/film-time'
 import type { PixelSize } from '@/core/media/geometry'
 
+import type { FilmEngine } from './film-engine'
 import type { GradeTable } from './grade-tables'
 
 export interface PictureFrame {
@@ -27,6 +29,7 @@ export interface DrawParams {
 
   /** Color table of the grade, null without one. */
   table: GradeTable | null
+  film: FilmEngine | null
 }
 
 /** One rectangle to draw, in pixels of the canvas. */
@@ -60,4 +63,27 @@ export function usesLevels(picture: ClipPicture): boolean {
 export interface StoredTexture {
   texture: WebGLTexture
   version: string | null
+}
+
+/**
+ * Size a picture gets its film effects in. Larger than the canvas shows nothing more and only
+ * costs time. The effects are shares of the picture, so they look the same at every size.
+ */
+export function filmSize(source: PixelSize, canvas: PixelSize): PixelSize {
+  const edge = Math.max(canvas.width, canvas.height)
+  const scale = Math.min(1, edge / Math.max(source.width, source.height))
+
+  return {
+    width: Math.max(1, Math.round(source.width * scale)),
+    height: Math.max(1, Math.round(source.height * scale)),
+  }
+}
+
+/** Film frame of a clip. A video counts from the start of its file, like the Grade tool. */
+export function filmMoment(clip: EditorClip, clipSec: number): number {
+  if (clip.kind === 'video') {
+    return filmFrame(clip.sourceInSec + clipSec * clip.speed)
+  }
+
+  return filmFrame(clipSec) % STILL_FILM_FRAMES
 }

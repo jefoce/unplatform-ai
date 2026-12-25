@@ -4,7 +4,7 @@ import { projectProblem } from '@/core/editor/project-problem'
 import { pictureId, renderedProject } from '@/core/editor/rendered-project'
 import { clipsInOrder } from '@/core/editor/timeline-math'
 import { EditorProjectSchema } from '@/core/editor/types'
-import { NEUTRAL_GRADE } from '@/core/grade/grade'
+import { hasGradeEffects, NEUTRAL_GRADE } from '@/core/grade/grade'
 import { bakedTable, cubeText } from '@/core/grade/grade-cube'
 import { gradePoint } from '@/server/tools/grade/engine/point.mjs'
 import { NEUTRAL_GRADE as NEUTRAL_SETTINGS } from '@/server/tools/grade/engine/settings.mjs'
@@ -86,19 +86,21 @@ describe('a blurred background', () => {
 })
 
 describe('a graded clip', () => {
-  it('draws the marks of film with the effects of the timeline', () => {
-    const grade = { ...NEUTRAL_GRADE, grain: 40, strength: 50 }
+  it('keeps its effects apart from the ones of the timeline', () => {
+    const grade = { ...NEUTRAL_GRADE, grain: 40, vignette: 20 }
     const [entry] = renderedProject(project([clip({ grade })])).clips
 
-    expect(entry?.effects).toEqual([{ id: 'grain', amount: expect.closeTo(15.4, 1) as number }])
+    expect(entry).toMatchObject({ grade, effects: [] })
   })
 
-  it('keeps an effect the clip has itself', () => {
-    const grade = { ...NEUTRAL_GRADE, grain: 40 }
-    const own = { id: 'grain' as const, amount: 5 }
-    const [entry] = renderedProject(project([clip({ grade, effects: [own] })])).clips
+  it('leaves film and lens effects out of the blurred copy behind it', () => {
+    const grade = { ...NEUTRAL_GRADE, warmth: 30, grain: 40, distortion: 50 }
+    const half = { x: 0, y: 0, width: 0.5, height: 0.5 }
+    const entry = { ...project([clip({ grade, box: half })]), backgroundKind: 'blur' as const }
+    const [back] = renderedProject(entry).clips
 
-    expect(entry?.effects).toEqual([own])
+    expect(back?.grade?.warmth).toBe(30)
+    expect(hasGradeEffects(back?.grade ?? grade)).toBe(false)
   })
 
   it('uses the colors of the Grade tool, mixed by the strength', () => {

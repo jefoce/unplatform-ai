@@ -2,7 +2,7 @@ import 'server-only'
 
 import { isNil } from 'lodash-es'
 
-import { engineGradeOf } from '@/core/grade/grade'
+import { engineGradeOf, stillGrade } from '@/core/grade/grade'
 import { TOOL_CATALOG } from '@/core/tools/tool-catalog'
 import type { ToolOutput } from '@/core/tools/tool-output'
 import { isVideoToolRole } from '@/core/tools/tool-types'
@@ -35,12 +35,12 @@ export async function runGradeTool(params: RunGradeToolParams): Promise<ToolOutp
     throw new HttpError(400, 'This run has no grade settings')
   }
 
-  const settings = engineGradeOf(record.grade)
   const { label } = TOOL_CATALOG.grade
   const fromVersionId = record.fromVersionId ?? null
 
   if (!isVideoToolRole(record.role)) {
     const source = await resolveToolSource({ record, fromVersionId, kind: 'image', action: label })
+    const settings = engineGradeOf(stillGrade(record.grade))
     const output = await runGradeImage({ sourcePath: source.file, settings, signal })
 
     return [{ ...output, label }]
@@ -54,7 +54,7 @@ export async function runGradeTool(params: RunGradeToolParams): Promise<ToolOutp
     id,
     runId: toolRunId(record),
     sourcePath: source.file,
-    settings,
+    settings: engineGradeOf(record.grade),
     signal,
   })
 

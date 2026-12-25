@@ -37,51 +37,52 @@ function gaussianNoise(count) {
 }
 
 /**
- * Bilinear sample of a square noise grid that wraps at its edges.
- * @param {Float32Array} noise
- * @param {number} side
- * @param {number} x
- * @param {number} y
- * @returns {number}
+ * One soft pass along rows or columns of the square tile, wrapping at its edges.
+ * @param {Float32Array} tile
+ * @param {readonly number[]} weights
+ * @param {{ along: number, across: number }} step
+ * @returns {Float32Array}
  */
-function sampleWrapped(noise, side, x, y) {
-  const left = Math.floor(x)
-  const top = Math.floor(y)
-  const mixX = x - left
-  const mixY = y - top
-  const right = (left + 1) % side
-  const topRow = top * side
-  const bottomRow = ((top + 1) % side) * side
-  const upper = (noise[topRow + left] ?? 0) * (1 - mixX) + (noise[topRow + right] ?? 0) * mixX
-  const lower = (noise[bottomRow + left] ?? 0) * (1 - mixX) + (noise[bottomRow + right] ?? 0) * mixX
+function softenTile(tile, weights, step) {
+  const wrap = TILE_SIDE - 1
 
-  return upper * (1 - mixY) + lower * mixY
+  return tile.map((_, index) => {
+    const across = Math.floor(index / TILE_SIDE)
+    const along = index & wrap
+    const line = step.along === 1 ? across : along
+    const spot = step.along === 1 ? along : across
+    let sum = 0
+
+    for (let offset = 1 - weights.length; offset < weights.length; offset += 1) {
+      const at = (spot + offset) & wrap
+
+      sum += (tile[line * step.across + at * step.along] ?? 0) * (weights[Math.abs(offset)] ?? 0)
+    }
+
+    return sum
+  })
 }
 
 /**
- * Noise tile with grain cells of this size in pixels, scaled to a spread of 1.
+ * Noise tile with soft, round grains of about this size in pixels, scaled to a spread of 1.
  * @param {number} cell
  * @returns {Float32Array}
  */
 export function grainTile(cell) {
-  const side = Math.round(TILE_SIDE / Math.max(1, cell))
-  const noise = gaussianNoise(side * side)
+  const noise = gaussianNoise(TILE_SIDE * TILE_SIDE)
+  const sigma = Math.max(0.3, cell * 0.42)
 
-  if (side === TILE_SIDE) {
-    return noise
-  }
+  const weights = Array.from({ length: Math.ceil(sigma * 3) + 1 }, (_, index) => {
+    return Math.exp(-(index * index) / (2 * sigma * sigma))
+  })
 
-  const step = side / TILE_SIDE
+  const rows = softenTile(noise, weights, { along: 1, across: TILE_SIDE })
+  const tile = softenTile(rows, weights, { along: TILE_SIDE, across: 1 })
   let power = 0
 
-  const tile = Float32Array.from({ length: TILE_SIDE * TILE_SIDE }, (_, index) => {
-    const x = (index % TILE_SIDE) * step
-    const value = sampleWrapped(noise, side, x, Math.floor(index / TILE_SIDE) * step)
-
+  for (const value of tile) {
     power += value * value
-
-    return value
-  })
+  }
 
   const scale = 1 / Math.sqrt(power / tile.length)
 

@@ -7,6 +7,11 @@ import type { PixelSize } from '@/core/media/geometry'
 import { ENGINE_THREAD_CAP } from '../onnx/execution-providers.mjs'
 import { encodeColorArgs, type VideoColor } from './color'
 
+interface SoundPart {
+  fromSec: number
+  lengthSec: number
+}
+
 export interface RawEncoderParams {
   outPath: string
   sourcePath: string
@@ -17,7 +22,33 @@ export interface RawEncoderParams {
   color: VideoColor
   shouldKeepAudio?: boolean
   scaleTo?: PixelSize
+
+  /** Part of the sound, for a temporary file that another render reads. Near lossless. */
+  soundPart?: SoundPart
   signal: AbortSignal
+}
+
+function soundSeekArgs(part: SoundPart | undefined): string[] {
+  if (isNil(part)) {
+    return []
+  }
+
+  const length = ['-t', String(part.lengthSec)]
+
+  // `-ss 0` is not a no-op. It drops the first AAC frame.
+  if (part.fromSec <= 0) {
+    return length
+  }
+
+  return ['-ss', String(part.fromSec), ...length]
+}
+
+function qualityArgs(isTemporary: boolean): string[] {
+  if (isTemporary) {
+    return ['-crf', '10', '-preset', 'veryfast']
+  }
+
+  return ['-crf', '18', '-preset', 'medium']
 }
 
 /**
@@ -25,7 +56,7 @@ export interface RawEncoderParams {
  */
 export function rawEncoderArgs(params: RawEncoderParams): string[] {
   const { outPath, sourcePath, width, height, fps, audioCodec, color, scaleTo } = params
-  const { shouldKeepAudio = true } = params
+  const { shouldKeepAudio = true, soundPart } = params
 
   const args = [
     '-f',
@@ -38,6 +69,7 @@ export function rawEncoderArgs(params: RawEncoderParams): string[] {
     String(fps),
     '-i',
     'pipe:0',
+    ...soundSeekArgs(soundPart),
     '-i',
     sourcePath,
     '-map',
@@ -47,11 +79,13 @@ export function rawEncoderArgs(params: RawEncoderParams): string[] {
   ]
 
   args.push(...encodeColorArgs(color, scaleTo))
-  args.push('-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-crf', '18', '-preset', 'medium')
+  args.push('-c:v', 'libx264', '-pix_fmt', 'yuv420p', ...qualityArgs(!isNil(soundPart)))
   args.push('-threads', String(ENGINE_THREAD_CAP))
 
   if (!shouldKeepAudio) {
     args.push('-an')
+  } else if (!isNil(soundPart)) {
+    args.push('-c:a', 'pcm_s16le')
   } else if (!isNil(audioCodec)) {
     args.push('-c:a', 'copy')
   }

@@ -1,5 +1,3 @@
-import { CORNER_GAMMA } from '@/core/editor/grade-corners'
-
 export const VERTEX_SHADER = `#version 300 es
 in vec2 aCorner;
 uniform vec2 uCanvas;
@@ -61,7 +59,6 @@ uniform float uGlowMix;
 uniform float uSharpen;
 uniform float uSplit;
 uniform float uVignette;
-uniform float uCorners;
 uniform float uScan;
 uniform float uGrain;
 uniform float uBlock;
@@ -221,13 +218,6 @@ void main() {
   if (uSplit > 0.0) {
     color.r = look(vUv + vec2(uSplit, 0.0)).r;
     color.b = look(vUv - vec2(uSplit, 0.0)).b;
-  }
-
-  if (uCorners != 0.0) {
-    vec2 away = vUv * 2.0 - 1.0;
-    float edge = clamp((dot(away, away) * 0.5 - 0.25) / 0.75, 0.0, 1.0);
-
-    color *= pow(1.0 - uCorners * edge * edge * (3.0 - 2.0 * edge), 1.0 / ${CORNER_GAMMA});
   }
 
   if (uVignette > 0.0) {

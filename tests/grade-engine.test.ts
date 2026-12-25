@@ -34,6 +34,13 @@ const EVERYTHING: GradeSettings = {
   grainSize: 1.6,
   vignette: 30,
   soften: 20,
+  grainColor: 30,
+  dust: 60,
+  weave: 40,
+  flicker: 30,
+  distortion: 40,
+  aberration: 50,
+  edgeBlur: 40,
 }
 
 interface Picture {
@@ -141,14 +148,21 @@ describe('grade render', () => {
     expect(render(picture, {})).toEqual(scene(picture))
   })
 
-  it('returns the source at strength 0', () => {
-    expect(render(SMALL, { ...EVERYTHING, strength: 0 })).toEqual(scene(SMALL))
+  it('mixes only the colors by strength', () => {
+    const colors = { exposure: 0.4, warmth: 40, fade: 20 }
+
+    expect(render(SMALL, { ...colors, strength: 0 })).toEqual(scene(SMALL))
+
+    expect(render(SMALL, { ...colors, grain: 60, strength: 0 })).toEqual(
+      render(SMALL, { grain: 60 }),
+    )
   })
 
   it('copies transparency', () => {
     const picture: Picture = { ...SMALL, channels: 4 }
     const source = scene(picture)
-    const out = render(picture, EVERYTHING)
+    const still = { ...EVERYTHING, distortion: 0, aberration: 0, weave: 0 }
+    const out = render(picture, still)
 
     for (let index = 3; index < out.length; index += 4) {
       expect(out[index]).toBe(source[index])
@@ -203,7 +217,8 @@ describe('grade render', () => {
   it('keeps a look the same in the preview and the full render', () => {
     const full: Picture = { width: 960, height: 1080, channels: 3 }
     const half: Picture = { width: 480, height: 540, channels: 3 }
-    const settings = { ...EVERYTHING, grain: 0 }
+    // Dust and grain have pixels of their own, so they never match one by one.
+    const settings = { ...EVERYTHING, grain: 0, dust: 0 }
     const large = render(full, settings)
     const small = render(half, settings)
     let sum = 0
@@ -226,6 +241,75 @@ describe('grade render', () => {
       20,
     )
 
-    expect(checksum(out)).toBe(3_510_834_156)
+    expect(checksum(out)).toBe(1_440_236_206)
+  })
+})
+
+describe('film and lens effects', () => {
+  it('shows every film and lens effect clearly at full strength', () => {
+    const picture: Picture = { width: 640, height: 360, channels: 3 }
+    const base = render(picture, {})
+
+    const changes = (
+      [
+        'halation',
+        'bloom',
+        'grain',
+        'dust',
+        'weave',
+        'vignette',
+        'soften',
+        'edgeBlur',
+        'distortion',
+        'aberration',
+      ] as const
+    ).map((id) => {
+      return [id, largestDifference(render(picture, { [id]: 100 }, 5), base)] as const
+    })
+
+    for (const [id, change] of changes) {
+      expect(change, id).toBeGreaterThan(5)
+    }
+  })
+
+  it('bends lines without opening an edge, and splits colors only near the corners', () => {
+    const picture: Picture = { width: 400, height: 300, channels: 3 }
+    const { width, height } = picture
+    const white = new Uint8Array(width * height * 3).fill(255)
+    const out = new Uint8Array(white.length)
+    const settings = { ...NEUTRAL_GRADE, distortion: 100, aberration: 100, weave: 100 }
+
+    createGrader(picture).render({ source: white, out, settings, frame: 9 })
+
+    expect(
+      out.every((value) => {
+        return value === 255
+      }),
+    ).toBe(true)
+
+    const lines = white.map((_, index) => {
+      return (Math.floor(index / 3) % width) % 20 < 10 ? 255 : 0
+    })
+
+    createGrader(picture).render({
+      source: lines,
+      out,
+      settings: { ...NEUTRAL_GRADE, aberration: 100 },
+      frame: 0,
+    })
+
+    const split = (x: number, y: number): number => {
+      let sum = 0
+
+      for (let at = x; at < x + 40; at += 1) {
+        const index = (y * width + at) * 3
+
+        sum += Math.abs((out[index] ?? 0) - (out[index + 2] ?? 0))
+      }
+
+      return sum
+    }
+
+    expect(split(0, 2)).toBeGreaterThan(split(180, 150) * 4)
   })
 })

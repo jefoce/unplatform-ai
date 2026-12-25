@@ -1,31 +1,32 @@
 import { isNil } from 'lodash-es'
 
-import { type ClipMask, MASK_FEATHER, MASK_SHAPES } from '@/core/editor/clip-mask'
 import { rgbOf } from '@/core/editor/colors'
-import { gradeCorners } from '@/core/editor/grade-corners'
-import { clipGrade } from '@/core/editor/looks'
-import { type ClipPicture, clipPicture, contentLayout } from '@/core/editor/picture'
+import { clipPicture, contentLayout } from '@/core/editor/picture'
 import { pictureId, renderedProject } from '@/core/editor/rendered-project'
 import { clipAt } from '@/core/editor/setting-points'
 import { clipsInOrder, isClipActive } from '@/core/editor/timeline-math'
 import { drawnClip } from '@/core/editor/title-layout'
 import type { EditorClip, EditorProject } from '@/core/editor/types'
+import { engineGradeOf, hasGradeEffects } from '@/core/grade/grade'
 import type { PixelSize } from '@/core/media/geometry'
 
-import { createPictureProgram, Uniforms } from './gl-program'
+import type { FilmEngine } from './film-engine'
+import { FilmPass } from './film-pass'
+import { createPictureProgram, createQuad, Uniforms } from './gl-program'
 import type { GradeTables } from './grade-tables'
 import { GradeTextures } from './grade-textures'
 import {
   type BindParams,
   type DrawParams,
+  filmMoment,
+  filmSize,
   type FrameSource,
   type PictureFrame,
   type QuadParams,
   type StoredTexture,
   usesLevels,
-  WARM_LIGHT,
-  WHITE_LIGHT,
 } from './picture-draw'
+import { setEffects, setGrade, setMask } from './picture-uniforms'
 
 interface RenderParams {
   project: EditorProject
@@ -35,6 +36,9 @@ interface RenderParams {
   /** Finished picture of this moment from memory. It replaces every clip. */
   finished: EditorClip | null
   tables: GradeTables
+
+  /** Null until it is loaded. Film and lens effects of a grade wait for it. */
+  film: FilmEngine | null
 }
 
 /** Draws the project into one canvas, clip by clip from bottom to top. */
@@ -44,6 +48,9 @@ export class Compositor {
   private readonly uniforms: Uniforms
   private readonly textures = new Map<string, StoredTexture>()
   private readonly gradeTextures: GradeTextures
+  private readonly program: WebGLProgram
+  private readonly quad: WebGLVertexArrayObject
+  private filmPass: FilmPass | null = null
 
   /** Pictures that are uploaded already. A blurred background shows the same one again. */
   private readonly fresh = new Set<string>()
@@ -61,7 +68,11 @@ export class Compositor {
 
     this.canvas = canvas
     this.gl = gl
-    this.uniforms = new Uniforms(gl, createPictureProgram(gl))
+    this.program = createPictureProgram(gl)
+    this.quad = createQuad(gl)
+    this.uniforms = new Uniforms(gl, this.program)
+    gl.useProgram(this.program)
+    gl.enable(gl.BLEND)
     this.uniforms.unit('uPicture', 0)
     this.gradeTextures = new GradeTextures(gl, this.uniforms)
     this.gradeTextures.show(null)
@@ -83,7 +94,7 @@ export class Compositor {
   }
 
   render(params: RenderParams): void {
-    const { timelineSec, frameOf, finished, tables } = params
+    const { timelineSec, frameOf, finished, tables, film } = params
     const project = renderedProject(params.project)
     const exact = timelineSec * project.fps
 
@@ -117,6 +128,7 @@ export class Compositor {
         picture: clipPicture(project, { clip: shown, frame: at }),
         timeSec: at / project.fps,
         table: tables.tableOf(pictureId(clip.id), clip.grade),
+        film,
       })
     }
 
@@ -129,7 +141,7 @@ export class Compositor {
   }
 
   draw(params: DrawParams): void {
-    const { project, clip, picture, frame, timeSec, table } = params
+    const { project, clip, picture, frame, timeSec } = params
     const { canvas } = this
 
     if (picture.alpha <= 0) {
@@ -139,10 +151,10 @@ export class Compositor {
     const scale = canvas.width / project.size.width
     const layout = contentLayout(clip, { canvas: project.size, source: frame.size })
 
-    this.bind({ id: pictureId(clip.id), frame, hasLevels: usesLevels(picture) })
-    this.setGrade(clip)
-    this.gradeTextures.show(table)
-    this.setMask(clip.mask)
+    this.useProgram()
+    this.showPicture(params)
+    setGrade(this.uniforms, clip)
+    setMask(this.uniforms, clip.mask)
 
     this.drawQuad({
       center: [picture.centerX * canvas.width, picture.centerY * canvas.height],
@@ -154,6 +166,53 @@ export class Compositor {
       picture,
       timeSec,
     })
+  }
+
+  /** The film pass uses programs of its own. */
+  private useProgram(): void {
+    const { gl } = this
+
+    gl.useProgram(this.program)
+    gl.viewport(0, 0, this.canvas.width, this.canvas.height)
+    gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ONE, gl.ONE_MINUS_SRC_ALPHA)
+  }
+
+  /**
+   * Binds the picture of a clip. With film or lens effects in its grade that is a finished one,
+   * which needs no color table any more.
+   */
+  private showPicture(params: DrawParams): void {
+    const { clip, picture, frame, table, film } = params
+    const { gl, canvas } = this
+    const { grade } = clip
+    const id = pictureId(clip.id)
+    const hasLevels = usesLevels(picture)
+
+    if (isNil(film) || isNil(grade) || !hasGradeEffects(grade)) {
+      this.bind({ id, frame, hasLevels })
+      this.gradeTextures.show(table)
+
+      return
+    }
+
+    const size = filmSize(frame.size, canvas)
+    const stored = this.bind({ id, frame, hasLevels: size.width < frame.size.width })
+
+    this.filmPass ??= new FilmPass(gl, this.quad)
+
+    const done = this.filmPass.render({
+      engine: film,
+      settings: engineGradeOf(grade),
+      frame: filmMoment(clip, params.timeSec),
+      size,
+      picture: stored,
+      table,
+    })
+
+    this.useProgram()
+    this.gradeTextures.show(null)
+    gl.bindTexture(gl.TEXTURE_2D, done)
+    gl.generateMipmap(gl.TEXTURE_2D)
   }
 
   private drawQuad(params: QuadParams): void {
@@ -168,62 +227,11 @@ export class Compositor {
     uniforms.number('uAlpha', picture.alpha)
     uniforms.number('uFlash', picture.flash)
     uniforms.number('uTime', params.timeSec)
-    this.setEffects(picture)
+    setEffects(uniforms, picture)
     this.gl.drawArrays(this.gl.TRIANGLE_STRIP, 0, 4)
   }
 
-  private setGrade(clip: EditorClip): void {
-    this.uniforms.number('uCorners', gradeCorners(clip.grade))
-    const { adjust, look, lookAmount } = clipGrade(clip)
-    const { uniforms } = this
-
-    uniforms.colors('uGain', [...adjust.gain, ...look.gain])
-    uniforms.colors('uLift', [...adjust.lift, ...look.lift])
-    uniforms.colors('uGamma', [...adjust.gamma, ...look.gamma])
-    uniforms.numbers('uSaturation', [adjust.saturation, look.saturation])
-    uniforms.number('uLook', lookAmount)
-  }
-
-  private setMask(mask: ClipMask | null): void {
-    const { uniforms } = this
-
-    if (isNil(mask)) {
-      uniforms.number('uMaskShape', -1)
-
-      return
-    }
-
-    uniforms.number('uMaskShape', MASK_SHAPES.indexOf(mask.shape))
-    uniforms.pair('uMaskPlace', [mask.x, mask.y])
-    uniforms.pair('uMaskSize', [mask.width, mask.height])
-    uniforms.number('uMaskTurn', (mask.turn * Math.PI) / 180)
-    uniforms.number('uMaskRound', mask.round / 100)
-    uniforms.number('uMaskSoft', (mask.feather / 100) * MASK_FEATHER)
-    uniforms.number('uMaskInvert', Number(mask.isInverted))
-  }
-
-  private setEffects(picture: ClipPicture): void {
-    const { uniforms } = this
-    const { values, isWarm } = picture
-    const light = isWarm ? WARM_LIGHT : WHITE_LIGHT
-
-    uniforms.pair('uBlur', [picture.blurX, picture.blurY])
-    uniforms.number('uEdge', values.edgeSigma)
-    uniforms.number('uHalation', values.halation)
-    uniforms.number('uMirror', Number(values.isMirrored))
-    uniforms.number('uBars', values.bars)
-    uniforms.colors('uLight', light)
-    uniforms.number('uGlow', values.glowSigma)
-    uniforms.number('uGlowMix', values.glowMix)
-    uniforms.number('uSharpen', values.sharpen)
-    uniforms.number('uSplit', picture.split)
-    uniforms.number('uVignette', values.vignetteAngle)
-    uniforms.number('uScan', values.scanlines)
-    uniforms.number('uGrain', values.grain)
-    uniforms.number('uBlock', values.pixelBlock)
-  }
-
-  private bind(params: BindParams): void {
+  private bind(params: BindParams): WebGLTexture {
     const { id, frame, hasLevels } = params
     const { gl } = this
     const stored = this.textures.get(id)
@@ -242,6 +250,8 @@ export class Compositor {
 
     this.fresh.add(id)
     this.setLevels(hasLevels)
+
+    return texture
   }
 
   /** Smaller copies of the bound picture. */

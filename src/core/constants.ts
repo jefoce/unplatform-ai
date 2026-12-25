@@ -504,9 +504,10 @@ export const VIDEO_RAW_BATCH_FRAMES = 4
 export const VIDEO_FRAME_WINDOW = 8
 
 /**
- * Grade workers per video. Two halve the time, a third gains little and costs memory.
+ * Grade workers per video. Film looks take a while per frame, and a third worker saves a third
+ * of the time. More would take the computer away from everything else.
  */
-export const GRADE_VIDEO_WORKERS = 2
+export const GRADE_VIDEO_WORKERS = 3
 
 /**
  * Most bytes one tool step may hold in memory before it spills to disk.

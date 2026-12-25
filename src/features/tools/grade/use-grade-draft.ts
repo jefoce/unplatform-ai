@@ -16,6 +16,9 @@ import type { GradeSection } from '@/core/grade/sliders'
 
 export interface GradeDraft {
   grade: Grade
+
+  /** A picture that never moves. Film shake and flicker stay out of its panel. */
+  isStill: boolean
   isChanged: boolean
   applyReason: string | null
   onPatch: (patch: Partial<Grade>) => void
@@ -28,7 +31,7 @@ export interface GradeDraft {
 /**
  * Draft of one grade. Nothing leaves it before Apply.
  */
-export function useGradeDraft(initial: Grade): GradeDraft {
+export function useGradeDraft(initial: Grade, isStill: boolean): GradeDraft {
   const [grade, setGrade] = useState(initial)
   const isChanged = !isSameGrade(grade, initial)
   let applyReason: string | null = null
@@ -69,6 +72,7 @@ export function useGradeDraft(initial: Grade): GradeDraft {
 
   return {
     grade,
+    isStill,
     isChanged,
     applyReason,
     onPatch: handlePatch,

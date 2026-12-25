@@ -86,6 +86,7 @@ function drawTiles(source: EditorClip, image: HTMLImageElement): Record<string, 
       frame: { image, size, version: image.src },
       timeSec: 0,
       table: null,
+      film: null,
     })
 
     pictures[key] = tileCanvas?.toDataURL('image/jpeg', 0.8) ?? ''

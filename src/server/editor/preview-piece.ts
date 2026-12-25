@@ -77,6 +77,7 @@ async function render(body: EditorPreviewBody, signal: AbortSignal): Promise<Buf
       outPath,
       dir,
       span: { fromFrame, toFrame },
+      signal,
       pictureArgs: PREVIEW_ARGS,
       changeSources: async (sources, drawn) => {
         if (mode === 'performance') {

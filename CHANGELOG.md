@@ -15,7 +15,8 @@
 - **Hugging Face and Civitai.** Connect your account in Settings for models that need one. Model terms show in the app, and nothing downloads until you agree.
 - **Local runs and downloads** show their progress and Cancel in Jobs.
 - **Grade.** Change the light and color of a picture or video from the Tools menu, with a live preview on the item itself. It runs on your computer and needs no download.
-  - Start from a look and set its strength, or move the sliders. Grain, glow and lens effects are included.
+  - Start from a look, such as Film 65mm, 35mm, 16mm, 8mm or Vintage lens, or move the sliders. Colors and effects each have their own strength.
+  - Film effects: grain, halation, bloom, dust, film shake and flicker. Lens effects: vignette, blur, distortion and chromatic aberration.
   - Match copies the color mood of another picture. Save your own looks, or copy the settings to another picture or video.
   - Every grade is a new version of the same item. Open Grade on it again to change its settings.
 - **Timeline.** A third tab puts videos, pictures and sounds on tracks and exports one video.

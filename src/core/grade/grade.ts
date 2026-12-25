@@ -3,6 +3,7 @@ import { z } from 'zod'
 
 import {
   GRADE_AMOUNT,
+  GRADE_EFFECT_IDS,
   GRADE_HUE,
   GRADE_SECTIONS,
   GRADE_SLIDER_IDS,
@@ -12,14 +13,17 @@ import {
   type GradeSliderId,
 } from './sliders'
 
-export const GRAIN_SIZES = ['35mm', '16mm', '8mm'] as const
+export const GRAIN_SIZES = ['65mm', '35mm', '16mm', '8mm'] as const
 
 export type GrainSize = (typeof GRAIN_SIZES)[number]
 
 /**
  * Grain cell in pixels on a 1080 px short side.
  */
-const GRAIN_CELL = { '35mm': 1, '16mm': 1.6, '8mm': 2.4 } satisfies Record<GrainSize, number>
+const GRAIN_CELL = { '65mm': 1.3, '35mm': 1.9, '16mm': 2.7, '8mm': 3.8 } satisfies Record<
+  GrainSize,
+  number
+>
 
 const ChannelValuesSchema = z.array(z.number()).length(3)
 
@@ -58,6 +62,7 @@ const HueSchema = z.number().min(GRADE_HUE.min).max(GRADE_HUE.max)
 export const GradeSchema = z.object({
   look: z.string().max(80).nullable().default(null),
   strength: z.number().min(GRADE_AMOUNT.min).max(GRADE_AMOUNT.max).default(100),
+  effects: z.number().min(GRADE_AMOUNT.min).max(GRADE_AMOUNT.max).default(100),
   match: GradeMatchSchema.nullable().default(null),
   exposure: sliderSchema(GRADE_SLIDERS.exposure),
   contrast: sliderSchema(GRADE_SLIDERS.contrast),
@@ -75,8 +80,15 @@ export const GradeSchema = z.object({
   bloom: sliderSchema(GRADE_SLIDERS.bloom),
   grain: sliderSchema(GRADE_SLIDERS.grain),
   grainSize: z.enum(GRAIN_SIZES).default('35mm'),
+  grainColor: sliderSchema(GRADE_SLIDERS.grainColor),
+  dust: sliderSchema(GRADE_SLIDERS.dust),
+  weave: sliderSchema(GRADE_SLIDERS.weave),
+  flicker: sliderSchema(GRADE_SLIDERS.flicker),
   vignette: sliderSchema(GRADE_SLIDERS.vignette),
   soften: sliderSchema(GRADE_SLIDERS.soften),
+  edgeBlur: sliderSchema(GRADE_SLIDERS.edgeBlur),
+  distortion: sliderSchema(GRADE_SLIDERS.distortion),
+  aberration: sliderSchema(GRADE_SLIDERS.aberration),
   off: z.array(z.enum(GRADE_SECTIONS)).default([]),
 })
 
@@ -103,9 +115,15 @@ export interface EngineGrade extends Record<GradeSliderId, number> {
   grainSize: number
 }
 
+const EFFECT_IDS: readonly GradeSliderId[] = GRADE_EFFECT_IDS
+
 function sliderValue(grade: Grade, id: GradeSliderId): number {
   if (grade.off.includes(GRADE_SLIDERS[id].section)) {
     return 0
+  }
+
+  if (EFFECT_IDS.includes(id)) {
+    return (grade[id] * grade.effects) / 100
   }
 
   return grade[id]
@@ -125,7 +143,8 @@ function matchStatsOf(match: GradeMatch | null): EngineMatchStats | null {
 }
 
 /**
- * Engine numbers for one grade. A section that is off renders as if its sliders were 0.
+ * Engine numbers for one grade. A section that is off renders as if its sliders were 0, and
+ * the Effects amount is already in the film and lens sliders.
  */
 export function engineGradeOf(grade: Grade): EngineGrade {
   const sliders = Object.fromEntries(
@@ -145,19 +164,54 @@ export function engineGradeOf(grade: Grade): EngineGrade {
   }
 }
 
+/** A grain color without grain colors nothing. */
+const COLOR_IDS = GRADE_SLIDER_IDS.filter((id) => {
+  return id !== 'grainColor' && !EFFECT_IDS.includes(id)
+})
+
+/**
+ * True when a grade does more than change colors, so a color table can not hold all of it.
+ */
+export function hasGradeEffects(grade: Grade): boolean {
+  const engine = engineGradeOf(grade)
+
+  return EFFECT_IDS.some((id) => {
+    return engine[id] !== 0
+  })
+}
+
+/**
+ * True when a grade looks different from frame to frame, also on a picture that stands still.
+ */
+export function hasMovingEffects(grade: Grade): boolean {
+  const { grain, dust, weave, flicker } = engineGradeOf(grade)
+
+  return grain + dust + weave + flicker > 0
+}
+
+/** The grade for a picture that never moves. One frozen moment of shake or flicker is only an error. */
+export function stillGrade(grade: Grade): Grade {
+  return { ...grade, weave: 0, flicker: 0 }
+}
+
+/** The colors of a grade without its film and lens effects. */
+export function gradeColors(grade: Grade): Grade {
+  return { ...grade, effects: 0 }
+}
+
 /**
  * True when a grade leaves every pixel as it is.
  */
 export function isNeutralGrade(grade: Grade): boolean {
   const engine = engineGradeOf(grade)
 
-  return (
-    engine.strength === 0 ||
-    (engine.match === 0 &&
-      GRADE_SLIDER_IDS.every((id) => {
-        return engine[id] === 0
-      }))
-  )
+  const hasColors =
+    engine.match !== 0 ||
+    COLOR_IDS.some((id) => {
+      return engine[id] !== 0
+    })
+
+  return !hasGradeEffects(grade) && (engine.strength === 0 || !hasColors)
 }
 
 /**

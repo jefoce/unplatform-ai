@@ -1,6 +1,6 @@
 // @ts-check
 import { clampUnit, fastDecode, fastEncode, lumaOf } from './color.mjs'
-import { blurPlane, shrinkChannel, smallSize, stretchRow } from './planes.mjs'
+import { blurPlane, shrinkChannel, smallSize, stretchColumns, stretchRow } from './planes.mjs'
 
 /**
  * @typedef {import('./settings.mjs').GradeSettings} GradeSettings
@@ -9,10 +9,31 @@ import { blurPlane, shrinkChannel, smallSize, stretchRow } from './planes.mjs'
  */
 
 const GLOW_SHORT_SIDE = 270
+
+/**
+ * Blur radii as shares of the short side. The browser preview uses the same ones.
+ * @public
+ */
+export const HALATION_SIGMA = 0.011
+/** @public */
+export const BLOOM_SIGMA = 0.035
+/** @public */
+export const SOFTEN_SIGMA = 0.003
+
+/**
+ * @param {number} edgeBlur
+ * @returns {number}
+ * @public
+ */
+export function edgeSigma(edgeBlur) {
+  return 0.002 + 0.00007 * edgeBlur
+}
+
+const GLOW_CAP = 7
 const SOFTEN_SHORT_SIDE = 400
 
 /** Halation is a red glow, so green and blue get a small part of it. */
-const HALATION_TINT = /** @type {const} */ ([1, 0.25, 0.05])
+const HALATION_TINT = /** @type {const} */ ([1, 0.22, 0.04])
 
 /**
  * Keeps the bright part of the small planes in linear light and returns its luma.
@@ -27,13 +48,17 @@ function keepBright(planes) {
     const r = red[index] ?? 0
     const g = green[index] ?? 0
     const b = blue[index] ?? 0
-    const edge = clampUnit((lumaOf(r, g, b) - 0.65) / 0.3)
+    // A warm lamp has little luma, so the brightest channel counts as well.
+    const edge = clampUnit(((lumaOf(r, g, b) + Math.max(r, g, b)) / 2 - 0.62) / 0.33)
     const weight = edge * edge * (3 - 2 * edge)
 
     red[index] = fastDecode(r) * weight
     green[index] = fastDecode(g) * weight
     blue[index] = fastDecode(b) * weight
-    luma[index] = lumaOf(red[index] ?? 0, green[index] ?? 0, blue[index] ?? 0)
+    luma[index] = Math.max(
+      red[index] ?? 0,
+      lumaOf(red[index] ?? 0, green[index] ?? 0, blue[index] ?? 0),
+    )
   }
 
   return luma
@@ -50,8 +75,11 @@ function addLight(graded, start, light) {
   const { halation, halationGain, bloom, bloomGain } = light
 
   for (let x = 0, index = start; x < halation.length; x += 1, index += 3) {
-    const glow = (halation[x] ?? 0) * halationGain
-    const screen = (bloom[x] ?? 0) * bloomGain
+    // A large white area holds far more light than a lamp, so its glow levels off.
+    const near = halation[x] ?? 0
+    const wide = bloom[x] ?? 0
+    const glow = (near / (1 + GLOW_CAP * near)) * halationGain
+    const screen = (wide / (1 + GLOW_CAP * wide)) * bloomGain
 
     if (glow + screen < 1e-5) {
       continue
@@ -82,28 +110,43 @@ export function applyGlow(graded, size, settings) {
   ]
 
   const bright = keepBright(planes)
+  const stretch = { small, columns: stretchColumns(size.width, small) }
   const halation = new Float32Array(size.width)
   const bloom = new Float32Array(size.width)
 
-  blurPlane(bright, small.width, 0.008 * short)
+  blurPlane(bright, small.width, HALATION_SIGMA * short)
 
   for (const plane of planes) {
-    blurPlane(plane, small.width, 0.02 * short)
+    blurPlane(plane, small.width, BLOOM_SIGMA * short)
   }
 
   for (let y = 0; y < size.height; y += 1) {
-    stretchRow(bright, small, y, halation)
+    stretchRow(bright, stretch, y, halation)
 
     for (const channel of /** @type {const} */ ([0, 1, 2])) {
-      stretchRow(planes[channel], small, y, bloom)
+      stretchRow(planes[channel], stretch, y, bloom)
       addLight(graded, y * size.width * 3 + channel, {
         halation,
-        halationGain: 0.006 * settings.halation * HALATION_TINT[channel],
+        halationGain: 0.02 * settings.halation * HALATION_TINT[channel],
         bloom,
-        bloomGain: 0.005 * settings.bloom,
+        bloomGain: 0.014 * settings.bloom,
       })
     }
   }
+}
+
+/** Full blur in the corners from this slider value on. Above it the blur only gets wider. */
+const EDGE_FULL = 40
+
+/**
+ * How much of the edge blur each column adds to the distance from the middle.
+ * @param {number} width
+ * @returns {Float32Array}
+ */
+function edgeColumns(width) {
+  return Float32Array.from({ length: width }, (_, x) => {
+    return (((x + 0.5) / width) * 2 - 1) ** 2 / 2
+  })
 }
 
 /**
@@ -122,25 +165,76 @@ function mixRow(graded, start, soft, amount) {
 }
 
 /**
- * Mixes a small blur back in to take the digital edge off.
+ * @param {Float32Array} graded
+ * @param {number} start
+ * @param {Float32Array} soft
+ * @param {{ across: Float32Array, down: number, amount: number }} edge
+ * @returns {void}
+ */
+function mixEdgeRow(graded, start, soft, edge) {
+  const { across, down, amount } = edge
+
+  for (let x = 0, index = start; x < soft.length; x += 1, index += 3) {
+    const far = clampUnit(((across[x] ?? 0) + down - 0.12) / 0.6)
+    const value = graded[index] ?? 0
+
+    graded[index] = value + ((soft[x] ?? 0) - value) * amount * far * far * (3 - 2 * far)
+  }
+}
+
+/**
+ * Blurs a small copy of one channel and mixes it back in, row by row.
+ * @param {Float32Array} plane
+ * @param {{ size: Size, small: import('./planes.mjs').SmallSize, sigma: number }} blur
+ * @param {(soft: Float32Array, y: number) => void} mix
+ * @returns {void}
+ */
+function eachSoftRow(plane, blur, mix) {
+  const { size, small, sigma } = blur
+  const stretch = { small, columns: stretchColumns(size.width, small) }
+  const soft = new Float32Array(size.width)
+
+  blurPlane(plane, small.width, sigma)
+
+  for (let y = 0; y < size.height; y += 1) {
+    stretchRow(plane, stretch, y, soft)
+    mix(soft, y)
+  }
+}
+
+/**
+ * Takes the digital edge off everywhere, then blurs towards the corners like an old lens.
+ * Both blurs come from one small copy.
  * @param {Float32Array} graded
  * @param {Size} size
  * @param {GradeSettings} settings
  * @returns {void}
  */
-export function applySoften(graded, size, settings) {
+export function applyBlur(graded, size, settings) {
+  const { soften, edgeBlur } = settings
   const small = smallSize(size.width, size.height, SOFTEN_SHORT_SIDE)
   const short = Math.min(size.width, size.height) / small.factor
-  const soft = new Float32Array(size.width)
+  const across = edgeColumns(size.width)
+  const stride = size.width * 3
 
   for (let channel = 0; channel < 3; channel += 1) {
     const plane = shrinkChannel(graded, channel, size, small)
+    const wide = plane.slice()
 
-    blurPlane(plane, small.width, 0.0025 * short)
+    if (soften > 0) {
+      eachSoftRow(plane, { size, small, sigma: SOFTEN_SIGMA * short }, (soft, y) => {
+        mixRow(graded, y * stride + channel, soft, soften / 100)
+      })
+    }
 
-    for (let y = 0; y < size.height; y += 1) {
-      stretchRow(plane, small, y, soft)
-      mixRow(graded, y * size.width * 3 + channel, soft, 0.007 * settings.soften)
+    if (edgeBlur > 0) {
+      const amount = Math.min(1, edgeBlur / EDGE_FULL)
+
+      eachSoftRow(wide, { size, small, sigma: edgeSigma(edgeBlur) * short }, (soft, y) => {
+        const down = (((y + 0.5) / size.height) * 2 - 1) ** 2 / 2
+
+        mixEdgeRow(graded, y * stride + channel, soft, { across, down, amount })
+      })
     }
   }
 }

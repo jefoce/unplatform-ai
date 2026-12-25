@@ -1,8 +1,7 @@
-import { isEmpty, isNil, uniqBy } from 'lodash-es'
+import { isEmpty, isNil } from 'lodash-es'
 
-import { engineGradeOf, isNeutralGrade } from '../grade/grade'
+import { gradeColors } from '../grade/grade'
 import type { PixelSize } from '../media/geometry'
-import { gradeMarks } from './grade-marks'
 import { trackClips } from './timeline-math'
 import { type EditorClip, type EditorProject, type EditorTrack, FULL_BOX } from './types'
 
@@ -30,8 +29,16 @@ const COLOR_LINES: readonly string[] = [
 ]
 
 function backCopy(project: EditorProject, clip: EditorClip): EditorClip {
+  let { grade } = clip
+
+  // Its blur hides film and lens effects, so they would only cost time.
+  if (!isNil(grade)) {
+    grade = gradeColors(grade)
+  }
+
   return {
     ...clip,
+    grade,
     id: `${BACK_PREFIX}${clip.id}`,
     trackId: `${BACK_PREFIX}${clip.trackId}`,
     hasAudio: false,
@@ -109,17 +116,6 @@ function withBackdrop(project: EditorProject): EditorProject {
   return { ...project, tracks: [...tracks, ...project.tracks], clips: [...clips, ...project.clips] }
 }
 
-function withGradeEffects(clip: EditorClip): EditorClip {
-  if (isNil(clip.grade) || isNeutralGrade(clip.grade)) {
-    return clip
-  }
-
-  const marks = gradeMarks(engineGradeOf(clip.grade), clip.sourceSize)
-
-  // An effect the clip has itself wins, because its slider is the one people see.
-  return { ...clip, effects: uniqBy([...clip.effects, ...marks], 'id') }
-}
-
 const rendered = new WeakMap<EditorProject, EditorProject>()
 
 /**
@@ -133,7 +129,7 @@ export function renderedProject(project: EditorProject): EditorProject {
     return known
   }
 
-  const next = withBackdrop({ ...project, clips: project.clips.map(withGradeEffects) })
+  const next = withBackdrop(project)
 
   rendered.set(project, next)
 

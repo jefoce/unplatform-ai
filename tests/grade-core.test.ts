@@ -2,10 +2,14 @@ import { describe, expect, it } from 'vitest'
 
 import {
   engineGradeOf,
+  gradeColors,
   GradeSchema,
+  hasGradeEffects,
+  hasMovingEffects,
   isNeutralGrade,
   NEUTRAL_GRADE,
   resetGradeSection,
+  stillGrade,
 } from '@/core/grade/grade'
 import { applyLook, BUILTIN_LOOKS, lookNameOf } from '@/core/grade/looks'
 import { GRADE_SLIDER_IDS, GRADE_SLIDERS } from '@/core/grade/sliders'
@@ -40,6 +44,31 @@ describe('grade settings', () => {
     expect(grade.warmth).toBe(40)
     expect(engineGradeOf(grade).warmth).toBe(0)
     expect(isNeutralGrade(grade)).toBe(true)
+  })
+
+  it('scales film and lens with Effects and leaves the colors alone', () => {
+    const grade = GradeSchema.parse({
+      warmth: 40,
+      fade: 20,
+      grain: 60,
+      distortion: 30,
+      effects: 50,
+    })
+
+    expect(engineGradeOf(grade)).toMatchObject({ warmth: 40, fade: 20, grain: 30, distortion: 15 })
+    expect(engineGradeOf(gradeColors(grade))).toMatchObject({ warmth: 40, grain: 0, distortion: 0 })
+  })
+
+  it('knows a grade with effects from one with colors only', () => {
+    const colors = GradeSchema.parse({ warmth: 40, fade: 20, grainColor: 80 })
+    const lens = GradeSchema.parse({ aberration: 40 })
+    const film = GradeSchema.parse({ grain: 40, weave: 40, strength: 0 })
+
+    expect([colors, lens, film].map(hasGradeEffects)).toEqual([false, true, true])
+    expect([colors, lens, film].map(hasMovingEffects)).toEqual([false, false, true])
+    expect(isNeutralGrade(film)).toBe(false)
+    expect(isNeutralGrade(GradeSchema.parse({ grainColor: 80 }))).toBe(true)
+    expect(isNeutralGrade(stillGrade(GradeSchema.parse({ weave: 40 })))).toBe(true)
   })
 
   it('resets one section and leaves the others', () => {

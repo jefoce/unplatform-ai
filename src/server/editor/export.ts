@@ -27,6 +27,9 @@ export async function assertExportable(project: EditorProject): Promise<void> {
   }
 }
 
+/** Part of the progress bar for clips with film or lens effects. They take most of the time. */
+const GRADE_SHARE = 0.7
+
 interface RenderProjectParams {
   body: EditorExportBody
   dir: string
@@ -41,10 +44,33 @@ export async function renderProject(params: RenderProjectParams): Promise<string
   const project = exportProject(body.project, settings)
   const outPath = path.join(dir, `export.${settings.format}`)
 
-  const plan = await prepareRender({ project, titles: body.titles, settings, outPath, dir })
+  let gradedShare = 0
+
+  const plan = await prepareRender({
+    project,
+    titles: body.titles,
+    settings,
+    outPath,
+    dir,
+    signal,
+    onGraded: (share) => {
+      gradedShare = GRADE_SHARE
+      onProgress(share * GRADE_SHARE * 100)
+    },
+  })
+
+  const handleProgress = (percent: number): void => {
+    onProgress(gradedShare * 100 + percent * (1 - gradedShare))
+  }
 
   await assertFfmpegCan({ filters: plan.filters, format: settings.format })
-  await runExport({ args: plan.args, durationSec: projectDurationSec(project), signal, onProgress })
+
+  await runExport({
+    args: plan.args,
+    durationSec: projectDurationSec(project),
+    signal,
+    onProgress: handleProgress,
+  })
 
   return outPath
 }

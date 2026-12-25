@@ -33,6 +33,13 @@
  * @property {number} grainSize Grain cell in pixels on a 1080 px short side.
  * @property {number} vignette
  * @property {number} soften
+ * @property {number} grainColor
+ * @property {number} dust
+ * @property {number} weave
+ * @property {number} flicker
+ * @property {number} distortion
+ * @property {number} aberration
+ * @property {number} edgeBlur
  */
 
 /** @type {Readonly<GradeSettings>} */
@@ -55,9 +62,16 @@ export const NEUTRAL_GRADE = Object.freeze({
   halation: 0,
   bloom: 0,
   grain: 0,
-  grainSize: 1,
+  grainSize: 1.9,
   vignette: 0,
   soften: 0,
+  grainColor: 0,
+  dust: 0,
+  weave: 0,
+  flicker: 0,
+  distortion: 0,
+  aberration: 0,
+  edgeBlur: 0,
 })
 
 /**

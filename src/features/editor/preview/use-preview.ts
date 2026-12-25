@@ -8,11 +8,13 @@ import { previewSize } from '@/core/editor/preview-pieces'
 import { pictureId } from '@/core/editor/rendered-project'
 import type { EditorClip, EditorProject } from '@/core/editor/types'
 import { messageOf } from '@/core/errors'
+import { hasGradeEffects } from '@/core/grade/grade'
 
 import { useEditorStore } from '../editor-store'
 import { usePlaybackStore } from '../playback-store'
 import { isPlayerReady } from './clip-player'
 import { Compositor } from './compositor'
+import { type FilmEngine, filmEngine } from './film-engine'
 import { GradeTables } from './grade-tables'
 import type { FrameSource, PictureFrame } from './picture-draw'
 import { PlaybackEngine } from './playback-engine'
@@ -32,6 +34,19 @@ function videoFrame(player: HTMLVideoElement | undefined): PictureFrame | null {
     version: null,
     isHeld: !isPlayerReady(player),
   }
+}
+
+/** Engine for film and lens effects. Most projects have none and never load it. */
+function filmFor(project: EditorProject, onReady: () => void): FilmEngine | null {
+  const isUsed = project.clips.some(({ grade }) => {
+    return !isNil(grade) && hasGradeEffects(grade)
+  })
+
+  if (!isUsed) {
+    return null
+  }
+
+  return filmEngine(onReady)
 }
 
 /** Titles are drawn as large as the preview shows them. */
@@ -62,6 +77,10 @@ function createPreview(
   const tables = new GradeTables(() => {
     engine.showStill()
   })
+
+  const redraw = (): void => {
+    engine.showStill()
+  }
 
   const frameOf: FrameSource = (clip, frame) => {
     const project = currentProject()
@@ -114,6 +133,7 @@ function createPreview(
           frameOf,
           finished: finishedAt(timelineSec),
           tables,
+          film: filmFor(project, redraw),
         })
       }
     },

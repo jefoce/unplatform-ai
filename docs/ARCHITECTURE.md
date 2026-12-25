@@ -671,7 +671,7 @@ Levels are `full`, `light` and `off`. The stored default is `full`. Linux offers
 | `VIDEO_FRAME_WINDOW`              | 8                                                    | Most decoded frames the main process keeps alive for one video tool            |
 | `VIDEO_MAX_PIXELS`                | 268435456                                            | Largest output a video upscale may produce                                     |
 | `VIDEO_RAW_BATCH_FRAMES`          | 4                                                    | Frames one raw matting batch carries                                           |
-| `GRADE_VIDEO_WORKERS` | 2 | Worker threads that grade one video |
+| `GRADE_VIDEO_WORKERS` | 3 | Worker threads that grade one video |
 | `VIDEO_TOOL_MAX_FRAMES`           | 7200                                                 | Frames one video tool accepts                                                  |
 | `UPDATE_CHECK_DELAY_MS`           | 15000                                                | Delay before the first automatic update check                                  |
 | `UPDATE_CHECK_INTERVAL_MS`        | 43200000                                             | Automatic update check interval                                                |
@@ -828,6 +828,10 @@ Restore is three independent rows, each its own version and its own model.
 The engine is plain `.mjs` in `src/server/tools/grade/engine`. `scripts/copy-grade-engine.mjs` copies it to `public/grade`, so the preview worker in the browser and the render child run the same files, and a test fails when the copies differ. Grade opens as a second mode of the item viewer (`HistoryModalBody`, `GradeView`).
 
 The tool record keeps only `{ strength }` as inputs. The full settings live in `grades/<version-id>.json` and saved looks in `grade-looks/<uuid>.json`, because an older app drops unknown stack fields and deletes unknown files beside a stack.
+
+A grade has two parts. Colors fit into a 33-step color table and are mixed by `strength`. Film and lens effects (`GRADE_EFFECT_IDS`) change more than one pixel and are scaled by `effects`. Grain, dust, shake and flicker depend only on the film frame, 24 per second (`film-time.ts`), so every render of the same moment is the same.
+
+The Timeline shows the same grades. A clip with colors only gets the table, in the preview shader and as a `.cube` file for ffmpeg. A clip with film or lens effects is rendered by the engine itself before ffmpeg sees it (`graded-sources.ts`), so an export looks like the Grade tool. The live preview draws those effects on the graphics chip (`film-pass.ts`, `film-shader.ts`) with the formulas of the engine. Change both together. The browser test `timeline/grade-film` compares the two pictures.
 
 ### Video edits
 

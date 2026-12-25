@@ -1,11 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import type { GradedVersion } from '@/core/editor/api'
-import { gradeCorners } from '@/core/editor/grade-corners'
-import { gradeMarks } from '@/core/editor/grade-marks'
 import { swapSource } from '@/core/editor/source-edits'
 import { EditorProjectSchema } from '@/core/editor/types'
-import { engineGradeOf, type Grade, NEUTRAL_GRADE } from '@/core/grade/grade'
+import { type Grade, NEUTRAL_GRADE } from '@/core/grade/grade'
 import { useEditorStore } from '@/features/editor/editor-store'
 import { addUpload } from '@/features/editor/new-items'
 import { showVersion } from '@/features/editor/show-version'
@@ -147,27 +145,5 @@ describe('a graded version on the timeline', () => {
 
     expect(gradeVersionId).toBeNull()
     expect(stored.clips[0]?.gradeVersionId).toBeNull()
-  })
-})
-
-describe('film and lens of a grade', () => {
-  it('are weaker than the effects with the same number', () => {
-    const grade = { ...NEUTRAL_GRADE, halation: 50, soften: 100, strength: 50 }
-
-    const amounts = Object.fromEntries(
-      gradeMarks(engineGradeOf(grade), { width: 1920, height: 1080 }).map(({ id, amount }) => {
-        return [id, amount]
-      }),
-    )
-
-    expect(amounts.halation).toBeCloseTo(5, 5)
-    expect(amounts.blur).toBeCloseTo(4.9, 1)
-  })
-
-  it('darken or brighten the corners', () => {
-    expect(gradeCorners({ ...NEUTRAL_GRADE, vignette: 100, strength: 50 })).toBeCloseTo(0.375, 5)
-    expect(gradeCorners({ ...NEUTRAL_GRADE, vignette: -50 })).toBeCloseTo(-0.3, 5)
-    expect(gradeCorners({ ...NEUTRAL_GRADE, vignette: 50, off: ['lens'] })).toBe(0)
-    expect(gradeCorners(null)).toBe(0)
   })
 })

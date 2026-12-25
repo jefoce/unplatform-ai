@@ -37,13 +37,15 @@ Depth map turns the subject distance into grayscale. Near stays bright and far s
 Grade changes light and color, and adds film grain, glow and lens effects. It runs on your computer and needs no model.
 
 - Open it from **Tools** on a picture or video. The preview stays, and the settings take the place of the details.
-- Pick a look, set its **Strength**, or move the sliders. Hold **Hold to compare** to see the original.
+- Pick a look or move the sliders. **Strength** sets how much of the colors shows, and **Effects** how much of the film and lens effects. Hold **Hold to compare** to see the original.
+- The film looks go from clean to rough: **Film 65mm**, **Film 35mm**, **16mm** and **8mm**. **Vintage lens** bends lines, blurs the edges and adds color fringes.
+- **Film** has fade, halation, bloom, grain, grain size and color, and dust. Videos also have film shake and flicker. **Lens** has vignette, soften, edge blur, distortion and chromatic aberration.
 - **Match a picture** copies the color mood of another picture.
 - **Save look** keeps your sliders for later. **Copy** and **Paste** move them to another picture or video.
 - **Apply** adds a version to the same item. Open Grade on that version to change its settings again.
 - **Reset to original** in the menu shows the first version again. Your edited versions stay in the list.
 
-The same looks and sliders are in the Timeline, under **Effects > Grade**. There they change the clip at once, without a new version. A graded version brings its settings along, and the clip keeps its own copy of them.
+The same looks and sliders are in the Timeline, under **Effects > Grade**. There they change the clip at once, without a new version. A graded version brings its settings along, and the clip keeps its own copy of them. Film and lens effects make an export slower, because every picture of the clip is rendered with them first.
 
 Grade cannot change HDR videos or videos with transparency yet. Pictures keep their transparency.
 

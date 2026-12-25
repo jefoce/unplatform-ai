@@ -2,12 +2,12 @@
 
 import type { EditorClip } from '@/core/editor/types'
 import type { GradeMatch } from '@/core/grade/grade'
-import { GRADE_AMOUNT, GRADE_SECTIONS } from '@/core/grade/sliders'
+import { GRADE_SECTIONS } from '@/core/grade/sliders'
+import { GradeAmounts } from '@/features/tools/grade/GradeAmounts'
 import { GradeLooks } from '@/features/tools/grade/GradeLooks'
 import { GradeMatchRow } from '@/features/tools/grade/GradeMatchRow'
 import { GradeSectionCard } from '@/features/tools/grade/GradeSectionCard'
 import { Button } from '@/ui/Button'
-import { SliderRow } from '@/ui/SliderRow'
 
 import { useEditorStore } from '../editor-store'
 import { timelineGradeWorker } from '../preview/grade-tables'
@@ -32,10 +32,6 @@ export function GradeTab(props: GradeTabProps) {
   const stats = useGradePicture(clip.sourceRef)
   const worker = timelineGradeWorker()
 
-  const handleStrength = (strength: number) => {
-    draft.onPatch({ strength })
-  }
-
   const handleMatch = (match: GradeMatch | null) => {
     draft.onPatch({ match })
   }
@@ -44,13 +40,7 @@ export function GradeTab(props: GradeTabProps) {
     <div data-grade-tab onPointerUp={handleCommit} onKeyUp={handleCommit}>
       <PanelSection title="Grade" action={<ShareButton style="grade" />}>
         <GradeLooks draft={draft} worker={worker} frameStats={stats} />
-        <SliderRow
-          label="Strength"
-          value={draft.grade.strength}
-          {...GRADE_AMOUNT}
-          defaultValue={100}
-          onChange={handleStrength}
-        />
+        <GradeAmounts draft={draft} />
         <GradeMatchRow
           match={draft.grade.match}
           sourceStats={stats}

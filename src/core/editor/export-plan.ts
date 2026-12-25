@@ -73,7 +73,7 @@ interface CutPlace {
 }
 
 /** The used part of one clip, or null when the span does not touch it. */
-function cutClip(clip: EditorClip, at: CutPlace): ClipCut | null {
+export function cutClip(clip: EditorClip, at: CutPlace): ClipCut | null {
   const { fps, span } = at
   const from = Math.max(0, span.fromFrame - clip.startFrame)
   const to = Math.min(clip.durationFrames, span.toFrame - clip.startFrame)

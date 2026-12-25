@@ -68,6 +68,8 @@ function handleResetAll(): void {
 export function useClipGrade(clip: EditorClip): GradeDraft {
   return {
     grade: clip.grade ?? NEUTRAL_GRADE,
+    // A picture lasts a while here, so its grain and shake move.
+    isStill: false,
     isChanged: !isNil(clip.grade) && !isNeutralGrade(clip.grade),
     applyReason: null,
     onPatch: handlePatch,

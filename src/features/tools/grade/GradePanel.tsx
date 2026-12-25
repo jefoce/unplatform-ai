@@ -1,9 +1,9 @@
 'use client'
 
 import type { GradeMatch } from '@/core/grade/grade'
-import { GRADE_AMOUNT, GRADE_SECTIONS } from '@/core/grade/sliders'
-import { SliderRow } from '@/ui/SliderRow'
+import { GRADE_SECTIONS } from '@/core/grade/sliders'
 
+import { GradeAmounts } from './GradeAmounts'
 import { GradeCompareButton } from './GradeCompareButton'
 import { GradeFooter } from './GradeFooter'
 import { GradeLooks } from './GradeLooks'
@@ -32,10 +32,6 @@ export function GradePanel(props: GradePanelProps) {
   const { grade } = draft
   const title = isRegrade ? 'Edit grade' : 'Grade'
 
-  const handleStrength = (strength: number): void => {
-    draft.onPatch({ strength })
-  }
-
   const handleMatch = (match: GradeMatch | null): void => {
     draft.onPatch({ match })
   }
@@ -55,13 +51,7 @@ export function GradePanel(props: GradePanelProps) {
       </div>
       <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto pr-1">
         <GradeLooks draft={draft} worker={preview.worker} frameStats={preview.sourceStats} />
-        <SliderRow
-          label="Strength"
-          value={grade.strength}
-          {...GRADE_AMOUNT}
-          defaultValue={100}
-          onChange={handleStrength}
-        />
+        <GradeAmounts draft={draft} />
         <GradeMatchRow
           match={grade.match}
           sourceStats={preview.sourceStats}

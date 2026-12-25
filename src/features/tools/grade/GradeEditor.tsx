@@ -1,9 +1,11 @@
 'use client'
 
-import { useEffect, useRef } from 'react'
+import { useEffect, useMemo, useRef } from 'react'
 import { isNil } from 'lodash-es'
 
 import { DETAILS_MIN_WIDTH } from '@/core/constants'
+import { filmFrame } from '@/core/grade/film-time'
+import { stillGrade } from '@/core/grade/grade'
 import { useBoolean } from '@/lib/use-boolean'
 import { confirmAction } from '@/ui/confirm'
 import type { StageBackdrop } from '@/ui/MediaStage'
@@ -22,11 +24,6 @@ interface GradeEditorProps {
   target: GradeTarget
   backdrop: StageBackdrop
 }
-
-/**
- * Frames per second behind the grain index. Any fixed rate gives stable grain.
- */
-const GRAIN_FPS = 24
 
 async function confirmDiscard(): Promise<void> {
   const isConfirmed = await confirmAction({
@@ -50,7 +47,7 @@ export function GradeEditor(props: GradeEditorProps) {
   const { target, backdrop } = props
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const videoRef = useRef<HTMLVideoElement>(null)
-  const draft = useGradeDraft(target.grade)
+  const draft = useGradeDraft(target.grade, !target.isVideo)
   const frame = useGradeSource(videoRef)
   const held = useBoolean(false)
   const isKeyHeld = useCompareKey()
@@ -58,11 +55,19 @@ export function GradeEditor(props: GradeEditorProps) {
   const run = useGradeRun(target, draft.grade)
   const { isChanged } = draft
 
+  const shownGrade = useMemo(() => {
+    if (target.isVideo) {
+      return draft.grade
+    }
+
+    return stillGrade(draft.grade)
+  }, [target.isVideo, draft.grade])
+
   const preview = useGradePreview({
     canvasRef,
     pictures: frame.pictures,
-    grade: draft.grade,
-    frame: Math.round(frame.time * GRAIN_FPS),
+    grade: shownGrade,
+    frame: filmFrame(frame.time),
   })
 
   useEffect(() => {

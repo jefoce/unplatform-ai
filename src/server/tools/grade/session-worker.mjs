@@ -6,7 +6,7 @@ import { createGrader } from './engine/grader.mjs'
 
 /**
  * @typedef {import('./engine/settings.mjs').GradeSettings} GradeSettings
- * @typedef {{ type: 'open', id: number, width: number, height: number, settings: GradeSettings }} OpenMessage
+ * @typedef {{ type: 'open', id: number, width: number, height: number, channels: 3 | 4, settings: GradeSettings }} OpenMessage
  * @typedef {{ type: 'frame', id: number, frame: number, data: Uint8Array }} FrameMessage
  * @typedef {{ type: 'image', id: number, sourcePath: string, maxImagePixels: number, settings: GradeSettings }} ImageMessage
  */
@@ -32,8 +32,8 @@ function reply(message) {
  * @returns {void}
  */
 function openVideo(message) {
-  const { width, height, settings } = message
-  const grader = createGrader({ width, height, channels: 3 })
+  const { width, height, channels, settings } = message
+  const grader = createGrader({ width, height, channels })
 
   gradeFrame = ({ data, frame }) => {
     grader.render({ source: data, out: data, settings, frame })
