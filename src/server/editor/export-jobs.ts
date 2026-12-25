@@ -20,7 +20,7 @@ import { globalState } from '../global-state'
 import { STORAGE_TMP_DIR } from '../paths'
 import { createLimiter } from '../sync/limiter'
 import { assertExportable, renderProject } from './export'
-import { claimExportTarget, copyToTarget } from './export-target'
+import { claimExportTarget, copyToTarget, type ExportTarget } from './export-target'
 
 type JobStep = 'waiting' | 'rendering'
 
@@ -33,7 +33,7 @@ interface StoredJob {
   name: string
 
   /** Place the person picked before the render. */
-  savePath: string | null
+  target: ExportTarget | null
 
   /** Finished file that is not saved yet. It goes when newer ones need the room. */
   file: string | null
@@ -124,9 +124,9 @@ async function keepFile(job: StoredJob, file: string): Promise<string> {
 async function finishFile(job: StoredJob, file: string): Promise<void> {
   let error: string | null = null
 
-  if (!isNil(job.savePath)) {
+  if (!isNil(job.target)) {
     try {
-      await copyToTarget(file, job.savePath)
+      await copyToTarget(file, job.target)
       update(job, { state: 'done', percent: 100, isSaved: true })
 
       return
@@ -182,10 +182,12 @@ async function runJob(job: StoredJob, body: EditorExportBody): Promise<void> {
 export async function startExport(body: EditorExportBody): Promise<EditorExportJob> {
   const { savePath } = body
 
+  let target: ExportTarget | null = null
+
   await assertExportable(body.project)
 
   if (!isNil(savePath)) {
-    await claimExportTarget(savePath, body.settings.format)
+    target = await claimExportTarget(savePath, body.settings.format)
   }
 
   const id = randomUUID()
@@ -197,7 +199,7 @@ export async function startExport(body: EditorExportBody): Promise<EditorExportJ
     controller: new AbortController(),
     format: body.settings.format,
     name: body.project.name,
-    savePath,
+    target,
     file: null,
   }
 
@@ -248,8 +250,7 @@ export async function saveExportFile(id: string, target: string): Promise<Editor
   const { file } = exportFile(id)
   const job = jobOf(id)
 
-  await claimExportTarget(target, job.format)
-  await copyToTarget(file, target)
+  await copyToTarget(file, await claimExportTarget(target, job.format))
   update(job, { isSaved: true, error: null })
 
   return job.view

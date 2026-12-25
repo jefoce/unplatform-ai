@@ -9,7 +9,7 @@ import { desktopMode, parentSecretMatches } from './session'
 interface ParentJsonRouteParams<T> {
   request: Request
   schema: z.ZodType<T>
-  apply: (body: T) => void
+  apply: (body: T) => void | Promise<void>
 }
 
 /**
@@ -32,7 +32,7 @@ export async function parentJsonRoute<T>(params: ParentJsonRouteParams<T>): Prom
     return zodError(body.error)
   }
 
-  apply(body.data)
+  await apply(body.data)
 
   return new Response(null, { status: 204 })
 }

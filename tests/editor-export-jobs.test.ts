@@ -27,6 +27,7 @@ vi.mock('@/server/editor/export', () => {
 })
 
 const jobs = await import('@/server/editor/export-jobs')
+const { fileStamp } = await import('@/server/fs/file-stamp')
 const { rememberExportPath } = await import('@/server/services/export-tokens')
 
 interface RenderCall {
@@ -214,6 +215,52 @@ describe('the place of an export', () => {
     rememberExportPath(target)
     expect(await jobs.saveExportFile(id, target)).toMatchObject({ isSaved: true, error: null })
     expect(await fs.readFile(target, 'utf8')).toBe('film')
+    await fs.rm(target)
+  })
+
+  it('never replaces a file that came there during the render', async () => {
+    const target = path.join(root, 'late.gif')
+
+    rememberExportPath(target)
+
+    mocks.render.mockImplementationOnce(async (call: RenderCall) => {
+      await fs.writeFile(target, 'other work')
+
+      return renderFiles(call)
+    })
+
+    const { id } = await start('gif', target)
+    const job = await ended(id)
+
+    expect(job).toMatchObject({ isSaved: false })
+    expect(job.error).toContain('Another late.gif')
+    expect(await fs.readFile(target, 'utf8')).toBe('other work')
+
+    // Picked again, and this time the dialog has asked about the file.
+    rememberExportPath(target, await fileStamp(target))
+    expect(await jobs.saveExportFile(id, target)).toMatchObject({ isSaved: true })
+    expect(await fs.readFile(target, 'utf8')).toBe('film')
+    await fs.rm(target)
+  })
+
+  it('replaces the file the person agreed to, but not a changed one', async () => {
+    const target = path.join(root, 'old.gif')
+
+    await fs.writeFile(target, 'old')
+    rememberExportPath(target, await fileStamp(target))
+    expect(await ended((await start('gif', target)).id)).toMatchObject({ isSaved: true })
+    expect(await fs.readFile(target, 'utf8')).toBe('film')
+
+    rememberExportPath(target, await fileStamp(target))
+
+    mocks.render.mockImplementationOnce(async (call: RenderCall) => {
+      await fs.writeFile(target, 'edited since')
+
+      return renderFiles(call)
+    })
+
+    expect(await ended((await start('gif', target)).id)).toMatchObject({ isSaved: false })
+    expect(await fs.readFile(target, 'utf8')).toBe('edited since')
     await fs.rm(target)
   })
 })

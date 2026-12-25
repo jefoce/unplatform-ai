@@ -6,9 +6,10 @@ import fs from 'node:fs/promises'
 import path from 'node:path'
 import { pipeline } from 'node:stream/promises'
 
-import { escapeRegExp, isNil } from 'lodash-es'
+import { escapeRegExp, isEqual, isNil } from 'lodash-es'
 
 import { commitFile } from '@/server/fs/atomic-file'
+import { type FileStamp, fileStamp } from '@/server/fs/file-stamp'
 import { downloadPaths } from '@/server/paths'
 import { withLock } from '@/server/sync/lock'
 
@@ -139,6 +140,51 @@ export async function copyExclusive(source: string, target: string): Promise<boo
     try {
       await fs.copyFile(source, temp)
       await commitFile({ temp, target, isExclusive: true })
+
+      return true
+    } catch (error) {
+      await fs.unlink(temp).catch(() => {})
+
+      if ((error as NodeJS.ErrnoException).code === 'EEXIST') {
+        return false
+      }
+
+      throw error
+    }
+  })
+}
+
+interface CopyOverParams {
+  source: string
+  target: string
+  expected: FileStamp
+}
+
+/**
+ * Replaces the file the person agreed to replace, and no other one. False when the target is
+ * a different file by now.
+ */
+export async function copyOver(params: CopyOverParams): Promise<boolean> {
+  const { source, target, expected } = params
+
+  return withLock(`export:${target}`, async () => {
+    await removeTargetTemps(target)
+
+    const temp = `${target}.tmp-${randomUUID()}`
+
+    try {
+      await fs.copyFile(source, temp)
+
+      // After the slow copy, so the time in which the file could still change is short.
+      const found = await fileStamp(target)
+
+      if (!isNil(found) && !isEqual(found, expected)) {
+        await fs.unlink(temp)
+
+        return false
+      }
+
+      await commitFile({ temp, target, isExclusive: isNil(found) })
 
       return true
     } catch (error) {

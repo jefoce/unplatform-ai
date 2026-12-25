@@ -4,7 +4,7 @@ import { HISTORY_BATCH_MAX } from '@/core/constants'
 import { errorResponse } from '@/server/http'
 import { parentJsonRoute } from '@/server/parent-guard'
 import { assertLocalRequest } from '@/server/request-guard'
-import { rememberExportFolder, rememberExportPath } from '@/server/services/export-tokens'
+import { rememberExportFolder, rememberPickedPath } from '@/server/services/export-tokens'
 
 const ExportFileSchema = z.object({ path: z.string().trim().min(1) })
 
@@ -25,14 +25,14 @@ export async function POST(request: Request) {
     return await parentJsonRoute({
       request,
       schema: BodySchema,
-      apply: (body) => {
+      apply: async (body) => {
         if ('folder' in body) {
           rememberExportFolder(body.folder, body.uses)
 
           return
         }
 
-        rememberExportPath(body.path)
+        await rememberPickedPath(body.path)
       },
     })
   } catch (error) {

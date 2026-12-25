@@ -11,11 +11,17 @@ import type { ExportFormat } from '@/core/editor/export-settings'
 import { typedFileName } from '@/core/media/file-names'
 
 import { HttpError } from '../errors'
-import { copyAtomic } from '../fs/export-files'
-import { consumeExportPath, rememberExportPath } from '../services/export-tokens'
+import { copyExclusive, copyOver } from '../fs/export-files'
+import { fileStamp } from '../fs/file-stamp'
+import { type ExportGrant, rememberExportPath, takeExportGrant } from '../services/export-tokens'
 import { getSystem } from '../system'
 
 const NOT_WRITABLE = 'The app cannot write to that location. Pick another one'
+
+/** A picked place, with the file the person agreed to replace there. */
+export interface ExportTarget extends ExportGrant {
+  path: string
+}
 
 function canAccess(target: string, mode: number): Promise<boolean> {
   return fs.access(target, mode).then(
@@ -52,25 +58,26 @@ export async function chooseExportTarget(body: ExportTargetBody): Promise<string
     return null
   }
 
-  let target = picked
+  const isWhole = hasExtension(picked, format)
+  const target = isWhole ? picked : `${picked}.${format}`
+  const replaces = await fileStamp(target)
 
-  if (!hasExtension(picked, format)) {
-    target = `${picked}.${format}`
-
-    // The dialog asked about the name without its extension, so this one may not be replaced.
-    if (await canAccess(target, constants.F_OK)) {
-      throw new HttpError(409, `${path.basename(target)} already exists. Pick another name`)
-    }
+  // The dialog asked about the name without its extension, so this one may not be replaced.
+  if (!isWhole && !isNil(replaces)) {
+    throw new HttpError(409, `${path.basename(target)} already exists. Pick another name`)
   }
 
   await assertWritable(target)
-  rememberExportPath(target)
+  rememberExportPath(target, replaces)
 
   return target
 }
 
 /** Only a path that a save dialog returned gets through. The page can't write anywhere else. */
-export async function claimExportTarget(target: string, format: ExportFormat): Promise<void> {
+export async function claimExportTarget(
+  target: string,
+  format: ExportFormat,
+): Promise<ExportTarget> {
   if (!path.isAbsolute(target)) {
     throw new HttpError(400, 'Path must be absolute')
   }
@@ -79,17 +86,36 @@ export async function claimExportTarget(target: string, format: ExportFormat): P
     throw new HttpError(400, `Only .${format} files`)
   }
 
-  if (!consumeExportPath(target)) {
+  const grant = takeExportGrant(target)
+
+  if (isNil(grant)) {
     throw new HttpError(403, 'Pick the place for the file again')
   }
 
   await assertWritable(target)
+
+  return { ...grant, path: target }
 }
 
-/** Copies a finished file to its place, with an error a person can act on. */
-export async function copyToTarget(file: string, target: string): Promise<void> {
+function copyFile(file: string, target: ExportTarget): Promise<boolean> {
+  const { path: place, replaces } = target
+
+  if (isNil(replaces)) {
+    return copyExclusive(file, place)
+  }
+
+  return copyOver({ source: file, target: place, expected: replaces })
+}
+
+/**
+ * Copies a finished file to its place, with an error a person can act on. A render takes a
+ * while, so a file that came there meanwhile is never replaced.
+ */
+export async function copyToTarget(file: string, target: ExportTarget): Promise<void> {
+  let isCopied = false
+
   try {
-    await copyAtomic(file, target)
+    isCopied = await copyFile(file, target)
   } catch (error) {
     console.warn('[unplatform-ai] export copy failed', error)
 
@@ -98,5 +124,12 @@ export async function copyToTarget(file: string, target: string): Promise<void> 
     }
 
     throw new HttpError(400, NOT_WRITABLE)
+  }
+
+  if (!isCopied) {
+    throw new HttpError(
+      409,
+      `Another ${path.basename(target.path)} is there now. Pick another name`,
+    )
   }
 }
