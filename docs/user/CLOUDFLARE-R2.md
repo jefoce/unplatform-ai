@@ -28,15 +28,16 @@ After that, R2 opens on its overview page.
 
 ## 2. Connect the app
 
-Press the gear icon in the app, find **Cloudflare R2** and press **Connect**. Your browser opens a Cloudflare form with the right permission filled in:
+Press the gear icon in the app, find **Cloudflare R2** and press **Connect**:
 
-1. Press **Continue to summary**, then **Create Token**. Leave the end date empty: when a token ends, video and sound references stop working.
-2. Copy the token, paste it into the app and press **Set up**.
+1. Press **Open Cloudflare**. Your browser opens a form with the right permission filled in. It suggests access to R2 in **all** your Cloudflare accounts. If you have more than one, pick a single account under **Account Resources**.
+2. Press **Continue to summary**, then **Create Token**. Leave the end date empty: when a token ends, video and sound references stop working.
+3. Copy the token, paste it into the app and press **Set up**.
 
 The app makes a new bucket for this computer, adds the cleanup rule from step 7, tests it and saves the keys. It uses the token once and does not save it. If your login has several Cloudflare accounts, the app asks which one to use.
 
 > [!NOTE]
-> The keys made this way can reach every R2 bucket of that account. If you keep other files in R2, follow steps 3 to 7 instead, with a token for one bucket.
+> The keys made this way reach every R2 bucket the token reaches: in one account if you picked one, else in all of them. The account you choose in the app only decides where the bucket goes. If you keep other files in R2, follow steps 3 to 7 instead, with a token for one bucket.
 
 **Disconnect** removes the keys from this computer. The token, the bucket and its files stay on Cloudflare until you delete them there.
 

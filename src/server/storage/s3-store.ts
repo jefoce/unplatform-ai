@@ -181,12 +181,14 @@ async function probeBucket(client: S3Client, bucket: string): Promise<TestResult
     )
 
     await client.send(new HeadObjectCommand({ Bucket: bucket, Key: key }))
+    // The app deletes old references, so keys that cannot delete are no use.
+    await client.send(new DeleteObjectCommand({ Bucket: bucket, Key: key }))
 
     return { ok: true }
   } catch (error) {
-    return { ok: false, error: s3ErrorText(error) }
-  } finally {
     await client.send(new DeleteObjectCommand({ Bucket: bucket, Key: key })).catch(() => {})
+
+    return { ok: false, error: s3ErrorText(error) }
   }
 }
 

@@ -15,7 +15,7 @@ interface R2TokenStepProps {
   connection: R2Connection
 }
 
-function handleOpenAgain(): void {
+function handleOpen(): void {
   void openCloudflare(R2_TOKEN_URL)
 }
 
@@ -41,10 +41,19 @@ export function R2TokenStep(props: R2TokenStepProps) {
 
   return (
     <div className="space-y-3 rounded-control border border-line p-3">
-      <p className="text-xs text-fg-2">
-        On the Cloudflare page, press Continue to summary, then Create Token, and copy it. Leave the
-        end date empty: when a token ends, video and sound references stop working.
-      </p>
+      <div className="space-y-1 text-xs text-fg-2">
+        <p>
+          1. Open the Cloudflare form. It suggests access to R2 in all your accounts. To limit it,
+          pick one account under Account Resources.
+        </p>
+        <p>
+          2. Press Continue to summary, then Create Token, and copy it. Leave the end date empty:
+          when a token ends, video and sound references stop working.
+        </p>
+      </div>
+      <Button size="sm" variant="outline" onClick={handleOpen}>
+        Open Cloudflare
+      </Button>
       <Field label="Cloudflare token" error={error}>
         <PasswordInput value={token} placeholder="Paste it here" onChange={handleTokenChange} />
       </Field>
@@ -74,23 +83,18 @@ export function R2TokenStep(props: R2TokenStepProps) {
           </button>
         </p>
       )}
-      <div className="flex items-center gap-2">
-        <Button
-          size="sm"
-          variant="soft"
-          disabled={isEmpty(token)}
-          loading={isRunning}
-          onClick={handleSetup}
-        >
-          {buttonLabel}
-        </Button>
-        <Button size="sm" variant="ghost" onClick={handleOpenAgain}>
-          Open Cloudflare again
-        </Button>
-      </div>
+      <Button
+        size="sm"
+        variant="soft"
+        disabled={isEmpty(token)}
+        loading={isRunning}
+        onClick={handleSetup}
+      >
+        {buttonLabel}
+      </Button>
       <p className="text-xxs text-fg-2">
-        The app uses the token once and does not save it. The keys it makes from it can reach every
-        R2 bucket of the account.
+        The app uses the token once and does not save it. The keys it makes from it reach every R2
+        bucket the token reaches, in every account it covers.
       </p>
     </div>
   )

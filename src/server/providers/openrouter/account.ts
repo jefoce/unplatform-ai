@@ -70,13 +70,21 @@ async function loadAccount(
       message = OPENROUTER_UNREACHABLE_REASON
     }
 
-    const account = withError({ previous, message, isReachable: !isUnreachable })
+    const account = withError({
+      previous,
+      message,
+      isReachable: !isUnreachable,
+      isKeyRefused: error instanceof KeyRefusedError,
+    })
 
     logAccount(account)
 
     return { value: account, isOk: false }
   }
 }
+
+/** The key that was sent is not valid. Reaches `loadAccount` only from the API key. */
+class KeyRefusedError extends Error {}
 
 interface LoadedAccount {
   account: ProviderAccount
@@ -92,9 +100,7 @@ async function loadCredits(previous: ProviderAccount | undefined): Promise<Loade
     throw new Error('OpenRouter key is not set. Open Settings.')
   }
 
-  const keyInfo = await fetchKey(key)
-
-  const info = accountOf(keyInfo, fetchedAt)
+  const info = accountOf(await fetchKey(key), fetchedAt)
 
   const managementKey = getSecret('OPENROUTER_MANAGEMENT_KEY')
 
@@ -137,6 +143,7 @@ function accountOf(key: KeyData, fetchedAt: string): ProviderAccount {
     source: 'key',
     fetchedAt,
     isReachable: true,
+    isKeyRefused: false,
     error: null,
   }
 }
@@ -168,6 +175,10 @@ async function getJson(url: string, key: string): Promise<unknown> {
     signal: AbortSignal.timeout(FETCH_TIMEOUTS.meta),
   })
 
+  if (res.status === 401) {
+    throw new KeyRefusedError(`OpenRouter 401 ${res.statusText}`)
+  }
+
   if (!res.ok) {
     throw new Error(`OpenRouter ${res.status} ${res.statusText}`)
   }
@@ -188,13 +199,14 @@ interface WithErrorParams {
   previous: ProviderAccount | undefined
   message: string
   isReachable: boolean
+  isKeyRefused: boolean
 }
 
 function withError(params: WithErrorParams): ProviderAccount {
-  const { previous: last, message, isReachable } = params
+  const { previous: last, message, isReachable, isKeyRefused } = params
 
   if (!isNil(last)) {
-    return { ...last, error: message, isReachable }
+    return { ...last, error: message, isReachable, isKeyRefused }
   }
 
   const fetchedAt = new Date().toISOString()
@@ -209,6 +221,7 @@ function withError(params: WithErrorParams): ProviderAccount {
     source: 'none',
     fetchedAt,
     isReachable,
+    isKeyRefused,
     error: message,
   }
 }

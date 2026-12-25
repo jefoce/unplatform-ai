@@ -20,12 +20,13 @@ function credits(fields: Partial<CreditsInfo>): CreditsInfo {
     source: 'key',
     fetchedAt: '',
     isReachable: true,
+    isKeyRefused: false,
     ...fields,
   }
 }
 
 function canConnect(status: SecretKeyStatus, fields: Partial<CreditsInfo>): boolean {
-  return keyActions({ status, credits: credits(fields), now: NOW }, false).canConnect
+  return keyActions({ status, credits: credits(fields), now: NOW, isBlocked: false }).canConnect
 }
 
 describe('OpenRouter key in Settings', () => {
@@ -44,7 +45,8 @@ describe('OpenRouter key in Settings', () => {
     expect(canConnect(SAVED, {})).toBe(false)
     expect(canConnect(SAVED, { keyExpiresAt: '2027-01-23T11:00:00Z' })).toBe(false)
     expect(canConnect(SAVED, { keyExpiresAt: '2026-12-27T11:00:00Z' })).toBe(true)
-    expect(canConnect(SAVED, { error: 'OpenRouter 401' })).toBe(true)
+    expect(canConnect(SAVED, { error: 'OpenRouter 401', isKeyRefused: true })).toBe(true)
+    expect(canConnect(SAVED, { error: 'OpenRouter 401' })).toBe(false)
     expect(canConnect(SAVED, { error: 'offline', isReachable: false })).toBe(false)
   })
 
@@ -52,7 +54,12 @@ describe('OpenRouter key in Settings', () => {
     const none = { canConnect: false, canDisconnect: false }
     const fixed: SecretKeyStatus = { ...SAVED, source: 'env' }
 
-    expect(keyActions({ status: SAVED, credits: undefined, now: NOW }, true)).toEqual(none)
-    expect(keyActions({ status: fixed, credits: undefined, now: NOW }, false)).toEqual(none)
+    expect(keyActions({ status: SAVED, credits: undefined, now: NOW, isBlocked: true })).toEqual(
+      none,
+    )
+
+    expect(keyActions({ status: fixed, credits: undefined, now: NOW, isBlocked: false })).toEqual(
+      none,
+    )
   })
 })

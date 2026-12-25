@@ -76,6 +76,9 @@ export interface CreditsInfo {
   source: AccountSource
   fetchedAt: string
   isReachable: boolean
+
+  /** The API key itself is not valid. A bad management key does not count. */
+  isKeyRefused: boolean
   error?: string
 }
 

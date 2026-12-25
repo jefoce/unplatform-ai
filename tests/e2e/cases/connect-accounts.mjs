@@ -6,6 +6,7 @@ import { startServer } from '../lib/server.mjs'
 
 const WAIT_MS = 20_000
 const LIB_DIR = path.resolve(import.meta.dirname, '../lib')
+const KEY_INPUT = 'input[name="OPENROUTER_API_KEY"]'
 const ACCOUNTS = [
   { id: 'a'.repeat(32), name: 'Home account' },
   { id: 'b'.repeat(32), name: 'Work account' },
@@ -33,8 +34,8 @@ function assert(condition, message) {
   }
 }
 
-/** The key exchange of OpenRouter, and a Cloudflare login with two accounts and R2 turned off. */
-function answerOf(pathname) {
+/** The key exchange of OpenRouter, and a Cloudflare login with two accounts. */
+function answerOf(pathname, isR2On) {
   if (pathname === '/openrouter.ai/api/v1/auth/keys') {
     return [200, { key: 'sk-or-v1-e2e' }]
   }
@@ -47,6 +48,10 @@ function answerOf(pathname) {
     return [200, { success: true, errors: [], result: ACCOUNTS }]
   }
 
+  if (isR2On) {
+    return [200, { success: true, errors: [], result: {} }]
+  }
+
   const error = { code: 10_042, message: 'Please enable R2 through the Cloudflare Dashboard.' }
 
   return [403, { success: false, errors: [error], result: null }]
@@ -55,12 +60,22 @@ function answerOf(pathname) {
 /** Runs `body` against its own app server, with stand-ins for both sites. */
 async function withSites(context, body) {
   const calls = []
+  let isR2On = false
 
   const sites = createServer((request, response) => {
     const { pathname } = new URL(request.url, 'http://127.0.0.1')
-    const [status, answer] = answerOf(pathname)
+    const [status, answer] = answerOf(pathname, isR2On)
 
     calls.push(`${request.method} ${pathname}`)
+
+    // The test file of the app. S3 answers these with an empty body.
+    if (pathname.includes('.r2.cloudflarestorage.com')) {
+      request.resume()
+      response.writeHead(request.method === 'DELETE' ? 204 : 200).end()
+
+      return
+    }
+
     response.writeHead(status, { 'content-type': 'application/json' })
     response.end(JSON.stringify(answer))
   })
@@ -82,7 +97,15 @@ async function withSites(context, body) {
         NODE_OPTIONS: preloads.join(' '),
       },
     })
-    await body({ ...context, server }, calls)
+    await body(
+      { ...context, server },
+      {
+        calls,
+        turnOnR2: () => {
+          isR2On = true
+        },
+      },
+    )
   } finally {
     await server?.stop()
     sites.closeAllConnections()
@@ -172,13 +195,38 @@ async function connectsOpenRouter(context) {
   })
 }
 
+/** Keys typed by hand and a sign-in never fight over the same place. */
+async function blocksWhileTyping(context) {
+  await withSites(context, async (own) => {
+    const { driver } = own
+
+    await openSettings(own)
+    await clickInDialog(driver, 'Enter keys by hand')
+    await driver.waitFor(`window.__e2e.exists('${KEY_INPUT}')`, WAIT_MS, 'the key field')
+    await driver.typeInto(KEY_INPUT, 'sk-or-v1-typed')
+    await driver.waitFor(dialogHas('Save or undo the keys you typed'), WAIT_MS, 'the reason')
+    assert(
+      !(await driver.evaluate(`window.__e2e.exists('[aria-label="Connect OpenRouter"]')`)),
+      'Connect is offered over an unsaved key',
+    )
+  })
+}
+
 async function guidesR2(context) {
-  await withSites(context, async (own, calls) => {
+  await withSites(context, async (own, { calls, turnOnR2 }) => {
     const { driver, server, width, height } = own
     const field = 'input[placeholder="Paste it here"]'
 
     await openSettings(own)
     await driver.click('[aria-label="Connect Cloudflare"]')
+    await driver.waitFor(dialogHas('in all your accounts'), WAIT_MS, 'what the token can reach')
+    assert(
+      (await driver.evaluate('window.__opened.length')) === 0,
+      'Cloudflare opened before the app said what the token can reach',
+    )
+    await driver.evaluate(`document.querySelector('${field}').scrollIntoView({ block: 'center' })`)
+    await captureDpr2({ driver, width, height, name: 'connect-r2-start' })
+    await clickInDialog(driver, 'Open Cloudflare')
 
     const page = await openedPage(driver, 'dash.cloudflare.com')
 
@@ -198,6 +246,20 @@ async function guidesR2(context) {
     assert(calls.at(-1).includes(ACCOUNTS[1].id), 'The other account was used')
     assert(!(await isKeySet(server, 'R2_BUCKET')), 'Keys were saved without a bucket')
     await captureDpr2({ driver, width, height, name: 'connect-r2-turned-off' })
+
+    turnOnR2()
+    await clickInDialog(driver, 'Try again')
+    await driver.waitFor(dialogHas('Work account'), WAIT_MS, 'the choice of accounts again')
+    await clickInDialog(driver, 'Work account')
+    await driver.waitFor(`!window.__e2e.exists('${field}')`, WAIT_MS, 'the finished setup')
+    await driver.waitFor(dialogHas('Disconnect'), WAIT_MS, 'the connected account')
+    assert(await isKeySet(server, 'R2_BUCKET'), 'The keys were not saved')
+
+    const files = calls
+      .filter((call) => call.includes('.r2.cloudflarestorage.com'))
+      .map((call) => call.split(' ')[0])
+
+    assert(files.join(' ') === 'PUT HEAD DELETE', `The test file saw ${files.join(' ')}`)
   })
 }
 
@@ -205,6 +267,12 @@ export const connectAccountsCases = [
   {
     name: 'settings/connect-openrouter',
     run: connectsOpenRouter,
+    needsSeed: false,
+    fresh: true,
+  },
+  {
+    name: 'settings/connect-unsaved-key',
+    run: blocksWhileTyping,
     needsSeed: false,
     fresh: true,
   },

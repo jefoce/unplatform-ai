@@ -22,6 +22,7 @@ function credits(overrides: Partial<CreditsInfo>): CreditsInfo {
     source: 'key',
     fetchedAt: '2026-01-01T00:00:00.000Z',
     isReachable: true,
+    isKeyRefused: false,
     ...overrides,
   }
 }

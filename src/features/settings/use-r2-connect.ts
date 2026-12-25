@@ -2,7 +2,7 @@
 
 import { useState } from 'react'
 
-import { R2_TOKEN_URL, type R2ConnectResult } from '@/core/api/connections'
+import type { R2ConnectResult } from '@/core/api/connections'
 import { messageOf } from '@/core/errors'
 import type { SecretStatus } from '@/core/types'
 import { connectR2, refreshAfterKeyChange } from '@/lib/api/connections'
@@ -22,7 +22,7 @@ export async function openCloudflare(url: string): Promise<void> {
 }
 
 /** The steps from Cloudflare's token page to a working bucket. The token stays in memory only. */
-export function useR2Connect(status: SecretStatus) {
+export function useR2Connect(status: SecretStatus, onConnected: () => void) {
   const opened = useBoolean(false)
   const [token, setToken] = useState('')
   const [result, setResult] = useState<R2ConnectResult | null>(null)
@@ -33,11 +33,6 @@ export function useR2Connect(status: SecretStatus) {
     setToken('')
     setResult(null)
     setError(null)
-  }
-
-  const start = async () => {
-    opened.on()
-    await openCloudflare(R2_TOKEN_URL)
   }
 
   const changeToken = (value: string) => {
@@ -63,6 +58,7 @@ export function useR2Connect(status: SecretStatus) {
       }
 
       reset()
+      onConnected()
       await refreshAfterKeyChange()
     } catch (error_) {
       setError(messageOf(error_, 'Could not connect Cloudflare'))
@@ -75,7 +71,7 @@ export function useR2Connect(status: SecretStatus) {
     result,
     error,
     isRunning: setup.isRunning,
-    start,
+    start: opened.on,
     reset,
     changeToken,
     setup: setup.run,

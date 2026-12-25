@@ -44,6 +44,7 @@ function creditsAt(fetchedAt: string, balance = 1): CreditsInfo {
     source: 'management',
     fetchedAt,
     isReachable: true,
+    isKeyRefused: false,
   }
 }
 

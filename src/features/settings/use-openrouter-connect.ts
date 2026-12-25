@@ -1,6 +1,7 @@
 'use client'
 
 import { useRef } from 'react'
+import { isNil } from 'lodash-es'
 import useSWR from 'swr'
 
 import type { OpenRouterConnectBody, OpenRouterConnectStatus } from '@/core/api/connections'
@@ -21,7 +22,7 @@ import { ensureKeyStorage } from './ensure-key-storage'
 const POLL_MS = scaled(1000)
 
 /** Sign-in to OpenRouter, polled while the browser is open. */
-export function useOpenRouterConnect(keys: SecretStatus) {
+export function useOpenRouterConnect(keys: SecretStatus, onConnected: () => void) {
   const wasWaiting = useRef(false)
 
   const { data, mutate } = useSWR<OpenRouterConnectStatus>(
@@ -39,6 +40,10 @@ export function useOpenRouterConnect(keys: SecretStatus) {
       },
       onSuccess: (latest) => {
         if (wasWaiting.current && !latest.isWaiting) {
+          if (isNil(latest.error)) {
+            onConnected()
+          }
+
           void refreshAfterKeyChange()
         }
 

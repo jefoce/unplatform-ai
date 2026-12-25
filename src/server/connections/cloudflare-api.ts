@@ -9,6 +9,8 @@ import { HttpError } from '../errors'
 
 const API_URL = 'https://api.cloudflare.com/client/v4'
 const TIMEOUT_MS = 20_000
+const ACCOUNTS_PER_PAGE = 50
+const ACCOUNT_PAGES_MAX = 20
 const DAY_SECONDS = 24 * 60 * 60
 
 /** Same as the rule in the setup guide. The app sends files again after 25 days. */
@@ -106,13 +108,24 @@ export async function readTokenId(token: string): Promise<string> {
 }
 
 export async function listAccounts(token: string): Promise<CloudflareAccount[]> {
-  const found = AccountsSchema.safeParse(await call({ token, path: '/accounts?per_page=50' }))
+  const accounts: CloudflareAccount[] = []
 
-  if (!found.success) {
-    throw new HttpError(502, 'Cloudflare sent an answer the app does not understand')
+  for (let page = 1; page <= ACCOUNT_PAGES_MAX; page += 1) {
+    const path = `/accounts?per_page=${ACCOUNTS_PER_PAGE}&page=${page}`
+    const found = AccountsSchema.safeParse(await call({ token, path }))
+
+    if (!found.success) {
+      throw new HttpError(502, 'Cloudflare sent an answer the app does not understand')
+    }
+
+    accounts.push(...found.data)
+
+    if (found.data.length < ACCOUNTS_PER_PAGE) {
+      break
+    }
   }
 
-  return found.data
+  return accounts
 }
 
 export interface BucketParams {

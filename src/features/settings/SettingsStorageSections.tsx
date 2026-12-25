@@ -3,11 +3,13 @@
 import type { RefObject } from 'react'
 
 import { REMOTE_MAX_GB } from '@/core/constants'
+import { R2_DESCRIPTOR } from '@/core/providers/r2'
 import { STORAGE_PROVIDERS } from '@/core/providers/registry'
 import type { SecretStatus } from '@/core/types'
 import type { RemoteStatus } from '@/lib/api/remote'
 import { formatBytes } from '@/lib/format'
 
+import { dropPendingKeys, hasPendingKeys } from './pending-key-edits'
 import { R2Connect } from './R2Connect'
 import { SecretSection } from './SecretSection'
 import type { SettingsSection } from './settings-store'
@@ -43,6 +45,10 @@ export function SettingsStorageSections(props: SettingsStorageSectionsProps) {
     onTest: handleTest,
   } = draft
 
+  const handleConnected = () => {
+    dropPendingKeys(draft, R2_DESCRIPTOR.fields)
+  }
+
   return (
     <>
       {STORAGE_PROVIDERS.map((descriptor) => {
@@ -52,7 +58,13 @@ export function SettingsStorageSections(props: SettingsStorageSectionsProps) {
             sectionRef={sectionRefs[descriptor.id]}
             descriptor={descriptor}
             description={STORAGE_DESCRIPTION}
-            connect={<R2Connect status={status} />}
+            connect={
+              <R2Connect
+                status={status}
+                hasEdits={hasPendingKeys(edits, descriptor.fields)}
+                onConnected={handleConnected}
+              />
+            }
             keys={status.keys}
             values={edits}
             onChange={handleFieldChange}

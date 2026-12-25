@@ -70,7 +70,8 @@ const TOKEN_PERMISSION = JSON.stringify([{ key: 'workers_r2', type: 'edit' }])
 
 /**
  * Opens Cloudflare's own form with the permission filled in. A user token, because only that kind
- * can be checked without an account ID.
+ * can be checked without an account ID. The link can only suggest all accounts, since the app does
+ * not know one yet, so Settings says how to pick one on the form.
  * https://developers.cloudflare.com/fundamentals/api/how-to/account-owned-token-template/
  */
 export const R2_TOKEN_URL = `https://dash.cloudflare.com/profile/api-tokens?${new URLSearchParams({

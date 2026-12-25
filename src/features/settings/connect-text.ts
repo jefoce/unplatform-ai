@@ -1,9 +1,12 @@
-import { isEmpty, isNil } from 'lodash-es'
+import { isNil } from 'lodash-es'
 
 import { formatBalance } from '@/core/pricing/format'
 import type { CreditsInfo, SecretKeyStatus } from '@/core/types'
 
 export const WAITING_LINE = 'Waiting for you to approve it in the browser'
+
+/** Else Save would put the typed keys over the new ones. */
+export const UNSAVED_LINE = 'Save or undo the keys you typed below first'
 
 const DAY_MS = 24 * 60 * 60_000
 
@@ -46,6 +49,10 @@ export function keyLine(params: KeyStateParams): string {
     return 'Set by environment'
   }
 
+  if (status.set && credits?.isKeyRefused === true) {
+    return 'OpenRouter does not accept this key any more'
+  }
+
   if (!status.set) {
     return 'Sign in and approve a key for this app. Nothing to copy.'
   }
@@ -64,15 +71,20 @@ export function keyLine(params: KeyStateParams): string {
   return parts.join(', ')
 }
 
+/** Blocked while the browser is open, or while typed keys are not saved. */
+interface KeyActionsParams extends KeyStateParams {
+  isBlocked: boolean
+}
+
 interface KeyActions {
   canConnect: boolean
   canDisconnect: boolean
 }
 
 /** Which buttons a saved or missing key gets. */
-export function keyActions(params: KeyStateParams, isWaiting: boolean): KeyActions {
-  const { status } = params
-  const canChange = !isWaiting && status.source !== 'env'
+export function keyActions(params: KeyActionsParams): KeyActions {
+  const { status, isBlocked } = params
+  const canChange = !isBlocked && status.source !== 'env'
 
   return {
     canConnect: canChange && (!status.set || shouldRenewKey(params)),
@@ -80,7 +92,7 @@ export function keyActions(params: KeyStateParams, isWaiting: boolean): KeyActio
   }
 }
 
-/** True when the saved key ends soon, or OpenRouter answers and does not take it. */
+/** True when the saved key ends soon, or OpenRouter does not take it. */
 function shouldRenewKey(params: KeyStateParams): boolean {
   const { credits, now } = params
 
@@ -89,7 +101,6 @@ function shouldRenewKey(params: KeyStateParams): boolean {
   }
 
   const days = daysLeft(credits, now)
-  const isRefused = credits.isReachable && !isEmpty(credits.error)
 
-  return isRefused || (!isNil(days) && days <= RENEW_DAYS)
+  return credits.isKeyRefused || (!isNil(days) && days <= RENEW_DAYS)
 }

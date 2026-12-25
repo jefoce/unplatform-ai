@@ -110,6 +110,9 @@ export interface ProviderAccount {
   source: AccountSource
   fetchedAt: string
   isReachable: boolean
+
+  /** OpenRouter answered that the API key itself is not valid. */
+  isKeyRefused: boolean
   error: string | null
 }
 

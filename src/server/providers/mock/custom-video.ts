@@ -198,6 +198,7 @@ async function getAccount(): Promise<ProviderAccount> {
     source: 'mock',
     fetchedAt: new Date().toISOString(),
     isReachable: true,
+    isKeyRefused: false,
     error: null,
   }
 }

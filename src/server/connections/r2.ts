@@ -6,11 +6,12 @@ import { setTimeout as sleep } from 'node:timers/promises'
 import { isEmpty, isNil } from 'lodash-es'
 
 import type { CloudflareAccount, R2ConnectBody, R2ConnectResult } from '@/core/api/connections'
+import { messageOf } from '@/core/errors'
 import { R2_NAMES } from '@/core/secret-names'
 
 import { clearModelCatalog } from '../catalog/model-catalog'
 import { HttpError } from '../errors'
-import { setSecrets } from '../secrets'
+import { getSecret, setSecrets } from '../secrets'
 import { r2StoreConfig } from '../storage/r2'
 import { createS3Store } from '../storage/s3-store'
 import { withLock } from '../sync/lock'
@@ -52,6 +53,15 @@ async function connect(body: R2ConnectBody): Promise<R2ConnectResult> {
     )
   }
 
+  // The second of two requests, or a retry whose answer got lost.
+  if (
+    R2_NAMES.some((name) => {
+      return !isNil(getSecret(name))
+    })
+  ) {
+    return alreadyConnected(token)
+  }
+
   const accessKeyId = await readTokenId(token)
   const accounts = await listAccounts(token)
   const account = accountOf(accounts, accountId)
@@ -81,12 +91,26 @@ async function connect(body: R2ConnectBody): Promise<R2ConnectResult> {
     await setCleanupRules(bucket)
     await saveKeys(bucket, accessKeyId)
   } catch (error) {
-    await deleteBucket(bucket).catch(() => {})
+    await removeNewBucket(bucket, error)
 
     throw error
   }
 
   return { status: 'connected' }
+}
+
+/** The same token ends in the bucket it already made. Any other one has to wait for Disconnect. */
+function alreadyConnected(token: string): R2ConnectResult {
+  if (getSecret('R2_SECRET_ACCESS_KEY') === secretKeyOf(token)) {
+    return { status: 'connected' }
+  }
+
+  throw new HttpError(409, 'Cloudflare R2 is already connected. Disconnect it first.')
+}
+
+/** https://developers.cloudflare.com/r2/api/tokens/#get-s3-api-credentials-from-an-api-token */
+function secretKeyOf(token: string): string {
+  return createHash('sha256').update(token).digest('hex')
 }
 
 function accountOf(accounts: CloudflareAccount[], id: string | null): CloudflareAccount | null {
@@ -109,12 +133,25 @@ function accountOf(accounts: CloudflareAccount[], id: string | null): Cloudflare
   return found
 }
 
+/** A bucket the app cannot take back is named, so the user can delete it on Cloudflare. */
+async function removeNewBucket(params: BucketParams, cause: unknown): Promise<void> {
+  try {
+    await deleteBucket(params)
+  } catch {
+    const reason = messageOf(cause, 'Could not connect Cloudflare')
+
+    throw new HttpError(
+      502,
+      `${reason} The new bucket ${params.bucket} could not be removed. Delete it on Cloudflare.`,
+    )
+  }
+}
+
 /** Saves only keys that wrote, found and deleted a test file. */
 async function saveKeys(params: BucketParams, accessKeyId: string): Promise<void> {
   const { token, accountId, bucket } = params
 
-  // https://developers.cloudflare.com/r2/api/tokens/#get-s3-api-credentials-from-an-api-token
-  const secretAccessKey = createHash('sha256').update(token).digest('hex')
+  const secretAccessKey = secretKeyOf(token)
   const store = createS3Store(r2StoreConfig({ accountId, bucket, accessKeyId, secretAccessKey }))
 
   for (let count = 1; ; count += 1) {

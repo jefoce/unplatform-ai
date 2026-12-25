@@ -41,6 +41,7 @@ export async function mockOpenRouterAccount(): Promise<ProviderAccount> {
       source: 'mock',
       fetchedAt,
       isReachable: false,
+      isKeyRefused: false,
       error: OPENROUTER_UNREACHABLE_REASON,
     }
   }
@@ -55,6 +56,7 @@ export async function mockOpenRouterAccount(): Promise<ProviderAccount> {
     source: 'mock',
     fetchedAt,
     isReachable: true,
+    isKeyRefused: false,
     error: null,
   }
 }

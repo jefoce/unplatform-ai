@@ -34,7 +34,9 @@ vi.mock('@/server/storage/s3-store', () => {
 
 vi.mock('@/server/secrets', () => {
   return {
-    getSecret: vi.fn(),
+    getSecret: (name: string) => {
+      return new Map(Object.entries(mocks.secrets)).get(name) ?? null
+    },
     setSecrets: (changes: Record<string, string>) => {
       mocks.secrets = changes
 
@@ -64,6 +66,10 @@ interface Call {
 
 interface CloudflareOptions {
   accounts?: unknown[]
+
+  /** Answers of the account list, page by page. */
+  pages?: unknown[][]
+  isDeleteRefused?: boolean
   createError?: { code: number; message: string }
 }
 
@@ -74,7 +80,8 @@ function ok(result: unknown): Response {
 }
 
 function stubCloudflare(options: CloudflareOptions = {}): void {
-  const { accounts = [HOME], createError } = options
+  const { accounts = [HOME], createError, isDeleteRefused = false } = options
+  const pages = options.pages ?? [accounts]
 
   vi.stubGlobal('fetch', (url: string, init: RequestInit) => {
     const path = url.replace('https://api.cloudflare.com/client/v4', '')
@@ -92,7 +99,13 @@ function stubCloudflare(options: CloudflareOptions = {}): void {
     }
 
     if (path.startsWith('/accounts?')) {
-      return Promise.resolve(ok(accounts))
+      const page = Number(new URLSearchParams(path.split('?')[1]).get('page'))
+
+      return Promise.resolve(ok(pages[page - 1] ?? []))
+    }
+
+    if (method === 'DELETE' && isDeleteRefused) {
+      return Promise.resolve(Response.json({ success: false }, { status: 409 }))
     }
 
     if (method === 'POST' && createError !== undefined) {
@@ -238,5 +251,52 @@ describe('connect Cloudflare R2, when something is missing', () => {
 
     stubCloudflare({ createError: { code: 10_000, message: 'Authentication error' } })
     await expect(connectR2({ token: TOKEN, accountId: null })).rejects.toThrow('refused this token')
+  })
+})
+
+describe('connect Cloudflare R2 twice', () => {
+  it('makes one bucket for two requests with the same token', async () => {
+    const body = { token: TOKEN, accountId: null }
+
+    await expect(Promise.all([connectR2(body), connectR2(body)])).resolves.toEqual([
+      { status: 'connected' },
+      { status: 'connected' },
+    ])
+
+    expect(
+      methods().filter((method) => {
+        return method === 'POST'
+      }),
+    ).toHaveLength(1)
+
+    expect(mocks.probe).toHaveBeenCalledTimes(1)
+  })
+
+  it('never replaces a connection with another token', async () => {
+    await connectR2({ token: TOKEN, accountId: null })
+    const saved = { ...mocks.secrets }
+
+    await expect(connectR2({ token: 'cfut_other', accountId: null })).rejects.toThrow('already')
+    expect(mocks.secrets).toEqual(saved)
+  })
+
+  it('names a new bucket it could not remove', async () => {
+    stubCloudflare({ isDeleteRefused: true })
+    mocks.probe.mockResolvedValue({ ok: false, error: 'AccessDenied' })
+
+    await expect(connectR2({ token: TOKEN, accountId: null })).rejects.toThrow(
+      /bucket unplatform-ai-[a-f0-9]{6} could not be removed/,
+    )
+  })
+
+  it('reads every page of accounts', async () => {
+    const accounts = Array.from({ length: 50 }, (_, index) => {
+      return { id: String(index).padStart(32, '0'), name: `Account ${index}` }
+    })
+
+    stubCloudflare({ pages: [accounts, [WORK]] })
+
+    await connectR2({ token: TOKEN, accountId: WORK.id })
+    expect(mocks.secrets).toMatchObject({ R2_ACCOUNT_ID: WORK.id })
   })
 })

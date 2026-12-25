@@ -5,6 +5,7 @@ import type { SecretKeyStatus, SecretStatus } from '@/core/types'
 import { useAsyncAction } from '@/lib/use-async-action'
 import { Button } from '@/ui/Button'
 
+import { UNSAVED_LINE } from './connect-text'
 import { ConnectRow } from './ConnectRow'
 import { R2TokenStep } from './R2TokenStep'
 import { removeConnection } from './remove-connection'
@@ -12,6 +13,10 @@ import { type R2Connection, useR2Connect } from './use-r2-connect'
 
 interface R2ConnectProps {
   status: SecretStatus
+
+  /** Keys were typed by hand and not saved. */
+  hasEdits: boolean
+  onConnected: () => void
 }
 
 function lineOf(isConnected: boolean, isFixed: boolean): string {
@@ -44,15 +49,16 @@ function r2State(keys: Record<SecretName, SecretKeyStatus>): R2State {
 
 interface ActionParams extends R2State {
   connection: R2Connection
+  hasEdits: boolean
 }
 
 type R2Action = 'connect' | 'cancel' | 'disconnect'
 
 /** The one button of the row. Null while nothing may be changed. */
 function actionOf(params: ActionParams): R2Action | null {
-  const { isConnected, isFixed, connection } = params
+  const { isConnected, isFixed, connection, hasEdits } = params
 
-  if (isFixed || connection.isRunning) {
+  if (isFixed || hasEdits || connection.isRunning) {
     return null
   }
 
@@ -67,8 +73,9 @@ function actionOf(params: ActionParams): R2Action | null {
   return 'connect'
 }
 
-function disconnect(): Promise<void> {
+function disconnect(keys: Record<SecretName, SecretKeyStatus>): Promise<void> {
   return removeConnection({
+    keys,
     name: 'Cloudflare R2',
     message:
       'This removes the R2 keys from this computer. The token, the bucket and its files stay on Cloudflare until you delete them there.',
@@ -78,25 +85,29 @@ function disconnect(): Promise<void> {
 
 /** Connects Cloudflare R2 with one pasted token. */
 export function R2Connect(props: R2ConnectProps) {
-  const { keys } = props.status
-  const connection = useR2Connect(props.status)
+  const { status, hasEdits } = props
+  const { keys } = status
+  const connection = useR2Connect(status, props.onConnected)
 
   const { isConnected, isFixed } = r2State(keys)
-  const action = actionOf({ isConnected, isFixed, connection })
-  const isPasting = connection.isOpen && !isConnected
-  const starting = useAsyncAction(connection.start)
-  const ending = useAsyncAction(disconnect)
+  const action = actionOf({ isConnected, isFixed, connection, hasEdits })
+  const isPasting = connection.isOpen && !isConnected && !hasEdits
+  const stateLine = lineOf(isConnected, isFixed)
+  const line = hasEdits ? UNSAVED_LINE : stateLine
+
+  const ending = useAsyncAction(() => {
+    return disconnect(keys)
+  })
 
   return (
     <div className="space-y-3">
-      <ConnectRow name="Cloudflare account" line={lineOf(isConnected, isFixed)} error={null}>
+      <ConnectRow name="Cloudflare account" line={line} error={null}>
         {action === 'connect' && (
           <Button
             size="sm"
             variant="soft"
             aria-label="Connect Cloudflare"
-            loading={starting.isRunning}
-            onClick={starting.run}
+            onClick={connection.start}
           >
             Connect
           </Button>
