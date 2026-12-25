@@ -115,9 +115,9 @@ export async function renameOrKeepExisting(temp: string, target: string): Promis
 }
 
 /**
- * Renames a fully written directory into place.
+ * Renames a file or a fully written directory.
  */
-export async function renameDir(source: string, target: string): Promise<void> {
+export async function renamePath(source: string, target: string): Promise<void> {
   await retryOnWindowsLock(() => {
     return fs.rename(source, target)
   })
@@ -175,8 +175,13 @@ async function sync(file: string, isDirectory: boolean): Promise<void> {
   }
 }
 
+/** Puts written bytes on the disk, so the commit that follows has little left to do. */
+export function flushFile(file: string): Promise<void> {
+  return sync(file, false)
+}
+
 /** Hard-links the temp file, or copies it exclusively where links are unsupported. */
-async function linkExclusive(temp: string, target: string): Promise<void> {
+export async function linkExclusive(temp: string, target: string): Promise<void> {
   try {
     await retryOnWindowsLock(() => {
       return fs.link(temp, target)

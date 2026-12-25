@@ -8,7 +8,7 @@ import { isNil } from 'lodash-es'
 
 import type { EnginePack } from '@/core/engines/engine-pack'
 
-import { renameDir } from '../fs/atomic-file'
+import { renamePath } from '../fs/atomic-file'
 import { removeTreeIn } from '../fs/remove-tree'
 import {
   type CudaRuntimePlan,
@@ -88,14 +88,14 @@ export async function replaceRuntimeDir(params: ReplaceRuntimeDirParams): Promis
   await removeTreeIn({ root: runtimeRoot, dir: backup })
 
   if (hasTarget) {
-    await renameDir(target, backup)
+    await renamePath(target, backup)
   }
 
   try {
-    await renameDir(tempDir, target)
+    await renamePath(tempDir, target)
   } catch (error) {
     if (hasTarget) {
-      await renameDir(backup, target)
+      await renamePath(backup, target)
     }
 
     throw error

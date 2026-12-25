@@ -8,7 +8,7 @@ import path from 'node:path'
 import { isNil } from 'lodash-es'
 
 import { DATA_DIR, LEGACY_DOWNLOADS_DIR, STORAGE_ROOT, VIDEOS_DIR } from '../paths'
-import { renameDir } from './atomic-file'
+import { renamePath } from './atomic-file'
 import { writeJsonAtomic } from './json-file'
 import { repairDownloadsPaths } from './repair-downloads'
 
@@ -76,7 +76,7 @@ async function moveDownloadsOnce(): Promise<DownloadsMoveStatus> {
 
 async function renameDirectory(): Promise<boolean> {
   try {
-    await renameDir(LEGACY_DOWNLOADS_DIR, VIDEOS_DIR)
+    await renamePath(LEGACY_DOWNLOADS_DIR, VIDEOS_DIR)
 
     return true
   } catch {

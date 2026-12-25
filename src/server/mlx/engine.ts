@@ -13,7 +13,7 @@ import { messageOf } from '@/core/errors'
 import type { MlxEngineState, MlxEngineView } from '@/core/mlx/installed-model'
 
 import { HttpError } from '../errors'
-import { renameDir } from '../fs/atomic-file'
+import { renamePath } from '../fs/atomic-file'
 import { removeTreeIn } from '../fs/remove-tree'
 import { globalState } from '../global-state'
 import { sizeOrNull, unlinkIfPresent } from '../models/store'
@@ -181,7 +181,7 @@ async function installEngine(): Promise<void> {
     // The archive is ours and its hash is checked. The system tar keeps folders and mode bits.
     await run('/usr/bin/tar', ['-xzf', archive, '-C', temp])
     await assertEngineRuns(temp)
-    await renameDir(temp, mlxEngineDir())
+    await renamePath(temp, mlxEngineDir())
     await unlinkIfPresent(PART_FILE)
     await removeOldVersions()
   } catch (error) {
