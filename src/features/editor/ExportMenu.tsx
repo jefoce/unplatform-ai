@@ -93,7 +93,7 @@ export function ExportMenu(props: ExportMenuProps) {
           {isRunning && <span className="tabular-nums">{percent}%</span>}
         </Button>
       </PopoverTrigger>
-      <PopoverContent align="end" className="flex w-80 flex-col gap-2 p-3">
+      <PopoverContent align="end" className="flex w-80 flex-col gap-3 p-3">
         <SegmentedControl
           options={FORMAT_OPTIONS}
           value={format}
@@ -115,7 +115,8 @@ export function ExportMenu(props: ExportMenuProps) {
         )}
         {!isRunning && !isNil(lastFile) && (
           <Button onClick={handleSaveAgain} data-export-save-again>
-            Save {lastFile.name}.{lastFile.ext} again
+            Save {lastFile.name}.{lastFile.ext}
+            {lastFile.isSaved && ' again'}
           </Button>
         )}
         {!isRunning && (

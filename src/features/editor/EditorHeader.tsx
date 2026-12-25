@@ -1,5 +1,7 @@
 'use client'
 
+import type { ReactNode } from 'react'
+
 import type { EditorProject } from '@/core/editor/types'
 import { cn } from '@/lib/cn'
 
@@ -10,6 +12,9 @@ import { ProjectMenu } from './ProjectMenu'
 
 interface EditorHeaderProps {
   project: EditorProject
+
+  /** Jobs button of the app, next to Export. */
+  jobs: ReactNode
 }
 
 /** First row of the player card: room for the tabs of the app, then project, canvas and export. */
@@ -28,6 +33,7 @@ export function EditorHeader(props: EditorHeaderProps) {
       <ProjectMenu project={project} />
       <div className="flex items-center justify-end gap-2">
         <CanvasMenu project={project} />
+        {props.jobs}
         <ExportMenu project={project} />
       </div>
     </div>

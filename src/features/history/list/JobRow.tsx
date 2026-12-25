@@ -3,6 +3,7 @@
 import { compact, isNil } from 'lodash-es'
 import {
   Boxes,
+  Download,
   Film,
   Image as ImageIcon,
   type LucideIcon,
@@ -84,6 +85,9 @@ export function JobRow(props: JobRowProps) {
     props.onRetry(entry)
   }
 
+  const isSave = entry.retry?.kind === 'timeline-save'
+  const RetryIcon = isSave ? Download : RotateCcw
+  const retryVerb = isSave ? 'Save' : 'Run again'
   const isPause = canPause(entry)
   const CancelIcon = isPause ? Pause : X
 
@@ -119,8 +123,8 @@ export function JobRow(props: JobRowProps) {
       />
 
       {!isNil(entry.retry) && (
-        <IconButton label={`Run again ${entry.title}`} size="sm" onClick={handleRetry}>
-          <RotateCcw size={14} aria-hidden />
+        <IconButton label={`${retryVerb} ${entry.title}`} size="sm" onClick={handleRetry}>
+          <RetryIcon size={14} aria-hidden />
         </IconButton>
       )}
 

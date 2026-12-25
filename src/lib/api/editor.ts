@@ -7,6 +7,7 @@ import {
   type EditorPreviewBody,
   type EditorProjectSummary,
   type EditorProjectView,
+  EditorSaveReplySchema,
   type EditorSourceInfo,
   SoundPartSchema,
   type SourceQuery,
@@ -163,6 +164,13 @@ export function cancelEditorExport(jobId: string): Promise<EditorExportJob> {
 /** Copies a finished export to a path from the desktop save dialog. */
 export function saveEditorExport(jobId: string, path: string): Promise<void> {
   return apiPost<void>(`${exportUrl(jobId)}/save`, { path })
+}
+
+/** Lets the server ask for a place with the save dialog of the system. */
+export async function saveEditorExportAs(jobId: string): Promise<boolean> {
+  const reply = await apiPost<unknown>(`${exportUrl(jobId)}/save-as`, {})
+
+  return EditorSaveReplySchema.parse(reply).isSaved
 }
 
 export function editorExportFileUrl(jobId: string): string {

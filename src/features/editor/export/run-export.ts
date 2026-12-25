@@ -14,15 +14,19 @@ import { platform } from '@/lib/platform'
 import { forgetTitles, sendTitles } from '../title/title-frames'
 import { useExportSettings } from './export-store'
 
-/** A finished file that is not in History. It can be saved again until the app closes. */
+/** A finished file. It can be saved again until newer ones take its place or the app closes. */
 export interface ExportedFile {
   jobId: string
   name: string
   ext: ExportFormat
+  isSaved: boolean
 }
 
 interface ExportRunState {
   isRunning: boolean
+
+  /** Project of the running export. */
+  name: string
 
   /** 0 to 100. */
   percent: number
@@ -35,7 +39,7 @@ interface ExportRunState {
  * another tab is open.
  */
 export const useExportRun = create<ExportRunState>(() => {
-  return { isRunning: false, percent: 0, jobId: null, lastFile: null }
+  return { isRunning: false, name: '', percent: 0, jobId: null, lastFile: null }
 })
 
 const POLL_MS = 400
@@ -98,6 +102,17 @@ async function isFileThere(jobId: string): Promise<boolean> {
   }
 }
 
+/** Another export may have finished while the dialog was open. */
+function markSaved(file: ExportedFile): void {
+  useExportRun.setState(({ lastFile }) => {
+    if (lastFile?.jobId !== file.jobId) {
+      return {}
+    }
+
+    return { lastFile: { ...file, isSaved: true } }
+  })
+}
+
 export async function saveExportedFile(file: ExportedFile): Promise<void> {
   try {
     if (!(await isFileThere(file.jobId))) {
@@ -107,7 +122,10 @@ export async function saveExportedFile(file: ExportedFile): Promise<void> {
       return
     }
 
-    if (await platform.saveTimelineExport(file)) {
+    const { jobId, name, ext } = file
+
+    if (await platform.saveTimelineExport({ jobId, name, ext })) {
+      markSaved(file)
       toast.success('Export saved')
     }
   } catch (error) {
@@ -115,23 +133,18 @@ export async function saveExportedFile(file: ExportedFile): Promise<void> {
   }
 }
 
-async function finishJob(job: EditorExportJob, file: ExportedFile): Promise<void> {
+function finishJob(job: EditorExportJob, file: ExportedFile): ExportedFile | null {
   if (job.state === 'failed') {
     throw new Error(job.error ?? 'The export failed')
   }
 
   if (job.state !== 'done') {
-    return
-  }
-
-  if (!isNil(job.recordId)) {
-    toast.success('Export saved to History')
-
-    return
+    return null
   }
 
   useExportRun.setState({ lastFile: file })
-  await saveExportedFile(file)
+
+  return file
 }
 
 /** Stops a job nobody waits for. When that fails too, the server is gone and the job with it. */
@@ -139,7 +152,11 @@ function dropJob(jobId: string): void {
   cancelEditorExport(jobId).catch(() => {})
 }
 
-async function renderFile(project: EditorProject, attempt: AbortController): Promise<void> {
+/** The finished file, or null when the export was cancelled. */
+async function renderFile(
+  project: EditorProject,
+  attempt: AbortController,
+): Promise<ExportedFile | null> {
   const { signal } = attempt
   const { settings } = useExportSettings.getState()
   // Titles are drawn in the size and at the rate of the file.
@@ -158,13 +175,18 @@ async function renderFile(project: EditorProject, attempt: AbortController): Pro
   if (signal.aborted) {
     dropJob(id)
 
-    return
+    return null
   }
 
   useExportRun.setState({ jobId: id })
 
   try {
-    await finishJob(await followJob(id), { jobId: id, name: project.name, ext: settings.format })
+    return finishJob(await followJob(id), {
+      jobId: id,
+      name: project.name,
+      ext: settings.format,
+      isSaved: false,
+    })
   } catch (error) {
     dropJob(id)
 
@@ -179,11 +201,13 @@ export async function runExport(project: EditorProject): Promise<void> {
 
   const attempt = new AbortController()
 
+  let file: ExportedFile | null = null
+
   current = attempt
-  useExportRun.setState({ isRunning: true, percent: 0, jobId: null })
+  useExportRun.setState({ isRunning: true, name: project.name, percent: 0, jobId: null })
 
   try {
-    await renderFile(project, attempt)
+    file = await renderFile(project, attempt)
   } catch (error) {
     if (!attempt.signal.aborted) {
       // The server may have dropped old title pictures. The next try sends them again.
@@ -196,6 +220,11 @@ export async function runExport(project: EditorProject): Promise<void> {
       release()
     }
   }
+
+  // The render is over by now, so an open dialog never holds up the next export.
+  if (!isNil(file)) {
+    await saveExportedFile(file)
+  }
 }
 
 function release(): void {
@@ -205,7 +234,7 @@ function release(): void {
 
 /**
  * Before the server has the job, a cancel ends the export at once. Afterwards the server
- * decides: a file that is already going to History still arrives there, and the page says so.
+ * decides: a file that is already finished still gets its save dialog.
  */
 export function cancelExport(): void {
   const { jobId } = useExportRun.getState()

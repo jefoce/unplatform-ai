@@ -11,6 +11,7 @@ import { type ImageRecord, isAttachedImage, isImageActive } from '@/core/schemas
 import { isRecordSource } from '@/core/schemas/tool-record'
 import { isVideoToolRole } from '@/core/tools/tool-types'
 import type { Transfer } from '@/features/models/transfers'
+import { useTimelineExportJob } from '@/features/shared/timeline-export-job'
 import { runEntries, runMeta, useToolRunStore } from '@/features/tools/tool-run'
 import { allToolRunViews } from '@/features/tools/tool-run-status'
 import type { ToolRunView } from '@/features/tools/tool-run-types'
@@ -106,6 +107,10 @@ export function useJobs(downloads: ModelInstallView[], transfers: readonly Trans
     return state.version
   })
 
+  const timelineExport = useTimelineExportJob((state) => {
+    return state.job
+  })
+
   const { data } = useSWR<ImageListResult>(ACTIVE_IMAGES_KEY, fetchActiveImages, {
     revalidateOnFocus: false,
     revalidateOnMount: false,
@@ -123,6 +128,7 @@ export function useJobs(downloads: ModelInstallView[], transfers: readonly Trans
       toolRuns: toolSources(),
       downloads,
       transfers,
+      timelineExport,
     },
   })
 }

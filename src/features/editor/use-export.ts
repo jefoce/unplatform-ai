@@ -1,5 +1,7 @@
 'use client'
 
+import './export/export-job'
+
 import { isNil } from 'lodash-es'
 import { useShallow } from 'zustand/react/shallow'
 

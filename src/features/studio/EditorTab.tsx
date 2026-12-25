@@ -3,6 +3,7 @@
 import dynamic from 'next/dynamic'
 
 import { useProviderReady } from '@/features/generator/use-provider-ready'
+import { JobsButton } from '@/features/history/list/JobsButton'
 import { openSettings } from '@/features/settings/settings-store'
 import { IslandTabs } from '@/features/workspace/IslandTabs'
 
@@ -29,7 +30,7 @@ export function EditorTab() {
 
   return (
     <main className={TIMELINE_LAYOUT} data-landmark="studio-main">
-      <EditorWorkspace />
+      <EditorWorkspace jobs={<JobsButton className="size-8" />} />
       <div className={TIMELINE_TABS}>
         <IslandTabs
           isPlain

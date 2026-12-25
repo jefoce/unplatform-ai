@@ -155,9 +155,13 @@ export const EditorExportJobSchema = z.object({
   id: z.string(),
   state: z.enum(['running', 'done', 'failed', 'cancelled']),
   percent: z.number(),
-  recordId: z.string().nullable(),
   error: z.string().nullable(),
   elapsedMs: z.number(),
 })
 
 export type EditorExportJob = z.infer<typeof EditorExportJobSchema>
+
+/** False when the save dialog was cancelled. */
+export const EditorSaveReplySchema = z.object({ isSaved: z.boolean() })
+
+export type EditorSaveReply = z.infer<typeof EditorSaveReplySchema>

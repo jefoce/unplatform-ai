@@ -31,5 +31,5 @@ export const EDITOR_TITLE_MAX_EDGE = 4128
 /** Disk space for drawn titles. They are kept for a day. */
 export const EDITOR_TITLE_CACHE_MAX_BYTES = 2 * 1024 * 1024 * 1024
 
-/** Finished GIF, MOV and WAV exports that can still be saved again. */
+/** Finished exports that can still be saved again. */
 export const EDITOR_EXPORT_FILES_KEPT = 3

@@ -59,7 +59,6 @@ vi.mock('@/server/tools/split-sound/engine', () => {
   return { withSplitter: vi.fn() }
 })
 
-const { saveExportToHistory } = await import('@/server/editor/export')
 const { saveEditorProject } = await import('@/server/editor/projects')
 const { projectsUsing } = await import('@/server/editor/source-uses')
 const { splitSound } = await import('@/server/editor/split-sound')
@@ -72,31 +71,6 @@ beforeEach(() => {
 
 afterAll(async () => {
   await fs.rm(root, { recursive: true, force: true })
-})
-
-async function publish(): Promise<string> {
-  const file = path.join(root, 'export.mp4')
-
-  await fs.writeFile(file, 'film')
-
-  return saveExportToHistory({ project: project([clip({})]), hasSound: true, file })
-}
-
-describe('an MP4 on its way to History', () => {
-  it('is marked as made on this computer', async () => {
-    await publish()
-
-    expect(mocks.saveGeneration.mock.calls[0]?.[0]).toMatchObject({ source: { local: true } })
-  })
-
-  it('leaves no file without a record', async () => {
-    const before = await fs.readdir(path.join(root, 'videos'))
-
-    mocks.saveGeneration.mockRejectedValueOnce(new Error('disk full'))
-    await expect(publish()).rejects.toThrow('disk full')
-
-    expect(await fs.readdir(path.join(root, 'videos'))).toEqual(before)
-  })
 })
 
 function png(width: number, height: number): Buffer {

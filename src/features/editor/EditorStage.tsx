@@ -1,6 +1,7 @@
 'use client'
 
 import { isNil } from 'lodash-es'
+import type { ReactNode } from 'react'
 
 import type { EditorProject } from '@/core/editor/types'
 import { cn } from '@/lib/cn'
@@ -14,6 +15,7 @@ import { StageSelection } from './StageSelection'
 
 interface EditorStageProps {
   project: EditorProject
+  jobs: ReactNode
 }
 
 /** Preview with the selection frame of the current clip on top. */
@@ -28,7 +30,7 @@ export function EditorStage(props: EditorStageProps) {
 
   return (
     <div className="flex min-h-0 flex-1 flex-col rounded-card border border-line bg-surface-2">
-      <EditorHeader project={project} />
+      <EditorHeader project={project} jobs={props.jobs} />
       <div className="relative min-h-0 flex-1 overflow-hidden" style={{ containerType: 'size' }}>
         <ZoomLayer resetKey={project.id} aspect={width / height}>
           <div

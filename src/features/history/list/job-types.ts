@@ -5,6 +5,7 @@ import type { GenerationRecord } from '@/core/schemas/generation-record'
 import type { ImageRecord } from '@/core/schemas/image-record'
 import type { ToolKind } from '@/core/tools/tool-kind'
 import type { Transfer, TransferStop } from '@/features/models/transfers'
+import type { TimelineExportJob } from '@/features/shared/timeline-export-job'
 import type { ToolRunView } from '@/features/tools/tool-run-types'
 
 export const JOB_CATEGORIES = ['video', 'image', 'tools', 'downloads'] as const
@@ -71,7 +72,12 @@ interface TransferJobCancel {
   stop: TransferStop
 }
 
+export interface TimelineJobCancel {
+  kind: 'timeline'
+}
+
 export type JobCancel =
+  | TimelineJobCancel
   | TransferJobCancel
   | VideoJobCancel
   | ImageJobCancel
@@ -90,7 +96,12 @@ interface MaskJobRetry {
   recordId: string
 }
 
-export type JobRetry = ToolJobRetry | MaskJobRetry
+/** The file is ready. This opens the save dialog once more. */
+interface TimelineJobSave {
+  kind: 'timeline-save'
+}
+
+export type JobRetry = ToolJobRetry | MaskJobRetry | TimelineJobSave
 
 export type JobLine = JobCategory | 'mlx' | 'mlx-downloads'
 
@@ -135,4 +146,7 @@ export interface JobSources {
 
   /** Every other download, such as MLX models and engine packs. */
   transfers?: readonly Transfer[]
+
+  /** The export of the timeline, while it runs or waits to be saved. */
+  timelineExport?: TimelineExportJob | null
 }

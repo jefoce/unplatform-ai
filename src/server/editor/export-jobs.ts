@@ -7,7 +7,7 @@ import path from 'node:path'
 import { dropRight, isNil } from 'lodash-es'
 
 import type { EditorExportBody, EditorExportJob } from '@/core/editor/api'
-import { type ExportFormat, exportProject } from '@/core/editor/export-settings'
+import type { ExportFormat } from '@/core/editor/export-settings'
 import { EDITOR_EXPORT_FILES_KEPT } from '@/core/editor/limits'
 import { messageOf } from '@/core/errors'
 import { typedFileName } from '@/core/media/file-names'
@@ -19,10 +19,9 @@ import { removeTempDir } from '../fs/temp-dir'
 import { globalState } from '../global-state'
 import { STORAGE_TMP_DIR } from '../paths'
 import { createLimiter } from '../sync/limiter'
-import { assertExportable, renderProject, saveExportToHistory } from './export'
+import { assertExportable, renderProject } from './export'
 
-/** A published export is in History for good, so a cancel comes too late from there on. */
-type JobStep = 'waiting' | 'rendering' | 'publishing'
+type JobStep = 'waiting' | 'rendering'
 
 interface StoredJob {
   view: EditorExportJob
@@ -136,24 +135,8 @@ async function renderJob(job: StoredJob, body: EditorExportBody): Promise<void> 
     })
 
     signal.throwIfAborted()
-    job.step = 'publishing'
-
-    const { project, settings } = body
-
-    if (settings.format !== 'mp4') {
-      job.file = await keepFile(job, file)
-      update(job, { state: 'done', percent: 100 })
-
-      return
-    }
-
-    const recordId = await saveExportToHistory({
-      project: exportProject(project, settings),
-      hasSound: settings.hasSound,
-      file,
-    })
-
-    update(job, { state: 'done', percent: 100, recordId })
+    job.file = await keepFile(job, file)
+    update(job, { state: 'done', percent: 100 })
   } finally {
     await removeTempDir(dir)
   }
@@ -163,9 +146,7 @@ async function runJob(job: StoredJob, body: EditorExportBody): Promise<void> {
   try {
     await renderJob(job, body)
   } catch (error) {
-    const isCancelled = job.controller.signal.aborted && job.step !== 'publishing'
-
-    if (isCancelled) {
+    if (job.controller.signal.aborted) {
       update(job, { state: 'cancelled' })
     } else {
       update(job, { state: 'failed', error: messageOf(error) })
@@ -182,7 +163,7 @@ export async function startExport(body: EditorExportBody): Promise<EditorExportJ
   const id = randomUUID()
 
   const job: StoredJob = {
-    view: { id, state: 'running', percent: 0, recordId: null, error: null, elapsedMs: 0 },
+    view: { id, state: 'running', percent: 0, error: null, elapsedMs: 0 },
     step: 'waiting',
     startedAt: performance.now(),
     controller: new AbortController(),
@@ -204,7 +185,7 @@ export function exportJob(id: string): EditorExportJob {
   return jobOf(id).view
 }
 
-/** Stops an export. One that is already being published finishes, and its state says so. */
+/** Stops an export. One that is already finished stays as it is. */
 export function cancelExport(id: string): EditorExportJob {
   const job = jobOf(id)
 
@@ -222,7 +203,7 @@ interface ExportFile {
   name: string
 }
 
-/** Finished file of an export that does not go to History. */
+/** Finished file of an export, until newer ones push it out. */
 export function exportFile(id: string): ExportFile {
   const job = jobOf(id)
 

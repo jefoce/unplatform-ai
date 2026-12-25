@@ -16,14 +16,13 @@ const root = await fs.mkdtemp(path.join(os.tmpdir(), 'upai-editor-jobs-'))
 process.env.STORAGE_ROOT = root
 
 const mocks = vi.hoisted(() => {
-  return { render: vi.fn(), publish: vi.fn() }
+  return { render: vi.fn() }
 })
 
 vi.mock('@/server/editor/export', () => {
   return {
     assertExportable: vi.fn(),
     renderProject: mocks.render,
-    saveExportToHistory: mocks.publish,
   }
 })
 
@@ -77,7 +76,6 @@ async function ended(id: string): Promise<EditorExportJob> {
 
 beforeEach(() => {
   mocks.render.mockReset().mockImplementation(renderFiles)
-  mocks.publish.mockReset().mockResolvedValue('record')
 })
 
 afterAll(async () => {
@@ -85,10 +83,17 @@ afterAll(async () => {
 })
 
 describe('export jobs', () => {
-  it('leaves nothing behind after an MP4 or a failure', async () => {
-    const done = await ended((await start('mp4')).id)
+  it('keeps a finished MP4 for the save dialog and leaves no History item', async () => {
+    const { id } = await start('mp4')
 
-    expect(done).toMatchObject({ state: 'done', recordId: 'record' })
+    expect(await ended(id)).toMatchObject({ state: 'done', percent: 100 })
+    expect(await fs.readFile(jobs.exportFile(id).file, 'utf8')).toBe('film')
+    expect(jobs.exportFile(id).name).toBe('Test.mp4')
+    expect(await fs.readdir(root)).toEqual(['tmp'])
+  })
+
+  it('leaves nothing behind after a failure', async () => {
+    const before = await tempFiles()
 
     mocks.render.mockImplementationOnce(async (call: RenderCall) => {
       await renderFiles(call)
@@ -101,7 +106,7 @@ describe('export jobs', () => {
     expect(failed).toMatchObject({ state: 'failed', error: 'disk full' })
 
     await vi.waitFor(async () => {
-      expect(await tempFiles()).toEqual([])
+      expect(await tempFiles()).toEqual(before)
     })
   })
 
@@ -150,7 +155,7 @@ describe('export jobs', () => {
     expect(jobs.exportJob(second.id).state).toBe('cancelled')
   })
 
-  it('publishes nothing when the cancel comes with the last frame', async () => {
+  it('keeps no file when the cancel comes with the last frame', async () => {
     mocks.render.mockImplementationOnce(async (call: RenderCall) => {
       const file = await renderFiles(call)
 
@@ -159,23 +164,9 @@ describe('export jobs', () => {
       return file
     })
 
-    expect((await ended((await start('mp4')).id)).state).toBe('cancelled')
-    expect(mocks.publish).not.toHaveBeenCalled()
-  })
-
-  it('finishes an export that is already on its way to History', async () => {
-    const gate = deferred<string>()
-
-    mocks.publish.mockReturnValueOnce(gate.promise)
-
     const { id } = await start('mp4')
 
-    await vi.waitFor(() => {
-      expect(mocks.publish).toHaveBeenCalled()
-    })
-
-    expect(jobs.cancelExport(id).state).toBe('running')
-    gate.resolve('late')
-    expect(await ended(id)).toMatchObject({ state: 'done', recordId: 'late' })
+    expect((await ended(id)).state).toBe('cancelled')
+    expect(await tempIds()).not.toContain(id)
   })
 })

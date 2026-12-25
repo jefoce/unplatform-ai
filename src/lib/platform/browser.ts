@@ -6,7 +6,7 @@ import type { FolderItem } from '@/core/schemas/folder-item'
 import type { GenerationRecord } from '@/core/schemas/generation-record'
 import type { UploadItem } from '@/core/schemas/upload-item'
 import { fetchClipboardPng } from '@/lib/api/clipboard'
-import { editorExportFileUrl } from '@/lib/api/editor'
+import { editorExportFileUrl, saveEditorExportAs } from '@/lib/api/editor'
 import { downloadMediaUrl, downloadRefUrl } from '@/lib/api/media-urls'
 import {
   chooseFiles as chooseFilesFromServer,
@@ -111,6 +111,11 @@ export const browserPlatform: Platform = {
   },
 
   saveTimelineExport: async (ref: TimelineSaveRef) => {
+    if ((await fetchSystemCapabilities()).chooseFiles) {
+      return saveEditorExportAs(ref.jobId)
+    }
+
+    // No dialog on this system, so the browser puts it with the other downloads.
     clickDownload(editorExportFileUrl(ref.jobId))
 
     return true

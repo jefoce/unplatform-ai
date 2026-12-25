@@ -158,3 +158,46 @@ describe('the end of a download', () => {
     expect(refreshCatalog).toHaveBeenCalledTimes(1)
   })
 })
+
+describe('a timeline export in Jobs', () => {
+  const job = { title: 'Trip', percent: 40, onCancel: doNothing, onSave: doNothing }
+
+  function entryOf(percent: number | null) {
+    const [entry] = buildJobEntries({
+      sources: {
+        videoRecords: [],
+        imageRecords: [],
+        toolRuns: [],
+        downloads: [],
+        timelineExport: { ...job, percent },
+      },
+    })
+
+    return entry
+  }
+
+  it('shows its progress and can be stopped', () => {
+    expect(entryOf(40)).toMatchObject({
+      group: 'running',
+      progress: 40,
+      cancel: { kind: 'timeline' },
+      retry: null,
+    })
+  })
+
+  it('offers to save a finished file', () => {
+    const entry = entryOf(null)
+
+    if (entry) {
+      render(
+        <ul>
+          <JobRow entry={entry} onOpen={doNothing} onCancel={doNothing} onRetry={doNothing} />
+        </ul>,
+      )
+    }
+
+    expect(entry?.queuePosition).toBeNull()
+    expect(screen.getByLabelText('Save Trip')).toBeTruthy()
+    expect(screen.getByLabelText('Dismiss Trip')).toBeTruthy()
+  })
+})

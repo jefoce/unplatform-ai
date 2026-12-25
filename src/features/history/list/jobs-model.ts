@@ -23,6 +23,7 @@ import type {
   ToolJobSource,
   ToolJobTarget,
 } from './job-types'
+import { timelineEntry } from './timeline-job-entry'
 
 interface BuildJobEntriesParams {
   sources: JobSources
@@ -282,9 +283,18 @@ function assignQueuePositions(entries: JobEntry[]): JobEntry[] {
  */
 export function buildJobEntries(params: BuildJobEntriesParams): JobEntry[] {
   const { sources } = params
-  const { videoRecords, imageRecords, toolRuns, downloads, transfers = [] } = sources
+
+  const {
+    videoRecords,
+    imageRecords,
+    toolRuns,
+    downloads,
+    transfers = [],
+    timelineExport,
+  } = sources
 
   const entries = compact([
+    !isNil(timelineExport) && timelineEntry(timelineExport),
     ...videoRecords.map(videoEntry),
     ...imageRecords.map(imageEntry),
     ...toolRuns.map((source) => {

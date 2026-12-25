@@ -81,6 +81,25 @@ export const darwin: SystemAdapter = {
     return picked
   },
 
+  async chooseSavePath({ prompt, name }) {
+    const script = [
+      'tell application "System Events"',
+      'activate',
+      `set picked to choose file name with prompt ${quote(prompt)} default name ${quote(name)}`,
+      'end tell',
+      'return POSIX path of picked',
+    ]
+
+    const { stdout } = await dialog(
+      'osascript',
+      script.flatMap((line) => {
+        return ['-e', line]
+      }),
+    )
+
+    return pathOf(stdout)
+  },
+
   async reveal(path) {
     const hasFile = await fs.stat(path).then(
       (stats) => {
@@ -119,7 +138,18 @@ function lines(stdout: string): string[] {
     .filter(Boolean)
 }
 
-/** Escapes a fixed prompt for an AppleScript string literal. */
+/** Only the line break goes, since a file name may end in a space. */
+function pathOf(stdout: string): string | null {
+  const picked = stdout.replace(/\r?\n$/, '')
+
+  if (picked === '') {
+    return null
+  }
+
+  return picked
+}
+
+/** Escapes a prompt or a file name for an AppleScript string literal. */
 function quote(value: string): string {
   return `"${value.replaceAll('\\', '\\\\').replaceAll('"', '\\"')}"`
 }

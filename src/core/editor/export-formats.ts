@@ -12,7 +12,7 @@ interface ExportFormatInfo {
 }
 
 export const EXPORT_FORMAT_INFO = {
-  mp4: { label: 'MP4', detail: 'H.264, for sharing. Saved to History' },
+  mp4: { label: 'MP4', detail: 'H.264, for sharing' },
   mov: { label: 'MOV', detail: 'ProRes, for other editors. Large file' },
   gif: { label: 'GIF', detail: 'Moving picture without sound' },
   wav: { label: 'WAV', detail: 'Sound only' },

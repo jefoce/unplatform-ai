@@ -8,6 +8,8 @@ import { useModelDownload } from '@/features/models/use-model-download'
 import { useTransfers } from '@/features/models/use-transfers'
 import { useHistoryViewerStore } from '@/features/shared/history-viewer-store'
 import { applyOpenRecordAtVersion } from '@/features/shared/open-record-at-version'
+import { useTimelineExportJob } from '@/features/shared/timeline-export-job'
+import { currentWorkspaceTab, setWorkspaceTab } from '@/features/shared/use-workspace-tab'
 import { openToolPanel } from '@/features/tools/open-tool-panel'
 import { cancelToolRun, dismissToolRun } from '@/features/tools/tool-run-status'
 import { rerunToolRun } from '@/features/tools/tool-run-stopped'
@@ -16,7 +18,7 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/ui/Popover'
 
 import { cancelImageGrace } from '../actions/image-actions'
 import { stopRecord } from '../actions/record-menu-actions'
-import { type JobEntry } from './job-types'
+import type { JobCancel, JobEntry, TimelineJobCancel } from './job-types'
 import { JobsPopover } from './JobsPopover'
 import { JobsTrigger } from './JobsTrigger'
 import { useJobs } from './use-jobs'
@@ -26,6 +28,11 @@ function openJob(entry: JobEntry): void {
 
   if (isNil(target)) {
     return
+  }
+
+  // The viewer belongs to the History of the other two tabs.
+  if (currentWorkspaceTab() === 'timeline') {
+    setWorkspaceTab(target.recordKind)
   }
 
   if (target.kind === 'history') {
@@ -64,6 +71,12 @@ function handleRetry(entry: JobEntry): void {
     return
   }
 
+  if (retry.kind === 'timeline-save') {
+    useTimelineExportJob.getState().job?.onSave()
+
+    return
+  }
+
   if (retry.kind === 'mask') {
     handleRetryMaskRun(retry.recordId)
 
@@ -73,11 +86,26 @@ function handleRetry(entry: JobEntry): void {
   void rerunToolRun(retry.runId).catch(toastError)
 }
 
+/** True when the job was the export of the timeline. */
+function cancelTimelineExport(cancel: JobCancel): cancel is TimelineJobCancel {
+  if (cancel.kind !== 'timeline') {
+    return false
+  }
+
+  useTimelineExportJob.getState().job?.onCancel()
+
+  return true
+}
+
+interface JobsButtonProps {
+  className?: string
+}
+
 /**
- * Jobs button and popover for both workspace tabs.
+ * Jobs button and popover for every workspace tab.
  * Reads running and waiting work across both feeds, tools and every download.
  */
-export function JobsButton() {
+export function JobsButton(props: JobsButtonProps) {
   const downloads = useModelDownload()
   const { transfers, stop } = useTransfers()
   const entries = useJobs(downloads.models, transfers)
@@ -89,7 +117,7 @@ export function JobsButton() {
   const handleCancel = (entry: JobEntry) => {
     const cancel = entry.cancel
 
-    if (isNil(cancel)) {
+    if (isNil(cancel) || cancelTimelineExport(cancel)) {
       return
     }
 
@@ -140,7 +168,7 @@ export function JobsButton() {
     <Popover>
       <div className="flex h-10 items-center">
         <PopoverTrigger asChild>
-          <JobsTrigger count={entries.length} hasActive={hasActive} />
+          <JobsTrigger className={props.className} count={entries.length} hasActive={hasActive} />
         </PopoverTrigger>
       </div>
       <PopoverContent align="end" className="w-80">
