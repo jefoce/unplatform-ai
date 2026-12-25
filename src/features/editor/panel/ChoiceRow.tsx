@@ -5,6 +5,8 @@ import { ChevronDown } from 'lucide-react'
 import { OptionPopover } from '@/ui/OptionPopover'
 import { PopoverTrigger } from '@/ui/Popover'
 
+import { PointSpace } from './PointSpace'
+
 interface ChoiceRowProps<T extends string> {
   label: string
   options: readonly T[]
@@ -29,7 +31,7 @@ export function ChoiceRow<T extends string>(props: ChoiceRowProps<T>) {
         type="button"
         aria-label={`${label}: ${labels[value]}`}
         disabled={isDisabled}
-        className="flex h-7 min-w-0 flex-1 items-center justify-between gap-2 rounded-chip bg-surface px-2 text-xs text-fg hover:bg-hover-strong focus-visible:bg-hover-strong disabled:opacity-50"
+        className="flex h-8 min-w-0 flex-1 items-center justify-between gap-2 rounded-control glass-control px-3 text-xs text-fg hover:bg-hover-strong focus-visible:bg-hover-strong disabled:opacity-50"
       >
         <span className="truncate">{labels[value]}</span>
         <ChevronDown size={12} className="shrink-0 text-fg-3" aria-hidden />
@@ -38,8 +40,8 @@ export function ChoiceRow<T extends string>(props: ChoiceRowProps<T>) {
   )
 
   return (
-    <div data-choice={label} className="flex h-8 items-center gap-2">
-      <span className="w-20 shrink-0 truncate text-xs text-fg-3">{label}</span>
+    <div data-choice={label} className="flex h-9 items-center gap-1">
+      <span className="w-21 shrink-0 truncate text-xs text-fg-3">{label}</span>
       <OptionPopover
         label={label}
         options={options}
@@ -50,6 +52,7 @@ export function ChoiceRow<T extends string>(props: ChoiceRowProps<T>) {
         onValueChange={props.onChange}
         trigger={trigger}
       />
+      <PointSpace />
     </div>
   )
 }

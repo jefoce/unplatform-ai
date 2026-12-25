@@ -86,7 +86,8 @@ export function ExportMenu(props: ExportMenuProps) {
           aria-label={label}
           title={label}
           data-export-open
-          className={cn('h-8', !isRunning && 'w-9 px-0')}
+          // Shrinking a button this small moves its icon by a pixel.
+          className={cn('h-8 active:scale-100', !isRunning && 'w-9 px-0')}
         >
           {!isRunning && <Upload size={15} aria-hidden />}
           {isRunning && <span className="tabular-nums">{percent}%</span>}

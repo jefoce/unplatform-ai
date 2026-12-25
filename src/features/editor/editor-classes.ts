@@ -4,6 +4,12 @@ export const TOOL_GROUP_CLASSES = 'flex items-center gap-1 rounded-control glass
 /** Icon button inside a group. Its corners run parallel to the frame of the group. */
 export const GROUP_BUTTON_CLASSES = 'w-8 rounded-control-inner px-0'
 
+/** Tile with an icon over its name, on the same glass as every other control. */
+export const TILE_CLASSES =
+  'flex flex-col items-center justify-center rounded-chip glass-control text-fg-2 transition duration-200 ease-out ui-press hover:bg-hover-strong hover:text-fg focus-visible:bg-hover-strong'
+
+export const ACTIVE_TILE_CLASSES = 'inset-ring-1 inset-ring-accent text-accent hover:text-accent'
+
 /** Panel frame of the right column and the timeline. */
 export const EDITOR_PANEL_CLASSES =
   'rounded-control border border-line bg-surface-2 overflow-hidden min-h-0'

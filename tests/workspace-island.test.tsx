@@ -264,7 +264,8 @@ describe('island layout', () => {
 
     const surface = required(left.querySelector('[data-landmark="island-tabs"]'), 'left surface')
 
-    expect(surface.className).toContain('justify-between')
+    // A fixed distance, so a longer credit amount never moves the settings.
+    expect(surface.className).toContain('gap-3')
     expect(surface.className).toContain('px-2')
 
     const tabs = required(surface.children[0], 'tabs')

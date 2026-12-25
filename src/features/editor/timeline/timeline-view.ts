@@ -21,6 +21,17 @@ export const AUDIO_ROW = 48
 export const RULER_HEIGHT = 24
 export const HEAD_WIDTH = 116
 
+/** CSS variable on the scroller with its horizontal scroll in pixels, as a plain number. */
+export const SCROLL_VARIABLE = '--timeline-scroll'
+
+/**
+ * Opacity of a line at `left` pixels of the timeline: 0 once it is scrolled under the track heads.
+ * The heads cover it only where they are filled, so it showed as dots between them.
+ */
+export function shownRightOfHeads(left: number): string {
+  return `calc(${left} - var(${SCROLL_VARIABLE}, 0) + 1)`
+}
+
 /** Distance of every track from the top of the first one. */
 export function rowTops(rows: readonly EditorTrack[]): Map<string, number> {
   const tops = new Map<string, number>()

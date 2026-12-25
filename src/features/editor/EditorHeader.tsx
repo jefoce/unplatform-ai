@@ -24,7 +24,7 @@ export function EditorHeader(props: EditorHeaderProps) {
         'grid-cols-[minmax(max-content,1fr)_minmax(0,auto)_minmax(max-content,1fr)] gap-2',
       )}
     >
-      <div className="w-59" />
+      <div className="w-57" />
       <ProjectMenu project={project} />
       <div className="flex items-center justify-end gap-2">
         <CanvasMenu project={project} />

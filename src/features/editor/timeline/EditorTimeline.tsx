@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useRef } from 'react'
+import { type UIEvent, useEffect, useRef } from 'react'
 import { isEmpty, isNil } from 'lodash-es'
 import { useShallow } from 'zustand/react/shallow'
 
@@ -12,7 +12,7 @@ import { cn } from '@/lib/cn'
 import { EDITOR_PANEL_CLASSES } from '../editor-classes'
 import { Playhead } from './Playhead'
 import { SnapGuide } from './SnapGuide'
-import { HEAD_WIDTH, useTimelineView } from './timeline-view'
+import { HEAD_WIDTH, SCROLL_VARIABLE, useTimelineView } from './timeline-view'
 import { TimelineClips } from './TimelineClips'
 import { TimelineResizer } from './TimelineResizer'
 import { TimelineRow } from './TimelineRow'
@@ -24,6 +24,13 @@ interface EditorTimelineProps {
 
 /** Free room after the last clip, so there is always space to drop something. */
 const TAIL_SEC = 20
+
+/** Lines over the tracks read this, so scrolling needs no new render. */
+function handleScroll(event: UIEvent<HTMLElement>): void {
+  const { style, scrollLeft } = event.currentTarget
+
+  style.setProperty(SCROLL_VARIABLE, String(scrollLeft))
+}
 
 /** Tracks from top to bottom with one shared ruler, playhead and scroll. */
 export function EditorTimeline(props: EditorTimelineProps) {
@@ -72,7 +79,7 @@ export function EditorTimeline(props: EditorTimelineProps) {
       style={{ height }}
     >
       <TimelineResizer />
-      <div ref={scrollRef} className="size-full overflow-auto">
+      <div ref={scrollRef} onScroll={handleScroll} className="size-full overflow-auto">
         <div className="relative" style={{ width: width + HEAD_WIDTH, minWidth: '100%' }}>
           <TimelineRuler project={project} />
           {rows.map((track) => {

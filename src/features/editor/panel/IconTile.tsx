@@ -2,6 +2,8 @@ import type { LucideIcon } from 'lucide-react'
 
 import { cn } from '@/lib/cn'
 
+import { ACTIVE_TILE_CLASSES, TILE_CLASSES } from '../editor-classes'
+
 interface IconTileProps {
   label: string
   icon: LucideIcon
@@ -19,10 +21,7 @@ export function IconTile(props: IconTileProps) {
       type="button"
       aria-pressed={isActive}
       onClick={props.onClick}
-      className={cn(
-        'flex h-13 flex-col items-center justify-center gap-1 rounded-chip border border-line bg-surface text-fg-2 transition duration-200 ease-out ui-press hover:bg-hover-strong focus-visible:bg-hover-strong',
-        isActive && 'border-accent text-accent',
-      )}
+      className={cn(TILE_CLASSES, 'h-13 gap-1', isActive && ACTIVE_TILE_CLASSES)}
     >
       <Icon size={15} aria-hidden />
       <span className="max-w-full truncate px-0.5 text-3xs">{label}</span>

@@ -40,14 +40,14 @@ export function TitleColors(props: TitleColorsProps) {
   const { color, endColor } = props.title
 
   return (
-    <div className="flex h-8 items-center gap-2">
-      <span className="w-20 shrink-0 text-xs text-fg-3">Color</span>
-      <ColorField label="Text color" value={color} hasSwatches={false} onChange={handleColor} />
+    <div className="flex h-9 items-center gap-1">
+      <span className="w-21 shrink-0 text-xs text-fg-3">Color</span>
+      <ColorField label="Text color" value={color} onChange={handleColor} />
       {!isNil(endColor) && (
         <ColorField
           label="Second text color"
           value={endColor}
-          hasSwatches={false}
+
           onChange={handleEndColor}
         />
       )}

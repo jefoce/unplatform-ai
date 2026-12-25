@@ -6,6 +6,7 @@ import { SliderRow } from '@/ui/SliderRow'
 
 import { useEditorStore } from '../editor-store'
 import { PointButton, type PointState } from './PointButton'
+import { PointSpace } from './PointSpace'
 
 interface ValueSliderProps {
   label: string
@@ -46,6 +47,7 @@ export function ValueSlider(props: ValueSliderProps) {
           onCommit={commit}
         />
       </div>
+      {isNil(point) && <PointSpace />}
       {!isNil(point) && <PointButton label={label} {...point} />}
     </div>
   )

@@ -48,11 +48,7 @@ export function IslandTabs(props: IslandTabsProps) {
   return (
     <div className={cn('relative flex shrink-0', !isPlain && 'w-80')}>
       <div
-        className={cn(
-          'relative flex h-12 w-full items-center justify-between',
-          !isPlain && SURFACE_CLASSES,
-          isPlain && 'gap-5',
-        )}
+        className={cn('relative flex h-12 w-full items-center gap-3', !isPlain && SURFACE_CLASSES)}
         data-landmark="island-tabs"
         data-glass-refract={!isPlain || undefined}
       >
@@ -61,12 +57,12 @@ export function IslandTabs(props: IslandTabsProps) {
           value={tab}
           onChange={handleTab}
           size="sm"
-          className={cn('w-44', !isPlain && 'ml-1')}
+          className={cn('w-44 shrink-0', !isPlain && 'ml-1')}
         />
         <div
           ref={headerActionsRef}
           data-header-actions=""
-          className="flex items-center gap-1.5 will-change-transform"
+          className="flex flex-1 items-center gap-1.5 will-change-transform"
         >
           <button
             type="button"
@@ -84,7 +80,12 @@ export function IslandTabs(props: IslandTabsProps) {
               />
             )}
           </button>
-          {!isPlain && <CreditsBadge />}
+          {!isPlain && (
+            // The amount grows to the left, so the settings never move.
+            <span className="ml-auto flex">
+              <CreditsBadge />
+            </span>
+          )}
         </div>
       </div>
     </div>

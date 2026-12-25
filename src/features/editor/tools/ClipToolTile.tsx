@@ -5,6 +5,8 @@ import type { ToolKind } from '@/core/tools/tool-kind'
 import { toolIcon } from '@/features/tools/tool-menu-items'
 import { cn } from '@/lib/cn'
 
+import { ACTIVE_TILE_CLASSES, TILE_CLASSES } from '../editor-classes'
+
 interface ClipToolTileProps {
   kind: ToolKind
   isActive: boolean
@@ -25,10 +27,7 @@ export function ClipToolTile(props: ClipToolTileProps) {
       data-clip-tool={kind}
       aria-pressed={isActive}
       onClick={handleClick}
-      className={cn(
-        'flex h-14 flex-col items-center justify-center gap-1.5 rounded-chip border border-line bg-surface text-fg-2 hover:bg-hover-strong focus-visible:bg-hover-strong',
-        isActive && 'border-accent text-accent',
-      )}
+      className={cn(TILE_CLASSES, 'h-14 gap-1.5', isActive && ACTIVE_TILE_CLASSES)}
     >
       {toolIcon(kind, 16)}
       <span className="max-w-full truncate px-1 text-3xs">{TOOL_CATALOG[kind].label}</span>

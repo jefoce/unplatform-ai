@@ -5,6 +5,7 @@ import { cn } from '@/lib/cn'
 import { RatioIcon } from '@/ui/RatioIcon'
 
 import { setCanvasShape } from './canvas-commands'
+import { ACTIVE_TILE_CLASSES, TILE_CLASSES } from './editor-classes'
 
 interface CanvasShapeTileProps {
   shape: CanvasShape
@@ -25,10 +26,7 @@ export function CanvasShapeTile(props: CanvasShapeTileProps) {
       aria-checked={isActive}
       data-canvas-shape={shape}
       onClick={handleClick}
-      className={cn(
-        'flex h-17 flex-col items-center justify-center gap-0.5 rounded-chip border border-line bg-surface text-fg-2 hover:bg-hover-strong focus-visible:bg-hover-strong',
-        isActive && 'border-accent text-accent',
-      )}
+      className={cn(TILE_CLASSES, 'h-17 gap-0.5', isActive && ACTIVE_TILE_CLASSES)}
     >
       <RatioIcon ratio={shape} size={20} />
       <span className="text-xs font-semibold">{shape}</span>
