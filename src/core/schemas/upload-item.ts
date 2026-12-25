@@ -49,6 +49,9 @@ export const UploadItemSchema = z.object({
   createdAt: z.string(),
   missing: z.boolean().optional(),
   remote: UploadRemoteSchema.optional(),
+
+  /** Set while a link moves to another file. Left behind, its file and `target` may differ. */
+  isRelinking: z.boolean().optional(),
 })
 
 export type UploadRemote = z.infer<typeof UploadRemoteSchema>

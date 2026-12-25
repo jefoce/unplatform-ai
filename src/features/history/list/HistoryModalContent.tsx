@@ -52,7 +52,7 @@ export function HistoryModalContent(props: HistoryModalContentProps) {
     return (
       <MediaBox aspect={itemAspect(item)}>
         <LazyVideo
-          key={item.id}
+          key={item.mediaSrc}
           id={`modal-${item.id}`}
           src={item.mediaSrc}
           poster={videoPoster}

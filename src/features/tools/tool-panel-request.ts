@@ -3,11 +3,11 @@
 import { isNil } from 'lodash-es'
 import { create } from 'zustand'
 
-import type { ToolKind } from '@/core/tools/tool-kind'
+import type { PanelKind } from './panel-kind'
 
 interface ToolPanelRequest {
   recordId: string
-  tool: ToolKind
+  tool: PanelKind
 }
 
 interface ToolPanelRequestState {

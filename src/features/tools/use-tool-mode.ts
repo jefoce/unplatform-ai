@@ -3,13 +3,13 @@
 import { useState } from 'react'
 import { isNil } from 'lodash-es'
 
-import type { ToolKind } from '@/core/tools/tool-kind'
 import { stageVersionIdOf } from '@/features/shared/history-version-store'
 import { requestUseMask } from '@/features/shared/mask-request-store'
 import { type HistoryItem, isImageItem } from '@/lib/feed/history-item'
 
 import { openGradeForItem } from './grade/grade-editor-store'
 import { openCleanUpEditor } from './mask/mask-editor-store'
+import type { PanelKind } from './panel-kind'
 import { useToolPanelRequestStore } from './tool-panel-request'
 import { TOOLS_MENU, type ToolsMode } from './ToolsPillPanel'
 
@@ -22,7 +22,7 @@ export interface ToolModeState {
   mode: ToolsMode
   onOpenChange: (isOpen: boolean) => void
   onClose: () => void
-  onSelectTool: (tool: ToolKind) => void
+  onSelectTool: (tool: PanelKind) => void
 }
 
 /**
@@ -74,7 +74,7 @@ export function useToolMode(params: UseToolModeParams): ToolModeState {
     openCleanUpEditor(item, stageVersionIdOf({ item }))
   }
 
-  const handleSelectTool = (tool: ToolKind) => {
+  const handleSelectTool = (tool: PanelKind) => {
     if (tool === 'mask') {
       handleSelectMask()
 

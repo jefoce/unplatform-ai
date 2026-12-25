@@ -2,7 +2,7 @@ import 'server-only'
 
 import { filter, isEqual, isNil, maxBy } from 'lodash-es'
 
-import { editStackSummary } from '@/core/edits/version-tree'
+import { editStackSummary } from '@/core/edits/stack-summary'
 import { isNonEmptyString } from '@/core/guards'
 import type { EditsSummary } from '@/core/schemas/edit-stack'
 import type { GenerationRecord } from '@/core/schemas/generation-record'

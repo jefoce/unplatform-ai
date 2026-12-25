@@ -196,7 +196,7 @@ async function rememberUnchanged(split: SplitSource, parts: SoundPart[]): Promis
  * Splits the sound a clip plays into parts and saves each one as an upload.
  * A stretch that was split before is answered from its saved parts.
  */
-async function splitFile(source: string, params: SplitRequest): Promise<SoundPart[]> {
+export async function splitFile(source: string, params: SplitRequest): Promise<SoundPart[]> {
   const { body, signal } = params
   const { kind, fromSec, lengthSec } = body
   const { hasAudio, isMono } = await probeSource(source)

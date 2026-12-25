@@ -125,7 +125,7 @@ describe('tool registry surfaces', () => {
         tools.entries.map((entry) => {
           return entry.key
         }),
-      ).toEqual(expected)
+      ).toEqual([...expected, ...(isVideo ? ['sound'] : [])])
     })
   }
 })

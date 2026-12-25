@@ -1,15 +1,15 @@
-import type { ToolKind } from '@/core/tools/tool-kind'
 import { requestUseMask } from '@/features/shared/mask-request-store'
 import { type HistoryItem, isImageItem, isVideoItem } from '@/lib/feed/history-item'
 
 import { openGradeForItem } from './grade/grade-editor-store'
 import { openCleanUpEditor } from './mask/mask-editor-store'
 import { openToolPanel } from './open-tool-panel'
+import type { PanelKind } from './panel-kind'
 
 interface OpenToolForItemParams {
   item: HistoryItem
   versionId: string | null
-  tool: ToolKind
+  tool: PanelKind
 }
 
 /**

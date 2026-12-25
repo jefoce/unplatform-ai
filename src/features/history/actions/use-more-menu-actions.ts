@@ -1,8 +1,8 @@
 import { isNil } from 'lodash-es'
 
 import type { GenerationRecord } from '@/core/schemas/generation-record'
-import type { ToolKind } from '@/core/tools/tool-kind'
 import { sendToTimeline } from '@/features/shared/timeline-handoff'
+import type { PanelKind } from '@/features/tools/panel-kind'
 import { closeViewers } from '@/features/viewers/close-viewers'
 import { copyMediaToClipboard } from '@/lib/clipboard'
 import type { HistoryItem, ImageGridItem, VideoGridItem } from '@/lib/feed/history-item'
@@ -36,7 +36,7 @@ interface MoreMenuActionsParams extends MenuItem {
   inputRecord: GenerationRecord | null
   onRegenerate: () => void
   onRemove: () => void
-  onTool: (tool: ToolKind) => void
+  onTool: (tool: PanelKind) => void
 }
 
 interface CopyMenuParams {

@@ -128,18 +128,25 @@ export async function removeEditVersionFiles(
   recordId: string,
   version: EditVersion,
 ): Promise<void> {
-  const refs = [version.file, ...(version.masks ?? [])]
+  const refs = [version.file, version.sound?.original ?? version.file, ...(version.masks ?? [])]
 
   if (isUuid(version.id)) {
     await removeOwnedFile(gradeFilePath(version.id))
   }
 
   for (const ref of refs) {
-    const file = editFilePath(ref, recordId)
+    await removeEditRef(recordId, ref)
+  }
+}
 
-    if (!isNil(file)) {
-      await removeOwnedFile(file)
-    }
+/**
+ * Removes one file of a record stack. A ref outside its folder stays.
+ */
+export async function removeEditRef(recordId: string, ref: string): Promise<void> {
+  const file = editFilePath(ref, recordId)
+
+  if (!isNil(file)) {
+    await removeOwnedFile(file)
   }
 }
 

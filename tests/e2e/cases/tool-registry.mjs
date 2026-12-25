@@ -33,7 +33,7 @@ const ROLE_LABELS = {
  */
 const LOCAL_LABELS = {
   image: ['Blur background', 'Clean up', 'Grade', 'Mask'],
-  video: ['Restore', 'Grade'],
+  video: ['Restore', 'Grade', 'Voice, music, effects'],
 }
 
 async function availableLabels(server, kind) {

@@ -45,23 +45,28 @@ export const SWEEP_DIRS = [
   MASKS_DIR,
 ]
 
+/** Records whose unused edit files stay, because something may still point at them. */
+export type KeptEdits = ReadonlySet<string> | 'all'
+
+const NO_EDITS: KeptEdits = new Set()
+
 /**
  * Deletes files a killed write left behind. Runs once at boot, before any job starts.
  */
-export async function sweepInterruptedTemps(): Promise<number> {
+export async function sweepInterruptedTemps(keptEdits = NO_EDITS): Promise<number> {
   let removed = 0
 
   for (const dir of SWEEP_DIRS) {
     removed += await removeTemps(dir, dir === STORAGE_TMP_DIR)
   }
 
-  return removed + (await sweepEditStacks())
+  return removed + (await sweepEditStacks(keptEdits))
 }
 
 /**
  * Edit stacks keep their temp files inside one folder per record.
  */
-async function sweepEditStacks(): Promise<number> {
+async function sweepEditStacks(keptEdits: KeptEdits): Promise<number> {
   let removed = await removeTemps(EDITS_DIR)
 
   const entries = await fs.readdir(EDITS_DIR, { withFileTypes: true }).catch(() => {
@@ -74,6 +79,11 @@ async function sweepEditStacks(): Promise<number> {
     }
 
     removed += await removeTemps(path.join(EDITS_DIR, entry.name))
+
+    if (keptEdits === 'all' || keptEdits.has(entry.name)) {
+      continue
+    }
+
     removed += await removeUnreferencedEditFiles(entry.name, path.join(EDITS_DIR, entry.name))
   }
 
@@ -82,7 +92,7 @@ async function sweepEditStacks(): Promise<number> {
 
 /**
  * Removes an edit file written just before the stack entry that never landed.
- * A stack file that exists but does not parse is left alone, so a bad read never deletes media.
+ * A stack file that can not be read or parsed is left alone, so a bad read never deletes media.
  */
 async function removeUnreferencedEditFiles(recordId: string, dir: string): Promise<number> {
   if (!isUuid(recordId)) {
@@ -130,6 +140,7 @@ async function editFilesInUse(dir: string): Promise<Set<string> | null> {
 
   for (const version of stack?.versions ?? []) {
     kept.add(path.basename(version.file))
+    kept.add(path.basename(version.sound?.original ?? version.file))
 
     for (const mask of version.masks ?? []) {
       kept.add(path.basename(mask))

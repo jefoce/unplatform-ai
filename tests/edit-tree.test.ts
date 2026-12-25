@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest'
 
 import type { EditVersionStatus } from '../src/core/edits/edit-stack-types'
+import { editStackSummary } from '../src/core/edits/stack-summary'
 import { editDeleteRules, removeEditVersion } from '../src/core/edits/version-delete'
 import {
   addEditVersion,
-  editStackSummary,
   flattenVersionTree,
   parentChain,
   setEditCover,

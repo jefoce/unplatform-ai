@@ -56,6 +56,14 @@ export function videoRef(record: GenerationRecord): string {
  * Download URL for a stored video file, or its cover when an edit exists.
  */
 export function videoSrc(record: GenerationRecord): string {
+  const { edits } = record
+
+  if (!isNil(edits?.soundRev)) {
+    const { coverId: versionId, soundRev } = edits
+
+    return mediaUrl(editCoverRef({ recordId: record.id, versionId, soundRev }))
+  }
+
   return mediaUrl(videoRef(record))
 }
 

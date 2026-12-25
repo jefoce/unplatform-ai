@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { editStackSummary } from '../src/core/edits/version-tree'
+import { editStackSummary } from '../src/core/edits/stack-summary'
 import type { EditStack, EditVersion } from '../src/core/schemas/edit-stack'
 
 function version(id: string, createdAt: string): EditVersion {

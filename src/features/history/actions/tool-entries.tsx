@@ -1,12 +1,13 @@
 import type { ToolAvailability } from '@/core/edits/tool-availability'
-import type { ToolKind } from '@/core/tools/tool-kind'
+import { type PanelKind, SOUND_PANEL } from '@/features/tools/panel-kind'
+import { SOUND_ITEM } from '@/features/tools/sound/sound-panel-item'
 import { toolMenuItems } from '@/features/tools/tool-menu-items'
 
 import type { MenuRow } from './MoreMenuContent'
 
 interface ToolMenuRowsParams {
   availability: ToolAvailability
-  onTool: (tool: ToolKind) => void
+  onTool: (tool: PanelKind) => void
   isVideo: boolean
 }
 
@@ -17,7 +18,7 @@ interface ToolMenuRowsParams {
 export function toolMenuRows(params: ToolMenuRowsParams): MenuRow[] {
   const { availability, onTool, isVideo } = params
 
-  return toolMenuItems({ isVideo }).map((item) => {
+  const rows: MenuRow[] = toolMenuItems({ isVideo }).map((item) => {
     const state = availability[item.kind]
 
     return {
@@ -29,4 +30,15 @@ export function toolMenuRows(params: ToolMenuRowsParams): MenuRow[] {
       onSelect: onTool.bind(null, item.kind),
     }
   })
+
+  if (isVideo) {
+    rows.push({
+      key: SOUND_PANEL,
+      label: SOUND_ITEM.label,
+      icon: SOUND_ITEM.icon,
+      onSelect: onTool.bind(null, SOUND_PANEL),
+    })
+  }
+
+  return rows
 }

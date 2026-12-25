@@ -17,7 +17,7 @@ import {
 
 import { type ClipboardKind, clipboardMenuItem } from '@/core/clipboard'
 import type { ToolAvailability } from '@/core/edits/tool-availability'
-import type { ToolKind } from '@/core/tools/tool-kind'
+import type { PanelKind } from '@/features/tools/panel-kind'
 import { ALL_ENABLED_TOOLS } from '@/features/tools/tool-menu-items'
 import { clipboardSupport } from '@/lib/platform/clipboard-support'
 
@@ -37,7 +37,7 @@ export interface MenuActions {
   onCopyPrompt: () => void
   onCopySeed: () => void
   onExportVersions: () => void
-  onTool: (tool: ToolKind) => void
+  onTool: (tool: PanelKind) => void
   onTimeline: () => void
 }
 

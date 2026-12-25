@@ -3,17 +3,18 @@
 import { isNil } from 'lodash-es'
 
 import type { ToolAvailability } from '@/core/edits/tool-availability'
-import type { ToolKind } from '@/core/tools/tool-kind'
 import { type HistoryItem, isVideoItem } from '@/lib/feed/history-item'
 
+import { type PanelKind, SOUND_PANEL } from './panel-kind'
 import { TOOL_PANELS } from './panels/registry'
 import type { ToolPanelLayout } from './panels/types'
+import { SoundPanel } from './sound/SoundPanel'
 import { ToolRunContext } from './tool-run-target'
 import { ToolsMenu } from './ToolsMenu'
 
 export const TOOLS_MENU = 'menu'
 
-export type ToolsMode = typeof TOOLS_MENU | ToolKind
+export type ToolsMode = typeof TOOLS_MENU | PanelKind
 
 export interface ToolsPillPanelProps {
   item: HistoryItem
@@ -21,7 +22,7 @@ export interface ToolsPillPanelProps {
   availability: ToolAvailability
   versionId: string | null
   layout?: ToolPanelLayout
-  onSelectTool: (tool: ToolKind) => void
+  onSelectTool: (tool: PanelKind) => void
   onClose: () => void
 }
 
@@ -39,6 +40,13 @@ export function ToolsPillPanel(props: ToolsPillPanelProps) {
         onSelect={props.onSelectTool}
       />
     )
+  }
+
+  if (mode === SOUND_PANEL) {
+    const { recordId } = item
+    const stageIds = [`version-${versionId ?? ''}`, `modal-${item.id}`]
+
+    return <SoundPanel target={{ recordId, versionId }} stageIds={stageIds} />
   }
 
   const entry = TOOL_PANELS[mode]

@@ -1,7 +1,8 @@
 import { isNil } from 'lodash-es'
 
 import { editCoverRef } from '@/core/edits/edit-stack-types'
-import { editStackSummary, versionNumberFor } from '@/core/edits/version-tree'
+import { editStackSummary } from '@/core/edits/stack-summary'
+import { versionNumberFor } from '@/core/edits/version-tree'
 import { canCarryAlpha } from '@/core/media/media-kinds'
 import type { EditStack } from '@/core/schemas/edit-stack'
 import type { GenerationRecord } from '@/core/schemas/generation-record'

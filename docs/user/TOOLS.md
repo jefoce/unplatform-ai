@@ -45,6 +45,15 @@ Grade changes light and color, and adds film grain, glow and lens effects. It ru
 
 Grade cannot change HDR videos or videos with transparency yet. Pictures keep their transparency.
 
+## Voice, music, effects
+
+Sets how loud the voice, the music and the effects of a video are. It runs on your computer and needs a small model.
+
+- Open it from **Tools** on a video in History. It is not in the reference and file picker previews.
+- Move the sliders and press **Listen** to hear the mix with the video before you save it.
+- **Save** changes the version on screen and adds no new one. The first run takes longest, the split is kept for the next.
+- **Reset** brings the original sound back.
+
 ## Smooth motion
 
 Smooth motion adds frames between the existing ones:

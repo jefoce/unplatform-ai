@@ -7,7 +7,7 @@ import { isMockMode } from './config/mock-mode'
 import { repairEditSummaries } from './edits/record-summary'
 import { flushCleanupQueue } from './fs/cleanup-queue'
 import { migrateDownloadsDir } from './fs/migrate-downloads'
-import { sweepInterruptedTemps } from './fs/temp-sweep'
+import { type KeptEdits, sweepInterruptedTemps } from './fs/temp-sweep'
 import { registerEndpointHealthListener } from './health/endpoint-health'
 import { probeEnabledEndpoints } from './health/endpoint-probe'
 import { acquireInstanceLock } from './instance-lock'
@@ -46,6 +46,7 @@ import { loadTool } from './repos/tools'
 import { secretsReady } from './secrets'
 import { browserSessionUrl } from './session'
 import { registerShutdownSignals } from './shutdown'
+import { repairLinkedUploads } from './sound-mix/linked-uploads'
 import { registerObjectStoreSecretsListener } from './storage/registry'
 import { sweepCleanUpTemps } from './tools/clean-up/temp'
 import { registerSegmentTool } from './tools/segment/segmenter'
@@ -89,6 +90,17 @@ async function repairSummaries(): Promise<void> {
   }
 }
 
+/** Before the sweep, which removes files that no version uses any more. Returns what it must keep. */
+async function repairLinks(): Promise<KeptEdits> {
+  try {
+    return await repairLinkedUploads()
+  } catch (error) {
+    console.error('[unplatform-ai] link repair failed', error)
+
+    return 'all'
+  }
+}
+
 /**
  * Prints the browser session URL as its own block.
  * Desktop mode prints nothing.
@@ -112,6 +124,8 @@ export async function bootServer(): Promise<void> {
   await acquireInstanceLock()
   await moveDownloads()
   await repairSummaries()
+  const keptEdits = await repairLinks()
+
   registerShutdownSignals()
 
   logBrowserSession()
@@ -145,7 +159,7 @@ export async function bootServer(): Promise<void> {
   registerSegmentTool()
   onJobSent(startPoller)
 
-  await sweepInterruptedTemps()
+  await sweepInterruptedTemps(keptEdits)
   await sweepStaleToolRecords()
   await sweepCleanUpTemps()
   await sweepModels()

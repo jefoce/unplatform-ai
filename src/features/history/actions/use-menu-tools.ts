@@ -1,9 +1,9 @@
 import { isNil } from 'lodash-es'
 
 import { type ToolAvailability } from '@/core/edits/tool-availability'
-import type { ToolKind } from '@/core/tools/tool-kind'
 import { stageVersionIdOf, useHistoryVersionStore } from '@/features/shared/history-version-store'
 import { openToolForItem } from '@/features/tools/open-tool-for-item'
+import type { PanelKind } from '@/features/tools/panel-kind'
 import { toolAvailabilityOf } from '@/features/tools/tool-availability-view'
 import { type HistoryItem, isVideoItem } from '@/lib/feed/history-item'
 
@@ -14,7 +14,7 @@ type MenuVariant = 'overlay' | 'panel'
 
 interface MenuTools {
   availability: ToolAvailability
-  onTool: (tool: ToolKind) => void
+  onTool: (tool: PanelKind) => void
 
   /**
    * Null while the original is on show.
@@ -52,7 +52,7 @@ export function useMenuTools(params: UseMenuToolsParams): MenuTools {
   const versionId = stageVersionIdOf({ item, viewed, versions: stack?.versions })
   const availability = toolAvailabilityOf({ stack, versionId, isVideo: isVideoItem(item) })
 
-  const handleTool = (tool: ToolKind) => {
+  const handleTool = (tool: PanelKind) => {
     openToolForItem({ item, versionId, tool })
   }
 

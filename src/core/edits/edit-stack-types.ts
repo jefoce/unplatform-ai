@@ -1,3 +1,5 @@
+import { isNil } from 'lodash-es'
+
 export const EDIT_STACK_FILE_NAME = 'stack.json'
 
 /**
@@ -32,15 +34,23 @@ export function formatEditVersionLabel(parts: EditVersionLabelParts): string {
 export interface EditCoverRefParams {
   recordId: string
   versionId: string
+
+  /** Tells two sounds of the same version apart. Only for players. */
+  soundRev?: string
 }
 
 /**
  * Media ref that resolves a version through its stack, extension included.
  */
 export function editCoverRef(params: EditCoverRefParams): string {
-  const { recordId, versionId } = params
+  const { recordId, versionId, soundRev } = params
+  const ref = `edits/${recordId}/${versionId}`
 
-  return `edits/${recordId}/${versionId}`
+  if (isNil(soundRev)) {
+    return ref
+  }
+
+  return `${ref}?v=${encodeURIComponent(soundRev)}`
 }
 
 /**

@@ -4,7 +4,7 @@ import path from 'node:path'
 
 import { type UploadItem, UploadItemSchema } from '@/core/schemas/upload-item'
 
-import { readJson, writeJsonAtomic } from '../fs/json-file'
+import { readJson, readJsonStrict, writeJsonAtomic } from '../fs/json-file'
 import { isUuid } from '../fs/media-ref'
 import { UPLOADS_DIR } from '../paths'
 import { withLock } from '../sync/lock'
@@ -48,6 +48,11 @@ export async function getUploadRecord(id: string): Promise<UploadItem | null> {
 
 export async function loadUploadRecord(id: string): Promise<UploadItem | null> {
   return readJson(jsonPath(id), UploadItemSchema)
+}
+
+/** Null only when the upload is gone. A record that can not be read throws. */
+export async function loadUploadRecordStrict(id: string): Promise<UploadItem | null> {
+  return readJsonStrict(jsonPath(id), UploadItemSchema)
 }
 
 /** Writes the upload record atomically and returns it unchanged. */

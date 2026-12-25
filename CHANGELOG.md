@@ -21,6 +21,7 @@
   - Mix the sound with a volume line on every clip, a fader per track, fades and a master limiter.
   - Auto captions, and a split of the sound into voice, music and effects or into six song parts, run on your computer after a model download.
   - Export as MP4, MOV, GIF or WAV. An MP4 also lands in History. **Add to Timeline** in the History menu sends an item there.
+- **Voice, music and effects.** Set the volume of each in a video from the Tools menu, and listen before you save. It changes the same version, keeps the original sound for a reset, and needs a small model download.
 - **Reset to original** in the card and viewer menu shows the first version again. Edited versions stay in the list.
 - **ComfyUI node pack.** When ComfyUI runs without the Unplatform AI pack, Settings offers to install it through ComfyUI Manager. If Manager refuses, the app shows the command to run.
 

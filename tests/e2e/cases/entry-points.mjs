@@ -14,6 +14,7 @@ const PANEL_OF = {
   Restore: '[data-restore-panel]',
   'Blur background': '[data-blur-panel]',
   'Depth map': '[data-depth-panel]',
+  'Voice, music, effects': '[data-sound-panel]',
 }
 
 const IMAGE_TOOLS = [
@@ -34,6 +35,7 @@ const VIDEO_TOOLS = [
   'Smooth motion',
   'Depth map',
   'Grade',
+  'Voice, music, effects',
 ]
 
 function tileOf(id) {
