@@ -18,6 +18,7 @@ export interface SceneCardActs {
   onFavorite: () => void
   onVideo: () => void
   onImage: () => void
+  onTimeline: () => void
   onCopy: () => void
   onDelete: () => void
 }
@@ -48,6 +49,10 @@ export function SceneCardActions(props: SceneCardActionsProps) {
     void sendScene(scene, 'image')
   }
 
+  const handleTimeline = () => {
+    void sendScene(scene, 'timeline')
+  }
+
   const handleCopy = () => {
     void duplicateScene(scene)
   }
@@ -61,6 +66,7 @@ export function SceneCardActions(props: SceneCardActionsProps) {
     onFavorite: handleFavorite,
     onVideo: handleVideo,
     onImage: handleImage,
+    onTimeline: handleTimeline,
     onCopy: handleCopy,
     onDelete: handleDelete,
   })

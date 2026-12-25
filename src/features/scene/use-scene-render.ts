@@ -9,6 +9,7 @@ import { applyUploadReference } from '@/features/generator/media-actions'
 import { useGeneratorStore } from '@/features/generator/store/store'
 import { applyImageDraftReference } from '@/features/image-generator/media-actions'
 import type { ScenePurpose } from '@/features/shared/scene-builder-store'
+import { sendUploadToTimeline } from '@/features/shared/timeline-handoff'
 import { toastError } from '@/lib/notify'
 
 import { saveRender } from './scene-output'
@@ -33,7 +34,7 @@ interface SceneRender {
   save: (params: SaveParams) => Promise<void>
 }
 
-/** Puts a file made in 3D into the prompt of a tab. False when the prompt does not take it. */
+/** Puts a file made in 3D where it is needed. False when the prompt of a tab does not take it. */
 export async function attachRender(purpose: ScenePurpose, upload: UploadItem): Promise<boolean> {
   if (purpose === 'image') {
     return (await applyImageDraftReference(upload)) === 'added'
@@ -47,6 +48,14 @@ export async function attachRender(purpose: ScenePurpose, upload: UploadItem): P
     }
 
     return isAttached
+  }
+
+  if (purpose === 'timeline') {
+    const label = upload.originalName.replace(/\.[^.]+$/, '')
+
+    sendUploadToTimeline({ uploadId: upload.id, label })
+
+    return true
   }
 
   toast.success('Saved in 3D')

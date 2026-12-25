@@ -57,7 +57,7 @@ export function IslandTabs(props: IslandTabsProps) {
           value={tab}
           onChange={handleTab}
           size="sm"
-          className={cn('w-52 shrink-0', !isPlain && 'ml-1')}
+          className={cn('w-44 shrink-0', !isPlain && 'ml-1')}
         />
         <div
           ref={headerActionsRef}

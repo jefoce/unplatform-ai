@@ -19,7 +19,14 @@
   - Film effects: grain, halation, bloom, dust, film shake and flicker. Lens effects: vignette, blur, distortion and chromatic aberration.
   - Match copies the color mood of another picture. Save your own looks, or copy the settings to another picture or video.
   - Every result is a new version of the same item. Open Adjust on it again to change its settings.
-- **Timeline.** A third tab puts videos, pictures and sounds on tracks and exports one video.
+- **3D.** A new tab builds scenes to guide a video or an image, with nothing to download.
+  - Pose people, move their joints and faces, and add basic shapes and 62 ready objects. Set the camera, the light and the length of the clip.
+  - A few keys are enough. People walk, run, jump, get up and sit down by themselves between them, with planted feet, and things fly, fall and bounce with gravity.
+  - People can look at the camera, at each other or at an object. Choose a body build, or change fat and muscle of single parts.
+  - People speak a typed text or a sound file, and their lips follow. Both run on your computer after a model download.
+  - Use the clip, its depth or its skeleton as a reference in Video, or one picture of it in Image. **Make in 3D** opens a scene from there, and a finished clip can go to the Timeline.
+  - Every scene is kept with its settings, and a video or image made with one can open it again.
+- **Timeline.** A new tab puts videos, pictures and sounds on tracks and exports one video.
   - Trim, split, move and layer clips, change their speed, and add transitions, looks, effects, titles and points that change a setting over time. Movements start and stop softly, with motion blur. Projects save themselves.
   - With the magnet on, clips, titles and masks align to the canvas and to each other while you drag them on the player.
   - Cut a clip with a simple mask: rectangle, circle, split or band, with a soft edge.

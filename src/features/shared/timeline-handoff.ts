@@ -4,6 +4,7 @@ import { create } from 'zustand'
 
 import type { RecordKind } from '@/core/feed/grid-item'
 import { referenceSourceFor } from '@/features/shared/history-version-store'
+import type { SceneRequest } from '@/features/shared/scene-builder-store'
 import { setWorkspaceTab } from '@/features/shared/use-workspace-tab'
 import type { HistoryItem } from '@/lib/feed/history-item'
 
@@ -18,8 +19,19 @@ export interface TimelineHandoff {
   label: string
 }
 
+/** A file that is no History item, such as a clip made in 3D. */
+export interface UploadHandoff {
+  uploadId: string
+  label: string
+
+  /** Opens when the file is gone, to make it again. */
+  reopen?: SceneRequest
+}
+
+export type WaitingItem = TimelineHandoff | UploadHandoff
+
 interface HandoffState {
-  waiting: TimelineHandoff[]
+  waiting: WaitingItem[]
 }
 
 /**
@@ -48,15 +60,29 @@ export function sendToTimeline(item: HistoryItem): void {
   setWorkspaceTab('timeline')
 }
 
+/**
+ * Opens the timeline and puts a finished file there. The timeline looks the file up itself,
+ * after it noted which project is open, so a slow answer cannot end up in another one.
+ */
+export function sendUploadToTimeline(item: UploadHandoff): void {
+  const label = item.label.slice(0, LABEL_MAX)
+
+  useTimelineHandoff.setState((state) => {
+    return { waiting: [...state.waiting, { ...item, label }] }
+  })
+
+  setWorkspaceTab('timeline')
+}
+
 /** Puts items back that found no place. */
-export function returnHandoffs(items: TimelineHandoff[]): void {
+export function returnHandoffs(items: WaitingItem[]): void {
   useTimelineHandoff.setState((state) => {
     return { waiting: [...items, ...state.waiting] }
   })
 }
 
 /** Everything that waits. A second call gets nothing, so no item is added twice. */
-export function takeHandoffs(): TimelineHandoff[] {
+export function takeHandoffs(): WaitingItem[] {
   const { waiting } = useTimelineHandoff.getState()
 
   useTimelineHandoff.setState({ waiting: [] })

@@ -3,7 +3,12 @@ import { isNil } from 'lodash-es'
 import type { SceneItem } from '@/core/api/scenes'
 import { CLIP_SIZES } from '@/core/scene/clip'
 import type { SceneRecord, SceneRender } from '@/core/schemas/scene-record'
-import { type ScenePurpose, useSceneBuilderStore } from '@/features/shared/scene-builder-store'
+import {
+  type ScenePurpose,
+  type SceneRequest,
+  useSceneBuilderStore,
+} from '@/features/shared/scene-builder-store'
+import { sendUploadToTimeline } from '@/features/shared/timeline-handoff'
 import { setWorkspaceTab } from '@/features/shared/use-workspace-tab'
 import { copyScene, deleteScene, patchScene } from '@/lib/api/scenes'
 import { fetchUploads } from '@/lib/api/uploads'
@@ -38,7 +43,7 @@ export function openScene(scene: SceneRecord, purpose: ScenePurpose = 'library')
 }
 
 /**
- * Sends the finished file to a prompt. An image prompt cannot take a clip, so an
+ * Sends the finished file to a prompt or the timeline. An image prompt cannot take a clip, so an
  * animated scene opens first to pick the frame. So does a scene that changed since
  * its last clip, because the old clip would show something else.
  */
@@ -48,6 +53,14 @@ export async function sendScene(
 ): Promise<void> {
   const render = currentRender(scene)
   const isClip = render?.kind === 'video'
+
+  if (purpose === 'timeline' && !isNil(render)) {
+    const reopen: SceneRequest = { purpose, source: { kind: 'record', scene } }
+
+    sendUploadToTimeline({ uploadId: render.uploadId, label: scene.title, reopen })
+
+    return
+  }
 
   setWorkspaceTab(purpose)
 

@@ -12,6 +12,8 @@ import type { SceneStage } from '../src/features/scene/scene-stage'
 import { useSceneStore } from '../src/features/scene/scene-store'
 import { useSceneRender } from '../src/features/scene/use-scene-render'
 import { useSceneBuilderStore } from '../src/features/shared/scene-builder-store'
+import { takeHandoffs } from '../src/features/shared/timeline-handoff'
+import { currentWorkspaceTab } from '../src/features/shared/use-workspace-tab'
 import { brighten, EMPTY_SCENE, openCard, sceneCard } from './helpers/scene-card'
 
 const mocks = vi.hoisted(() => {
@@ -105,6 +107,37 @@ describe('sending a card to a prompt', () => {
     expect(mocks.fetchUploads).toHaveBeenCalledWith({ ids: ['old-clip'] })
     expect(mocks.applyUpload).toHaveBeenCalledWith(UPLOAD)
     expect(mocks.setTab).toHaveBeenCalledWith('references')
+  })
+})
+
+describe('sending a card to the timeline', () => {
+  beforeEach(() => {
+    takeHandoffs()
+  })
+
+  it('hands over the finished clip without looking it up first', async () => {
+    const card = sceneCard(A, { currentUploadId: 'old-clip' })
+
+    await sendScene(card, 'timeline')
+
+    expect(takeHandoffs()).toEqual([
+      {
+        uploadId: 'old-clip',
+        label: card.title,
+        reopen: { purpose: 'timeline', source: { kind: 'record', scene: card } },
+      },
+    ])
+
+    expect(mocks.fetchUploads).not.toHaveBeenCalled()
+    expect(mocks.applyUpload).not.toHaveBeenCalled()
+    expect(currentWorkspaceTab()).toBe('timeline')
+  })
+
+  it('opens a scene without a current clip first', async () => {
+    await sendScene(sceneCard(A), 'timeline')
+
+    expect(takeHandoffs()).toEqual([])
+    expect(useSceneBuilderStore.getState().request?.purpose).toBe('timeline')
   })
 })
 

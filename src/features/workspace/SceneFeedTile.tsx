@@ -1,6 +1,6 @@
 'use client'
 
-import { Copy, Film, Heart, ImagePlus, Pencil, Trash2 } from 'lucide-react'
+import { Clapperboard, Copy, Film, Heart, ImagePlus, Pencil, Trash2 } from 'lucide-react'
 import { DropdownMenu as DropdownMenuPrimitive } from 'radix-ui'
 
 import type { SceneItem } from '@/core/api/scenes'
@@ -55,6 +55,12 @@ function menuOf(acts: SceneCardActs): MenuEntry[] {
       label: 'Use in an image',
       icon: <ImagePlus size={14} aria-hidden />,
       onSelect: acts.onImage,
+    },
+    {
+      key: 'timeline',
+      label: 'Add to Timeline',
+      icon: <Clapperboard size={14} aria-hidden />,
+      onSelect: acts.onTimeline,
     },
     {
       key: 'copy',

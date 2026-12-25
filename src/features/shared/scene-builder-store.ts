@@ -6,8 +6,8 @@ import type { ClipFormat, SceneMode } from '@/core/scene/clip'
 import type { SceneSettings } from '@/core/scene/scene-settings'
 import type { SceneRecord } from '@/core/schemas/scene-record'
 
-/** Where the result goes: only the 3D history, or also into a prompt. */
-export type ScenePurpose = 'library' | 'video' | 'image'
+/** Where the result goes: only the 3D history, or also into a prompt or onto the timeline. */
+export type ScenePurpose = 'library' | 'video' | 'image' | 'timeline'
 
 /** Chosen before the builder opens. */
 export interface NewSceneSetup {
