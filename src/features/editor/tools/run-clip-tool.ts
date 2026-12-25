@@ -12,6 +12,7 @@ import { toolErrorText } from '@/core/tools/tool-types'
 import { startToolBarRun } from '@/features/generator/generate/tool-bar-run'
 import { sourceBinding } from '@/features/shared/tool-bar-body'
 import { rememberToolEngine } from '@/features/shared/tool-engines'
+import { cancelToolRun } from '@/features/tools/tool-run-status'
 import { trackToolRun } from '@/features/tools/tool-run-track'
 import { fetchEditorSource } from '@/lib/api/editor'
 import { getImage } from '@/lib/api/images'
@@ -94,6 +95,11 @@ function dragEnd(): Promise<void> {
   })
 }
 
+/**
+ * A tool can take minutes, and its progress shows on the clip in the meantime. So the result
+ * also arrives in a project that was left and opened again, as long as the clip still shows
+ * the file the tool worked on.
+ */
 async function finishRun(clip: ToolClip, runId: string): Promise<void> {
   const record = await trackToolRun(runId).onComplete()
 
@@ -127,20 +133,34 @@ async function finishRun(clip: ToolClip, runId: string): Promise<void> {
   toast.success('Saved to History as a new item')
 }
 
-/** Runs the picked tool on a clip. The result takes the place of its source, as one undo step. */
+/**
+ * Runs the picked tool on a clip. The result takes the place of its source, as one undo step.
+ * A clip has one tool at a time, or an older result could end up on top of a newer one.
+ */
 export async function runClipTool(clip: ToolClip, kind: ToolKind): Promise<void> {
-  const { setRun, dropRun } = useClipRunStore.getState()
+  const { reserve, setRun, release } = useClipRunStore.getState()
+
+  if (!reserve(clip.id)) {
+    return
+  }
 
   try {
     const runId = await startRun(clip, kind)
 
-    if (!isNil(runId)) {
-      setRun(clip.id, runId)
-      await finishRun(clip, runId)
+    if (isNil(runId)) {
+      return
     }
+
+    setRun(clip.id, { runId })
+
+    if (useClipRunStore.getState().runs[clip.id]?.isCancelled === true) {
+      await cancelToolRun(runId)
+    }
+
+    await finishRun(clip, runId)
   } catch (error) {
     toastError(error, 'The tool did not finish')
   } finally {
-    dropRun(clip.id)
+    release(clip.id)
   }
 }

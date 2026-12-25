@@ -30,6 +30,15 @@ function clipTools(kind: ToolClipKind): ToolKind[] {
   })
 }
 
+/** A video keeps no transparency, so there the subject comes on a green screen. */
+function toolText(clip: ToolClipKind, tool: ToolKind): string {
+  if (clip === 'video' && tool === 'remove_background') {
+    return 'Puts the subject on green. Effects and adjustments of the clip change the green too'
+  }
+
+  return TOOL_CATALOG[tool].description
+}
+
 /** The tiles fill the panel, so the options of a picked tool start below its edge. */
 function revealOptions(options: HTMLElement | null): void {
   options?.scrollIntoView({ behavior: 'smooth', block: 'nearest' })
@@ -81,7 +90,7 @@ export function ClipToolForm(props: ClipToolFormProps) {
         {!isNil(picked) && (
           <div key={picked} ref={revealOptions}>
             <PanelSection title={TOOL_CATALOG[picked].label}>
-              <p className="text-xs text-fg-3">{TOOL_CATALOG[picked].description}</p>
+              <p className="text-xs text-fg-3">{toolText(clip.kind, picked)}</p>
               <VideoToolSettings toolKind={picked} place={PLACES[clip.kind]} />
             </PanelSection>
           </div>
