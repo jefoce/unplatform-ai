@@ -517,7 +517,7 @@ Levels are `full`, `light` and `off`. The stored default is `full`. Linux offers
 | `FFMPEG_TIMEOUTS.mock`            | 60000                                                | Mock ffmpeg timeout                                                            |
 | `FFMPEG_TIMEOUTS.videoExtract`    | 900000                                               | Video tool frame extraction timeout                                            |
 | `FFMPEG_TIMEOUTS.videoEncode`     | 900000                                               | Video tool re-encode timeout                                                   |
-| `GREEN_SCREEN_ALPHA_MIN`          | 32                                                   | Matte alpha at or below this becomes pure green                                |
+| `GREEN_SCREEN_ALPHA_MIN`          | 32                                                   | Matte alpha below this becomes pure green                                      |
 | `FLATTEN_LUMINANCE`               | 0.6                                                  | Luminance threshold for flattening transparency                                |
 | `GRACE_STALE_MS`                  | 60000                                                | Grace older than this at boot is cancelled, not sent                           |
 | `HIDDEN_POLL_MS`                  | 15000                                                | Slower history tick while the page is hidden                                   |
