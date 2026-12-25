@@ -4,6 +4,7 @@ import {
   Gauge,
   Layers,
   Paintbrush,
+  Palette,
   Scissors,
   Sparkles,
   Wand2,
@@ -28,6 +29,7 @@ const TOOL_ICON_COMPONENTS = {
   blur_background: Aperture,
   smooth_motion: Gauge,
   depth_map: Layers,
+  grade: Palette,
   mask: Paintbrush,
 } satisfies Record<ToolKind, typeof Sparkles>
 
@@ -70,5 +72,6 @@ export const ALL_ENABLED_TOOLS: ToolAvailability = {
   blur_background: ENABLED_TOOL,
   smooth_motion: ENABLED_TOOL,
   depth_map: ENABLED_TOOL,
+  grade: ENABLED_TOOL,
   mask: ENABLED_TOOL,
 }

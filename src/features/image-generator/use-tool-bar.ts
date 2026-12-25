@@ -14,6 +14,7 @@ import type { ToolAvailabilityEntry } from '@/core/tools/tool-types'
 import { startToolBarRun } from '@/features/generator/generate/tool-bar-run'
 import { sourceBinding } from '@/features/shared/tool-bar-body'
 import { rememberToolEngine } from '@/features/shared/tool-engines'
+import { openGradeForInput } from '@/features/tools/grade/grade-editor-store'
 import { notifyToolQueued, toastError } from '@/lib/notify'
 
 import { useImageToolModeStore } from './image-tool-mode-store'
@@ -64,6 +65,12 @@ export function useToolBar(): ToolBarState {
   })
 
   const run = (): void => {
+    if (toolKind === 'grade' && !isNil(input)) {
+      openGradeForInput(input)
+
+      return
+    }
+
     if (isNil(toolKind) || isNil(input) || isNil(inputs)) {
       return
     }
@@ -105,7 +112,7 @@ export function useToolBar(): ToolBarState {
     clearInput,
     setInputs,
     setSource,
-    isDisabled: isNil(input) || isNil(inputs),
+    isDisabled: isNil(input) || (isNil(inputs) && toolKind !== 'grade'),
     run,
   }
 }

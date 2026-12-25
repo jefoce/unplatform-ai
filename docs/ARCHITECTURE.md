@@ -645,6 +645,7 @@ Levels are `full`, `light` and `off`. The stored default is `full`. Linux offers
 | `VIDEO_FRAME_WINDOW`              | 8                                                    | Most decoded frames the main process keeps alive for one video tool            |
 | `VIDEO_MAX_PIXELS`                | 268435456                                            | Largest output a video upscale may produce                                     |
 | `VIDEO_RAW_BATCH_FRAMES`          | 4                                                    | Frames one raw matting batch carries                                           |
+| `GRADE_VIDEO_WORKERS` | 2 | Worker threads that grade one video |
 | `VIDEO_TOOL_MAX_FRAMES`           | 7200                                                 | Frames one video tool accepts                                                  |
 | `UPDATE_CHECK_DELAY_MS`           | 15000                                                | Delay before the first automatic update check                                  |
 | `UPDATE_CHECK_INTERVAL_MS`        | 43200000                                             | Automatic update check interval                                                |
@@ -795,6 +796,12 @@ Restore is three independent rows, each its own version and its own model.
 - Faces detects with YuNet at up to `RESTORE_FACE_DETECT_MAX_SIDE_PX` = 1280 and skips a face under `RESTORE_FACE_MIN_PX` = 32. Each face is cropped to `RESTORE_MODEL_SIDE_PX` = 512, aligned to the FFHQ template, restored by GFPGAN, and pasted back through a mask shrunk by `RESTORE_FACE_ERODE_PX` = 8 and feathered by `RESTORE_FACE_FEATHER_PX` = 12. A run that finds no face adds no version and reports `No faces found`.
 - Denoise is the SIDD NAFNet row. It runs NAFNet at its fixed `RESTORE_DENOISE_MODEL_SIDE_PX` = 256 input in 512 px tiles with a 32 px overlap, and the row appears only while NAFNet SIDD is installed.
 - Colorize is DDColor. It reads a 64 px thumbnail and enables only when the mean channel spread is under `RESTORE_COLOR_LEVELS` = 2, which reads as gray. A colored source shows `The image already has color`.
+
+### Grade
+
+The engine is plain `.mjs` in `src/server/tools/grade/engine`. `scripts/copy-grade-engine.mjs` copies it to `public/grade`, so the preview worker in the browser and the render child run the same files, and a test fails when the copies differ. Grade opens as a second mode of the item viewer (`HistoryModalBody`, `GradeView`).
+
+The tool record keeps only `{ strength }` as inputs. The full settings live in `grades/<version-id>.json` and saved looks in `grade-looks/<uuid>.json`, because an older app drops unknown stack fields and deletes unknown files beside a stack.
 
 ### Smooth motion
 

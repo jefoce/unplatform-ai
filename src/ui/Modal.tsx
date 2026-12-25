@@ -26,8 +26,18 @@ interface ModalProps {
    * Keeps docked panels open while this dialog is used.
    */
   keepPanels?: boolean
+
+  /**
+   * Only Escape and the close control leave. For editors that open pickers over themselves,
+   * where a click in the picker would count as a click outside.
+   */
+  ignoreOutside?: boolean
   onOpenAutoFocus?: (event: Event) => void
   label: string
+}
+
+function preventClose(event: Event): void {
+  event.preventDefault()
 }
 
 /** Centered modal dialog with Esc and overlay-click close. */
@@ -40,6 +50,7 @@ export function Modal(props: ModalProps) {
     hideOverlay: shouldHideOverlay,
     showClose: shouldShowClose,
     keepPanels: shouldKeepPanels,
+    ignoreOutside: shouldIgnoreOutside,
     label,
   } = props
 
@@ -47,6 +58,7 @@ export function Modal(props: ModalProps) {
 
   usePixelSnap(closeRef, shouldShowClose === true)
 
+  const handleInteractOutside = shouldIgnoreOutside === true ? preventClose : undefined
   const keepPanelsValue = shouldKeepPanels === true ? '' : undefined
 
   return (
@@ -63,6 +75,7 @@ export function Modal(props: ModalProps) {
           aria-describedby={undefined}
           data-keep-panels={keepPanelsValue}
           onOpenAutoFocus={props.onOpenAutoFocus}
+          onInteractOutside={handleInteractOutside}
           className={cn(
             'fixed top-1/2 left-1/2 z-50 max-h-[85vh] w-[min(900px,90vw)] -translate-1/2',
             'rounded-panel shadow-float outline-none',

@@ -4,9 +4,9 @@ import { type ReactNode, useEffect, useRef } from 'react'
 import { isNil } from 'lodash-es'
 import { useShallow } from 'zustand/react/shallow'
 
-import { DETAILS_MIN_WIDTH } from '@/core/constants'
 import { cancelGeneration } from '@/features/generator/generate/cancel-generation'
 import { useHistoryViewerStore } from '@/features/shared/history-viewer-store'
+import { cancelGradeEditor, useIsGrading } from '@/features/tools/grade/grade-editor-store'
 import { scheduleViewerVersionClear } from '@/features/viewers/close-viewers'
 import { blurThumbUrl } from '@/lib/api/media-urls'
 import { cn } from '@/lib/cn'
@@ -16,9 +16,8 @@ import { preloadPosters } from '@/lib/preload-posters'
 import { useChainKeys } from '@/lib/use-chain-keys'
 import { Modal } from '@/ui/Modal'
 
-import { DetailsPanel } from '../details/DetailsPanel'
 import { useSelectionStore } from '../selection/selection-store'
-import { HistoryModalMedia } from './HistoryModalMedia'
+import { HistoryModalBody } from './HistoryModalBody'
 import { isSavedItem } from './saved-items'
 import { useHistoryNav } from './use-history-nav'
 
@@ -62,10 +61,16 @@ function stageBackdrop(item: HistoryItem, poster: string | undefined) {
   return { kind: 'image' as const, src: poster }
 }
 
-function handleOpenChange(isNextOpen: boolean): void {
+function closeViewer(isNextOpen: boolean): void {
   if (!isNextOpen) {
     useHistoryViewerStore.getState().close()
     scheduleViewerVersionClear()
+  }
+}
+
+function cancelGradeMode(isNextOpen: boolean): void {
+  if (!isNextOpen) {
+    cancelGradeEditor()
   }
 }
 
@@ -105,6 +110,7 @@ export function HistoryModal(props: HistoryModalProps) {
   })
 
   const isOpen = !isNil(selectedId)
+  const isGrading = useIsGrading(item?.recordId ?? null)
   const backdropPoster = itemPoster(item)
   const isVideoViewer = !isNil(item) && isVideoItem(item)
 
@@ -121,7 +127,7 @@ export function HistoryModal(props: HistoryModalProps) {
   const scopeRef = useRef<HTMLDivElement>(null)
 
   useChainKeys({
-    isEnabled: isOpen,
+    isEnabled: isOpen && !isGrading,
     onPrevious: nav.onPrevious,
     onNext: nav.onNext,
     scopeRef,
@@ -130,6 +136,9 @@ export function HistoryModal(props: HistoryModalProps) {
   useEffect(() => {
     preloadPosters([backdropPoster])
   }, [backdropPoster])
+
+  // Grade is a second mode of this viewer, so closing leaves the mode first.
+  const handleOpenChange = isGrading ? cancelGradeMode : closeViewer
 
   const handleCancel = () => {
     if (isNil(item) || !isVideoItem(item)) {
@@ -144,6 +153,7 @@ export function HistoryModal(props: HistoryModalProps) {
       open={isOpen}
       onOpenChange={handleOpenChange}
       label="Item details"
+      ignoreOutside={isGrading}
       backdropClassName="bg-scrim"
       showClose
       className={cn(
@@ -152,24 +162,15 @@ export function HistoryModal(props: HistoryModalProps) {
       )}
     >
       {!isNil(item) && (
-        <div ref={scopeRef} className="flex h-full min-h-0 flex-col gap-3 compact:flex-row">
-          <div className="flex min-h-[50vh] min-w-0 flex-1 compact:min-h-0">
-            <HistoryModalMedia
-              key={item.id}
-              item={item}
-              nav={nav}
-              toolbar={recordToolbar({ item, render: props.toolbar, isSelecting })}
-              backdrop={stageBackdrop(item, backdropPoster)}
-              onCancel={handleCancel}
-            />
-          </div>
-          <div
-            className="group/card min-h-0 w-88 shrink-0 overflow-hidden"
-            style={{ minWidth: DETAILS_MIN_WIDTH }}
-          >
-            <DetailsPanel item={item} topRightInset />
-          </div>
-        </div>
+        <HistoryModalBody
+          item={item}
+          nav={nav}
+          scopeRef={scopeRef}
+          isGrading={isGrading}
+          toolbar={recordToolbar({ item, render: props.toolbar, isSelecting })}
+          backdrop={stageBackdrop(item, backdropPoster)}
+          onCancel={handleCancel}
+        />
       )}
     </Modal>
   )

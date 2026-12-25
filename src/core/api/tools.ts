@@ -1,6 +1,7 @@
 import { z } from 'zod'
 
 import { MASK_LIMIT } from '../constants'
+import { GradeSchema } from '../grade/grade'
 import { MEDIA_KINDS } from '../media/media-types'
 import { ToolBindingSchema, ToolOptionsSchema, ToolSourceSchema } from '../schemas/tool-record'
 import { SegmentToolInputSchema, ToolInputsSchema } from '../tools/tool-inputs'
@@ -15,6 +16,7 @@ export const ToolCreateSchema = z
     fromVersionId: z.uuid().nullable(),
     inputs: ToolInputsSchema,
     masks: z.array(z.uuid()).max(MASK_LIMIT).optional(),
+    grade: GradeSchema.optional(),
     toolOptions: ToolOptionsSchema.optional(),
     binding: ToolBindingSchema.optional(),
     sessionId: z.string().optional(),

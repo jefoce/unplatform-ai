@@ -25,6 +25,8 @@ export const TOOL_ROLES = [
   'depth_map',
   'depth_map_video',
   'restore_video',
+  'grade',
+  'grade_video',
 ] as const
 
 export type ToolRole = (typeof TOOL_ROLES)[number] | 'unknown'
@@ -201,7 +203,7 @@ const ModelMissingBodySchema = z
 
 export type ModelMissingBody = z.infer<typeof ModelMissingBodySchema>
 
-const LowMemoryBodySchema = z
+export const LowMemoryBodySchema = z
   .object({
     code: z.literal('low_memory'),
     requiredMb: z.number(),
@@ -213,37 +215,6 @@ const LowMemoryBodySchema = z
 export const ToolErrorBodySchema = z.union([ModelMissingBodySchema, LowMemoryBodySchema])
 
 export type ToolErrorBody = z.infer<typeof ToolErrorBodySchema>
-
-interface LowMemoryParams {
-  requiredMb: number
-  availableMb: number
-  totalMb: number
-}
-
-/**
- * Error raised when the machine lacks the memory a tool needs.
- */
-export class LowMemoryError extends Error {
-  readonly code = 'low_memory'
-  readonly requiredMb: number
-  readonly availableMb: number
-  readonly totalMb: number
-  readonly body: z.infer<typeof LowMemoryBodySchema>
-
-  constructor(params: LowMemoryParams) {
-    const { requiredMb, availableMb, totalMb } = params
-
-    super(
-      `Not enough memory: ${String(requiredMb)} MB needed, ${String(availableMb)} MB available.`,
-    )
-
-    this.name = 'LowMemoryError'
-    this.requiredMb = requiredMb
-    this.availableMb = availableMb
-    this.totalMb = totalMb
-    this.body = { code: this.code, requiredMb, availableMb, totalMb }
-  }
-}
 
 /**
  * Plain text for a stored tool error.
@@ -328,6 +299,7 @@ const VIDEO_ROLE_OF: Partial<Record<ToolRole, ToolRole>> = {
   remove_background: 'remove_background_video',
   depth_map: 'depth_map_video',
   restore: 'restore_video',
+  grade: 'grade_video',
 }
 
 /**

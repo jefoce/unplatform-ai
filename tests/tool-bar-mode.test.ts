@@ -35,6 +35,7 @@ describe('tool picker rows', () => {
       'restore',
       'blur_background',
       'depth_map',
+      'grade',
     ])
   })
 
@@ -43,7 +44,14 @@ describe('tool picker rows', () => {
       return row.toolKind
     })
 
-    expect(kinds).toEqual(['upscale', 'remove_background', 'restore', 'smooth_motion', 'depth_map'])
+    expect(kinds).toEqual([
+      'upscale',
+      'remove_background',
+      'restore',
+      'smooth_motion',
+      'depth_map',
+      'grade',
+    ])
   })
 
   it('reads a tool kind from a row id and ignores model ids', () => {

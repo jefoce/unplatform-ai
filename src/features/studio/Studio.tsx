@@ -19,6 +19,7 @@ import { SettingsModal } from '@/features/settings/SettingsModal'
 import { EndpointsStatusProvider } from '@/features/shared/EndpointsStatusProvider'
 import { ServerReconnect } from '@/features/shared/ServerReconnect'
 import { useWorkspaceTab } from '@/features/shared/use-workspace-tab'
+import { GradeEditMode } from '@/features/tools/grade/GradeEditMode'
 import { MaskEditMode } from '@/features/tools/mask/MaskEditMode'
 import { hasActiveToolRun } from '@/features/tools/tool-run-status'
 import { AppSection } from '@/features/updates/AppSection'
@@ -100,6 +101,7 @@ export function Studio() {
           <MediaPicker />
           <MediaPreviewModal toolbar={renderPreviewToolbar} />
           <MaskEditMode />
+          <GradeEditMode />
           <SettingsModal appSection={<AppSection />} />
           <KeychainAccessModal />
           <RestoreKeysModal />

@@ -50,6 +50,7 @@ describe('tool menu source list', () => {
       'restore',
       'blur_background',
       'depth_map',
+      'grade',
       'mask',
     ])
 
@@ -59,6 +60,7 @@ describe('tool menu source list', () => {
       'restore',
       'smooth_motion',
       'depth_map',
+      'grade',
     ])
   })
 })
@@ -129,8 +131,8 @@ describe('tool registry surfaces', () => {
 
 describe('tool panel registry', () => {
   it('registers a panel or an editor for every tool kind', () => {
-    // Mask and clean up open editors and have no panel entry.
-    const editorKinds: ToolKind[] = ['clean_up', 'mask']
+    // Mask, clean up and grade open editors and have no panel entry.
+    const editorKinds: ToolKind[] = ['clean_up', 'grade', 'mask']
 
     for (const kind of TOOL_KINDS) {
       const hasPanel = !isNil(TOOL_PANELS[kind])
@@ -142,7 +144,7 @@ describe('tool panel registry', () => {
 })
 
 describe('ToolsMenu', () => {
-  it('offers upscale, background removal, smooth motion and depth for video', () => {
+  it('offers upscale, background removal, smooth motion, depth and grade for video', () => {
     render(<ToolsMenu isVideo availability={ALL_ENABLED_TOOLS} onSelect={vi.fn()} />)
 
     const labels = screen.getAllByRole('menuitem').map((item) => {
@@ -152,7 +154,7 @@ describe('ToolsMenu', () => {
     expect(labels).toEqual(VIDEO_MENU_LABELS)
   })
 
-  it('lists the seven image tools', () => {
+  it('lists every image tool', () => {
     render(<ToolsMenu isVideo={false} availability={ALL_ENABLED_TOOLS} onSelect={vi.fn()} />)
 
     const labels = screen.getAllByRole('menuitem').map((item) => {
@@ -212,7 +214,7 @@ describe('menuEntries', () => {
       throw new Error('The Tools submenu is missing')
     }
 
-    expect(tools.entries).toHaveLength(7)
+    expect(tools.entries).toHaveLength(8)
 
     expect(
       tools.entries.map((entry) => {
@@ -240,6 +242,7 @@ describe('video menuEntries', () => {
         blur_background: { enabled: false, reason: 'Blur is for images' },
         smooth_motion: { enabled: true, reason: null },
         depth_map: { enabled: true, reason: null },
+        grade: { enabled: true, reason: null },
         mask: { enabled: false, reason: 'Mask needs an image' },
       },
     })

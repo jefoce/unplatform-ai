@@ -499,6 +499,7 @@ export default defineConfig([
       'src/features/generator/generate/BlurPreviewLayer.tsx',
       'src/features/tools/mask/MaskLayerReference.tsx',
       'src/features/tools/mask/RectRefThumb.tsx',
+      'src/features/tools/grade/GradeStageMedia.tsx',
       'src/features/history/list/JobRow.tsx',
       'src/features/tools/mask/MaskAreaBrush.tsx',
       'src/features/history/list/FocusBandOverlay.tsx',

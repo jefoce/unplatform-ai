@@ -15,6 +15,7 @@ import {
   UpscaleToolInputSchema,
 } from '@/core/tools/tool-inputs'
 import type { ToolKind } from '@/core/tools/tool-kind'
+import type { ToolDestination } from '@/core/tools/tool-origin'
 import { isVideoToolRole } from '@/core/tools/tool-types'
 
 import { HttpError } from '../errors'
@@ -25,6 +26,9 @@ import { readJsonBody } from '../request-guard'
 import { secretsReady } from '../secrets'
 import { assertToolAvailable } from '../tools/availability'
 import { toolErrorResponse } from '../tools/common'
+import { assertGradableVideo } from '../tools/grade/video-limits'
+import { resolveToolSource } from '../tools/source'
+import { probeVideo } from '../tools/video/frames'
 import { idempotencyKeyOf, withIdempotency } from './idempotency'
 import { toolEstimate } from './tool-estimate'
 
@@ -62,6 +66,40 @@ function maskIdsFor(body: ToolCreateBody): string[] | undefined {
   return masks
 }
 
+function assertGrade(body: ToolCreateBody): void {
+  if (toolKindForRole(body.role) === 'grade' && isNil(body.grade)) {
+    throw new HttpError(400, 'Grade needs its settings')
+  }
+}
+
+/**
+ * Refuses a clip Grade would damage while the editor is still open.
+ */
+async function assertGradeSource(body: ToolCreateBody): Promise<void> {
+  if (body.role !== 'grade_video') {
+    return
+  }
+
+  const source = await resolveToolSource({
+    record: { source: body.source },
+    fromVersionId: body.fromVersionId ?? null,
+    kind: 'video',
+  })
+
+  assertGradableVideo(await probeVideo(source.file))
+}
+
+/**
+ * A grade of a History item always stays in that item, wherever it was started.
+ */
+function destinationOf(body: ToolCreateBody): ToolDestination {
+  if (toolKindForRole(body.role) === 'grade' && isRecordSource(body.source)) {
+    return 'version'
+  }
+
+  return body.destination ?? 'version'
+}
+
 /**
  * Validates a tool create request, builds its record and starts its queue run.
  */
@@ -74,7 +112,7 @@ export async function createToolFromRequest(request: Request): Promise<Response>
       return zodError(body.error)
     }
 
-    const { role, engine, source, fromVersionId, inputs, toolOptions, binding, sessionId } =
+    const { role, engine, source, fromVersionId, inputs, grade, toolOptions, binding, sessionId } =
       body.data
 
     const roleInputs = ToolInputSchemaByRole[role].safeParse(inputs)
@@ -83,11 +121,13 @@ export async function createToolFromRequest(request: Request): Promise<Response>
       return zodError(roleInputs.error)
     }
 
-    const { origin, destination } = body.data
+    const { origin } = body.data
 
     if (engine === 'custom' && isNil(binding)) {
       throw new HttpError(400, 'A custom tool needs a binding')
     }
+
+    assertGrade(body.data)
 
     const recordMasks = maskIdsFor(body.data)
 
@@ -104,6 +144,8 @@ export async function createToolFromRequest(request: Request): Promise<Response>
         scale: scaleOf(inputs, kind),
       })
     }
+
+    await assertGradeSource(body.data)
 
     const estimate = await toolEstimate(binding)
 
@@ -122,6 +164,7 @@ export async function createToolFromRequest(request: Request): Promise<Response>
           source,
           fromVersionId,
           inputs,
+          grade,
           masks: recordMasks,
           toolOptions,
           binding,
@@ -133,7 +176,7 @@ export async function createToolFromRequest(request: Request): Promise<Response>
           outputs: [],
           sessionId,
           origin,
-          destination: destination ?? 'version',
+          destination: destinationOf(body.data),
         }
 
         const created = await saveTool(record)

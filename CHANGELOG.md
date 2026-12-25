@@ -12,6 +12,11 @@
 - **LoRAs** for these models from Hugging Face and Civitai, with a list of popular ones and a strength for each.
 - **Hugging Face and Civitai.** Connect your account in Settings for models that need one. Model terms show in the app, and nothing downloads until you agree.
 - **Local runs and downloads** show their progress and Cancel in Jobs.
+- **Grade.** Change the light and color of a picture or video from the Tools menu, with a live preview on the item itself. It runs on your computer and needs no download.
+  - Start from a look and set its strength, or move the sliders. Grain, glow and lens effects are included.
+  - Match copies the color mood of another picture. Save your own looks, or copy the settings to another picture or video.
+  - Every grade is a new version of the same item. Open Grade on it again to change its settings.
+- **Reset to original** in the card and viewer menu shows the first version again. Edited versions stay in the list.
 
 ### Fixed
 

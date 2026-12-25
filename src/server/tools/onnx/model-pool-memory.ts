@@ -5,7 +5,7 @@ import os from 'node:os'
 import { isNil } from 'lodash-es'
 
 import { MODEL_POOL_MAX, TOOL_MEMORY_BUDGET_BYTES } from '@/core/constants'
-import { LowMemoryError } from '@/core/tools/tool-types'
+import { LowMemoryError } from '@/core/tools/low-memory-error'
 
 import { findBuiltinModel } from '../../models/manifest'
 import { modelBytesOnDisk } from '../../models/store'

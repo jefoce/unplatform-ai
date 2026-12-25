@@ -103,7 +103,7 @@ export function MoreMenu(props: MoreMenuProps) {
   const stop = stopOf(video)
   const copy = deleteCopy(!isNil(video))
   const description = regenerateDescription({ video, image, pricing: entry?.pricing ?? null })
-  const { availability, onTool } = useMenuTools({ item, variant, isOpen })
+  const { availability, onTool, onResetOriginal } = useMenuTools({ item, variant, isOpen })
 
   const handleConfirmDelete = () => {
     return deleteMenuItem({ video, image })
@@ -151,6 +151,7 @@ export function MoreMenu(props: MoreMenuProps) {
     actions,
     stop,
     availability,
+    onResetOriginal,
   })
 
   return (

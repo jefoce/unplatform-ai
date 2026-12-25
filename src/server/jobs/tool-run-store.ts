@@ -24,6 +24,7 @@ import {
 import { copyAtomic } from '../fs/export-files'
 import { removeTempDir } from '../fs/temp-dir'
 import sharp, { SHARP_INPUT_OPTIONS, sharpQueue } from '../media/sharp'
+import { saveVersionGrade } from '../repos/grades'
 import { withLock } from '../sync/lock'
 import { toolRunId } from '../tools/common'
 import { resolveToolSource, rootVersion, type SourceImage } from '../tools/source'
@@ -32,6 +33,7 @@ import { probeVideo } from '../tools/video/frames'
 import type { SourceVideo } from '../tools/video/source'
 import { toolOutputRef } from './tool-output-files'
 import { assertImageBytes, isBytesOutput, writeMaskBytes } from './tool-run-bytes'
+import { dropUnusedGrade } from './tool-run-grade'
 import { existingRunOutput } from './tool-run-version'
 
 function isSourceVideo(source: SourceImage | SourceVideo): source is SourceVideo {
@@ -290,14 +292,21 @@ async function writeOutputs(params: WriteRunOutputsParams): Promise<ToolRecordOu
   }
 
   signal.throwIfAborted()
+  await saveVersionGrade(versionId, record.grade)
 
-  await appendEditVersion({
-    recordId,
-    root: rootVersion(source),
-    parentId: source.parentVersionId,
-    version,
-    signal,
-  })
+  try {
+    await appendEditVersion({
+      recordId,
+      root: rootVersion(source),
+      parentId: source.parentVersionId,
+      version,
+      signal,
+    })
+  } catch (error) {
+    await dropUnusedGrade({ record, recordId, versionId })
+
+    throw error
+  }
 
   await removeTempDir(runTempDirPath(recordId))
 

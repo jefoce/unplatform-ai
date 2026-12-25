@@ -32,6 +32,19 @@ Blur background keeps the subject sharp and blurs the rest. A **Strength** slide
 
 Depth map turns the subject distance into grayscale. Near stays bright and far stays dark. **Invert** swaps them. **Detail** Standard is quick, and High runs the model at a larger input side for finer depth. Images keep their size, and videos keep their frame rate, duration and size without audio. The depth model downloads on first use, and the app shows its size before the download starts.
 
+## Grade
+
+Grade changes light and color, and adds film grain, glow and lens effects. It runs on your computer and needs no model.
+
+- Open it from **Tools** on a picture or video. The preview stays, and the settings take the place of the details.
+- Pick a look, set its **Strength**, or move the sliders. Hold **Hold to compare** to see the original.
+- **Match a picture** copies the color mood of another picture.
+- **Save look** keeps your sliders for later. **Copy** and **Paste** move them to another picture or video.
+- **Apply** adds a version to the same item. Open Grade on that version to change its settings again.
+- **Reset to original** in the menu shows the first version again. Your edited versions stay in the list.
+
+Grade cannot change HDR videos or videos with transparency yet. Pictures keep their transparency.
+
 ## Smooth motion
 
 Smooth motion adds frames between the existing ones:

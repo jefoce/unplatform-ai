@@ -29,6 +29,7 @@ import { downloadEditVersion } from '../actions/edit-version-actions'
 import { cancelImageGrace } from '../actions/image-actions'
 import { EditStripList } from './EditStripList'
 import { EditStripPending } from './EditStripPending'
+import { ResetOriginalButton } from './ResetOriginalButton'
 import { useEditStack } from './use-edit-stack'
 import { useEditStripActions } from './use-edit-strip-actions'
 
@@ -263,6 +264,7 @@ export function VersionList(props: VersionListProps) {
     <div className={stripClass(isCompact)} data-edit-strip="">
       <div className="flex shrink-0 items-center justify-between px-2 pb-1">
         <p className="text-xxs font-medium tracking-wider text-fg-3 uppercase">Versions</p>
+        <ResetOriginalButton recordKind={recordKind} stack={stack} />
       </div>
       <EditStripList
         rows={rows}

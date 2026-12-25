@@ -8,6 +8,7 @@ import { stageVersionIdOf } from '@/features/shared/history-version-store'
 import { requestUseMask } from '@/features/shared/mask-request-store'
 import { type HistoryItem, isImageItem } from '@/lib/feed/history-item'
 
+import { openGradeForItem } from './grade/grade-editor-store'
 import { openCleanUpEditor } from './mask/mask-editor-store'
 import { useToolPanelRequestStore } from './tool-panel-request'
 import { TOOLS_MENU, type ToolsMode } from './ToolsPillPanel'
@@ -82,6 +83,13 @@ export function useToolMode(params: UseToolModeParams): ToolModeState {
 
     if (tool === 'clean_up') {
       handleSelectCleanUp()
+
+      return
+    }
+
+    if (tool === 'grade') {
+      handleClose()
+      openGradeForItem(item, stageVersionIdOf({ item }))
 
       return
     }
