@@ -19,8 +19,9 @@ import { getImage } from '@/lib/api/images'
 import { toastError } from '@/lib/notify'
 
 import { useEditorStore } from '../editor-store'
+import { openProjectId } from '../new-items'
 import { outputUpload } from '../output-upload'
-import { useClipRunStore, useClipToolModeStore } from './clip-tool-store'
+import { clipRunKey, useClipRunStore, useClipToolModeStore } from './clip-tool-store'
 
 const UPLOAD_PREFIX = 'uploads/'
 
@@ -95,12 +96,21 @@ function dragEnd(): Promise<void> {
   })
 }
 
+interface FinishRunParams {
+  clip: ToolClip
+
+  /** Project the tool was started in. */
+  projectId: string
+  runId: string
+}
+
 /**
  * A tool can take minutes, and its progress shows on the clip in the meantime. So the result
  * also arrives in a project that was left and opened again, as long as the clip still shows
  * the file the tool worked on.
  */
-async function finishRun(clip: ToolClip, runId: string): Promise<void> {
+async function finishRun(params: FinishRunParams): Promise<void> {
+  const { clip, projectId, runId } = params
   const record = await trackToolRun(runId).onComplete()
 
   if (record.status === 'cancelled') {
@@ -120,6 +130,10 @@ async function finishRun(clip: ToolClip, runId: string): Promise<void> {
   const before = useEditorStore.getState().project
 
   useEditorStore.getState().edit((project) => {
+    if (project.id !== projectId) {
+      return project
+    }
+
     return swapSource({ project, clipId: clip.id, fromRef: clip.sourceRef, toRef, info })
   })
 
@@ -138,9 +152,16 @@ async function finishRun(clip: ToolClip, runId: string): Promise<void> {
  * A clip has one tool at a time, or an older result could end up on top of a newer one.
  */
 export async function runClipTool(clip: ToolClip, kind: ToolKind): Promise<void> {
-  const { reserve, setRun, release } = useClipRunStore.getState()
+  const projectId = openProjectId()
 
-  if (!reserve(clip.id)) {
+  if (isNil(projectId)) {
+    return
+  }
+
+  const { reserve, setRun, release } = useClipRunStore.getState()
+  const key = clipRunKey(projectId, clip.id)
+
+  if (!reserve(key)) {
     return
   }
 
@@ -151,16 +172,19 @@ export async function runClipTool(clip: ToolClip, kind: ToolKind): Promise<void>
       return
     }
 
-    setRun(clip.id, { runId })
+    setRun(key, { runId })
 
-    if (useClipRunStore.getState().runs[clip.id]?.isCancelled === true) {
-      await cancelToolRun(runId)
+    // Waits before the cancel goes out, because a cancelled run is gone right after it.
+    const waits = [finishRun({ clip, projectId, runId })]
+
+    if (useClipRunStore.getState().runs[key]?.isCancelled === true) {
+      waits.push(cancelToolRun(runId))
     }
 
-    await finishRun(clip, runId)
+    await Promise.all(waits)
   } catch (error) {
     toastError(error, 'The tool did not finish')
   } finally {
-    release(clip.id)
+    release(key)
   }
 }

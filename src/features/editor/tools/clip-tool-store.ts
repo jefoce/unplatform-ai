@@ -14,44 +14,49 @@ export interface ClipRunEntry {
   isCancelled: boolean
 }
 
+/** Clip ids are only unique inside their project. */
+export function clipRunKey(projectId: string, clipId: string): string {
+  return `${projectId}:${clipId}`
+}
+
 interface ClipRunState {
   runs: Record<string, ClipRunEntry>
 
   /** False when a tool works on the clip already. */
-  reserve: (clipId: string) => boolean
-  setRun: (clipId: string, change: Partial<ClipRunEntry>) => void
-  release: (clipId: string) => void
+  reserve: (key: string) => boolean
+  setRun: (key: string, change: Partial<ClipRunEntry>) => void
+  release: (key: string) => void
 }
 
 /** Running tool of each clip, one at a time. An entry leaves when the clip has its result. */
 export const useClipRunStore = create<ClipRunState>((set, get) => {
   return {
     runs: {},
-    reserve: (clipId) => {
-      if (clipId in get().runs) {
+    reserve: (key) => {
+      if (key in get().runs) {
         return false
       }
 
       set((state) => {
-        return { runs: { ...state.runs, [clipId]: { runId: null, isCancelled: false } } }
+        return { runs: { ...state.runs, [key]: { runId: null, isCancelled: false } } }
       })
 
       return true
     },
-    setRun: (clipId, change) => {
+    setRun: (key, change) => {
       set((state) => {
-        const entry = state.runs[clipId]
+        const entry = state.runs[key]
 
         if (isNil(entry)) {
           return state
         }
 
-        return { runs: { ...state.runs, [clipId]: { ...entry, ...change } } }
+        return { runs: { ...state.runs, [key]: { ...entry, ...change } } }
       })
     },
-    release: (clipId) => {
+    release: (key) => {
       set((state) => {
-        return { runs: omit(state.runs, clipId) }
+        return { runs: omit(state.runs, key) }
       })
     },
   }

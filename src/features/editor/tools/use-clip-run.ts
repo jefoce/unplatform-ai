@@ -6,7 +6,8 @@ import { useToolRunById } from '@/features/tools/tool-run-hooks'
 import { cancelToolRun } from '@/features/tools/tool-run-status'
 import type { ToolRunView } from '@/features/tools/tool-run-types'
 
-import { type ClipRunEntry, useClipRunStore } from './clip-tool-store'
+import { useEditorStore } from '../editor-store'
+import { type ClipRunEntry, clipRunKey, useClipRunStore } from './clip-tool-store'
 
 export interface ClipRun {
   text: string
@@ -32,8 +33,14 @@ function textOf(entry: ClipRunEntry, view: ToolRunView | null | undefined): stri
 
 /** Running tool of a clip, or null. */
 export function useClipRun(clipId: string): ClipRun | null {
+  const projectId = useEditorStore((state) => {
+    return state.project?.id ?? ''
+  })
+
+  const key = clipRunKey(projectId, clipId)
+
   const entry = useClipRunStore((state) => {
-    return state.runs[clipId]
+    return state.runs[key]
   })
 
   const view = useToolRunById(entry?.runId ?? '')
@@ -45,7 +52,7 @@ export function useClipRun(clipId: string): ClipRun | null {
   const { runId } = entry
 
   const cancel = () => {
-    useClipRunStore.getState().setRun(clipId, { isCancelled: true })
+    useClipRunStore.getState().setRun(key, { isCancelled: true })
 
     // Without a number yet, the start cancels the run as soon as it gets one.
     if (!isNil(runId)) {

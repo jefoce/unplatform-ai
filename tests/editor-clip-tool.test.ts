@@ -2,7 +2,11 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import type { ToolKind } from '@/core/tools/tool-kind'
 import { useEditorStore } from '@/features/editor/editor-store'
-import { useClipRunStore, useClipToolModeStore } from '@/features/editor/tools/clip-tool-store'
+import {
+  clipRunKey,
+  useClipRunStore,
+  useClipToolModeStore,
+} from '@/features/editor/tools/clip-tool-store'
 import { runClipTool, type ToolClip } from '@/features/editor/tools/run-clip-tool'
 
 import { deferred } from './helpers/deferred'
@@ -63,6 +67,7 @@ vi.mock('sonner', () => {
   return { toast: { info: mocks.info, success: vi.fn() } }
 })
 
+const KEY = clipRunKey(project([]).id, 'first')
 const TOOL: ToolKind = 'remove_background'
 const FIRST = clip({ id: 'first' }) as ToolClip
 const SECOND = clip({ id: 'second', startFrame: 100 }) as ToolClip
@@ -90,7 +95,7 @@ describe('a tool on a clip', () => {
 
     const run = runClipTool(FIRST, TOOL)
 
-    expect(useClipRunStore.getState().runs.first).toEqual({ runId: null, isCancelled: false })
+    expect(useClipRunStore.getState().runs[KEY]).toEqual({ runId: null, isCancelled: false })
     await runClipTool(FIRST, TOOL)
     expect(mocks.start).toHaveBeenCalledTimes(1)
 
@@ -118,7 +123,7 @@ describe('a tool on a clip', () => {
     const first = runClipTool(FIRST, TOOL)
 
     await runClipTool(SECOND, TOOL)
-    expect(Object.keys(useClipRunStore.getState().runs)).toEqual(['first'])
+    expect(Object.keys(useClipRunStore.getState().runs)).toEqual([KEY])
 
     slow.resolve({ status: 'completed' })
     await first
@@ -133,7 +138,7 @@ describe('a tool on a clip', () => {
 
     const run = runClipTool(FIRST, TOOL)
 
-    useClipRunStore.getState().setRun('first', { isCancelled: true })
+    useClipRunStore.getState().setRun(KEY, { isCancelled: true })
     answer.resolve({ record: { id: 'run' } })
     await run
 
@@ -182,6 +187,20 @@ describe('a tool that ends after the project was left', () => {
 
     expect(refs()).toEqual(['uploads/a'])
     expect(mocks.info).toHaveBeenCalled()
+  })
+
+  it('leaves another project alone, even with the same clip and file', async () => {
+    const done = deferred<unknown>()
+
+    mocks.track.mockReturnValueOnce(done.promise)
+
+    const run = runClipTool(FIRST, TOOL)
+
+    useEditorStore.getState().load({ ...project([FIRST]), id: 'copy' })
+    done.resolve({ status: 'completed' })
+    await run
+
+    expect(refs()).toEqual(['uploads/a'])
   })
 
   it('does not touch a clip that shows another file by now', async () => {
