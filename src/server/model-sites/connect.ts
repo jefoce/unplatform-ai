@@ -115,11 +115,7 @@ async function finish(site: ModelSite, visit: SignInVisit): Promise<string> {
 
     const user = await readUserName(site, reply.access_token)
 
-    if (!visit.isCurrent()) {
-      return SIGN_IN_ENDED
-    }
-
-    await keepSignIn({ site, user, reply, previous: null })
+    await keepSignIn({ site, user, reply, previous: null, isWanted: visit.isCurrent })
 
     return `${name} is connected. You can close this tab.`
   } catch (error) {

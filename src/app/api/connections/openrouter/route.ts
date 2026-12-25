@@ -6,7 +6,7 @@ import {
 } from '@/server/connections/openrouter'
 import { errorResponse, jsonResponse, zodError } from '@/server/http'
 import { assertLocalRequest, readJsonBody } from '@/server/request-guard'
-import { secretsReady } from '@/server/secrets'
+import { secretsReady, secretsSettled } from '@/server/secrets'
 
 export function GET(request: Request) {
   try {
@@ -38,10 +38,12 @@ export async function POST(request: Request) {
 }
 
 /** Ends the wait for the browser. Saved keys stay. */
-export function DELETE(request: Request) {
+export async function DELETE(request: Request) {
   try {
     assertLocalRequest(request)
     cancelOpenRouter()
+    // A key that was already being written stays, and the page reads the keys again after this.
+    await secretsSettled()
 
     return jsonResponse(openRouterStatus())
   } catch (error) {

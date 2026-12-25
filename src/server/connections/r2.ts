@@ -54,12 +54,8 @@ async function connect(body: R2ConnectBody): Promise<R2ConnectResult> {
   }
 
   // The second of two requests, or a retry whose answer got lost.
-  if (
-    R2_NAMES.some((name) => {
-      return !isNil(getSecret(name))
-    })
-  ) {
-    return alreadyConnected(token)
+  if (!hasNoKeys()) {
+    return alreadyConnected(body)
   }
 
   const accessKeyId = await readTokenId(token)
@@ -99,9 +95,18 @@ async function connect(body: R2ConnectBody): Promise<R2ConnectResult> {
   return { status: 'connected' }
 }
 
-/** The same token ends in the bucket it already made. Any other one has to wait for Disconnect. */
-function alreadyConnected(token: string): R2ConnectResult {
-  if (getSecret('R2_SECRET_ACCESS_KEY') === secretKeyOf(token)) {
+function hasNoKeys(): boolean {
+  return R2_NAMES.every((name) => {
+    return isNil(getSecret(name))
+  })
+}
+
+/** Only the same token for the same account gets the bucket it already made. */
+function alreadyConnected(body: R2ConnectBody): R2ConnectResult {
+  const { token, accountId } = body
+  const isSameToken = getSecret('R2_SECRET_ACCESS_KEY') === secretKeyOf(token)
+
+  if (isSameToken && (isNil(accountId) || accountId === getSecret('R2_ACCOUNT_ID'))) {
     return { status: 'connected' }
   }
 
@@ -168,12 +173,16 @@ async function saveKeys(params: BucketParams, accessKeyId: string): Promise<void
     await sleep(PROBE_PAUSE_MS)
   }
 
-  await setSecrets({
-    R2_ACCOUNT_ID: accountId,
-    R2_ACCESS_KEY_ID: accessKeyId,
-    R2_SECRET_ACCESS_KEY: secretAccessKey,
-    R2_BUCKET: bucket,
-  })
+  // Keys saved by hand while the bucket was made win.
+  await setSecrets(
+    {
+      R2_ACCOUNT_ID: accountId,
+      R2_ACCESS_KEY_ID: accessKeyId,
+      R2_SECRET_ACCESS_KEY: secretAccessKey,
+      R2_BUCKET: bucket,
+    },
+    hasNoKeys,
+  )
 
   clearModelCatalog()
 }

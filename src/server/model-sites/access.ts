@@ -14,6 +14,7 @@ import type { SecretName } from '@/core/secret-names'
 
 import { globalState } from '../global-state'
 import { getSecret, setSecrets } from '../secrets'
+import { ChangeDroppedError } from '../secrets/save'
 import { withLock } from '../sync/lock'
 import { requestToken, revokeToken, SignInEndedError } from './token-client'
 
@@ -142,6 +143,9 @@ interface KeepSignInParams {
 
   /** Known from before, for a site that does not repeat it. */
   scope?: string | null
+
+  /** Asked right before the save. False when the user cancelled meanwhile. */
+  isWanted?: () => boolean
 }
 
 /** Saves what outlives the app, and keeps the short-lived token in memory. */
@@ -157,12 +161,31 @@ export async function keepSignIn(params: KeepSignInParams): Promise<void> {
     signIn.expiresAt = expiresAt
   }
 
+  const before = live.get(site)
+
   live.set(site, { token: reply.access_token, expiresAt })
 
   const isSame = refreshToken === previous && scope === (params.scope ?? null)
 
   if (!isSame || isNil(refreshToken)) {
-    await setSecrets({ [MODEL_SITE_SIGN_IN[site].secret]: packSignIn(signIn) })
+    const changes = { [MODEL_SITE_SIGN_IN[site].secret]: packSignIn(signIn) }
+
+    await setSecrets(changes, params.isWanted).catch((error: unknown) => {
+      if (error instanceof ChangeDroppedError) {
+        restoreLive(site, before)
+      }
+
+      throw error
+    })
+  }
+}
+
+/** The token of a sign-in that was not kept must not serve the account from before. */
+function restoreLive(site: ModelSite, before: LiveToken | undefined): void {
+  if (isNil(before)) {
+    live.delete(site)
+  } else {
+    live.set(site, before)
   }
 }
 

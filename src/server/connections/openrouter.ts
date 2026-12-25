@@ -30,14 +30,17 @@ const KeyReplySchema = z.object({ key: SECRET_SCHEMAS.OPENROUTER_API_KEY })
 interface ConnectState {
   slot: SignInSlot
   error: string | null
+  isConnected: boolean
 }
 
 const connect = globalState<ConnectState>('openRouterConnect', () => {
-  return { slot: emptySlot(), error: null }
+  return { slot: emptySlot(), error: null, isConnected: false }
 })
 
 export function openRouterStatus(): OpenRouterConnectStatus {
-  return { isWaiting: !isNil(connect.slot.open), error: connect.error }
+  const { slot, error, isConnected } = connect
+
+  return { isWaiting: !isNil(slot.open), error, isConnected }
 }
 
 /** Opens the way back and returns the address for the user's browser. */
@@ -46,6 +49,7 @@ export async function connectOpenRouter(body: OpenRouterConnectBody): Promise<st
 
   assertCanSave(['OPENROUTER_API_KEY'])
   connect.error = null
+  connect.isConnected = false
 
   const attempt = await startAttempt(connect.slot, finish)
 
@@ -80,11 +84,8 @@ async function finish(visit: SignInVisit): Promise<string> {
   try {
     const key = await requestKey(code, visit.verifier)
 
-    if (!visit.isCurrent()) {
-      return SIGN_IN_ENDED
-    }
-
-    await setSecrets({ OPENROUTER_API_KEY: key })
+    await setSecrets({ OPENROUTER_API_KEY: key }, visit.isCurrent)
+    connect.isConnected = visit.isCurrent()
     clearModelCatalog()
 
     return 'OpenRouter is connected. You can close this tab.'

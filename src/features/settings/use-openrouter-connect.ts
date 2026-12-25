@@ -1,7 +1,6 @@
 'use client'
 
 import { useRef } from 'react'
-import { isNil } from 'lodash-es'
 import useSWR from 'swr'
 
 import type { OpenRouterConnectBody, OpenRouterConnectStatus } from '@/core/api/connections'
@@ -40,7 +39,8 @@ export function useOpenRouterConnect(keys: SecretStatus, onConnected: () => void
       },
       onSuccess: (latest) => {
         if (wasWaiting.current && !latest.isWaiting) {
-          if (isNil(latest.error)) {
+          // No longer waiting is not enough: a cancel and the time limit end it too.
+          if (latest.isConnected) {
             onConnected()
           }
 
@@ -72,6 +72,7 @@ export function useOpenRouterConnect(keys: SecretStatus, onConnected: () => void
     try {
       wasWaiting.current = false
       await mutate(await cancelOpenRouterConnect(), { revalidate: false })
+      await refreshAfterKeyChange()
     } catch (error) {
       toastError(error, 'Could not cancel')
     }

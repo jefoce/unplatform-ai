@@ -29,6 +29,9 @@ export interface OpenRouterConnectStatus {
 
   /** The browser is open and the app waits for the answer. */
   isWaiting: boolean
+
+  /** The last sign-in ended with a saved key. Not true after a cancel, a failure or the time limit. */
+  isConnected: boolean
 }
 
 export const R2ConnectBodySchema = z.object({

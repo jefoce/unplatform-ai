@@ -280,6 +280,19 @@ describe('connect Cloudflare R2 twice', () => {
     expect(mocks.secrets).toEqual(saved)
   })
 
+  it('does not pass off another account as connected', async () => {
+    stubCloudflare({ accounts: [HOME, WORK] })
+
+    const [home, work] = await Promise.allSettled([
+      connectR2({ token: TOKEN, accountId: HOME.id }),
+      connectR2({ token: TOKEN, accountId: WORK.id }),
+    ])
+
+    expect(home.status).toBe('fulfilled')
+    expect(work.status).toBe('rejected')
+    expect(mocks.secrets).toMatchObject({ R2_ACCOUNT_ID: HOME.id })
+  })
+
   it('names a new bucket it could not remove', async () => {
     stubCloudflare({ isDeleteRefused: true })
     mocks.probe.mockResolvedValue({ ok: false, error: 'AccessDenied' })

@@ -22,7 +22,11 @@ vi.mock('@/server/catalog/model-catalog', () => {
 
 vi.mock('@/server/secrets', () => {
   return {
-    setSecrets: (changes: Record<string, string | null>) => {
+    setSecrets: (changes: Record<string, string | null>, isWanted?: () => boolean) => {
+      if (isWanted?.() === false) {
+        return Promise.reject(new Error('dropped'))
+      }
+
       for (const [name, value] of Object.entries(changes)) {
         mocks.secrets.set(name, value)
       }
@@ -107,7 +111,7 @@ describe('connect OpenRouter', () => {
     expect(sent[0]?.code).toBe('code-1')
     expect(searchParams.get('code_challenge')).toBe(challenge)
     expect(mocks.secrets.get('OPENROUTER_API_KEY')).toBe('sk-or-v1-new')
-    expect(openRouterStatus()).toEqual({ isWaiting: false, error: null })
+    expect(openRouterStatus()).toEqual({ isWaiting: false, error: null, isConnected: true })
   })
 
   it('suggests no limit when the user wants none', async () => {
@@ -162,9 +166,23 @@ describe('connect OpenRouter', () => {
     expect(openRouterStatus()).toEqual({
       isWaiting: false,
       error: 'OpenRouter refused the sign-in, with status 403',
+      isConnected: false,
     })
 
     expect(mocks.secrets.size).toBe(0)
+  })
+
+  it('does not call it connected when the time runs out', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+
+    try {
+      await connectOpenRouter(BODY)
+      vi.advanceTimersByTime(10 * 60_000)
+
+      expect(openRouterStatus()).toEqual({ isWaiting: false, error: null, isConnected: false })
+    } finally {
+      vi.useRealTimers()
+    }
   })
 
   it('does not start when the key could not be saved', async () => {
@@ -196,7 +214,7 @@ describe('two OpenRouter sign-ins at once', () => {
     cancelOpenRouter()
 
     await expect(starting).rejects.toThrow('replaced')
-    expect(openRouterStatus()).toEqual({ isWaiting: false, error: null })
+    expect(openRouterStatus()).toEqual({ isWaiting: false, error: null, isConnected: false })
   })
 
   it('does not report the failure of an attempt that was replaced', async () => {
@@ -217,6 +235,6 @@ describe('two OpenRouter sign-ins at once', () => {
     held.resolve(new Response('', { status: 500 }))
 
     expect(await answer).toContain('no longer active')
-    expect(openRouterStatus()).toEqual({ isWaiting: true, error: null })
+    expect(openRouterStatus()).toEqual({ isWaiting: true, error: null, isConnected: false })
   })
 })
