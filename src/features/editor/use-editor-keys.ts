@@ -15,7 +15,7 @@ import {
   trimToPlayhead,
 } from './editor-commands'
 import { useEditorStore } from './editor-store'
-import { togglePlay } from './playback-store'
+import { seekTo, togglePlay } from './playback-store'
 
 /** Fields, sliders, and everything inside a dialog or popover keep their own keys. */
 const TYPING_SELECTOR =
@@ -49,6 +49,9 @@ const COMMANDS: Record<string, () => void> = {
   'mod+x': cutSelected,
   'mod+v': pasteCopied,
   'mod+a': selectAll,
+  home: () => {
+    seekTo(0)
+  },
   arrowleft: () => {
     stepFrames(-1)
   },

@@ -7,6 +7,8 @@ import { cn } from '@/lib/cn'
 import { Button } from '@/ui/Button'
 import { Tooltip } from '@/ui/Tooltip'
 
+import { GROUP_BUTTON_CLASSES } from './editor-classes'
+
 interface ToolButtonProps {
   label: string
 
@@ -31,7 +33,7 @@ export function ToolButton(props: ToolButtonProps) {
       <Button
         size="sm"
         variant={variant}
-        className={cn('w-8 px-0 ui-press', isOn && 'text-accent hover:text-accent')}
+        className={cn(GROUP_BUTTON_CLASSES, 'ui-press', isOn && 'text-accent hover:text-accent')}
         aria-label={label}
         aria-pressed={isActive}
         disabled={isDisabled}

@@ -1,14 +1,13 @@
 'use client'
 
 import { isEmpty, isNil } from 'lodash-es'
-import { Copy, Magnet, Redo2, Scissors, SkipBack, Trash2, Type, Undo2 } from 'lucide-react'
+import { Copy, Magnet, Redo2, Scissors, Trash2, Type, Undo2 } from 'lucide-react'
 import { useShallow } from 'zustand/react/shallow'
 
 import { TOOL_GROUP_CLASSES } from './editor-classes'
 import { deleteSelected, duplicateSelected, splitAtPlayhead } from './editor-commands'
 import { useEditorStore } from './editor-store'
 import { addTitle } from './new-items'
-import { seekTo } from './playback-store'
 import { PlayButton } from './PlayButton'
 import { PreviewMenu } from './PreviewMenu'
 import { TimelineZoom } from './TimelineZoom'
@@ -23,10 +22,6 @@ function handleDelete(): void {
 function handleTitle(): void {
   addTitle()
   showTitle()
-}
-
-function handleStart(): void {
-  seekTo(0)
 }
 
 /** Icon groups between the stage and the timeline, laid out like the mask toolbar. */
@@ -70,12 +65,11 @@ export function EditorToolbar() {
           </div>
         </div>
         <div className={TOOL_GROUP_CLASSES}>
-          <ToolButton label="Go to start" icon={SkipBack} onClick={handleStart} />
           <PlayButton />
           <TimeText />
+          <PreviewMenu />
         </div>
         <div className="flex items-center justify-end gap-2">
-          <PreviewMenu />
           <div className={TOOL_GROUP_CLASSES}>
             <ToolButton
               label="Snapping"

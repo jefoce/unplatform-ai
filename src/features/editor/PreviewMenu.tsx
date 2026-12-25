@@ -6,12 +6,14 @@ import { useShallow } from 'zustand/react/shallow'
 
 import { PREVIEW_MODES, type PreviewMode } from '@/core/editor/preview-pieces'
 import { isOneOf } from '@/core/guards'
+import { cn } from '@/lib/cn'
 import { formatBytes } from '@/lib/format'
+import { Button } from '@/ui/Button'
 import { CheckItem } from '@/ui/CheckItem'
-import { Chip } from '@/ui/Chip'
 import { Popover, PopoverContent, PopoverTrigger } from '@/ui/Popover'
 import { Spinner } from '@/ui/Spinner'
 
+import { GROUP_BUTTON_CLASSES } from './editor-classes'
 import { usePreviewMemory } from './preview/preview-memory-store'
 
 interface ModeInfo {
@@ -44,18 +46,19 @@ export function PreviewMenu() {
   return (
     <Popover>
       <PopoverTrigger asChild>
-        <Chip
-          size="bar"
+        <Button
+          size="sm"
+          variant="ghost"
           data-preview-menu
           aria-label={`Preview: ${MODE_INFO[mode].label}`}
           title={`Preview: ${MODE_INFO[mode].label}`}
-          className="w-9 justify-center px-0 text-fg-2 hover:text-fg"
+          className={cn(GROUP_BUTTON_CLASSES, 'ui-press')}
         >
           {isRendering && <Spinner size={15} />}
           {!isRendering && <Gauge size={15} aria-hidden />}
-        </Chip>
+        </Button>
       </PopoverTrigger>
-      <PopoverContent align="end" className="flex w-64 flex-col gap-0.5">
+      <PopoverContent align="center" className="flex w-64 flex-col gap-0.5">
         {PREVIEW_MODES.map((entry) => {
           return (
             <CheckItem
