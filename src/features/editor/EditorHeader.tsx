@@ -7,12 +7,13 @@ import { CanvasMenu } from './CanvasMenu'
 import { EDITOR_BAR_CLASSES } from './editor-classes'
 import { ExportMenu } from './ExportMenu'
 import { ProjectMenu } from './ProjectMenu'
+import { TextMenu } from './TextMenu'
 
 interface EditorHeaderProps {
   project: EditorProject
 }
 
-/** First row of the player card: room for the tabs of the app, then project, canvas and export. */
+/** First row of the player card: room for the tabs of the app, then project, text, canvas and export. */
 export function EditorHeader(props: EditorHeaderProps) {
   const { project } = props
 
@@ -27,6 +28,7 @@ export function EditorHeader(props: EditorHeaderProps) {
       <div className="w-59" />
       <ProjectMenu project={project} />
       <div className="flex items-center justify-end gap-2">
+        <TextMenu />
         <CanvasMenu project={project} />
         <ExportMenu project={project} />
       </div>

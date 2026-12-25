@@ -4,14 +4,10 @@ import { Captions } from 'lucide-react'
 
 import { SPEECH_MODEL_ID } from '@/core/models/model-types'
 
+import { SECTION_TITLE_CLASSES } from '../editor-classes'
 import { LocalJobButton } from '../local-models/LocalJobButton'
-import { PanelSection } from '../panel/PanelSection'
 import { useCaptionCount } from './caption-store'
 import { makeCaptions } from './make-captions'
-
-function handleMake(): void {
-  void makeCaptions()
-}
 
 function targetText(count: number): string {
   if (count === 0) {
@@ -25,12 +21,21 @@ function targetText(count: number): string {
   return `Listens to ${count} clips with sound. Pick a clip to use only that one`
 }
 
+interface CaptionMakerProps {
+  onDone: () => void
+}
+
 /** Turns speech into captions. */
-export function CaptionMaker() {
+export function CaptionMaker(props: CaptionMakerProps) {
   const count = useCaptionCount()
 
+  const handleMake = () => {
+    void makeCaptions().finally(props.onDone)
+  }
+
   return (
-    <PanelSection title="Captions">
+    <div className="flex flex-col gap-1.5">
+      <h3 className={SECTION_TITLE_CLASSES}>Captions</h3>
       <p className="text-xs text-fg-3">{targetText(count)}</p>
       <LocalJobButton
         kind="captions"
@@ -41,6 +46,6 @@ export function CaptionMaker() {
         isDisabled={count === 0}
         onRun={handleMake}
       />
-    </PanelSection>
+    </div>
   )
 }

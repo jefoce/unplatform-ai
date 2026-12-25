@@ -12,6 +12,7 @@ import {
   type TitleStyle,
 } from '@/core/editor/title-styles'
 import { FULL_BOX } from '@/core/editor/types'
+import { cn } from '@/lib/cn'
 
 import { emptyClip } from '../new-items'
 import { drawTitle } from '../preview/title-picture'
@@ -42,6 +43,9 @@ function stylePicture(style: TitleStyle): string {
 
 interface TitleStylesProps {
   onPick: (style: TitleStyle) => void
+
+  /** Four tiles in a row instead of three. */
+  isCompact?: boolean
 }
 
 /** Ready looks with their own movement. */
@@ -52,8 +56,11 @@ export function TitleStyles(props: TitleStylesProps) {
     })
   }, [])
 
+  const { isCompact = false } = props
+  const columnsClass = isCompact ? 'grid-cols-4' : 'grid-cols-3'
+
   return (
-    <div className="grid grid-cols-3 gap-1.5">
+    <div className={cn('grid gap-1.5', columnsClass)}>
       {pictures.map(({ style, src }) => {
         const handleClick = () => {
           props.onPick(style)

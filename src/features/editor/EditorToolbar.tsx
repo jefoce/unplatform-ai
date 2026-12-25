@@ -1,27 +1,20 @@
 'use client'
 
 import { isEmpty, isNil } from 'lodash-es'
-import { Copy, Magnet, Redo2, Scissors, Trash2, Type, Undo2 } from 'lucide-react'
+import { Copy, Magnet, Redo2, Scissors, Trash2, Undo2 } from 'lucide-react'
 import { useShallow } from 'zustand/react/shallow'
 
 import { TOOL_GROUP_CLASSES } from './editor-classes'
 import { deleteSelected, duplicateSelected, splitAtPlayhead } from './editor-commands'
 import { useEditorStore } from './editor-store'
-import { addTitle } from './new-items'
 import { PlayButton } from './PlayButton'
 import { PreviewMenu } from './PreviewMenu'
 import { TimelineZoom } from './TimelineZoom'
 import { TimeText } from './TimeText'
-import { showTitle } from './title/title-commands'
 import { ToolButton } from './ToolButton'
 
 function handleDelete(): void {
   deleteSelected(false)
-}
-
-function handleTitle(): void {
-  addTitle()
-  showTitle()
 }
 
 /** Icon groups between the stage and the timeline, laid out like the mask toolbar. */
@@ -61,7 +54,6 @@ export function EditorToolbar() {
               isDisabled={!hasSelection}
               onClick={handleDelete}
             />
-            <ToolButton label="Add title" icon={Type} onClick={handleTitle} />
           </div>
         </div>
         <div className={TOOL_GROUP_CLASSES}>

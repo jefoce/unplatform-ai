@@ -8,7 +8,7 @@ import { growthProblem } from '@/core/editor/project-problem'
 import { findClip } from '@/core/editor/timeline-math'
 import type { EditorProject } from '@/core/editor/types'
 
-export const EDITOR_PANELS = ['media', 'text', 'clip', 'effects', 'tools', 'mixer'] as const
+export const EDITOR_PANELS = ['media', 'clip', 'effects', 'tools', 'mixer'] as const
 
 export type EditorPanelId = (typeof EDITOR_PANELS)[number]
 
@@ -152,8 +152,8 @@ function selectionActions(set: SetState, get: () => EditorState): SelectionActio
         return
       }
 
-      // A click on a clip means "change this", so the lists of new things step aside.
-      const isAdding = panel === 'media' || panel === 'text'
+      // A click on a clip means "change this", so the list of new things steps aside.
+      const isAdding = panel === 'media'
       const nextPanel = isAdding ? 'clip' : panel
 
       set({ selectedId: clipId, extraIds: [], panel: nextPanel })

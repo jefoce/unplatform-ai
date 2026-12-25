@@ -14,16 +14,14 @@ import { ClipPanel } from './ClipPanel'
 import { EffectsPanel } from './EffectsPanel'
 import { MediaPanel } from './MediaPanel'
 import { MixerPanel } from './MixerPanel'
-import { TextPanel } from './TextPanel'
 
-/** Six names have to fit, so they are smaller than on the other bars. */
+/** Five names have to fit, so they are smaller than on the other bars. */
 function option(value: EditorPanelId, text: string): SegmentedOption<EditorPanelId> {
   return { value, label: <span className="text-xs">{text}</span> }
 }
 
 const OPTIONS = [
   option('media', 'Media'),
-  option('text', 'Text'),
   option('clip', 'Clip'),
   option('effects', 'Effects'),
   option('tools', 'Tools'),
@@ -32,7 +30,6 @@ const OPTIONS = [
 
 const PANELS = {
   media: MediaPanel,
-  text: TextPanel,
   clip: ClipPanel,
   effects: EffectsPanel,
   tools: ToolsPanel,
