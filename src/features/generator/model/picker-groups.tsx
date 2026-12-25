@@ -160,7 +160,7 @@ export function videoBadgeText(preset: VideoPreset, aspect: string): VideoBadgeT
     resolutionText = range.replaceAll('\u2013', '-')
   }
 
-  if (preset.duration.max > 0) {
+  if (preset.duration.max > 0 && preset.duration.isFixed !== true) {
     durationText = `${minDuration(preset)}-${preset.duration.max}s`
   }
 

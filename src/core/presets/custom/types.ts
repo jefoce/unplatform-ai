@@ -11,6 +11,9 @@ export interface MappedDuration {
   default: number
   step?: number
   options?: readonly number[]
+
+  /** The workflow sets the length itself, so there is nothing to choose. */
+  isFixed?: boolean
 }
 
 export interface MappedVideoContext {

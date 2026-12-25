@@ -144,6 +144,9 @@ export const UpaiDurationSchema = z
     max: z.number(),
     default: z.number(),
     step: z.number(),
+
+    /** False when the workflow never uses the length. Packs before 0.2.1 leave it out. */
+    adjustable: z.boolean().optional(),
   })
   .loose()
 

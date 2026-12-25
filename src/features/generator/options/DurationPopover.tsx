@@ -46,6 +46,10 @@ export function DurationPopover() {
 
   const preset = getPreset(draft.presetId)
 
+  if (preset.duration.isFixed === true) {
+    return null
+  }
+
   const { min, limit, chips, isFloored, isCapped, limitText } = durationLimit({
     draft,
     uploadsById,

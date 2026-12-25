@@ -277,6 +277,10 @@ function buildDuration(params: BuildDurationParams): DurationResult {
     duration.options = options
   }
 
+  if (raw.adjustable === false) {
+    duration.isFixed = true
+  }
+
   return { duration, warnings }
 }
 
