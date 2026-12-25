@@ -23,7 +23,7 @@
   - Trim, split, move and layer clips, change their speed, and add transitions, looks, effects, titles and points that change a setting over time. Movements start and stop softly, with motion blur. Projects save themselves.
   - With the magnet on, clips, titles and masks align to the canvas and to each other while you drag them on the player.
   - Cut a clip with a simple mask: rectangle, circle, split or band, with a soft edge.
-  - Grade a clip with the settings of the Grade tool. A graded version comes with its settings, ready to change. You can also pick another version of a History item, or put a blurred copy of the content behind it.
+  - Grade a clip with the settings of the Grade tool. A graded version comes with its settings, ready to change. You can also pick another version of a History item, or put a blurred copy of the content behind it. Copy and paste a filter with its effects, or a grade, also between the Timeline and the Grade tool.
   - Mix the sound with a volume line on every clip, a fader per track, fades and a master limiter.
   - Auto captions, and a split of the sound into voice, music and effects or into six song parts, run on your computer after a model download.
   - Export as MP4, MOV, GIF or WAV after you pick where the file goes. It saves itself when it is done, and Jobs next to the export button shows how far it is. **Add to Timeline** in the History menu sends an item there.

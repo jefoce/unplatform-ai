@@ -4,8 +4,8 @@ import { isEmpty } from 'lodash-es'
 
 import { Button } from '@/ui/Button'
 
-import { type SharedStyle, shareStyle } from '../editor-commands'
 import { useEditorStore } from '../editor-store'
+import { type SharedStyle, shareStyle } from '../style-commands'
 
 interface ShareButtonProps {
   style: SharedStyle

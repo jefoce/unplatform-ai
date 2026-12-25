@@ -1,4 +1,4 @@
-import { isEmpty, isNil, map, pick } from 'lodash-es'
+import { isEmpty, isNil, map } from 'lodash-es'
 import { toast } from 'sonner'
 
 import { canSplit, duplicateClip, splitClip } from '@/core/editor/clip-edits'
@@ -220,48 +220,5 @@ export function changeSelected(change: (clip: EditorClip) => EditorClip): void {
     }
 
     return replaceClip(project, change(clip))
-  })
-}
-
-const SHARED_FIELDS = {
-  grade: ['grade'],
-  mask: ['mask'],
-  style: ['look', 'lookAmount', 'adjust', 'effects'],
-} as const satisfies Record<string, readonly (keyof EditorClip)[]>
-
-export type SharedStyle = keyof typeof SHARED_FIELDS
-
-function takesStyle(clip: EditorClip): boolean {
-  return clip.kind === 'video' || clip.kind === 'image'
-}
-
-/** Copies settings of the selected clip to the other picked ones, or to all when it is alone. */
-export function shareStyle(style: SharedStyle): void {
-  const { selectedId, extraIds, edit } = useEditorStore.getState()
-
-  edit((project) => {
-    const source = findClip(project, selectedId)
-
-    if (isNil(source)) {
-      return project
-    }
-
-    const shared = pick(source, SHARED_FIELDS[style])
-
-    const clips = project.clips.map((clip) => {
-      const isWanted = isEmpty(extraIds) || extraIds.includes(clip.id)
-
-      if (!isWanted || !takesStyle(clip) || clip.id === source.id) {
-        return clip
-      }
-
-      if (style === 'grade') {
-        return { ...clip, ...shared, gradeVersionId: null }
-      }
-
-      return { ...clip, ...shared }
-    })
-
-    return { ...project, clips }
   })
 }

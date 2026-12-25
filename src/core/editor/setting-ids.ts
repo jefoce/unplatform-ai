@@ -35,6 +35,11 @@ export function isSettingId(value: string): value is SettingId {
   return KNOWN_SETTINGS.has(value)
 }
 
+/** Settings of the filter, the colors and the effects of a picture. */
+export function isStyleSetting(id: SettingId): boolean {
+  return id !== 'opacity' && !id.startsWith('title:')
+}
+
 const PLAIN_LABELS: Record<PictureSetting | AdjustSetting, string> = {
   opacity: 'Opacity',
   lookAmount: 'Filter strength',

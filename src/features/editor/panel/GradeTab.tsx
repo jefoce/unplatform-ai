@@ -1,8 +1,11 @@
 'use client'
 
+import { isNil } from 'lodash-es'
+
 import type { EditorClip } from '@/core/editor/types'
 import type { GradeMatch } from '@/core/grade/grade'
 import { GRADE_SECTIONS } from '@/core/grade/sliders'
+import { useGradeClipboard } from '@/features/tools/grade/grade-clipboard'
 import { GradeAmounts } from '@/features/tools/grade/GradeAmounts'
 import { GradeLooks } from '@/features/tools/grade/GradeLooks'
 import { GradeMatchRow } from '@/features/tools/grade/GradeMatchRow'
@@ -11,9 +14,10 @@ import { Button } from '@/ui/Button'
 
 import { useEditorStore } from '../editor-store'
 import { timelineGradeWorker } from '../preview/grade-tables'
+import { copyClipGrade, pasteClipGrade } from '../style-commands'
 import { AdjustSection } from './AdjustSection'
 import { PanelSection } from './PanelSection'
-import { ShareButton } from './ShareButton'
+import { StyleActions } from './StyleActions'
 import { useClipGrade } from './use-clip-grade'
 import { useGradePicture } from './use-grade-picture'
 
@@ -32,13 +36,29 @@ export function GradeTab(props: GradeTabProps) {
   const stats = useGradePicture(clip.sourceRef)
   const worker = timelineGradeWorker()
 
+  const canPaste = useGradeClipboard((state) => {
+    return !isNil(state.grade)
+  })
+
+  const handleCopy = () => {
+    copyClipGrade(clip)
+  }
+
+  const handlePaste = () => {
+    pasteClipGrade(stats)
+  }
+
+  const actions = (
+    <StyleActions style="grade" canPaste={canPaste} onCopy={handleCopy} onPaste={handlePaste} />
+  )
+
   const handleMatch = (match: GradeMatch | null) => {
     draft.onPatch({ match })
   }
 
   return (
     <div data-grade-tab onPointerUp={handleCommit} onKeyUp={handleCommit}>
-      <PanelSection title="Grade" action={<ShareButton style="grade" />}>
+      <PanelSection title="Grade" action={actions}>
         <GradeLooks draft={draft} worker={worker} frameStats={stats} />
         <GradeAmounts draft={draft} />
         <GradeMatchRow
