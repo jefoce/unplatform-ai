@@ -21,6 +21,7 @@ const KeyDataSchema = z
   .object({
     limit: z.number().nullish(),
     limit_remaining: z.number().nullish(),
+    expires_at: z.string().nullish(),
     usage_daily: z.number().nullish(),
     usage_monthly: z.number().nullish(),
   })
@@ -93,17 +94,7 @@ async function loadCredits(previous: ProviderAccount | undefined): Promise<Loade
 
   const keyInfo = await fetchKey(key)
 
-  const info: ProviderAccount = {
-    balance: null,
-    keyLimitRemaining: keyInfo.limit_remaining ?? null,
-    keyLimit: keyInfo.limit ?? null,
-    usageDaily: keyInfo.usage_daily ?? null,
-    usageMonthly: keyInfo.usage_monthly ?? null,
-    source: 'key',
-    fetchedAt,
-    isReachable: true,
-    error: null,
-  }
+  const info = accountOf(keyInfo, fetchedAt)
 
   const managementKey = getSecret('OPENROUTER_MANAGEMENT_KEY')
 
@@ -132,6 +123,21 @@ async function loadCredits(previous: ProviderAccount | undefined): Promise<Loade
       },
       isOk: false,
     }
+  }
+}
+
+function accountOf(key: KeyData, fetchedAt: string): ProviderAccount {
+  return {
+    balance: null,
+    keyLimitRemaining: key.limit_remaining ?? null,
+    keyLimit: key.limit ?? null,
+    keyExpiresAt: key.expires_at ?? null,
+    usageDaily: key.usage_daily ?? null,
+    usageMonthly: key.usage_monthly ?? null,
+    source: 'key',
+    fetchedAt,
+    isReachable: true,
+    error: null,
   }
 }
 
@@ -197,6 +203,7 @@ function withError(params: WithErrorParams): ProviderAccount {
     balance: null,
     keyLimitRemaining: null,
     keyLimit: null,
+    keyExpiresAt: null,
     usageDaily: null,
     usageMonthly: null,
     source: 'none',

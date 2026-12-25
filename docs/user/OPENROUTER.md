@@ -12,7 +12,15 @@ OpenRouter runs the image and video models. Unplatform AI needs one OpenRouter A
 
 Sign in at [openrouter.ai](https://openrouter.ai), then open **Account → [Credits](https://openrouter.ai/settings/credits)** and add credit. A few dollars is enough to try every model at its cheapest settings.
 
-## 2. Create an API key
+## 2. Connect the app
+
+Press the gear icon in the app, find **OpenRouter**, choose a spend limit and how long the key lasts, and press **Connect**. Your browser opens OpenRouter. Sign in and approve the key. You can still change the limit and the end date there. The app then saves the key by itself, so there is nothing to copy, and steps 3 and 5 are done.
+
+Settings shows what is left on the key and when it ends. Three days before the end, it offers **Connect again**.
+
+**Disconnect** removes your OpenRouter keys from this computer. The key itself stays on OpenRouter until you delete it under [API Keys](https://openrouter.ai/workspaces/default/keys).
+
+## 3. Or create an API key by hand
 
 Open **Account → [API Keys](https://openrouter.ai/workspaces/default/keys) → New Key** and fill in:
 
@@ -29,7 +37,7 @@ Press **Create** and copy the key. It starts with `sk-or-v1-`.
 > [!WARNING]
 > OpenRouter shows the key only once. Paste it straight into the app, not into notes or a chat.
 
-## 3. Optional: a management key for your balance
+## 4. Optional: a management key for your balance
 
 The management key is optional. This app only reads from it: the one call is `/api/v1/credits`, and the only thing it provides is your account balance in the wallet pill. Without it, that balance is unavailable.
 
@@ -42,19 +50,19 @@ On OpenRouter a management key can create and delete API keys. Keep it private a
 > [!WARNING]
 > A management key can create and delete your API keys. Paste it only into the app.
 
-## 4. Paste the keys into the app
+## 5. Paste the keys into the app
 
-Press the gear icon, find **OpenRouter**, paste the API key (and the management key if you made one), press **Save**, then **Test**.
+Press the gear icon, find **OpenRouter**, press **Enter keys by hand**, paste the API key (and the management key if you made one), press **Save**, then **Test**.
 
 ## When a key expires
 
-- **API key:** new images and videos fail with "Your OpenRouter key is not valid." Create a new key (step 2), paste it, press **Save**.
-- **Management key:** the balance disappears from the wallet pill. Create a new one (step 3).
+- **API key:** new images and videos fail with "Your OpenRouter key is not valid." Press **Connect again**, or create a new key (step 3), paste it and press **Save**.
+- **Management key:** the balance disappears from the wallet pill. Create a new one (step 4).
 
 ## Something went wrong?
 
 | What you see | What to do |
 |---|---|
-| Your OpenRouter key is not set. | Do step 4. |
-| Your OpenRouter key is not valid. | The key expired or was deleted. Do steps 2 and 4. |
+| Your OpenRouter key is not set. | Do step 2, or steps 3 and 5. |
+| Your OpenRouter key is not valid. | The key expired or was deleted. Press **Connect again**, or do steps 3 and 5. |
 | Not enough OpenRouter credits. | Add credit (step 1), or raise the key's credit limit. |

@@ -161,6 +161,10 @@ async function waitForStatus(server, predicate, label) {
 }
 
 async function typeSecret(driver, name, value) {
+  await driver.evaluate(`(() => {
+    if (document.querySelector('input[name=${JSON.stringify(name)}]') !== null) return
+    window.__e2e.all('button').find((node) => node.innerText.trim() === 'Enter keys by hand')?.click()
+  })()`)
   await driver.waitFor(
     `document.querySelector('input[name=${JSON.stringify(name)}]') !== null`,
     WAIT_MS,

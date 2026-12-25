@@ -16,6 +16,7 @@ import { KeysDeniedPanel } from './KeysDeniedPanel'
 import { KeysStorageSection } from './KeysStorageSection'
 import { MlxSection } from './MlxSection'
 import { ModelSitesSection } from './ModelSitesSection'
+import { OpenRouterConnect } from './OpenRouterConnect'
 import { SecretSection } from './SecretSection'
 import type { SettingsSection } from './settings-store'
 import { SettingsStorageSections } from './SettingsStorageSections'
@@ -88,6 +89,11 @@ export function SettingsBody(props: SettingsBodyProps) {
             key={entry.descriptor.id}
             sectionRef={sectionRefs[entry.section]}
             descriptor={entry.descriptor}
+            connect={
+              entry.descriptor.id === 'openrouter' && (
+                <OpenRouterConnect status={status} credits={credits} />
+              )
+            }
             keys={status.keys}
             values={edits}
             onChange={handleFieldChange}

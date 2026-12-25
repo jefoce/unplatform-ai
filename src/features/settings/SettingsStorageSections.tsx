@@ -8,6 +8,7 @@ import type { SecretStatus } from '@/core/types'
 import type { RemoteStatus } from '@/lib/api/remote'
 import { formatBytes } from '@/lib/format'
 
+import { R2Connect } from './R2Connect'
 import { SecretSection } from './SecretSection'
 import type { SettingsSection } from './settings-store'
 import type { SettingsDraft } from './use-settings-draft'
@@ -51,6 +52,7 @@ export function SettingsStorageSections(props: SettingsStorageSectionsProps) {
             sectionRef={sectionRefs[descriptor.id]}
             descriptor={descriptor}
             description={STORAGE_DESCRIPTION}
+            connect={<R2Connect status={status} />}
             keys={status.keys}
             values={edits}
             onChange={handleFieldChange}

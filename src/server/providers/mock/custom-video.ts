@@ -192,6 +192,7 @@ async function getAccount(): Promise<ProviderAccount> {
     balance: null,
     keyLimitRemaining: null,
     keyLimit: null,
+    keyExpiresAt: null,
     usageDaily: null,
     usageMonthly: null,
     source: 'mock',

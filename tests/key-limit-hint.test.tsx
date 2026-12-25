@@ -14,6 +14,7 @@ function credits(overrides: Partial<CreditsInfo>): CreditsInfo {
     balance: null,
     keyLimitRemaining: null,
     keyLimit: null,
+    keyExpiresAt: null,
     usageDaily: null,
     usageMonthly: null,
     localSpent: 0,

@@ -10,6 +10,8 @@
   - Each model has its own steps, guidance and other settings, and the app warns before a run needs more memory than your Mac has free.
   - Macs with little memory: most models that do not fit can be read from the SSD while they run. Settings > Engine has a memory limit, as a target to keep room for other apps.
 - **LoRAs** for these models from Hugging Face and Civitai, with a list of popular ones and a strength for each.
+- **Connect OpenRouter** from Settings. Sign in, approve a key with a spend limit and an end date, and the app saves it. No key to copy.
+- **Connect Cloudflare R2** by pasting one token. The app makes its own bucket, adds the cleanup rule and tests it.
 - **Hugging Face and Civitai.** Connect your account in Settings for models that need one. Model terms show in the app, and nothing downloads until you agree.
 - **Local runs and downloads** show their progress and Cancel in Jobs.
 - **Grade.** Change the light and color of a picture or video from the Tools menu, with a live preview on the item itself. It runs on your computer and needs no download.

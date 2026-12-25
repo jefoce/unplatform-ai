@@ -26,7 +26,21 @@ After that, R2 opens on its overview page.
 > [!TIP]
 > Press **Add Budget Alert** under Billing Dashboard and set it to $1. Cloudflare emails you if anything is ever billed.
 
-## 2. Create a bucket
+## 2. Connect the app
+
+Press the gear icon in the app, find **Cloudflare R2** and press **Connect**. Your browser opens a Cloudflare form with the right permission filled in:
+
+1. Press **Continue to summary**, then **Create Token**. Leave the end date empty: when a token ends, video and sound references stop working.
+2. Copy the token, paste it into the app and press **Set up**.
+
+The app makes a new bucket for this computer, adds the cleanup rule from step 7, tests it and saves the keys. It uses the token once and does not save it. If your login has several Cloudflare accounts, the app asks which one to use.
+
+> [!NOTE]
+> The keys made this way can reach every R2 bucket of that account. If you keep other files in R2, follow steps 3 to 7 instead, with a token for one bucket.
+
+**Disconnect** removes the keys from this computer. The token, the bucket and its files stay on Cloudflare until you delete them there.
+
+## 3. Or create a bucket by hand
 
 Press **Create bucket**:
 
@@ -36,7 +50,7 @@ Press **Create bucket**:
 
 <img src="../images/cloudflare-r2-step-3.png" width="720" alt="Create a bucket form with name, Automatic location and Standard class">
 
-## 3. Create a token for that bucket
+## 4. Create a token for that bucket
 
 Open **Manage account → Account API tokens** and press **Create Token**.
 
@@ -44,7 +58,7 @@ Open **Manage account → Account API tokens** and press **Create Token**.
 
 - **Token name:** `unplatform-ai`
 - **Permission policies:** **R2 Buckets**, pick your bucket, then tick **Read** and **Edit** on **Workers R2 Storage Bucket Item**.
-- **Token expiration:** your choice. When it ends, video and sound references fail until you create a new token (steps 3 to 5).
+- **Token expiration:** your choice. When it ends, video and sound references fail until you create a new token (steps 4 to 6), or connect again.
 - **Client IP address filtering:** leave empty. Your home IP can change.
 
 <img src="../images/cloudflare-r2-api-step-2.png" width="720" alt="Create a token with R2 Buckets scoped to one bucket, Read and Edit">
@@ -53,7 +67,7 @@ Press **Review token**. You should see **R2 › your bucket** with Read and Writ
 
 <img src="../images/cloudflare-r2-api-step-3.png" width="720" alt="Review token showing the bucket with Read and Write">
 
-## 4. Copy the keys
+## 5. Copy the keys
 
 The dialog shows the values only once. The app needs three of them, plus the bucket name:
 
@@ -68,11 +82,11 @@ You do not need "Your API Token" or the S3 endpoint. The app builds the endpoint
 > [!WARNING]
 > Paste the keys straight into the app, not into notes or a chat. If you lose the secret, delete the token and create a new one.
 
-## 5. Paste the keys into the app
+## 6. Paste the keys into the app
 
-Press the gear icon, find **Cloudflare R2**, fill in Account ID, Access key ID, Secret access key and Bucket, press **Save**, then **Test**. Settings then shows how much the app stores, for example `Stored 0 B of 8 GB`.
+Press the gear icon, find **Cloudflare R2**, press **Enter keys by hand**, fill in Account ID, Access key ID, Secret access key and Bucket, press **Save**, then **Test**. Settings then shows how much the app stores, for example `Stored 0 B of 8 GB`.
 
-## 6. Add a lifecycle rule
+## 7. Add a lifecycle rule
 
 The app deletes references it has not used for 30 days while it runs. A lifecycle rule deletes anything left under `refs/` after 30 days even if the app is never opened again. It is a backstop and does not replace the 8 GB cap.
 
@@ -86,7 +100,7 @@ The app re-uploads files still in use after 25 days, so the 30-day rule never de
 
 Keep this bucket for one computer. The app deletes objects that its own records do not reference, so two computers sharing a bucket delete each other's unused objects and upload them again on the next use. The app stays correct, only traffic and storage use is wasted. Other files count against the 10 GB free tier, and the app does not manage or delete them.
 
-The app does not set the rule itself, because the token usually only has object permissions.
+With a token made by hand, the app does not set the rule itself, because such a token usually only has object permissions.
 
 ## What it costs
 
@@ -111,6 +125,6 @@ What the app does to stay free:
 | What you see | What to do |
 |---|---|
 | needs cloud storage (R2) | Finish this guide, or use pictures instead of video or sound. |
-| Test fails right after Save | Check all four fields and that the token is scoped to this bucket (step 3). |
-| Worked before, fails now | The token expired. Do steps 3 to 5. |
+| Test fails right after Save | Check all four fields and that the token is scoped to this bucket (step 4). |
+| Worked before, fails now | The token expired. Disconnect and connect again, or do steps 4 to 6. |
 | Cloud storage is full. | References used in the last 2 hours fill the 8 GB. Wait, or use shorter clips. |

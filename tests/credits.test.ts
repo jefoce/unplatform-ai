@@ -21,6 +21,7 @@ vi.mock('@/server/providers/registry', () => {
             balance: null,
             keyLimitRemaining: null,
             keyLimit: null,
+            keyExpiresAt: null,
             usageDaily: null,
             usageMonthly: null,
             source: 'mock',
