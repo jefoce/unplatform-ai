@@ -6,8 +6,9 @@ import { alphaSteps, blurSteps, flashSteps } from './export-fades'
 import { finishSteps } from './export-finish'
 import type { GraphFiles, LiveClip } from './export-live'
 import { type LookParams, lookSteps } from './export-look'
-import { clipEdges, glitchTest, motionSteps, placeOptions } from './export-motion'
+import { placeOptions, poseSteps } from './export-motion'
 import { even, seconds, SEEK_LEAD_SEC, wholeTime } from './export-text'
+import { isWarped, warpSteps } from './export-warp'
 import { motionPeak } from './motion'
 import { contentLayout } from './picture'
 import { clipPeak } from './setting-points'
@@ -169,6 +170,7 @@ function liveClip(project: EditorProject, input: PictureInput): LiveClip {
   const fromFrame = Math.round(cut.skipSec * fps)
 
   return {
+    project,
     clip: drawnClip(project, cut.clip),
     fps,
     fromFrame,
@@ -222,10 +224,15 @@ export function pictureChain(project: EditorProject, input: PictureInput): strin
   }
 
   const { steps, size } = sizeSteps({ clip, source, canvas })
-  const edges = clipEdges(project, clip)
-  const look: LookParams = { live, index, size, cubePath, gradePath, glitchWhen: glitchTest(edges) }
-  const alpha = alphaSteps(project, live)
-  const motion = motionSteps(clip, { edges, size, detail, fps: project.fps })
+  const look: LookParams = { live, index, size, cubePath, gradePath }
+  const alpha = alphaSteps(live)
+  const isMoving = isWarped(project, clip)
+  let motion = poseSteps(clip, { size, detail })
+
+  if (isMoving) {
+    motion = warpSteps({ project, clip, size, detail, fromFrame: live.fromFrame })
+  }
+
   const start = seconds(clip.startFrame / project.fps)
 
   const chain = [
@@ -233,8 +240,8 @@ export function pictureChain(project: EditorProject, input: PictureInput): strin
     ...steps,
     ...colorSteps(look, source.hasAlpha),
     ...finishSteps(live, index),
-    ...blurSteps({ project, live, height: size.height }),
-    ...flashSteps(edges),
+    ...blurSteps({ live, height: size.height }),
+    ...flashSteps(live),
   ]
 
   if (!isNil(maskIndex)) {
@@ -251,6 +258,6 @@ export function pictureChain(project: EditorProject, input: PictureInput): strin
 
   return [
     `[${index}:v:0]${chain.join(',')}[v${index}]`,
-    `[${base}][v${index}]overlay=${placeOptions(project, clip)}[${out}]`,
+    `[${base}][v${index}]overlay=${placeOptions(project, { clip, isWarped: isMoving })}[${out}]`,
   ]
 }

@@ -14,6 +14,7 @@ import { addVolumePoint, duckClip, moveVolumePoint } from '@/core/editor/volume-
 
 import { FFMPEG_EDITOR_FILTERS } from './helpers/editor-filters'
 import { editorClip as clip, editorProject as project } from './helpers/editor-project'
+import { evaluate } from './helpers/ffmpeg-expression'
 
 const POINTS = [
   { frame: 12, gain: 1 },
@@ -34,7 +35,12 @@ describe('volume line', () => {
 
   it('writes the same line for ffmpeg', () => {
     expect(gainExpression([], 24)).toBeNull()
-    expect(gainExpression(POINTS, 24)).toBe('if(lt(t,0.5),1,if(lt(t,1),1+(t-0.5)*(-1),0.5))')
+
+    const text = gainExpression(POINTS, 24) ?? ''
+
+    for (const frame of [0, 12, 14, 18, 22, 24, 40]) {
+      expect(evaluate(text, frame / 24)).toBeCloseTo(lineGainAt(POINTS, frame), 4)
+    }
   })
 
   it('multiplies clip volume, points and fades', () => {

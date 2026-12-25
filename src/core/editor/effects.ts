@@ -1,5 +1,7 @@
 import { isNil } from 'lodash-es'
 
+import { glide, swell } from './easing'
+
 export const EFFECT_IDS = [
   'blur',
   'glow',
@@ -45,15 +47,15 @@ export const EFFECT_LABELS = {
 } satisfies Record<EffectId, string>
 
 /** Glitch bursts: a short burst at the start of every period. */
-export const GLITCH_PERIOD_SEC = 0.9
-export const GLITCH_BURST_SEC = 0.2
+const GLITCH_PERIOD_SEC = 0.9
+const GLITCH_BURST_SEC = 0.2
 
-/** A pulse jumps in twice a second, 120 beats per minute, and eases back. */
+/** A pulse swells twice a second, 120 beats per minute, and takes longer to ease back. */
 export const PULSE_PERIOD_SEC = 0.5
-export const PULSE_FALL = 6
+export const PULSE_RISE = 0.25
 
-export const STROBE_PERIOD_SEC = 0.25
-export const STROBE_ON_SEC = 0.07
+const STROBE_PERIOD_SEC = 0.25
+const STROBE_ON_SEC = 0.14
 
 /** Size of the sharp middle of an edge blur, as the angle of the vignette formula. */
 export const EDGE_ANGLE = 1.25
@@ -156,16 +158,29 @@ export function effectShare(id: EffectId, key: Exclude<keyof EffectValues, 'isMi
   return effectValues([{ id, amount: 100 }])[key]
 }
 
-export function isGlitchOn(clipSec: number): boolean {
-  return clipSec % GLITCH_PERIOD_SEC < GLITCH_BURST_SEC
+/** Strength of the glitch at one moment, 0 to 1. */
+export function glitchLevel(clipSec: number): number {
+  return swell((clipSec % GLITCH_PERIOD_SEC) / GLITCH_BURST_SEC)
 }
 
 export function pulseZoom(pulse: number, clipSec: number): number {
-  return 1 + pulse * Math.exp(-PULSE_FALL * (clipSec % PULSE_PERIOD_SEC))
+  const share = (clipSec % PULSE_PERIOD_SEC) / PULSE_PERIOD_SEC
+
+  if (share < PULSE_RISE) {
+    return 1 + pulse * glide(share / PULSE_RISE)
+  }
+
+  return 1 + pulse * (1 - glide((share - PULSE_RISE) / (1 - PULSE_RISE)))
 }
 
-export function isStrobeOn(clipSec: number): boolean {
-  return clipSec % STROBE_PERIOD_SEC < STROBE_ON_SEC
+/** Strength of the light at one moment, 0 to 1. */
+export function strobeLevel(clipSec: number): number {
+  return swell((clipSec % STROBE_PERIOD_SEC) / STROBE_ON_SEC)
+}
+
+/** Zoom of a slow zoom at one place of the clip, 0 to 1. */
+export function slowZoom(amount: number, progress: number): number {
+  return 1 + amount * glide(progress)
 }
 
 /** Extra zoom for every unit of shake. */

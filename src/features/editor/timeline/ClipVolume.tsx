@@ -1,8 +1,10 @@
 'use client'
 
+import { isNil, map, range, sortBy } from 'lodash-es'
 import type { MouseEvent } from 'react'
 
-import { type EditorClip, MAX_GAIN } from '@/core/editor/types'
+import { lineGainAt } from '@/core/editor/gain'
+import { type EditorClip, MAX_GAIN, type VolumePoint } from '@/core/editor/types'
 import { addVolumePoint } from '@/core/editor/volume-edits'
 import { cn } from '@/lib/cn'
 
@@ -16,6 +18,28 @@ interface ClipVolumeProps {
   width: number
   height: number
   isSelected: boolean
+}
+
+/** Straight pieces between two points. Enough for the eye to see a curve. */
+const CURVE_STEPS = 16
+
+/** Frames at which the line is drawn: both ends, every point, and the curve between two points. */
+function volumeFrames(points: readonly VolumePoint[], length: number): number[] {
+  const frames = map(sortBy(points, 'frame'), 'frame')
+
+  const curve = frames.flatMap((frame, index) => {
+    const next = frames[index + 1]
+
+    if (isNil(next)) {
+      return [frame]
+    }
+
+    return range(CURVE_STEPS).map((step) => {
+      return frame + ((next - frame) * step) / CURVE_STEPS
+    })
+  })
+
+  return [0, ...curve, length]
 }
 
 /** Volume line. 100% is the middle. Drag it, or double-click it to add a point. */
@@ -55,14 +79,13 @@ export function ClipVolume(props: ClipVolumeProps) {
     })
   }
 
-  const first = clip.volumePoints[0]?.gain ?? 1
-  const last = clip.volumePoints.at(-1)?.gain ?? 1
+  const path = volumeFrames(clip.volumePoints, clip.durationFrames)
+    .map((frame, index) => {
+      const step = index === 0 ? 'M' : 'L'
 
-  const middle = clip.volumePoints.map((point) => {
-    return `L${point.frame * perFrame} ${yOf(point.gain)}`
-  })
-
-  const path = `M0 ${yOf(first)}${middle.join('')}L${width} ${yOf(last)}`
+      return `${step}${frame * perFrame} ${yOf(lineGainAt(clip.volumePoints, frame))}`
+    })
+    .join('')
 
   return (
     <>

@@ -1,4 +1,4 @@
-import { glide } from './easing'
+import { glide, soften, swell } from './easing'
 
 export const TRANSITION_IDS = [
   'dissolve',
@@ -43,7 +43,7 @@ export const ZOOM_FROM = 1.6
 export const SPIN_FROM = -Math.PI / 2
 
 /** Red and blue shift while a glitch transition runs, share of the picture width. */
-export const GLITCH_SPLIT = 0.03
+const GLITCH_SPLIT = 0.03
 
 /** Strongest blur of a blur dissolve and a zoom blur, share of the picture height. */
 const BLUR_SIGMA = 0.045
@@ -56,7 +56,7 @@ const WHIP_SIGMA = 0.09
 export const ZOOM_BLUR_SCALE = 1.5
 
 /** The part of a zoom blur in which one clip replaces the other. */
-export const ZOOM_BLUR_CUT = [0.3, 0.7] as const
+const ZOOM_BLUR_CUT = [0.3, 0.7] as const
 
 /** What a transition does to one of its two clips at one moment. */
 export interface TransitionPose {
@@ -129,13 +129,13 @@ function afterCut(progress: number): number {
 /** What the clip that comes in does. */
 const INCOMING: Record<TransitionId, PoseChange> = {
   dissolve: (progress) => {
-    return { alpha: progress }
+    return { alpha: soften(progress) }
   },
   dip: (progress) => {
-    return { alpha: secondHalf(progress) }
+    return { alpha: soften(secondHalf(progress)) }
   },
   flash: (progress) => {
-    return { alpha: afterCut(progress), flash: 1 - secondHalf(progress) }
+    return { alpha: afterCut(progress), flash: 1 - soften(secondHalf(progress)) }
   },
   'slide-left': (progress) => {
     return { dx: 1 - glide(progress) }
@@ -144,21 +144,21 @@ const INCOMING: Record<TransitionId, PoseChange> = {
     return { dy: 1 - glide(progress) }
   },
   zoom: (progress) => {
-    return { alpha: progress, scale: 1 + (ZOOM_FROM - 1) * (1 - glide(progress)) }
+    return { alpha: soften(progress), scale: 1 + (ZOOM_FROM - 1) * (1 - glide(progress)) }
   },
   spin: (progress) => {
-    return { alpha: progress, rotation: SPIN_FROM * (1 - glide(progress)) }
+    return { alpha: soften(progress), rotation: SPIN_FROM * (1 - glide(progress)) }
   },
   glitch: (progress) => {
-    return { alpha: afterCut(progress), split: GLITCH_SPLIT }
+    return { alpha: afterCut(progress), split: GLITCH_SPLIT * swell(progress) }
   },
   blur: (progress) => {
-    return { alpha: progress, ...evenBlur(BLUR_SIGMA * (1 - progress)) }
+    return { alpha: soften(progress), ...evenBlur(BLUR_SIGMA * (1 - progress)) }
   },
   'zoom-blur': (progress) => {
     return {
       ...evenBlur(ZOOM_BLUR_SIGMA * (1 - progress)),
-      alpha: zoomCut(progress),
+      alpha: soften(zoomCut(progress)),
       scale: 1 + (ZOOM_BLUR_SCALE - 1) * (1 - easeOut(progress)),
     }
   },
@@ -172,23 +172,23 @@ const INCOMING: Record<TransitionId, PoseChange> = {
     return { dx: 1 - glide(progress) }
   },
   'light-leak': (progress) => {
-    return { alpha: afterCut(progress), flash: 1 - secondHalf(progress), isWarm: true }
+    return { alpha: afterCut(progress), flash: 1 - soften(secondHalf(progress)), isWarm: true }
   },
 }
 
 /** What the clip that goes out does. It stays put unless the transition needs both. */
 const OUTGOING: Partial<Record<TransitionId, PoseChange>> = {
   dip: (progress) => {
-    return { alpha: 1 - firstHalf(progress) }
+    return { alpha: 1 - soften(firstHalf(progress)) }
   },
   flash: (progress) => {
-    return { flash: firstHalf(progress) }
+    return { flash: soften(firstHalf(progress)) }
   },
   'light-leak': (progress) => {
-    return { flash: firstHalf(progress), isWarm: true }
+    return { flash: soften(firstHalf(progress)), isWarm: true }
   },
-  glitch: () => {
-    return { split: GLITCH_SPLIT }
+  glitch: (progress) => {
+    return { split: GLITCH_SPLIT * swell(progress) }
   },
   blur: (progress) => {
     return evenBlur(BLUR_SIGMA * progress)

@@ -4,6 +4,7 @@ import { isNil, sortBy, sumBy } from 'lodash-es'
 
 import {
   pieceClip,
+  pieceRender,
   type PreviewMode,
   type PreviewPiece,
   previewPieces,
@@ -188,14 +189,13 @@ class PreviewMemory {
 
     const { mode } = usePreviewMemory.getState()
     const size = previewSize(project.size, mode)
-    const small = { ...project, size }
+    const { project: small, ...span } = pieceRender({ ...project, size }, piece)
     const controller = new AbortController()
 
     this.running = { key: piece.key, controller }
     usePreviewMemory.setState({ isRendering: true })
 
     try {
-      const span = { fromFrame: piece.fromFrame - piece.leadFrames, toFrame: piece.toFrame }
       const titles = await sendTitles({ project: small, span, signal: controller.signal })
 
       const blob = await fetchPreviewPiece(

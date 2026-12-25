@@ -1,7 +1,9 @@
 import { isEmpty, isNil, pick, range } from 'lodash-es'
 
 import type { PixelSize } from '../media/geometry'
-import { clipEndFrame, projectFrames } from './timeline-math'
+import type { EffectId } from './effects'
+import { changeFps } from './retime'
+import { clipEndFrame, projectFrames, transitionFrames } from './timeline-math'
 import { type EditorClip, type EditorProject, REST_PICTURE } from './types'
 
 export const PREVIEW_MODES = ['performance', 'quality'] as const
@@ -135,6 +137,59 @@ export function previewPieces(project: EditorProject, mode: PreviewMode): Previe
 
     return [{ key, fromFrame, toFrame, leadFrames }]
   })
+}
+
+/** Faster projects are smooth enough as they are. */
+const SMOOTH_FPS = 30
+
+const MOVING_EFFECTS: readonly EffectId[] = ['shake', 'slow-zoom', 'pulse', 'strobe', 'glitch']
+
+function hasMovingTitle(clip: EditorClip): boolean {
+  const { title } = clip
+
+  return (
+    !isNil(title) && (title.moveIn !== 'none' || title.moveOut !== 'none' || title.loop !== 'none')
+  )
+}
+
+function isMovingClip(project: EditorProject, clip: EditorClip): boolean {
+  const hasPoints = clip.motion.length > 1 || !isEmpty(clip.lines)
+  const hasFade = clip.fadeInFrames + clip.fadeOutFrames + transitionFrames(project, clip) > 0
+
+  const hasEffect = clip.effects.some((effect) => {
+    return MOVING_EFFECTS.includes(effect.id)
+  })
+
+  return hasPoints || hasFade || hasEffect || hasMovingTitle(clip)
+}
+
+export interface PieceRender extends PieceSpan {
+  project: EditorProject
+}
+
+/**
+ * What to render for one piece. While something moves it gets twice the frames, so the finished
+ * piece is as smooth as the live preview, which draws on every refresh of the screen.
+ */
+export function pieceRender(project: EditorProject, piece: PreviewPiece): PieceRender {
+  const { toFrame } = piece
+  const fromFrame = piece.fromFrame - piece.leadFrames
+
+  const isMoving = project.clips.some((clip) => {
+    const isInside = clip.startFrame < toFrame && clipEndFrame(clip) > fromFrame
+
+    return clip.kind !== 'audio' && isInside && isMovingClip(project, clip)
+  })
+
+  if (!isMoving || project.fps > SMOOTH_FPS) {
+    return { project, fromFrame, toFrame }
+  }
+
+  return {
+    project: changeFps(project, project.fps * 2),
+    fromFrame: fromFrame * 2,
+    toFrame: toFrame * 2,
+  }
 }
 
 interface PiecePlace {

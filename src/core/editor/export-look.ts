@@ -1,19 +1,11 @@
-import { isNil } from 'lodash-es'
-
 import type { PixelSize } from '../media/geometry'
-import {
-  EDGE_ANGLE,
-  effectShare,
-  type EffectValues,
-  effectValues,
-  GLITCH_BURST_SEC,
-  GLITCH_PERIOD_SEC,
-} from './effects'
+import { EDGE_ANGLE, effectShare, type EffectValues, effectValues, glitchLevel } from './effects'
 import { colorGrade } from './export-grade'
 import { type LiveClip, liveMix, liveSteps } from './export-live'
+import { clipEdges } from './export-motion'
 import { seconds } from './export-text'
+import { transitionPoses } from './movement-blur'
 import { clipPeak, hasLine, settingText } from './setting-points'
-import { GLITCH_SPLIT } from './transitions'
 import type { EditorClip } from './types'
 
 export interface LookParams {
@@ -22,9 +14,6 @@ export interface LookParams {
   size: PixelSize
   cubePath: string | null
   gradePath: string | null
-
-  /** Clip seconds during which a glitch transition runs, as an ffmpeg test. */
-  glitchWhen: string | null
 }
 
 type EffectNumber = Exclude<keyof EffectValues, 'isMirrored'>
@@ -51,62 +40,35 @@ function sigmaText(share: number, height: number): string {
   return seconds(Math.max(SIGMA_MIN, share * height))
 }
 
-interface ShiftParams {
-  shareOf: (clip: EditorClip) => number
-  when?: string
+function hasSplit(params: LookParams): boolean {
+  const { clip, project } = params.live
+  const { split, glitchSplit } = peakOf(params)
+  const { inKind, outKind } = clipEdges(project, clip)
+
+  return split + glitchSplit > 0 || inKind === 'glitch' || outKind === 'glitch'
 }
 
-function shift(params: LookParams, options: ShiftParams): string[] {
-  const { shareOf, when } = options
-  let fixed = 'edge=smear'
+/** Red and blue apart, from effects and from a glitch transition. */
+function shiftSteps(params: LookParams): string[] {
+  const { live, size } = params
 
-  if (!isNil(when)) {
-    fixed += `:enable='${when}'`
+  if (!hasSplit(params)) {
+    return []
   }
 
-  return liveSteps(params.live, {
+  return liveSteps(live, {
     filter: 'rgbashift',
-    fixed,
-    options: (clip) => {
-      const share = shareOf(clip)
-      const pixels = Math.max(Math.ceil(share), Math.round(share * params.size.width))
+    fixed: 'edge=smear',
+    isTimed: true,
+    options: (clip, frame) => {
+      const { split, glitchSplit } = valuesOf(clip)
+      const [first, second] = transitionPoses(live.project, { clip, frame })
+      const glitch = glitchSplit * glitchLevel(frame / live.fps)
+      const pixels = Math.round((split + glitch + first.split + second.split) * size.width)
 
       return { rh: -pixels, bh: pixels }
     },
   })
-}
-
-function shiftSteps(params: LookParams): string[] {
-  const peak = peakOf(params)
-  const steps: string[] = []
-
-  if (peak.split > 0) {
-    const shareOf = (clip: EditorClip) => {
-      return valuesOf(clip).split
-    }
-
-    steps.push(...shift(params, { shareOf }))
-  }
-
-  if (peak.glitchSplit > 0) {
-    const shareOf = (clip: EditorClip) => {
-      return valuesOf(clip).glitchSplit
-    }
-
-    const when = `lt(mod(t,${GLITCH_PERIOD_SEC}),${GLITCH_BURST_SEC})`
-
-    steps.push(...shift(params, { shareOf, when }))
-  }
-
-  if (!isNil(params.glitchWhen)) {
-    const shareOf = () => {
-      return GLITCH_SPLIT
-    }
-
-    steps.push(...shift(params, { shareOf, when: params.glitchWhen }))
-  }
-
-  return steps
 }
 
 /** Light around bright parts bleeds red, like on film. */

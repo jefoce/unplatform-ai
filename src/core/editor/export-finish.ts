@@ -1,4 +1,4 @@
-import { type EffectValues, effectValues, STROBE_ON_SEC, STROBE_PERIOD_SEC } from './effects'
+import { type EffectValues, effectValues, strobeLevel } from './effects'
 import { type LiveClip, liveMix, liveSteps } from './export-live'
 import { seconds } from './export-text'
 import { clipPeak, hasLine } from './setting-points'
@@ -80,10 +80,10 @@ export function finishSteps(live: LiveClip, index: number): string[] {
     steps.push(
       ...liveSteps(live, {
         filter: 'lutyuv',
-        fixed: `enable='lt(mod(t,${STROBE_PERIOD_SEC}),${STROBE_ON_SEC})'`,
+        isTimed: true,
         // Not a box with a see-through color: that filter blends color four times per sample.
-        options: (clip) => {
-          const mix = seconds(valuesOf(clip).strobe)
+        options: (clip, frame) => {
+          const mix = seconds(valuesOf(clip).strobe * strobeLevel(frame / live.fps))
           const color = `val+(128-val)*${mix}`
 
           return { y: `val+(235-val)*${mix}`, u: color, v: color }

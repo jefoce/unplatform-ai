@@ -1,13 +1,15 @@
 import type { PixelSize } from '../media/geometry'
+import { soften } from './easing'
 import {
   type EffectValues,
   effectValues,
-  isGlitchOn,
-  isStrobeOn,
+  glitchLevel,
   pulseZoom,
   SHAKE_X_RATE,
   SHAKE_Y_RATE,
   shakeZoom,
+  slowZoom,
+  strobeLevel,
 } from './effects'
 import { fadeShare } from './gain'
 import { motionAt } from './motion'
@@ -31,10 +33,10 @@ export interface ClipPicture {
 }
 
 /** Fade of the clip itself, without transitions. */
-function fadeAlpha(clip: EditorClip, frame: number): number {
+export function fadeAlpha(clip: EditorClip, frame: number): number {
   const left = clip.durationFrames - frame
 
-  return fadeShare(frame, clip.fadeInFrames) * fadeShare(left, clip.fadeOutFrames)
+  return soften(fadeShare(frame, clip.fadeInFrames)) * soften(fadeShare(left, clip.fadeOutFrames))
 }
 
 /** Everything the preview needs to draw one clip at a clip frame. The export runs the same math. */
@@ -45,11 +47,11 @@ export function clipPicture(project: EditorProject, at: ClipMoment): ClipPicture
   const values = effectValues(clip.effects)
   const clipSec = frame / project.fps
   const progress = frame / clip.durationFrames
-  const glitch = Number(isGlitchOn(clipSec)) * values.glitchSplit
-  const strobe = Number(isStrobeOn(clipSec)) * values.strobe
+  const glitch = glitchLevel(clipSec) * values.glitchSplit
+  const strobe = strobeLevel(clipSec) * values.strobe
 
   const zoom =
-    shakeZoom(values.shake) * (1 + values.slowZoom * progress) * pulseZoom(values.pulse, clipSec)
+    shakeZoom(values.shake) * slowZoom(values.slowZoom, progress) * pulseZoom(values.pulse, clipSec)
 
   const pose = motionAt(clip, frame)
   const width = clip.box.width

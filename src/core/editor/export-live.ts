@@ -2,7 +2,7 @@ import { compact, isEmpty, map, range, sumBy } from 'lodash-es'
 
 import { filterPath, seconds } from './export-text'
 import { clipAt } from './setting-points'
-import type { EditorClip } from './types'
+import type { EditorClip, EditorProject } from './types'
 
 /** Text file the graph reads. The server writes it before the run. */
 export interface GraphFile {
@@ -18,6 +18,7 @@ export interface GraphFiles {
 
 /** The rendered part of a clip, and where its commands go. */
 export interface LiveClip {
+  project: EditorProject
   clip: EditorClip
   fps: number
   fromFrame: number

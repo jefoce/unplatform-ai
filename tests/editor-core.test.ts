@@ -125,7 +125,9 @@ describe('export plan', () => {
       clip({ id: 'b', ...audio, startFrame: 48, fadeOutFrames: 12 }),
     ])
 
-    expect(plan.filters).toEqual(expect.arrayContaining(['afade', 'amix', 'fade', 'volume']))
+    expect(plan.filters).toEqual(
+      expect.arrayContaining(['afade', 'amix', 'lutyuv', 'sendcmd', 'volume']),
+    )
   })
 
   it('never passes -ss 0, which drops the first AAC frame', () => {

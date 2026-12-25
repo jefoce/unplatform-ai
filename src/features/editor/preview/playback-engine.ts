@@ -8,8 +8,11 @@ import { DriftRecorder } from './drift-recorder'
 import { PlayerSync } from './player-sync'
 import type { SoundBoard } from './sound-board'
 
-/** Share of the difference to the audio clock taken over per frame. It reads in steps. */
-const CLOCK_SLEW = 0.1
+/**
+ * Share of the difference to the audio clock taken over per frame. That clock reads in steps of
+ * some milliseconds, and following it faster would make every movement tremble.
+ */
+const CLOCK_SLEW = 0.02
 
 /** A larger jump means the sound stopped for a moment, for example after sleep. */
 const CLOCK_JUMP_SEC = 0.25
@@ -71,7 +74,7 @@ export class PlaybackEngine {
       return this.anchorSec
     }
 
-    return Math.max(this.startSec, this.anchorSec + (now - this.anchorAt) / 1000)
+    return Math.max(this.startSec, this.clockAt(now))
   }
 
   async play(): Promise<void> {
@@ -203,12 +206,13 @@ export class PlaybackEngine {
     })
   }
 
-  private readonly tick = (): void => {
+  /** `now` is the time of the frame on screen. The time of the call varies with the work before it. */
+  private readonly tick = (now: number): void => {
     const project = this.params.getProject()
 
-    this.followSound()
+    this.followSound(now)
 
-    const timelineSec = this.timeAt(performance.now())
+    const timelineSec = this.timeAt(now)
 
     if (isNil(project) || timelineSec >= projectDurationSec(project)) {
       this.pause()
@@ -216,11 +220,9 @@ export class PlaybackEngine {
       return
     }
 
-    this.syncVideos(project, timelineSec)
+    this.syncVideos(project, now)
     this.params.board.update(project, timelineSec)
     this.params.onDraw(timelineSec)
-
-    const now = performance.now()
 
     if (now - this.timeSentAt >= TIME_UPDATE_MS) {
       this.timeSentAt = now
@@ -230,14 +232,14 @@ export class PlaybackEngine {
     this.frame = requestAnimationFrame(this.tick)
   }
 
-  private followSound(): void {
+  private followSound(now: number): void {
     const heardSec = this.params.board.heardSec()
 
     if (isNil(heardSec)) {
       return
     }
 
-    const driftSec = heardSec - (this.anchorSec + (performance.now() - this.anchorAt) / 1000)
+    const driftSec = heardSec + (now - performance.now()) / 1000 - this.clockAt(now)
     const isJump = Math.abs(driftSec) > CLOCK_JUMP_SEC
 
     this.recorder.add('sound clock', driftSec)
@@ -246,10 +248,15 @@ export class PlaybackEngine {
     this.anchorSec += driftSec * share
   }
 
-  private syncVideos(project: EditorProject, timelineSec: number): void {
+  /** Before the first sample this is still behind the place where it starts. */
+  private clockAt(now: number): number {
+    return this.anchorSec + (now - this.anchorAt) / 1000
+  }
+
+  private syncVideos(project: EditorProject, now: number): void {
     const { fps } = project
-    // Before the first sample the clock is still behind the place where it starts.
-    const clockSec = this.anchorSec + (performance.now() - this.anchorAt) / 1000
+    const clockSec = this.clockAt(now)
+    const timelineSec = this.timeAt(now)
 
     for (const clip of this.params.videosNear(timelineSec)) {
       const player = this.params.players.get(clip.id)
