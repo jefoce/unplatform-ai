@@ -494,6 +494,13 @@ async function barErrorCase(context) {
     await waitForLabel(driver, `Use ${record.preset.title} generation`, WAIT_MS)
     await driver.clickLabel(`Use ${record.preset.title} generation`)
 
+    // The pick reads the version list first, and closing the picker drops a pending pick.
+    await driver.waitFor(
+      `window.__e2e.exists('[data-image-prompt-bar] [data-tool-bar-input-title]')`,
+      WAIT_MS,
+      'the picked tool input',
+    )
+
     await driver.click('[data-image-prompt-bar] [aria-label="Tool model"]')
     await driver.waitFor(
       `window.__e2e.exists('[role="radiogroup"][aria-label="Tool model"]')`,

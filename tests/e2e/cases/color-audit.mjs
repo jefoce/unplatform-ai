@@ -348,6 +348,10 @@ async function auditBadgeRows(driver) {
   const selected = await readRow('selected')
   const plain = await readRow('plain')
 
+  // The tool rows above can push this row out of the visible part of the list.
+  await driver.evaluate(
+    `document.querySelector('[data-audit-row="hovered"]').scrollIntoView({ block: 'nearest' })`,
+  )
   await driver.hover('[data-audit-row="hovered"]')
   await driver.waitFor(
     `(() => {

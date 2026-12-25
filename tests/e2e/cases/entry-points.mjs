@@ -23,10 +23,18 @@ const IMAGE_TOOLS = [
   'Restore',
   'Blur background',
   'Depth map',
+  'Grade',
   'Mask',
 ]
 
-const VIDEO_TOOLS = ['Upscale', 'Remove background', 'Restore', 'Smooth motion', 'Depth map']
+const VIDEO_TOOLS = [
+  'Upscale',
+  'Remove background',
+  'Restore',
+  'Smooth motion',
+  'Depth map',
+  'Grade',
+]
 
 function tileOf(id) {
   return `#history-item-${id}`
@@ -105,6 +113,11 @@ async function imageEntryPoints(context) {
     await openMenu(driver)
     await choose(driver, 'Blur background')
     await driver.waitFor(`window.__e2e.exists('[data-blur-panel]')`, WAIT_MS, 'the Blur panel')
+
+    await driver.pressKey('Escape')
+    await openMenu(driver)
+    await choose(driver, 'Grade')
+    await driver.waitFor(`window.__e2e.exists('[data-grade-editor]')`, WAIT_MS, 'the Grade editor')
   } finally {
     await server.api(`/api/images/${record.id}`, { method: 'DELETE' }).catch(() => null)
   }
