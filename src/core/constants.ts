@@ -613,6 +613,19 @@ export const PACK_INSTALL_WAIT_MS = 120_000
 /** How long one click waits for ComfyUI to come back after the install. */
 export const PACK_RESTART_WAIT_MS = 90_000
 
+/** Largest ComfyUI workflow file that can be converted. The largest known community file is 1.8 MB. */
+export const COMFY_WORKFLOW_MAX_BYTES = 20_000_000
+
+/**
+ * Nodes, and inputs, outputs and links together, with every placed subgraph counted on its own.
+ * The largest of 1,300 real files has 1,100 nodes and 8,600 inputs, outputs and links.
+ */
+export const COMFY_WORKFLOW_MAX_NODES = 50_000
+export const COMFY_WORKFLOW_MAX_WIRING = 100_000
+
+/** Subgraphs inside subgraphs. */
+export const COMFY_WORKFLOW_MAX_DEPTH = 32
+
 /** A health state older than this is refreshed on the next use. */
 export const ENDPOINT_HEALTH_MAX_AGE_MS = 30_000
 
