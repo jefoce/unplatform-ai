@@ -1,38 +1,41 @@
 'use client'
 
 import { MIX_VOLUME_MAX } from '@/core/sound-mix/mix'
-import { Slider } from '@/ui/Slider'
+import { SliderRow } from '@/ui/SliderRow'
 
 interface SoundPartSliderProps {
   index: number
   label: string
+
+  /** 1 leaves the part as loud as it is. */
   value: number
   onChange: (index: number, value: number) => void
 }
 
-/** Volume of one part on one line. */
+function percentText(percent: number): string {
+  return `${percent}%`
+}
+
+/** Volume of one part, in percent like every other slider. */
 export function SoundPartSlider(props: SoundPartSliderProps) {
   const { index, label, value } = props
 
-  const handleChange = (next: number) => {
-    props.onChange(index, next)
+  const handleChange = (percent: number) => {
+    props.onChange(index, percent / 100)
   }
 
   return (
-    <div data-sound-part={label} className="flex h-7 items-center gap-2">
-      <span className="w-14 shrink-0 truncate text-xs text-fg-3">{label}</span>
-      <Slider
-        size="sm"
-        ariaLabel={label}
+    <div data-sound-part={label}>
+      <SliderRow
+        label={label}
+        value={Math.round(value * 100)}
         min={0}
-        max={MIX_VOLUME_MAX}
-        step={0.05}
-        value={value}
-        onValueChange={handleChange}
+        max={MIX_VOLUME_MAX * 100}
+        step={5}
+        defaultValue={100}
+        format={percentText}
+        onChange={handleChange}
       />
-      <span className="w-10 shrink-0 text-right text-xs text-fg-2 tabular-nums">
-        {Math.round(value * 100)}%
-      </span>
     </div>
   )
 }

@@ -47,7 +47,7 @@ export function SoundForm(props: SoundFormProps) {
 
   return (
     <>
-      <div>
+      <div className="flex flex-col gap-1.5">
         {MIX_PARTS.map((part, index) => {
           return (
             <SoundPartSlider
