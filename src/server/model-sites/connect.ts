@@ -1,7 +1,5 @@
 import 'server-only'
 
-import { createHash, randomBytes } from 'node:crypto'
-
 import { isNil } from 'lodash-es'
 
 import { messageOf } from '@/core/errors'
@@ -16,20 +14,12 @@ import { HttpError } from '../errors'
 import { globalState } from '../global-state'
 import { secretStatus } from '../secrets'
 import { FILE_STORAGE_REQUIRED_MESSAGE } from '../secrets/access'
+import { type SignInAttempt, type SignInVisit, startAttempt } from '../sign-in/attempt'
 import { disconnectSite, keepSignIn, storedSignIn } from './access'
-import { startCallbackServer } from './callback-server'
 import { readUserName, requestToken } from './token-client'
 
-/** Civitai's codes live this long, and so does the open port. */
-const WAIT_MS = 10 * 60_000
-
-interface Attempt {
+interface Attempt extends SignInAttempt {
   site: ModelSite
-  state: string
-  verifier: string
-  redirectUri: string
-  isUsed: boolean
-  close: () => void
 }
 
 interface ConnectState {
@@ -60,34 +50,28 @@ export async function connectSite(site: ModelSite): Promise<string> {
   cancelConnect()
   connect.errors.delete(site)
 
-  const verifier = randomBytes(48).toString('base64url')
-  const state = randomBytes(24).toString('base64url')
-  const server = await startCallbackServer(finish)
-  const timer = setTimeout(cancelConnect, WAIT_MS)
-
-  timer.unref()
-
-  connect.attempt = {
-    site,
-    state,
-    verifier,
-    redirectUri: server.redirectUri,
-    isUsed: false,
-    close: () => {
-      clearTimeout(timer)
-      server.close()
+  const attempt = await startAttempt({
+    finish: (visit) => {
+      return finish(site, visit)
     },
-  }
+    onEnd: () => {
+      if (connect.attempt?.state === attempt.state) {
+        connect.attempt = null
+      }
+    },
+  })
+
+  connect.attempt = { ...attempt, site }
 
   const url = new URL(authorizeUrl)
 
   url.search = new URLSearchParams({
     response_type: 'code',
     client_id: clientId,
-    redirect_uri: server.redirectUri,
+    redirect_uri: attempt.redirectUri,
     scope,
-    state,
-    code_challenge: createHash('sha256').update(verifier).digest('base64url'),
+    state: attempt.state,
+    code_challenge: attempt.challenge,
     code_challenge_method: 'S256',
   }).toString()
 
@@ -96,7 +80,6 @@ export async function connectSite(site: ModelSite): Promise<string> {
 
 export function cancelConnect(): void {
   connect.attempt?.close()
-  connect.attempt = null
 }
 
 function refusalText(name: string, code: string): string {
@@ -107,21 +90,14 @@ function refusalText(name: string, code: string): string {
   return `${name} refused the sign-in (${code.replaceAll(/[^a-z_]/g, '').slice(0, 40)}).`
 }
 
-/** Handles the visit from the browser. Only the attempt that sent the user there may finish. */
-async function finish(params: URLSearchParams): Promise<string> {
-  const { attempt } = connect
-
-  if (isNil(attempt) || attempt.isUsed || params.get('state') !== attempt.state) {
-    return 'This sign-in is no longer active. Start again in the app.'
-  }
-
-  attempt.isUsed = true
-  const { site, verifier, redirectUri } = attempt
+/** Handles the visit from the browser. */
+async function finish(site: ModelSite, visit: SignInVisit): Promise<string> {
+  const { answer, verifier, redirectUri } = visit
   const { name } = MODEL_SITE_SIGN_IN[site]
-  const code = params.get('code')
+  const code = answer.get('code')
 
   try {
-    const refusal = params.get('error')
+    const refusal = answer.get('error')
 
     // The user's own no needs no explanation.
     if (!isNil(refusal) && refusal !== 'access_denied') {
@@ -148,10 +124,6 @@ async function finish(params: URLSearchParams): Promise<string> {
     connect.errors.set(site, messageOf(error, `Could not connect ${name}`))
 
     return `${name} was not connected. The app says why.`
-  } finally {
-    if (connect.attempt === attempt) {
-      cancelConnect()
-    }
   }
 }
 
