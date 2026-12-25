@@ -10,6 +10,7 @@ import type { EditorProject } from '@/core/editor/types'
 
 import { STAGE_CORNERS } from './editor-classes'
 import { useSelectedClip } from './editor-store'
+import { GuideLines } from './GuideLines'
 import { useMaskEdit } from './mask-edit-store'
 import { MaskFrame } from './MaskFrame'
 import { usePlaybackStore } from './playback-store'
@@ -63,8 +64,7 @@ export function StageSelection(props: StageSelectionProps) {
 
   return (
     <div ref={layerRef} data-stage-layer className="absolute inset-0">
-      {guides.isCenterX && <div className="absolute inset-y-0 left-1/2 w-px bg-accent" />}
-      {guides.isCenterY && <div className="absolute inset-x-0 top-1/2 h-px bg-accent" />}
+      <GuideLines lines={guides} />
       <div
         data-stage-selection
         onPointerDown={handleMove}

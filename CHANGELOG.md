@@ -18,6 +18,7 @@
   - Every grade is a new version of the same item. Open Grade on it again to change its settings.
 - **Timeline.** A third tab puts videos, pictures and sounds on tracks and exports one video.
   - Trim, split, move and layer clips, change their speed, and add transitions, looks, effects, titles and points that change a setting over time. Movements start and stop softly, with motion blur. Projects save themselves.
+  - With the magnet on, clips, titles and masks align to the canvas and to each other while you drag them on the player.
   - Cut a clip with a simple mask: rectangle, circle, split or band, with a soft edge.
   - Grade a clip with the settings of the Grade tool, pick another version of a History item, or put a blurred copy of the content behind it.
   - Mix the sound with a volume line on every clip, a fader per track, fades and a master limiter.

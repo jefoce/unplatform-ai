@@ -4,41 +4,27 @@ import { type RefObject, useRef, useState } from 'react'
 import { clamp, isNil } from 'lodash-es'
 
 import { changePose, isAnimated, motionAt } from '@/core/editor/motion'
-import type { ClipBox } from '@/core/editor/types'
+import {
+  NO_LINES,
+  shownBounds,
+  type SnapFrame,
+  snapMove,
+  snapScale,
+  stageLines,
+} from '@/core/editor/stage-snap'
+import type { ClipBox, EditorClip } from '@/core/editor/types'
+import type { PixelSize } from '@/core/media/geometry'
 
 import { changeSelected } from './editor-commands'
 import { useEditorStore } from './editor-store'
+import { stageReach } from './stage-reach'
 import { useGesture } from './use-gesture'
 
-interface StageGuides {
-  isCenterX: boolean
-  isCenterY: boolean
-}
-
-const NO_GUIDES: StageGuides = { isCenterX: false, isCenterY: false }
-
-/** Share of the canvas within which a picture sticks to the middle. */
-const CENTER_SNAP = 0.012
 const MIN_SCALE = 0.05
 const MAX_BOX = 4
 
 /** Part of the canvas a picture must still touch. */
 const REACH = 0.02
-
-interface SnappedStart {
-  value: number
-  isSnapped: boolean
-}
-
-function snapToCenter(start: number, length: number): SnappedStart {
-  const centered = 0.5 - length / 2
-
-  if (Math.abs(start - centered) < CENTER_SNAP) {
-    return { value: centered, isSnapped: true }
-  }
-
-  return { value: start, isSnapped: false }
-}
 
 /** A corner of the picture always stays on the canvas, so it can be grabbed again. */
 function keepInReach(box: ClipBox): ClipBox {
@@ -71,22 +57,45 @@ interface CornerStart {
   distance: number
 }
 
+interface SnapFrameParams {
+  clip: EditorClip
+
+  /** Clip frame shown. */
+  frame: number
+  layer: PixelSize
+}
+
+/** Lines and distances for a clip as it was when the drag began. Null while the magnet is off. */
+function snapFrameOf(params: SnapFrameParams): SnapFrame | null {
+  const { clip, frame, layer } = params
+  const { project } = useEditorStore.getState()
+  const reach = stageReach(layer)
+
+  if (isNil(project) || isNil(reach)) {
+    return null
+  }
+
+  const at = { clip, frame }
+
+  return { bounds: shownBounds(project, at), lines: stageLines(project, at), reach }
+}
+
 /**
  * Moves and scales the selected picture on the stage. With movement points it changes the pose
  * at the playhead, not the whole clip. `frame` is the clip frame shown.
  */
 export function useStageDrag(layerRef: RefObject<HTMLDivElement | null>, frame: number) {
-  const [guides, setGuides] = useState(NO_GUIDES)
+  const [guides, setGuides] = useState(NO_LINES)
   const corner = useRef<CornerStart | null>(null)
   const { commit, cancelDrag } = useEditorStore.getState()
 
   const finish = () => {
-    setGuides(NO_GUIDES)
+    setGuides(NO_LINES)
     commit()
   }
 
   const cancel = () => {
-    setGuides(NO_GUIDES)
+    setGuides(NO_LINES)
     cancelDrag()
   }
 
@@ -99,19 +108,28 @@ export function useStageDrag(layerRef: RefObject<HTMLDivElement | null>, frame: 
       }
 
       changeSelected((clip) => {
-        if (isAnimated(clip)) {
-          const pose = motionAt(clip, frame)
-          const place = { x: pose.x + dx / layer.width, y: pose.y + dy / layer.height }
+        const snap = snapFrameOf({ clip, frame, layer })
+        const way = { x: dx / layer.width, y: dy / layer.height }
 
-          return changePose(clip, { frame, change: place })
+        if (!isNil(snap)) {
+          const { bounds } = snap
+          const moved = { ...bounds, x: bounds.x + way.x, y: bounds.y + way.y }
+          const snapped = snapMove({ ...snap, bounds: moved })
+
+          way.x += snapped.dx
+          way.y += snapped.dy
+          setGuides(snapped.guides)
         }
 
-        const x = snapToCenter(clip.box.x + dx / layer.width, clip.box.width)
-        const y = snapToCenter(clip.box.y + dy / layer.height, clip.box.height)
+        if (isAnimated(clip)) {
+          const pose = motionAt(clip, frame)
 
-        setGuides({ isCenterX: x.isSnapped, isCenterY: y.isSnapped })
+          return changePose(clip, { frame, change: { x: pose.x + way.x, y: pose.y + way.y } })
+        }
 
-        return { ...clip, box: keepInReach({ ...clip.box, x: x.value, y: y.value }) }
+        const { box } = clip
+
+        return { ...clip, box: keepInReach({ ...box, x: box.x + way.x, y: box.y + way.y }) }
       })
     },
     onEnd: finish,
@@ -121,21 +139,32 @@ export function useStageDrag(layerRef: RefObject<HTMLDivElement | null>, frame: 
   const startResize = useGesture({
     onMove: ({ event }) => {
       const start = corner.current
+      const layer = layerRef.current?.getBoundingClientRect()
 
-      if (isNil(start)) {
+      if (isNil(start) || isNil(layer)) {
         return
       }
 
       const distance = Math.hypot(event.clientX - start.centerX, event.clientY - start.centerY)
 
       changeSelected((clip) => {
+        const snap = snapFrameOf({ clip, frame, layer })
+        let scale = distance / start.distance
+
+        if (!isNil(snap)) {
+          const snapped = snapScale(snap, scale)
+
+          scale = snapped.scale
+          setGuides(snapped.guides)
+        }
+
         if (isAnimated(clip)) {
-          const zoom = motionAt(clip, frame).zoom * (distance / start.distance)
+          const zoom = motionAt(clip, frame).zoom * scale
 
           return changePose(clip, { frame, change: { zoom } })
         }
 
-        return { ...clip, box: keepInReach(scaledBox(clip.box, distance / start.distance)) }
+        return { ...clip, box: keepInReach(scaledBox(clip.box, scale)) }
       })
     },
     onEnd: finish,

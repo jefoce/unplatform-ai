@@ -4,12 +4,13 @@ import { useState } from 'react'
 import { Type } from 'lucide-react'
 
 import type { TitleStyle } from '@/core/editor/title-styles'
-import { Chip } from '@/ui/Chip'
+import { cn } from '@/lib/cn'
+import { Button } from '@/ui/Button'
 import { Popover, PopoverContent, PopoverTrigger } from '@/ui/Popover'
 import { Spinner } from '@/ui/Spinner'
 
 import { CaptionMaker } from './captions/CaptionMaker'
-import { SECTION_TITLE_CLASSES } from './editor-classes'
+import { GROUP_BUTTON_CLASSES, SECTION_TITLE_CLASSES } from './editor-classes'
 import { useLocalJob } from './local-models/local-job'
 import { addTitle } from './new-items'
 import { TitleStyles } from './panel/TitleStyles'
@@ -43,7 +44,14 @@ export function TextMenu() {
   return (
     <Popover open={isOpen} onOpenChange={setIsOpen}>
       <PopoverTrigger asChild>
-        <Chip size="bar" data-text-menu aria-label={label} title={label}>
+        <Button
+          size="sm"
+          variant="ghost"
+          data-text-menu
+          aria-label={label}
+          title={label}
+          className={cn(GROUP_BUTTON_CLASSES, 'ui-press', isListening && 'w-auto gap-1.5 px-2')}
+        >
           {!isListening && <Type size={15} aria-hidden />}
           {isListening && (
             <>
@@ -51,9 +59,9 @@ export function TextMenu() {
               <span className="tabular-nums">{percent}%</span>
             </>
           )}
-        </Chip>
+        </Button>
       </PopoverTrigger>
-      <PopoverContent align="end" className="flex w-80 flex-col gap-3 p-3">
+      <PopoverContent align="start" className="flex w-80 flex-col gap-3 p-3">
         <div className="flex flex-col gap-1.5">
           <h3 className={SECTION_TITLE_CLASSES}>Add a title</h3>
           <TitleStyles isCompact onPick={handleAdd} />

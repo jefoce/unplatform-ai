@@ -9,6 +9,7 @@ import { deleteSelected, duplicateSelected, splitAtPlayhead } from './editor-com
 import { useEditorStore } from './editor-store'
 import { PlayButton } from './PlayButton'
 import { PreviewMenu } from './PreviewMenu'
+import { TextMenu } from './TextMenu'
 import { TimelineZoom } from './TimelineZoom'
 import { TimeText } from './TimeText'
 import { ToolButton } from './ToolButton'
@@ -54,6 +55,7 @@ export function EditorToolbar() {
               isDisabled={!hasSelection}
               onClick={handleDelete}
             />
+            <TextMenu />
           </div>
         </div>
         <div className={TOOL_GROUP_CLASSES}>
