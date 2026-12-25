@@ -56,7 +56,9 @@ export function parkPlayer(params: ParkParams): void {
 }
 
 export function startPlayer(player: HTMLMediaElement | undefined): Promise<void> {
-  if (isNil(player)) {
+  // The sound of a file can be longer than its picture. A player at its end shows the last frame,
+  // and starting it again would show the first ones instead.
+  if (isNil(player) || player.ended) {
     return Promise.resolve()
   }
 

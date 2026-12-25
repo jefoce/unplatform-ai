@@ -334,5 +334,6 @@ export function placeOptions(project: EditorProject, params: PlaceParams): strin
   const from = seconds(showFrom - 0.5 / fps)
   const to = seconds((clip.startFrame + clip.durationFrames - 0.5) / fps)
 
-  return `${place}:eof_action=pass:enable='between(t,${from},${to})'`
+  // A file can end some frames before its clip, when its sound is longer. Its last frame stays.
+  return `${place}:eof_action=repeat:enable='between(t,${from},${to})'`
 }
