@@ -1,7 +1,5 @@
 import 'server-only'
 
-import os from 'node:os'
-
 import { isEmpty, isNil, map } from 'lodash-es'
 
 import { checkRepo } from '@/core/mlx/check-repo'
@@ -13,6 +11,7 @@ import type { Dict } from '@/core/utility-types'
 
 import { fetchHubJson, fetchHubModel, fetchWeightHeader } from './hub'
 import { listInstalledModels } from './installed-models'
+import { totalMemoryBytes } from './mock'
 
 /** Shards of one transformer. More than this is not a model for one Mac. */
 const MAX_HEADERS = 12
@@ -44,7 +43,7 @@ export async function checkMlxLink(link: RepoLink): Promise<MlxRepoCheck> {
   }
 
   const facts = await readFacts(model)
-  const check = checkRepo({ facts, memoryBytes: os.totalmem() })
+  const check = checkRepo({ facts, memoryBytes: totalMemoryBytes() })
 
   return { ...check, installedAs: await installedNameOf(check) }
 }

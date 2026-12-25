@@ -10,7 +10,6 @@ import { promisify } from 'node:util'
 import { isNil } from 'lodash-es'
 
 import { messageOf } from '@/core/errors'
-import { MLX_ENGINE_RELEASE } from '@/core/mlx/engine-release'
 import type { MlxEngineState, MlxEngineView } from '@/core/mlx/installed-model'
 
 import { HttpError } from '../errors'
@@ -21,6 +20,7 @@ import { sizeOrNull, unlinkIfPresent } from '../models/store'
 import { ENGINES_DIR } from '../paths'
 import { engineArchiveOf } from './engine-archive'
 import { assertEngineRuns } from './engine-check'
+import { isMlxMockMode, mlxEngineRelease } from './mock'
 import { stayAwake } from './stay-awake'
 
 const run = promisify(execFile)
@@ -28,11 +28,12 @@ const run = promisify(execFile)
 /** Darwin 24 is macOS 15. */
 const MIN_DARWIN_MAJOR = 24
 
+const RELEASE = mlxEngineRelease()
 const ENGINE_ROOT = path.join(ENGINES_DIR, 'mlx')
 const VERSION_NAME = /^\d+\.\d+\.\d+$/
 
 /** Kept when a download breaks, so the next try goes on from there. */
-const PART_FILE = path.join(ENGINE_ROOT, `.download-${MLX_ENGINE_RELEASE.version}.part`)
+const PART_FILE = path.join(ENGINE_ROOT, `.download-${RELEASE.version}.part`)
 
 /** Results and uploads of this session. The app copies a result into History at once. */
 export const MLX_WORK_DIR = path.join(ENGINES_DIR, 'mlx-work')
@@ -48,10 +49,14 @@ const task = globalState<EngineTask>('mlxEngineTask', () => {
 })
 
 export function mlxEngineDir(): string {
-  return path.join(ENGINE_ROOT, MLX_ENGINE_RELEASE.version)
+  return path.join(ENGINE_ROOT, RELEASE.version)
 }
 
 function unsupportedReason(): string | null {
+  if (isMlxMockMode()) {
+    return null
+  }
+
   if (process.platform !== 'darwin' || process.arch !== 'arm64') {
     return 'Only for Macs with Apple Silicon.'
   }
@@ -83,7 +88,7 @@ export async function hasOldMlxEngine(): Promise<boolean> {
 }
 
 export async function mlxEngineView(): Promise<MlxEngineView> {
-  const { version, archiveBytes } = MLX_ENGINE_RELEASE
+  const { version, archiveBytes } = RELEASE
   const reason = unsupportedReason()
   const shared = { version, bytesTotal: archiveBytes, bytesDone: 0 }
 
@@ -151,7 +156,7 @@ export async function removeMlxEngine(): Promise<void> {
 
 async function removeOldVersions(): Promise<void> {
   for (const name of await fs.readdir(ENGINE_ROOT)) {
-    if (name !== MLX_ENGINE_RELEASE.version) {
+    if (name !== RELEASE.version) {
       await removeTreeIn({ root: ENGINES_DIR, dir: path.join(ENGINE_ROOT, name) })
     }
   }
@@ -163,7 +168,7 @@ async function installEngine(): Promise<void> {
   }
 
   const archive = await engineArchiveOf({
-    release: MLX_ENGINE_RELEASE,
+    release: RELEASE,
     part: PART_FILE,
     fetcher: fetch,
   })

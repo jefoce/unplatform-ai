@@ -1,7 +1,6 @@
 import 'server-only'
 
 import { execFile } from 'node:child_process'
-import os from 'node:os'
 import { promisify } from 'node:util'
 
 import { isNil, sumBy } from 'lodash-es'
@@ -17,7 +16,7 @@ import { canStreamRun, fitRunShape } from '@/core/mlx/streaming'
 
 import { globalState } from '../global-state'
 import { readMlxMemoryLimitGb } from '../settings/store'
-import { readFreeMemory } from '../tools/onnx/memory-probe'
+import { freeMemoryBytes, totalMemoryBytes } from './mock'
 
 const run = promisify(execFile)
 
@@ -157,7 +156,7 @@ function loadedBytes(params: MlxRun): number {
 
 /** Above this a Mac has to swap whatever else runs. */
 export function memoryMaxBytes(): number {
-  return mlxMemoryLimitBytes(os.totalmem())
+  return mlxMemoryLimitBytes(totalMemoryBytes())
 }
 
 /** The same, or less when the user wants to keep memory for other apps. */
@@ -175,7 +174,7 @@ export function memoryLimitBytes(): number {
 export async function memoryForRun(
   loadedBytes: number,
 ): Promise<Omit<MlxMemoryView, 'neededBytes'>> {
-  const free = (await readFreeMemory()) + loadedBytes
+  const free = (await freeMemoryBytes()) + loadedBytes
 
   return { freeBytes: Math.min(free, memoryMaxBytes()), limitBytes: memoryLimitBytes() }
 }

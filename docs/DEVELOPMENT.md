@@ -88,6 +88,7 @@ The desktop app and `pnpm dev` both use `~/.unplatform-ai` by default and share 
 | `SEGMENT_MOCK=1`         | Click segmentation returns a circle around the first positive point. The mask editor works without the pack.                                                                                                            |
 | `RESTORE_MOCK=1`         | Restore runs with stub faces, denoise and colorize engines. No model pack.                                                                                                                                              |
 | `SMOOTH_MOTION_MOCK=1`   | Smooth motion copies the first frame of each pair. No model pack.                                                                                                                                                       |
+| `MLX_MOCK=1` | The MLX engine is offered on any computer, with 32 GB of memory and 16 GB free. It still needs an engine on disk or `MLX_MOCK_RELEASE`. |
 
 Mock mode keeps the Test button enabled without stored keys.
 
@@ -310,6 +311,8 @@ Rejected candidates:
 | `BLUR_MOCK`                 | `1` blurs the background with a box blur instead of the depth model                                                                    |
 | `RESTORE_MOCK`              | `1` runs Restore with stub engines instead of the model pack                                                                           |
 | `SMOOTH_MOTION_MOCK`        | `1` copies the first frame of each pair instead of running RIFE                                                                        |
+| `MLX_MOCK` | `1` offers the MLX engine on any computer and fixes its memory figures |
+| `MLX_MOCK_RELEASE` | JSON with `archiveUrl`, `archiveBytes` and `archiveSha256` of a stand-in engine, read only with `MLX_MOCK=1` |
 | `APP_TOKEN`                 | Session token override for dev and smoke runs. Unset reuses `$STORAGE_ROOT/browser-session` (or mints it) and prints the session URL.  |
 | `DEMO_SESSION_TOKEN`        | Fixed session token for demo runs. Unset falls back to `APP_TOKEN` and the browser session file.                                       |
 | `APP_TOKEN_FILE`            | 0600 JSON file the desktop shell writes with the token, parent secret and boot nonce. The server reads it once, then deletes it.       |
@@ -927,6 +930,8 @@ Without `request-gated-repos` ticked on the site, Connect fails with `invalid_sc
 Add-ons for local video models are rows of `src/core/mlx/popular-loras.json` with a `role` (`src/core/mlx/lora-roles.ts`). They install like a LoRA, stay out of the LoRA menu, and are switched in the settings of their model. `src/core/mlx/add-ons.ts` decides which ones a run loads and how many references it takes. The engine side is `ltx_references.py`, `ltx_detail.py`, `h3_references.py` and `h3_ref_*.py` in the engine repo.
 
 The MLX engine, with its Python code, packages and releases, is in its own repo: [unplatform-ai-mlx](https://github.com/jefoce/unplatform-ai-mlx). To move the app to a new engine, replace `src/core/mlx/engine-release.json` with the file from its release and run `pnpm vitest run tests/mlx-`. To try an engine that is not released, set `archiveUrl` to `null` there and copy the archive to `mlx-bundle.tar.gz` in the storage folder.
+
+The e2e cases `mlx-runs` and `mlx-settings` start their own app server through `withMlx` in `tests/e2e/lib/mlx.mjs`. The queue, the worker, the memory questions and the downloads are the real ones. Only three things are replaced: Python by `mlx-fake-worker.mjs`, which speaks the same messages and draws one flat color, Hugging Face, Civitai and the engine release by a local server (`mlx-sites.mjs`), and the memory of the Mac by fixed figures. They need no model and run on Linux too. They say nothing about real speed, memory use or picture quality.
 
 Add-ons that were tested together form a bundle in `src/core/mlx/bundles.ts`. One button under the model downloads the missing ones after the user confirms the licenses, and turns them on (`src/server/mlx/add-bundle.ts`). The bundle of MiniMax-H3 draws a clip with references in two sizes, with a motion fix. `src/core/mlx/two-sizes.ts` picks the small size and how many steps it gets, and `h3_two_sizes.py` in the engine repo draws them. The two always run together, because the fix alone made faces worse. The fix cannot be added alone, in any version, or picked as a plain LoRA. They run only at 480p, so new clips start there. At 768p two sizes left a blue glow around the person.
 
