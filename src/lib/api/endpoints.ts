@@ -8,6 +8,11 @@ import type {
   EndpointTestResult,
   SaveEndpointsParams,
 } from '@/core/api/endpoints'
+import {
+  type PackInstallBody,
+  type PackInstallResult,
+  PackInstallResultSchema,
+} from '@/core/api/pack-install'
 import { apiDelete, apiPost, apiRequest, fetcher } from '@/lib/fetcher'
 
 import { ENDPOINTS_KEY } from './swr-keys'
@@ -30,6 +35,11 @@ export async function saveEndpoints(params: SaveEndpointsParams): Promise<Endpoi
 
 export function testEndpoint(params: EndpointTestBody): Promise<EndpointTestResult> {
   return apiPost<EndpointTestResult>(`${ENDPOINTS_KEY}/test`, params)
+}
+
+/** Installs our pack through ComfyUI Manager. Takes up to a few minutes. */
+export async function installPack(params: PackInstallBody): Promise<PackInstallResult> {
+  return PackInstallResultSchema.parse(await apiPost(`${ENDPOINTS_KEY}/install`, params))
 }
 
 /** Revalidates the endpoint overview after a settings save. */

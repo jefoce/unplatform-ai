@@ -15,7 +15,7 @@ Run local image and video models from ComfyUI. The app talks to ComfyUI through 
 ## What you need
 
 - ComfyUI 0.43.0 or newer.
-- The Unplatform AI node pack. In ComfyUI Manager, search "Unplatform AI Provider", install it, then restart ComfyUI.
+- The Unplatform AI node pack. The app can install it for you when you test the endpoint in step 2. To do it yourself, search "Unplatform AI Provider" in ComfyUI Manager, install it, then restart ComfyUI.
 - Without the registry, clone it into `custom_nodes/unplatform-ai-provider-node`:
 
 ```bash
@@ -48,6 +48,8 @@ Open Settings in the app and find ComfyUI. Press Add endpoint and fill in:
 - Enabled: keeps the endpoint on or off.
 
 Press Test. A good result lists the protocol, the ComfyUI version, the video and image model counts, LAN access and whether a token is required. Press Save when done.
+
+If ComfyUI runs without the node pack, Test shows **Install pack**. It asks ComfyUI Manager to install the pack, then restarts ComfyUI when no job is running or waiting. When Manager is missing or refuses the install, which can happen over the network, the app shows one command to run on the computer with ComfyUI. The app never changes the security settings of Manager and never turns on LAN access.
 
 The app deletes a finished result from ComfyUI after it is safely saved.
 

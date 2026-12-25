@@ -24,6 +24,9 @@ interface FetchJsonParams<T> {
 export interface TestFailure {
   status: EndpointHealthStatus
   message: string
+
+  /** Set when the health route does not exist, so our pack is not installed. */
+  isPackMissing?: boolean
 }
 
 const BLOCKED_HOSTS = new Set(['169.254.169.254', 'metadata.google.internal'])
@@ -81,11 +84,13 @@ function defaultPort(protocol: string): string {
 
 class EndpointTestError extends Error {
   readonly status: EndpointHealthStatus
+  readonly isPackMissing: boolean
 
   constructor(params: TestFailure) {
     super(params.message)
     this.name = 'EndpointTestError'
     this.status = params.status
+    this.isPackMissing = params.isPackMissing === true
   }
 }
 
@@ -120,6 +125,7 @@ export async function fetchJson<T>(params: FetchJsonParams<T>): Promise<T> {
     throw new EndpointTestError({
       status: 'unreachable',
       message: `ComfyUI answered ${response.status}`,
+      isPackMissing: response.status === 404 && params.url.endsWith('/upai/api/v1/health'),
     })
   }
 
@@ -158,7 +164,13 @@ async function readTestJson(response: Response): Promise<unknown> {
 
 export function testFailure(error: unknown): TestFailure {
   if (error instanceof EndpointTestError) {
-    return { status: error.status, message: error.message }
+    const failure: TestFailure = { status: error.status, message: error.message }
+
+    if (error.isPackMissing) {
+      failure.isPackMissing = true
+    }
+
+    return failure
   }
 
   return { status: 'unreachable', message: CUSTOM_OFFLINE_MESSAGE }

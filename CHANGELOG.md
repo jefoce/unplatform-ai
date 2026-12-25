@@ -17,6 +17,7 @@
   - Match copies the color mood of another picture. Save your own looks, or copy the settings to another picture or video.
   - Every grade is a new version of the same item. Open Grade on it again to change its settings.
 - **Reset to original** in the card and viewer menu shows the first version again. Edited versions stay in the list.
+- **ComfyUI node pack.** When ComfyUI runs without the Unplatform AI pack, Settings offers to install it through ComfyUI Manager. If Manager refuses, the app shows the command to run.
 
 ### Fixed
 

@@ -51,6 +51,9 @@ export const EndpointTestResultSchema = z
     lastHealth: CustomEndpointLastHealthSchema.nullable(),
     warnings: z.array(z.string()).default([]),
     skippedModels: z.array(UpaiSkippedModelSchema).default([]),
+
+    /** ComfyUI answers, but our pack is not installed there. */
+    isPackMissing: z.boolean().optional(),
   })
   .loose()
 

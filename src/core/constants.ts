@@ -601,6 +601,18 @@ export const CUSTOM_CHECK_TIMEOUT_MS = 3_000
 /** Days a missing custom model stays in the cache before it is dropped. */
 export const CUSTOM_MISSING_KEEP_DAYS = 30
 
+/** One request to ComfyUI Manager while the node pack installs. */
+export const PACK_REQUEST_TIMEOUT_MS = 10_000
+
+/** Pause between two questions about a running install or restart. */
+export const PACK_POLL_MS = 1_000
+
+/** How long one click waits for ComfyUI Manager. The install itself goes on after that. */
+export const PACK_INSTALL_WAIT_MS = 120_000
+
+/** How long one click waits for ComfyUI to come back after the install. */
+export const PACK_RESTART_WAIT_MS = 90_000
+
 /** A health state older than this is refreshed on the next use. */
 export const ENDPOINT_HEALTH_MAX_AGE_MS = 30_000
 
