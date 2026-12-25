@@ -34,7 +34,7 @@ export function EffectSection(props: EffectSectionProps) {
 
   return (
     <PanelSection title="Effects">
-      <div className="grid grid-cols-5 gap-1.5">
+      <div className="grid grid-cols-4 gap-1.5">
         {EFFECT_IDS.map((id) => {
           const isActive = clip.effects.some((effect) => {
             return effect.id === id

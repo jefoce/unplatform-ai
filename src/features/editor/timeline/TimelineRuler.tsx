@@ -74,7 +74,7 @@ export function TimelineRuler(props: TimelineRulerProps) {
           return (
             <span
               key={second}
-              className="absolute inset-y-0 border-l border-line-strong pt-1 pl-1 text-3xs text-fg-3 tabular-nums"
+              className="absolute inset-y-0 border-l border-line-strong pt-0.5 pl-1 text-xxs text-fg-3 tabular-nums"
               style={{ left: second * zoom }}
             >
               {timecode(second, project.fps)}

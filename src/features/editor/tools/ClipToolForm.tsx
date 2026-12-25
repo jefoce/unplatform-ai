@@ -30,6 +30,11 @@ function clipTools(kind: ToolClipKind): ToolKind[] {
   })
 }
 
+/** The tiles fill the panel, so the options of a picked tool start below its edge. */
+function revealOptions(options: HTMLElement | null): void {
+  options?.scrollIntoView({ behavior: 'smooth', block: 'nearest' })
+}
+
 interface ClipToolFormProps {
   clip: ToolClip
 }
@@ -74,10 +79,12 @@ export function ClipToolForm(props: ClipToolFormProps) {
         </PanelSection>
         {isNil(picked) && clip.hasAudio && <SplitSection clip={clip} />}
         {!isNil(picked) && (
-          <PanelSection title={TOOL_CATALOG[picked].label}>
-            <p className="text-xs text-fg-3">{TOOL_CATALOG[picked].description}</p>
-            <VideoToolSettings toolKind={picked} place={PLACES[clip.kind]} />
-          </PanelSection>
+          <div key={picked} ref={revealOptions}>
+            <PanelSection title={TOOL_CATALOG[picked].label}>
+              <p className="text-xs text-fg-3">{TOOL_CATALOG[picked].description}</p>
+              <VideoToolSettings toolKind={picked} place={PLACES[clip.kind]} />
+            </PanelSection>
+          </div>
         )}
       </div>
       <div className="border-t border-line p-3">

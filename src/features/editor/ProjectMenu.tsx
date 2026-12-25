@@ -63,7 +63,7 @@ export function ProjectMenu(props: ProjectMenuProps) {
           <ChevronDown size={12} className="shrink-0" aria-hidden />
         </Chip>
       </PopoverTrigger>
-      <PopoverContent align="center" className="flex w-72 flex-col gap-2">
+      <PopoverContent align="center" className="flex w-72 flex-col gap-3 p-3">
         <input
           aria-label="Project name"
           value={project.name}

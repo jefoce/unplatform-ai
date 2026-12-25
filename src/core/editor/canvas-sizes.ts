@@ -32,22 +32,6 @@ export const CANVAS_SIZES = {
   '9:21': { width: 1080, height: 2520 },
 } satisfies Record<CanvasShape, PixelSize>
 
-/** What people make in each shape. */
-export const CANVAS_USES = {
-  '16:9': 'YouTube',
-  '9:16': 'Reels, TikTok',
-  '1:1': 'Square',
-  '4:5': 'Feed post',
-  '4:3': 'Classic TV',
-  '3:4': 'Portrait',
-  '3:2': 'Photo',
-  '2:3': 'Pinterest',
-  '5:4': 'Large photo',
-  '21:9': 'Cinema',
-  '2:1': 'Widescreen',
-  '9:21': 'Tall phone',
-} satisfies Record<CanvasShape, string>
-
 /** Shapes a first clip may choose by itself. A tall phone recording still becomes 9:16. */
 export const AUTO_SHAPES = [
   '16:9',
@@ -59,7 +43,8 @@ export const AUTO_SHAPES = [
   '21:9',
 ] as const satisfies readonly CanvasShape[]
 
-export const CANVAS_EDGE_MIN = 128
+const CANVAS_EDGE_MIN = 128
+
 export const CANVAS_EDGE_MAX = 4096
 
 export function canvasShapeOf(size: PixelSize): CanvasShape | null {

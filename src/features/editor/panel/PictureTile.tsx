@@ -3,6 +3,8 @@ import { isNil } from 'lodash-es'
 import { cn } from '@/lib/cn'
 import { RetryImage } from '@/ui/RetryImage'
 
+import { ACTIVE_TILE_CLASSES, TILE_CLASSES } from '../editor-classes'
+
 interface PictureTileProps {
   label: string
   src: string | undefined
@@ -10,7 +12,7 @@ interface PictureTileProps {
   onClick: () => void
 }
 
-/** Tile that shows what a look or effect does to the clip. */
+/** Glass tile that shows what a look or effect does to the clip. */
 export function PictureTile(props: PictureTileProps) {
   const { label, src, isActive } = props
 
@@ -19,14 +21,13 @@ export function PictureTile(props: PictureTileProps) {
       type="button"
       aria-pressed={isActive}
       onClick={props.onClick}
-      className="group/tile flex min-w-0 flex-col items-center gap-0.5"
+      className={cn(
+        TILE_CLASSES,
+        'group/tile min-w-0 gap-1 p-1 pb-1.5',
+        isActive && ACTIVE_TILE_CLASSES,
+      )}
     >
-      <span
-        className={cn(
-          'aspect-video w-full overflow-hidden rounded-chip border border-line-strong bg-stage group-hover/tile:border-fg-3',
-          isActive && 'border-2 border-accent group-hover/tile:border-accent',
-        )}
-      >
+      <span className="aspect-video w-full overflow-hidden rounded-xs bg-stage">
         {!isNil(src) && (
           <RetryImage
             src={src}
@@ -36,9 +37,7 @@ export function PictureTile(props: PictureTileProps) {
           />
         )}
       </span>
-      <span className={cn('max-w-full truncate text-3xs text-fg-3', isActive && 'text-accent')}>
-        {label}
-      </span>
+      <span className="max-w-full truncate text-xxs">{label}</span>
     </button>
   )
 }

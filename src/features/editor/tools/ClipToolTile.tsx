@@ -13,7 +13,7 @@ interface ClipToolTileProps {
   onPick: (kind: ToolKind) => void
 }
 
-/** One tool of the list, the same tile as effects and transitions. */
+/** One tool of the list, a square with its icon and name. */
 export function ClipToolTile(props: ClipToolTileProps) {
   const { kind, isActive } = props
 
@@ -27,10 +27,16 @@ export function ClipToolTile(props: ClipToolTileProps) {
       data-clip-tool={kind}
       aria-pressed={isActive}
       onClick={handleClick}
-      className={cn(TILE_CLASSES, 'h-14 gap-1.5', isActive && ACTIVE_TILE_CLASSES)}
+      className={cn(
+        TILE_CLASSES,
+        'aspect-square gap-2 rounded-control',
+        isActive && ACTIVE_TILE_CLASSES,
+      )}
     >
-      {toolIcon(kind, 16)}
-      <span className="max-w-full truncate px-1 text-3xs">{TOOL_CATALOG[kind].label}</span>
+      {toolIcon(kind, 22)}
+      <span className="max-w-full px-1 text-center text-xs font-medium text-balance">
+        {TOOL_CATALOG[kind].label}
+      </span>
     </button>
   )
 }

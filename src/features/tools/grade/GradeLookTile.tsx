@@ -86,7 +86,7 @@ export function GradeLookTile(props: GradeLookTileProps) {
           ref={canvasRef}
           className={cn(
             'h-12 w-full rounded-chip border border-line object-cover',
-            isSelected && 'border-accent',
+            isSelected && 'border-fg',
           )}
         />
         <span className={cn('truncate', isSelected && 'text-fg')}>{option.name}</span>

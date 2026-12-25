@@ -21,10 +21,10 @@ export function IconTile(props: IconTileProps) {
       type="button"
       aria-pressed={isActive}
       onClick={props.onClick}
-      className={cn(TILE_CLASSES, 'h-13 gap-1', isActive && ACTIVE_TILE_CLASSES)}
+      className={cn(TILE_CLASSES, 'h-14 gap-1', isActive && ACTIVE_TILE_CLASSES)}
     >
       <Icon size={15} aria-hidden />
-      <span className="max-w-full truncate px-0.5 text-3xs">{label}</span>
+      <span className="max-w-full truncate px-0.5 text-xxs">{label}</span>
     </button>
   )
 }

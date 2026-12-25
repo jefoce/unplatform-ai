@@ -23,7 +23,7 @@ export function ClipRunBar(props: ClipRunBarProps) {
       data-clip-run
       className="pointer-events-none absolute inset-0 flex items-center justify-center bg-scrim/60"
     >
-      <span className="truncate px-1.5 text-3xs font-semibold text-fg">{run.text}</span>
+      <span className="truncate px-1.5 text-xxs font-semibold text-fg">{run.text}</span>
       <span className="absolute bottom-0 left-0 h-1 bg-accent" style={{ width }} />
     </div>
   )

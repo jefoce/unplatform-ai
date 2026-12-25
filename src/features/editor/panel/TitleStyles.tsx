@@ -14,6 +14,7 @@ import {
 import { FULL_BOX } from '@/core/editor/types'
 import { cn } from '@/lib/cn'
 
+import { TILE_CLASSES } from '../editor-classes'
 import { emptyClip } from '../new-items'
 import { drawTitle } from '../preview/title-picture'
 
@@ -72,13 +73,13 @@ export function TitleStyles(props: TitleStylesProps) {
             type="button"
             data-title-style={style}
             onClick={handleClick}
-            className="flex min-w-0 flex-col items-center gap-0.5 rounded-chip border border-line bg-stage pb-1 ui-press hover:border-fg-3 focus-visible:border-fg-3"
+            className={cn(TILE_CLASSES, 'min-w-0 gap-0.5 pb-1.5')}
           >
             <span
               className="h-10 w-full bg-contain bg-center bg-no-repeat"
               style={{ backgroundImage: `url(${src})` }}
             />
-            <span className="text-3xs text-fg-3">{TITLE_STYLE_LABELS[style]}</span>
+            <span className="text-xxs">{TITLE_STYLE_LABELS[style]}</span>
           </button>
         )
       })}

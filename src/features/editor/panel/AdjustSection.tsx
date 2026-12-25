@@ -41,7 +41,7 @@ export function AdjustSection(props: AdjustSectionProps) {
   })
 
   const reset = isChanged && (
-    <Button size="sm" variant="ghost" onClick={handleReset}>
+    <Button size="sm" variant="ghost" className="-mr-3" onClick={handleReset}>
       Reset
     </Button>
   )

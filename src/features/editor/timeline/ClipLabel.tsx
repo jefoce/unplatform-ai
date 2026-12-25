@@ -15,7 +15,7 @@ export function ClipLabel(props: ClipLabelProps) {
   const hasLook = clip.look !== 'none' || !isEmpty(clip.effects)
 
   return (
-    <span className="pointer-events-none absolute top-0.5 left-1 flex max-w-full items-center gap-1 rounded-chip bg-scrim/60 px-1 text-3xs text-fg">
+    <span className="pointer-events-none absolute top-0.5 left-1 flex max-w-full items-center gap-1 rounded-chip bg-scrim/60 px-1 text-xxs text-fg">
       {clip.kind === 'title' && <Type size={9} aria-hidden />}
       {hasLook && <Sparkles size={9} className="shrink-0 text-accent" aria-hidden />}
       <span className="truncate">{clipLabel(clip)}</span>

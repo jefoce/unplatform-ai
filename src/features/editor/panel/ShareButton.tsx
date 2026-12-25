@@ -26,7 +26,13 @@ export function ShareButton(props: ShareButtonProps) {
   }
 
   return (
-    <Button size="sm" onClick={handleClick} data-share-style={style}>
+    <Button
+      size="sm"
+      variant="ghost"
+      className="-mr-3"
+      onClick={handleClick}
+      data-share-style={style}
+    >
       {label}
     </Button>
   )

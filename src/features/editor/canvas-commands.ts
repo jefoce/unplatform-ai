@@ -1,7 +1,4 @@
-import { isNil } from 'lodash-es'
-
 import { CANVAS_SIZES, type CanvasShape, safeCanvas } from '@/core/editor/canvas-sizes'
-import { findClip } from '@/core/editor/timeline-math'
 import type { EditorClip, EditorProject } from '@/core/editor/types'
 import type { PixelSize } from '@/core/media/geometry'
 
@@ -38,7 +35,7 @@ function refitTitle(clip: EditorClip, change: CanvasChange): EditorClip {
   return titleBox(after, centered(next, next.box.height * (allowed / next.box.width)))
 }
 
-export function setCanvas(wanted: PixelSize): void {
+function setCanvas(wanted: PixelSize): void {
   const size = safeCanvas(wanted)
 
   useEditorStore.getState().edit((project) => {
@@ -62,21 +59,6 @@ export function setCanvas(wanted: PixelSize): void {
 
 export function setCanvasShape(shape: CanvasShape): void {
   setCanvas(CANVAS_SIZES[shape])
-}
-
-/** Size of the selected clip, else of the first one with a picture. */
-export function clipCanvas(project: EditorProject, selectedId: string | null): PixelSize | null {
-  const selected = findClip(project, selectedId)?.sourceSize
-
-  if (!isNil(selected)) {
-    return selected
-  }
-
-  const first = project.clips.find((clip) => {
-    return !isNil(clip.sourceSize)
-  })
-
-  return first?.sourceSize ?? null
 }
 
 type Background = Pick<

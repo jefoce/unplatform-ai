@@ -20,7 +20,7 @@ export function FilterSection(props: FilterSectionProps) {
 
   return (
     <PanelSection title="Filters" action={<ShareButton style="style" />}>
-      <div className="grid grid-cols-5 gap-1.5">
+      <div className="grid grid-cols-4 gap-1.5">
         {LOOK_IDS.map((look) => {
           const handleClick = () => {
             editSelected((current) => {

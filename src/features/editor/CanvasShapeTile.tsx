@@ -1,6 +1,6 @@
 'use client'
 
-import { CANVAS_USES, type CanvasShape } from '@/core/editor/canvas-sizes'
+import { type CanvasShape } from '@/core/editor/canvas-sizes'
 import { cn } from '@/lib/cn'
 import { RatioIcon } from '@/ui/RatioIcon'
 
@@ -26,11 +26,10 @@ export function CanvasShapeTile(props: CanvasShapeTileProps) {
       aria-checked={isActive}
       data-canvas-shape={shape}
       onClick={handleClick}
-      className={cn(TILE_CLASSES, 'h-17 gap-0.5', isActive && ACTIVE_TILE_CLASSES)}
+      className={cn(TILE_CLASSES, 'h-14 gap-1.5', isActive && ACTIVE_TILE_CLASSES)}
     >
       <RatioIcon ratio={shape} size={20} />
       <span className="text-xs font-semibold">{shape}</span>
-      <span className="max-w-full truncate px-0.5 text-3xs text-fg-3">{CANVAS_USES[shape]}</span>
     </button>
   )
 }

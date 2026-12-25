@@ -8,7 +8,9 @@ export const GROUP_BUTTON_CLASSES = 'w-8 rounded-control-inner px-0'
 export const TILE_CLASSES =
   'flex flex-col items-center justify-center rounded-chip glass-control text-fg-2 transition duration-200 ease-out ui-press hover:bg-hover-strong hover:text-fg focus-visible:bg-hover-strong'
 
-export const ACTIVE_TILE_CLASSES = 'inset-ring-1 inset-ring-accent text-accent hover:text-accent'
+/** The picked tile is the same glass with more light in it. */
+export const ACTIVE_TILE_CLASSES =
+  '[--glass-control-tint:--alpha(var(--color-fg)/22%)] inset-ring-1 inset-ring-fg/60 text-fg hover:bg-fg/25'
 
 /** Panel frame of the right column and the timeline. */
 export const EDITOR_PANEL_CLASSES =

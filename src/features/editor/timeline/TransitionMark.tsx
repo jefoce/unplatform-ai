@@ -31,7 +31,7 @@ export function TransitionMark(props: TransitionMarkProps) {
     >
       {!isDragging && <Blend size={12} className="shrink-0 text-accent" aria-hidden />}
       {isDragging && (
-        <span className="rounded-chip bg-scrim px-1 text-3xs whitespace-nowrap text-fg tabular-nums">
+        <span className="rounded-chip bg-scrim px-1 text-xxs whitespace-nowrap text-fg tabular-nums">
           {secondsText(frames / fps)}
         </span>
       )}

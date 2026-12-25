@@ -56,7 +56,7 @@ export function CaptionRow(props: CaptionRowProps) {
         type="button"
         onClick={handleSeek}
         className={cn(
-          'w-14 shrink-0 text-left text-3xs text-fg-3 tabular-nums hover:text-fg',
+          'w-14 shrink-0 text-left text-xxs text-fg-3 tabular-nums hover:text-fg',
           isShown && 'text-accent hover:text-accent',
         )}
       >

@@ -42,7 +42,7 @@ export function LayoutSection(props: LayoutSectionProps) {
   const isMoved = hasFit && !isEqual(clip.box, FULL_BOX)
 
   const reset = isMoved && (
-    <Button size="sm" variant="ghost" onClick={handleReset}>
+    <Button size="sm" variant="ghost" className="-mr-3" onClick={handleReset}>
       Reset place
     </Button>
   )

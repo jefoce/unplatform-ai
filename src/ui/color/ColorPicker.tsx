@@ -79,7 +79,7 @@ export function ColorPicker(props: ColorPickerProps) {
               aria-label={swatch}
               aria-pressed={swatch === value}
               onClick={handlePick}
-              className="size-5 rounded-full border border-line-strong ui-press aria-pressed:ring-2 aria-pressed:ring-accent"
+              className="size-5 rounded-full border border-line-strong ui-press aria-pressed:ring-2 aria-pressed:ring-fg aria-pressed:ring-offset-2 aria-pressed:ring-offset-surface-2"
               style={{ backgroundColor: swatch }}
             />
           )

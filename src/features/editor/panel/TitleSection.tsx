@@ -64,7 +64,7 @@ export function TitleSection(props: TitleSectionProps) {
           value={title.text}
           onChange={handleText}
           onBlur={commit}
-          className="w-full resize-none rounded-control glass-control p-2 text-sm text-fg outline-none"
+          className="w-full resize-none rounded-control glass-control px-3 py-2 text-sm text-fg outline-none"
         />
       )}
       <ChoiceRow

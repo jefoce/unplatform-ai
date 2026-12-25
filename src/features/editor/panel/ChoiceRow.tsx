@@ -41,7 +41,7 @@ export function ChoiceRow<T extends string>(props: ChoiceRowProps<T>) {
 
   return (
     <div data-choice={label} className="flex h-9 items-center gap-1">
-      <span className="w-21 shrink-0 truncate text-xs text-fg-3">{label}</span>
+      <span className="w-21 shrink-0 truncate text-xs text-fg-2">{label}</span>
       <OptionPopover
         label={label}
         options={options}
