@@ -2,7 +2,7 @@ import { isNil } from 'lodash-es'
 import { type RefinementCtx, z } from 'zod'
 
 import type { RecordKind } from '../feed/grid-item'
-import { ExportSettingsSchema } from './export-settings'
+import { EXPORT_FORMATS, ExportSettingsSchema } from './export-settings'
 import { pieceFramesMax, PREVIEW_MODES } from './preview-pieces'
 import { projectProblem } from './project-problem'
 import { SPLIT_KINDS } from './split-kinds'
@@ -76,7 +76,20 @@ export const EditorExportBodySchema = z.object({
   project: SentProjectSchema,
   settings: ExportSettingsSchema,
   titles: TitleListsSchema,
+
+  /** Place from a save dialog. Null where no dialog exists, so the file waits for a download. */
+  savePath: z.string().trim().min(1).nullable(),
 })
+
+export const ExportTargetBodySchema = z.object({
+  name: z.string().max(200),
+  format: z.enum(EXPORT_FORMATS),
+})
+
+export type ExportTargetBody = z.infer<typeof ExportTargetBodySchema>
+
+/** Null when the dialog was cancelled. */
+export const ExportTargetReplySchema = z.object({ path: z.string().nullable() })
 
 interface PreviewSpan {
   project: EditorProject
@@ -155,13 +168,11 @@ export const EditorExportJobSchema = z.object({
   id: z.string(),
   state: z.enum(['running', 'done', 'failed', 'cancelled']),
   percent: z.number(),
+
+  /** A finished file that could not be saved is done, not saved, and has the error. */
+  isSaved: z.boolean(),
   error: z.string().nullable(),
   elapsedMs: z.number(),
 })
 
 export type EditorExportJob = z.infer<typeof EditorExportJobSchema>
-
-/** False when the save dialog was cancelled. */
-export const EditorSaveReplySchema = z.object({ isSaved: z.boolean() })
-
-export type EditorSaveReply = z.infer<typeof EditorSaveReplySchema>

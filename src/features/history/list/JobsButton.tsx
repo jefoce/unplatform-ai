@@ -71,12 +71,6 @@ function handleRetry(entry: JobEntry): void {
     return
   }
 
-  if (retry.kind === 'timeline-save') {
-    useTimelineExportJob.getState().job?.onSave()
-
-    return
-  }
-
   if (retry.kind === 'mask') {
     handleRetryMaskRun(retry.recordId)
 

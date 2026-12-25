@@ -160,44 +160,23 @@ describe('the end of a download', () => {
 })
 
 describe('a timeline export in Jobs', () => {
-  const job = { title: 'Trip', percent: 40, onCancel: doNothing, onSave: doNothing }
-
-  function entryOf(percent: number | null) {
+  it('shows its progress and can be stopped, but has nothing to save', () => {
     const [entry] = buildJobEntries({
       sources: {
         videoRecords: [],
         imageRecords: [],
         toolRuns: [],
         downloads: [],
-        timelineExport: { ...job, percent },
+        timelineExport: { title: 'Trip.mp4', percent: 40, onCancel: doNothing },
       },
     })
 
-    return entry
-  }
-
-  it('shows its progress and can be stopped', () => {
-    expect(entryOf(40)).toMatchObject({
+    expect(entry).toMatchObject({
+      title: 'Trip.mp4',
       group: 'running',
       progress: 40,
       cancel: { kind: 'timeline' },
       retry: null,
     })
-  })
-
-  it('offers to save a finished file', () => {
-    const entry = entryOf(null)
-
-    if (entry) {
-      render(
-        <ul>
-          <JobRow entry={entry} onOpen={doNothing} onCancel={doNothing} onRetry={doNothing} />
-        </ul>,
-      )
-    }
-
-    expect(entry?.queuePosition).toBeNull()
-    expect(screen.getByLabelText('Save Trip')).toBeTruthy()
-    expect(screen.getByLabelText('Dismiss Trip')).toBeTruthy()
   })
 })

@@ -20,6 +20,7 @@ import { globalState } from '../global-state'
 import { STORAGE_TMP_DIR } from '../paths'
 import { createLimiter } from '../sync/limiter'
 import { assertExportable, renderProject } from './export'
+import { claimExportTarget, copyToTarget } from './export-target'
 
 type JobStep = 'waiting' | 'rendering'
 
@@ -31,7 +32,10 @@ interface StoredJob {
   format: ExportFormat
   name: string
 
-  /** Finished file that waits to be saved. It goes when newer ones need the room. */
+  /** Place the person picked before the render. */
+  savePath: string | null
+
+  /** Finished file that is not saved yet. It goes when newer ones need the room. */
   file: string | null
 }
 
@@ -116,6 +120,25 @@ async function keepFile(job: StoredJob, file: string): Promise<string> {
   return target
 }
 
+/** Saves the file where the person wanted it. When that fails, the render is not lost. */
+async function finishFile(job: StoredJob, file: string): Promise<void> {
+  let error: string | null = null
+
+  if (!isNil(job.savePath)) {
+    try {
+      await copyToTarget(file, job.savePath)
+      update(job, { state: 'done', percent: 100, isSaved: true })
+
+      return
+    } catch (problem) {
+      error = messageOf(problem)
+    }
+  }
+
+  job.file = await keepFile(job, file)
+  update(job, { state: 'done', percent: 100, error })
+}
+
 async function renderJob(job: StoredJob, body: EditorExportBody): Promise<void> {
   const { signal } = job.controller
   const dir = path.join(STORAGE_TMP_DIR, `editor-${job.view.id}`)
@@ -135,8 +158,7 @@ async function renderJob(job: StoredJob, body: EditorExportBody): Promise<void> 
     })
 
     signal.throwIfAborted()
-    job.file = await keepFile(job, file)
-    update(job, { state: 'done', percent: 100 })
+    await finishFile(job, file)
   } finally {
     await removeTempDir(dir)
   }
@@ -158,17 +180,24 @@ async function runJob(job: StoredJob, body: EditorExportBody): Promise<void> {
 
 /** Starts an export and returns at once. One export runs at a time. */
 export async function startExport(body: EditorExportBody): Promise<EditorExportJob> {
+  const { savePath } = body
+
   await assertExportable(body.project)
+
+  if (!isNil(savePath)) {
+    await claimExportTarget(savePath, body.settings.format)
+  }
 
   const id = randomUUID()
 
   const job: StoredJob = {
-    view: { id, state: 'running', percent: 0, error: null, elapsedMs: 0 },
+    view: { id, state: 'running', percent: 0, isSaved: false, error: null, elapsedMs: 0 },
     step: 'waiting',
     startedAt: performance.now(),
     controller: new AbortController(),
     format: body.settings.format,
     name: body.project.name,
+    savePath,
     file: null,
   }
 
@@ -212,4 +241,16 @@ export function exportFile(id: string): ExportFile {
   }
 
   return { file: job.file, name: `${typedFileName(job.name)}.${job.format}` }
+}
+
+/** Saves a finished file at another place, after the first one did not work. */
+export async function saveExportFile(id: string, target: string): Promise<EditorExportJob> {
+  const { file } = exportFile(id)
+  const job = jobOf(id)
+
+  await claimExportTarget(target, job.format)
+  await copyToTarget(file, target)
+  update(job, { isSaved: true, error: null })
+
+  return job.view
 }

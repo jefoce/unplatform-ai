@@ -69,7 +69,7 @@ export function ExportMenu(props: ExportMenuProps) {
     return state.settings
   })
 
-  const { isRunning, lastFile, handleStart, handleSaveAgain, handleCancel, ...run } =
+  const { isRunning, unsaved, handleStart, handleSaveElsewhere, handleCancel, ...run } =
     useExport(project)
 
   const { format } = settings
@@ -113,10 +113,9 @@ export function ExportMenu(props: ExportMenuProps) {
             <Button onClick={handleCancel}>Cancel</Button>
           </>
         )}
-        {!isRunning && !isNil(lastFile) && (
-          <Button onClick={handleSaveAgain} data-export-save-again>
-            Save {lastFile.name}.{lastFile.ext}
-            {lastFile.isSaved && ' again'}
+        {!isRunning && !isNil(unsaved) && (
+          <Button onClick={handleSaveElsewhere} data-export-save-elsewhere>
+            Save {unsaved.name}.{unsaved.format} elsewhere
           </Button>
         )}
         {!isRunning && (

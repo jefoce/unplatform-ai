@@ -27,6 +27,7 @@ vi.mock('@/server/editor/export', () => {
 })
 
 const jobs = await import('@/server/editor/export-jobs')
+const { rememberExportPath } = await import('@/server/services/export-tokens')
 
 interface RenderCall {
   dir: string
@@ -58,10 +59,10 @@ async function tempIds(): Promise<string[]> {
   })
 }
 
-function start(format: ExportFormat): Promise<EditorExportJob> {
+function start(format: ExportFormat, savePath: string | null = null): Promise<EditorExportJob> {
   const settings = { ...DEFAULT_EXPORT, format }
 
-  return jobs.startExport({ project: project([clip({})]), settings, titles: [] })
+  return jobs.startExport({ project: project([clip({})]), settings, titles: [], savePath })
 }
 
 async function ended(id: string): Promise<EditorExportJob> {
@@ -168,5 +169,51 @@ describe('export jobs', () => {
 
     expect((await ended(id)).state).toBe('cancelled')
     expect(await tempIds()).not.toContain(id)
+  })
+})
+
+describe('the place of an export', () => {
+  it('saves the file at the picked place by itself', async () => {
+    const target = path.join(root, 'picked.gif')
+
+    rememberExportPath(target)
+
+    const { id } = await start('gif', target)
+
+    expect(await ended(id)).toMatchObject({ state: 'done', isSaved: true, error: null })
+    expect(await fs.readFile(target, 'utf8')).toBe('film')
+    expect(await tempIds()).not.toContain(id)
+    await fs.rm(target)
+  })
+
+  it('renders nothing for a place no dialog returned', async () => {
+    await expect(start('gif', path.join(root, 'mine.gif'))).rejects.toThrow('Pick the place')
+    await expect(start('gif', path.join(root, 'mine.txt'))).rejects.toThrow('Only .gif')
+    expect(mocks.render).not.toHaveBeenCalled()
+  })
+
+  it('keeps the film when its place is gone, and saves it at another one', async () => {
+    const folder = path.join(root, 'usb')
+    const target = path.join(root, 'second.gif')
+
+    await fs.mkdir(folder)
+    rememberExportPath(path.join(folder, 'film.gif'))
+
+    mocks.render.mockImplementationOnce(async (call: RenderCall) => {
+      await fs.rm(folder, { recursive: true })
+
+      return renderFiles(call)
+    })
+
+    const { id } = await start('gif', path.join(folder, 'film.gif'))
+    const job = await ended(id)
+
+    expect(job).toMatchObject({ state: 'done', isSaved: false })
+    expect(job.error).toContain('cannot write')
+
+    rememberExportPath(target)
+    expect(await jobs.saveExportFile(id, target)).toMatchObject({ isSaved: true, error: null })
+    expect(await fs.readFile(target, 'utf8')).toBe('film')
+    await fs.rm(target)
   })
 })

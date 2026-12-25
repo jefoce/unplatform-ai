@@ -5,7 +5,7 @@ import path from 'node:path'
 import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest'
 
 const root = await fs.mkdtemp(path.join(os.tmpdir(), 'upai-save-dialog-'))
-const film = path.join(root, 'job.mp4')
+const TRIP = { name: 'Trip: day 1', format: 'mp4' } as const
 
 const mocks = vi.hoisted(() => {
   return { choose: vi.fn(), exec: vi.fn() }
@@ -19,19 +19,12 @@ vi.mock('@/server/system', () => {
   }
 })
 
-vi.mock('@/server/editor/export-jobs', () => {
-  return {
-    exportFile: () => {
-      return { file: film, name: 'Trip.mp4' }
-    },
-  }
-})
-
 vi.mock('node:child_process', async (original) => {
   return { ...(await original<object>()), execFile: mocks.exec }
 })
 
-const { saveExportWithDialog } = await import('@/server/editor/save-export')
+const { chooseExportTarget } = await import('@/server/editor/export-target')
+const { consumeExportPath } = await import('@/server/services/export-tokens')
 const { darwin } = await import('@/server/system/darwin')
 const { win32 } = await import('@/server/system/win32')
 
@@ -50,49 +43,46 @@ function script(): string {
   return (mocks.exec.mock.calls[0]?.[1] as string[]).join('\n')
 }
 
-beforeEach(async () => {
+beforeEach(() => {
   vi.clearAllMocks()
-  await fs.writeFile(film, 'film')
 })
 
 afterAll(async () => {
   await fs.rm(root, { recursive: true, force: true })
 })
 
-describe('saving an export with the dialog of the system', () => {
-  it('copies the file to the picked place and replaces what the dialog asked about', async () => {
-    const target = path.join(root, 'Trip.mp4')
+describe('picking the place of an export', () => {
+  it('suggests a safe name and allows exactly the picked path', async () => {
+    const target = path.join(root, 'Trip.MP4')
 
-    await fs.writeFile(target, 'old')
     mocks.choose.mockResolvedValue(target)
 
-    expect(await saveExportWithDialog('job')).toEqual({ isSaved: true })
-    expect(mocks.choose.mock.calls[0]?.[0]).toMatchObject({ name: 'Trip.mp4' })
-    expect(await fs.readFile(target, 'utf8')).toBe('film')
+    expect(await chooseExportTarget(TRIP)).toBe(target)
+    expect(mocks.choose.mock.calls[0]?.[0]).toMatchObject({ name: 'Trip day 1.mp4' })
+    expect(consumeExportPath(path.join(root, 'other.mp4'))).toBe(false)
+    expect(consumeExportPath(target)).toBe(true)
   })
 
-  it('saves nothing when the dialog is canceled', async () => {
+  it('returns nothing when the dialog is canceled', async () => {
     mocks.choose.mockResolvedValue(null)
 
-    expect(await saveExportWithDialog('job')).toEqual({ isSaved: false })
+    expect(await chooseExportTarget(TRIP)).toBeNull()
   })
 
-  it('adds a missing extension, but never replaces a file the dialog did not ask about', async () => {
+  it('adds a missing extension, but refuses a file the dialog did not ask about', async () => {
     const picked = path.join(root, 'Beach v1.2')
 
     mocks.choose.mockResolvedValue(picked)
-    await saveExportWithDialog('job')
-    expect(await fs.readFile(`${picked}.mp4`, 'utf8')).toBe('film')
+    expect(await chooseExportTarget(TRIP)).toBe(`${picked}.mp4`)
 
     await fs.writeFile(`${picked}.mp4`, 'old')
-    await expect(saveExportWithDialog('job')).rejects.toThrow('already exists')
-    expect(await fs.readFile(`${picked}.mp4`, 'utf8')).toBe('old')
+    await expect(chooseExportTarget(TRIP)).rejects.toThrow('already exists')
   })
 
-  it('says so when the place cannot be written to', async () => {
+  it('says before the render that a place cannot be written to', async () => {
     mocks.choose.mockResolvedValue(path.join(root, 'gone', 'Trip.mp4'))
 
-    await expect(saveExportWithDialog('job')).rejects.toThrow('cannot write to that location')
+    await expect(chooseExportTarget(TRIP)).rejects.toThrow('cannot write to that location')
   })
 })
 

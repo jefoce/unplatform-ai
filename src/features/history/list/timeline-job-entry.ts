@@ -1,22 +1,17 @@
-import { isNil } from 'lodash-es'
-
 import type { TimelineExportJob } from '@/features/shared/timeline-export-job'
 
 import type { JobEntry } from './job-types'
 
-/** A running export, or a finished one whose save dialog was closed. */
 export function timelineEntry(job: TimelineExportJob): JobEntry {
-  const { title, percent } = job
-
-  const running: JobEntry = {
+  return {
     id: 'timeline-export',
     category: 'video',
     line: 'video',
     group: 'running',
-    title,
+    title: job.title,
     statusText: 'Exporting',
     thumbSrc: null,
-    progress: percent,
+    progress: job.percent,
     phase: 'running',
     isActive: true,
     queuePosition: null,
@@ -25,17 +20,5 @@ export function timelineEntry(job: TimelineExportJob): JobEntry {
     target: null,
     cancel: { kind: 'timeline' },
     retry: null,
-  }
-
-  if (!isNil(percent)) {
-    return running
-  }
-
-  return {
-    ...running,
-    group: 'waiting',
-    statusText: 'Export ready, not saved yet',
-    isActive: false,
-    retry: { kind: 'timeline-save' },
   }
 }

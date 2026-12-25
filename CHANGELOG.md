@@ -23,7 +23,7 @@
   - Grade a clip with the settings of the Grade tool, pick another version of a History item, or put a blurred copy of the content behind it.
   - Mix the sound with a volume line on every clip, a fader per track, fades and a master limiter.
   - Auto captions, and a split of the sound into voice, music and effects or into six song parts, run on your computer after a model download.
-  - Export as MP4, MOV, GIF or WAV and pick where the file goes. Jobs, next to the export button, shows the running export and keeps a finished one until you save it. **Add to Timeline** in the History menu sends an item there.
+  - Export as MP4, MOV, GIF or WAV after you pick where the file goes. It saves itself when it is done, and Jobs next to the export button shows how far it is. **Add to Timeline** in the History menu sends an item there.
 - **Voice, music and effects.** Set the volume of each in a video from the Tools menu, and listen before you save. It changes the same version, keeps the original sound for a reset, and needs a small model download.
 - **Reset to original** in the card and viewer menu shows the first version again. Edited versions stay in the list.
 - **ComfyUI node pack.** When ComfyUI runs without the Unplatform AI pack, Settings offers to install it through ComfyUI Manager. If Manager refuses, the app shows the command to run.

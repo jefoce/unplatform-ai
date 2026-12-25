@@ -478,7 +478,7 @@ Levels are `full`, `light` and `off`. The stored default is `full`. Linux offers
 | `DOWNLOAD_STAGGER_MS`             | 300                                                  | Delay between batch download starts                                            |
 | `EDITOR_CLIPS_MAX`                | 50                                                   | Timeline clips in one project                                                  |
 | `EDITOR_CLIP_CUES_MAX`            | 2000                                                 | Captions in one timeline clip                                                  |
-| `EDITOR_EXPORT_FILES_KEPT`        | 3                                                    | Finished exports that can be saved again                                        |
+| `EDITOR_EXPORT_FILES_KEPT`        | 3                                                    | Finished exports that wait for a download or for another place                  |
 | `EDITOR_ID_MAX_CHARS`             | 100                                                  | Id of a timeline clip or track                                                 |
 | `EDITOR_MAX_BODY_BYTES`           | 16777216                                             | One timeline project, preview or export request                                |
 | `EDITOR_PROJECT_CUES_MAX`         | 6000                                                 | Captions in one timeline project                                               |

@@ -7,13 +7,13 @@ import { useShallow } from 'zustand/react/shallow'
 
 import type { EditorProject } from '@/core/editor/types'
 
-import { cancelExport, runExport, saveExportedFile, useExportRun } from './export/run-export'
+import { cancelExport, runExport, saveElsewhere, useExportRun } from './export/run-export'
 
 /** Export of the open project, for the menu. */
 export function useExport(project: EditorProject) {
-  const { isRunning, percent, lastFile } = useExportRun(
+  const { isRunning, percent, unsaved } = useExportRun(
     useShallow((state) => {
-      return { isRunning: state.isRunning, percent: state.percent, lastFile: state.lastFile }
+      return { isRunning: state.isRunning, percent: state.percent, unsaved: state.unsaved }
     }),
   )
 
@@ -21,11 +21,18 @@ export function useExport(project: EditorProject) {
     void runExport(project)
   }
 
-  const handleSaveAgain = () => {
-    if (!isNil(lastFile)) {
-      void saveExportedFile(lastFile)
+  const handleSaveElsewhere = () => {
+    if (!isNil(unsaved)) {
+      void saveElsewhere(unsaved)
     }
   }
 
-  return { isRunning, percent, lastFile, handleStart, handleSaveAgain, handleCancel: cancelExport }
+  return {
+    isRunning,
+    percent,
+    unsaved,
+    handleStart,
+    handleSaveElsewhere,
+    handleCancel: cancelExport,
+  }
 }

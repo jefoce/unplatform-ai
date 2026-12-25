@@ -14,7 +14,6 @@ const mocks = vi.hoisted(() => {
   return {
     createFolder: vi.fn(),
     exportBatch: vi.fn(),
-    saveEditorExport: vi.fn(),
     exportImage: vi.fn(),
     exportImageBatch: vi.fn(),
     exportRecord: vi.fn(),
@@ -74,10 +73,6 @@ vi.mock('@/lib/api/folders', () => {
 
 vi.mock('@/lib/platform/link-paths', () => {
   return { linkPaths: mocks.linkPaths }
-})
-
-vi.mock('@/lib/api/editor', () => {
-  return { saveEditorExport: mocks.saveEditorExport }
 })
 
 vi.mock('@/lib/api/generations', () => {
@@ -299,26 +294,23 @@ describe('desktop batch export', () => {
 })
 
 describe('desktop timeline export', () => {
-  const ref = { jobId: 'job-1', name: 'Trip: day 1/2', ext: 'gif' }
+  const target = { name: 'Trip: day 1/2', format: 'gif' } as const
 
-  it('asks for a place with a safe name and copies the file there', async () => {
+  it('asks for a place with a safe name', async () => {
     mocks.invoke.mockResolvedValue('/tmp/trip.gif')
 
-    expect(await desktopPlatform.saveTimelineExport(ref)).toBe(true)
+    expect(await desktopPlatform.chooseTimelineTarget(target)).toEqual({ path: '/tmp/trip.gif' })
 
     expect(mocks.invoke).toHaveBeenCalledWith('choose_export_path', {
       defaultName: 'Trip day 1 2.gif',
       extension: 'gif',
     })
-
-    expect(mocks.saveEditorExport).toHaveBeenCalledWith('job-1', '/tmp/trip.gif')
   })
 
-  it('writes nothing when the dialog is canceled', async () => {
+  it('returns nothing when the dialog is canceled', async () => {
     mocks.invoke.mockResolvedValue(null)
 
-    expect(await desktopPlatform.saveTimelineExport(ref)).toBe(false)
-    expect(mocks.saveEditorExport).not.toHaveBeenCalled()
+    expect(await desktopPlatform.chooseTimelineTarget(target)).toBeNull()
   })
 })
 

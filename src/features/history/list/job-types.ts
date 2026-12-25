@@ -96,12 +96,7 @@ interface MaskJobRetry {
   recordId: string
 }
 
-/** The file is ready. This opens the save dialog once more. */
-interface TimelineJobSave {
-  kind: 'timeline-save'
-}
-
-export type JobRetry = ToolJobRetry | MaskJobRetry | TimelineJobSave
+export type JobRetry = ToolJobRetry | MaskJobRetry
 
 export type JobLine = JobCategory | 'mlx' | 'mlx-downloads'
 
@@ -147,6 +142,6 @@ export interface JobSources {
   /** Every other download, such as MLX models and engine packs. */
   transfers?: readonly Transfer[]
 
-  /** The export of the timeline, while it runs or waits to be saved. */
+  /** The export of the timeline, while it runs. */
   timelineExport?: TimelineExportJob | null
 }

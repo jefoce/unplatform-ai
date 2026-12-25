@@ -1,12 +1,13 @@
-import { noop } from 'lodash-es'
+import { isNil, noop } from 'lodash-es'
 
 import type { ClipboardPayload } from '@/core/clipboard'
 import { DOWNLOAD_STAGGER_MS } from '@/core/constants'
+import type { ExportTargetBody } from '@/core/editor/api'
 import type { FolderItem } from '@/core/schemas/folder-item'
 import type { GenerationRecord } from '@/core/schemas/generation-record'
 import type { UploadItem } from '@/core/schemas/upload-item'
 import { fetchClipboardPng } from '@/lib/api/clipboard'
-import { editorExportFileUrl, saveEditorExportAs } from '@/lib/api/editor'
+import { chooseEditorExportTarget, editorExportFileUrl } from '@/lib/api/editor'
 import { downloadMediaUrl, downloadRefUrl } from '@/lib/api/media-urls'
 import {
   chooseFiles as chooseFilesFromServer,
@@ -15,7 +16,7 @@ import {
 } from '@/lib/api/system'
 
 import { canWriteBrowserClipboard } from './clipboard-support'
-import type { ImageSaveRef, Platform, TimelineSaveRef, UpdateListener } from './types'
+import type { ImageSaveRef, Platform, UpdateListener } from './types'
 import type { AppInfo, InstallResult } from './update-schemas'
 
 const RELEASE_URL = 'https://github.com/jefoce/unplatform-ai/releases/latest'
@@ -110,15 +111,22 @@ export const browserPlatform: Platform = {
     return true
   },
 
-  saveTimelineExport: async (ref: TimelineSaveRef) => {
-    if ((await fetchSystemCapabilities()).chooseFiles) {
-      return saveEditorExportAs(ref.jobId)
+  chooseTimelineTarget: async (target: ExportTargetBody) => {
+    if (!(await fetchSystemCapabilities()).chooseFiles) {
+      return { path: null }
     }
 
-    // No dialog on this system, so the browser puts it with the other downloads.
-    clickDownload(editorExportFileUrl(ref.jobId))
+    const path = await chooseEditorExportTarget(target)
 
-    return true
+    if (isNil(path)) {
+      return null
+    }
+
+    return { path }
+  },
+
+  downloadTimelineExport: (jobId: string) => {
+    clickDownload(editorExportFileUrl(jobId))
   },
 
   saveVideos: async (records: GenerationRecord[]) => {

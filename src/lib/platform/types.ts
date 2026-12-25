@@ -1,4 +1,5 @@
 import type { ClipboardPayload } from '@/core/clipboard'
+import type { ExportTargetBody } from '@/core/editor/api'
 import type { KindExtensions } from '@/core/media/media-kinds'
 import type { MediaKind } from '@/core/media/media-types'
 import type { FolderItem } from '@/core/schemas/folder-item'
@@ -28,11 +29,9 @@ export interface ImageSaveRef {
   name: string
 }
 
-/** One finished timeline export that is not a History item. */
-export interface TimelineSaveRef {
-  jobId: string
-  name: string
-  ext: string
+/** `path` is null where the system has no save dialog, so the file goes to the downloads. */
+export interface TimelineTarget {
+  path: string | null
 }
 
 export type UpdateListener = (progress: UpdateProgress) => void
@@ -66,8 +65,11 @@ export interface Platform {
   /** Saves a finished video where the user picks, false when the dialog is cancelled. */
   saveVideo(record: GenerationRecord): Promise<boolean>
 
-  /** Saves a timeline export where the user picks, false when the dialog is cancelled. */
-  saveTimelineExport(ref: TimelineSaveRef): Promise<boolean>
+  /** Asks where a timeline export goes, null when the dialog is cancelled. */
+  chooseTimelineTarget(target: ExportTargetBody): Promise<TimelineTarget | null>
+
+  /** Downloads a finished timeline export that has no place of its own. */
+  downloadTimelineExport(jobId: string): void
 
   /** Saves many videos into one folder. Browser starts a staggered download per file. */
   saveVideos(records: GenerationRecord[]): Promise<SaveResult>

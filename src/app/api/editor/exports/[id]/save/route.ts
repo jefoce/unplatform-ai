@@ -1,9 +1,8 @@
 import { z } from 'zod'
 
-import { saveExportFile } from '@/server/editor/save-export'
-import { errorResponse, type IdRouteContext } from '@/server/http'
-import { assertLocalRequest } from '@/server/request-guard'
-import { runExportOne } from '@/server/services/export-service'
+import { saveExportFile } from '@/server/editor/export-jobs'
+import { errorResponse, type IdRouteContext, jsonResponse, zodError } from '@/server/http'
+import { assertLocalRequest, readJsonBody } from '@/server/request-guard'
 
 export const dynamic = 'force-dynamic'
 
@@ -11,19 +10,18 @@ const BodySchema = z.object({
   path: z.string().trim().min(1),
 })
 
-/** Copies a finished export to the place the desktop save dialog returned. */
+/** Second try for a finished export whose place could not be written to. */
 export async function POST(request: Request, { params }: IdRouteContext): Promise<Response> {
   try {
     assertLocalRequest(request)
     const { id } = await params
+    const body = BodySchema.safeParse(await readJsonBody(request))
 
-    return await runExportOne({
-      request,
-      schema: BodySchema,
-      exportEntry: (body) => {
-        return saveExportFile(id, body.path)
-      },
-    })
+    if (!body.success) {
+      return zodError(body.error)
+    }
+
+    return jsonResponse(await saveExportFile(id, body.data.path))
   } catch (error) {
     return errorResponse(error)
   }

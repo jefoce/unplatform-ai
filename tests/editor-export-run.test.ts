@@ -6,11 +6,10 @@ import { useEditorStore } from '@/features/editor/editor-store'
 import {
   cancelExport,
   runExport,
-  saveExportedFile,
+  saveElsewhere,
   useExportRun,
 } from '@/features/editor/export/run-export'
 import { useTimelineExportJob } from '@/features/shared/timeline-export-job'
-import { ApiError } from '@/lib/fetcher'
 
 import { deferred } from './helpers/deferred'
 import { editorClip as clip, editorProject as project } from './helpers/editor-project'
@@ -21,6 +20,8 @@ const mocks = vi.hoisted(() => {
     fetch: vi.fn(),
     cancel: vi.fn(),
     save: vi.fn(),
+    choose: vi.fn(),
+    download: vi.fn(),
     titles: vi.fn(),
     success: vi.fn(),
     error: vi.fn(),
@@ -33,11 +34,14 @@ vi.mock('@/lib/api/editor', () => {
     startEditorExport: mocks.start,
     fetchEditorExport: mocks.fetch,
     cancelEditorExport: mocks.cancel,
+    saveEditorExport: mocks.save,
   }
 })
 
 vi.mock('@/lib/platform', () => {
-  return { platform: { saveTimelineExport: mocks.save } }
+  return {
+    platform: { chooseTimelineTarget: mocks.choose, downloadTimelineExport: mocks.download },
+  }
 })
 
 vi.mock('@/lib/notify', () => {
@@ -55,7 +59,10 @@ vi.mock('@/features/editor/title/title-frames', () => {
 const PROJECT = project([clip({})])
 
 function job(state: string) {
-  return { id: 'job', state, percent: 50, error: 'No room on the disk', elapsedMs: 1 }
+  const isSaved = state === 'done'
+  const error = isSaved ? null : 'No room on the disk'
+
+  return { id: 'job', state, percent: 50, isSaved, error, elapsedMs: 1 }
 }
 
 beforeEach(() => {
@@ -63,74 +70,71 @@ beforeEach(() => {
   vi.clearAllMocks()
   mocks.titles.mockResolvedValue([])
   mocks.start.mockResolvedValue(job('running'))
-  mocks.save.mockResolvedValue(true)
+  mocks.choose.mockResolvedValue({ path: '/tmp/Trip.mp4' })
+  mocks.save.mockResolvedValue(job('done'))
   mocks.cancel.mockResolvedValue(job('cancelled'))
-  useExportRun.setState({ isRunning: false, name: '', percent: 0, jobId: null, lastFile: null })
+  useExportRun.setState({ isRunning: false, name: '', percent: 0, jobId: null, unsaved: null })
 })
 
 describe('running an export', () => {
-  it('opens the save dialog for an MP4 too', async () => {
+  it('asks for the place first and then saves by itself', async () => {
     mocks.fetch.mockResolvedValue(job('done'))
     await runExport(PROJECT)
 
-    expect(mocks.save).toHaveBeenCalledWith({ jobId: 'job', name: 'Test', ext: 'mp4' })
-    expect(mocks.success).toHaveBeenCalledWith('Export saved')
+    expect(mocks.choose).toHaveBeenCalledExactlyOnceWith({ name: 'Test', format: 'mp4' })
+    expect(mocks.start.mock.calls[0]?.[0]).toMatchObject({ savePath: '/tmp/Trip.mp4' })
+    expect(mocks.success).toHaveBeenCalledWith('Trip.mp4 saved')
+    expect(useExportRun.getState()).toMatchObject({ isRunning: false, unsaved: null })
+  })
+
+  it('renders nothing when the dialog is closed', async () => {
+    mocks.choose.mockResolvedValue(null)
+    await runExport(PROJECT)
+
+    expect(mocks.start).not.toHaveBeenCalled()
     expect(useExportRun.getState().isRunning).toBe(false)
   })
 
-  it('keeps a file whose save dialog was closed, so it can be saved again', async () => {
-    mocks.fetch.mockResolvedValue(job('done'))
-    mocks.save.mockResolvedValueOnce(false)
+  it('downloads the file where no save dialog exists', async () => {
+    mocks.choose.mockResolvedValue({ path: null })
+    mocks.fetch.mockResolvedValue({ ...job('done'), isSaved: false })
     await runExport(PROJECT)
 
-    const { lastFile } = useExportRun.getState()
+    expect(mocks.download).toHaveBeenCalledWith('job')
+    expect(mocks.success).toHaveBeenCalledWith('Test.mp4 saved')
+  })
 
-    expect(lastFile).toMatchObject({ jobId: 'job', name: 'Test' })
-    expect(mocks.success).not.toHaveBeenCalled()
+  it('offers another place when the first one could not be written to', async () => {
+    mocks.fetch.mockResolvedValue({ ...job('done'), isSaved: false, error: 'No such folder' })
+    await runExport(PROJECT)
 
-    if (lastFile) {
-      await saveExportedFile(lastFile)
+    const { unsaved } = useExportRun.getState()
+
+    expect(mocks.toastError).toHaveBeenCalledWith('No such folder')
+    expect(unsaved).toMatchObject({ jobId: 'job' })
+
+    if (unsaved) {
+      await saveElsewhere(unsaved)
     }
 
-    expect(mocks.success).toHaveBeenCalledWith('Export saved')
-    expect(useExportRun.getState().lastFile).toMatchObject({ isSaved: true })
+    expect(mocks.save).toHaveBeenCalledWith('job', '/tmp/Trip.mp4')
+    expect(useExportRun.getState().unsaved).toBeNull()
   })
 
-  it('stays in Jobs until its file is saved', async () => {
+  it('is in Jobs only while it runs', async () => {
     const answer = deferred<unknown>()
 
-    mocks.fetch.mockReturnValueOnce(answer.promise).mockResolvedValue(job('done'))
-    mocks.save.mockResolvedValueOnce(false)
+    mocks.fetch.mockReturnValueOnce(answer.promise)
 
     const run = runExport(PROJECT)
 
-    expect(useTimelineExportJob.getState().job).toMatchObject({ title: 'Test', percent: 0 })
+    await vi.waitFor(() => {
+      expect(useTimelineExportJob.getState().job).toMatchObject({ title: 'Trip.mp4', percent: 0 })
+    })
+
     answer.resolve(job('done'))
     await run
-
-    expect(useTimelineExportJob.getState().job).toMatchObject({ title: 'Test.mp4', percent: null })
-    useTimelineExportJob.getState().job?.onSave()
-
-    await vi.waitFor(() => {
-      expect(useTimelineExportJob.getState().job).toBeNull()
-    })
-  })
-
-  it('leaves the next export free while a save dialog is open', async () => {
-    const dialog = deferred<boolean>()
-
-    mocks.fetch.mockResolvedValue(job('done'))
-    mocks.save.mockReturnValueOnce(dialog.promise)
-
-    const run = runExport(PROJECT)
-
-    await vi.waitFor(() => {
-      expect(mocks.save).toHaveBeenCalled()
-    })
-
-    expect(useExportRun.getState().isRunning).toBe(false)
-    dialog.resolve(true)
-    await run
+    expect(useTimelineExportJob.getState().job).toBeNull()
   })
 
   it('starts nothing on the server when it is canceled while titles are drawn', async () => {
@@ -216,6 +220,10 @@ describe('cancelling an export', () => {
 
     const next = runExport({ ...PROJECT, name: 'New' })
 
+    await vi.waitFor(() => {
+      expect(mocks.titles).toHaveBeenCalledTimes(2)
+    })
+
     first.resolve([])
     await old
     expect(useExportRun.getState().isRunning).toBe(true)
@@ -240,7 +248,7 @@ describe('cancelling an export', () => {
     cancelExport()
     await run
 
-    expect(mocks.success).toHaveBeenCalledWith('Export saved')
+    expect(mocks.success).toHaveBeenCalledWith('Trip.mp4 saved')
   })
 })
 
@@ -254,18 +262,6 @@ describe('an export the server has trouble with', () => {
     await runExport(PROJECT)
 
     expect(mocks.error).not.toHaveBeenCalled()
-    expect(mocks.success).toHaveBeenCalledWith('Export saved')
-  })
-
-  it('offers no second save once the server has dropped the file', async () => {
-    const file = { jobId: 'old', name: 'Test', ext: 'gif', isSaved: false } as const
-
-    useExportRun.setState({ lastFile: file })
-    mocks.fetch.mockRejectedValue(new ApiError({ status: 404, message: 'Export not found' }))
-    await saveExportedFile(file)
-
-    expect(mocks.save).not.toHaveBeenCalled()
-    expect(useExportRun.getState().lastFile).toBeNull()
-    expect(mocks.toastError).toHaveBeenCalled()
+    expect(mocks.success).toHaveBeenCalledWith('Trip.mp4 saved')
   })
 })
