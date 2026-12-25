@@ -1,4 +1,4 @@
-import { compact, isEmpty, isNil, pick, uniq } from 'lodash-es'
+import { compact, isEmpty, isEqual, isNil, keyBy, map, pick, uniq } from 'lodash-es'
 import { toast } from 'sonner'
 import { create } from 'zustand'
 
@@ -98,18 +98,22 @@ function editClips(ids: readonly string[], change: StyleChange): void {
   })
 }
 
-/** Newest grade that is on its way to clips. An older one that measures longer must not win. */
-let gradeRun = 0
+/** Newest grade on its way to each clip. An older one that measures longer must not win. */
+const gradeRuns = new Map<string, symbol>()
 
 /**
  * Puts a grade on clips. A match depends on the picture it changes, so every source is
- * measured first. Clips that got another file meanwhile are left alone.
+ * measured first. Clips that got another file or other adjustments meanwhile are left alone.
  */
 async function gradeClips(ids: readonly string[], grade: Grade): Promise<void> {
   const { match } = grade
+  const run = Symbol('grade')
   const isSameVisit = projectVisit()
+  const targets = styledClips(ids)
 
-  gradeRun += 1
+  for (const { id } of targets) {
+    gradeRuns.set(id, run)
+  }
 
   if (isNil(match)) {
     editClips(ids, (clip) => {
@@ -119,10 +123,8 @@ async function gradeClips(ids: readonly string[], grade: Grade): Promise<void> {
     return
   }
 
-  const run = gradeRun
-
   const refs = uniq(
-    styledClips(ids).map((clip) => {
+    targets.map((clip) => {
       return clip.sourceRef
     }),
   )
@@ -135,11 +137,19 @@ async function gradeClips(ids: readonly string[], grade: Grade): Promise<void> {
     }),
   )
 
-  if (!isSameVisit() || run !== gradeRun) {
+  if (!isSameVisit()) {
     return
   }
 
-  editClips(ids, (clip) => {
+  const before = keyBy(targets, 'id')
+
+  const ready = styledClips(ids).filter((clip) => {
+    const isNewest = gradeRuns.get(clip.id) === run
+
+    return isNewest && isEqual(clip.grade, before[clip.id]?.grade) && stats.has(clip.sourceRef)
+  })
+
+  editClips(map(ready, 'id'), (clip) => {
     const source = stats.get(clip.sourceRef)
 
     if (isNil(source)) {

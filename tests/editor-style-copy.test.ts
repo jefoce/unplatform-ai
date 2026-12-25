@@ -73,6 +73,20 @@ function clipOf(id: string) {
   })
 }
 
+function adjustTarget(warmth: number): void {
+  useEditorStore.getState().edit((entry) => {
+    const clips = entry.clips.map((item) => {
+      if (item.id !== 'target') {
+        return item
+      }
+
+      return { ...item, grade: { ...NEUTRAL_GRADE, warmth } }
+    })
+
+    return { ...entry, clips }
+  })
+}
+
 beforeEach(() => {
   mocks.measure.mockReset().mockImplementation(async (ref: string) => {
     return statsOf(ref)
@@ -191,5 +205,43 @@ describe('a grade with a match', () => {
     await vi.waitFor(() => {
       expect(clipOf('other')?.grade?.match?.source).toEqual(statsOf('uploads/b'))
     })
+  })
+})
+
+describe('a match that is still measured', () => {
+  it('does not overwrite an adjustment made while it measures', async () => {
+    const answer = deferred<typeof STATS>()
+
+    mocks.measure.mockReturnValue(answer.promise)
+    useGradeClipboard.getState().copy(MATCHED)
+
+    const paste = pasteClipGrade()
+
+    adjustTarget(60)
+    answer.resolve(STATS)
+    await paste
+    expect(clipOf('target')?.grade).toMatchObject({ warmth: 60, match: null })
+  })
+
+  it('lets two clips wait for their own grade', async () => {
+    const answers = [deferred<typeof STATS>(), deferred<typeof STATS>()]
+
+    mocks.measure.mockReturnValueOnce(answers[0]?.promise).mockReturnValueOnce(answers[1]?.promise)
+
+    useGradeClipboard.getState().copy(MATCHED)
+
+    const first = pasteClipGrade()
+
+    useEditorStore.setState({ selectedId: 'other' })
+
+    const second = pasteClipGrade()
+
+    answers[1]?.resolve(STATS)
+    await second
+    answers[0]?.resolve(STATS)
+    await first
+
+    expect(clipOf('target')?.grade?.contrast).toBe(30)
+    expect(clipOf('other')?.grade?.contrast).toBe(30)
   })
 })
