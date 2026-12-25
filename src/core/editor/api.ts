@@ -184,6 +184,9 @@ export const EditorExportJobSchema = z.object({
 
   /** A finished file that could not be saved is done, not saved, and has the error. */
   isSaved: z.boolean(),
+
+  /** Name of the replaced file, when it stays next to the export. */
+  keptFile: z.string().nullable(),
   error: z.string().nullable(),
   elapsedMs: z.number(),
 })

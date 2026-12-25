@@ -4,6 +4,8 @@ import path from 'node:path'
 
 import { afterAll, beforeEach, expect, it, vi } from 'vitest'
 
+import type { CopyOverResult } from '@/server/fs/copy-over'
+
 const root = await fs.mkdtemp(path.join(os.tmpdir(), 'upai-copy-over-'))
 
 process.env.STORAGE_ROOT = root
@@ -56,7 +58,7 @@ async function contents(): Promise<Record<string, string>> {
   return Object.fromEntries(entries)
 }
 
-async function replace(): Promise<boolean> {
+async function replaceFile(): Promise<CopyOverResult> {
   const expected = await fileStamp(target)
 
   if (!expected) {
@@ -68,6 +70,10 @@ async function replace(): Promise<boolean> {
 
 function writeLate(): Promise<void> {
   return fs.writeFile(target, 'other work')
+}
+
+async function replace(): Promise<boolean> {
+  return (await replaceFile()).isSaved
 }
 
 beforeEach(async () => {
@@ -149,4 +155,25 @@ it('is saved, also when the old file can not be put away', async () => {
 
   expect(await replace()).toBe(true)
   expect(Object.values(await contents()).toSorted()).toEqual(['old', 'render'])
+})
+
+it('leaves the old file next to the export when it is on another disk', async () => {
+  const handle = await fs.open(target, 'r+')
+
+  // The first rename moves the old file aside, the second one would leave the disk.
+  hooks.beforeRename.mockResolvedValueOnce(undefined).mockImplementationOnce(async () => {
+    await handle.write('late', 0)
+    await handle.sync()
+
+    throw Object.assign(new Error('EXDEV'), { code: 'EXDEV' })
+  })
+
+  const { isSaved, keptAt } = await replaceFile()
+
+  await handle.close()
+
+  expect(isSaved).toBe(true)
+  expect(await fs.readFile(target, 'utf8')).toBe('render')
+  expect(await fs.readFile(keptAt ?? '', 'utf8')).toBe('late')
+  expect(path.dirname(keptAt ?? '')).toBe(folder)
 })

@@ -62,7 +62,7 @@ function job(state: string) {
   const isSaved = state === 'done'
   const error = isSaved ? null : 'No room on the disk'
 
-  return { id: 'job', state, percent: 50, isSaved, error, elapsedMs: 1 }
+  return { id: 'job', state, percent: 50, isSaved, keptFile: null, error, elapsedMs: 1 }
 }
 
 beforeEach(() => {

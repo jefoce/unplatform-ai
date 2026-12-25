@@ -11,7 +11,7 @@ import type { ExportFormat } from '@/core/editor/export-settings'
 import { typedFileName } from '@/core/media/file-names'
 
 import { HttpError } from '../errors'
-import { copyOver } from '../fs/copy-over'
+import { copyOver, type CopyOverResult } from '../fs/copy-over'
 import { copyExclusive } from '../fs/export-files'
 import { fileStamp } from '../fs/file-stamp'
 import { type ExportGrant, rememberExportPath, takeExportGrant } from '../services/export-tokens'
@@ -98,11 +98,11 @@ export async function claimExportTarget(
   return { ...grant, path: target }
 }
 
-function copyFile(file: string, target: ExportTarget): Promise<boolean> {
+async function copyFile(file: string, target: ExportTarget): Promise<CopyOverResult> {
   const { path: place, replaces } = target
 
   if (isNil(replaces)) {
-    return copyExclusive(file, place)
+    return { isSaved: await copyExclusive(file, place), keptAt: null }
   }
 
   return copyOver({ source: file, target: place, expected: replaces })
@@ -110,13 +110,14 @@ function copyFile(file: string, target: ExportTarget): Promise<boolean> {
 
 /**
  * Copies a finished file to its place, with an error a person can act on. A render takes a
- * while, so a file that came there meanwhile is never replaced.
+ * while, so a file that came there meanwhile is never replaced. Returns the name of the
+ * replaced file when it stays next to the export.
  */
-export async function copyToTarget(file: string, target: ExportTarget): Promise<void> {
-  let isCopied = false
+export async function copyToTarget(file: string, target: ExportTarget): Promise<string | null> {
+  let result: CopyOverResult
 
   try {
-    isCopied = await copyFile(file, target)
+    result = await copyFile(file, target)
   } catch (error) {
     console.warn('[unplatform-ai] export copy failed', error)
 
@@ -127,10 +128,16 @@ export async function copyToTarget(file: string, target: ExportTarget): Promise<
     throw new HttpError(400, NOT_WRITABLE)
   }
 
-  if (!isCopied) {
+  if (!result.isSaved) {
     throw new HttpError(
       409,
       `Another ${path.basename(target.path)} is there now. Pick another name`,
     )
   }
+
+  if (isNil(result.keptAt)) {
+    return null
+  }
+
+  return path.basename(result.keptAt)
 }

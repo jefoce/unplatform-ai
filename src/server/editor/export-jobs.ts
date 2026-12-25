@@ -126,8 +126,9 @@ async function finishFile(job: StoredJob, file: string): Promise<void> {
 
   if (!isNil(job.target)) {
     try {
-      await copyToTarget(file, job.target)
-      update(job, { state: 'done', percent: 100, isSaved: true })
+      const keptFile = await copyToTarget(file, job.target)
+
+      update(job, { state: 'done', percent: 100, isSaved: true, keptFile })
 
       return
     } catch (problem) {
@@ -193,7 +194,15 @@ export async function startExport(body: EditorExportBody): Promise<EditorExportJ
   const id = randomUUID()
 
   const job: StoredJob = {
-    view: { id, state: 'running', percent: 0, isSaved: false, error: null, elapsedMs: 0 },
+    view: {
+      id,
+      state: 'running',
+      percent: 0,
+      isSaved: false,
+      keptFile: null,
+      error: null,
+      elapsedMs: 0,
+    },
     step: 'waiting',
     startedAt: performance.now(),
     controller: new AbortController(),
@@ -250,8 +259,9 @@ export async function saveExportFile(id: string, target: string): Promise<Editor
   const { file } = exportFile(id)
   const job = jobOf(id)
 
-  await copyToTarget(file, await claimExportTarget(target, job.format))
-  update(job, { isSaved: true, error: null })
+  const keptFile = await copyToTarget(file, await claimExportTarget(target, job.format))
+
+  update(job, { isSaved: true, keptFile, error: null })
 
   return job.view
 }

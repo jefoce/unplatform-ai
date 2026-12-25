@@ -110,6 +110,13 @@ function fileNameOf(target: ExportTarget): string {
   return path?.split(/[\\/]/).at(-1) ?? `${name}.${format}`
 }
 
+/** On another disk the app can not put a replaced file away, so it stays there. */
+function tellKept(job: EditorExportJob): void {
+  if (!isNil(job.keptFile)) {
+    toast.info(`The file you replaced is still there as “${job.keptFile}”`)
+  }
+}
+
 /** Asks for another place, after the first one did not work. */
 export async function saveElsewhere(file: UnsavedFile): Promise<void> {
   const { jobId, name, format } = file
@@ -121,9 +128,11 @@ export async function saveElsewhere(file: UnsavedFile): Promise<void> {
       return
     }
 
-    await saveEditorExport(jobId, target.path)
+    const job = await saveEditorExport(jobId, target.path)
+
     useExportRun.setState({ unsaved: null })
     toast.success('Export saved')
+    tellKept(job)
   } catch (error) {
     toastError(error)
   }
@@ -152,6 +161,7 @@ async function finishJob(job: EditorExportJob, target: ExportTarget): Promise<vo
   }
 
   toast.success(`${fileNameOf(target)} saved`)
+  tellKept(job)
 }
 
 /** Stops a job nobody waits for. When that fails too, the server is gone and the job with it. */
