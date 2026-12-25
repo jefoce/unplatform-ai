@@ -139,26 +139,6 @@ describe('a graded version on the timeline', () => {
     expect(mocks.info.mock.calls.at(-1)?.[0]).toContain('built in')
   })
 
-  it('shows the version picked last, whichever loads first', async () => {
-    await addUpload(UPLOAD)
-
-    const slow = deferred<void>()
-
-    mocks.link.mockImplementationOnce(async ({ versionId }: { versionId: string }) => {
-      await slow.promise
-
-      return { id: versionId }
-    })
-
-    const first = showVersion(firstClip(), 'plain')
-
-    await showVersion(firstClip(), 'cooled')
-    slow.resolve()
-    await first
-
-    expect(firstClip()).toMatchObject({ gradeVersionId: 'cooled' })
-  })
-
   it('keeps its settings as its own after a tool changed the file', () => {
     const graded = clip({ grade: WARM, gradeVersionId: 'graded' })
 
@@ -179,5 +159,51 @@ describe('a graded version on the timeline', () => {
 
     expect(gradeVersionId).toBeNull()
     expect(stored.clips[0]?.gradeVersionId).toBeNull()
+  })
+})
+
+describe('versions that load slowly', () => {
+  it('shows the version picked last, whichever loads first', async () => {
+    await addUpload(UPLOAD)
+
+    const slow = deferred<void>()
+
+    mocks.link.mockImplementationOnce(async ({ versionId }: { versionId: string }) => {
+      await slow.promise
+
+      return { id: versionId }
+    })
+
+    const first = showVersion(firstClip(), 'plain')
+
+    await showVersion(firstClip(), 'cooled')
+    slow.resolve()
+    await first
+
+    expect(firstClip()).toMatchObject({ gradeVersionId: 'cooled' })
+  })
+
+  it('does not change a project that was left and opened again', async () => {
+    await addUpload(UPLOAD)
+
+    const opened = useEditorStore.getState().project
+    const slow = deferred<void>()
+
+    mocks.link.mockImplementationOnce(async ({ versionId }: { versionId: string }) => {
+      await slow.promise
+
+      return { id: versionId }
+    })
+
+    const old = showVersion(firstClip(), 'cooled')
+
+    useEditorStore.getState().load({ ...project([]), id: 'next' })
+    useEditorStore.getState().load(opened)
+    slow.resolve()
+    await old
+    expect(firstClip()).toMatchObject({ gradeVersionId: 'graded' })
+
+    await showVersion(firstClip(), 'cooled')
+    expect(firstClip()).toMatchObject({ gradeVersionId: 'cooled' })
   })
 })

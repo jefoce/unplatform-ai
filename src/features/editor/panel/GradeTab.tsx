@@ -10,6 +10,7 @@ import { GradeAmounts } from '@/features/tools/grade/GradeAmounts'
 import { GradeLooks } from '@/features/tools/grade/GradeLooks'
 import { GradeMatchRow } from '@/features/tools/grade/GradeMatchRow'
 import { GradeSectionCard } from '@/features/tools/grade/GradeSectionCard'
+import { toastError } from '@/lib/notify'
 import { Button } from '@/ui/Button'
 
 import { useEditorStore } from '../editor-store'
@@ -29,6 +30,10 @@ function handleCommit(): void {
   useEditorStore.getState().commit()
 }
 
+function handlePaste(): void {
+  pasteClipGrade().catch(toastError)
+}
+
 /** The Grade tool on a clip. It shows in the player at once and ends up in the export. */
 export function GradeTab(props: GradeTabProps) {
   const { clip } = props
@@ -42,10 +47,6 @@ export function GradeTab(props: GradeTabProps) {
 
   const handleCopy = () => {
     copyClipGrade(clip)
-  }
-
-  const handlePaste = () => {
-    pasteClipGrade(stats)
   }
 
   const actions = (

@@ -8,6 +8,7 @@ import { fetchEditorSource } from '@/lib/api/editor'
 
 import { useEditorStore } from './editor-store'
 import { outputUpload } from './output-upload'
+import { projectVisit } from './project-visit'
 import { type UngradedSource, ungradedSource } from './ungraded-source'
 
 /** Newest pick of each clip. An older one that loads longer must not win. */
@@ -39,20 +40,29 @@ async function versionSource(clip: EditorClip, versionId: string): Promise<Ungra
 
 /** Puts another version into the clip. Place, trim, effects and a grade of its own stay. */
 export async function showVersion(clip: EditorClip, versionId: string): Promise<void> {
-  const projectId = useEditorStore.getState().project?.id
+  const isSameVisit = projectVisit()
   const pick = crypto.randomUUID()
 
   picks.set(clip.id, pick)
 
-  const source = await versionSource(clip, versionId)
-  const { project, edit } = useEditorStore.getState()
-  const isCurrent = picks.get(clip.id) === pick && project?.id === projectId
+  let source: UngradedSource | null = null
+  let isNewest = false
 
-  if (isNil(source) || isNil(project) || !isCurrent) {
-    return
+  try {
+    source = await versionSource(clip, versionId)
+  } finally {
+    isNewest = picks.get(clip.id) === pick
+
+    if (isNewest) {
+      picks.delete(clip.id)
+    }
   }
 
-  picks.delete(clip.id)
+  const { project, edit } = useEditorStore.getState()
+
+  if (isNil(source) || isNil(project) || !isNewest || !isSameVisit()) {
+    return
+  }
 
   const { ref: toRef, info, copy } = source
   const before = findClip(project, clip.id)

@@ -1,14 +1,17 @@
-import { isEmpty, isNil, pick } from 'lodash-es'
+import { compact, isEmpty, isNil, pick, uniq } from 'lodash-es'
 import { toast } from 'sonner'
 import { create } from 'zustand'
 
 import { isStyleSetting } from '@/core/editor/setting-ids'
 import { findClip } from '@/core/editor/timeline-math'
 import type { EditorClip } from '@/core/editor/types'
-import { NEUTRAL_GRADE, type PictureStats } from '@/core/grade/grade'
+import { type Grade, NEUTRAL_GRADE, type PictureStats } from '@/core/grade/grade'
 import { useGradeClipboard } from '@/features/tools/grade/grade-clipboard'
+import { toastError } from '@/lib/notify'
 
 import { useEditorStore } from './editor-store'
+import { measureSource } from './picture-stats'
+import { projectVisit } from './project-visit'
 
 const SHARED_FIELDS = {
   grade: ['grade'],
@@ -71,42 +74,20 @@ function restyled(clip: EditorClip, values: Partial<EditorClip>): EditorClip {
   return next
 }
 
-/** Copies settings of the selected clip to the other picked ones, or to all when it is alone. */
-export function shareStyle(style: SharedStyle): void {
-  const { selectedId, extraIds, edit } = useEditorStore.getState()
+/** The clips that can take a look, out of the given ones. */
+function styledClips(ids: readonly string[]): EditorClip[] {
+  const clips = useEditorStore.getState().project?.clips ?? []
 
-  edit((project) => {
-    const source = findClip(project, selectedId)
-
-    if (isNil(source)) {
-      return project
-    }
-
-    const shared = styleOf(source, style)
-
-    const clips = project.clips.map((clip) => {
-      const isWanted = isEmpty(extraIds) || extraIds.includes(clip.id)
-
-      if (!isWanted || !takesStyle(clip) || clip.id === source.id) {
-        return clip
-      }
-
-      return restyled(clip, shared)
-    })
-
-    return { ...project, clips }
+  return clips.filter((clip) => {
+    return ids.includes(clip.id) && takesStyle(clip)
   })
 }
 
-/** Changes the selected clip and the other picked ones as one undo step. */
-function editPicked(change: StyleChange): void {
-  const { selectedId, extraIds, edit } = useEditorStore.getState()
-
-  edit((project) => {
+/** Changes the given clips as one undo step. */
+function editClips(ids: readonly string[], change: StyleChange): void {
+  useEditorStore.getState().edit((project) => {
     const clips = project.clips.map((clip) => {
-      const isPicked = clip.id === selectedId || extraIds.includes(clip.id)
-
-      if (!isPicked || !takesStyle(clip)) {
+      if (!ids.includes(clip.id) || !takesStyle(clip)) {
         return clip
       }
 
@@ -117,11 +98,111 @@ function editPicked(change: StyleChange): void {
   })
 }
 
+/** Newest grade that is on its way to clips. An older one that measures longer must not win. */
+let gradeRun = 0
+
+/**
+ * Puts a grade on clips. A match depends on the picture it changes, so every source is
+ * measured first. Clips that got another file meanwhile are left alone.
+ */
+async function gradeClips(ids: readonly string[], grade: Grade): Promise<void> {
+  const { match } = grade
+  const isSameVisit = projectVisit()
+
+  gradeRun += 1
+
+  if (isNil(match)) {
+    editClips(ids, (clip) => {
+      return restyled(clip, { grade })
+    })
+
+    return
+  }
+
+  const run = gradeRun
+
+  const refs = uniq(
+    styledClips(ids).map((clip) => {
+      return clip.sourceRef
+    }),
+  )
+
+  const stats = new Map<string, PictureStats>()
+
+  await Promise.all(
+    refs.map(async (ref) => {
+      stats.set(ref, await measureSource(ref))
+    }),
+  )
+
+  if (!isSameVisit() || run !== gradeRun) {
+    return
+  }
+
+  editClips(ids, (clip) => {
+    const source = stats.get(clip.sourceRef)
+
+    if (isNil(source)) {
+      return clip
+    }
+
+    return restyled(clip, { grade: { ...grade, match: { ...match, source } } })
+  })
+}
+
+/** The other picked clips, or all of them when the selected one is alone. */
+function otherIds(): string[] {
+  const { project, selectedId, extraIds } = useEditorStore.getState()
+  const all = project?.clips ?? []
+
+  return all
+    .map((clip) => {
+      return clip.id
+    })
+    .filter((id) => {
+      return id !== selectedId && (isEmpty(extraIds) || extraIds.includes(id))
+    })
+}
+
+/** Copies settings of the selected clip to the other picked ones, or to all when it is alone. */
+export function shareStyle(style: SharedStyle): void {
+  const { project, selectedId } = useEditorStore.getState()
+
+  if (isNil(project)) {
+    return
+  }
+
+  const source = findClip(project, selectedId)
+
+  if (isNil(source)) {
+    return
+  }
+
+  if (style === 'grade' && !isNil(source.grade)) {
+    gradeClips(otherIds(), source.grade).catch(toastError)
+
+    return
+  }
+
+  const shared = styleOf(source, style)
+
+  editClips(otherIds(), (clip) => {
+    return restyled(clip, shared)
+  })
+}
+
+function pickedIds(): string[] {
+  const { selectedId, extraIds } = useEditorStore.getState()
+
+  return compact([selectedId, ...extraIds])
+}
+
 export function copyClipStyle(clip: EditorClip): void {
   useStyleClipboard.setState({ style: clipStyle(clip) })
   toast.success('Filter and effects copied')
 }
 
+/** Puts the copied filter and effects on every picked clip. */
 export function pasteClipStyle(): void {
   const { style } = useStyleClipboard.getState()
 
@@ -129,7 +210,7 @@ export function pasteClipStyle(): void {
     return
   }
 
-  editPicked((clip) => {
+  editClips(pickedIds(), (clip) => {
     return restyled(clip, style)
   })
 }
@@ -139,22 +220,13 @@ export function copyClipGrade(clip: EditorClip): void {
   toast.success('Adjustments copied')
 }
 
-/** `stats` measure the selected clip. A copied match is measured again on it, like in the tool. */
-export function pasteClipGrade(stats: PictureStats | null): void {
+/** Puts the copied grade on every picked clip. */
+export async function pasteClipGrade(): Promise<void> {
   const { grade } = useGradeClipboard.getState()
-  const { selectedId } = useEditorStore.getState()
 
   if (isNil(grade)) {
     return
   }
 
-  editPicked((clip) => {
-    let { match } = grade
-
-    if (!isNil(match) && !isNil(stats) && clip.id === selectedId) {
-      match = { ...match, source: stats }
-    }
-
-    return restyled(clip, { grade: { ...grade, match } })
-  })
+  await gradeClips(pickedIds(), grade)
 }
