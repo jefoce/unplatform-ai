@@ -142,8 +142,8 @@ interface AssertRawFrameCountsParams {
 }
 
 /**
- * Fails a raw run whose decoded or encoded count misses the source count.
- * One frame of slack absorbs a container rounding difference.
+ * Fails a raw run that decoded another number of frames than the source has, or lost one
+ * on the way out. One frame of slack absorbs a rounding difference of the container.
  */
 export function assertRawFrameCounts(params: AssertRawFrameCountsParams): void {
   const { decoded, encoded, totalFrames } = params
@@ -156,8 +156,9 @@ export function assertRawFrameCounts(params: AssertRawFrameCountsParams): void {
     throw new Error(`Decoded ${String(decoded)} frames, expected ${String(totalFrames)}`)
   }
 
-  if (Math.abs(encoded - totalFrames) > 1) {
-    throw new Error(`Encoded ${String(encoded)} frames, expected ${String(totalFrames)}`)
+  // Every decoded frame gives one frame, so here nothing may be missing.
+  if (encoded !== decoded) {
+    throw new Error(`Encoded ${String(encoded)} frames, expected ${String(decoded)}`)
   }
 }
 

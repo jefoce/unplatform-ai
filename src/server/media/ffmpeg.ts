@@ -292,10 +292,13 @@ export async function makeTestVideo(outPath: string, opts: MakeTestVideoOptions)
   })
 }
 
-export async function captureStderr(args: string[]): Promise<string> {
+export async function captureStderr(
+  args: string[],
+  timeoutMs: number = FFMPEG_TIMEOUTS.probe,
+): Promise<string> {
   const { error, stderr } = await execFfmpeg({
     args: ['-nostdin', ...args],
-    timeoutMs: FFMPEG_TIMEOUTS.probe,
+    timeoutMs,
     hasThreads: true,
   })
 

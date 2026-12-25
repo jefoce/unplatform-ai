@@ -10,13 +10,8 @@ import type { ToolOutput } from '@/core/tools/tool-output'
 import { removeTempDir } from '../../fs/temp-dir'
 import { setProgress } from '../common'
 import { runScratchDirPath } from '../tool-run-outputs'
-import {
-  assertFrameLimit,
-  evenSize,
-  expectedFrameCount,
-  probeVideo,
-  type VideoInfo,
-} from './frames'
+import { countFrames } from './count-frames'
+import { assertFrameLimit, evenSize, probeVideo, type VideoInfo } from './frames'
 import { isVideoToolMockMode } from './mock'
 import { copyOutput } from './output'
 import { emitMockClipProgress } from './raw-upscale'
@@ -51,7 +46,7 @@ export interface ScratchVideoRunParams {
 export async function runScratchVideo(params: ScratchVideoRunParams): Promise<ToolOutput> {
   const { id, runId, sourcePath, outName, label, signal, tempRoot } = params
   const meta = await probeVideo(sourcePath)
-  const totalFrames = expectedFrameCount(meta)
+  const totalFrames = await countFrames(sourcePath, meta)
 
   assertFrameLimit(totalFrames)
 

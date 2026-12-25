@@ -20,12 +20,8 @@ import { loadTool } from '../../repos/tools'
 import { setProgress, toolRunId } from '../common'
 import { readFreeMemory } from '../onnx/memory-probe'
 import { copyRunTempFile } from '../tool-run-outputs'
-import {
-  assertFrameLimit,
-  expectedFrameCount,
-  probeVideo,
-  videoContainerFor,
-} from '../video/frames'
+import { countFrames } from '../video/count-frames'
+import { assertFrameLimit, probeVideo, videoContainerFor } from '../video/frames'
 import { toolMemoryBudgetBytes } from '../video/memory-budget'
 import { resolveSource, type SourceVideo } from '../video/source'
 import { isSmoothMotionMockMode, mockRifeEngine } from './mock'
@@ -73,7 +69,7 @@ async function runSmoothMotion(params: RunSmoothMotionParams): Promise<ToolOutpu
   const rules = smoothModeRules(request.mode)
   const engine = await engineFor()
   const outputDuration = rules.isSlow ? info.durationSec * 2 : info.durationSec
-  const totalFrames = expectedFrameCount(info)
+  const totalFrames = await countFrames(source.file, info)
 
   assertFrameLimit(totalFrames)
 

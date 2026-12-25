@@ -11,13 +11,8 @@ import type { ToolOutput } from '@/core/tools/tool-output'
 import { removeTempDir } from '../../fs/temp-dir'
 import { setProgress } from '../common'
 import { copyRunTempFile, runScratchDirPath } from '../tool-run-outputs'
-import {
-  assertFrameLimit,
-  evenSize,
-  expectedFrameCount,
-  probeVideo,
-  videoContainerFor,
-} from '../video/frames'
+import { countFrames } from '../video/count-frames'
+import { assertFrameLimit, evenSize, probeVideo, videoContainerFor } from '../video/frames'
 import { openRawEncoder, type RawFramesEncoder, readRawFrames } from '../video/raw-frames'
 import { assertRawFrameCounts } from '../video/raw-matting'
 import { gradeFrames } from './grade-frames'
@@ -39,13 +34,15 @@ export async function runGradeVideo(params: RunGradeVideoParams): Promise<ToolOu
   const meta = await probeVideo(sourcePath)
 
   assertGradableVideo(meta)
-  assertFrameLimit(expectedFrameCount(meta))
+
+  const total = await countFrames(sourcePath, meta)
+
+  assertFrameLimit(total)
 
   const { width, height } = meta
   const tempDir = runScratchDirPath(id)
   const outPath = path.join(tempDir, `graded.${videoContainerFor(sourcePath)}`)
 
-  const total = expectedFrameCount(meta)
   const startedAt = Date.now()
   let encoder: RawFramesEncoder | null = null
 

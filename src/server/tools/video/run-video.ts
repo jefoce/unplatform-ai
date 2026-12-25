@@ -19,7 +19,8 @@ import { readFreeMemory } from '../onnx/memory-probe'
 import { resolveToolSource } from '../source'
 import { copyRunTempFile, runScratchDirPath } from '../tool-run-outputs'
 import { ModelMissingError as UpscaleModelMissingError } from '../upscale/realesr'
-import { assertFrameLimit, expectedFrameCount, probeVideo, type VideoInfo } from './frames'
+import { countFrames } from './count-frames'
+import { assertFrameLimit, probeVideo, type VideoInfo } from './frames'
 import { toolMemoryBudgetBytes } from './memory-budget'
 import { isVideoToolMockMode, mockMattingClip, mockUpscaleClip } from './mock'
 import {
@@ -76,7 +77,7 @@ async function runFrames(params: RunFramesParams): Promise<string | undefined> {
     return setProgress({ id, progress, etaSeconds })
   }
 
-  const totalFrames = expectedFrameCount(meta)
+  const totalFrames = await countFrames(sourcePath, meta)
 
   assertFrameLimit(totalFrames)
 
