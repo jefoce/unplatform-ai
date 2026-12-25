@@ -2,6 +2,7 @@ import { isNil } from 'lodash-es'
 
 import { type ClipMask, MASK_FEATHER, MASK_SHAPES } from '@/core/editor/clip-mask'
 import { rgbOf } from '@/core/editor/colors'
+import { gradeCorners } from '@/core/editor/grade-corners'
 import { clipGrade } from '@/core/editor/looks'
 import { type ClipPicture, clipPicture, contentLayout } from '@/core/editor/picture'
 import { pictureId, renderedProject } from '@/core/editor/rendered-project'
@@ -172,6 +173,7 @@ export class Compositor {
   }
 
   private setGrade(clip: EditorClip): void {
+    this.uniforms.number('uCorners', gradeCorners(clip.grade))
     const { adjust, look, lookAmount } = clipGrade(clip)
     const { uniforms } = this
 

@@ -251,8 +251,12 @@ export function shareStyle(style: SharedStyle): void {
     const clips = project.clips.map((clip) => {
       const isWanted = isEmpty(extraIds) || extraIds.includes(clip.id)
 
-      if (!isWanted || !takesStyle(clip)) {
+      if (!isWanted || !takesStyle(clip) || clip.id === source.id) {
         return clip
+      }
+
+      if (style === 'grade') {
+        return { ...clip, ...shared, gradeVersionId: null }
       }
 
       return { ...clip, ...shared }

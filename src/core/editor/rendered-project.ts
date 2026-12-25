@@ -1,8 +1,8 @@
-import { compact, isEmpty, isNil, uniqBy } from 'lodash-es'
+import { isEmpty, isNil, uniqBy } from 'lodash-es'
 
-import { type EngineGrade, engineGradeOf, isNeutralGrade } from '../grade/grade'
+import { engineGradeOf, isNeutralGrade } from '../grade/grade'
 import type { PixelSize } from '../media/geometry'
-import type { EffectId } from './effects'
+import { gradeMarks } from './grade-marks'
 import { trackClips } from './timeline-math'
 import { type EditorClip, type EditorProject, type EditorTrack, FULL_BOX } from './types'
 
@@ -109,28 +109,12 @@ function withBackdrop(project: EditorProject): EditorProject {
   return { ...project, tracks: [...tracks, ...project.tracks], clips: [...clips, ...project.clips] }
 }
 
-/** Marks of film and lens in a grade, drawn by the effects of the timeline. */
-const GRADE_EFFECTS = {
-  vignette: 'vignette',
-  grain: 'grain',
-  halation: 'halation',
-  bloom: 'glow',
-} as const satisfies Partial<Record<keyof EngineGrade, EffectId>>
-
 function withGradeEffects(clip: EditorClip): EditorClip {
   if (isNil(clip.grade) || isNeutralGrade(clip.grade)) {
     return clip
   }
 
-  const engine = engineGradeOf(clip.grade)
-
-  const marks = compact(
-    (Object.keys(GRADE_EFFECTS) as (keyof typeof GRADE_EFFECTS)[]).map((key) => {
-      const amount = (engine[key] * engine.strength) / 100
-
-      return amount > 0 && { id: GRADE_EFFECTS[key], amount }
-    }),
-  )
+  const marks = gradeMarks(engineGradeOf(clip.grade), clip.sourceSize)
 
   // An effect the clip has itself wins, because its slider is the one people see.
   return { ...clip, effects: uniqBy([...clip.effects, ...marks], 'id') }

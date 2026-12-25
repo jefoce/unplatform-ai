@@ -3,15 +3,14 @@ import { toast } from 'sonner'
 
 import { relinkSource } from '@/core/editor/source-edits'
 import type { UploadItem } from '@/core/schemas/upload-item'
-import { fetchEditorSource } from '@/lib/api/editor'
 
 import { useEditorStore } from './editor-store'
 import { stopRelink, useMissing } from './missing-store'
+import { ungradedSource, withGradeCopy } from './ungraded-source'
 
 /** Puts another file into every clip that used the missing one, as one undo step. */
 export async function relinkTo(upload: UploadItem, fromRef: string): Promise<void> {
-  const toRef = `uploads/${upload.id}`
-  const info = await fetchEditorSource(toRef)
+  const { ref: toRef, info, copy } = await ungradedSource(`uploads/${upload.id}`)
   const { project, edit } = useEditorStore.getState()
 
   if (isNil(project)) {
@@ -36,7 +35,7 @@ export async function relinkTo(upload: UploadItem, fromRef: string): Promise<voi
   }
 
   edit(() => {
-    return next.project
+    return withGradeCopy({ project: next.project, ref: toRef, copy })
   })
 
   useMissing.setState((state) => {

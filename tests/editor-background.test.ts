@@ -87,13 +87,10 @@ describe('a blurred background', () => {
 
 describe('a graded clip', () => {
   it('draws the marks of film with the effects of the timeline', () => {
-    const grade = { ...NEUTRAL_GRADE, grain: 40, vignette: 20, strength: 50 }
+    const grade = { ...NEUTRAL_GRADE, grain: 40, strength: 50 }
     const [entry] = renderedProject(project([clip({ grade })])).clips
 
-    expect(entry?.effects).toEqual([
-      { id: 'vignette', amount: 10 },
-      { id: 'grain', amount: 20 },
-    ])
+    expect(entry?.effects).toEqual([{ id: 'grain', amount: expect.closeTo(15.4, 1) as number }])
   })
 
   it('keeps an effect the clip has itself', () => {

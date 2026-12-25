@@ -2,7 +2,7 @@
 
 import type { EditorClip } from '@/core/editor/types'
 import type { GradeMatch } from '@/core/grade/grade'
-import { GRADE_AMOUNT, type GradeSection } from '@/core/grade/sliders'
+import { GRADE_AMOUNT, GRADE_SECTIONS } from '@/core/grade/sliders'
 import { GradeLooks } from '@/features/tools/grade/GradeLooks'
 import { GradeMatchRow } from '@/features/tools/grade/GradeMatchRow'
 import { GradeSectionCard } from '@/features/tools/grade/GradeSectionCard'
@@ -20,9 +20,6 @@ import { useGradePicture } from './use-grade-picture'
 interface GradeTabProps {
   clip: EditorClip
 }
-
-/** Vignette and blur are effects here, so the lens section would show them twice. */
-const SECTIONS: readonly GradeSection[] = ['light', 'color', 'film']
 
 function handleCommit(): void {
   useEditorStore.getState().commit()
@@ -60,7 +57,7 @@ export function GradeTab(props: GradeTabProps) {
           worker={worker}
           onChange={handleMatch}
         />
-        {SECTIONS.map((section) => {
+        {GRADE_SECTIONS.map((section) => {
           return <GradeSectionCard key={section} section={section} draft={draft} />
         })}
         {draft.isChanged && (

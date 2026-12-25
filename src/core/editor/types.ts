@@ -196,6 +196,12 @@ const EditorClipSchema = z.object({
 
   /** The same settings as the Grade tool. Null while nothing is graded. */
   grade: GradeSchema.nullable().default(null),
+
+  /**
+   * Graded version the settings were copied from. Null once the person changed them, so
+   * another version never replaces their work.
+   */
+  gradeVersionId: z.string().nullable().default(null),
   look: z.enum(LOOK_IDS).default('none'),
   lookAmount: PercentSchema.default(100),
   adjust: ClipAdjustSchema.default(NO_ADJUST),
@@ -217,6 +223,7 @@ export const REST_PICTURE = {
   lines: [],
   mask: null,
   grade: null,
+  gradeVersionId: null,
   look: 'none',
   lookAmount: 100,
   adjust: NO_ADJUST,

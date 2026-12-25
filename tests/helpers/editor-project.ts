@@ -33,6 +33,7 @@ export function editorClip(patch: Partial<EditorClip>): EditorClip {
     isMoving: false,
     motionBlur: 0,
     grade: null,
+    gradeVersionId: null,
     mask: null,
     lines: [],
     beats: [],

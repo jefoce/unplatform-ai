@@ -28,7 +28,9 @@ export function swapSource(params: SwapSourceParams): EditorProject {
   }
 
   const { width, height } = info
-  const next = { ...clip, sourceRef: toRef, hasAudio: clip.hasAudio && info.hasAudio }
+  const hasAudio = clip.hasAudio && info.hasAudio
+  // The grade stays, but it no longer belongs to the version on show.
+  const next = { ...clip, sourceRef: toRef, hasAudio, gradeVersionId: null }
 
   if (!isNil(width) && !isNil(height)) {
     next.sourceSize = { width, height }

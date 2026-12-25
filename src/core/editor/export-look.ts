@@ -4,6 +4,7 @@ import { colorGrade } from './export-grade'
 import { type LiveClip, liveMix, liveSteps } from './export-live'
 import { clipEdges } from './export-motion'
 import { seconds } from './export-text'
+import { cornerStep, gradeCorners } from './grade-corners'
 import { transitionPoses } from './movement-blur'
 import { clipPeak, hasLine, settingText } from './setting-points'
 import type { EditorClip } from './types'
@@ -250,6 +251,12 @@ export function lookSteps(params: LookParams): string[] {
     ...softSteps(params),
     ...shiftSteps(params),
   ]
+
+  const corners = gradeCorners(live.clip.grade)
+
+  if (corners !== 0) {
+    steps.push(cornerStep({ corners, size, index }))
+  }
 
   if (peak.vignetteAngle > 0) {
     steps.push(vignetteStep(params))

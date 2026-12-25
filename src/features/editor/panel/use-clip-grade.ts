@@ -21,7 +21,7 @@ type GradeChange = (grade: Grade) => Grade
 
 function gradeChange(change: GradeChange): (clip: EditorClip) => EditorClip {
   return (clip) => {
-    return { ...clip, grade: change(clip.grade ?? NEUTRAL_GRADE) }
+    return { ...clip, grade: change(clip.grade ?? NEUTRAL_GRADE), gradeVersionId: null }
   }
 }
 
@@ -60,7 +60,7 @@ function handleResetSection(section: GradeSection): void {
 
 function handleResetAll(): void {
   editSelected((clip) => {
-    return { ...clip, grade: null }
+    return { ...clip, grade: null, gradeVersionId: null }
   })
 }
 

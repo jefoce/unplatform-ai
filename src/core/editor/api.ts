@@ -2,6 +2,7 @@ import { isNil } from 'lodash-es'
 import { type RefinementCtx, z } from 'zod'
 
 import type { RecordKind } from '../feed/grid-item'
+import type { Grade } from '../grade/grade'
 import { EXPORT_FORMATS, ExportSettingsSchema } from './export-settings'
 import { pieceFramesMax, PREVIEW_MODES } from './preview-pieces'
 import { projectProblem } from './project-problem'
@@ -50,6 +51,12 @@ export interface EditorProjectSummary {
   clipCount: number
 }
 
+/** How a version was made with the Grade tool. The parent is the picture before the grade. */
+export interface GradedVersion {
+  parentId: string
+  grade: Grade
+}
+
 /** The version of a History item that a source shows. */
 export interface SourceOutput {
   recordKind: RecordKind
@@ -57,6 +64,9 @@ export interface SourceOutput {
 
   /** Null while the item has no versions. */
   versionId: string | null
+
+  /** Null for a version the Grade tool did not make. */
+  graded: GradedVersion | null
 }
 
 /** Facts and waveform of one source. Peaks run evenly over the whole length, 0 to 1. */

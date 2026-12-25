@@ -1,7 +1,6 @@
 import { isEmpty, isNil, last, sortBy } from 'lodash-es'
 import { toast } from 'sonner'
 
-import type { EditorSourceInfo } from '@/core/editor/api'
 import { AUTO_SHAPES, CANVAS_SIZES } from '@/core/editor/canvas-sizes'
 import { addClip, isProjectFull, trackKindFor } from '@/core/editor/edits'
 import { EDITOR_CLIPS_MAX } from '@/core/editor/limits'
@@ -21,11 +20,11 @@ import {
 } from '@/core/editor/types'
 import type { PixelSize } from '@/core/media/geometry'
 import type { UploadItem } from '@/core/schemas/upload-item'
-import { fetchEditorSource } from '@/lib/api/editor'
 
 import { useEditorStore } from './editor-store'
 import { playheadSec } from './playback-store'
 import { titleRatio } from './title/title-text'
+import { type UngradedSource, ungradedSource } from './ungraded-source'
 
 const STILL_SEC = 4
 const TITLE_HEIGHT = 0.16
@@ -74,6 +73,7 @@ const CLIP_DEFAULTS: Omit<EditorClip, 'id' | 'trackId' | 'kind' | 'durationFrame
   lines: [],
   beats: [],
   grade: null,
+  gradeVersionId: null,
   mask: null,
   look: 'none',
   lookAmount: 100,
@@ -190,13 +190,14 @@ function insert(clip: EditorClip, place: AddPlace): void {
 
 interface UploadClipParams {
   upload: UploadItem
-  info: EditorSourceInfo
+  source: UngradedSource
   fps: number
 }
 
 /** The whole file as a clip. A picture without a length gets a few seconds. */
 function uploadClip(params: UploadClipParams): EditorClip {
-  const { upload, info, fps } = params
+  const { upload, source, fps } = params
+  const { ref, info, copy } = source
   const isStill = upload.kind === 'image'
   const sourceDurationSec = isStill ? null : info.durationSec
   const lengthSec = sourceDurationSec ?? STILL_SEC
@@ -209,11 +210,12 @@ function uploadClip(params: UploadClipParams): EditorClip {
 
   return {
     ...CLIP_DEFAULTS,
+    ...copy,
     id: newId(),
     trackId: '',
     kind,
     label: upload.originalName,
-    sourceRef: `uploads/${upload.id}`,
+    sourceRef: ref,
     durationFrames: Math.max(1, Math.floor(lengthSec * fps)),
     sourceDurationSec,
     sourceSize,
@@ -223,7 +225,7 @@ function uploadClip(params: UploadClipParams): EditorClip {
 
 export async function addUpload(upload: UploadItem, place: AddPlace = {}): Promise<void> {
   const projectId = place.projectId ?? openProjectId()
-  const info = await fetchEditorSource(`uploads/${upload.id}`)
+  const source = await ungradedSource(`uploads/${upload.id}`)
   const { project } = useEditorStore.getState()
 
   if (isNil(project)) {
@@ -234,7 +236,7 @@ export async function addUpload(upload: UploadItem, place: AddPlace = {}): Promi
     throw new ProjectChangedError()
   }
 
-  insert(uploadClip({ upload, info, fps: project.fps }), place)
+  insert(uploadClip({ upload, source, fps: project.fps }), place)
 }
 
 /** Box around a title. Its height is the text size, its width follows the text. */
