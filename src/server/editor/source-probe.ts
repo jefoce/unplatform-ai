@@ -5,6 +5,7 @@ import { isNil } from 'lodash-es'
 import type { PixelSize } from '@/core/media/geometry'
 
 import { captureStderr } from '../media/ffmpeg'
+import { shownSize } from '../tools/video/frames'
 
 export interface SourceProbe {
   hasAudio: boolean
@@ -38,22 +39,14 @@ function durationOf(stderr: string): number | null {
   return Number(match[1]) * 3600 + Number(match[2]) * 60 + Number(match[3])
 }
 
-/** Phones store portrait video as landscape plus a quarter turn. ffmpeg turns it on read. */
-function shownSize(stderr: string, line: string): PixelSize | null {
+function sizeOf(stderr: string, line: string): PixelSize | null {
   const match = /\b(\d{2,5})x(\d{2,5})\b/.exec(line)
 
   if (isNil(match)) {
     return null
   }
 
-  const size = { width: Number(match[1]), height: Number(match[2]) }
-  const isTurned = /rotation of -?(?:90|270)/.test(stderr)
-
-  if (isTurned) {
-    return { width: size.height, height: size.width }
-  }
-
-  return size
+  return shownSize({ width: Number(match[1]), height: Number(match[2]) }, stderr)
 }
 
 /** Files without a color tag follow the usual rule: HD is BT.709, smaller is BT.601. */
@@ -76,7 +69,7 @@ function matrixOf(line: string, size: PixelSize | null): string {
 export async function probeSource(file: string): Promise<SourceProbe> {
   const stderr = await captureStderr(['-i', file])
   const line = videoLine(stderr)
-  const size = shownSize(stderr, line)
+  const size = sizeOf(stderr, line)
 
   return {
     hasAudio: stderr.includes('Audio:'),

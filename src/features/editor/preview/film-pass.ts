@@ -3,7 +3,7 @@ import { isEmpty, isNil } from 'lodash-es'
 import type { EngineGrade } from '@/core/grade/grade'
 import type { PixelSize } from '@/core/media/geometry'
 
-import type { FilmEngine } from './film-engine'
+import type { FilmEngine } from './film-parts'
 import {
   DUST_FRAGMENT,
   DUST_VERTEX,

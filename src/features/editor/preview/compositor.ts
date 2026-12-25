@@ -10,7 +10,7 @@ import type { EditorClip, EditorProject } from '@/core/editor/types'
 import { engineGradeOf, hasGradeEffects } from '@/core/grade/grade'
 import type { PixelSize } from '@/core/media/geometry'
 
-import type { FilmEngine } from './film-engine'
+import type { FilmEngine } from './film-parts'
 import { FilmPass } from './film-pass'
 import { createPictureProgram, createQuad, Uniforms } from './gl-program'
 import type { GradeTables } from './grade-tables'

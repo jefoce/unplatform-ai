@@ -2,93 +2,60 @@
 
 import { isNil } from 'lodash-es'
 
-import type { EngineGrade } from '@/core/grade/grade'
-import type { PixelSize } from '@/core/media/geometry'
 import { toastError } from '@/lib/notify'
 
-interface LensRay {
-  bend: number
-  zoom: number
-}
+import { type FilmEngine, loadFilmParts } from './film-parts'
 
-interface FrameShift {
-  shiftX: number
-  shiftY: number
-}
-
-interface FilmGate {
-  frame: number
-
-  /** Short side of the picture. */
-  short: number
-  weave: number
-}
-
-interface DustFilm {
-  frame: number
-  size: PixelSize
-  dust: number
-}
-
-interface TileOffset {
-  x: number
-  y: number
-}
-
-interface DustSpot {
-  x: number
-  y: number
-  radius: number
-  light: number
-}
-
-type LensSettings = Pick<EngineGrade, 'distortion' | 'aberration'> & FrameShift
-
-/**
- * Parts of the Grade engine that the preview needs on the page. They are the files the render
- * uses, so chance and movement are the same in both.
- */
-export interface FilmEngine {
-  lensRays: (lens: LensSettings, size: PixelSize) => readonly [LensRay, LensRay, LensRay]
-  weaveShift: (gate: FilmGate) => FrameShift
-  flickerGain: (frame: number, flicker: number) => number
-  dustSpots: (film: DustFilm) => DustSpot[]
-  grainTile: (cell: number) => Float32Array
-  grainOffset: (frame: number) => TileOffset
-  edgeSigma: (edgeBlur: number) => number
-  SPOT_COVER: number
-  TILE_SIDE: number
-  HALATION_SIGMA: number
-  BLOOM_SIGMA: number
-  SOFTEN_SIGMA: number
-}
-
-const PARTS = ['lens', 'film', 'grain', 'light'] as const
+/** Wait after a failure. Every draw asks for the engine, so without it a failure never ends. */
+const RETRY_MS = 30_000
 
 let engine: FilmEngine | null = null
-let loading: Promise<void> | null = null
+let isLoading = false
+let retryAt = 0
+
+/** Who draws again once the engine is there. A set, so many draws ask for one redraw. */
+const waiting = new Set<() => void>()
 
 async function load(): Promise<void> {
-  const parts = await Promise.all(
-    PARTS.map((part) => {
-      // Not part of the bundle: `public/grade` holds the files the preview worker runs as well.
-      return import(/* turbopackIgnore: true */ `/grade/${part}.mjs`) as Promise<object>
-    }),
-  )
+  isLoading = true
 
-  engine = Object.assign({}, ...parts) as FilmEngine
-}
-
-/** The engine once it is there. The first call loads it and `onReady` tells when. */
-export function filmEngine(onReady: () => void): FilmEngine | null {
-  loading ??= load().catch((error: unknown) => {
-    loading = null
+  try {
+    engine = await loadFilmParts()
+  } catch (error) {
+    // Nobody draws again now. The same failure would only come back at once.
+    retryAt = Date.now() + RETRY_MS
+    waiting.clear()
     toastError(error)
-  })
 
-  if (isNil(engine)) {
-    void loading.then(onReady)
+    return
+  } finally {
+    isLoading = false
   }
 
-  return engine
+  const ready = [...waiting]
+
+  waiting.clear()
+
+  for (const redraw of ready) {
+    redraw()
+  }
+}
+
+/** The engine once it is there. The first call loads it, and `onReady` runs once after that. */
+export function filmEngine(onReady: () => void): FilmEngine | null {
+  if (!isNil(engine)) {
+    return engine
+  }
+
+  if (!isLoading && Date.now() < retryAt) {
+    return null
+  }
+
+  waiting.add(onReady)
+
+  if (!isLoading) {
+    void load()
+  }
+
+  return null
 }

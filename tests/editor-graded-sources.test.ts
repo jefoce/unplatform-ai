@@ -6,7 +6,7 @@ import path from 'node:path'
 import { promisify } from 'node:util'
 
 import sharp from 'sharp'
-import { beforeAll, describe, expect, it } from 'vitest'
+import { beforeAll, describe, expect, it, vi } from 'vitest'
 
 import type { ExportSource } from '@/core/editor/export-plan'
 import type { EditorClip } from '@/core/editor/types'
@@ -24,6 +24,8 @@ const ROOT = path.join(os.tmpdir(), `upai-graded-sources-${process.pid}-${Date.n
 process.env.STORAGE_ROOT = ROOT
 
 const { gradeSources } = await import('@/server/editor/graded-sources')
+
+const run = promisify(execFile)
 
 const SIGNAL = AbortSignal.timeout(60_000)
 const SIZE = { width: 320, height: 180 }
@@ -44,7 +46,7 @@ const FILM = GradeSchema.parse({
 beforeAll(async () => {
   await fs.mkdir(ROOT, { recursive: true })
 
-  await promisify(execFile)(ffmpegPath(), [
+  await run(ffmpegPath(), [
     ...['-f', 'lavfi', '-i', 'testsrc2=s=320x180:r=30:d=3'],
     ...['-f', 'lavfi', '-i', 'sine=d=3', '-c:v', 'libx264', '-crf', '4', '-c:a', 'aac'],
     ...['-colorspace', 'bt709', '-y', VIDEO],
@@ -55,12 +57,16 @@ beforeAll(async () => {
   await sharp({ create: { ...SIZE, channels: 4, background } }).toFile(PICTURE)
 })
 
+async function makeClip(file: string, input: string, args: string[]): Promise<void> {
+  await run(ffmpegPath(), [...['-f', 'lavfi', '-i', input, ...args], '-c:v', 'libx264', '-y', file])
+}
+
 function sourceOf(file: string): ExportSource {
-  const isVideo = file === VIDEO
+  const isVideo = file !== PICTURE
 
   return {
     path: file,
-    hasAudio: isVideo,
+    hasAudio: file === VIDEO,
     isMono: false,
     size: SIZE,
     matrix: 'auto',
@@ -72,10 +78,11 @@ interface GradeClipParams {
   entry: EditorClip
   file: string
   span?: { fromFrame: number; toFrame: number }
+  signal?: AbortSignal
 }
 
 async function grade(params: GradeClipParams) {
-  const { entry, file, span } = params
+  const { entry, file, span, signal = SIGNAL } = params
   const dir = path.join(ROOT, randomUUID())
   const sources = { [entry.id]: sourceOf(file) }
   const shares: number[] = []
@@ -88,7 +95,7 @@ async function grade(params: GradeClipParams) {
     dir,
     span,
     hasSound: true,
-    signal: SIGNAL,
+    signal,
     onProgress: (share) => {
       shares.push(share)
     },
@@ -232,5 +239,92 @@ describe('a clip with film and lens effects in an export', () => {
     expect(source.path).toBe(VIDEO)
     expect(next.grade).toEqual(colors)
     expect(shares).toEqual([])
+  })
+})
+
+describe('unusual clips and disks', () => {
+  it('takes a clip with an odd size, and one a phone stored on its side', async () => {
+    const odd = path.join(ROOT, 'odd.mp4')
+    const flat = path.join(ROOT, 'flat.mp4')
+    const turned = path.join(ROOT, 'turned.mp4')
+
+    await makeClip(odd, 'testsrc=s=321x181:r=24:d=1', ['-pix_fmt', 'yuv444p'])
+    // Dark on the left, bright on the right. On its side the bright part is above or below.
+    await makeClip(flat, 'color=black:s=160x180:r=24:d=1,pad=320:180:0:0:white', [])
+
+    await run(ffmpegPath(), [
+      ...['-display_rotation', '90', '-i', flat, '-c', 'copy', '-y', turned],
+    ])
+
+    const entry = clip({ grade: GradeSchema.parse({ vignette: 1 }), durationFrames: 12 })
+    const oddFrames = await framesOf((await grade({ entry, file: odd })).source.path)
+    const side = await grade({ entry, file: turned })
+    const { width, height } = await probeVideo(side.source.path)
+    const [frame] = await framesOf(side.source.path)
+
+    const lightAt = (x: number, y: number): number => {
+      return frame?.[(y * width + x) * 3] ?? 0
+    }
+
+    expect(oddFrames[0]?.length).toBe(321 * 181 * 3)
+    expect([width, height]).toEqual([180, 320])
+    // A picture read with its sides swapped is stripes, so neighbors in a row would differ.
+    expect(Math.abs(lightAt(20, 60) - lightAt(160, 60))).toBeLessThan(10)
+    expect(Math.abs(lightAt(90, 60) - lightAt(90, 260))).toBeGreaterThan(150)
+  })
+
+  it('moves the film at its own pace in a clip with few frames', async () => {
+    const slow = path.join(ROOT, 'slow.mp4')
+
+    await makeClip(slow, 'color=gray:s=320x180:r=12:d=1', [])
+
+    const { source, shares } = await grade({
+      entry: clip({ grade: GradeSchema.parse({ grain: 80 }), durationFrames: 24 }),
+      file: slow,
+    })
+
+    const frames = await framesOf(source.path)
+
+    expect((await probeVideo(source.path)).fps).toBe(24)
+
+    for (let at = 1; at < 20; at += 1) {
+      expect(
+        averageGap(frames[at] ?? Buffer.alloc(0), frames[at - 1] ?? Buffer.alloc(0)),
+      ).toBeGreaterThan(1)
+    }
+
+    expect(shares.at(-1)).toBe(1)
+  })
+
+  it('counts every clip by its length, whatever its frame rate', async () => {
+    const fast = path.join(ROOT, 'fast.mp4')
+
+    await makeClip(fast, 'color=gray:s=320x180:r=60:d=1', [])
+
+    const { shares } = await grade({
+      entry: clip({ grade: GradeSchema.parse({ grain: 40 }), durationFrames: 24 }),
+      file: fast,
+    })
+
+    const half = shares[Math.floor(shares.length / 2)] ?? 0
+
+    expect(half).toBeGreaterThan(0.4)
+    expect(half).toBeLessThan(0.6)
+    expect(shares.at(-1)).toBe(1)
+  })
+
+  it('works on a disk without hard links, and stops when it is cancelled', async () => {
+    const entry = clip({ kind: 'image', grade: FILM, durationFrames: 72 })
+    const link = vi.spyOn(fs, 'link').mockRejectedValue(new Error('EPERM'))
+
+    try {
+      const { source } = await grade({ entry, file: PICTURE })
+
+      await expect(fs.stat(source.path.replace('%06d', '000071'))).resolves.toBeDefined()
+    } finally {
+      link.mockRestore()
+    }
+
+    await expect(grade({ entry, file: PICTURE, signal: AbortSignal.abort() })).rejects.toThrow()
   })
 })

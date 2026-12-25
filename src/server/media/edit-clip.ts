@@ -51,7 +51,7 @@ async function encodeClip(params: EncodeParams): Promise<void> {
     audioArgs = ['-c:a', 'aac', '-b:a', '192k']
   }
 
-  const [, scale, ...colorTags] = encodeColorArgs(info.color, { width, height })
+  const [, scale, ...colorTags] = encodeColorArgs(info.color, { scaleTo: { width, height } })
   const filter = `fps=${String(fps)},${scale}:in_color_matrix=${info.color.matrix}:flags=lanczos`
 
   await runFfmpeg({

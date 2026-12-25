@@ -3,7 +3,7 @@ import type { EditorClip, EditorProject } from '@/core/editor/types'
 import { filmFrame, STILL_FILM_FRAMES } from '@/core/grade/film-time'
 import type { PixelSize } from '@/core/media/geometry'
 
-import type { FilmEngine } from './film-engine'
+import type { FilmEngine } from './film-parts'
 import type { GradeTable } from './grade-tables'
 
 export interface PictureFrame {

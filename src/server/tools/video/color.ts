@@ -86,16 +86,28 @@ export function decodeColorArgs(color: VideoColor): string[] {
   return ['-vf', `scale=in_color_matrix=${color.matrix}`]
 }
 
+interface EncodeShape {
+  scaleTo?: PixelSize
+
+  /** Part from the top left that stays. */
+  cropTo?: PixelSize
+}
+
 /**
  * Encoder args that convert with the clip's own matrix and write it as a tag.
  */
-export function encodeColorArgs(color: VideoColor, scaleTo?: PixelSize): string[] {
+export function encodeColorArgs(color: VideoColor, shape: EncodeShape = {}): string[] {
+  const { scaleTo, cropTo } = shape
   const tag = color.matrix === 'bt709' ? 'bt709' : 'smpte170m'
   const convert = `out_color_matrix=${color.matrix}:out_range=tv`
   let filter = `scale=${convert}`
 
   if (!isNil(scaleTo)) {
     filter = `scale=${String(scaleTo.width)}:${String(scaleTo.height)}:${convert}`
+  }
+
+  if (!isNil(cropTo)) {
+    filter = `crop=${String(cropTo.width)}:${String(cropTo.height)}:0:0,${filter}`
   }
 
   return [

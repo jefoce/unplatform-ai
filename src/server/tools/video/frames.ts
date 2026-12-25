@@ -6,6 +6,7 @@ import { isNil } from 'lodash-es'
 
 import { VIDEO_TOOL_MAX_FRAMES } from '@/core/constants'
 import { isNonEmptyString } from '@/core/guards'
+import type { PixelSize } from '@/core/media/geometry'
 
 import { captureStderr, type MediaProbe, probeMedia } from '../../media/ffmpeg'
 import { isHdrLine, type VideoColor, videoColorOf } from './color'
@@ -86,6 +87,24 @@ function streamFacts(stderr: string): StreamFacts {
 }
 
 /**
+ * Phones store portrait video as landscape plus a quarter turn, and ffmpeg turns it on read.
+ */
+export function shownSize(size: PixelSize, stderr: string): PixelSize {
+  if (/rotation of -?(?:90|270)/.test(stderr)) {
+    return { width: size.height, height: size.width }
+  }
+
+  return size
+}
+
+/**
+ * Size a finished video can have. Its colors are stored at half size, so an odd side loses a pixel.
+ */
+export function evenSize(size: PixelSize): PixelSize {
+  return { width: size.width - (size.width % 2), height: size.height - (size.height % 2) }
+}
+
+/**
  * Returns video stream facts.
  * Rejects a source without a readable video.
  */
@@ -101,18 +120,18 @@ export async function probeVideo(sourcePath: string): Promise<VideoInfo> {
     throw new Error('The video has no readable video stream')
   }
 
+  const size = shownSize({ width: probe.width, height: probe.height }, stderr)
+
   return {
     durationSec: probe.durationSec ?? 0,
-    width: probe.width,
-    height: probe.height,
+    ...size,
     fps: facts.fps,
     hasAudio: facts.hasAudio,
     audioCodec: facts.audioCodec,
     hasAlpha: facts.hasAlpha,
     color: videoColorOf({
       videoLine: facts.videoLine,
-      width: probe.width,
-      height: probe.height,
+      ...size,
     }),
     isHdr: isHdrLine(facts.videoLine),
   }

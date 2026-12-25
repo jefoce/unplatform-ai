@@ -123,4 +123,30 @@ describe('grade a clip', () => {
     expect(frames).toBe(24)
     await fs.rm(output.file, { force: true })
   })
+
+  it('takes an odd size and a clip stored on its side', async () => {
+    const odd = path.join(root, 'odd.mp4')
+    const turned = path.join(root, 'turned.mp4')
+    const settings = engineGradeOf(GradeSchema.parse({ warmth: 20 }))
+    const input = ['-f', 'lavfi', '-i', 'testsrc=s=321x181:r=12:d=1', '-pix_fmt', 'yuv444p']
+
+    await run(ffmpegPath(), [...input, '-c:v', 'libx264', '-y', odd])
+    await run(ffmpegPath(), ['-display_rotation', '90', '-i', odd, '-c', 'copy', '-y', turned])
+
+    for (const [sourcePath, width, height] of [
+      [odd, 320, 180],
+      [turned, 180, 320],
+    ] as const) {
+      const params = { id: RUN_ID, runId: RUN_ID, sourcePath, signal: SIGNAL }
+      const output = await runGradeVideo({ ...params, settings })
+
+      if (!('file' in output)) {
+        throw new Error('A graded clip is a file')
+      }
+
+      expect(output).toMatchObject({ width, height })
+      expect(await probeVideo(output.file)).toMatchObject({ width, height })
+      await fs.rm(output.file, { force: true })
+    }
+  })
 })

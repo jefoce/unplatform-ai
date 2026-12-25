@@ -13,6 +13,7 @@ import { setProgress } from '../common'
 import { copyRunTempFile, runScratchDirPath } from '../tool-run-outputs'
 import {
   assertFrameLimit,
+  evenSize,
   expectedFrameCount,
   probeVideo,
   videoContainerFor,
@@ -84,8 +85,7 @@ export async function runGradeVideo(params: RunGradeVideoParams): Promise<ToolOu
     return {
       file: await copyRunTempFile({ recordId: runId, source: outPath }),
       kind: 'video',
-      width,
-      height,
+      ...evenSize(meta),
       durationSec: meta.durationSec,
       hasAlpha: false,
     }
