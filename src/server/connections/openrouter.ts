@@ -11,7 +11,14 @@ import { clearModelCatalog } from '../catalog/model-catalog'
 import { HttpError } from '../errors'
 import { globalState } from '../global-state'
 import { setSecrets } from '../secrets'
-import { type SignInAttempt, type SignInVisit, startAttempt } from '../sign-in/attempt'
+import {
+  cancelAttempt,
+  emptySlot,
+  SIGN_IN_ENDED,
+  type SignInSlot,
+  type SignInVisit,
+  startAttempt,
+} from '../sign-in/attempt'
 import { assertCanSave } from './can-save'
 
 const AUTHORIZE_URL = 'https://openrouter.ai/auth'
@@ -21,16 +28,16 @@ const TIMEOUT_MS = 20_000
 const KeyReplySchema = z.object({ key: SECRET_SCHEMAS.OPENROUTER_API_KEY })
 
 interface ConnectState {
-  attempt: SignInAttempt | null
+  slot: SignInSlot
   error: string | null
 }
 
 const connect = globalState<ConnectState>('openRouterConnect', () => {
-  return { attempt: null, error: null }
+  return { slot: emptySlot(), error: null }
 })
 
 export function openRouterStatus(): OpenRouterConnectStatus {
-  return { isWaiting: !isNil(connect.attempt), error: connect.error }
+  return { isWaiting: !isNil(connect.slot.open), error: connect.error }
 }
 
 /** Opens the way back and returns the address for the user's browser. */
@@ -38,19 +45,9 @@ export async function connectOpenRouter(body: OpenRouterConnectBody): Promise<st
   const { limit, lifetime } = body
 
   assertCanSave(['OPENROUTER_API_KEY'])
-  cancelOpenRouter()
   connect.error = null
 
-  const attempt = await startAttempt({
-    finish,
-    onEnd: () => {
-      if (connect.attempt === attempt) {
-        connect.attempt = null
-      }
-    },
-  })
-
-  connect.attempt = attempt
+  const attempt = await startAttempt(connect.slot, finish)
 
   const query = new URLSearchParams({
     callback_url: attempt.redirectUri,
@@ -70,7 +67,7 @@ export async function connectOpenRouter(body: OpenRouterConnectBody): Promise<st
 
 /** Stops waiting for the browser. */
 export function cancelOpenRouter(): void {
-  connect.attempt?.close()
+  cancelAttempt(connect.slot)
 }
 
 async function finish(visit: SignInVisit): Promise<string> {
@@ -84,7 +81,7 @@ async function finish(visit: SignInVisit): Promise<string> {
     const key = await requestKey(code, visit.verifier)
 
     if (!visit.isCurrent()) {
-      return 'This sign-in is no longer active. Start again in the app.'
+      return SIGN_IN_ENDED
     }
 
     await setSecrets({ OPENROUTER_API_KEY: key })
@@ -92,6 +89,10 @@ async function finish(visit: SignInVisit): Promise<string> {
 
     return 'OpenRouter is connected. You can close this tab.'
   } catch (error) {
+    if (!visit.isCurrent()) {
+      return SIGN_IN_ENDED
+    }
+
     connect.error = messageOf(error, 'Could not connect OpenRouter')
 
     return 'OpenRouter was not connected. The app says why.'

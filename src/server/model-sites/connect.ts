@@ -14,21 +14,27 @@ import { HttpError } from '../errors'
 import { globalState } from '../global-state'
 import { secretStatus } from '../secrets'
 import { FILE_STORAGE_REQUIRED_MESSAGE } from '../secrets/access'
-import { type SignInAttempt, type SignInVisit, startAttempt } from '../sign-in/attempt'
+import {
+  cancelAttempt,
+  emptySlot,
+  SIGN_IN_ENDED,
+  type SignInSlot,
+  type SignInVisit,
+  startAttempt,
+} from '../sign-in/attempt'
 import { disconnectSite, keepSignIn, storedSignIn } from './access'
 import { readUserName, requestToken } from './token-client'
 
-interface Attempt extends SignInAttempt {
-  site: ModelSite
-}
-
 interface ConnectState {
-  attempt: Attempt | null
+  slot: SignInSlot
+
+  /** The site of the open attempt. */
+  site: ModelSite | null
   errors: Map<ModelSite, string>
 }
 
 const connect = globalState<ConnectState>('modelSiteConnect', () => {
-  return { attempt: null, errors: new Map() }
+  return { slot: emptySlot(), site: null, errors: new Map() }
 })
 
 /** Opens the way back and returns the address for the user's browser. */
@@ -47,21 +53,13 @@ export async function connectSite(site: ModelSite): Promise<string> {
     throw new HttpError(409, FILE_STORAGE_REQUIRED_MESSAGE)
   }
 
-  cancelConnect()
   connect.errors.delete(site)
 
-  const attempt = await startAttempt({
-    finish: (visit) => {
-      return finish(site, visit)
-    },
-    onEnd: () => {
-      if (connect.attempt?.state === attempt.state) {
-        connect.attempt = null
-      }
-    },
+  const attempt = await startAttempt(connect.slot, (visit) => {
+    return finish(site, visit)
   })
 
-  connect.attempt = { ...attempt, site }
+  connect.site = site
 
   const url = new URL(authorizeUrl)
 
@@ -79,7 +77,7 @@ export async function connectSite(site: ModelSite): Promise<string> {
 }
 
 export function cancelConnect(): void {
-  connect.attempt?.close()
+  cancelAttempt(connect.slot)
 }
 
 function refusalText(name: string, code: string): string {
@@ -117,10 +115,18 @@ async function finish(site: ModelSite, visit: SignInVisit): Promise<string> {
 
     const user = await readUserName(site, reply.access_token)
 
+    if (!visit.isCurrent()) {
+      return SIGN_IN_ENDED
+    }
+
     await keepSignIn({ site, user, reply, previous: null })
 
     return `${name} is connected. You can close this tab.`
   } catch (error) {
+    if (!visit.isCurrent()) {
+      return SIGN_IN_ENDED
+    }
+
     connect.errors.set(site, messageOf(error, `Could not connect ${name}`))
 
     return `${name} was not connected. The app says why.`
@@ -141,7 +147,7 @@ export function modelSitesStatus(): ModelSitesResponse {
         site,
         isConnected: !isNil(signIn),
         user: signIn?.user ?? null,
-        isWaiting: connect.attempt?.site === site,
+        isWaiting: !isNil(connect.slot.open) && connect.site === site,
         error: connect.errors.get(site) ?? null,
       }
     }),

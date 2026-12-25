@@ -177,3 +177,46 @@ describe('connect OpenRouter', () => {
     expect(openRouterStatus().isWaiting).toBe(false)
   })
 })
+
+describe('two OpenRouter sign-ins at once', () => {
+  it('leaves only the newest one able to finish', async () => {
+    const [first, second] = await Promise.allSettled([
+      connectOpenRouter(BODY),
+      connectOpenRouter(BODY),
+    ])
+
+    expect(first.status).toBe('rejected')
+    expect(second.status).toBe('fulfilled')
+    expect(openRouterStatus().isWaiting).toBe(true)
+  })
+
+  it('stops one that is still starting when the user cancels', async () => {
+    const starting = connectOpenRouter(BODY)
+
+    cancelOpenRouter()
+
+    await expect(starting).rejects.toThrow('replaced')
+    expect(openRouterStatus()).toEqual({ isWaiting: false, error: null })
+  })
+
+  it('does not report the failure of an attempt that was replaced', async () => {
+    const held = Promise.withResolvers<Response>()
+
+    stubOpenRouter(() => {
+      return held.promise
+    })
+
+    const page = await connectOpenRouter(BODY)
+    const answer = visit(page, { code: 'code-1', state: stateOf(page) })
+
+    await vi.waitFor(() => {
+      expect(sent).toHaveLength(1)
+    })
+
+    await connectOpenRouter(BODY)
+    held.resolve(new Response('', { status: 500 }))
+
+    expect(await answer).toContain('no longer active')
+    expect(openRouterStatus()).toEqual({ isWaiting: true, error: null })
+  })
+})
