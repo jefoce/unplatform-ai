@@ -12,12 +12,15 @@ import { useEditorStore } from './editor-store'
 interface MissingState {
   relinking: string | null
 
+  /** Goes up with every pick and every cancel. An answer to an older one comes too late. */
+  request: number
+
   /** Sources of the open project whose file is gone. */
   refs: string[]
 }
 
 export const useMissing = create<MissingState>(() => {
-  return { refs: [], relinking: null }
+  return { refs: [], relinking: null, request: 0 }
 })
 
 /** Looks again, because files can go and come back while the tab is not in front. */
@@ -45,18 +48,54 @@ export function useIsMissing(clip: EditorClip): boolean {
   })
 }
 
+function nextRequest(relinking: string | null): number {
+  const request = useMissing.getState().request + 1
+
+  useMissing.setState({ relinking, request })
+
+  return request
+}
+
+export interface RelinkRequest {
+  fromRef: string
+  isCurrent: () => boolean
+}
+
+/** Call it at the click, before anything loads. Null while no file is being replaced. */
+export function takeRelink(): RelinkRequest | null {
+  const { relinking } = useMissing.getState()
+
+  if (isNil(relinking)) {
+    return null
+  }
+
+  const request = nextRequest(relinking)
+
+  return {
+    fromRef: relinking,
+    isCurrent: () => {
+      return useMissing.getState().request === request
+    },
+  }
+}
+
 export function startRelink(ref: string): void {
-  useMissing.setState({ relinking: ref })
+  nextRequest(ref)
   useEditorStore.getState().setPanel('media')
 }
 
 export function stopRelink(): void {
-  useMissing.setState({ relinking: null })
+  nextRequest(null)
 }
 
-// Leaving the media list means that no file is being picked any more.
+// Leaving the media list or the project means that no file is being picked any more.
 useEditorStore.subscribe((state, before) => {
   if (before.panel === 'media' && state.panel !== 'media') {
+    stopRelink()
+  }
+
+  // The missing files belong to the project before.
+  if (before.project?.id !== state.project?.id) {
     stopRelink()
   }
 })

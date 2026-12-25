@@ -2,7 +2,7 @@ import 'server-only'
 
 import { isNil } from 'lodash-es'
 
-import type { GradedVersion, SourceOutput } from '@/core/editor/api'
+import type { SourceOutput } from '@/core/editor/api'
 
 import { readEditStack } from '../repos/edit-stacks'
 import { readVersionGrade } from '../repos/grades'
@@ -11,36 +11,38 @@ import { linkedVersionOf } from '../services/linked-version'
 
 const UPLOAD_PREFIX = 'uploads/'
 
-/** Settings of a graded version, as long as the picture before the grade is there. */
-async function gradedVersion(
-  recordId: string,
-  versionId: string | null,
-): Promise<GradedVersion | null> {
+type GradeState = Pick<SourceOutput, 'isGraded' | 'graded'>
+
+/**
+ * Settings of a graded version, as long as its parent has the same picture and sound. Sound can
+ * be mixed after the grade, on either of them, and nothing tells when that was.
+ */
+async function gradeState(recordId: string, versionId: string | null): Promise<GradeState> {
   if (isNil(versionId)) {
-    return null
+    return { isGraded: false, graded: null }
   }
 
   const grade = await readVersionGrade(versionId)
 
   if (isNil(grade)) {
-    return null
+    return { isGraded: false, graded: null }
   }
 
   const versions = (await readEditStack(recordId))?.versions ?? []
 
-  const parentId = versions.find((version) => {
-    return version.id === versionId
-  })?.parentId
-
-  const hasParent = versions.some((version) => {
-    return version.id === parentId && version.status === 'completed'
+  const version = versions.find((entry) => {
+    return entry.id === versionId
   })
 
-  if (isNil(parentId) || !hasParent) {
-    return null
+  const parent = versions.find((entry) => {
+    return entry.id === version?.parentId && entry.status === 'completed'
+  })
+
+  if (isNil(parent) || !isNil(version?.sound) || !isNil(parent.sound)) {
+    return { isGraded: true, graded: null }
   }
 
-  return { parentId, grade }
+  return { isGraded: true, graded: { parentId: parent.id, grade } }
 }
 
 /** History item and version behind an upload, or null. */
@@ -62,6 +64,6 @@ export async function sourceOutput(ref: string): Promise<SourceOutput | null> {
     recordKind: upload.kind,
     recordId,
     versionId,
-    graded: await gradedVersion(recordId, versionId),
+    ...(await gradeState(recordId, versionId)),
   }
 }

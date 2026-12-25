@@ -5,6 +5,31 @@ import { replaceClip } from './edits'
 import { findClip } from './timeline-math'
 import type { EditorClip, EditorClipKind, EditorProject } from './types'
 
+type ClipGrade = Pick<EditorClip, 'grade' | 'gradeVersionId'>
+
+/** A finished file has the colors of its grade already. A second grade would add them again. */
+export interface SourceGrade extends ClipGrade {
+  isFinished: boolean
+}
+
+/** True when the person changed the grade of a clip. No other version replaces it then. */
+export function hasOwnGrade(clip: EditorClip): boolean {
+  return !isNil(clip.grade) && isNil(clip.gradeVersionId)
+}
+
+/** Grade of a clip after its file changed. Settings of the person stay, copied ones do not. */
+function gradeAfter(clip: EditorClip, next: SourceGrade): ClipGrade {
+  if (clip.kind === 'audio' || next.isFinished) {
+    return { grade: null, gradeVersionId: null }
+  }
+
+  if (hasOwnGrade(clip)) {
+    return { grade: clip.grade, gradeVersionId: null }
+  }
+
+  return { grade: next.grade, gradeVersionId: next.gradeVersionId }
+}
+
 interface SwapSourceParams {
   project: EditorProject
   clipId: string
@@ -13,6 +38,9 @@ interface SwapSourceParams {
   fromRef: string
   toRef: string
   info: EditorSourceInfo
+
+  /** Left out when a tool changed the file. The clip then keeps the grade it has. */
+  grade?: SourceGrade
 }
 
 /**
@@ -30,7 +58,11 @@ export function swapSource(params: SwapSourceParams): EditorProject {
   const { width, height } = info
   const hasAudio = clip.hasAudio && info.hasAudio
   // The grade stays, but it no longer belongs to the version on show.
-  const next = { ...clip, sourceRef: toRef, hasAudio, gradeVersionId: null }
+  let next: EditorClip = { ...clip, sourceRef: toRef, hasAudio, gradeVersionId: null }
+
+  if (!isNil(params.grade)) {
+    next = { ...next, ...gradeAfter(clip, params.grade) }
+  }
 
   if (!isNil(width) && !isNil(height)) {
     next.sourceSize = { width, height }
@@ -55,6 +87,7 @@ interface RelinkParams {
   info: EditorSourceInfo
   kind: EditorClipKind
   label: string
+  grade: SourceGrade
 }
 
 interface RelinkResult {
@@ -88,9 +121,21 @@ function fitSource(clip: EditorClip, params: RelinkParams): EditorClip {
   }
 }
 
+/**
+ * A plain file mostly is the missing one, found again. So the clip keeps its colors, and they
+ * belong to the clip from now on.
+ */
+function relinkedGrade(clip: EditorClip, next: SourceGrade): ClipGrade {
+  if (isNil(next.grade) && !next.isFinished) {
+    return { grade: clip.grade, gradeVersionId: null }
+  }
+
+  return gradeAfter(clip, next)
+}
+
 /** Puts another file into every clip of a missing one. Null for a file of another kind. */
 export function relinkSource(params: RelinkParams): RelinkResult | null {
-  const { fromRef, toRef, info, kind, label } = params
+  const { fromRef, toRef, info, kind, label, grade } = params
   const { width, height } = info
 
   const used = params.project.clips.filter((clip) => {
@@ -120,6 +165,7 @@ export function relinkSource(params: RelinkParams): RelinkResult | null {
 
     project = replaceClip(project, {
       ...next,
+      ...relinkedGrade(clip, grade),
       label,
       sourceRef: toRef,
       hasAudio: clip.hasAudio && info.hasAudio,

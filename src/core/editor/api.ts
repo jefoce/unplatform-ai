@@ -65,7 +65,10 @@ export interface SourceOutput {
   /** Null while the item has no versions. */
   versionId: string | null
 
-  /** Null for a version the Grade tool did not make. */
+  /** The Grade tool made this version, so its colors are already in the file. */
+  isGraded: boolean
+
+  /** Null when the version can not be made again from its parent. */
   graded: GradedVersion | null
 }
 

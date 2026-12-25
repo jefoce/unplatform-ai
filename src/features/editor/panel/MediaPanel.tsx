@@ -8,7 +8,7 @@ import { PickerBody } from '@/features/media-picker/picker/PickerBody'
 import type { PickerOutputCandidate, PickerRequest } from '@/features/media-picker/picker/store'
 import { toastError } from '@/lib/notify'
 
-import { useMissing } from '../missing-store'
+import { takeRelink } from '../missing-store'
 import { addUpload, openProjectId } from '../new-items'
 import { outputUpload } from '../output-upload'
 import { relinkTo } from '../relink'
@@ -17,13 +17,13 @@ import { RelinkBanner } from './RelinkBanner'
 function addPicked(load: () => Promise<UploadItem>): void {
   const run = async (): Promise<void> => {
     const projectId = openProjectId()
+    const relink = takeRelink()
     const upload = await load()
-    const { relinking } = useMissing.getState()
 
-    if (isNil(relinking)) {
+    if (isNil(relink)) {
       await addUpload(upload, { projectId })
     } else {
-      await relinkTo(upload, relinking)
+      await relinkTo(upload, relink)
     }
   }
 

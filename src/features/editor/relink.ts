@@ -1,19 +1,29 @@
 import { isNil } from 'lodash-es'
 import { toast } from 'sonner'
 
-import { relinkSource } from '@/core/editor/source-edits'
+import { hasOwnGrade, relinkSource } from '@/core/editor/source-edits'
 import type { UploadItem } from '@/core/schemas/upload-item'
 
 import { useEditorStore } from './editor-store'
-import { stopRelink, useMissing } from './missing-store'
-import { ungradedSource, withGradeCopy } from './ungraded-source'
+import { type RelinkRequest, stopRelink, useMissing } from './missing-store'
+import { tellOwnGrade } from './show-version'
+import { ungradedSource } from './ungraded-source'
 
-/** Puts another file into every clip that used the missing one, as one undo step. */
-export async function relinkTo(upload: UploadItem, fromRef: string): Promise<void> {
+/**
+ * Puts another file into every clip that used the missing one, as one undo step. Does nothing
+ * when the person cancelled, picked another file or opened another project meanwhile.
+ */
+export async function relinkTo(upload: UploadItem, request: RelinkRequest): Promise<void> {
+  const { fromRef, isCurrent } = request
+
+  if (!isCurrent()) {
+    return
+  }
+
   const { ref: toRef, info, copy } = await ungradedSource(`uploads/${upload.id}`)
   const { project, edit } = useEditorStore.getState()
 
-  if (isNil(project)) {
+  if (isNil(project) || !isCurrent()) {
     return
   }
 
@@ -26,6 +36,7 @@ export async function relinkTo(upload: UploadItem, fromRef: string): Promise<voi
     info,
     kind,
     label: upload.originalName,
+    grade: copy,
   })
 
   if (isNil(next)) {
@@ -34,8 +45,12 @@ export async function relinkTo(upload: UploadItem, fromRef: string): Promise<voi
     return
   }
 
+  const didReset = project.clips.some((clip) => {
+    return clip.sourceRef === fromRef && hasOwnGrade(clip) && copy.isFinished
+  })
+
   edit(() => {
-    return withGradeCopy({ project: next.project, ref: toRef, copy })
+    return next.project
   })
 
   useMissing.setState((state) => {
@@ -52,4 +67,8 @@ export async function relinkTo(upload: UploadItem, fromRef: string): Promise<voi
   stopRelink()
 
   toast.success(text)
+
+  if (didReset) {
+    tellOwnGrade(copy)
+  }
 }

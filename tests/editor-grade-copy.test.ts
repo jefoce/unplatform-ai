@@ -8,6 +8,7 @@ import { useEditorStore } from '@/features/editor/editor-store'
 import { addUpload } from '@/features/editor/new-items'
 import { showVersion } from '@/features/editor/show-version'
 
+import { deferred } from './helpers/deferred'
 import { editorClip as clip, editorProject as project } from './helpers/editor-project'
 
 const mocks = vi.hoisted(() => {
@@ -23,12 +24,12 @@ vi.mock('@/lib/api/uploads', () => {
 })
 
 vi.mock('sonner', () => {
-  return { toast: { info: mocks.info, error: vi.fn() } }
+  return { toast: { info: mocks.info, error: vi.fn(), success: vi.fn() } }
 })
 
 const WARM = { ...NEUTRAL_GRADE, warmth: 28 }
 const COOL = { ...NEUTRAL_GRADE, warmth: -26 }
-const GRADES: Partial<Record<string, Grade>> = { graded: WARM, cooled: COOL }
+const GRADES: Partial<Record<string, Grade>> = { graded: WARM, cooled: COOL, mixed: WARM }
 
 /** An item with a plain version and two graded ones made from it. */
 function infoOf(ref: string) {
@@ -36,7 +37,7 @@ function infoOf(ref: string) {
   const grade = GRADES[versionId]
   let graded: GradedVersion | null = null
 
-  if (grade) {
+  if (grade && versionId !== 'mixed') {
     graded = { parentId: 'plain', grade }
   }
 
@@ -46,7 +47,7 @@ function infoOf(ref: string) {
     width: 1920,
     height: 1080,
     peaks: [],
-    output: { recordKind: 'video', recordId: 'item', versionId, graded },
+    output: { recordKind: 'video', recordId: 'item', versionId, isGraded: Boolean(grade), graded },
   }
 }
 
@@ -123,6 +124,39 @@ describe('a graded version on the timeline', () => {
 
     expect(firstClip()).toMatchObject({ sourceRef: 'uploads/plain', grade: { warmth: 5 } })
     expect(mocks.info).toHaveBeenCalled()
+  })
+
+  it('is the finished picture without a second grade when it can not be made again', async () => {
+    await addUpload({ ...UPLOAD, id: 'mixed' })
+    expect(firstClip()).toMatchObject({ sourceRef: 'uploads/mixed', grade: null })
+
+    gradeClip(5)
+    await showVersion(firstClip(), 'plain')
+    expect(firstClip()).toMatchObject({ sourceRef: 'uploads/plain', grade: { warmth: 5 } })
+
+    await showVersion(firstClip(), 'mixed')
+    expect(firstClip()).toMatchObject({ sourceRef: 'uploads/mixed', grade: null })
+    expect(mocks.info.mock.calls.at(-1)?.[0]).toContain('built in')
+  })
+
+  it('shows the version picked last, whichever loads first', async () => {
+    await addUpload(UPLOAD)
+
+    const slow = deferred<void>()
+
+    mocks.link.mockImplementationOnce(async ({ versionId }: { versionId: string }) => {
+      await slow.promise
+
+      return { id: versionId }
+    })
+
+    const first = showVersion(firstClip(), 'plain')
+
+    await showVersion(firstClip(), 'cooled')
+    slow.resolve()
+    await first
+
+    expect(firstClip()).toMatchObject({ gradeVersionId: 'cooled' })
   })
 
   it('keeps its settings as its own after a tool changed the file', () => {

@@ -197,7 +197,8 @@ interface UploadClipParams {
 /** The whole file as a clip. A picture without a length gets a few seconds. */
 function uploadClip(params: UploadClipParams): EditorClip {
   const { upload, source, fps } = params
-  const { ref, info, copy } = source
+  const { ref, info } = source
+  const { grade, gradeVersionId } = source.copy
   const isStill = upload.kind === 'image'
   const sourceDurationSec = isStill ? null : info.durationSec
   const lengthSec = sourceDurationSec ?? STILL_SEC
@@ -210,7 +211,8 @@ function uploadClip(params: UploadClipParams): EditorClip {
 
   return {
     ...CLIP_DEFAULTS,
-    ...copy,
+    grade,
+    gradeVersionId,
     id: newId(),
     trackId: '',
     kind,
