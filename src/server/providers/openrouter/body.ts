@@ -12,6 +12,7 @@ import type { GenerationInput } from '@/core/schemas/generation-record'
 import type { Dict } from '@/core/utility-types'
 
 import { getSecret } from '../../secrets'
+import { editMediaIds, editOptions } from './edit-body'
 
 interface MediaPayload {
   id: string
@@ -46,8 +47,9 @@ type OpenRouterReferencePart = OpenRouterImagePart | OpenRouterVideoPart | OpenR
 
 interface OpenRouterVideoBody {
   model: string
-  duration: number
-  resolution: string
+  task?: 'edit'
+  duration?: number
+  resolution?: string
   quality?: VideoQuality
   generate_audio?: boolean
   prompt?: string
@@ -195,6 +197,23 @@ function isBindingConfigured(binding: ProviderBinding): boolean {
 export function buildRequestBody(params: BuildRequestBodyParams): OpenRouterVideoBody {
   const { input, preset } = params
   const binding = activeBinding(preset, isBindingConfigured)
+
+  if (input.tab === 'edit') {
+    if (isNil(preset.edit)) {
+      throw new Error(`${preset.title} cannot edit videos`)
+    }
+
+    const parts = editMediaIds(input).map((id) => {
+      return referencePart(mediaPayload(params.media, id))
+    })
+
+    return {
+      model: binding.modelId,
+      ...editOptions(input, preset.edit),
+      ...promptFields(params),
+      input_references: parts,
+    }
+  }
 
   return {
     model: binding.modelId,

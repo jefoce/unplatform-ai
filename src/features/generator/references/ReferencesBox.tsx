@@ -8,6 +8,7 @@ import type { KindExtensions } from '@/core/media/media-kinds'
 import { MEDIA_KINDS, type MediaKind } from '@/core/media/media-types'
 import { getPreset } from '@/core/presets'
 import type { UploadItem } from '@/core/schemas/upload-item'
+import { presetForTab } from '@/core/video-edit/edit-preset'
 import { pickerAnchor, registerPickerAnchor } from '@/features/media-picker/picker/anchors'
 import { runOutputOnce } from '@/features/media-picker/picker/picker-run'
 import {
@@ -44,7 +45,7 @@ const useReferenceUploadsById = () => {
 /** Reason an upload cannot be attached, null when it can. */
 function referenceCanAdd(item: PickerCandidate): string | null {
   const state = useGeneratorStore.getState()
-  const preset = getPreset(state.presetId)
+  const preset = presetForTab(getPreset(state.presetId), state.tab)
 
   const room = referenceRoom({
     preset,
@@ -84,7 +85,7 @@ function addReference(item: UploadItem): void {
 /** Reason a saved generation cannot be attached, null when it has room. */
 function canAddOutput(candidate: PickerOutputCandidate): string | null {
   const state = useGeneratorStore.getState()
-  const preset = getPreset(state.presetId)
+  const preset = presetForTab(getPreset(state.presetId), state.tab)
 
   const room = referenceRoom({
     preset,
@@ -172,11 +173,15 @@ interface ReferencesBoxProps {
 export function ReferencesBox(props: ReferencesBoxProps) {
   const { isUploadsLoading } = props
 
-  const preset = getPreset(
-    useGeneratorStore((state) => {
-      return state.presetId
-    }),
-  )
+  const presetId = useGeneratorStore((state) => {
+    return state.presetId
+  })
+
+  const tab = useGeneratorStore((state) => {
+    return state.tab
+  })
+
+  const preset = presetForTab(getPreset(presetId), tab)
 
   const extensions = extensionsFromLimits(preset.referenceLimits)
 

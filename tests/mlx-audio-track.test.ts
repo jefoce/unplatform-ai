@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
 
+import { inputForSubmit } from '@/core/input-for-submit'
 import { upaiModelOf } from '@/core/mlx/upai-model'
-import { inputForSubmit, normalizeForPreset } from '@/core/normalize-input'
+import { normalizeForPreset } from '@/core/normalize-input'
 import { getPreset } from '@/core/presets'
 import { mapVideoModel } from '@/core/presets/custom/video'
 import type { VideoPreset } from '@/core/presets/video/types'

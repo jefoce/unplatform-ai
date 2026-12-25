@@ -1,7 +1,22 @@
 import { isNil } from 'lodash-es'
-import { Undo2 } from 'lucide-react'
+import { Clapperboard, Undo2 } from 'lucide-react'
 
 import type { MenuEntry } from './MoreMenuContent'
+
+export function editVideoEntries(onEditVideo: (() => void) | null | undefined): MenuEntry[] {
+  if (isNil(onEditVideo)) {
+    return []
+  }
+
+  return [
+    {
+      key: 'edit-video',
+      label: 'Edit video',
+      icon: <Clapperboard size={14} aria-hidden />,
+      onSelect: onEditVideo,
+    },
+  ]
+}
 
 export function resetEntries(onResetOriginal: (() => void) | null | undefined): MenuEntry[] {
   if (isNil(onResetOriginal)) {

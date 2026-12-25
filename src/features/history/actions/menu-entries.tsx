@@ -20,7 +20,7 @@ import type { ToolKind } from '@/core/tools/tool-kind'
 import { ALL_ENABLED_TOOLS } from '@/features/tools/tool-menu-items'
 import { clipboardSupport } from '@/lib/platform/clipboard-support'
 
-import { resetEntries } from './menu-edit-entries'
+import { editVideoEntries, resetEntries } from './menu-edit-entries'
 import type { MenuEntry, MenuRow } from './MoreMenuContent'
 import { toolMenuRows } from './tool-entries'
 
@@ -55,6 +55,11 @@ interface MenuEntriesParams {
   stop: MenuStop | null
   availability?: ToolAvailability
   onResetOriginal?: (() => void) | null
+
+  /**
+   * Null when no model edits videos.
+   */
+  onEditVideo?: (() => void) | null
 }
 
 function clipboardEntries(actions: MenuActions): MenuEntry[] {
@@ -187,7 +192,7 @@ export function menuEntries(params: MenuEntriesParams): MenuEntry[] {
     return stopEntries(stop)
   }
 
-  const { onResetOriginal } = params
+  const { onResetOriginal, onEditVideo } = params
   const entries: MenuEntry[] = []
 
   if (isCompleted) {
@@ -213,6 +218,7 @@ export function menuEntries(params: MenuEntriesParams): MenuEntry[] {
       ...toolEntries({ availability: availability ?? ALL_ENABLED_TOOLS, actions, isVideo }),
     )
 
+    entries.push(...editVideoEntries(onEditVideo))
     entries.push(...resetEntries(onResetOriginal))
   }
 

@@ -196,3 +196,14 @@ export function selectContextLine(params: SelectContextLineParams): SelectedVide
 
   return { line: null, reason }
 }
+
+/**
+ * Least a run costs, or zero when the provider lists no minimum.
+ */
+export function runMinimumOf(lines: readonly PriceLine[]): number {
+  const minimum = lines.find((line) => {
+    return line.billable === 'run_minimum'
+  })
+
+  return minimum?.rateUsd ?? 0
+}

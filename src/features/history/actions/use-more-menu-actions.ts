@@ -1,5 +1,6 @@
 import { isNil } from 'lodash-es'
 
+import type { GenerationRecord } from '@/core/schemas/generation-record'
 import type { ToolKind } from '@/core/tools/tool-kind'
 import { copyMediaToClipboard } from '@/lib/clipboard'
 import type { ImageGridItem, VideoGridItem } from '@/lib/feed/history-item'
@@ -30,6 +31,7 @@ export async function deleteMenuItem(item: MenuItem): Promise<void> {
 }
 
 interface MoreMenuActionsParams extends MenuItem {
+  inputRecord: GenerationRecord | null
   onRegenerate: () => void
   onRemove: () => void
   onTool: (tool: ToolKind) => void
@@ -71,7 +73,7 @@ function copyMenuClipboard(params: CopyMenuParams): void {
  * Handlers shared by the image and video menu entries.
  */
 export function useMoreMenuActions(params: MoreMenuActionsParams): MenuActions {
-  const { video, image, onRegenerate, onRemove, onTool } = params
+  const { video, image, inputRecord, onRegenerate, onRemove, onTool } = params
 
   const handleReveal = () => {
     if (video) {
@@ -103,7 +105,7 @@ export function useMoreMenuActions(params: MoreMenuActionsParams): MenuActions {
 
   const handleReuse = () => {
     if (video) {
-      void rerunRecord(video.source)
+      void rerunRecord(inputRecord ?? video.source)
 
       return
     }

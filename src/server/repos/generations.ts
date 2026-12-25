@@ -51,6 +51,32 @@ export async function listAllGenerations(): Promise<GenerationRecord[]> {
   return store.listComplete()
 }
 
+/**
+ * Records that become History cards. An edit of another video never does.
+ */
+export async function listVisibleGenerations(): Promise<GenerationRecord[]> {
+  const records = await listGenerations()
+
+  return records.filter((record) => {
+    return isNil(record.attachedTo)
+  })
+}
+
+/**
+ * Edits that write into other videos, all of them or those of one source.
+ */
+export async function listAttachedGenerations(sourceId?: string): Promise<GenerationRecord[]> {
+  const records = await listGenerations()
+
+  return records.filter((record) => {
+    if (isNil(record.attachedTo)) {
+      return false
+    }
+
+    return isNil(sourceId) || record.attachedTo.recordId === sourceId
+  })
+}
+
 export async function getGeneration(id: string): Promise<GenerationRecord | null> {
   if (!isUuid(id)) {
     return null
@@ -133,6 +159,25 @@ export async function updateGeneration(
     }
 
     return saveGeneration(next)
+  })
+}
+
+/**
+ * Patches one record under its lock, for a step that must not go on by mistake.
+ * Unlike `updateGeneration` it throws when the record cannot be read.
+ */
+export async function updateGenerationStrict(
+  id: string,
+  patch: (record: GenerationRecord) => GenerationRecord,
+): Promise<GenerationRecord | null> {
+  return withLock(id, async () => {
+    const current = await loadGenerationStrict(id)
+
+    if (isNil(current)) {
+      return null
+    }
+
+    return saveGeneration(patch(current))
   })
 }
 

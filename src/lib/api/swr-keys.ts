@@ -20,6 +20,11 @@ export const HISTORY_FACETS_PATH = '/api/history/facets'
 export const IMAGES_KEY = '/api/images'
 export const ACTIVE_IMAGES_KEY = withQuery(IMAGES_KEY, { active: '1' })
 export const TOOLS_KEY = '/api/tools'
+
+/**
+ * Edits still running into another video, and failed ones nobody dismissed.
+ */
+export const EDIT_RUNS_KEY = '/api/generations?attached=1'
 export const TOOLS_AVAILABLE_PREFIX = '/api/tools/available'
 export const CLEAN_UP_ENGINES_KEY = '/api/tools/clean-up/engines'
 const EDITS_KEY = '/api/edits'
@@ -98,4 +103,11 @@ export function isEstimateKey(key: unknown): boolean {
   }
 
   return key[0] === GENERATION_ESTIMATE_URL || key[0] === IMAGE_ESTIMATE_URL
+}
+
+/**
+ * One video record read on its own, for a run that has no card.
+ */
+export function generationRecordKey(id: string): string {
+  return `/api/generations?ids=${encodeURIComponent(id)}`
 }

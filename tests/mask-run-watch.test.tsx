@@ -4,7 +4,7 @@ import { toast } from 'sonner'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { HISTORY_POLL_MS } from '@/core/constants'
-import type { AttachedTo } from '@/core/schemas/image-record'
+import type { AttachedTo } from '@/core/schemas/attached-to'
 import { type MaskRun, useMaskRunStore } from '@/features/image-generator/mask-runs'
 import { useMaskRunWatch } from '@/features/image-generator/use-mask-run-watch'
 import { ApiError } from '@/lib/fetcher'

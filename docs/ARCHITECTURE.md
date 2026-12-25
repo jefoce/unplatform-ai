@@ -803,6 +803,10 @@ The engine is plain `.mjs` in `src/server/tools/grade/engine`. `scripts/copy-gra
 
 The tool record keeps only `{ strength }` as inputs. The full settings live in `grades/<version-id>.json` and saved looks in `grade-looks/<uuid>.json`, because an older app drops unknown stack fields and deletes unknown files beside a stack.
 
+### Video edits
+
+An edit is a generation with the tab `edit` and an `editSource` upload. When that clip links to a History video, the record carries `attachedTo` and never becomes a card. `saveEditResult` copies the finished file into the source's edit stack before the record is saved as completed, and skips it when a version already names the run, so a restart adds no second version. If the source is gone, `attachedTo` is dropped and the result stands as its own item. `GET /api/generations?attached=1` lists running and failed edits for the source card.
+
 ### Smooth motion
 
 RIFE adds frames between the existing ones. `MODE_RULES` sets the factor and the output rate: `2x` and `4x` multiply the frame rate and keep the audio, `slow` keeps the source rate with two frames per source frame, so the clip gets twice as long and the audio is dropped. `smoothModeOptions` disables a row whose output rate passes `SMOOTH_MOTION_MAX_FPS` = 120 and gives the reason.

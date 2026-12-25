@@ -1,5 +1,8 @@
+import { mutate } from 'swr'
+
 import type { GenerationListResult } from '@/core/api/video'
 
+import { EDIT_RUNS_KEY } from './api/swr-keys'
 import { createFeedCache, type FeedMutate } from './feed-cache'
 
 export type HistoryFeedMutate = FeedMutate<GenerationListResult>
@@ -16,9 +19,9 @@ export function readHistoryFeedPages(): Promise<GenerationListResult[][]> {
   return cache.read()
 }
 
-/** Revalidates every mounted video feed. */
+/** Revalidates every mounted video feed and the edits running on its cards. */
 export function refreshHistoryFeeds(): Promise<unknown> {
-  return cache.refresh()
+  return Promise.all([cache.refresh(), mutate(EDIT_RUNS_KEY)])
 }
 
 /** Patches every mounted video feed without a refetch. */

@@ -6,6 +6,7 @@ import { isNil } from 'lodash-es'
 
 import { activeLimitFor } from '@/core/active-runs'
 import type { UploadsById } from '@/core/api/uploads'
+import { PRICE_CHANGED_STATUS } from '@/core/api/video'
 import { CATALOG_UNREACHABLE_REASON } from '@/core/catalog'
 import {
   MAX_ACTIVE_JOBS,
@@ -21,6 +22,7 @@ import type { ProviderBinding } from '@/core/presets/common/binding'
 import { activeBinding, primaryBinding } from '@/core/presets/common/bindings'
 import { endpointIdFromPresetId } from '@/core/presets/custom'
 import type { VideoPreset } from '@/core/presets/video/types'
+import { formatUsd } from '@/core/pricing/format'
 import type { CustomEndpoint } from '@/core/schemas/custom-endpoint'
 import type {
   GenerationCost,
@@ -42,11 +44,38 @@ import { customRecordSource } from '../providers/custom/record-source'
 import { getVideoProvider } from '../providers/registry'
 import { listActiveGenerations, saveGeneration } from '../repos/generations'
 import { withLock } from '../sync/lock'
+import { editTargetOf } from './edit-target'
 import { estimateGeneration, loadDraft } from './estimate-generation'
 import { snapshotItem } from './upload-snapshot'
 
+/**
+ * `id` is chosen by a caller that has to know later whether the run was saved.
+ * `expectedUsd` is the price the user agreed to. A different one stops the run before
+ * anything is saved.
+ */
+interface CreateGenerationOptions {
+  id?: string
+  expectedUsd?: number
+}
+
+/**
+ * Compares the prices as the user reads them, so every change that shows is asked again.
+ */
+function assertExpectedPrice(price: PriceResult, expectedUsd: number | undefined): void {
+  if (isNil(expectedUsd)) {
+    return
+  }
+
+  if (isNil(price.estimatedUsd) || formatUsd(price.estimatedUsd) !== formatUsd(expectedUsd)) {
+    throw new HttpError(PRICE_CHANGED_STATUS, 'The price changed')
+  }
+}
+
 /** Validates, writes a grace record, then queues upload and submit in the background. */
-export async function createGeneration(raw: GenerationInput): Promise<GenerationRecord> {
+export async function createGeneration(
+  raw: GenerationInput,
+  options: CreateGenerationOptions = {},
+): Promise<GenerationRecord> {
   const { preset, input, uploads } = await loadDraft(raw)
   const endpointId = endpointIdFromPresetId(preset.id)
   let endpoint: CustomEndpoint | null = null
@@ -80,6 +109,8 @@ export async function createGeneration(raw: GenerationInput): Promise<Generation
     price = customPrice({ endpoint, preset, duration: input.duration })
   }
 
+  assertExpectedPrice(price, options.expectedUsd)
+
   const encoded = await encodeImages({
     uploads: Object.values(uploads),
     preset,
@@ -88,22 +119,8 @@ export async function createGeneration(raw: GenerationInput): Promise<Generation
 
   const now = new Date().toISOString()
 
-  const cost: GenerationCost = {
-    currency: 'USD',
-    pricePerSec: price.pricePerSec,
-    priceSource: price.priceSource,
-    estimatedUsd: price.estimatedUsd,
-    actualUsd: null,
-    referenceSeconds: price.referenceSeconds,
-    isByok: null,
-    billed: null,
-    pricingVersion: PRICING_VERSION,
-  }
-
-  applyRateStamp(cost, price.rateStamp)
-
   const record: GenerationRecord = {
-    id: randomUUID(),
+    id: options.id ?? randomUUID(),
     createdAt: now,
     updatedAt: now,
     status: 'submitting',
@@ -116,8 +133,9 @@ export async function createGeneration(raw: GenerationInput): Promise<Generation
       notBefore: new Date(Date.now() + SUBMIT_GRACE_MS).toISOString(),
     },
     seedUsed: input.seed ?? randomInt(0, SEED_MAX),
+    attachedTo: await editTargetOf(input, uploads),
     favorite: false,
-    cost,
+    cost: costOf(price),
   }
 
   if (!isNil(endpoint)) {
@@ -159,6 +177,24 @@ interface PriceResult {
   priceSource: PriceSource
   referenceSeconds: number | undefined
   rateStamp: string | null
+}
+
+function costOf(price: PriceResult): GenerationCost {
+  const cost: GenerationCost = {
+    currency: 'USD',
+    pricePerSec: price.pricePerSec,
+    priceSource: price.priceSource,
+    estimatedUsd: price.estimatedUsd,
+    actualUsd: null,
+    referenceSeconds: price.referenceSeconds,
+    isByok: null,
+    billed: null,
+    pricingVersion: PRICING_VERSION,
+  }
+
+  applyRateStamp(cost, price.rateStamp)
+
+  return cost
 }
 
 interface QuoteParams {

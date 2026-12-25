@@ -1,10 +1,11 @@
-import { find, isNil, uniqBy } from 'lodash-es'
+import { find, isEmpty, isNil, partition, uniqBy } from 'lodash-es'
 import { toast } from 'sonner'
 
 import { isNonEmptyString } from '@/core/guards'
 import { getPreset } from '@/core/presets'
 import type { GeneratorTab } from '@/core/schemas/generation-record'
 import type { UploadItem } from '@/core/schemas/upload-item'
+import { presetForTab } from '@/core/video-edit/edit-preset'
 import { useVideoToolModeStore } from '@/features/generator/panel/video-tool-mode-store'
 import { addBlockReason, referenceRoom } from '@/features/generator/reference-rules'
 import { useGeneratorStore } from '@/features/generator/store/store'
@@ -43,7 +44,7 @@ function nextToolInputRequest(store: object): number {
 /** Adds the references that fit, reporting every new upload that did not. */
 function addToReferences(items: UploadItem[]): void {
   const state = useGeneratorStore.getState()
-  const preset = getPreset(state.presetId)
+  const preset = presetForTab(getPreset(state.presetId), state.tab)
   const before = state.references
   const room = referenceRoom({ preset, references: before, uploadsById: state.uploadsById })
 
@@ -167,6 +168,22 @@ function routeToFrame(items: UploadItem[]): void {
   state.setFrame(slot, image)
 }
 
+/**
+ * The first video becomes the clip to edit. Images go next to it when the model takes them.
+ */
+function routeToEdit(items: UploadItem[]): void {
+  const [clips, rest] = partition(items, { kind: 'video' })
+  const [clip] = clips
+
+  if (!isNil(clip)) {
+    useGeneratorStore.getState().setEditSource(clip)
+  }
+
+  if (!isEmpty(rest)) {
+    addToReferences(rest)
+  }
+}
+
 /** Attaches uploads to the draft the user dropped them on. */
 export function routeToDraft(items: UploadItem[], destination: UploadDestination): void {
   const { workspace, toolKind, videoTab } = destination
@@ -187,6 +204,12 @@ export function routeToDraft(items: UploadItem[], destination: UploadDestination
 
   if (workspace === 'image') {
     addImageReferences(items)
+
+    return
+  }
+
+  if (videoTab === 'edit') {
+    routeToEdit(items)
 
     return
   }

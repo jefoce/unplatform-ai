@@ -2,8 +2,9 @@ import { isNil } from 'lodash-es'
 import { toast } from 'sonner'
 
 import { getPreset } from '@/core/presets'
-import type { GenerationRecord } from '@/core/schemas/generation-record'
+import type { GenerationRecord, GeneratorTab } from '@/core/schemas/generation-record'
 import type { UploadItem } from '@/core/schemas/upload-item'
+import { presetForTab } from '@/core/video-edit/edit-preset'
 import {
   addBlockReason,
   REFERENCE_LIMIT_REACHED,
@@ -35,11 +36,18 @@ async function linkedUpload(upload: UploadItem): Promise<UploadItem | null> {
   }
 }
 
+const APPLIED_TEXT = {
+  frames: 'Start frame set',
+  references: 'Added as reference',
+  edit: 'Video ready to edit',
+  unknown: 'Added as reference',
+} satisfies Record<GeneratorTab, string>
+
 async function applyRecord(
   record: GenerationRecord,
   versionId?: string,
 ): Promise<ReferenceOutcome> {
-  const isFrames = useGeneratorStore.getState().tab === 'frames'
+  const { tab } = useGeneratorStore.getState()
 
   try {
     const outcome = await applyRecordToGenerator(record, versionId)
@@ -49,9 +57,7 @@ async function applyRecord(
     }
 
     if (outcome === 'added') {
-      const message = isFrames ? 'Start frame set' : 'Added as reference'
-
-      toast.success(message)
+      toast.success(APPLIED_TEXT[tab])
     }
 
     return outcome
@@ -82,6 +88,13 @@ function applyUploadFrame(upload: UploadItem): ReferenceOutcome {
   return 'added'
 }
 
+export function applyUploadClip(upload: UploadItem): ReferenceOutcome {
+  useGeneratorStore.getState().setEditSource(upload)
+  toast.success(APPLIED_TEXT.edit)
+
+  return 'added'
+}
+
 interface UploadReferenceOptions {
   isQuiet?: boolean
 }
@@ -107,7 +120,7 @@ export function applyUploadReference(
     return 'already-attached'
   }
 
-  const preset = getPreset(store.presetId)
+  const preset = presetForTab(getPreset(store.presetId), store.tab)
   const room = referenceRoom({ preset, references, uploadsById })
   const reason = addBlockReason({ kind: upload.kind, room, preset })
 
@@ -137,7 +150,7 @@ export async function applyMedia(target: MediaTarget): Promise<ReferenceOutcome>
     return applyRecord(target.record, target.versionId)
   }
 
-  const isFrames = useGeneratorStore.getState().tab === 'frames'
+  const { tab } = useGeneratorStore.getState()
   const attached = attachedFolderUpload(target.upload, useGeneratorStore.getState())
   const upload = attached ?? (await linkedUpload(target.upload))
 
@@ -145,8 +158,12 @@ export async function applyMedia(target: MediaTarget): Promise<ReferenceOutcome>
     return 'failed'
   }
 
-  if (isFrames) {
+  if (tab === 'frames') {
     return applyUploadFrame(upload)
+  }
+
+  if (tab === 'edit' && upload.kind === 'video') {
+    return applyUploadClip(upload)
   }
 
   return applyUploadReference(upload)

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { inputForSubmit } from '../src/core/normalize-input'
+import { inputForSubmit } from '../src/core/input-for-submit'
 import { input } from './helpers/normalize-fixtures'
 
 describe('inputForSubmit', () => {

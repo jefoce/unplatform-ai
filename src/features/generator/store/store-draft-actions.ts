@@ -11,7 +11,7 @@ import { isCustomPresetId } from '@/core/presets/custom'
 import type { VideoPreset } from '@/core/presets/video/types'
 import type { GenerationInput, GeneratorTab } from '@/core/schemas/generation-record'
 
-import { inputFromState } from './store-draft'
+import { inputFromState, sideFor } from './store-draft'
 import { clampReferenceDuration } from './store-helpers'
 import type { GeneratorSetState, GeneratorState, RememberModelParams } from './store-state'
 
@@ -57,6 +57,18 @@ function nextTabState(params: NextTabStateParams): Partial<GeneratorState> {
       preset,
     }),
   }
+}
+
+function tabState(state: GeneratorState, tab: GeneratorTab): Partial<GeneratorState> {
+  const side = sideFor(state, tab)
+
+  if (tab === 'edit') {
+    return { ...side, tab }
+  }
+
+  const next = { ...state, ...side }
+
+  return { ...side, ...nextTabState({ state: next, preset: getPreset(next.presetId), tab }) }
 }
 
 /** Normalizes a draft to the preset, toasts the notes and drops the per-tab prompt. */
@@ -107,7 +119,7 @@ export function createDraftActions(set: GeneratorSetState): DraftActions {
     },
     setTab: (tab) => {
       set((state) => {
-        return nextTabState({ state, preset: getPreset(state.presetId), tab })
+        return tabState(state, tab)
       })
     },
     setPrompt: (text) => {

@@ -18,7 +18,12 @@ import { instanceIdOf } from '../providers/custom/record-instance'
 import { toJobSnapshot } from '../providers/custom/video'
 import { getVideoProvider } from '../providers/registry'
 import type { JobSnapshot } from '../providers/types'
-import { deleteGenerationFiles, getGeneration, saveGeneration } from '../repos/generations'
+import {
+  deleteGenerationFiles,
+  getGeneration,
+  listAttachedGenerations,
+  saveGeneration,
+} from '../repos/generations'
 import { uploadIdsForSourceRecord } from '../repos/upload-record'
 import { withLock } from '../sync/lock'
 import { forgetDownload, isDownloadQueued, queueDownload } from './download-queue'
@@ -81,7 +86,7 @@ export async function deleteGeneration(id: string): Promise<DeleteResult> {
   await assertNoPendingJobUsesRecord({ recordId: id })
   await cancelToolsForRecords({ recordIds: [id] })
 
-  return withLock(id, async () => {
+  const result = await withLock(id, async (): Promise<DeleteResult> => {
     const record = await getGeneration(id)
 
     if (!record) {
@@ -115,6 +120,33 @@ export async function deleteGeneration(id: string): Promise<DeleteResult> {
 
     return 'deleted'
   })
+
+  if (result === 'deleted') {
+    await deleteAttachedRuns(id)
+  }
+
+  return result
+}
+
+/**
+ * Deletes the finished edits of a deleted video. Running ones block the delete above.
+ */
+async function deleteAttachedRuns(sourceId: string): Promise<void> {
+  for (const run of await listAttachedGenerations(sourceId)) {
+    if (isGenerationActiveStatus(run.status)) {
+      continue
+    }
+
+    await deleteGenerationFiles(run.id)
+
+    await deleteRecordCascade({
+      recordId: run.id,
+      refs: videoMediaRefs(run.id),
+      uploadIds: [...inputIds(run.input), ...(await uploadIdsForSourceRecord(run.id))],
+    })
+
+    forgetDownload(run.id)
+  }
 }
 
 /** Cancels a grace generation, or stops a running custom job after the record lock drains. */

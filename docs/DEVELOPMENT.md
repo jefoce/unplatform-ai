@@ -288,6 +288,7 @@ Rejected candidates:
 | `OPENROUTER_MANAGEMENT_KEY` | Optional, adds balance to the credits pill. Dev and browser server only.                                                               |
 | `OPENROUTER_MOCK`           | `1` turns on the mock provider                                                                                                         |
 | `CUSTOM_ENDPOINT_MOCK`      | `1` turns on the in-process custom endpoint mock and skips the custom endpoint upload network                                          |
+| `EDIT_UNCHECKED` | `1` lists the video Edit models nobody has run with a real key yet. The mock provider always lists them. |
 | `DEMO_FIXTURES`             | Path to the demo fixtures JSON. Sets demo mode and seeds records, folders and the ComfyUI row from it.                                 |
 | `STORAGE_ROOT`              | Data folder, default `~/.unplatform-ai`                                                                                                |
 | `R2_ACCOUNT_ID`             | Cloudflare account ID. Dev and browser server only.                                                                                    |

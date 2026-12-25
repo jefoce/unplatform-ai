@@ -74,12 +74,37 @@ export async function linkRecordReference(
   return attachVideoReference(await linkGenerationFile({ generationId: record.id, versionId }))
 }
 
+/** Links a finished video, or one of its versions, as the clip to edit. */
+export async function linkRecordEdit(
+  record: GenerationRecord,
+  versionId?: string,
+): Promise<UploadItem> {
+  const upload = await linkGenerationFile({ generationId: record.id, versionId })
+  const store = useGeneratorStore.getState()
+
+  if (store.tab !== 'edit') {
+    store.setTab('edit')
+  }
+
+  store.setEditSource(upload)
+
+  return upload
+}
+
 /** Applies a record to the tab that was active at the call. */
 export async function applyRecordToGenerator(
   record: GenerationRecord,
   versionId?: string,
 ): Promise<ReferenceOutcome> {
-  if (useGeneratorStore.getState().tab === 'frames') {
+  const { tab } = useGeneratorStore.getState()
+
+  if (tab === 'edit') {
+    await linkRecordEdit(record, versionId)
+
+    return 'added'
+  }
+
+  if (tab === 'frames') {
     await captureRecordFrame(record)
 
     return 'added'

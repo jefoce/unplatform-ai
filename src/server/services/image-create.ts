@@ -12,13 +12,9 @@ import { endpointText } from '@/core/mlx/mlx-text'
 import { primaryBinding } from '@/core/presets/common/bindings'
 import type { ImagePreset } from '@/core/presets/image/types'
 import { imageUnitOf } from '@/core/pricing/quote'
+import type { AttachedTo } from '@/core/schemas/attached-to'
 import type { CustomEndpoint } from '@/core/schemas/custom-endpoint'
-import type {
-  AttachedTo,
-  ImageCost,
-  ImageGenerationInput,
-  ImageRecord,
-} from '@/core/schemas/image-record'
+import type { ImageCost, ImageGenerationInput, ImageRecord } from '@/core/schemas/image-record'
 import { PresetSnapshotSchema } from '@/core/schemas/preset-snapshot'
 import type { UploadItem } from '@/core/schemas/upload-item'
 import { missingReferenceText } from '@/core/validation/references'

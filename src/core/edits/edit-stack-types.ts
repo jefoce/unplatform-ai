@@ -49,3 +49,10 @@ export function editCoverRef(params: EditCoverRefParams): string {
 export function coverRefVersionId(ref: string | null): string | null {
   return ref?.split('/')[2] ?? null
 }
+
+/**
+ * Tool id of a version a video model made, next to `original` and `mask`.
+ */
+export const EDIT_VERSION_TOOL_ID = 'edit'
+
+export const EDIT_VERSION_LABEL = 'Edit'

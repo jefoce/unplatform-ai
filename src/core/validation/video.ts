@@ -14,6 +14,13 @@ import {
 import { LocalRunSchema } from '../schemas/local-run'
 import type { RuleResult, ValidationContext, ValidationResult } from './common'
 import { missingInputText } from './references'
+import {
+  emptyReasons,
+  firstError,
+  type VideoInputDetails,
+  type VideoValidationReasons,
+} from './video-details'
+import { editInputDetails, editOnlyDetails } from './video-edit'
 import { validateReferences } from './video-references'
 import {
   validateAspect,
@@ -76,6 +83,7 @@ function priceInputSchema(preset: VideoPreset) {
     quality: qualitySchema(preset),
     frames: FrameSlotsSchema,
     references: z.array(z.string()).max(MAX_IDS),
+    editSource: z.string().nullable().optional(),
   })
 }
 
@@ -109,35 +117,6 @@ interface ValidateInputParams {
   uploads: UploadsById
   preset: VideoPreset
   ctx?: ValidationContext
-}
-
-interface VideoValidationReasons {
-  provider: string | null
-  reference: string | null
-  settings: string | null
-  prompt: string | null
-  frames: string | null
-  references: string | null
-  mentions: string | null
-  limit: string | null
-}
-
-export interface VideoInputDetails {
-  validation: ValidationResult
-  reasons: VideoValidationReasons
-}
-
-function emptyReasons(): VideoValidationReasons {
-  return {
-    provider: null,
-    reference: null,
-    settings: null,
-    prompt: null,
-    frames: null,
-    references: null,
-    mentions: null,
-    limit: null,
-  }
 }
 
 interface SchemaIssue {
@@ -190,14 +169,6 @@ function statusFor(ctx: ValidationContext, isSettingsOnly: boolean): RuleResult 
   return validateModelStatus(ctx)
 }
 
-function firstError(result: RuleResult | null): string | null {
-  if (isNil(result)) {
-    return null
-  }
-
-  return result.errors[0] ?? null
-}
-
 function runValidation(params: ValidateInputParams, isSettingsOnly: boolean): VideoInputDetails {
   const { input, uploads, preset, ctx } = params
   const context = contextOf(ctx)
@@ -207,6 +178,14 @@ function runValidation(params: ValidateInputParams, isSettingsOnly: boolean): Vi
 
   reasons.provider = firstError(status)
   reasons.reference = missingInputText({ input, uploads })
+
+  if (input.tab === 'edit') {
+    return editInputDetails({ input, uploads, preset, ctx: context, status, isSettingsOnly })
+  }
+
+  if (preset.isEditOnly === true) {
+    return editOnlyDetails(preset)
+  }
 
   const parsed = schema.safeParse(input)
 

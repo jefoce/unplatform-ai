@@ -9,6 +9,7 @@ import type { PixelSize } from '@/core/media/geometry'
 import type { EditStack, EditVersion } from '@/core/schemas/edit-stack'
 import { canCancelRun, graceDelayMs } from '@/core/submit-state'
 import { TOOL_CATALOG } from '@/core/tools/tool-catalog'
+import { cancelGeneration } from '@/features/generator/generate/cancel-generation'
 import { type MaskRun, useActiveMaskRuns } from '@/features/image-generator/mask-runs'
 import {
   type CurrentIds,
@@ -17,7 +18,6 @@ import {
   viewedVersionIdOf,
   viewedVersionOf,
 } from '@/features/shared/history-version-store'
-import { useActiveToolRunsFor } from '@/features/tools/tool-run-hooks'
 import { cancelToolRun } from '@/features/tools/tool-run-status'
 import type { ToolRunView } from '@/features/tools/tool-run-types'
 import { useStoppedToolRuns } from '@/features/tools/use-stopped-tool-runs'
@@ -27,6 +27,8 @@ import { useHoverPreview } from '@/lib/use-hover-preview'
 
 import { downloadEditVersion } from '../actions/edit-version-actions'
 import { cancelImageGrace } from '../actions/image-actions'
+import { useCardRuns } from '../edit-runs/card-run-hooks'
+import { isVideoEditRun } from '../edit-runs/edit-run-view'
 import { EditStripList } from './EditStripList'
 import { EditStripPending } from './EditStripPending'
 import { ResetOriginalButton } from './ResetOriginalButton'
@@ -204,7 +206,7 @@ export function VersionList(props: VersionListProps) {
   useStoppedToolRuns()
   const handlePreview = useVersionPreview(recordId, recordKind)
 
-  const activeRuns = useActiveToolRunsFor(recordId)
+  const activeRuns = useCardRuns(recordId)
   const maskRuns = useActiveMaskRuns(recordId)
 
   const runs = [
@@ -237,6 +239,16 @@ export function VersionList(props: VersionListProps) {
 
     if (!isNil(maskRun)) {
       void cancelImageGrace(id).catch(toastError)
+
+      return
+    }
+
+    const isEdit = activeRuns.some((run) => {
+      return run.id === id && isVideoEditRun(run)
+    })
+
+    if (isEdit) {
+      void cancelGeneration(id)
 
       return
     }

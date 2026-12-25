@@ -9,6 +9,7 @@ import type { VideoPreset } from '@/core/presets/video/types'
 import { referenceSlots, type RefSlot, slotToken } from '@/core/prompt-tokens'
 import type { GenerationRecord, GeneratorTab } from '@/core/schemas/generation-record'
 import type { UploadItem } from '@/core/schemas/upload-item'
+import { presetForTab } from '@/core/video-edit/edit-preset'
 import { attachedText } from '@/features/shared/reference-outcome'
 
 import { referenceBlockReason, referenceRoom } from './reference-rules'
@@ -37,6 +38,7 @@ export interface MediaUseState {
   presetId: string
   references: string[]
   frames: MediaFrames
+  editSource?: string | null
   uploadsById: UploadsById
 }
 
@@ -169,13 +171,38 @@ function frameUploadUse(context: UseContext, upload: UploadItem): MediaUse {
   return enabled(label)
 }
 
+const USE_LABELS = {
+  frames: 'Start frame',
+  references: 'Reference',
+  edit: 'Edit video',
+  unknown: 'Reference',
+} satisfies Record<GeneratorTab, string>
+
+function editUploadUse(context: UseContext, upload: UploadItem): MediaUse {
+  const { label, state } = context
+
+  if (upload.kind === 'image') {
+    return referenceUploadUse({ ...context, label: USE_LABELS.references }, upload)
+  }
+
+  if (upload.kind !== 'video') {
+    return disabled(label, 'Only a video can be edited here')
+  }
+
+  if (state.editSource === upload.id) {
+    return disabled(label, 'Already the video to edit')
+  }
+
+  return enabled(label)
+}
+
 /**
  * Use-button state for a media target in the active generator mode.
  * Pure: the same target and state always give the same label and reason.
  */
 export function mediaUse(target: MediaTarget, state: MediaUseState): MediaUse {
-  const label = state.tab === 'frames' ? 'Start frame' : 'Reference'
-  const preset = getPreset(state.presetId)
+  const label = USE_LABELS[state.tab]
+  const preset = presetForTab(getPreset(state.presetId), state.tab)
 
   const room = referenceRoom({
     preset,
@@ -190,6 +217,10 @@ export function mediaUse(target: MediaTarget, state: MediaUseState): MediaUse {
   const context: UseContext = { label, preset, room, slots, state }
 
   if (target.kind === 'record') {
+    if (state.tab === 'edit') {
+      return enabled(label)
+    }
+
     if (state.tab === 'references') {
       return referenceRecordUse(context, target)
     }
@@ -198,6 +229,10 @@ export function mediaUse(target: MediaTarget, state: MediaUseState): MediaUse {
   }
 
   const upload = attachedFolderUpload(target.upload, state) ?? target.upload
+
+  if (state.tab === 'edit') {
+    return editUploadUse(context, upload)
+  }
 
   if (state.tab === 'references') {
     return referenceUploadUse(context, upload)

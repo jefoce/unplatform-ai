@@ -45,7 +45,7 @@ describe('shared value lists', () => {
       MEDIA_KINDS: ['image', 'video', 'audio'],
       IMAGE_FORMATS: ['jpeg', 'png'],
       FLATTEN_COLORS: ['#ffffff', '#1c1e20'],
-      GENERATOR_TABS: ['frames', 'references'],
+      GENERATOR_TABS: ['frames', 'references', 'edit'],
       JOB_STATUSES: [
         'submitting',
         'pending',
@@ -63,7 +63,7 @@ describe('shared value lists', () => {
       SECRET_SOURCES: ['env', 'keychain', 'file'],
       RESOLVED_TRANSPORTS: ['base64', 'url', 'upload'],
       TRANSPORTS: ['base64', 'url', 'upload', 'auto'],
-      VIDEO_FAMILIES: ['wan', 'seedance', 'flux', 'gemini', 'minimax', 'meta', 'custom'],
+      VIDEO_FAMILIES: ['wan', 'seedance', 'flux', 'gemini', 'minimax', 'meta', 'runway', 'custom'],
       PRESET_ICONS: ['sparkles', 'audio-lines'],
       MODEL_STATUSES: ['available', 'unverified', 'missing', 'invalid', 'no_provider'],
       STATUS_HELP_KEYS: [

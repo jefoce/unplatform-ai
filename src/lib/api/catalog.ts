@@ -87,6 +87,17 @@ export function useModelEntry(presetId: string): CatalogEntry | null {
   )
 }
 
+/** True once the catalog lists a model that edits videos. */
+export function useHasEditModels(): boolean {
+  const { catalog } = useCatalog()
+
+  return (
+    catalog?.entries.some((entry) => {
+      return !isNil(entry.edit)
+    }) === true
+  )
+}
+
 interface RefreshCatalogParams {
   isForce?: boolean
 }

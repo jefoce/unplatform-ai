@@ -4,7 +4,6 @@ import { useCallback, useSyncExternalStore } from 'react'
 import { compact, isNil, noop } from 'lodash-es'
 import { useShallow } from 'zustand/react/shallow'
 
-import { getPreset } from '@/core/presets'
 import { isPriceVisibleFor } from '@/core/pricing/visibility'
 import type { FriendlyError } from '@/core/provider-errors/types'
 import { TOOL_CATALOG } from '@/core/tools/tool-catalog'
@@ -16,19 +15,17 @@ import { usePromptBadgeError } from '@/features/shared/use-prompt-badge-error'
 import { priceReasonOf, useSubmitGate } from '@/features/shared/use-submit-gate'
 import { useUploadsRefresh } from '@/lib/use-uploads-refresh'
 
-import { AudioTrackSlot } from '../frames/AudioTrackSlot'
-import { FrameSlots } from '../frames/FrameSlots'
 import { useGenerate } from '../generate/use-generate'
 import { usePanelPrice } from '../generate/use-panel-price'
 import { useToolRunState } from '../generate/use-tool-run-state'
 import { ModelPicker } from '../model/ModelPicker'
-import { ReferencesBox } from '../references/ReferencesBox'
 import { useGeneratorStore } from '../store/store'
 import { ModeTabs } from './ModeTabs'
-import { errorTextForButton } from './panel-error'
+import { clipErrorOf, errorTextForButton } from './panel-error'
 import { PanelHeader } from './PanelHeader'
+import { PanelInputs } from './PanelInputs'
+import { PanelModel } from './PanelModel'
 import { PanelPrompt } from './PanelPrompt'
-import { SettingsRow } from './SettingsRow'
 import { usePanelDraft } from './use-panel-draft'
 import { useVideoToolBar } from './use-video-tool-bar'
 import { useVideoToolModeStore } from './video-tool-mode-store'
@@ -153,21 +150,23 @@ export function GeneratorPanel() {
 
   const isMounted = useSyncExternalStore(emptySubscribe, getMounted, getUnmounted)
 
-  const { tab, frames, references, upsertUploads, presetId, setPreset } = useGeneratorStore(
-    useShallow((state) => {
-      return {
-        tab: state.tab,
-        frames: state.frames,
-        references: state.references,
-        upsertUploads: state.upsertUploads,
-        presetId: state.presetId,
-        setPreset: state.setPreset,
-      }
-    }),
-  )
+  const { tab, frames, references, editSource, upsertUploads, presetId, setPreset } =
+    useGeneratorStore(
+      useShallow((state) => {
+        return {
+          tab: state.tab,
+          frames: state.frames,
+          references: state.references,
+          editSource: state.editSource,
+          upsertUploads: state.upsertUploads,
+          presetId: state.presetId,
+          setPreset: state.setPreset,
+        }
+      }),
+    )
 
   const isUploadsLoading = useUploadsRefresh({
-    ids: compact([frames.start, frames.end, frames.audio, ...references]),
+    ids: compact([editSource, frames.start, frames.end, frames.audio, ...references]),
     upsert: upsertUploads,
     revalidateKey: presetId,
   })
@@ -197,9 +196,6 @@ export function GeneratorPanel() {
   if (!isMounted) {
     return <div className="h-full" />
   }
-
-  const isFrames = tab === 'frames'
-  const hasFrameSlots = getPreset(presetId).frames.start
 
   if (!isNil(toolKind)) {
     const handleSelectVideoPreset = (id: string): void => {
@@ -247,19 +243,7 @@ export function GeneratorPanel() {
       >
         <PanelHeader isKeyMissing={draft.isKeyMissing} />
         <ModeTabs />
-        {isFrames && hasFrameSlots && (
-          <div data-frame-area className="mb-4">
-            <div className="h-36">
-              <FrameSlots />
-            </div>
-          </div>
-        )}
-        <AudioTrackSlot />
-        {!isFrames && (
-          <div className="mb-4">
-            <ReferencesBox isUploadsLoading={isUploadsLoading} />
-          </div>
-        )}
+        <PanelInputs isUploadsLoading={isUploadsLoading} clipError={clipErrorOf(draft)} />
         <PanelPrompt
           value={draft.prompt}
           onChange={draft.setPrompt}
@@ -267,12 +251,11 @@ export function GeneratorPanel() {
           warnings={draft.validation.warnings}
           error={promptError}
         />
-        <ModelPicker
+        <PanelModel
           quote={{ usd: price, listUsd: listPrice }}
           priceHint={learnedHint}
           onSelectTool={enterVideoTool}
         />
-        <SettingsRow />
       </div>
       <div className="px-2 py-3" data-generate-footer="">
         <GenerateButton

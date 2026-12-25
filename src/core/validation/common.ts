@@ -53,6 +53,11 @@ export interface ValidationContext {
   remoteConfigured?: boolean
   modelStatus: ModelStatus
   modelReason: string | null
+
+  /**
+   * Why the model cannot edit right now. Read only for an edit.
+   */
+  editReason?: string | null
 }
 
 export interface ValidateFramesParams {

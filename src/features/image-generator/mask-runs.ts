@@ -5,7 +5,8 @@ import { create } from 'zustand'
 import { useShallow } from 'zustand/react/shallow'
 
 import type { ProviderKindId } from '@/core/providers/types'
-import type { AttachedTo, ImageGenerationInput, ImageRecord } from '@/core/schemas/image-record'
+import type { AttachedTo } from '@/core/schemas/attached-to'
+import type { ImageGenerationInput, ImageRecord } from '@/core/schemas/image-record'
 
 export interface MaskRun {
   id: string

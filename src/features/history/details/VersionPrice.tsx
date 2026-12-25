@@ -6,14 +6,20 @@ import type { EditVersion } from '@/core/schemas/edit-stack'
 import { imageItems } from '@/lib/feed/image-items'
 import { isMaskEditVersion } from '@/lib/mask-version-edit'
 
-import { imageCostInfo, visibleCostText } from './details-info'
+import { costInfo, imageCostInfo, visibleCostText } from './details-info'
+import { useEditVersionRecord } from './use-edit-version-record'
 import { useVersionGeneration } from './use-version-generation'
 
 /**
- * Cost text of one visible Mask edit row, empty when the row shows none.
+ * Cost text of one visible Mask edit or video edit row, empty when the row shows none.
  */
 export function useVersionPriceText(version: EditVersion): string {
   const generation = useVersionGeneration(version)
+  const { record: editRecord } = useEditVersionRecord(version)
+
+  if (!isNil(editRecord)) {
+    return visibleCostText(editRecord, costInfo(editRecord).text)
+  }
 
   if (!isMaskEditVersion(version) || isNil(generation)) {
     return ''

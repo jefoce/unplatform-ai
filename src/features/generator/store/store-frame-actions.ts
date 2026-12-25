@@ -8,7 +8,7 @@ import type { UploadItem } from '@/core/schemas/upload-item'
 
 import type { GeneratorSetState, GeneratorState } from './store-state'
 
-type FrameActions = Pick<GeneratorState, 'setFrame' | 'setAudioTrack'>
+type FrameActions = Pick<GeneratorState, 'setFrame' | 'setEditSource' | 'setAudioTrack'>
 
 /** Whole seconds that hold the track, or the length already chosen when it is not known. */
 function trackDuration(upload: UploadItem, state: GeneratorState): number {
@@ -25,6 +25,18 @@ function trackDuration(upload: UploadItem, state: GeneratorState): number {
 /** Frame slot attach and clear actions, kept out of the store creator. */
 export function createFrameActions(set: GeneratorSetState): FrameActions {
   return {
+    setEditSource: (upload) => {
+      set((state) => {
+        if (isNil(upload)) {
+          return { editSource: null }
+        }
+
+        return {
+          editSource: upload.id,
+          uploadsById: { ...state.uploadsById, [upload.id]: upload },
+        }
+      })
+    },
     setFrame: (slot, upload) => {
       set((state) => {
         const preset = getPreset(state.presetId)

@@ -36,7 +36,7 @@ export function usePanelMentions() {
 
   return {
     mentions,
-    isReferences: tab === 'references',
+    isReferences: tab !== 'frames',
     onFocusSlot: focusSlot,
     onRegisterInserter: registerMentionInserter,
     onRegisterFocuser: registerSlotFocuser,

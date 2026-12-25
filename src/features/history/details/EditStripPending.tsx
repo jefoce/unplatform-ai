@@ -3,6 +3,7 @@
 import { useHistoryVersionStore, viewedVersionIdOf } from '@/features/shared/history-version-store'
 import type { ToolRunView } from '@/features/tools/tool-run-types'
 
+import { runHandlersOf } from '../edit-runs/run-handlers'
 import { EditStripRunRow } from './EditStripRunRow'
 
 interface EditStripPendingProps {
@@ -43,6 +44,7 @@ export function EditStripPending(props: EditStripPendingProps) {
               isCurrent={run.id === viewedId}
               onOpen={handleOpenRun}
               onCancel={props.onCancel}
+              {...runHandlersOf(run)}
             />
           )
         })}

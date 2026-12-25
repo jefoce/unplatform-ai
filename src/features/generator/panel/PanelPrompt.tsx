@@ -1,6 +1,7 @@
 'use client'
 
 import { findPreset } from '@/core/presets'
+import type { GeneratorTab } from '@/core/schemas/generation-record'
 import type { ValidationIssue } from '@/core/validation/common'
 import { ClearDraftButton } from '@/features/shared/ClearDraftButton'
 import type { ErrorIndicatorMessage } from '@/features/shared/ErrorIndicatorRow'
@@ -13,6 +14,13 @@ import {
 import { useClearVideoDraft } from '../prompt/use-clear-video-draft'
 import { useGeneratorStore } from '../store/store'
 import { usePanelMentions } from './use-panel-mentions'
+
+const PLACEHOLDERS = {
+  frames: VIDEO_FRAMES_PROMPT_PLACEHOLDER,
+  references: VIDEO_PROMPT_PLACEHOLDER,
+  edit: 'What should change?',
+  unknown: VIDEO_PROMPT_PLACEHOLDER,
+} satisfies Record<GeneratorTab, string>
 
 interface PanelPromptProps {
   value: string
@@ -36,8 +44,6 @@ export function PanelPrompt(props: PanelPromptProps) {
     return findPreset(state.presetId)?.promptMaxChars === 0
   })
 
-  const placeholder = tab === 'frames' ? VIDEO_FRAMES_PROMPT_PLACEHOLDER : VIDEO_PROMPT_PLACEHOLDER
-
   return (
     <PromptField
       value={value}
@@ -45,7 +51,7 @@ export function PanelPrompt(props: PanelPromptProps) {
       onSubmit={props.onSubmit}
       warnings={warnings}
       error={props.error}
-      placeholder={placeholder}
+      placeholder={PLACEHOLDERS[tab]}
       isDisabled={isPromptDisabled}
       footerEnd={<ClearDraftButton isDisabled={clear.isDisabled} onClear={clear.clear} />}
       {...promptMentions}

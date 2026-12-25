@@ -10,6 +10,7 @@ import { thumbUrl } from '@/lib/api/media-urls'
 import { cn } from '@/lib/cn'
 import { RetryImage } from '@/ui/RetryImage'
 
+import { FrameSlotEmpty } from './FrameSlotEmpty'
 import { FrameSlotMissing } from './FrameSlotMissing'
 
 interface FrameSlotCardProps {
@@ -19,6 +20,7 @@ interface FrameSlotCardProps {
   isBroken: boolean
   isPreviewable: boolean
   isDisabled: boolean
+  isOptional?: boolean
   disabledReason?: string
   onPress: () => void
   onRemove: (event: MouseEvent<HTMLButtonElement>) => void
@@ -97,22 +99,7 @@ export function FrameSlotCard(props: FrameSlotCardProps) {
 
         {!isBroken && <LinkedVersionChip upload={upload} onReplace={props.onVersionReplace} />}
 
-        {!hasFrame && (
-          <>
-            <div
-              data-center-content
-              className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center gap-2"
-            >
-              <span className="flex size-10 items-center justify-center rounded-full bg-surface-2 text-fg-2 mix-blend-luminosity shadow-empty-icon">
-                <ImageIcon size={16} aria-hidden />
-              </span>
-              <span className="cursor-default text-sm font-medium text-fg-2">{label}</span>
-            </div>
-            <span className="pointer-events-none absolute top-0 right-0 concentric bg-surface-2 px-1.5 py-1 text-3xs font-normal text-fg-2">
-              Optional
-            </span>
-          </>
-        )}
+        {!hasFrame && <FrameSlotEmpty label={label} isOptional={props.isOptional} />}
       </div>
 
       {hasFrame && !isBroken && (

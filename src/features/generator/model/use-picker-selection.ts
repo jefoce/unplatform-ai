@@ -64,21 +64,26 @@ function pickerAspect(kind: PickerKind, aspect: string | null): string | undefin
   return aspect
 }
 
-/** Catalog with empty defaults while it loads. */
-function usePickerCatalog() {
+/** Catalog with empty defaults while it loads. A mode can offer only some rows of it. */
+function usePickerCatalog(offered: readonly CatalogEntry[] | undefined) {
   const { catalog, isValidating } = useCatalog()
 
   return {
     catalog,
     isValidating,
     isCatalogLoading: isNil(catalog) || isValidating,
-    catalogEntries: catalog?.entries ?? NO_ENTRIES,
+    catalogEntries: offered ?? catalog?.entries ?? NO_ENTRIES,
     toolModelPresetIds: catalog?.toolModelPresetIds ?? [],
   }
 }
 
 interface UsePickerSelectionParams {
   models?: readonly PickerModel[]
+
+  /**
+   * Replaces the catalog rows, for a mode that offers only some models.
+   */
+  catalogEntries?: readonly CatalogEntry[]
   selectedId?: string
   onSelectTool?: (tool: ToolKind) => void
   activeTool?: ToolKind
@@ -96,7 +101,7 @@ export function usePickerSelection(params: UsePickerSelectionParams) {
   const selectedId = params.selectedId ?? draft.presetId
 
   const { catalog, isValidating, isCatalogLoading, catalogEntries, toolModelPresetIds } =
-    usePickerCatalog()
+    usePickerCatalog(params.catalogEntries)
 
   const hasTools = !isNil(params.onSelectTool)
   const aspect = pickerAspect(kind, draft.aspectRatio)

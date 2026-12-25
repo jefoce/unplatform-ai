@@ -119,6 +119,7 @@ function toProviderModel(model: UpaiModel): ProviderModel {
     frameImages: frameImagesOf(model),
     generatesAudio: model.capabilities.audio_output ?? null,
     hasSeed: model.capabilities.seed,
+    tasks: null,
   }
 }
 

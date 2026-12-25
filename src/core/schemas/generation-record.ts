@@ -6,6 +6,7 @@ import { VIDEO_QUALITIES } from '../presets/video/types'
 import { UPAI_WAITING_ON } from '../protocol/upai'
 import { PROVIDER_KIND_IDS } from '../providers/types'
 import { ToolOriginSchema } from '../tools/tool-origin'
+import { AttachedToSchema } from './attached-to'
 import { EditsSummarySchema } from './edit-stack'
 import { LocalRunSchema } from './local-run'
 import { PresetSnapshotSchema } from './preset-snapshot'
@@ -14,7 +15,7 @@ import { storedEnum } from './stored-enum'
 import { ToolItemMetaSchema } from './tool-item-meta'
 import { MediaKindSchema, UploadSourceSchema } from './upload-item'
 
-export const GENERATOR_TABS = ['frames', 'references'] as const
+export const GENERATOR_TABS = ['frames', 'references', 'edit'] as const
 
 const StoredGeneratorTabSchema = storedEnum(GENERATOR_TABS)
 
@@ -64,6 +65,11 @@ const GenerationInputSchema = z.object({
   quality: storedEnum(VIDEO_QUALITIES).nullable().default(null),
   frames: FrameSlotsSchema,
   references: z.array(z.string()),
+
+  /**
+   * Upload of the clip an edit changes. Only the Edit tab sets it.
+   */
+  editSource: z.string().nullable().optional(),
   seed: z.number().nullable(),
   local: LocalRunSchema.nullish(),
 })
@@ -130,6 +136,7 @@ const SnapshotItemSchema = z.object({
   target: z.string().optional(),
   width: z.number().optional(),
   height: z.number().optional(),
+  durationSec: z.number().optional(),
   transport: storedEnum(RESOLVED_TRANSPORTS).optional(),
   sentWidth: z.number().optional(),
   sentHeight: z.number().optional(),
@@ -209,6 +216,11 @@ export const GenerationRecordSchema = z.object({
    * Version stack summary, kept in sync under the record lock.
    */
   edits: EditsSummarySchema.optional(),
+
+  /**
+   * Set when an edit writes its result into another record's versions.
+   */
+  attachedTo: AttachedToSchema.optional(),
   origin: ToolOriginSchema.optional(),
   tool: ToolItemMetaSchema.optional(),
   error: z.string().optional(),

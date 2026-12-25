@@ -5,6 +5,7 @@ import type { MediaKind } from '@/core/media/media-types'
 import { getPreset } from '@/core/presets'
 import type { GenerationRecord } from '@/core/schemas/generation-record'
 import type { ToolModeInput } from '@/core/tools/tool-mode-input'
+import { applyMedia } from '@/features/generator/media-actions'
 import { attachedRecordId } from '@/features/generator/media-rules'
 import { useVideoToolModeStore } from '@/features/generator/panel/video-tool-mode-store'
 import { linkRecordReference } from '@/features/generator/record-input'
@@ -45,6 +46,10 @@ interface ApplyRecordReferenceParams {
 
 async function applyRecordReference(params: ApplyRecordReferenceParams): Promise<ReferenceOutcome> {
   const { record, versionId, isQuiet } = params
+
+  if (useGeneratorStore.getState().tab === 'edit') {
+    return applyMedia({ kind: 'record', record, versionId })
+  }
 
   const report = (message: string): void => {
     if (!isQuiet) {

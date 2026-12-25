@@ -182,6 +182,7 @@ export function toProviderVideoModel(model: UpaiModel): ProviderModel {
     frameImages: frameImages(caps),
     generatesAudio: caps.audio_output ?? null,
     hasSeed: caps.seed,
+    tasks: null,
   }
 }
 

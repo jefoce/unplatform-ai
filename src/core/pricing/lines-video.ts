@@ -3,7 +3,7 @@ import { isEmpty, isNil } from 'lodash-es'
 import { isKeyOf } from '../guards'
 import type { PriceBillable, PriceDims, PriceLine, PriceLinesResult } from './line-types'
 import { normalizedVideoResolution, usdRate } from './lines-video-helpers'
-import { videoInputSecondsLine, videoOutputSecondsLine } from './lines-video-seconds'
+import { flatCentsLine, videoInputSecondsLine, videoOutputSecondsLine } from './lines-video-seconds'
 import { warnUnknownKey } from './lines-warn'
 
 interface VideoKeyParser {
@@ -240,6 +240,7 @@ function referenceImagesLine(key: string, value: unknown): PriceLine | null {
 
 const VIDEO_KEY_PARSERS: readonly VideoKeyParser[] = [
   centsPerSecondLine,
+  flatCentsLine,
   audioDurationLine,
   durationSecondsLine,
   videoTokenLine,

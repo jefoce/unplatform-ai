@@ -5,6 +5,8 @@ import type { Rule } from './types'
 export const INTERRUPT_SENDING_TEXT =
   'Interrupted while sending. Check OpenRouter activity before rerun, the job may exist.'
 
+export const JOB_LOST_TEXT = 'Job not found on OpenRouter'
+
 export const ENDPOINT_REMOVED_TEXT = 'upai:endpoint_removed: Endpoint removed'
 
 export const VIDEO_TIMEOUT_TEXT = 'upai:timeout: Video job did not finish in time'
@@ -70,7 +72,7 @@ export const APP_RULES: readonly Rule[] = [
     kind: 'app',
   },
   {
-    match: 'Job not found on OpenRouter',
+    match: JOB_LOST_TEXT,
     title: 'OpenRouter no longer has this job.',
     hint: 'Check OpenRouter activity before trying again.',
     kind: 'app',

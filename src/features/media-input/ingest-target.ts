@@ -4,6 +4,7 @@ import type { KindExtensions } from '@/core/media/media-kinds'
 import { MEDIA_KINDS, type MediaKind } from '@/core/media/media-types'
 import { getPreset } from '@/core/presets'
 import { referenceSlots } from '@/core/prompt-tokens'
+import { presetForTab } from '@/core/video-edit/edit-preset'
 import { useVideoToolModeStore } from '@/features/generator/panel/video-tool-mode-store'
 import { useGeneratorStore } from '@/features/generator/store/store'
 import { useImageToolModeStore } from '@/features/image-generator/image-tool-mode-store'
@@ -24,21 +25,25 @@ export interface IngestTarget {
 function allowedKinds(): MediaKind[] {
   const state = useGeneratorStore.getState()
 
-  const preset = getPreset(state.presetId)
-
-  if (state.tab !== 'references') {
-    if (preset.frames.audio === true) {
+  if (state.tab === 'frames') {
+    if (getPreset(state.presetId).frames.audio === true) {
       return ['image', 'audio']
     }
 
     return ['image']
   }
 
+  const preset = presetForTab(getPreset(state.presetId), state.tab)
+
   const { counts } = referenceSlots(state.references, (id) => {
     return state.uploadsById[id]?.kind
   })
 
   return MEDIA_KINDS.filter((kind) => {
+    if (state.tab === 'edit' && kind === 'video') {
+      return true
+    }
+
     return counts[kind] < preset.references[kind]
   })
 }

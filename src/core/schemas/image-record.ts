@@ -13,6 +13,7 @@ import { IMAGE_BACKGROUNDS, IMAGE_COMPLEXITIES, IMAGE_QUALITIES } from '../prese
 import { PRICE_UNITS } from '../pricing/types'
 import { PROVIDER_KIND_IDS } from '../providers/types'
 import { ToolOriginSchema } from '../tools/tool-origin'
+import { AttachedToSchema } from './attached-to'
 import { EditsSummarySchema } from './edit-stack'
 import {
   InputSnapshotSchema,
@@ -252,17 +253,6 @@ const MaskDebugSchema = z.object({
 })
 
 export type MaskDebug = z.infer<typeof MaskDebugSchema>
-
-/**
- * Source record and version a mask run wrote its result into.
- * The record stays for billing but never becomes a History card.
- */
-const AttachedToSchema = z.object({
-  recordId: z.string().min(1),
-  versionId: z.string().min(1),
-})
-
-export type AttachedTo = z.infer<typeof AttachedToSchema>
 
 /**
  * One image generation stored in `images/<uuid>.json`.

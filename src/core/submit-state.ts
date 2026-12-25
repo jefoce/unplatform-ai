@@ -6,6 +6,7 @@ import { MLX_ENDPOINT_ID } from './endpoints'
 import { isNonEmptyString, isOneOf } from './guards'
 import { primaryBinding } from './presets/common/bindings'
 import { endpointIdFromPresetId } from './presets/custom'
+import { editClipTransport } from './presets/video/edit'
 import type { VideoPreset } from './presets/video/types'
 import type { ProviderKindId } from './providers/types'
 import {
@@ -118,7 +119,8 @@ export function canCancelRun(params: CanCancelRunParams): boolean {
  * Every upload id referenced by a normalized input, in order, deduplicated.
  */
 export function inputIds(input: GenerationInput): string[] {
-  const ids = [input.frames.start, input.frames.end, input.frames.audio, ...input.references]
+  const { frames } = input
+  const ids = [input.editSource, frames.start, frames.end, frames.audio, ...input.references]
 
   return [
     ...new Set(
@@ -133,13 +135,22 @@ interface TransportsForParams {
   uploads: UploadsById
   preset: VideoPreset
   remoteConfigured: boolean
+
+  /**
+   * Upload an edit changes. It follows the edit rules, not the reference rules.
+   */
+  editSourceId?: string | null
 }
 
 export function transportsFor(params: TransportsForParams): Dict<ResolvedTransport> {
-  const { uploads, preset, remoteConfigured: isRemoteConfigured } = params
+  const { uploads, preset, remoteConfigured: isRemoteConfigured, editSourceId } = params
 
   return Object.fromEntries(
     Object.values(uploads).map((upload) => {
+      if (upload.id === editSourceId && !isNil(preset.edit)) {
+        return [upload.id, editClipTransport(preset.edit, isRemoteConfigured)]
+      }
+
       return [
         upload.id,
         resolveTransport({

@@ -104,7 +104,7 @@ describe('usePromptBadgeError after Clear', () => {
   it('keeps the video badge hidden after Clear and Undo, and shows it after manual delete', () => {
     useGeneratorStore.setState({
       tab: 'references',
-      prompts: { frames: '', references: 'a cat', unknown: '' },
+      prompts: { frames: '', references: 'a cat', edit: '', unknown: '' },
       references: ['ref-1'],
     })
 

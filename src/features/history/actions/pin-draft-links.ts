@@ -23,7 +23,11 @@ interface DraftUploadIdsParams {
 function draftUploadIds(params: DraftUploadIdsParams): string[] {
   const { video, image } = params
 
-  return uniq([...inputIds(inputFromState(video)), ...maskUploadIds(image)])
+  return uniq([
+    ...inputIds(inputFromState(video)),
+    ...(video.parked?.references ?? []),
+    ...maskUploadIds(image),
+  ])
 }
 
 interface UploadMatchesParams {

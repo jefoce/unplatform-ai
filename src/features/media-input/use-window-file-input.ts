@@ -88,6 +88,10 @@ function hintFor(params: HintParams): string {
       return 'as references'
     }
 
+    if (tab === 'edit') {
+      return 'to edit'
+    }
+
     return 'as start frame'
   }
 

@@ -27,8 +27,17 @@ export function AudioChip() {
     }),
   )
 
+  const isEdit = useGeneratorStore((state) => {
+    return state.tab === 'edit'
+  })
+
   const handleToggle = (): void => {
     setAudio(!isAudio)
+  }
+
+  // No model lets an edit choose its sound.
+  if (isEdit) {
+    return null
   }
 
   if (!preset.audio.supported) {

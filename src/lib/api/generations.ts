@@ -3,6 +3,7 @@ import { isNil } from 'lodash-es'
 import type { ExportResult } from '@/core/api/export'
 import type {
   BatchResult,
+  EditRetryBody,
   GenerationBatchBody,
   GenerationEstimate,
   GenerationListResult,
@@ -40,6 +41,11 @@ export function fetchEstimate(key: GenerationEstimateKey): Promise<GenerationEst
 
 export function cancelGenerationRequest(id: string): Promise<void> {
   return apiPost<void>(`/api/generations/${id}/cancel`)
+}
+
+/** Replaces a failed edit with a new paid run. The server refuses a second one. */
+export function retryEditRequest(id: string, body: EditRetryBody): Promise<GenerationRecord> {
+  return apiPost<GenerationRecord>(`/api/generations/${id}/retry`, body)
 }
 
 export function retryDownloadRequest(id: string): Promise<void> {

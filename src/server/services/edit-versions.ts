@@ -14,6 +14,7 @@ import { removeEditVersionFiles } from '@/server/fs/edit-files'
 import { jsonResponse, zodError } from '@/server/http'
 import { assertNoPendingJobUsesRecord } from '@/server/jobs/record-delete-guard'
 import { cancelToolsForRecords } from '@/server/jobs/tool-queue'
+import { discardAttachedGeneration } from '@/server/jobs/video-edit-result'
 import { readEditStack, updateEditStack } from '@/server/repos/edit-stacks'
 import { readJsonBody } from '@/server/request-guard'
 import { discardAttachedImage } from '@/server/services/image-actions'
@@ -135,6 +136,7 @@ async function clearRemovedVersions(params: ClearRemovedParams): Promise<void> {
 
   for (const generationId of generationIds) {
     await discardAttachedImage(generationId)
+    await discardAttachedGeneration(generationId)
   }
 }
 

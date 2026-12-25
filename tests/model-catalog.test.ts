@@ -6,7 +6,7 @@ import { clearModelCatalog, getModelCatalog } from '@/server/catalog/model-catal
 import { listModels as mockListModels } from '@/server/providers/mock/models'
 import type { EndpointSignal, ProviderModel, ProviderModelList } from '@/server/providers/types'
 
-import { VIDEO_PRESETS } from '../src/core/presets'
+import { EDIT_ONLY_VIDEO_PRESETS, VIDEO_PRESETS } from '../src/core/presets'
 import { activeBinding, primaryBinding } from '../src/core/presets/common/bindings'
 import { IMAGE_PRESETS } from '../src/core/presets/image'
 import type { VideoPreset } from '../src/core/presets/video/types'
@@ -110,12 +110,13 @@ function model(modelId: string): ProviderModel {
     frameImages: null,
     generatesAudio: null,
     hasSeed: null,
+    tasks: null,
   }
 }
 
 const allPresetModels = (): ProviderModel[] => {
   return [
-    ...VIDEO_PRESETS.map((preset) => {
+    ...[...VIDEO_PRESETS, ...EDIT_ONLY_VIDEO_PRESETS].map((preset) => {
       return model(primaryBinding(preset).modelId)
     }),
     ...IMAGE_PRESETS.map((preset) => {

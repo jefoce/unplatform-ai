@@ -1,5 +1,7 @@
 import 'server-only'
 
+import { JOB_LOST_TEXT } from '@/core/provider-errors/app'
+
 import { ProviderError, type ProviderErrorKind } from '../provider-error'
 import { OpenRouterError } from './error'
 
@@ -25,7 +27,7 @@ interface ErrorFields {
 const STORED_MESSAGES: Partial<Record<ProviderErrorKind, string>> = {
   auth: 'OpenRouter auth failed',
   no_key: 'OpenRouter auth failed',
-  not_found: 'Job not found on OpenRouter',
+  not_found: JOB_LOST_TEXT,
 }
 
 function providerError(params: ErrorFields): ProviderError {

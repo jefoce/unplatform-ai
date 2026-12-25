@@ -41,6 +41,23 @@ export const GEMINI_OMNI_12_FLASH: VideoPreset = {
   resolutions: ['360p', '720p', '1080p', '4K'],
   defaultResolution: '720p',
   refLabel: '{Kind} {n}',
+  // Clips up to 15 s and up to 6 images: https://ai.google.dev/gemini-api/docs/omni.
+  // A clip inside the request may be 47 MB, or 64 MB once encoded.
+  // OpenRouter requires a duration for an uploaded clip:
+  // https://openrouter.ai/docs/guides/overview/multimodal/video-generation (both read 2026-12-23).
+  edit: {
+    task: 'edit',
+    isChecked: false,
+    clip: { minSec: 3, maxSec: 15, maxBytes: 100 * 1024 * 1024, minSidePx: 240 },
+    format: null,
+    inlineMaxBytes: 47 * 1024 * 1024,
+    images: 6,
+    hasResolution: true,
+    hasSeed: true,
+    sendsDuration: true,
+    billsInput: false,
+    billsWholeSeconds: false,
+  },
   bindings: [
     {
       provider: 'openrouter',

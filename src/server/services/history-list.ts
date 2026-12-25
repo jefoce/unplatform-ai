@@ -23,10 +23,11 @@ import {
   ORIGIN_FILTERS,
   STATUS_FILTERS,
 } from '@/core/types'
+import { isOpenEditRun } from '@/core/video-edit/edit-runs'
 
 import { jsonError, jsonResponse, zodError } from '../http'
 import { customImageProgressOf } from '../providers/custom/image-jobs'
-import { generationWriteCount, listGenerations } from '../repos/generations'
+import { generationWriteCount, listGenerations, listVisibleGenerations } from '../repos/generations'
 import { listImages, listVisibleImages } from '../repos/images'
 import { sortedHistory } from './history-sort-cache'
 
@@ -45,6 +46,7 @@ const GenerationQuerySchema = z.object({
   q: z.string().optional(),
   model: z.string().optional(),
   ids: z.string().optional(),
+  attached: z.enum(['1', 'true']).optional(),
 })
 
 function isFavorite(record: ImageRecord): boolean {
@@ -240,6 +242,17 @@ async function generationPageResponse(params: GenerationHistoryParams): Promise<
   })
 }
 
+/**
+ * Edits still running into another video, and failed ones nobody dismissed.
+ */
+function attachedRunsResponse(records: GenerationRecord[]): Response {
+  return jsonResponse({
+    items: sortRecords(records.filter(isOpenEditRun)),
+    nextCursor: null,
+    ...activeCounts(records),
+  })
+}
+
 export async function listGenerationHistory(request: Request): Promise<Response> {
   const query = GenerationQuerySchema.safeParse(
     Object.fromEntries(new URL(request.url).searchParams),
@@ -258,6 +271,10 @@ export async function listGenerationHistory(request: Request): Promise<Response>
     return capError
   }
 
+  if (!isNil(query.data.attached)) {
+    return attachedRunsResponse(records)
+  }
+
   if (!isEmpty(ids)) {
     const wanted = new Set(ids)
 
@@ -273,7 +290,7 @@ export async function listGenerationHistory(request: Request): Promise<Response>
   }
 
   return generationPageResponse({
-    records,
+    records: await listVisibleGenerations(),
     revision,
     query: query.data,
     counts: activeCounts(records),

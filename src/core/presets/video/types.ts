@@ -5,6 +5,7 @@ import type { PresetIcon } from '../common/icon'
 import type { LocalOptions } from '../common/local-options'
 import type { OutputSizes } from '../common/output-sizes'
 import type { PresetReferenceLimits } from '../common/reference-limits'
+import type { VideoEdit } from './edit'
 
 export const RESOLUTIONS = ['360p', '480p', '720p', '768p', '1080p', '2K', '4K'] as const
 export type Resolution = (typeof RESOLUTIONS)[number]
@@ -36,6 +37,7 @@ export const VIDEO_FAMILIES = [
   'gemini',
   'minimax',
   'meta',
+  'runway',
   'custom',
 ] as const
 
@@ -110,6 +112,16 @@ export interface VideoPreset {
 
   /** LoRAs and saved mixes of a model on this Mac. */
   local?: LocalOptions
+
+  /**
+   * Set when the model can edit an uploaded clip.
+   */
+  edit?: VideoEdit
+
+  /**
+   * The model only edits, so Frames and References never offer it.
+   */
+  isEditOnly?: boolean
   bindings: readonly [ProviderBinding, ...ProviderBinding[]]
   errors: readonly Rule[]
 

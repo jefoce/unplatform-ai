@@ -3,6 +3,7 @@ import { isNil } from 'lodash-es'
 import type { BrandKey } from './brands'
 import { presetText } from './mlx/mlx-text'
 import type { ImagePreset } from './presets/image/types'
+import { EDIT_UNCHECKED, type VideoEditSupport } from './presets/video/edit'
 import type { VideoPreset } from './presets/video/types'
 import type { PricingInfo } from './pricing/types'
 import { CUSTOM_MISSING_MESSAGE, CUSTOM_STALE_MESSAGE } from './providers/custom-messages'
@@ -51,6 +52,9 @@ export interface CatalogEntry {
   reason: string | null
   pricing: PricingInfo | null
   source: CatalogEntrySource
+
+  /** Whether the model edits videos right now. Absent for models that never do. */
+  edit?: VideoEditSupport
 
   /** Runtime preset for dynamic models, absent for the static ones. */
   preset?: VideoPreset | ImagePreset
@@ -105,6 +109,21 @@ export function catalogEntryReason(entry: CatalogEntry): string | null {
   }
 
   return null
+}
+
+/**
+ * Why a listed model cannot edit, null when it can or nothing is known yet.
+ */
+export function editReasonOf(entry: CatalogEntry | null | undefined): string | null {
+  if (isNil(entry) || entry.status === 'no_provider') {
+    return null
+  }
+
+  if (isNil(entry.edit)) {
+    return EDIT_UNCHECKED
+  }
+
+  return entry.edit.reason
 }
 
 /**

@@ -136,11 +136,11 @@ export async function matchByHash(params: MatchByHashParams): Promise<UploadItem
   return null
 }
 
+/**
+ * A link to a History item must keep naming it, so a loose file with the same bytes is no
+ * match. An edit of that item would otherwise become a new item.
+ */
 function conflictsWithSource(record: UploadItem, params: MatchByHashParams): boolean {
-  if (!isNonEmptyString(record.sourceRecordId)) {
-    return false
-  }
-
   return (
     record.sourceRecordId !== params.sourceRecordId ||
     (record.refVersionId ?? null) !== (params.refVersionId ?? null) ||

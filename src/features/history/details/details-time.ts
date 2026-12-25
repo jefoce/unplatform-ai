@@ -1,5 +1,6 @@
 import { isNil } from 'lodash-es'
 
+import { EDIT_VERSION_TOOL_ID } from '@/core/edits/edit-stack-types'
 import type { EditVersion } from '@/core/schemas/edit-stack'
 import type { GenerationRecord } from '@/core/schemas/generation-record'
 import type { ToolRecord } from '@/core/schemas/tool-record'
@@ -62,6 +63,11 @@ export function versionRunSource(
   record: GenerationRecord,
   version: EditVersion | null,
 ): VersionRunSource {
+  // The panel hands over the record of the edit itself, so its own job has the time.
+  if (version?.toolId === EDIT_VERSION_TOOL_ID) {
+    return { kind: 'generation' }
+  }
+
   if (!isNil(version) && version.toolId !== ORIGINAL_TOOL_ID) {
     return { kind: 'tool', toolId: version.toolId }
   }

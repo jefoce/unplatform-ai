@@ -2,6 +2,7 @@
 
 import { isEmpty, isNil } from 'lodash-es'
 
+import type { CatalogEntry } from '@/core/catalog'
 import type { PickerModel } from '@/core/feed/picker-model'
 import type { ToolKind } from '@/core/tools/tool-kind'
 import { useBoolean } from '@/lib/use-boolean'
@@ -35,6 +36,11 @@ function triggerTitle(row: PickerRow, isCatalogLoading: boolean): string {
 
 export interface ModelPickerProps {
   models?: readonly PickerModel[]
+
+  /**
+   * Replaces the catalog rows, for a mode that offers only some models.
+   */
+  catalogEntries?: readonly CatalogEntry[]
   selectedId?: string
   onSelect?: (id: string) => void
   onSelectTool?: (tool: ToolKind) => void

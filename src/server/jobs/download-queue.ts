@@ -21,6 +21,7 @@ import { withLock } from '../sync/lock'
 import { deleteFinishedResult } from './delete-finished-result'
 import { download, DownloadIntegrityError, type DownloadTask } from './download-file'
 import { buildOutput } from './download-output'
+import { saveEditResult } from './video-edit-result'
 
 interface DownloadQueue {
   pending: Map<string, DownloadTask>
@@ -249,7 +250,11 @@ async function completeDownload(params: CompleteDownloadParams): Promise<void> {
 
   const output = await buildOutput({ record, video, preview })
 
+  // The version is written first and only once, so a restart in between adds no second one.
+  const attachedTo = await saveEditResult({ record, video, output })
+
   const isSaved = await saveIfPresent(record.id, {
+    attachedTo,
     download: undefined,
     status: 'completed',
     output,

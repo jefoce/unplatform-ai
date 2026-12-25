@@ -28,6 +28,16 @@ import { DetailsVideoTime } from './DetailsVideoTime'
 
 interface DetailsActionsProps {
   record: GenerationRecord
+
+  /**
+   * Run the details show. Reuse and Regenerate read its input.
+   */
+  shown: GenerationRecord
+
+  /**
+   * Turns Reuse and Regenerate off, so they never read the input of another run.
+   */
+  isInputUnknown?: boolean
   version: EditVersion | null
   isActive: boolean
   onDeleted?: () => void
@@ -44,15 +54,16 @@ function failedRecordError(record: GenerationRecord): FriendlyError | null {
 
 interface DetailsFooterParams {
   record: GenerationRecord
+  shown: GenerationRecord
 }
 
 /** Actions and the error shown for one details record. */
 function useDetailsFooter(params: DetailsFooterParams) {
-  const { record } = params
+  const { record, shown } = params
   const friendly = failedRecordError(record)
 
   const reuse = useAsyncAction(async () => {
-    const isLoaded = await rerunRecord(record)
+    const isLoaded = await rerunRecord(shown)
 
     if (!isLoaded) {
       return
@@ -74,7 +85,7 @@ function useDetailsFooter(params: DetailsFooterParams) {
 
 /** Timestamps on the left, hover actions on the right, delete dialog for failed records. */
 export function DetailsActions(props: DetailsActionsProps) {
-  const { record, version, isActive } = props
+  const { record, shown, version, isActive } = props
   const { friendly, handleDownload, handleFavorite, reuse } = useDetailsFooter(props)
 
   const isFailed = record.status === 'failed'
@@ -97,13 +108,14 @@ export function DetailsActions(props: DetailsActionsProps) {
     <div className="relative mt-auto h-6 shrink-0">
       <div className="flex h-6 items-center justify-between text-xs text-fg-2 transition-opacity duration-150 group-hover/card:pointer-events-none group-hover/card:opacity-0 group-has-focus-visible/card:pointer-events-none group-has-focus-visible/card:opacity-0 group-has-data-[state=open]/card:pointer-events-none group-has-data-[state=open]/card:opacity-0">
         <span>{formatDate(detailsCreatedAt(record.createdAt, version))}</span>
-        <DetailsVideoTime record={record} version={version} isActive={isActive} />
+        <DetailsVideoTime record={shown} version={version} isActive={isActive} />
       </div>
       <div className="pointer-events-none absolute inset-0 flex h-6 items-center gap-1.5 opacity-0 transition-opacity duration-150 group-hover/card:pointer-events-auto group-hover/card:opacity-100 group-has-focus-visible/card:pointer-events-auto group-has-focus-visible/card:opacity-100 group-has-data-[state=open]/card:pointer-events-auto group-has-data-[state=open]/card:opacity-100">
         <Button
           size="sm"
           variant="ghost"
           className="h-5.5 rounded-chip px-4 text-xxs font-semibold text-fg hover:bg-hover"
+          disabled={props.isInputUnknown}
           onClick={reuse.run}
         >
           Reuse
@@ -132,6 +144,8 @@ export function DetailsActions(props: DetailsActionsProps) {
         {!isFailed && (
           <MoreMenu
             item={videoItem(record)}
+            inputRecord={shown}
+            isInputUnknown={props.isInputUnknown}
             onDeleted={props.onDeleted}
             variant="panel"
             className="ml-auto h-6 w-7.5 rounded-control border-0"

@@ -28,6 +28,11 @@ export interface ProviderModel {
   frameImages: readonly string[] | null
   generatesAudio: boolean | null
   hasSeed: boolean | null
+
+  /**
+   * Tasks the provider lists, or null when it lists none.
+   */
+  tasks: readonly string[] | null
 }
 
 /** A provider model list and whether the fetch succeeded. */

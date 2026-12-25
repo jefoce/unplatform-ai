@@ -8,15 +8,17 @@ import type { ImageRecord } from '@/core/schemas/image-record'
 import { getImage } from '@/lib/api/images'
 import { imageRecordKey } from '@/lib/api/swr-keys'
 
+import { isVideoEditVersion } from './use-edit-version-record'
+
 /**
- * Generation behind one edit version, null until it loads or when the
+ * Image generation behind one edit version, null until it loads or when the
  * version never ran a model.
  */
 export function useVersionGeneration(version: EditVersion): ImageRecord | null {
   const generationId = version.generationId ?? null
   let key: string | null = null
 
-  if (!isNil(generationId)) {
+  if (!isNil(generationId) && !isVideoEditVersion(version)) {
     key = imageRecordKey(generationId)
   }
 

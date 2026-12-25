@@ -15,11 +15,11 @@ import {
   viewedVersionOf,
 } from '@/features/shared/history-version-store'
 import { useBlurPreviewStore } from '@/features/tools/blur-preview-store'
-import { useActiveToolRunFor, useSelectedToolRunFor } from '@/features/tools/tool-run-hooks'
 import { thumbUrl } from '@/lib/api/media-urls'
 import { type HistoryItem, isImageItem } from '@/lib/feed/history-item'
 import type { StageBackdrop } from '@/ui/MediaStage'
 
+import { useCardRun, useSelectedCardRun } from '../edit-runs/card-run-hooks'
 import { toolRunStatusView } from '../status/status-view'
 import { StatusOverlay } from '../status/StatusOverlay'
 import { HistoryModalBlurOverlay } from './HistoryModalBlurOverlay'
@@ -92,8 +92,8 @@ export function HistoryModalMedia(props: HistoryModalMediaProps) {
     return state.hovered
   })
 
-  const run = useActiveToolRunFor(item.recordId)
-  const selectedRun = useSelectedToolRunFor(item.recordId, viewed)
+  const run = useCardRun(item.recordId)
+  const selectedRun = useSelectedCardRun(item.recordId, viewed)
   const isRunSelected = !isNil(selectedRun)
 
   let hoverTarget: EditVersion | null = null

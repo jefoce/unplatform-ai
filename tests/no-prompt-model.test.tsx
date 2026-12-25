@@ -115,7 +115,7 @@ describe('no prompt model', () => {
 
     useGeneratorStore.setState({
       presetId: DEFAULT_VIDEO_PRESET_ID,
-      prompts: { frames: 'old draft prompt', references: '', unknown: '' },
+      prompts: { frames: 'old draft prompt', references: '', edit: '', unknown: '' },
       tab: 'frames',
     })
 

@@ -68,6 +68,7 @@ export function ViewerUseButton(props: ViewerUseButtonProps) {
         presetId: store.presetId,
         references: store.references,
         frames: store.frames,
+        editSource: store.editSource,
         uploadsById: store.uploadsById,
       }
     }),

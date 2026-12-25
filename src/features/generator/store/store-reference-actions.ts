@@ -1,6 +1,7 @@
 'use client'
 
 import { getPreset } from '@/core/presets'
+import { presetForTab } from '@/core/video-edit/edit-preset'
 
 import { inputFromState } from './store-draft'
 import { clampReferenceDuration, kindCounts } from './store-helpers'
@@ -16,7 +17,7 @@ export function createReferenceActions(set: GeneratorSetState): ReferenceActions
   return {
     addReferences: (items) => {
       set((state) => {
-        const preset = getPreset(state.presetId)
+        const preset = presetForTab(getPreset(state.presetId), state.tab)
         const uploadsById = { ...state.uploadsById }
         const references = [...state.references]
         const counts = kindCounts(references, uploadsById)
@@ -66,7 +67,7 @@ export function createReferenceActions(set: GeneratorSetState): ReferenceActions
           return nextRef
         })
 
-        const preset = getPreset(state.presetId)
+        const preset = presetForTab(getPreset(state.presetId), state.tab)
 
         const duration = clampReferenceDuration({
           input: inputFromState({ ...state, references }),
@@ -83,7 +84,7 @@ export function createReferenceActions(set: GeneratorSetState): ReferenceActions
           return ref !== id
         })
 
-        const preset = getPreset(state.presetId)
+        const preset = presetForTab(getPreset(state.presetId), state.tab)
 
         const duration = clampReferenceDuration({
           input: inputFromState({ ...state, references }),
