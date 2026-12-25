@@ -5,15 +5,18 @@ import path from 'node:path'
 
 import { isNil } from 'lodash-es'
 
+import { maskPixels } from '@/core/editor/clip-mask'
 import { needsCube } from '@/core/editor/export-grade'
 import type { ExportSource } from '@/core/editor/export-plan'
 import { clipGrade, gradeCube } from '@/core/editor/looks'
+import { contentLayout } from '@/core/editor/picture'
 import type { TitleList } from '@/core/editor/title-lists'
 import type { EditorClip, EditorProject } from '@/core/editor/types'
 import { engineGradeOf, isNeutralGrade } from '@/core/grade/grade'
 import { bakedTable, cubeText } from '@/core/grade/grade-cube'
 
 import { HttpError } from '../errors'
+import sharp from '../media/sharp'
 import { buildTable } from '../tools/grade/engine/table.mjs'
 import { sourcePath } from './projects'
 import { probeSource } from './source-probe'
@@ -133,4 +136,46 @@ export async function exportGrades(params: ExportFilesParams): Promise<Record<st
   }
 
   return grades
+}
+
+/** Longest side of a mask picture. ffmpeg scales it to the clip. */
+const MASK_EDGE_MAX = 2048
+
+interface ExportMasksParams {
+  project: EditorProject
+  sources: Record<string, ExportSource>
+  dir: string
+}
+
+/** Gray pictures of masks by clip id, in the shape each clip is drawn. */
+export async function exportMasks(params: ExportMasksParams): Promise<Record<string, string>> {
+  const { project, sources, dir } = params
+  const masks: Record<string, string> = {}
+
+  for (const [index, clip] of project.clips.entries()) {
+    const source = sources[clip.id]
+
+    if (isNil(clip.mask) || isNil(source) || clip.kind === 'title' || clip.kind === 'audio') {
+      continue
+    }
+
+    const { size } = contentLayout(clip, { canvas: project.size, source: source.size })
+    const scale = Math.min(1, MASK_EDGE_MAX / Math.max(size.width, size.height))
+
+    const picture = {
+      width: Math.max(2, Math.round(size.width * scale)),
+      height: Math.max(2, Math.round(size.height * scale)),
+    }
+
+    const file = path.join(dir, `mask-${index}.png`)
+
+    await sharp(maskPixels(clip.mask, picture), { raw: { ...picture, channels: 1 } })
+      .toColourspace('b-w')
+      .png()
+      .toFile(file)
+
+    masks[clip.id] = file
+  }
+
+  return masks
 }

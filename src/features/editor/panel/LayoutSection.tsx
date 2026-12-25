@@ -1,14 +1,10 @@
 'use client'
 
-import {
-  CLIP_FITS,
-  type ClipBox,
-  type ClipFit,
-  type EditorClip,
-  FULL_BOX,
-} from '@/core/editor/types'
+import { isEqual } from 'lodash-es'
+
+import { CLIP_FITS, type ClipFit, type EditorClip, FULL_BOX } from '@/core/editor/types'
 import { isOneOf } from '@/core/guards'
-import { cn } from '@/lib/cn'
+import { Button } from '@/ui/Button'
 import type { SegmentedOption } from '@/ui/segmented-control'
 import { SegmentedControl } from '@/ui/SegmentedControl'
 
@@ -19,20 +15,6 @@ import { SettingSlider } from './SettingSlider'
 interface LayoutSectionProps {
   clip: EditorClip
 }
-
-interface LayoutPreset {
-  label: string
-  box: ClipBox
-}
-
-const PRESETS: LayoutPreset[] = [
-  { label: 'Full', box: FULL_BOX },
-  { label: 'Left half', box: { x: 0, y: 0, width: 0.5, height: 1 } },
-  { label: 'Right half', box: { x: 0.5, y: 0, width: 0.5, height: 1 } },
-  { label: 'Top half', box: { x: 0, y: 0, width: 1, height: 0.5 } },
-  { label: 'Bottom half', box: { x: 0, y: 0.5, width: 1, height: 0.5 } },
-  { label: 'Corner', box: { x: 0.64, y: 0.06, width: 0.32, height: 0.32 } },
-]
 
 const FIT_OPTIONS: SegmentedOption<ClipFit>[] = [
   { value: 'fit', label: 'Fit' },
@@ -47,61 +29,28 @@ function handleFit(value: string): void {
   }
 }
 
-function sameBox(a: ClipBox, b: ClipBox): boolean {
-  return a.x === b.x && a.y === b.y && a.width === b.width && a.height === b.height
+function handleReset(): void {
+  editSelected((clip) => {
+    return { ...clip, box: FULL_BOX }
+  })
 }
 
-/** Place on the canvas. Free moves happen on the stage. */
+/** How the picture fills its place. The place itself is set on the player. */
 export function LayoutSection(props: LayoutSectionProps) {
   const { clip } = props
-  const hasPresets = clip.kind !== 'title'
+  const hasFit = clip.kind !== 'title'
+  const isMoved = hasFit && !isEqual(clip.box, FULL_BOX)
+
+  const reset = isMoved && (
+    <Button size="sm" variant="ghost" onClick={handleReset}>
+      Reset place
+    </Button>
+  )
 
   return (
-    <PanelSection title="Picture">
-      {hasPresets && (
-        <div className="flex items-center gap-1.5">
-          {PRESETS.map(({ label, box }) => {
-            const handleClick = () => {
-              editSelected((current) => {
-                // Half screens look best filled, so nobody has to find the switch.
-                const fit = box === FULL_BOX ? current.fit : 'fill'
-
-                return { ...current, box, fit }
-              })
-            }
-
-            return (
-              <button
-                key={label}
-                type="button"
-                aria-label={label}
-                title={label}
-                onClick={handleClick}
-                className={cn(
-                  'relative h-7 flex-1 rounded-chip border border-line-strong bg-stage hover:border-fg-3',
-                  sameBox(clip.box, box) && 'border-accent hover:border-accent',
-                )}
-              >
-                <span
-                  className="absolute rounded-xs bg-fg/60"
-                  style={{
-                    left: `${box.x * 100}%`,
-                    top: `${box.y * 100}%`,
-                    width: `${box.width * 100}%`,
-                    height: `${box.height * 100}%`,
-                  }}
-                />
-              </button>
-            )
-          })}
-          <SegmentedControl
-            options={FIT_OPTIONS}
-            value={clip.fit}
-            onChange={handleFit}
-            size="sm"
-            className="w-24 shrink-0"
-          />
-        </div>
+    <PanelSection title="Picture" action={reset}>
+      {hasFit && (
+        <SegmentedControl options={FIT_OPTIONS} value={clip.fit} onChange={handleFit} size="sm" />
       )}
       <SettingSlider clip={clip} setting="opacity" resetTo={100} />
     </PanelSection>

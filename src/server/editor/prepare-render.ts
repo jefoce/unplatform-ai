@@ -13,7 +13,7 @@ import { renderedProject } from '@/core/editor/rendered-project'
 import type { TitleList } from '@/core/editor/title-lists'
 import type { EditorProject } from '@/core/editor/types'
 
-import { exportCubes, exportGrades, exportSources } from './export-inputs'
+import { exportCubes, exportGrades, exportMasks, exportSources } from './export-inputs'
 
 interface PrepareRenderParams {
   project: EditorProject
@@ -45,6 +45,7 @@ export async function prepareRender(params: PrepareRenderParams): Promise<Export
     sources,
     cubes: await exportCubes(files),
     grades: await exportGrades(files),
+    masks: await exportMasks({ project, sources, dir: rest.dir }),
   })
 
   for (const { path: file, text } of plan.files) {

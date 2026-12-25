@@ -74,6 +74,7 @@ const CLIP_DEFAULTS: Omit<EditorClip, 'id' | 'trackId' | 'kind' | 'durationFrame
   lines: [],
   beats: [],
   grade: null,
+  mask: null,
   look: 'none',
   lookAmount: 100,
   adjust: NO_ADJUST,

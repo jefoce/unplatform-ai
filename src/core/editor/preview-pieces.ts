@@ -38,6 +38,7 @@ const PICTURE_FIELDS = [
   'motion',
   'motionBlur',
   'lines',
+  'mask',
   'grade',
   'look',
   'lookAmount',

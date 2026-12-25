@@ -1,4 +1,4 @@
-import { isEmpty } from 'lodash-es'
+import { isEmpty, isNil } from 'lodash-es'
 
 import type { PixelSize } from '../media/geometry'
 import { effectValues } from './effects'
@@ -47,6 +47,9 @@ export interface PictureInput {
 
   /** Color table of the grade. */
   gradePath: string | null
+
+  /** Input with the gray picture of the mask. */
+  maskIndex: number | null
 
   /** Text files this clip needs are added here. */
   files: GraphFiles
@@ -174,9 +177,41 @@ function liveClip(project: EditorProject, input: PictureInput): LiveClip {
   }
 }
 
+interface MaskParams {
+  index: number
+  maskIndex: number
+  size: PixelSize
+  skipSec: number
+  hasAlpha: boolean
+}
+
+/** Cuts the finished picture, so effects never blur or bend the edge of the mask. */
+function maskStep(params: MaskParams): string {
+  const { index, maskIndex, size, skipSec, hasAlpha } = params
+
+  const [picture, mask, copy, alpha, both] = ['za', 'zb', 'zc', 'zd', 'ze'].map((name) => {
+    return `[${name}${index}]`
+  })
+
+  const time = wholeTime(`PTS-STARTPTS+${seconds(skipSec)}/TB`)
+  const shape = `[${maskIndex}:v:0]scale=${size.width}:${size.height},format=gray,setpts=${time}${mask}`
+
+  if (!hasAlpha) {
+    return `format=yuva420p${picture};${shape};${picture}${mask}alphamerge`
+  }
+
+  return [
+    `format=yuva420p,split${picture}${copy}`,
+    `${copy}alphaextract${alpha}`,
+    shape,
+    `${alpha}${mask}blend=all_mode=multiply${both}`,
+    `${picture}${both}alphamerge`,
+  ].join(';')
+}
+
 /** Draws one clip on top of everything below it. */
 export function pictureChain(project: EditorProject, input: PictureInput): string[] {
-  const { cut, index, source, cubePath, gradePath, base, out } = input
+  const { cut, index, source, cubePath, gradePath, maskIndex, base, out } = input
   const live = liveClip(project, input)
   const { clip } = live
   const detail = zoomDetail(project, { clip, source })
@@ -201,6 +236,12 @@ export function pictureChain(project: EditorProject, input: PictureInput): strin
     ...blurSteps({ project, live, height: size.height }),
     ...flashSteps(edges),
   ]
+
+  if (!isNil(maskIndex)) {
+    chain.push(
+      maskStep({ index, maskIndex, size, skipSec: cut.skipSec, hasAlpha: source.hasAlpha }),
+    )
+  }
 
   if (!isEmpty(alpha) || !isEmpty(motion)) {
     chain.push('format=yuva420p', ...alpha, ...motion)

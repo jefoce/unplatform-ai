@@ -20,7 +20,7 @@ void main() {
 
 /**
  * Same steps in the same order as the export filters in `core/editor/export-look.ts`.
- * Change both together.
+ * Change both together. The mask runs the steps of maskAlpha in `core/editor/clip-mask.ts`.
  */
 export const FRAGMENT_SHADER = `#version 300 es
 precision highp float;
@@ -29,6 +29,15 @@ out vec4 outColor;
 uniform sampler2D uPicture;
 uniform highp sampler3D uGradeTable;
 uniform float uHasGrade;
+
+/** Shape of the mask as its place in the list of shapes, -1 without one. */
+uniform float uMaskShape;
+uniform vec2 uMaskPlace;
+uniform vec2 uMaskSize;
+uniform float uMaskTurn;
+uniform float uMaskRound;
+uniform float uMaskSoft;
+uniform float uMaskInvert;
 uniform vec2 uSize;
 uniform vec2 uCrop;
 uniform float uAlpha;
@@ -171,8 +180,39 @@ float noise(vec2 at) {
   return fract(sin(dot(at, vec2(12.9898, 78.233)) + uTime * 43.7) * 43758.5453);
 }
 
+float maskAlpha(vec2 uv) {
+  if (uMaskShape < -0.5) {
+    return 1.0;
+  }
+
+  vec2 ratio = vec2(uSize.x / uSize.y, 1.0);
+  vec2 away = (uv - uMaskPlace) * ratio;
+  float c = cos(uMaskTurn);
+  float s = sin(uMaskTurn);
+  vec2 at = vec2(away.x * c + away.y * s, away.y * c - away.x * s);
+  vec2 side = uMaskSize * ratio * 0.5;
+  float shortest = min(side.x, side.y);
+  float edge = abs(at.y) - side.y;
+
+  if (uMaskShape < 0.5) {
+    float corner = uMaskRound * shortest;
+    vec2 past = abs(at) - side + corner;
+
+    edge = length(max(past, 0.0)) + min(max(past.x, past.y), 0.0) - corner;
+  } else if (uMaskShape < 1.5) {
+    edge = (length(at / side) - 1.0) * shortest;
+  } else if (uMaskShape < 2.5) {
+    edge = at.y;
+  }
+
+  float feather = max(uMaskSoft, 0.75 / uSize.y);
+  float alpha = 1.0 - smoothstep(-feather, feather, edge);
+
+  return mix(alpha, 1.0 - alpha, uMaskInvert);
+}
+
 void main() {
-  float alpha = texture(uPicture, place(vUv)).a;
+  float alpha = maskAlpha(vUv) * texture(uPicture, place(vUv)).a;
   vec3 color = look(vUv);
 
   if (uSplit > 0.0) {

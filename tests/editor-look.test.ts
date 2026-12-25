@@ -188,6 +188,7 @@ describe('export filters', () => {
         }),
         cubes: { dip: '/tmp/1.cube' },
         grades: {},
+        masks: {},
         outPath: '/out',
         dir: '/tmp/job',
       })

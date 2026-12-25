@@ -47,6 +47,9 @@ interface ExportPlanParams {
 
   /** Tables of graded clips by clip id. */
   grades: Record<string, string>
+
+  /** Gray pictures of masks by clip id. */
+  masks: Record<string, string>
   outPath: string
 
   /** Folder for the text files of the graph. */
@@ -126,11 +129,46 @@ function finishPicture(format: ExportFormat, base: string): string {
   return `[${base}]format=${pixels}[vout]`
 }
 
+interface MaskInput {
+  path: string
+  index: number
+}
+
 interface GraphInput {
   clip: EditorClip
   cut: ClipCut
   index: number
   source: ExportSource
+  mask: MaskInput | null
+}
+
+/** Mask pictures are inputs of their own, after the inputs of all clips. */
+function withMasks(inputs: GraphInput[], masks: Record<string, string>): GraphInput[] {
+  let index = inputs.length
+
+  return inputs.map((input) => {
+    const path = masks[input.clip.id]
+
+    if (isNil(path)) {
+      return input
+    }
+
+    index += 1
+
+    return { ...input, mask: { path, index: index - 1 } }
+  })
+}
+
+function maskArgs(project: EditorProject, input: GraphInput): string[] {
+  const { mask, cut } = input
+
+  if (isNil(mask)) {
+    return []
+  }
+
+  const length = seconds(cut.lengthSec)
+
+  return ['-loop', '1', '-framerate', String(project.fps), '-t', length, '-i', mask.path]
 }
 
 function spanOf(params: ExportPlanParams): FrameSpan {
@@ -159,7 +197,7 @@ function pictureGraph(params: ExportPlanParams, parts: PictureGraph): string[] {
 
   let base = 'base'
 
-  for (const { clip, cut, index, source } of inputs) {
+  for (const { clip, cut, index, source, mask } of inputs) {
     if (clip.kind === 'audio') {
       continue
     }
@@ -168,9 +206,20 @@ function pictureGraph(params: ExportPlanParams, parts: PictureGraph): string[] {
     const cubePath = cubes[clip.id] ?? null
 
     const gradePath = grades[clip.id] ?? null
+    const maskIndex = mask?.index ?? null
 
     graph.push(
-      ...pictureChain(project, { cut, index, source, cubePath, gradePath, files, base, out }),
+      ...pictureChain(project, {
+        cut,
+        index,
+        source,
+        cubePath,
+        gradePath,
+        maskIndex,
+        files,
+        base,
+        out,
+      }),
     )
 
     base = out
@@ -238,15 +287,17 @@ export function buildExportPlan(params: ExportPlanParams): ExportPlan {
       throw new Error(`Missing source for clip ${clip.id}`)
     }
 
-    return { clip, cut, index, source }
+    return { clip, cut, index, source, mask: null }
   })
+
+  const masked = withMasks(inputs, params.masks)
 
   const maps: string[] = []
   let pictures: string[] = []
   let sounds: string[] = []
 
   if (hasExportPicture(settings)) {
-    pictures = pictureGraph(params, { inputs, files })
+    pictures = pictureGraph(params, { inputs: masked, files })
     maps.push('-map', '[vout]')
   }
 
@@ -267,6 +318,9 @@ export function buildExportPlan(params: ExportPlanParams): ExportPlan {
   const args = [
     ...inputs.flatMap((input) => {
       return inputArgs(project, input)
+    }),
+    ...masked.flatMap((input) => {
+      return maskArgs(project, input)
     }),
     '-filter_complex',
     graph.join(';'),

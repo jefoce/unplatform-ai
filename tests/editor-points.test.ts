@@ -105,6 +105,7 @@ describe('points in the export', () => {
     sources: { one: SOURCE },
     cubes: {},
     grades: {},
+    masks: {},
     outPath: '/out.mp4',
     dir: '/tmp/job',
   })

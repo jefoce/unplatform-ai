@@ -3,6 +3,7 @@ import { z } from 'zod'
 
 import { GradeSchema } from '../grade/grade'
 import { isRecord } from '../guards'
+import { ClipMaskSchema } from './clip-mask'
 import { EFFECT_IDS } from './effects'
 import { EDITOR_CLIPS_MAX, EDITOR_TRACKS_MAX } from './limits'
 import { LOOK_IDS } from './looks'
@@ -190,6 +191,9 @@ const EditorClipSchema = z.object({
   /** Found beats in source seconds. Clip edges snap to them. */
   beats: z.array(z.number().min(0)).max(MAX_BEATS).default([]),
 
+  /** Shape that cuts the picture. Null shows all of it. */
+  mask: ClipMaskSchema.nullable().default(null),
+
   /** The same settings as the Grade tool. Null while nothing is graded. */
   grade: GradeSchema.nullable().default(null),
   look: z.enum(LOOK_IDS).default('none'),
@@ -211,6 +215,7 @@ export const REST_PICTURE = {
   isMoving: false,
   motionBlur: NEW_MOTION_BLUR,
   lines: [],
+  mask: null,
   grade: null,
   look: 'none',
   lookAmount: 100,

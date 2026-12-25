@@ -8,20 +8,16 @@ import { contentLayout } from '@/core/editor/picture'
 import { isClipActive } from '@/core/editor/timeline-math'
 import type { EditorProject } from '@/core/editor/types'
 
+import { STAGE_CORNERS } from './editor-classes'
 import { useSelectedClip } from './editor-store'
+import { useMaskEdit } from './mask-edit-store'
+import { MaskFrame } from './MaskFrame'
 import { usePlaybackStore } from './playback-store'
 import { useStageDrag } from './use-stage-drag'
 
 interface StageSelectionProps {
   project: EditorProject
 }
-
-const CORNERS = [
-  { id: 'nw', x: 0, y: 0, cursor: 'cursor-nwse-resize' },
-  { id: 'ne', x: 1, y: 0, cursor: 'cursor-nesw-resize' },
-  { id: 'sw', x: 0, y: 1, cursor: 'cursor-nesw-resize' },
-  { id: 'se', x: 1, y: 1, cursor: 'cursor-nwse-resize' },
-] as const
 
 /** Accent frame with white corner handles, the same as a mask area. */
 export function StageSelection(props: StageSelectionProps) {
@@ -37,6 +33,10 @@ export function StageSelection(props: StageSelectionProps) {
     return isClipActive(clip, Math.floor(state.timeSec * project.fps + 0.001))
   })
 
+  const isMaskEdited = useMaskEdit((state) => {
+    return state.clipId === clip?.id
+  })
+
   const frame = usePlaybackStore((state) => {
     return Math.round(state.timeSec * project.fps) - (clip?.startFrame ?? 0)
   })
@@ -47,7 +47,8 @@ export function StageSelection(props: StageSelectionProps) {
     return <div ref={layerRef} className="pointer-events-none absolute inset-0" />
   }
 
-  const { box } = clip
+  const { box, mask } = clip
+  const hasMaskFrame = isMaskEdited && !isNil(mask)
   const canvas = project.size
 
   const source = clip.sourceSize ?? {
@@ -61,7 +62,7 @@ export function StageSelection(props: StageSelectionProps) {
   const height = (size.height / canvas.height) * pose.zoom
 
   return (
-    <div ref={layerRef} className="absolute inset-0">
+    <div ref={layerRef} data-stage-layer className="absolute inset-0">
       {guides.isCenterX && <div className="absolute inset-y-0 left-1/2 w-px bg-accent" />}
       {guides.isCenterY && <div className="absolute inset-x-0 top-1/2 h-px bg-accent" />}
       <div
@@ -76,17 +77,19 @@ export function StageSelection(props: StageSelectionProps) {
           rotate: `${pose.turn}deg`,
         }}
       >
-        {CORNERS.map((corner) => {
-          return (
-            <span
-              key={corner.id}
-              data-handle={corner.id}
-              onPointerDown={handleResize}
-              className={`absolute size-2.5 -translate-1/2 border border-accent bg-fg ${corner.cursor}`}
-              style={{ left: `${corner.x * 100}%`, top: `${corner.y * 100}%` }}
-            />
-          )
-        })}
+        {hasMaskFrame && <MaskFrame mask={mask} clipTurn={pose.turn} />}
+        {!hasMaskFrame &&
+          STAGE_CORNERS.map((corner) => {
+            return (
+              <span
+                key={corner.id}
+                data-handle={corner.id}
+                onPointerDown={handleResize}
+                className={`absolute size-2.5 -translate-1/2 border border-accent bg-fg ${corner.cursor}`}
+                style={{ left: `${corner.x * 100}%`, top: `${corner.y * 100}%` }}
+              />
+            )
+          })}
       </div>
     </div>
   )

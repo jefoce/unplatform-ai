@@ -102,6 +102,7 @@ describe('motion blur', () => {
       sources: { a: SOURCE, b: SOURCE },
       cubes: {},
       grades: {},
+      masks: {},
       outPath: '/out.mp4',
       dir: '/tmp',
     })

@@ -5,10 +5,9 @@ import { isNil } from 'lodash-es'
 import { useEditorStore, useSelectedClip } from '../editor-store'
 import { CaptionSection } from './CaptionSection'
 import { FadeSection } from './FadeSection'
-import { LayoutSection } from './LayoutSection'
 import { MissingSection } from './MissingSection'
-import { MotionSection } from './MotionSection'
 import { PanelHint } from './PanelHint'
+import { PictureSections } from './PictureSections'
 import { PointsBar } from './PointsBar'
 import { SoundSection } from './SoundSection'
 import { SpeedSection } from './SpeedSection'
@@ -40,8 +39,7 @@ export function ClipPanel() {
       <TitleSection clip={clip} />
       {hasSource && <VersionSection clip={clip} />}
       <TransitionSections project={project} clip={clip} />
-      {hasPicture && <LayoutSection clip={clip} />}
-      {hasPicture && <MotionSection clip={clip} fps={project.fps} />}
+      {hasPicture && <PictureSections project={project} clip={clip} />}
       {clip.hasAudio && <SoundSection project={project} clip={clip} />}
       <FadeSection clip={clip} fps={project.fps} />
       {hasSpeed && <SpeedSection clip={clip} />}

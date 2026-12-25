@@ -225,6 +225,7 @@ export function changeSelected(change: (clip: EditorClip) => EditorClip): void {
 
 const SHARED_FIELDS = {
   grade: ['grade'],
+  mask: ['mask'],
   style: ['look', 'lookAmount', 'adjust', 'effects'],
 } as const satisfies Record<string, readonly (keyof EditorClip)[]>
 

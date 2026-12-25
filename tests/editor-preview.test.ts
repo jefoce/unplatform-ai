@@ -34,6 +34,7 @@ function spanArgs(entry: EditorProject, span: FrameSpan): string {
     }),
     cubes: {},
     grades: {},
+    masks: {},
     outPath: '/out',
     dir: '/tmp/job',
     span,

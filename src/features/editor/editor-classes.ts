@@ -9,3 +9,11 @@ export const EDITOR_PANEL_CLASSES =
 export const EDITOR_BAR_CLASSES = '-mt-px grid h-12 shrink-0 items-center px-2'
 
 export const SECTION_TITLE_CLASSES = 'text-xs font-semibold text-fg'
+
+/** Corner handles of a frame on the player, as shares of its size. */
+export const STAGE_CORNERS = [
+  { id: 'nw', x: 0, y: 0, cursor: 'cursor-nwse-resize' },
+  { id: 'ne', x: 1, y: 0, cursor: 'cursor-nesw-resize' },
+  { id: 'sw', x: 0, y: 1, cursor: 'cursor-nesw-resize' },
+  { id: 'se', x: 1, y: 1, cursor: 'cursor-nwse-resize' },
+] as const

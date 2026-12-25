@@ -1,5 +1,6 @@
 import { isNil } from 'lodash-es'
 
+import { type ClipMask, MASK_FEATHER, MASK_SHAPES } from '@/core/editor/clip-mask'
 import { rgbOf } from '@/core/editor/colors'
 import { clipGrade } from '@/core/editor/looks'
 import { type ClipPicture, clipPicture, contentLayout } from '@/core/editor/picture'
@@ -8,11 +9,11 @@ import { clipAt } from '@/core/editor/setting-points'
 import { clipsInOrder, isClipActive } from '@/core/editor/timeline-math'
 import { drawnClip } from '@/core/editor/title-layout'
 import type { EditorClip, EditorProject } from '@/core/editor/types'
-import { GRADE_TABLE_SIDE } from '@/core/grade/grade-cube'
 import type { PixelSize } from '@/core/media/geometry'
 
 import { createPictureProgram, Uniforms } from './gl-program'
-import type { GradeTable, GradeTables } from './grade-tables'
+import type { GradeTables } from './grade-tables'
+import { GradeTextures } from './grade-textures'
 import {
   type BindParams,
   type DrawParams,
@@ -24,10 +25,6 @@ import {
   WARM_LIGHT,
   WHITE_LIGHT,
 } from './picture-draw'
-
-/** Texture unit of the color table. The picture uses the first one. */
-const GRADE_UNIT = 1
-const GRADE_TEXTURES_MAX = 16
 
 interface RenderParams {
   project: EditorProject
@@ -45,7 +42,7 @@ export class Compositor {
   private readonly gl: WebGL2RenderingContext
   private readonly uniforms: Uniforms
   private readonly textures = new Map<string, StoredTexture>()
-  private readonly gradeTextures = new Map<string, WebGLTexture>()
+  private readonly gradeTextures: GradeTextures
 
   /** Pictures that are uploaded already. A blurred background shows the same one again. */
   private readonly fresh = new Set<string>()
@@ -65,8 +62,8 @@ export class Compositor {
     this.gl = gl
     this.uniforms = new Uniforms(gl, createPictureProgram(gl))
     this.uniforms.unit('uPicture', 0)
-    this.uniforms.unit('uGradeTable', GRADE_UNIT)
-    this.setTable(null)
+    this.gradeTextures = new GradeTextures(gl, this.uniforms)
+    this.gradeTextures.show(null)
   }
 
   resize(size: PixelSize): void {
@@ -143,7 +140,8 @@ export class Compositor {
 
     this.bind({ id: pictureId(clip.id), frame, hasLevels: usesLevels(picture) })
     this.setGrade(clip)
-    this.setTable(table)
+    this.gradeTextures.show(table)
+    this.setMask(clip.mask)
 
     this.drawQuad({
       center: [picture.centerX * canvas.width, picture.centerY * canvas.height],
@@ -184,54 +182,22 @@ export class Compositor {
     uniforms.number('uLook', lookAmount)
   }
 
-  /** Binds the color table of a grade. Without one an empty texture stays bound. */
-  private setTable(table: GradeTable | null): void {
-    const { gl } = this
-    const key = table?.key ?? ''
-    const known = this.gradeTextures.get(key)
+  private setMask(mask: ClipMask | null): void {
+    const { uniforms } = this
 
-    this.uniforms.number('uHasGrade', Number(!isNil(table)))
-    gl.activeTexture(gl.TEXTURE0 + GRADE_UNIT)
-    gl.bindTexture(gl.TEXTURE_3D, known ?? gl.createTexture())
+    if (isNil(mask)) {
+      uniforms.number('uMaskShape', -1)
 
-    if (isNil(known)) {
-      this.uploadTable(table)
-      this.gradeTextures.set(key, gl.getParameter(gl.TEXTURE_BINDING_3D) as WebGLTexture)
-      this.dropTables(key)
-    }
-
-    gl.activeTexture(gl.TEXTURE0)
-  }
-
-  private uploadTable(table: GradeTable | null): void {
-    const { gl } = this
-    const isEmptyTable = isNil(table)
-    const side = isEmptyTable ? 1 : GRADE_TABLE_SIDE
-    const colors = table?.colors ?? new Float32Array(3)
-
-    gl.texImage3D(
-      ...([gl.TEXTURE_3D, 0, gl.RGB16F, side, side, side, 0] as const),
-      ...([gl.RGB, gl.FLOAT, colors] as const),
-    )
-
-    for (const axis of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T, gl.TEXTURE_WRAP_R]) {
-      gl.texParameteri(gl.TEXTURE_3D, axis, gl.CLAMP_TO_EDGE)
-    }
-
-    gl.texParameteri(gl.TEXTURE_3D, gl.TEXTURE_MIN_FILTER, gl.LINEAR)
-    gl.texParameteri(gl.TEXTURE_3D, gl.TEXTURE_MAG_FILTER, gl.LINEAR)
-  }
-
-  /** A drag makes many tables. The empty one and the newest stay. */
-  private dropTables(current: string): void {
-    const [, oldest] = this.gradeTextures.keys()
-
-    if (this.gradeTextures.size <= GRADE_TEXTURES_MAX || isNil(oldest) || oldest === current) {
       return
     }
 
-    this.gl.deleteTexture(this.gradeTextures.get(oldest) ?? null)
-    this.gradeTextures.delete(oldest)
+    uniforms.number('uMaskShape', MASK_SHAPES.indexOf(mask.shape))
+    uniforms.pair('uMaskPlace', [mask.x, mask.y])
+    uniforms.pair('uMaskSize', [mask.width, mask.height])
+    uniforms.number('uMaskTurn', (mask.turn * Math.PI) / 180)
+    uniforms.number('uMaskRound', mask.round / 100)
+    uniforms.number('uMaskSoft', (mask.feather / 100) * MASK_FEATHER)
+    uniforms.number('uMaskInvert', Number(mask.isInverted))
   }
 
   private setEffects(picture: ClipPicture): void {

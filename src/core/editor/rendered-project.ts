@@ -41,6 +41,7 @@ function backCopy(project: EditorProject, clip: EditorClip): EditorClip {
     motion: [],
     isMoving: false,
     motionBlur: 0,
+    mask: null,
     lines: clip.lines.filter((line) => {
       return COLOR_LINES.includes(line.setting)
     }),
@@ -68,8 +69,9 @@ function fillsCanvas(project: EditorProject, clip: EditorClip): boolean {
 function coversCanvas(project: EditorProject, clip: EditorClip): boolean {
   const isStill = isEmpty([...clip.motion, ...clip.effects, ...clip.lines])
   const isSolid = clip.opacity === 100 && clip.fadeInFrames + clip.fadeOutFrames === 0
+  const isWhole = isNil(clip.mask)
 
-  return clip.kind === 'video' && isStill && isSolid && fillsCanvas(project, clip)
+  return clip.kind === 'video' && isStill && isSolid && isWhole && fillsCanvas(project, clip)
 }
 
 /**
