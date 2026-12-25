@@ -100,10 +100,11 @@ describe('points in the export', () => {
   }, FULL)
 
   const plan = buildExportPlan({
-    project: project([{ ...moving, fit: 'blur' }]),
+    project: project([moving]),
     settings: DEFAULT_EXPORT,
     sources: { one: SOURCE },
     cubes: {},
+    grades: {},
     outPath: '/out.mp4',
     dir: '/tmp/job',
   })

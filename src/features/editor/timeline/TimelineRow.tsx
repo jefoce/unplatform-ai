@@ -3,7 +3,6 @@
 import { useRef } from 'react'
 import { isNil } from 'lodash-es'
 
-import { trackClips } from '@/core/editor/timeline-math'
 import { canRemoveTrack } from '@/core/editor/track-edits'
 import type { EditorProject, EditorTrack } from '@/core/editor/types'
 import { isMediaDragPayload } from '@/core/media/drag-payload'
@@ -18,7 +17,6 @@ import { usePointerDropTarget } from '@/ui/use-pointer-drag'
 import { useEditorStore } from '../editor-store'
 import { addUpload } from '../new-items'
 import { AUDIO_ROW, useTimelineView, VIDEO_ROW } from './timeline-view'
-import { TimelineClip } from './TimelineClip'
 import { TrackHead } from './TrackHead'
 
 interface TimelineRowProps {
@@ -32,7 +30,7 @@ function handleDeselect(event: React.PointerEvent<HTMLElement>): void {
   }
 }
 
-/** One track: its head and its clips. Media can be dropped anywhere on it. */
+/** One track: its head and the area behind its clips. Media can be dropped anywhere on it. */
 export function TimelineRow(props: TimelineRowProps) {
   const { project, track } = props
   const areaRef = useRef<HTMLDivElement>(null)
@@ -84,11 +82,7 @@ export function TimelineRow(props: TimelineRowProps) {
         ref={areaRef}
         onPointerDown={handleDeselect}
         className={cn('relative flex-1 bg-surface', over.value && 'bg-hover-strong')}
-      >
-        {trackClips(project, track.id).map((clip) => {
-          return <TimelineClip key={clip.id} project={project} clip={clip} />
-        })}
-      </div>
+      />
     </div>
   )
 }

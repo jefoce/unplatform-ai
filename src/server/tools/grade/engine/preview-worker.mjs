@@ -1,6 +1,7 @@
 // @ts-check
 import { createGrader } from './grader.mjs'
 import { pictureStats } from './stats.mjs'
+import { buildTable } from './table.mjs'
 
 /**
  * Browser worker behind the Grade editor. It runs the same modules as the render.
@@ -9,6 +10,7 @@ import { pictureStats } from './stats.mjs'
  * @typedef {{ type: 'set', name: string, width: number, height: number, data: ArrayBuffer }} SetMessage
  * @typedef {{ type: 'render', id: number, name: string, settings: GradeSettings, frame: number }} RenderMessage
  * @typedef {{ type: 'stats', id: number, data: ArrayBuffer }} StatsMessage
+ * @typedef {{ type: 'table', id: number, settings: GradeSettings }} TableMessage
  */
 
 /** @type {any} */
@@ -49,7 +51,18 @@ function render(message) {
 }
 
 /**
- * @param {SetMessage | RenderMessage | StatsMessage} message
+ * The color table alone, for a preview that draws on the graphics chip.
+ * @param {TableMessage} message
+ * @returns {void}
+ */
+function sendTable(message) {
+  const { buffer } = buildTable(message.settings)
+
+  scope.postMessage({ id: message.id, data: buffer }, [buffer])
+}
+
+/**
+ * @param {SetMessage | RenderMessage | StatsMessage | TableMessage} message
  * @returns {void}
  */
 function handle(message) {
@@ -59,6 +72,10 @@ function handle(message) {
 
   if (message.type === 'render') {
     render(message)
+  }
+
+  if (message.type === 'table') {
+    sendTable(message)
   }
 
   if (message.type === 'stats') {

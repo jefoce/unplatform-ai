@@ -1,6 +1,5 @@
 'use client'
 
-import dynamic from 'next/dynamic'
 import type { ReactNode } from 'react'
 import { SWRConfig } from 'swr'
 
@@ -35,15 +34,9 @@ import { useGlassLevel } from '@/lib/use-glass-level'
 import { useGlassProbe } from '@/lib/use-glass-probe'
 import { usePointerBlur } from '@/lib/use-pointer-blur'
 
+import { EditorTab } from './EditorTab'
 import { JobWatcher } from './JobWatcher'
 import { IMAGE_LAYOUT, VIDEO_LAYOUT } from './layout'
-
-/** The editor is a large part of the app that many sessions never open, so it loads on demand. */
-const EditorTab = dynamic(() => {
-  return import('./EditorTab').then((module) => {
-    return module.EditorTab
-  })
-})
 
 /** Use button for the current preview item. */
 function renderPreviewToolbar(item: PreviewItem): ReactNode {

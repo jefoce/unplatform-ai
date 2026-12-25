@@ -21,6 +21,7 @@ export interface LookParams {
   index: number
   size: PixelSize
   cubePath: string | null
+  gradePath: string | null
 
   /** Clip seconds during which a glitch transition runs, as an ffmpeg test. */
   glitchWhen: string | null
@@ -278,11 +279,11 @@ function vignetteStep(params: LookParams): string {
 
 /** Color and effects of one clip. Runs on RGB, in the same order as the preview shader. */
 export function lookSteps(params: LookParams): string[] {
-  const { live, index, size, cubePath } = params
+  const { live, index, size, cubePath, gradePath } = params
   const peak = peakOf(params)
 
   const steps = [
-    ...colorGrade({ live, index, cubePath }),
+    ...colorGrade({ live, index, cubePath, gradePath }),
     ...mirrorSteps(params),
     ...softSteps(params),
     ...shiftSteps(params),

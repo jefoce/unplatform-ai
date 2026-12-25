@@ -10,11 +10,11 @@ import {
   type MotionPose,
   toggleMotionPoint,
 } from '@/core/editor/motion'
-import type { EditorClip } from '@/core/editor/types'
+import { type EditorClip, NEW_MOTION_BLUR } from '@/core/editor/types'
 
 import { changeSelected, editSelected } from '../editor-commands'
 import { useClipFrame } from '../use-playhead-frame'
-import { degrees, gainPercent } from './format-value'
+import { degrees, gainPercent, percent } from './format-value'
 import { MotionPresets } from './MotionPresets'
 import { PanelSection } from './PanelSection'
 import { ValueSlider } from './ValueSlider'
@@ -22,6 +22,12 @@ import { ValueSlider } from './ValueSlider'
 interface MotionSectionProps {
   clip: EditorClip
   fps: number
+}
+
+function handleBlur(motionBlur: number): void {
+  changeSelected((current) => {
+    return { ...current, motionBlur }
+  })
 }
 
 /** Movement over time: one click presets, or points of its own at the playhead. */
@@ -79,6 +85,15 @@ export function MotionSection(props: MotionSectionProps) {
         format={degrees}
         point={point}
         onChange={handleTurn}
+      />
+      <ValueSlider
+        label="Motion blur"
+        value={clip.motionBlur}
+        min={0}
+        max={100}
+        resetTo={NEW_MOTION_BLUR}
+        format={percent}
+        onChange={handleBlur}
       />
       {isAnimated(clip) && (
         <p className="text-xxs text-fg-3">

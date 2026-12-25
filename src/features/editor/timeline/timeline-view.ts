@@ -2,6 +2,8 @@
 
 import { create } from 'zustand'
 
+import type { EditorTrack } from '@/core/editor/types'
+
 import { useEditorStore } from '../editor-store'
 
 /** Pixels per second. */
@@ -18,6 +20,21 @@ export const VIDEO_ROW = 56
 export const AUDIO_ROW = 48
 export const RULER_HEIGHT = 24
 export const HEAD_WIDTH = 116
+
+/** Distance of every track from the top of the first one. */
+export function rowTops(rows: readonly EditorTrack[]): Map<string, number> {
+  const tops = new Map<string, number>()
+  let top = 0
+
+  for (const track of rows) {
+    const height = track.kind === 'video' ? VIDEO_ROW : AUDIO_ROW
+
+    tops.set(track.id, top)
+    top += height
+  }
+
+  return tops
+}
 
 interface TimelineViewState {
   zoom: number

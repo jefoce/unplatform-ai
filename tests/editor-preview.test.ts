@@ -33,6 +33,7 @@ function spanArgs(entry: EditorProject, span: FrameSpan): string {
       return SOURCE
     }),
     cubes: {},
+    grades: {},
     outPath: '/out',
     dir: '/tmp/job',
     span,
@@ -106,7 +107,7 @@ describe('part of a render', () => {
     // Two timeline seconds at double speed are four source seconds, less one second of lead.
     expect(args).toContain('-ss 13')
     expect(args).toContain('fps=24:start_time=2')
-    expect(args).toContain('setpts=PTS-2/TB[done]')
+    expect(args).toContain('setpts=round(PTS-2/TB)[done]')
     expect(args).not.toContain('aac')
   })
 
@@ -187,7 +188,14 @@ describe('tracks', () => {
 })
 
 describe('tool results', () => {
-  const info = { durationSec: 1.9, width: 3840, height: 2160, hasAudio: false, peaks: [] }
+  const info = {
+    durationSec: 1.9,
+    width: 3840,
+    height: 2160,
+    hasAudio: false,
+    peaks: [],
+    output: null,
+  }
 
   const swap = (entry: EditorProject, fromRef: string) => {
     return swapSource({ project: entry, clipId: 'one', fromRef, toRef: 'uploads/b', info })

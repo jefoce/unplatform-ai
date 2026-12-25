@@ -26,8 +26,9 @@ const MOVING = clip({
 /** Runs an ffmpeg expression with its own names for the functions. */
 function evaluate(text: string, time: number): number {
   const script = text.replaceAll('if(', 'pick(')
+  const stored: number[] = []
 
-  const run = new Function('t', 'pick', 'lt', 'clip', `return ${script}`) as (
+  const run = new Function('t', 'pick', 'lt', 'clip', 'st', 'ld', `return ${script}`) as (
     ...args: unknown[]
   ) => number
 
@@ -41,6 +42,14 @@ function evaluate(text: string, time: number): number {
     },
     (value: number, low: number, high: number) => {
       return Math.min(Math.max(value, low), high)
+    },
+    (place: number, value: number) => {
+      stored[place] = value
+
+      return value
+    },
+    (place: number) => {
+      return stored[place]
     },
   )
 }

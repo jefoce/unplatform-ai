@@ -6,6 +6,6 @@ export const EDITOR_PANEL_CLASSES =
   'rounded-control border border-line bg-surface-2 overflow-hidden min-h-0'
 
 /** First row of the player and of the panel. The same height, so both line up. */
-export const EDITOR_BAR_CLASSES = 'grid h-15 shrink-0 items-center px-1.5'
+export const EDITOR_BAR_CLASSES = '-mt-px grid h-12 shrink-0 items-center px-2'
 
 export const SECTION_TITLE_CLASSES = 'text-xs font-semibold text-fg'

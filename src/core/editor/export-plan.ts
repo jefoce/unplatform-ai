@@ -11,7 +11,7 @@ import {
   hasExportSound,
 } from './export-settings'
 import { mixChain, soundChain, staticGain } from './export-sound'
-import { filterNames, seconds, SEEK_LEAD_SEC } from './export-text'
+import { filterNames, seconds, SEEK_LEAD_SEC, wholeTime } from './export-text'
 import { clipsInOrder, projectFrames } from './timeline-math'
 import type { EditorClip, EditorProject } from './types'
 
@@ -44,6 +44,9 @@ interface ExportPlanParams {
 
   /** Color tables by clip id. Clips without a look have none. */
   cubes: Record<string, string>
+
+  /** Tables of graded clips by clip id. */
+  grades: Record<string, string>
   outPath: string
 
   /** Folder for the text files of the graph. */
@@ -140,7 +143,7 @@ interface PictureGraph {
 }
 
 function pictureGraph(params: ExportPlanParams, parts: PictureGraph): string[] {
-  const { project, cubes, settings } = params
+  const { project, cubes, grades, settings } = params
   const { inputs, files } = parts
   const { width, height } = project.size
   const { fromFrame, toFrame } = spanOf(params)
@@ -151,7 +154,7 @@ function pictureGraph(params: ExportPlanParams, parts: PictureGraph): string[] {
   const paint = `format=yuv420p,${paintStep(project.background)}`
 
   const graph = [
-    `color=c=black:s=${width}x${height}:r=${project.fps}:d=${duration},${paint},setpts=PTS+${from}/TB[base]`,
+    `color=c=black:s=${width}x${height}:r=${project.fps}:d=${duration},${paint},setpts=${wholeTime(`PTS+${from}/TB`)}[base]`,
   ]
 
   let base = 'base'
@@ -164,11 +167,20 @@ function pictureGraph(params: ExportPlanParams, parts: PictureGraph): string[] {
     const out = `s${index}`
     const cubePath = cubes[clip.id] ?? null
 
-    graph.push(...pictureChain(project, { cut, index, source, cubePath, files, base, out }))
+    const gradePath = grades[clip.id] ?? null
+
+    graph.push(
+      ...pictureChain(project, { cut, index, source, cubePath, gradePath, files, base, out }),
+    )
+
     base = out
   }
 
-  return [...graph, `[${base}]setpts=PTS-${from}/TB[done]`, finishPicture(settings.format, 'done')]
+  return [
+    ...graph,
+    `[${base}]setpts=${wholeTime(`PTS-${from}/TB`)}[done]`,
+    finishPicture(settings.format, 'done'),
+  ]
 }
 
 function soundGraph(project: EditorProject, inputs: GraphInput[]): string[] {

@@ -1,3 +1,5 @@
+import { glide } from './easing'
+
 export const TRANSITION_IDS = [
   'dissolve',
   'dip',
@@ -91,18 +93,9 @@ export const REST_POSE: TransitionPose = {
   split: 0,
 }
 
-/** Fast start, soft landing. */
+/** Fast start, soft landing. Only for a cut in full motion, where the clip before speeds up. */
 function easeOut(progress: number): number {
   return 1 - (1 - progress) ** 3
-}
-
-/** Slow, fast, slow. Both clips of a whip share it, so they stay glued together. */
-function easeInOut(progress: number): number {
-  if (progress < 0.5) {
-    return 4 * progress ** 3
-  }
-
-  return 1 - (2 - 2 * progress) ** 3 / 2
 }
 
 function evenBlur(sigma: number): Pick<TransitionPose, 'blurX' | 'blurY'> {
@@ -145,16 +138,16 @@ const INCOMING: Record<TransitionId, PoseChange> = {
     return { alpha: afterCut(progress), flash: 1 - secondHalf(progress) }
   },
   'slide-left': (progress) => {
-    return { dx: 1 - easeOut(progress) }
+    return { dx: 1 - glide(progress) }
   },
   'slide-up': (progress) => {
-    return { dy: 1 - easeOut(progress) }
+    return { dy: 1 - glide(progress) }
   },
   zoom: (progress) => {
-    return { alpha: progress, scale: 1 + (ZOOM_FROM - 1) * (1 - easeOut(progress)) }
+    return { alpha: progress, scale: 1 + (ZOOM_FROM - 1) * (1 - glide(progress)) }
   },
   spin: (progress) => {
-    return { alpha: progress, rotation: SPIN_FROM * (1 - easeOut(progress)) }
+    return { alpha: progress, rotation: SPIN_FROM * (1 - glide(progress)) }
   },
   glitch: (progress) => {
     return { alpha: afterCut(progress), split: GLITCH_SPLIT }
@@ -170,13 +163,13 @@ const INCOMING: Record<TransitionId, PoseChange> = {
     }
   },
   'whip-left': (progress) => {
-    return { dx: 1 - easeInOut(progress), blurX: whipBlur(progress) }
+    return { dx: 1 - glide(progress), blurX: whipBlur(progress) }
   },
   'whip-up': (progress) => {
-    return { dy: 1 - easeInOut(progress), blurY: whipBlur(progress) }
+    return { dy: 1 - glide(progress), blurY: whipBlur(progress) }
   },
   'push-left': (progress) => {
-    return { dx: 1 - easeOut(progress) }
+    return { dx: 1 - glide(progress) }
   },
   'light-leak': (progress) => {
     return { alpha: afterCut(progress), flash: 1 - secondHalf(progress), isWarm: true }
@@ -207,13 +200,13 @@ const OUTGOING: Partial<Record<TransitionId, PoseChange>> = {
     }
   },
   'whip-left': (progress) => {
-    return { dx: -easeInOut(progress), blurX: whipBlur(progress) }
+    return { dx: -glide(progress), blurX: whipBlur(progress) }
   },
   'whip-up': (progress) => {
-    return { dy: -easeInOut(progress), blurY: whipBlur(progress) }
+    return { dy: -glide(progress), blurY: whipBlur(progress) }
   },
   'push-left': (progress) => {
-    return { dx: -easeOut(progress) }
+    return { dx: -glide(progress) }
   },
 }
 

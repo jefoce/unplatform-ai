@@ -39,3 +39,8 @@ export function filterNames(graph: readonly string[]): string[] {
     return a.localeCompare(b)
   })
 }
+
+/** Frame times are whole numbers. ffmpeg cuts the rest off, which would show some clips a frame early. */
+export function wholeTime(expression: string): string {
+  return `round(${expression})`
+}

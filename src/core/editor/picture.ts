@@ -1,5 +1,3 @@
-import { isNil } from 'lodash-es'
-
 import type { PixelSize } from '../media/geometry'
 import {
   type EffectValues,
@@ -13,8 +11,7 @@ import {
 } from './effects'
 import { fadeShare } from './gain'
 import { motionAt } from './motion'
-import { nextClip, transitionFrames } from './timeline-math'
-import { incomingPose, outgoingPose, REST_POSE, type TransitionPose } from './transitions'
+import { type ClipMoment, movementBlur, transitionPoses } from './movement-blur'
 import type { EditorClip, EditorProject } from './types'
 
 export interface ClipPicture {
@@ -40,38 +37,11 @@ function fadeAlpha(clip: EditorClip, frame: number): number {
   return fadeShare(frame, clip.fadeInFrames) * fadeShare(left, clip.fadeOutFrames)
 }
 
-interface ClipMoment {
-  clip: EditorClip
-  frame: number
-}
-
-function posesAt(project: EditorProject, at: ClipMoment): [TransitionPose, TransitionPose] {
-  const { clip, frame } = at
-  const incoming = transitionFrames(project, clip)
-  const next = nextClip(project, clip)
-  let first = REST_POSE
-  let second = REST_POSE
-
-  if (incoming > 0 && frame < incoming) {
-    first = incomingPose(clip.transition, frame / incoming)
-  }
-
-  if (!isNil(next)) {
-    const outgoing = transitionFrames(project, next)
-    const outStart = clip.durationFrames - outgoing
-
-    if (outgoing > 0 && frame >= outStart) {
-      second = outgoingPose(next.transition, (frame - outStart) / outgoing)
-    }
-  }
-
-  return [first, second]
-}
-
 /** Everything the preview needs to draw one clip at a clip frame. The export runs the same math. */
 export function clipPicture(project: EditorProject, at: ClipMoment): ClipPicture {
   const { clip, frame } = at
-  const [first, second] = posesAt(project, at)
+  const [first, second] = transitionPoses(project, at)
+  const moving = movementBlur(project, at)
   const values = effectValues(clip.effects)
   const clipSec = frame / project.fps
   const progress = frame / clip.durationFrames
@@ -105,8 +75,14 @@ export function clipPicture(project: EditorProject, at: ClipMoment): ClipPicture
     rotation: first.rotation + (pose.turn * Math.PI) / 180,
     flash: Math.max(first.flash, second.flash, strobe),
     isWarm: first.isWarm || second.isWarm,
-    blurX: Math.hypot(values.blurSigma, values.motionSigma, first.blurX, second.blurX),
-    blurY: Math.hypot(values.blurSigma, first.blurY, second.blurY),
+    blurX: Math.hypot(
+      values.blurSigma,
+      values.motionSigma,
+      first.blurX,
+      second.blurX,
+      moving.blurX,
+    ),
+    blurY: Math.hypot(values.blurSigma, first.blurY, second.blurY, moving.blurY),
     split: values.split + glitch + first.split + second.split,
     values,
   }
@@ -148,14 +124,4 @@ export function contentLayout(clip: EditorClip, sizes: LayoutSizes): ContentLayo
     size: { width: source.width * contain, height: source.height * contain },
     crop: { width: 1, height: 1 },
   }
-}
-
-/** True when the open part around a picture gets its own fill. */
-export function hasBars(clip: EditorClip): boolean {
-  return clip.fit === 'blur' || clip.fit === 'color'
-}
-
-/** Blur of the copy in the bars, share of the box height. */
-export function barSigma(clip: EditorClip): number {
-  return clip.barBlur * 0.001
 }

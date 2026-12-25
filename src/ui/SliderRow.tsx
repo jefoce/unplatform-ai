@@ -19,9 +19,24 @@ interface SliderRowProps {
   isDisabled?: boolean
   format?: (value: number) => string
   onChange: (value: number) => void
+
+  /** Ends one change: the pointer or key is up, or a value was typed or reset. */
+  onCommit?: () => void
 }
 
 const FAST_STEPS = 10
+
+/** Steps for an arrow key with Shift, 0 for every other key. */
+function fastSteps(event: KeyboardEvent<HTMLElement>): number {
+  if (!event.shiftKey) {
+    return 0
+  }
+
+  const isUp = event.key === 'ArrowRight' || event.key === 'ArrowUp'
+  const isDown = event.key === 'ArrowLeft' || event.key === 'ArrowDown'
+
+  return (Number(isUp) - Number(isDown)) * FAST_STEPS
+}
 
 /**
  * Full-height slider with its label and value inside.
@@ -43,26 +58,26 @@ export function SliderRow(props: SliderRowProps) {
   const handleReset = (): void => {
     if (!isDisabled) {
       props.onChange(defaultValue)
+      props.onCommit?.()
     }
   }
 
   const handleTyped = (typed: number): void => {
     editing.off()
     props.onChange(clamp(typed, min, max))
+    props.onCommit?.()
   }
 
   const handleKeyDown = (event: KeyboardEvent<HTMLElement>): void => {
-    const isUp = event.key === 'ArrowRight' || event.key === 'ArrowUp'
-    const isDown = event.key === 'ArrowLeft' || event.key === 'ArrowDown'
+    const steps = fastSteps(event)
 
-    if (!event.shiftKey || !(isUp || isDown)) {
+    if (steps === 0) {
       return
     }
 
     event.preventDefault()
-    const move = isUp ? FAST_STEPS * step : -FAST_STEPS * step
-
-    props.onChange(clamp(Number((value + move).toFixed(2)), min, max))
+    props.onChange(clamp(Number((value + steps * step).toFixed(2)), min, max))
+    props.onCommit?.()
   }
 
   return (
@@ -77,6 +92,7 @@ export function SliderRow(props: SliderRowProps) {
         step={step}
         disabled={isDisabled}
         onValueChange={handleValueChange}
+        onValueCommit={props.onCommit}
         onDoubleClick={handleReset}
         onKeyDownCapture={handleKeyDown}
         className="group/slider relative flex size-full touch-none items-center"

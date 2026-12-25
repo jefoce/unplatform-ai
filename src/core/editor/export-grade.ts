@@ -76,15 +76,21 @@ interface GradeParams {
   live: LiveClip
   index: number
   cubePath: string | null
+  gradePath: string | null
 }
 
-/** Color of a clip: a table when it stays the same, live filters when it moves. */
-export function colorGrade(params: GradeParams): string[] {
+/** The preview reads its table on the graphics chip, which mixes the eight nearest entries. */
+function tableStep(file: string): string {
+  return `lut3d=file='${filterPath(file)}':interp=trilinear`
+}
+
+/** Filter and color sliders: a table when they stay the same, live filters when they move. */
+function styleSteps(params: GradeParams): string[] {
   const { live, index, cubePath } = params
   const { clip } = live
 
   if (!isNil(cubePath)) {
-    return [`lut3d=file='${filterPath(cubePath)}'`]
+    return [tableStep(cubePath)]
   }
 
   if (!hasMovingGrade(clip)) {
@@ -114,4 +120,16 @@ export function colorGrade(params: GradeParams): string[] {
       },
     }),
   ]
+}
+
+/** Every color step of a clip: the grade first, then its filter and sliders. */
+export function colorGrade(params: GradeParams): string[] {
+  const { gradePath } = params
+  const steps = styleSteps(params)
+
+  if (isNil(gradePath)) {
+    return steps
+  }
+
+  return [tableStep(gradePath), ...steps]
 }

@@ -22,6 +22,9 @@ import { useClipMove } from './use-clip-move'
 interface TimelineClipProps {
   project: EditorProject
   clip: EditorClip
+
+  /** Top of its track inside the clip layer. */
+  rowTop: number
 }
 
 const KIND_CLASSES = {
@@ -38,7 +41,7 @@ const DETAIL_WIDTH = 36
 
 /** One clip with its picture strip, waveform, volume line, fades and trim handles. */
 export function TimelineClip(props: TimelineClipProps) {
-  const { project, clip } = props
+  const { project, clip, rowTop } = props
 
   const zoom = useTimelineView((state) => {
     return state.zoom
@@ -57,7 +60,7 @@ export function TimelineClip(props: TimelineClipProps) {
   })
 
   const isMissing = useIsMissing(clip)
-  const { handlePointerDown, handleClick, isMoving } = useClipMove(clip)
+  const { handlePointerDown, handleClick, isMoving, lift } = useClipMove({ clip, rowTop })
   const pixelsPerFrame = zoom / project.fps
   const width = clip.durationFrames * pixelsPerFrame
   const row = clip.kind === 'audio' ? AUDIO_ROW : VIDEO_ROW
@@ -77,13 +80,18 @@ export function TimelineClip(props: TimelineClipProps) {
       onPointerDown={handlePointerDown}
       onClick={handleClick}
       className={cn(
-        'group/clip absolute touch-none overflow-hidden rounded-chip shadow-tile ui-pop',
+        'group/clip pointer-events-auto absolute touch-none overflow-hidden rounded-chip shadow-tile',
         KIND_CLASSES[clip.kind],
         'data-[clip-missing=true]:bg-danger/40',
         isGliding && 'ui-glide',
         isMoving && 'z-10 cursor-grabbing opacity-90 shadow-drag',
       )}
-      style={{ left: clip.startFrame * pixelsPerFrame, top: ROW_GAP / 2, width, height }}
+      style={{
+        left: clip.startFrame * pixelsPerFrame,
+        top: rowTop + ROW_GAP / 2 + lift,
+        width,
+        height,
+      }}
     >
       <ClipArt clip={clip} fps={project.fps} width={width} height={height} />
       <ClipBeats clip={clip} fps={project.fps} width={width} height={height} />
@@ -93,7 +101,9 @@ export function TimelineClip(props: TimelineClipProps) {
       )}
       <MotionMarks clip={clip} fps={project.fps} perFrame={pixelsPerFrame} isShown={isSelected} />
       <ClipFades clip={clip} width={width} height={height} hasHandles={isSelected && hasRoom} />
-      {overlap > 0 && <TransitionMark width={overlap * pixelsPerFrame} />}
+      {overlap > 0 && (
+        <TransitionMark clip={clip} frames={overlap} fps={project.fps} perFrame={pixelsPerFrame} />
+      )}
       <div
         className={cn(
           'pointer-events-none absolute inset-0 rounded-chip border border-line-strong',

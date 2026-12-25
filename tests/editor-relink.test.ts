@@ -19,7 +19,7 @@ function relinked(clips: Parameters<typeof project>[0], file: NewFile = {}) {
     toRef: 'uploads/new',
     label: 'new.mp4',
     kind,
-    info: { hasAudio: true, durationSec, width: 1280, height: 720, peaks: [] },
+    info: { hasAudio: true, durationSec, width: 1280, height: 720, peaks: [], output: null },
   })
 }
 

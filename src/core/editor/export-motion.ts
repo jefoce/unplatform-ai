@@ -2,6 +2,7 @@ import { isEmpty, isNil } from 'lodash-es'
 
 import { isOneOf } from '../guards'
 import type { PixelSize } from '../media/geometry'
+import { glideText } from './easing'
 import {
   type EffectId,
   effectShare,
@@ -68,8 +69,9 @@ function outShare(edges: ClipEdges, time: string): string {
   return `max((${time}-${from})/${seconds(edges.outSec)},0)`
 }
 
-function inOut(share: string): string {
-  return `if(lt(${share},0.5),4*pow(${share},3),1-pow(2-2*${share},3)/2)`
+/** Rest of a gliding way, 1 at the start and 0 when the transition ends. */
+function glideRest(time: string, inSec: number): string {
+  return `(1-${glideText(`min((${time})/${seconds(inSec)},1)`)})`
 }
 
 interface MotionPlace {
@@ -93,7 +95,7 @@ function turnText(clip: EditorClip, at: TurnPlace): string {
   }
 
   if (edges.inKind === 'spin') {
-    parts.push(`${seconds(SPIN_FROM)}*${leftOver('t', edges.inSec)}`)
+    parts.push(`${seconds(SPIN_FROM)}*${glideRest('t', edges.inSec)}`)
   }
 
   return parts.join('+')
@@ -137,7 +139,7 @@ function zoomFactors(clip: EditorClip, at: MotionPlace): string[] {
   }
 
   if (edges.inKind === 'zoom') {
-    factors.push(`(1+${seconds(ZOOM_FROM - 1)}*${leftOver('t', edges.inSec)})`)
+    factors.push(`(1+${seconds(ZOOM_FROM - 1)}*${glideRest('t', edges.inSec)})`)
   }
 
   if (edges.inKind === 'zoom-blur') {
@@ -213,23 +215,20 @@ function slideOffset(params: SlideParams): string {
   const { edges, time, axis } = params
   const { inKind, outKind, inSec } = edges
   const edge = { left: 'W', up: 'H' }[axis]
-  const inShare = `min(${time}/${seconds(inSec)},1)`
+
+  const gliding = ['slide', 'push', 'whip'].map((name) => {
+    return `${name}-${axis}`
+  })
+
   let offset = ''
 
-  if (inKind === `slide-${axis}` || inKind === `push-${axis}`) {
-    offset += `+${edge}*${leftOver(time, inSec)}`
+  if (gliding.includes(inKind ?? '')) {
+    offset += `+${edge}*${glideRest(time, inSec)}`
   }
 
-  if (inKind === `whip-${axis}`) {
-    offset += `+${edge}*(1-${inOut(inShare)})`
-  }
-
-  if (outKind === `push-${axis}`) {
-    offset += `-${edge}*(1-pow(1-${outShare(edges, time)},3))`
-  }
-
-  if (outKind === `whip-${axis}`) {
-    offset += `-${edge}*${inOut(outShare(edges, time))}`
+  // A slide covers the clip before, which stays where it is.
+  if (gliding.slice(1).includes(outKind ?? '')) {
+    offset += `-${edge}*${glideText(outShare(edges, time))}`
   }
 
   return offset

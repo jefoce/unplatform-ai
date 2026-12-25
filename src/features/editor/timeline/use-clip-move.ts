@@ -1,7 +1,7 @@
 'use client'
 
-import { useRef } from 'react'
-import { isNil } from 'lodash-es'
+import { useRef, useState } from 'react'
+import { clamp, isNil } from 'lodash-es'
 
 import { moveClip } from '@/core/editor/edits'
 import { moveGroup } from '@/core/editor/group-edits'
@@ -13,6 +13,9 @@ import { selectedIds, useEditorStore } from '../editor-store'
 import { type GestureMove, useGesture } from '../use-gesture'
 import { snapDragged } from './snap-dragged'
 import { useTimelineView } from './timeline-view'
+
+/** A clip follows the pointer this far out of its track, about half a row. */
+const LIFT_MAX = 28
 
 function trackUnder(event: PointerEvent): string | null {
   for (const element of document.elementsFromPoint(event.clientX, event.clientY)) {
@@ -32,10 +35,23 @@ function hasModifier(event: Modifiers): boolean {
   return event.shiftKey || event.metaKey || event.ctrlKey
 }
 
+interface UseClipMoveParams {
+  clip: EditorClip
+
+  /** Top of the track the clip is on right now. */
+  rowTop: number
+}
+
 /** Drags a clip along its track or onto another one of the same kind. */
-export function useClipMove(clip: EditorClip) {
+export function useClipMove(params: UseClipMoveParams) {
+  const { clip, rowTop } = params
   const moving = useBoolean()
   const hasMoved = useRef(false)
+  const pressTop = useRef(0)
+
+  /** Distance to the pointer while it is between two tracks, so the clip never lags behind it. */
+  const [pointerTop, setPointerTop] = useState(0)
+  const lift = Number(moving.value) * clamp(pointerTop - rowTop, -LIFT_MAX, LIFT_MAX)
 
   const zoom = useTimelineView((state) => {
     return state.zoom
@@ -44,9 +60,14 @@ export function useClipMove(clip: EditorClip) {
   const { drag, commit, cancelDrag, setGuide, select, toggle } = useEditorStore.getState()
 
   const move = (gesture: GestureMove): void => {
-    const { dx, event } = gesture
+    const { dx, dy, event } = gesture
     const trackId = trackUnder(event)
     const ids = selectedIds()
+    const isAlone = ids.length === 1
+    // Several clips move along their tracks only.
+    const offset = isAlone ? dy : 0
+
+    setPointerTop(pressTop.current + offset)
 
     drag((project) => {
       const origin = findClip(project, clip.id)
@@ -97,6 +118,8 @@ export function useClipMove(clip: EditorClip) {
 
   const handlePointerDown = (event: React.PointerEvent<HTMLElement>) => {
     hasMoved.current = false
+    pressTop.current = rowTop
+    setPointerTop(rowTop)
 
     if (hasModifier(event)) {
       event.stopPropagation()
@@ -120,5 +143,5 @@ export function useClipMove(clip: EditorClip) {
     }
   }
 
-  return { handlePointerDown, handleClick, isMoving: moving.value }
+  return { handlePointerDown, handleClick, isMoving: moving.value, lift }
 }

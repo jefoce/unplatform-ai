@@ -34,18 +34,24 @@ const PICTURE_FIELDS = [
   'transition',
   'box',
   'fit',
-  'barColor',
-  'barBlur',
-  'barLight',
   'opacity',
   'motion',
+  'motionBlur',
   'lines',
+  'grade',
   'look',
   'lookAmount',
   'adjust',
   'effects',
   'title',
 ] as const satisfies readonly (keyof EditorClip)[]
+
+const BACKGROUND_FIELDS = [
+  'background',
+  'backgroundKind',
+  'backgroundBlur',
+  'backgroundLight',
+] as const satisfies readonly (keyof EditorProject)[]
 
 /** A finished part of the timeline that can be kept in memory. Same key, same picture. */
 export interface PreviewPiece {
@@ -123,7 +129,8 @@ export function previewPieces(project: EditorProject, mode: PreviewMode): Previe
       return [place, pictureOf(clip, { fromFrame: fromFrame - leadFrames, toFrame })]
     })
 
-    const key = JSON.stringify([size, project.background, project.fps, fromFrame, toFrame, parts])
+    const back = pick(project, BACKGROUND_FIELDS)
+    const key = JSON.stringify([size, back, project.fps, fromFrame, toFrame, parts])
 
     return [{ key, fromFrame, toFrame, leadFrames }]
   })

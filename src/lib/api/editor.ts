@@ -45,8 +45,13 @@ export function editorSoundUrl(ref: string, speed: number): string {
   return withQuery(`/api/editor/media/sound/${encodeRef(ref)}`, { speed: String(speed) })
 }
 
+/** SWR key of one source. */
+export function editorSourceKey(ref: string): string {
+  return `/api/editor/sources/${encodeRef(ref)}`
+}
+
 export function fetchEditorSource(ref: string): Promise<EditorSourceInfo> {
-  return fetcher<EditorSourceInfo>(`/api/editor/sources/${encodeRef(ref)}`)
+  return fetcher<EditorSourceInfo>(editorSourceKey(ref))
 }
 
 /** Beats and pauses of a source. The first call listens to the whole file. */

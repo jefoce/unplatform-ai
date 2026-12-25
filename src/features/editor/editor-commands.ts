@@ -224,17 +224,14 @@ export function changeSelected(change: (clip: EditorClip) => EditorClip): void {
 }
 
 const SHARED_FIELDS = {
-  bars: ['fit', 'barColor', 'barBlur', 'barLight'],
+  grade: ['grade'],
   style: ['look', 'lookAmount', 'adjust', 'effects'],
 } as const satisfies Record<string, readonly (keyof EditorClip)[]>
 
 export type SharedStyle = keyof typeof SHARED_FIELDS
 
-/** Bars belong to clips that show their whole picture. Filled ones have none. */
-function takesStyle(clip: EditorClip, style: SharedStyle): boolean {
-  const isPicture = clip.kind === 'video' || clip.kind === 'image'
-
-  return isPicture && (style === 'style' || clip.fit !== 'fill')
+function takesStyle(clip: EditorClip): boolean {
+  return clip.kind === 'video' || clip.kind === 'image'
 }
 
 /** Copies settings of the selected clip to the other picked ones, or to all when it is alone. */
@@ -253,7 +250,7 @@ export function shareStyle(style: SharedStyle): void {
     const clips = project.clips.map((clip) => {
       const isWanted = isEmpty(extraIds) || extraIds.includes(clip.id)
 
-      if (!isWanted || !takesStyle(clip, style)) {
+      if (!isWanted || !takesStyle(clip)) {
         return clip
       }
 

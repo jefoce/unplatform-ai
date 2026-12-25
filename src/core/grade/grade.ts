@@ -200,3 +200,21 @@ export function resetGradeSection(grade: Grade, section: GradeSection): Grade {
 
   return next
 }
+
+/** The grade with some settings changed. It is no named look any more. */
+export function patchGrade(grade: Grade, patch: Partial<Grade>): Grade {
+  return { ...grade, ...patch, look: null }
+}
+
+/** Switches one section off or on again. Its sliders keep their values. */
+export function toggleGradeSection(grade: Grade, section: GradeSection): Grade {
+  const rest = grade.off.filter((item) => {
+    return item !== section
+  })
+
+  if (rest.length === grade.off.length) {
+    rest.push(section)
+  }
+
+  return { ...grade, off: rest, look: null }
+}

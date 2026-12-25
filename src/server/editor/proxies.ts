@@ -14,6 +14,7 @@ import { analyseSound, type SoundAnalysis } from '@/core/editor/sound-analysis'
 import { HttpError } from '../errors'
 import { runFfmpeg } from '../media/ffmpeg'
 import { cachedFile } from './source-cache'
+import { sourceOutput } from './source-output'
 import { probeSource } from './source-probe'
 
 export const EDITOR_MEDIA_KINDS = ['video', 'video-hq', 'strip'] as const
@@ -187,7 +188,7 @@ async function buildInfo(source: string, target: string): Promise<void> {
     }
   }
 
-  const info: EditorSourceInfo = {
+  const info: Omit<EditorSourceInfo, 'output'> = {
     hasAudio,
     durationSec,
     width: size?.width ?? null,
@@ -249,5 +250,8 @@ const SourceInfoSchema = z.object({
 export async function editorSourceInfo(ref: string): Promise<EditorSourceInfo> {
   const file = await cachedFile({ ref, name: 'info.json', build: buildInfo })
 
-  return SourceInfoSchema.parse(JSON.parse(await fs.readFile(file, 'utf8')))
+  const info = SourceInfoSchema.parse(JSON.parse(await fs.readFile(file, 'utf8')))
+
+  // Not in the cache: the version of a link can change while its file stays.
+  return { ...info, output: await sourceOutput(ref) }
 }

@@ -9,7 +9,10 @@ interface VideoPlayerProps {
   onChange: () => void
 }
 
-/** One muted player of the preview. */
+/**
+ * One muted player of the preview. The canvas shows its frames. Painting the player as well would
+ * cost every fourth frame, and a player that is hidden in another way may stop in some webviews.
+ */
 export function VideoPlayer(props: VideoPlayerProps) {
   const { clipId, src, onPlayer } = props
 
@@ -27,7 +30,7 @@ export function VideoPlayer(props: VideoPlayerProps) {
       preload="auto"
       muted
       playsInline
-      className="absolute inset-0 size-full object-contain"
+      className="absolute inset-0 size-full object-contain opacity-0"
       onLoadedData={props.onChange}
       onSeeked={props.onChange}
     />

@@ -1,6 +1,12 @@
 'use client'
 
-import { type ClipBox, type ClipFit, type EditorClip, FULL_BOX } from '@/core/editor/types'
+import {
+  CLIP_FITS,
+  type ClipBox,
+  type ClipFit,
+  type EditorClip,
+  FULL_BOX,
+} from '@/core/editor/types'
 import { isOneOf } from '@/core/guards'
 import { cn } from '@/lib/cn'
 import type { SegmentedOption } from '@/ui/segmented-control'
@@ -33,10 +39,8 @@ const FIT_OPTIONS: SegmentedOption<ClipFit>[] = [
   { value: 'fill', label: 'Fill' },
 ]
 
-const LAYOUT_FITS = ['fit', 'fill'] as const satisfies readonly ClipFit[]
-
 function handleFit(value: string): void {
-  if (isOneOf(LAYOUT_FITS, value)) {
+  if (isOneOf(CLIP_FITS, value)) {
     editSelected((clip) => {
       return { ...clip, fit: value }
     })
@@ -51,9 +55,6 @@ function sameBox(a: ClipBox, b: ClipBox): boolean {
 export function LayoutSection(props: LayoutSectionProps) {
   const { clip } = props
   const hasPresets = clip.kind !== 'title'
-  // Bars are a kind of Fit. They have their own section.
-  const isFill = clip.fit === 'fill'
-  const shownFit = isFill ? 'fill' : 'fit'
 
   return (
     <PanelSection title="Picture">
@@ -95,7 +96,7 @@ export function LayoutSection(props: LayoutSectionProps) {
           })}
           <SegmentedControl
             options={FIT_OPTIONS}
-            value={shownFit}
+            value={clip.fit}
             onChange={handleFit}
             size="sm"
             className="w-24 shrink-0"

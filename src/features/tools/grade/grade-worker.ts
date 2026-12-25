@@ -34,6 +34,9 @@ export interface GradeWorker {
   setPicture: (name: string, picture: ImageData) => void
   render: (params: RenderParams) => Promise<ImageData>
   measure: (picture: ImageData) => Promise<PictureStats>
+
+  /** Color table of a grade, before its strength. */
+  table: (settings: EngineGrade) => Promise<Float32Array>
   terminate: () => void
 }
 
@@ -121,6 +124,15 @@ export function createGradeWorker(params: CreateGradeWorkerParams): GradeWorker 
       }
 
       return stats
+    },
+    table: async (settings) => {
+      const { data } = await request({ type: 'table', settings }, [])
+
+      if (isNil(data)) {
+        throw new Error(WORKER_ERROR)
+      }
+
+      return new Float32Array(data)
     },
     terminate: () => {
       worker.terminate()

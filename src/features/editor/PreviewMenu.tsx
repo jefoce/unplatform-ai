@@ -45,7 +45,7 @@ export function PreviewMenu() {
     <Popover>
       <PopoverTrigger asChild>
         <Chip
-          size="md"
+          size="bar"
           data-preview-menu
           aria-label={`Preview: ${MODE_INFO[mode].label}`}
           title={`Preview: ${MODE_INFO[mode].label}`}

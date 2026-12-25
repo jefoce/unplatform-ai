@@ -63,6 +63,7 @@ function drawTiles(source: EditorClip, image: HTMLImageElement): Record<string, 
     fit: 'fill',
     opacity: 100,
     motion: [],
+    grade: null,
     look: 'none',
     lookAmount: 100,
     adjust: NO_ADJUST,
@@ -83,6 +84,7 @@ function drawTiles(source: EditorClip, image: HTMLImageElement): Record<string, 
       picture,
       frame: { image, size, version: image.src },
       timeSec: 0,
+      table: null,
     })
 
     pictures[key] = tileCanvas?.toDataURL('image/jpeg', 0.8) ?? ''

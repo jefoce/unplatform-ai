@@ -78,9 +78,9 @@ async function render(body: EditorPreviewBody, signal: AbortSignal): Promise<Buf
       dir,
       span: { fromFrame, toFrame },
       pictureArgs: PREVIEW_ARGS,
-      changeSources: async (sources) => {
+      changeSources: async (sources, drawn) => {
         if (mode === 'performance') {
-          await lightenSources(project, sources)
+          await lightenSources(drawn, sources)
         }
       },
     })

@@ -10,8 +10,11 @@ import type { ExportSource } from '@/core/editor/export-plan'
 import { clipGrade, gradeCube } from '@/core/editor/looks'
 import type { TitleList } from '@/core/editor/title-lists'
 import type { EditorClip, EditorProject } from '@/core/editor/types'
+import { engineGradeOf, isNeutralGrade } from '@/core/grade/grade'
+import { bakedTable, cubeText } from '@/core/grade/grade-cube'
 
 import { HttpError } from '../errors'
+import { buildTable } from '../tools/grade/engine/table.mjs'
 import { sourcePath } from './projects'
 import { probeSource } from './source-probe'
 import { titleFile } from './title-pictures'
@@ -109,4 +112,25 @@ export async function exportCubes(params: ExportFilesParams): Promise<Record<str
   }
 
   return cubes
+}
+
+/** Tables of graded clips by clip id. */
+export async function exportGrades(params: ExportFilesParams): Promise<Record<string, string>> {
+  const { project, dir } = params
+  const grades: Record<string, string> = {}
+
+  for (const [index, { id, kind, grade }] of project.clips.entries()) {
+    if (isNil(grade) || kind === 'audio' || kind === 'title' || isNeutralGrade(grade)) {
+      continue
+    }
+
+    const file = path.join(dir, `grade-${index}.cube`)
+    const engine = engineGradeOf(grade)
+    const table = bakedTable(buildTable(engine), engine.strength)
+
+    await fs.writeFile(file, cubeText(table), { mode: 0o600 })
+    grades[id] = file
+  }
+
+  return grades
 }

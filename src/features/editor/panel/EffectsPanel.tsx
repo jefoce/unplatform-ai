@@ -1,26 +1,53 @@
 'use client'
 
 import { isNil } from 'lodash-es'
+import { create } from 'zustand'
 
-import { LOOK_IDS, LOOK_LABELS } from '@/core/editor/looks'
+import { isOneOf } from '@/core/guards'
+import type { SegmentedOption } from '@/ui/segmented-control'
+import { SegmentedControl } from '@/ui/SegmentedControl'
 
-import { editSelected } from '../editor-commands'
 import { useSelectedClip } from '../editor-store'
-import { AdjustSection } from './AdjustSection'
 import { EffectSection } from './EffectSection'
+import { FilterSection } from './FilterSection'
+import { GradeTab } from './GradeTab'
 import { PanelHint } from './PanelHint'
-import { PanelSection } from './PanelSection'
-import { PictureTile } from './PictureTile'
 import { PointsBar } from './PointsBar'
-import { SettingSlider } from './SettingSlider'
-import { ShareButton } from './ShareButton'
 import { TitleEffects } from './TitleEffects'
 import { useEffectPictures } from './use-effect-pictures'
 
-/** Looks, effects and color sliders. Every tile shows the clip itself. */
+const STYLE_TABS = ['effects', 'grade'] as const
+
+type StyleTab = (typeof STYLE_TABS)[number]
+
+const OPTIONS: SegmentedOption<StyleTab>[] = [
+  { value: 'effects', label: 'Filters and effects' },
+  { value: 'grade', label: 'Grade' },
+]
+
+interface StyleTabState {
+  tab: StyleTab
+}
+
+/** Kept while other panels are open. */
+const useStyleTab = create<StyleTabState>(() => {
+  return { tab: 'effects' }
+})
+
+function handleTab(tab: string): void {
+  if (isOneOf(STYLE_TABS, tab)) {
+    useStyleTab.setState({ tab })
+  }
+}
+
+/** Filters, effects and the grade of a picture clip, or the effects of a title. */
 export function EffectsPanel() {
   const clip = useSelectedClip()
   const pictures = useEffectPictures(clip)
+
+  const tab = useStyleTab((state) => {
+    return state.tab
+  })
 
   if (clip?.kind === 'title') {
     return <TitleEffects clip={clip} />
@@ -31,34 +58,20 @@ export function EffectsPanel() {
   }
 
   return (
-    <div className="min-h-0 flex-1 overflow-y-auto">
-      <PointsBar clip={clip} />
-      <PanelSection title="Look" action={<ShareButton style="style" />}>
-        <div className="grid grid-cols-5 gap-1.5">
-          {LOOK_IDS.map((look) => {
-            const handleClick = () => {
-              editSelected((current) => {
-                return { ...current, look }
-              })
-            }
-
-            return (
-              <PictureTile
-                key={look}
-                label={LOOK_LABELS[look]}
-                src={pictures[`look:${look}`]}
-                isActive={clip.look === look}
-                onClick={handleClick}
-              />
-            )
-          })}
-        </div>
-        {clip.look !== 'none' && (
-          <SettingSlider clip={clip} setting="lookAmount" label="Strength" resetTo={100} />
+    <>
+      <div className="shrink-0 border-b border-line p-2">
+        <SegmentedControl options={OPTIONS} value={tab} onChange={handleTab} size="sm" />
+      </div>
+      <div className="min-h-0 flex-1 overflow-y-auto">
+        <PointsBar clip={clip} />
+        {tab === 'effects' && (
+          <>
+            <FilterSection clip={clip} pictures={pictures} />
+            <EffectSection clip={clip} pictures={pictures} />
+          </>
         )}
-      </PanelSection>
-      <EffectSection clip={clip} pictures={pictures} />
-      <AdjustSection clip={clip} />
-    </div>
+        {tab === 'grade' && <GradeTab clip={clip} />}
+      </div>
+    </>
   )
 }

@@ -13,6 +13,7 @@ import { EDITOR_PANEL_CLASSES } from '../editor-classes'
 import { Playhead } from './Playhead'
 import { SnapGuide } from './SnapGuide'
 import { HEAD_WIDTH, useTimelineView } from './timeline-view'
+import { TimelineClips } from './TimelineClips'
 import { TimelineResizer } from './TimelineResizer'
 import { TimelineRow } from './TimelineRow'
 import { TimelineRuler } from './TimelineRuler'
@@ -77,6 +78,7 @@ export function EditorTimeline(props: EditorTimelineProps) {
           {rows.map((track) => {
             return <TimelineRow key={track.id} project={project} track={track} />
           })}
+          <TimelineClips project={project} rows={rows} />
           <SnapGuide fps={project.fps} />
           <Playhead />
         </div>

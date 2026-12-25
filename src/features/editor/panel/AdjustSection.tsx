@@ -32,6 +32,7 @@ function handleReset(): void {
   })
 }
 
+/** Color sliders that can change over time with points. They work on top of the grade. */
 export function AdjustSection(props: AdjustSectionProps) {
   const { clip } = props
 
@@ -46,7 +47,7 @@ export function AdjustSection(props: AdjustSectionProps) {
   )
 
   return (
-    <PanelSection title="Adjust" action={reset}>
+    <PanelSection title="Over time" action={reset}>
       {SLIDERS.map((setting) => {
         return (
           <SettingSlider

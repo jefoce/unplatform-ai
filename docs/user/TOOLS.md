@@ -43,6 +43,8 @@ Grade changes light and color, and adds film grain, glow and lens effects. It ru
 - **Apply** adds a version to the same item. Open Grade on that version to change its settings again.
 - **Reset to original** in the menu shows the first version again. Your edited versions stay in the list.
 
+The same looks and sliders are in the Timeline, under **Effects > Grade**. There they change the clip at once, without a new version.
+
 Grade cannot change HDR videos or videos with transparency yet. Pictures keep their transparency.
 
 ## Voice, music, effects

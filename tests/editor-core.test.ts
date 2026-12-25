@@ -37,6 +37,7 @@ function planFor(clips: EditorClip[]) {
     settings: DEFAULT_EXPORT,
     sources,
     cubes: {},
+    grades: {},
     outPath: '/out.mp4',
     dir: '/tmp/job',
   })

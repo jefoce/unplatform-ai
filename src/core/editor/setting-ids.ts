@@ -1,7 +1,7 @@
 import { EFFECT_IDS, EFFECT_LABELS, type EffectId } from './effects'
 import { TITLE_NUMBERS, type TitleNumber } from './title-schema'
 
-const PICTURE_SETTINGS = ['opacity', 'barBlur', 'barLight', 'lookAmount'] as const
+const PICTURE_SETTINGS = ['opacity', 'lookAmount'] as const
 
 type PictureSetting = (typeof PICTURE_SETTINGS)[number]
 
@@ -37,9 +37,7 @@ export function isSettingId(value: string): value is SettingId {
 
 const PLAIN_LABELS: Record<PictureSetting | AdjustSetting, string> = {
   opacity: 'Opacity',
-  barBlur: 'Bar blur',
-  barLight: 'Bar brightness',
-  lookAmount: 'Look strength',
+  lookAmount: 'Filter strength',
   brightness: 'Brightness',
   contrast: 'Contrast',
   saturation: 'Saturation',

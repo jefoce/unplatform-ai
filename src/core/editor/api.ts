@@ -1,6 +1,7 @@
 import { isNil } from 'lodash-es'
 import { type RefinementCtx, z } from 'zod'
 
+import type { RecordKind } from '../feed/grid-item'
 import { ExportSettingsSchema } from './export-settings'
 import { pieceFramesMax, PREVIEW_MODES } from './preview-pieces'
 import { projectProblem } from './project-problem'
@@ -49,6 +50,15 @@ export interface EditorProjectSummary {
   clipCount: number
 }
 
+/** The version of a History item that a source shows. */
+export interface SourceOutput {
+  recordKind: RecordKind
+  recordId: string
+
+  /** Null while the item has no versions. */
+  versionId: string | null
+}
+
 /** Facts and waveform of one source. Peaks run evenly over the whole length, 0 to 1. */
 export interface EditorSourceInfo {
   hasAudio: boolean
@@ -56,6 +66,9 @@ export interface EditorSourceInfo {
   width: number | null
   height: number | null
   peaks: number[]
+
+  /** History item the file belongs to. Null for a file from somewhere else. */
+  output: SourceOutput | null
 }
 
 export const EditorExportBodySchema = z.object({

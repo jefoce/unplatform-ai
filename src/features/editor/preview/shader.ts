@@ -4,7 +4,6 @@ uniform vec2 uCanvas;
 uniform vec2 uCenter;
 uniform vec2 uSize;
 uniform float uRotation;
-uniform float uFlip;
 out vec2 vUv;
 
 void main() {
@@ -15,7 +14,7 @@ void main() {
   vec2 place = (uCenter + turned) / uCanvas * 2.0 - 1.0;
 
   vUv = aCorner * 0.5 + 0.5;
-  gl_Position = vec4(place.x, place.y * uFlip, 0.0, 1.0);
+  gl_Position = vec4(place.x, -place.y, 0.0, 1.0);
 }
 `
 
@@ -28,6 +27,8 @@ precision highp float;
 in vec2 vUv;
 out vec4 outColor;
 uniform sampler2D uPicture;
+uniform highp sampler3D uGradeTable;
+uniform float uHasGrade;
 uniform vec2 uSize;
 uniform vec2 uCrop;
 uniform float uAlpha;
@@ -44,8 +45,6 @@ uniform float uHalation;
 uniform vec3 uLight;
 uniform float uMirror;
 uniform float uBars;
-uniform float uDim;
-uniform float uOnBlack;
 uniform float uGlow;
 uniform float uGlowMix;
 uniform float uSharpen;
@@ -67,8 +66,19 @@ vec3 step1(vec3 color, int at) {
   return clamp(mix(vec3(luma), tone, uSaturation[at]), 0.0, 1.0);
 }
 
+/** The table of the Grade tool. Its entries sit in the middle of the cells of the texture. */
+vec3 graded(vec3 color) {
+  if (uHasGrade < 0.5) {
+    return color;
+  }
+
+  float side = float(textureSize(uGradeTable, 0).x);
+
+  return texture(uGradeTable, clamp(color, 0.0, 1.0) * (side - 1.0) / side + 0.5 / side).rgb;
+}
+
 vec3 grade(vec3 color) {
-  vec3 base = step1(color, 0);
+  vec3 base = step1(graded(color), 0);
 
   return mix(base, step1(base, 1), uLook);
 }
@@ -83,15 +93,8 @@ vec2 place(vec2 uv) {
   return (spot - 0.5) * uCrop + 0.5;
 }
 
-/** Colors under see-through pixels are garbage, so a copy for the bars goes on black first. */
 vec4 pick(vec2 uv, float lod) {
-  vec4 color = textureLod(uPicture, place(uv), lod);
-
-  if (uOnBlack > 0.5) {
-    return vec4(color.rgb * color.a, 1.0);
-  }
-
-  return color;
+  return textureLod(uPicture, place(uv), lod);
 }
 
 vec4 soft(vec2 uv, vec2 sigma) {
@@ -169,7 +172,7 @@ float noise(vec2 at) {
 }
 
 void main() {
-  float alpha = max(uOnBlack, texture(uPicture, place(vUv)).a);
+  float alpha = texture(uPicture, place(vUv)).a;
   vec3 color = look(vUv);
 
   if (uSplit > 0.0) {
@@ -186,7 +189,7 @@ void main() {
 
   color *= 1.0 - uScan * 0.33 * (0.5 + 0.5 * cos(vUv.y * 180.0 * 6.2831853));
   color += (noise(floor(vUv * uSize)) - 0.5) * uGrain / 255.0;
-  color = mix(clamp(color, 0.0, 1.0), uLight, uFlash) * uDim;
+  color = mix(clamp(color, 0.0, 1.0), uLight, uFlash);
   color *= step(uBars, vUv.y) * step(uBars, 1.0 - vUv.y);
   outColor = vec4(color, alpha * uAlpha);
 }

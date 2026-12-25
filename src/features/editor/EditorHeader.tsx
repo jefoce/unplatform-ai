@@ -1,7 +1,5 @@
 'use client'
 
-import type { ReactNode } from 'react'
-
 import type { EditorProject } from '@/core/editor/types'
 import { cn } from '@/lib/cn'
 
@@ -11,13 +9,12 @@ import { ExportMenu } from './ExportMenu'
 import { ProjectMenu } from './ProjectMenu'
 
 interface EditorHeaderProps {
-  island: ReactNode
   project: EditorProject
 }
 
-/** First row of the player card: tabs, project, canvas and export. */
+/** First row of the player card: room for the tabs of the app, then project, canvas and export. */
 export function EditorHeader(props: EditorHeaderProps) {
-  const { island, project } = props
+  const { project } = props
 
   return (
     <div
@@ -27,7 +24,7 @@ export function EditorHeader(props: EditorHeaderProps) {
         'grid-cols-[minmax(max-content,1fr)_minmax(0,auto)_minmax(max-content,1fr)] gap-2',
       )}
     >
-      <div className="flex min-w-0">{island}</div>
+      <div className="w-59" />
       <ProjectMenu project={project} />
       <div className="flex items-center justify-end gap-2">
         <CanvasMenu project={project} />

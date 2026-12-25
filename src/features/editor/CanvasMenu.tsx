@@ -10,12 +10,12 @@ import { Chip } from '@/ui/Chip'
 import { Popover, PopoverContent, PopoverTrigger } from '@/ui/Popover'
 import { RatioIcon } from '@/ui/RatioIcon'
 
-import { changeBackground, clipCanvas, setCanvas } from './canvas-commands'
+import { BackgroundForm } from './BackgroundForm'
+import { clipCanvas, setCanvas } from './canvas-commands'
 import { CanvasShapeTile } from './CanvasShapeTile'
 import { CanvasSizeForm } from './CanvasSizeForm'
 import { SECTION_TITLE_CLASSES } from './editor-classes'
 import { useEditorStore } from './editor-store'
-import { ColorField } from './panel/ColorField'
 
 interface CanvasMenuProps {
   project: EditorProject
@@ -41,7 +41,7 @@ export function CanvasMenu(props: CanvasMenuProps) {
   return (
     <Popover>
       <PopoverTrigger asChild>
-        <Chip size="md" data-canvas-menu aria-label={`Canvas: ${label}`}>
+        <Chip size="bar" data-canvas-menu aria-label={`Canvas: ${label}`}>
           <RatioIcon ratio={`${width}:${height}`} />
           {label}
         </Chip>
@@ -58,8 +58,7 @@ export function CanvasMenu(props: CanvasMenuProps) {
           <Frame size={14} aria-hidden />
           Match the clip
         </Button>
-        <h3 className={SECTION_TITLE_CLASSES}>Background</h3>
-        <ColorField label="Background" value={project.background} onChange={changeBackground} />
+        <BackgroundForm project={project} />
       </PopoverContent>
     </Popover>
   )

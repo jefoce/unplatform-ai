@@ -9,10 +9,11 @@ import {
   type FrameSpan,
 } from '@/core/editor/export-plan'
 import type { ExportSettings } from '@/core/editor/export-settings'
+import { renderedProject } from '@/core/editor/rendered-project'
 import type { TitleList } from '@/core/editor/title-lists'
 import type { EditorProject } from '@/core/editor/types'
 
-import { exportCubes, exportSources } from './export-inputs'
+import { exportCubes, exportGrades, exportSources } from './export-inputs'
 
 interface PrepareRenderParams {
   project: EditorProject
@@ -26,18 +27,25 @@ interface PrepareRenderParams {
   pictureArgs?: readonly string[]
 
   /** Swaps sources before the plan is made, for example for small copies. */
-  changeSources?: (sources: Record<string, ExportSource>) => Promise<void>
+  changeSources?: (sources: Record<string, ExportSource>, project: EditorProject) => Promise<void>
 }
 
 /** Everything ffmpeg reads for one render, written to its folder. Preview and export share it. */
 export async function prepareRender(params: PrepareRenderParams): Promise<ExportPlan> {
   const { titles, changeSources, ...rest } = params
-  const files = { project: rest.project, titles, dir: rest.dir }
+  const project = renderedProject(rest.project)
+  const files = { project, titles, dir: rest.dir }
   const sources = await exportSources(files)
 
-  await changeSources?.(sources)
+  await changeSources?.(sources, project)
 
-  const plan = buildExportPlan({ ...rest, sources, cubes: await exportCubes(files) })
+  const plan = buildExportPlan({
+    ...rest,
+    project,
+    sources,
+    cubes: await exportCubes(files),
+    grades: await exportGrades(files),
+  })
 
   for (const { path: file, text } of plan.files) {
     await fs.writeFile(file, text, { mode: 0o600 })

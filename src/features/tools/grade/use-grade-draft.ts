@@ -7,7 +7,9 @@ import {
   isNeutralGrade,
   isSameGrade,
   NEUTRAL_GRADE,
+  patchGrade,
   resetGradeSection,
+  toggleGradeSection,
 } from '@/core/grade/grade'
 import { applyLook, type GradeLookOption } from '@/core/grade/looks'
 import type { GradeSection } from '@/core/grade/sliders'
@@ -39,7 +41,7 @@ export function useGradeDraft(initial: Grade): GradeDraft {
 
   const handlePatch = (patch: Partial<Grade>): void => {
     setGrade((current) => {
-      return { ...current, ...patch, look: null }
+      return patchGrade(current, patch)
     })
   }
 
@@ -51,17 +53,7 @@ export function useGradeDraft(initial: Grade): GradeDraft {
 
   const handleToggleSection = (section: GradeSection): void => {
     setGrade((current) => {
-      const isOff = current.off.includes(section)
-
-      const rest = current.off.filter((item) => {
-        return item !== section
-      })
-
-      if (isOff) {
-        return { ...current, off: rest, look: null }
-      }
-
-      return { ...current, off: [...rest, section], look: null }
+      return toggleGradeSection(current, section)
     })
   }
 

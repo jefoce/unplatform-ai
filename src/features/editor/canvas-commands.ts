@@ -79,9 +79,14 @@ export function clipCanvas(project: EditorProject, selectedId: string | null): P
   return first?.sourceSize ?? null
 }
 
-/** Color behind every clip. `commit` ends the step. */
-export function changeBackground(background: string): void {
+type Background = Pick<
+  EditorProject,
+  'background' | 'backgroundKind' | 'backgroundBlur' | 'backgroundLight'
+>
+
+/** What shows behind the clips. `commit` ends the step. */
+export function changeBackground(change: Partial<Background>): void {
   useEditorStore.getState().drag((project) => {
-    return { ...project, background }
+    return { ...project, ...change }
   })
 }

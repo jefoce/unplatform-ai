@@ -4,65 +4,92 @@ import { isOneOf } from '../guards'
 import { type LiveClip, liveSteps } from './export-live'
 import { type ClipEdges, clipEdges } from './export-motion'
 import { seconds } from './export-text'
+import { type BlurSigma, movementBlur, transitionPoses } from './movement-blur'
 import { hasLine } from './setting-points'
-import {
-  incomingPose,
-  outgoingPose,
-  type TransitionId,
-  type TransitionPose,
-  ZOOM_BLUR_CUT,
-} from './transitions'
-import type { EditorProject } from './types'
+import { type TransitionId, ZOOM_BLUR_CUT } from './transitions'
+import type { EditorClip, EditorProject } from './types'
 
-/** Blur changes in this many steps over a transition. The filter takes no formula. */
-const BLUR_STEPS = 8
+/** The filter has no blur of zero. */
+const SIGMA_MIN = 0.01
 
-interface BlurRamp {
-  fromSec: number
-  lengthSec: number
-  poseAt: (progress: number) => TransitionPose
-}
-
-function blurRamp(ramp: BlurRamp, height: number): string[] {
-  const { fromSec, lengthSec, poseAt } = ramp
-
-  return range(BLUR_STEPS).flatMap((step) => {
-    const { blurX, blurY } = poseAt((step + 0.5) / BLUR_STEPS)
-    const from = fromSec + (lengthSec * step) / BLUR_STEPS
-    const to = from + lengthSec / BLUR_STEPS
-
-    if (blurX + blurY === 0) {
-      return []
-    }
-
-    const sigma = `sigma=${seconds(Math.max(blurX * height, 0.01))}:sigmaV=${seconds(Math.max(blurY * height, 0.01))}`
-
-    return [`gblur=${sigma}:enable='gte(t,${seconds(from)})*lt(t,${seconds(to)})'`]
+/** Clip seconds in which something is blurred, as an ffmpeg test. */
+function blurredTest(blurs: BlurSigma[], live: LiveClip): string {
+  const isOn = blurs.map(({ blurX, blurY }) => {
+    return blurX + blurY > 0
   })
+
+  // Half a frame early, so rounding never moves an edge to the next frame.
+  const secondsAt = (index: number): string => {
+    return seconds((live.fromFrame + index - 0.5) / live.fps)
+  }
+
+  const starts = isOn.flatMap((isBlurred, index) => {
+    const isStart = isBlurred && isOn[index - 1] !== true
+
+    if (isStart) {
+      return [index]
+    }
+
+    return []
+  })
+
+  return starts
+    .map((start) => {
+      const rest = isOn.indexOf(false, start)
+      const isOpen = rest === -1
+      const end = isOpen ? isOn.length : rest
+
+      return `between(t,${secondsAt(start)},${secondsAt(end)})`
+    })
+    .join('+')
 }
 
-/** Blur that belongs to the transitions of a clip. */
-export function blurSteps(edges: ClipEdges, height: number): string[] {
-  const { inKind, outKind, inSec, outSec, lengthSec } = edges
-  const steps: string[] = []
+interface BlurParams {
+  project: EditorProject
+  live: LiveClip
 
-  if (!isNil(inKind)) {
-    const poseAt = (progress: number) => {
-      return incomingPose(inKind, progress)
+  /** Height of the picture in pixels. */
+  height: number
+}
+
+/** Blur of transitions and of the movement, frame by frame the same as in the preview. */
+export function blurSteps(params: BlurParams): string[] {
+  const { project, live, height } = params
+
+  const blurAt = (clip: EditorClip, frame: number): BlurSigma => {
+    const at = { clip, frame }
+    const [first, second] = transitionPoses(project, at)
+    const moving = movementBlur(project, at)
+
+    return {
+      blurX: Math.hypot(first.blurX, second.blurX, moving.blurX),
+      blurY: Math.hypot(first.blurY, second.blurY, moving.blurY),
     }
-
-    steps.push(...blurRamp({ fromSec: 0, lengthSec: inSec, poseAt }, height))
   }
 
-  if (!isNil(outKind)) {
-    const poseAt = (progress: number) => {
-      return outgoingPose(outKind, progress)
-    }
+  const blurs = range(live.fromFrame, live.toFrame).map((frame) => {
+    return blurAt(live.clip, frame)
+  })
 
-    steps.push(...blurRamp({ fromSec: lengthSec - outSec, lengthSec: outSec, poseAt }, height))
+  const test = blurredTest(blurs, live)
+
+  if (test === '') {
+    return []
   }
 
-  return steps
+  return liveSteps(live, {
+    filter: 'gblur',
+    isTimed: true,
+    fixed: `enable='${test}'`,
+    options: (clip, frame) => {
+      const { blurX, blurY } = blurAt(clip, frame)
+
+      return {
+        sigma: seconds(Math.max(SIGMA_MIN, blurX * height)),
+        sigmaV: seconds(Math.max(SIGMA_MIN, blurY * height)),
+      }
+    },
+  })
 }
 
 interface FadeParams {

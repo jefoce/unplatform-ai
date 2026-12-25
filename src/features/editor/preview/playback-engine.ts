@@ -49,6 +49,9 @@ export class PlaybackEngine {
   private anchorAt = 0
   private isRunning = false
 
+  /** Place where the running play began. The sound starts a moment later, the playhead waits there. */
+  private startSec = 0
+
   /** Changes on every play and pause, so an older start that still loads gives up. */
   private runId = 0
   private isWanted = false
@@ -68,7 +71,7 @@ export class PlaybackEngine {
       return this.anchorSec
     }
 
-    return Math.max(0, this.anchorSec + (now - this.anchorAt) / 1000)
+    return Math.max(this.startSec, this.anchorSec + (now - this.anchorAt) / 1000)
   }
 
   async play(): Promise<void> {
@@ -99,6 +102,7 @@ export class PlaybackEngine {
       return
     }
 
+    this.startSec = this.anchorSec
     this.anchorAt = performance.now() + delaySec * 1000
     this.isRunning = true
     this.sync.restart(this.activeVideos(), this.anchorSec)

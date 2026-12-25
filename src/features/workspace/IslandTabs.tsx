@@ -19,13 +19,15 @@ interface IslandTabsProps {
   isKeyMissing: boolean
   settingsLabel: string
 
-  /** Off on the timeline. A paid tool shows its price on its own run button there. */
-  hasCredits?: boolean
+  /**
+   * Without its own surface and credits, for a card that brings a surface. The controls stay on
+   * the same spot of the window as on the other tabs.
+   */
+  isPlain?: boolean
   onOpenSettings: () => void
 }
 
-const SURFACE_CLASSES =
-  'flex h-12 items-center rounded-card border border-line-strong glass-control px-2 shadow-toolbar'
+const SURFACE_CLASSES = 'rounded-card border border-line-strong glass-control px-2 shadow-toolbar'
 
 function handleTab(value: string): void {
   if (isOneOf(WORKSPACE_TABS, value)) {
@@ -37,25 +39,29 @@ function handleTab(value: string): void {
  * Workspace tabs, settings and credits in the island's first glass surface.
  */
 export function IslandTabs(props: IslandTabsProps) {
-  const { isKeyMissing, settingsLabel, hasCredits = true } = props
+  const { isKeyMissing, settingsLabel, isPlain = false } = props
   const headerActionsRef = useRef<HTMLDivElement>(null)
   const tab = useWorkspaceTab()
 
   usePixelSnap(headerActionsRef)
 
   return (
-    <div className={cn('relative flex shrink-0', hasCredits && 'w-80')}>
+    <div className={cn('relative flex shrink-0', !isPlain && 'w-80')}>
       <div
-        className={cn(SURFACE_CLASSES, 'relative w-full items-center justify-between gap-3')}
+        className={cn(
+          'relative flex h-12 w-full items-center justify-between',
+          !isPlain && SURFACE_CLASSES,
+          isPlain && 'gap-5',
+        )}
         data-landmark="island-tabs"
-        data-glass-refract
+        data-glass-refract={!isPlain || undefined}
       >
         <SegmentedControl
           options={WORKSPACE_TAB_OPTIONS}
           value={tab}
           onChange={handleTab}
           size="sm"
-          className="ml-1 w-44"
+          className={cn('w-44', !isPlain && 'ml-1')}
         />
         <div
           ref={headerActionsRef}
@@ -78,7 +84,7 @@ export function IslandTabs(props: IslandTabsProps) {
               />
             )}
           </button>
-          {hasCredits && <CreditsBadge />}
+          {!isPlain && <CreditsBadge />}
         </div>
       </div>
     </div>

@@ -53,7 +53,11 @@ export function ProjectMenu(props: ProjectMenuProps) {
   return (
     <Popover open={isOpen} onOpenChange={setIsOpen}>
       <PopoverTrigger asChild>
-        <Chip data-project-menu className="h-7 max-w-60 gap-1.5 px-2.5 text-fg-2 hover:text-fg">
+        <Chip
+          data-project-menu
+          size="sm"
+          className="h-8 max-w-60 rounded-control px-2.5 text-fg-2 hover:text-fg"
+        >
           <FolderOpen size={13} className="shrink-0" aria-hidden />
           <span className="truncate">{project.name}</span>
           <ChevronDown size={12} className="shrink-0" aria-hidden />

@@ -41,8 +41,11 @@ type FilterOptions = Record<string, string | number>
 interface LiveFilterParams {
   filter: string
 
-  /** Options for the clip as it looks at one moment. */
-  options: (clip: EditorClip) => FilterOptions
+  /** Options for the clip as it looks at one of its frames. */
+  options: (clip: EditorClip, frame: number) => FilterOptions
+
+  /** The options change with the frame alone, also in a clip without points. */
+  isTimed?: boolean
 
   /** Options that stay as they are, such as `enable`. */
   fixed?: string
@@ -69,10 +72,10 @@ interface CommandParams extends LiveFilterParams {
 function commandLines(live: LiveClip, params: CommandParams): string[] {
   const { clip, fps, fromFrame, toFrame } = live
   const { options, target } = params
-  let last = options(clipAt(clip, fromFrame))
+  let last = options(clipAt(clip, fromFrame), fromFrame)
 
   return range(fromFrame + 1, toFrame).flatMap((frame) => {
-    const next = options(clipAt(clip, frame))
+    const next = options(clipAt(clip, frame), frame)
     // Half a frame early, so rounding never moves a change to the next frame.
     const time = seconds((frame - 0.5) / fps)
 
@@ -95,10 +98,10 @@ function commandLines(live: LiveClip, params: CommandParams): string[] {
  */
 function liveFilter(live: LiveClip, params: LiveFilterParams): LiveFilter {
   const { clip, fromFrame, out } = live
-  const { filter, options, fixed } = params
-  const text = compact([optionText(options(clipAt(clip, fromFrame))), fixed]).join(':')
+  const { filter, options, fixed, isTimed = false } = params
+  const text = compact([optionText(options(clipAt(clip, fromFrame), fromFrame)), fixed]).join(':')
 
-  if (isEmpty(clip.lines)) {
+  if (isEmpty(clip.lines) && !isTimed) {
     return { before: [], step: `${filter}=${text}` }
   }
 

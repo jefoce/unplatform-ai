@@ -1,16 +1,15 @@
 import { isEmpty } from 'lodash-es'
 
 import type { PixelSize } from '../media/geometry'
-import { paintStep } from './colors'
 import { effectValues } from './effects'
 import { alphaSteps, blurSteps, flashSteps } from './export-fades'
 import { finishSteps } from './export-finish'
-import { type GraphFiles, type LiveClip, liveSteps } from './export-live'
+import type { GraphFiles, LiveClip } from './export-live'
 import { type LookParams, lookSteps } from './export-look'
 import { clipEdges, glitchTest, motionSteps, placeOptions } from './export-motion'
-import { even, seconds, SEEK_LEAD_SEC } from './export-text'
+import { even, seconds, SEEK_LEAD_SEC, wholeTime } from './export-text'
 import { motionPeak } from './motion'
-import { barSigma, contentLayout, hasBars, type LayoutSizes } from './picture'
+import { contentLayout } from './picture'
 import { clipPeak } from './setting-points'
 import { drawnClip } from './title-layout'
 import type { EditorClip, EditorProject } from './types'
@@ -46,6 +45,9 @@ export interface PictureInput {
   source: PictureSource
   cubePath: string | null
 
+  /** Color table of the grade. */
+  gradePath: string | null
+
   /** Text files this clip needs are added here. */
   files: GraphFiles
 
@@ -62,7 +64,7 @@ function timeSteps(cut: ClipCut, fps: number): string[] {
   const skip = seconds(skipSec)
 
   if (clip.kind !== 'video') {
-    return [`setpts=PTS-STARTPTS+${skip}/TB`]
+    return [`setpts=${wholeTime(`PTS-STARTPTS+${skip}/TB`)}`]
   }
 
   const lead = seconds(Math.min(inSec, SEEK_LEAD_SEC))
@@ -79,83 +81,8 @@ interface SizedSteps {
   size: PixelSize
 }
 
-interface BarParams {
-  live: LiveClip
-  index: number
-  source: PictureSource
-  sizes: LayoutSizes
-}
-
-/** What fills the bars, as large as the box. It is made from the picture, so it keeps its times. */
-function barLayer(params: BarParams, size: PixelSize): string {
-  const { live, index, source, sizes } = params
-  const { clip } = live
-
-  if (clip.fit === 'color') {
-    return `scale=${size.width}:${size.height}:flags=neighbor,setsar=1,format=yuv420p,${paintStep(clip.barColor)}`
-  }
-
-  const { crop } = contentLayout({ ...clip, fit: 'fill' }, sizes)
-  const cover = `crop=w=iw*${seconds(crop.width)}:h=ih*${seconds(crop.height)},scale=${size.width}:${size.height}:${matrixOptions(source)},setsar=1`
-  const steps: string[] = []
-
-  if (clipPeak(clip).barBlur > 0) {
-    steps.push(
-      ...liveSteps(live, {
-        filter: 'gblur',
-        options: (entry) => {
-          return { sigma: seconds(Math.max(0.01, barSigma(entry) * size.height)) }
-        },
-      }),
-    )
-  }
-
-  steps.push(
-    ...liveSteps(live, {
-      filter: 'lutyuv',
-      options: (entry) => {
-        const light = seconds(entry.barLight / 100)
-        const color = `128+(val-128)*${light}`
-
-        return { y: `16+(val-16)*${light}`, u: color, v: color }
-      },
-    }),
-  )
-
-  if (!source.hasAlpha) {
-    return [cover, 'format=yuv420p', ...steps].join(',')
-  }
-
-  // Colors under see-through pixels are garbage, so the copy goes on black first.
-  const under = `[be${index}]format=yuv420p,${paintStep('#000000')}[bg${index}]`
-
-  return `${cover},format=yuva420p,split[be${index}][bf${index}];${under};[bg${index}][bf${index}]overlay,${steps.join(',')}`
-}
-
 function matrixOptions(source: PictureSource): string {
   return `in_color_matrix=${source.matrix}:out_color_matrix=bt709:out_range=tv`
-}
-
-/** The whole picture on top of its bars. */
-function barSteps(params: BarParams): SizedSteps {
-  const { live, index, source, sizes } = params
-  const { clip } = live
-  const { canvas } = sizes
-  const front = contentLayout({ ...clip, fit: 'fit' }, sizes)
-
-  const size = {
-    width: even(clip.box.width * canvas.width),
-    height: even(clip.box.height * canvas.height),
-  }
-
-  const frontScale = `scale=${even(front.size.width)}:${even(front.size.height)}`
-
-  return {
-    steps: [
-      `split[ba${index}][bb${index}];[ba${index}]${barLayer(params, size)}[bc${index}];[bb${index}]${frontScale}:${matrixOptions(source)},setsar=1[bd${index}];[bc${index}][bd${index}]overlay=x=(W-w)/2:y=(H-h)/2`,
-    ],
-    size,
-  }
 }
 
 /** Largest side of a picture that is kept bigger for a zoom. */
@@ -178,21 +105,14 @@ function zoomDetail(project: EditorProject, picture: DetailParams): number {
 }
 
 interface SizeParams {
-  live: LiveClip
+  clip: EditorClip
+  source: PictureSource
   canvas: PixelSize
 }
 
-function sizeSteps(input: PictureInput, at: SizeParams): SizedSteps {
-  const { index, source } = input
-  const { live, canvas } = at
-  const { clip } = live
-  const sizes = { canvas, source: source.size }
-
-  if (hasBars(clip)) {
-    return barSteps({ live, index, source, sizes })
-  }
-
-  const layout = contentLayout(clip, sizes)
+function sizeSteps(params: SizeParams): SizedSteps {
+  const { clip, source, canvas } = params
+  const layout = contentLayout(clip, { canvas, source: source.size })
   const size = { width: even(layout.size.width), height: even(layout.size.height) }
   const steps: string[] = []
 
@@ -256,7 +176,7 @@ function liveClip(project: EditorProject, input: PictureInput): LiveClip {
 
 /** Draws one clip on top of everything below it. */
 export function pictureChain(project: EditorProject, input: PictureInput): string[] {
-  const { cut, index, source, cubePath, base, out } = input
+  const { cut, index, source, cubePath, gradePath, base, out } = input
   const live = liveClip(project, input)
   const { clip } = live
   const detail = zoomDetail(project, { clip, source })
@@ -266,20 +186,19 @@ export function pictureChain(project: EditorProject, input: PictureInput): strin
     height: project.size.height * detail,
   }
 
-  const { steps, size } = sizeSteps(input, { live, canvas })
+  const { steps, size } = sizeSteps({ clip, source, canvas })
   const edges = clipEdges(project, clip)
-  const look: LookParams = { live, index, size, cubePath, glitchWhen: glitchTest(edges) }
+  const look: LookParams = { live, index, size, cubePath, gradePath, glitchWhen: glitchTest(edges) }
   const alpha = alphaSteps(project, live)
   const motion = motionSteps(clip, { edges, size, detail, fps: project.fps })
   const start = seconds(clip.startFrame / project.fps)
-  const hasAlpha = source.hasAlpha && !hasBars(clip)
 
   const chain = [
     ...timeSteps(cut, project.fps),
     ...steps,
-    ...colorSteps(look, hasAlpha),
+    ...colorSteps(look, source.hasAlpha),
     ...finishSteps(live, index),
-    ...blurSteps(edges, size.height),
+    ...blurSteps({ project, live, height: size.height }),
     ...flashSteps(edges),
   ]
 
@@ -287,7 +206,7 @@ export function pictureChain(project: EditorProject, input: PictureInput): strin
     chain.push('format=yuva420p', ...alpha, ...motion)
   }
 
-  chain.push(`setpts=PTS+${start}/TB`)
+  chain.push(`setpts=${wholeTime(`PTS+${start}/TB`)}`)
 
   return [
     `[${index}:v:0]${chain.join(',')}[v${index}]`,

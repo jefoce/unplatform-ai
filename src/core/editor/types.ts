@@ -1,5 +1,8 @@
+import { isString } from 'lodash-es'
 import { z } from 'zod'
 
+import { GradeSchema } from '../grade/grade'
+import { isRecord } from '../guards'
 import { EFFECT_IDS } from './effects'
 import { EDITOR_CLIPS_MAX, EDITOR_TRACKS_MAX } from './limits'
 import { LOOK_IDS } from './looks'
@@ -16,11 +19,8 @@ const EditorClipKindSchema = z.enum(['video', 'image', 'audio', 'title'])
 
 export type EditorClipKind = z.infer<typeof EditorClipKindSchema>
 
-/**
- * Fit shows the whole picture and leaves the rest open. Fill covers the box and crops.
- * Blur and color are Fit with something in the open part: a blurred copy or one color.
- */
-export const CLIP_FITS = ['fit', 'fill', 'blur', 'color'] as const
+/** Fit shows the whole picture and leaves the rest open. Fill covers the box and crops. */
+export const CLIP_FITS = ['fit', 'fill'] as const
 
 export type ClipFit = (typeof CLIP_FITS)[number]
 
@@ -109,6 +109,17 @@ const SettingLineSchema = z.object({
 
 export type SettingLine = z.infer<typeof SettingLineSchema>
 
+/** Points of a setting this version does not have must not stop a project from opening. */
+function knownLines(value: unknown): unknown {
+  if (!Array.isArray(value)) {
+    return value
+  }
+
+  return value.filter((line: unknown) => {
+    return !isRecord(line) || !isString(line.setting) || isSettingId(line.setting)
+  })
+}
+
 export const MAX_BEATS = 4000
 
 const ClipEffectSchema = z.object({
@@ -127,10 +138,16 @@ export type ClipAdjust = z.infer<typeof ClipAdjustSchema>
 
 export const NO_ADJUST: ClipAdjust = { brightness: 0, contrast: 0, saturation: 0, warmth: 0 }
 
-/** Bar settings of a new clip. They matter only while `fit` is blur or color. */
-export const NEW_BARS = { barColor: '#000000', barBlur: 50, barLight: 70 }
+/** Share of the longest exposure a new clip gets. */
+export const NEW_MOTION_BLUR = 50
 
-export const DEFAULT_BACKGROUND = '#000000'
+const DEFAULT_BACKGROUND = '#000000'
+
+export const BACKGROUND_KINDS = ['color', 'blur'] as const
+
+export type BackgroundKind = (typeof BACKGROUND_KINDS)[number]
+
+export const NEW_BACKGROUND = { blur: 50, light: 70 }
 
 export const FULL_BOX: ClipBox = { x: 0, y: 0, width: 1, height: 1 }
 
@@ -159,19 +176,22 @@ const EditorClipSchema = z.object({
   fadeOutFrames: z.number().int().min(0).default(0),
   transition: z.enum(TRANSITION_IDS).default('dissolve'),
   box: ClipBoxSchema.default(FULL_BOX),
-  fit: z.enum(CLIP_FITS).default('fit'),
-  barColor: ColorSchema.default(NEW_BARS.barColor),
-  barBlur: PercentSchema.default(NEW_BARS.barBlur),
-  barLight: PercentSchema.default(NEW_BARS.barLight),
+  fit: z.enum(CLIP_FITS).catch('fit'),
   opacity: PercentSchema.default(100),
   motion: z.array(MotionPointSchema).max(MOTION_POINTS_MAX).default([]),
 
   /** One movement point is a pose for the whole clip, unless the movement has been started. */
   isMoving: z.boolean().default(false),
-  lines: z.array(SettingLineSchema).max(SETTING_IDS.length).default([]),
+
+  /** Streaks while the clip moves, from its own movement and from transitions. */
+  motionBlur: PercentSchema.default(NEW_MOTION_BLUR),
+  lines: z.preprocess(knownLines, z.array(SettingLineSchema).max(SETTING_IDS.length)).default([]),
 
   /** Found beats in source seconds. Clip edges snap to them. */
   beats: z.array(z.number().min(0)).max(MAX_BEATS).default([]),
+
+  /** The same settings as the Grade tool. Null while nothing is graded. */
+  grade: GradeSchema.nullable().default(null),
   look: z.enum(LOOK_IDS).default('none'),
   lookAmount: PercentSchema.default(100),
   adjust: ClipAdjustSchema.default(NO_ADJUST),
@@ -186,11 +206,12 @@ export const REST_PICTURE = {
   transition: 'dissolve',
   box: FULL_BOX,
   fit: 'fit',
-  ...NEW_BARS,
   opacity: 100,
   motion: [],
   isMoving: false,
+  motionBlur: NEW_MOTION_BLUR,
   lines: [],
+  grade: null,
   look: 'none',
   lookAmount: 100,
   adjust: NO_ADJUST,
@@ -208,6 +229,11 @@ export const EditorProjectSchema = z.object({
 
   /** Color behind every clip. */
   background: ColorSchema.default(DEFAULT_BACKGROUND),
+
+  /** `blur` shows a soft copy of the content over the whole canvas, on top of the color. */
+  backgroundKind: z.enum(BACKGROUND_KINDS).default('color'),
+  backgroundBlur: PercentSchema.default(NEW_BACKGROUND.blur),
+  backgroundLight: PercentSchema.default(NEW_BACKGROUND.light),
   fps: z.number().int().min(1).max(60),
   masterVolume: GainSchema.default(1),
   tracks: z.array(EditorTrackSchema).max(EDITOR_TRACKS_MAX * 2),

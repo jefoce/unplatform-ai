@@ -16,7 +16,7 @@ import {
   EditorProjectSchema,
   type EditorTrack,
   FULL_BOX,
-  NEW_BARS,
+  NEW_MOTION_BLUR,
   NO_ADJUST,
 } from '@/core/editor/types'
 import type { PixelSize } from '@/core/media/geometry'
@@ -67,12 +67,13 @@ const CLIP_DEFAULTS: Omit<EditorClip, 'id' | 'trackId' | 'kind' | 'durationFrame
   transition: 'dissolve',
   box: FULL_BOX,
   fit: 'fit',
-  ...NEW_BARS,
   opacity: 100,
   motion: [],
   isMoving: false,
+  motionBlur: NEW_MOTION_BLUR,
   lines: [],
   beats: [],
+  grade: null,
   look: 'none',
   lookAmount: 100,
   adjust: NO_ADJUST,

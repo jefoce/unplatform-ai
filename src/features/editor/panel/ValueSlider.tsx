@@ -2,7 +2,7 @@
 
 import { isNil } from 'lodash-es'
 
-import { Slider } from '@/ui/Slider'
+import { SliderRow } from '@/ui/SliderRow'
 
 import { useEditorStore } from '../editor-store'
 import { PointButton, type PointState } from './PointButton'
@@ -14,7 +14,7 @@ interface ValueSliderProps {
   max: number
   step?: number
 
-  /** Value a double click on the label brings back. */
+  /** Value a double click brings back. */
   resetTo: number
   format: (value: number) => string
 
@@ -23,7 +23,7 @@ interface ValueSliderProps {
   onChange: (value: number) => void
 }
 
-/** Label, slider and value on one line. One drag is one undo step. */
+/** The slider of the Grade tool, with a point button when the value can change over time. */
 export function ValueSlider(props: ValueSliderProps) {
   const { label, value, min, max, step = 1, resetTo, format, point } = props
 
@@ -31,34 +31,21 @@ export function ValueSlider(props: ValueSliderProps) {
     return state.commit
   })
 
-  const handleReset = () => {
-    props.onChange(resetTo)
-    commit()
-  }
-
   return (
-    <div className="flex h-7 items-center gap-2">
-      <button
-        type="button"
-        title="Double-click to reset"
-        onDoubleClick={handleReset}
-        className="w-20 shrink-0 truncate text-left text-xs text-fg-3"
-      >
-        {label}
-      </button>
-      <Slider
-        size="sm"
-        ariaLabel={label}
-        min={min}
-        max={max}
-        step={step}
-        value={value}
-        onValueChange={props.onChange}
-        onValueCommit={commit}
-      />
-      <span className="w-11 shrink-0 text-right text-xs text-fg-2 tabular-nums">
-        {format(value)}
-      </span>
+    <div className="flex items-center gap-1">
+      <div className="min-w-0 flex-1">
+        <SliderRow
+          label={label}
+          value={value}
+          min={min}
+          max={max}
+          step={step}
+          defaultValue={resetTo}
+          format={format}
+          onChange={props.onChange}
+          onCommit={commit}
+        />
+      </div>
       {!isNil(point) && <PointButton label={label} {...point} />}
     </div>
   )

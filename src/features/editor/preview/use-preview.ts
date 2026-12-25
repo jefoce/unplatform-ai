@@ -5,6 +5,7 @@ import { isNil, pick } from 'lodash-es'
 import { useShallow } from 'zustand/react/shallow'
 
 import { previewSize } from '@/core/editor/preview-pieces'
+import { pictureId } from '@/core/editor/rendered-project'
 import type { EditorClip, EditorProject } from '@/core/editor/types'
 import { messageOf } from '@/core/errors'
 
@@ -12,6 +13,7 @@ import { useEditorStore } from '../editor-store'
 import { usePlaybackStore } from '../playback-store'
 import { isPlayerReady } from './clip-player'
 import { Compositor } from './compositor'
+import { GradeTables } from './grade-tables'
 import type { FrameSource, PictureFrame } from './picture-draw'
 import { PlaybackEngine } from './playback-engine'
 import { previewMemory } from './preview-memory'
@@ -57,11 +59,15 @@ function createPreview(
     engine.showStill()
   })
 
+  const tables = new GradeTables(() => {
+    engine.showStill()
+  })
+
   const frameOf: FrameSource = (clip, frame) => {
     const project = currentProject()
 
     if (clip.kind === 'video') {
-      return videoFrame(players.get(clip.id))
+      return videoFrame(players.get(pictureId(clip.id)))
     }
 
     if (isNil(project)) {
@@ -101,7 +107,14 @@ function createPreview(
 
       if (!isNil(project)) {
         compositor.resize(previewSize(project.size, usePreviewMemory.getState().mode))
-        compositor.render({ project, timelineSec, frameOf, finished: finishedAt(timelineSec) })
+
+        compositor.render({
+          project,
+          timelineSec,
+          frameOf,
+          finished: finishedAt(timelineSec),
+          tables,
+        })
       }
     },
     onTime: (timeSec) => {

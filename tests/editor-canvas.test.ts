@@ -33,7 +33,7 @@ describe('canvas', () => {
   })
 })
 
-describe('background and bars', () => {
+describe('background', () => {
   it('turns colors into video samples', () => {
     expect(rgbOf('#ff0080')).toEqual([1, 0, 128 / 255])
     expect(yuvOf('#000000')).toEqual({ y: 16, u: 128, v: 128 })
@@ -48,14 +48,14 @@ describe('background and bars', () => {
     expect(parsed.background).toBe('#000000')
   })
 
-  it('renders the preview again when the background or a bar changes', () => {
-    const entry = project([clip({ fit: 'blur' })])
+  it('renders the preview again when the background changes', () => {
+    const entry = project([clip({})])
 
     const keys = [
       entry,
       { ...entry, background: '#ffffff' },
-      project([clip({ fit: 'blur', barBlur: 10 })]),
-      project([clip({ fit: 'color', barColor: '#ff0000' })]),
+      { ...entry, backgroundKind: 'blur' as const },
+      { ...entry, backgroundKind: 'blur' as const, backgroundLight: 20 },
     ].map((version) => {
       return previewPieces(version, 'performance')[0]?.key
     })

@@ -62,6 +62,8 @@ export function EditorPanel() {
     setLast({ place, from: Math.sign(place - last.place) })
   }
 
+  const isSwitched = last.from !== 0
+
   const enterStyle = {
     '--enter-x': `${last.from * ENTER_PX}px`,
     '--enter-y': '0px',
@@ -74,11 +76,15 @@ export function EditorPanel() {
         'flex w-90 shrink-0 flex-col rounded-card max-compact:h-100 max-compact:w-full',
       )}
     >
-      <div className={cn(EDITOR_BAR_CLASSES, 'border-b border-line px-2')}>
-        <SegmentedControl options={OPTIONS} value={panel} onChange={handleChange} size="md" />
+      <div className={cn(EDITOR_BAR_CLASSES, 'border-b border-line')}>
+        <SegmentedControl options={OPTIONS} value={panel} onChange={handleChange} size="sm" />
       </div>
       <div data-editor-panel={panel} className="flex min-h-0 flex-1 flex-col">
-        <div key={panel} className="flex min-h-0 flex-1 flex-col ui-enter" style={enterStyle}>
+        <div
+          key={panel}
+          className={cn('flex min-h-0 flex-1 flex-col', isSwitched && 'ui-enter')}
+          style={enterStyle}
+        >
           <Panel />
         </div>
       </div>

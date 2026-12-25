@@ -3,7 +3,6 @@ import {
   type EditorProject,
   EditorProjectSchema,
   FULL_BOX,
-  NEW_BARS,
   NO_ADJUST,
 } from '@/core/editor/types'
 
@@ -29,10 +28,11 @@ export function editorClip(patch: Partial<EditorClip>): EditorClip {
     transition: 'dissolve',
     box: FULL_BOX,
     fit: 'fit',
-    ...NEW_BARS,
     opacity: 100,
     motion: [],
     isMoving: false,
+    motionBlur: 0,
+    grade: null,
     lines: [],
     beats: [],
     look: 'none',

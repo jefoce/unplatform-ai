@@ -1,6 +1,5 @@
 'use client'
 
-import { isNil } from 'lodash-es'
 import {
   ArrowLeft,
   ArrowLeftToLine,
@@ -25,7 +24,6 @@ import {
   DEFAULT_TRANSITION_SEC,
   removeTransition,
   setTransition,
-  touchingPrevious,
 } from '@/core/editor/transition-edits'
 import { TRANSITION_IDS, TRANSITION_LABELS, type TransitionId } from '@/core/editor/transitions'
 import type { EditorClip, EditorProject } from '@/core/editor/types'
@@ -39,7 +37,10 @@ import { ValueSlider } from './ValueSlider'
 
 interface TransitionSectionProps {
   project: EditorProject
+
+  /** The later one of the two clips. The transition belongs to it. */
   clip: EditorClip
+  title: string
 }
 
 const ICONS = {
@@ -59,29 +60,20 @@ const ICONS = {
   'light-leak': Sunrise,
 } satisfies Record<TransitionId, LucideIcon>
 
-const LONGEST_SEC = 2
+const LONGEST_SEC = 5
 
 /** Sound can only cross over. */
 const SOUND_KINDS: readonly TransitionId[] = ['dissolve']
 
-/** Transition from the clip before this one. */
+/** Transition from the clip before this one. Its length can also be dragged on the timeline. */
 export function TransitionSection(props: TransitionSectionProps) {
-  const { project, clip } = props
+  const { project, clip, title } = props
   const { drag, edit, commit } = useEditorStore.getState()
   const overlap = transitionFrames(project, clip)
-  const hasPrevious = !isNil(touchingPrevious(project, clip.id))
   const isSound = clip.kind === 'audio'
   const kinds = isSound ? SOUND_KINDS : TRANSITION_IDS
   const defaultFrames = Math.round(DEFAULT_TRANSITION_SEC * project.fps)
   const frames = overlap > 0 ? overlap : defaultFrames
-
-  if (!hasPrevious) {
-    return (
-      <PanelSection title="Transition">
-        <p className="text-xs text-fg-3">Place this clip right after another one</p>
-      </PanelSection>
-    )
-  }
 
   const handleNone = () => {
     edit((current) => {
@@ -111,7 +103,7 @@ export function TransitionSection(props: TransitionSectionProps) {
   }
 
   return (
-    <PanelSection title="Transition">
+    <PanelSection title={title}>
       <div className="grid grid-cols-5 gap-1.5">
         <IconTile label="None" icon={CircleOff} isActive={overlap === 0} onClick={handleNone} />
         {kinds.map((kind) => {

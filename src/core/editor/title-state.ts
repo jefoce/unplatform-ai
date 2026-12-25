@@ -1,5 +1,6 @@
 import { clamp, isEmpty, isNil, map, omit } from 'lodash-es'
 
+import { glide } from './easing'
 import { clipAt } from './setting-points'
 import { cueAt, wordAt } from './title-cues'
 import type { ClipTitle, TitleCue, TitleLoop, TitleMove } from './title-schema'
@@ -159,10 +160,6 @@ export interface PieceMotion {
 
 const REST_PIECE: PieceMotion = { alpha: 1, dx: 0, dy: 0, scale: 1, turn: 0, blur: 0, split: 0 }
 
-function easeOut(share: number): number {
-  return 1 - (1 - share) ** 3
-}
-
 /** Goes a little too far and comes back. */
 function easeBack(share: number): number {
   const rest = share - 1
@@ -236,10 +233,22 @@ const LOOP_MOVES: Partial<Record<TitleLoop, (phase: number) => MotionChange>> = 
   },
 }
 
+/** Softest moment of a moving text, in the middle of the way where it is fastest. */
+const MOVING_BLUR = 0.12
+
+function movingBlur(share: number, change: MotionChange): number {
+  const isMoving = Object.keys(change).some((key) => {
+    return key !== 'alpha' && key !== 'blur'
+  })
+
+  return Number(isMoving) * MOVING_BLUR * 4 * share * (1 - share)
+}
+
 /** Movement of the text as one block. */
 export function blockMotion(state: TitleState): PieceMotion {
-  const share = easeOut(state.share)
-  const move = { ...REST_PIECE, ...BLOCK_MOVES[state.move]?.(share, 1 - share) }
+  const share = glide(state.share)
+  const change = BLOCK_MOVES[state.move]?.(share, 1 - share) ?? {}
+  const move = { ...REST_PIECE, ...change }
   const loop = { ...REST_PIECE, ...LOOP_MOVES[state.loop]?.(state.phase) }
 
   return {
@@ -248,7 +257,7 @@ export function blockMotion(state: TitleState): PieceMotion {
     dy: move.dy + loop.dy,
     scale: move.scale * loop.scale,
     turn: move.turn + loop.turn,
-    blur: move.blur + loop.blur,
+    blur: move.blur + loop.blur + movingBlur(state.share, change),
     split: move.split + loop.split,
   }
 }
@@ -279,7 +288,7 @@ const PIECE_LENGTH = 0.4
 function pieceShare(share: number, place: PiecePlace): number {
   const start = (place.index / Math.max(1, place.count)) * (1 - PIECE_LENGTH)
 
-  return easeOut(clamp((share - start) / PIECE_LENGTH, 0, 1))
+  return glide(clamp((share - start) / PIECE_LENGTH, 0, 1))
 }
 
 /** Movement of one letter or word on top of the block. */

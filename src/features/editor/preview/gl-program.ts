@@ -62,6 +62,11 @@ export class Uniforms {
     this.program = program
   }
 
+  /** Unit of a texture. */
+  unit(name: string, value: number): void {
+    this.gl.uniform1i(this.location(name), value)
+  }
+
   number(name: string, value: number): void {
     this.gl.uniform1f(this.location(name), value)
   }
