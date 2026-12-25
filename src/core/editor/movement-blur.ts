@@ -37,8 +37,8 @@ export function transitionPoses(
   return [first, second]
 }
 
+/** Gaussian sigma along both axes, share of the picture height. */
 export interface BlurSigma {
-  /** Gaussian sigma along both axes, share of the picture height. */
   blurX: number
   blurY: number
 }

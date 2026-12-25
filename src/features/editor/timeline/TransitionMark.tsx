@@ -8,8 +8,8 @@ import { cn } from '@/lib/cn'
 import { secondsText } from '../panel/format-value'
 import { useTransitionLength } from './use-transition-length'
 
+/** `clip` is the one that comes in. */
 interface TransitionMarkProps {
-  /** Clip that comes in. */
   clip: EditorClip
   frames: number
   fps: number

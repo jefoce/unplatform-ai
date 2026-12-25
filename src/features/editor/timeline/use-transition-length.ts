@@ -9,8 +9,8 @@ import { useBoolean } from '@/lib/use-boolean'
 import { useEditorStore } from '../editor-store'
 import { useGesture } from '../use-gesture'
 
+/** `clipId` is the clip that comes in. */
 interface TransitionLengthParams {
-  /** Clip that comes in. */
   clipId: string
 
   /** Pixels of one frame. */
