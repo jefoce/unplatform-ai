@@ -6,7 +6,7 @@ import type { MediaKind } from '@/core/media/media-types'
 import { isRecordSource, type ToolRecord, type ToolRecordOutput } from '@/core/schemas/tool-record'
 import { isVideoToolRole } from '@/core/tools/tool-types'
 
-import { readEditStack } from '../repos/edit-stacks'
+import { readEditStackStrict } from '../repos/edit-stacks'
 
 function fallbackOutputKind(record: ToolRecord): MediaKind {
   if (isVideoToolRole(record.role)) {
@@ -19,13 +19,14 @@ function fallbackOutputKind(record: ToolRecord): MediaKind {
 /**
  * Returns the output already appended for this run, matched by tool id.
  * A resumed run reuses it instead of appending a duplicate version.
+ * Throws when the versions cannot be read, since the output may be among them.
  */
 export async function existingRunOutput(record: ToolRecord): Promise<ToolRecordOutput[] | null> {
   if (!isRecordSource(record.source)) {
     return null
   }
 
-  const stack = await readEditStack(record.source.recordId)
+  const stack = await readEditStackStrict(record.source.recordId)
 
   const version = stack?.versions.find((entry) => {
     return entry.toolId === record.id

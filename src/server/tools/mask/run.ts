@@ -20,7 +20,7 @@ import { assertMaskSize } from '../../media/mask-wire'
 import sharp, { SHARP_INPUT_OPTIONS, sharpQueue } from '../../media/sharp'
 import { uploadMaskRefs } from '../../providers/custom/mask-upload'
 import { fetchCustomResultBuffer } from '../../providers/custom/result'
-import { readEditStack, saveEditStack } from '../../repos/edit-stacks'
+import { readEditStackStrict, saveEditStack } from '../../repos/edit-stacks'
 import { withLock } from '../../sync/lock'
 import { resolveSource, rootVersion } from '../source'
 
@@ -46,7 +46,7 @@ function appendVersion(params: AppendVersionParams): Promise<void> {
   return withLock(recordId, async () => {
     signal?.throwIfAborted()
 
-    let base = await readEditStack(recordId)
+    let base = await readEditStackStrict(recordId)
 
     if (isNil(base)) {
       if (isNil(root)) {

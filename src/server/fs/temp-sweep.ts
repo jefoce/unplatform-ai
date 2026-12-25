@@ -8,7 +8,7 @@ import { isNil } from 'lodash-es'
 
 import { UPLOAD_CLEANUP_MS } from '@/core/constants'
 import { EDIT_STACK_FILE_NAME } from '@/core/edits/edit-stack-types'
-import { EditStackSchema } from '@/core/schemas/edit-stack'
+import { type EditStack, EditStackSchema } from '@/core/schemas/edit-stack'
 
 import {
   COMPAT_DIR,
@@ -23,7 +23,7 @@ import {
   UPLOADS_DIR,
   VIDEOS_DIR,
 } from '../paths'
-import { isOwnedName, readJson, removeOwnedFile } from './json-file'
+import { isOwnedName, readJsonStrict, removeOwnedFile } from './json-file'
 import { isUuid } from './media-ref'
 import { removeStaleTempDir } from './temp-dir'
 
@@ -89,7 +89,7 @@ async function removeUnreferencedEditFiles(recordId: string, dir: string): Promi
     return 0
   }
 
-  const kept = await editFilesInUse(recordId, dir)
+  const kept = await editFilesInUse(dir)
 
   if (isNil(kept)) {
     return 0
@@ -114,23 +114,15 @@ async function removeUnreferencedEditFiles(recordId: string, dir: string): Promi
 }
 
 /**
- * Names the stack references, or null when a present stack file did not parse.
+ * Names the stack references, or null when nobody can tell. Only a list that is missing for
+ * sure makes its files orphans.
  */
-async function editFilesInUse(recordId: string, dir: string): Promise<Set<string> | null> {
-  const stackFile = path.join(dir, EDIT_STACK_FILE_NAME)
+async function editFilesInUse(dir: string): Promise<Set<string> | null> {
+  let stack: EditStack | null
 
-  const hasStackFile = await fs.access(stackFile).then(
-    () => {
-      return true
-    },
-    () => {
-      return false
-    },
-  )
-
-  const stack = await readJson(stackFile, EditStackSchema)
-
-  if (hasStackFile && isNil(stack)) {
+  try {
+    stack = await readJsonStrict(path.join(dir, EDIT_STACK_FILE_NAME), EditStackSchema)
+  } catch {
     return null
   }
 

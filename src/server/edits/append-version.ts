@@ -6,9 +6,9 @@ import { isCoverable } from '@/core/edits/version-tree'
 import type { EditStack, EditVersion } from '@/core/schemas/edit-stack'
 
 import { removeEditStackFiles } from '../fs/edit-files'
-import { readEditStack, saveEditStack, updateEditStack } from '../repos/edit-stacks'
-import { loadGeneration } from '../repos/generations'
-import { loadImage } from '../repos/images'
+import { readEditStackStrict, saveEditStack, updateEditStack } from '../repos/edit-stacks'
+import { loadGenerationStrict } from '../repos/generations'
+import { loadImageStrict } from '../repos/images'
 import { withLock } from '../sync/lock'
 import { syncRecordEditSummary } from './record-summary'
 
@@ -50,7 +50,8 @@ async function createStack(params: AppendEditVersionParams): Promise<void> {
   await withLock(recordId, async () => {
     signal?.throwIfAborted()
 
-    const existing = await readEditStack(recordId)
+    // A list that cannot be read must never be replaced by a new one.
+    const existing = await readEditStackStrict(recordId)
 
     if (!isNil(existing)) {
       await saveEditStack(appendToStack({ stack: existing, version, parentId }))
@@ -58,7 +59,10 @@ async function createStack(params: AppendEditVersionParams): Promise<void> {
       return
     }
 
-    const [generation, image] = await Promise.all([loadGeneration(recordId), loadImage(recordId)])
+    const [generation, image] = await Promise.all([
+      loadGenerationStrict(recordId),
+      loadImageStrict(recordId),
+    ])
 
     if (isNil(generation) && isNil(image)) {
       // The record was deleted while the tool ran. Drop its copied files.

@@ -6,7 +6,7 @@ import { UPLOAD_CLEANUP_MS } from '@/core/constants'
 import { isOneOf } from '@/core/guards'
 import { isRecordSource, type ToolRecord } from '@/core/schemas/tool-record'
 
-import { readEditStack } from '../repos/edit-stacks'
+import { readEditStackStrict } from '../repos/edit-stacks'
 import { deleteTool, listTools } from '../repos/tools'
 import { forgetProviderCancel } from './tool-cancel'
 
@@ -28,22 +28,23 @@ function isPrunable(record: ToolRecord, cutoff: number): boolean {
 }
 
 /**
- * True when a version in the source record still names this run.
+ * True when a version in the source record still names this run, or when nobody can tell.
  */
 async function isReferenced(record: ToolRecord): Promise<boolean> {
   if (!isRecordSource(record.source)) {
     return false
   }
 
-  const stack = await readEditStack(record.source.recordId)
+  try {
+    const stack = await readEditStackStrict(record.source.recordId)
+    const versions = stack?.versions ?? []
 
-  if (isNil(stack)) {
-    return false
+    return versions.some((version) => {
+      return version.toolId === record.id
+    })
+  } catch {
+    return true
   }
-
-  return stack.versions.some((version) => {
-    return version.toolId === record.id
-  })
 }
 
 /**

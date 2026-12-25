@@ -122,6 +122,9 @@ vi.mock('@/server/repos/images', () => {
     loadImage: async (id: string) => {
       return mock.imageById.get(id) ?? null
     },
+    loadImageStrict: async (id: string) => {
+      return mock.imageById.get(id) ?? null
+    },
     saveImage: saveImageRecord,
     listImages: async () => {
       return [...mock.imageById.values()]

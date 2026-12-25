@@ -24,6 +24,7 @@ import {
 import { copyAtomic } from '../fs/export-files'
 import { removeTempDir } from '../fs/temp-dir'
 import sharp, { SHARP_INPUT_OPTIONS, sharpQueue } from '../media/sharp'
+import { withLock } from '../sync/lock'
 import { toolRunId } from '../tools/common'
 import { resolveToolSource, rootVersion, type SourceImage } from '../tools/source'
 import { runTempDirPath, writeRunTempFile } from '../tools/tool-run-outputs'
@@ -227,9 +228,16 @@ function runDurationSec(output: ToolOutput, source: SourceImage | SourceVideo): 
 }
 
 /**
- * Stores the result of one local run as one edit version under its lock.
+ * Stores the result of one run as one edit version.
+ * One write per run at a time, so a second one finds the version of the first.
  */
-export async function writeRunOutputs(params: WriteRunOutputsParams): Promise<ToolRecordOutput[]> {
+export function writeRunOutputs(params: WriteRunOutputsParams): Promise<ToolRecordOutput[]> {
+  return withLock(`run-output:${params.record.id}`, () => {
+    return writeOutputs(params)
+  })
+}
+
+async function writeOutputs(params: WriteRunOutputsParams): Promise<ToolRecordOutput[]> {
   const { record, outputs, signal } = params
   const raw = outputs[0]
 

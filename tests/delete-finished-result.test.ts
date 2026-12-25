@@ -114,6 +114,9 @@ vi.mock('@/server/repos/images', () => {
     loadImage: async (id: string) => {
       return state.images.get(id) ?? null
     },
+    loadImageStrict: async (id: string) => {
+      return state.images.get(id) ?? null
+    },
     saveImage: async (record: ImageRecord) => {
       if (state.failImageSave) {
         throw new Error('save failed')

@@ -28,7 +28,7 @@ import {
   recordErrorStatus,
   warnOverEstimate,
 } from './image-output-helpers'
-import { updateImage } from './image-record'
+import { updateImageStrict } from './image-record'
 
 interface SaveItemParams {
   record: ImageRecord
@@ -182,12 +182,16 @@ function recordJobOf(job: JobRef | undefined): RecordJob | undefined {
   return { id: job.jobId, submittedAt: job.submittedAt }
 }
 
-/** Writes one call's files, then merges its outputs into the record under the lock. */
+/**
+ * Writes one call's files, then merges its outputs into the record under the lock.
+ * The files go away only with a deleted record. Any other failure leaves them on disk, where
+ * the recovery picks them up.
+ */
 export async function saveOutcome(params: SaveOutcomeParams): Promise<void> {
   const { record, outcome, resolved } = params
   const written = await outcomesFor(record, outcome)
 
-  const saved = await updateImage(record.id, (current) => {
+  const saved = await updateImageStrict(record.id, (current) => {
     const job = current.job ?? recordJobOf(outcome.job)
     let merged = current
 
@@ -224,7 +228,7 @@ interface FinishImageParams {
 export async function finishImage(params: FinishImageParams): Promise<void> {
   const { id, resolved } = params
 
-  const saved = await updateImage(id, (current) => {
+  const saved = await updateImageStrict(id, (current) => {
     if (current.status !== 'saving') {
       return null
     }

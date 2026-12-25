@@ -6,7 +6,7 @@ import { type GenerationRecord, GenerationRecordSchema } from '@/core/schemas/ge
 import { isGenerationActiveStatus } from '@/core/types'
 
 import { removeOwnedOrQueue } from '../fs/cleanup-queue'
-import { writeJsonAtomic } from '../fs/json-file'
+import { readJsonStrict, writeJsonAtomic } from '../fs/json-file'
 import { isUuid } from '../fs/media-ref'
 import { downloadPaths, VIDEOS_DIR } from '../paths'
 import { withLock } from '../sync/lock'
@@ -43,6 +43,14 @@ export async function listGenerations(): Promise<GenerationRecord[]> {
   return store.list()
 }
 
+/**
+ * Every record, or an error when one cannot be read. For a step that deletes something
+ * because no record uses it.
+ */
+export async function listAllGenerations(): Promise<GenerationRecord[]> {
+  return store.listComplete()
+}
+
 export async function getGeneration(id: string): Promise<GenerationRecord | null> {
   if (!isUuid(id)) {
     return null
@@ -60,6 +68,18 @@ export async function loadGeneration(id: string): Promise<GenerationRecord | nul
   }
 
   return store.read(id)
+}
+
+/**
+ * Reads the record file for a step that costs money or replaces a result.
+ * Null means the record is gone for sure. A file that is there but cannot be read throws.
+ */
+export async function loadGenerationStrict(id: string): Promise<GenerationRecord | null> {
+  if (!isUuid(id)) {
+    return null
+  }
+
+  return readJsonStrict(downloadPaths(id).json, GenerationRecordSchema)
 }
 
 export async function saveGeneration(record: GenerationRecord): Promise<GenerationRecord> {

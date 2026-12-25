@@ -32,6 +32,8 @@
 - A slow Reuse could replace the one you clicked after it. The last click wins now.
 - Deleting the last image of an item left its mask runs and linked uploads on disk.
 - Upscale, Remove background and other video tools could shift the colors of a clip slightly.
+- When the disk failed to read a file for a moment, the app could delete new images, an input another item still uses, or the edited versions of an item. It now keeps every file it cannot check.
+- A tool result could be added twice after a restart or a failed read.
 - Editing a file you pasted from Copy in another app could change the original in your library.
 - The outline around Generate in the image bar follows the button evenly in its corners, in prompt, mask and tool mode.
 - The light on Generate and other main buttons is a thin rim again, not a wedge across the label. It turns while you hover and rests otherwise.

@@ -3,13 +3,13 @@ import 'server-only'
 import fs from 'node:fs/promises'
 import path from 'node:path'
 
-import { isNil } from 'lodash-es'
+import { compact, isNil } from 'lodash-es'
 import type { ZodType } from 'zod'
 
 import type { HasId } from '@/core/utility-types'
 
-import { readJson } from '../fs/json-file'
-import { listRecordFileNames } from '../fs/record-files'
+import { readJson, readJsonStrict } from '../fs/json-file'
+import { listRecordFileNamesStrict } from '../fs/record-files'
 import { globalState } from '../global-state'
 
 export const JSON_DIR_CHANGES = ['remember', 'forget'] as const
@@ -29,10 +29,22 @@ interface IndexState<T> {
   idSeq: Map<string, number>
   loading: Promise<Map<string, T>> | null
   listeners: Set<(change: JsonDirChange) => void>
+
+  /**
+   * Files the last load could not read. The list is not complete while one is left.
+   */
+  unreadable: Set<string>
+  isListed: boolean
 }
 
 export interface JsonDirStore<T extends HasId> {
   list(): Promise<T[]>
+
+  /**
+   * Every record, or an error when one or the directory cannot be read. For a step that
+   * deletes something because no record uses it.
+   */
+  listComplete(): Promise<T[]>
   get(id: string): Promise<T | null>
   read(id: string): Promise<T | null>
   remember(item: T): Promise<void>
@@ -96,6 +108,14 @@ async function load<T extends HasId>(params: JsonDirLoadParams<T>): Promise<Map<
   return pending
 }
 
+function missedNames(names: string[], records: readonly unknown[]): Set<string> {
+  return new Set(
+    names.filter((_name, index) => {
+      return isNil(records[index])
+    }),
+  )
+}
+
 /**
  * Merges the directory into the index.
  * Writes that landed after the first read win over the older copy on disk.
@@ -104,7 +124,17 @@ async function reload<T extends HasId>(params: JsonDirReloadParams<T>): Promise<
   const { state, dir, schema, mtimeMs } = params
   const seqAtStart = state.writeSeq
 
-  const names = await listRecordFileNames(dir)
+  const names = await listRecordFileNamesStrict(dir).catch(() => {
+    return null
+  })
+
+  // Without a listing the records known so far stay, and the next call tries again.
+  if (isNil(names)) {
+    state.isListed = false
+    state.dirMtimeMs = -1
+
+    return state.map
+  }
 
   const records: (T | null)[] = await Promise.all(
     names.map((name) => {
@@ -112,12 +142,11 @@ async function reload<T extends HasId>(params: JsonDirReloadParams<T>): Promise<
     }),
   )
 
+  const readable = compact(records)
   const byId = new Map<string, T>()
 
-  for (const record of records) {
-    if (!isNil(record)) {
-      byId.set(record.id, record)
-    }
+  for (const record of readable) {
+    byId.set(record.id, record)
   }
 
   for (const [id, seq] of state.idSeq) {
@@ -135,6 +164,8 @@ async function reload<T extends HasId>(params: JsonDirReloadParams<T>): Promise<
   }
 
   state.map = byId
+  state.unreadable = missedNames(names, records)
+  state.isListed = true
   state.loaded = true
 
   if (state.writeSeq === seqAtStart) {
@@ -144,6 +175,29 @@ async function reload<T extends HasId>(params: JsonDirReloadParams<T>): Promise<
   }
 
   return state.map
+}
+
+/**
+ * Reads the files the last load missed, or throws when one still cannot be read.
+ */
+async function readMissed<T extends HasId>(params: JsonDirLoadParams<T>): Promise<void> {
+  const { state, dir, schema } = params
+
+  if (!state.isListed) {
+    throw new Error(`Unreadable directory: ${dir}`)
+  }
+
+  for (const name of state.unreadable) {
+    if (!state.map.has(path.basename(name, '.json'))) {
+      const record = await readJsonStrict(path.join(dir, name), schema)
+
+      if (!isNil(record)) {
+        state.map.set(record.id, record)
+      }
+    }
+
+    state.unreadable.delete(name)
+  }
 }
 
 /**
@@ -161,6 +215,8 @@ export function jsonDirStore<T extends HasId>(params: JsonDirStoreParams<T>): Js
       idSeq: new Map(),
       loading: null,
       listeners: new Set(),
+      unreadable: new Set(),
+      isListed: false,
     }
   })
 
@@ -184,6 +240,12 @@ export function jsonDirStore<T extends HasId>(params: JsonDirStoreParams<T>): Js
   return {
     async list() {
       return Array.from((await load({ state, dir, schema })).values())
+    },
+    async listComplete() {
+      await load({ state, dir, schema })
+      await readMissed({ state, dir, schema })
+
+      return Array.from(state.map.values())
     },
     async get(id) {
       const cached = state.map.get(id)

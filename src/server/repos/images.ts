@@ -13,7 +13,7 @@ import {
 } from '@/core/schemas/image-record'
 
 import { removeOwnedOrQueue } from '../fs/cleanup-queue'
-import { writeJsonAtomic } from '../fs/json-file'
+import { readJsonStrict, writeJsonAtomic } from '../fs/json-file'
 import { isUuid } from '../fs/media-ref'
 import { removeMaskPng } from '../mask-files'
 import { imageRecordPath, IMAGES_DIR } from '../paths'
@@ -51,6 +51,14 @@ export async function listVisibleImages(): Promise<ImageRecord[]> {
   })
 }
 
+/**
+ * Every record, or an error when one cannot be read. For a step that deletes something
+ * because no record uses it.
+ */
+export async function listAllImages(): Promise<ImageRecord[]> {
+  return store.listComplete()
+}
+
 export async function getImage(id: string): Promise<ImageRecord | null> {
   if (!isUuid(id)) {
     return null
@@ -68,6 +76,18 @@ export async function loadImage(id: string): Promise<ImageRecord | null> {
   }
 
   return store.read(id)
+}
+
+/**
+ * Reads the record file for a step that writes or deletes because of the answer.
+ * Null means the record is gone for sure. A file that is there but cannot be read throws.
+ */
+export async function loadImageStrict(id: string): Promise<ImageRecord | null> {
+  if (!isUuid(id)) {
+    return null
+  }
+
+  return readJsonStrict(imageRecordPath(id), ImageRecordSchema)
 }
 
 export async function saveImage(record: ImageRecord): Promise<ImageRecord> {
