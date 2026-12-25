@@ -7,6 +7,7 @@ import { afterAll, describe, expect, it } from 'vitest'
 
 import { FFMPEG_TIMEOUTS } from '../src/core/constants'
 import { smoothModeRules, smoothOutputFps } from '../src/core/tools/smooth-motion-rules'
+import { SMALL_CLIP_COLOR } from './helpers/video-color'
 
 const root = await fs.mkdtemp(path.join(os.tmpdir(), 'upai-smooth-run-'))
 
@@ -79,6 +80,7 @@ describe('smooth motion frames', () => {
         totalFrames: 10,
         budgetBytes: 1024 ** 3,
         spillDir: path.join(root, `spill-${mode}`),
+        color: SMALL_CLIP_COLOR,
         signal,
       })
 

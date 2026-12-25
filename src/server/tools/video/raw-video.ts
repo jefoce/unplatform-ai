@@ -1,5 +1,6 @@
 import 'server-only'
 
+import type { VideoColor } from './color'
 import type { FrameMode, FrameProgress } from './pipeline'
 import { openRawEncoder, readRawFrames } from './raw-frames'
 import { processRawFrames } from './raw-matting'
@@ -12,6 +13,7 @@ export interface RunRawMattingParams {
   height: number
   fps: number
   audioCodec: string | null
+  color: VideoColor
   mode: FrameMode
   totalFrames: number
   signal: AbortSignal
@@ -29,6 +31,7 @@ export async function runRawMattingVideo(params: RunRawMattingParams): Promise<s
     height,
     fps,
     audioCodec,
+    color,
     mode,
     totalFrames,
     signal,
@@ -42,12 +45,13 @@ export async function runRawMattingVideo(params: RunRawMattingParams): Promise<s
     height,
     fps,
     audioCodec,
+    color,
     signal,
   })
 
   try {
     const provider = await processRawFrames({
-      frames: readRawFrames({ sourcePath, width, height, signal }),
+      frames: readRawFrames({ sourcePath, width, height, color, signal }),
       encoder,
       mode,
       width,
@@ -76,6 +80,7 @@ export interface RunRawUpscaleParams {
   outHeight: number
   fps: number
   audioCodec: string | null
+  color: VideoColor
   mode: FrameMode
   totalFrames: number
   budgetBytes: number
@@ -97,6 +102,7 @@ export async function runRawUpscaleVideo(params: RunRawUpscaleParams): Promise<v
     outHeight,
     fps,
     audioCodec,
+    color,
     mode,
     totalFrames,
     budgetBytes,
@@ -112,12 +118,13 @@ export async function runRawUpscaleVideo(params: RunRawUpscaleParams): Promise<v
     height: outHeight,
     fps,
     audioCodec,
+    color,
     signal,
   })
 
   try {
     await processRawUpscale({
-      frames: readRawFrames({ sourcePath, width, height, signal }),
+      frames: readRawFrames({ sourcePath, width, height, color, signal }),
       encoder,
       mode,
       width,

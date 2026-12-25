@@ -10,12 +10,14 @@ import { VIDEO_FRAME_WINDOW } from '@/core/constants'
 import { assertFfmpeg, FfmpegError, trackFfmpeg } from '../../media/ffmpeg'
 import { ENGINE_THREAD_CAP } from '../onnx/execution-providers.mjs'
 import { lowerProcessPriority, niceSpawnPlan } from '../onnx/process-priority'
+import { decodeColorArgs, type VideoColor } from './color'
 import { rawEncoderArgs, type RawEncoderParams } from './raw-encoder-args'
 
 export interface RawFramesParams {
   sourcePath: string
   width: number
   height: number
+  color: VideoColor
   signal: AbortSignal
 }
 
@@ -78,7 +80,7 @@ function windowFrame(params: WindowFrameParams): Buffer {
  * The caller gets whole frames, never partial reads.
  */
 export async function* readRawFrames(params: RawFramesParams): AsyncGenerator<Buffer> {
-  const { sourcePath, width, height, signal } = params
+  const { sourcePath, width, height, color, signal } = params
   const frameBytes = width * height * 3
 
   const child = spawnRawFfmpeg(
@@ -87,6 +89,7 @@ export async function* readRawFrames(params: RawFramesParams): AsyncGenerator<Bu
       String(ENGINE_THREAD_CAP),
       '-i',
       sourcePath,
+      ...decodeColorArgs(color),
       '-f',
       'rawvideo',
       '-pix_fmt',

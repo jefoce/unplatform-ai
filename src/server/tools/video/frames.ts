@@ -8,6 +8,7 @@ import { VIDEO_TOOL_MAX_FRAMES } from '@/core/constants'
 import { isNonEmptyString } from '@/core/guards'
 
 import { captureStderr, type MediaProbe, probeMedia } from '../../media/ffmpeg'
+import { isHdrLine, type VideoColor, videoColorOf } from './color'
 
 const FRAME_PREFIX = 'frame-'
 
@@ -16,6 +17,7 @@ const FRAME_SUFFIX = '.png'
 const MAX_FRAME_LENGTH = 6
 
 interface StreamFacts {
+  videoLine: string
   fps: number | null
   hasAudio: boolean
   audioCodec: string | null
@@ -30,6 +32,8 @@ export interface VideoInfo {
   hasAudio: boolean
   audioCodec: string | null
   hasAlpha: boolean
+  color: VideoColor
+  isHdr: boolean
 }
 
 /**
@@ -73,6 +77,7 @@ function streamFacts(stderr: string): StreamFacts {
   }
 
   return {
+    videoLine: videoLine ?? '',
     fps,
     hasAudio: !isNil(audioLine),
     audioCodec: audioMatch?.[1] ?? null,
@@ -104,6 +109,12 @@ export async function probeVideo(sourcePath: string): Promise<VideoInfo> {
     hasAudio: facts.hasAudio,
     audioCodec: facts.audioCodec,
     hasAlpha: facts.hasAlpha,
+    color: videoColorOf({
+      videoLine: facts.videoLine,
+      width: probe.width,
+      height: probe.height,
+    }),
+    isHdr: isHdrLine(facts.videoLine),
   }
 }
 

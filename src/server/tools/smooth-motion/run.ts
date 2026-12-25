@@ -94,6 +94,7 @@ async function runSmoothMotion(params: RunSmoothMotionParams): Promise<ToolOutpu
       height: info.height,
       fps: option.outputFps,
       audioCodec: info.audioCodec,
+      color: info.color,
       shouldKeepAudio: rules.isAudioKept,
       mode: request.mode,
       engine,

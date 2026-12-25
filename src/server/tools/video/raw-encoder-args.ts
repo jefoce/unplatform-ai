@@ -5,6 +5,7 @@ import { isNil } from 'lodash-es'
 import type { PixelSize } from '@/core/media/geometry'
 
 import { ENGINE_THREAD_CAP } from '../onnx/execution-providers.mjs'
+import { encodeColorArgs, type VideoColor } from './color'
 
 export interface RawEncoderParams {
   outPath: string
@@ -13,6 +14,7 @@ export interface RawEncoderParams {
   height: number
   fps: number
   audioCodec: string | null
+  color: VideoColor
   shouldKeepAudio?: boolean
   scaleTo?: PixelSize
   signal: AbortSignal
@@ -22,7 +24,7 @@ export interface RawEncoderParams {
  * Builds ffmpeg args for one raw rgb24 encode and caps the x264 threads.
  */
 export function rawEncoderArgs(params: RawEncoderParams): string[] {
-  const { outPath, sourcePath, width, height, fps, audioCodec, scaleTo } = params
+  const { outPath, sourcePath, width, height, fps, audioCodec, color, scaleTo } = params
   const { shouldKeepAudio = true } = params
 
   const args = [
@@ -44,10 +46,7 @@ export function rawEncoderArgs(params: RawEncoderParams): string[] {
     '1:a:0?',
   ]
 
-  if (!isNil(scaleTo)) {
-    args.push('-vf', `scale=${String(scaleTo.width)}:${String(scaleTo.height)}`)
-  }
-
+  args.push(...encodeColorArgs(color, scaleTo))
   args.push('-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-crf', '18', '-preset', 'medium')
   args.push('-threads', String(ENGINE_THREAD_CAP))
 

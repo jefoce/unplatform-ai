@@ -2,6 +2,7 @@ import 'server-only'
 
 import type { SmoothMotionMode } from '@/core/tools/smooth-motion'
 
+import type { VideoColor } from '../video/color'
 import { openRawEncoder, readRawFrames } from '../video/raw-frames'
 import type { RifeEngine } from './session'
 import type { SmoothProgress } from './smooth-frames'
@@ -14,6 +15,7 @@ export interface RunRawSmoothMotionParams {
   height: number
   fps: number
   audioCodec: string | null
+  color: VideoColor
   shouldKeepAudio: boolean
   mode: SmoothMotionMode
   engine: RifeEngine
@@ -35,6 +37,7 @@ export async function runRawSmoothMotion(params: RunRawSmoothMotionParams): Prom
     height,
     fps,
     audioCodec,
+    color,
     shouldKeepAudio,
     mode,
     engine,
@@ -52,13 +55,14 @@ export async function runRawSmoothMotion(params: RunRawSmoothMotionParams): Prom
     height,
     fps,
     audioCodec,
+    color,
     shouldKeepAudio,
     signal,
   })
 
   try {
     const done = await smoothRawFrames({
-      frames: readRawFrames({ sourcePath, width, height, signal }),
+      frames: readRawFrames({ sourcePath, width, height, color, signal }),
       encoder,
       width,
       height,

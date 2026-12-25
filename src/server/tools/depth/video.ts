@@ -75,6 +75,7 @@ async function writeDepthScratch(params: DepthScratchParams): Promise<DepthScrat
     sourcePath,
     width: meta.width,
     height: meta.height,
+    color: meta.color,
     signal,
   })) {
     signal.throwIfAborted()
@@ -154,6 +155,7 @@ async function encodeDepthClip(params: EncodeDepthParams): Promise<void> {
     height: scratch.height,
     fps: meta.fps,
     audioCodec: meta.audioCodec,
+    color: meta.color,
     shouldKeepAudio: false,
     scaleTo,
     signal,

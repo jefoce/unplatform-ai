@@ -169,6 +169,7 @@ async function processRestoreFrames(params: ProcessRestoreFramesParams): Promise
     height: meta.height,
     fps: meta.fps,
     audioCodec: meta.audioCodec,
+    color: meta.color,
     shouldKeepAudio: true,
     signal,
   })
@@ -178,12 +179,7 @@ async function processRestoreFrames(params: ProcessRestoreFramesParams): Promise
   let didCheckColor = false
 
   try {
-    for await (const frame of readRawFrames({
-      sourcePath,
-      width: meta.width,
-      height: meta.height,
-      signal,
-    })) {
+    for await (const frame of readRawFrames({ ...meta, sourcePath, signal })) {
       signal.throwIfAborted()
 
       const image = rgbaOfRgb24({ frame, width: meta.width, height: meta.height })
@@ -248,7 +244,7 @@ export async function runRestoreVideo(params: RunRestoreVideoParams): Promise<To
 
       // The mock generates its clip, so the source first frame still decides colour.
       const isColour =
-        kind === 'colorize' && (await hasColourFirstFrame({ sourcePath, width, height, signal }))
+        kind === 'colorize' && (await hasColourFirstFrame({ ...meta, sourcePath, signal }))
 
       if (isColour) {
         throw new HttpError(409, RESTORE_COLOR_EXISTS_MESSAGE)

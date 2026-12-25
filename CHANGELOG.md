@@ -31,6 +31,7 @@
 - Undo after Clear works as long as its message is visible, and an old Undo no longer brings back a draft over a newer Clear.
 - A slow Reuse could replace the one you clicked after it. The last click wins now.
 - Deleting the last image of an item left its mask runs and linked uploads on disk.
+- Upscale, Remove background and other video tools could shift the colors of a clip slightly.
 - Editing a file you pasted from Copy in another app could change the original in your library.
 - The outline around Generate in the image bar follows the button evenly in its corners, in prompt, mask and tool mode.
 - The light on Generate and other main buttons is a thin rim again, not a wedge across the label. It turns while you hover and rests otherwise.

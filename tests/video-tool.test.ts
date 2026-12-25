@@ -21,6 +21,7 @@ import { runScratchDirPath } from '../src/server/tools/tool-run-outputs'
 import { probeVideo, type VideoInfo } from '../src/server/tools/video/frames'
 import { readRawFrames } from '../src/server/tools/video/raw-frames'
 import { record } from './helpers/history-records'
+import { SMALL_CLIP_COLOR } from './helpers/video-color'
 
 const FIXTURE = path.join(process.cwd(), 'tests/fixtures/media/sample.mp4')
 
@@ -126,6 +127,7 @@ async function backgroundPixel(tool: ToolRecord): Promise<[number, number, numbe
     sourcePath,
     width: info.width,
     height: info.height,
+    color: SMALL_CLIP_COLOR,
     signal: controller.signal,
   })) {
     return [frame[index] ?? -1, frame[index + 1] ?? -1, frame[index + 2] ?? -1]
