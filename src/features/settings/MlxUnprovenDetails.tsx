@@ -4,10 +4,12 @@ import { isNil } from 'lodash-es'
 import { TriangleAlert } from 'lucide-react'
 
 import type { MlxRepoCheck } from '@/core/mlx/check-types'
+import { modelIdOf } from '@/core/mlx/installed-id'
 import { ModelLicenseLink } from '@/features/models/ModelLicenseLink'
-import { formatBytes } from '@/lib/format'
 
+import { downloadSizeText } from './download-size-text'
 import { MlxRunAsField } from './MlxRunAsField'
+import { useBytesLeft } from './use-bytes-left'
 
 interface MlxUnprovenDetailsProps {
   check: MlxRepoCheck
@@ -18,10 +20,13 @@ interface MlxUnprovenDetailsProps {
 /** A repo the check could not prove. It can still be downloaded and tried. */
 export function MlxUnprovenDetails(props: MlxUnprovenDetailsProps) {
   const { check } = props
+  const bytesLeft = useBytesLeft()
 
   if (isNil(check.fallback)) {
     return null
   }
+
+  const left = bytesLeft(modelIdOf(check.repoId), check.fallback.downloadBytes)
 
   return (
     <div data-mlx-check="unproven" className="space-y-3">
@@ -33,7 +38,7 @@ export function MlxUnprovenDetails(props: MlxUnprovenDetailsProps) {
         <p className="text-xxs text-fg-2">{check.reason}</p>
       </div>
       <p className="text-xs text-fg">
-        Download {formatBytes(check.fallback.downloadBytes)}. License:{' '}
+        Download: {downloadSizeText(left)}. License:{' '}
         <ModelLicenseLink
           url={check.license?.url ?? ''}
           label={check.license?.name ?? check.license?.id ?? 'Not stated'}
