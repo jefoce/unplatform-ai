@@ -144,9 +144,10 @@ async function gradeClips(ids: readonly string[], grade: Grade): Promise<void> {
   const before = keyBy(targets, 'id')
 
   const ready = styledClips(ids).filter((clip) => {
+    const old = before[clip.id]
     const isNewest = gradeRuns.get(clip.id) === run
 
-    return isNewest && isEqual(clip.grade, before[clip.id]?.grade) && stats.has(clip.sourceRef)
+    return isNewest && old?.sourceRef === clip.sourceRef && isEqual(clip.grade, old.grade)
   })
 
   editClips(map(ready, 'id'), (clip) => {

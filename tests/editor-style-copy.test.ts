@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
+import { replaceClip } from '@/core/editor/edits'
 import { NEUTRAL_GRADE } from '@/core/grade/grade'
 import { useEditorStore } from '@/features/editor/editor-store'
 import {
@@ -242,6 +243,26 @@ describe('a match that is still measured', () => {
     await first
 
     expect(clipOf('target')?.grade?.contrast).toBe(30)
+    expect(clipOf('other')?.grade?.contrast).toBe(30)
+  })
+
+  it('leaves a clip alone that shows another measured picture by now', async () => {
+    const answer = deferred<typeof STATS>()
+
+    mocks.measure.mockReturnValue(answer.promise)
+    useEditorStore.setState({ extraIds: ['other'] })
+    useGradeClipboard.getState().copy(MATCHED)
+
+    const paste = pasteClipGrade()
+
+    useEditorStore.getState().edit((entry) => {
+      return replaceClip(entry, { ...TARGET, sourceRef: OTHER.sourceRef })
+    })
+
+    answer.resolve(STATS)
+    await paste
+
+    expect(clipOf('target')?.grade).toMatchObject({ warmth: 5, contrast: 0 })
     expect(clipOf('other')?.grade?.contrast).toBe(30)
   })
 })
