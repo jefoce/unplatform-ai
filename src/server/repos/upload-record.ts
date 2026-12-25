@@ -25,6 +25,11 @@ export async function listUploadRecords(): Promise<UploadItem[]> {
   return store.list()
 }
 
+/** Every upload record, or an error when one cannot be read. */
+export async function listAllUploadRecords(): Promise<UploadItem[]> {
+  return store.listComplete()
+}
+
 /** Upload ids linked to one source record or its versions. */
 export async function uploadIdsForSourceRecord(recordId: string): Promise<string[]> {
   const records = await listUploadRecords()

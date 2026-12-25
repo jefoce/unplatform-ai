@@ -25,6 +25,7 @@ interface SaveFileUploadParams {
   width?: number
   height?: number
   durationSec?: number
+  sceneHash?: string
 }
 
 interface ListUploadsParams {
@@ -41,7 +42,7 @@ interface DeleteUploadFilesParams {
  * Copies bytes into uploads/ and writes the json record last.
  */
 export async function saveFileUpload(params: SaveFileUploadParams): Promise<UploadItem> {
-  const { bytes, originalName, sha256, width, height, durationSec, storedExt } = params
+  const { bytes, originalName, sha256, width, height, durationSec, storedExt, sceneHash } = params
   const ext = storedExt ?? extWithDot(originalName)
   const kind = kindFromExt(ext)
   const mime = mimeFromExt(ext)
@@ -83,6 +84,7 @@ export async function saveFileUpload(params: SaveFileUploadParams): Promise<Uplo
     width,
     height,
     durationSec,
+    sceneHash,
     createdAt: new Date().toISOString(),
   }
 
@@ -108,13 +110,25 @@ interface SaveStagedUploadParams {
   width?: number
   height?: number
   durationSec?: number
+  sceneHash?: string
 }
 
 /**
  * Moves an already-written temp file into uploads/ and writes the json record last.
  */
 export async function saveStagedUpload(params: SaveStagedUploadParams): Promise<UploadItem> {
-  const { temp, originalName, sha256, sizeBytes, width, height, durationSec, storedExt } = params
+  const {
+    temp,
+    originalName,
+    sha256,
+    sizeBytes,
+    width,
+    height,
+    durationSec,
+    storedExt,
+    sceneHash,
+  } = params
+
   const ext = storedExt ?? extWithDot(originalName)
   const kind = kindFromExt(ext)
   const mime = mimeFromExt(ext)
@@ -148,6 +162,7 @@ export async function saveStagedUpload(params: SaveStagedUploadParams): Promise<
     width,
     height,
     durationSec,
+    sceneHash,
     createdAt: new Date().toISOString(),
   }
 

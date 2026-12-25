@@ -220,6 +220,10 @@ const depthToolVideo = await load('src/server/tools/depth/video.ts')
 const videoRawFrames = await load('src/server/tools/video/raw-frames.ts')
 const smoothFramesModule = await load('src/server/tools/smooth-motion/smooth-frames.ts')
 const smoothSession = await load('src/server/tools/smooth-motion/session.ts')
+const lipSyncSession = await load('src/server/tools/lip-sync/session.ts')
+const voiceSession = await load('src/server/tools/text-to-speech/session.ts')
+const voiceFiles = await load('src/server/tools/text-to-speech/voice-files.ts')
+const spokenText = await load('src/core/scene/spoken-text.ts')
 const smoothModels = await load('src/server/tools/smooth-motion/models.ts')
 const videoPipeline = await load('src/server/tools/video/pipeline.ts')
 const videoRaw = await load('src/server/tools/video/raw-video.ts')
@@ -651,6 +655,94 @@ async function runCleanUpModel(model) {
 
 async function restorePaths() {
   return restoreModels.resolveRestoreModels('faces')
+}
+
+/**
+ * One second of silence and one second of a voice-like buzz. The mouth has to tell them apart.
+ */
+async function runLipSyncModel(model) {
+  const modelPath = await store.findModelFilePath({ model, suffix: '.onnx' })
+  const rate = 16_000
+  const samples = Float32Array.from({ length: rate * 2 }, (_, index) => {
+    const seconds = index / rate
+
+    if (seconds < 1) {
+      return 0
+    }
+
+    // Overtones of a 120 Hz voice around the "ah" formants, opening four times a second.
+    const open = Math.max(0, Math.sin((seconds - 1) * 4 * Math.PI * 2))
+    const tones = [6, 7, 9, 10].map((tone) => {
+      return Math.sin(seconds * 120 * tone * Math.PI * 2)
+    })
+
+    return open * 0.08 * tones.reduce((sum, tone) => sum + tone, 0)
+  })
+
+  return measure(async () => {
+    const faces = await lipSyncSession.readVoice({
+      modelPath,
+      samples: new Uint8Array(samples.buffer),
+    })
+    const width = 52
+    const frames = faces.length / width
+    const lip = (from, to) => {
+      let strongest = 0
+
+      for (let frame = from; frame < to; frame += 1) {
+        // Column 33 is mouthLowerDownLeft.
+        strongest = Math.max(strongest, faces[frame * width + 33])
+      }
+
+      return strongest
+    }
+    const quiet = lip(5, 25)
+    const loud = lip(32, frames)
+
+    return {
+      file: '',
+      output: `${frames} frames`,
+      bytes: 0,
+      check: {
+        pass: frames === 60 && loud > quiet * 2,
+        detail: `lip ${quiet.toFixed(2)} in silence, ${loud.toFixed(2)} in voice`,
+      },
+    }
+  })
+}
+
+/** A short line has to last about as long as a person needs for it, and be loud enough to hear. */
+async function runVoiceModel(model) {
+  const pathOf = (name) => store.modelFilePath({ model, name })
+  const settings = await voiceFiles.readVoiceSettings(model)
+  const letters = await voiceFiles.readLetters(model)
+  const text = spokenText.spokenText('Hello there, nice to meet you.', 'en')
+
+  return measure(async () => {
+    const samples = await voiceSession.speakLine({
+      models: [
+        pathOf('duration_predictor.onnx'),
+        pathOf('text_encoder.onnx'),
+        pathOf('vector_estimator.onnx'),
+        pathOf('vocoder.onnx'),
+      ],
+      textIds: spokenText.letterNumbers(text, letters),
+      style: await voiceFiles.readVoiceStyle(model, 'F1'),
+      settings,
+    })
+    const seconds = samples.length / settings.sampleRate
+    const loudest = samples.reduce((most, sample) => Math.max(most, Math.abs(sample)), 0)
+
+    return {
+      file: '',
+      output: `${seconds.toFixed(1)} s`,
+      bytes: 0,
+      check: {
+        pass: seconds > 1 && seconds < 4 && loudest > 0.1 && loudest <= 1.5,
+        detail: `${seconds.toFixed(1)} s, peak ${loudest.toFixed(2)}`,
+      },
+    }
+  })
 }
 
 async function runFaceDetectModel(model) {
@@ -1535,6 +1627,8 @@ const RUNNERS = {
   blur_background: runBlurModel,
   face_detect: runFaceDetectModel,
   interpolate: runRifeModel,
+  lip_sync: runLipSyncModel,
+  text_to_speech: runVoiceModel,
   restore: null,
 }
 

@@ -82,6 +82,10 @@ export function exportBatch(params: ExportBatchParams): Promise<ExportResult> {
   return apiPost<ExportResult>('/api/generations/export-batch', { ids, dir })
 }
 
+export function getGeneration(id: string): Promise<GenerationRecord> {
+  return fetcher<GenerationRecord>(`/api/generations/${id}`)
+}
+
 export function fetchUploadsByIds(ids: string[]): Promise<UploadItem[]> {
   return fetcher<UploadItem[]>(`/api/uploads?ids=${ids.map(encodeURIComponent).join(',')}`)
 }

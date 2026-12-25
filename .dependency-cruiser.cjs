@@ -265,7 +265,7 @@ module.exports = {
         pathNot: routeServiceAllowlistPattern(),
       },
       to: {
-        path: '^src/server/(repos|fs|jobs|tools|providers|storage|remote|catalog|health|uploads|media)/',
+        path: '^src/server/(repos|fs|jobs|tools|providers|storage|remote|catalog|health|uploads|media|scene)/',
       },
     },
   ],

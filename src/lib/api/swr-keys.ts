@@ -27,6 +27,7 @@ export const TOOLS_KEY = '/api/tools'
  * Edits still running into another video, and failed ones nobody dismissed.
  */
 export const EDIT_RUNS_KEY = '/api/generations?attached=1'
+export const SCENES_KEY = '/api/scenes'
 export const TOOLS_AVAILABLE_PREFIX = '/api/tools/available'
 export const CLEAN_UP_ENGINES_KEY = '/api/tools/clean-up/engines'
 const EDITS_KEY = '/api/edits'

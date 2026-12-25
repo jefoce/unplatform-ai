@@ -5,6 +5,7 @@ import fs from 'node:fs/promises'
 import { isEmpty, isNil } from 'lodash-es'
 
 import { isNonEmptyString } from '@/core/guards'
+import { isDrawnWith } from '@/core/scene/scene-settings'
 import type { UploadItem } from '@/core/schemas/upload-item'
 
 import { resolveUploadFilePath } from '../fs/upload-link-file'
@@ -32,6 +33,12 @@ interface MatchByHashParams {
   sourceRecordId?: string
   refVersionId?: string | null
   sourceOutputId?: string
+
+  /**
+   * Only a file drawn with these 3D settings counts. Two scenes can look the same, and
+   * a run must reopen the one that was chosen, so each keeps its own record.
+   */
+  sceneHash?: string
 }
 
 interface UploadSizeParams {
@@ -112,11 +119,7 @@ export async function matchByHash(params: MatchByHashParams): Promise<UploadItem
   for (const id of ids) {
     const record = await loadUploadRecord(id)
 
-    if (
-      isNil(record) ||
-      !(await uploadExists(record)) ||
-      (isNonEmptyString(params.sourceRecordId) && conflictsWithSource(record, params))
-    ) {
+    if (isNil(record) || !(await uploadExists(record)) || isOtherFile(record, params)) {
       continue
     }
 
@@ -134,6 +137,15 @@ export async function matchByHash(params: MatchByHashParams): Promise<UploadItem
   }
 
   return null
+}
+
+/** Same bytes, but the record stands for something else. */
+function isOtherFile(record: UploadItem, params: MatchByHashParams): boolean {
+  if (!isNil(params.sceneHash) && !isDrawnWith(record, params.sceneHash)) {
+    return true
+  }
+
+  return isNonEmptyString(params.sourceRecordId) && conflictsWithSource(record, params)
 }
 
 /**
@@ -205,6 +217,9 @@ export function runWithHashLock<T>(size: number, task: () => Promise<T>): Promis
 interface ReuseOrStoreUploadParams {
   sha256: string
   size: number
+
+  /** Names the 3D settings. Equal bytes of other settings are another file. */
+  sceneHash?: string
   store: () => Promise<UploadItem>
 }
 
@@ -212,10 +227,10 @@ interface ReuseOrStoreUploadParams {
  * Returns an upload with the same bytes, otherwise runs store under the size lock.
  */
 export async function reuseOrStoreUpload(params: ReuseOrStoreUploadParams): Promise<UploadItem> {
-  const { sha256, size, store } = params
+  const { sha256, size, sceneHash, store } = params
 
   return runWithHashLock(size, async () => {
-    const existing = await matchByHash({ sha256, size })
+    const existing = await matchByHash({ sha256, size, sceneHash })
 
     if (existing) {
       return existing

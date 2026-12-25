@@ -73,6 +73,8 @@ export const BuiltinModelSchema = z
     extractedBytes: z.number().int().positive(),
     archiveSha256: z.string().regex(SHA256_PATTERN),
     license: z.string().min(1),
+    // Only for a license outside the SPDX list.
+    licenseUrl: z.url().optional(),
     licenseNotice: ModelLicenseNoticeSchema.optional(),
     minFreeMemoryMb: z.number().int().positive(),
     mattingNormalization: z.enum(MATTING_NORMALIZATIONS).optional(),
@@ -127,7 +129,11 @@ export type BuiltinModel = z.infer<typeof BuiltinModelSchema>
  * Display license for the install view.
  * The archive keeps the full license text at the model root.
  */
-export function modelLicense(license: string): ModelLicense {
+export function modelLicense(license: string, url?: string): ModelLicense {
+  if (!isNil(url)) {
+    return { id: license.replace('LicenseRef-', ''), url }
+  }
+
   const id = normalizeLicenseId(license)
 
   return {

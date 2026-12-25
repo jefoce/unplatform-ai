@@ -1,6 +1,7 @@
 import { z } from 'zod'
 
 import { MEDIA_KINDS } from '../media/media-types'
+import { SceneHashSchema, SceneRefSchema } from '../scene/scene-settings'
 import { storedEnum } from './stored-enum'
 
 /**
@@ -52,6 +53,12 @@ export const UploadItemSchema = z.object({
 
   /** Set while a link moves to another file. Left behind, its file and `target` may differ. */
   isRelinking: z.boolean().optional(),
+
+  /** The 3D settings this file was drawn with, known before a scene is saved. */
+  sceneHash: SceneHashSchema.optional(),
+
+  /** Set on files made in the 3D tab. */
+  scene: SceneRefSchema.optional(),
 })
 
 export type UploadRemote = z.infer<typeof UploadRemoteSchema>

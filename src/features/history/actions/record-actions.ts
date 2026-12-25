@@ -38,6 +38,7 @@ import { toastError } from '@/lib/notify'
 import { platform } from '@/lib/platform'
 
 import { pinDraftLinksForDelete } from './pin-draft-links'
+import { restoreInputs } from './restore-inputs'
 import { openToolForModel } from './reuse-tool-model'
 
 const inFlightFavorites = new Map<string, boolean>()
@@ -172,17 +173,19 @@ function joinNotice(notice: string | null, notes: string[]): string | null {
   return `${notice} ${text}`
 }
 
+async function inputUploads(ids: string[]): Promise<UploadItem[]> {
+  if (isEmpty(ids)) {
+    return []
+  }
+
+  return fetchUploadsByIds(ids)
+}
+
 /**
  * Copies a record input into the generator, reusing the seed actually sent.
  */
 export async function rerunRecord(record: GenerationRecord, presetId?: string): Promise<boolean> {
-  const ids = inputIds(record.input)
-
   const requestedId = presetId ?? record.input.presetId
-
-  const reused = reuseInputFor({ ...record.input, presetId: requestedId })
-
-  const notice = reuseModelNotice(reused.result, requestedId)
 
   try {
     if (
@@ -192,11 +195,17 @@ export async function rerunRecord(record: GenerationRecord, presetId?: string): 
       return true
     }
 
-    let uploads: UploadItem[] = []
+    const { input, uploads } = await restoreInputs({
+      recordId: record.id,
+      recordKind: 'video',
+      snapshot: record.inputsSnapshot,
+      input: record.input,
+      uploads: await inputUploads(inputIds(record.input)),
+    })
 
-    if (!isEmpty(ids)) {
-      uploads = await fetchUploadsByIds(ids)
-    }
+    const ids = inputIds(input)
+    const reused = reuseInputFor({ ...input, presetId: requestedId })
+    const notice = reuseModelNotice(reused.result, requestedId)
 
     const ghosts = ghostUploads({ record, ids, uploads })
 
@@ -222,7 +231,7 @@ export async function rerunRecord(record: GenerationRecord, presetId?: string): 
         onUndo: () => {
           useGeneratorStore.getState().loadInput(
             {
-              ...record.input,
+              ...input,
               presetId: requestedId,
               seed: record.seedUsed,
             },

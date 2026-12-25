@@ -36,6 +36,7 @@ import { platform } from '@/lib/platform'
 import { imageSaveRefs } from '../selection/selection-actions'
 import { type ReuseSwapNotice, showApplyNotice } from './apply-notice'
 import { pinDraftLinksForDelete } from './pin-draft-links'
+import { hasSceneRefs, restoreSource } from './restore-inputs'
 import { openToolForModel } from './reuse-tool-model'
 
 const inFlightFavorites = new Map<string, boolean>()
@@ -213,10 +214,24 @@ export async function applyReuseImageInput(params: ApplyReuseParams): Promise<vo
  * Loads the record settings, references and seed into the image generator.
  */
 export async function reuseImagePrompt(item: ImageGridItem): Promise<void> {
+  const { source } = item
+
   try {
+    let { input } = source
+
+    if (hasSceneRefs(source.inputsSnapshot)) {
+      const restored = await restoreSource({
+        recordId: item.recordId,
+        recordKind: 'image',
+        source,
+      })
+
+      input = restored.input
+    }
+
     await applyReuseImageInput({
-      input: item.source.input,
-      title: snapshotTitle(item.source),
+      input,
+      title: snapshotTitle(source),
       sourceRecordId: item.recordId,
     })
   } catch (error) {

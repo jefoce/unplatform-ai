@@ -57,6 +57,7 @@ export const STORAGE_TMP_DIR = path.join(/*turbopackIgnore: true*/ STORAGE_ROOT,
 export const DATA_DIR = path.join(/*turbopackIgnore: true*/ STORAGE_ROOT, 'data')
 export const TOOLS_DIR = path.join(/*turbopackIgnore: true*/ STORAGE_ROOT, 'tools')
 export const MODELS_DIR = path.join(/*turbopackIgnore: true*/ STORAGE_ROOT, 'models')
+export const SCENES_DIR = path.join(/*turbopackIgnore: true*/ STORAGE_ROOT, 'scenes')
 export const EDITS_DIR = path.join(/*turbopackIgnore: true*/ STORAGE_ROOT, 'edits')
 
 /** Settings of graded versions, one file per version id. */
@@ -98,6 +99,7 @@ export async function ensureDirs(): Promise<void> {
       EDITS_DIR,
       GRADES_DIR,
       GRADE_LOOKS_DIR,
+      SCENES_DIR,
       DATA_DIR,
       THUMBS_DIR,
       COMPAT_DIR,
@@ -133,6 +135,10 @@ export function imageRecordPath(id: string): string {
 
 export function toolRecordPath(id: string): string {
   return path.join(TOOLS_DIR, `${id}.json`)
+}
+
+export function sceneRecordPath(id: string): string {
+  return path.join(SCENES_DIR, `${id}.json`)
 }
 
 interface ImageFileParams {

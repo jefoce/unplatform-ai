@@ -30,6 +30,7 @@ import { customImageProgressOf } from '../providers/custom/image-jobs'
 import { generationWriteCount, listGenerations, listVisibleGenerations } from '../repos/generations'
 import { listImages, listVisibleImages } from '../repos/images'
 import { sortedHistory } from './history-sort-cache'
+import { lightRecords } from './light-records'
 
 const GenerationQuerySchema = z.object({
   cursor: z.string().min(1).optional(),
@@ -125,7 +126,7 @@ async function imageActiveResponse(counts: ActiveCounts): Promise<Response> {
     .slice(0, IMAGE_MAX_ACTIVE)
     .map(withRunProgress)
 
-  return jsonResponse({ items, nextCursor: null, ...counts })
+  return jsonResponse({ items: lightRecords(items), nextCursor: null, ...counts })
 }
 
 async function imageIdsResponse(ids: readonly string[], counts: ActiveCounts): Promise<Response> {
@@ -139,7 +140,9 @@ async function imageIdsResponse(ids: readonly string[], counts: ActiveCounts): P
     }),
   )
 
-  return jsonResponse({ items: found.map(withRunProgress), nextCursor: null, ...counts })
+  const items = lightRecords(found.map(withRunProgress))
+
+  return jsonResponse({ items, nextCursor: null, ...counts })
 }
 
 export async function listImageHistory(request: Request): Promise<Response> {
@@ -192,7 +195,9 @@ export async function listImageHistory(request: Request): Promise<Response> {
     limit: query.data.limit,
   })
 
-  return jsonResponse({ ...page, items: page.items.map(withRunProgress), ...counts })
+  const items = lightRecords(page.items.map(withRunProgress))
+
+  return jsonResponse({ ...page, items, ...counts })
 }
 
 interface GenerationHistoryParams {
@@ -235,7 +240,7 @@ async function generationPageResponse(params: GenerationHistoryParams): Promise<
   })
 
   return jsonResponse({
-    items: page.items,
+    items: lightRecords(page.items),
     nextCursor: page.nextCursor,
     ...counts,
     isStale: page.isStale,
@@ -279,10 +284,12 @@ export async function listGenerationHistory(request: Request): Promise<Response>
     const wanted = new Set(ids)
 
     return jsonResponse({
-      items: sortRecords(
-        records.filter((record) => {
-          return wanted.has(record.id)
-        }),
+      items: lightRecords(
+        sortRecords(
+          records.filter((record) => {
+            return wanted.has(record.id)
+          }),
+        ),
       ),
       nextCursor: null,
       ...activeCounts(records),

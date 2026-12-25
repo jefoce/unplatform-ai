@@ -16,6 +16,10 @@ interface FilterFormProps {
   setFilters: (patch: Partial<FilterValues>) => void
   resetFilters: () => void
   favoriteLabel: string
+
+  /** What the search looks through, prompts by default. */
+  searchLabel?: string
+  searchHint?: string
   isEdited?: boolean
   onEditedChange?: (isEdited: boolean) => void
   children: ReactNode
@@ -24,6 +28,7 @@ interface FilterFormProps {
 /** Prompt search, liked switch, choice rows and reset, shared by both feeds. */
 export function FilterForm(props: FilterFormProps) {
   const { filters, setFilters, resetFilters, favoriteLabel } = props
+  const { searchLabel = 'Search prompts', searchHint = 'Search prompt' } = props
   const [query, setQuery] = useState(filters.q ?? '')
 
   const commitQuery = useMemo(() => {
@@ -69,10 +74,10 @@ export function FilterForm(props: FilterFormProps) {
       <SearchInput
         id="filter-search"
         name="q"
-        aria-label="Search prompts"
+        aria-label={searchLabel}
         value={query}
         onChange={handleQueryChange}
-        placeholder="Search prompt"
+        placeholder={searchHint}
       />
       <Switch
         checked={filters.favorite === true}

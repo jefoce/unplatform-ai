@@ -79,9 +79,9 @@ function restoreMaskSnapshot(snapshot: MaskSnapshot): void {
 /**
  * Adds a copied output to the image draft, reporting the rule that blocked it.
  */
-async function applyImageDraftReference(
+export async function applyImageDraftReference(
   upload: UploadItem,
-  isQuiet: boolean,
+  isQuiet = false,
 ): Promise<ReferenceOutcome> {
   const store = useImageGeneratorStore.getState()
   const { references, uploadsById } = store

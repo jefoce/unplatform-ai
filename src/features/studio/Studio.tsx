@@ -13,6 +13,7 @@ import { WindowDropOverlay } from '@/features/media-input/WindowDropOverlay'
 import { MediaPicker } from '@/features/media-picker/picker/MediaPicker'
 import { MediaPreviewModal } from '@/features/preview/MediaPreviewModal'
 import type { PreviewItem } from '@/features/preview/preview-store'
+import { SceneBuilderModal } from '@/features/scene/SceneBuilderModal'
 import { KeychainAccessModal } from '@/features/settings/KeychainAccessModal'
 import { RestoreKeysModal } from '@/features/settings/RestoreKeysModal'
 import { SettingsModal } from '@/features/settings/SettingsModal'
@@ -28,6 +29,7 @@ import { useUpdateCheck } from '@/features/updates/use-update-check'
 import { WebsiteIntroToast } from '@/features/updates/WebsiteIntroToast'
 import { ViewerUseButton } from '@/features/viewers/ViewerUseButton'
 import { ImageWorkspace } from '@/features/workspace/ImageWorkspace'
+import { SceneWorkspace } from '@/features/workspace/SceneWorkspace'
 import { useImageWorkspaceItems } from '@/features/workspace/use-image-workspace-items'
 import { SWR_DEFAULTS } from '@/lib/swr-config'
 import { useGlassLevel } from '@/lib/use-glass-level'
@@ -123,12 +125,18 @@ export function Studio() {
               promptBar={<ImagePromptBar activeCount={imageWorkspace.cloudActiveCount} />}
             />
           </main>
+          {tab === '3d' && (
+            <main className={IMAGE_LAYOUT} data-landmark="studio-main">
+              <SceneWorkspace />
+            </main>
+          )}
           {tab === 'timeline' && <EditorTab />}
           <WindowDropOverlay isDragging={isDragging} hint={hint} />
           <MediaPicker />
           <MediaPreviewModal toolbar={renderPreviewToolbar} />
           <MaskEditMode />
           <GradeEditMode />
+          <SceneBuilderModal />
           <SettingsModal appSection={<AppSection />} />
           <KeychainAccessModal />
           <RestoreKeysModal />

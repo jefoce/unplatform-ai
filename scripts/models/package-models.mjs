@@ -50,6 +50,8 @@ const ROLE_SECTIONS = [
   ['interpolate', 'Interpolate'],
   ['speech', 'Speech'],
   ['separate', 'Split sound'],
+  ['lip_sync', 'Lip sync'],
+  ['text_to_speech', 'Text to speech'],
 ]
 const TIER_RANK = ['fast', 'balanced', 'quality', 'anime', 'faces', 'denoise', 'colorize']
 
@@ -346,11 +348,32 @@ export function validateSources(sources) {
 /**
  * Fails when a license id is not an exact SPDX id or a notice file is missing.
  */
+/**
+ * A license outside the SPDX list. Its exact text is a file in scripts/models/licenses.
+ */
+function hasOwnText(license) {
+  return (
+    typeof license.id === 'string' &&
+    license.id.startsWith('LicenseRef-') &&
+    typeof license.file === 'string' &&
+    license.file !== ''
+  )
+}
+
+function readLicenseFile(name) {
+  return fs.readFile(fileURLToPath(new URL(`./licenses/${name}`, import.meta.url)), 'utf8')
+}
+
 function validateLicense(source) {
   const license = source.license
 
   if (typeof license !== 'object' || license === null) {
     throw new Error(`${source.id} needs a license`)
+  }
+
+  if (hasOwnText(license)) {
+    assertHttps(license.url)
+    return
   }
 
   if (typeof license.id !== 'string' || !Object.hasOwn(SPDX_TEXTS, license.id)) {
@@ -1434,6 +1457,10 @@ async function downloadSource(params) {
  * SPDX text for a pack, followed by every upstream notice file.
  */
 export async function licenseTextFor(source) {
+  if (hasOwnText(source.license)) {
+    return readLicenseFile(source.license.file)
+  }
+
   const base = SPDX_TEXTS[source.license.id]
 
   if (typeof base !== 'string') {
@@ -1443,8 +1470,7 @@ export async function licenseTextFor(source) {
   const parts = [base.trimEnd()]
 
   for (const notice of source.license.notices ?? []) {
-    const file = fileURLToPath(new URL(`./licenses/${notice.file}`, import.meta.url))
-    parts.push((await fs.readFile(file, 'utf8')).trimEnd())
+    parts.push((await readLicenseFile(notice.file)).trimEnd())
   }
 
   return `${parts.join('\n\n')}\n`
@@ -1588,6 +1614,12 @@ async function updateSourcesFile(params) {
   }
 
   source.license.id = license
+
+  // A license with its own text keeps its own link.
+  if (hasOwnText(source.license)) {
+    return
+  }
+
   source.license.url = `https://spdx.org/licenses/${license}.html`
 
   await fs.writeFile(file, `${JSON.stringify(data, null, 2)}\n`)

@@ -142,28 +142,29 @@ async function copyUnique(params: CopyUniqueParams): Promise<string> {
 - Every feature folder has one row in the table below. Two features never import each other, not through different files either. `tests/feature-graph.test.ts` checks both.
 - Feature direction, where an arrow means "may import":
 
-| From                       | May import                                                                                  |
-| -------------------------- | ------------------------------------------------------------------------------------------- |
-| `src/app`                  | `features/studio`, server route helpers                                                     |
-| `features/studio`          | every feature                                                                               |
-| `features/history`         | `generator`, `image-generator`, `models`, `viewers`, `preview`, `player`, `shared`, `tools` |
-| `features/tools`           | `media-picker`, `preview`, `shared`, `models`                                               |
-| `features/generator`       | `media-picker`, `preview`, `settings`, `shared`, `tools`                                    |
-| `features/image-generator` | `generator`, `media-picker`, `preview`, `shared`, `tools`                                   |
-| `features/workspace`       | `generator`, `history`, `settings`, `shared`, `tools`                                       |
-| `features/viewers`         | `generator`, `image-generator`, `preview`, `shared`                                         |
-| `features/media-input`     | `generator`, `image-generator`, `media-picker`, `shared`                                    |
-| `features/media-picker`    | `preview`, `player`                                                                         |
-| `features/preview`         | `player`                                                                                    |
-| `features/settings`        | `models`                                                                                    |
-| `features/models`          | nothing in `features`                                                                       |
-| `features/player`          | nothing in `features`                                                                       |
-| `features/editor`          | `generator`, `media-picker`, `models`, `shared`, `tools`                                    |
-| `features/updates`         | nothing in `features`                                                                       |
-| `features/shared`          | nothing in `features`                                                                       |
-| `features`, `ui`           | `lib`, `core`, `ui`                                                                         |
-| `lib`                      | `core`                                                                                      |
-| `core`                     | packages only                                                                               |
+| From                       | May import                                                                                           |
+| -------------------------- | ---------------------------------------------------------------------------------------------------- |
+| `src/app`                  | `features/studio`, server route helpers                                                              |
+| `features/studio`          | every feature                                                                                        |
+| `features/history`         | `generator`, `image-generator`, `models`, `viewers`, `preview`, `player`, `scene`, `shared`, `tools` |
+| `features/tools`           | `media-picker`, `preview`, `shared`, `models`                                                        |
+| `features/generator`       | `media-picker`, `preview`, `settings`, `shared`, `tools`                                             |
+| `features/image-generator` | `generator`, `media-picker`, `preview`, `shared`, `tools`                                            |
+| `features/scene`           | `generator`, `image-generator`, `media-picker`, `player`, `shared`, `tools`                          |
+| `features/workspace`       | `generator`, `history`, `scene`, `settings`, `shared`, `tools`                                       |
+| `features/viewers`         | `generator`, `image-generator`, `preview`, `shared`                                                  |
+| `features/media-input`     | `generator`, `image-generator`, `media-picker`, `shared`                                             |
+| `features/media-picker`    | `preview`, `player`                                                                                  |
+| `features/preview`         | `player`                                                                                             |
+| `features/settings`        | `models`                                                                                             |
+| `features/models`          | nothing in `features`                                                                                |
+| `features/player`          | nothing in `features`                                                                                |
+| `features/editor`          | `generator`, `media-picker`, `models`, `shared`, `tools`                                             |
+| `features/updates`         | nothing in `features`                                                                                |
+| `features/shared`          | nothing in `features`                                                                                |
+| `features`, `ui`           | `lib`, `core`, `ui`                                                                                  |
+| `lib`                      | `core`                                                                                               |
+| `core`                     | packages only                                                                                        |
 
 ## Shared helpers
 

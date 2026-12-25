@@ -44,6 +44,7 @@ import { findLinkedUpload, isLinkIdentityChanged, resolveUploadTarget } from './
 interface CreateFileUploadParams {
   bytes: Uint8Array
   originalName: string
+  sceneHash?: string
 }
 
 interface LinkUploadParams {
@@ -59,7 +60,7 @@ interface LinkUploadParams {
  * Reuses an upload with the same bytes, otherwise probes and stores them.
  */
 export async function createFileUpload(params: CreateFileUploadParams): Promise<UploadItem> {
-  const { bytes, originalName } = params
+  const { bytes, originalName, sceneHash } = params
   const ext = extWithDot(originalName)
   const kind = assertSupported(ext)
 
@@ -68,11 +69,11 @@ export async function createFileUpload(params: CreateFileUploadParams): Promise<
   }
 
   const sha256 = createHash('sha256').update(bytes).digest('hex')
-  const size = bytes.length
 
   return reuseOrStoreUpload({
     sha256,
-    size,
+    size: bytes.length,
+    sceneHash,
     store: async () => {
       const temp = path.join(STORAGE_TMP_DIR, `upload-probe${tempSuffix()}${ext}`)
 
@@ -81,9 +82,9 @@ export async function createFileUpload(params: CreateFileUploadParams): Promise<
 
       try {
         const meta = await probe(temp, kind)
-        const item = await saveFileUpload({ bytes, originalName, sha256, ...meta })
+        const item = await saveFileUpload({ bytes, originalName, sha256, sceneHash, ...meta })
 
-        rememberUploadSize({ id: item.id, size })
+        rememberUploadSize({ id: item.id, size: bytes.length })
 
         return item
       } finally {

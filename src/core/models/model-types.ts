@@ -49,6 +49,8 @@ export const TOOL_ROLE_BY_MODEL_ROLE: Record<ModelRole, ToolRole | null> = {
   // Captions and split sound live in the timeline and are not tools of their own.
   speech: null,
   separate: null,
+  lip_sync: null,
+  text_to_speech: null,
 }
 
 /** Model behind the captions of the timeline. */

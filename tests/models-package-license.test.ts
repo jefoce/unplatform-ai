@@ -80,6 +80,26 @@ describe('validateSources', () => {
   })
 })
 
+describe('a license outside the SPDX list', () => {
+  const license = {
+    id: 'LicenseRef-OpenRAIL-M',
+    url: 'https://example.com/LICENSE',
+    file: 'supertonic-3-LICENSE.txt',
+  }
+
+  it('packs its own text word for word', async () => {
+    const source = { ...makeSource(), license }
+    const file = path.join(process.cwd(), 'scripts/models/licenses', license.file)
+
+    expect(() => {
+      validateSources([source])
+    }).not.toThrow()
+
+    expect(await licenseTextFor(source)).toBe(fs.readFileSync(file, 'utf8'))
+    expect(await licenseTextFor(source)).toContain('Use Restrictions')
+  })
+})
+
 describe('licenseTextFor', () => {
   it('writes the SPDX text for a pack', async () => {
     const text = await licenseTextFor(makeSource())

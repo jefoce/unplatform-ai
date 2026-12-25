@@ -27,6 +27,7 @@ import { useGeneratorStore } from '../store/store'
 import { dropReference } from './drop-reference'
 import { ReferencesEmpty } from './ReferencesEmpty'
 import { ReferencesGrid } from './ReferencesGrid'
+import { SceneReferenceButton } from './SceneReferenceButton'
 
 function useReferenceIds(): string[] {
   return useGeneratorStore((state) => {
@@ -232,6 +233,7 @@ export function ReferencesBox(props: ReferencesBoxProps) {
           />
         )}
         {isEmpty(references) && <ReferencesEmpty preset={preset} onPick={handlePick} />}
+        {(room.video > 0 || room.image > 0) && <SceneReferenceButton />}
       </div>
     </ReferenceDropTarget>
   )

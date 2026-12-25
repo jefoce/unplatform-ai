@@ -93,7 +93,7 @@ export async function getModelView(model: BuiltinModel): Promise<ModelInstallVie
     title: model.name,
     tier: model.tier ?? null,
     floor: model.minFreeMemoryMb,
-    license: modelLicense(model.license),
+    license: modelLicense(model.license, model.licenseUrl),
     licenseNotice: model.licenseNotice ?? null,
     state,
     bytesOnDisk,

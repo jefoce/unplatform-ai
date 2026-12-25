@@ -64,8 +64,10 @@ describe('built-in model manifest', () => {
       'parakeet-tdt-v3',
       'tiger-dnr',
       'htdemucs-6s',
+      'supertonic-3',
       'u2net',
       'upscale-quality',
+      'wav2arkit',
       'yunet',
     ])
 

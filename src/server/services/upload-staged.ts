@@ -16,6 +16,9 @@ import { assertSupported, probe } from '../uploads/upload-probe'
 interface CreateStagedUploadParams {
   temp: string
   originalName: string
+
+  /** Names the 3D settings, for a clip made in the 3D tab. */
+  sceneHash?: string
 }
 
 async function storeConvertedHeic(params: CreateStagedUploadParams): Promise<UploadItem> {
@@ -55,7 +58,7 @@ async function storeConvertedHeic(params: CreateStagedUploadParams): Promise<Upl
  * Hashes and probes a fully-written temp file, then moves it into uploads/.
  */
 export async function createStagedUpload(params: CreateStagedUploadParams): Promise<UploadItem> {
-  const { temp, originalName } = params
+  const { temp, originalName, sceneHash } = params
   const ext = extWithDot(originalName)
   const kind = assertSupported(ext)
 
@@ -66,7 +69,11 @@ export async function createStagedUpload(params: CreateStagedUploadParams): Prom
   const digest = await hashFile(temp)
 
   return runWithHashLock(digest.size, async () => {
-    const existing = await matchByHash({ sha256: digest.sha256Hex, size: digest.size })
+    const existing = await matchByHash({
+      sha256: digest.sha256Hex,
+      size: digest.size,
+      sceneHash,
+    })
 
     if (existing) {
       await removeFile(temp)
@@ -81,6 +88,7 @@ export async function createStagedUpload(params: CreateStagedUploadParams): Prom
       originalName,
       sha256: digest.sha256Hex,
       sizeBytes: digest.size,
+      sceneHash,
       ...meta,
     })
 

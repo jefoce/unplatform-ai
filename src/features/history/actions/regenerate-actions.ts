@@ -34,6 +34,7 @@ import { toastError } from '@/lib/notify'
 
 import { reuseImagePrompt } from './image-actions'
 import { rerunRecord } from './record-actions'
+import { hasSceneRefs, restoreSource } from './restore-inputs'
 
 function joinNotice(notice: string | null, notes: string[]): string | null {
   if (isEmpty(notes)) {
@@ -66,6 +67,24 @@ function uploadsFromRecord(record: GenerationRecord): UploadsById {
   }
 
   return uploads
+}
+
+/** The input of a record for the model that runs it now. */
+function videoInputOf(record: GenerationRecord) {
+  const reused = reuseInputFor(record.input)
+  const preset = findPreset(reused.result.presetId)
+
+  if (isNil(preset)) {
+    return { reused, normalizedInput: reused.input, normalizedNotes: [] }
+  }
+
+  const normalized = normalizeForPreset({
+    input: reused.input,
+    preset,
+    uploads: uploadsFromRecord(record),
+  })
+
+  return { reused, normalizedInput: normalized.input, normalizedNotes: normalized.notes }
 }
 
 function generatingMessage(count: number): string {
@@ -111,21 +130,22 @@ async function regenerateVideo(item: VideoGridItem): Promise<void> {
     return
   }
 
-  const reused = reuseInputFor(item.source.input)
-  const preset = findPreset(reused.result.presetId)
-  let normalizedInput = reused.input
-  let normalizedNotes: string[] = []
+  let source: Pick<typeof item.source, 'input' | 'inputsSnapshot'> = item.source
 
-  if (!isNil(preset)) {
-    const normalized = normalizeForPreset({
-      input: reused.input,
-      preset,
-      uploads: uploadsFromRecord(item.source),
+  if (hasSceneRefs(source.inputsSnapshot)) {
+    const restored = await restoreSource({
+      recordId: item.source.id,
+      recordKind: 'video',
+      source: item.source,
     })
 
-    normalizedInput = normalized.input
-    normalizedNotes = normalized.notes
+    source = { ...item.source, ...restored }
   }
+
+  const { reused, normalizedInput, normalizedNotes } = videoInputOf({
+    ...item.source,
+    ...source,
+  })
 
   const notice = joinNotice(
     reuseModelNotice(reused.result, item.source.input.presetId),
@@ -164,7 +184,19 @@ async function regenerateImage(item: ImageGridItem): Promise<void> {
     return
   }
 
-  const reused = reuseInputFor(item.source.input)
+  let source: Pick<typeof item.source, 'input' | 'inputsSnapshot'> = item.source
+
+  if (hasSceneRefs(source.inputsSnapshot)) {
+    const restored = await restoreSource({
+      recordId: item.source.id,
+      recordKind: 'image',
+      source: item.source,
+    })
+
+    source = { ...item.source, ...restored }
+  }
+
+  const reused = reuseInputFor(source.input)
   let input = reused.input
 
   if (item.source.seedLocked === false) {

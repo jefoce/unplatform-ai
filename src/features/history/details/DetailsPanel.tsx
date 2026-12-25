@@ -21,6 +21,7 @@ import { ImageActions } from './ImageActions'
 import { ImageSettings } from './ImageSettings'
 import { InputThumbs } from './InputThumbs'
 import { MaskCompositeDetail } from './MaskCompositeDetail'
+import { SceneRefButtons } from './SceneRefButtons'
 import { imageReferenceThumbItems, thumbItems } from './thumb-item'
 import { ToolDetails } from './ToolDetails'
 import { useEditStack } from './use-edit-stack'
@@ -100,6 +101,9 @@ function videoBody(params: VideoBodyParams) {
         )}
         {!isNil(tool) && <ToolDetails tool={tool} />}
         {hasInput && <InputThumbs items={thumbItems(shown)} />}
+        {hasInput && (
+          <SceneRefButtons recordId={shown.id} recordKind="video" snapshot={shown.inputsSnapshot} />
+        )}
         {hasInput && <DetailsSettings record={shown} />}
       </div>
       <VersionList
@@ -147,6 +151,11 @@ function imageBody(params: ImageBodyParams) {
         )}
         {!isNil(tool) && <ToolDetails tool={tool} />}
         {isNil(tool) && <InputThumbs items={imageReferenceThumbItems(shown.source)} />}
+        <SceneRefButtons
+          recordId={shown.recordId}
+          recordKind="image"
+          snapshot={shown.source.inputsSnapshot ?? {}}
+        />
         {isNil(tool) && <ImageSettings item={shown} />}
         {!isNil(shown.source.maskComposite) && (
           <MaskCompositeDetail report={shown.source.maskComposite} />

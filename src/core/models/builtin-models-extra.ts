@@ -61,6 +61,28 @@ export const EXTRA_BUILTIN_MODELS: readonly BuiltinModel[] = [
     minFreeMemoryMb: 4096,
   },
   {
+    id: 'supertonic-3',
+    name: 'Text to voice',
+    role: 'text_to_speech',
+    // Runs on cpu everywhere: a line of six seconds takes 1 to 2 s, measured on an M4 Max.
+    // Supertone/supertonic-3 at 3cadd1e
+    archiveUrl:
+      'https://github.com/jefoce/unplatform-ai/releases/download/models-v1/supertonic-3-3cadd1e.tar.zst',
+    archiveBytes: 370_667_738,
+    extractedBytes: 401_291_751,
+    archiveSha256: '1ae7999cbe8e6cf33fffec711fb4695fd2ceef2e2b1a3ad5701d0365eba90215',
+    license: 'LicenseRef-OpenRAIL-M',
+    licenseUrl:
+      'https://huggingface.co/Supertone/supertonic-3/blob/3cadd1ee6394adea1bd021217a0e650ede09a323/LICENSE',
+    licenseNotice: {
+      text: 'By downloading you accept its use rules: say that the voice is machine generated, and never imitate a person without their consent.',
+      links: [
+        'https://huggingface.co/Supertone/supertonic-3/blob/3cadd1ee6394adea1bd021217a0e650ede09a323/LICENSE',
+      ],
+    },
+    minFreeMemoryMb: 2048,
+  },
+  {
     id: 'u2net',
     name: 'U2-Net',
     role: 'matting',
@@ -98,6 +120,20 @@ export const EXTRA_BUILTIN_MODELS: readonly BuiltinModel[] = [
     archiveSha256: '307f3d2a12295423bd5da3df0b38720e60322e1a206a3efe70a0424e6ee85572',
     license: 'MIT',
     minFreeMemoryMb: 4096,
+  },
+  {
+    id: 'wav2arkit',
+    name: 'Voice to face',
+    role: 'lip_sync',
+    // Runs on cpu everywhere: five seconds of voice take about 0.1 s, measured on an M4 Max.
+    // myned-ai/wav2arkit_cpu at 48b7d27: LAM Audio2Expression and wav2vec2, both Apache-2.0.
+    archiveUrl:
+      'https://github.com/jefoce/unplatform-ai/releases/download/models-v1/wav2arkit-48b7d27.tar.zst',
+    archiveBytes: 358_010_770,
+    extractedBytes: 403_936_393,
+    archiveSha256: '685141c3d7647e8811741e768ed7f0bceeeefb2468dcffb83f4bbbfaec2001f0',
+    license: 'Apache-2.0',
+    minFreeMemoryMb: 2048,
   },
   {
     id: 'yunet',

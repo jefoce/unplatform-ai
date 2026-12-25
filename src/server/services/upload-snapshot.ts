@@ -13,6 +13,7 @@ export function snapshotItem(upload: UploadItem): SnapshotItem {
     width: upload.width,
     height: upload.height,
     durationSec: upload.durationSec,
+    scene: upload.scene,
   }
 }
 

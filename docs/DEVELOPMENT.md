@@ -208,6 +208,8 @@ Run one per-model group at a time so peak memory stays flat:
 - interpolate: `rife-4`
 - face detect: `yunet`
 
+The bench feeds pictures, so it does not cover `wav2arkit`.
+
 For example the matting group:
 
 ```bash
@@ -234,7 +236,14 @@ Compare `createMs` in the two files. The second process should report a small `c
 
 `node scripts/models/package-models.mjs --self-test` checks the deterministic packer. `--list` shows the source table. A maintainer run downloads each resolved model and license under `UPAI_MODELS_DIR`, writes one `<id>-<rev>.tar.zst` per model plus `manifest.json`, and with the default `--upload` creates or fills the draft `models-v1` release. See [scripts/models/README.md](../scripts/models/README.md) for the flags.
 
-`models-v1` is published and immutable, so new models go to `--tag models-v2`. The packer refuses the published tag until the release is reopened as a draft.
+`models-v1` is published. New files may be added to it, because the app checks every archive by its own URL, size and sha256. Never replace or delete a file there, and never turn the release back into a draft: its files stop being public and every model download fails. The packer refuses a published tag, so add a new archive by hand:
+
+```bash
+node scripts/models/package-models.mjs --only <id> --no-upload
+gh release upload models-v1 <archive> --repo jefoce/unplatform-ai
+```
+
+Then add the row to the live notes with `gh release edit models-v1 --notes-file <file>`. Start from the current notes. `--update-notes` lists only the models of this branch's `sources.json`, so it drops rows that another branch has added.
 
 The `upscale-quality` and `depth-anything-3-small` sources are pinned in `sources.json` and stay unresolved until `node scripts/models/resolve-sources.mjs` runs:
 

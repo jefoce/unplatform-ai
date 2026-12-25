@@ -5,6 +5,7 @@ import { RESOLVED_TRANSPORTS } from '../presets/common/transport'
 import { VIDEO_QUALITIES } from '../presets/video/types'
 import { UPAI_WAITING_ON } from '../protocol/upai'
 import { PROVIDER_KIND_IDS } from '../providers/types'
+import { SceneRefSchema } from '../scene/scene-settings'
 import { ToolOriginSchema } from '../tools/tool-origin'
 import { AttachedToSchema } from './attached-to'
 import { EditsSummarySchema } from './edit-stack'
@@ -143,6 +144,9 @@ const SnapshotItemSchema = z.object({
   sentBytes: z.number().optional(),
   format: storedEnum(IMAGE_FORMATS).optional(),
   flattened: storedEnum(FLATTEN_COLORS).optional(),
+
+  /** Full 3D settings of the reference, as they were when the run started. */
+  scene: SceneRefSchema.optional(),
 })
 
 export type SnapshotItem = z.infer<typeof SnapshotItemSchema>

@@ -9,6 +9,8 @@ export const MODEL_ROLES = [
   'interpolate',
   'speech',
   'separate',
+  'lip_sync',
+  'text_to_speech',
 ] as const
 
 export type ModelRole = (typeof MODEL_ROLES)[number]
@@ -40,6 +42,8 @@ export const MODEL_TIER_IDS_BY_ROLE: Record<ModelRole, readonly ModelTier[]> = {
   interpolate: ['balanced'],
   speech: [],
   separate: [],
+  lip_sync: [],
+  text_to_speech: [],
 }
 
 export const DEPTH_MODES = ['inverse', 'metric'] as const
