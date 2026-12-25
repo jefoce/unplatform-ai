@@ -17,6 +17,7 @@ import type {
 } from '@/core/tools/tool-option-spec-types'
 import { toolEngineKey, toolOptionSpecs } from '@/core/tools/tool-option-specs'
 import type { ToolAvailabilityEntry } from '@/core/tools/tool-types'
+import type { ToolModeStore } from '@/features/shared/tool-mode-store'
 import { useRestoreOptionSources } from '@/features/tools/restore-options'
 import { isRestoreSource, pickToolSource } from '@/features/tools/tool-sources'
 import { useToolModelDownload } from '@/features/tools/use-tool-model-download'
@@ -29,8 +30,22 @@ interface KindedSpec {
   kind: 'choice' | 'number'
 }
 
+type ToolSettingsMedia = 'image' | 'video'
+
+/** Where a settings row keeps its choices. */
+export interface ToolSettingsPlace {
+  media: ToolSettingsMedia
+  useStore: ToolModeStore
+}
+
+export const VIDEO_TOOL_PLACE: ToolSettingsPlace = {
+  media: 'video',
+  useStore: useVideoToolModeStore,
+}
+
 interface UseVideoToolSettingsParams {
   toolKind: ToolKind
+  place: ToolSettingsPlace
 }
 
 interface SelectVideoModelParams {
@@ -130,16 +145,17 @@ function extraValuesOf(params: ExtraValuesParams): Record<string, ToolOptionValu
 
 interface UseVideoToolListParams {
   sources: ToolSources
+  media: ToolSettingsMedia
   toolKind: ToolKind
 }
 
 function useVideoToolList(params: UseVideoToolListParams): ToolAvailabilityEntry[] {
-  const { sources, toolKind } = params
+  const { sources, media, toolKind } = params
   const baseList = sourcesForTool(sources, toolKind)
 
   return useRestoreOptionSources({
     sources: baseList,
-    media: 'video',
+    media,
     hasColor: false,
     isEnabled: toolKind === 'restore',
   })
@@ -149,35 +165,36 @@ function useVideoToolList(params: UseVideoToolListParams): ToolAvailabilityEntry
  * State and handlers shared by the video tool settings row.
  */
 export function useVideoToolSettings(params: UseVideoToolSettingsParams) {
-  const { toolKind } = params
-  const sources = useToolSources('video')
+  const { toolKind, place } = params
+  const { media, useStore } = place
+  const sources = useToolSources(media)
   const download = useToolModelDownload()
 
-  const inputs = useVideoToolModeStore((state) => {
+  const inputs = useStore((state) => {
     return state.inputs
   })
 
-  const source = useVideoToolModeStore((state) => {
+  const source = useStore((state) => {
     return state.source
   })
 
-  const optionValuesBySource = useVideoToolModeStore((state) => {
+  const optionValuesBySource = useStore((state) => {
     return state.optionValuesBySource
   })
 
-  const setInputs = useVideoToolModeStore((state) => {
+  const setInputs = useStore((state) => {
     return state.setInputs
   })
 
-  const setSource = useVideoToolModeStore((state) => {
+  const setSource = useStore((state) => {
     return state.setSource
   })
 
-  const setOptionValue = useVideoToolModeStore((state) => {
+  const setOptionValue = useStore((state) => {
     return state.setOptionValue
   })
 
-  const list = useVideoToolList({ sources, toolKind })
+  const list = useVideoToolList({ sources, media, toolKind })
 
   const shownSource = source ?? pickToolSource({ sources: list, sourceKey: null })
   const sourceKey = toolEngineKey(source)

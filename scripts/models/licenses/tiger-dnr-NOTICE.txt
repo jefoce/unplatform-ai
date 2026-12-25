@@ -1,0 +1,7 @@
+Credits
+
+TIGER by Mohan Xu, Kai Li, Guo Chen and Xiaolin Hu (Tsinghua University), licensed under Apache-2.0.
+https://huggingface.co/JusperLee/TIGER-DnR
+
+Changed: converted to ONNX and stored in 8 bits by audiojs.
+https://huggingface.co/audiojs/tiger-dnr

@@ -153,6 +153,7 @@ export function MoreMenu(props: MoreMenuProps) {
       description: copy.description,
       onConfirm: handleConfirmDelete,
       onDeleted: props.onDeleted,
+      recordId: item.recordId,
     })
   }
 

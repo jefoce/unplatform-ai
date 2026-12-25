@@ -28,6 +28,13 @@ export interface ImageSaveRef {
   name: string
 }
 
+/** One finished timeline export that is not a History item. */
+export interface TimelineSaveRef {
+  jobId: string
+  name: string
+  ext: string
+}
+
 export type UpdateListener = (progress: UpdateProgress) => void
 
 export interface Platform {
@@ -58,6 +65,9 @@ export interface Platform {
 
   /** Saves a finished video where the user picks, false when the dialog is cancelled. */
   saveVideo(record: GenerationRecord): Promise<boolean>
+
+  /** Saves a timeline export where the user picks, false when the dialog is cancelled. */
+  saveTimelineExport(ref: TimelineSaveRef): Promise<boolean>
 
   /** Saves many videos into one folder. Browser starts a staggered download per file. */
   saveVideos(records: GenerationRecord[]): Promise<SaveResult>

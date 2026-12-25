@@ -114,6 +114,8 @@ export function usePointerDropTarget(params: PointerDropTargetParams): void {
     return () => {
       unregisterRef.current?.()
       unregisterRef.current = null
+      // Strict mode runs effects twice on one element. The second run has to register it again.
+      registeredRef.current = null
     }
   }, [])
 }

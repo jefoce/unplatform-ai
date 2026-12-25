@@ -18,6 +18,9 @@ import { SegmentedControl } from '@/ui/SegmentedControl'
 interface IslandTabsProps {
   isKeyMissing: boolean
   settingsLabel: string
+
+  /** Off on the timeline. A paid tool shows its price on its own run button there. */
+  hasCredits?: boolean
   onOpenSettings: () => void
 }
 
@@ -34,16 +37,16 @@ function handleTab(value: string): void {
  * Workspace tabs, settings and credits in the island's first glass surface.
  */
 export function IslandTabs(props: IslandTabsProps) {
-  const { isKeyMissing, settingsLabel } = props
+  const { isKeyMissing, settingsLabel, hasCredits = true } = props
   const headerActionsRef = useRef<HTMLDivElement>(null)
   const tab = useWorkspaceTab()
 
   usePixelSnap(headerActionsRef)
 
   return (
-    <div className="relative flex w-80 shrink-0">
+    <div className={cn('relative flex shrink-0', hasCredits && 'w-80')}>
       <div
-        className={cn(SURFACE_CLASSES, 'relative w-full items-center justify-between')}
+        className={cn(SURFACE_CLASSES, 'relative w-full items-center justify-between gap-3')}
         data-landmark="island-tabs"
         data-glass-refract
       >
@@ -52,7 +55,7 @@ export function IslandTabs(props: IslandTabsProps) {
           value={tab}
           onChange={handleTab}
           size="sm"
-          className="ml-1 w-36"
+          className="ml-1 w-44"
         />
         <div
           ref={headerActionsRef}
@@ -75,7 +78,7 @@ export function IslandTabs(props: IslandTabsProps) {
               />
             )}
           </button>
-          <CreditsBadge />
+          {hasCredits && <CreditsBadge />}
         </div>
       </div>
     </div>

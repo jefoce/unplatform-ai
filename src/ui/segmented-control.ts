@@ -9,6 +9,16 @@ export interface SegmentedOption<T extends string> {
   disabled?: boolean
   disabledReason?: string
   dataDemo?: string
+
+  /**
+   * Hairline before this option, for a new group of options.
+   */
+  hasDivider?: boolean
+
+  /**
+   * Shows only the icon. The label stays as tooltip and for screen readers.
+   */
+  isIconOnly?: boolean
 }
 
 export interface SegmentedControlProps<T extends string> {

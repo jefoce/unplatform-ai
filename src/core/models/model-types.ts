@@ -46,7 +46,13 @@ export const TOOL_ROLE_BY_MODEL_ROLE: Record<ModelRole, ToolRole | null> = {
   face_detect: null,
   depth: 'depth_map',
   interpolate: 'smooth_motion',
+  // Captions and split sound live in the timeline and are not tools of their own.
+  speech: null,
+  separate: null,
 }
+
+/** Model behind the captions of the timeline. */
+export const SPEECH_MODEL_ID = 'parakeet-tdt-v3'
 
 export const DEFAULT_MODEL_ID_BY_ROLE: Record<ToolModelRole, string> = {
   upscale: 'realesr-x4v3',

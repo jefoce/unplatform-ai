@@ -1,10 +1,11 @@
-import { isEmpty, isNil } from 'lodash-es'
+import { isEmpty, isNil, map } from 'lodash-es'
 import { toast } from 'sonner'
 
 import type { ImageOutputRef } from '@/core/api/image'
 import { isNonEmptyString } from '@/core/guards'
 import { downloadBase } from '@/core/media/file-names'
 import { plural } from '@/core/text'
+import { withRecordNote } from '@/features/shared/timeline-uses'
 import {
   type HistoryItem,
   type ImageGridItem,
@@ -193,15 +194,20 @@ export async function downloadSelected(items: HistoryItem[]): Promise<void> {
   }
 }
 
-export function confirmDelete(items: HistoryItem[]): Promise<boolean> {
+export async function confirmDelete(items: HistoryItem[]): Promise<boolean> {
   const { videos, images } = splitSelection(items)
   const count = items.length
   const isImageSelection = !isEmpty(images) && isEmpty(videos)
   const noun = isImageSelection ? 'image' : 'video'
 
+  const message = await withRecordNote(
+    'The files are removed from your computer.',
+    map(items, 'recordId'),
+  )
+
   return confirmAction({
     title: `Delete ${plural(count, noun)}?`,
-    message: 'The files are removed from your computer.',
+    message,
     confirmLabel: 'Delete',
     cancelLabel: 'Cancel',
     tone: 'danger',

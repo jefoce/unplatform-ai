@@ -45,6 +45,9 @@ pub(crate) fn usable_path(path: &Path) -> Result<String, String> {
 fn export_filter(extension: &str) -> Option<(&'static str, &'static str)> {
     match extension {
         "mp4" => Some(("Video", "mp4")),
+        "mov" => Some(("Video", "mov")),
+        "gif" => Some(("Image", "gif")),
+        "wav" => Some(("Sound", "wav")),
         "png" => Some(("Image", "png")),
         "jpg" => Some(("Image", "jpg")),
         "jpeg" => Some(("Image", "jpeg")),
@@ -151,6 +154,9 @@ mod tests {
     #[test]
     fn maps_known_extensions_to_a_filter() {
         assert_eq!(export_filter("mp4"), Some(("Video", "mp4")));
+        assert_eq!(export_filter("mov"), Some(("Video", "mov")));
+        assert_eq!(export_filter("gif"), Some(("Image", "gif")));
+        assert_eq!(export_filter("wav"), Some(("Sound", "wav")));
         assert_eq!(export_filter("png"), Some(("Image", "png")));
         assert_eq!(export_filter("jpg"), Some(("Image", "jpg")));
         assert_eq!(export_filter("jpeg"), Some(("Image", "jpeg")));
@@ -159,7 +165,7 @@ mod tests {
 
     #[test]
     fn rejects_an_unknown_extension() {
-        assert_eq!(export_filter("gif"), None);
+        assert_eq!(export_filter("exe"), None);
         assert_eq!(export_filter(""), None);
         assert_eq!(export_filter("PNG"), None);
     }

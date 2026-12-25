@@ -21,6 +21,10 @@ Built-in models download once and then run on your machine, with no cost per run
 - **Smooth motion**: add frames to a video at 2x or 4x, or play it at half speed.
 - **Mask edit**: paint numbered areas and give each one its own prompt or reference, or export the mask as a PNG.
 
+## Timeline
+
+Put generations, pictures, videos and sounds on tracks, cut and mix them, add titles, transitions, effects and auto captions, and export an MP4, MOV, GIF or WAV. It runs on your computer.
+
 ## Models
 
 - Wan 3.0

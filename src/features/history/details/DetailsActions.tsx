@@ -101,6 +101,7 @@ export function DetailsActions(props: DetailsActionsProps) {
       description: 'Delete this video and its files? This cannot be undone.',
       onConfirm: handleConfirmDelete,
       onDeleted: props.onDeleted,
+      recordId: record.id,
     })
   }
 

@@ -110,6 +110,7 @@ const SAVE_WRITE_FILES = [
   'src/server/services/image-create.ts',
   'src/server/services/image-actions.ts',
   'src/server/jobs/download-queue.ts',
+  'src/server/editor/export.ts',
   'src/server/jobs/generation-actions.ts',
   'src/server/jobs/image-record.ts',
   'src/server/jobs/image-run.ts',

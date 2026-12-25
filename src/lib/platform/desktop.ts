@@ -14,11 +14,12 @@ import { toast } from 'sonner'
 import type { ExportResult } from '@/core/api/export'
 import type { ClipboardPayload } from '@/core/clipboard'
 import { HISTORY_BATCH_MAX } from '@/core/constants'
-import { downloadFileName } from '@/core/media/file-names'
+import { downloadFileName, typedFileName } from '@/core/media/file-names'
 import { extensionsForKinds } from '@/core/media/media-kinds'
 import type { FolderItem } from '@/core/schemas/folder-item'
 import type { GenerationRecord } from '@/core/schemas/generation-record'
 import type { UploadItem } from '@/core/schemas/upload-item'
+import { saveEditorExport } from '@/lib/api/editor'
 import { createFolder } from '@/lib/api/folders'
 import { exportBatch, exportRecord } from '@/lib/api/generations'
 import { exportImage, exportImageBatch } from '@/lib/api/images'
@@ -26,7 +27,7 @@ import { exportImage, exportImageBatch } from '@/lib/api/images'
 import { installContextMenuGuard } from './context-menu'
 import { friendlyText } from './desktop-errors'
 import { linkPaths } from './link-paths'
-import type { ImageSaveRef, Platform, SaveResult, UpdateListener } from './types'
+import type { ImageSaveRef, Platform, SaveResult, TimelineSaveRef, UpdateListener } from './types'
 import {
   AppInfoSchema,
   type InstallResult,
@@ -233,6 +234,27 @@ export const desktopPlatform: Platform = {
       await exportRecord({ id: record.id, path: target })
     } catch (error) {
       throw await translateFailure('save video', asError(error))
+    }
+
+    return true
+  },
+
+  saveTimelineExport: async (ref: TimelineSaveRef) => {
+    const { jobId, name, ext } = ref
+
+    const target = await invokeChecked<string | null>('choose_export_path', {
+      defaultName: `${typedFileName(name)}.${ext}`,
+      extension: ext,
+    })
+
+    if (isNil(target)) {
+      return false
+    }
+
+    try {
+      await saveEditorExport(jobId, target)
+    } catch (error) {
+      throw await translateFailure('save timeline export', asError(error))
     }
 
     return true

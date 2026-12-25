@@ -1,6 +1,7 @@
 import { isNil } from 'lodash-es'
 import { toast } from 'sonner'
 
+import { withRecordNote } from '@/features/shared/timeline-uses'
 import { ApiError } from '@/lib/fetcher'
 import { toastError } from '@/lib/notify'
 import { confirmAction } from '@/ui/confirm'
@@ -14,6 +15,9 @@ export interface ConfirmDeleteParams {
   successMessage?: string | null
   onConfirm: () => Promise<void>
   onDeleted?: () => void
+
+  /** History item that goes. The question then names the timeline projects that use it. */
+  recordId?: string
 }
 
 /**
@@ -29,14 +33,20 @@ export async function confirmDeleteAction(params: ConfirmDeleteParams): Promise<
     successMessage = 'Deleted',
     onConfirm,
     onDeleted,
+    recordId,
   } = params
 
   const tone = isDanger ? 'danger' : 'default'
+  let message = description
+
+  if (!isNil(recordId)) {
+    message = await withRecordNote(description, [recordId])
+  }
 
   const isConfirmed = await confirmAction({
     label,
     title,
-    message: description,
+    message,
     confirmLabel,
     cancelLabel: 'Cancel',
     tone,

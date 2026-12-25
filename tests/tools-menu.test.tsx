@@ -28,6 +28,7 @@ function actions(): MenuActions {
     onCopySeed: vi.fn(),
     onExportVersions: vi.fn(),
     onTool: vi.fn(),
+    onTimeline: vi.fn(),
   }
 }
 

@@ -1,6 +1,7 @@
 import { isNil } from 'lodash-es'
 import {
   Ban,
+  Clapperboard,
   Copy,
   Download,
   FolderOpen,
@@ -37,6 +38,7 @@ export interface MenuActions {
   onCopySeed: () => void
   onExportVersions: () => void
   onTool: (tool: ToolKind) => void
+  onTimeline: () => void
 }
 
 /** How an active run ends. */
@@ -213,6 +215,13 @@ export function menuEntries(params: MenuEntriesParams): MenuEntry[] {
     entries.push(...downloadEntries(isVideo, actions))
     entries.push(...copyEntries({ isVideo, isCompleted, actions }))
     entries.push(...exportVersionEntries(versionCount, actions))
+
+    entries.push({
+      key: 'timeline',
+      label: 'Add to Timeline',
+      icon: <Clapperboard size={14} aria-hidden />,
+      onSelect: actions.onTimeline,
+    })
 
     entries.push(
       ...toolEntries({ availability: availability ?? ALL_ENABLED_TOOLS, actions, isVideo }),

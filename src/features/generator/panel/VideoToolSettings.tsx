@@ -7,21 +7,26 @@ import { PanelToolOptions } from '@/features/tools/PanelToolOptions'
 
 import { isModelShown } from '../generate/tool-bar-sources'
 import { SETTINGS_CHIPS_CLASSES } from './SettingsRow'
-import { useVideoToolSettings } from './use-video-tool-settings'
+import {
+  type ToolSettingsPlace,
+  useVideoToolSettings,
+  VIDEO_TOOL_PLACE,
+} from './use-video-tool-settings'
 import { VideoToolChoiceSetting } from './VideoToolChoiceSetting'
 import { VideoToolModel } from './VideoToolModel'
 import { VideoToolNumberSettings } from './VideoToolNumberSettings'
 
 interface VideoToolSettingsProps {
   toolKind: ToolKind
+  place?: ToolSettingsPlace
 }
 
 /**
  * Tool parameters beside the video panel input, in the settings row slot.
  */
 export function VideoToolSettings(props: VideoToolSettingsProps) {
-  const { toolKind } = props
-  const settings = useVideoToolSettings({ toolKind })
+  const { toolKind, place = VIDEO_TOOL_PLACE } = props
+  const settings = useVideoToolSettings({ toolKind, place })
   const inputs = settings.inputs
 
   if (isNil(inputs)) {

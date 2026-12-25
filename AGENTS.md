@@ -57,7 +57,7 @@ Agents run shell commands in a macOS sandbox. These things work differently ther
 - Every API route calls `assertLocalRequest` before work. Only health, session and the signed mock remote reads (GET and HEAD) opt out, and only of the session check.
 - Never log secrets, full keys, presigned URLs or account ids. Status may show the last four characters.
 - `src/core` imports nothing from `server`, `features` or `lib`.
-- Bounds and tunables live in `src/core/constants.ts`. Docs tables are tested against them.
+- Bounds and tunables live in `src/core/constants.ts`, the timeline's in `src/core/editor/limits.ts`. Docs tables are tested against them.
 - Model data lives in `src/core/presets/{video,image}/<family>/<model>.ts`. No code outside `src/core/presets` branches on a preset id, slug, title or family. Lint enforces it.
 - Error texts and hints describe the current model only. Never suggest a specific other model.
 - Change a preset only with a source link (provider docs or a real-key test) in the commit message and in a comment next to the value.
@@ -158,6 +158,7 @@ async function copyUnique(params: CopyUniqueParams): Promise<string> {
 | `features/settings`        | `models`                                                                                    |
 | `features/models`          | nothing in `features`                                                                       |
 | `features/player`          | nothing in `features`                                                                       |
+| `features/editor`          | `generator`, `media-picker`, `models`, `shared`, `tools`                                    |
 | `features/updates`         | nothing in `features`                                                                       |
 | `features/shared`          | nothing in `features`                                                                       |
 | `features`, `ui`           | `lib`, `core`, `ui`                                                                         |

@@ -557,3 +557,53 @@ body {
     transform: rotate(360deg);
   }
 }
+
+/*
+ * Entrances: a short move or growth with a fade, for things that appear after a click.
+ * They set nothing at rest, so reduced motion simply shows the end state.
+ */
+@utility ui-enter {
+  --enter-x: 0px;
+  --enter-y: 8px;
+}
+@utility ui-pop {
+  --pop-from: 0.96;
+}
+
+/* Glide: place and shape change smoothly. Press: a button gives way under the pointer. */
+@utility ui-glide {
+  --glide-time: 200ms;
+}
+@utility ui-press {
+  --press-to: 0.94;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .ui-enter {
+    animation: ui-enter 200ms ease-out backwards;
+  }
+  .ui-pop {
+    animation: ui-pop 200ms ease-out backwards;
+  }
+  .ui-glide {
+    transition: var(--glide-time) ease-out;
+    transition-property: transform, left, width, aspect-ratio;
+  }
+  .ui-press:active {
+    transform: scale(var(--press-to));
+  }
+}
+
+@keyframes ui-enter {
+  from {
+    opacity: 0;
+    transform: translate(var(--enter-x), var(--enter-y));
+  }
+}
+
+@keyframes ui-pop {
+  from {
+    opacity: 0;
+    transform: scale(var(--pop-from));
+  }
+}

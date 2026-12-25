@@ -271,7 +271,7 @@ describe('island layout', () => {
 
     expect(tabs.getAttribute('role')).toBe('tablist')
     expect(tabs.className).toContain('ml-1')
-    expect(tabs.className).toContain('w-36')
+    expect(tabs.className).toContain('w-44')
 
     const cluster = required(surface.children[1], 'right cluster')
 

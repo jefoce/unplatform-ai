@@ -117,3 +117,5 @@ export function createToolModeStore() {
     }
   })
 }
+
+export type ToolModeStore = ReturnType<typeof createToolModeStore>

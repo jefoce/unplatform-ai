@@ -6,6 +6,7 @@ import type { FolderItem } from '@/core/schemas/folder-item'
 import type { GenerationRecord } from '@/core/schemas/generation-record'
 import type { UploadItem } from '@/core/schemas/upload-item'
 import { fetchClipboardPng } from '@/lib/api/clipboard'
+import { editorExportFileUrl } from '@/lib/api/editor'
 import { downloadMediaUrl, downloadRefUrl } from '@/lib/api/media-urls'
 import {
   chooseFiles as chooseFilesFromServer,
@@ -14,7 +15,7 @@ import {
 } from '@/lib/api/system'
 
 import { canWriteBrowserClipboard } from './clipboard-support'
-import type { ImageSaveRef, Platform, UpdateListener } from './types'
+import type { ImageSaveRef, Platform, TimelineSaveRef, UpdateListener } from './types'
 import type { AppInfo, InstallResult } from './update-schemas'
 
 const RELEASE_URL = 'https://github.com/jefoce/unplatform-ai/releases/latest'
@@ -105,6 +106,12 @@ export const browserPlatform: Platform = {
 
   saveVideo: async (record: GenerationRecord) => {
     clickDownload(downloadUrl(record))
+
+    return true
+  },
+
+  saveTimelineExport: async (ref: TimelineSaveRef) => {
+    clickDownload(editorExportFileUrl(ref.jobId))
 
     return true
   },

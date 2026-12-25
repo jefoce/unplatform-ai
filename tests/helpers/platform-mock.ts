@@ -73,6 +73,10 @@ export const mockPlatform: Platform = {
     return true
   }),
 
+  saveTimelineExport: vi.fn(async () => {
+    return true
+  }),
+
   saveVideos: vi.fn(async () => {
     return { saved: 0, skipped: 0, duplicates: 0 }
   }),

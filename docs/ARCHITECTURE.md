@@ -476,6 +476,20 @@ Levels are `full`, `light` and `off`. The stored default is `full`. Linux offers
 | `DOCKED_PANEL_EDGE_GAP`           | 16                                                   | Gap between a docked panel and the viewport edges                              |
 | `DOCKED_PANEL_WIDTH`              | 560                                                  | Default docked panel width, the video picker size                              |
 | `DOWNLOAD_STAGGER_MS`             | 300                                                  | Delay between batch download starts                                            |
+| `EDITOR_CLIPS_MAX`                | 50                                                   | Timeline clips in one project                                                  |
+| `EDITOR_CLIP_CUES_MAX`            | 2000                                                 | Captions in one timeline clip                                                  |
+| `EDITOR_EXPORT_FILES_KEPT`        | 3                                                    | Finished GIF, MOV and WAV exports that can be saved again                      |
+| `EDITOR_ID_MAX_CHARS`             | 100                                                  | Id of a timeline clip or track                                                 |
+| `EDITOR_MAX_BODY_BYTES`           | 16777216                                             | One timeline project, preview or export request                                |
+| `EDITOR_PROJECT_CUES_MAX`         | 6000                                                 | Captions in one timeline project                                               |
+| `EDITOR_PROJECT_MAX_BYTES`        | 8388608                                              | One stored timeline project                                                    |
+| `EDITOR_PROJECT_MAX_SEC`          | 3600                                                 | Length of a timeline project                                                   |
+| `EDITOR_TITLE_CACHE_MAX_BYTES`    | 2147483648                                           | Disk space for drawn titles, kept for a day                                    |
+| `EDITOR_TITLE_FRAMES_MAX`         | 240000                                               | Frames of moving titles in one render                                          |
+| `EDITOR_TITLE_MAX_BYTES`          | 33554432                                             | One drawn title                                                                |
+| `EDITOR_TITLE_MAX_EDGE`           | 4128                                                 | Longest side of a drawn title in pixels                                        |
+| `EDITOR_TITLE_PICTURES_MAX`       | 20000                                                | Different title pictures in one render                                         |
+| `EDITOR_TRACKS_MAX`               | 8                                                    | Timeline tracks per kind                                                       |
 | `ENCODER_MAX_SIDE_PX`             | 65535                                                | Largest output side the image and video encoders store                         |
 | `ENDPOINT_FAILURE_THRESHOLD`      | 2                                                    | Consecutive failures before an idle endpoint is reported offline               |
 | `ENDPOINT_HEALTH_MAX_AGE_MS`      | 30000                                                | A health state older than this is refreshed on the next use                    |

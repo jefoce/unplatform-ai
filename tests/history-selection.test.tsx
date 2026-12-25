@@ -47,6 +47,15 @@ vi.mock('@/lib/fetcher', () => {
   }
 })
 
+// The question about timeline projects is its own request. These tests count the deletes.
+vi.mock('@/lib/timeline-note', () => {
+  return {
+    withTimelineNote: (message: string) => {
+      return Promise.resolve(message)
+    },
+  }
+})
+
 vi.mock('sonner', () => {
   return { toast: toastMock }
 })

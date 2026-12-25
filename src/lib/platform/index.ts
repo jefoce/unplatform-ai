@@ -5,7 +5,14 @@ import type { FolderItem } from '@/core/schemas/folder-item'
 import type { GenerationRecord } from '@/core/schemas/generation-record'
 import type { UploadItem } from '@/core/schemas/upload-item'
 
-import type { ChooseFilesParams, ImageSaveRef, Platform, SaveResult, UpdateListener } from './types'
+import type {
+  ChooseFilesParams,
+  ImageSaveRef,
+  Platform,
+  SaveResult,
+  TimelineSaveRef,
+  UpdateListener,
+} from './types'
 import type { AppInfo, AppUpdate, InstallResult } from './update-schemas'
 
 let instance: Promise<Platform> | null = null
@@ -66,6 +73,10 @@ export const platform = {
   },
   saveVideo: async (record: GenerationRecord): Promise<boolean> => {
     return (await impl()).saveVideo(record)
+  },
+
+  saveTimelineExport: async (ref: TimelineSaveRef): Promise<boolean> => {
+    return (await impl()).saveTimelineExport(ref)
   },
   saveVideos: async (records: GenerationRecord[]): Promise<SaveResult> => {
     return (await impl()).saveVideos(records)

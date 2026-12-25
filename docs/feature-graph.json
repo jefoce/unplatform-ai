@@ -66,6 +66,10 @@
       "mayImport": []
     },
     {
+      "from": ["features/editor"],
+      "mayImport": ["generator", "media-picker", "models", "shared", "tools"]
+    },
+    {
       "from": ["features/updates"],
       "mayImport": []
     },

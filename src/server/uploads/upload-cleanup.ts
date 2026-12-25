@@ -1,10 +1,11 @@
 import 'server-only'
 
-import { isNil } from 'lodash-es'
+import { isEmpty, isNil } from 'lodash-es'
 
 import { maskUploadIds } from '@/core/mask/areas'
 import { inputIds } from '@/core/submit-state'
 
+import { projectsUsing } from '../editor/source-uses'
 import { listAllGenerations } from '../repos/generations'
 import { listAllImages } from '../repos/images'
 import { getUpload } from '../repos/uploads'
@@ -32,8 +33,15 @@ export async function isUploadReferenced(id: string): Promise<boolean> {
   })
 }
 
+/** A project that can not be read may use it too. */
+async function isOnTimeline(id: string): Promise<boolean> {
+  const { projects, isComplete } = await projectsUsing({ uploadIds: [id], recordIds: [] })
+
+  return !isComplete || !isEmpty(projects)
+}
+
 async function removeWhenUnused(id: string): Promise<void> {
-  if (await isUploadReferenced(id)) {
+  if ((await isUploadReferenced(id)) || (await isOnTimeline(id))) {
     return
   }
 
@@ -45,7 +53,7 @@ async function removeWhenUnused(id: string): Promise<void> {
 }
 
 /**
- * Deletes uploads no remaining record references. Best effort per id.
+ * Deletes uploads that no remaining record and no timeline project uses. Best effort per id.
  * An upload stays when nobody can tell whether it is used. It is still in the uploads list.
  */
 export async function removeUnreferencedUploads(ids: readonly string[]): Promise<void> {

@@ -16,6 +16,7 @@ const PLATFORM_KEYS = {
   openLicense: true,
   openThirdPartyLicenses: true,
   saveVideo: true,
+  saveTimelineExport: true,
   saveVideos: true,
   saveImages: true,
   copyClipboard: true,

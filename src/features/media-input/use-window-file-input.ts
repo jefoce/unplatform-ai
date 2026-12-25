@@ -84,6 +84,10 @@ function hintFor(params: HintParams): string {
       return 'as reference'
     }
 
+    if (workspace === 'timeline') {
+      return 'to the timeline'
+    }
+
     if (tab === 'references') {
       return 'as references'
     }

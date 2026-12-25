@@ -19,6 +19,48 @@ export const EXTRA_BUILTIN_MODELS: readonly BuiltinModel[] = [
     minFreeMemoryMb: 2560,
   },
   {
+    id: 'parakeet-tdt-v3',
+    name: 'Captions (Parakeet v3)',
+    role: 'speech',
+    // Runs about 80 times faster than speech on a plain CPU, the default.
+    // istupakov/parakeet-tdt-0.6b-v3-onnx at 14bad59, made from nvidia/parakeet-tdt-0.6b-v3
+    archiveUrl:
+      'https://github.com/jefoce/unplatform-ai/releases/download/models-v1/parakeet-tdt-v3-14bad59.tar.zst',
+    archiveBytes: 502_240_804,
+    extractedBytes: 660_181_891,
+    archiveSha256: '03c4779cd9814874c02634d734f527e3b94938b650e2afeaec9c180b1532e7c1',
+    license: 'CC-BY-4.0',
+    minFreeMemoryMb: 3072,
+  },
+  {
+    id: 'tiger-dnr',
+    name: 'Split voice, music, effects (TIGER)',
+    role: 'separate',
+    // CoreML cannot compile this graph, so it stays on the CPU, the default.
+    // audiojs/tiger-dnr at 65072a2, made from JusperLee/TIGER-DnR
+    archiveUrl:
+      'https://github.com/jefoce/unplatform-ai/releases/download/models-v1/tiger-dnr-65072a2.tar.zst',
+    archiveBytes: 2_922_547,
+    extractedBytes: 7_331_271,
+    archiveSha256: 'cf2aa232864beb86c8db2a0c3ee788d1822e0a32515a49bac3e6ece84c2bf545',
+    license: 'Apache-2.0',
+    minFreeMemoryMb: 4096,
+  },
+  {
+    id: 'htdemucs-6s',
+    name: 'Split song parts (Demucs)',
+    role: 'separate',
+    // CoreML cannot compile this graph, so it stays on the CPU, the default.
+    // StemSplitio/htdemucs-6s-onnx at 49df9b6, made from facebookresearch/demucs
+    archiveUrl:
+      'https://github.com/jefoce/unplatform-ai/releases/download/models-v1/htdemucs-6s-49df9b6.tar.zst',
+    archiveBytes: 107_583_389,
+    extractedBytes: 136_430_708,
+    archiveSha256: 'e2c5ff581f4c18d3bf7df676490161145403ce286a0e0968cd69b1ed344d1f24',
+    license: 'MIT',
+    minFreeMemoryMb: 4096,
+  },
+  {
     id: 'u2net',
     name: 'U2-Net',
     role: 'matting',

@@ -393,6 +393,105 @@
       },
       "commit": "0b6a7f3bf5595f9950b91389e0da3a0de130324c",
       "revision": "0b6a7f3"
+    },
+    {
+      "id": "parakeet-tdt-v3",
+      "role": "speech",
+      "minFreeMemoryMb": 3072,
+      "resolved": true,
+      "repo": "istupakov/parakeet-tdt-0.6b-v3-onnx",
+      "commit": "14bad591109f9512ad41f964d38c55b3c5d4a67e",
+      "revision": "14bad59",
+      "files": [
+        {
+          "path": "nemo128.onnx",
+          "url": "https://huggingface.co/istupakov/parakeet-tdt-0.6b-v3-onnx/resolve/14bad591109f9512ad41f964d38c55b3c5d4a67e/nemo128.onnx",
+          "bytes": 138778,
+          "sha256": "52a876971ab68a567d3654ae5790234601146ca2808381204e00fdc5b99a3c07"
+        },
+        {
+          "path": "encoder-model.int8.onnx",
+          "url": "https://huggingface.co/istupakov/parakeet-tdt-0.6b-v3-onnx/resolve/14bad591109f9512ad41f964d38c55b3c5d4a67e/encoder-model.int8.onnx",
+          "bytes": 636386400,
+          "sha256": "9aae7296cc0207f48dab8f983a8a359ec21cf7bdc224d0e70af1a817681cc441"
+        },
+        {
+          "path": "decoder_joint-model.int8.onnx",
+          "url": "https://huggingface.co/istupakov/parakeet-tdt-0.6b-v3-onnx/resolve/14bad591109f9512ad41f964d38c55b3c5d4a67e/decoder_joint-model.int8.onnx",
+          "bytes": 23543873,
+          "sha256": "4a4a463225c6fb65618ce2d26b4a38e825a372a170b7dcbc1cd23a3e6d6dc5b0"
+        },
+        {
+          "path": "vocab.txt",
+          "url": "https://huggingface.co/istupakov/parakeet-tdt-0.6b-v3-onnx/resolve/14bad591109f9512ad41f964d38c55b3c5d4a67e/vocab.txt",
+          "bytes": 93939,
+          "sha256": "d58544679ea4bc6ac563d1f545eb7d474bd6cfa467f0a6e2c1dc1c7d37e3c35d"
+        }
+      ],
+      "license": {
+        "id": "CC-BY-4.0",
+        "url": "https://spdx.org/licenses/CC-BY-4.0.html",
+        "notices": [
+          {
+            "url": "https://huggingface.co/nvidia/parakeet-tdt-0.6b-v3",
+            "file": "parakeet-NOTICE.txt"
+          }
+        ]
+      }
+    },
+    {
+      "id": "tiger-dnr",
+      "role": "separate",
+      "minFreeMemoryMb": 4096,
+      "resolved": true,
+      "repo": "audiojs/tiger-dnr",
+      "commit": "65072a210374cac07ea2ac30a85a4a0b7c71a652",
+      "revision": "65072a2",
+      "files": [
+        {
+          "path": "tiger.int8.onnx",
+          "url": "https://huggingface.co/audiojs/tiger-dnr/resolve/65072a210374cac07ea2ac30a85a4a0b7c71a652/tiger.int8.onnx",
+          "bytes": 7320735,
+          "sha256": "2189859ac7e89cf4d9d284c6f393e737aaa2b3233ed7ee424ad622012bce7bca"
+        }
+      ],
+      "license": {
+        "id": "Apache-2.0",
+        "url": "https://spdx.org/licenses/Apache-2.0.html",
+        "notices": [
+          {
+            "url": "https://huggingface.co/JusperLee/TIGER-DnR",
+            "file": "tiger-dnr-NOTICE.txt"
+          }
+        ]
+      }
+    },
+    {
+      "id": "htdemucs-6s",
+      "role": "separate",
+      "minFreeMemoryMb": 4096,
+      "resolved": true,
+      "repo": "StemSplitio/htdemucs-6s-onnx",
+      "commit": "49df9b6989cf2150840ea65b0bef77a2e471b678",
+      "revision": "49df9b6",
+      "files": [
+        {
+          "path": "htdemucs_6s_fp16weights.onnx",
+          "url": "https://huggingface.co/StemSplitio/htdemucs-6s-onnx/resolve/49df9b6989cf2150840ea65b0bef77a2e471b678/htdemucs_6s_fp16weights.onnx",
+          "bytes": 136428532,
+          "sha256": "7ce55792e2231c93fbf92de95f5fd5b3a5e6c89f7db690dfd693e8f1dce56869"
+        }
+      ],
+      "license": {
+        "id": "MIT",
+        "url": "https://spdx.org/licenses/MIT.html",
+        "notices": [
+          {
+            "url": "https://github.com/facebookresearch/demucs/blob/main/LICENSE",
+            "file": "demucs-LICENSE.txt"
+          }
+        ]
+      }
     }
   ]
 }

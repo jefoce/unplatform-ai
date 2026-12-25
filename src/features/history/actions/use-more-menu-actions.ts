@@ -2,8 +2,10 @@ import { isNil } from 'lodash-es'
 
 import type { GenerationRecord } from '@/core/schemas/generation-record'
 import type { ToolKind } from '@/core/tools/tool-kind'
+import { sendToTimeline } from '@/features/shared/timeline-handoff'
+import { closeViewers } from '@/features/viewers/close-viewers'
 import { copyMediaToClipboard } from '@/lib/clipboard'
-import type { ImageGridItem, VideoGridItem } from '@/lib/feed/history-item'
+import type { HistoryItem, ImageGridItem, VideoGridItem } from '@/lib/feed/history-item'
 
 import { exportEditVersions } from './edit-version-actions'
 import { deleteImageItem, reuseImagePrompt, revealImageItem, saveImageItem } from './image-actions'
@@ -66,6 +68,14 @@ function copyMenuClipboard(params: CopyMenuParams): void {
       versionId: null,
       onDownload,
     })
+  }
+}
+
+/** Opens the timeline and puts the item there. */
+function addToTimeline(item: HistoryItem | null): void {
+  if (!isNil(item)) {
+    closeViewers()
+    sendToTimeline(item)
   }
 }
 
@@ -139,6 +149,10 @@ export function useMoreMenuActions(params: MoreMenuActionsParams): MenuActions {
     }
   }
 
+  const handleTimeline = () => {
+    addToTimeline(video ?? image)
+  }
+
   const recordId = video?.recordId ?? image?.recordId
 
   const handleExportVersions = () => {
@@ -162,5 +176,6 @@ export function useMoreMenuActions(params: MoreMenuActionsParams): MenuActions {
     onCopySeed: handleCopySeed,
     onExportVersions: handleExportVersions,
     onTool,
+    onTimeline: handleTimeline,
   }
 }

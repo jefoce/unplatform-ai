@@ -40,7 +40,7 @@ afterAll(async () => {
 })
 
 describe('built-in model manifest', () => {
-  it('lists the sixteen published archives', () => {
+  it('lists every archive', () => {
     const models = listBuiltinModels()
 
     expect(
@@ -61,6 +61,9 @@ describe('built-in model manifest', () => {
       'rife-4',
       'sam2-base',
       'sam2-tiny',
+      'parakeet-tdt-v3',
+      'tiger-dnr',
+      'htdemucs-6s',
       'u2net',
       'upscale-quality',
       'yunet',

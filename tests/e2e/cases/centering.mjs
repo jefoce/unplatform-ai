@@ -195,8 +195,13 @@ function videoGroups() {
   return [
     {
       key: 'workspace tabs',
-      selector: '[data-landmark="workspace-switch"] [role="tab"]',
+      selector:
+        '[data-landmark="workspace-switch"] [role="tab"]:not([data-demo-workspace="timeline"])',
       equalWidth: true,
+    },
+    {
+      key: 'timeline tab',
+      selector: '[data-landmark="workspace-switch"] [data-demo-workspace="timeline"]',
     },
     { key: 'view switch', selector: '[aria-label="View"] [role="tab"]' },
     { key: 'jobs button', selector: '[data-jobs-trigger]' },
@@ -215,8 +220,12 @@ function imageGroups() {
   return [
     {
       key: 'workspace tabs',
-      selector: '[data-landmark="island-tabs"] [role="tab"]',
+      selector: '[data-landmark="island-tabs"] [role="tab"]:not([data-demo-workspace="timeline"])',
       equalWidth: true,
+    },
+    {
+      key: 'timeline tab',
+      selector: '[data-landmark="island-tabs"] [data-demo-workspace="timeline"]',
     },
     { key: 'view switch', selector: '[aria-label="View"] [role="tab"]' },
     { key: 'image chips', selector: '[data-image-controls] button' },

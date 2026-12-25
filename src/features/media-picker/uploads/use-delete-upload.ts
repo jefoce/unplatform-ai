@@ -6,6 +6,7 @@ import { toast } from 'sonner'
 import type { UploadItem } from '@/core/schemas/upload-item'
 import { deleteUpload } from '@/lib/api/uploads'
 import { toastError } from '@/lib/notify'
+import { withTimelineNote } from '@/lib/timeline-note'
 import { confirmAction } from '@/ui/confirm'
 
 interface UseDeleteUploadParams {
@@ -20,12 +21,17 @@ export interface DeleteUpload {
 export function useDeleteUpload(params: UseDeleteUploadParams): DeleteUpload {
   const { mutate, onDeleted } = params
 
-  const handleDeleteRequest = useCallback(
-    (item: UploadItem) => {
-      void confirmAction({
+  const askDelete = useCallback(
+    async (item: UploadItem) => {
+      const message = await withTimelineNote(
+        'Removes the app copy. Linked files keep the original on disk.',
+        { recordIds: [], uploadIds: [item.id] },
+      )
+
+      await confirmAction({
         label: 'Delete upload?',
         title: 'Delete upload?',
-        message: 'Removes the app copy. Linked files keep the original on disk.',
+        message,
         confirmLabel: 'Delete',
         cancelLabel: 'Cancel',
         tone: 'danger',
@@ -48,6 +54,13 @@ export function useDeleteUpload(params: UseDeleteUploadParams): DeleteUpload {
       })
     },
     [mutate, onDeleted],
+  )
+
+  const handleDeleteRequest = useCallback(
+    (item: UploadItem) => {
+      void askDelete(item)
+    },
+    [askDelete],
   )
 
   return { handleDeleteRequest }

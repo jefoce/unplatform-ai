@@ -48,6 +48,8 @@ const ROLE_SECTIONS = [
   ['face_detect', 'Face detect'],
   ['depth', 'Depth'],
   ['interpolate', 'Interpolate'],
+  ['speech', 'Speech'],
+  ['separate', 'Split sound'],
 ]
 const TIER_RANK = ['fast', 'balanced', 'quality', 'anime', 'faces', 'denoise', 'colorize']
 
