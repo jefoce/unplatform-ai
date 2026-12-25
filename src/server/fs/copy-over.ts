@@ -4,12 +4,16 @@ import { randomUUID } from 'node:crypto'
 import fs from 'node:fs/promises'
 import path from 'node:path'
 
-import { isEqual, isNil } from 'lodash-es'
+import { isEqual, isNil, orderBy } from 'lodash-es'
 
+import { STORAGE_TMP_DIR } from '../paths'
 import { withLock } from '../sync/lock'
 import { commitFile, flushFile, linkExclusive, renamePath } from './atomic-file'
 import { removeTargetTemps } from './export-files'
 import { type FileStamp, fileStamp } from './file-stamp'
+
+const REPLACED_DIR = path.join(/*turbopackIgnore: true*/ STORAGE_TMP_DIR, 'replaced')
+const REPLACED_KEPT = 3
 
 interface CopyOverParams {
   source: string
@@ -46,6 +50,48 @@ async function putBack(aside: string, target: string): Promise<void> {
   }
 }
 
+/** Keeps the newest few. They are as large as the exports themselves. */
+async function dropOldReplaced(): Promise<void> {
+  const names = await fs.readdir(REPLACED_DIR)
+
+  const files = await Promise.all(
+    names.map(async (name) => {
+      const file = path.join(REPLACED_DIR, name)
+
+      return { file, movedAt: (await fs.stat(file)).ctimeMs }
+    }),
+  )
+
+  for (const { file } of orderBy(files, 'movedAt', 'desc').slice(REPLACED_KEPT)) {
+    await fs.unlink(file)
+  }
+}
+
+/**
+ * Takes the replaced file away. A program that has it open can write to it even now, so it
+ * is kept in the app folder for a while. Another disk can't take it over, there it goes when
+ * nobody has changed it.
+ */
+async function retire(aside: string, expected: FileStamp): Promise<void> {
+  if (!isEqual(await fileStamp(aside), expected)) {
+    throw new Error('It was changed during the export')
+  }
+
+  await fs.mkdir(REPLACED_DIR, { recursive: true, mode: 0o700 })
+
+  try {
+    await renamePath(aside, path.join(REPLACED_DIR, `${randomUUID()}-${path.basename(aside)}`))
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code !== 'EXDEV') {
+      throw error
+    }
+
+    await fs.unlink(aside)
+  }
+
+  await dropOldReplaced()
+}
+
 /**
  * No system call replaces a file only if it is still the same one. So the file there moves
  * aside first. What moved can be checked in peace, and nobody's bytes are ever lost.
@@ -70,10 +116,10 @@ async function swapIn(params: SwapParams): Promise<boolean> {
     throw error
   }
 
-  // A program that had the file open can still have written to it.
-  if (isEqual(await fileStamp(aside), expected)) {
-    await fs.unlink(aside)
-  }
+  // The export is saved from here on. Trouble with the old file must not say otherwise.
+  await retire(aside, expected).catch((error: unknown) => {
+    console.warn('[unplatform-ai] a replaced file stays at', aside, error)
+  })
 
   return true
 }

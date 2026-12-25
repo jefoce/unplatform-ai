@@ -41,6 +41,7 @@ const { fileStamp } = await import('@/server/fs/file-stamp')
 const folder = path.join(root, 'out')
 const source = path.join(root, 'render.mp4')
 const target = path.join(folder, 'Trip.mp4')
+const replaced = path.join(root, 'tmp', 'replaced')
 
 /** Every file of the folder with its content. */
 async function contents(): Promise<Record<string, string>> {
@@ -72,6 +73,7 @@ function writeLate(): Promise<void> {
 beforeEach(async () => {
   vi.resetAllMocks()
   await fs.rm(folder, { recursive: true, force: true })
+  await fs.rm(replaced, { recursive: true, force: true })
   await fs.mkdir(folder, { recursive: true })
   await fs.writeFile(source, 'render')
   await fs.writeFile(target, 'old')
@@ -118,4 +120,33 @@ it('writes the file when the approved one is gone', async () => {
 
   expect(await replace()).toBe(true)
   expect(await contents()).toEqual({ 'Trip.mp4': 'render' })
+})
+
+it('keeps what an open program writes to the old file, even at the last moment', async () => {
+  const handle = await fs.open(target, 'r+')
+
+  expect(await replace()).toBe(true)
+  await handle.write('late', 0)
+  await handle.close()
+
+  const kept = await fs.readdir(replaced)
+
+  expect(await contents()).toEqual({ 'Trip.mp4': 'render' })
+  expect(await fs.readFile(path.join(replaced, kept[0] ?? ''), 'utf8')).toBe('late')
+})
+
+it('keeps only the last few old files', async () => {
+  for (let run = 0; run < 5; run += 1) {
+    expect(await replace()).toBe(true)
+  }
+
+  expect(await fs.readdir(replaced)).toHaveLength(3)
+})
+
+it('is saved, also when the old file can not be put away', async () => {
+  await fs.mkdir(path.dirname(replaced), { recursive: true })
+  await fs.writeFile(replaced, 'in the way')
+
+  expect(await replace()).toBe(true)
+  expect(Object.values(await contents()).toSorted()).toEqual(['old', 'render'])
 })
